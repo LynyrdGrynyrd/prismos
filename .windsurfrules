@@ -1,0 +1,13 @@
+Read CLAUDE.md at the project root before starting any task. It contains the tech stack, architecture decisions, naming conventions, and pointers to all design docs.
+
+Before implementing any feature, check docs/reference/source-code-guide.md for source app files to reference for business logic and UI patterns. Source apps are Vite SPAs at ~/dyad-apps/ — reference them for patterns, don't copy them directly.
+
+Key docs:
+- docs/plans/2026-03-15-phase-4-reporting-ecosystem.md — All 4 implementation phases are complete. See docs/plans/ for phase details.
+- docs/reference/source-code-guide.md — which source files to read for each feature
+- docs/architecture/data-model.md — unified schema
+- docs/architecture/navigation.md — layout, routes, drawer specs
+- docs/reference/prism-formulas.md — verified PRISM/ECV formulas
+- docs/reference/seed-data-map.md — PIC portfolio data field mappings
+
+After completing each task: run `npx tsc --noEmit` and `npm run build` to verify zero errors before moving on.
