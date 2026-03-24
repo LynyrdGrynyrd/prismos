@@ -1,0 +1,409 @@
+/**
+ * PrismOS Project types — the core project entity with all Cooper framework fields.
+ *
+ * This is the authoritative project model for PrismOS. The legacy PIC `Project` type
+ * (in project.ts) is preserved for backward compatibility with existing components.
+ * New code should use `PrismProject` from this file.
+ *
+ * @see Cooper, R.G. (2025). "Predicting New-Product Success." Research-Technology Management.
+ * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
+ */
+
+import { z } from 'zod';
+import { PrismEvaluationModelSchema } from './prism-evaluation';
+import type { PrismEvaluationModel } from './prism-evaluation';
+import { GateDecisionModelSchema } from './gate';
+import type { GateDecisionModel } from './gate';
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+/**
+ * Stage-gate process stage names.
+ * Note: "Stage-Gate" is a registered trademark of Stage-Gate International (Robert Cooper's company).
+ * Use lowercase "stage-gate process" in descriptive UI text.
+ */
+export const StageGateStageSchema = z.enum([
+  'discovery',
+  'scoping',
+  'business-case',
+  'development',
+  'testing',
+  'launch',
+  'post-launch',
+]);
+export type StageGateStage = z.infer<typeof StageGateStageSchema>;
+
+/**
+ * Project lifecycle status.
+ * 'red-flag' = between-gate escalation protocol (Cooper's "red flag" process).
+ */
+export const PrismProjectStatusSchema = z.enum([
+  'active',
+  'on-hold',
+  'killed',
+  'completed',
+  'red-flag',
+]);
+export type PrismProjectStatus = z.infer<typeof PrismProjectStatusSchema>;
+
+/**
+ * Innovation type for strategic bucket allocation.
+ * Basis for 70/20/10 or similar allocation targets.
+ * @see Cooper, R.G. (2024). Strategic Buckets method. PDMA.
+ */
+export const InnovationTypeSchema = z.enum([
+  'incremental',
+  'adjacent',
+  'transformational',
+  'radical',
+]);
+export type InnovationType = z.infer<typeof InnovationTypeSchema>;
+
+/**
+ * Stage-Gate process variant.
+ * - 'full': Full 5-stage process for large/complex projects
+ * - 'lite': 3-stage accelerated process for smaller projects
+ * - 'xpress': Express path for very low-risk/incremental projects
+ * - 'td': Technology Development track (different gate criteria than commercial)
+ */
+export const ProcessVariantSchema = z.enum(['full', 'lite', 'xpress', 'td']);
+export type ProcessVariant = z.infer<typeof ProcessVariantSchema>;
+
+/**
+ * Track type affects which gate criteria are applied.
+ * Technology Development (TD) projects have different deliverables and gate criteria
+ * than commercial projects.
+ */
+export const TrackTypeSchema = z.enum(['commercial', 'technology-development']);
+export type TrackType = z.infer<typeof TrackTypeSchema>;
+
+// ---------------------------------------------------------------------------
+// Team and Stakeholder
+// ---------------------------------------------------------------------------
+
+export const PrismTeamMemberSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** e.g., "Project Leader", "R&D Engineer", "Marketing Lead" */
+  role: z.string(),
+  /** 0-100 — percentage of their working time allocated to this project. */
+  allocationPercent: z.number().min(0).max(100),
+});
+
+export interface PrismTeamMember {
+  id: string;
+  name: string;
+  role: string;
+  allocationPercent: number;
+}
+
+export const PrismStakeholderSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  role: z.string(),
+  influence: z.enum(['high', 'medium', 'low']),
+});
+
+export interface PrismStakeholder {
+  id: string;
+  name: string;
+  role: string;
+  influence: 'high' | 'medium' | 'low';
+}
+
+// ---------------------------------------------------------------------------
+// Project Financials
+// ---------------------------------------------------------------------------
+
+/**
+ * Financial model for a PrismOS project.
+ *
+ * CRITICAL PROBABILITY NAMING:
+ *   Pc  = probabilityCommercialSuccess  — market success GIVEN technical success (ECV input)
+ *   Ps  = probabilityOverallSuccess     — Pc × Pt = PRISM output (DERIVED, do not set directly)
+ *   Pt  = probabilityTechnicalSuccess   — Pd × Pv (DERIVED)
+ *   Pd  = probabilityDevelopmentSuccess — development stage success
+ *   Pv  = probabilityValidationSuccess  — testing/validation stage success
+ *   Pf  = probabilityFeasibilitySuccess — feasibility/scoping stage success
+ *
+ * Pc ≠ Ps. NEVER plug prismCalculations.ps (which is Ps) into a field that expects Pc.
+ * That mistake produces a ~2× ECV error.
+ *
+ * Pc is also called Pcs (alias) in some Cooper papers.
+ *
+ * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
+ */
+export const ProjectFinancialsSchema = z.object({
+  /** D = total development cost. */
+  devCost: z.number().min(0),
+  /** C = commercialization/launch cost. */
+  commercializationCost: z.number().min(0),
+  /**
+   * V = testing & validation cost.
+   * Separate from D to enable gate-specific ECV formulas (G3, G4).
+   */
+  validationCost: z.number().min(0),
+  /**
+   * F = feasibility/scoping cost.
+   * Separate from D to enable Gate 2 ECV formula.
+   */
+  feasibilityCost: z.number().min(0),
+  /**
+   * Discount rate for PV calculation.
+   * Use risk-free rate, NOT WACC — Cooper specifies probabilities carry the risk.
+   * Expressed as decimal: 0.05 = 5%.
+   */
+  discountRate: z.number().min(0).max(1),
+  /** Annual cash flow projections. Year 0 = launch year. */
+  cashFlows: z.array(z.object({ year: z.number().int(), amount: z.number() })),
+
+  // -------------------------------------------------------------------------
+  // ECV probability inputs
+  // CRITICAL: See JSDoc above for Pc vs Ps disambiguation.
+  // -------------------------------------------------------------------------
+
+  /**
+   * Pf = probability of feasibility/scoping success (0-1).
+   * Used in Gate 2 ECV formula.
+   * Required if gateNumber === 2.
+   */
+  probabilityFeasibilitySuccess: z.number().min(0).max(1),
+  /**
+   * Pd = probability of development success (0-1).
+   * Used in Gate 2 and Gate 3 ECV formulas.
+   */
+  probabilityDevelopmentSuccess: z.number().min(0).max(1),
+  /**
+   * Pv = probability of validation/testing success (0-1).
+   * Used in Gate 2, 3, and 4 ECV formulas.
+   */
+  probabilityValidationSuccess: z.number().min(0).max(1),
+  /**
+   * Pc = probability of commercial success GIVEN technical success (0-1).
+   * ALIAS: Pcs = Pc.
+   *
+   * WARNING: This is NOT Ps (overall success probability).
+   * Ps = Pc × Pt is the PRISM output stored in prismCalculations.ps.
+   * Do NOT confuse: plugging Ps here causes a ~2× ECV error.
+   *
+   * Used in Gate 2, 3, 4, and 5 ECV formulas.
+   */
+  probabilityCommercialSuccess: z.number().min(0).max(1),
+
+  // -------------------------------------------------------------------------
+  // Derived probabilities — computed, not entered directly by user
+  // -------------------------------------------------------------------------
+
+  /**
+   * Pt = Pd × Pv = probability of technical success (DERIVED, not entered).
+   * Computed by calculateTechProbability() in lib/financial-calculator.ts.
+   * Cached here for display and audit.
+   */
+  probabilityTechnicalSuccess: z.number().min(0).max(1).optional(),
+  /**
+   * Ps = Pc × Pt = overall probability of success (DERIVED, not entered).
+   * Computed from probabilityCommercialSuccess × probabilityTechnicalSuccess.
+   *
+   * NOTE: This should match prismCalculations.ps when PRISM has been run.
+   * If they diverge, the PRISM value takes precedence for display.
+   */
+  probabilityOverallSuccess: z.number().min(0).max(1).optional(),
+
+  // -------------------------------------------------------------------------
+  // Resource tracking — PI uses remaining, not total
+  // -------------------------------------------------------------------------
+
+  /**
+   * Investment yet to be made to complete the project.
+   * Cooper specifies PI = ECV / resourcesRemaining (NOT total budget).
+   * Use this field in PI calculations — NEVER divide ECV by total devCost.
+   */
+  resourcesRemaining: z.number().min(0),
+  /** Unit for resourcesRemaining. */
+  resourcesRemainingUnit: z.enum(['dollars', 'person-days']),
+
+  // -------------------------------------------------------------------------
+  // Agile ECV inputs
+  // -------------------------------------------------------------------------
+
+  /** N = planned number of sprints/iterations. Used only for agile ECV variant. */
+  plannedIterations: z.number().int().min(1).optional(),
+
+  // -------------------------------------------------------------------------
+  // Derived outputs (computed and cached for display)
+  // -------------------------------------------------------------------------
+
+  /** PV = present value of cash flows. Computed from cashFlows + discountRate. */
+  pv: z.number(),
+  /**
+   * Gate-specific ECV (formula varies by project.gateNumber).
+   * Use calculateEcvForGate(project.gateNumber, financials) to compute.
+   * Never use a single "standard" ECV formula across all gates.
+   */
+  ecv: z.number(),
+  /** Two-factor ECV: ECV = [(PV × Pcs - C) × Pts] - D */
+  ecvTwoFactor: z.number().optional(),
+  /** Agile ECV with RM-Factor (N-iteration model). */
+  ecvAgile: z.number().optional(),
+  /** Risk-Return ratio: (P × R - C) / C */
+  riskReturnRatio: z.number().optional(),
+  /**
+   * Productivity Index: ECV / resourcesRemaining.
+   * Cooper specifies investment YET TO BE MADE, not total budget.
+   * Used for portfolio ranking — highest PI projects get priority.
+   */
+  productivityIndex: z.number().optional(),
+  /** NPVI contribution: % of annual sales from new products launched in last 5 years. */
+  npvi: z.number().optional(),
+});
+
+export interface ProjectFinancials {
+  devCost: number;
+  commercializationCost: number;
+  validationCost: number;
+  feasibilityCost: number;
+  discountRate: number;
+  cashFlows: { year: number; amount: number }[];
+
+  // Probability inputs
+  probabilityFeasibilitySuccess: number;
+  probabilityDevelopmentSuccess: number;
+  probabilityValidationSuccess: number;
+  /**
+   * Pc = probability of commercial success GIVEN technical success (0-1).
+   * ALIAS: Pcs = Pc.
+   * WARNING: Pc ≠ Ps. Do NOT confuse with probabilityOverallSuccess.
+   */
+  probabilityCommercialSuccess: number;
+
+  // Derived probabilities
+  /** Pt = Pd × Pv (DERIVED). */
+  probabilityTechnicalSuccess?: number;
+  /** Ps = Pc × Pt (DERIVED). WARNING: Ps ≠ Pc. */
+  probabilityOverallSuccess?: number;
+
+  // Resource tracking
+  /** Investment yet to be made. PI = ECV / resourcesRemaining. NEVER use total budget. */
+  resourcesRemaining: number;
+  resourcesRemainingUnit: 'dollars' | 'person-days';
+
+  // Agile inputs
+  plannedIterations?: number;
+
+  // Derived outputs
+  pv: number;
+  ecv: number;
+  ecvTwoFactor?: number;
+  ecvAgile?: number;
+  riskReturnRatio?: number;
+  /** PI = ECV / resourcesRemaining. NEVER divide by total devCost. */
+  productivityIndex?: number;
+  npvi?: number;
+}
+
+// ---------------------------------------------------------------------------
+// PrismProject (core entity)
+// ---------------------------------------------------------------------------
+
+/**
+ * The PrismOS project entity — all Cooper framework fields included.
+ *
+ * Key fields that are commonly misused:
+ * - gateNumber (1-5): determines WHICH ECV formula applies. Always check before computing ECV.
+ * - trl (1-9): Technology Readiness Level. Store as number, not string.
+ * - processVariant: gates and criteria differ per variant.
+ * - trackType: TD track has different gate criteria than commercial.
+ *
+ * @see CLAUDE.md "Key Data Model Fields" table.
+ */
+export const PrismProjectSchema = z.object({
+  id: z.string(),
+  portfolioId: z.string(),
+  name: z.string(),
+  description: z.string(),
+  /** Current stage-gate stage name. */
+  stage: StageGateStageSchema,
+  /**
+   * Current gate number (1-5).
+   * This field determines which ECV formula applies — do NOT ignore.
+   * See CLAUDE.md Gate-Specific ECV table.
+   */
+  gateNumber: z.number().int().min(1).max(5),
+  innovationType: InnovationTypeSchema,
+  /**
+   * Project status. 'red-flag' = Cooper's between-gate escalation protocol.
+   */
+  status: PrismProjectStatusSchema,
+  /**
+   * Technology Readiness Level (1-9).
+   * ALWAYS store as number, not string.
+   * TRL 1-3: basic/applied research; TRL 4-6: development; TRL 7-9: demonstration/deployment.
+   */
+  trl: z.number().int().min(1).max(9),
+  /**
+   * Stage-Gate process variant. Gates and criteria differ per variant.
+   * Do NOT omit — affects gate evaluation logic.
+   */
+  processVariant: ProcessVariantSchema,
+  /**
+   * Track type. Technology Development (TD) projects have different gate criteria.
+   */
+  trackType: TrackTypeSchema,
+  /** Project sponsor name or ID. */
+  sponsor: z.string(),
+  /** Project lead name or ID. */
+  lead: z.string(),
+  teamMembers: z.array(PrismTeamMemberSchema),
+  stakeholders: z.array(PrismStakeholderSchema),
+  /**
+   * Voice-of-Customer evidence notes backing PRISM Criterion 5 (Customer Need Level) scores.
+   * Optional but recommended for credibility.
+   */
+  vocEvidenceNotes: z.string().optional(),
+  /** PRISM evaluation sessions for this project. */
+  prismEvaluations: z.array(PrismEvaluationModelSchema),
+  financials: ProjectFinancialsSchema,
+  gateDecisions: z.array(GateDecisionModelSchema),
+  /** Free-form tags for filtering. */
+  tags: z.array(z.string()),
+  createdAt: z.string(), // ISO 8601
+  updatedAt: z.string(),
+  /** ISO 8601 timestamp when project was archived. Only set when status === 'killed' or 'completed'. */
+  archivedAt: z.string().optional(),
+});
+
+export interface PrismProject {
+  id: string;
+  portfolioId: string;
+  name: string;
+  description: string;
+  stage: StageGateStage;
+  /** 1-5. Determines which ECV formula applies — always check before computing ECV. */
+  gateNumber: number;
+  innovationType: InnovationType;
+  status: PrismProjectStatus;
+  /** 1-9 Technology Readiness Level. Store as number. */
+  trl: number;
+  processVariant: ProcessVariant;
+  trackType: TrackType;
+  sponsor: string;
+  lead: string;
+  teamMembers: PrismTeamMember[];
+  stakeholders: PrismStakeholder[];
+  vocEvidenceNotes?: string;
+  prismEvaluations: PrismEvaluationModel[];
+  financials: ProjectFinancials;
+  gateDecisions: GateDecisionModel[];
+  tags: string[];
+  createdAt: string;
+  updatedAt: string;
+  archivedAt?: string;
+}
+
+export type PrismProjectInput = z.infer<typeof PrismProjectSchema>;
+
+// Re-export evaluation and gate model types for convenience
+export type { PrismEvaluationModel } from './prism-evaluation';
+export type { GateDecisionModel } from './gate';

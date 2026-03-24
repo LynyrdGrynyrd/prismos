@@ -85,7 +85,280 @@ See `docs/reviews/` for full reports. 23 issues found, all resolved:
 
 ### Next Steps (Implementation)
 - [x] Prompt 1.1: Fork + scaffold — COMPLETE (2026-03-24)
-- [ ] Prompt 1.2: Layer 1 — Data & Types (PrismOS data model)
+- [x] Prompt 1.2: Layer 1 — Data & Types (PrismOS data model) — COMPLETE (2026-03-24)
+- [x] Prompt 1.3 (Demo Data): `data/demo-portfolio.ts` — COMPLETE (2026-03-24)
+- [x] Prompt 1.3: Layer 1 — PRISM calculation engine (`lib/prism-calculator.ts`) — COMPLETE (2026-03-24)
+- [x] Prompt 1.4: Layer 1 — ECV & Financial calculation functions — COMPLETE (2026-03-24)
+
+---
+
+---
+
+---
+
+## Session Log: 2026-03-24 — Financial Calculator (Prompt 1.4)
+
+**Status: Financial calculator — COMPLETE**
+
+### What Was Done
+
+Created `lib/financial-calculator.ts` — 12 exported pure functions covering all ECV variants, Risk-Return, Productivity Index, Technical Probability, NPVI, and an orchestrator. No side effects, no React/Zustand imports, fully unit-testable without DOM setup.
+
+### File Created
+
+| File | Contents |
+|-|-|
+| `lib/financial-calculator.ts` | 12 pure calculation functions (~290 LOC), full JSDoc with Cooper citations |
+
+### Functions Implemented
+
+| Function | Purpose | Notes |
+|-|-|-|
+| `calculatePV` | Discounted PV of cash flows | Empty array → 0; year 0 = launch year |
+| `calculateEcvForGate` | PRIMARY gate-specific ECV (G1-G5) | Gate 1 → null; G2-G5 use correct Cooper formulas |
+| `calculateEcvStandard` | Simplified single-probability ECV | Backward compat / early-stage only |
+| `calculateEcvTwoFactor` | Two-factor ECV separating Pc and Pts | `[(PV × Pcs - C) × Pts] - D` |
+| `calculateRmFactor` | RM-Factor for Agile ECV | Edge cases: N≤0→null, N=1→1, P=0→1/N, P=1→0 |
+| `calculateEcvAgile` | Agile ECV via RM-Factor | Delegates to calculateRmFactor; propagates null |
+| `calculateRiskReturnRatio` | Single-stage Risk-Return (P×R-C)/C | C=0 → null |
+| `calculateRiskReturnAgile` | Agile Risk-Return [N×(P×R-RM×C)]/C | C=0 → null; also propagates RM-Factor null |
+| `calculateProductivityIndex` | PI = ECV / resourcesRemaining | Uses ECV (not NPV); resources=0 → null |
+| `calculateTechProbability` | 4-factor tech probability scoring | Cooper Table 2: 9.0×mean+5.5, clamped [0,100] |
+| `calculateNpvi` | New Product Vitality Index | % of sales from last N years; totalSales=0 → null |
+| `calculateAllFinancials` | Orchestrator for all derived fields | Immutable — returns new object via spread |
+
+### Key Design Decisions
+
+| Decision | Choice | Reason |
+|-|-|-|
+| Gate 1 ECV in orchestrator | Stored as 0 (sentinel); UI must check gateNumber | Gate-specific ECV returns null for G1; Zod schema requires `ecv: z.number()` (not nullable) |
+| RM-Factor P=0 case | Returns 1/N | With P=0, project always fails; cost risk = full amount per iteration = 1/N per sprint |
+| RM-Factor denominator guard | Explicit `if (denominator === 0) return null` | Defensive against floating-point edge cases near P=1 |
+| calculateAllFinancials total cost | `d + c` as cost proxy for RR | Matches Cooper's standard ECV cost base; no separate agile cost field on ProjectFinancials |
+| NPVI lookback default | 5 years | Cooper standard; configurable via parameter |
+| Negative ECV | Not guarded | Cooper explicitly notes negative ECV can be valid (strategic/TD projects) |
+| Probabilities | 0-1 throughout | Per spec and CLAUDE.md — never 0-100 in functions |
+
+### Edge Cases Handled
+
+| Edge Case | Behavior |
+|-|-|
+| Empty cashFlows | calculatePV returns 0 |
+| gateNumber = 1 | calculateEcvForGate returns null; orchestrator stores ecv=0 |
+| gateNumber outside 1-5 | Falls through to null (default case) |
+| iterations = 0 or negative | calculateRmFactor returns null |
+| iterations = 1 | calculateRmFactor returns 1 (no risk spread) |
+| P = 0 (probability=0) | calculateRmFactor returns 1/N |
+| P = 1 (guaranteed success) | calculateRmFactor returns 0 |
+| C = 0 in Risk-Return | Returns null (division guard) |
+| resourcesRemaining = 0 | calculateProductivityIndex returns null |
+| totalAnnualSales = 0 | calculateNpvi returns null |
+| Negative ECV | Valid result — no guard applied |
+
+### Robo-Picker Fixture Verification
+
+Manual verification against Cooper's published Gate 3 case (Cooper 2019):
+- Inputs: S=$8,000K, Pd=0.625, Pv=0.80, Pc=0.60, D=$600K, V=$700K, C=$500K
+- Pt = 0.625 × 0.80 = 0.50
+- Ps = 0.60 × 0.50 = 0.30
+- ECV = 8000×0.30 - 500×0.50 - 700×0.625 - 600 = 2400 - 250 - 437.5 - 600 = **$1,112.5K** ✓
+
+### Build Results
+
+- `npm run build`: **0 TypeScript errors**, 18 routes compiled ✓
+
+---
+
+## Session Log: 2026-03-24 — PRISM Calculation Engine (Prompt 1.3)
+
+**Status: PRISM calculator — COMPLETE**
+
+### What Was Done
+
+Created `lib/prism-calculator.ts` — a pure-function PRISM scoring engine with 8 exported functions. No side effects, no React/Zustand imports, fully unit-testable without DOM setup.
+
+### File Created
+
+| File | Contents |
+|-|-|
+| `lib/prism-calculator.ts` | 8 pure calculation functions (330 LOC), full JSDoc with Cooper citations |
+
+### Functions Implemented
+
+| Function | Purpose | Notes |
+|-|-|-|
+| `calculateSubFactorAverage` | Average a sub-factor score across raters | Skips raters with no record for that criterion (not counted in denominator) |
+| `calculateCriterionScore` | Weighted sub-factor average for one criterion (0-10) | Reads weights from PRISM_CRITERIA constant; denominator uses actual weight sum |
+| `calculateTotalPrismScore` | Σ(criterionScore × criterionWeight) for all 7 criteria (0-100) | Scale works naturally: 10-point criteria × weight sum 10 = max 100 |
+| `calculatePs` | Convert PRISM score to Ps via lookup/linear/logistic models | Full piecewise linear interpolation with binary search for lookup mode |
+| `calculateGroupStats` | Per-criterion mean + σ + debate zones across raters | Sample std dev (÷N-1) for N≥2; σ=0 guaranteed for single rater |
+| `calculateImpact` | (criterionScore − 5) × criterionWeight | Drives strengths/weaknesses waterfall chart |
+| `calculateAllPrism` | Orchestrator → returns full PrismCalculations | groupStats only attached when 2+ raters present |
+| `assertWeightIntegrity` | Runtime check that criterion and sub-factor weights all sum to 10 | Throws descriptive Error identifying the offending criterion |
+
+### Key Design Decisions
+
+| Decision | Choice | Reason |
+|-|-|-|
+| `calculateSubFactorAverage` signature | Takes `raterScores` as separate arg (not inside raters) | Matches type model: PrismRater ≠ PrismRaterScores; scores are separate records |
+| Sub-factor averages: skipped raters | Excluded from denominator, not counted as 0 | Prevents partial-save state from zeroing unscored criteria; matches real group sessions |
+| Lookup interpolation | Binary search + piecewise linear | Handles any number of anchors; defensively sorts input table |
+| Score clamping | All Ps outputs clamped to [0, 100] regardless of model type | Logistic is bounded by math; linear can overshoot at extremes |
+| Group stats on single rater | σ=0, no debate zones | Mathematically correct; σ undefined for N=1 in sample sense |
+| `groupStats` field | Only attached when raters.length ≥ 2 | Matches PrismCalculations type (optional field) and avoids misleading UI |
+| `assertWeightIntegrity` | Throws, not warns | Financial tool: silent failures are worse than loud crashes at startup |
+
+### Edge Cases Verified
+
+| Edge Case | Behavior |
+|-|-|
+| Zero raters | All scores 0, ps derived from score=0, no debate zones |
+| Single rater | Scores populated normally, stdDevs all 0, no debate zones |
+| All-zero scores | Total score 0, Ps ≈ 5% (lookup floor anchor) |
+| Unknown criterionId | `calculateCriterionScore` returns 0 (criterion not found) |
+| Lookup table out-of-order | Table is sorted ascending before use |
+| Score below lookup floor | Clamped to floor anchor's ps value |
+| Score above lookup ceiling | Clamped to ceiling anchor's ps value |
+| Logistic with no params | Returns 0 (model.logistic is undefined) |
+| Linear with no params | Returns 0 (model.linear is undefined) |
+
+### Ps Implementation Note
+
+The lookup model binary search correctly handles the 11-anchor DEFAULT_PS_MODEL. Verification at key published calibration points (Cooper, 2025):
+- score=74 → Ps=68% (Robo-Crop mean, 4 evaluators) — exact anchor hit
+- score=85 → Ps=82% (evaluator TAM) — exact anchor hit
+- score=50 → Ps=35% — exact anchor hit
+
+### Build & Test Results
+
+- `npm run build`: **0 TypeScript errors**, 18 routes compiled ✓
+- No new tests this session (calculator tests are the next step)
+
+---
+
+## Session Log: 2026-03-24 — Demo Portfolio Data
+
+**Status: Demo data complete (`data/demo-portfolio.ts`)**
+
+### What Was Done
+
+Created `data/demo-portfolio.ts` with 8 sample projects, 3 ideas, a portfolio object, and settings.
+
+### Files Created
+
+| File | Contents |
+|-|-|
+| `data/demo-portfolio.ts` | DEMO_PORTFOLIO, DEMO_PROJECTS (8), DEMO_IDEAS (3), isDemoData(), DEMO_PORTFOLIO_ID |
+
+### Projects Created (8 total)
+
+| Project | Innovation Type | Stage | Status | PRISM Total | Ps | ECV ($K) | Notes |
+|-|-|-|-|-|-|-|-|
+| Robo-Crop Autonomous Harvester | transformational | development | active | 74.0 | 68% | 1,791 | **Cooper RTM 2025 case study** — exact published scores for TAM/ROB/LEC/RW |
+| Robo-Picker Automated Sortation | adjacent | development | active | 50.0 | 35% | **1,112.5** | **Mandatory ECV fixture** — Cooper (2019) exact values |
+| ThermalShield Pro Coating | incremental | testing | active | 79.0 | 74.6% | 3,775 | High PI (13.5), near-launch |
+| NovaBind Biopolymer Adhesive | transformational | business-case | active | 67.2 | 58.8% | -70 | Negative ECV, strategic hold |
+| FlexSeal 360 Pipe Repair Kit | incremental | scoping | on-hold | 71.8 | 66% | 780 | Portfolio gridlock example |
+| SynFlow Smart Valve Platform | adjacent | discovery | killed | 44.0 | 22.2% | -2,980 | Must-meet failed — killed at Gate 1 |
+| CleanBurn Combustion Catalyst | transformational | post-launch | completed | 85.0 | 82% | 14,100 | Launched Q1 2025, NPVI contribution |
+| QuietFlow Acoustic Insulation | adjacent | launch | active | 73.6 | 67.4% | 5,139 | Gate 5 approved, launch phase |
+
+### Ideas Created (3 total)
+
+| Idea | Status |
+|-|-|
+| Self-Healing Pipeline Liner | under-review |
+| Wearable Vibration Monitor | submitted |
+| Recyclable Thermal Packaging Film | submitted |
+
+### Key Assumptions & Design Decisions
+
+| Item | Decision | Reason |
+|-|-|-|
+| Robo-Crop sub-factor scores | All sub-factors set uniformly to criterion-level target score | RTM paper publishes criterion-level means only; uniform scores produce exact criterion targets. LTS σ=2.24 produces correct debate zone flag. |
+| Robo-Picker Ps vs ECV Pc | PRISM total≈50→Ps=35%; ECV uses Pd/Pv/Pc directly (not PRISM Ps) | ECV fixture uses Cooper's probability inputs (Pd=0.625, Pv=0.80, Pc=0.60); PRISM Ps is separate output |
+| NovaBind ECV negative | -$70K ECV at Gate 2, Go decision | Demonstrates strategic override of ECV for transformational/sustainability plays (Cooper's note on TD projects) |
+| SynFlow status=killed | Killed at Gate 1, must-meet failed | Demonstrates "Gates with Teeth" — kill decision with must-meet criterion failure |
+| Gate ECV formulas | Strictly gate-specific per CLAUDE.md | G2/G3/G4/G5 formulas used per gateNumber — never single standard formula |
+| Strategic bucket targets | 30% incremental / 30% adjacent / 40% transformational | Per task spec (not 70/20/10 — demo uses balanced allocation) |
+| CleanBurn probabilities | All 1.0 at post-launch | Project complete; probabilities realized |
+| Financial units | All in $K | Consistent with Cooper's published ECV worked examples |
+
+### Mandatory Fixture Verification
+
+**Robo-Picker Gate 3 ECV** (Cooper 2019):
+- Inputs: S=$8,000K, Pd=0.625, Pv=0.80, Pc=0.60, D=$600K, V=$700K, C=$500K
+- Pt = Pd×Pv = 0.625×0.80 = 0.50
+- Ps = Pc×Pt = 0.60×0.50 = 0.30
+- ECV = 8000×0.30 - 500×0.50 - 700×0.625 - 600 = 2400 - 250 - 437.5 - 600 = **$1,112.5K** ✓
+
+### Build & Test Results
+
+- `npm run build`: **0 TypeScript errors**, 18 routes compiled
+
+---
+
+---
+
+## Session Log: 2026-03-24 — Data & Types (Prompt 1.2)
+
+**Status: Layer 1 Data & Types — COMPLETE**
+
+### What Was Done
+
+Defined all PrismOS core TypeScript interfaces and Zod schemas (Prompt 1.2 of 18).
+
+### Files Created
+
+| File | Contents |
+|-|-|
+| `types/prism-portfolio.ts` | Portfolio, PortfolioSettings, StrategicBucket, PsModelConfig, PsModelType interfaces + Zod schemas |
+| `types/prism-criteria.ts` | PRISM_CRITERIA constant (7 criteria, 20 sub-factors, all weights + scoring guidance), CriterionDefinition, SubFactorDefinition, weight assertion helpers |
+| `types/prism-evaluation.ts` | PrismEvaluationModel, PrismRater, CriterionScore, PrismRaterScores, PrismCalculations interfaces + Zod schemas |
+| `types/ecv.ts` | EcvFormulaVariant enum, EcvSnapshot (gate-specific audit trail), AgileEcvInputs interfaces + Zod schemas |
+| `types/gate.ts` | GateDecisionModel with resourcesCommitted/committedFTEs/committedBudget, MustMeetCriterion, ShouldMeetCriterion, GateDecisionOutcome + Zod schemas |
+| `types/prism-project.ts` | PrismProject (all Cooper fields), PrismProjectStatus ('red-flag' included), StageGateStage, InnovationType, ProcessVariant, TrackType, PrismTeamMember, PrismStakeholder, ProjectFinancials + Zod schemas |
+| `types/idea-model.ts` | IdeaModel (submit→under-review→promoted→declined), IdeaStatus + Zod schemas |
+| `data/constants.ts` | DEFAULT_PS_MODEL (11-point lookup table), PRISM_CRITERIA re-export, DEBATE_ZONE_THRESHOLD, TRL_LABELS, GATE_ECV_FORMULA_DESCRIPTIONS, NPVI benchmarks |
+| `types/index.ts` | Updated barrel file — new PrismOS exports added with namespace-safe aliases |
+
+### Key Design Decisions
+
+| Decision | Choice | Rationale |
+|-|-|-|
+| File naming | `prism-project.ts`, `prism-portfolio.ts`, etc. | Avoids collision with existing PIC type files; backward compat preserved |
+| Barrel exports | Named re-exports with aliases (PRISM_CRITERIA_V2, PrismCriterionScore, PrismGateOutcomeSchema) | Prevents conflicts with legacy PIC exports in prism.ts / gate-decision.ts |
+| Type imports in interface blocks | `import type` at top of file | Fixes TS error where `export type { X }` at bottom doesn't satisfy interface body references |
+| PsModelType re-export | `export type { PsModelType } from './prism-portfolio'` | DRY — consumers of prism-evaluation.ts don't need to import from prism-portfolio.ts |
+
+### Critical Spec Compliance Notes
+
+- `PRISM_CRITERIA` constant has all 20 sub-factors with weights + scoring guidance (low/high anchors).
+- `DEFAULT_PS_MODEL` uses 11-point lookup table from spec (score: 0→100, ps: 5→95). Linear fallback slope=1.2255, intercept=-22.56 (NOT deprecated 1.29/-27.61).
+- `probabilityCommercialSuccess` (Pc) and `probabilityOverallSuccess` (Ps) have explicit JSDoc warnings against confusion.
+- `resourcesRemaining` field has JSDoc noting PI must use this, not total devCost.
+- `GateDecisionModel.resourcesCommitted` boolean present; JSDoc warns of "hollow Go" if Go + false.
+- `ProjectFinancials` has all four probability factors (Pf, Pd, Pv, Pc) plus derived Pt and Ps.
+- `gateNumber` (1-5) on `PrismProject`; JSDoc states it controls ECV formula selection.
+- `trl` (1-9) typed as `z.number().int().min(1).max(9)` — never string.
+- `processVariant` and `trackType` both present with correct union types.
+- `vocEvidenceNotes` optional string on PrismProject.
+
+### Deviations from Spec
+
+| Item | Spec Said | What Was Done | Reason |
+|-|-|-|-|
+| File paths | `src/types/*.ts` | `types/*.ts` (no src/ prefix) | Project does not use src/ directory structure |
+| PRISM_CRITERIA export name | `PRISM_CRITERIA` | `PRISM_CRITERIA_V2` in barrel | Prevents name collision with legacy PIC constant in prism.ts |
+| CriterionScore type | `CriterionScore` | `PrismCriterionScore` in barrel | Prevents name collision with legacy PIC type in prism.ts |
+| GateDecisionOutcome | `GateDecisionOutcomeSchema` | `PrismGateOutcomeSchema` in barrel | Prevents collision with legacy `GateDecisionOutcomeEnum` |
+| Backward compat | Not specified | All legacy PIC types still exported | Existing components not broken |
+
+### Build & Test Results
+
+- `npm run build`: **0 TypeScript errors**, 18 routes compiled
+- `npm run test`: **17 suites, 193 tests, all passing**
+- No new tests added (types/schemas only; calculator tests are Prompt 1.3)
 
 ---
 
