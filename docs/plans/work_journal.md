@@ -84,5 +84,107 @@ See `docs/reviews/` for full reports. 23 issues found, all resolved:
 - [ ] Decide: send Cooper email before or after Phase 1 ships?
 
 ### Next Steps (Implementation)
-- [ ] Begin Phase 1 implementation (Prompt 1.1: Fork + scaffold)
-- [ ] Prompt 1.1 includes: move docs from `AI-PRISM/docs/` → `prismos/docs/`, gitignore report 09
+- [x] Prompt 1.1: Fork + scaffold — COMPLETE (2026-03-24)
+- [ ] Prompt 1.2: Layer 1 — Data & Types (PrismOS data model)
+
+---
+
+## Session Log: 2026-03-24 — Fork + Scaffold (Prompt 1.1)
+
+**Status: Layer 1: Data & Types — In Progress**
+
+### What Was Done
+
+Forked `pic-innovationos` to `C:\Users\jswanson\dyad-apps\prismos\` as a clean scaffold for PrismOS. This is Prompt 1.1 of the 18-prompt implementation plan.
+
+### What Was Removed (PIC-Specific Domains)
+
+| Domain | Files Deleted | Reason |
+|-|-|-|
+| Bayh-Dole / IP disclosure | `types/ip-disclosure.ts`, `store/ip-slice.ts`, `components/ip/` (full dir), `app/ip/` | PIC federal grant compliance, not relevant to PRISM portfolio |
+| Regional assets | `types/regional-asset.ts`, `store/asset-map-slice.ts`, `components/assets/` (full dir), `app/assets/` | Physical infrastructure tracking for PIC |
+| Membership / Revenue | `types/membership.ts`, `store/revenue-slice.ts`, `components/revenue/` (full dir), `app/revenue/` | PIC membership governance |
+| Cost-share ledger | `store/cost-share-slice.ts`, `components/cost-share/` (full dir) | EDA grant compliance specific to PIC |
+| Workforce placements | `types/workforce.ts`, `store/workforce-slice.ts`, `components/workforce/` (full dir), `app/workforce/` | PIC workforce development program |
+| PIC logos/branding | Removed from Header, Sidebar, HealthStrip | App renamed PrismOS |
+| 6 store test files | `store/__tests__/` (ip, asset-map, cost-share, revenue, workforce slice tests) | Slices deleted |
+
+### What Was Kept
+
+All core architecture preserved:
+- App Router structure (15 routes: dashboard, pipeline, risk, impact, governance, reports, partners, ideas, funding/pipeline, settings, sign-in/up, reference group)
+- Repository abstraction: `createRepo()`, localStorage, Turso — reduced from 13 collections to 7
+- Zustand slice pattern + Immer: 10 slices kept (project, portfolio, prism, ideas, filter, fundingPipeline, impact, gateDecision, governance, partner)
+- Zod schema pattern throughout
+- Clerk auth integration (optional)
+- Vitest configuration (17 suites, 193 tests)
+- All shadcn/ui components
+- Recharts wrappers
+- Ideas pipeline (types, components, store)
+- Project lifecycle (stages, tasks, risks, milestones, gate decisions)
+- PRISM evaluation drawer (6-scenario, multi-rater)
+- Dashboard (KPI cards, stage funnel, sector distribution, TRL heatmap)
+- Governance calendar + meeting prep
+- Impact ledger
+- Funding pipeline (kanban)
+- Partner ecosystem
+
+### Files Updated (Key)
+
+| File | Change |
+|-|-|
+| `package.json` | name→prismos, license→MIT, author→John Swanson, next→^15.5.9 (CVE fix) |
+| `.gitignore` | Added `docs/research/09-competitive-landscape.md` and `docs/reviews/` |
+| `store/index.ts` | Removed 5 PIC slices from AppStore type and create() call |
+| `repo/types.ts` | Removed 6 PIC collections from Repository interface |
+| `repo/local-storage.ts` | Removed 6 PIC collections; renamed keys from `pic-ios-*` to `prismos-*` |
+| `repo/turso-actions.ts` | Removed 6 PIC collections from TABLE_CONFIG |
+| `repo/turso-repo.ts` | Removed 6 PIC collections |
+| `repo/schema.sql` | 13 tables → 7 tables |
+| `data/seed.ts` | Removed 6 PIC collections from SEED_DATA |
+| `components/providers/StoreProvider.tsx` | Removed 6 PIC collections from hydration |
+| `components/shared/Sidebar.tsx` | Removed workforce/ip/assets/revenue from nav; PIC branding → PrismOS |
+| `components/shared/Header.tsx` | Removed PIC logo images; title → PrismOS |
+| `components/shared/HealthStrip.tsx` | Removed regionalAssets dependency |
+| `components/reference/funding-page-client.tsx` | Removed cost-share components; simplified to funding sources only |
+| `components/governance/meeting-prep.tsx` | Removed membershipRecords dependency |
+| `components/risk/kpi-tracker.tsx` | Removed workforcePlacements dependency |
+| `components/partners/partner-detail-drawer.tsx` | Removed workforce/membership/revenue dependencies |
+| `components/reports/reports-page-client.tsx` | Removed 6 PIC collections from context |
+| `lib/report-data-assembler.ts` | Removed PIC-specific data sources (workforce, cost-share, ip, assets, membership, revenue) |
+| `lib/report-templates.ts` | Removed EDA federal + Annual IP templates; replaced with generic portfolio templates |
+| `app/layout.tsx` | Updated metadata title/description for PrismOS |
+| `types/index.ts` | Removed 5 deleted type exports |
+
+### Docs Copied from AI-PRISM
+
+- `docs/research/` — 13 research reports (328 KB total; report 09 gitignored)
+- `docs/plans/` — spec.md, work_journal.md, prompt_plan.md, CLAUDE.md
+- `CLAUDE.md` (root) — agent guide copied from AI-PRISM docs/plans/CLAUDE.md
+
+### Build & Test Results
+
+- `npm run build`: **0 TypeScript errors**, 15 routes compiled
+- `npm run test`: **17 suites, 193 tests, all passing**
+- Next.js version: 15.5.12 (CVE-2025-66478 patched)
+- Initial commit: `b3a8d29` (295 files)
+
+### Issues Encountered & Fixed
+
+1. **node_modules removal** — PowerShell `Remove-Item` failed on lucide-react (too many nested files). Used `cmd /c "rmdir /s /q"` instead.
+2. **layout.tsx apostrophe** — `sed` couldn't replace single-quoted string with apostrophe. Fixed by changing string delimiter to double quotes.
+3. **turso-actions.ts** — Still imported deleted types after turso-repo.ts was updated. Required separate rewrite.
+4. **HealthStrip** — Had a `regionalAssets` store dependency that caused TypeScript error. Simplified to remove Facility indicator.
+5. **meeting-prep.tsx** — Referenced `membershipRecords` from deleted slice. Replaced with hardcoded 0.
+6. **kpi-tracker.tsx** — Referenced `workforcePlacements`. Removed; KPI now driven by impact entries only.
+7. **partner-detail-drawer.tsx** — Referenced 3 deleted slices. Rewritten to remove workforce/membership/revenue tabs.
+8. **funding-page-client.tsx** — Entire cost-share section referenced deleted components. Simplified to funding sources display only.
+9. **report-data-assembler.ts + report-templates.ts** — Multiple PIC-specific data sources. Both rewritten to remove EDA/workforce/IP/assets/membership/revenue data sources.
+
+### Remaining PIC Seed Data (Not a Build Error)
+
+The seed files (`seed-portfolio-config.ts`, `seed-projects.ts`) still contain PIC-specific data (GAC, Greater Akron Chamber, real project names). This is expected — the seed data will be replaced with Cooper's published case study data in a later prompt. Not a build issue, just cosmetic.
+
+### Note: Next.js Version
+
+`npm install` resolved to `15.5.12` (beyond the requested `^15.5.9` minimum). This is acceptable — both patch CVE-2025-66478.
