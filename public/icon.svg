@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="prism-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e3a5f"/>
+      <stop offset="100%" stop-color="#2d5a8e"/>
+    </linearGradient>
+    <linearGradient id="light-grad" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+  </defs>
+  <!-- Prism body -->
+  <polygon points="256,48 432,400 80,400" fill="url(#prism-grad)" stroke="#1e3a5f" stroke-width="8"/>
+  <!-- Light refraction band -->
+  <polygon points="256,48 320,224 192,224" fill="url(#light-grad)" opacity="0.85"/>
+  <!-- Inner facet highlight -->
+  <polygon points="256,120 340,340 172,340" fill="none" stroke="#F59E0B" stroke-width="3" opacity="0.4"/>
+  <!-- Bottom highlight -->
+  <line x1="120" y1="400" x2="392" y2="400" stroke="#F59E0B" stroke-width="6" stroke-linecap="round" opacity="0.6"/>
+</svg>
