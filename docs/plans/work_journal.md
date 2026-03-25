@@ -89,10 +89,118 @@ See `docs/reviews/` for full reports. 23 issues found, all resolved:
 - [x] Prompt 1.3 (Demo Data): `data/demo-portfolio.ts` — COMPLETE (2026-03-24)
 - [x] Prompt 1.3: Layer 1 — PRISM calculation engine (`lib/prism-calculator.ts`) — COMPLETE (2026-03-24)
 - [x] Prompt 1.4: Layer 1 — ECV & Financial calculation functions — COMPLETE (2026-03-24)
+- [x] Prompt 1.5: Layer 1 — Portfolio Analytics (`lib/portfolio-analytics.ts`) — COMPLETE (2026-03-24)
+- [x] Prompt 2.1: Layer 2 — Zustand store slices (5 new PrismOS slices) — COMPLETE (2026-03-24)
 
 ---
 
 ---
+
+---
+
+---
+
+## Session Log: 2026-03-24 — Portfolio Analytics (Prompt 1.5)
+
+**Status: Portfolio analytics — COMPLETE**
+
+### What Was Done
+
+Created `lib/portfolio-analytics.ts` — 7 exported pure functions for portfolio-level analysis. No side effects, no store/repo imports, fully unit-testable without DOM setup.
+
+### File Created
+
+| File | Contents |
+|-|-|
+| `lib/portfolio-analytics.ts` | 7 pure analytics functions (~290 LOC), full JSDoc with Cooper citations |
+
+### Functions Implemented
+
+| Function | Purpose | Key Design Notes |
+|-|-|-|
+| `calculateBucketAllocation` | Strategic bucket actual vs. target % | ECV-weighted; count fallback when total ECV=0; bucket matched by name.toLowerCase() == innovationType |
+| `rankByProductivityIndex` | Sort active projects by PI descending | Null PI (resources=0) ranks last; uses cached productivityIndex or re-derives from ECV/resourcesRemaining |
+| `detectPipelineGridlock` | Detect resource overload, identify kill candidates | Only counts projects whose resourcesRemainingUnit matches supplied unit; kill candidates = lowest PI first |
+| `calculateGateHealth` | Gate decision health across all projects | Kill rate = (kill+recycle)/total; avgMustMeetPassRate across all decision records; gatesWithTeeth = killRate > 0.20 |
+| `buildEcvTimeSeries` | Chronological ECV snapshot series for one project | Pulls ecvSnapshot from gateDecisions; skips null ECVs; sorted by gateNumber |
+| `generateBubbleChartData` | Portfolio bubble chart data points | x=PRISM totalScore, y=ECV, size=resourcesRemaining, color=innovationType→hex; active only |
+| `generatePortfolioKpis` | Top-level KPI summary | activeProjects = strictly 'active'; totalPipelineValue includes all non-killed/non-completed; Ps from latest evaluation |
+
+### Key Design Decisions
+
+| Decision | Choice | Reason |
+|-|-|-|
+| Active definition | status !== 'killed' && !== 'completed' | on-hold and red-flag projects still consume resources and affect pipeline |
+| `activeProjects` KPI | Strictly status='active' only | UI convention: "active count" excludes on-hold/red-flag for headline number |
+| Bucket matching | `bucket.name.toLowerCase() === project.innovationType` | Demo data has bucket names "Incremental"/"Adjacent"/"Transformational" — simple lowercase match avoids a dedicated `innovationType` field on bucket |
+| Kill candidates sort | null PI first, then ascending PI | Projects with no remaining resources are economically indefensible; lowest PI = lowest return per $ invested |
+| `generateBubbleChartData` ECV | Raw `financials.ecv` | No recalculation; trusts the stored gate-specific ECV from the last orchestrator run |
+| `buildEcvTimeSeries` | Gate decisions only (not current ecv) | Provides historical trajectory; current state is a separate data point |
+| Ps threshold for highRiskCount | < 40 (%) | Cooper's published Ps distribution: < 40% signals below-average prospects |
+
+### Build Results
+
+- `npm run build`: **0 TypeScript errors**, 18 routes compiled ✓
+
+---
+
+## Session Log: 2026-03-24 — Zustand Store Slices (Prompt 2.1)
+
+**Status: Store slices — COMPLETE**
+
+### What Was Done
+
+Created 5 new Zustand store slices for PrismOS data types, wired them into the combined store and StoreProvider. Zero existing slices broken.
+
+### Files Created / Modified
+
+| File | Action | Contents |
+|-|-|-|
+| `store/prism-portfolio-slice.ts` | NEW | Portfolio settings slice (discount rate, Ps model, strategic buckets) |
+| `store/prism-evaluation-slice.ts` | NEW | PRISM evaluation slice (evaluations by project, rater management, auto-recalc) |
+| `store/prism-financial-slice.ts` | NEW | Financial slice (cash flows, patch financials, auto-recalc ECV/PI) |
+| `store/prism-project-slice.ts` | NEW | PrismProject + IdeaModel arrays, first-visit demo data loading |
+| `store/settings-slice.ts` | NEW | UI settings (theme, tourCompleted) |
+| `store/index.ts` | MODIFIED | AppStore type + useStore creator updated with 5 new slices |
+| `components/providers/StoreProvider.tsx` | MODIFIED | Calls `loadPrismData()`, `loadPortfolioSettings()`, `loadUiSettings()` after legacy hydration |
+
+### Architecture Decisions
+
+| Decision | Choice | Reason |
+|-|-|-|
+| PrismProject storage | `prismProjects` array in-slice, localStorage directly | Decoupled from legacy repo abstraction; the repo interface covers legacy Project type only |
+| First-visit detection | `localStorage.getItem(PROJECTS_KEY) === null` | Clean sentinel: null = key never written; empty array = user deleted all projects |
+| Demo data seeding | `DEMO_PROJECTS`, `DEMO_IDEAS`, `DEMO_PORTFOLIO` from `data/demo-portfolio.ts` | Single source of truth; seeded on first visit, persisted immediately |
+| Evaluation mutations | Write-through to `prismProjects[].prismEvaluations[]` | Evaluation data lives on the project; no separate evaluations map to keep in sync |
+| Auto-recalculation | Every mutation calls `calculateAllPrism()` or `calculateAllFinancials()` | Calculations are never stale in-memory; pure functions from `lib/` — no inline math in slices |
+| gateNumber dispatch | `calculateAllFinancials(financials, project.gateNumber)` | Gate-specific ECV — CLAUDE.md rule enforced at the slice layer |
+| Naming conflicts | New action names prefixed: `addPrismRater`, `removePrismRater`, `updatePrismRaterScore`, `addProjectCashFlow`, `removeProjectCashFlow` | Legacy `PrismSlice` (pic-innovationos) has `addRater`, `updateRaterScore`, `addCashFlow`, `removeCashFlow` with different signatures — TypeScript union type conflict resolved by distinct names |
+| Portfolio settings persistence | `prismos-portfolio-settings` localStorage key, Zod safeParse on load | Consistent with existing `local-storage.ts` pattern; settings are per-device, not repo data |
+| UI settings persistence | `prismos-ui-settings` localStorage key, separate from portfolio data | Theme/tour state is device preference, not portfolio state |
+| StoreProvider integration | New slices loaded after legacy hydration via `useStore.getState()` calls | Avoids re-render loop; PrismOS slices are synchronous localStorage reads, not async repo calls |
+
+### Key Naming Conflict Resolution
+
+The legacy `PrismSlice` (from pic-innovationos) exports `addRater`, `updateRaterScore`, `addCashFlow`, `removeCashFlow` with different type signatures from what PrismOS needs. Rather than modifying legacy slices (which would break existing components), new slices use distinct names:
+
+| Legacy action | New PrismOS action |
+|-|-|
+| `addRater(scenarioId, rater)` | `addPrismRater(projectId, evaluationId, rater)` |
+| `removeRater(...)` | `removePrismRater(...)` |
+| `updateRaterScore(scenarioId, raterId, subFactorId, score)` | `updatePrismRaterScore(projectId, evaluationId, raterId, criterionId, subFactorId, score)` |
+| `addCashFlow(scenarioId, cashFlow: {id, value, year})` | `addProjectCashFlow(projectId, cashFlow: {year, amount})` |
+| `removeCashFlow(scenarioId, cashFlowId)` | `removeProjectCashFlow(projectId, year)` |
+
+### Build Results
+
+- `npm run build`: **0 TypeScript errors**, 18 routes compiled ✓
+- `npm run test`: **17 test files, 193 tests — all passed** ✓
+
+### Next Steps (Implementation)
+
+- [ ] Prompt 2.2: PrismProject CRUD UI (project list, add/edit form)
+- [ ] Prompt 2.3: PRISM evaluation drawer (scoring UI with discrete buttons)
+- [ ] Prompt 2.4: ECV / Financials form
 
 ---
 

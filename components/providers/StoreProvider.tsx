@@ -80,6 +80,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         partners,
         isHydrated: true,
       });
+
+      // PrismOS slices — load from localStorage independently of the repo
+      useStore.getState().loadPrismData();
+      useStore.getState().loadPortfolioSettings();
+      useStore.getState().loadUiSettings();
     }
 
     hydrate().catch((error) => {

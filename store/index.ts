@@ -9,6 +9,12 @@ import { createPartnerSlice, type PartnerSlice } from './partner-slice';
 import { createPortfolioSlice, type PortfolioSlice } from './portfolio-slice';
 import { createPrismSlice, type PrismSlice } from './prism-slice';
 import { createProjectSlice, type ProjectSlice } from './project-slice';
+// PrismOS new slices
+import { createPrismPortfolioSlice, type PrismPortfolioSlice } from './prism-portfolio-slice';
+import { createPrismEvaluationSlice, type PrismEvaluationSlice } from './prism-evaluation-slice';
+import { createPrismFinancialSlice, type PrismFinancialSlice } from './prism-financial-slice';
+import { createPrismProjectSlice, type PrismProjectSlice } from './prism-project-slice';
+import { createSettingsSlice, type SettingsSlice } from './settings-slice';
 
 export type AppStore = ProjectSlice &
   PortfolioSlice &
@@ -19,7 +25,13 @@ export type AppStore = ProjectSlice &
   GateDecisionSlice &
   GovernanceSlice &
   PartnerSlice &
-  FilterSlice & {
+  FilterSlice &
+  // PrismOS new slices
+  PrismPortfolioSlice &
+  PrismEvaluationSlice &
+  PrismFinancialSlice &
+  PrismProjectSlice &
+  SettingsSlice & {
     isHydrated: boolean;
   };
 
@@ -34,5 +46,11 @@ export const useStore = create<AppStore>()((...args) => ({
   ...createGovernanceSlice(...args),
   ...createPartnerSlice(...args),
   ...createFilterSlice(...args),
+  // PrismOS new slices
+  ...createPrismPortfolioSlice(...args),
+  ...createPrismEvaluationSlice(...args),
+  ...createPrismFinancialSlice(...args),
+  ...createPrismProjectSlice(...args),
+  ...createSettingsSlice(...args),
   isHydrated: false,
 }));
