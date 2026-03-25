@@ -23,6 +23,7 @@ import { stageColor } from '@/lib/format-utils';
 import { cn } from '@/lib/utils';
 import { useStore } from '@/store';
 import { ActivityTab } from './activity-tab';
+import { AiPromptsTab } from './ai-prompts-tab';
 import { EvaluationsTab } from './evaluations-tab';
 import { GateDecisionsTab } from './gate-decisions-tab';
 import { OverviewTab } from './overview-tab';
@@ -62,13 +63,14 @@ export function ProjectDetailDrawer({
               </SheetHeader>
 
               <Tabs defaultValue="overview" className="mt-6">
-                <TabsList className="grid h-auto w-full grid-cols-3 gap-1 md:grid-cols-7">
+                <TabsList className="grid h-auto w-full grid-cols-4 gap-1 md:grid-cols-8">
                   <TabsTrigger value="overview">Overview</TabsTrigger>
                   <TabsTrigger value="tasks">Tasks</TabsTrigger>
                   <TabsTrigger value="risks">Risks</TabsTrigger>
                   <TabsTrigger value="financials">Financials</TabsTrigger>
                   <TabsTrigger value="evaluations">Evaluations</TabsTrigger>
                   <TabsTrigger value="gates">Gate Decisions</TabsTrigger>
+                  <TabsTrigger value="ai-prompts">AI Prompts</TabsTrigger>
                   <TabsTrigger value="activity">Activity</TabsTrigger>
                 </TabsList>
 
@@ -80,6 +82,7 @@ export function ProjectDetailDrawer({
                   <EvaluationsTab project={project} onRunEvaluation={() => setPrismOpen(true)} />
                 </TabsContent>
                 <TabsContent value="gates"><GateDecisionsTab project={project} /></TabsContent>
+                <TabsContent value="ai-prompts"><AiPromptsTab project={project} /></TabsContent>
                 <TabsContent value="activity"><ActivityTab project={project} /></TabsContent>
               </Tabs>
 

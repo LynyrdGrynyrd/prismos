@@ -11,7 +11,71 @@ Build **PrismOS**, a free, open-source (MIT) innovation portfolio management pla
 
 ---
 
-## Current Status: Batch B-4 (5.4) — Financial Modeling View Complete
+## Current Status: Batch B-5 (5.6) — Methodology Hub + AI Prompts Complete
+
+**Date**: 2026-03-25
+
+### Batch B-5 (5.6): Methodology Hub + AI Prompt Generation (2026-03-25)
+
+Implemented the methodology hub at `/methodology` and the AI prompt generation tab in the project detail drawer.
+
+**Components created:**
+- `data/methodology-frameworks.ts` — Framework definitions for all 12 frameworks (8 Cooper, 4 complementary) with theory, formula, citation, and "Try it" links.
+- `components/methodology/MethodologyHub.tsx` — Hub page with cards for all 12 frameworks, organized into Cooper and Complementary sections.
+- `components/methodology/FrameworkDetail.tsx` — Individual framework page with theory paragraphs, formula in code block, citation with year, and "Try it" CTA button.
+- `app/methodology/page.tsx` — Hub route page.
+- `app/methodology/[frameworkId]/page.tsx` — Dynamic route with `generateStaticParams` for all 12 frameworks. Uses `notFound()` for invalid IDs.
+- `components/project-detail/ai-prompts-tab.tsx` — AI Prompts tab for the project detail drawer. Three prompt types (PRISM evaluation, Portfolio analysis, Gate review) with formatted preview, copy-to-clipboard via Sonner toast, and LLM paste instruction. Looks up PrismProject from store; falls back gracefully when not found.
+- `components/project-detail/project-detail-drawer.tsx` — Added "AI Prompts" tab (8th tab) wired to AiPromptsTab.
+
+**8 Cooper framework pages:**
+- PRISM, ECV Standard, ECV Two-Factor, ECV Gate-Specific, Productivity Index, Strategic Buckets, Gates with Teeth, NPVI
+
+**4 complementary framework pages (spec 5.9):**
+- Design Thinking, Jobs-to-Be-Done, Lean Startup, Innovation Ambition Matrix
+
+**Tests added (50 new, 785 total):**
+- `components/methodology/__tests__/MethodologyHub.test.tsx` — 7 tests: section headings, all 8 Cooper cards, all 4 complementary cards, 12 total cards, correct links, count badges.
+- `components/methodology/__tests__/FrameworkDetail.test.tsx` — 12 tests (one per framework via `it.each`): name, theory, formula section, citation, "Try it" link, back link.
+- `components/project-detail/__tests__/AiPromptsTab.test.tsx` — 6 tests: heading, 3 tabs, copy button, LLM instruction, prompt preview, fallback without PrismProject.
+
+**Build & Test Results:**
+- `npm run build`: **0 errors**, all 12 methodology pages statically generated
+- `npm run test`: **44 suites, 785 tests, all passing** (50 new tests)
+
+---
+
+## Previous Status: Batch B-5 (5.5) — Pipeline Grid View Complete
+
+**Date**: 2026-03-25
+
+### Batch B-5: 5.5 — Pipeline Grid View (2026-03-25)
+
+Implemented the pipeline view at `/app/projects/` — grid view only (no kanban, that's Phase 2).
+
+**Components created:**
+- `components/pipeline/ProjectGridView.tsx` — sortable table with 9 columns (Name, Stage, Innovation Type, Status, TRL, PRISM Score, Ps, ECV, PI). Sortable by clicking column headers. Filterable by stage, innovationType, status (multi-select). Click row navigates to project detail. StatusBadge for project status (color + icon, never color-only). Positive ECV green with TrendingUp icon, negative red with TrendingDown icon.
+- `components/pipeline/PipelineFilterBar.tsx` — filter bar with search input, multi-select dropdowns for Stage, Innovation Type, Status. Clear filters button.
+- `components/pipeline/PipelinePageContent.tsx` — composed pipeline page: header + "Add Project" button + filter bar + grid view. Grid only, no kanban toggle.
+- `components/pipeline/AddPrismProjectModal.tsx` — basic form for creating new PrismProject (name, description, stage, gate number, innovation type, process variant, track type, TRL, sponsor, lead).
+- `components/pipeline/ProjectDetailView.tsx` — project detail view with summary cards (Stage, Status, Innovation Type, TRL), PRISM/Financial summary cards, team info, links to PRISM Scoring and Financials sub-pages.
+- `app/projects/page.tsx` — route page for pipeline.
+- `app/projects/[id]/page.tsx` — route page for project detail.
+
+**Tests added (11 new, 760 total):**
+- `components/pipeline/__tests__/ProjectGridView.test.tsx` — 11 tests: renders all projects in table, all column headers present, StatusBadge with icon (never color-only), PRISM score and Ps display (-- for unevaluated), positive/negative ECV color coding with icons, filter by status, filter by search, empty state, no kanban code, sort by clicking headers, vitest-axe accessibility.
+
+**Phase 1 scope verified:**
+- No kanban view (Phase 2)
+- No gate health dashboard (Phase 2)
+- No pipeline gridlock detector (Phase 2)
+- No strategic buckets panel on pipeline (dashboard only)
+
+**Build**: `npm run build` passes. **Tests**: 41 files, 760 tests, all passing.
+
+---
+
+## Previous Status: Batch B-4 (5.4) — Financial Modeling View Complete
 
 **Date**: 2026-03-25
 
