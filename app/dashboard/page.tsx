@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { DashboardChartsSection } from '@/components/dashboard/charts-section';
+import { PrismDashboard } from '@/components/dashboard/PrismDashboard';
 
 export const metadata: Metadata = {
-  title: 'Dashboard | PIC InnovationOS',
+  title: 'Dashboard | PrismOS',
 };
 
 export default function DashboardPage() {
@@ -11,11 +11,11 @@ export default function DashboardPage() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Portfolio Dashboard</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Portfolio KPIs, funding posture, and recent activity across the PIC innovation pipeline.
+          KPIs, stage funnel, innovation mix, and portfolio risk-return at a glance.
         </p>
       </div>
 
-      <DashboardChartsSection />
+      <PrismDashboard />
     </div>
   );
 }

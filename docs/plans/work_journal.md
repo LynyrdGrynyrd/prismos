@@ -11,7 +11,37 @@ Build **PrismOS**, a free, open-source (MIT) innovation portfolio management pla
 
 ---
 
-## Current Status: Planning Complete
+## Current Status: Batch B-3 (5.3) — PRISM Scoring UI Complete
+
+**Date**: 2026-03-25
+
+### Batch B-3: 5.3 — PRISM Scoring View (2026-03-25)
+
+Implemented the full PRISM scoring interface as specified in the implementation plan.
+
+**Components created:**
+- `components/prism/PrismScoringForm.tsx` — 7-criterion accordion with ScoreButtonGroup (discrete buttons, NOT sliders), real-time weighted scores, total PRISM score (0-100)
+- `components/prism/PrismRadarChart.tsx` — 7-axis Recharts radar, amber fill at 20% opacity, collapsible panel, domain [0, 10]
+- `components/prism/PsDisplay.tsx` — large Ps percentage with color + icon (green >= 60%, amber 40-60%, red < 40%), model indicator, disclaimer text
+- `components/prism/ImpactChart.tsx` — horizontal diverging bar chart (Cooper Figure 2), navy = strength, rose = weakness, sorted by impact magnitude
+- `components/prism/PrismScoringView.tsx` — composed view wiring store data, two-column layout (form left, results right), auto-creates individual evaluation, back navigation
+- `app/projects/[id]/prism/page.tsx` — route page for PRISM scoring
+
+**Tests added (15 new, 735 total):**
+- `components/prism/__tests__/PrismScoringForm.test.tsx` — 8 tests: renders all 7 criteria, ScoreButtonGroup used (NOT sliders verified), accordion expand/collapse, onScoreChange wiring, vitest-axe WCAG AA audit
+- `components/prism/__tests__/PsDisplay.test.tsx` — 7 tests: disclaimer text rendered, model indicator, color + icon encoding for all 3 tones
+
+**Key decisions:**
+- Individual mode only (Phase 1) — no GroupScoringPanel, no ScenarioManager
+- PrismRadarChart is supplemental (collapsible), not primary view
+- Data flows through prism-evaluation-slice (auto-recalculation on score change)
+- Auto-creates an evaluation with a single "Primary Rater" if project has none
+
+**Verification:** `npm run build` passes, `npm run test` passes (735/735).
+
+---
+
+## Previous Status: Planning Complete
 
 **Date**: 2026-03-24
 
@@ -847,3 +877,49 @@ Implemented the landing page at the root route `/` (Batch B-2 from implementatio
 
 - `npm run build`: **0 TypeScript errors**, 18 routes compiled, landing page = 5.04 kB
 - `npm run test`: **30 suites, 703 tests, all passing** (8 new landing page tests)
+
+---
+
+## Session: 2026-03-25 — Batch B-3 (5.2): Portfolio Dashboard
+
+### What Was Done
+
+Implemented the PrismOS portfolio dashboard at `/dashboard` (Batch B-3, task 5.2 from implementation-plan-phase1-remaining.md). Created 6 new components consuming data from the Zustand store (`prismProjects`, `prismIdeas`, `prismPortfolio`) and the pure analytics functions in `lib/portfolio-analytics.ts`.
+
+### Files Created
+
+| File | Purpose |
+|-|-|
+| `components/dashboard/PortfolioKpiCards.tsx` | 5 KpiCard instances: Active Projects, Total Pipeline Value, Average Ps, High Risk, Pending Ideas |
+| `components/dashboard/PrismStageFunnelChart.tsx` | Horizontal bar chart — one bar per stage (Discovery to Post-Launch), navy fill, count labels, active headline |
+| `components/dashboard/InnovationTypePieChart.tsx` | Donut chart — slices per innovation type, direct labels with actual% vs target%, uses `calculateBucketAllocation` |
+| `components/dashboard/PortfolioBubbleChart.tsx` | Recharts ScatterChart — X=PRISM score, Y=ECV, size=resourcesRemaining, color=innovationType, reference lines at Ps=50 and ECV=0 |
+| `components/dashboard/DemoDataBanner.tsx` | Amber banner when using demo data with Start Fresh / Import Your Own buttons |
+| `components/dashboard/PrismDashboard.tsx` | Composed page layout: banner, KPIs, funnel+pie 2-col grid, bubble chart full-width |
+| `components/dashboard/__tests__/PortfolioKpiCards.test.tsx` | 4 tests: renders all titles, currency formatting, Ps percentage, high risk count |
+| `components/dashboard/__tests__/PrismStageFunnelChart.test.tsx` | 2 tests: headline with count, chart container |
+| `components/dashboard/__tests__/InnovationTypePieChart.test.tsx` | 2 tests: headline with type count, chart container |
+| `components/dashboard/__tests__/PortfolioBubbleChart.test.tsx` | 2 tests: headline with threshold count, chart container |
+| `components/dashboard/__tests__/DemoDataBanner.test.tsx` | 4 tests: demo message, buttons, role="status", vitest-axe WCAG AA |
+| `components/dashboard/__tests__/PrismDashboard.test.tsx` | 3 tests: KPI titles, card headers, no banner without portfolio |
+
+### Files Modified
+
+| File | Change |
+|-|-|
+| `app/dashboard/page.tsx` | Replaced `DashboardChartsSection` with `PrismDashboard`, updated metadata title to "PrismOS" |
+
+### Design Decisions
+
+1. **Gray-first (Schwabish)**: Stage funnel uses single navy fill, not multi-color per stage. Bubble chart uses muted fills with `fillOpacity={0.75}`.
+2. **Active headlines**: Each chart has a dynamic headline per Schwabish guideline 3 (e.g., "6 Active — Most in Development").
+3. **Direct labels**: Pie chart uses `renderDirectLabel` function — no separate legend. Bubble chart has `LabelList` with project names on top.
+4. **Recharts ScatterChart for Phase 1**: Per spec, visx is deferred; bubble chart uses Recharts ScatterChart with ZAxis for bubble sizing.
+5. **DemoDataBanner uses `isDemoData()`**: Checks `prismPortfolio.id` against `DEMO_PORTFOLIO_ID` from `data/demo-portfolio.ts`.
+6. **Error boundaries**: Each chart section wrapped in `SectionErrorBoundary` from shared components.
+7. **Dynamic imports**: Chart components loaded via `next/dynamic` with `ssr: false` to avoid Recharts SSR issues.
+
+### Build & Test Results
+
+- `npm run build`: **0 errors**, 19 routes compiled, dashboard = 7.53 kB
+- `npm run test`: **38 suites, 735 tests, all passing** (17 new dashboard tests)
