@@ -9,13 +9,20 @@ export interface EntityCrud {
   remove: (id: string) => Promise<void>;
 }
 
+type RepoSlice = {
+  list(): Promise<any[]>;
+  create(input: any): Promise<any>;
+  update(id: string, patch: any): Promise<any>;
+  delete(id: string): Promise<void>;
+};
+
 export function createEntityCrud<T extends { id: string }>(
   stateKey: string,
   repoKey: keyof Repository,
   label: string,
 ) {
   return (set: Function, _get: Function): EntityCrud => {
-    const repo = () => getRepo()[repoKey] as any;
+    const repo = () => getRepo()[repoKey] as RepoSlice;
 
     const load = async () => {
       try {

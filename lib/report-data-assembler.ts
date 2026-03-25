@@ -1,6 +1,10 @@
 import { aggregateImpactByTarget } from '@/lib/impact-utils';
 import type { ReportSection } from '@/types/report-template';
-import type { PortfolioConfig, Project, FundingOpportunity, ImpactEntry, GovernanceEvent } from '@/types';
+import type { PortfolioConfig } from '@/types/portfolio';
+import type { Project } from '@/types/project';
+import type { FundingOpportunity } from '@/types/funding-opportunity';
+import type { ImpactEntry } from '@/types/impact';
+import type { GovernanceEvent } from '@/types/governance-event';
 
 export type ReportDataBlock =
   | { kind: 'metrics'; items: Array<{ label: string; value: string; detail?: string }> }

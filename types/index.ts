@@ -1,16 +1,188 @@
 // ---------------------------------------------------------------------------
-// Legacy PIC types (preserved for backward compatibility with existing components)
+// Legacy PIC types — explicit named exports (no wildcards to prevent shadowing)
+// These are used by inherited PIC components. New PrismOS code should use the
+// types below (PrismProject, IdeaModel, etc.) instead.
 // ---------------------------------------------------------------------------
-export * from './project';
-export * from './prism';
-export * from './stage-template';
-export * from './idea';
-export * from './portfolio';
-export * from './funding-opportunity';
-export * from './impact';
-export * from './gate-decision';
-export * from './governance-event';
-export * from './report-template';
+
+// project.ts
+export type {
+  GateStatus,
+  ProjectType,
+  PriorityLevel,
+  ProjectStatus,
+  ClosureReason,
+  HelpNeededCategory,
+  Task,
+  Milestone,
+  Deliverable,
+  Document,
+  Risk,
+  TeamMember,
+  Stakeholder,
+  RevenueProjection,
+  AuditLogEntry,
+  TRLEntry,
+  PreCompetitiveBoundary,
+  Comment,
+  ClosureReport,
+  Project,
+} from './project';
+export {
+  GateStatusEnum,
+  ProjectTypeEnum,
+  PriorityLevelEnum,
+  ProjectStatusEnum,
+  ClosureReasonEnum,
+  HelpNeededCategoryEnum,
+  TaskSchema,
+  MilestoneSchema,
+  DeliverableSchema,
+  DocumentSchema,
+  RiskSchema,
+  TeamMemberSchema,
+  StakeholderSchema,
+  RevenueProjectionSchema,
+  AuditLogEntrySchema,
+  TRLEntrySchema,
+  PreCompetitiveBoundarySchema,
+  CommentSchema,
+  ClosureReportSchema,
+  ProjectSchema,
+} from './project';
+
+// prism.ts (legacy PRISM evaluation model used by PIC components)
+export type {
+  SubFactor,
+  Criterion,
+  Rater,
+  CashFlow,
+  Financials,
+  Calculations,
+  Scenario,
+  PrismEvaluation,
+} from './prism';
+export {
+  PRISM_CRITERIA,
+  SUB_WEIGHTS,
+  DEBATE_ZONE_THRESHOLD,
+  PS_REGRESSION_SLOPE,
+  PS_REGRESSION_INTERCEPT,
+  RaterSchema,
+  CashFlowSchema,
+  FinancialsSchema,
+  CalculationsSchema,
+  ScenarioSchema,
+  PrismEvaluationSchema,
+  emptyScores,
+} from './prism';
+
+// stage-template.ts
+export type {
+  StageDefinition,
+  StageTemplate,
+} from './stage-template';
+export {
+  StageDefinitionSchema,
+  StageTemplateSchema,
+  BUILT_IN_TEMPLATES,
+} from './stage-template';
+
+// idea.ts (legacy Idea type — new code should use IdeaModel below)
+export type { Idea } from './idea';
+export { IdeaSchema } from './idea';
+
+// portfolio.ts
+export type {
+  Contact,
+  RelationshipStatus,
+  PartnerHealth,
+  Partner,
+  FundingSource,
+  GovernanceStructure,
+  PerformanceTargets,
+  QuarterlySnapshot,
+  TimelineMilestone,
+  InfrastructureItem,
+  InvestingPartner,
+  RiskRegisterEntry,
+  FundingAllocation,
+  PortfolioConfig,
+} from './portfolio';
+export {
+  PartnerHealthSchema,
+  ContactSchema,
+  RelationshipStatusSchema,
+  PartnerSchema,
+  FundingSourceSchema,
+  GovernanceLeaderSchema,
+  GovernanceStructureSchema,
+  PerformanceTargetsSchema,
+  QuarterlySnapshotSchema,
+  TimelineMilestoneSchema,
+  InfrastructureItemSchema,
+  InvestingPartnerSchema,
+  RiskRegisterEntrySchema,
+  FundingAllocationSchema,
+  PortfolioConfigSchema,
+} from './portfolio';
+
+// funding-opportunity.ts
+export type {
+  FundingOpportunityStage,
+  ProgramOfficer,
+  FundingOpportunity,
+} from './funding-opportunity';
+export {
+  FundingOpportunityStageEnum,
+  ProgramOfficerSchema,
+  FundingOpportunitySchema,
+} from './funding-opportunity';
+
+// impact.ts
+export type {
+  ImpactCategory,
+  ImpactEntry,
+} from './impact';
+export {
+  ImpactCategoryEnum,
+  ImpactEntrySchema,
+} from './impact';
+
+// gate-decision.ts (legacy gate decisions — new code should use GateDecisionModel/PrismGateOutcome below)
+export type {
+  GateDecision,
+} from './gate-decision';
+export {
+  GateDecisionOutcomeEnum,
+  GateDecisionSchema,
+} from './gate-decision';
+// NOTE: GateDecisionOutcome from gate-decision.ts ('advance'|'hold'|'pivot'|'kill') is intentionally
+// NOT re-exported here. New code should use PrismGateOutcome ('go'|'kill'|'hold'|'recycle') from gate.ts.
+// Legacy components that need GateDecisionOutcome should import directly from '@/types/gate-decision'.
+
+// governance-event.ts
+export type {
+  GovernanceEventType,
+  GovernanceEvent,
+} from './governance-event';
+export {
+  GovernanceEventTypeEnum,
+  GovernanceEventSchema,
+} from './governance-event';
+
+// report-template.ts
+export type {
+  ReportAudience,
+  ReportSectionType,
+  ReportSection,
+  GeneratedReport,
+} from './report-template';
+export {
+  ReportAudienceEnum,
+  ReportSectionTypeEnum,
+  ReportSectionSchema,
+  GeneratedReportSchema,
+} from './report-template';
 
 // ---------------------------------------------------------------------------
 // PrismOS types (new — Cooper framework data model)
