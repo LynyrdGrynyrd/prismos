@@ -207,7 +207,7 @@ Never encode status using color alone. Every status indicator requires both a co
 <div className="w-3 h-3 rounded-full bg-green-500" />
 ```
 
-Use `jest-axe` in component tests to catch violations. WCAG AA minimum.
+Use `vitest-axe` in component tests to catch violations. WCAG AA minimum.
 
 ### Chart Design: Gray-First (Schwabish Principle)
 
@@ -233,7 +233,7 @@ Coverage is non-negotiable for the math layer:
 | `src/lib/` (calculators) | 100% | No exceptions — these are financial tools |
 | `src/store/` (Zustand slices) | 85% | All mutation paths |
 | `src/components/` | 70% | Interaction flows |
-| Accessibility | jest-axe | Every component with status encoding |
+| Accessibility | vitest-axe | Every component with status encoding |
 
 ### Mandatory Test Fixture: Robo-Picker ECV
 

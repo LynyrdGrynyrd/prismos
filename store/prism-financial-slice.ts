@@ -22,6 +22,7 @@ import type { StateCreator } from 'zustand';
 import { calculateAllFinancials } from '@/lib/financial-calculator';
 import type { ProjectFinancials } from '@/types/prism-project';
 import type { AppStore } from './index';
+import { saveProjectsToStorage } from './prism-storage';
 
 // ---------------------------------------------------------------------------
 // Slice interface
@@ -81,6 +82,7 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
         const merged: ProjectFinancials = { ...project.financials, ...patch };
         project.financials = calculateAllFinancials(merged, project.gateNumber);
         project.updatedAt = new Date().toISOString();
+        saveProjectsToStorage(state.prismProjects);
       }),
     );
   },
@@ -97,6 +99,7 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
         project.financials.cashFlows.push(cashFlow);
         project.financials = calculateAllFinancials(project.financials, project.gateNumber);
         project.updatedAt = new Date().toISOString();
+        saveProjectsToStorage(state.prismProjects);
       }),
     );
   },
@@ -115,6 +118,7 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
         );
         project.financials = calculateAllFinancials(project.financials, project.gateNumber);
         project.updatedAt = new Date().toISOString();
+        saveProjectsToStorage(state.prismProjects);
       }),
     );
   },
@@ -131,6 +135,7 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
         project.financials.cashFlows = cashFlows;
         project.financials = calculateAllFinancials(project.financials, project.gateNumber);
         project.updatedAt = new Date().toISOString();
+        saveProjectsToStorage(state.prismProjects);
       }),
     );
   },

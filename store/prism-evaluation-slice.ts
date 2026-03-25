@@ -19,6 +19,7 @@ import type { StateCreator } from 'zustand';
 import { calculateAllPrism } from '@/lib/prism-calculator';
 import type { PrismEvaluationModel, PrismRater, PrismRaterScores } from '@/types/prism-evaluation';
 import type { AppStore } from './index';
+import { saveProjectsToStorage } from './prism-storage';
 
 // ---------------------------------------------------------------------------
 // Slice interface
@@ -108,6 +109,7 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
 
         project.prismEvaluations.push(initialised);
         touchProject(state, projectId);
+        saveProjectsToStorage(state.prismProjects);
       }),
     );
   },
@@ -126,6 +128,7 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
         }
 
         touchProject(state, projectId);
+        saveProjectsToStorage(state.prismProjects);
       }),
     );
   },
@@ -147,6 +150,7 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
         evaluation.updatedAt = new Date().toISOString();
 
         touchProject(state, projectId);
+        saveProjectsToStorage(state.prismProjects);
       }),
     );
   },
@@ -163,6 +167,7 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
         evaluation.updatedAt = new Date().toISOString();
 
         touchProject(state, projectId);
+        saveProjectsToStorage(state.prismProjects);
       }),
     );
   },
@@ -184,6 +189,7 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
         evaluation.updatedAt = new Date().toISOString();
 
         touchProject(state, projectId);
+        saveProjectsToStorage(state.prismProjects);
       }),
     );
   },
@@ -225,6 +231,7 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
         evaluation.updatedAt = new Date().toISOString();
 
         touchProject(state, projectId);
+        saveProjectsToStorage(state.prismProjects);
       }),
     );
   },

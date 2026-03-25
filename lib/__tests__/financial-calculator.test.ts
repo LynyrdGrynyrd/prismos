@@ -594,4 +594,39 @@ describe('calculateAllFinancials', () => {
     calculateAllFinancials(fin, 3);
     expect(fin.pv).toBe(originalPv);
   });
+
+  it('ecvTwoFactor uses Pt (not Ps) — would fail if ps were passed instead of pt', () => {
+    // Pc=0.6, Pd=0.625, Pv=0.8 → Pt=0.5, Ps=0.3
+    // Expected: [(PV × Pc - C) × Pt] - D = [(8000 × 0.6 - 500) × 0.5] - 600 = [4300 × 0.5] - 600 = 1550
+    // If ps=0.3 were passed instead: [(8000 × 0.6 - 500) × 0.3] - 600 = [4300 × 0.3] - 600 = 690 (wrong)
+    const fin = makeFinancials({
+      cashFlows: [{ year: 0, amount: 8000 }],
+      probabilityCommercialSuccess: 0.6,
+      probabilityDevelopmentSuccess: 0.625,
+      probabilityValidationSuccess: 0.8,
+      commercializationCost: 500,
+      devCost: 600,
+      resourcesRemaining: 1000,
+    });
+    const result = calculateAllFinancials(fin, 3);
+    expect(result.ecvTwoFactor).toBeCloseTo(1550, 5);
+  });
+
+  it('Pc-vs-Ps regression guard: calculateEcvForGate(3) differs when Pc=0.6 vs Pc=0.3 (Pd,Pv fixed)', () => {
+    const baseFin = {
+      probabilityDevelopmentSuccess: 0.625,
+      probabilityValidationSuccess: 0.8,
+      probabilityFeasibilitySuccess: 0.9,
+      commercializationCost: 500,
+      validationCost: 700,
+      devCost: 600,
+      feasibilityCost: 0,
+      resourcesRemaining: 1000,
+    };
+    const finHighPc = makeFinancials({ ...baseFin, cashFlows: [{ year: 0, amount: 8000 }], probabilityCommercialSuccess: 0.6 });
+    const finLowPc  = makeFinancials({ ...baseFin, cashFlows: [{ year: 0, amount: 8000 }], probabilityCommercialSuccess: 0.3 });
+    const resultHighPc = calculateAllFinancials(finHighPc, 3);
+    const resultLowPc  = calculateAllFinancials(finLowPc, 3);
+    expect(resultHighPc.ecv).not.toBeCloseTo(resultLowPc.ecv, 1);
+  });
 });

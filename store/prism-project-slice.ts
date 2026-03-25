@@ -28,6 +28,7 @@ import type { Portfolio } from '@/types/prism-portfolio';
 import { PortfolioSchema } from '@/types/prism-portfolio';
 import { DEMO_PROJECTS, DEMO_IDEAS, DEMO_PORTFOLIO } from '@/data/demo-portfolio';
 import type { AppStore } from './index';
+import { saveProjectsToStorage } from './prism-storage';
 
 // ---------------------------------------------------------------------------
 // localStorage keys
@@ -106,15 +107,6 @@ function loadPortfolioFromStorage(): Portfolio | null {
   } catch (error) {
     console.warn('[prism-project-slice] Failed to read portfolio from localStorage.', error);
     return null;
-  }
-}
-
-function saveProjectsToStorage(projects: PrismProject[]): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(PROJECTS_KEY, JSON.stringify(projects));
-  } catch (error) {
-    console.error('[prism-project-slice] Failed to write projects to localStorage.', error);
   }
 }
 

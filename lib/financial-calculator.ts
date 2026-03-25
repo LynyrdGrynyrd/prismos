@@ -502,8 +502,8 @@ export function calculateAllFinancials(
   // Gate 1 returns null — store 0 as sentinel; UI should check gateNumber
   const ecvValue = ecvGateResult ?? 0;
 
-  // 4. Two-factor ECV (use Ps as pts, Pc as pcs)
-  const ecvTwoFactorValue = calculateEcvTwoFactor(ps, pc, pvValue, d, c);
+  // 4. Two-factor ECV (use Pt as pts, Pc as pcs)
+  const ecvTwoFactorValue = calculateEcvTwoFactor(pt, pc, pvValue, d, c);
 
   // 5. Agile ECV (only when plannedIterations is set)
   const totalCost = d + c;
