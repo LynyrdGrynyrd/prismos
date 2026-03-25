@@ -578,7 +578,8 @@ describe('calculateAllPrism', () => {
     };
     const result = calculateAllPrism(evaluation, DEFAULT_PS_MODEL);
     expect(result.totalScore).toBe(0);
-    expect(result.ps).toBeGreaterThanOrEqual(0);
+    // totalScore=0 → lookup table floor ps=5 (extrapolated minimum, not zero)
+    expect(result.ps).toBeCloseTo(5, 1);
     expect(result.groupStats).toBeUndefined();
   });
 

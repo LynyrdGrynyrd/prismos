@@ -108,7 +108,7 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
         };
 
         project.prismEvaluations.push(initialised);
-        touchProject(state, projectId);
+        touchAndPersistProject(state, projectId);
         saveProjectsToStorage(state.prismProjects);
       }),
     );
@@ -127,7 +127,7 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
           console.warn(`[prism-evaluation-slice] deleteEvaluation: evaluation ${evaluationId} not found`);
         }
 
-        touchProject(state, projectId);
+        touchAndPersistProject(state, projectId);
         saveProjectsToStorage(state.prismProjects);
       }),
     );
@@ -149,7 +149,7 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
         evaluation.calculations = calculateAllPrism(evaluation, state.portfolioSettings.psModel);
         evaluation.updatedAt = new Date().toISOString();
 
-        touchProject(state, projectId);
+        touchAndPersistProject(state, projectId);
         saveProjectsToStorage(state.prismProjects);
       }),
     );
@@ -166,7 +166,7 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
         evaluation.calculations = calculateAllPrism(evaluation, state.portfolioSettings.psModel);
         evaluation.updatedAt = new Date().toISOString();
 
-        touchProject(state, projectId);
+        touchAndPersistProject(state, projectId);
         saveProjectsToStorage(state.prismProjects);
       }),
     );
@@ -188,7 +188,7 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
         evaluation.calculations = calculateAllPrism(evaluation, state.portfolioSettings.psModel);
         evaluation.updatedAt = new Date().toISOString();
 
-        touchProject(state, projectId);
+        touchAndPersistProject(state, projectId);
         saveProjectsToStorage(state.prismProjects);
       }),
     );
@@ -230,7 +230,7 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
         evaluation.calculations = calculateAllPrism(evaluation, state.portfolioSettings.psModel);
         evaluation.updatedAt = new Date().toISOString();
 
-        touchProject(state, projectId);
+        touchAndPersistProject(state, projectId);
         saveProjectsToStorage(state.prismProjects);
       }),
     );
@@ -265,8 +265,8 @@ function findEvaluation(
   return evaluation;
 }
 
-/** Update `project.updatedAt` after evaluation mutations. */
-function touchProject(state: AppStore, projectId: string): void {
+/** Update `project.updatedAt` after evaluation mutations and persist to storage. */
+function touchAndPersistProject(state: AppStore, projectId: string): void {
   const project = state.prismProjects.find((p) => p.id === projectId);
   if (project) {
     project.updatedAt = new Date().toISOString();

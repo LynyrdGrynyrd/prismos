@@ -572,8 +572,9 @@ describe('calculateAllFinancials', () => {
       resourcesRemaining: 500,
     });
     const result = calculateAllFinancials(fin, 3);
-    expect(result.ecvAgile).toBeDefined();
-    expect(typeof result.ecvAgile).toBe('number');
+    // ps = 0.7 × (0.8 × 0.85) = 0.476, totalCost = 400, N = 5
+    // ECV_Agile = 2000 × 0.476 - 400 × RM_Factor ≈ 648.17
+    expect(result.ecvAgile).toBeCloseTo(648.17, 0);
   });
 
   it('ecvAgile is undefined when plannedIterations is not set', () => {

@@ -139,7 +139,7 @@ describe('prism-evaluation-slice — createEvaluation', () => {
 
     const eval_ = getEvaluation();
     expect(eval_?.calculations).toBeDefined();
-    expect(eval_?.calculations.totalScore).toBeGreaterThanOrEqual(0);
+    expect(eval_?.calculations.totalScore).toBe(0);
   });
 
   it('logs error and does nothing for unknown projectId', () => {

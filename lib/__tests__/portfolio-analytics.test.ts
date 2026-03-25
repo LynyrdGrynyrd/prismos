@@ -376,6 +376,7 @@ describe('detectPipelineGridlock', () => {
     // Implementation: utilization = 0 when availableResources <= 0 (division guard)
     // overloaded = totalDemand > 0 (which is true), but killCandidates is empty
     // because availableResources <= 0 short-circuits the kill-candidate calculation
+    expect(result.overloaded).toBe(true);
     expect(result.utilization).toBe(0);
     expect(result.killCandidates).toEqual([]);
   });

@@ -110,6 +110,11 @@ export function importFromJson(
 function csvCell(value: string | number | null | undefined): string {
   if (value === null || value === undefined) return '';
   const str = String(value);
+  // Guard against Excel/Sheets formula injection for string values
+  // Numbers are safe — only prefix-guard string inputs
+  if (typeof value === 'string' && /^[=+\-@]/.test(str)) {
+    return `'${str}`;
+  }
   // Wrap in quotes if the cell contains a comma, newline, or double-quote
   if (str.includes(',') || str.includes('\n') || str.includes('"')) {
     return `"${str.replace(/"/g, '""')}"`;
