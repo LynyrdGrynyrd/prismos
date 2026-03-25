@@ -68,6 +68,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         repo.partners.list(),
       ]);
 
+      // PrismOS slices — load from localStorage independently of the repo
+      useStore.getState().loadPrismData();
+      useStore.getState().loadPortfolioSettings();
+      useStore.getState().loadUiSettings();
+
       useStore.setState({
         projects,
         portfolioConfig,
@@ -80,11 +85,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         partners,
         isHydrated: true,
       });
-
-      // PrismOS slices — load from localStorage independently of the repo
-      useStore.getState().loadPrismData();
-      useStore.getState().loadPortfolioSettings();
-      useStore.getState().loadUiSettings();
     }
 
     hydrate().catch((error) => {
