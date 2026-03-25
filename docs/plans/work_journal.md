@@ -98,6 +98,47 @@ See `docs/reviews/` for full reports. 23 issues found, all resolved:
 
 ---
 
+## Batch B-1: Design System + Layout Shell — COMPLETE (2026-03-25)
+
+### What was created
+
+**Tailwind token overrides** (`tailwind.config.ts`):
+- Warm Executive palette: navy-800, warm-amber-500/700, warm-emerald-600, warm-rose-600, warm-slate-400
+- Border radius: sm=6px, md=8px, lg=12px, xl=16px (spec §6.1)
+- Shadows: sm/md/lg per spec §6.1
+
+**CSS variable palette** (`app/globals.css`):
+- Light mode: slate-50 background, navy-800 primary, amber-500 accent
+- Dark mode: slate-950-ish background, slate-200 primary, amber ring; never pure black per spec §6.5
+- Chart palette: navy → amber → emerald → slate → rose (5 series max per Schwabish)
+
+**App layout shell**:
+- `components/shared/Sidebar.tsx` — 5 nav items (Dashboard, Pipeline, Portfolio, Methodology, Settings). No Gates or Ideas (Phase 2). Cooper attribution + GitHub link + version in footer.
+- `components/shared/Header.tsx` — PrismOS title (mobile), breadcrumbs (desktop), dark mode toggle (wired to next-themes)
+- `components/shared/AppShell.tsx` — sidebar + header + responsive main area. Bypasses shell for landing page and auth routes.
+- `app/layout.tsx` — removed Clerk ClerkProvider/SignOutCleanup from default render (Clerk is opt-in)
+- `middleware.ts` — passthrough (no Clerk auth blocking by default)
+
+**Shared primitive components**:
+- `components/shared/KpiCard.tsx` — metric card with icon, tone (indigo/emerald/amber/rose/slate), optional hint text
+- `components/shared/ScoreButtonGroup.tsx` — discrete 1-10 buttons, 2-row mobile layout (44px targets), radiogroup role, keyboard accessible. NEVER a slider.
+- `components/shared/StatusBadge.tsx` — color + icon encoding (CheckCircle/AlertTriangle/XCircle/MinusCircle). Never color-only.
+
+**Dark mode**: Wired via next-themes ThemeProvider with `attribute="class"`, respects prefers-color-scheme on first visit. Slate-900/800/700 depth layers in dark mode.
+
+**Tests** (3 new test files, 15 tests):
+- `components/shared/__tests__/ScoreButtonGroup.test.tsx` — 7 tests including vitest-axe WCAG AA audit
+- `components/shared/__tests__/KpiCard.test.tsx` — 3 render tests
+- `components/shared/__tests__/StatusBadge.test.tsx` — 5 tests (all 4 tones + icon presence assertion)
+
+**Infrastructure**:
+- `vitest.setup.ts` — registers `@testing-library/jest-dom/vitest` matchers and vitest-axe `toHaveNoViolations`
+- `vitest-axe` + `axe-core` added to devDependencies
+
+### Verification
+- `npm run build` — clean, zero errors
+- `npm run test` — 695 tests pass (29 files), including 15 new component tests
+
 ---
 
 ---
