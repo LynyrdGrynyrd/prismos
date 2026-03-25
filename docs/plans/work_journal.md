@@ -811,3 +811,39 @@ The seed files (`seed-portfolio-config.ts`, `seed-projects.ts`) still contain PI
 ### Note: Next.js Version
 
 `npm install` resolved to `15.5.12` (beyond the requested `^15.5.9` minimum). This is acceptable — both patch CVE-2025-66478.
+
+---
+
+## Session: 2026-03-25 — Batch B-2: Landing Page
+
+### What Was Done
+
+Implemented the landing page at the root route `/` (Batch B-2 from implementation-plan-phase1-remaining.md).
+
+### Files Created
+
+| File | Purpose |
+|-|-|
+| `components/landing/LandingPage.tsx` | Full landing page component (hero, feature cards, Cooper citation, footer) |
+| `components/landing/__tests__/LandingPage.test.tsx` | 8 render tests (hero text, CTAs, features, Cooper attribution, trademark, MIT badge) |
+
+### Files Modified
+
+| File | Change |
+|-|-|
+| `app/page.tsx` | Replaced `redirect('/dashboard')` with `<LandingPage />` render |
+
+### Design Decisions
+
+1. **AppShell bypass already existed** — `AppShell.tsx` line 16 already returns bare children for `pathname === '/'`, so the landing page renders without sidebar/header.
+2. **CTA links to `/dashboard`** — The existing dashboard route is `/dashboard` (not `/app`), matching the sidebar nav.
+3. **Cooper attribution in H1/H2 area** — Placed as a subtitle paragraph directly below the H1 and value prop, per spec requirement.
+4. **Warm Executive palette** — Uses design tokens from globals.css (navy primary, amber accent via CSS variables).
+5. **Stage-Gate trademark** — Included `&reg;` and trademark attribution in citation section per CLAUDE.md warnings.
+6. **Dark mode** — All colors use CSS variable tokens (`bg-background`, `text-foreground`, etc.), fully dark-mode compatible.
+7. **Responsive** — Mobile-first: single-column feature cards on mobile, 2-col on tablet, 4-col on desktop.
+
+### Build & Test Results
+
+- `npm run build`: **0 TypeScript errors**, 18 routes compiled, landing page = 5.04 kB
+- `npm run test`: **30 suites, 703 tests, all passing** (8 new landing page tests)
