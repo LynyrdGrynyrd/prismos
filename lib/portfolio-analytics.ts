@@ -292,7 +292,7 @@ export function calculateGateHealth(projects: PrismProject[]): {
 export function buildEcvTimeSeries(
   project: PrismProject,
 ): { gate: number; date: string; ecv: number }[] {
-  const snapshots = project.gateDecisions
+  return project.gateDecisions
     .filter(
       (d): d is typeof d & { ecvSnapshot: NonNullable<typeof d.ecvSnapshot> } =>
         d.ecvSnapshot != null && d.ecvSnapshot.ecv != null,
@@ -303,8 +303,6 @@ export function buildEcvTimeSeries(
       ecv: d.ecvSnapshot.ecv as number,
     }))
     .sort((a, b) => a.gate - b.gate);
-
-  return snapshots;
 }
 
 // ---------------------------------------------------------------------------

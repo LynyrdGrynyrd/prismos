@@ -107,7 +107,7 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
         };
 
         project.prismEvaluations.push(initialised);
-        project.updatedAt = new Date().toISOString();
+        touchProject(state, projectId);
       }),
     );
   },
@@ -125,7 +125,7 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
           console.warn(`[prism-evaluation-slice] deleteEvaluation: evaluation ${evaluationId} not found`);
         }
 
-        project.updatedAt = new Date().toISOString();
+        touchProject(state, projectId);
       }),
     );
   },
