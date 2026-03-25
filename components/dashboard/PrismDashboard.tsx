@@ -1,8 +1,10 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { useStore } from '@/store';
 import { SectionErrorBoundary } from '@/components/shared/error-boundary';
 import { DemoDataBanner } from '@/components/dashboard/DemoDataBanner';
+import { EmptyStateActions } from '@/components/tour/EmptyStateActions';
 import { PortfolioKpiCards } from '@/components/dashboard/PortfolioKpiCards';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
@@ -35,14 +37,24 @@ const PortfolioBubbleChart = dynamic(
  * All data flows from the Zustand store (prismProjects, prismIdeas, prismPortfolio).
  */
 export function PrismDashboard() {
+  const tourCompleted = useStore((s) => s.tourCompleted);
+
   return (
     <div className="space-y-6">
+      {!tourCompleted && (
+        <SectionErrorBoundary fallbackLabel="Welcome Actions">
+          <EmptyStateActions />
+        </SectionErrorBoundary>
+      )}
+
       <SectionErrorBoundary fallbackLabel="Demo Banner">
         <DemoDataBanner />
       </SectionErrorBoundary>
 
       <SectionErrorBoundary fallbackLabel="KPI Cards">
-        <PortfolioKpiCards />
+        <div id="tour-kpi-cards">
+          <PortfolioKpiCards />
+        </div>
       </SectionErrorBoundary>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -69,7 +81,7 @@ export function PrismDashboard() {
         </Card>
       </div>
 
-      <Card className="border-border/60 shadow-sm">
+      <Card id="tour-bubble-chart" className="border-border/60 shadow-sm">
         <CardHeader>
           <CardTitle>Portfolio Bubble Chart</CardTitle>
         </CardHeader>

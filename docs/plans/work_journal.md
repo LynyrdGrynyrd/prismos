@@ -11,9 +11,33 @@ Build **PrismOS**, a free, open-source (MIT) innovation portfolio management pla
 
 ---
 
-## Current Status: Batch B-5 (5.6) — Methodology Hub + AI Prompts Complete
+## Current Status: Batch B-6 (5.7) — Guided Tour + Settings Complete
 
 **Date**: 2026-03-25
+
+### Batch B-6 (5.7): Guided Tour + Settings Page (2026-03-25)
+
+Implemented the guided tour (driver.js) and rewrote the settings page with portfolio config, data management, display, and about tabs.
+
+**Components created:**
+- `components/tour/GuidedTour.tsx` — `useGuidedTour` hook using driver.js. 5-step tour: KPI cards, bubble chart, pipeline grid (modal), PRISM scoring (modal), methodology hub (modal). Sets `tourCompleted=true` on complete/skip.
+- `components/tour/EmptyStateActions.tsx` — First-visit welcome card with "Take a Tour" / "Explore Demo Data" / "Create Your First Project" buttons. Shown on dashboard when `tourCompleted=false`.
+- `components/settings/SettingsTabs.tsx` — Complete rewrite. Four tabs: Portfolio (bucket targets, discount rate, NPVI lookback, Ps model read-only), Data Management (export JSON/CSV, import JSON, load demo, clear all with confirmation), Display (light/dark toggle + preview), About (version, MIT license, Cooper attribution, GitHub link).
+
+**Store changes:**
+- `store/prism-portfolio-slice.ts` — Added `updateNpviLookbackYears` action.
+
+**Tour integration:**
+- `components/dashboard/PrismDashboard.tsx` — Added `#tour-kpi-cards` and `#tour-bubble-chart` IDs for tour targeting. Shows `EmptyStateActions` when `tourCompleted=false`.
+- `components/pipeline/PipelinePageContent.tsx` — Wrapped grid in `#tour-pipeline-grid` div for future tour extension.
+- `app/settings/page.tsx` — Updated metadata title to "PrismOS".
+
+**Tests added (17 new, 802 total):**
+- `store/__tests__/settings-slice.test.ts` — 8 tests: tourCompleted flag, persistence, theme toggle, hydration, fallback on invalid data.
+- `components/tour/__tests__/GuidedTour.test.tsx` — 3 tests: hook returns startTour, calls driver.drive(), completeTour integration.
+- `components/settings/__tests__/SettingsTabs.test.tsx` — 7 tests: heading, tabs, bucket inputs, discount rate, NPVI lookback, Ps model badge, export/import/clear buttons, About tab.
+
+**Build**: Clean. **Tests**: 802 passing (47 files).
 
 ### Batch B-5 (5.6): Methodology Hub + AI Prompt Generation (2026-03-25)
 

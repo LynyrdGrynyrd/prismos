@@ -1,142 +1,580 @@
 'use client';
 
-import { Lock } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { BUILT_IN_TEMPLATES } from '@/types/stage-template';
-import { useRole } from '@/lib/use-permission';
+import { useState, useRef, useCallback } from 'react';
+import {
+  Download,
+  Upload,
+  FileSpreadsheet,
+  Database,
+  Trash2,
+  Moon,
+  Sun,
+  Info,
+  ExternalLink,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import { useTheme } from 'next-themes';
+import { useStore } from '@/store';
+import { exportToJson, importFromJson, exportProjectsToCsv } from '@/lib/import-export';
+import { DEMO_PROJECTS, DEMO_IDEAS, DEMO_PORTFOLIO } from '@/data/demo-portfolio';
+import { saveProjectsToStorage } from '@/store/prism-storage';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import type { StrategicBucket } from '@/types/prism-portfolio';
+
+// ---------------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------------
+
+const APP_VERSION = '0.1.0';
 
 const tabLabels = [
-  ['profile', 'Profile'],
-  ['stage-templates', 'Stage Templates'],
-  ['ai-provider', 'AI Provider'],
-  ['users-roles', 'Users & Roles'],
-  ['report-presets', 'Report Presets'],
-  ['portfolio-config', 'Portfolio Config'],
+  ['portfolio', 'Portfolio'],
+  ['data', 'Data Management'],
+  ['display', 'Display'],
+  ['about', 'About'],
 ] as const;
 
-const STAGE_DOT_CLASSES: Record<string, string> = {
-  ideation: 'bg-violet-500',
-  feasibility: 'bg-blue-500',
-  development: 'bg-cyan-500',
-  execution: 'bg-emerald-500',
-  commercialization: 'bg-amber-500',
-  completed: 'bg-slate-500',
-  'on-hold': 'bg-rose-500',
-  'pre-award': 'bg-violet-500',
-  'award-active': 'bg-blue-500',
-  reporting: 'bg-amber-500',
-  closeout: 'bg-slate-500',
-  application: 'bg-violet-500',
-  cohort: 'bg-blue-500',
-  pilot: 'bg-cyan-500',
-  scale: 'bg-emerald-500',
-  graduate: 'bg-slate-500',
-};
+// ---------------------------------------------------------------------------
+// Sub-components
+// ---------------------------------------------------------------------------
 
-function PlaceholderCard({ title, description }: { title: string; description: string }) {
+function psModelLabel(type: string): string {
+  if (type === 'lookup') return 'Lookup Table (16 points)';
+  if (type === 'linear') return 'Linear';
+  return 'Logistic';
+}
+
+function PortfolioSettingsTab() {
+  const portfolioSettings = useStore((s) => s.portfolioSettings);
+  const updateBucketTargets = useStore((s) => s.updateBucketTargets);
+  const updateDiscountRate = useStore((s) => s.updateDiscountRate);
+  const updateNpviLookbackYears = useStore((s) => s.updateNpviLookbackYears);
+
+  const [buckets, setBuckets] = useState<StrategicBucket[]>(
+    portfolioSettings.strategicBuckets,
+  );
+  const [discountRate, setDiscountRate] = useState(
+    (portfolioSettings.defaultDiscountRate * 100).toFixed(1),
+  );
+  const [lookbackYears, setLookbackYears] = useState(
+    String(portfolioSettings.npviLookbackYears),
+  );
+
+  const bucketTotal = buckets.reduce((sum, b) => sum + b.targetAllocationPercent, 0);
+  const bucketTotalValid = Math.abs(bucketTotal - 100) < 0.01;
+
+  const handleBucketChange = (id: string, value: string) => {
+    const num = parseFloat(value);
+    if (isNaN(num) || num < 0 || num > 100) return;
+    const updated = buckets.map((b) =>
+      b.id === id ? { ...b, targetAllocationPercent: num } : b,
+    );
+    setBuckets(updated);
+  };
+
+  const saveBuckets = () => {
+    if (!bucketTotalValid) {
+      toast.error('Bucket targets must sum to 100%');
+      return;
+    }
+    updateBucketTargets(buckets);
+    toast.success('Strategic bucket targets updated');
+  };
+
+  const saveDiscountRate = () => {
+    const rate = parseFloat(discountRate) / 100;
+    if (isNaN(rate) || rate < 0 || rate > 1) {
+      toast.error('Discount rate must be between 0% and 100%');
+      return;
+    }
+    updateDiscountRate(rate);
+    toast.success('Default discount rate updated');
+  };
+
+  const saveLookbackYears = () => {
+    const years = parseInt(lookbackYears, 10);
+    if (isNaN(years) || years < 1 || years > 20) {
+      toast.error('Lookback period must be between 1 and 20 years');
+      return;
+    }
+    updateNpviLookbackYears(years);
+    toast.success('NPVI lookback period updated');
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Strategic Bucket Targets */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Strategic Bucket Targets</CardTitle>
+          <CardDescription>
+            Set target allocation percentages by innovation type. Must sum to 100%.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {buckets.map((bucket) => (
+            <div key={bucket.id} className="flex items-center gap-3">
+              <div
+                className="h-4 w-4 shrink-0 rounded-full"
+                style={{ backgroundColor: bucket.color }}
+                aria-hidden="true"
+              />
+              <Label htmlFor={`bucket-${bucket.id}`} className="min-w-[140px] text-sm">
+                {bucket.name}
+              </Label>
+              <Input
+                id={`bucket-${bucket.id}`}
+                type="number"
+                min={0}
+                max={100}
+                step={1}
+                value={bucket.targetAllocationPercent}
+                onChange={(e) => handleBucketChange(bucket.id, e.target.value)}
+                className="w-24"
+              />
+              <span className="text-sm text-muted-foreground">%</span>
+            </div>
+          ))}
+          <div className="flex items-center justify-between pt-2">
+            <span className={`text-sm font-medium ${bucketTotalValid ? 'text-emerald-600' : 'text-red-600'}`}>
+              Total: {bucketTotal.toFixed(0)}%
+            </span>
+            <Button onClick={saveBuckets} disabled={!bucketTotalValid} size="sm">
+              Save Targets
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Default Discount Rate */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Default Discount Rate</CardTitle>
+          <CardDescription>
+            Risk-free rate for present value calculations. Applied to new projects.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center gap-3">
+            <Input
+              id="discount-rate"
+              type="number"
+              min={0}
+              max={100}
+              step={0.1}
+              value={discountRate}
+              onChange={(e) => setDiscountRate(e.target.value)}
+              className="w-24"
+            />
+            <span className="text-sm text-muted-foreground">%</span>
+            <Button onClick={saveDiscountRate} size="sm">
+              Save
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* NPVI Lookback Period */}
+      <Card>
+        <CardHeader>
+          <CardTitle>NPVI Lookback Period</CardTitle>
+          <CardDescription>
+            Number of years to include when calculating New Product Vitality Index.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center gap-3">
+            <Input
+              id="npvi-lookback"
+              type="number"
+              min={1}
+              max={20}
+              step={1}
+              value={lookbackYears}
+              onChange={(e) => setLookbackYears(e.target.value)}
+              className="w-24"
+            />
+            <span className="text-sm text-muted-foreground">years</span>
+            <Button onClick={saveLookbackYears} size="sm">
+              Save
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Ps Model — read-only for Phase 1 */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Ps Conversion Model</CardTitle>
+          <CardDescription>
+            Currently using the lookup table model interpolated from 16 published calibration
+            points (Cooper, 2025). Full model configuration arrives in Phase 2.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Badge variant="secondary">
+            {psModelLabel(portfolioSettings.psModel.type)}
+          </Badge>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function DataManagementTab() {
+  const prismProjects = useStore((s) => s.prismProjects);
+  const prismIdeas = useStore((s) => s.prismIdeas);
+  const prismPortfolio = useStore((s) => s.prismPortfolio);
+  const loadPrismData = useStore((s) => s.loadPrismData);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleExportJson = useCallback(() => {
+    const json = exportToJson(prismProjects, prismIdeas, prismPortfolio);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `prismos-export-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success('Portfolio exported as JSON');
+  }, [prismProjects, prismIdeas, prismPortfolio]);
+
+  const handleExportCsv = useCallback(() => {
+    const csv = exportProjectsToCsv(prismProjects);
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `prismos-projects-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success('Projects exported as CSV');
+  }, [prismProjects]);
+
+  const handleImportJson = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const text = e.target?.result;
+        if (typeof text !== 'string') {
+          toast.error('Failed to read file');
+          return;
+        }
+
+        const result = importFromJson(text);
+        if (!result) {
+          toast.error('Invalid PrismOS export file. Check the format and try again.');
+          return;
+        }
+
+        // Write imported data to localStorage and reload
+        saveProjectsToStorage(result.projects);
+        if (typeof window !== 'undefined') {
+          window.localStorage.setItem('prismos-prism-ideas', JSON.stringify(result.ideas));
+          if (result.portfolio) {
+            window.localStorage.setItem(
+              'prismos-prism-portfolio',
+              JSON.stringify(result.portfolio),
+            );
+          }
+        }
+        loadPrismData();
+        toast.success(`Imported ${result.projects.length} projects and ${result.ideas.length} ideas`);
+      };
+      reader.readAsText(file);
+
+      // Reset file input so the same file can be re-imported
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    },
+    [loadPrismData],
+  );
+
+  const handleLoadDemo = useCallback(() => {
+    saveProjectsToStorage(DEMO_PROJECTS);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('prismos-prism-ideas', JSON.stringify(DEMO_IDEAS));
+      window.localStorage.setItem(
+        'prismos-prism-portfolio',
+        JSON.stringify(DEMO_PORTFOLIO),
+      );
+    }
+    loadPrismData();
+    toast.success('Demo data loaded — Cooper case studies restored');
+  }, [loadPrismData]);
+
+  const handleClearAll = useCallback(() => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem('prismos-prism-projects');
+      window.localStorage.removeItem('prismos-prism-ideas');
+      window.localStorage.removeItem('prismos-prism-portfolio');
+    }
+    loadPrismData();
+    toast.success('All portfolio data cleared');
+  }, [loadPrismData]);
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Export</CardTitle>
+          <CardDescription>Download your portfolio data for backup or analysis.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-3">
+          <Button variant="outline" onClick={handleExportJson} data-testid="export-json-btn">
+            <Download className="mr-2 h-4 w-4" />
+            Export JSON
+          </Button>
+          <Button variant="outline" onClick={handleExportCsv} data-testid="export-csv-btn">
+            <FileSpreadsheet className="mr-2 h-4 w-4" />
+            Export CSV
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Import</CardTitle>
+          <CardDescription>
+            Load a PrismOS JSON export file. This replaces all current data.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json"
+            onChange={handleImportJson}
+            className="hidden"
+            data-testid="import-file-input"
+          />
+          <Button
+            variant="outline"
+            onClick={() => fileInputRef.current?.click()}
+            data-testid="import-json-btn"
+          >
+            <Upload className="mr-2 h-4 w-4" />
+            Import JSON
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Demo Data</CardTitle>
+          <CardDescription>
+            Reload the built-in Cooper case study portfolio.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button variant="outline" onClick={handleLoadDemo} data-testid="load-demo-btn">
+            <Database className="mr-2 h-4 w-4" />
+            Load Demo Data
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Danger Zone</CardTitle>
+          <CardDescription>
+            Permanently delete all portfolio data from this browser.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="destructive" data-testid="clear-all-btn">
+                <Trash2 className="mr-2 h-4 w-4" />
+                Clear All Data
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Clear all data?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This will permanently delete all projects, ideas, and portfolio data from
+                  this browser. This action cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleClearAll}>
+                  Yes, clear everything
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function DisplayTab() {
+  const { resolvedTheme, setTheme } = useTheme();
+  const isDark = resolvedTheme === 'dark';
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
+        <CardTitle>Theme</CardTitle>
+        <CardDescription>Toggle between light and dark mode.</CardDescription>
       </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="flex items-center gap-4">
+          <Button
+            variant={isDark ? 'outline' : 'default'}
+            size="sm"
+            onClick={() => setTheme('light')}
+          >
+            <Sun className="mr-2 h-4 w-4" />
+            Light
+          </Button>
+          <Button
+            variant={isDark ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setTheme('dark')}
+          >
+            <Moon className="mr-2 h-4 w-4" />
+            Dark
+          </Button>
+        </div>
+        <div
+          className="rounded-lg border p-4 text-sm"
+          aria-label="Theme preview"
+        >
+          <p className="font-medium">Preview</p>
+          <p className="mt-1 text-muted-foreground">
+            This card reflects the current theme. Toggle above to see the change.
+          </p>
+        </div>
+      </CardContent>
     </Card>
   );
 }
 
-export function SettingsTabs() {
-  const role = useRole();
-
-  if (role !== 'director') {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Settings</CardTitle>
-          <CardDescription>This area is currently restricted to directors.</CardDescription>
-        </CardHeader>
-      </Card>
-    );
-  }
-
+function AboutTab() {
   return (
-    <Tabs defaultValue="stage-templates" className="space-y-6">
-      <TabsList className="flex h-auto w-full flex-wrap justify-start gap-2 bg-transparent p-0">
-        {tabLabels.map(([value, label]) => (
-          <TabsTrigger key={value} value={value} className="border bg-background">
-            {label}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-
-      <TabsContent value="profile">
-        <PlaceholderCard title="Profile" description="Profile settings arrive in a later phase." />
-      </TabsContent>
-
-      <TabsContent value="stage-templates" className="space-y-4">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <h2 className="text-xl font-semibold">Stage Templates</h2>
-            <p className="text-sm text-muted-foreground">
-              Built-in templates available to the pipeline and portfolio views.
+    <Card>
+      <CardHeader>
+        <CardTitle>About PrismOS</CardTitle>
+        <CardDescription>
+          Open-source innovation portfolio management.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="grid gap-3 text-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-muted-foreground">Version</span>
+            <Badge variant="secondary">{APP_VERSION}</Badge>
+          </div>
+          <Separator />
+          <div className="flex items-center justify-between">
+            <span className="text-muted-foreground">License</span>
+            <span>MIT</span>
+          </div>
+          <Separator />
+          <div className="flex items-center justify-between">
+            <span className="text-muted-foreground">Framework Author</span>
+            <span>Robert G. Cooper</span>
+          </div>
+          <Separator />
+          <div className="space-y-1">
+            <p className="text-muted-foreground">Attribution</p>
+            <p className="text-xs leading-relaxed">
+              PrismOS implements frameworks from Bob Cooper&apos;s published research on
+              product innovation management. PRISM, ECV, Strategic Buckets, and related
+              models are based on Cooper (2019-2025). &quot;Stage-Gate&quot; is a registered
+              trademark of Stage-Gate International.
             </p>
           </div>
-          <Button variant="outline">Create Custom Template</Button>
+          <Separator />
+          <div className="flex items-center justify-between">
+            <span className="text-muted-foreground">Source Code</span>
+            <a
+              href="https://github.com/LynyrdGrynyrd/prismos"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-sm font-medium text-navy-800 underline hover:no-underline dark:text-slate-300"
+            >
+              GitHub
+              <ExternalLink className="h-3 w-3" />
+            </a>
+          </div>
         </div>
-        <div className="grid gap-4">
-          {BUILT_IN_TEMPLATES.map((template) => (
-            <Card key={template.id}>
-              <CardHeader>
-                <div className="flex items-center gap-2">
-                  <CardTitle className="text-lg">{template.name}</CardTitle>
-                  {template.isBuiltIn ? (
-                    <Badge variant="secondary" className="gap-1">
-                      <Lock className="size-3" />
-                      Built-in
-                    </Badge>
-                  ) : null}
-                </div>
-                <CardDescription>{template.description}</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <p className="text-sm text-muted-foreground">{template.stages.length} stages</p>
-                <div className="flex flex-wrap items-center gap-3">
-                  {template.stages.map((stage) => (
-                    <div key={stage.id} className="flex items-center gap-2 text-sm">
-                      <span
-                        className={cn(
-                          'size-3 rounded-full',
-                          STAGE_DOT_CLASSES[stage.id] ?? 'bg-slate-400',
-                        )}
-                      />
-                      <span>{stage.name}</span>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
+
+        <div className="mt-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs dark:border-amber-800 dark:bg-amber-950">
+          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+          <p className="text-amber-800 dark:text-amber-200">
+            Ps approximation based on published validation data (Cooper, 2025).
+            The exact algorithm was not disclosed.
+          </p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Main component
+// ---------------------------------------------------------------------------
+
+export function SettingsTabs() {
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Configure portfolio parameters, manage data, and customize the display.
+        </p>
+      </div>
+
+      <Tabs defaultValue="portfolio" className="space-y-6">
+        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-2 bg-transparent p-0">
+          {tabLabels.map(([value, label]) => (
+            <TabsTrigger key={value} value={value} className="border bg-background">
+              {label}
+            </TabsTrigger>
           ))}
-        </div>
-      </TabsContent>
+        </TabsList>
 
-      <TabsContent value="ai-provider">
-        <PlaceholderCard title="AI Provider" description="Provider configuration arrives in a later phase." />
-      </TabsContent>
+        <TabsContent value="portfolio">
+          <PortfolioSettingsTab />
+        </TabsContent>
 
-      <TabsContent value="users-roles">
-        <PlaceholderCard title="Users & Roles" description="User and role management arrives in a later phase." />
-      </TabsContent>
+        <TabsContent value="data">
+          <DataManagementTab />
+        </TabsContent>
 
-      <TabsContent value="report-presets">
-        <PlaceholderCard title="Report Presets" description="Report presets arrive in a later phase." />
-      </TabsContent>
+        <TabsContent value="display">
+          <DisplayTab />
+        </TabsContent>
 
-      <TabsContent value="portfolio-config">
-        <PlaceholderCard title="Portfolio Config" description="Portfolio configuration editing arrives in a later phase." />
-      </TabsContent>
-    </Tabs>
+        <TabsContent value="about">
+          <AboutTab />
+        </TabsContent>
+      </Tabs>
+    </div>
   );
 }

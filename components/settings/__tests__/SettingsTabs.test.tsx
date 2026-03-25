@@ -1,0 +1,109 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+
+// Mock next-themes
+vi.mock('next-themes', () => ({
+  useTheme: () => ({
+    resolvedTheme: 'light',
+    setTheme: vi.fn(),
+  }),
+}));
+
+// Mock store
+vi.mock('@/store', () => ({
+  useStore: (selector: (s: Record<string, unknown>) => unknown) =>
+    selector({
+      prismProjects: [],
+      prismIdeas: [],
+      prismPortfolio: null,
+      portfolioSettings: {
+        defaultDiscountRate: 0.05,
+        npviLookbackYears: 5,
+        psModel: { type: 'lookup' },
+        strategicBuckets: [
+          { id: 'b1', name: 'Incremental', targetAllocationPercent: 30, color: '#2563EB' },
+          { id: 'b2', name: 'Adjacent', targetAllocationPercent: 30, color: '#D97706' },
+          { id: 'b3', name: 'Transformational', targetAllocationPercent: 40, color: '#7C3AED' },
+        ],
+        gateTemplates: {},
+      },
+      updateBucketTargets: vi.fn(),
+      updateDiscountRate: vi.fn(),
+      updateNpviLookbackYears: vi.fn(),
+      updatePsModel: vi.fn(),
+      loadPrismData: vi.fn(),
+    }),
+}));
+
+// Mock import-export to avoid file system issues in tests
+vi.mock('@/lib/import-export', () => ({
+  exportToJson: vi.fn(() => '{}'),
+  importFromJson: vi.fn(() => null),
+  exportProjectsToCsv: vi.fn(() => ''),
+}));
+
+// Mock prism-storage
+vi.mock('@/store/prism-storage', () => ({
+  saveProjectsToStorage: vi.fn(),
+}));
+
+import { SettingsTabs } from '../SettingsTabs';
+
+describe('SettingsTabs', () => {
+  it('renders the settings page heading', () => {
+    render(<SettingsTabs />);
+    expect(screen.getByText('Settings')).toBeInTheDocument();
+  });
+
+  it('renders all four tab triggers', () => {
+    render(<SettingsTabs />);
+    expect(screen.getByText('Portfolio')).toBeInTheDocument();
+    expect(screen.getByText('Data Management')).toBeInTheDocument();
+    expect(screen.getByText('Display')).toBeInTheDocument();
+    expect(screen.getByText('About')).toBeInTheDocument();
+  });
+
+  it('renders strategic bucket inputs in the default Portfolio tab', () => {
+    render(<SettingsTabs />);
+    expect(screen.getByLabelText('Incremental')).toBeInTheDocument();
+    expect(screen.getByLabelText('Adjacent')).toBeInTheDocument();
+    expect(screen.getByLabelText('Transformational')).toBeInTheDocument();
+  });
+
+  it('renders discount rate and NPVI lookback fields', () => {
+    render(<SettingsTabs />);
+    expect(screen.getByText('Default Discount Rate')).toBeInTheDocument();
+    expect(screen.getByText('NPVI Lookback Period')).toBeInTheDocument();
+  });
+
+  it('shows current Ps model type', () => {
+    render(<SettingsTabs />);
+    expect(screen.getByText('Lookup Table (16 points)')).toBeInTheDocument();
+  });
+
+  it('renders export/import buttons when Data Management tab is clicked', async () => {
+    const user = userEvent.setup();
+    render(<SettingsTabs />);
+
+    await user.click(screen.getByText('Data Management'));
+
+    expect(screen.getByTestId('export-json-btn')).toBeInTheDocument();
+    expect(screen.getByTestId('export-csv-btn')).toBeInTheDocument();
+    expect(screen.getByTestId('import-json-btn')).toBeInTheDocument();
+    expect(screen.getByTestId('load-demo-btn')).toBeInTheDocument();
+    expect(screen.getByTestId('clear-all-btn')).toBeInTheDocument();
+  });
+
+  it('renders About tab with version and license', async () => {
+    const user = userEvent.setup();
+    render(<SettingsTabs />);
+
+    await user.click(screen.getByText('About'));
+
+    expect(screen.getByText('0.1.0')).toBeInTheDocument();
+    expect(screen.getByText('MIT')).toBeInTheDocument();
+    expect(screen.getByText('Robert G. Cooper')).toBeInTheDocument();
+    expect(screen.getByText('GitHub')).toBeInTheDocument();
+  });
+});

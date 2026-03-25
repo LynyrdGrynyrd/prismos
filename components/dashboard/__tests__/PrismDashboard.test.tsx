@@ -18,6 +18,7 @@ vi.mock('@/store', () => ({
       prismProjects: [],
       prismIdeas: [],
       prismPortfolio: null,
+      tourCompleted: true,
     }),
 }));
 

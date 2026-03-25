@@ -52,12 +52,14 @@ export function PipelinePageContent() {
         onClearFilters={handleClearFilters}
       />
 
-      <ProjectGridView
-        searchQuery={searchQuery}
-        stageFilter={stageFilter}
-        innovationTypeFilter={innovationTypeFilter}
-        statusFilter={statusFilter}
-      />
+      <div id="tour-pipeline-grid">
+        <ProjectGridView
+          searchQuery={searchQuery}
+          stageFilter={stageFilter}
+          innovationTypeFilter={innovationTypeFilter}
+          statusFilter={statusFilter}
+        />
+      </div>
 
       <AddPrismProjectModal open={addModalOpen} onOpenChange={setAddModalOpen} />
     </div>

@@ -153,6 +153,11 @@ export interface PrismPortfolioSlice {
    * Stored in portfolioSettings.psModel. Applied on next calculateAllPrism call.
    */
   updatePsModel: (config: PsModelConfig) => void;
+  /**
+   * Update the NPVI lookback period in years (1-20).
+   * Stored in portfolioSettings.npviLookbackYears.
+   */
+  updateNpviLookbackYears: (years: number) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -189,6 +194,15 @@ export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPort
     set(
       produce((state: PrismPortfolioSlice) => {
         state.portfolioSettings.psModel = config;
+        saveToStorage(state.portfolioSettings);
+      }),
+    );
+  },
+
+  updateNpviLookbackYears: (years) => {
+    set(
+      produce((state: PrismPortfolioSlice) => {
+        state.portfolioSettings.npviLookbackYears = years;
         saveToStorage(state.portfolioSettings);
       }),
     );
