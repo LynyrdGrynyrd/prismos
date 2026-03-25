@@ -11,7 +11,38 @@ Build **PrismOS**, a free, open-source (MIT) innovation portfolio management pla
 
 ---
 
-## Current Status: Batch B-3 (5.3) — PRISM Scoring UI Complete
+## Current Status: Batch B-4 (5.4) — Financial Modeling View Complete
+
+**Date**: 2026-03-25
+
+### Batch B-4: 5.4 — Financial Modeling View (2026-03-25)
+
+Implemented the financial modeling interface accessible from `/projects/[id]/financials`.
+
+**Components created:**
+- `components/financials/FinancialsForm.tsx` — React Hook Form + Zod for D, C, V, F costs; Pd, Pv, Pc (commercial), Pf probability inputs; discount rate; resources remaining with unit selector. Derived Pt and Ps shown read-only. Pc labeled explicitly as "Pc (commercial success)" — never confused with Ps.
+- `components/financials/CashFlowTable.tsx` — editable table with add/delete row, sorted by year, PV displayed at footer (read-only, computed).
+- `components/financials/EcvDashboard.tsx` — card grid: gate-specific ECV (primary, largest), ECV Two-Factor, Risk-Return Ratio, Productivity Index. Color + icon encoding (green positive, red negative, muted N/A). Gate 1 shows "Too early for ECV -- use scorecard" message.
+- `components/financials/EcvFormulaReference.tsx` — expandable panel showing active gate formula with current values plugged in, all gate formulas reference, Cooper citation.
+- `components/financials/FinancialModelingView.tsx` — composed view: form + cash flows on left, ECV dashboard + formula reference on right. Wires to prism-financial-slice actions.
+- `app/projects/[id]/financials/page.tsx` — route page for financial modeling.
+
+**Tests added (14 new, 749 total):**
+- `components/financials/__tests__/EcvDashboard.test.tsx` — 8 tests: Gate 1 scorecard message, gate-specific card rendering, PI "resources remaining" label, N/A handling, color+icon encoding, vitest-axe accessibility (Gate 1 and Gate 3).
+- `components/financials/__tests__/FinancialsForm.test.tsx` — 6 tests: Pc label says "commercial" not "overall", derived Pt/Ps read-only display with correct values, separate Pd/Pv/Pc/Pf fields, resources remaining labeling, unit selector.
+
+**Critical checks verified:**
+- Pc field is SEPARATE from Ps display (Ps is derived, read-only)
+- ECV uses gate-specific formula via `calculateEcvForGate(project.gateNumber, ...)`
+- PI denominator is `resourcesRemaining` (investment yet to be made), NOT total cost
+- RmFactorSlider NOT built (Phase 2)
+- Gate 1 returns "Too early for ECV" instead of a number
+
+**Build**: `npm run build` passes. **Tests**: 40 files, 749 tests, all passing.
+
+---
+
+## Previous Status: Batch B-3 (5.3) — PRISM Scoring UI Complete
 
 **Date**: 2026-03-25
 
