@@ -1,0 +1,456 @@
+/**
+ * Unit tests for store/prism-project-slice.ts
+ *
+ * Coverage target: 85%+ on all mutation paths.
+ *
+ * Pattern: direct Zustand store manipulation via useStore.setState / useStore.getState.
+ * localStorage is mocked via vi.stubGlobal. No repo abstraction involved here —
+ * prism-project-slice reads/writes localStorage directly (not via the repo ref).
+ */
+
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { useStore } from '../index';
+import type { PrismProject } from '@/types/prism-project';
+import type { IdeaModel } from '@/types/idea-model';
+import { DEMO_PROJECTS, DEMO_IDEAS, DEMO_PORTFOLIO } from '@/data/demo-portfolio';
+
+// ---------------------------------------------------------------------------
+// localStorage mock
+// ---------------------------------------------------------------------------
+
+function makeLocalStorageMock() {
+  const store: Record<string, string> = {};
+  return {
+    getItem: vi.fn((key: string) => store[key] ?? null),
+    setItem: vi.fn((key: string, value: string) => { store[key] = value; }),
+    removeItem: vi.fn((key: string) => { delete store[key]; }),
+    clear: vi.fn(() => { Object.keys(store).forEach((k) => delete store[k]); }),
+    get _store() { return store; },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Minimal valid PrismProject fixture
+// ---------------------------------------------------------------------------
+
+const ZERO_FINANCIALS = {
+  devCost: 0,
+  commercializationCost: 0,
+  validationCost: 0,
+  feasibilityCost: 0,
+  discountRate: 0.05,
+  cashFlows: [],
+  probabilityFeasibilitySuccess: 0.8,
+  probabilityDevelopmentSuccess: 0.7,
+  probabilityValidationSuccess: 0.8,
+  probabilityCommercialSuccess: 0.6,
+  resourcesRemaining: 100_000,
+  resourcesRemainingUnit: 'dollars' as const,
+  pv: 0,
+  ecv: 0,
+};
+
+const BASE_PROJECT: PrismProject = {
+  id: 'test-proj-1',
+  portfolioId: 'test-portfolio',
+  name: 'Test Project Alpha',
+  description: 'A test project for unit testing',
+  stage: 'scoping',
+  gateNumber: 2,
+  innovationType: 'incremental',
+  status: 'active',
+  trl: 4,
+  processVariant: 'full',
+  trackType: 'commercial',
+  sponsor: 'VP R&D',
+  lead: 'Test Lead',
+  teamMembers: [],
+  stakeholders: [],
+  prismEvaluations: [],
+  financials: ZERO_FINANCIALS,
+  gateDecisions: [],
+  tags: [],
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+};
+
+const BASE_IDEA: IdeaModel = {
+  id: 'test-idea-1',
+  title: 'Bio-degradable packaging',
+  description: 'A new eco-friendly packaging material',
+  submittedBy: 'Jane Smith',
+  submittedAt: '2026-01-01T00:00:00.000Z',
+  status: 'submitted',
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+};
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+function resetStore() {
+  useStore.setState({
+    prismProjects: [],
+    prismIdeas: [],
+    prismPortfolio: null,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Tests
+// ---------------------------------------------------------------------------
+
+describe('prism-project-slice — demo data on first visit', () => {
+  let localStorage: ReturnType<typeof makeLocalStorageMock>;
+
+  beforeEach(() => {
+    localStorage = makeLocalStorageMock();
+    vi.stubGlobal('localStorage', localStorage);
+    resetStore();
+  });
+
+  it('loads DEMO_PROJECTS and DEMO_IDEAS on first visit (no localStorage key)', () => {
+    // getItem returns null → isFirstVisit() === true
+    useStore.getState().loadPrismData();
+
+    const state = useStore.getState();
+    expect(state.prismProjects.length).toBeGreaterThan(0);
+    expect(state.prismIdeas.length).toBeGreaterThan(0);
+    expect(state.prismPortfolio).not.toBeNull();
+  });
+
+  it('saves DEMO_PROJECTS to localStorage on first visit', () => {
+    useStore.getState().loadPrismData();
+
+    expect(localStorage.setItem).toHaveBeenCalledWith(
+      'prismos-prism-projects',
+      expect.any(String),
+    );
+  });
+
+  it('loads from localStorage when key already exists', () => {
+    // Pre-populate localStorage with a single project
+    localStorage._store['prismos-prism-projects'] = JSON.stringify([BASE_PROJECT]);
+    localStorage._store['prismos-prism-ideas'] = JSON.stringify([]);
+    localStorage._store['prismos-prism-portfolio'] = JSON.stringify(DEMO_PORTFOLIO);
+
+    useStore.getState().loadPrismData();
+
+    const projects = useStore.getState().prismProjects;
+    expect(projects).toHaveLength(1);
+    expect(projects[0].name).toBe('Test Project Alpha');
+  });
+
+  it('loads exactly DEMO_PROJECTS array on first visit', () => {
+    useStore.getState().loadPrismData();
+
+    const state = useStore.getState();
+    expect(state.prismProjects).toHaveLength(DEMO_PROJECTS.length);
+    expect(state.prismIdeas).toHaveLength(DEMO_IDEAS.length);
+  });
+
+  it('sets prismPortfolio from DEMO_PORTFOLIO on first visit', () => {
+    useStore.getState().loadPrismData();
+
+    expect(useStore.getState().prismPortfolio).toMatchObject({
+      id: DEMO_PORTFOLIO.id,
+      name: DEMO_PORTFOLIO.name,
+    });
+  });
+
+  it('falls back to empty arrays when localStorage contains invalid JSON', () => {
+    localStorage._store['prismos-prism-projects'] = 'not-valid-json{{{';
+    localStorage._store['prismos-prism-ideas'] = '[]';
+
+    useStore.getState().loadPrismData();
+
+    // Should not throw; just produces empty prismProjects
+    expect(useStore.getState().prismProjects).toEqual([]);
+  });
+});
+
+describe('prism-project-slice — addPrismProject', () => {
+  let localStorage: ReturnType<typeof makeLocalStorageMock>;
+
+  beforeEach(() => {
+    localStorage = makeLocalStorageMock();
+    vi.stubGlobal('localStorage', localStorage);
+    resetStore();
+  });
+
+  it('adds a project to the empty array', () => {
+    useStore.getState().addPrismProject(BASE_PROJECT);
+
+    expect(useStore.getState().prismProjects).toHaveLength(1);
+    expect(useStore.getState().prismProjects[0].name).toBe('Test Project Alpha');
+  });
+
+  it('calculates financials when adding a project', () => {
+    const projectWithCashFlows: PrismProject = {
+      ...BASE_PROJECT,
+      financials: {
+        ...ZERO_FINANCIALS,
+        devCost: 600_000,
+        commercializationCost: 500_000,
+        probabilityCommercialSuccess: 0.6,
+        probabilityDevelopmentSuccess: 0.625,
+        probabilityValidationSuccess: 0.8,
+        cashFlows: [{ year: 1, amount: 8_000_000 }],
+      },
+      gateNumber: 3,
+    };
+
+    useStore.getState().addPrismProject(projectWithCashFlows);
+
+    const stored = useStore.getState().prismProjects[0];
+    // PV should be computed (not zero)
+    expect(stored.financials.pv).toBeGreaterThan(0);
+  });
+
+  it('stores multiple projects', () => {
+    const p2 = { ...BASE_PROJECT, id: 'proj-2', name: 'Project Beta' };
+    useStore.getState().addPrismProject(BASE_PROJECT);
+    useStore.getState().addPrismProject(p2);
+
+    expect(useStore.getState().prismProjects).toHaveLength(2);
+  });
+
+  it('persists projects to localStorage after add', () => {
+    useStore.getState().addPrismProject(BASE_PROJECT);
+
+    expect(localStorage.setItem).toHaveBeenCalledWith(
+      'prismos-prism-projects',
+      expect.stringContaining('Test Project Alpha'),
+    );
+  });
+});
+
+describe('prism-project-slice — updatePrismProject', () => {
+  beforeEach(() => {
+    const localStorage = makeLocalStorageMock();
+    vi.stubGlobal('localStorage', localStorage);
+    resetStore();
+    useStore.setState({ prismProjects: [BASE_PROJECT] });
+  });
+
+  it('updates project name', () => {
+    useStore.getState().updatePrismProject('test-proj-1', { name: 'Updated Name' });
+
+    expect(useStore.getState().prismProjects[0].name).toBe('Updated Name');
+  });
+
+  it('sets updatedAt to a new timestamp after update', () => {
+    const original = BASE_PROJECT.updatedAt;
+    useStore.getState().updatePrismProject('test-proj-1', { description: 'new desc' });
+
+    expect(useStore.getState().prismProjects[0].updatedAt).not.toBe(original);
+  });
+
+  it('re-runs financial calculation when financials field is patched', () => {
+    const patch = {
+      financials: {
+        ...ZERO_FINANCIALS,
+        devCost: 600_000,
+        commercializationCost: 500_000,
+        probabilityCommercialSuccess: 0.6,
+        probabilityDevelopmentSuccess: 0.625,
+        probabilityValidationSuccess: 0.8,
+        cashFlows: [{ year: 1, amount: 8_000_000 }],
+      },
+      gateNumber: 3,
+    };
+
+    useStore.getState().updatePrismProject('test-proj-1', patch);
+
+    const updated = useStore.getState().prismProjects[0];
+    expect(updated.financials.pv).toBeGreaterThan(0);
+  });
+
+  it('re-runs financial calculation when gateNumber changes', () => {
+    useStore.getState().updatePrismProject('test-proj-1', { gateNumber: 5 });
+
+    // ECV formula changes per gate — just ensure the calc ran (no throw)
+    expect(useStore.getState().prismProjects[0].gateNumber).toBe(5);
+  });
+
+  it('is a no-op for unknown project ID (logs error, no crash)', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    useStore.getState().updatePrismProject('nonexistent-id', { name: 'X' });
+
+    expect(useStore.getState().prismProjects).toHaveLength(1);
+    expect(useStore.getState().prismProjects[0].name).toBe('Test Project Alpha');
+    spy.mockRestore();
+  });
+});
+
+describe('prism-project-slice — deletePrismProject', () => {
+  beforeEach(() => {
+    const localStorage = makeLocalStorageMock();
+    vi.stubGlobal('localStorage', localStorage);
+    resetStore();
+    useStore.setState({ prismProjects: [BASE_PROJECT] });
+  });
+
+  it('removes the project by ID', () => {
+    useStore.getState().deletePrismProject('test-proj-1');
+
+    expect(useStore.getState().prismProjects).toHaveLength(0);
+  });
+
+  it('leaves other projects intact when deleting one', () => {
+    const p2 = { ...BASE_PROJECT, id: 'proj-2', name: 'Project Beta' };
+    useStore.setState({ prismProjects: [BASE_PROJECT, p2] });
+
+    useStore.getState().deletePrismProject('test-proj-1');
+
+    expect(useStore.getState().prismProjects).toHaveLength(1);
+    expect(useStore.getState().prismProjects[0].id).toBe('proj-2');
+  });
+
+  it('is idempotent for unknown IDs (no crash)', () => {
+    useStore.getState().deletePrismProject('does-not-exist');
+
+    expect(useStore.getState().prismProjects).toHaveLength(1);
+  });
+});
+
+describe('prism-project-slice — project status transitions', () => {
+  beforeEach(() => {
+    const localStorage = makeLocalStorageMock();
+    vi.stubGlobal('localStorage', localStorage);
+    resetStore();
+    useStore.setState({ prismProjects: [BASE_PROJECT] });
+  });
+
+  it('transitions active → on-hold', () => {
+    useStore.getState().updatePrismProject('test-proj-1', { status: 'on-hold' });
+
+    expect(useStore.getState().prismProjects[0].status).toBe('on-hold');
+  });
+
+  it('transitions on-hold → killed', () => {
+    useStore.setState({
+      prismProjects: [{ ...BASE_PROJECT, status: 'on-hold' }],
+    });
+
+    useStore.getState().updatePrismProject('test-proj-1', { status: 'killed' });
+
+    expect(useStore.getState().prismProjects[0].status).toBe('killed');
+  });
+
+  it('transitions active → red-flag', () => {
+    useStore.getState().updatePrismProject('test-proj-1', { status: 'red-flag' });
+
+    expect(useStore.getState().prismProjects[0].status).toBe('red-flag');
+  });
+
+  it('transitions active → completed', () => {
+    useStore.getState().updatePrismProject('test-proj-1', { status: 'completed' });
+
+    expect(useStore.getState().prismProjects[0].status).toBe('completed');
+  });
+});
+
+describe('prism-project-slice — idea promotion', () => {
+  beforeEach(() => {
+    const localStorage = makeLocalStorageMock();
+    vi.stubGlobal('localStorage', localStorage);
+    resetStore();
+    useStore.setState({ prismIdeas: [BASE_IDEA] });
+  });
+
+  it('promotes idea to project by updating status to promoted and linking project ID', () => {
+    const promotedProjectId = 'new-proj-from-idea';
+    useStore.getState().updatePrismIdea('test-idea-1', {
+      status: 'promoted',
+      promotedToProjectId: promotedProjectId,
+    });
+
+    const idea = useStore.getState().prismIdeas[0];
+    expect(idea.status).toBe('promoted');
+    expect(idea.promotedToProjectId).toBe(promotedProjectId);
+  });
+
+  it('transitions idea to declined status', () => {
+    useStore.getState().updatePrismIdea('test-idea-1', {
+      status: 'declined',
+      declineReason: 'Out of strategic scope',
+    });
+
+    const idea = useStore.getState().prismIdeas[0];
+    expect(idea.status).toBe('declined');
+    expect(idea.declineReason).toBe('Out of strategic scope');
+  });
+
+  it('transitions idea to under-review', () => {
+    useStore.getState().updatePrismIdea('test-idea-1', { status: 'under-review' });
+
+    expect(useStore.getState().prismIdeas[0].status).toBe('under-review');
+  });
+});
+
+describe('prism-project-slice — idea CRUD', () => {
+  beforeEach(() => {
+    const localStorage = makeLocalStorageMock();
+    vi.stubGlobal('localStorage', localStorage);
+    resetStore();
+  });
+
+  it('adds an idea', () => {
+    useStore.getState().addPrismIdea(BASE_IDEA);
+
+    expect(useStore.getState().prismIdeas).toHaveLength(1);
+    expect(useStore.getState().prismIdeas[0].title).toBe('Bio-degradable packaging');
+  });
+
+  it('updates an idea', () => {
+    useStore.setState({ prismIdeas: [BASE_IDEA] });
+
+    useStore.getState().updatePrismIdea('test-idea-1', { title: 'Updated Title' });
+
+    expect(useStore.getState().prismIdeas[0].title).toBe('Updated Title');
+  });
+
+  it('logs error on updatePrismIdea for missing ID', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    useStore.getState().updatePrismIdea('nonexistent', { title: 'X' });
+
+    expect(useStore.getState().prismIdeas).toHaveLength(0);
+    spy.mockRestore();
+  });
+
+  it('deletes an idea', () => {
+    useStore.setState({ prismIdeas: [BASE_IDEA] });
+
+    useStore.getState().deletePrismIdea('test-idea-1');
+
+    expect(useStore.getState().prismIdeas).toHaveLength(0);
+  });
+});
+
+describe('prism-project-slice — updatePrismPortfolio', () => {
+  beforeEach(() => {
+    const localStorage = makeLocalStorageMock();
+    vi.stubGlobal('localStorage', localStorage);
+    resetStore();
+  });
+
+  it('updates portfolio name when portfolio exists', () => {
+    useStore.setState({ prismPortfolio: DEMO_PORTFOLIO });
+
+    useStore.getState().updatePrismPortfolio({ name: 'Renamed Portfolio' });
+
+    expect(useStore.getState().prismPortfolio?.name).toBe('Renamed Portfolio');
+  });
+
+  it('is a no-op when portfolio is null (logs warn, no crash)', () => {
+    const spy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    useStore.setState({ prismPortfolio: null });
+
+    useStore.getState().updatePrismPortfolio({ name: 'X' });
+
+    expect(useStore.getState().prismPortfolio).toBeNull();
+    spy.mockRestore();
+  });
+});
