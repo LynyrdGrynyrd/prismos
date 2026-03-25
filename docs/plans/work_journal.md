@@ -93,12 +93,115 @@ See `docs/reviews/` for full reports. 23 issues found, all resolved:
 - [x] Prompt 2.1: Layer 2 — Zustand store slices (5 new PrismOS slices) — COMPLETE (2026-03-24)
 - [x] Prompt 3.1: Calculation Unit Tests — COMPLETE (2026-03-24)
 - [x] Prompt 3.2: Store Slice + Schema Unit Tests — COMPLETE (2026-03-24)
+- [x] Prompt 3.3: Repo Abstraction Audit + Import/Export — COMPLETE (2026-03-24)
+- [x] Prompt 3.4: AI Prompt Generator (`lib/prompt-generator.ts`) — COMPLETE (2026-03-24)
 
 ---
 
 ---
 
 ---
+
+---
+
+## Session Log: 2026-03-24 — AI Prompt Generator (Prompt 3.4)
+
+**Status: COMPLETE**
+
+### What Was Done
+
+Implemented the structured AI prompt generation system in `lib/prompt-generator.ts` — the v1 "prompt-only" AI integration (no BYOK required). Users copy generated prompts to clipboard and paste into any LLM.
+
+### Files Created
+
+| File | Tests | What Is Covered |
+|-|-|-|
+| `lib/prompt-generator.ts` | — | `generatePrismPrompt`, `generatePortfolioAnalysisPrompt`, `generateGateReviewPrompt`, `copyToClipboard`, `PS_DISCLAIMER` |
+| `lib/__tests__/prompt-generator.test.ts` | 40 | All prompt functions contain project/gate data; all 7 criteria present; Ps disclaimer; existing evaluation inclusion; Cooper references; clipboard fallback behavior |
+
+### Implementation Notes
+
+**`generatePrismPrompt`**
+- Embeds full PRISM_CRITERIA reference (all 7 criteria, 20 sub-factors, weights, low/high guidance)
+- Instructs LLM to conduct independent online research beyond project description (per Cooper's AI-PRISM paper)
+- Includes optional existing evaluation for comparison when passed
+- Requests per-criterion score + rationale + uncertainties, total score, Ps%, strengths/weaknesses, Go/Kill/Hold/Recycle
+- Always appends Ps disclaimer as required by CLAUDE.md
+
+**`generatePortfolioAnalysisPrompt`**
+- Summary table: all projects with name, stage, gate, innovationType, PRISM score, Ps, ECV, PI
+- Covers Cooper's 5 portfolio dimensions: strategic balance, resource allocation (PI ranking), kill candidates, pipeline balance, strategic gaps
+- Includes Cooper's 70/20/10 innovation type benchmark
+
+**`generateGateReviewPrompt`**
+- Gate-specific deliverables and key questions (gates 1–5 each have distinct content)
+- Includes PRISM scores from most-recent evaluation when available
+- Cooper's "gates with teeth" framing — reviewer is gatekeeper, not advocate
+- Must-meet vs. should-meet criteria structure per Cooper
+
+**`copyToClipboard`**
+- Modern `navigator.clipboard.writeText` with legacy `execCommand` fallback
+- Returns boolean (no throw on failure — callers handle gracefully)
+
+### Key Decisions
+
+| Decision | Rationale |
+|-|-|
+| `PS_DISCLAIMER` exported as named constant | Allows UI components to import and display inline without duplication |
+| Gate deliverables/questions as static maps (not data file) | Prompt content; not user-editable data; belongs in the lib function |
+| `copyToClipboard` — boolean return, no throw | Settings/UI components can show a toast without try/catch |
+| Evaluation passed as optional param to `generatePrismPrompt` | Most callers won't have a prior evaluation; existing eval is comparison context, not required |
+| Most-recent evaluation selected by `updatedAt` | Same logic as import-export CSV — most current score is what matters |
+
+### Build Results
+
+- `npm run test`: **678 passed, 0 failed** across 26 test files ✓ (40 new tests in prompt-generator.test.ts)
+- `npm run build`: clean, no TypeScript errors ✓
+
+---
+
+## Session Log: 2026-03-24 — Repo Abstraction Audit + Import/Export (Prompt 3.3)
+
+**Status: COMPLETE**
+
+### What Was Done
+
+Audited the existing repo abstraction and store slices against the PrismOS data types to determine whether the repo needed extension. Conclusion: no repo changes needed.
+
+Then created the import/export utility and its tests.
+
+### Repo Audit Finding
+
+The existing repo abstraction (`repo/local-storage.ts`) already uses `prismos-` prefixed keys and Zod safeParse on every read. The PrismOS-specific data (`prismProjects`, `prismIdeas`, `prismPortfolio`) is managed directly by `store/prism-project-slice.ts`, which handles its own localStorage reads/writes with Zod validation inline — this is the correct pattern, not a gap.
+
+- `prismEvaluations` and `gateDecisions` are nested inside `PrismProject` — no separate collections needed.
+- `portfolioSettings` lives inside the `Portfolio` object stored at `prismos-prism-portfolio`.
+- The repo abstraction covers the legacy PIC entities (original projects, ideas, funding opps, impact entries, gate decisions, partners, portfolioConfig). These coexist correctly.
+
+**No changes to `repo/` were required.**
+
+### Files Created
+
+| File | Tests | What Is Covered |
+|-|-|-|
+| `lib/import-export.ts` | — | `exportToJson`, `importFromJson`, `exportProjectsToCsv` |
+| `lib/__tests__/import-export.test.ts` | 26 | JSON roundtrip, nested eval/gate data, malformed JSON (8 cases), CSV format, column order, PRISM score selection, comma/quote escaping |
+
+### Key Decisions
+
+| Decision | Rationale |
+|-|-|
+| `ExportEnvelope` with `_type: 'prismos-export'` | Allows forward-compat detection; callers can version-gate on `_version` |
+| `portfolio: null` allowed in envelope | Portfolio may not be initialised yet on first import |
+| CSV: semicolons for tag lists | Tags are comma-free in practice; semicolon avoids nested quoting |
+| CSV: most-recent evaluation by `updatedAt` | Most current PRISM score is what matters for the export table |
+| No throw on malformed input — return null | Callers (Settings UI) can show a user-visible error without try/catch |
+
+### Build Results
+
+- `npm run test`: **638 passed, 0 failed** across 25 test files ✓
+- `npm run build`: clean, no TypeScript errors ✓
+- New tests: 26 (import-export.test.ts)
 
 ---
 
