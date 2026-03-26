@@ -1,4 +1,5 @@
 import { ScenarioPageContent } from '@/components/scenarios/ScenarioPageContent';
+import { SectionErrorBoundary } from '@/components/shared/error-boundary';
 
 export const metadata = {
   title: 'Scenario Sandbox — PrismOS',
@@ -14,7 +15,9 @@ export default function ScenariosPage() {
           Toggle projects and run the optimizer to explore what-if portfolio configurations.
         </p>
       </div>
-      <ScenarioPageContent />
+      <SectionErrorBoundary fallbackLabel="Scenario Sandbox">
+        <ScenarioPageContent />
+      </SectionErrorBoundary>
     </div>
   );
 }

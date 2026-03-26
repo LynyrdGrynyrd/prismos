@@ -110,6 +110,7 @@ export function ScenarioPageContent() {
           value={scenarioName}
           onChange={(e) => setScenarioName(e.target.value)}
           placeholder="Scenario name"
+          maxLength={200}
           className="h-9 w-52 text-sm"
         />
         <Button size="sm" onClick={handleSave} className="h-9 gap-1.5">

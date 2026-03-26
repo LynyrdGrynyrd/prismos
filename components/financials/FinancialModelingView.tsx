@@ -12,6 +12,7 @@ import { FinancialsForm } from './FinancialsForm';
 import { CashFlowTable } from './CashFlowTable';
 import { EcvDashboard } from './EcvDashboard';
 import { EcvFormulaReference } from './EcvFormulaReference';
+import { SectionErrorBoundary } from '@/components/shared/error-boundary';
 import { FuzzyPayoffTab } from './FuzzyPayoffTab';
 import { MonteCarloTab } from './MonteCarloTab';
 
@@ -142,12 +143,16 @@ export function FinancialModelingView({ projectId }: FinancialModelingViewProps)
 
         {/* Fuzzy Pay-Off tab */}
         <TabsContent value="fuzzy" className="mt-6">
-          <FuzzyPayoffTab projectId={projectId} />
+          <SectionErrorBoundary fallbackLabel="Fuzzy Pay-Off">
+            <FuzzyPayoffTab projectId={projectId} />
+          </SectionErrorBoundary>
         </TabsContent>
 
         {/* Monte Carlo tab */}
         <TabsContent value="montecarlo" className="mt-6">
-          <MonteCarloTab projectId={projectId} />
+          <SectionErrorBoundary fallbackLabel="Monte Carlo Simulation">
+            <MonteCarloTab projectId={projectId} />
+          </SectionErrorBoundary>
         </TabsContent>
       </Tabs>
     </div>

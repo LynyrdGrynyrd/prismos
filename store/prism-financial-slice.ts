@@ -22,6 +22,7 @@ import type { StateCreator } from 'zustand';
 import { calculateAllFinancials } from '@/lib/financial-calculator';
 import { calculateFuzzyPayoff } from '@/lib/fuzzy-payoff';
 import type { FuzzyPayoffInputs } from '@/types/fuzzy-payoff';
+import { StoredMonteCarloSchema } from '@/types/monte-carlo';
 import type { StoredMonteCarlo } from '@/types/monte-carlo';
 import type { ProjectFinancials } from '@/types/prism-project';
 import type { AppStore } from './index';
@@ -204,6 +205,11 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
   },
 
   updateMonteCarlo: (projectId, stored) => {
+    const parseResult = StoredMonteCarloSchema.safeParse(stored);
+    if (!parseResult.success) {
+      console.error('[prism-financial-slice] updateMonteCarlo: invalid StoredMonteCarlo payload, ignoring.', parseResult.error.issues);
+      return;
+    }
     set(
       produce((state: AppStore) => {
         const project = state.prismProjects.find((p) => p.id === projectId);
@@ -212,7 +218,7 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
           return;
         }
 
-        project.financials.monteCarlo = stored;
+        project.financials.monteCarlo = parseResult.data;
         project.financials = calculateAllFinancials(project.financials, project.gateNumber);
         project.updatedAt = new Date().toISOString();
         saveProjectsToStorage(state.prismProjects);

@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const ScenarioSchema = z.object({
   id: z.string(),
-  name: z.string(),
+  name: z.string().min(1).max(200),
   /** Project IDs included in this scenario. */
   includedProjectIds: z.array(z.string()),
   /** Resource capacity constraint (dollars or FTEs). */
