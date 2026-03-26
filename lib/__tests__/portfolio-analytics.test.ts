@@ -88,6 +88,7 @@ function makeProject(
     prismEvaluations,
     financials: makeFinancials(ecv, resourcesRemaining, resourcesRemainingUnit, pi),
     gateDecisions,
+    tags: [],
     createdAt: '2025-01-01T00:00:00Z',
     updatedAt: '2025-01-01T00:00:00Z',
   };
@@ -105,6 +106,8 @@ function makeIdea(id: string, status: IdeaModel['status']): IdeaModel {
     submittedBy: 'user',
     submittedAt: '2025-01-01T00:00:00Z',
     status,
+    createdAt: '2025-01-01T00:00:00Z',
+    updatedAt: '2025-01-01T00:00:00Z',
   };
 }
 
@@ -418,13 +421,13 @@ describe('calculateGateHealth', () => {
   it('totalGates = sum of all gate decisions across all projects', () => {
     const p1 = makeProject('p1', {
       gateDecisions: [
-        { id: 'g1', projectId: 'p1', gate: 1, date: '2025-01-01', decision: 'go', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true },
-        { id: 'g2', projectId: 'p1', gate: 2, date: '2025-02-01', decision: 'go', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true },
+        { id: 'g1', projectId: 'p1', gate: 1, date: '2025-01-01', decision: 'go', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true, notes: '' },
+        { id: 'g2', projectId: 'p1', gate: 2, date: '2025-02-01', decision: 'go', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true, notes: '' },
       ],
     });
     const p2 = makeProject('p2', {
       gateDecisions: [
-        { id: 'g3', projectId: 'p2', gate: 1, date: '2025-01-01', decision: 'kill', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: false },
+        { id: 'g3', projectId: 'p2', gate: 1, date: '2025-01-01', decision: 'kill', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: false, notes: '' },
       ],
     });
     const result = calculateGateHealth([p1, p2]);
@@ -434,10 +437,10 @@ describe('calculateGateHealth', () => {
   it('killRate = (kill + recycle) / total gates', () => {
     const p1 = makeProject('p1', {
       gateDecisions: [
-        { id: 'g1', projectId: 'p1', gate: 1, date: '2025-01-01', decision: 'go', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true },
-        { id: 'g2', projectId: 'p1', gate: 2, date: '2025-02-01', decision: 'kill', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: false },
-        { id: 'g3', projectId: 'p1', gate: 3, date: '2025-03-01', decision: 'recycle', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: false },
-        { id: 'g4', projectId: 'p1', gate: 4, date: '2025-04-01', decision: 'go', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true },
+        { id: 'g1', projectId: 'p1', gate: 1, date: '2025-01-01', decision: 'go', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true, notes: '' },
+        { id: 'g2', projectId: 'p1', gate: 2, date: '2025-02-01', decision: 'kill', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: false, notes: '' },
+        { id: 'g3', projectId: 'p1', gate: 3, date: '2025-03-01', decision: 'recycle', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: false, notes: '' },
+        { id: 'g4', projectId: 'p1', gate: 4, date: '2025-04-01', decision: 'go', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true, notes: '' },
       ],
     });
     const result = calculateGateHealth([p1]);
@@ -448,10 +451,10 @@ describe('calculateGateHealth', () => {
   it('gatesWithTeeth = true when killRate > 0.20', () => {
     const p1 = makeProject('p1', {
       gateDecisions: [
-        { id: 'g1', projectId: 'p1', gate: 1, date: '2025-01-01', decision: 'kill', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: false },
-        { id: 'g2', projectId: 'p1', gate: 2, date: '2025-02-01', decision: 'go', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true },
-        { id: 'g3', projectId: 'p1', gate: 3, date: '2025-03-01', decision: 'go', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true },
-        { id: 'g4', projectId: 'p1', gate: 4, date: '2025-04-01', decision: 'go', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true },
+        { id: 'g1', projectId: 'p1', gate: 1, date: '2025-01-01', decision: 'kill', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: false, notes: '' },
+        { id: 'g2', projectId: 'p1', gate: 2, date: '2025-02-01', decision: 'go', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true, notes: '' },
+        { id: 'g3', projectId: 'p1', gate: 3, date: '2025-03-01', decision: 'go', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true, notes: '' },
+        { id: 'g4', projectId: 'p1', gate: 4, date: '2025-04-01', decision: 'go', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true, notes: '' },
       ],
     });
     const result = calculateGateHealth([p1]);
@@ -462,11 +465,11 @@ describe('calculateGateHealth', () => {
   it('gatesWithTeeth = false when killRate ≤ 0.20', () => {
     const p1 = makeProject('p1', {
       gateDecisions: [
-        { id: 'g1', projectId: 'p1', gate: 1, date: '2025-01-01', decision: 'kill', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: false },
-        { id: 'g2', projectId: 'p1', gate: 2, date: '2025-02-01', decision: 'go', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true },
-        { id: 'g3', projectId: 'p1', gate: 3, date: '2025-03-01', decision: 'go', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true },
-        { id: 'g4', projectId: 'p1', gate: 4, date: '2025-04-01', decision: 'go', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true },
-        { id: 'g5', projectId: 'p1', gate: 5, date: '2025-05-01', decision: 'go', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true },
+        { id: 'g1', projectId: 'p1', gate: 1, date: '2025-01-01', decision: 'kill', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: false, notes: '' },
+        { id: 'g2', projectId: 'p1', gate: 2, date: '2025-02-01', decision: 'go', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true, notes: '' },
+        { id: 'g3', projectId: 'p1', gate: 3, date: '2025-03-01', decision: 'go', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true, notes: '' },
+        { id: 'g4', projectId: 'p1', gate: 4, date: '2025-04-01', decision: 'go', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true, notes: '' },
+        { id: 'g5', projectId: 'p1', gate: 5, date: '2025-05-01', decision: 'go', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true, notes: '' },
       ],
     });
     const result = calculateGateHealth([p1]);
@@ -477,7 +480,7 @@ describe('calculateGateHealth', () => {
   it('avgMustMeetPassRate = 0 when no gate decisions have must-meet criteria', () => {
     const p1 = makeProject('p1', {
       gateDecisions: [
-        { id: 'g1', projectId: 'p1', gate: 1, date: '2025-01-01', decision: 'go', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true },
+        { id: 'g1', projectId: 'p1', gate: 1, date: '2025-01-01', decision: 'go', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true, notes: '' },
       ],
     });
     const result = calculateGateHealth([p1]);
@@ -500,6 +503,7 @@ describe('calculateGateHealth', () => {
           ],
           shouldMeetCriteria: [],
           resourcesCommitted: true,
+          notes: '',
         },
       ],
     });
@@ -521,7 +525,7 @@ describe('buildEcvTimeSeries', () => {
   it('returns empty array when no gate decisions have ecvSnapshot', () => {
     const project = makeProject('p1', {
       gateDecisions: [
-        { id: 'g1', projectId: 'p1', gate: 1, date: '2025-01-01', decision: 'go', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true },
+        { id: 'g1', projectId: 'p1', gate: 1, date: '2025-01-01', decision: 'go', mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true, notes: '' },
       ],
     });
     expect(buildEcvTimeSeries(project)).toEqual([]);
@@ -532,12 +536,12 @@ describe('buildEcvTimeSeries', () => {
       gateDecisions: [
         {
           id: 'g3', projectId: 'p1', gate: 3, date: '2025-08-01', decision: 'go',
-          mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true,
+          mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true, notes: '',
           ecvSnapshot: { gateNumber: 3, capturedAt: '2025-08-01T12:00:00Z', ecv: 1791, formulaVariant: 'gate-specific', inputs: { payoff: 14290, probabilityCommercialSuccess: 0.65, probabilityValidationSuccess: 0.85, probabilityDevelopmentSuccess: 0.70, probabilityFeasibilitySuccess: 1.0, commercializationCost: 2200, validationCost: 900, devCost: 1800, feasibilityCost: 250 } },
         },
         {
           id: 'g2', projectId: 'p1', gate: 2, date: '2025-02-01', decision: 'go',
-          mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true,
+          mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true, notes: '',
           ecvSnapshot: { gateNumber: 2, capturedAt: '2025-02-01T12:00:00Z', ecv: 1420, formulaVariant: 'gate-specific', inputs: { payoff: 12800, probabilityCommercialSuccess: 0.65, probabilityValidationSuccess: 0.85, probabilityDevelopmentSuccess: 0.70, probabilityFeasibilitySuccess: 0.80, commercializationCost: 2200, validationCost: 900, devCost: 1800, feasibilityCost: 250 } },
         },
       ],
@@ -556,12 +560,12 @@ describe('buildEcvTimeSeries', () => {
       gateDecisions: [
         {
           id: 'g1', projectId: 'p1', gate: 1, date: '2025-01-01', decision: 'go',
-          mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true,
+          mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true, notes: '',
           ecvSnapshot: { gateNumber: 1, capturedAt: '2025-01-01T12:00:00Z', ecv: null as unknown as number, formulaVariant: 'gate-specific', inputs: { payoff: 0, probabilityCommercialSuccess: 0, probabilityValidationSuccess: 0, probabilityDevelopmentSuccess: 0, probabilityFeasibilitySuccess: 0, commercializationCost: 0, validationCost: 0, devCost: 0, feasibilityCost: 0 } },
         },
         {
           id: 'g2', projectId: 'p1', gate: 2, date: '2025-02-01', decision: 'go',
-          mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true,
+          mustMeetCriteria: [], shouldMeetCriteria: [], resourcesCommitted: true, notes: '',
           ecvSnapshot: { gateNumber: 2, capturedAt: '2025-02-01T12:00:00Z', ecv: 500, formulaVariant: 'gate-specific', inputs: { payoff: 5000, probabilityCommercialSuccess: 0.6, probabilityValidationSuccess: 0.8, probabilityDevelopmentSuccess: 0.7, probabilityFeasibilitySuccess: 0.8, commercializationCost: 200, validationCost: 300, devCost: 400, feasibilityCost: 100 } },
         },
       ],

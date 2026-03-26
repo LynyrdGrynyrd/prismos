@@ -261,7 +261,6 @@ describe('importFromJson — malformed input', () => {
     const json = exportToJson([makeProject()], [], null);
     // Corrupt the JSON by removing a required field
     const parsed = JSON.parse(json);
-    // @ts-expect-error — intentionally corrupting for test
     delete parsed.projects[0].gateNumber;
     expect(importFromJson(JSON.stringify(parsed))).toBeNull();
   });

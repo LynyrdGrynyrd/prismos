@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { axe } from 'vitest-axe';
+import 'vitest-axe/extend-expect';
 import { describe, expect, it } from 'vitest';
 import { EcvDashboard } from '../EcvDashboard';
 import type { ProjectFinancials } from '@/types/prism-project';

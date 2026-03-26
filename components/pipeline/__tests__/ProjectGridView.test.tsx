@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { axe } from 'vitest-axe';
+import 'vitest-axe/extend-expect';
 
 // Mock next/navigation
 vi.mock('next/navigation', () => ({

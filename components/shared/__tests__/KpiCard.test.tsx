@@ -1,5 +1,4 @@
 import { render, screen } from '@testing-library/react';
-import { TrendingUp } from 'lucide-react';
 import { describe, expect, it } from 'vitest';
 import { KpiCard } from '../KpiCard';
 
@@ -9,7 +8,6 @@ describe('KpiCard', () => {
       <KpiCard
         title="Active Projects"
         value={12}
-        icon={TrendingUp}
         tone="indigo"
         hint="across 3 portfolios"
       />,
@@ -22,7 +20,7 @@ describe('KpiCard', () => {
 
   it('renders without hint', () => {
     render(
-      <KpiCard title="ECV Total" value="$4.2M" icon={TrendingUp} tone="emerald" />,
+      <KpiCard title="ECV Total" value="$4.2M" tone="emerald" />,
     );
 
     expect(screen.getByText('ECV Total')).toBeInTheDocument();
@@ -31,7 +29,7 @@ describe('KpiCard', () => {
 
   it('renders string values', () => {
     render(
-      <KpiCard title="Pipeline Health" value="Good" icon={TrendingUp} tone="slate" />,
+      <KpiCard title="Pipeline Health" value="Good" tone="slate" />,
     );
 
     expect(screen.getByText('Good')).toBeInTheDocument();

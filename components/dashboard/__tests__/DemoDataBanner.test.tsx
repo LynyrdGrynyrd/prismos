@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
+import 'vitest-axe/extend-expect';
 
 const DEMO_ID = 'demo-portfolio-cooper-2025';
 
