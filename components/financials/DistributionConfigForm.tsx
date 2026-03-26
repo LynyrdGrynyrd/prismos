@@ -71,9 +71,7 @@ export function DistributionConfigForm({
 
   const handleType = (t: 'triangular' | 'uniform') => {
     if (t === 'uniform') {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { mode, ...rest } = value;
-      onChange({ ...rest, type: 'uniform' });
+      onChange({ type: 'uniform', min: value.min, max: value.max });
     } else {
       onChange({ ...value, type: 'triangular', mode: value.mode ?? pointEstimate });
     }
