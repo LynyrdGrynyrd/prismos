@@ -1,0 +1,155 @@
+/**
+ * PrismOS Scenario Slice — stores scenario configurations for what-if portfolio analysis.
+ *
+ * Persists to localStorage key `prismos-scenarios`.
+ * Zod safeParse on every hydration; silent recovery to empty array on failure.
+ */
+
+import { produce } from 'immer';
+import type { StateCreator } from 'zustand';
+import { ScenarioSchema } from '@/types/scenario';
+import type { Scenario } from '@/types/scenario';
+import type { AppStore } from './index';
+
+// ---------------------------------------------------------------------------
+// localStorage key
+// ---------------------------------------------------------------------------
+
+const STORAGE_KEY = 'prismos-scenarios';
+
+// ---------------------------------------------------------------------------
+// localStorage helpers
+// ---------------------------------------------------------------------------
+
+function loadFromStorage(): Scenario[] {
+  if (typeof window === 'undefined') return [];
+
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+
+    const records: Scenario[] = [];
+    for (const item of parsed) {
+      const result = ScenarioSchema.safeParse(item);
+      if (result.success) {
+        records.push(result.data);
+      } else {
+        console.warn('[scenario-slice] Skipping invalid record on hydration.', result.error.issues);
+      }
+    }
+    return records;
+  } catch (error) {
+    console.warn('[scenario-slice] Failed to read from localStorage, using empty array.', error);
+    return [];
+  }
+}
+
+function saveToStorage(records: Scenario[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+  } catch (error) {
+    console.error('[scenario-slice] Failed to write to localStorage.', error);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Slice interface
+// ---------------------------------------------------------------------------
+
+export interface ScenarioSlice {
+  /** All persisted scenarios. */
+  scenarios: Scenario[];
+  /** Load scenarios from localStorage. */
+  loadScenarios: () => void;
+  /** Create a new scenario with all active projects included by default. */
+  createScenario: (name: string, includedProjectIds?: string[]) => Scenario;
+  /** Partially update an existing scenario by id. */
+  updateScenario: (id: string, patch: Partial<Omit<Scenario, 'id' | 'createdAt'>>) => void;
+  /** Delete a scenario by id. */
+  deleteScenario: (id: string) => void;
+  /** Toggle a project in/out of a scenario's included list. */
+  toggleProjectInScenario: (scenarioId: string, projectId: string) => void;
+}
+
+// ---------------------------------------------------------------------------
+// Slice creator
+// ---------------------------------------------------------------------------
+
+export const createScenarioSlice: StateCreator<AppStore, [], [], ScenarioSlice> = (set, get) => ({
+  scenarios: [],
+
+  loadScenarios: () => {
+    const records = loadFromStorage();
+    set({ scenarios: records });
+  },
+
+  createScenario: (name, includedProjectIds) => {
+    const now = new Date().toISOString();
+    const ids = includedProjectIds ?? get().prismProjects
+      .filter(p => p.status === 'active')
+      .map(p => p.id);
+
+    const newScenario: Scenario = {
+      id: `sc-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      name,
+      includedProjectIds: ids,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    set(
+      produce((state: ScenarioSlice) => {
+        state.scenarios.push(newScenario);
+        saveToStorage(state.scenarios);
+      }),
+    );
+
+    return newScenario;
+  },
+
+  updateScenario: (id, patch) => {
+    set(
+      produce((state: ScenarioSlice) => {
+        const idx = state.scenarios.findIndex(s => s.id === id);
+        if (idx === -1) return;
+        state.scenarios[idx] = {
+          ...state.scenarios[idx]!,
+          ...patch,
+          updatedAt: new Date().toISOString(),
+        };
+        saveToStorage(state.scenarios);
+      }),
+    );
+  },
+
+  deleteScenario: (id) => {
+    set(
+      produce((state: ScenarioSlice) => {
+        state.scenarios = state.scenarios.filter(s => s.id !== id);
+        saveToStorage(state.scenarios);
+      }),
+    );
+  },
+
+  toggleProjectInScenario: (scenarioId, projectId) => {
+    set(
+      produce((state: ScenarioSlice) => {
+        const scenario = state.scenarios.find(s => s.id === scenarioId);
+        if (!scenario) return;
+
+        const idx = scenario.includedProjectIds.indexOf(projectId);
+        if (idx === -1) {
+          scenario.includedProjectIds.push(projectId);
+        } else {
+          scenario.includedProjectIds.splice(idx, 1);
+        }
+        scenario.updatedAt = new Date().toISOString();
+        saveToStorage(state.scenarios);
+      }),
+    );
+  },
+});

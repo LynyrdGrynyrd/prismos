@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   BookOpen,
+  FlaskConical,
   FolderKanban,
   LayoutDashboard,
   Lightbulb,
@@ -35,6 +36,7 @@ const navItems: NavItem[] = [
   { title: 'Pipeline', href: '/pipeline', icon: FolderKanban },
   { title: 'Ideas', href: '/ideas', icon: Lightbulb },
   { title: 'Portfolio', href: '/portfolio', icon: PieChart },
+  { title: 'Scenarios', href: '/scenarios', icon: FlaskConical },
   { title: 'Methodology', href: '/methodology', icon: BookOpen },
   { title: 'Settings', href: '/settings', icon: Settings },
 ];

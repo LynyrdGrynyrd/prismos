@@ -16,6 +16,8 @@ import { GateDecisionModelSchema } from './gate';
 import type { GateDecisionModel } from './gate';
 import { StoredFuzzyPayoffSchema } from './fuzzy-payoff';
 import type { StoredFuzzyPayoff } from './fuzzy-payoff';
+import { StoredMonteCarloSchema } from './monte-carlo';
+import type { StoredMonteCarlo } from './monte-carlo';
 
 // ---------------------------------------------------------------------------
 // Enums
@@ -281,6 +283,8 @@ export const ProjectFinancialsSchema = z.object({
   budgetVarianceNote: z.string().optional(),
   /** Fuzzy payoff analysis: three-point NPV estimate (pessimistic, most-likely, optimistic). */
   fuzzyPayoff: StoredFuzzyPayoffSchema.optional(),
+  /** Monte Carlo simulation summary: config + P10/P50/P90 (no raw samples stored). */
+  monteCarlo: StoredMonteCarloSchema.optional(),
 });
 
 export interface ProjectFinancials {
@@ -333,6 +337,8 @@ export interface ProjectFinancials {
   budgetVarianceNote?: string;
   /** Fuzzy payoff analysis: three-point NPV estimate (pessimistic, most-likely, optimistic). */
   fuzzyPayoff?: StoredFuzzyPayoff;
+  /** Monte Carlo simulation summary: config + P10/P50/P90 (no raw samples stored). */
+  monteCarlo?: StoredMonteCarlo;
 }
 
 // ---------------------------------------------------------------------------

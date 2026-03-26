@@ -5,12 +5,15 @@ import { useShallow } from 'zustand/shallow';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useStore } from '@/store';
 import type { ProjectFinancials } from '@/types/prism-project';
 import { FinancialsForm } from './FinancialsForm';
 import { CashFlowTable } from './CashFlowTable';
 import { EcvDashboard } from './EcvDashboard';
 import { EcvFormulaReference } from './EcvFormulaReference';
+import { FuzzyPayoffTab } from './FuzzyPayoffTab';
+import { MonteCarloTab } from './MonteCarloTab';
 
 // ---------------------------------------------------------------------------
 // Props
@@ -101,34 +104,52 @@ export function FinancialModelingView({ projectId }: FinancialModelingViewProps)
         </div>
       </div>
 
-      {/* Main layout: form left, results right */}
-      <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-        {/* Left column: inputs */}
-        <div className="space-y-6">
-          <FinancialsForm
-            financials={financials}
-            onUpdate={handleUpdate}
-          />
-          <CashFlowTable
-            cashFlows={financials.cashFlows}
-            pv={financials.pv}
-            onAddCashFlow={handleAddCashFlow}
-            onRemoveCashFlow={handleRemoveCashFlow}
-          />
-        </div>
+      {/* Tabbed layout */}
+      <Tabs defaultValue="ecv">
+        <TabsList>
+          <TabsTrigger value="ecv">ECV Analysis</TabsTrigger>
+          <TabsTrigger value="fuzzy">Fuzzy Pay-Off</TabsTrigger>
+          <TabsTrigger value="montecarlo">Monte Carlo</TabsTrigger>
+        </TabsList>
 
-        {/* Right column: results */}
-        <div className="space-y-6">
-          <EcvDashboard
-            financials={financials}
-            gateNumber={gateNumber}
-          />
-          <EcvFormulaReference
-            gateNumber={gateNumber}
-            financials={financials}
-          />
-        </div>
-      </div>
+        {/* ECV Analysis tab */}
+        <TabsContent value="ecv" className="mt-6">
+          <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
+            <div className="space-y-6">
+              <FinancialsForm
+                financials={financials}
+                onUpdate={handleUpdate}
+              />
+              <CashFlowTable
+                cashFlows={financials.cashFlows}
+                pv={financials.pv}
+                onAddCashFlow={handleAddCashFlow}
+                onRemoveCashFlow={handleRemoveCashFlow}
+              />
+            </div>
+            <div className="space-y-6">
+              <EcvDashboard
+                financials={financials}
+                gateNumber={gateNumber}
+              />
+              <EcvFormulaReference
+                gateNumber={gateNumber}
+                financials={financials}
+              />
+            </div>
+          </div>
+        </TabsContent>
+
+        {/* Fuzzy Pay-Off tab */}
+        <TabsContent value="fuzzy" className="mt-6">
+          <FuzzyPayoffTab projectId={projectId} />
+        </TabsContent>
+
+        {/* Monte Carlo tab */}
+        <TabsContent value="montecarlo" className="mt-6">
+          <MonteCarloTab projectId={projectId} />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

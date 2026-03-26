@@ -20,6 +20,9 @@
 import { produce } from 'immer';
 import type { StateCreator } from 'zustand';
 import { calculateAllFinancials } from '@/lib/financial-calculator';
+import { calculateFuzzyPayoff } from '@/lib/fuzzy-payoff';
+import type { FuzzyPayoffInputs } from '@/types/fuzzy-payoff';
+import type { StoredMonteCarlo } from '@/types/monte-carlo';
 import type { ProjectFinancials } from '@/types/prism-project';
 import type { AppStore } from './index';
 import { saveProjectsToStorage } from './prism-storage';
@@ -61,6 +64,26 @@ export interface PrismFinancialSlice {
    * Used for bulk updates (e.g., importing from CSV or pasting a table).
    */
   setCashFlows: (projectId: string, cashFlows: { year: number; amount: number }[]) => void;
+
+  /**
+   * Compute and store Fuzzy Pay-Off results on a project's financials.
+   * Calls calculateFuzzyPayoff() and caches ROV, positiveAreaFraction, possibilisticMean.
+   * Then recalculates all derived financials.
+   * @see Collan, M., Fullér, R., Mezei, J. (2009). "A Fuzzy Pay-Off Method for Real Option Valuation."
+   */
+  updateFuzzyPayoff: (projectId: string, inputs: FuzzyPayoffInputs) => void;
+
+  /** Remove stored Fuzzy Pay-Off data from a project. */
+  clearFuzzyPayoff: (projectId: string) => void;
+
+  /**
+   * Store Monte Carlo simulation summary on a project's financials.
+   * Only summary stats are stored (no raw samples).
+   */
+  updateMonteCarlo: (projectId: string, stored: StoredMonteCarlo) => void;
+
+  /** Remove stored Monte Carlo data from a project. */
+  clearMonteCarlo: (projectId: string) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -133,6 +156,77 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
         }
 
         project.financials.cashFlows = cashFlows;
+        project.financials = calculateAllFinancials(project.financials, project.gateNumber);
+        project.updatedAt = new Date().toISOString();
+        saveProjectsToStorage(state.prismProjects);
+      }),
+    );
+  },
+
+  updateFuzzyPayoff: (projectId, inputs) => {
+    set(
+      produce((state: AppStore) => {
+        const project = state.prismProjects.find((p) => p.id === projectId);
+        if (!project) {
+          console.error(`[prism-financial-slice] updateFuzzyPayoff: project ${projectId} not found`);
+          return;
+        }
+
+        const result = calculateFuzzyPayoff(inputs);
+        project.financials.fuzzyPayoff = {
+          npvPessimistic: inputs.npvPessimistic,
+          npvMostLikely: inputs.npvMostLikely,
+          npvOptimistic: inputs.npvOptimistic,
+          computedAt: new Date().toISOString(),
+          rov: result.rov,
+          positiveAreaFraction: result.positiveAreaFraction,
+          possibilisticMean: result.possibilisticMean,
+        };
+        project.financials = calculateAllFinancials(project.financials, project.gateNumber);
+        project.updatedAt = new Date().toISOString();
+        saveProjectsToStorage(state.prismProjects);
+      }),
+    );
+  },
+
+  clearFuzzyPayoff: (projectId) => {
+    set(
+      produce((state: AppStore) => {
+        const project = state.prismProjects.find((p) => p.id === projectId);
+        if (!project) return;
+
+        project.financials.fuzzyPayoff = undefined;
+        project.financials = calculateAllFinancials(project.financials, project.gateNumber);
+        project.updatedAt = new Date().toISOString();
+        saveProjectsToStorage(state.prismProjects);
+      }),
+    );
+  },
+
+  updateMonteCarlo: (projectId, stored) => {
+    set(
+      produce((state: AppStore) => {
+        const project = state.prismProjects.find((p) => p.id === projectId);
+        if (!project) {
+          console.error(`[prism-financial-slice] updateMonteCarlo: project ${projectId} not found`);
+          return;
+        }
+
+        project.financials.monteCarlo = stored;
+        project.financials = calculateAllFinancials(project.financials, project.gateNumber);
+        project.updatedAt = new Date().toISOString();
+        saveProjectsToStorage(state.prismProjects);
+      }),
+    );
+  },
+
+  clearMonteCarlo: (projectId) => {
+    set(
+      produce((state: AppStore) => {
+        const project = state.prismProjects.find((p) => p.id === projectId);
+        if (!project) return;
+
+        project.financials.monteCarlo = undefined;
         project.financials = calculateAllFinancials(project.financials, project.gateNumber);
         project.updatedAt = new Date().toISOString();
         saveProjectsToStorage(state.prismProjects);
