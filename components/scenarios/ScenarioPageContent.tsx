@@ -7,6 +7,7 @@ import { ScenarioProjectList } from './ScenarioProjectList';
 import { ScenarioMetrics } from './ScenarioMetrics';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
   Select,
   SelectContent,
@@ -103,7 +104,9 @@ export function ScenarioPageContent() {
     <div className="space-y-4">
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-3">
+        <Label htmlFor="scenario-name" className="sr-only">Scenario name</Label>
         <Input
+          id="scenario-name"
           value={scenarioName}
           onChange={(e) => setScenarioName(e.target.value)}
           placeholder="Scenario name"
@@ -118,7 +121,7 @@ export function ScenarioPageContent() {
             value={activeScenarioId ?? '__new__'}
             onValueChange={handleLoadScenario}
           >
-            <SelectTrigger className="h-9 w-48 text-sm">
+            <SelectTrigger className="h-9 w-48 text-sm" aria-label="Load saved scenario">
               <SelectValue placeholder="Load scenario…" />
             </SelectTrigger>
             <SelectContent>

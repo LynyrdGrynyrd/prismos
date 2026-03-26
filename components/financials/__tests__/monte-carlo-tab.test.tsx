@@ -1,0 +1,160 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi, beforeEach } from 'vitest';
+import type { PrismProject } from '@/types/prism-project';
+import type { MonteCarloResult } from '@/types/monte-carlo';
+
+// ---------------------------------------------------------------------------
+// Store mock
+// ---------------------------------------------------------------------------
+
+const mockUpdateMonteCarlo = vi.fn();
+const mockClearMonteCarlo = vi.fn();
+
+let mockProject: PrismProject | undefined;
+
+vi.mock('@/store', () => ({
+  useStore: (selector: (s: unknown) => unknown) =>
+    selector({
+      prismProjects: mockProject ? [mockProject] : [],
+      updateMonteCarlo: mockUpdateMonteCarlo,
+      clearMonteCarlo: mockClearMonteCarlo,
+    }),
+}));
+
+// Mock the histogram sub-component — it does complex canvas/SVG work
+vi.mock('../MonteCarloHistogram', () => ({
+  MonteCarloHistogram: ({ result }: { result: MonteCarloResult }) => (
+    <div data-testid="mc-histogram">histogram:{result.iterations}</div>
+  ),
+}));
+
+import { MonteCarloTab } from '../MonteCarloTab';
+
+// ---------------------------------------------------------------------------
+// Fixtures
+// ---------------------------------------------------------------------------
+
+const BASE_FINANCIALS = {
+  devCost: 500,
+  commercializationCost: 300,
+  validationCost: 200,
+  feasibilityCost: 100,
+  discountRate: 0.05,
+  cashFlows: [],
+  probabilityFeasibilitySuccess: 0.8,
+  probabilityDevelopmentSuccess: 0.7,
+  probabilityValidationSuccess: 0.8,
+  probabilityCommercialSuccess: 0.6,
+  probabilityTechnicalSuccess: 0.56,
+  probabilityOverallSuccess: 0.336,
+  resourcesRemaining: 400,
+  resourcesRemainingUnit: 'dollars' as const,
+  pv: 1904,
+  ecv: 1000,
+};
+
+function makeProject(gateNumber: number = 3): PrismProject {
+  return {
+    id: 'proj-mc',
+    portfolioId: 'demo',
+    name: 'Robo-Picker',
+    description: 'Test project',
+    status: 'active',
+    processVariant: 'full',
+    trackType: 'commercial',
+    gateNumber,
+    stage: 'development',
+    innovationType: 'adjacent',
+    trl: 4,
+    sponsor: 'Test Sponsor',
+    lead: 'Test Lead',
+    teamMembers: [],
+    stakeholders: [],
+    prismEvaluations: [],
+    gateDecisions: [],
+    tags: [],
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    financials: { ...BASE_FINANCIALS },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Tests
+// ---------------------------------------------------------------------------
+
+describe('MonteCarloTab', () => {
+  beforeEach(() => {
+    mockUpdateMonteCarlo.mockReset();
+    mockClearMonteCarlo.mockReset();
+    mockProject = makeProject(3);
+  });
+
+  it('renders distribution config forms for Pc, Pd, Pv', () => {
+    render(<MonteCarloTab projectId="proj-mc" />);
+    expect(screen.getByText(/Pc — Commercial Success/)).toBeInTheDocument();
+    expect(screen.getByText(/Pd — Development Success/)).toBeInTheDocument();
+    expect(screen.getByText(/Pv — Validation Success/)).toBeInTheDocument();
+  });
+
+  it('does NOT show Pf config at Gate 3', () => {
+    render(<MonteCarloTab projectId="proj-mc" />);
+    expect(screen.queryByText(/Pf — Feasibility/)).not.toBeInTheDocument();
+  });
+
+  it('shows Pf config only at Gate 2', () => {
+    mockProject = makeProject(2);
+    render(<MonteCarloTab projectId="proj-mc" />);
+    expect(screen.getByText(/Pf — Feasibility Success \(Gate 2\)/)).toBeInTheDocument();
+  });
+
+  it('Run button triggers simulation and shows histogram', async () => {
+    const user = userEvent.setup();
+    render(<MonteCarloTab projectId="proj-mc" />);
+
+    await user.click(screen.getByRole('button', { name: /run 10,000 simulations/i }));
+
+    // After simulation completes the histogram renders
+    await waitFor(() => {
+      expect(screen.getByTestId('mc-histogram')).toBeInTheDocument();
+    }, { timeout: 3000 });
+  });
+
+  it('shows P10, P50, P90 summary cards after simulation', async () => {
+    const user = userEvent.setup();
+    render(<MonteCarloTab projectId="proj-mc" />);
+
+    await user.click(screen.getByRole('button', { name: /run 10,000 simulations/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('P10 (downside)')).toBeInTheDocument();
+      expect(screen.getByText('P50 (median)')).toBeInTheDocument();
+      expect(screen.getByText('P90 (upside)')).toBeInTheDocument();
+    }, { timeout: 3000 });
+  });
+
+  it('Save button calls updateMonteCarlo after simulation', async () => {
+    const user = userEvent.setup();
+    render(<MonteCarloTab projectId="proj-mc" />);
+
+    await user.click(screen.getByRole('button', { name: /run 10,000 simulations/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /save results/i })).toBeInTheDocument();
+    }, { timeout: 3000 });
+
+    await user.click(screen.getByRole('button', { name: /save results/i }));
+
+    expect(mockUpdateMonteCarlo).toHaveBeenCalledOnce();
+    expect(mockUpdateMonteCarlo).toHaveBeenCalledWith(
+      'proj-mc',
+      expect.objectContaining({
+        p10: expect.any(Number),
+        p50: expect.any(Number),
+        p90: expect.any(Number),
+        mean: expect.any(Number),
+      }),
+    );
+  });
+});

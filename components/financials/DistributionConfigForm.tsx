@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import type { DistributionConfig } from '@/types/monte-carlo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -69,6 +70,12 @@ export function DistributionConfigForm({
   const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
   const parseP = (v: string) => clamp01(parseFloat(v) || 0);
 
+  // Stable ID prefix derived from the label prop (e.g. "pc-commercial-success")
+  const idSlug = useMemo(
+    () => label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
+    [label],
+  );
+
   const handleType = (t: 'triangular' | 'uniform') => {
     if (t === 'uniform') {
       onChange({ type: 'uniform', min: value.min, max: value.max });
@@ -130,8 +137,9 @@ export function DistributionConfigForm({
       {/* Inputs */}
       <div className="grid grid-cols-3 gap-2">
         <div className="space-y-1">
-          <Label className="text-xs">Min</Label>
+          <Label htmlFor={`${idSlug}-min`} className="text-xs">Min</Label>
           <Input
+            id={`${idSlug}-min`}
             type="number"
             min={0}
             max={1}
@@ -143,8 +151,9 @@ export function DistributionConfigForm({
         </div>
         {value.type === 'triangular' && (
           <div className="space-y-1">
-            <Label className="text-xs">Mode</Label>
+            <Label htmlFor={`${idSlug}-mode`} className="text-xs">Mode</Label>
             <Input
+              id={`${idSlug}-mode`}
               type="number"
               min={0}
               max={1}
@@ -156,8 +165,9 @@ export function DistributionConfigForm({
           </div>
         )}
         <div className="space-y-1">
-          <Label className="text-xs">Max</Label>
+          <Label htmlFor={`${idSlug}-max`} className="text-xs">Max</Label>
           <Input
+            id={`${idSlug}-max`}
             type="number"
             min={0}
             max={1}

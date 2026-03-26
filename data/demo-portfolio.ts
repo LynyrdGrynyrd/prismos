@@ -472,6 +472,31 @@ export const roboPickerProject: PrismProject = {
     //            = 2400000 - 250000 - 437500 - 600000 = 1112500 ← MANDATORY FIXTURE
     ecv: 1112500,
     productivityIndex: 0.856, // ECV / resourcesRemaining = 1112500 / 1300000
+    // Phase 3: Fuzzy Pay-Off scenario analysis
+    fuzzyPayoff: {
+      npvPessimistic: -500000,
+      npvMostLikely: 1112500,
+      npvOptimistic: 3500000,
+      computedAt: '2025-06-10T12:00:00Z',
+      rov: 1218750,
+      positiveAreaFraction: 0.84,
+      possibilisticMean: 1279167,
+    },
+    // Phase 3: Monte Carlo summary (pre-computed, no raw samples)
+    monteCarlo: {
+      config: {
+        iterations: 10000,
+        pcDistribution: { type: 'triangular' as const, min: 0.45, mode: 0.60, max: 0.75 },
+        pdDistribution: { type: 'triangular' as const, min: 0.50, mode: 0.625, max: 0.80 },
+        pvDistribution: { type: 'triangular' as const, min: 0.65, mode: 0.80, max: 0.95 },
+      },
+      p10: 420000,
+      p50: 1080000,
+      p90: 2150000,
+      mean: 1120000,
+      probabilityPositive: 0.88,
+      computedAt: '2025-06-10T12:05:00Z',
+    },
   },
   gateDecisions: [
     {
@@ -745,6 +770,16 @@ export const novabindProject: PrismProject = {
     pv: 17380000,
     ecv: -70000,
     productivityIndex: -0.018, // Negative ECV → negative PI
+    // Phase 3: Fuzzy Pay-Off — high uncertainty (early stage, wide distribution)
+    fuzzyPayoff: {
+      npvPessimistic: -2000000,
+      npvMostLikely: 200000,
+      npvOptimistic: 8000000,
+      computedAt: '2025-08-01T10:00:00Z',
+      rov: 1533333,
+      positiveAreaFraction: 0.42,
+      possibilisticMean: 1033333,
+    },
   },
   gateDecisions: [
     {
@@ -1074,7 +1109,21 @@ export const cleanburnProject: PrismProject = {
     ecv: 14100000,
     productivityIndex: 20.14, // ECV/resourcesRemaining
     npvi: 0.18,               // 18% of annual revenue from this new product
+    // Phase 3: Fuzzy Pay-Off — all-positive (launched product, known revenue)
+    fuzzyPayoff: {
+      npvPessimistic: 8000000,
+      npvMostLikely: 14100000,
+      npvOptimistic: 22000000,
+      computedAt: '2025-03-01T10:00:00Z',
+      rov: 14433333,
+      positiveAreaFraction: 1.0,
+      possibilisticMean: 14433333,
+    },
   },
+  // Phase 3: Post-launch review data
+  postLaunchReviewComplete: true,
+  hitRateMet: true,
+  actualLaunchDate: '2025-01-15',
   gateDecisions: [
     {
       id: 'gd-cleanburn-g5',

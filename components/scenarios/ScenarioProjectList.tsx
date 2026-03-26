@@ -89,6 +89,8 @@ export function ScenarioProjectList({
               size="sm"
               onClick={() => setShowOptimize((v) => !v)}
               className="h-7 px-2 text-xs"
+              aria-expanded={showOptimize}
+              aria-controls="optimize-panel"
             >
               <SlidersHorizontal className="h-3 w-3 mr-1" />
               Optimize
@@ -96,8 +98,12 @@ export function ScenarioProjectList({
           </div>
         </div>
         {showOptimize && (
-          <div className="mt-2 flex items-center gap-2">
+          <div id="optimize-panel" className="mt-2 flex items-center gap-2">
+            <Label htmlFor="resource-constraint" className="sr-only">
+              Resource constraint in dollars
+            </Label>
             <Input
+              id="resource-constraint"
               type="number"
               min={0}
               placeholder="Resource constraint ($)"

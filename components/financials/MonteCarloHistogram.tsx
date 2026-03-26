@@ -83,8 +83,17 @@ export function MonteCarloHistogram({ result }: MonteCarloHistogramProps) {
 
   return (
     <div className="space-y-2">
+      <p className="sr-only">
+        ECV distribution histogram. P10 (downside): {fmtUSD(p10)}. P50 (median): {fmtUSD(p50)}. P90 (upside): {fmtUSD(p90)}.
+      </p>
       <ResponsiveContainer width="100%" height={220}>
-        <BarChart data={histogram} margin={{ top: 8, right: 16, left: 16, bottom: 0 }} barCategoryGap={0}>
+        <BarChart
+          data={histogram}
+          margin={{ top: 8, right: 16, left: 16, bottom: 0 }}
+          barCategoryGap={0}
+          aria-label={`ECV distribution histogram. P10: ${fmtUSD(p10)}, P50: ${fmtUSD(p50)}, P90: ${fmtUSD(p90)}`}
+          role="img"
+        >
           <XAxis
             dataKey="binStart"
             tickFormatter={fmtCompact}

@@ -173,9 +173,9 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
           <div className="flex gap-2 pt-1">
             <Button onClick={handleRun} disabled={running || !financials} size="sm">
               {running ? (
-                <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                <Loader2 className="h-4 w-4 mr-1.5 animate-spin" aria-label="Running simulation" />
               ) : (
-                <BarChart2 className="h-4 w-4 mr-1.5" />
+                <BarChart2 className="h-4 w-4 mr-1.5" aria-hidden="true" />
               )}
               {running ? 'Running...' : 'Run 10,000 Simulations'}
             </Button>

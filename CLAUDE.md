@@ -334,9 +334,9 @@ The previous AI-PRISM codebase had 18 sub-factors across 6 criteria. PrismOS use
 
 ---
 
-## Phase 1 Shipped Features
+## Shipped Features
 
-Features actually built and working in the current codebase:
+### Phase 1+2
 
 - **PRISM scoring** — 7 criteria, 20 sub-factors, individual + group mode
 - **ECV** — gate-specific, 5 formulas (Gates 1–5)
@@ -354,3 +354,11 @@ Features actually built and working in the current codebase:
 - **Playfair Display + Inter** font pairing
 - **Dark mode**
 - **Accessibility** — skip-to-content, focus management, color+icon encoding
+
+### Phase 3: Valuation Models (v0.3.x)
+
+- **Fuzzy Pay-Off per-project** — FPOM tab in financial modeling view with triangle viz, ROV, success factor, possibilistic mean, uncertainty flags. Data persisted on `ProjectFinancials.fuzzyPayoff`.
+- **Monte Carlo ECV simulation** — MC tab with distribution config (triangular/uniform) per probability input, 10K-iteration simulation, histogram with P10/P50/P90 reference lines, summary stats. Stored as `ProjectFinancials.monteCarlo`.
+- **Scenario planning sandbox** — `/scenarios` page with project checklist, greedy-by-PI optimizer (with fill pass), live KPI cards, innovation balance chart, delta badges vs baseline. Saved scenarios persist.
+- **Post-launch value realization** — review form for post-launch projects comparing projected vs actual revenue/cost/timeline, variance cards, reviewer name, lessons learned. Portfolio-level value realization dashboard with hit rate and average variances.
+- **57 new unit tests** — 100% coverage on `lib/monte-carlo.ts`, `lib/scenario-engine.ts`, `lib/value-realization.ts`

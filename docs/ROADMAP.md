@@ -59,18 +59,18 @@
 
 ---
 
-> **Note:** Phases 3-5 are directional vision items. Detailed specifications and implementation prompts will be written when each phase begins. The feature lists below are aspirational, not committed.
+> **Note:** Phases 4-5 are directional vision items. Detailed specifications and implementation prompts will be written when each phase begins. The feature lists below are aspirational, not committed.
 
-## Phase 3: Valuation Models (v0.3.x)
+## Phase 3: Valuation Models (v0.3.x) — Shipped
 
-| Feature | Description | Source | Effort |
+| Feature | Description | Source | Status |
 |-|-|-|-|
-| Fuzzy Pay-Off as full project valuation | Promote Fuzzy Pay-Off Method (Phase 1 quick win) to a full project valuation tab alongside ECV. Show ROV + possibilistic mean + success factor. When both ECV and FPOM are computed, show a combined view: ECV for gate-specific ranking, FPOM for uncertainty characterization. Wide fuzzy distribution = high uncertainty flag even at same ECV. | R16 §4 | M |
-| Scenario planning / portfolio optimizer | "What portfolio maximizes ECV within resource constraints?" Solve via LP or simple greedy ranking. Input: resource capacity constraint. Output: optimal project subset with aggregate ECV + PI. Scenarios: optimistic / base / pessimistic (links to FPOM scenarios). | R19 §3.2 | L |
-| Monte Carlo simulation for ECV uncertainty | Run N simulations sampling Ps/Pc/Pt from configured distributions (uniform or triangular). Output: ECV distribution histogram + P10/P50/P90. Addresses Cooper's acknowledged weakness that single-point probability estimates at Gate 1–2 are unreliable. | R16 §3 ECV Weaknesses | L |
-| Value realization tracking (post-launch) | Post-launch review module. Structured template: actuals vs. Investment Case, lessons learned, team accountability audit ("Did the team deliver what they promised?"). Feeds back into future PRISM scoring weight calibration. Appears in Stage-Gate diagram (PDMA Fig. 1.2) but absent from PrismOS. | R15 §Q4 #5 | L |
-| Cross-project synergy matrix | Tag projects as "builds on" / "shares IP with" another project. Adjacency matrix heatmap or force-directed graph. Surfaces portfolio interdependencies invisible to bubble charts. | R15 §Medium #5 | M |
-| BCG product portfolio grid | Post-launch products (not projects) plotted on market growth rate (Y) × relative market share (X). Stars, Cash Cows, Question Marks, Dogs. Requires `Product` entity type distinct from `Project`. | R15 §Medium #6 | L |
+| Fuzzy Pay-Off as full project valuation | FPOM tab in financial modeling view. Triangle viz, ROV, success factor, possibilistic mean, uncertainty flags. Persisted on `ProjectFinancials.fuzzyPayoff`. | R16 §4 | **Shipped** |
+| Scenario planning / portfolio optimizer | `/scenarios` page. Project checklist, greedy-by-PI optimizer with fill pass, live KPI cards, innovation balance chart, delta badges, saved scenarios. | R19 §3.2 | **Shipped** |
+| Monte Carlo simulation for ECV uncertainty | MC tab with triangular/uniform distribution config per probability, 10K-iteration simulation, Recharts histogram with P10/P50/P90, summary stats. Stored as `ProjectFinancials.monteCarlo`. | R16 §3 | **Shipped** |
+| Value realization tracking (post-launch) | Post-launch review form (projected vs actual revenue/cost/timeline), variance cards, lessons learned, team accountability. Portfolio dashboard with hit rate, avg variances. Cross-slice project flag propagation. | R15 §Q4 #5 | **Shipped** |
+| Cross-project synergy matrix | Tag projects as "builds on" / "shares IP with" another project. Adjacency matrix heatmap or force-directed graph. | R15 §Medium #5 | Deferred to Phase 4 |
+| BCG product portfolio grid | Post-launch products plotted on market growth rate × relative market share. Stars, Cash Cows, Question Marks, Dogs. | R15 §Medium #6 | Deferred to Phase 4 |
 
 ---
 

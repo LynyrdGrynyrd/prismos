@@ -208,11 +208,16 @@ export function ScenarioMetrics({
             <h4 className="text-sm font-semibold">Innovation Balance</h4>
           </CardHeader>
           <CardContent className="px-4 pb-4">
+            <p className="sr-only">
+              Innovation balance by type: {innovationBarData.map((d) => `${d.type}: ${d.count}`).join(', ')}.
+            </p>
             <ResponsiveContainer width="100%" height={120}>
               <BarChart
                 data={innovationBarData}
                 layout="vertical"
                 margin={{ top: 0, right: 16, bottom: 0, left: 80 }}
+                aria-label="Innovation balance bar chart"
+                role="img"
               >
                 <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
                 <YAxis

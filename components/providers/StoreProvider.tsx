@@ -47,6 +47,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       useStore.getState().loadPrismData();
       useStore.getState().loadPortfolioSettings();
       useStore.getState().loadUiSettings();
+      // Phase 2+ slices with independent localStorage keys
+      useStore.getState().loadGateReviews();
+      useStore.getState().loadScenarios();
+      useStore.getState().loadPostLaunchReviews();
       useStore.setState({ isHydrated: true });
     } catch (error) {
       console.error('Failed to hydrate store:', error);
