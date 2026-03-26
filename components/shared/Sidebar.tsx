@@ -6,6 +6,7 @@ import {
   BookOpen,
   FolderKanban,
   LayoutDashboard,
+  Lightbulb,
   PieChart,
   Settings,
 } from 'lucide-react';
@@ -32,6 +33,7 @@ type NavItem = {
 const navItems: NavItem[] = [
   { title: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
   { title: 'Pipeline', href: '/pipeline', icon: FolderKanban },
+  { title: 'Ideas', href: '/ideas', icon: Lightbulb },
   { title: 'Portfolio', href: '/portfolio', icon: PieChart },
   { title: 'Methodology', href: '/methodology', icon: BookOpen },
   { title: 'Settings', href: '/settings', icon: Settings },
@@ -86,7 +88,7 @@ export function AppSidebar() {
         </nav>
       </SidebarContent>
       <SidebarFooter>
-        <div className="space-y-1 px-2 pb-2 text-xs text-sidebar-foreground/70 group-data-[collapsible=icon]:hidden">
+        <div className="space-y-1 px-2 pb-2 text-xs text-sidebar-foreground/50 group-data-[collapsible=icon]:hidden">
           <p>
             Based on Cooper&apos;s published frameworks
           </p>
@@ -95,7 +97,7 @@ export function AppSidebar() {
               href="https://github.com/LynyrdGrynyrd/prismos"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline underline-offset-2 hover:text-sidebar-foreground"
+              className="underline underline-offset-2 text-sidebar-foreground/70 hover:text-sidebar-foreground"
             >
               GitHub
             </a>

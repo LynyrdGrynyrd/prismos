@@ -635,16 +635,14 @@ describe('generateBubbleChartData', () => {
     expect(result[0].size).toBe(2700);
   });
 
-  it('color maps known innovationType to specific hex values', () => {
-    const inc = makeProject('p1', { innovationType: 'incremental' });
-    const adj = makeProject('p2', { innovationType: 'adjacent' });
-    const trans = makeProject('p3', { innovationType: 'transformational' });
-    const rad = makeProject('p4', { innovationType: 'radical' });
-    const result = generateBubbleChartData([inc, adj, trans, rad]);
-    expect(result.find((r) => r.id === 'p1')?.color).toBe('#2563EB');
-    expect(result.find((r) => r.id === 'p2')?.color).toBe('#D97706');
-    expect(result.find((r) => r.id === 'p3')?.color).toBe('#7C3AED');
-    expect(result.find((r) => r.id === 'p4')?.color).toBe('#DC2626');
+  it('color maps known status to specific hex values', () => {
+    const active = makeProject('p1', { status: 'active' });
+    const onHold = makeProject('p2', { status: 'on-hold' });
+    const redFlag = makeProject('p3', { status: 'red-flag' });
+    const result = generateBubbleChartData([active, onHold, redFlag]);
+    expect(result.find((r) => r.id === 'p1')?.color).toBe('#6B7280');
+    expect(result.find((r) => r.id === 'p2')?.color).toBe('#F59E0B');
+    expect(result.find((r) => r.id === 'p3')?.color).toBe('#EF4444');
   });
 
   it('stage and innovationType fields are passed through', () => {

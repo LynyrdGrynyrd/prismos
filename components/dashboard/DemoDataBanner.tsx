@@ -1,9 +1,28 @@
 'use client';
 
-import { Info, Plus, Upload } from 'lucide-react';
+import { useRef } from 'react';
+import { Download, Info, Plus, Upload } from 'lucide-react';
+import { toast } from 'sonner';
 import { useStore } from '@/store';
 import { isDemoData } from '@/data/demo-portfolio';
+import { importFromJson } from '@/lib/import-export';
+import { importProjectsFromCsv } from '@/lib/csv-import';
+import { saveProjectsToStorage } from '@/store/prism-storage';
 import { Button } from '@/components/ui/button';
+
+const PRISMOS_STORAGE_KEYS = [
+  'prismos-prism-projects',
+  'prismos-prism-ideas',
+  'prismos-prism-portfolio',
+  'prismos-portfolio-settings',
+  'prismos-ui-settings',
+] as const;
+
+function clearAllPrismosData(): void {
+  for (const key of PRISMOS_STORAGE_KEYS) {
+    localStorage.removeItem(key);
+  }
+}
 
 /**
  * Banner shown when the portfolio is using demo data.
@@ -11,9 +30,63 @@ import { Button } from '@/components/ui/button';
  */
 export function DemoDataBanner() {
   const prismPortfolio = useStore((s) => s.prismPortfolio);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (!prismPortfolio || !isDemoData(prismPortfolio.id)) {
     return null;
+  }
+
+  function handleStartFresh(): void {
+    clearAllPrismosData();
+    window.location.reload();
+  }
+
+  function handleImportFile(e: React.ChangeEvent<HTMLInputElement>): void {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const isCsv = file.name.toLowerCase().endsWith('.csv');
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const text = event.target?.result;
+      if (typeof text !== 'string') {
+        toast.error('Could not read file.');
+        return;
+      }
+
+      if (isCsv) {
+        const portfolioId = prismPortfolio?.id ?? 'imported-portfolio';
+        const projects = importProjectsFromCsv(text, portfolioId);
+        if (projects.length === 0) {
+          toast.error('No valid projects found in CSV. Check that the "name" column is filled.');
+          return;
+        }
+        clearAllPrismosData();
+        saveProjectsToStorage(projects);
+        toast.success(`Imported ${projects.length} project${projects.length === 1 ? '' : 's'} from CSV`);
+        window.location.reload();
+        return;
+      }
+
+      const data = importFromJson(text);
+      if (!data) {
+        toast.error('Invalid PrismOS export file.');
+        return;
+      }
+
+      clearAllPrismosData();
+      localStorage.setItem('prismos-prism-projects', JSON.stringify(data.projects));
+      localStorage.setItem('prismos-prism-ideas', JSON.stringify(data.ideas));
+      if (data.portfolio) {
+        localStorage.setItem('prismos-prism-portfolio', JSON.stringify(data.portfolio));
+      }
+      window.location.reload();
+    };
+    reader.readAsText(file);
+
+    // Reset so the same file can be re-selected if needed
+    e.target.value = '';
   }
 
   return (
@@ -30,10 +103,7 @@ export function DemoDataBanner() {
           variant="outline"
           size="sm"
           className="h-7 text-xs"
-          onClick={() => {
-            // Phase 2: clear data and start fresh
-            console.log('[DemoDataBanner] Start Fresh clicked');
-          }}
+          onClick={handleStartFresh}
         >
           <Plus className="mr-1 h-3 w-3" />
           Start Fresh
@@ -42,14 +112,28 @@ export function DemoDataBanner() {
           variant="outline"
           size="sm"
           className="h-7 text-xs"
-          onClick={() => {
-            // Phase 2: open import dialog
-            console.log('[DemoDataBanner] Import Your Own clicked');
-          }}
+          onClick={() => fileInputRef.current?.click()}
         >
           <Upload className="mr-1 h-3 w-3" />
-          Import Your Own
+          Import CSV or JSON
         </Button>
+        <a
+          href="/prismos-import-template.csv"
+          download="prismos-import-template.csv"
+          className="inline-flex items-center h-7 px-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
+          title="Download a CSV template to fill in with Excel or Google Sheets"
+        >
+          <Download className="mr-1 h-3 w-3" />
+          Template
+        </a>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".json,.csv"
+          className="sr-only"
+          aria-hidden="true"
+          onChange={handleImportFile}
+        />
       </div>
     </div>
   );

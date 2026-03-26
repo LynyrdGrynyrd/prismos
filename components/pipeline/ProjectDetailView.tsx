@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -7,17 +8,59 @@ import {
   Calculator,
   ClipboardList,
   Info,
+  Pencil,
+  Plus,
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import type { StatusTone } from '@/components/shared/StatusBadge';
+import { ProjectStatusActions } from './ProjectStatusActions';
+import { TeamMemberEditor } from './TeamMemberEditor';
 import { useStore } from '@/store';
 import { labelize, formatCurrencyShort } from '@/lib/format-utils';
-import type { PrismProjectStatus } from '@/types/prism-project';
+import { getGateForStage, getStageLabel } from '@/lib/stage-gate-linker';
+import type { PrismProjectStatus, StageGateStage, PrismTeamMember, InnovationType, ProcessVariant, TrackType } from '@/types/prism-project';
+import { StageGateStageSchema, InnovationTypeSchema, ProcessVariantSchema, TrackTypeSchema } from '@/types/prism-project';
+import { ProjectCanvas } from '@/components/prism/ProjectCanvas';
+import { PRISM_CRITERIA } from '@/types/prism-criteria';
+import { GateReviewHistory } from '@/components/gates/GateReviewHistory';
+import { GateReviewForm } from '@/components/gates/GateReviewForm';
+import { BudgetVarianceCard } from './BudgetVarianceCard';
+import { TtmTimelineBar } from './TtmTimelineBar';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 
 const STATUS_TONE_MAP: Record<PrismProjectStatus, StatusTone> = {
   active: 'success',
@@ -27,21 +70,144 @@ const STATUS_TONE_MAP: Record<PrismProjectStatus, StatusTone> = {
   'red-flag': 'warning',
 };
 
+const TRL_DESCRIPTIONS = [
+  { level: 1, label: 'Basic principles observed' },
+  { level: 2, label: 'Concept formulated' },
+  { level: 3, label: 'Proof of concept' },
+  { level: 4, label: 'Lab validation' },
+  { level: 5, label: 'Relevant environment validation' },
+  { level: 6, label: 'Prototype demo' },
+  { level: 7, label: 'System prototype in operational environment' },
+  { level: 8, label: 'System complete and qualified' },
+  { level: 9, label: 'Proven in operation' },
+];
+
+const EDIT_FIELD_CLASS =
+  'bg-amber-50/20 ring-1 ring-amber-200/50 rounded-md px-3 py-2 dark:bg-amber-950/10 dark:ring-amber-800/30';
+
+interface EditFormValues {
+  name: string;
+  description: string;
+  stage: StageGateStage;
+  innovationType: InnovationType;
+  processVariant: ProcessVariant;
+  trackType: TrackType;
+  trl: number;
+  sponsor: string;
+  lead: string;
+  teamMembers: PrismTeamMember[];
+  nextGateDate: string;
+  targetLaunchDate: string;
+}
+
+function GateReviewsSection({
+  projectId,
+  gateNumber,
+}: {
+  projectId: string;
+  gateNumber: number;
+}) {
+  const [dialogOpen, setDialogOpen] = useState(false);
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+          Gate Reviews
+        </h2>
+        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+          <DialogTrigger asChild>
+            <Button size="sm" variant="outline">
+              <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
+              New Review
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Gate {gateNumber} Review</DialogTitle>
+            </DialogHeader>
+            <GateReviewForm
+              projectId={projectId}
+              gateNumber={gateNumber}
+              onClose={() => setDialogOpen(false)}
+            />
+          </DialogContent>
+        </Dialog>
+      </div>
+      <GateReviewHistory projectId={projectId} />
+    </div>
+  );
+}
+
 export function ProjectDetailView({ projectId }: { projectId: string }) {
   const router = useRouter();
   const project = useStore((state) =>
     state.prismProjects.find((p) => p.id === projectId),
   );
+  const updatePrismProject = useStore((state) => state.updatePrismProject);
+  const deletePrismProject = useStore((state) => state.deletePrismProject);
+
+  const [isEditing, setIsEditing] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+
+  const form = useForm<EditFormValues>({
+    defaultValues: project
+      ? {
+          name: project.name,
+          description: project.description,
+          stage: project.stage,
+          innovationType: project.innovationType,
+          processVariant: project.processVariant,
+          trackType: project.trackType,
+          trl: project.trl,
+          sponsor: project.sponsor,
+          lead: project.lead,
+          teamMembers: project.teamMembers,
+          nextGateDate: project.nextGateDate ?? '',
+          targetLaunchDate: project.targetLaunchDate ?? '',
+        }
+      : undefined,
+  });
+
+  useEffect(() => {
+    if (isEditing && project) {
+      form.reset({
+        name: project.name,
+        description: project.description,
+        stage: project.stage,
+        innovationType: project.innovationType,
+        processVariant: project.processVariant,
+        trackType: project.trackType,
+        trl: project.trl,
+        sponsor: project.sponsor,
+        lead: project.lead,
+        teamMembers: project.teamMembers,
+        nextGateDate: project.nextGateDate ?? '',
+        targetLaunchDate: project.targetLaunchDate ?? '',
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEditing]);
+
+  const isDirty = form.formState.isDirty;
+  useEffect(() => {
+    if (!isEditing || !isDirty) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [isEditing, isDirty]);
 
   if (!project) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center">
         <Info className="h-10 w-10 text-muted-foreground mb-3" />
-        <h2 className="text-lg font-semibold">Project Not Found</h2>
+        <p className="text-lg font-semibold">Project Not Found</p>
         <p className="mt-1 text-sm text-muted-foreground">
           The project you are looking for does not exist or has been removed.
         </p>
-        <Button variant="outline" className="mt-4" onClick={() => router.push('/app/projects')}>
+        <Button variant="outline" className="mt-4" onClick={() => router.push('/pipeline')}>
           <ArrowLeft className="mr-2 h-4 w-4" />
           Back to Pipeline
         </Button>
@@ -54,24 +220,114 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       ? project.prismEvaluations[project.prismEvaluations.length - 1]
       : null;
 
+  const top3Scores = latestEval
+    ? Object.entries(latestEval.calculations.mainScores as Record<string, number>)
+        .sort(([, a], [, b]) => b - a)
+        .slice(0, 3)
+    : [];
+
+  const watchedStage = form.watch('stage');
+  const watchedTeamMembers = form.watch('teamMembers');
+
+  const onSave = form.handleSubmit((values) => {
+    const patch: Parameters<typeof updatePrismProject>[1] = {
+      name: values.name,
+      description: values.description,
+      stage: values.stage,
+      innovationType: values.innovationType,
+      processVariant: values.processVariant,
+      trackType: values.trackType,
+      trl: values.trl,
+      sponsor: values.sponsor,
+      lead: values.lead,
+      teamMembers: values.teamMembers,
+      gateNumber: getGateForStage(values.stage),
+      nextGateDate: values.nextGateDate || undefined,
+      targetLaunchDate: values.targetLaunchDate || undefined,
+    };
+    if (values.stage !== project.stage) {
+      (patch as Record<string, unknown>).stageChangedAt = new Date().toISOString();
+    }
+    updatePrismProject(project.id, patch);
+    setIsEditing(false);
+    toast.success('Project updated');
+  });
+
   return (
     <div className="space-y-6">
+      {/* aria-live region for mode changes */}
+      <div aria-live="polite" className="sr-only">
+        {isEditing ? 'Editing project' : 'Viewing project'}
+      </div>
+
       {/* Header */}
       <div className="flex items-start justify-between">
-        <div>
+        <div className="flex-1">
           <Button
             variant="ghost"
             size="sm"
             className="mb-2 -ml-2"
-            onClick={() => router.push('/app/projects')}
+            onClick={() => router.push('/pipeline')}
           >
             <ArrowLeft className="mr-1 h-4 w-4" />
             Pipeline
           </Button>
-          <h1 className="text-3xl font-bold tracking-tight">{project.name}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {project.description}
-          </p>
+          {isEditing ? (
+            <div className={EDIT_FIELD_CLASS}>
+              <Label htmlFor="edit-name" className="text-xs text-muted-foreground mb-1 block">
+                Project Name
+              </Label>
+              <Input
+                id="edit-name"
+                className="text-2xl font-bold h-auto py-1 border-0 bg-transparent px-0 focus-visible:ring-0"
+                {...form.register('name')}
+              />
+              <Label htmlFor="edit-description" className="text-xs text-muted-foreground mt-2 mb-1 block">
+                Description
+              </Label>
+              <Textarea
+                id="edit-description"
+                className="text-sm border-0 bg-transparent px-0 focus-visible:ring-0 resize-none"
+                rows={2}
+                {...form.register('description')}
+              />
+            </div>
+          ) : (
+            <>
+              <h1 className="text-3xl font-bold tracking-tight">{project.name}</h1>
+              <p className="mt-1 text-sm text-muted-foreground">{project.description}</p>
+            </>
+          )}
+        </div>
+        <div className="flex items-center gap-2 ml-4 mt-8">
+          {isEditing ? (
+            <>
+              <Button
+                size="sm"
+                className="bg-[#1e3a5f] text-white hover:bg-[#1e3a5f]/90"
+                onClick={onSave}
+              >
+                Save
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsEditing(false)}
+              >
+                Cancel
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsEditing(true)}
+              aria-label="Edit project"
+            >
+              <Pencil className="h-4 w-4 mr-1" />
+              Edit
+            </Button>
+          )}
         </div>
       </div>
 
@@ -79,21 +335,60 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Stage
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <Badge variant="secondary">{labelize(project.stage)}</Badge>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Gate {project.gateNumber} &middot; {labelize(project.processVariant)} process
-            </p>
+            {isEditing ? (
+              <div className={EDIT_FIELD_CLASS}>
+                <Select
+                  value={watchedStage}
+                  onValueChange={(v) => form.setValue('stage', v as StageGateStage)}
+                >
+                  <SelectTrigger className="h-8 text-sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {StageGateStageSchema.options.map((s) => (
+                      <SelectItem key={s} value={s}>
+                        {getStageLabel(s)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                  <span>Gate {getGateForStage(watchedStage)} ·</span>
+                  <Select
+                    value={form.watch('processVariant')}
+                    onValueChange={(v) => form.setValue('processVariant', v as ProcessVariant)}
+                  >
+                    <SelectTrigger className="h-6 text-xs inline-flex w-auto border-0 bg-transparent px-0 focus:ring-0">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ProcessVariantSchema.options.map((v) => (
+                        <SelectItem key={v} value={v}>{labelize(v)}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <span>process</span>
+                </div>
+              </div>
+            ) : (
+              <>
+                <Badge variant="secondary">{labelize(project.stage)}</Badge>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Gate {project.gateNumber} &middot; {labelize(project.processVariant)} process
+                </p>
+              </>
+            )}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Status
             </CardTitle>
           </CardHeader>
@@ -101,129 +396,370 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
             <StatusBadge tone={STATUS_TONE_MAP[project.status]}>
               {labelize(project.status)}
             </StatusBadge>
+            {isEditing && (
+              <div className="mt-2">
+                <ProjectStatusActions
+                  project={project}
+                  onUpdate={(patch) => updatePrismProject(project.id, patch)}
+                />
+              </div>
+            )}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Innovation Type
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <Badge variant="outline">{labelize(project.innovationType)}</Badge>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {labelize(project.trackType)} track
-            </p>
+            {isEditing ? (
+              <div className={EDIT_FIELD_CLASS}>
+                <Select
+                  value={form.watch('innovationType')}
+                  onValueChange={(v) => form.setValue('innovationType', v as InnovationType)}
+                >
+                  <SelectTrigger className="h-8 text-sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {InnovationTypeSchema.options.map((v) => (
+                      <SelectItem key={v} value={v}>{labelize(v)}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                  <Select
+                    value={form.watch('trackType')}
+                    onValueChange={(v) => form.setValue('trackType', v as TrackType)}
+                  >
+                    <SelectTrigger className="h-6 text-xs inline-flex w-auto border-0 bg-transparent px-0 focus:ring-0">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {TrackTypeSchema.options.map((v) => (
+                        <SelectItem key={v} value={v}>{labelize(v)}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <span>track</span>
+                </div>
+              </div>
+            ) : (
+              <>
+                <Badge variant="outline">{labelize(project.innovationType)}</Badge>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {labelize(project.trackType)} track
+                </p>
+              </>
+            )}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Technology Readiness
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold">TRL {project.trl}</p>
+            {isEditing ? (
+              <div className={EDIT_FIELD_CLASS}>
+                <Label className="text-xs text-muted-foreground mb-1 block">
+                  TRL (Technology Readiness Level, 1-9)
+                </Label>
+                <Select
+                  value={String(form.watch('trl'))}
+                  onValueChange={(v) => form.setValue('trl', Number(v))}
+                >
+                  <SelectTrigger className="h-8 text-sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {TRL_DESCRIPTIONS.map(({ level, label }) => (
+                      <SelectItem key={level} value={String(level)}>
+                        <span className="font-medium">TRL {level}</span>
+                        <span className="text-muted-foreground ml-1.5">— {label}</span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : (
+              <p className="text-2xl font-bold">TRL {project.trl}</p>
+            )}
           </CardContent>
         </Card>
       </div>
 
       {/* PRISM & Financial summary */}
       {latestEval && (
-        <div className="grid gap-4 md:grid-cols-3">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                PRISM Score
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-2xl font-bold">
-                {latestEval.calculations.totalScore.toFixed(1)}
-              </p>
-              <p className="text-xs text-muted-foreground">out of 100</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Ps (Probability of Success)
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-2xl font-bold">
-                {latestEval.calculations.ps.toFixed(0)}%
-              </p>
-              <p className="text-xs text-muted-foreground italic">
-                Approximation based on published validation data (Cooper, 2025)
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                ECV
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p
-                className={`inline-flex items-center gap-1 text-2xl font-bold ${project.financials.ecv >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}
-              >
-                {project.financials.ecv >= 0 ? (
-                  <TrendingUp className="h-5 w-5" aria-label="positive ECV" />
-                ) : (
-                  <TrendingDown className="h-5 w-5" aria-label="negative ECV" />
+        <>
+          <div className="grid gap-4 md:grid-cols-3">
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  PRISM Score
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-5xl font-black text-[#1e3a5f]">
+                  {latestEval.calculations.totalScore.toFixed(1)}
+                </p>
+                <p className="text-xs text-muted-foreground">out of 100</p>
+                {top3Scores.length > 0 && (
+                  <div className="mt-3 space-y-1">
+                    <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Top Strengths</p>
+                    {top3Scores.map(([key, val]) => {
+                      const criterion = PRISM_CRITERIA.find(c => c.id === key);
+                      return (
+                        <div key={key} className="flex items-center justify-between text-xs">
+                          <span className="text-muted-foreground">{criterion?.name ?? key}</span>
+                          <span className="font-semibold tabular-nums">{(val as number).toFixed(1)}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
                 )}
-                {formatCurrencyShort(project.financials.ecv)}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Gate {project.gateNumber} formula
-              </p>
-            </CardContent>
-          </Card>
-        </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Ps (Probability of Success)
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-4xl font-black">
+                  {latestEval.calculations.ps.toFixed(0)}%
+                </p>
+                <p className="text-xs text-muted-foreground italic">
+                  Approximation based on published validation data (Cooper, 2025)
+                </p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  ECV
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p
+                  className={`inline-flex items-center gap-1 text-4xl font-black ${project.financials.ecv >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}
+                >
+                  {project.financials.ecv >= 0 ? (
+                    <TrendingUp className="h-5 w-5" aria-label="positive ECV" />
+                  ) : (
+                    <TrendingDown className="h-5 w-5" aria-label="negative ECV" />
+                  )}
+                  {formatCurrencyShort(project.financials.ecv)}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Gate {project.gateNumber} formula
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </>
       )}
+
+      {/* Budget & TTM */}
+      <div className="grid gap-4 md:grid-cols-2">
+        <BudgetVarianceCard projectId={project.id} />
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Time to Market
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <TtmTimelineBar projectId={project.id} />
+          </CardContent>
+        </Card>
+      </div>
 
       {/* Team info */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Team
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
-          <p className="text-sm">
-            <span className="font-medium">Sponsor:</span> {project.sponsor}
-          </p>
-          <p className="text-sm">
-            <span className="font-medium">Lead:</span> {project.lead}
-          </p>
-          {project.teamMembers.length > 0 && (
-            <p className="text-sm">
-              <span className="font-medium">Team:</span>{' '}
-              {project.teamMembers.map((m) => m.name).join(', ')}
-            </p>
+          {isEditing ? (
+            <div className={EDIT_FIELD_CLASS + ' space-y-3'}>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label htmlFor="edit-sponsor" className="text-xs text-muted-foreground mb-1 block">
+                    Sponsor
+                  </Label>
+                  <Input id="edit-sponsor" className="h-8 text-sm" {...form.register('sponsor')} />
+                </div>
+                <div>
+                  <Label htmlFor="edit-lead" className="text-xs text-muted-foreground mb-1 block">
+                    Lead
+                  </Label>
+                  <Input id="edit-lead" className="h-8 text-sm" {...form.register('lead')} />
+                </div>
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground mb-2 block">Team Members</Label>
+                <TeamMemberEditor
+                  members={watchedTeamMembers}
+                  onChange={(m) => form.setValue('teamMembers', m)}
+                />
+              </div>
+            </div>
+          ) : (
+            <>
+              <p className="text-sm">
+                <span className="font-medium">Sponsor:</span> {project.sponsor}
+              </p>
+              <p className="text-sm">
+                <span className="font-medium">Lead:</span> {project.lead}
+              </p>
+              {project.teamMembers.length > 0 && (
+                <p className="text-sm">
+                  <span className="font-medium">Team:</span>{' '}
+                  {project.teamMembers.map((m) => m.name).join(', ')}
+                </p>
+              )}
+            </>
           )}
         </CardContent>
       </Card>
 
+      {/* Key Dates */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Key Dates
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {isEditing ? (
+            <div className={EDIT_FIELD_CLASS + ' grid grid-cols-2 gap-3'}>
+              <div>
+                <Label htmlFor="edit-next-gate" className="text-xs text-muted-foreground mb-1 block">
+                  Next Gate Review
+                </Label>
+                <Input
+                  id="edit-next-gate"
+                  type="date"
+                  className="h-8 text-sm"
+                  {...form.register('nextGateDate')}
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-launch-date" className="text-xs text-muted-foreground mb-1 block">
+                  Target Launch Date
+                </Label>
+                <Input
+                  id="edit-launch-date"
+                  type="date"
+                  className="h-8 text-sm"
+                  {...form.register('targetLaunchDate')}
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="flex gap-6 text-sm">
+              <div>
+                <span className="font-medium">Next Gate Review:</span>{' '}
+                {project.nextGateDate
+                  ? new Date(project.nextGateDate).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+                  : <span className="text-muted-foreground">Not set</span>}
+              </div>
+              <div>
+                <span className="font-medium">Target Launch:</span>{' '}
+                {project.targetLaunchDate
+                  ? new Date(project.targetLaunchDate).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+                  : <span className="text-muted-foreground">Not set</span>}
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Gate Reviews */}
+      <GateReviewsSection projectId={project.id} gateNumber={project.gateNumber} />
+
+      {/* Project Canvas */}
+      <ProjectCanvas projectId={project.id} />
+
       {/* Navigation links */}
-      <div className="flex flex-wrap gap-3">
-        <Link href={`/app/projects/${project.id}/prism`}>
-          <Button variant="outline">
-            <ClipboardList className="mr-2 h-4 w-4" />
-            PRISM Scoring
-          </Button>
+      <div className="grid gap-4 md:grid-cols-2">
+        <Link href={`/pipeline/${project.id}/prism`}>
+          <div className="rounded-lg border-2 border-border p-4 hover:border-[#1e3a5f] transition-colors cursor-pointer">
+            <ClipboardList className="h-6 w-6 mb-2 text-[#1e3a5f]" />
+            <p className="font-semibold">PRISM Scoring</p>
+            <p className="text-sm text-muted-foreground">Score all 7 criteria with discrete 1-10 buttons</p>
+          </div>
         </Link>
-        <Link href={`/app/projects/${project.id}/financials`}>
-          <Button variant="outline">
-            <Calculator className="mr-2 h-4 w-4" />
-            Financials
-          </Button>
+        <Link href={`/pipeline/${project.id}/financials`}>
+          <div className="rounded-lg border-2 border-border p-4 hover:border-[#1e3a5f] transition-colors cursor-pointer">
+            <Calculator className="h-6 w-6 mb-2 text-[#1e3a5f]" />
+            <p className="font-semibold">Financial Modeling</p>
+            <p className="text-sm text-muted-foreground">ECV calculation with gate-specific formulas</p>
+          </div>
         </Link>
       </div>
+
+      {/* Destructive zone — edit mode only */}
+      {isEditing && (
+        <div className="bg-red-50/40 border border-red-200/60 rounded-lg p-4 mt-6 dark:bg-red-950/20 dark:border-red-800/30">
+          <p className="text-sm font-semibold text-red-700 dark:text-red-400 mb-1">Danger Zone</p>
+          <p className="text-xs text-muted-foreground mb-3">
+            Permanently delete this project and all its evaluations. This cannot be undone.
+          </p>
+          <AlertDialog onOpenChange={() => setDeleteConfirmText('')}>
+            <AlertDialogTrigger asChild>
+              <Button variant="destructive" size="sm" className="border border-red-600">
+                Delete Project
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete &ldquo;{project.name}&rdquo;?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This will permanently delete the project and all associated evaluations and financial data. This action cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <div className="px-1 py-2 space-y-2">
+                <Label htmlFor="delete-confirm">
+                  Type <span className="font-mono font-semibold">{project.name}</span> to confirm
+                </Label>
+                <Input
+                  id="delete-confirm"
+                  value={deleteConfirmText}
+                  onChange={(e) => setDeleteConfirmText(e.target.value)}
+                  placeholder={project.name}
+                />
+              </div>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  disabled={deleteConfirmText.trim() !== project.name.trim()}
+                  onClick={async () => {
+                    try {
+                      deletePrismProject(project.id);
+                      toast.success('Project deleted');
+                      router.push('/pipeline');
+                    } catch {
+                      toast.error('Failed to delete project');
+                    }
+                  }}
+                >
+                  Delete Project
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
+      )}
     </div>
   );
 }

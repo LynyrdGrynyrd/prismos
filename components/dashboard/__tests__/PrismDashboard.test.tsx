@@ -40,8 +40,8 @@ describe('PrismDashboard', () => {
     render(<PrismDashboard />);
 
     expect(screen.getByText('Stage Funnel')).toBeInTheDocument();
-    expect(screen.getByText('Innovation Type Allocation')).toBeInTheDocument();
-    expect(screen.getByText('Portfolio Bubble Chart')).toBeInTheDocument();
+    expect(screen.getByText('Innovation Mix')).toBeInTheDocument();
+    expect(screen.getByText('Portfolio Map')).toBeInTheDocument();
   });
 
   it('does not show demo banner when no portfolio', () => {

@@ -1,17 +1,23 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/' }));
+vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }));
+
 // Mock recharts
 vi.mock('recharts', () => {
   const React = require('react');
   return {
     ResponsiveContainer: ({ children }: { children: React.ReactNode }) =>
       React.createElement('div', { 'data-testid': 'responsive-container' }, children),
-    PieChart: ({ children }: { children: React.ReactNode }) =>
-      React.createElement('div', { 'data-testid': 'pie-chart' }, children),
-    Pie: () => null,
+    BarChart: ({ children }: { children: React.ReactNode }) =>
+      React.createElement('div', { 'data-testid': 'bar-chart' }, children),
+    Bar: () => null,
     Cell: () => null,
-    Label: () => null,
+    XAxis: () => null,
+    YAxis: () => null,
+    LabelList: () => null,
+    Tooltip: () => null,
   };
 });
 

@@ -6,9 +6,9 @@
  * consumer/industrial products designed to demonstrate the full portfolio toolset.
  *
  * MANDATORY FIXTURE:
- *   Robo-Picker Gate 3 ECV = $1,112.5K
- *   Inputs: S=$8,000K, Pd=0.625, Pv=0.80, Pc=0.60, D=$600K, V=$700K, C=$500K
- *   Formula: ECV = S×Ps - C×Pt - V×Pd - D = 8000×0.30 - 500×0.50 - 700×0.625 - 600 = 1,112.5
+ *   Robo-Picker Gate 3 ECV = $1,112,500 (1.1M)
+ *   Inputs: S=$8,000,000, Pd=0.625, Pv=0.80, Pc=0.60, D=$600,000, V=$700,000, C=$500,000
+ *   Formula: ECV = S×Ps - C×Pt - V×Pd - D = 8000000×0.30 - 500000×0.50 - 700000×0.625 - 600000 = 1,112,500
  *
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." Research-Technology Management, 68(4).
  * @see Cooper, R.G. (2019). "Expected Commercial Value of New-Product Projects." bobcooper.ca.
@@ -231,17 +231,17 @@ export const roboCropProject: PrismProject = {
     },
   ],
   financials: {
-    devCost: 1800,           // $1.8M development
-    commercializationCost: 2200,  // $2.2M launch
-    validationCost: 900,    // $900K testing/validation
-    feasibilityCost: 250,   // $250K scoping (completed)
+    devCost: 1800000,           // $1.8M development
+    commercializationCost: 2200000,  // $2.2M launch
+    validationCost: 900000,    // $900K testing/validation
+    feasibilityCost: 250000,   // $250K scoping (completed)
     discountRate: 0.05,
     cashFlows: [
-      { year: 1, amount: 800 },
-      { year: 2, amount: 2400 },
-      { year: 3, amount: 4200 },
-      { year: 4, amount: 5100 },
-      { year: 5, amount: 4800 },
+      { year: 1, amount: 800000 },
+      { year: 2, amount: 2400000 },
+      { year: 3, amount: 4200000 },
+      { year: 4, amount: 5100000 },
+      { year: 5, amount: 4800000 },
     ],
     probabilityFeasibilitySuccess: 1.0,  // Pf — feasibility stage complete
     probabilityDevelopmentSuccess: 0.70, // Pd
@@ -249,15 +249,15 @@ export const roboCropProject: PrismProject = {
     probabilityCommercialSuccess: 0.65,  // Pc — market success given tech success
     probabilityTechnicalSuccess: 0.595,  // Pt = Pd × Pv (derived)
     probabilityOverallSuccess: 0.387,    // Ps = Pc × Pt (derived)
-    resourcesRemaining: 2700,            // D+V remaining: $2.7M
+    resourcesRemaining: 2700000,            // D+V remaining: $2.7M
     resourcesRemainingUnit: 'dollars',
     // Gate 3 ECV = S×Ps - C×Pt - V×Pd - D
     // PV of cash flows discounted at 5%:
-    // 800/1.05 + 2400/1.05² + 4200/1.05³ + 5100/1.05⁴ + 4800/1.05⁵ ≈ 14,290
-    pv: 14290,
-    // ECV = 14290×0.387 - 2200×0.595 - 900×0.70 - 1800 = 5530 - 1309 - 630 - 1800 = 1791
-    ecv: 1791,
-    productivityIndex: 0.663, // ECV / resourcesRemaining = 1791 / 2700
+    // 800000/1.05 + 2400000/1.05² + 4200000/1.05³ + 5100000/1.05⁴ + 4800000/1.05⁵ ≈ 14,290,000
+    pv: 14290000,
+    // ECV = 14290000×0.387 - 2200000×0.595 - 900000×0.70 - 1800000 = 5530000 - 1309000 - 630000 - 1800000 = 1791000
+    ecv: 1791000,
+    productivityIndex: 0.663, // ECV / resourcesRemaining = 1791000 / 2700000
   },
   gateDecisions: [
     {
@@ -276,7 +276,7 @@ export const roboCropProject: PrismProject = {
       ],
       resourcesCommitted: true,
       committedFTEs: 1.5,
-      committedBudget: 250,
+      committedBudget: 250000,
       notes: 'Green light for Scoping stage. Labor shortage is a validated macro trend.',
       decidedBy: 'VP Operations',
     },
@@ -298,24 +298,24 @@ export const roboCropProject: PrismProject = {
       ],
       resourcesCommitted: true,
       committedFTEs: 5.0,
-      committedBudget: 900,
+      committedBudget: 900000,
       notes: 'Approved for Development. PRISM mean Ps 68%. Technology Leverage debate zone (σ=2.24) resolved via additional technical assessment.',
       prismEvaluationId: ROBO_CROP_EVAL_ID,
       ecvSnapshot: {
         gateNumber: 2,
         capturedAt: '2025-02-20T14:00:00Z',
-        ecv: 1420,
+        ecv: 1420000,
         formulaVariant: 'gate-specific',
         inputs: {
-          payoff: 12800,
+          payoff: 12800000,
           probabilityCommercialSuccess: 0.65,
           probabilityValidationSuccess: 0.85,
           probabilityDevelopmentSuccess: 0.70,
           probabilityFeasibilitySuccess: 0.80,
-          commercializationCost: 2200,
-          validationCost: 900,
-          devCost: 1800,
-          feasibilityCost: 250,
+          commercializationCost: 2200000,
+          validationCost: 900000,
+          devCost: 1800000,
+          feasibilityCost: 250000,
         },
       },
       decidedBy: 'Portfolio Review Board',
@@ -338,24 +338,24 @@ export const roboCropProject: PrismProject = {
       ],
       resourcesCommitted: true,
       committedFTEs: 8.0,
-      committedBudget: 1800,
+      committedBudget: 1800000,
       notes: 'Approved for full Development. PRISM group mean Ps 68% (TAM 82%, LEC 60%). Technology Leverage dispersion resolved.',
       prismEvaluationId: ROBO_CROP_EVAL_ID,
       ecvSnapshot: {
         gateNumber: 3,
         capturedAt: '2025-08-15T14:00:00Z',
-        ecv: 1791,
+        ecv: 1791000,
         formulaVariant: 'gate-specific',
         inputs: {
-          payoff: 14290,
+          payoff: 14290000,
           probabilityCommercialSuccess: 0.65,
           probabilityValidationSuccess: 0.85,
           probabilityDevelopmentSuccess: 0.70,
           probabilityFeasibilitySuccess: 1.0,
-          commercializationCost: 2200,
-          validationCost: 900,
-          devCost: 1800,
-          feasibilityCost: 250,
+          commercializationCost: 2200000,
+          validationCost: 900000,
+          devCost: 1800000,
+          feasibilityCost: 250000,
         },
       },
       decidedBy: 'Portfolio Review Board',
@@ -368,11 +368,11 @@ export const roboCropProject: PrismProject = {
 
 // ---------------------------------------------------------------------------
 // Project 2: Robo-Picker Automated Sortation System
-// MANDATORY ECV FIXTURE — Cooper (2019) worked example.
-// Gate 3: S=$8,000K, Pd=0.625, Pv=0.80, Pc=0.60, D=$600K, V=$700K, C=$500K
+// MANDATORY ECV FIXTURE — Cooper (2019) worked example (scaled to full dollars).
+// Gate 3: S=$8,000,000, Pd=0.625, Pv=0.80, Pc=0.60, D=$600,000, V=$700,000, C=$500,000
 // Pt = Pd×Pv = 0.625×0.80 = 0.50
 // Ps = Pc×Pt = 0.60×0.50 = 0.30
-// ECV = 8000×0.30 - 500×0.50 - 700×0.625 - 600 = 2400 - 250 - 437.5 - 600 = 1112.5
+// ECV = 8000000×0.30 - 500000×0.50 - 700000×0.625 - 600000 = 2400000 - 250000 - 437500 - 600000 = 1112500
 // ---------------------------------------------------------------------------
 
 const ROBO_PICKER_ID = 'proj-robo-picker';
@@ -444,18 +444,18 @@ export const roboPickerProject: PrismProject = {
     },
   ],
   financials: {
-    // MANDATORY FIXTURE — Cooper (2019) exact values:
-    devCost: 600,                    // D = $600K
-    commercializationCost: 500,      // C = $500K
-    validationCost: 700,             // V = $700K
-    feasibilityCost: 150,            // F (completed)
+    // MANDATORY FIXTURE — Cooper (2019) exact values (scaled to full dollars):
+    devCost: 600000,                    // D = $600K
+    commercializationCost: 500000,      // C = $500K
+    validationCost: 700000,             // V = $700K
+    feasibilityCost: 150000,            // F (completed)
     discountRate: 0.05,
     cashFlows: [
-      { year: 1, amount: 1200 },
-      { year: 2, amount: 2000 },
-      { year: 3, amount: 2400 },
-      { year: 4, amount: 1800 },
-      { year: 5, amount: 600 },
+      { year: 1, amount: 1200000 },
+      { year: 2, amount: 2000000 },
+      { year: 3, amount: 2400000 },
+      { year: 4, amount: 1800000 },
+      { year: 5, amount: 600000 },
     ],
     // Probabilities — Cooper (2019) exact values:
     probabilityFeasibilitySuccess: 1.0,  // Pf — complete
@@ -464,14 +464,14 @@ export const roboPickerProject: PrismProject = {
     probabilityCommercialSuccess: 0.60,   // Pc = 60%  (Cooper 2019)
     probabilityTechnicalSuccess: 0.50,    // Pt = Pd×Pv = 0.625×0.80 = 0.50 (DERIVED)
     probabilityOverallSuccess: 0.30,      // Ps = Pc×Pt = 0.60×0.50 = 0.30 (DERIVED)
-    resourcesRemaining: 1300,             // D+V remaining: $1.3M
+    resourcesRemaining: 1300000,             // D+V remaining: $1.3M
     resourcesRemainingUnit: 'dollars',
-    pv: 8000,                             // S = $8,000K — Cooper (2019) exact value
+    pv: 8000000,                             // S = $8,000,000 — Cooper (2019) exact value (scaled)
     // Gate 3 ECV = S×Ps - C×Pt - V×Pd - D
-    //            = 8000×0.30 - 500×0.50 - 700×0.625 - 600
-    //            = 2400 - 250 - 437.5 - 600 = 1112.5 ← MANDATORY FIXTURE
-    ecv: 1112.5,
-    productivityIndex: 0.856, // ECV / resourcesRemaining = 1112.5 / 1300
+    //            = 8000000×0.30 - 500000×0.50 - 700000×0.625 - 600000
+    //            = 2400000 - 250000 - 437500 - 600000 = 1112500 ← MANDATORY FIXTURE
+    ecv: 1112500,
+    productivityIndex: 0.856, // ECV / resourcesRemaining = 1112500 / 1300000
   },
   gateDecisions: [
     {
@@ -492,23 +492,23 @@ export const roboPickerProject: PrismProject = {
       ],
       resourcesCommitted: true,
       committedFTEs: 6.0,
-      committedBudget: 1300,
-      notes: 'ECV = $1,112.5K. Go to Development. Pc=60% reflects competitive uncertainty. Pilot customer commitments reduce commercial risk.',
+      committedBudget: 1300000,
+      notes: 'ECV = $1,112,500. Go to Development. Pc=60% reflects competitive uncertainty. Pilot customer commitments reduce commercial risk.',
       ecvSnapshot: {
         gateNumber: 3,
         capturedAt: '2025-06-10T15:00:00Z',
-        ecv: 1112.5,
+        ecv: 1112500,
         formulaVariant: 'gate-specific',
         inputs: {
-          payoff: 8000,
+          payoff: 8000000,
           probabilityCommercialSuccess: 0.60,
           probabilityValidationSuccess: 0.80,
           probabilityDevelopmentSuccess: 0.625,
           probabilityFeasibilitySuccess: 1.0,
-          commercializationCost: 500,
-          validationCost: 700,
-          devCost: 600,
-          feasibilityCost: 150,
+          commercializationCost: 500000,
+          validationCost: 700000,
+          devCost: 600000,
+          feasibilityCost: 150000,
         },
       },
       decidedBy: 'Portfolio Review Board',
@@ -577,17 +577,17 @@ export const thermalShieldProject: PrismProject = {
     },
   ],
   financials: {
-    devCost: 420,
-    commercializationCost: 280,
-    validationCost: 180,
-    feasibilityCost: 60,
+    devCost: 420000,
+    commercializationCost: 280000,
+    validationCost: 180000,
+    feasibilityCost: 60000,
     discountRate: 0.05,
     cashFlows: [
-      { year: 1, amount: 900 },
-      { year: 2, amount: 1400 },
-      { year: 3, amount: 1600 },
-      { year: 4, amount: 1500 },
-      { year: 5, amount: 1200 },
+      { year: 1, amount: 900000 },
+      { year: 2, amount: 1400000 },
+      { year: 3, amount: 1600000 },
+      { year: 4, amount: 1500000 },
+      { year: 5, amount: 1200000 },
     ],
     probabilityFeasibilitySuccess: 1.0,
     probabilityDevelopmentSuccess: 1.0,  // Dev complete
@@ -595,13 +595,13 @@ export const thermalShieldProject: PrismProject = {
     probabilityCommercialSuccess: 0.78,  // Pc
     probabilityTechnicalSuccess: 0.92,   // Pt = Pd×Pv (derived)
     probabilityOverallSuccess: 0.717,    // Ps = Pc×Pt (derived)
-    resourcesRemaining: 280,             // Only launch cost remaining
+    resourcesRemaining: 280000,             // Only launch cost remaining
     resourcesRemainingUnit: 'dollars',
     // Gate 4: ECV = S×Pc×Pv - C×Pv - V
-    // PV ≈ 5,870K; ECV = 5870×0.78×0.92 - 280×0.92 - 180 = 4213 - 258 - 180 = 3775
-    pv: 5870,
-    ecv: 3775,
-    productivityIndex: 13.48, // ECV/resourcesRemaining = 3775/280 — high PI, late-stage
+    // PV ≈ 5,870,000; ECV = 5870000×0.78×0.92 - 280000×0.92 - 180000 = 4213000 - 258000 - 180000 = 3775000
+    pv: 5870000,
+    ecv: 3775000,
+    productivityIndex: 13.48, // ECV/resourcesRemaining = 3775000/280000 — high PI, late-stage
   },
   gateDecisions: [
     {
@@ -622,24 +622,24 @@ export const thermalShieldProject: PrismProject = {
       ],
       resourcesCommitted: true,
       committedFTEs: 3.0,
-      committedBudget: 280,
+      committedBudget: 280000,
       notes: 'Full green light for launch. High-confidence project with strong customer pull.',
       prismEvaluationId: THERMAL_EVAL_ID,
       ecvSnapshot: {
         gateNumber: 4,
         capturedAt: '2025-11-05T16:00:00Z',
-        ecv: 3775,
+        ecv: 3775000,
         formulaVariant: 'gate-specific',
         inputs: {
-          payoff: 5870,
+          payoff: 5870000,
           probabilityCommercialSuccess: 0.78,
           probabilityValidationSuccess: 0.92,
           probabilityDevelopmentSuccess: 1.0,
           probabilityFeasibilitySuccess: 1.0,
-          commercializationCost: 280,
-          validationCost: 180,
-          devCost: 420,
-          feasibilityCost: 60,
+          commercializationCost: 280000,
+          validationCost: 180000,
+          devCost: 420000,
+          feasibilityCost: 60000,
         },
       },
       decidedBy: 'VP Product Management',
@@ -717,18 +717,18 @@ export const novabindProject: PrismProject = {
     },
   ],
   financials: {
-    devCost: 2400,
-    commercializationCost: 1800,
-    validationCost: 800,
-    feasibilityCost: 320,
+    devCost: 2400000,
+    commercializationCost: 1800000,
+    validationCost: 800000,
+    feasibilityCost: 320000,
     discountRate: 0.05,
     cashFlows: [
-      { year: 1, amount: 600 },
-      { year: 2, amount: 1800 },
-      { year: 3, amount: 3600 },
-      { year: 4, amount: 5400 },
-      { year: 5, amount: 6000 },
-      { year: 6, amount: 5500 },
+      { year: 1, amount: 600000 },
+      { year: 2, amount: 1800000 },
+      { year: 3, amount: 3600000 },
+      { year: 4, amount: 5400000 },
+      { year: 5, amount: 6000000 },
+      { year: 6, amount: 5500000 },
     ],
     probabilityFeasibilitySuccess: 0.70,  // Pf — scoping underway
     probabilityDevelopmentSuccess: 0.55,  // Pd — TRL 3, significant unknowns
@@ -736,14 +736,14 @@ export const novabindProject: PrismProject = {
     probabilityCommercialSuccess: 0.55,   // Pc — market not yet proven
     probabilityTechnicalSuccess: 0.413,   // Pt = Pd×Pv (derived)
     probabilityOverallSuccess: 0.227,     // Ps = Pc×Pt (derived)
-    resourcesRemaining: 4000,             // All stages remain
+    resourcesRemaining: 4000000,             // All stages remain
     resourcesRemainingUnit: 'dollars',
     // Gate 2: ECV = S×Ps×Pf - C×Pt×Pf - V×Pd×Pf - D×Pf - F
-    // PV ≈ 17,380K
-    // ECV = 17380×0.227×0.70 - 1800×0.413×0.70 - 800×0.55×0.70 - 2400×0.70 - 320
-    //     = 2758 - 520 - 308 - 1680 - 320 = -70 (negative — high risk, early stage)
-    pv: 17380,
-    ecv: -70,
+    // PV ≈ 17,380,000
+    // ECV = 17380000×0.227×0.70 - 1800000×0.413×0.70 - 800000×0.55×0.70 - 2400000×0.70 - 320000
+    //     = 2758000 - 520000 - 308000 - 1680000 - 320000 = -70000 (negative — high risk, early stage)
+    pv: 17380000,
+    ecv: -70000,
     productivityIndex: -0.018, // Negative ECV → negative PI
   },
   gateDecisions: [
@@ -765,8 +765,8 @@ export const novabindProject: PrismProject = {
       ],
       resourcesCommitted: true,
       committedFTEs: 3.0,
-      committedBudget: 320,
-      notes: 'ECV slightly negative ($-70K) but strategic imperative to develop sustainable product line overrides. Decision to proceed to Business Case with focused VoC and cost-of-goods work.',
+      committedBudget: 320000,
+      notes: 'ECV slightly negative ($-70,000) but strategic imperative to develop sustainable product line overrides. Decision to proceed to Business Case with focused VoC and cost-of-goods work.',
       prismEvaluationId: NOVABIND_EVAL_ID,
       decidedBy: 'Chief Sustainability Officer',
     },
@@ -833,16 +833,16 @@ export const flexsealProject: PrismProject = {
     },
   ],
   financials: {
-    devCost: 380,
-    commercializationCost: 220,
-    validationCost: 130,
-    feasibilityCost: 80,
+    devCost: 380000,
+    commercializationCost: 220000,
+    validationCost: 130000,
+    feasibilityCost: 80000,
     discountRate: 0.05,
     cashFlows: [
-      { year: 1, amount: 400 },
-      { year: 2, amount: 700 },
-      { year: 3, amount: 900 },
-      { year: 4, amount: 800 },
+      { year: 1, amount: 400000 },
+      { year: 2, amount: 700000 },
+      { year: 3, amount: 900000 },
+      { year: 4, amount: 800000 },
     ],
     probabilityFeasibilitySuccess: 0.80,
     probabilityDevelopmentSuccess: 0.80,
@@ -850,12 +850,12 @@ export const flexsealProject: PrismProject = {
     probabilityCommercialSuccess: 0.70,
     probabilityTechnicalSuccess: 0.72,
     probabilityOverallSuccess: 0.504,
-    resourcesRemaining: 810,
+    resourcesRemaining: 810000,
     resourcesRemainingUnit: 'dollars',
     // Gate 1: ECV not computable (too early) — use Gate 2 formula as approximation
-    // PV ≈ 2,590K
-    pv: 2590,
-    ecv: 780,
+    // PV ≈ 2,590,000
+    pv: 2590000,
+    ecv: 780000,
     productivityIndex: 0.963,
   },
   gateDecisions: [
@@ -938,16 +938,16 @@ export const synflowProject: PrismProject = {
     },
   ],
   financials: {
-    devCost: 3200,
-    commercializationCost: 2400,
-    validationCost: 1200,
-    feasibilityCost: 400,
+    devCost: 3200000,
+    commercializationCost: 2400000,
+    validationCost: 1200000,
+    feasibilityCost: 400000,
     discountRate: 0.05,
     cashFlows: [
-      { year: 2, amount: 500 },
-      { year: 3, amount: 1500 },
-      { year: 4, amount: 3000 },
-      { year: 5, amount: 4000 },
+      { year: 2, amount: 500000 },
+      { year: 3, amount: 1500000 },
+      { year: 4, amount: 3000000 },
+      { year: 5, amount: 4000000 },
     ],
     probabilityFeasibilitySuccess: 0.40,
     probabilityDevelopmentSuccess: 0.35,
@@ -957,9 +957,9 @@ export const synflowProject: PrismProject = {
     probabilityOverallSuccess: 0.084,
     resourcesRemaining: 0, // Killed — no resources remaining
     resourcesRemainingUnit: 'dollars',
-    pv: 6900,
+    pv: 6900000,
     // Gate 2 ECV formula (approx): heavily negative due to low probabilities and high cost
-    ecv: -2980,
+    ecv: -2980000,
     productivityIndex: undefined,
   },
   gateDecisions: [
@@ -1048,18 +1048,18 @@ export const cleanburnProject: PrismProject = {
     },
   ],
   financials: {
-    devCost: 1100,
-    commercializationCost: 700,
-    validationCost: 450,
-    feasibilityCost: 120,
+    devCost: 1100000,
+    commercializationCost: 700000,
+    validationCost: 450000,
+    feasibilityCost: 120000,
     discountRate: 0.05,
     cashFlows: [
-      { year: 1, amount: 1500 },
-      { year: 2, amount: 2800 },
-      { year: 3, amount: 3500 },
-      { year: 4, amount: 3800 },
-      { year: 5, amount: 3500 },
-      { year: 6, amount: 3000 },
+      { year: 1, amount: 1500000 },
+      { year: 2, amount: 2800000 },
+      { year: 3, amount: 3500000 },
+      { year: 4, amount: 3800000 },
+      { year: 5, amount: 3500000 },
+      { year: 6, amount: 3000000 },
     ],
     probabilityFeasibilitySuccess: 1.0,
     probabilityDevelopmentSuccess: 1.0,
@@ -1067,11 +1067,11 @@ export const cleanburnProject: PrismProject = {
     probabilityCommercialSuccess: 1.0,  // Launched — probabilities realized
     probabilityTechnicalSuccess: 1.0,
     probabilityOverallSuccess: 1.0,
-    resourcesRemaining: 700,            // Launch cost (post-launch support)
+    resourcesRemaining: 700000,            // Launch cost (post-launch support)
     resourcesRemainingUnit: 'dollars',
-    // Gate 5: ECV = S×Pc - C = 14,800×1.0 - 700 = 14,100
-    pv: 14800,
-    ecv: 14100,
+    // Gate 5: ECV = S×Pc - C = 14,800,000×1.0 - 700,000 = 14,100,000
+    pv: 14800000,
+    ecv: 14100000,
     productivityIndex: 20.14, // ECV/resourcesRemaining
     npvi: 0.18,               // 18% of annual revenue from this new product
   },
@@ -1093,23 +1093,23 @@ export const cleanburnProject: PrismProject = {
       ],
       resourcesCommitted: true,
       committedFTEs: 2.0,
-      committedBudget: 700,
+      committedBudget: 700000,
       notes: 'Full launch approved. Supply agreements with 3 anchor customers in place.',
       ecvSnapshot: {
         gateNumber: 5,
         capturedAt: '2025-01-08T16:00:00Z',
-        ecv: 14100,
+        ecv: 14100000,
         formulaVariant: 'gate-specific',
         inputs: {
-          payoff: 14800,
+          payoff: 14800000,
           probabilityCommercialSuccess: 1.0,
           probabilityValidationSuccess: 1.0,
           probabilityDevelopmentSuccess: 1.0,
           probabilityFeasibilitySuccess: 1.0,
-          commercializationCost: 700,
-          validationCost: 450,
-          devCost: 1100,
-          feasibilityCost: 120,
+          commercializationCost: 700000,
+          validationCost: 450000,
+          devCost: 1100000,
+          feasibilityCost: 120000,
         },
       },
       decidedBy: 'Portfolio Review Board',
@@ -1179,17 +1179,17 @@ export const quietflowProject: PrismProject = {
     },
   ],
   financials: {
-    devCost: 560,
-    commercializationCost: 380,
-    validationCost: 200,
-    feasibilityCost: 90,
+    devCost: 560000,
+    commercializationCost: 380000,
+    validationCost: 200000,
+    feasibilityCost: 90000,
     discountRate: 0.05,
     cashFlows: [
-      { year: 1, amount: 700 },
-      { year: 2, amount: 1400 },
-      { year: 3, amount: 2000 },
-      { year: 4, amount: 2200 },
-      { year: 5, amount: 2000 },
+      { year: 1, amount: 700000 },
+      { year: 2, amount: 1400000 },
+      { year: 3, amount: 2000000 },
+      { year: 4, amount: 2200000 },
+      { year: 5, amount: 2000000 },
     ],
     probabilityFeasibilitySuccess: 1.0,
     probabilityDevelopmentSuccess: 1.0,
@@ -1197,11 +1197,11 @@ export const quietflowProject: PrismProject = {
     probabilityCommercialSuccess: 0.82,
     probabilityTechnicalSuccess: 0.98,
     probabilityOverallSuccess: 0.804,
-    resourcesRemaining: 380,
+    resourcesRemaining: 380000,
     resourcesRemainingUnit: 'dollars',
-    // Gate 5: ECV = S×Pc - C = 6,730×0.82 - 380 = 5,519 - 380 = 5,139
-    pv: 6730,
-    ecv: 5139,
+    // Gate 5: ECV = S×Pc - C = 6,730,000×0.82 - 380,000 = 5,518,600 - 380,000 = 5,138,600 ≈ 5,139,000
+    pv: 6730000,
+    ecv: 5139000,
     productivityIndex: 13.52,
   },
   gateDecisions: [
@@ -1222,24 +1222,24 @@ export const quietflowProject: PrismProject = {
       ],
       resourcesCommitted: true,
       committedFTEs: 4.0,
-      committedBudget: 380,
+      committedBudget: 380000,
       notes: 'Full launch approval. Three OEM orders secured. Launch Q1 2026.',
       prismEvaluationId: QUIETFLOW_EVAL_ID,
       ecvSnapshot: {
         gateNumber: 4,
         capturedAt: '2025-09-22T16:00:00Z',
-        ecv: 5139,
+        ecv: 5139000,
         formulaVariant: 'gate-specific',
         inputs: {
-          payoff: 6730,
+          payoff: 6730000,
           probabilityCommercialSuccess: 0.82,
           probabilityValidationSuccess: 0.98,
           probabilityDevelopmentSuccess: 1.0,
           probabilityFeasibilitySuccess: 1.0,
-          commercializationCost: 380,
-          validationCost: 200,
-          devCost: 560,
-          feasibilityCost: 90,
+          commercializationCost: 380000,
+          validationCost: 200000,
+          devCost: 560000,
+          feasibilityCost: 90000,
         },
       },
       decidedBy: 'Portfolio Review Board',

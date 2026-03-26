@@ -1,6 +1,5 @@
 'use client';
 
-import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card, CardContent } from '@/components/ui/card';
 
@@ -9,42 +8,39 @@ export interface KpiCardProps {
   title: string;
   /** Primary display value (formatted string or number). */
   value: string | number;
-  /** Lucide icon rendered top-left. */
-  icon: LucideIcon;
-  /** Color tone for the icon background. */
+  /** Color tone for the left-border accent. */
   tone: 'indigo' | 'emerald' | 'amber' | 'rose' | 'slate';
   /** Optional hint text shown below the value. */
   hint?: string;
+  /** Stagger index for card-rise animation delay. */
+  index?: number;
 }
 
-const toneStyles: Record<KpiCardProps['tone'], { bg: string; icon: string }> = {
-  indigo: { bg: 'bg-indigo-100 dark:bg-indigo-950', icon: 'text-indigo-600 dark:text-indigo-400' },
-  emerald: { bg: 'bg-emerald-100 dark:bg-emerald-950', icon: 'text-emerald-600 dark:text-emerald-400' },
-  amber: { bg: 'bg-amber-100 dark:bg-amber-950', icon: 'text-amber-700 dark:text-amber-400' },
-  rose: { bg: 'bg-rose-100 dark:bg-rose-950', icon: 'text-rose-600 dark:text-rose-400' },
-  slate: { bg: 'bg-slate-100 dark:bg-slate-800', icon: 'text-slate-600 dark:text-slate-400' },
+const toneBorder: Record<KpiCardProps['tone'], string> = {
+  indigo: 'border-l-[#6366f1]',
+  emerald: 'border-l-[#059669]',
+  amber: 'border-l-[#f59e0b]',
+  rose: 'border-l-[#e11d48]',
+  slate: 'border-l-[#94a3b8]',
 };
 
-export function KpiCard({ title, value, icon: Icon, tone, hint }: KpiCardProps) {
-  const { bg, icon: iconColor } = toneStyles[tone];
-
+export function KpiCard({ title, value, tone, hint, index = 0 }: KpiCardProps) {
   return (
-    <Card className="shadow-sm">
+    <Card
+      className={cn(
+        'border-l-4 shadow-sm opacity-0 animate-card-rise',
+        toneBorder[tone],
+      )}
+      style={{ animationDelay: `${index * 60}ms` }}
+    >
       <CardContent className="p-6">
-        <div className="flex items-start justify-between">
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {title}
-            </p>
-            <p className="mt-2 text-2xl font-bold tabular-nums">{value}</p>
-            {hint ? (
-              <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
-            ) : null}
-          </div>
-          <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-md', bg)}>
-            <Icon className={cn('h-5 w-5', iconColor)} aria-hidden="true" />
-          </div>
-        </div>
+        <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+          {title}
+        </p>
+        <p className="mt-2 text-5xl font-black tabular-nums text-foreground">{value}</p>
+        {hint ? (
+          <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+        ) : null}
       </CardContent>
     </Card>
   );

@@ -1,3 +1,5 @@
+**STALE COPY — The authoritative CLAUDE.md is at the repository root. This file is preserved for reference but should not be used for implementation guidance.**
+
 # PrismOS — AI Agent Guide
 
 > Free, open-source innovation portfolio management platform based on Bob Cooper's published NPD frameworks.
@@ -23,7 +25,7 @@ PrismOS is a Next.js 15 App Router application implementing Cooper's PRISM, ECV,
 | Language | TypeScript 5.8+ strict | `"strict": true` in tsconfig — no exceptions |
 | State | Zustand 5 + Immer | Slice pattern, shallow selectors |
 | UI | shadcn/ui (Radix base) + Tailwind 3.x | Tailwind v3 — v4 migration deferred |
-| Charts | Recharts 3 (most views) + @visx/zoom + @visx/shape (bubble chart only) | visx for D3-level zoom/pan on portfolio scatter |
+| Charts | Recharts 3 (all charts) | visx deferred to Phase 3 for advanced zoom/pan |
 | URL State | nuqs | Filter state in URL for bookmark/share |
 | Tour | driver.js (NOT shepherd.js — AGPL license conflict) | Opt-in guided tour, not auto-launch |
 | Validation | Zod 3.x | NOT v4 — breaking API changes; stay on v3 |

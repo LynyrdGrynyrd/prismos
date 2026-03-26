@@ -18,10 +18,10 @@ describe('DemoDataBanner', () => {
     expect(screen.getByText(/sample data/i)).toBeInTheDocument();
   });
 
-  it('shows Start Fresh and Import Your Own buttons', () => {
+  it('shows Start Fresh and Import CSV or JSON buttons', () => {
     render(<DemoDataBanner />);
     expect(screen.getByText('Start Fresh')).toBeInTheDocument();
-    expect(screen.getByText('Import Your Own')).toBeInTheDocument();
+    expect(screen.getByText('Import CSV or JSON')).toBeInTheDocument();
   });
 
   it('has role="status" for accessibility', () => {

@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
-import { PipelinePageClient } from '@/components/pipeline/pipeline-page-client';
+import { PipelinePageContent } from '@/components/pipeline/PipelinePageContent';
 
 export const metadata: Metadata = {
-  title: 'Pipeline | PIC InnovationOS',
+  title: 'Pipeline | PrismOS',
 };
 
 export default function PipelinePage() {
-  return <PipelinePageClient />;
+  return <PipelinePageContent />;
 }

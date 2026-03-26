@@ -190,3 +190,13 @@ export interface PrismEvaluationModel {
 }
 
 export type PrismEvaluationModelInput = z.infer<typeof PrismEvaluationModelSchema>;
+
+// ---------------------------------------------------------------------------
+// AI Scores JSON (for parsing pasted AI output)
+// ---------------------------------------------------------------------------
+
+export const AiScoresJsonSchema = z.object({
+  scores: z.record(z.string(), z.number().min(0).max(10)),
+  reasoning: z.record(z.string(), z.string()).optional(),
+});
+export type AiScoresJson = z.infer<typeof AiScoresJsonSchema>;

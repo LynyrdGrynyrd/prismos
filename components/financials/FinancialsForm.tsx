@@ -133,9 +133,9 @@ export const FinancialsForm = memo(function FinancialsForm({
           <form className="space-y-6" onBlur={handleFieldBlur}>
             {/* Cost inputs */}
             <div>
-              <h3 className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+              <p className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">
                 Cost Breakdown
-              </h3>
+              </p>
               <div className="grid gap-4 sm:grid-cols-2">
                 <FormField
                   control={form.control}
@@ -212,9 +212,9 @@ export const FinancialsForm = memo(function FinancialsForm({
 
             {/* Probability inputs */}
             <div>
-              <h3 className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+              <p className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">
                 Probability Inputs
-              </h3>
+              </p>
               <div className="grid gap-4 sm:grid-cols-2">
                 <FormField
                   control={form.control}
@@ -277,9 +277,9 @@ export const FinancialsForm = memo(function FinancialsForm({
 
               {/* Derived probabilities — read-only display */}
               <div className="mt-4 rounded-lg border bg-muted/50 p-4">
-                <h4 className="mb-2 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                <p className="mb-2 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                   Derived (read-only)
-                </h4>
+                </p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <Label className="text-xs text-muted-foreground">
@@ -303,9 +303,9 @@ export const FinancialsForm = memo(function FinancialsForm({
 
             {/* Resources remaining */}
             <div>
-              <h3 className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+              <p className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">
                 Resources Remaining
-              </h3>
+              </p>
               <div className="grid gap-4 sm:grid-cols-2">
                 <FormField
                   control={form.control}

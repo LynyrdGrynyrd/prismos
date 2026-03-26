@@ -1,0 +1,64 @@
+{
+  "_type": "prismos-export",
+  "_version": "1.0.0",
+  "exportedAt": "2026-01-01T00:00:00Z",
+  "projects": [
+    {
+      "id": "proj-example-001",
+      "name": "Example Project",
+      "description": "Replace this with your project description.",
+      "stage": "discovery",
+      "gateNumber": 1,
+      "status": "active",
+      "innovationType": "incremental",
+      "processVariant": "full",
+      "trackType": "commercial",
+      "trl": 3,
+      "sponsor": "VP Engineering",
+      "lead": "Jane Doe",
+      "teamMembers": [
+        { "id": "tm-1", "name": "Jane Doe", "role": "Project Lead" }
+      ],
+      "vocEvidenceNotes": "",
+      "financials": {
+        "expectedRevenue": 5000000,
+        "developmentCost": 800000,
+        "validationCost": 200000,
+        "commercializationCost": 300000,
+        "feasibilityCost": 100000,
+        "discountRate": 0.05,
+        "probabilityTechnicalSuccess": 0.7,
+        "probabilityCommercialSuccess": 0.6,
+        "probabilityMarketValidation": 0.8,
+        "probabilityFeasibility": 0.9,
+        "resourcesRemaining": 500000,
+        "resourcesRemainingUnit": "USD",
+        "ecv": null,
+        "productivityIndex": null,
+        "pv": null,
+        "ecvSnapshot": null,
+        "cashFlows": [],
+        "committedBudget": 400000,
+        "committedFTEs": 2
+      },
+      "prismEvaluations": [],
+      "gateDecisions": [],
+      "createdAt": "2026-01-01T00:00:00Z",
+      "updatedAt": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "ideas": [
+    {
+      "id": "idea-example-001",
+      "title": "Example Idea",
+      "description": "Replace this with your idea description.",
+      "submittedBy": "Team Member",
+      "submittedAt": "2026-01-01T00:00:00Z",
+      "status": "submitted",
+      "tags": ["example"],
+      "createdAt": "2026-01-01T00:00:00Z",
+      "updatedAt": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "portfolio": null
+}

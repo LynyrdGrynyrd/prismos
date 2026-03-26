@@ -334,12 +334,13 @@ export function generateBubbleChartData(
   stage: string;
   innovationType: string;
 }[] {
-  // innovationType → a stable color string (chart layer may override)
-  const TYPE_COLORS: Record<string, string> = {
-    incremental: '#2563EB',    // blue-600
-    adjacent: '#D97706',       // amber-600
-    transformational: '#7C3AED', // violet-600
-    radical: '#DC2626',        // red-600
+  // status → color (Dark Horse Visualization: reserve color for status signal)
+  const STATUS_COLORS: Record<string, string> = {
+    active: '#6B7280',    // gray-500 — neutral default
+    'on-hold': '#F59E0B', // amber-500 — caution
+    'red-flag': '#EF4444', // red-500 — danger
+    killed: '#9CA3AF',    // gray-400 — muted
+    completed: '#10B981', // emerald-500 — success
   };
 
   return projects
@@ -358,7 +359,7 @@ export function generateBubbleChartData(
         x,
         y: p.financials.ecv,
         size: p.financials.resourcesRemaining,
-        color: TYPE_COLORS[p.innovationType] ?? '#6B7280', // gray-500 fallback
+        color: STATUS_COLORS[p.status] ?? '#6B7280', // gray-500 fallback
         stage: p.stage,
         innovationType: p.innovationType,
       };
@@ -389,6 +390,8 @@ export function generatePortfolioKpis(
   avgPs: number;
   highRiskCount: number;
   pendingIdeas: number;
+  aboveThreshold: number;
+  belowThreshold: number;
 } {
   const strictlyActive = projects.filter((p) => p.status === 'active');
   const allActive = projects.filter(isActive);
@@ -413,9 +416,13 @@ export function generatePortfolioKpis(
   // High risk: Ps < 40 (%)
   const highRiskCount = psValues.filter((ps) => ps < 40).length;
 
+  // Threshold breakdown: Ps >= 50% = above, < 50% = below
+  const aboveThreshold = psValues.filter((ps) => ps >= 50).length;
+  const belowThreshold = psValues.filter((ps) => ps < 50).length;
+
   const pendingIdeas = ideas.filter(
     (i) => i.status === 'submitted' || i.status === 'under-review',
   ).length;
 
-  return { activeProjects, totalPipelineValue, avgPs, highRiskCount, pendingIdeas };
+  return { activeProjects, totalPipelineValue, avgPs, highRiskCount, pendingIdeas, aboveThreshold, belowThreshold };
 }

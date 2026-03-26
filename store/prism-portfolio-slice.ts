@@ -15,13 +15,16 @@ import type { StateCreator } from 'zustand';
 import { PortfolioSettingsSchema } from '@/types/prism-portfolio';
 import type { PortfolioSettings, StrategicBucket, PsModelConfig } from '@/types/prism-portfolio';
 import { DEFAULT_PS_MODEL } from '@/data/constants';
+import { calculateRdMetrics } from '@/lib/rd-metrics';
+import type { RdMetrics } from '@/types/rd-metrics';
 import type { AppStore } from './index';
 
 // ---------------------------------------------------------------------------
-// localStorage key
+// localStorage keys
 // ---------------------------------------------------------------------------
 
 const STORAGE_KEY = 'prismos-portfolio-settings';
+const ANALYTICS_KEY = 'prismos-portfolio-analytics';
 
 // ---------------------------------------------------------------------------
 // Default settings
@@ -113,6 +116,42 @@ function loadFromStorage(): PortfolioSettings {
   }
 }
 
+interface AnalyticsState {
+  portfolioRevenue: number;
+  gridlockThreshold: number;
+}
+
+function loadAnalyticsFromStorage(): AnalyticsState {
+  if (typeof window === 'undefined') return { portfolioRevenue: 0, gridlockThreshold: 10 };
+  try {
+    const raw = window.localStorage.getItem(ANALYTICS_KEY);
+    if (!raw) return { portfolioRevenue: 0, gridlockThreshold: 10 };
+    const parsed = JSON.parse(raw) as unknown;
+    if (
+      parsed !== null &&
+      typeof parsed === 'object' &&
+      'portfolioRevenue' in parsed &&
+      'gridlockThreshold' in parsed &&
+      typeof (parsed as Record<string, unknown>).portfolioRevenue === 'number' &&
+      typeof (parsed as Record<string, unknown>).gridlockThreshold === 'number'
+    ) {
+      return parsed as AnalyticsState;
+    }
+    return { portfolioRevenue: 0, gridlockThreshold: 10 };
+  } catch {
+    return { portfolioRevenue: 0, gridlockThreshold: 10 };
+  }
+}
+
+function saveAnalyticsToStorage(state: AnalyticsState): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(ANALYTICS_KEY, JSON.stringify(state));
+  } catch (error) {
+    console.error('[prism-portfolio-slice] Failed to write analytics to localStorage.', error);
+  }
+}
+
 function saveToStorage(settings: PortfolioSettings): void {
   if (typeof window === 'undefined') return;
 
@@ -136,8 +175,20 @@ function saveToStorage(settings: PortfolioSettings): void {
 export interface PrismPortfolioSlice {
   /** Portfolio-level settings for PrismOS (discount rate, Ps model, strategic buckets). */
   portfolioSettings: PortfolioSettings;
+  /** Cached R&D metrics result; null until recomputeRdMetrics() is called. */
+  rdMetrics: RdMetrics | null;
+  /** Total portfolio revenue in $; used for R&D intensity metric. */
+  portfolioRevenue: number;
+  /** Gridlock threshold: max active projects before gridlock warning. */
+  gridlockThreshold: number;
   /** Load portfolio settings from localStorage (or use defaults). */
   loadPortfolioSettings: () => void;
+  /** Set portfolio revenue and persist to localStorage. */
+  setPortfolioRevenue: (n: number) => void;
+  /** Set gridlock threshold and persist to localStorage. */
+  setGridlockThreshold: (n: number) => void;
+  /** Recompute R&D metrics from current prismProjects + portfolioRevenue state. */
+  recomputeRdMetrics: () => void;
   /**
    * Replace the full set of strategic bucket targets.
    * The `buckets` array replaces `portfolioSettings.strategicBuckets` entirely.
@@ -164,12 +215,49 @@ export interface PrismPortfolioSlice {
 // Slice creator
 // ---------------------------------------------------------------------------
 
-export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPortfolioSlice> = (set) => ({
+export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPortfolioSlice> = (set, get) => ({
   portfolioSettings: DEFAULT_SETTINGS,
+  rdMetrics: null,
+  portfolioRevenue: 0,
+  gridlockThreshold: 10,
 
   loadPortfolioSettings: () => {
     const settings = loadFromStorage();
-    set({ portfolioSettings: settings });
+    const analytics = loadAnalyticsFromStorage();
+    set({ portfolioSettings: settings, ...analytics });
+  },
+
+  setPortfolioRevenue: (n) => {
+    set(
+      produce((state: PrismPortfolioSlice) => {
+        state.portfolioRevenue = n;
+        saveAnalyticsToStorage({ portfolioRevenue: n, gridlockThreshold: state.gridlockThreshold });
+      }),
+    );
+  },
+
+  setGridlockThreshold: (n) => {
+    set(
+      produce((state: PrismPortfolioSlice) => {
+        state.gridlockThreshold = n;
+        saveAnalyticsToStorage({ portfolioRevenue: state.portfolioRevenue, gridlockThreshold: n });
+      }),
+    );
+  },
+
+  recomputeRdMetrics: () => {
+    const state = get();
+    const projects = state.prismProjects;
+    const totalRdSpend = projects.reduce(
+      (acc, p) => {
+        const actual = p.financials.actualCostByStage;
+        if (actual == null) return acc;
+        return acc + Object.values(actual).reduce((s, v) => s + v, 0);
+      },
+      0,
+    );
+    const metrics = calculateRdMetrics(projects, state.portfolioRevenue, totalRdSpend);
+    set({ rdMetrics: metrics });
   },
 
   updateBucketTargets: (buckets) => {

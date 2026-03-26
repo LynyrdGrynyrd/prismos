@@ -3,6 +3,22 @@ import { describe, expect, it, vi } from 'vitest';
 import { FrameworkDetail } from '../FrameworkDetail';
 import { METHODOLOGY_FRAMEWORKS } from '@/data/methodology-frameworks';
 
+vi.mock('katex', () => ({
+  default: {
+    renderToString: (latex: string) => `<span data-testid="katex">${latex}</span>`,
+  },
+}));
+
+vi.mock('katex/dist/katex.min.css', () => ({}));
+
+vi.mock('@/components/shared/MathDisplay', () => ({
+  MathDisplay: ({ latex }: { latex: string }) => <span data-testid="math-display">{latex}</span>,
+}));
+
+vi.mock('../calculators/CalculatorSection', () => ({
+  CalculatorSection: () => <div data-testid="calculator-section" />,
+}));
+
 vi.mock('next/link', () => ({
   default: ({
     children,
@@ -31,17 +47,17 @@ describe('FrameworkDetail', () => {
       // Theory content is rendered (check first paragraph)
       const firstParagraph = framework.theory.split('\n\n')[0];
       // Use a substring match since theory can be long
-      expect(
-        screen.getByText((_content, element) => {
-          return element?.tagName === 'P' && (element.textContent ?? '').includes(firstParagraph.slice(0, 50));
-        }),
-      ).toBeInTheDocument();
+      const matchingParagraphs = screen.getAllByText((_content, element) => {
+        return element?.tagName === 'P' && (element.textContent ?? '').includes(firstParagraph.slice(0, 50));
+      });
+      expect(matchingParagraphs.length).toBeGreaterThan(0);
 
       // Formula is rendered
-      expect(screen.getByText(/Formula/)).toBeInTheDocument();
+      expect(screen.getAllByText(/Formula/).length).toBeGreaterThan(0);
 
-      // Citation is rendered
-      expect(screen.getByText(framework.citation)).toBeInTheDocument();
+      // References section is rendered with at least one citation
+      expect(screen.getByText(/References/)).toBeInTheDocument();
+      expect(screen.getByText(framework.citations[0].text)).toBeInTheDocument();
 
       // "Try it" button links correctly
       const tryButton = screen.getByText(framework.tryItLabel);

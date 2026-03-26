@@ -529,6 +529,65 @@ describe('calculateGroupStats', () => {
 });
 
 // ---------------------------------------------------------------------------
+// 5b. calculateGroupStats — flat-record overload (Human vs AI comparison)
+// ---------------------------------------------------------------------------
+
+describe('calculateGroupStats (flat-record overload)', () => {
+  const criteriaIds = ['PA', 'MA', 'LTS'];
+
+  it('3 raters with known scores: correct mean and σ per criterion', () => {
+    // PA: [6, 7, 8] → mean=7, sample σ = sqrt(((6-7)²+(7-7)²+(8-7)²)/2) = sqrt(2/2) = 1
+    // MA: [5, 5, 5] → mean=5, σ=0
+    // LTS: [3, 7, 8] → mean=6, σ = sqrt(((3-6)²+(7-6)²+(8-6)²)/2) = sqrt((9+1+4)/2) = sqrt(7) ≈ 2.646
+    const raterScores = [
+      { PA: 6, MA: 5, LTS: 3 },
+      { PA: 7, MA: 5, LTS: 7 },
+      { PA: 8, MA: 5, LTS: 8 },
+    ];
+    const result = calculateGroupStats(raterScores, criteriaIds);
+    expect(result.meanByCriterion['PA']).toBeCloseTo(7, 5);
+    expect(result.stdDevByCriterion['PA']).toBeCloseTo(1, 5);
+    expect(result.meanByCriterion['MA']).toBeCloseTo(5, 5);
+    expect(result.stdDevByCriterion['MA']).toBeCloseTo(0, 5);
+    expect(result.meanByCriterion['LTS']).toBeCloseTo(6, 5);
+    expect(result.stdDevByCriterion['LTS']).toBeCloseTo(Math.sqrt(7), 4);
+  });
+
+  it('debate zone detection: LTS above threshold, PA and MA below', () => {
+    // LTS σ ≈ 2.646 > 1.5 → debate zone. PA σ=1 and MA σ=0 → not debate zones.
+    const raterScores = [
+      { PA: 6, MA: 5, LTS: 3 },
+      { PA: 7, MA: 5, LTS: 7 },
+      { PA: 8, MA: 5, LTS: 8 },
+    ];
+    const result = calculateGroupStats(raterScores, criteriaIds);
+    expect(result.debateZones).toContain('LTS');
+    expect(result.debateZones).not.toContain('PA');
+    expect(result.debateZones).not.toContain('MA');
+  });
+
+  it('1 rater returns empty debateZones and σ=0 for all criteria', () => {
+    const raterScores = [{ PA: 8, MA: 7, LTS: 6 }];
+    const result = calculateGroupStats(raterScores, criteriaIds);
+    expect(result.debateZones).toEqual([]);
+    expect(result.stdDevByCriterion['PA']).toBe(0);
+    expect(result.stdDevByCriterion['MA']).toBe(0);
+    expect(result.stdDevByCriterion['LTS']).toBe(0);
+  });
+
+  it('0 raters returns zeroed meanByCriterion and stdDevByCriterion, empty debateZones', () => {
+    const result = calculateGroupStats([], criteriaIds);
+    expect(result.debateZones).toEqual([]);
+    expect(result.meanByCriterion['PA']).toBe(0);
+    expect(result.stdDevByCriterion['PA']).toBe(0);
+    expect(result.meanByCriterion['MA']).toBe(0);
+    expect(result.stdDevByCriterion['MA']).toBe(0);
+    expect(result.meanByCriterion['LTS']).toBe(0);
+    expect(result.stdDevByCriterion['LTS']).toBe(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // 6. calculateImpact
 // ---------------------------------------------------------------------------
 

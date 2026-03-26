@@ -284,7 +284,99 @@ export function calculateGroupStats(
   means: Record<string, number>;
   stdDevs: Record<string, number>;
   debateZones: string[];
+};
+
+/**
+ * Calculate group scoring statistics for comparing multiple raters' PRISM scores.
+ * Used for Human vs AI comparison and debate zone detection.
+ *
+ * This overload accepts pre-computed per-rater criterion scores as plain records,
+ * avoiding the need to reconstruct PrismRater/PrismRaterScores objects when the
+ * caller already holds flat score maps (e.g. AI vs human comparison pipelines).
+ *
+ * Mean and population standard deviation are computed per criterion across all
+ * raters who have a score entry for that criterion. A criterion is flagged as a
+ * debate zone when σ > DEBATE_ZONE_THRESHOLD (1.5).
+ *
+ * Edge cases:
+ * - Zero raters → all means=0, all stdDevs=0, no debate zones.
+ * - Single rater → all stdDevs=0, no debate zones.
+ * - Rater missing a criterionId key → excluded from that criterion's stats.
+ *
+ * NOTE: The σ > 1.5 debate zone threshold is a UX design choice, not a
+ * Cooper-derived parameter.
+ *
+ * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4).
+ */
+export function calculateGroupStats(
+  raterScores: Array<Record<string, number>>,
+  criteriaIds: string[],
+): {
+  meanByCriterion: Record<string, number>;
+  stdDevByCriterion: Record<string, number>;
+  debateZones: string[];
+};
+
+export function calculateGroupStats(
+  ratersOrRaterScores: PrismRater[] | Array<Record<string, number>>,
+  raterScoresOrCriteriaIds: PrismRaterScores[] | string[],
+): {
+  means: Record<string, number>;
+  stdDevs: Record<string, number>;
+  debateZones: string[];
+} | {
+  meanByCriterion: Record<string, number>;
+  stdDevByCriterion: Record<string, number>;
+  debateZones: string[];
 } {
+  // Dispatch: second arg is string[] (flat overload) or PrismRaterScores[] (original).
+  // When both are empty, treat as original overload (returns all-zero means/stdDevs
+  // keyed by PRISM_CRITERIA — same result either way for the empty case).
+  const isFlat = raterScoresOrCriteriaIds.length > 0 && typeof raterScoresOrCriteriaIds[0] === 'string';
+  if (isFlat) {
+    const raterScores = ratersOrRaterScores as Array<Record<string, number>>;
+    const criteriaIds = raterScoresOrCriteriaIds as string[];
+
+    const meanByCriterion: Record<string, number> = {};
+    const stdDevByCriterion: Record<string, number> = {};
+    const debateZones: string[] = [];
+
+    for (const criterionId of criteriaIds) {
+      const scores = raterScores
+        .filter((r) => criterionId in r)
+        .map((r) => r[criterionId] as number);
+
+      const n = scores.length;
+      if (n === 0) {
+        meanByCriterion[criterionId] = 0;
+        stdDevByCriterion[criterionId] = 0;
+        continue;
+      }
+
+      const mean = scores.reduce((acc, v) => acc + v, 0) / n;
+      meanByCriterion[criterionId] = mean;
+
+      if (n < 2) {
+        stdDevByCriterion[criterionId] = 0;
+        continue;
+      }
+
+      const variance = scores.reduce((acc, v) => acc + (v - mean) ** 2, 0) / (n - 1);
+      const sigma = Math.sqrt(variance);
+      stdDevByCriterion[criterionId] = sigma;
+
+      if (sigma > DEBATE_ZONE_THRESHOLD) {
+        debateZones.push(criterionId);
+      }
+    }
+
+    return { meanByCriterion, stdDevByCriterion, debateZones };
+  }
+
+  // Original overload: PrismRater[] + PrismRaterScores[]
+  const raters = ratersOrRaterScores as PrismRater[];
+  const raterScores = raterScoresOrCriteriaIds as PrismRaterScores[];
+
   const means: Record<string, number> = {};
   const stdDevs: Record<string, number> = {};
   const debateZones: string[] = [];

@@ -1,3 +1,5 @@
+**Phase 1 document — superseded by spec-v2.md / work_journal_v2.md for Phase 2.**
+
 # PrismOS — Work Journal
 
 ---
@@ -218,7 +220,7 @@ Implemented the full PRISM scoring interface as specified in the implementation 
 | 10 | Academic Literature | 25 | 16 seminal works; RL portfolio optimization; PDMA BoK 7 domains |
 | 11 | Consulting Reports | 34 | 10 firms; BCG 100-point scale; IRI Value Pyramid; spending ≠ performance |
 | 12 | Framework Gap Analysis | 19 | 12 frameworks assessed; TRL/JTBD/Design Thinking must-haves identified |
-| 13 | UI/UX Patterns | 30 | Discrete buttons > sliders; visx for bubble chart; shepherd.js for tour |
+| 13 | UI/UX Patterns | 30 | Discrete buttons > sliders; Recharts ScatterChart for bubble chart; shepherd.js for tour |
 
 ### Key Decisions
 | Decision | Choice | Rationale |
@@ -235,7 +237,7 @@ Implemented the full PRISM scoring interface as specified in the implementation 
 | Ps formula | Configurable (lookup default) + transparent disclaimer | 16-point calibration table from published data |
 | Onboarding | Landing page + guided tour (shepherd.js) | Landing for LinkedIn, tour for Cooper click-through |
 | Scoring UI | Discrete 1-10 buttons (not sliders) | Research shows sliders degrade accuracy for precise scoring |
-| Bubble chart | @visx/zoom + @visx/shape | Signature view needs D3-level zoom/pan control |
+| Bubble chart | Recharts ScatterChart | visx deferred to Phase 3 |
 | ECV model | Gate-specific formulas (G1-G5) | Cooper 2023 specifies different formulas per gate |
 
 ### Spec Amendments Applied (v1.1.0)
@@ -243,14 +245,14 @@ Implemented the full PRISM scoring interface as specified in the implementation 
 2. Added `validationCost`, `feasibilityCost`, three-factor probability decomposition (Pd, Pv, Pc) to Financials
 3. Added gate-specific ECV formulas (G2-G5) to Section 5.2
 4. Added Section 5.9 (Complementary Frameworks) and Section 5.10 (Technical Probability Scoring)
-5. Added UI amendments: discrete buttons, visx, shepherd.js, mobile bubble→list, URL filter state, dark mode rules
+5. Added UI amendments: discrete buttons, Recharts ScatterChart for bubble chart (visx deferred to Phase 3), shepherd.js, mobile bubble→list, URL filter state, dark mode rules
 6. Added ITONICS Prism naming awareness note
 7. Added `resourcesRemaining` + unit to Financials (PI uses remaining, not total)
 
 ### Review Board Results (8 reviews, all unanimous NEEDS WORK — all fixable)
 See `docs/reviews/` for full reports. 23 issues found, all resolved:
 - 5 P0 fixes applied (Gate 2 ECV formula, Ps default, Prompt 5.3 sliders→buttons, competitive report gitignore, Cooper email note)
-- 18 P1 fixes applied (Phase 1 scope tightened, design tokens, Zod v3, processVariant/trackType fields, resource ledger, Pc/Ps disambiguation, visx/nuqs/shepherd.js/jest-axe added, Robo-Picker test fixture, PI naming, tour opt-in, mobile touch targets, amber accessibility)
+- 18 P1 fixes applied (Phase 1 scope tightened, design tokens, Zod v3, processVariant/trackType fields, resource ledger, Pc/Ps disambiguation, Recharts ScatterChart/nuqs/shepherd.js/jest-axe added, Robo-Picker test fixture, PI naming, tour opt-in, mobile touch targets, amber accessibility)
 - 5 P2 items added to Phase 2/3 roadmap (decision surface, IndexedDB, next-intl defer, CONTRIBUTING.md, OKR module)
 
 ### Next Steps (Pre-Implementation Human Actions)

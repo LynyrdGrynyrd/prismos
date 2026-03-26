@@ -3,8 +3,8 @@
  *
  * Coverage target: 100% line coverage on all exported functions.
  *
- * MANDATORY FIXTURE: Robo-Picker Gate 3 ECV = $1,112.5K
- *   Inputs: S=$8,000K, Pd=0.625, Pv=0.80, Pc=0.60, D=$600K, V=$700K, C=$500K
+ * MANDATORY FIXTURE: Robo-Picker Gate 3 ECV = $1,112,500
+ *   Inputs: S=$8,000,000, Pd=0.625, Pv=0.80, Pc=0.60, D=$600,000, V=$700,000, C=$500,000
  *   This test is the canonical regression guard for all ECV formula changes.
  *
  * Additional worked test cases from docs/reviews/05-financial-modeling.md.
@@ -90,24 +90,24 @@ describe('calculatePV', () => {
 
 describe('calculateEcvForGate — Robo-Picker ECV fixture (Cooper, 2019/2025)', () => {
   // MANDATORY FIXTURE: Robo-Picker Gate 3
-  // Inputs: S=$8,000K, Pd=0.625, Pv=0.80, Pc=0.60, D=$600K, V=$700K, C=$500K
+  // Inputs: S=$8,000,000, Pd=0.625, Pv=0.80, Pc=0.60, D=$600,000, V=$700,000, C=$500,000
   // Derived: Pt = 0.625 × 0.80 = 0.500, Ps = 0.60 × 0.50 = 0.300
-  // ECV = 8000×0.300 - 500×0.500 - 700×0.625 - 600
-  //     = 2400.0 - 250.0 - 437.5 - 600.0 = $1,112.5K
-  it('Gate 3 Robo-Picker: ECV = $1,112.5K exactly', () => {
+  // ECV = 8000000×0.300 - 500000×0.500 - 700000×0.625 - 600000
+  //     = 2400000 - 250000 - 437500 - 600000 = $1,112,500
+  it('Gate 3 Robo-Picker: ECV = $1,112,500 exactly', () => {
     const ecv = calculateEcvForGate(
       3,
-      8000,  // S
-      0.60,  // Pc
-      0.625, // Pd
-      0.80,  // Pv
-      0.8,   // Pf (not used at gate 3)
-      500,   // C
-      700,   // V
-      600,   // D
-      0,     // F (not used at gate 3)
+      8000000,  // S
+      0.60,     // Pc
+      0.625,    // Pd
+      0.80,     // Pv
+      0.8,      // Pf (not used at gate 3)
+      500000,   // C
+      700000,   // V
+      600000,   // D
+      0,        // F (not used at gate 3)
     );
-    expect(ecv).toBeCloseTo(1112.5, 2);
+    expect(ecv).toBeCloseTo(1112500, 2);
   });
 });
 
@@ -360,8 +360,8 @@ describe('calculateProductivityIndex', () => {
     expect(calculateProductivityIndex(1000, 0)).toBeNull();
   });
 
-  it('PI = ECV / resourcesRemaining (Robo-Picker: 1112.5 / 1800 ≈ 0.618)', () => {
-    expect(calculateProductivityIndex(1112.5, 1800)).toBeCloseTo(0.618, 2);
+  it('PI = ECV / resourcesRemaining (Robo-Picker: 1112500 / 1800000 ≈ 0.618)', () => {
+    expect(calculateProductivityIndex(1112500, 1800000)).toBeCloseTo(0.618, 2);
   });
 
   it('PI can be negative when ECV is negative', () => {
@@ -514,7 +514,7 @@ describe('calculateAllFinancials', () => {
     expect(result.ecv).toBe(0);
   });
 
-  it('Robo-Picker Gate 3: ecv ≈ $1,112.5K via calculateAllFinancials', () => {
+  it('Robo-Picker Gate 3: ecv ≈ $1,112,500 via calculateAllFinancials', () => {
     const fin = makeFinancials({
       cashFlows: [], // PV from cashFlows would add to S; use pv directly via no flows
       discountRate: 0,
@@ -522,19 +522,19 @@ describe('calculateAllFinancials', () => {
       probabilityDevelopmentSuccess: 0.625,
       probabilityValidationSuccess: 0.80,
       probabilityFeasibilitySuccess: 0.8,
-      commercializationCost: 500,
-      validationCost: 700,
-      devCost: 600,
+      commercializationCost: 500000,
+      validationCost: 700000,
+      devCost: 600000,
       feasibilityCost: 0,
-      resourcesRemaining: 1800,
-      // We need S = $8,000K as PV. Since cashFlows=[] → pv=0, we need to test
+      resourcesRemaining: 1800000,
+      // We need S = $8,000,000 as PV. Since cashFlows=[] → pv=0, we need to test
       // via a single undiscounted cash flow at year 0.
-      // Override: use year=0, amount=8000 so PV = 8000
+      // Override: use year=0, amount=8000000 so PV = 8000000
     });
-    // year=0 cash flow: PV = 8000 / (1+0)^0 = 8000
-    const finWithCF = { ...fin, cashFlows: [{ year: 0, amount: 8000 }] };
+    // year=0 cash flow: PV = 8000000 / (1+0)^0 = 8000000
+    const finWithCF = { ...fin, cashFlows: [{ year: 0, amount: 8000000 }] };
     const result = calculateAllFinancials(finWithCF, 3);
-    expect(result.ecv).toBeCloseTo(1112.5, 1);
+    expect(result.ecv).toBeCloseTo(1112500, 1);
   });
 
   it('productivityIndex is null (undefined) when resourcesRemaining=0', () => {
@@ -545,18 +545,18 @@ describe('calculateAllFinancials', () => {
 
   it('productivityIndex = ECV / resourcesRemaining', () => {
     const fin = makeFinancials({
-      cashFlows: [{ year: 0, amount: 8000 }],
+      cashFlows: [{ year: 0, amount: 8000000 }],
       probabilityCommercialSuccess: 0.60,
       probabilityDevelopmentSuccess: 0.625,
       probabilityValidationSuccess: 0.80,
       probabilityFeasibilitySuccess: 0.8,
-      commercializationCost: 500,
-      validationCost: 700,
-      devCost: 600,
-      resourcesRemaining: 1800,
+      commercializationCost: 500000,
+      validationCost: 700000,
+      devCost: 600000,
+      resourcesRemaining: 1800000,
     });
     const result = calculateAllFinancials(fin, 3);
-    // ECV ≈ 1112.5, PI = 1112.5 / 1800 ≈ 0.618
+    // ECV ≈ 1112500, PI = 1112500 / 1800000 ≈ 0.618
     expect(result.productivityIndex).toBeCloseTo(0.618, 2);
   });
 
@@ -598,19 +598,19 @@ describe('calculateAllFinancials', () => {
 
   it('ecvTwoFactor uses Pt (not Ps) — would fail if ps were passed instead of pt', () => {
     // Pc=0.6, Pd=0.625, Pv=0.8 → Pt=0.5, Ps=0.3
-    // Expected: [(PV × Pc - C) × Pt] - D = [(8000 × 0.6 - 500) × 0.5] - 600 = [4300 × 0.5] - 600 = 1550
-    // If ps=0.3 were passed instead: [(8000 × 0.6 - 500) × 0.3] - 600 = [4300 × 0.3] - 600 = 690 (wrong)
+    // Expected: [(PV × Pc - C) × Pt] - D = [(8000000 × 0.6 - 500000) × 0.5] - 600000 = [4300000 × 0.5] - 600000 = 1550000
+    // If ps=0.3 were passed instead: [(8000000 × 0.6 - 500000) × 0.3] - 600000 = [4300000 × 0.3] - 600000 = 690000 (wrong)
     const fin = makeFinancials({
-      cashFlows: [{ year: 0, amount: 8000 }],
+      cashFlows: [{ year: 0, amount: 8000000 }],
       probabilityCommercialSuccess: 0.6,
       probabilityDevelopmentSuccess: 0.625,
       probabilityValidationSuccess: 0.8,
-      commercializationCost: 500,
-      devCost: 600,
-      resourcesRemaining: 1000,
+      commercializationCost: 500000,
+      devCost: 600000,
+      resourcesRemaining: 1000000,
     });
     const result = calculateAllFinancials(fin, 3);
-    expect(result.ecvTwoFactor).toBeCloseTo(1550, 5);
+    expect(result.ecvTwoFactor).toBeCloseTo(1550000, 5);
   });
 
   it('Pc-vs-Ps regression guard: calculateEcvForGate(3) differs when Pc=0.6 vs Pc=0.3 (Pd,Pv fixed)', () => {
@@ -618,14 +618,14 @@ describe('calculateAllFinancials', () => {
       probabilityDevelopmentSuccess: 0.625,
       probabilityValidationSuccess: 0.8,
       probabilityFeasibilitySuccess: 0.9,
-      commercializationCost: 500,
-      validationCost: 700,
-      devCost: 600,
+      commercializationCost: 500000,
+      validationCost: 700000,
+      devCost: 600000,
       feasibilityCost: 0,
-      resourcesRemaining: 1000,
+      resourcesRemaining: 1000000,
     };
-    const finHighPc = makeFinancials({ ...baseFin, cashFlows: [{ year: 0, amount: 8000 }], probabilityCommercialSuccess: 0.6 });
-    const finLowPc  = makeFinancials({ ...baseFin, cashFlows: [{ year: 0, amount: 8000 }], probabilityCommercialSuccess: 0.3 });
+    const finHighPc = makeFinancials({ ...baseFin, cashFlows: [{ year: 0, amount: 8000000 }], probabilityCommercialSuccess: 0.6 });
+    const finLowPc  = makeFinancials({ ...baseFin, cashFlows: [{ year: 0, amount: 8000000 }], probabilityCommercialSuccess: 0.3 });
     const resultHighPc = calculateAllFinancials(finHighPc, 3);
     const resultLowPc  = calculateAllFinancials(finLowPc, 3);
     expect(resultHighPc.ecv).not.toBeCloseTo(resultLowPc.ecv, 1);

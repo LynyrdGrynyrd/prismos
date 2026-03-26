@@ -14,6 +14,8 @@ import { PrismEvaluationModelSchema } from './prism-evaluation';
 import type { PrismEvaluationModel } from './prism-evaluation';
 import { GateDecisionModelSchema } from './gate';
 import type { GateDecisionModel } from './gate';
+import { StoredFuzzyPayoffSchema } from './fuzzy-payoff';
+import type { StoredFuzzyPayoff } from './fuzzy-payoff';
 
 // ---------------------------------------------------------------------------
 // Enums
@@ -78,6 +80,20 @@ export type ProcessVariant = z.infer<typeof ProcessVariantSchema>;
  */
 export const TrackTypeSchema = z.enum(['commercial', 'technology-development']);
 export type TrackType = z.infer<typeof TrackTypeSchema>;
+
+/**
+ * Technology newness axis for the Newness/Risk Matrix.
+ * Describes the maturity of the technical approach relative to the company's capabilities.
+ */
+export const TechnologyNewnessSchema = z.enum(['base', 'familiar', 'new']);
+export type TechnologyNewness = z.infer<typeof TechnologyNewnessSchema>;
+
+/**
+ * Market newness axis for the Newness/Risk Matrix.
+ * Describes the maturity of the target market relative to the company's experience.
+ */
+export const MarketNewnessSchema = z.enum(['base', 'familiar', 'new']);
+export type MarketNewness = z.infer<typeof MarketNewnessSchema>;
 
 // ---------------------------------------------------------------------------
 // Team and Stakeholder
@@ -257,6 +273,14 @@ export const ProjectFinancialsSchema = z.object({
   productivityIndex: z.number().optional(),
   /** NPVI contribution: % of annual sales from new products launched in last 5 years. */
   npvi: z.number().optional(),
+  /** Planned cost per stage (stage name → planned cost in dollars). */
+  plannedCostByStage: z.record(z.string(), z.number()).optional(),
+  /** Actual cost per stage (stage name → actual cost in dollars). */
+  actualCostByStage: z.record(z.string(), z.number()).optional(),
+  /** Free-text note explaining any budget variance. */
+  budgetVarianceNote: z.string().optional(),
+  /** Fuzzy payoff analysis: three-point NPV estimate (pessimistic, most-likely, optimistic). */
+  fuzzyPayoff: StoredFuzzyPayoffSchema.optional(),
 });
 
 export interface ProjectFinancials {
@@ -301,7 +325,28 @@ export interface ProjectFinancials {
   /** PI = ECV / resourcesRemaining. NEVER divide by total devCost. */
   productivityIndex?: number;
   npvi?: number;
+  /** Planned cost per stage (stage name → planned cost in dollars). */
+  plannedCostByStage?: Record<string, number>;
+  /** Actual cost per stage (stage name → actual cost in dollars). */
+  actualCostByStage?: Record<string, number>;
+  /** Free-text note explaining any budget variance. */
+  budgetVarianceNote?: string;
+  /** Fuzzy payoff analysis: three-point NPV estimate (pessimistic, most-likely, optimistic). */
+  fuzzyPayoff?: StoredFuzzyPayoff;
 }
+
+// ---------------------------------------------------------------------------
+// Project Canvas
+// ---------------------------------------------------------------------------
+
+export const ProjectCanvasSchema = z.object({
+  productDescription: z.string().optional(),
+  targetMarket: z.string().optional(),
+  valueProposition: z.string().optional(),
+  technicalApproach: z.string().optional(),
+  competitiveLandscape: z.string().optional(),
+});
+export type ProjectCanvas = z.infer<typeof ProjectCanvasSchema>;
 
 // ---------------------------------------------------------------------------
 // PrismProject (core entity)
@@ -362,6 +407,10 @@ export const PrismProjectSchema = z.object({
    * Optional but recommended for credibility.
    */
   vocEvidenceNotes: z.string().optional(),
+  /** Technology newness axis for Newness/Risk Matrix classification. */
+  technologyNewness: TechnologyNewnessSchema.optional(),
+  /** Market newness axis for Newness/Risk Matrix classification. */
+  marketNewness: MarketNewnessSchema.optional(),
   /** PRISM evaluation sessions for this project. */
   prismEvaluations: z.array(PrismEvaluationModelSchema),
   financials: ProjectFinancialsSchema,
@@ -372,6 +421,25 @@ export const PrismProjectSchema = z.object({
   updatedAt: z.string(),
   /** ISO 8601 timestamp when project was archived. Only set when status === 'killed' or 'completed'. */
   archivedAt: z.string().optional(),
+  /** ISO 8601 timestamp when project was killed. Only set when status === 'killed'. */
+  killedAt: z.string().optional(),
+  /** ISO 8601 timestamp when project was completed. Only set when status === 'completed'. */
+  completedAt: z.string().optional(),
+  /** ISO 8601 timestamp of the last stage change. */
+  stageChangedAt: z.string().optional(),
+  /** ISO date string (YYYY-MM-DD) for the next gate review meeting. */
+  nextGateDate: z.string().optional(),
+  /** ISO date string (YYYY-MM-DD) for the target launch/completion date. */
+  targetLaunchDate: z.string().optional(),
+  /** ISO date string (YYYY-MM-DD) for the actual launch date. Set after project launches. */
+  actualLaunchDate: z.string().optional(),
+  /** Map of gate number (string key) to projected gate date (ISO date string). */
+  projectedGateDates: z.record(z.string()).optional(),
+  /** Whether the portfolio hit rate target was met for this project. */
+  hitRateMet: z.boolean().optional(),
+  /** Whether the post-launch review has been completed. */
+  postLaunchReviewComplete: z.boolean().optional(),
+  canvas: ProjectCanvasSchema.optional(),
 });
 
 export interface PrismProject {
@@ -393,6 +461,8 @@ export interface PrismProject {
   teamMembers: PrismTeamMember[];
   stakeholders: PrismStakeholder[];
   vocEvidenceNotes?: string;
+  technologyNewness?: TechnologyNewness;
+  marketNewness?: MarketNewness;
   prismEvaluations: PrismEvaluationModel[];
   financials: ProjectFinancials;
   gateDecisions: GateDecisionModel[];
@@ -400,6 +470,20 @@ export interface PrismProject {
   createdAt: string;
   updatedAt: string;
   archivedAt?: string;
+  killedAt?: string;
+  completedAt?: string;
+  stageChangedAt?: string;
+  nextGateDate?: string;
+  targetLaunchDate?: string;
+  /** ISO date string (YYYY-MM-DD) for the actual launch date. */
+  actualLaunchDate?: string;
+  /** Gate number (string key) to projected gate date (ISO date string). */
+  projectedGateDates?: Record<string, string>;
+  /** Whether the portfolio hit rate target was met for this project. */
+  hitRateMet?: boolean;
+  /** Whether the post-launch review has been completed. */
+  postLaunchReviewComplete?: boolean;
+  canvas?: ProjectCanvas;
 }
 
 export type PrismProjectInput = z.infer<typeof PrismProjectSchema>;

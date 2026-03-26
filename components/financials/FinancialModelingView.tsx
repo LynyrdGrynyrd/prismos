@@ -87,7 +87,7 @@ export function FinancialModelingView({ projectId }: FinancialModelingViewProps)
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-center gap-3">
-        <Link href={`/projects/${projectId}/prism`}>
+        <Link href={`/pipeline/${projectId}/prism`}>
           <Button variant="ghost" size="sm">
             <ArrowLeft className="mr-1 h-4 w-4" />
             Back to PRISM

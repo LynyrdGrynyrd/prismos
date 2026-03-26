@@ -80,7 +80,14 @@ export function LandingPage() {
       </header>
 
       {/* Hero */}
-      <section className="container flex flex-col items-center gap-8 pb-16 pt-20 text-center md:pt-28 lg:pt-36">
+      <section
+        className="container flex flex-col items-center gap-8 pb-16 pt-20 text-center md:pt-28 lg:pt-36"
+        style={{
+          backgroundImage:
+            'radial-gradient(ellipse 80% 50% at 50% -10%, rgba(30, 58, 95, 0.08), transparent), linear-gradient(rgba(30, 58, 95, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(30, 58, 95, 0.03) 1px, transparent 1px)',
+          backgroundSize: '100% 100%, 40px 40px, 40px 40px',
+        }}
+      >
         <Badge variant="secondary" className="px-3 py-1 text-sm">
           Open Source &middot; MIT License
         </Badge>
@@ -129,7 +136,7 @@ export function LandingPage() {
           {FEATURES.map((feature) => (
             <Card
               key={feature.title}
-              className="transition-shadow hover:shadow-md"
+              className="transition-all duration-200 hover:shadow-lg hover:border-[#1e3a5f]/20 hover:-translate-y-0.5"
             >
               <CardHeader className="pb-3">
                 <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-accent/10">
@@ -148,7 +155,7 @@ export function LandingPage() {
       </section>
 
       {/* Cooper citation section */}
-      <section className="border-t bg-muted/50">
+      <section className="border-t border-[#1e3a5f]/10 bg-[#1e3a5f]/[0.03]">
         <div className="container flex flex-col items-center gap-6 py-16 text-center">
           <BookOpen aria-hidden="true" className="h-8 w-8 text-muted-foreground" />
           <div className="max-w-2xl space-y-3">

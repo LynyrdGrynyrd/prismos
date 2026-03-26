@@ -1,6 +1,8 @@
 'use client';
 
 import { memo, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
+import { useTheme } from 'next-themes';
 import {
   Bar,
   BarChart,
@@ -36,16 +38,30 @@ const STAGE_LABELS: Record<string, string> = {
   'post-launch': 'Post-Launch',
 };
 
-/** Navy fill — gray-first principle: single color, no multi-color by stage. */
-const BAR_FILL = '#1e3a5f';
+/** Bar fill — navy in light mode, brighter blue in dark for visibility. */
+const BAR_FILL_LIGHT = '#1e3a5f';
+const BAR_FILL_DARK = '#60a5fa'; /* blue-400 — visible on dark navy bg */
 
-export const PrismStageFunnelChart = memo(function PrismStageFunnelChart() {
+interface PrismStageFunnelChartProps {
+  filterType?: string | null;
+}
+
+export const PrismStageFunnelChart = memo(function PrismStageFunnelChart({
+  filterType,
+}: PrismStageFunnelChartProps) {
+  const router = useRouter();
+  const { resolvedTheme } = useTheme();
+  const barFill = resolvedTheme === 'dark' ? BAR_FILL_DARK : BAR_FILL_LIGHT;
+  const tickColor = resolvedTheme === 'dark' ? '#94a3b8' : '#374151';
   const prismProjects = useStore((s) => s.prismProjects);
 
   const { data, headline } = useMemo(() => {
-    // Count active projects (not killed/completed) per stage
+    // Count active projects (not killed/completed) per stage, optionally filtered by type
     const active = prismProjects.filter(
-      (p) => p.status !== 'killed' && p.status !== 'completed',
+      (p) =>
+        p.status !== 'killed' &&
+        p.status !== 'completed' &&
+        (!filterType || p.innovationType.toLowerCase() === filterType.toLowerCase()),
     );
 
     const counts = new Map<string, number>();
@@ -74,7 +90,7 @@ export const PrismStageFunnelChart = memo(function PrismStageFunnelChart() {
         : `${total} Active — Most in ${heaviest.label}`;
 
     return { data: chartData, headline: hl };
-  }, [prismProjects]);
+  }, [prismProjects, filterType]);
 
   return (
     <div>
@@ -92,13 +108,20 @@ export const PrismStageFunnelChart = memo(function PrismStageFunnelChart() {
             width={100}
             tickLine={false}
             axisLine={false}
-            tick={{ fontSize: 12 }}
+            tick={{ fontSize: 12, fill: tickColor }}
           />
-          <Bar dataKey="count" fill={BAR_FILL} radius={[0, 4, 4, 0]}>
+          <Bar
+            dataKey="count"
+            fill={barFill}
+            radius={[0, 4, 4, 0]}
+            minPointSize={3}
+            style={{ cursor: 'pointer' }}
+            onClick={(entry) => { const s = (entry as unknown as { stage?: string })?.stage; if (s) router.push(`/pipeline?stage=${s}`); }}
+          >
             <LabelList
               dataKey="count"
               position="right"
-              style={{ fontSize: 12, fontWeight: 600 }}
+              style={{ fontSize: 11 }}
             />
           </Bar>
         </BarChart>

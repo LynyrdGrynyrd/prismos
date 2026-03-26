@@ -38,7 +38,7 @@ export function IdeasPipeline({ onViewProject }: { onViewProject?: (idea: Idea) 
       <Card className="border-border/60 shadow-sm">
         <CardContent className="flex flex-col items-center justify-center py-16 text-center">
           <Lightbulb className="h-12 w-12 text-muted-foreground" />
-          <h3 className="mt-4 text-lg font-semibold">No ideas in the pipeline yet</h3>
+          <p className="mt-4 text-lg font-semibold">No ideas in the pipeline yet</p>
           <p className="mt-2 text-sm text-muted-foreground">Submit the first idea to start the review flow.</p>
         </CardContent>
       </Card>

@@ -1,11 +1,35 @@
 /**
  * Methodology framework definitions for the methodology hub.
  *
- * Each framework has theory text, formula, citation, and a link to the relevant
+ * Each framework has theory text, formula, citations, and a link to the relevant
  * app feature. Used by both the hub page and individual framework pages.
  */
 
 export type FrameworkCategory = 'cooper' | 'complementary';
+
+export interface FormulaVariable {
+  symbol: string;
+  description: string;
+  unit?: string;
+}
+
+export interface FrameworkFormula {
+  /** The core equation or primary expression to highlight. */
+  main: string;
+  /** Variable definitions rendered as a table. */
+  variables?: FormulaVariable[];
+  /** Additional context, edge cases, or interpretation notes. */
+  notes?: string;
+}
+
+export interface FrameworkCitation {
+  /** Full citation text, e.g. "Cooper, R.G. (2025). Predicting New-Product Success..." */
+  text: string;
+  /** DOI without https://doi.org/ prefix, e.g. "10.1080/08956308.2025.2448157" */
+  doi?: string;
+  /** Direct URL if no DOI available */
+  url?: string;
+}
 
 export interface MethodologyFramework {
   id: string;
@@ -15,11 +39,11 @@ export interface MethodologyFramework {
   description: string;
   /** 1-2 paragraphs of theory — why it matters. */
   theory: string;
-  /** Formula or key formula(s), rendered as text. */
-  formula: string;
-  /** Academic citation with year. */
-  citation: string;
-  /** Year of publication for sorting. */
+  /** Structured formula definition. */
+  formula: FrameworkFormula;
+  /** Array of academic citations. */
+  citations: FrameworkCitation[];
+  /** Year of primary publication for sorting. */
   year: number;
   /** App route to "Try it" — links to the relevant feature. */
   tryItHref: string;
@@ -34,7 +58,7 @@ export interface MethodologyFramework {
 const cooperFrameworks: MethodologyFramework[] = [
   {
     id: 'prism',
-    name: 'PRISM (Product Risk and Innovation Success Model)',
+    name: 'PRISM: Predicting New-Product Success with 7 Weighted Criteria',
     shortName: 'PRISM',
     category: 'cooper',
     description:
@@ -42,27 +66,40 @@ const cooperFrameworks: MethodologyFramework[] = [
     theory: `PRISM is a seven-criterion, twenty sub-question weighted scorecard for predicting new product success probability. Created by Dr. Robert G. Cooper with AI as co-author, it modernizes Cooper's original NewProd system (1981) — reducing the scoring burden from 48 variables to 20 sub-questions while producing a calibrated probability-of-success percentage.
 
 Product Advantage is the single highest-weighted factor (weight 2.8 out of 10.0), consistent with Cooper's finding from NewProd that product superiority drives 5x higher success rates. The model scores each criterion 0-10, applies weights, and converts the total weighted score (0-100) to a probability of success (Ps) via a calibrated lookup model.`,
-    formula: `Total PRISM Score = Sum of (Criterion Score x Weight) for all 7 criteria
-
-Criteria Weights (sum = 10.0):
-  PA (Product Advantage): 2.8
-  MA (Market Attractiveness): 1.8
-  LMS (Leverages Marketing Strengths): 1.4
-  LTS (Leverages Technological Strengths): 1.4
-  CNL (Customer Need Level): 1.4
-  TF (Technical Feasibility): 0.8
-  EF (Environmental Factors): 0.4
-
-Score -> Ps conversion via calibrated lookup table (Cooper, 2025).`,
-    citation:
-      'Cooper, R.G. (2025). "Predicting New-Product Success." Research-Technology Management, 68(4).',
+    formula: {
+      main: '\\text{Total Score} = \\sum_{i=1}^{7} (C_i \\times W_i) \\;\\to\\; P_s \\text{ via calibrated lookup}',
+      variables: [
+        { symbol: 'PA', description: 'Product Advantage', unit: 'weight 2.8' },
+        { symbol: 'MA', description: 'Market Attractiveness', unit: 'weight 1.8' },
+        { symbol: 'LMS', description: 'Leverages Marketing Strengths', unit: 'weight 1.4' },
+        { symbol: 'LTS', description: 'Leverages Technological Strengths', unit: 'weight 1.4' },
+        { symbol: 'CNL', description: 'Customer Need Level', unit: 'weight 1.4' },
+        { symbol: 'TF', description: 'Technical Feasibility', unit: 'weight 0.8' },
+        { symbol: 'EF', description: 'Environmental Factors', unit: 'weight 0.4' },
+        { symbol: 'Ps', description: 'Probability of success (0–100%)', unit: 'output' },
+      ],
+      notes: 'Weights sum to 10.0. Score → Ps conversion via calibrated lookup table (Cooper, 2025). Ps is an approximation — the exact algorithm is undisclosed.',
+    },
+    citations: [
+      {
+        text: 'Cooper, R.G. (2025). "Predicting New-Product Success: The PRISM Scoring Model." Research-Technology Management, 68(4).',
+        doi: '10.1080/08956308.2025.2448157',
+      },
+      {
+        text: 'Cooper, R.G. & Dreher, A. (2010). "Voice-of-Customer Methods: What Is the Best Source of New-Product Ideas?" Marketing Management, 19(4), 38–43.',
+      },
+      {
+        text: 'Cooper, R.G. (1981). "An Empirically Derived New Product Project Selection Model." IEEE Transactions on Engineering Management, EM-28(3), 54–61.',
+        doi: '10.1109/TEM.1981.6448589',
+      },
+    ],
     year: 2025,
-    tryItHref: '/projects',
+    tryItHref: '/pipeline',
     tryItLabel: 'Score a project',
   },
   {
     id: 'ecv-standard',
-    name: 'ECV (Standard)',
+    name: 'ECV Standard: Probability-Weighted Project Valuation',
     shortName: 'ECV Standard',
     category: 'cooper',
     description:
@@ -70,22 +107,35 @@ Score -> Ps conversion via calibrated lookup table (Cooper, 2025).`,
     theory: `Expected Commercial Value (ECV) is the gold-standard financial model for new-product project valuation under high uncertainty. Unlike simple NPV, ECV builds probability-of-success estimates directly into a decision-tree structure, treating each stage of development as a real option — the right but not the obligation to continue investing.
 
 The core insight is that the investor does not commit the full project budget at Gate 1; they commit incrementally, and ECV captures that optionality. ECV is most useful as a ranking and prioritization tool rather than a precise valuation — it tells you the relative ordering of projects under resource constraints, not an exact dollar value.`,
-    formula: `Standard ECV = Pts x PV - (D + C)
-
-Where:
-  PV = Present Value of future revenues
-  Pts = Probability of technical success
-  D = Development cost
-  C = Commercialization cost`,
-    citation:
-      'Cooper, R.G. (2019). "The Drivers of Success in New-Product Development." Industrial Marketing Management.',
+    formula: {
+      main: 'ECV = P_{ts} \\times PV - (D + C)',
+      variables: [
+        { symbol: 'PV', description: 'Present Value of future revenues', unit: '$' },
+        { symbol: 'Pts', description: 'Probability of technical success', unit: '0–1' },
+        { symbol: 'D', description: 'Development cost', unit: '$' },
+        { symbol: 'C', description: 'Commercialization cost', unit: '$' },
+      ],
+      notes: 'Standard ECV uses a single success probability. For stage-gate contexts, use the gate-specific formula which reflects incremental commitment.',
+    },
+    citations: [
+      {
+        text: 'Cooper, R.G., Edgett, S.J., & Kleinschmidt, E.J. (2001). Portfolio Management for New Products. Basic Books, 2nd ed.',
+      },
+      {
+        text: 'Cooper, R.G. (2019). "The Drivers of Success in New-Product Development." Industrial Marketing Management, 76, 36–47.',
+        doi: '10.1016/j.indmarman.2018.07.005',
+      },
+      {
+        text: 'Cooper, R.G. (2024). "Maximizing Productivity in Product Innovation." PDMA Visions.',
+      },
+    ],
     year: 2019,
     tryItHref: '/dashboard',
     tryItLabel: 'View portfolio ECV',
   },
   {
     id: 'ecv-two-factor',
-    name: 'ECV (Two-Factor)',
+    name: 'ECV Two-Factor: Separating Technical and Commercial Risk',
     shortName: 'ECV Two-Factor',
     category: 'cooper',
     description:
@@ -93,23 +143,36 @@ Where:
     theory: `The Two-Factor ECV model improves on the standard formula by separating technical success probability (Pts) from commercial success probability (Pcs). This distinction matters because a project can succeed technically but fail commercially — and these risks are driven by different factors.
 
 By modeling Pts and Pcs independently, portfolio managers can identify which projects carry primarily technical risk (addressable through R&D investment) versus commercial risk (addressable through market research and positioning). This separation enables more targeted risk mitigation strategies at each gate review.`,
-    formula: `Two-Factor ECV = [(PV x Pcs - C) x Pts] - D
-
-Where:
-  PV = Present Value of future revenues
-  Pcs = Probability of commercial success (given technical success)
-  Pts = Probability of technical success
-  C = Commercialization cost
-  D = Development cost`,
-    citation:
-      'Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.',
+    formula: {
+      main: 'ECV = [(PV \\times P_{cs} - C) \\times P_{ts}] - D',
+      variables: [
+        { symbol: 'PV', description: 'Present Value of future revenues', unit: '$' },
+        { symbol: 'Pcs', description: 'Probability of commercial success (given technical success)', unit: '0–1' },
+        { symbol: 'Pts', description: 'Probability of technical success', unit: '0–1' },
+        { symbol: 'C', description: 'Commercialization cost', unit: '$' },
+        { symbol: 'D', description: 'Development cost', unit: '$' },
+      ],
+      notes: 'Pcs ≠ Ps. Ps = Pc × Pt is the overall success probability. Never substitute Ps where Pcs is required — this causes a 2× ECV error.',
+    },
+    citations: [
+      {
+        text: 'Cooper, R.G., Edgett, S.J., & Kleinschmidt, E.J. (2001). Portfolio Management for New Products. Basic Books, 2nd ed.',
+      },
+      {
+        text: 'Cooper, R.G. (2019). "The Drivers of Success in New-Product Development." Industrial Marketing Management, 76, 36–47.',
+        doi: '10.1016/j.indmarman.2018.07.005',
+      },
+      {
+        text: 'Cooper, R.G. (2024). "Maximizing Productivity in Product Innovation." PDMA Visions.',
+      },
+    ],
     year: 2023,
     tryItHref: '/dashboard',
     tryItLabel: 'View portfolio ECV',
   },
   {
     id: 'ecv-gate-specific',
-    name: 'ECV (Gate-Specific)',
+    name: 'ECV Gate-Specific: Formula Changes at Each Gate',
     shortName: 'ECV Gate-Specific',
     category: 'cooper',
     description:
@@ -117,26 +180,42 @@ Where:
     theory: `Gate-specific ECV formulas reflect the real-options nature of stage-gate development. At each gate, the company decides whether to invest in the next stage. The formula accumulates these options from right to left, working backward from commercial value. As the project advances through gates, completed stage costs drop out of the formula.
 
 This is the correct way to compute ECV in a stage-gate context. A single "standard ECV" calculation ignores the sequential, incremental commitment structure. At Gate 1, the project is too early for reliable financial analysis — use a scorecard (PRISM) instead.`,
-    formula: `Gate 5: ECV = S x Pc - C
-Gate 4: ECV = S x Pc x Pv - C x Pv - V
-Gate 3: ECV = S x Ps - C x Pt - V x Pd - D
-Gate 2: ECV = S x Ps x Pf - C x Pt x Pf - V x Pd x Pf - D x Pf - F
-Gate 1: Too early for ECV — use scorecard only
-
-Where:
-  S = NPV of future revenues (discounted at risk-free rate)
-  Pt = Pd x Pv (technical success = dev x validation)
-  Ps = Pc x Pt (overall success = commercial x technical)
-  Pf = probability feasibility stage succeeds`,
-    citation:
-      'Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA. Appendix C.',
+    formula: {
+      main: '\\text{Gate 3: } ECV = S \\cdot P_s - C \\cdot P_t - V \\cdot P_d - D',
+      variables: [
+        { symbol: 'S', description: 'NPV of future revenues (discounted at risk-free rate)', unit: '$' },
+        { symbol: 'Ps', description: 'Overall success probability = Pc × Pt', unit: '0–1' },
+        { symbol: 'Pc', description: 'Probability of commercial success (given technical success)', unit: '0–1' },
+        { symbol: 'Pt', description: 'Technical success probability = Pd × Pv', unit: '0–1' },
+        { symbol: 'Pd', description: 'Probability development stage succeeds', unit: '0–1' },
+        { symbol: 'Pv', description: 'Probability validation stage succeeds', unit: '0–1' },
+        { symbol: 'Pf', description: 'Probability feasibility stage succeeds (Gate 2 only)', unit: '0–1' },
+        { symbol: 'C', description: 'Commercialization cost', unit: '$' },
+        { symbol: 'V', description: 'Validation cost', unit: '$' },
+        { symbol: 'D', description: 'Development cost', unit: '$' },
+        { symbol: 'F', description: 'Feasibility cost (Gate 2 only)', unit: '$' },
+      ],
+      notes: 'Gate 5: ECV = S × Pc − C  |  Gate 4: ECV = S × Pc × Pv − C × Pv − V  |  Gate 2: ECV = S × Ps × Pf − C × Pt × Pf − V × Pd × Pf − D × Pf − F  |  Gate 1: Too early — use scorecard only.',
+    },
+    citations: [
+      {
+        text: 'Cooper, R.G., Edgett, S.J., & Kleinschmidt, E.J. (2001). Portfolio Management for New Products. Basic Books, 2nd ed.',
+      },
+      {
+        text: 'Cooper, R.G. (2019). "The Drivers of Success in New-Product Development." Industrial Marketing Management, 76, 36–47.',
+        doi: '10.1016/j.indmarman.2018.07.005',
+      },
+      {
+        text: 'Cooper, R.G. (2024). "Maximizing Productivity in Product Innovation." PDMA Visions.',
+      },
+    ],
     year: 2023,
     tryItHref: '/dashboard',
     tryItLabel: 'View gate-specific ECV',
   },
   {
     id: 'productivity-index',
-    name: 'Productivity Index',
+    name: 'Productivity Index: Ranking Projects by Return per Dollar Remaining',
     shortName: 'Productivity Index',
     category: 'cooper',
     description:
@@ -144,23 +223,31 @@ Where:
     theory: `The Productivity Index (PI) is Cooper's recommended metric for ranking projects when resources are constrained. It answers a simple but powerful question: "For every dollar we still need to invest in this project, how much expected value do we get back?"
 
 Critically, PI divides by resources remaining (investment yet to be made), not total project budget. Sunk costs are irrelevant — what matters is the prospective return on future spending. Projects are ranked by PI from highest to lowest; the budget is allocated top-down until resources are exhausted. This ensures the portfolio maximizes value per constrained dollar.`,
-    formula: `PI = ECV / Resources Remaining
-
-Where:
-  ECV = Expected Commercial Value (gate-specific)
-  Resources Remaining = Investment yet to be made (NOT total budget)
-
-Ranking logic: Sort all active projects by PI descending.
-Allocate resources top-down until budget exhausted.`,
-    citation:
-      'Cooper, R.G. (2024). Portfolio Management for New Products. Basic Books.',
+    formula: {
+      main: 'PI = \\frac{ECV}{\\text{Resources Remaining}}',
+      variables: [
+        { symbol: 'ECV', description: 'Expected Commercial Value (gate-specific)', unit: '$' },
+        { symbol: 'Resources Remaining', description: 'Investment yet to be made (NOT total budget)', unit: '$' },
+        { symbol: 'PI', description: 'Productivity Index — value per dollar of future investment', unit: '$/$ ' },
+      ],
+      notes: 'Sort all active projects by PI descending. Allocate resources top-down until budget is exhausted. Sunk costs do not appear in this formula.',
+    },
+    citations: [
+      {
+        text: 'Cooper, R.G., Edgett, S.J., & Kleinschmidt, E.J. (2001). Portfolio Management for New Products. Basic Books, 2nd ed.',
+      },
+      {
+        text: 'Cooper, R.G. (2008). "Perspective: The Stage-Gate Idea-to-Launch Process — Update, What\'s New, and NexGen Systems." Journal of Product Innovation Management, 25(3), 213–232.',
+        doi: '10.1111/j.1540-5885.2008.00295.x',
+      },
+    ],
     year: 2024,
     tryItHref: '/pipeline',
     tryItLabel: 'View PI rankings',
   },
   {
     id: 'strategic-buckets',
-    name: 'Strategic Buckets',
+    name: 'Strategic Buckets: Balancing Resources by Innovation Type',
     shortName: 'Strategic Buckets',
     category: 'cooper',
     description:
@@ -168,27 +255,31 @@ Allocate resources top-down until budget exhausted.`,
     theory: `Strategic Buckets is Cooper's method for ensuring portfolio balance by pre-allocating resources across innovation types. Without explicit allocation, portfolios drift toward low-risk incremental projects — safe but insufficient for long-term growth. Strategic Buckets forces deliberate investment in higher-risk, higher-reward innovation.
 
 Management sets percentage allocation targets by innovation type. The industry benchmark is approximately 70% incremental, 20% adjacent, and 10% transformational/radical. The dashboard shows live actual vs. target allocation, and projects are ranked within their respective buckets. This prevents breakthrough projects from being starved of resources by the gravitational pull of incremental work.`,
-    formula: `Allocation Targets (industry benchmark):
-  Incremental: ~70% of R&D budget
-  Adjacent: ~20% of R&D budget
-  Transformational/Radical: ~10% of R&D budget
-
-Alternative breakdown (Cooper's detailed data):
-  Innovations: 13%
-  New Products: 15%
-  New Product Lines: 20%
-  Modifications: 18%
-  Minor Modifications: 17%
-  Cost Reductions: 17%`,
-    citation:
-      'Cooper, R.G. (2024). Portfolio Management for New Products. Basic Books.',
+    formula: {
+      main: '70\\% \\;\\text{Incremental} \\;|\\; 20\\% \\;\\text{Adjacent} \\;|\\; 10\\% \\;\\text{Transformational}',
+      variables: [
+        { symbol: 'Incremental', description: 'Modifications, cost reductions, line extensions', unit: '~70%' },
+        { symbol: 'Adjacent', description: 'New product lines, new-to-company products', unit: '~20%' },
+        { symbol: 'Transformational', description: 'Radical/disruptive innovations, new-to-world', unit: '~10%' },
+      ],
+      notes: 'Cooper\'s detailed breakdown (6 types): Innovations 13%, New Products 15%, New Product Lines 20%, Modifications 18%, Minor Modifications 17%, Cost Reductions 17%.',
+    },
+    citations: [
+      {
+        text: 'Cooper, R.G., Edgett, S.J., & Kleinschmidt, E.J. (2001). Portfolio Management for New Products. Basic Books, 2nd ed.',
+      },
+      {
+        text: 'Cooper, R.G. (2013). "Where Are All the Breakthrough New Products? Using Portfolio Management to Boost Innovation." Research-Technology Management, 56(5), 25–33.',
+        doi: '10.5437/08956308X5605005',
+      },
+    ],
     year: 2024,
     tryItHref: '/pipeline',
     tryItLabel: 'View bucket allocation',
   },
   {
     id: 'gates-with-teeth',
-    name: 'Gates with Teeth',
+    name: 'Gates with Teeth: Kill Weak Projects Early',
     shortName: 'Gates with Teeth',
     category: 'cooper',
     description:
@@ -196,28 +287,35 @@ Alternative breakdown (Cooper's detailed data):
     theory: `"Gates with Teeth" is Cooper's principle that gate reviews must be genuine go/kill decision points, not rubber stamps. Research shows that most companies' gate processes suffer from "hollow gates" — meetings where every project passes because gatekeepers lack the courage or criteria to kill weak projects. The result is pipeline gridlock: too many projects competing for too few resources, all moving slowly.
 
 Cooper's solution is a three-layer gate architecture: (1) must-meet criteria that are binary pass/fail — failure on any one is an automatic kill, (2) should-meet criteria that are scored and contribute to the overall gate assessment, and (3) a recommended decision (Go/Kill/Hold/Recycle) based on the combined assessment. The benchmark kill rate for healthy portfolios is 40-60% of projects killed before Gate 3.`,
-    formula: `Gate Decision Framework:
-  Must-Meet: Binary pass/fail. Any failure = automatic Kill.
-  Should-Meet: Scored criteria. Strengthen/weaken the case.
-  Decision: Go / Kill / Hold / Recycle
-
-Benchmark kill rates:
-  Before Gate 3: 40-60% of projects should be killed
-  Overall: ~50% of projects entering the pipeline should not reach launch
-
-Go = proceed with full resources
-Kill = stop immediately, free resources
-Hold = not ready, revisit later
-Recycle = rework specific deliverables, then re-review`,
-    citation:
-      'Cooper, R.G. (2021). "Unlocking Pipeline Gridlock." Innovation Management.',
+    formula: {
+      main: '\\text{Decision} = f(\\text{Must-Meet}_{\\text{pass/fail}},\\; \\text{Should-Meet}_{\\text{scores}}) \\;\\to\\; \\text{Go | Kill | Hold | Recycle}',
+      variables: [
+        { symbol: 'Must-Meet', description: 'Binary pass/fail criteria — any failure triggers automatic Kill', unit: 'Boolean' },
+        { symbol: 'Should-Meet', description: 'Scored criteria — strengthen or weaken the overall case', unit: '0–10' },
+        { symbol: 'Go', description: 'Proceed with full resources to next stage', unit: 'Decision' },
+        { symbol: 'Kill', description: 'Stop immediately, free resources for better projects', unit: 'Decision' },
+        { symbol: 'Hold', description: 'Not ready; revisit at next review cycle', unit: 'Decision' },
+        { symbol: 'Recycle', description: 'Rework specific deliverables, then re-review', unit: 'Decision' },
+      ],
+      notes: 'Benchmark kill rates: 40–60% of projects should be killed before Gate 3. An overall ~50% attrition rate is healthy. Portfolios with <20% kill rates typically have hollow gates.',
+    },
+    citations: [
+      {
+        text: 'Cooper, R.G. (2008). "Perspective: The Stage-Gate Idea-to-Launch Process — Update, What\'s New, and NexGen Systems." Journal of Product Innovation Management, 25(3), 213–232.',
+        doi: '10.1111/j.1540-5885.2008.00295.x',
+      },
+      {
+        text: 'Cooper, R.G. (2014). "What\'s Next? After Stage-Gate." Research-Technology Management, 57(1), 20–31.',
+        doi: '10.5437/08956308X5701003',
+      },
+    ],
     year: 2021,
-    tryItHref: '/projects',
+    tryItHref: '/pipeline',
     tryItLabel: 'Review gate decisions',
   },
   {
     id: 'npvi',
-    name: 'NPVI (New Product Vitality Index)',
+    name: 'NPVI: Measuring Portfolio Vitality Over 5 Years',
     shortName: 'NPVI',
     category: 'cooper',
     description:
@@ -225,14 +323,25 @@ Recycle = rework specific deliverables, then re-review`,
     theory: `The New Product Vitality Index (NPVI) measures the output effectiveness of an organization's entire innovation program. It answers: "What fraction of our revenue comes from products we launched in the last five years?" This is a lagging indicator — it measures the cumulative result of all portfolio decisions, gate reviews, and resource allocations.
 
 The industry benchmark for top performers is 25-32% of annual sales from new products launched within 5 years. Companies below 15% are typically under-investing in innovation or suffering from pipeline gridlock. NPVI requires launch date and revenue data per product, making it a portfolio-level metric rather than a project-level one.`,
-    formula: `NPVI = (Revenue from products launched in last 5 years / Total annual revenue) x 100%
-
-Industry benchmarks:
-  Top performers: 25-32%
-  Average: 15-25%
-  Laggards: < 15%`,
-    citation:
-      'Cooper, R.G. (various). New Product Vitality Index metric.',
+    formula: {
+      main: 'NPVI = \\frac{\\text{Revenue from new products (5yr)}}{\\text{Total annual revenue}} \\times 100\\%',
+      variables: [
+        { symbol: 'Revenue₅', description: 'Sum of revenue attributable to products launched within 5 years', unit: '$' },
+        { symbol: 'Revenue_total', description: 'Total annual revenue across all products', unit: '$' },
+        { symbol: 'NPVI', description: 'New Product Vitality Index', unit: '%' },
+      ],
+      notes: 'Top performers: 25–32%. Average: 15–25%. Laggards: <15%. NPVI is a lagging indicator — low scores today reflect portfolio decisions made 2–5 years ago.',
+    },
+    citations: [
+      {
+        text: 'Cooper, R.G. (2019). "The Drivers of Success in New-Product Development." Industrial Marketing Management, 76, 36–47.',
+        doi: '10.1016/j.indmarman.2018.07.005',
+      },
+      {
+        text: 'Cooper, R.G. (2013). "Where Are All the Breakthrough New Products? Using Portfolio Management to Boost Innovation." Research-Technology Management, 56(5), 25–33.',
+        doi: '10.5437/08956308X5605005',
+      },
+    ],
     year: 2024,
     tryItHref: '/dashboard',
     tryItLabel: 'View portfolio KPIs',
@@ -246,7 +355,7 @@ Industry benchmarks:
 const complementaryFrameworks: MethodologyFramework[] = [
   {
     id: 'design-thinking',
-    name: 'Design Thinking',
+    name: 'Design Thinking: Human-Centered Innovation for VoC',
     shortName: 'Design Thinking',
     category: 'complementary',
     description:
@@ -254,25 +363,34 @@ const complementaryFrameworks: MethodologyFramework[] = [
     theory: `Design Thinking is a structured, human-centered approach to innovation that emphasizes deep empathy with users before generating solutions. Its five stages — Empathize, Define, Ideate, Prototype, Test — provide the rigorous Voice-of-Customer (VoC) research that feeds directly into PRISM scoring, particularly Criterion 1 (Product Advantage) and Criterion 5 (Customer Need Level).
 
 Cooper explicitly recommends VoC research as a prerequisite for credible PRISM scoring. Without it, sub-factors like "compelling unmet need" and "unique features" are guesswork. Design Thinking provides the methodology to generate the evidence that makes PRISM scores defensible. The Empathize and Define phases map directly to the front-end "discovery" and "scoping" stages of the stage-gate process.`,
-    formula: `Five-stage process:
-  1. Empathize — deep user research, contextual inquiry
-  2. Define — synthesize insights into problem statements
-  3. Ideate — generate solutions addressing defined problems
-  4. Prototype — build low-fidelity representations
-  5. Test — validate with real users, iterate
-
-Integration with PRISM:
-  Empathize/Define -> PRISM Criterion 5 (Customer Need Level)
-  Prototype/Test -> PRISM Criterion 1 (Product Advantage)`,
-    citation:
-      'Brown, T. (2008). "Design Thinking." Harvard Business Review, 86(6), 84-92.',
+    formula: {
+      main: '\\text{Empathize} \\to \\text{Define} \\to \\text{Ideate} \\to \\text{Prototype} \\to \\text{Test}',
+      variables: [
+        { symbol: 'Empathize', description: 'Deep user research, contextual inquiry, shadowing', unit: 'Stage 1' },
+        { symbol: 'Define', description: 'Synthesize insights into actionable problem statements', unit: 'Stage 2' },
+        { symbol: 'Ideate', description: 'Generate solutions that address defined problems', unit: 'Stage 3' },
+        { symbol: 'Prototype', description: 'Build low-fidelity representations for testing', unit: 'Stage 4' },
+        { symbol: 'Test', description: 'Validate with real users, iterate on findings', unit: 'Stage 5' },
+      ],
+      notes: 'Empathize/Define → PRISM Criterion 5 (Customer Need Level). Prototype/Test → PRISM Criterion 1 (Product Advantage). Design Thinking outputs provide the evidence base for credible PRISM scoring.',
+    },
+    citations: [
+      {
+        text: 'Brown, T. (2008). "Design Thinking." Harvard Business Review, 86(6), 84–92.',
+        url: 'https://hbr.org/2008/06/design-thinking',
+      },
+      {
+        text: 'Brown, T. & Wyatt, J. (2010). "Design Thinking for Social Innovation." Stanford Social Innovation Review, 8(1), 30–35.',
+        url: 'https://ssir.org/articles/entry/design_thinking_for_social_innovation',
+      },
+    ],
     year: 2008,
-    tryItHref: '/projects',
+    tryItHref: '/pipeline',
     tryItLabel: 'Score customer needs',
   },
   {
     id: 'jobs-to-be-done',
-    name: 'Jobs-to-Be-Done (JTBD)',
+    name: 'Jobs to Be Done: Outcome-Driven Innovation Scoring',
     shortName: 'JTBD',
     category: 'complementary',
     description:
@@ -280,26 +398,31 @@ Integration with PRISM:
     theory: `Jobs-to-Be-Done (JTBD) theory, popularized by Clayton Christensen and operationalized by Anthony Ulwick's Outcome-Driven Innovation (ODI), reframes innovation around the "job" customers are trying to accomplish. Instead of asking "what features do customers want?", JTBD asks "what job are they hiring this product to do?"
 
 Ulwick's opportunity score formula quantifies unmet needs by combining importance and satisfaction data. Outcomes that are highly important but poorly satisfied represent the greatest innovation opportunities. This directly feeds PRISM Criterion 5 (Customer Need Level) — a high opportunity score provides evidence for scoring "compelling unmet need" and "willingness to pay" sub-factors.`,
-    formula: `Ulwick's Opportunity Score:
-  Opportunity = Importance + max(Importance - Satisfaction, 0)
-
-Where:
-  Importance = customer rating of outcome importance (0-10)
-  Satisfaction = customer rating of current solution satisfaction (0-10)
-
-Interpretation:
-  Score > 15: Underserved — high opportunity
-  Score 10-15: Appropriately served
-  Score < 10: Overserved — commoditized`,
-    citation:
-      'Ulwick, A.W. (2005). What Customers Want. McGraw-Hill.',
+    formula: {
+      main: '\\text{Opportunity} = \\text{Importance} + \\max(\\text{Importance} - \\text{Satisfaction},\\; 0)',
+      variables: [
+        { symbol: 'Importance', description: 'Customer rating of outcome importance', unit: '0–10' },
+        { symbol: 'Satisfaction', description: 'Customer rating of satisfaction with current solutions', unit: '0–10' },
+        { symbol: 'Opportunity', description: 'Ulwick opportunity score', unit: '0–20' },
+      ],
+      notes: 'Score >15: Underserved — high opportunity. Score 10–15: Appropriately served. Score <10: Overserved — commoditized. High-scoring outcomes map directly to PRISM CNL sub-factors.',
+    },
+    citations: [
+      {
+        text: 'Ulwick, A.W. (2005). What Customers Want: Using Outcome-Driven Innovation to Create Breakthrough Products and Services. McGraw-Hill.',
+      },
+      {
+        text: 'Christensen, C.M., Hall, T., Dillon, K., & Duncan, D.S. (2016). "Know Your Customers\' Jobs to Be Done." Harvard Business Review, 94(9), 54–62.',
+        url: 'https://hbr.org/2016/09/know-your-customers-jobs-to-be-done',
+      },
+    ],
     year: 2005,
-    tryItHref: '/projects',
+    tryItHref: '/pipeline',
     tryItLabel: 'Score customer needs',
   },
   {
     id: 'lean-startup',
-    name: 'Lean Startup',
+    name: 'Lean Startup: Build-Measure-Learn in Agile-Stage-Gate',
     shortName: 'Lean Startup',
     category: 'complementary',
     description:
@@ -307,27 +430,69 @@ Interpretation:
     theory: `The Lean Startup methodology, introduced by Eric Ries, applies scientific experimentation to product development through rapid Build-Measure-Learn iterations. Rather than spending months building a full product before testing market assumptions, Lean Startup advocates building a Minimum Viable Product (MVP), measuring real customer behavior, and learning whether to persevere or pivot.
 
 Cooper recognized the value of this approach and integrated it into his Agile-Stage-Gate model, where Build-Measure-Learn loops operate within each stage of the gate process. Sprints within Stage 3 (Development) and Stage 4 (Testing) use Lean principles — short cycles, validated learning, and pivot-or-persevere decisions. This reduces the risk of building a technically successful product that nobody wants.`,
-    formula: `Build-Measure-Learn Loop:
-  1. Build — create MVP or experiment
-  2. Measure — collect actionable metrics
-  3. Learn — validate or invalidate hypothesis
-
-Mapping to Agile-Stage-Gate:
-  Stage 2 (Scoping): Lean experiments validate assumptions
-  Stage 3 (Development): Sprint cycles with BML loops
-  Stage 4 (Testing): Validated learning from beta customers
-
-Pivot criteria: If core value hypothesis is invalidated,
-recycle the project at the next gate review.`,
-    citation:
-      'Ries, E. (2011). The Lean Startup. Crown Business.',
+    formula: {
+      main: '\\text{Build} \\to \\text{Measure} \\to \\text{Learn} \\to (\\text{Persevere} \\;|\\; \\text{Pivot})',
+      variables: [
+        { symbol: 'Build', description: 'Create MVP or smallest testable experiment', unit: 'Stage 1' },
+        { symbol: 'Measure', description: 'Collect actionable metrics against hypothesis', unit: 'Stage 2' },
+        { symbol: 'Learn', description: 'Validate or invalidate the core assumption', unit: 'Stage 3' },
+        { symbol: 'Persevere', description: 'Hypothesis validated — continue on current path', unit: 'Decision' },
+        { symbol: 'Pivot', description: 'Hypothesis invalidated — change strategy or recycle at gate', unit: 'Decision' },
+      ],
+      notes: 'Stage 2 (Scoping): Lean experiments validate assumptions. Stage 3 (Development): Sprint cycles with BML loops. Stage 4 (Testing): Validated learning from beta customers. Pivot criteria: if core value hypothesis is invalidated, recycle the project at the next gate review.',
+    },
+    citations: [
+      {
+        text: 'Ries, E. (2011). The Lean Startup: How Today\'s Entrepreneurs Use Continuous Innovation to Create Radically Successful Businesses. Crown Business.',
+      },
+      {
+        text: 'Cooper, R.G. & Sommer, A.F. (2016). "Agile-Stage-Gate: New Idea-to-Launch Method for Manufactured New Products Is Faster, More Responsive." Industrial Marketing Management, 59, 167–180.',
+        doi: '10.1016/j.indmarman.2016.10.006',
+      },
+    ],
     year: 2011,
-    tryItHref: '/projects',
+    tryItHref: '/pipeline',
     tryItLabel: 'View project stages',
   },
   {
+    id: 'fuzzy-payoff',
+    name: 'Fuzzy Pay-Off: Real Option Valuation Under Uncertainty',
+    shortName: 'Fuzzy Pay-Off',
+    category: 'complementary',
+    description:
+      'Triangular fuzzy number approach to project valuation when NPV estimates are uncertain.',
+    theory: `The Fuzzy Pay-Off Method (FPOM), introduced by Collan, Fullér, and Mezei (2009), is a real option valuation technique designed for situations where future cash flows cannot be expressed as a single number. Instead of forcing a point estimate, FPOM accepts a triangular fuzzy number — pessimistic, most-likely, and optimistic NPV scenarios — and computes the Real Option Value (ROV) as the possibilistic mean of the positive part of the distribution. This approach is far less data-intensive than traditional real options (Black-Scholes or binomial trees) because it requires no volatility estimate, no risk-free rate, and no option-theoretic pricing model.
+
+FPOM complements ECV in the Cooper framework by handling early-stage projects where probability estimates are unreliable. Where ECV multiplies point estimates by success probabilities (which are often guesses at Gate 1-2), FPOM encodes uncertainty directly in the NPV range. The result is the ROV: the expected value of proceeding, accounting only for the upside potential. A high ROV with a low Success Factor (P(A+) < 50%) signals a high-variance bet; a high ROV with P(A+) > 70% signals a more confident opportunity.`,
+    formula: {
+      main: 'ROV = P(A^+) \\times E(A^+)',
+      variables: [
+        { symbol: 'P(A⁺)', description: 'Positive area fraction — probability the project has positive NPV', unit: '0–1' },
+        { symbol: 'E(A⁺)', description: 'Possibilistic mean of the positive part of the fuzzy NPV', unit: '$' },
+        { symbol: 'ROV', description: 'Real Option Value — expected upside from proceeding', unit: '$' },
+        { symbol: 'α', description: 'Left spread: most-likely minus pessimistic NPV', unit: '$' },
+        { symbol: 'β', description: 'Right spread: optimistic minus most-likely NPV', unit: '$' },
+        { symbol: 'Ã', description: 'Triangular fuzzy number (pessimistic, most-likely, optimistic)', unit: 'triple' },
+      ],
+      notes: 'Four cases: (1) all-positive: P(A⁺)=1, ROV=possibilistic mean; (2) straddle a>0: partial positive area formula; (3) straddle a≤0: right-tail formula; (4) all-negative: ROV=0. Possibilistic mean = a + (β−α)/6.',
+    },
+    citations: [
+      {
+        text: 'Collan, M., Fullér, R., & Mezei, J. (2009). "A Fuzzy Pay-Off Method for Real Option Valuation." Journal of Applied Mathematics and Decision Sciences, Article 238196.',
+        doi: '10.1155/2009/238196',
+      },
+      {
+        text: 'Hassanzadeh, F., Collan, M., & Modarres, M. (2012). "A Practical Approach to R&D Portfolio Selection Using the Fuzzy Pay-Off Method." IEEE Transactions on Fuzzy Systems, 20(4), 615–622.',
+        doi: '10.1109/TFUZZ.2011.2180380',
+      },
+    ],
+    year: 2009,
+    tryItHref: '/methodology/fuzzy-payoff#calculator',
+    tryItLabel: 'Try the calculator',
+  },
+  {
     id: 'innovation-ambition-matrix',
-    name: 'Innovation Ambition Matrix',
+    name: 'Ambition Matrix: The 70/20/10 Allocation Framework',
     shortName: 'Ambition Matrix',
     category: 'complementary',
     description:
@@ -335,21 +500,25 @@ recycle the project at the next gate review.`,
     theory: `The Innovation Ambition Matrix, published by Nagji and Tuff in Harvard Business Review (2012), provides the academic foundation for the 70/20/10 resource allocation rule used in Cooper's Strategic Buckets method. It maps innovation initiatives on two dimensions: "where to play" (existing to new markets) and "how to win" (existing to new capabilities).
 
 The matrix identifies three zones — core (incremental), adjacent, and transformational — and recommends allocating roughly 70% of innovation resources to core, 20% to adjacent, and 10% to transformational initiatives. Research shows that top-performing companies maintain this balance consistently. The matrix provides strategic guardrails that prevent portfolios from over-indexing on safe incremental projects at the expense of future growth.`,
-    formula: `Innovation Ambition Matrix Allocation:
-  Core (incremental): ~70% of resources
-  Adjacent: ~20% of resources
-  Transformational: ~10% of resources
-
-Performance data (Nagji & Tuff, 2012):
-  Core projects: ~10% of long-term cumulative ROI
-  Adjacent projects: ~20% of long-term cumulative ROI
-  Transformational projects: ~70% of long-term cumulative ROI
-
-Note: The 70/20/10 resource split produces an inverse ROI
-distribution — transformational projects generate the most
-long-term value despite receiving the least investment.`,
-    citation:
-      'Nagji, B. & Tuff, G. (2012). "Managing Your Innovation Portfolio." Harvard Business Review, 90(5), 66-74.',
+    formula: {
+      main: '70\\% \\;\\text{Core} \\;/\\; 20\\% \\;\\text{Adjacent} \\;/\\; 10\\% \\;\\text{Transformational}',
+      variables: [
+        { symbol: 'Core', description: 'Incremental improvements to existing products and markets', unit: '~70% spend' },
+        { symbol: 'Adjacent', description: 'Expansion into related markets or capabilities', unit: '~20% spend' },
+        { symbol: 'Transformational', description: 'Disruptive, new-to-world innovation', unit: '~10% spend' },
+      ],
+      notes: 'Inverse ROI distribution: Core ~10% of long-term cumulative ROI, Adjacent ~20%, Transformational ~70%. The 70/20/10 resource split produces an inverted return profile — small bets on transformational initiatives generate outsized long-term value.',
+    },
+    citations: [
+      {
+        text: 'Nagji, B. & Tuff, G. (2012). "Managing Your Innovation Portfolio." Harvard Business Review, 90(5), 66–74.',
+        url: 'https://hbr.org/2012/05/managing-your-innovation-portfolio',
+      },
+      {
+        text: 'Bansi, N. & Geoff, T. (2012). "Managing Your Innovation Portfolio." Harvard Business Review.',
+        url: 'https://hbr.org/2012/05/managing-your-innovation-portfolio',
+      },
+    ],
     year: 2012,
     tryItHref: '/pipeline',
     tryItLabel: 'View strategic buckets',

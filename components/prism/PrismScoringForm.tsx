@@ -26,6 +26,12 @@ export interface PrismScoringFormProps {
   onScoreChange: (criterionId: string, subFactorId: string, score: number) => void;
   /** Whether all inputs are disabled (e.g., read-only view). */
   disabled?: boolean;
+  /**
+   * Per-criterion mainScores from all OTHER projects' latest evaluations.
+   * Used to render anti-anchoring micro-histograms in criterion headers.
+   * Key = criterionId, value = array of criterion scores (0-10).
+   */
+  portfolioScores?: Record<string, number[]>;
 }
 
 // ---------------------------------------------------------------------------
@@ -44,6 +50,7 @@ export function PrismScoringForm({
   scores,
   onScoreChange,
   disabled = false,
+  portfolioScores = {},
 }: PrismScoringFormProps) {
   const [openSections, setOpenSections] = useState<string[]>([PRISM_CRITERIA[0].id]);
 
@@ -64,9 +71,11 @@ export function PrismScoringForm({
             <p className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
               Total PRISM Score
             </p>
-            <p className="text-3xl font-bold tabular-nums">
-              {calculations.totalScore.toFixed(1)}
-              <span className="ml-1 text-base font-normal text-muted-foreground">/ 100</span>
+            <p className="tabular-nums">
+              <span className="text-5xl font-black text-[#1e3a5f]">
+                {calculations.totalScore.toFixed(1)}
+              </span>
+              <span className="ml-1 text-lg font-normal text-muted-foreground">/ 100</span>
             </p>
           </div>
         </CardContent>
@@ -83,6 +92,7 @@ export function PrismScoringForm({
           onToggle={toggleSection}
           onScoreChange={onScoreChange}
           disabled={disabled}
+          portfolioCriterionScores={portfolioScores[criterion.id] ?? []}
         />
       ))}
     </div>
@@ -101,6 +111,7 @@ interface CriterionAccordionProps {
   onToggle: (criterionId: string) => void;
   onScoreChange: (criterionId: string, subFactorId: string, score: number) => void;
   disabled: boolean;
+  portfolioCriterionScores: number[];
 }
 
 function CriterionAccordion({
@@ -111,6 +122,7 @@ function CriterionAccordion({
   onToggle,
   onScoreChange,
   disabled,
+  portfolioCriterionScores,
 }: CriterionAccordionProps) {
   return (
     <Card className="border-border/60 shadow-sm">
@@ -127,6 +139,9 @@ function CriterionAccordion({
           </p>
         </div>
         <div className="flex items-center gap-3">
+          {portfolioCriterionScores.length > 0 && (
+            <MicroHistogram scores={portfolioCriterionScores} currentScore={criterionScore} />
+          )}
           <span className="rounded-lg bg-primary/10 px-3 py-1 text-sm font-bold tabular-nums text-primary">
             {criterionScore.toFixed(1)}
           </span>
@@ -226,5 +241,36 @@ function SubFactorInput({
         <span>{highGuidance}</span>
       </div>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// MicroHistogram — anti-anchoring score distribution spark chart
+// ---------------------------------------------------------------------------
+
+/**
+ * Tiny inline SVG histogram showing how other portfolio projects scored on
+ * this criterion. Reduces anchoring bias by surfacing portfolio context
+ * before the scorer commits to a number.
+ *
+ * Dark Horse anti-anchoring principle: show the distribution, not just the mean.
+ */
+function MicroHistogram({ scores, currentScore }: { scores: number[]; currentScore: number }) {
+  const bins = Array.from({ length: 10 }, (_, i) => scores.filter((s) => Math.round(s) === i + 1).length);
+  const max = Math.max(...bins, 1);
+  return (
+    <svg width={60} height={20} className="inline-block ml-2 shrink-0" aria-label="Score distribution across portfolio">
+      {bins.map((count, i) => (
+        <rect
+          key={i}
+          x={i * 6}
+          y={20 - (count / max) * 18}
+          width={4}
+          height={(count / max) * 18}
+          fill={i + 1 === Math.round(currentScore) ? '#1e3a5f' : '#D1D5DB'}
+          rx={1}
+        />
+      ))}
+    </svg>
   );
 }

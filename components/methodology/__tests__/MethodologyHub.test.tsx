@@ -53,12 +53,11 @@ describe('MethodologyHub', () => {
     }
   });
 
-  it('renders 12 total framework cards', () => {
+  it('renders all framework cards', () => {
     render(<MethodologyHub />);
     // Each card has a "Learn more" link
     const learnMoreLinks = screen.getAllByText('Learn more');
     expect(learnMoreLinks).toHaveLength(METHODOLOGY_FRAMEWORKS.length);
-    expect(learnMoreLinks).toHaveLength(12);
   });
 
   it('renders links to individual framework pages', () => {

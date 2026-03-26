@@ -1,3 +1,5 @@
+**Phase 1 document — superseded by spec-v2.md / work_journal_v2.md for Phase 2.**
+
 # PrismOS — Developer Specification
 
 > **Version**: 1.1.0-draft (amended with research findings)
@@ -48,7 +50,7 @@ PrismOS is a free, open-source (MIT) innovation portfolio management platform ba
 | State | Zustand 5 + Immer | Proven in all three predecessor projects |
 | UI Components | shadcn/ui (Radix base) + custom | Accessible, composable, already built |
 | Styling | Tailwind CSS 3.x (fork uses v3; v4 migration deferred) | Utility-first, design token support |
-| Charts | Recharts 3 + @visx/zoom + @visx/shape (bubble chart only) | Recharts for most; visx for D3-level zoom/pan on portfolio scatter |
+| Charts | Recharts 3 (all charts) | ScatterChart for bubble chart; visx deferred to Phase 3 |
 | URL State | nuqs | Filter state in URL for bookmark/share (executive workflow) |
 | Tour | driver.js (NOT shepherd.js — shepherd is AGPL; driver.js is MIT) | Lightweight guided tour (opt-in, not auto-launch) |
 | Validation | Zod 3.x (NOT v4 — breaking API changes; fork uses v3) | Runtime + compile-time type safety |
@@ -568,7 +570,7 @@ Neutral:  slate-400 + MinusCircle icon
 
 **UI Amendments from Research (report 13):**
 - **Scoring inputs**: Use discrete 1-10 button groups, NOT sliders — research shows sliders degrade accuracy for precise scoring
-- **Charts**: Recharts for most charts; `@visx/zoom` + `@visx/shape` for the portfolio bubble chart (needs D3-level zoom/pan)
+- **Charts**: Recharts for all charts (ScatterChart for bubble chart); visx deferred to Phase 3
 - **Onboarding**: shepherd.js for guided tour (lighter than react-joyride); Radix Tooltip for contextual hints
 - **Mobile bubble chart**: Swap to sortable list on mobile — don't force touch interaction on scatter plots
 - **Filter state in URL**: All filter/view states in URL params for bookmark/share (executives rely on this)
@@ -813,7 +815,7 @@ Banner on first load: "Exploring with sample data. [Start Fresh] or [Import Your
 2. PRISM scoring (7 criteria × 20 sub-factors, discrete 1-10 buttons, individual mode)
 3. Ps calculation (lookup table default, configurable)
 4. Two-factor ECV + gate-specific formulas (G2-G5)
-5. Portfolio bubble chart (PRISM vs ECV, **Recharts scatter** for Phase 1; visx upgrade deferred to Phase 2)
+5. Portfolio bubble chart (PRISM vs ECV, Recharts ScatterChart)
 6. Cooper sample data from published papers
 7. Landing page (Cooper attribution in hero) + opt-in guided tour (shepherd.js)
 8. Warm executive design system with complete tokens
@@ -821,7 +823,7 @@ Banner on first load: "Exploring with sample data. [Start Fresh] or [Import Your
 
 **Deferred from Phase 1** (moved to Phase 2):
 - Multi-rater / group scoring mode (keep individual mode only for Phase 1)
-- visx zoom/pan on bubble chart (use Recharts scatter for Phase 1; upgrade in Phase 2)
+- visx zoom/pan on bubble chart (Recharts ScatterChart used; visx deferred to Phase 3)
 - Turso / Clerk integration
 - Dynamic ECV time-series
 - CSV import/export
@@ -847,7 +849,7 @@ Banner on first load: "Exploring with sample data. [Start Fresh] or [Import Your
 - Gate health dashboard with resource ledger ("gates with teeth")
 - NPVI tracker with benchmarks
 - Configurable Ps model UI (linear, logistic, lookup)
-- visx upgrade for bubble chart (zoom/pan)
+- visx upgrade for bubble chart (zoom/pan) — deferred to Phase 3
 - Pipeline kanban view
 - Decision-recommendation surface: "Kill this project" alerts, "Portfolio overweight in incremental" warnings (Amendment: Red Team blind spot)
 - Discovery-Driven Planning assumption log at gates (Amendment: framework gap analysis)

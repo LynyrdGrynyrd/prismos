@@ -1,0 +1,110 @@
+'use client';
+
+import { useState } from 'react';
+import { ClipboardCopy, Check, AlertTriangle } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { generatePrismPrompt, copyToClipboard } from '@/lib/prompt-generator';
+import type { PrismProject } from '@/types/prism-project';
+
+// ---------------------------------------------------------------------------
+// Canvas completeness check
+// ---------------------------------------------------------------------------
+
+function isCanvasMostlyEmpty(project: PrismProject): boolean {
+  const c = project.canvas;
+  if (!c) return true;
+  const fields = [
+    c.productDescription,
+    c.targetMarket,
+    c.valueProposition,
+    c.technicalApproach,
+    c.competitiveLandscape,
+  ];
+  const filled = fields.filter((f) => f && f.trim().length > 0).length;
+  return filled < 2;
+}
+
+// ---------------------------------------------------------------------------
+// Props
+// ---------------------------------------------------------------------------
+
+export interface PromptGeneratorModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  project: PrismProject;
+}
+
+// ---------------------------------------------------------------------------
+// Component
+// ---------------------------------------------------------------------------
+
+export function PromptGeneratorModal({ open, onOpenChange, project }: PromptGeneratorModalProps) {
+  const [copied, setCopied] = useState(false);
+
+  const prompt = generatePrismPrompt(project);
+  const showWarning = isCanvasMostlyEmpty(project);
+
+  async function handleCopy() {
+    const success = await copyToClipboard(prompt);
+    if (success) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-[640px] p-0 gap-0 overflow-hidden bg-[#0d1f35] border-slate-700">
+        <DialogHeader className="sr-only">
+          <DialogTitle>AI Prompt Generator</DialogTitle>
+        </DialogHeader>
+
+        {/* Terminal header bar */}
+        <div className="bg-[#0a1628] px-4 py-2 flex items-center justify-between gap-2 border-b border-slate-700/50">
+          <span className="text-xs uppercase tracking-widest text-slate-500 font-mono">
+            &gt;_ PRISM PROMPT ENGINE v1.0
+          </span>
+          <Button
+            size="sm"
+            onClick={handleCopy}
+            className="bg-amber-500 text-[#0d1f35] hover:bg-amber-400 h-7 px-3 text-xs font-mono font-semibold gap-1.5"
+          >
+            {copied ? (
+              <>
+                <Check className="h-3.5 w-3.5" />
+                Copied
+              </>
+            ) : (
+              <>
+                <ClipboardCopy className="h-3.5 w-3.5" />
+                Copy to Clipboard
+              </>
+            )}
+          </Button>
+        </div>
+
+        {/* Incomplete canvas warning */}
+        {showWarning && (
+          <div className="flex items-start gap-2 bg-yellow-900/30 border-b border-yellow-700/40 px-4 py-2.5 text-yellow-300 text-xs font-mono">
+            <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0 text-yellow-400" />
+            <span>
+              Project brief is incomplete — AI results may be less accurate. Fill it in on the
+              project detail page.
+            </span>
+          </div>
+        )}
+
+        {/* Prompt body */}
+        <div className="font-mono text-sm text-amber-400 leading-relaxed p-4 max-h-[60vh] overflow-auto whitespace-pre-wrap">
+          {prompt}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

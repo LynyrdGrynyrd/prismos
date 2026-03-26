@@ -23,7 +23,7 @@ PrismOS is a Next.js 15 App Router application implementing Cooper's PRISM, ECV,
 | Language | TypeScript 5.8+ strict | `"strict": true` in tsconfig — no exceptions |
 | State | Zustand 5 + Immer | Slice pattern, shallow selectors |
 | UI | shadcn/ui (Radix base) + Tailwind 3.x | Tailwind v3 — v4 migration deferred |
-| Charts | Recharts 3 (most views) + @visx/zoom + @visx/shape (bubble chart only) | visx for D3-level zoom/pan on portfolio scatter |
+| Charts | Recharts 3 (all charts) | visx deferred to Phase 3 for advanced zoom/pan |
 | URL State | nuqs | Filter state in URL for bookmark/share |
 | Tour | driver.js (NOT shepherd.js — AGPL license conflict) | Opt-in guided tour, not auto-launch |
 | Validation | Zod 3.x | NOT v4 — breaking API changes; stay on v3 |
@@ -42,13 +42,15 @@ PrismOS is a Next.js 15 App Router application implementing Cooper's PRISM, ECV,
 
 ### Repository Abstraction
 
-Components never touch localStorage or Turso directly. All data flows through:
+The PIC fork used a repo abstraction layer. PrismOS slices bypass this and persist directly to localStorage (see note below).
 
 ```
 Component → Zustand slice → repo abstraction → (localStorage | Turso)
 ```
 
 `createRepo()` checks `NEXT_PUBLIC_USE_TURSO`. Default is localStorage. No SQL strings in components or slices. See `src/repo/` for the interface.
+
+**NOTE:** PrismOS slices persist to localStorage via helper functions in `store/prism-storage.ts` and direct `localStorage` calls in individual slice files (e.g., `prism-project-slice.ts`). The repo abstraction from the PIC fork exists but is not used by PrismOS-specific slices. This is intentional — the repo layer adds complexity without value for localStorage-only persistence. If Turso is enabled in the future, PrismOS slices will need migration to the repo pattern.
 
 ### Zustand Slice Pattern
 
@@ -329,3 +331,26 @@ Fields that agents commonly get wrong:
 | EF | Environmental Factors | 0.4 | EF1 Regulatory/sustainability fit (5.0), EF2 Macro trend alignment (5.0) |
 
 The previous AI-PRISM codebase had 18 sub-factors across 6 criteria. PrismOS uses 20 sub-factors across 7 — reconcile any imported code accordingly.
+
+---
+
+## Phase 1 Shipped Features
+
+Features actually built and working in the current codebase:
+
+- **PRISM scoring** — 7 criteria, 20 sub-factors, individual + group mode
+- **ECV** — gate-specific, 5 formulas (Gates 1–5)
+- **Productivity Index**
+- **Strategic Buckets** — target vs actual allocation
+- **NPVI**
+- **Ideas pipeline** — with promote-to-project
+- **AI-PRISM workflow** — Canvas, Prompt Generator, AI Rater, Group Scoring, Debate Zones
+- **Project editing** — edit mode toggle, status workflow, stage-gate linking, team editing, delete
+- **Interactive methodology calculators** — PRISM, ECV Standard, ECV Gate, PI, NPVI
+- **KaTeX formula rendering**
+- **Dashboard filter pills**
+- **Export** — CSV pipeline, PNG bubble chart
+- **CSV/JSON import** with template
+- **Playfair Display + Inter** font pairing
+- **Dark mode**
+- **Accessibility** — skip-to-content, focus management, color+icon encoding

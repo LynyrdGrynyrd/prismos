@@ -386,7 +386,7 @@ Given the Warm Executive design language (navy/slate + amber), shadcn/ui built o
 
 **Recharts** for most charts (KPI cards, bar/line charts, pipeline funnel): React-native, responsive containers, good dark mode support.
 
-**For the portfolio bubble chart specifically**: Consider `@visx/shape` + `@visx/zoom` for the main portfolio scatter/bubble view. Visx (from Airbnb) provides D3-level control with React component composition — the zoom and pan behavior for bubble charts is significantly better than Recharts' ScatterChart. The learning curve is higher but the result is the signature interaction that PrismOS's portfolio view needs.
+**For the portfolio bubble chart**: Use Recharts ScatterChart with ZAxis for bubble sizing. visx (`@visx/shape` + `@visx/zoom`) is deferred to Phase 3 — the D3-level zoom/pan is desirable but the learning curve is high and Recharts ScatterChart is sufficient for Phase 1 and Phase 2.
 
 ### Filtering
 

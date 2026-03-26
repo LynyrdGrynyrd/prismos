@@ -9,6 +9,7 @@ import {
   Search,
   TrendingUp,
   TrendingDown,
+  Info,
 } from 'lucide-react';
 import { useStore } from '@/store';
 import { StatusBadge } from '@/components/shared/StatusBadge';
@@ -22,6 +23,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import type { PrismProject, PrismProjectStatus } from '@/types/prism-project';
 import type { PrismCalculations } from '@/types/prism-evaluation';
 
@@ -63,6 +70,14 @@ const STATUS_TONE_MAP: Record<PrismProjectStatus, StatusTone> = {
   killed: 'danger',
   completed: 'success',
   'red-flag': 'warning',
+};
+
+const COLUMN_TOOLTIPS: Record<string, string> = {
+  'PRISM Score': 'Weighted score from Cooper\'s 7-criterion PRISM model (0-100)',
+  'Ps': 'Probability of Success — derived from PRISM score via lookup table',
+  'ECV': 'Expected Commercial Value — probability-weighted project valuation',
+  'PI': 'Productivity Index — ECV divided by resources remaining',
+  'TRL': 'Technology Readiness Level (1-9)',
 };
 
 function getLatestCalculations(project: PrismProject): PrismCalculations | null {
@@ -203,40 +218,53 @@ export function ProjectGridView({
   }
 
   return (
-    <div className="rounded-xl border border-border/60 bg-card shadow-sm">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            {COLUMNS.map((col) => (
-              <TableHead
-                key={col.key}
-                className={`cursor-pointer select-none whitespace-nowrap ${col.align === 'right' ? 'text-right' : ''}`}
-                onClick={() => handleSort(col.key)}
-                role="columnheader"
-                aria-sort={
-                  sortField === col.key
-                    ? sortDirection === 'asc'
-                      ? 'ascending'
-                      : 'descending'
-                    : 'none'
-                }
-              >
-                <span className="inline-flex items-center gap-1">
-                  {col.label}
-                  {sortField === col.key ? (
-                    sortDirection === 'asc' ? (
-                      <ArrowUp className="h-3.5 w-3.5" />
+    <TooltipProvider>
+      <div className="rounded-xl border border-border/60 bg-card shadow-sm">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              {COLUMNS.map((col) => (
+                <TableHead
+                  key={col.key}
+                  className={`cursor-pointer select-none whitespace-nowrap border-b-2 border-border uppercase text-xs tracking-wide font-semibold ${col.align === 'right' ? 'text-right' : ''}`}
+                  onClick={() => handleSort(col.key)}
+                  role="columnheader"
+                  aria-sort={
+                    sortField === col.key
+                      ? sortDirection === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                >
+                  <span className="inline-flex items-center gap-1">
+                    {COLUMN_TOOLTIPS[col.label] ? (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span className="inline-flex items-center gap-1 cursor-help">
+                            {col.label}
+                            <Info className="h-3 w-3 opacity-60" />
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent>{COLUMN_TOOLTIPS[col.label]}</TooltipContent>
+                      </Tooltip>
                     ) : (
-                      <ArrowDown className="h-3.5 w-3.5" />
-                    )
-                  ) : (
-                    <ArrowUpDown className="h-3.5 w-3.5 opacity-40" />
-                  )}
-                </span>
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
+                      col.label
+                    )}
+                    {sortField === col.key ? (
+                      sortDirection === 'asc' ? (
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      ) : (
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      )
+                    ) : (
+                      <ArrowUpDown className="h-3.5 w-3.5 opacity-40" />
+                    )}
+                  </span>
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
         <TableBody>
           {sorted.map((project) => {
             const calc = getLatestCalculations(project);
@@ -246,33 +274,33 @@ export function ProjectGridView({
             return (
               <TableRow
                 key={project.id}
-                className="cursor-pointer"
-                onClick={() => router.push(`/app/projects/${project.id}`)}
+                className="cursor-pointer even:bg-muted/30"
+                onClick={() => router.push(`/pipeline/${project.id}`)}
                 role="row"
                 tabIndex={0}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    router.push(`/app/projects/${project.id}`);
+                    router.push(`/pipeline/${project.id}`);
                   }
                 }}
               >
-                <TableCell className="font-medium">{project.name}</TableCell>
-                <TableCell>{labelize(project.stage)}</TableCell>
-                <TableCell>{labelize(project.innovationType)}</TableCell>
-                <TableCell>
+                <TableCell className="font-medium py-2">{project.name}</TableCell>
+                <TableCell className="py-2">{labelize(project.stage)}</TableCell>
+                <TableCell className="py-2">{labelize(project.innovationType)}</TableCell>
+                <TableCell className="py-2">
                   <StatusBadge tone={STATUS_TONE_MAP[project.status]}>
                     {labelize(project.status)}
                   </StatusBadge>
                 </TableCell>
-                <TableCell className="text-right">{project.trl}</TableCell>
-                <TableCell className="text-right">
+                <TableCell className="text-right py-2 tabular-nums">{project.trl}</TableCell>
+                <TableCell className="text-right py-2 tabular-nums">
                   {calc ? calc.totalScore.toFixed(1) : '--'}
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell className="text-right py-2 tabular-nums">
                   {calc ? `${calc.ps.toFixed(0)}%` : '--'}
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell className="text-right py-2 tabular-nums">
                   <span
                     className={`inline-flex items-center gap-1 ${ecv >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}
                   >
@@ -284,7 +312,7 @@ export function ProjectGridView({
                     {formatCurrencyShort(ecv)}
                   </span>
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell className="text-right py-2 tabular-nums">
                   {pi != null ? pi.toFixed(2) : '--'}
                 </TableCell>
               </TableRow>
@@ -292,6 +320,7 @@ export function ProjectGridView({
           })}
         </TableBody>
       </Table>
-    </div>
+      </div>
+    </TooltipProvider>
   );
 }

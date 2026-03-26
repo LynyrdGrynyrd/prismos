@@ -79,6 +79,10 @@ export function stageColor(stageId: string): string {
   return colors[stageId] ?? 'bg-slate-100 text-slate-800 dark:bg-slate-900 dark:text-slate-200';
 }
 
+export function formatPercent(value: number, decimals = 1): string {
+  return `${value.toFixed(decimals)}%`;
+}
+
 export function labelize(value: string): string {
   return value.split('-').map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join(' ');
 }

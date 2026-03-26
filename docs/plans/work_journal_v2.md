@@ -1,0 +1,154 @@
+# PrismOS Work Journal — Phase 2
+
+## Project Goal
+
+PrismOS is a free, open-source (MIT) innovation portfolio management platform based on Bob Cooper's published NPD frameworks. Phase 2 extends Phase 1's polished PRISM/ECV demo with comprehensive portfolio analytics: time-to-market tracking, newness/risk matrices, budget variance, R&D intensity metrics, formal gate review workflows, KPI dashboards, product roadmap timelines, project charters, and NPD performance metrics (RDP, NPM). Target: 10–12 new features enabling data-driven portfolio health assessment and gate review documentation.
+
+---
+
+## Current Status: Phase 1 Complete, Phase 2 Planning Finalized
+Phase 1 shipped with all planned features and comprehensive test coverage (806/806 tests passing). Phase 2 specification, implementation roadmap, and architecture review complete.
+
+---
+
+## Phase 1 Summary (Completed)
+- **PRISM scoring engine**: 7 criteria, 20 sub-factors, discrete button groups, per-criterion accordion
+- **ECV with gate-specific formulas**: Gates 1–5, Ps lookup table calibration (Cooper, 2025)
+- **Productivity Index & NPVI**: ECV/resourcesRemaining and revenue-from-new-products metrics
+- **Portfolio bubble chart**: Recharts ScatterChart, strategic bucket targeting
+- **Pipeline grid view**: Sortable, filterable table with 9 columns (Stage, PRISM, Ps, ECV, PI)
+- **Project detail drawer**: Summary, PRISM scoring, financials, ECV formula reference, AI prompts
+- **Ideas pipeline**: Pre-Stage-Gate Kanban
+- **Gate health dashboard**: Criteria status across active projects
+- **Methodology Hub**: 8 Cooper frameworks + 4 complementary (JBTD, Design Thinking, Lean, Ambition Matrix)
+- **AI-PRISM prompts**: Gate review, portfolio analysis, PRISM evaluation
+- **Guided tour** (driver.js) + **Settings** (portfolio config, data management, display, about)
+- **PWA manifest + SEO**: Offline capability, Open Graph, Twitter card, Vercel Analytics
+- **Demo data**: Cooper case study projects pre-loaded
+
+---
+
+## Phase 2 Planning Session (2026-03-26)
+
+### Research Completed
+- 19 research reports (docs/research/01-19)
+- Competitive landscape analysis (7 tools benchmarked: Accolade, ITONICS Prism, Planview, IdeaScale, Brightidea, HYPE, Innolytics)
+- PDMA Handbook deep dive (Stage-Gate taxonomy, governance, gate review workflows, post-launch reviews)
+- Fuzzy Pay-Off analysis (possibilistic mean, ROV, uncertainty characterization)
+- R&D metrics + ISO 56000 review (RDP, NPM, NPVI, R&D intensity, pipeline health scores)
+- Project Canvas methodology review (stage-gated canvas fields, deliverables)
+
+### Plans Written
+- **AI-PRISM plan v2.1** (docs/plans/ai-prism-plan.md) — 18 prompts for PRISM, ECV, portfolio, gate, post-launch workflows
+- **Project editability plan v3.0** (docs/plans/project-edit-plan.md) — canvas fields gated by stage, validation by gate/process variant
+- **UI overhaul plan** (docs/plans/ui-overhaul-plan.md) — redesigned detail drawer, card-based KPI layouts, responsive sidebars
+- **Interactive calculators plan** (docs/plans/interactive-calculators-plan.md) — Fuzzy Pay-Off, scenario optimizer, Monte Carlo, newness matrix
+- **Comprehensive spec v2** (docs/plans/spec-v2.md) — data model for Phase 2–3 features, gate workflows, post-launch reviews
+- **5-phase roadmap** (docs/ROADMAP.md) — effort-estimated, source-cited features across Phases 2–5
+
+---
+
+## Phase 1 Implementation Log
+
+### UI Overhaul (10 issues fixed)
+- ECV scale normalization for Gate 1-5 visibility parity
+- Pie chart → bar chart conversion (portfolio stage distribution)
+- Bubble legend positioning and collision detection
+- Navy sidebar visual refresh and icon pair consistency
+- Typography: Playfair Display (headers) + Inter (body) font pairing applied site-wide
+- KPI card badge layout and badge color palette improvements
+- Responsive drawer sizing on mobile (<768px)
+- Settings sidebar navigation and scroll behavior
+- Dark mode color contrast verification (WCAG AA minimum)
+- Project card visual hierarchy
+
+### Interactive Calculators (5 methodology pages)
+- PRISM scoring engine: discrete button groups (1-10), accordion per-criterion, real-time Ps/Pc calculation
+- ECV Standard (Gate 3): S, Ps, C, Pt, V, Pd, D inputs → ECV formula with tooltip disclaimers
+- ECV Gate (Gate selection 1-5): gate-aware formula dispatch, dynamic field visibility
+- Productivity Index: ECV ÷ resourcesRemaining with unit selector (FTE, hours, $)
+- NPVI: revenue-from-new / total revenue with historical data support
+
+### Advanced Features
+- **KaTeX formula rendering**: Gate-specific ECV formulas, PRISM weighting equations, NPVI definition
+- **AI-PRISM**: Project Canvas (edit fields per gate), Prompt Generator (context-aware templates), AI Rater modal (side-by-side human/AI scores), Group Scoring Panel (team collaboration), Debate Zones (recorded rationale)
+- **Project editing**: Edit mode toggle, status workflow (Active → `red-flag` → Discontinued/Recycled), stage-gate auto-linking, team member editing, project delete with confirmation
+- **Ideas pipeline**: Submit form, approve/decline/promote workflow, Kanban board
+- **CSV import + template**: Bulk project load with validation, downloadable template
+- **Dashboard**: Filter pills (stage, gate, status), chart click → filtered grid navigation, export buttons
+- **Dark mode**: Complete color overhaul, verified contrast on all interactive elements
+- **Accessibility**: Skip-to-content link, focus management in modals, score histograms with alt text, color+icon status encoding
+- **Exports**: CSV download (full project data), PNG export (bubble chart with metadata)
+- **Route cleanup**: Removed unused legacy routes, verified all links
+- **Type safety**: 100% TypeScript strict mode, zero `as any` violations
+
+### Testing & Quality
+- 806/806 tests passing across all modules
+- 100% coverage on financial calculators (lib/)
+- 85%+ coverage on Zustand slices (store/)
+- 70%+ coverage on component interactions
+- vitest-axe WCAG AA verification on all status indicators
+- Robo-Picker ECV fixture regression tests
+
+---
+
+### Phase 1 Key Decisions
+1. **"Kill Project" renamed to "Discontinue"** — matches technical writer review terminology; "Recycle" variant for reusable IP/learnings
+2. **AI scores shown side-by-side, not averaged** — per Cooper domain expert review; preserves human/AI reasoning divergence for gate discussions
+3. **Stage-gate auto-linking** — gate derived from stage, not independently editable; prevents data model corruption and workflow inconsistencies
+4. **Edit form shallow mutation only** — modifies top-level project fields; financials edited separately via dedicated form; avoids Immer deep-merge issues and race conditions
+
+### Phase 2 Key Decisions (Planned)
+1. **Gate-Specific Canvas Fields**: Enforce deliverables per gate via form validation; Gate 1 (Idea Screen): name+purpose; Gate 2+: scope+success criteria; Gate 3+: technical approach, constraints, risks
+2. **KPI Dashboard Consolidation** (NPPM Panel): Four-card layout (% on-time, pipeline balance, resource fit, NPVI) with trend sparklines instead of scattered metrics
+3. **Budget Variance as Kill Signal**: Track `actualCostByStage` vs `plannedCostByStage` per stage (Phase 2 planned fields); surface as badge and KPI; Cooper documents budget overruns as leading indicator
+4. **Post-Launch Review Separation**: Create distinct "Value Realization" module (post-launch only) with structured template; feeds back into PRISM weight recalibration
+5. **Newness/Risk Matrix Priority**: Roberts & Berry 3×3 (Technology × Market Newness) with color-coded risk zones; bubble size = resource requirement; rendered with Recharts or lightweight SVG (visx deferred to Phase 3)
+6. **Formal Gate Review Workflow**: Gate minutes, required deliverables checklist per gate, reviewer sign-off, Go/Kill recommendation with rationale, auto-generate gate summary document
+7. **Product Roadmap Timeline**: Gantt-style (quarters × strategic arena) showing project bar from current stage to projected launch; lightweight SVG to avoid Recharts Gantt complexity
+
+### Review Rounds
+- **PM perspective**: Emphasize gate review automation (gate summary auto-generation), time-to-market tracking (Cooper benchmark: 40% faster at top firms), pipeline balance score
+- **Tech perspective**: Canvas field validation patterns, lazy loading for KPI charts (defer Recharts sparkline renders), Zod schema evolution for new financial fields
+- **Security perspective**: Immutable audit log structure (stub for Phase 4); no PII in gate summaries; export format should not include reviewer sign-offs in public exports
+- **Cooper domain**: Verify PRISM weight recalibration logic in post-launch module; confirm stage-gate process nomenclature (lowercase "stage-gate" per PDMA); cite all formulas in KPI card descriptions
+- **Accessibility**: vitest-axe for all new status badges (Newness Matrix risk zones, Budget Variance alerts, On-Time KPI); color+icon encoding mandatory; Gantt timeline must be keyboard navigable
+- **QA perspective**: Test matrix: 5 gate numbers × 3 process variants × 2 track types × 7 stages = 210 canvas state combinations; fuzz-test budget variance edge cases (negative values, currency symbols in imports)
+- **Scrum perspective**: Phase 2 batches: B-1 (Canvas Fields + Validation), B-2 (Budget Variance + KPI Dashboard), B-3 (Time-to-Market + Newness Matrix), B-4 (Gate Review Workflow), B-5 (Project Charter + Roadmap), B-6 (Post-Launch + Weights Recalibration), B-7 (Polish + v0.2.0 release)
+- **i18n perspective**: KPI labels and gate summary template strings all localized; unit selectors for resources remaining (FTE, hours, $); stage/innovation-type enums already i18n-ready
+- **Performance perspective**: Newness Matrix and Gantt render via Recharts or lightweight SVG (visx deferred to Phase 3); defer KPI sparkline calculations until tab focus; use useMemo for stage-gated canvas validation rules
+- **Mobile perspective**: Canvas fields stack vertically; Gantt timeline becomes horizontal scrollable card on mobile (quarters as columns, projects as rows); KPI cards become 2×2 grid on mobile, full 4×1 on desktop
+- **Data migration perspective**: ProjectFinancials schema adds `actualCostByStage`, `plannedCostByStage`, `technologyNewness`, `marketNewness` (all optional for backcompat, Phase 2 planned fields); `actualLaunchDate` added to `PrismProject` (Phase 2 planned field); `targetLaunchDate` already exists on `PrismProject`; localStorage migration script increments schema version
+- **Chaos perspective**: Test canvas field deletion (parent project still exists), gate review sign-off from deleted user, budget variance NaN (missing data), time-to-market infinity (projected = actual = null)
+- **Microcopy perspective**: "Gate Review Minutes" not "Gate Notes"; "On Track / `red-flag` / Overdue" for time-to-market status (matching status enum); "Newness Risk: Low / Medium / High / Very High" in matrix (no color-only encoding)
+- **Visual design perspective**: Newness Matrix uses 9-cell grid similar to BCG matrix; risk zones: low (bottom-left, green), medium (diagonal, amber), high/very high (top-right, red); Gantt bars color-coded by stage completion % (gray = not started, amber = in progress, green = complete)
+- **TypeScript perspective**: Zod schemas for ProjectFinancials include newoptional fields with defaults; strict Pt/Ps/Pc naming (no confusion); time-to-market calculated from ISO dates
+- **DX perspective**: Canvas field registry pattern (register per gate/variant pair) avoids hardcoded switch statements; KPI card components accept metric config (label, formula, unit, trend direction) for reusability
+- **Error handling perspective**: Budget variance calculated with safeDivide (avoid infinity); time-to-market null when either date is null; gate review form disables submit if required deliverables unchecked
+- **Data format perspective**: Gate summary exports as markdown (not PDF) for easy copy to wiki/Jira; includes project name, gate number, scores, go/kill decision, reviewer list, timestamp
+
+---
+
+## Phase 2 Implementation Log
+(To be filled during Phase 2 execution)
+
+### Batch B-1: Stage-Gated Canvas Fields + Validation
+_Pending_
+
+### Batch B-2: Budget Variance + KPI Dashboard
+_Pending_
+
+### Batch B-3: Time-to-Market + Newness/Risk Matrix
+_Pending_
+
+### Batch B-4: Formal Gate Review Workflow
+_Pending_
+
+### Batch B-5: Project Charter Template + Roadmap Timeline
+_Pending_
+
+### Batch B-6: Post-Launch Reviews + PRISM Weight Recalibration
+_Pending_
+
+### Batch B-7: Polish + v0.2.0 Release
+_Pending_

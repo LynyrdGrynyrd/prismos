@@ -15,6 +15,7 @@ import { createPrismEvaluationSlice, type PrismEvaluationSlice } from './prism-e
 import { createPrismFinancialSlice, type PrismFinancialSlice } from './prism-financial-slice';
 import { createPrismProjectSlice, type PrismProjectSlice } from './prism-project-slice';
 import { createSettingsSlice, type SettingsSlice } from './settings-slice';
+import { createGateReviewSlice, type GateReviewSlice } from './gate-review-slice';
 
 export type AppStore = ProjectSlice &
   PortfolioSlice &
@@ -31,7 +32,8 @@ export type AppStore = ProjectSlice &
   PrismEvaluationSlice &
   PrismFinancialSlice &
   PrismProjectSlice &
-  SettingsSlice & {
+  SettingsSlice &
+  GateReviewSlice & {
     isHydrated: boolean;
   };
 
@@ -52,5 +54,6 @@ export const useStore = create<AppStore>()((...args) => ({
   ...createPrismFinancialSlice(...args),
   ...createPrismProjectSlice(...args),
   ...createSettingsSlice(...args),
+  ...createGateReviewSlice(...args),
   isHydrated: false,
 }));

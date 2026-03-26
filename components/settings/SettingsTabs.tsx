@@ -16,6 +16,8 @@ import { toast } from 'sonner';
 import { useTheme } from 'next-themes';
 import { useStore } from '@/store';
 import { exportToJson, importFromJson, exportProjectsToCsv } from '@/lib/import-export';
+import { calculateRdIntensity } from '@/lib/rd-metrics';
+import { importProjectsFromCsv } from '@/lib/csv-import';
 import { DEMO_PROJECTS, DEMO_IDEAS, DEMO_PORTFOLIO } from '@/data/demo-portfolio';
 import { saveProjectsToStorage } from '@/store/prism-storage';
 import { Badge } from '@/components/ui/badge';
@@ -54,6 +56,125 @@ const tabLabels = [
 // ---------------------------------------------------------------------------
 // Sub-components
 // ---------------------------------------------------------------------------
+
+function PortfolioBenchmarksCard() {
+  const portfolioRevenue = useStore((s) => s.portfolioRevenue);
+  const gridlockThreshold = useStore((s) => s.gridlockThreshold);
+  const setPortfolioRevenue = useStore((s) => s.setPortfolioRevenue);
+  const setGridlockThreshold = useStore((s) => s.setGridlockThreshold);
+  const prismProjects = useStore((s) => s.prismProjects);
+
+  const [revenueInput, setRevenueInput] = useState(String(portfolioRevenue));
+  const [capacityInput, setCapacityInput] = useState(String(gridlockThreshold));
+
+  const totalRdSpend = prismProjects.reduce((acc, p) => {
+    const actual = p.financials.actualCostByStage;
+    if (actual == null) return acc;
+    return acc + Object.values(actual).reduce((s, v) => s + v, 0);
+  }, 0);
+
+  const rdIntensity = calculateRdIntensity(totalRdSpend, portfolioRevenue);
+
+  const saveRevenue = () => {
+    const n = parseFloat(revenueInput);
+    if (isNaN(n) || n < 0) {
+      toast.error('Annual portfolio revenue must be a non-negative number');
+      return;
+    }
+    setPortfolioRevenue(n);
+    toast.success('Portfolio revenue updated');
+  };
+
+  const saveCapacity = () => {
+    const n = parseInt(capacityInput, 10);
+    if (isNaN(n) || n < 1) {
+      toast.error('Pipeline capacity must be at least 1');
+      return;
+    }
+    setGridlockThreshold(n);
+    toast.success('Pipeline capacity updated');
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Portfolio Benchmarks</CardTitle>
+        <CardDescription>
+          Set benchmark inputs to track R&amp;D intensity and pipeline capacity.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-5">
+        {/* Annual Portfolio Revenue */}
+        <div className="space-y-1.5">
+          <Label htmlFor="portfolio-revenue">Annual Portfolio Revenue ($)</Label>
+          <div className="flex items-center gap-3">
+            <Input
+              id="portfolio-revenue"
+              type="number"
+              min={0}
+              step={1000000}
+              value={revenueInput}
+              onChange={(e) => setRevenueInput(e.target.value)}
+              className="w-44"
+              aria-describedby="portfolio-revenue-hint"
+            />
+            <Button onClick={saveRevenue} size="sm">Save</Button>
+          </div>
+          <p id="portfolio-revenue-hint" className="text-xs text-muted-foreground">
+            Used to compute R&amp;D intensity. Enter total annual revenue from the portfolio.
+          </p>
+        </div>
+
+        <Separator />
+
+        {/* Pipeline Capacity */}
+        <div className="space-y-1.5">
+          <Label htmlFor="pipeline-capacity">Pipeline Capacity (max projects)</Label>
+          <div className="flex items-center gap-3">
+            <Input
+              id="pipeline-capacity"
+              type="number"
+              min={1}
+              step={1}
+              value={capacityInput}
+              onChange={(e) => setCapacityInput(e.target.value)}
+              className="w-24"
+              aria-describedby="pipeline-capacity-hint"
+            />
+            <Button onClick={saveCapacity} size="sm">Save</Button>
+          </div>
+          <p id="pipeline-capacity-hint" className="text-xs text-muted-foreground">
+            Gridlock warning triggers when active projects exceed this threshold.
+          </p>
+        </div>
+
+        <Separator />
+
+        {/* R&D Intensity (computed) */}
+        <div className="space-y-1">
+          <p className="text-sm font-medium">R&amp;D Intensity</p>
+          {rdIntensity !== null ? (
+            <div className="flex items-baseline gap-2">
+              <span className="text-2xl font-bold tabular-nums">
+                {(rdIntensity * 100).toFixed(1)}%
+              </span>
+              <span className="text-xs text-muted-foreground">
+                of portfolio revenue spent on R&amp;D
+              </span>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Set Annual Portfolio Revenue above to compute this metric.
+            </p>
+          )}
+          <p className="text-xs text-muted-foreground italic">
+            Benchmark: Specialty chemicals 2–5%
+          </p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 
 function psModelLabel(type: string): string {
   if (type === 'lookup') return 'Lookup Table (16 points)';
@@ -234,6 +355,9 @@ function PortfolioSettingsTab() {
           </Badge>
         </CardContent>
       </Card>
+
+      {/* Portfolio Benchmarks */}
+      <PortfolioBenchmarksCard />
     </div>
   );
 }
@@ -244,6 +368,7 @@ function DataManagementTab() {
   const prismPortfolio = useStore((s) => s.prismPortfolio);
   const loadPrismData = useStore((s) => s.loadPrismData);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const csvFileInputRef = useRef<HTMLInputElement>(null);
 
   const handleExportJson = useCallback(() => {
     const json = exportToJson(prismProjects, prismIdeas, prismPortfolio);
@@ -310,6 +435,37 @@ function DataManagementTab() {
     [loadPrismData],
   );
 
+  const handleImportCsv = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const text = e.target?.result;
+        if (typeof text !== 'string') {
+          toast.error('Failed to read file');
+          return;
+        }
+
+        const portfolioId = prismPortfolio?.id ?? 'imported-portfolio';
+        const projects = importProjectsFromCsv(text, portfolioId);
+        if (projects.length === 0) {
+          toast.error('No valid projects found in CSV. Check that the "name" column is filled.');
+          return;
+        }
+
+        saveProjectsToStorage(projects);
+        loadPrismData();
+        toast.success(`Imported ${projects.length} project${projects.length === 1 ? '' : 's'} from CSV`);
+      };
+      reader.readAsText(file);
+
+      if (csvFileInputRef.current) csvFileInputRef.current.value = '';
+    },
+    [loadPrismData, prismPortfolio],
+  );
+
   const handleLoadDemo = useCallback(() => {
     saveProjectsToStorage(DEMO_PROJECTS);
     if (typeof window !== 'undefined') {
@@ -356,10 +512,10 @@ function DataManagementTab() {
         <CardHeader>
           <CardTitle>Import</CardTitle>
           <CardDescription>
-            Load a PrismOS JSON export file. This replaces all current data.
+            Load projects from a CSV file or a PrismOS JSON export. This merges or replaces current data.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-3">
           <input
             ref={fileInputRef}
             type="file"
@@ -368,14 +524,41 @@ function DataManagementTab() {
             className="hidden"
             data-testid="import-file-input"
           />
-          <Button
-            variant="outline"
-            onClick={() => fileInputRef.current?.click()}
-            data-testid="import-json-btn"
-          >
-            <Upload className="mr-2 h-4 w-4" />
-            Import JSON
-          </Button>
+          <input
+            ref={csvFileInputRef}
+            type="file"
+            accept=".csv"
+            onChange={handleImportCsv}
+            className="hidden"
+            data-testid="import-csv-file-input"
+          />
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              onClick={() => csvFileInputRef.current?.click()}
+              data-testid="import-csv-btn"
+            >
+              <FileSpreadsheet className="mr-2 h-4 w-4" />
+              Import CSV
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => fileInputRef.current?.click()}
+              data-testid="import-json-btn"
+            >
+              <Upload className="mr-2 h-4 w-4" />
+              Import JSON
+            </Button>
+            <Button variant="ghost" size="sm" asChild>
+              <a href="/prismos-import-template.csv" download="prismos-import-template.csv">
+                <Download className="mr-2 h-4 w-4" />
+                Download Template
+              </a>
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Fill in the CSV template in Excel or Google Sheets, then import. Use JSON for full PrismOS exports.
+          </p>
         </CardContent>
       </Card>
 

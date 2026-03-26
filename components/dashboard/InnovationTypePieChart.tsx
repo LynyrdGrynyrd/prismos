@@ -1,82 +1,55 @@
 'use client';
 
 import { memo, useMemo } from 'react';
-import { Cell, Label, Pie, PieChart, ResponsiveContainer } from 'recharts';
-import type { PieLabelRenderProps } from 'recharts';
+import { useRouter } from 'next/navigation';
+import {
+  Bar,
+  BarChart,
+  Cell,
+  LabelList,
+  ResponsiveContainer,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { useStore } from '@/store';
 import { calculateBucketAllocation } from '@/lib/portfolio-analytics';
 
-/**
- * Muted-then-accent palette for innovation type donut.
- * Max 5 slices per spec. WCAG AA compliant hues.
- */
 const TYPE_COLORS: Record<string, string> = {
-  Incremental: '#6B7280',     // gray-500
-  Adjacent: '#D97706',        // amber-600
+  Incremental: '#6B7280',      // gray-500
+  Adjacent: '#D97706',         // amber-600
   Transformational: '#7C3AED', // violet-600
   Radical: '#DC2626',          // red-600
 };
 
 const DEFAULT_COLOR = '#94A3B8'; // slate-400
 
-interface PieSlice {
+interface BarEntry {
   name: string;
   value: number;
-  actualPercent: number;
-  targetPercent: number;
+  label: string;
   fill: string;
 }
 
-/**
- * Custom label rendered directly on slices (no legend).
- * Shows type name + actual% vs target%.
- * Accepts PieLabelRenderProps and reads custom fields from the payload.
- */
-function renderDirectLabel(props: PieLabelRenderProps) {
-  const cx = Number(props.cx ?? 0);
-  const cy = Number(props.cy ?? 0);
-  const midAngle = Number(props.midAngle ?? 0);
-  const outerRadius = Number(props.outerRadius ?? 0);
-  const name = String(props.name ?? '');
-  // Custom fields from PieSlice are passed through by Recharts alongside standard props
-  const { actualPercent: rawActual, targetPercent: rawTarget } = props as PieLabelRenderProps & {
-    actualPercent?: number;
-    targetPercent?: number;
-  };
-  const actualPercent = Number(rawActual ?? 0);
-  const targetPercent = Number(rawTarget ?? 0);
-
-  const RADIAN = Math.PI / 180;
-  const radius = outerRadius + 24;
-  const x = cx + radius * Math.cos(-midAngle * RADIAN);
-  const y = cy + radius * Math.sin(-midAngle * RADIAN);
-
-  return (
-    <text
-      x={x}
-      y={y}
-      textAnchor={x > cx ? 'start' : 'end'}
-      dominantBaseline="central"
-      className="fill-foreground text-[11px]"
-    >
-      <tspan fontWeight={600}>{name}</tspan>
-      <tspan x={x} dy={14} className="fill-muted-foreground text-[10px]">
-        {actualPercent.toFixed(0)}% actual / {targetPercent.toFixed(0)}% target
-      </tspan>
-    </text>
-  );
+interface InnovationTypePieChartProps {
+  filterType?: string | null;
 }
 
-export const InnovationTypePieChart = memo(function InnovationTypePieChart() {
+export const InnovationTypePieChart = memo(function InnovationTypePieChart({
+  filterType,
+}: InnovationTypePieChartProps) {
+  const router = useRouter();
   const prismProjects = useStore((s) => s.prismProjects);
   const prismPortfolio = useStore((s) => s.prismPortfolio);
 
-  const slices = useMemo((): PieSlice[] => {
+  const bars = useMemo((): BarEntry[] => {
     const buckets = prismPortfolio?.settings?.strategicBuckets ?? [];
+
     if (buckets.length === 0) {
-      // Fallback: count by innovationType directly
       const active = prismProjects.filter(
-        (p) => p.status !== 'killed' && p.status !== 'completed',
+        (p) =>
+          p.status !== 'killed' &&
+          p.status !== 'completed' &&
+          (!filterType || p.innovationType.toLowerCase() === filterType.toLowerCase()),
       );
       const counts = new Map<string, number>();
       for (const p of active) {
@@ -84,60 +57,68 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart() {
         counts.set(type, (counts.get(type) ?? 0) + 1);
       }
       const total = active.length || 1;
-      return Array.from(counts.entries()).map(([name, count]) => ({
-        name,
-        value: count,
-        actualPercent: (count / total) * 100,
-        targetPercent: 0,
-        fill: TYPE_COLORS[name] ?? DEFAULT_COLOR,
-      }));
+      return Array.from(counts.entries()).map(([name, count]) => {
+        const pct = Math.round((count / total) * 100);
+        return {
+          name,
+          value: count,
+          label: `${name} — ${count} (${pct}%)`,
+          fill: TYPE_COLORS[name] ?? DEFAULT_COLOR,
+        };
+      });
     }
 
-    const allocations = calculateBucketAllocation(prismProjects, buckets);
+    const filteredForBuckets = filterType
+      ? prismProjects.filter(
+          (p) => p.innovationType.toLowerCase() === filterType.toLowerCase(),
+        )
+      : prismProjects;
+    const allocations = calculateBucketAllocation(filteredForBuckets, buckets);
     return allocations
       .filter((a) => a.projectCount > 0)
       .map((a) => ({
         name: a.bucketName,
         value: a.projectCount,
-        actualPercent: a.actualPercent,
-        targetPercent: a.targetPercent,
+        label: `${a.bucketName} — ${a.projectCount} (${Math.round(a.actualPercent)}%)`,
         fill: TYPE_COLORS[a.bucketName] ?? DEFAULT_COLOR,
       }));
-  }, [prismProjects, prismPortfolio]);
+  }, [prismProjects, prismPortfolio, filterType]);
 
-  const totalProjects = slices.reduce((s, sl) => s + sl.value, 0);
+  const totalProjects = bars.reduce((s, b) => s + b.value, 0);
 
   return (
     <div>
       <p className="mb-3 text-sm font-semibold">
         {totalProjects === 0
           ? 'No Active Projects by Type'
-          : `${totalProjects} Projects Across ${slices.length} Types`}
+          : `${totalProjects} Projects Across ${bars.length} Types`}
       </p>
-      <ResponsiveContainer width="100%" height={280}>
-        <PieChart>
-          <Pie
-            data={slices}
+      <ResponsiveContainer width="100%" height={Math.max(bars.length * 52, 120)}>
+        <BarChart
+          data={bars}
+          layout="vertical"
+          margin={{ top: 4, right: 16, bottom: 4, left: 0 }}
+          aria-label="Innovation type distribution bar chart"
+        >
+          <XAxis type="number" hide />
+          <YAxis type="category" dataKey="name" hide />
+          <Bar
             dataKey="value"
-            nameKey="name"
-            cx="50%"
-            cy="50%"
-            innerRadius={50}
-            outerRadius={85}
-            paddingAngle={2}
-            label={renderDirectLabel}
-            labelLine={false}
+            radius={[0, 4, 4, 0]}
+            isAnimationActive={false}
+            style={{ cursor: 'pointer' }}
+            onClick={(entry) => { if (entry?.name) router.push(`/pipeline?type=${entry.name}`); }}
           >
-            {slices.map((s) => (
-              <Cell key={s.name} fill={s.fill} />
+            {bars.map((b) => (
+              <Cell key={b.name} fill={b.fill} />
             ))}
-            <Label
-              value={`${totalProjects}`}
-              position="center"
-              className="fill-foreground text-lg font-bold"
+            <LabelList
+              dataKey="label"
+              position="insideLeft"
+              style={{ fill: '#ffffff', fontSize: 12, fontWeight: 500 }}
             />
-          </Pie>
-        </PieChart>
+          </Bar>
+        </BarChart>
       </ResponsiveContainer>
     </div>
   );

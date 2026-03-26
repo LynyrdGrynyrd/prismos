@@ -1,10 +1,13 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import { Plus } from 'lucide-react';
+import { Download, Plus, LayoutGrid, TableProperties } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useStore } from '@/store';
+import { exportProjectsToCsv } from '@/lib/import-export';
 import { PipelineFilterBar } from './PipelineFilterBar';
 import { ProjectGridView } from './ProjectGridView';
+import { PortfolioOnAPageView } from './PortfolioOnAPageView';
 import { AddPrismProjectModal } from './AddPrismProjectModal';
 
 /**
@@ -17,6 +20,19 @@ export function PipelinePageContent() {
   const [innovationTypeFilter, setInnovationTypeFilter] = useState<string[]>([]);
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<'grid' | 'page'>('grid');
+  const prismProjects = useStore((s) => s.prismProjects);
+
+  const handleExportCsv = useCallback(() => {
+    const csv = exportProjectsToCsv(prismProjects);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'prismos-pipeline.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+  }, [prismProjects]);
 
   const handleClearFilters = useCallback(() => {
     setSearchQuery('');
@@ -34,10 +50,40 @@ export function PipelinePageContent() {
             Review and filter innovation projects across the portfolio.
           </p>
         </div>
-        <Button onClick={() => setAddModalOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
-          Add Project
-        </Button>
+        <div className="flex items-center gap-2">
+          <div className="flex items-center rounded-md border">
+            <Button
+              variant={viewMode === 'grid' ? 'default' : 'ghost'}
+              size="sm"
+              className="rounded-r-none border-0"
+              onClick={() => setViewMode('grid')}
+              aria-pressed={viewMode === 'grid'}
+              aria-label="Grid view"
+            >
+              <LayoutGrid className="h-4 w-4" />
+              <span className="ml-1 hidden sm:inline">Grid</span>
+            </Button>
+            <Button
+              variant={viewMode === 'page' ? 'default' : 'ghost'}
+              size="sm"
+              className="rounded-l-none border-0"
+              onClick={() => setViewMode('page')}
+              aria-pressed={viewMode === 'page'}
+              aria-label="Portfolio on a Page view"
+            >
+              <TableProperties className="h-4 w-4" />
+              <span className="ml-1 hidden sm:inline">Page</span>
+            </Button>
+          </div>
+          <Button variant="outline" size="sm" onClick={handleExportCsv}>
+            <Download className="mr-2 h-4 w-4" />
+            Export CSV
+          </Button>
+          <Button onClick={() => setAddModalOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add Project
+          </Button>
+        </div>
       </div>
 
       <PipelineFilterBar
@@ -53,12 +99,21 @@ export function PipelinePageContent() {
       />
 
       <div id="tour-pipeline-grid">
-        <ProjectGridView
-          searchQuery={searchQuery}
-          stageFilter={stageFilter}
-          innovationTypeFilter={innovationTypeFilter}
-          statusFilter={statusFilter}
-        />
+        {viewMode === 'grid' ? (
+          <ProjectGridView
+            searchQuery={searchQuery}
+            stageFilter={stageFilter}
+            innovationTypeFilter={innovationTypeFilter}
+            statusFilter={statusFilter}
+          />
+        ) : (
+          <PortfolioOnAPageView
+            searchQuery={searchQuery}
+            stageFilter={stageFilter}
+            innovationTypeFilter={innovationTypeFilter}
+            statusFilter={statusFilter}
+          />
+        )}
       </div>
 
       <AddPrismProjectModal open={addModalOpen} onOpenChange={setAddModalOpen} />

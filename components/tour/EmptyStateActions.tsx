@@ -1,6 +1,7 @@
 'use client';
 
-import { Compass, Database, PlusCircle } from 'lucide-react';
+import { useState } from 'react';
+import { Compass, Database, PlusCircle, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,9 +14,26 @@ import { useGuidedTour } from './GuidedTour';
 export function EmptyStateActions() {
   const { startTour } = useGuidedTour();
   const router = useRouter();
+  const [dismissed, setDismissed] = useState(() =>
+    typeof window !== 'undefined' && localStorage.getItem('prismos-welcome-dismissed') === 'true'
+  );
+
+  const handleDismiss = () => {
+    localStorage.setItem('prismos-welcome-dismissed', 'true');
+    setDismissed(true);
+  };
+
+  if (dismissed) return null;
 
   return (
-    <Card className="border-amber-200 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-950/30">
+    <Card className="relative border-amber-200 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-950/30">
+      <button
+        onClick={handleDismiss}
+        className="absolute top-3 right-3 text-muted-foreground hover:text-foreground transition-colors"
+        aria-label="Close welcome card"
+      >
+        <X className="h-5 w-5" />
+      </button>
       <CardHeader className="pb-3">
         <CardTitle className="text-lg">Welcome to PrismOS</CardTitle>
         <CardDescription>
@@ -40,6 +58,7 @@ export function EmptyStateActions() {
             className="h-auto flex-col gap-2 py-4"
             onClick={() => {
               // Demo data is loaded by default on first visit — just scroll down
+              handleDismiss();
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           >
