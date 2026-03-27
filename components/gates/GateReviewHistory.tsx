@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Check, X, Pause, RefreshCw, ChevronDown, ChevronUp, ClipboardList } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -140,11 +140,14 @@ function ReviewCard({ review }: { review: GateReviewRecord }) {
 }
 
 export function GateReviewHistory({ projectId }: Props) {
-  const reviews = useStore((s) =>
-    s.gateReviews
-      .filter((r) => r.projectId === projectId)
-      .slice()
-      .sort((a, b) => new Date(b.reviewDate).getTime() - new Date(a.reviewDate).getTime()),
+  const allReviews = useStore((s) => s.gateReviews);
+  const reviews = useMemo(
+    () =>
+      allReviews
+        .filter((r) => r.projectId === projectId)
+        .slice()
+        .sort((a, b) => new Date(b.reviewDate).getTime() - new Date(a.reviewDate).getTime()),
+    [allReviews, projectId],
   );
 
   if (reviews.length === 0) {
