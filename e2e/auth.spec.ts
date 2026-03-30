@@ -1,0 +1,82 @@
+import { test, expect } from '@playwright/test';
+
+test.describe('localStorage mode (no auth)', () => {
+  test('dashboard loads without sign-in', async ({ page }) => {
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    await expect(page).not.toHaveURL(/sign-in/);
+    await expect(page.locator('body')).not.toContainText('Sign In');
+  });
+
+  test('sign-in page renders but is not enforced', async ({ page }) => {
+    await page.goto('/sign-in');
+    await expect(page.locator('body')).toBeVisible();
+  });
+
+  test('sign-up page renders', async ({ page }) => {
+    await page.goto('/sign-up');
+    await expect(page.locator('body')).toBeVisible();
+  });
+});
+
+test.describe('auth UI components', () => {
+  test('sign-in form has email, password, and passkey button', async ({ page }) => {
+    await page.goto('/sign-in');
+    await expect(page.getByLabel(/email/i)).toBeVisible();
+    await expect(page.getByLabel(/password/i)).toBeVisible();
+    await expect(page.getByRole('button', { name: /passkey/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /sign up/i })).toBeVisible();
+  });
+
+  test('sign-up form has name, email, password, and invite token fields', async ({ page }) => {
+    await page.goto('/sign-up');
+    await expect(page.getByLabel(/name/i)).toBeVisible();
+    await expect(page.getByLabel(/email/i)).toBeVisible();
+    await expect(page.getByLabel(/password/i)).toBeVisible();
+    await expect(page.getByLabel(/invite|token/i)).toBeVisible();
+    await expect(page.getByRole('link', { name: /sign in/i })).toBeVisible();
+  });
+
+  test('sign-up with token pre-filled from URL', async ({ page }) => {
+    await page.goto('/sign-up?token=test-invite-token');
+    const tokenInput = page.getByLabel(/invite|token/i);
+    await expect(tokenInput).toHaveValue('test-invite-token');
+  });
+
+  test('sign-in form shows validation errors on empty submit', async ({ page }) => {
+    await page.goto('/sign-in');
+    await page.getByRole('button', { name: /sign in/i }).first().click();
+    await expect(page.locator('body')).toContainText(/email|password/i);
+  });
+
+  test('sign-up form shows validation errors on empty submit', async ({ page }) => {
+    await page.goto('/sign-up');
+    await page.getByRole('button', { name: /sign up|create|register/i }).first().click();
+    await expect(page.locator('body')).toContainText(/email|password|name/i);
+  });
+});
+
+test.describe('auth navigation', () => {
+  test('sign-in page links to sign-up', async ({ page }) => {
+    await page.goto('/sign-in');
+    await page.getByRole('link', { name: /sign up/i }).click();
+    await expect(page).toHaveURL(/sign-up/);
+  });
+
+  test('sign-up page links to sign-in', async ({ page }) => {
+    await page.goto('/sign-up');
+    await page.getByRole('link', { name: /sign in/i }).click();
+    await expect(page).toHaveURL(/sign-in/);
+  });
+
+  test('health endpoint returns ok', async ({ request }) => {
+    const response = await request.get('/api/health');
+    expect(response.ok()).toBeTruthy();
+    const body = await response.json();
+    expect(body.status).toBe('ok');
+    expect(body.mode).toBe('localStorage');
+  });
+});
+
+// TODO: DB-mode auth flow tests (sign-up → sign-in → session) require a running database.
+// Set PRISMOS_DB and NEXT_PUBLIC_AUTH_ENABLED to enable and add full flow tests here.

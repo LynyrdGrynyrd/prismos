@@ -11,6 +11,7 @@
  */
 
 import { produce } from 'immer';
+import { toast } from 'sonner';
 import type { StateCreator } from 'zustand';
 import { PortfolioSettingsSchema } from '@/types/prism-portfolio';
 import type { PortfolioSettings, StrategicBucket, PsModelConfig } from '@/types/prism-portfolio';
@@ -18,6 +19,7 @@ import { DEFAULT_PS_MODEL } from '@/data/constants';
 import { calculateRdMetrics } from '@/lib/rd-metrics';
 import type { RdMetrics } from '@/types/rd-metrics';
 import type { AppStore } from './index';
+import { tryGetDAL, isDALInitialized } from './dal-provider';
 
 // ---------------------------------------------------------------------------
 // localStorage keys
@@ -181,7 +183,7 @@ export interface PrismPortfolioSlice {
   portfolioRevenue: number;
   /** Gridlock threshold: max active projects before gridlock warning. */
   gridlockThreshold: number;
-  /** Load portfolio settings from localStorage (or use defaults). */
+  /** Load portfolio settings from DAL (with localStorage fallback) or localStorage. */
   loadPortfolioSettings: () => void;
   /** Set portfolio revenue and persist to localStorage. */
   setPortfolioRevenue: (n: number) => void;
@@ -222,6 +224,27 @@ export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPort
   gridlockThreshold: 10,
 
   loadPortfolioSettings: () => {
+    if (isDALInitialized()) {
+      tryGetDAL()?.portfolio.get()
+        .then((settings) => {
+          const analytics = loadAnalyticsFromStorage();
+          if (settings) {
+            saveToStorage(settings);
+            set({ portfolioSettings: settings, ...analytics });
+          } else {
+            const localSettings = loadFromStorage();
+            set({ portfolioSettings: localSettings, ...analytics });
+          }
+        })
+        .catch((err) => {
+          console.error('[prism-portfolio-slice] DAL load failed, falling back to localStorage', err);
+          const settings = loadFromStorage();
+          const analytics = loadAnalyticsFromStorage();
+          set({ portfolioSettings: settings, ...analytics });
+        });
+      return;
+    }
+
     const settings = loadFromStorage();
     const analytics = loadAnalyticsFromStorage();
     set({ portfolioSettings: settings, ...analytics });
@@ -267,6 +290,9 @@ export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPort
         saveToStorage(state.portfolioSettings);
       }),
     );
+    if (isDALInitialized()) {
+      tryGetDAL()?.portfolio.upsert(get().portfolioSettings).catch(toast.error);
+    }
   },
 
   updateDiscountRate: (rate) => {
@@ -276,6 +302,9 @@ export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPort
         saveToStorage(state.portfolioSettings);
       }),
     );
+    if (isDALInitialized()) {
+      tryGetDAL()?.portfolio.upsert(get().portfolioSettings).catch(toast.error);
+    }
   },
 
   updatePsModel: (config) => {
@@ -285,6 +314,9 @@ export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPort
         saveToStorage(state.portfolioSettings);
       }),
     );
+    if (isDALInitialized()) {
+      tryGetDAL()?.portfolio.upsert(get().portfolioSettings).catch(toast.error);
+    }
   },
 
   updateNpviLookbackYears: (years) => {
@@ -294,5 +326,8 @@ export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPort
         saveToStorage(state.portfolioSettings);
       }),
     );
+    if (isDALInitialized()) {
+      tryGetDAL()?.portfolio.upsert(get().portfolioSettings).catch(toast.error);
+    }
   },
 });

@@ -31,8 +31,8 @@ export function hasPermission(role: UserRole, permission: Permission): boolean {
   return ROLE_PERMISSIONS[role]?.includes(permission) ?? false;
 }
 
-export function getUserRole(publicMetadata: Record<string, unknown>): UserRole {
-  const role = publicMetadata.role;
+export function getUserRole(user: { role?: string } | Record<string, unknown>): UserRole {
+  const role = typeof user === 'object' && user !== null && 'role' in user ? user.role : undefined;
 
   if (role === 'director' || role === 'evaluator' || role === 'viewer') {
     return role;

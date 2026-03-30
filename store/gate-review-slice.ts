@@ -6,10 +6,12 @@
  */
 
 import { produce } from 'immer';
+import { toast } from 'sonner';
 import type { StateCreator } from 'zustand';
 import { GateReviewRecordSchema } from '@/types/gate-review';
 import type { GateReviewRecord } from '@/types/gate-review';
 import type { AppStore } from './index';
+import { tryGetDAL, isDALInitialized } from './dal-provider';
 
 // ---------------------------------------------------------------------------
 // localStorage key
@@ -63,7 +65,7 @@ function saveToStorage(records: GateReviewRecord[]): void {
 export interface GateReviewSlice {
   /** All persisted gate review records. */
   gateReviews: GateReviewRecord[];
-  /** Load gate reviews from localStorage. */
+  /** Load gate reviews from DAL (with localStorage fallback) or localStorage. */
   loadGateReviews: () => void;
   /** Add a new gate review record. Generates id and timestamps. */
   addGateReview: (record: Omit<GateReviewRecord, 'id' | 'createdAt' | 'updatedAt'>) => void;
@@ -81,8 +83,20 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
   gateReviews: [],
 
   loadGateReviews: () => {
-    const records = loadFromStorage();
-    set({ gateReviews: records });
+    if (isDALInitialized()) {
+      tryGetDAL()?.gateReviews.list()
+        .then((records) => {
+          saveToStorage(records);
+          set({ gateReviews: records });
+        })
+        .catch((err) => {
+          console.error('[gate-review-slice] DAL load failed, falling back to localStorage', err);
+          set({ gateReviews: loadFromStorage() });
+        });
+      return;
+    }
+
+    set({ gateReviews: loadFromStorage() });
   },
 
   addGateReview: (record) => {
@@ -100,9 +114,15 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
         saveToStorage(state.gateReviews);
       }),
     );
+
+    if (isDALInitialized()) {
+      tryGetDAL()?.gateReviews.create(newRecord).catch(toast.error);
+    }
   },
 
   updateGateReview: (id, patch) => {
+    let updated: GateReviewRecord | undefined;
+
     set(
       produce((state: GateReviewSlice) => {
         const idx = state.gateReviews.findIndex(r => r.id === id);
@@ -112,9 +132,14 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
           ...patch,
           updatedAt: new Date().toISOString(),
         };
+        updated = state.gateReviews[idx];
         saveToStorage(state.gateReviews);
       }),
     );
+
+    if (isDALInitialized() && updated) {
+      tryGetDAL()?.gateReviews.update(id, updated).catch(toast.error);
+    }
   },
 
   deleteGateReview: (id) => {
@@ -124,5 +149,9 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
         saveToStorage(state.gateReviews);
       }),
     );
+
+    if (isDALInitialized()) {
+      tryGetDAL()?.gateReviews.delete(id).catch(toast.error);
+    }
   },
 });

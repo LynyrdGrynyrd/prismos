@@ -1,0 +1,19 @@
+services:
+  prismos:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - PRISMOS_DB=file:/data/prismos.db
+      - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET}
+      - BETTER_AUTH_URL=http://localhost:3000
+      - NEXT_PUBLIC_AUTH_ENABLED=true
+    volumes:
+      - prismos-data:/data
+    develop:
+      watch:
+        - action: rebuild
+          path: ./package.json
+
+volumes:
+  prismos-data:

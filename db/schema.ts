@@ -1,0 +1,210 @@
+/**
+ * PrismOS Drizzle ORM schema — SQLite (libsql/Turso).
+ *
+ * Better Auth tables use exact column names expected by the Better Auth adapter.
+ * PrismOS entity tables mirror the Zod schemas in types/ with JSON columns for
+ * nested objects/arrays.
+ */
+
+import { sqliteTable, text, integer, real, primaryKey } from 'drizzle-orm/sqlite-core';
+
+// ---------------------------------------------------------------------------
+// Better Auth tables
+// ---------------------------------------------------------------------------
+
+export const user = sqliteTable('user', {
+  id: text('id').primaryKey(),
+  email: text('email').unique().notNull(),
+  name: text('name'),
+  emailVerified: integer('emailVerified', { mode: 'boolean' }),
+  image: text('image'),
+  role: text('role').default('viewer'),
+  createdAt: integer('createdAt'),
+  updatedAt: integer('updatedAt'),
+});
+
+export const session = sqliteTable('session', {
+  id: text('id').primaryKey(),
+  userId: text('userId')
+    .notNull()
+    .references(() => user.id),
+  token: text('token').unique().notNull(),
+  expiresAt: integer('expiresAt').notNull(),
+  ipAddress: text('ipAddress'),
+  userAgent: text('userAgent'),
+});
+
+export const account = sqliteTable('account', {
+  id: text('id').primaryKey(),
+  userId: text('userId')
+    .notNull()
+    .references(() => user.id),
+  providerId: text('providerId').notNull(),
+  providerAccountId: text('providerAccountId').notNull(),
+  accessToken: text('accessToken'),
+  refreshToken: text('refreshToken'),
+  expiresAt: integer('expiresAt'),
+});
+
+export const verification = sqliteTable('verification', {
+  id: text('id').primaryKey(),
+  identifier: text('identifier').notNull(),
+  value: text('value').notNull(),
+  expiresAt: integer('expiresAt').notNull(),
+});
+
+export const passkey = sqliteTable('passkey', {
+  id: text('id').primaryKey(),
+  userId: text('userId')
+    .notNull()
+    .references(() => user.id),
+  name: text('name'),
+  publicKey: text('publicKey').notNull(),
+  credentialId: text('credentialId').unique().notNull(),
+  counter: integer('counter').notNull().default(0),
+  deviceType: text('deviceType'),
+  backedUp: integer('backedUp', { mode: 'boolean' }),
+  transports: text('transports'),
+  createdAt: integer('createdAt'),
+});
+
+export const twoFactor = sqliteTable('twoFactor', {
+  id: text('id').primaryKey(),
+  userId: text('userId')
+    .notNull()
+    .references(() => user.id),
+  secret: text('secret').notNull(),
+  backupCodes: text('backupCodes').notNull(),
+});
+
+// ---------------------------------------------------------------------------
+// PrismOS entity tables
+// ---------------------------------------------------------------------------
+
+export const projects = sqliteTable('projects', {
+  id: text('id').primaryKey(),
+  portfolioId: text('portfolioId'),
+  name: text('name').notNull(),
+  description: text('description'),
+  status: text('status').notNull().default('active'),
+  stage: text('stage').notNull().default('discovery'),
+  processVariant: text('processVariant'),
+  trackType: text('trackType'),
+  trl: integer('trl'),
+  innovationType: text('innovationType'),
+  gateNumber: integer('gateNumber'),
+  /** JSON: ProjectFinancials */
+  financials: text('financials'),
+  /** JSON: PrismEvaluationModel[] */
+  prismEvaluations: text('prismEvaluations'),
+  /** JSON: GateDecisionModel[] */
+  gateDecisions: text('gateDecisions'),
+  /** JSON: ProjectCanvas */
+  canvas: text('canvas'),
+  /** JSON: TeamMember[] */
+  team: text('team'),
+  /** JSON: string[] */
+  tags: text('tags'),
+  createdAt: integer('createdAt'),
+  updatedAt: integer('updatedAt'),
+});
+
+export const ideas = sqliteTable('ideas', {
+  id: text('id').primaryKey(),
+  title: text('title').notNull(),
+  description: text('description'),
+  status: text('status').default('submitted'),
+  submittedBy: text('submittedBy'),
+  submittedAt: integer('submittedAt'),
+  promotedToProjectId: text('promotedToProjectId'),
+  /** JSON: string[] */
+  tags: text('tags'),
+});
+
+export const portfolios = sqliteTable('portfolios', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  description: text('description'),
+  /** JSON: PortfolioSettings */
+  settings: text('settings'),
+  createdAt: integer('createdAt'),
+  updatedAt: integer('updatedAt'),
+});
+
+export const gateReviews = sqliteTable('gateReviews', {
+  id: text('id').primaryKey(),
+  projectId: text('projectId')
+    .notNull()
+    .references(() => projects.id, { onDelete: 'cascade' }),
+  gateNumber: integer('gateNumber').notNull(),
+  decision: text('decision'),
+  rationale: text('rationale'),
+  reviewDate: text('reviewDate'),
+  /** JSON: GateReviewAttendee[] */
+  attendees: text('attendees'),
+  /** JSON: GateDeliverable[] */
+  deliverables: text('deliverables'),
+  /** JSON: string[] — must-meet / should-meet conditions */
+  conditions: text('conditions'),
+  createdAt: integer('createdAt'),
+});
+
+export const scenarios = sqliteTable('scenarios', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  resourceUnit: text('resourceUnit'),
+  resourceConstraint: real('resourceConstraint'),
+  createdAt: integer('createdAt'),
+});
+
+export const scenarioProjects = sqliteTable(
+  'scenarioProjects',
+  {
+    scenarioId: text('scenarioId')
+      .notNull()
+      .references(() => scenarios.id, { onDelete: 'cascade' }),
+    projectId: text('projectId')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.scenarioId, t.projectId] }),
+  }),
+);
+
+export const postLaunchReviews = sqliteTable('postLaunchReviews', {
+  id: text('id').primaryKey(),
+  projectId: text('projectId')
+    .notNull()
+    .references(() => projects.id, { onDelete: 'cascade' }),
+  actualRevenue12m: real('actualRevenue12m'),
+  projectedRevenue12m: real('projectedRevenue12m'),
+  actualCost: real('actualCost'),
+  projectedCost: real('projectedCost'),
+  actualTimeline: text('actualTimeline'),
+  projectedTimeline: text('projectedTimeline'),
+  metFinancialObjectives: integer('metFinancialObjectives', { mode: 'boolean' }),
+  reviewerName: text('reviewerName'),
+  lessonsLearned: text('lessonsLearned'),
+  /** JSON: string[] */
+  lessonTags: text('lessonTags'),
+  reviewDate: text('reviewDate'),
+  createdAt: integer('createdAt'),
+});
+
+export const settings = sqliteTable('settings', {
+  id: text('id').primaryKey(),
+  key: text('key').unique().notNull(),
+  /** JSON: arbitrary value */
+  value: text('value'),
+});
+
+export const inviteTokens = sqliteTable('inviteTokens', {
+  id: text('id').primaryKey(),
+  token: text('token').unique().notNull(),
+  role: text('role').notNull().default('evaluator'),
+  createdBy: text('createdBy').references(() => user.id),
+  usedBy: text('usedBy').references(() => user.id),
+  expiresAt: integer('expiresAt'),
+  createdAt: integer('createdAt'),
+});

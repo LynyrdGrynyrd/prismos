@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { UserMenu } from '@/components/auth/UserMenu';
 import {
   BookOpen,
   FlaskConical,
@@ -90,6 +91,11 @@ export function AppSidebar() {
         </nav>
       </SidebarContent>
       <SidebarFooter>
+        {!!process.env.NEXT_PUBLIC_AUTH_ENABLED && (
+          <div className="px-2 pb-1">
+            <UserMenu />
+          </div>
+        )}
         <div className="space-y-1 px-2 pb-2 text-xs text-sidebar-foreground/50 group-data-[collapsible=icon]:hidden">
           <p>
             Based on Cooper&apos;s published frameworks

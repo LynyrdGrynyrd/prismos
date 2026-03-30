@@ -59,33 +59,44 @@ function createLocalStorageRepo(): Repository {
 
 Every read from localStorage passes through Zod schemas before entering the store. Invalid data falls back to seed data with a console warning. This prevents corrupt localStorage from crashing the app.
 
-## Future: Turso Migration Path
+## Phase 4: Drizzle DAL + Better Auth (In Progress)
 
-When ready to add multi-user or server-side persistence:
+PrismOS slices are being migrated from raw localStorage to a three-DAL architecture:
 
-1. Create `createTursoRepo()` implementing the same `Repository` interface
-2. Create `app/api/` routes that call the Turso repo server-side (`@libsql/client` cannot run in browser)
-3. Create `createApiRepo()` that calls those API routes from the client — same `Repository` interface
-4. Swap the repo instantiation in the store provider
-5. Add a migration script to move localStorage data to Turso on first load
-6. Components, hooks, and store slices remain unchanged
+```
+localStorage mode (default):
+  StoreProvider → dal-client.ts → window.localStorage
 
-**Important:** The repo abstraction is necessary but not sufficient for the Turso swap. Because `@libsql/client` is server-only, Turso requires API route intermediaries (`app/api/projects/route.ts`, etc.). The localStorage repo runs client-side directly; the Turso repo will be a thin client that calls Next.js API routes. Plan for this in Phase 3.
+DB mode (PRISMOS_DB set):
+  StoreProvider → dal-api.ts → fetch('/api/dal/...') → dal-server.ts → Drizzle/libsql
+```
 
-### Why Turso over Postgres/Supabase
+**Key constraint:** `@libsql/client` cannot run in the browser. In DB mode, client-side Zustand slices call Next.js API routes (`app/api/dal/`) which are thin wrappers around the server-side Drizzle DAL. All API routes are auth-gated via Better Auth session checks.
 
-- SQLite semantics — simpler schema, no ORM needed
-- Edge-compatible — works from Vercel serverless functions
-- Free tier — 500 databases, 9GB storage, 25M row reads/month
-- Embedded replicas — can run a local SQLite for offline-first if needed later
-- libSQL driver — tiny client, no heavy SDK
+### Three DAL Implementations
+
+| File | Runtime | Used When |
+|-|-|-|
+| `lib/dal-client.ts` | Browser | localStorage mode (default, no auth) |
+| `lib/dal-api.ts` | Browser | DB mode — calls `/api/dal/*` routes via fetch |
+| `lib/dal-server.ts` | Node.js | API routes only — Drizzle queries against libsql |
+
+### Auth: Better Auth (replaces Clerk)
+
+Better Auth is self-hosted (no SaaS dependency), supports passkeys + TOTP 2FA, and stores sessions in the same libsql database. Sign-up is invite-only after the first user (who becomes admin/director).
+
+### Why Drizzle ORM over raw @libsql/client
+
+- Schema management + generated migrations (committed to version control)
+- Type-safe queries aligned with Zod schemas
+- SQLite PRAGMAs (WAL, FK enforcement) configured at connection time
+- Same underlying libsql transport — still supports Turso URLs for cloud deployment
 
 ### Why not Supabase/Postgres
 
 - Overkill for a portfolio tool with <100 projects
 - Row-level security adds auth complexity we don't need yet
-- PostgREST API adds a translation layer between our types and the DB
-- Real-time subscriptions are wasted on a single-user tool
+- SQLite file deployment is simpler for self-hosted Docker
 
 ## Seed Data Flow
 

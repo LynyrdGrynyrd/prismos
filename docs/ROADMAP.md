@@ -78,7 +78,7 @@
 
 | Feature | Description | Source | Effort |
 |-|-|-|-|
-| Multi-user auth (Clerk) | Org-level accounts, user roles (Portfolio Board / PLMT / PMT / Execution). Free tier: 10K MAU. Repo abstraction already has Turso path wired — auth is the remaining unlock. | R15 §Roadmap #1, spec | L |
+| Database + Auth (Better Auth + Drizzle) | SQLite persistence via Drizzle ORM + libsql, Better Auth (passkeys, TOTP 2FA), invite-only sign-up, DAL with API route intermediaries, Docker self-hosting with Caddy TLS. Replaces previously planned Clerk + raw Turso direction. | R15 §Roadmap #1, spec | **In Progress** |
 | Resource allocation dashboard | Capacity planning: researcher FTEs × project resource demand. Pipeline gridlock becomes quantitative. Time-bucket tracking (project work / customer support / admin / exploratory) per ECP (2024) best practices. Strategic bucket targets vs. actual researcher time. | R17 §3, R19 §3.1 | L |
 | Technology roadmap view | Product Innovation Strategy view: planned projects by strategic arena on a 3–5 year timeline. PDMA calls this the #1 business-level success driver. Requires `strategicArena` and `targetLaunchDate` (both already in data model). | R15 §Q1 | M |
 | Multi-portfolio management | Corporate → Business Unit → Portfolio hierarchy. Each portfolio has its own Strategic Buckets targets, resource pools, and gate criteria. Maps to Markham's 5-level governance model (PDMA Ch. 8). | R15 §Roadmap #1 | L |
@@ -105,5 +105,5 @@
 - Effort key: **S** = 1–3 days, **M** = 1–2 weeks, **L** = 1+ month
 - Source key: R15 = `15-pdma-handbook-insights.md`, R16 = `16-fuzzy-payoff-analysis.md`, R17 = `17-rd-metrics-iso56000.md`, R18 = `18-project-canvas-tools.md`, R19 = `19-competitive-landscape-2026.md`
 - Phases 1–2 constitute the v0.x demo and open-source launch series
-- Phases 3–4 require the Turso + Clerk infrastructure already stubbed in the repo abstraction
+- Phase 4 uses Better Auth + Drizzle/libsql (replacing previously planned Clerk + Turso)
 - Phase 5 is a platform play — deferred until there is an active user community to validate demand

@@ -20,6 +20,12 @@ import { calculateAllPrism } from '@/lib/prism-calculator';
 import type { PrismEvaluationModel, PrismRater, PrismRaterScores } from '@/types/prism-evaluation';
 import type { AppStore } from './index';
 import { saveProjectsToStorage } from './prism-storage';
+import { tryGetDAL } from './dal-provider';
+
+function dalWriteError(err: unknown): void {
+  console.error('DAL write failed:', err);
+  toast.error('Save failed — your changes may not persist.');
+}
 
 // ---------------------------------------------------------------------------
 // Slice interface
@@ -92,6 +98,7 @@ export interface PrismEvaluationSlice {
 export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEvaluationSlice> = (set) => ({
 
   createEvaluation: (projectId, evaluation) => {
+    let updated: import('@/types/prism-project').PrismProject | undefined;
     set(
       produce((state: AppStore) => {
         const project = state.prismProjects.find((p) => p.id === projectId);
@@ -109,12 +116,15 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
 
         project.prismEvaluations.push(initialised);
         touchAndPersistProject(state, projectId);
+        updated = project;
         saveProjectsToStorage(state.prismProjects);
       }),
     );
+    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
   },
 
   deleteEvaluation: (projectId, evaluationId) => {
+    let updated: import('@/types/prism-project').PrismProject | undefined;
     set(
       produce((state: AppStore) => {
         const project = state.prismProjects.find((p) => p.id === projectId);
@@ -128,12 +138,15 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
         }
 
         touchAndPersistProject(state, projectId);
+        updated = project;
         saveProjectsToStorage(state.prismProjects);
       }),
     );
+    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
   },
 
   addPrismRater: (projectId, evaluationId, rater) => {
+    let updated: import('@/types/prism-project').PrismProject | undefined;
     set(
       produce((state: AppStore) => {
         const evaluation = findEvaluation(state, projectId, evaluationId);
@@ -150,12 +163,15 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
         evaluation.updatedAt = new Date().toISOString();
 
         touchAndPersistProject(state, projectId);
+        updated = state.prismProjects.find((p) => p.id === projectId);
         saveProjectsToStorage(state.prismProjects);
       }),
     );
+    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
   },
 
   removePrismRater: (projectId, evaluationId, raterId) => {
+    let updated: import('@/types/prism-project').PrismProject | undefined;
     set(
       produce((state: AppStore) => {
         const evaluation = findEvaluation(state, projectId, evaluationId);
@@ -167,12 +183,15 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
         evaluation.updatedAt = new Date().toISOString();
 
         touchAndPersistProject(state, projectId);
+        updated = state.prismProjects.find((p) => p.id === projectId);
         saveProjectsToStorage(state.prismProjects);
       }),
     );
+    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
   },
 
   setRaterScores: (projectId, evaluationId, raterScores) => {
+    let updated: import('@/types/prism-project').PrismProject | undefined;
     set(
       produce((state: AppStore) => {
         const evaluation = findEvaluation(state, projectId, evaluationId);
@@ -189,12 +208,15 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
         evaluation.updatedAt = new Date().toISOString();
 
         touchAndPersistProject(state, projectId);
+        updated = state.prismProjects.find((p) => p.id === projectId);
         saveProjectsToStorage(state.prismProjects);
       }),
     );
+    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
   },
 
   updatePrismRaterScore: (projectId, evaluationId, raterId, criterionId, subFactorId, score) => {
+    let updated: import('@/types/prism-project').PrismProject | undefined;
     set(
       produce((state: AppStore) => {
         const evaluation = findEvaluation(state, projectId, evaluationId);
@@ -231,9 +253,11 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
         evaluation.updatedAt = new Date().toISOString();
 
         touchAndPersistProject(state, projectId);
+        updated = state.prismProjects.find((p) => p.id === projectId);
         saveProjectsToStorage(state.prismProjects);
       }),
     );
+    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
   },
 });
 

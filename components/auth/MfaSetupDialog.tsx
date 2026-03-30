@@ -1,0 +1,197 @@
+'use client';
+
+import { useState } from 'react';
+import { authClient } from '@/lib/auth-client';
+import { toast } from 'sonner';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+
+interface MfaSetupDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+type Step = 'qr' | 'verify' | 'backup';
+
+export function MfaSetupDialog({ open, onOpenChange }: MfaSetupDialogProps) {
+  const [step, setStep] = useState<Step>('qr');
+  const [totpUri, setTotpUri] = useState('');
+  const [backupCodes, setBackupCodes] = useState<string[]>([]);
+  const [verifyCode, setVerifyCode] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  function extractSecret(uri: string): string {
+    try {
+      const match = uri.match(/secret=([A-Z2-7]+)/i);
+      return match ? match[1] : uri;
+    } catch {
+      return uri;
+    }
+  }
+
+  async function enableTwoFactor() {
+    setLoading(true);
+    try {
+      const result = await authClient.twoFactor.enable({ password: '' });
+      if (result?.data?.totpURI) {
+        setTotpUri(result.data.totpURI);
+        setStep('verify');
+      }
+    } catch {
+      toast.error('Failed to enable 2FA');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function verifyTwoFactor() {
+    if (verifyCode.length !== 6) {
+      toast.error('Enter a 6-digit code');
+      return;
+    }
+    setLoading(true);
+    try {
+      const result = await authClient.twoFactor.verifyTotp({ code: verifyCode });
+      const data = result?.data as Record<string, unknown> | undefined;
+      if (data?.backupCodes && Array.isArray(data.backupCodes)) {
+        setBackupCodes(data.backupCodes as string[]);
+      }
+      setStep('backup');
+      toast.success('Two-factor authentication enabled!');
+    } catch {
+      toast.error('Invalid code. Try again.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function copyBackupCodes() {
+    navigator.clipboard.writeText(backupCodes.join('\n')).then(() => {
+      toast.success('Backup codes copied to clipboard');
+    }).catch(() => {
+      toast.error('Failed to copy codes');
+    });
+  }
+
+  function handleClose() {
+    setStep('qr');
+    setTotpUri('');
+    setBackupCodes([]);
+    setVerifyCode('');
+    onOpenChange(false);
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={handleClose}>
+      <DialogContent className="sm:max-w-md">
+        {step === 'qr' && (
+          <>
+            <DialogHeader>
+              <DialogTitle>Enable Two-Factor Authentication</DialogTitle>
+              <DialogDescription>
+                Add an extra layer of security to your account using a TOTP authenticator app.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-2">
+              <p className="text-sm text-muted-foreground">
+                Use Google Authenticator, Authy, or any TOTP-compatible app. Click below to
+                generate your secret key.
+              </p>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={handleClose}>
+                Cancel
+              </Button>
+              <Button onClick={enableTwoFactor} disabled={loading}>
+                {loading ? 'Generating...' : 'Generate Secret'}
+              </Button>
+            </DialogFooter>
+          </>
+        )}
+
+        {step === 'verify' && (
+          <>
+            <DialogHeader>
+              <DialogTitle>Scan or Enter Secret</DialogTitle>
+              <DialogDescription>
+                Add this secret key to your authenticator app, then enter the 6-digit code.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-2">
+              <div className="rounded-md bg-muted p-3">
+                <p className="text-xs font-medium text-muted-foreground mb-1">TOTP Secret</p>
+                <p className="font-mono text-sm break-all select-all">
+                  {extractSecret(totpUri)}
+                </p>
+              </div>
+              <div className="space-y-2">
+                <label htmlFor="totp-code" className="text-sm font-medium">
+                  Verification Code
+                </label>
+                <Input
+                  id="totp-code"
+                  placeholder="000000"
+                  maxLength={6}
+                  value={verifyCode}
+                  onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, ''))}
+                  className="font-mono tracking-widest text-center text-lg"
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setStep('qr')}>
+                Back
+              </Button>
+              <Button onClick={verifyTwoFactor} disabled={loading || verifyCode.length !== 6}>
+                {loading ? 'Verifying...' : 'Verify & Enable'}
+              </Button>
+            </DialogFooter>
+          </>
+        )}
+
+        {step === 'backup' && (
+          <>
+            <DialogHeader>
+              <DialogTitle>Save Your Backup Codes</DialogTitle>
+              <DialogDescription>
+                Store these codes somewhere safe. Each code can only be used once if you lose
+                access to your authenticator.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-2">
+              {backupCodes.length > 0 ? (
+                <div className="rounded-md bg-muted p-3 grid grid-cols-2 gap-1">
+                  {backupCodes.map((code) => (
+                    <span key={code} className="font-mono text-sm">
+                      {code}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  2FA is enabled. No backup codes were returned — contact support if needed.
+                </p>
+              )}
+            </div>
+            <DialogFooter>
+              {backupCodes.length > 0 && (
+                <Button variant="outline" onClick={copyBackupCodes}>
+                  Copy Codes
+                </Button>
+              )}
+              <Button onClick={handleClose}>Done</Button>
+            </DialogFooter>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

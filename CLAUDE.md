@@ -32,8 +32,8 @@ PrismOS is a Next.js 15 App Router application implementing Cooper's PRISM, ECV,
 | Notifications | Sonner | Toast notifications |
 | Testing | Vitest + React Testing Library + vitest-axe | vitest-axe for WCAG AA verification (NOT jest-axe — project uses Vitest) |
 | Persistence (default) | localStorage | Zero-infrastructure, works offline |
-| Persistence (opt-in) | Turso via `@libsql/client` | Edge SQLite; repo abstraction already handles the swap |
-| Auth (opt-in) | Clerk | Org support, free 10K MAU |
+| Persistence (opt-in) | Drizzle ORM + `@libsql/client` | SQLite file or Turso; DAL abstraction with API route intermediaries |
+| Auth (opt-in) | Better Auth + `@better-auth/passkey` | Self-hosted, passkeys, TOTP 2FA, invite-only sign-up |
 | Deployment | Vercel | Free tier, zero-config |
 
 ---
@@ -50,7 +50,7 @@ Component → Zustand slice → repo abstraction → (localStorage | Turso)
 
 `createRepo()` checks `NEXT_PUBLIC_USE_TURSO`. Default is localStorage. No SQL strings in components or slices. See `src/repo/` for the interface.
 
-**NOTE:** PrismOS slices persist to localStorage via helper functions in `store/prism-storage.ts` and direct `localStorage` calls in individual slice files (e.g., `prism-project-slice.ts`). The repo abstraction from the PIC fork exists but is not used by PrismOS-specific slices. This is intentional — the repo layer adds complexity without value for localStorage-only persistence. If Turso is enabled in the future, PrismOS slices will need migration to the repo pattern.
+**NOTE:** PrismOS slices are being migrated (Phase 4) from raw localStorage to a data-access layer (DAL) with three implementations: `dal-client.ts` (localStorage), `dal-api.ts` (API route proxy for DB mode), `dal-server.ts` (Drizzle/libsql). The legacy PIC fork repo abstraction (`src/repo/`) is left untouched — it still serves legacy slices via localStorage. The `@libsql/client` cannot run in the browser, so DB-mode client code calls Next.js API routes (`app/api/dal/`) which wrap the server DAL.
 
 ### Zustand Slice Pattern
 

@@ -27,6 +27,13 @@ import type { StoredMonteCarlo } from '@/types/monte-carlo';
 import type { ProjectFinancials } from '@/types/prism-project';
 import type { AppStore } from './index';
 import { saveProjectsToStorage } from './prism-storage';
+import { tryGetDAL } from './dal-provider';
+import { toast } from 'sonner';
+
+function dalWriteError(err: unknown): void {
+  console.error('DAL write failed:', err);
+  toast.error('Save failed — your changes may not persist.');
+}
 
 // ---------------------------------------------------------------------------
 // Slice interface
@@ -94,6 +101,7 @@ export interface PrismFinancialSlice {
 export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFinancialSlice> = (set) => ({
 
   updateFinancials: (projectId, patch) => {
+    let updated: import('@/types/prism-project').PrismProject | undefined;
     set(
       produce((state: AppStore) => {
         const project = state.prismProjects.find((p) => p.id === projectId);
@@ -106,12 +114,15 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
         const merged: ProjectFinancials = { ...project.financials, ...patch };
         project.financials = calculateAllFinancials(merged, project.gateNumber);
         project.updatedAt = new Date().toISOString();
+        updated = project;
         saveProjectsToStorage(state.prismProjects);
       }),
     );
+    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
   },
 
   addProjectCashFlow: (projectId, cashFlow) => {
+    let updated: import('@/types/prism-project').PrismProject | undefined;
     set(
       produce((state: AppStore) => {
         const project = state.prismProjects.find((p) => p.id === projectId);
@@ -123,12 +134,15 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
         project.financials.cashFlows.push(cashFlow);
         project.financials = calculateAllFinancials(project.financials, project.gateNumber);
         project.updatedAt = new Date().toISOString();
+        updated = project;
         saveProjectsToStorage(state.prismProjects);
       }),
     );
+    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
   },
 
   removeProjectCashFlow: (projectId, year) => {
+    let updated: import('@/types/prism-project').PrismProject | undefined;
     set(
       produce((state: AppStore) => {
         const project = state.prismProjects.find((p) => p.id === projectId);
@@ -142,12 +156,15 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
         );
         project.financials = calculateAllFinancials(project.financials, project.gateNumber);
         project.updatedAt = new Date().toISOString();
+        updated = project;
         saveProjectsToStorage(state.prismProjects);
       }),
     );
+    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
   },
 
   setCashFlows: (projectId, cashFlows) => {
+    let updated: import('@/types/prism-project').PrismProject | undefined;
     set(
       produce((state: AppStore) => {
         const project = state.prismProjects.find((p) => p.id === projectId);
@@ -159,12 +176,15 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
         project.financials.cashFlows = cashFlows;
         project.financials = calculateAllFinancials(project.financials, project.gateNumber);
         project.updatedAt = new Date().toISOString();
+        updated = project;
         saveProjectsToStorage(state.prismProjects);
       }),
     );
+    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
   },
 
   updateFuzzyPayoff: (projectId, inputs) => {
+    let updated: import('@/types/prism-project').PrismProject | undefined;
     set(
       produce((state: AppStore) => {
         const project = state.prismProjects.find((p) => p.id === projectId);
@@ -185,12 +205,15 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
         };
         project.financials = calculateAllFinancials(project.financials, project.gateNumber);
         project.updatedAt = new Date().toISOString();
+        updated = project;
         saveProjectsToStorage(state.prismProjects);
       }),
     );
+    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
   },
 
   clearFuzzyPayoff: (projectId) => {
+    let updated: import('@/types/prism-project').PrismProject | undefined;
     set(
       produce((state: AppStore) => {
         const project = state.prismProjects.find((p) => p.id === projectId);
@@ -199,9 +222,11 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
         project.financials.fuzzyPayoff = undefined;
         project.financials = calculateAllFinancials(project.financials, project.gateNumber);
         project.updatedAt = new Date().toISOString();
+        updated = project;
         saveProjectsToStorage(state.prismProjects);
       }),
     );
+    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
   },
 
   updateMonteCarlo: (projectId, stored) => {
@@ -210,6 +235,7 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
       console.error('[prism-financial-slice] updateMonteCarlo: invalid StoredMonteCarlo payload, ignoring.', parseResult.error.issues);
       return;
     }
+    let updated: import('@/types/prism-project').PrismProject | undefined;
     set(
       produce((state: AppStore) => {
         const project = state.prismProjects.find((p) => p.id === projectId);
@@ -221,12 +247,15 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
         project.financials.monteCarlo = parseResult.data;
         project.financials = calculateAllFinancials(project.financials, project.gateNumber);
         project.updatedAt = new Date().toISOString();
+        updated = project;
         saveProjectsToStorage(state.prismProjects);
       }),
     );
+    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
   },
 
   clearMonteCarlo: (projectId) => {
+    let updated: import('@/types/prism-project').PrismProject | undefined;
     set(
       produce((state: AppStore) => {
         const project = state.prismProjects.find((p) => p.id === projectId);
@@ -235,8 +264,10 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
         project.financials.monteCarlo = undefined;
         project.financials = calculateAllFinancials(project.financials, project.gateNumber);
         project.updatedAt = new Date().toISOString();
+        updated = project;
         saveProjectsToStorage(state.prismProjects);
       }),
     );
+    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
   },
 });

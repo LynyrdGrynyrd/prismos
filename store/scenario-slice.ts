@@ -6,10 +6,12 @@
  */
 
 import { produce } from 'immer';
+import { toast } from 'sonner';
 import type { StateCreator } from 'zustand';
 import { ScenarioSchema } from '@/types/scenario';
 import type { Scenario } from '@/types/scenario';
 import type { AppStore } from './index';
+import { tryGetDAL, isDALInitialized } from './dal-provider';
 
 // ---------------------------------------------------------------------------
 // localStorage key
@@ -63,7 +65,7 @@ function saveToStorage(records: Scenario[]): void {
 export interface ScenarioSlice {
   /** All persisted scenarios. */
   scenarios: Scenario[];
-  /** Load scenarios from localStorage. */
+  /** Load scenarios from DAL (with localStorage fallback) or localStorage. */
   loadScenarios: () => void;
   /** Create a new scenario with all active projects included by default. */
   createScenario: (name: string, includedProjectIds?: string[]) => Scenario;
@@ -83,8 +85,20 @@ export const createScenarioSlice: StateCreator<AppStore, [], [], ScenarioSlice> 
   scenarios: [],
 
   loadScenarios: () => {
-    const records = loadFromStorage();
-    set({ scenarios: records });
+    if (isDALInitialized()) {
+      tryGetDAL()?.scenarios.list()
+        .then((records) => {
+          saveToStorage(records);
+          set({ scenarios: records });
+        })
+        .catch((err) => {
+          console.error('[scenario-slice] DAL load failed, falling back to localStorage', err);
+          set({ scenarios: loadFromStorage() });
+        });
+      return;
+    }
+
+    set({ scenarios: loadFromStorage() });
   },
 
   createScenario: (name, includedProjectIds) => {
@@ -108,10 +122,16 @@ export const createScenarioSlice: StateCreator<AppStore, [], [], ScenarioSlice> 
       }),
     );
 
+    if (isDALInitialized()) {
+      tryGetDAL()?.scenarios.create(newScenario).catch(toast.error);
+    }
+
     return newScenario;
   },
 
   updateScenario: (id, patch) => {
+    let updated: Scenario | undefined;
+
     set(
       produce((state: ScenarioSlice) => {
         const idx = state.scenarios.findIndex(s => s.id === id);
@@ -121,9 +141,14 @@ export const createScenarioSlice: StateCreator<AppStore, [], [], ScenarioSlice> 
           ...patch,
           updatedAt: new Date().toISOString(),
         };
+        updated = state.scenarios[idx];
         saveToStorage(state.scenarios);
       }),
     );
+
+    if (isDALInitialized() && updated) {
+      tryGetDAL()?.scenarios.update(id, updated).catch(toast.error);
+    }
   },
 
   deleteScenario: (id) => {
@@ -133,9 +158,15 @@ export const createScenarioSlice: StateCreator<AppStore, [], [], ScenarioSlice> 
         saveToStorage(state.scenarios);
       }),
     );
+
+    if (isDALInitialized()) {
+      tryGetDAL()?.scenarios.delete(id).catch(toast.error);
+    }
   },
 
   toggleProjectInScenario: (scenarioId, projectId) => {
+    let updated: Scenario | undefined;
+
     set(
       produce((state: ScenarioSlice) => {
         const scenario = state.scenarios.find(s => s.id === scenarioId);
@@ -148,8 +179,13 @@ export const createScenarioSlice: StateCreator<AppStore, [], [], ScenarioSlice> 
           scenario.includedProjectIds.splice(idx, 1);
         }
         scenario.updatedAt = new Date().toISOString();
+        updated = scenario;
         saveToStorage(state.scenarios);
       }),
     );
+
+    if (isDALInitialized() && updated) {
+      tryGetDAL()?.scenarios.update(scenarioId, updated).catch(toast.error);
+    }
   },
 });
