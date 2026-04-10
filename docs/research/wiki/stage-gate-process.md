@@ -1,0 +1,143 @@
+# Stage-Gate Process
+
+> Synthesized from Reports 03, 15, 19. Last updated: 2026-04-10.
+
+## Summary
+
+Stage-Gate is the dominant NPD process framework, now in its 5th generation. The core architecture alternates Stages (work phases) with Gates (investment decision points). The 5th generation adds three scalable variants (Full/Lite/XPress), Agile-Stage-Gate hybrid integration, a Technology Development track, and Cooper's 2026 "Stage-Gate Agentic" vision for autonomous AI agents operating within the framework. Gates must function as genuine investment decisions with resource commitment -- not rubber-stamp milestone reviews.
+
+## Key Facts
+
+- **5 stages, 5 gates, plus Post-Launch Review** in the Full variant
+- **Three scalable variants**: Full (major innovations), Lite (moderate risk), XPress (minor modifications)
+- **Technology Development (TD) track**: Separate 3-stage, 4-gate process feeding into NPD at Gate 1/2
+- **Gate 3 is the critical decision point** -- largest resource commitment, business case must be ironclad
+- **"Gates with teeth"** require: resource commitment at the gate, visible Go/Kill criteria, real-time red flags
+- **Kill rate benchmarks**: Gate 1 ~70%, Gate 2 ~50%, Gate 3 ~40%, beyond Gate 3 <10%
+- **Parallel processing** saves ~27.6% cycle time while maintaining quality
+- **Only 1 in 4** projects entering Development becomes a commercial success (PDMA estimate)
+- **Eco-Stage-Gate** (2025): adds ESG screening criteria at every gate and lifecycle analysis
+- **Stage-Gate Agentic** (2026): Cooper's vision for autonomous AI agents performing Stage-Gate activities
+
+## Details
+
+### Process Architecture
+
+```
+Idea -> Gate 1 -> Stage 1 -> Gate 2 -> Stage 2 -> Gate 3 -> Stage 3 -> Gate 4 -> Stage 4 -> Gate 5 -> Stage 5 -> PLR
+        Idea       Scoping   Second     Business   Go to     Develop.   Go to     Testing &  Go to     Launch    Post-
+        Screen               Screen     Case       Develop.             Testing   Validation Launch              Launch
+                                                                                                                Review
+```
+
+### Stages
+
+| Stage | Name | Key Activities | Duration |
+|-------|------|---------------|----------|
+| 1 | Scoping | Desktop research, market size, tech feasibility sketch | 2-6 weeks |
+| 2 | Build Business Case | VoC, competitive analysis, technical assessment, financial projections | 2-6 months |
+| 3 | Development | Full product development, iterative build-test-feedback-revise | 6-24 months |
+| 4 | Testing & Validation | In-house testing, field trials, pilot production | 2-6 months |
+| 5 | Launch | Full commercialization, scale-up, market rollout | Ongoing |
+| PLR | Post-Launch Review | Actual vs. predicted performance audit | 6-12 months post-launch |
+
+### Gates
+
+| Gate | Key Question | Decision Criteria |
+|------|-------------|-------------------|
+| 1 | Worth a Scoping effort? | Strategic fit, no fatal flaws; scorecard only |
+| 2 | Worth building a Business Case? | Technical feasibility, market attractiveness |
+| 3 | Business Case sound? Commit to development? | ECV positive, PRISM score, resource availability |
+| 4 | Product ready for validation? | Product meets spec, test plan credible |
+| 5 | Validated product ready for market? | Market acceptance demonstrated, launch plan funded |
+
+### Gate Outcomes
+
+Four possible outcomes: **Go** (proceed with committed resources), **Kill** (terminate permanently), **Hold** (approved but unfunded until resources free up), **Recycle** (sent back for more work).
+
+### Gates with Teeth
+
+The absence of real kill decisions is the primary cause of pipeline gridlock. Three requirements:
+
+1. **Resource commitment at the gate**: People and funds formally committed; automatic cap from total supply
+2. **Visible Go/Kill criteria**: Pre-defined scorecard, displayed to all gatekeepers; 65/100 typical pass threshold
+3. **Real-time Red Flags**: Project leaders escalate significant changes immediately, not at the next gate
+
+### Scalable Variants
+
+| Variant | For | Stages | Gates |
+|---------|-----|--------|-------|
+| Full | Major innovations, new-to-world, high-risk | 5 | 5 + PLR |
+| Lite | Moderate risk: improvements, line extensions | 3 | 3 |
+| XPress | Minor improvements, fixes, small modifications | 2 | 1 |
+
+**Assignment rule**: Genuine new products -> Full. Significant modifications -> Lite. Minor modifications -> XPress.
+
+### Technology Development (TD) Track
+
+```
+TD Idea -> TD Gate 1 -> TD Stage 1 -> TD Gate 2 -> TD Stage 2 -> TD Gate 3 -> TD Stage 3 -> Applications Path Gate
+                        Scoping        Technical     Detailed                                  (feeds NPD Gate 1)
+                                       Assessment    Investigation
+```
+
+TD projects require adapted PRISM scoring: increased Technical Feasibility weighting, Market Attractiveness assessed at platform level (multiple potential applications).
+
+### Agile-Stage-Gate Hybrid
+
+- **Gates remain** as strategic oversight and resource commitment points
+- **Agile operates within stages**: Stages 3-4 executed as 2-week sprints (6-12 sprints per stage)
+- **Sprint reviews** replace traditional milestone reports with demonstrable product functionality
+- **Emergent gating** (Cooper & Furst 2020): fluid go/kill decisions at any point based on real-time data
+- **Build-Test-Feedback-Revise**: Each iteration produces a testable increment with customer feedback
+
+### Eco-Stage-Gate (2025)
+
+Cooper's sustainability integration:
+- ESG screening criteria at every gate
+- Product lifecycle analysis (LCA) in business cases
+- 10-item Value-Based Scorecard (VBS) with Strategy, Reward, Win dimensions
+- Sustainability/carbon footprint as explicit selection factors
+
+### Stage-Gate Agentic (2026)
+
+Cooper's vision for autonomous AI agents in NPD:
+- AI agents build business cases, design products, run simulations, plan launches
+- Gates remain human-controlled decision points
+- Companies like Siemens, Dassault, GE, Autodesk building integrated agentic platforms
+- Design -> simulation -> optimization -> prototype -> testing as continuous loop
+
+### PDMA Handbook Insights
+
+Key additions from the 4th Edition (2023):
+- **Portfolio on a Page**: Matrix view with projects as rows, stages as columns, dates in cells
+- **Innovation Portfolio vs. NPD Portfolio**: Formal separation of ideas (pre-resource), active projects, and launched products
+- **5-level governance structure**: Corporate -> Portfolio Board -> PLMT -> PMT -> Execution Teams
+- **Front-end loading**: "The game is won or lost in the first five plays" (Stages 1-2)
+- **3-4.5 product versions** shown to customers per project recommended across Development/Validation
+
+## PrismOS Implementation Status
+
+| Feature | Status | Notes |
+|---------|--------|-------|
+| 5-gate process model | Shipped | `gateNumber` field on projects |
+| Process variants (Full/Lite/XPress/TD) | Shipped | `processVariant` field |
+| TD track flag | Shipped | `trackType: 'commercial' \| 'technology-development'` |
+| Gate health dashboard | Shipped | Must-meet/should-meet criteria |
+| Kill rate metric | Shipped | Portfolio-level KPI |
+| Stage funnel view | Shipped | Pipeline visualization |
+| Ideas pipeline with promote-to-project | Shipped | Basic idea management |
+| Post-launch review | Shipped (Phase 3) | Value realization tracking |
+| Gate-specific ECV | Shipped | Formula dispatches on `gateNumber` |
+| Eco-Stage-Gate ESG criteria | Not built | Optional gate criteria extension |
+| Resource commitment tracking | Not built | Person-days per project per gate |
+| Portfolio on a Page view | Not built | Matrix view recommended by PDMA |
+| Agile sprint management within stages | Not built | Sprint entities, backlog, burndown |
+| 5-level governance roles | Not built | Requires enterprise auth + permissions |
+| Agentic AI workflows | Not built | Future architecture consideration |
+
+## Sources
+
+- [Report 03: Stage-Gate Process](../03-stage-gate-process.md)
+- [Report 15: PDMA Handbook Insights](../15-pdma-handbook-insights.md)
+- [Report 19: Cooper Publications 2024-2026](../19-cooper-publications-2024-2026.md)
