@@ -36,7 +36,7 @@ docs/research/09-competitive-landscape.md
 docs/reviews/
 
 # Research source PDFs — too large for git, may have copyright restrictions
-docs/research/sources/pdfs/*.pdf
+# docs/research/sources/pdfs/*.pdf  # Uncomment to gitignore PDFs when repo goes public
 
 .vercel
 test-results/
