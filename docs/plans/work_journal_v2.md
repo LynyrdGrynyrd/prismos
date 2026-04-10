@@ -1,3 +1,6 @@
+> **Note:** The Phase 2 Implementation Log below was never filled in.
+> Implementation details are in git history (commits from 2026-03 to 2026-04).
+
 # PrismOS Work Journal — Phase 2
 
 ## Project Goal
