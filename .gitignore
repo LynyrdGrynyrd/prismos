@@ -35,5 +35,8 @@ docs/research/09-competitive-landscape.md
 # Review artifacts — internal only
 docs/reviews/
 
+# Research source PDFs — too large for git, may have copyright restrictions
+docs/research/sources/pdfs/*.pdf
+
 .vercel
 test-results/
