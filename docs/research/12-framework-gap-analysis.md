@@ -2,6 +2,10 @@
 
 > **Source Agent**: research-prism | **Date**: 2026-03-24 | **Status**: Complete
 
+> **Partially updated (2026-04-10).** Several gaps identified below have been addressed by later reports:
+> ISO 56000 → Reports 17, 22; Portfolio Optimization → Report 21; ESG/Sustainability → Report 24;
+> Resource Allocation → Report 25; TRL → Report 28. See [index.md](index.md) for current coverage.
+
 ---
 
 ## Summary: What Is Covered vs. What Is Missing

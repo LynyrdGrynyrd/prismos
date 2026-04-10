@@ -71,6 +71,10 @@
 - [wiki/competitive-landscape.md](wiki/competitive-landscape.md) — Market position summary (Reports 12, 23)
 - [wiki/iso56000-compliance.md](wiki/iso56000-compliance.md) — ISO compliance gap analysis (Reports 17, 22)
 - [wiki/auth-security.md](wiki/auth-security.md) — Auth stack & hardening priorities (Report 20)
+- [wiki/technology-readiness-levels.md](wiki/technology-readiness-levels.md) — TRL 1–9 definitions, stage-gate mapping, PRISM integration (Reports 12, 28)
+- [wiki/data-flywheel.md](wiki/data-flywheel.md) — Data flywheel architecture for continuous ML improvement (Report 26)
+- [wiki/vbs-scorecard.md](wiki/vbs-scorecard.md) — Value-Based Scorecard structure and ESG integration (Reports 19, 24)
+- [wiki/resource-allocation.md](wiki/resource-allocation.md) — FTE capacity planning, PLR, time-bucket tracking, dashboard KPIs (Report 25)
 
 ## Source Materials
 

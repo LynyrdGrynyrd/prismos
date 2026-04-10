@@ -27,6 +27,10 @@ PRISM is a research-based scoring model with 7 main factors. The weights are cal
 | 7. Environmental Factors | 0.4 | Regulatory, legal, environmental, social headwinds or tailwinds; External forces that may help or hinder |
 | **Total** | **10.0** | |
 
+> **Note:** The factor table above uses a simplified grouping with fewer sub-questions per criterion.
+> The authoritative PRISM structure has 20 sub-factors across 7 criteria — see [Report 01](01-prism-scoring-model.md)
+> and [wiki/prism-scoring.md](wiki/prism-scoring.md) for the complete breakdown.
+
 **Maximum possible raw score (all sub-questions rated 10/10):** Each factor contributes (weight × 10) points. Sum = 10.0 × 10 = 100. The PRISM score is therefore inherently on a 0–100 scale.
 
 **Factor 1 dominance:** Product Advantage (weight 2.8) accounts for 28% of the total score. This reflects Cooper's extensive research showing that product superiority/differentiation is the single strongest predictor of new product success. Projects that score low on Factor 1 are at severe disadvantage regardless of scores on other factors.
