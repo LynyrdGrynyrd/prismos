@@ -48,10 +48,20 @@
 
 - [20 — Auth Security Best Practices](20-auth-security-best-practices-2024-2026.md) — WebAuthn, Better Auth, TOTP, session mgmt, OWASP 2025 for PrismOS stack
 
-## Market & Competitive (not committed — competitive intelligence)
+## Market & Competitive
 
 - [23 — Competitive Landscape 2025-2026](23-competitive-landscape-2025-2026.md) — Market consolidation, 10-17% CAGR, vendor comparison, PrismOS positioning
 
+## Entity Wiki Pages
+
+- [wiki/prism-scoring.md](wiki/prism-scoring.md) — Synthesized PRISM reference (Reports 01, 14, 19)
+- [wiki/ecv-formulas.md](wiki/ecv-formulas.md) — Complete ECV + FPOM formula reference (Reports 02, 16)
+- [wiki/stage-gate-process.md](wiki/stage-gate-process.md) — Stage-Gate framework reference (Reports 03, 15, 19)
+- [wiki/portfolio-optimization.md](wiki/portfolio-optimization.md) — Optimization approaches & roadmap (Reports 04, 21)
+- [wiki/competitive-landscape.md](wiki/competitive-landscape.md) — Market position summary (Reports 12, 23)
+- [wiki/iso56000-compliance.md](wiki/iso56000-compliance.md) — ISO compliance gap analysis (Reports 17, 22)
+- [wiki/auth-security.md](wiki/auth-security.md) — Auth stack & hardening priorities (Report 20)
+
 ## Source Materials
 
-- [sources/](sources/) — 45 individual source summaries backing the reports above (37 tracked + 8 competitive intelligence untracked)
+- [sources/](sources/) — 45 individual source summaries backing the reports above

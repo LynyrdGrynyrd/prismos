@@ -29,12 +29,8 @@ coverage
 # Worktrees
 .worktrees
 
-# Competitive intelligence — must NOT be in public repo
+# Competitive intelligence — report 09 must NOT be in public repo (see CLAUDE.md)
 docs/research/09-competitive-landscape.md
-docs/research/19-competitive-landscape-2026.md
-docs/research/23-competitive-landscape-2025-2026.md
-docs/research/sources/competitor-*
-docs/research/sources/market-*
 
 # Review artifacts — internal only
 docs/reviews/
