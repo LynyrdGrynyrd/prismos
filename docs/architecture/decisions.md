@@ -230,7 +230,7 @@ interface TRLEntry {
 **Decision:** Build a public-facing idea submission form (separate route, no login required) that routes into the existing Ideas pipeline.
 
 **Design:**
-- Public route: `/ideas/submit` — accessible without Clerk auth (or a lightweight Clerk public form)
+- Public route: `/ideas/submit` — accessible without Better Auth session (public route, no login required)
 - Fields: title, description, submitter name, organization, email, sector alignment (optional)
 - Maps to `Idea` entity with `source: 'partner' | 'community'` and `nominatedBy` populated from form
 - Submitted ideas appear in the Ideas pipeline with status `submitted` for Director triage
@@ -672,7 +672,7 @@ interface FundingAllocation {
 - **Profile** — user info, org name, display preferences
 - **Stage Templates** — create/edit/delete stage-gate templates, set default
 - **AI Provider** — BYOK config: provider, API key, model, test connection
-- **Users & Roles** — invite evaluators/viewers, manage role assignments (Clerk)
+- **Users & Roles** — invite evaluators/viewers, manage role assignments (Clerk) *(Note: Clerk replaced by Better Auth in Phase 4)*
 - **Report Presets** — manage saved report template checkbox combinations
 - **Portfolio Config** — edit governance structure, performance targets, funding sources
 
@@ -682,7 +682,7 @@ interface FundingAllocation {
 - Governance view: "Edit" link → `/settings#portfolio-config`
 - Report modal: "Manage presets" link → `/settings#report-presets`
 
-**Permission:** `/settings` route protected by Clerk middleware — returns 403 for non-director roles. Inline shortcut icons only render for director role.
+**Permission:** `/settings` route protected by Clerk middleware *(Note: Clerk replaced by Better Auth in Phase 4)* — returns 403 for non-director roles. Inline shortcut icons only render for director role.
 
 ---
 
@@ -693,7 +693,7 @@ interface FundingAllocation {
 **Decision:** Use Next.js (App Router) instead of Vite + React SPA.
 
 **What this gives us:**
-- **Clerk middleware** — route protection at the server level (not client-side redirects)
+- **Clerk middleware** *(Note: Clerk replaced by Better Auth in Phase 4)* — route protection at the server level (not client-side redirects)
 - **API routes** (`app/api/`) — natural home for Turso queries when we migrate from localStorage
 - **Server components** — Dashboard and reporting views can render server-side (faster for board members who just need to see data)
 - **Vercel deployment** — first-class support, zero config
@@ -745,6 +745,11 @@ data/                           # Seed data
 - ❌ Slightly slower dev server hot-reload vs Vite (marginal)
 
 ---
+
+> **Superseded (2026-03):** Clerk was replaced by Better Auth + `@better-auth/passkey`
+> in Phase 4. See phase4-plan.md for rationale. Auth is now self-hosted with
+> passkeys, TOTP 2FA, and invite-only sign-up. The original ADR below is retained
+> for historical context.
 
 ## ADR-009: Real Auth from Day 1 — Clerk (2026-03-13)
 
