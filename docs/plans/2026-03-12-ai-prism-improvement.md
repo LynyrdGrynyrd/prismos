@@ -1,3 +1,7 @@
+> **Historical plan.** Tech references below (Clerk, Turso, `src/` paths)
+> reflect the original architecture. See phase4-plan.md for the current
+> stack (Better Auth, Drizzle/libsql, repo-root layout).
+
 # AI-PRISM Improvement Plan
 
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.

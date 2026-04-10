@@ -1,3 +1,7 @@
+> **Historical plan.** Tech references below (Clerk, Turso, `src/` paths)
+> reflect the original architecture. See phase4-plan.md for the current
+> stack (Better Auth, Drizzle/libsql, repo-root layout).
+
 # PIC InnovationOS — Design Document
 
 > **For Claude:** This is the approved design document. Use `superpowers:writing-plans` to create implementation plans from this design.

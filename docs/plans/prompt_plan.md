@@ -1,3 +1,7 @@
+> **Historical document (Phase 1 prompts).** File paths below use `src/`
+> prefixes that no longer exist — PrismOS code lives at the repo root.
+> Auth references (Clerk) replaced by Better Auth in Phase 4.
+
 # PrismOS — Implementation Prompt Plan
 
 > **Rule**: Layer-based ordering. Do not advance to the next layer until the previous is complete and tested.

@@ -1,3 +1,7 @@
+> **Historical plan.** Tech references below (Clerk, Turso, `src/` paths)
+> reflect the original architecture. See phase4-plan.md for the current
+> stack (Better Auth, Drizzle/libsql, repo-root layout).
+
 # Phase 5: Production Readiness — Implementation Plan
 
 > **For agentic workers:** REQUIRED: Use superpowers:subagent-driven-development (if subagents available) or superpowers:executing-plans to implement this plan. Steps use checkbox (`- [ ]`) syntax for tracking.

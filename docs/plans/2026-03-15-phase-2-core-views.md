@@ -1,3 +1,7 @@
+> **Historical plan.** Tech references below (Clerk, Turso, `src/` paths)
+> reflect the original architecture. See phase4-plan.md for the current
+> stack (Better Auth, Drizzle/libsql, repo-root layout).
+
 # Phase 2: Core Views — Implementation Plan
 
 > **For Windsurf/Claude:** REQUIRED — Read `CLAUDE.md`, `docs/architecture/phase-1-audit-corrections.md`, and `docs/reference/source-code-guide.md` before starting. Source apps are reference only — do not modify them. Rewrite all patterns for Next.js 15 App Router.

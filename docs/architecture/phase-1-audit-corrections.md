@@ -1,3 +1,6 @@
+> **Historical document (Phase 1).** Auth references below (Clerk) were
+> replaced by Better Auth in Phase 4.
+
 # Phase 1 Audit — Corrections Required Before Phase 2
 
 > Audited: 2026-03-15 by 5 parallel agents comparing Windsurf's Phase 1 implementation against AI-PRISM, InnovationOS-Demo, and PRISM-ECV source apps + architecture specs.

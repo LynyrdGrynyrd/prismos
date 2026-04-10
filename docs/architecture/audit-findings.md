@@ -1,3 +1,7 @@
+> **Historical document (Phase 1).** Written against the Clerk + Turso stack.
+> Auth is now Better Auth; persistence is Drizzle/libsql (Phase 4).
+> Findings below reflect the original audit — some have been resolved.
+
 # Design Audit Findings — PIC InnovationOS
 
 Date: 2026-03-13

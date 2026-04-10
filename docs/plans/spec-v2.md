@@ -1,3 +1,7 @@
+> **Historical spec (Phase 2).** Written against the Clerk + Turso + `src/`
+> directory structure. Auth is now Better Auth; persistence is Drizzle/libsql;
+> code lives at repo root (no `src/` prefix). See spec-v3.md for Phase 3 spec.
+
 # PrismOS Phase 2 — Developer Specification v2.0
 
 > Compiled 2026-03-26. Covers Phase 1 remaining quick wins + full Phase 2 portfolio analytics.
