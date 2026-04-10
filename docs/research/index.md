@@ -1,0 +1,57 @@
+# Research Index
+
+> LLM-scannable catalog of all research reports and source materials.
+> Read this file FIRST when answering questions about PrismOS's research base.
+
+## Innovation Frameworks & Scoring
+
+- [01 — PRISM Scoring Model](01-prism-scoring-model.md) — Cooper's 7-criterion, 20-sub-factor scoring model with weights and Ps calibration
+- [05 — AI in NPD](05-ai-in-npd.md) — AI-PRISM validation, RAPID adoption process, cross-model reliability
+- [07 — Innovation Frameworks](07-innovation-frameworks.md) — ISO 56000, McKinsey Eight Essentials, ITONICS comparison
+- [08 — NPD Success Factors](08-npd-success-factors.md) — Cooper's empirical success drivers ranked by effect size, 12:1 productivity ratio
+- [14 — Ps Reconstruction](14-ps-reconstruction.md) — Reverse-engineering Cooper's Ps algorithm from 16 published data points
+- [19 — Cooper Publications 2024-2026](19-cooper-publications-2024-2026.md) — 14 papers inventory: AI-PRISM, VBS, Eco-Stage-Gate, Stage-Gate Agentic
+
+## Financial Valuation
+
+- [02 — ECV Financial Models](02-ecv-financial-models.md) — Gate-specific Expected Commercial Value formulas and Fuzzy Pay-Off intro
+- [16 — Fuzzy Pay-Off Analysis](16-fuzzy-payoff-analysis.md) — Triangular fuzzy NPV, Real Option Value, Hassanzadeh R&D portfolio method
+
+## Stage-Gate Process
+
+- [03 — Stage-Gate Process](03-stage-gate-process.md) — 5th-generation Stage-Gate: stages, gates, scalable variants, Agile hybrid
+- [18 — Project Canvas Tools](18-project-canvas-tools.md) — Project Canvas methodology, HYPE Collaborative Canvas, PrismOS gap mapping
+
+## Portfolio Management
+
+- [04 — Portfolio Management](04-portfolio-management.md) — Methods, metrics, pipeline gridlock, IRI 2024 benchmark data
+- [21 — Portfolio Optimization Algorithms](21-portfolio-optimization-algorithms.md) — ILP, NSGA-II, Bayesian updating, ACO, synergy models for Phase 5 plugins
+
+## Standards & Metrics
+
+- [17 — R&D Metrics & ISO 56000](17-rd-metrics-iso56000.md) — Missing metrics R&D directors use, Kerssens-van Drongelen balanced scorecard
+- [22 — ISO 56000 Updates 2024-2026](22-iso56000-updates-2024-2026.md) — ISO 56001 certifiable standard, ISO 56008 measurement, ISO 56000:2025 revision
+
+## Literature & Gap Analysis
+
+- [10 — Academic Literature Survey](10-academic-literature-survey.md) — NPD meta-analyses, three schools of thought, unresolved tensions
+- [11 — Consulting Reports Survey](11-consulting-reports-survey.md) — BCG, McKinsey, Deloitte, APQC frameworks; 5 convergent dimensions
+- [12 — Framework Gap Analysis](12-framework-gap-analysis.md) — Covered vs. missing frameworks; 12 gaps identified for future phases
+- [15 — PDMA Handbook Insights](15-pdma-handbook-insights.md) — PDMA 4th Ed. gaps: product roadmap, risk matrix, governance, pipeline gridlock
+
+## UI/UX & Data Visualization
+
+- [06 — Dataviz Best Practices](06-dataviz-best-practices.md) — Schwabish gray-first system, perceptual rankings, chart type selection
+- [13 — UI/UX Patterns](13-ui-ux-patterns.md) — Decision-support dashboard patterns, competitor UI analysis, 7 governing principles
+
+## Security & Architecture
+
+- [20 — Auth Security Best Practices](20-auth-security-best-practices-2024-2026.md) — WebAuthn, Better Auth, TOTP, session mgmt, OWASP 2025 for PrismOS stack
+
+## Market & Competitive (not committed — competitive intelligence)
+
+- [23 — Competitive Landscape 2025-2026](23-competitive-landscape-2025-2026.md) — Market consolidation, 10-17% CAGR, vendor comparison, PrismOS positioning
+
+## Source Materials
+
+- [sources/](sources/) — 45 individual source summaries backing the reports above (37 tracked + 8 competitive intelligence untracked)

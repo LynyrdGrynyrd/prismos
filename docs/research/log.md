@@ -1,0 +1,25 @@
+# Research Ingest Log
+
+> Append-only chronological record of when research was added to the knowledge base.
+
+## [2026-03-24] ingest | Reports 01-08, 10-12, 14
+
+Initial research corpus from PrismOS scaffold. 13 reports covering: PRISM scoring model (7 criteria, 20 sub-factors, Ps calibration), ECV financial models (gate-specific formulas, Fuzzy Pay-Off intro), Stage-Gate 5th generation process, portfolio management (IRI benchmarks, pipeline gridlock), AI in NPD (AI-PRISM, RAPID), dataviz best practices (Schwabish gray-first), innovation frameworks (ISO 56000, McKinsey Eight Essentials), NPD success factors (Cooper empirical drivers), academic literature survey (meta-analyses, three schools), consulting reports survey (BCG/McKinsey/Deloitte), framework gap analysis (12 missing frameworks), Ps reconstruction (16-point lookup table from published data).
+
+Commit: `b3a8d29` — `feat: fork pic-innovationos as PrismOS scaffold`
+
+## [2026-03-26] ingest | Reports 13, 15-18
+
+Five reports added with Phase 1+2 UI overhaul. Covers: UI/UX patterns for decision-support dashboards (competitor UI analysis, 7 governing principles), PDMA Handbook 4th Ed. insights (10 framework gaps including product roadmap, governance, pipeline gridlock indicator), Fuzzy Pay-Off Method deep dive (triangular fuzzy NPV, ROV, R&D portfolio selection), R&D metrics and ISO 56000 (missing metrics, balanced scorecard, time buckets), project canvas tools (Project Canvas methodology, HYPE Collaborative Canvas).
+
+Commit: `2859c92` — `feat: Phase 1+2 complete — UI overhaul, AI-PRISM, project editing, portfolio analytics`
+
+## [2026-04-10] ingest | Reports 19-22 + 37 source files
+
+Four new reports plus 37 tracked source summaries (first population of `sources/` directory). Covers: Cooper's 14 publications 2024-2026 (AI-PRISM validation, VBS, Eco-Stage-Gate, Stage-Gate Agentic vision), auth security best practices (WebAuthn/FIDO2, Better Auth, TOTP, OWASP 2025, PrismOS-specific hardening), portfolio optimization algorithms (ILP, NSGA-II, Bayesian, ACO, synergy models for Phase 5), ISO 56000 series updates (ISO 56001 certifiable standard, ISO 56008 measurement framework, ISO 56000:2025 revision). Source files include 14 Cooper paper summaries, 4 ISO standard summaries, 10 portfolio optimization paper summaries, and 9 auth/security source summaries.
+
+Commit: `7594adf` — `docs: add 5 research reports + 37 source files (reports 19-22)`
+
+## [2026-04-10] ingest | Report 23 + 8 source files (untracked)
+
+Competitive landscape report 23 and 8 competitive intelligence source files added locally but intentionally not committed (gitignored). Covers: innovation management software market (10-17% CAGR, $5-7B by 2030), vendor consolidation (Wellspring/Sopheon, HYPE/Planbox, Collaboration.AI/innosabi), PrismOS competitive positioning. Source files cover 7 individual competitors plus Gartner market analysis.
