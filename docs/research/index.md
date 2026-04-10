@@ -73,4 +73,4 @@
 
 ## Source Materials
 
-- [sources/](sources/) — 64 individual source summaries backing the reports above
+- [sources/](sources/) — 72 individual source summaries backing the reports above
