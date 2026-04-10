@@ -27,10 +27,11 @@
 - [04 — Portfolio Management](04-portfolio-management.md) — Methods, metrics, pipeline gridlock, IRI 2024 benchmark data
 - [21 — Portfolio Optimization Algorithms](21-portfolio-optimization-algorithms.md) — ILP, NSGA-II, Bayesian updating, ACO, synergy models for Phase 5 plugins
 
-## Standards & Metrics
+## Standards, Metrics & Sustainability
 
 - [17 — R&D Metrics & ISO 56000](17-rd-metrics-iso56000.md) — Missing metrics R&D directors use, Kerssens-van Drongelen balanced scorecard
 - [22 — ISO 56000 Updates 2024-2026](22-iso56000-updates-2024-2026.md) — ISO 56001 certifiable standard, ISO 56008 measurement, ISO 56000:2025 revision
+- [24 — ESG/Sustainability Scoring](24-esg-sustainability-scoring.md) — Eco-Stage-Gate, VBS 10-item scorecard, CSRD/ESPR regulatory drivers, competitor ESG gap analysis, implementation roadmap
 
 ## Literature & Gap Analysis
 
@@ -73,4 +74,4 @@
 
 ## Source Materials
 
-- [sources/](sources/) — 72 individual source summaries backing the reports above
+- [sources/](sources/) — 79 individual source summaries backing the reports above
