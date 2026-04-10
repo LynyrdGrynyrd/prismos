@@ -62,6 +62,10 @@
 
 - [28 — Technology Readiness Levels](28-technology-readiness-levels.md) — NASA TRL 1-9, EU Horizon Europe TRL gating, DoD MRL/IRL companion scales, Software Readiness Levels, TRL-to-Stage-Gate mapping, academic criticism (inter-rater reliability), industry-specific usage (pharma, aerospace, materials), PRISM scoring interaction, implementation roadmap
 
+## Change Management & Adoption
+
+- [29 — Change Management and NPD Tool Adoption](29-change-management-npd-adoption.md) — Kotter/ADKAR/Prosci frameworks for NPD tool rollout, Cooper's Ten Tips, resistance mitigation, champion/sponsor patterns, ROI measurement, case studies (P&G/Corning/3M), open-source adoption in enterprise R&D, PrismOS "First 100 Days" adoption strategy
+
 ## AI Agents & Automation
 
 - [26 — LLM Agents for NPD Workflows](26-llm-agents-npd-workflows.md) — Agent architectures (ReAct, CrewAI, LangGraph, AutoGen), Stage-Gate Agentic, multi-agent scoring, data flywheel, MCP integration, Phase 5+ roadmap
@@ -82,4 +86,4 @@
 
 ## Source Materials
 
-- [sources/](sources/) — 79 individual source summaries backing the reports above
+- [sources/](sources/) — 82 individual source summaries backing the reports above
