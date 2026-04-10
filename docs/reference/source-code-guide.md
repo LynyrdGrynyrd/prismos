@@ -7,11 +7,15 @@
 
 ## Source App Locations
 
-| App | Path |
+These are the original source apps PrismOS was built from. They are reference material for understanding business logic origins, not active dependencies. All relevant logic has been ported into PrismOS.
+
+| App | Description |
 |-|-|
-| AI-PRISM | `C:/Users/jswanson/dyad-apps/AI-PRISM/` |
-| InnovationOS-Demo | `C:/Users/jswanson/dyad-apps/InnovationOS-Demo/` |
-| PRISM-ECV Tool | `C:/Users/jswanson/dyad-apps/PRISM-ECV Project Valuation Tool/` |
+| AI-PRISM | Original Vite SPA (not published — local dev reference only) |
+| InnovationOS-Demo | Original Next.js fork (not published — local dev reference only) |
+| PRISM-ECV Tool | Standalone ECV calculator (not published — local dev reference only) |
+
+Note: `src/` paths below refer to the source apps listed above, NOT to PrismOS (which has no `src/` directory).
 
 ## Business Logic (MUST reference when implementing calculations)
 

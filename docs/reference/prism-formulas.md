@@ -58,6 +58,9 @@ ECV = (Ps / 100) × PV - (developmentCost + commercializationCost)
 
 ## Source Files
 
+> **Note:** These paths refer to the original AI-PRISM source app, not to PrismOS.
+> All logic below has been ported into the PrismOS codebase.
+
 - Constants: `AI-PRISM/src/lib/constants.ts` (criteria, weights, sub-weights)
 - Calculations: `AI-PRISM/src/lib/utils.ts` (lines 6-55)
 - Validation: `AI-PRISM/src/lib/schemas.ts` (Zod schemas, 0-10 range)

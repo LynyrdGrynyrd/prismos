@@ -11,7 +11,7 @@ PrismOS is a Next.js 15 App Router application implementing Cooper's PRISM, ECV,
 
 **Codebase**: Fork of `pic-innovationos` — structure, patterns, and conventions from that project apply here unless this file says otherwise.
 
-**Docs**: `docs/plans/spec.md` (v1.1.0) is the authoritative spec. `docs/plans/work_journal.md` has all key decisions. `docs/plans/prompt_plan.md` is the 18-prompt implementation plan. `docs/research/` holds 13 reference reports — read-only, do not modify.
+**Docs**: `docs/plans/spec-v3.md` is the authoritative spec (Phase 3). See also spec-v2.md (Phase 2). `docs/plans/work_journal_v2.md` has key decisions. Phase 1 journal archived to docs/plans/archive/. `docs/plans/prompt_plan.md` is the 18-prompt implementation plan. `docs/research/` holds 17 reference reports — read-only, do not modify.
 
 ---
 
@@ -48,13 +48,13 @@ The PIC fork used a repo abstraction layer. PrismOS slices bypass this and persi
 Component → Zustand slice → repo abstraction → (localStorage | Turso)
 ```
 
-`createRepo()` checks `NEXT_PUBLIC_USE_TURSO`. Default is localStorage. No SQL strings in components or slices. See `src/repo/` for the interface.
+`createRepo()` checks `NEXT_PUBLIC_USE_TURSO`. Default is localStorage. No SQL strings in components or slices. See `repo/` for the interface.
 
-**NOTE:** PrismOS slices are being migrated (Phase 4) from raw localStorage to a data-access layer (DAL) with three implementations: `dal-client.ts` (localStorage), `dal-api.ts` (API route proxy for DB mode), `dal-server.ts` (Drizzle/libsql). The legacy PIC fork repo abstraction (`src/repo/`) is left untouched — it still serves legacy slices via localStorage. The `@libsql/client` cannot run in the browser, so DB-mode client code calls Next.js API routes (`app/api/dal/`) which wrap the server DAL.
+**NOTE:** PrismOS slices are being migrated (Phase 4) from raw localStorage to a data-access layer (DAL) with three implementations: `dal-client.ts` (localStorage), `dal-api.ts` (API route proxy for DB mode), `dal-server.ts` (Drizzle/libsql). The legacy PIC fork repo abstraction (`repo/`) is left untouched — it still serves legacy slices via localStorage. The `@libsql/client` cannot run in the browser, so DB-mode client code calls Next.js API routes (`app/api/dal/`) which wrap the server DAL.
 
 ### Zustand Slice Pattern
 
-- One file per slice in `src/store/`
+- One file per slice in `store/`
 - All mutations go through Immer producers — never mutate state directly
 - Selectors use `shallow` from `zustand/shallow` to prevent unnecessary re-renders
 - Slice files export both the slice creator and typed selectors
@@ -69,14 +69,14 @@ const projects = useProjectStore(s => [...s.projects]);
 
 ### Pure Calculation Functions
 
-All financial formulas and scoring math live in `src/lib/` as pure functions:
+All financial formulas and scoring math live in `lib/` as pure functions:
 - No side effects, no imports of store or repo
 - Every function that implements a Cooper formula must cite the source paper in JSDoc
 - Fully unit-testable without DOM setup
 
 ### Zod Schemas
 
-Every TypeScript interface in `src/types/` must have a corresponding Zod schema in the same file. Pattern:
+Every TypeScript interface in `types/` must have a corresponding Zod schema in the same file. Pattern:
 
 ```typescript
 export interface Project { ... }
@@ -91,29 +91,37 @@ Schemas are used at repo boundaries: `safeParse` on every localStorage load and 
 ## File Organization
 
 ```
-src/
-  types/        TypeScript interfaces + Zod schemas (co-located)
-  lib/          Pure calculation functions (no side effects)
-  store/        Zustand slices
-  repo/         Repository abstraction (index.ts, local-storage.ts, turso.ts, types.ts)
-  components/
-    ui/         shadcn/ui primitives (generated, minimal custom edits)
-    shared/     AppShell, Header, Sidebar
-    dashboard/  Portfolio dashboard widgets
-    pipeline/   Kanban, Grid, project cards
-    prism/      PRISM evaluation drawer
-    portfolio/  Bubble chart, strategic buckets, rankings
-    gates/      Gate health dashboard
-    ideas/      Ideas pipeline
-    methodology/ Interactive methodology hub
-    settings/   Settings tabs
-  data/         Demo data (Cooper case studies), constants (PRISM_CRITERIA, DEFAULT_PS_MODEL)
-  hooks/        Custom React hooks
-  app/          Next.js App Router pages (thin wrappers over client components)
+types/        TypeScript interfaces + Zod schemas (co-located)
+lib/          Pure calculation functions + DAL implementations
+store/        Zustand slices + DAL provider
+repo/         Legacy PIC fork repo abstraction (read-only, do not extend)
+db/           Drizzle schema, client, migrations, seed
+components/
+  auth/       Sign-in, sign-up, MFA, passkey, user menu, auth guard
+  ui/         shadcn/ui primitives (generated, minimal custom edits)
+  shared/     AppShell, Header, Sidebar
+  dashboard/  Portfolio dashboard widgets
+  pipeline/   Kanban, Grid, project cards
+  prism/      PRISM evaluation drawer
+  portfolio/  Bubble chart, strategic buckets, rankings
+  gates/      Gate health dashboard
+  ideas/      Ideas pipeline
+  methodology/ Interactive methodology hub
+  settings/   Settings tabs
+  ...         (+ financials, post-launch, scenarios, project-detail, etc.)
+data/         Demo data (Cooper case studies), constants (PRISM_CRITERIA, DEFAULT_PS_MODEL)
+hooks/        Custom React hooks
+app/          Next.js App Router pages + API routes
+public/       Next.js static assets (logos, favicons, OG images)
+scripts/      Setup and utility scripts
+drizzle/      Generated migration SQL (committed to VCS)
+e2e/          Playwright E2E tests
 docs/
-  research/     13 reference reports — READ ONLY. Do not edit.
-  reviews/      Review artifacts — NOT in public repo (gitignored)
-  plans/        spec.md, work_journal.md, prompt_plan.md, this file
+  research/   Reference reports — READ ONLY. Do not edit.
+  plans/      Specs, phase plans, prompt plans
+  architecture/ ADRs, data model, persistence strategy
+  reference/  Source code guide, UI patterns, formulas, seed map
+  screenshots/ App screenshots for README/docs
 ```
 
 ---
@@ -161,7 +169,7 @@ export function calculateEcvGate3(s: number, ps: number, pc: number, pt: number,
 
 ### Ps Model: Lookup Table Default
 
-The default Ps model is the **lookup table** interpolated from 16 published calibration points (Cooper, 2025). It is defined in `src/data/constants.ts` as `DEFAULT_PS_MODEL`.
+The default Ps model is the **lookup table** interpolated from 16 published calibration points (Cooper, 2025). It is defined in `data/constants.ts` as `DEFAULT_PS_MODEL`.
 
 **Never use these deprecated linear coefficients**: `slope: 1.29, intercept: -27.61`. The correct OLS-fitted linear fallback is `slope: 1.2255, intercept: -22.56` (R²=0.9969), but both are superseded by the lookup table. See `docs/research/14-ps-reconstruction.md` for the full analysis.
 
@@ -232,9 +240,9 @@ Coverage is non-negotiable for the math layer:
 
 | Target | Minimum Coverage | Notes |
 |-|-|-|
-| `src/lib/` (calculators) | 100% | No exceptions — these are financial tools |
-| `src/store/` (Zustand slices) | 85% | All mutation paths |
-| `src/components/` | 70% | Interaction flows |
+| `lib/` (calculators) | 100% | No exceptions — these are financial tools |
+| `store/` (Zustand slices) | 85% | All mutation paths |
+| `components/` | 70% | Interaction flows |
 | Accessibility | vitest-axe | Every component with status encoding |
 
 ### Mandatory Test Fixture: Robo-Picker ECV
@@ -242,7 +250,7 @@ Coverage is non-negotiable for the math layer:
 The "Robo-Picker" project from Cooper's published case data is the canonical ECV fixture. Any ECV calculator function must have a test case matching the Robo-Picker numbers. Do not delete or modify this fixture.
 
 ```typescript
-// src/lib/__tests__/ecv.test.ts
+// lib/__tests__/ecv.test.ts
 describe('Robo-Picker ECV fixture (Cooper, 2025)', () => {
   it('matches published Gate 3 ECV', () => {
     // Populate from spec §5.2 calibration data
@@ -299,7 +307,7 @@ Fields that agents commonly get wrong:
 
 - **Components**: PascalCase, one per file (`ProjectCard.tsx`)
 - **Store slices**: kebab-case (`project-slice.ts`)
-- **Types**: PascalCase in `src/types/` (`Project.ts`)
+- **Types**: PascalCase in `types/` (`Project.ts`)
 - **Lib functions**: camelCase (`calculateEcvForGate.ts`)
 - **Hooks**: `use` prefix (`useProjects.ts`)
 - **Routes**: kebab-case (`/app/project-detail`)
@@ -318,7 +326,7 @@ Fields that agents commonly get wrong:
 
 ## PRISM Criteria Reference
 
-7 criteria, 20 sub-factors total (Cooper, 2025). These are constants in `src/data/constants.ts`:
+7 criteria, 20 sub-factors total (Cooper, 2025). These are constants in `data/constants.ts`:
 
 | ID | Criterion | Weight | Sub-factors |
 |-|-|-|-|

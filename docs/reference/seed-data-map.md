@@ -1,6 +1,6 @@
 # Seed Data Map — PIC Dashboard → InnovationOS
 
-> Source: `C:/Users/jswanson/OneDrive - NeoGraf Solutions, LLC/01_Projects/_Consulting/__Resume/Submitted/2026-02_GAC_DirInnovation/pic-portfolio-dashboard/src/data.ts`
+> Source: PIC Dashboard app (local dev reference, not published)
 
 ## Project Categories (18 total)
 
