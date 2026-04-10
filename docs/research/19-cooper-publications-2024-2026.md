@@ -308,3 +308,18 @@ Detailed individual source summaries saved to `docs/research/sources/`:
 19. Cooper, R.G. & Sommer, A.F. (2023). "Dynamic Portfolio Management for New Product Development." Research-Technology Management, 66(3).
 20. Cooper, R.G. (2023). "Value-Based Strategy-Reward-Win Portfolio Management for New Products." IEEE Engineering Management Review.
 21. Spanjol, J. et al. (2024). "Fueling Innovation Management Research: Future Directions and Five Forward-Looking Paths." Journal of Product Innovation Management, 41(5), 893-948.
+
+---
+
+## Related Reports
+
+- [PRISM Scoring Model](01-prism-scoring-model.md) — PRISM model confirmed stable across all 2024-2026 publications; no weight or sub-criteria changes
+- [Ps Reconstruction](14-ps-reconstruction.md) — no new calibration data; Ps algorithm remains undisclosed
+- [AI in NPD](05-ai-in-npd.md) — RAPID process, AI-PRISM validation, and AI adoption statistics documented here extend that report
+- [Stage-Gate Process](03-stage-gate-process.md) — 5th Generation Stage-Gate, Eco-Stage-Gate, and Stage-Gate Agentic updates
+- [ECV Financial Models](02-ecv-financial-models.md) — ECV formulas confirmed unchanged; simplified ECV in "Moneyball" paper
+- [Portfolio Management](04-portfolio-management.md) — VBS (Value-Based Scorecard) and IRI 2020 portfolio benchmarks
+- [Framework Gap Analysis](12-framework-gap-analysis.md) — Eco-Stage-Gate and VBS are new frameworks not yet in PrismOS
+- [PDMA Handbook Insights](15-pdma-handbook-insights.md) — Cooper's PDMA kHUB articles extend PDMA Handbook content
+- [NPD Success Factors](08-npd-success-factors.md) — success factor findings confirmed stable in recent publications
+- [ISO 56000 Updates](22-iso56000-updates-2024-2026.md) — Eco-Stage-Gate aligns with ISO 56000:2025 sustainability concepts

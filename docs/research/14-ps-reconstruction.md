@@ -437,3 +437,12 @@ Ps (%) = 1.2255 * score - 22.56
 ```
 
 But the lookup table remains the best default implementation because it is more faithful to the limited published calibration data and makes fewer unsupported extrapolation claims.
+
+---
+
+## Related Reports
+
+- [PRISM Scoring Model](01-prism-scoring-model.md) — full PRISM criteria, weights, and the observed calibration data points used for Ps reconstruction
+- [Cooper Publications 2024-2026](19-cooper-publications-2024-2026.md) — confirms no new Ps calibration data and no algorithm disclosure in 2024-2026 publications
+- [ECV Financial Models](02-ecv-financial-models.md) — ECV formulas consume Ps as input; accuracy of Ps reconstruction directly affects ECV reliability
+- [AI in NPD](05-ai-in-npd.md) — AI-PRISM's Ps mapping and the simplified ECV formula that uses the reconstructed Ps

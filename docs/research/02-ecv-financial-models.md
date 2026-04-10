@@ -251,3 +251,16 @@ Where PV is present value of future cash flows (equivalent to S), D is Developme
 - Cooper, R.G. (2021). "Unlocking 'Pipeline Gridlock': Effective Portfolio Management is the Key." *Innovation Management*, Nov 8, 2021. Full paper read.
 - Cooper, R.G., Desai, M., Green, L., & Kleinschmidt, E.J. (2024). "Strategies to Improve Portfolio Management of New Products." *Research-Technology Management* 67:1, 55–66. Full paper read.
 - Collan, M., Fullér, R., & Mezei, J. (2009). "A Fuzzy Pay-Off Method for Real Option Valuation." *Journal of Applied Mathematics and Decision Sciences*, Article ID 238196. Pages 1–10.
+
+---
+
+## Related Reports
+
+- [PRISM Scoring Model](01-prism-scoring-model.md) — PRISM score feeds Ps, the primary probability input to ECV formulas
+- [Ps Reconstruction](14-ps-reconstruction.md) — documents the lookup table and linear approximation used to convert PRISM scores to Ps for ECV calculation
+- [Fuzzy Pay-Off Analysis](16-fuzzy-payoff-analysis.md) — FPOM as an alternative/complementary valuation method to ECV, especially for early-stage projects with deep uncertainty
+- [Portfolio Optimization Algorithms](21-portfolio-optimization-algorithms.md) — algorithms that consume ECV and PI as inputs for portfolio-level optimization
+- [Portfolio Management](04-portfolio-management.md) — ECV and PI are the primary ranking tools for portfolio prioritization and pipeline gridlock resolution
+- [Stage-Gate Process](03-stage-gate-process.md) — gate number determines which ECV formula variant to use
+- [Cooper Publications 2024-2026](19-cooper-publications-2024-2026.md) — confirms ECV formulas are unchanged in 2024-2026; documents the simplified ECV in the "Moneyball" paper
+- [R&D Metrics & ISO 56000](17-rd-metrics-iso56000.md) — ECV and PI map to ISO 56008 portfolio-level outcome measurements

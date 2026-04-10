@@ -443,3 +443,13 @@ Use React Hook Form with Zod validation for scoring forms. Weighted total calcul
 - [Ananya Deka: Dark Mode for Data Visualizations](https://ananyadeka.medium.com/implementing-dark-mode-for-data-visualizations-design-considerations-66cd1ff2ab67)
 - [Extej Agency: Portfolio Management Dashboard Design](https://medium.com/@extej/how-to-design-a-user-friendly-interface-for-a-portfolio-management-dashboard-5bb3f7c14465)
 - [Smashing Magazine: UX Strategies for Real-Time Dashboards 2025](https://www.smashingmagazine.com/2025/09/ux-strategies-real-time-dashboards/)
+
+---
+
+## Related Reports
+
+- [Dataviz Best Practices](06-dataviz-best-practices.md) — Schwabish's five guidelines, perceptual rankings, and chart-type recommendations for the same PrismOS visualizations
+- [Portfolio Management](04-portfolio-management.md) — bubble chart specifications and portfolio ranking views that the UI patterns apply to
+- [Competitive Landscape](23-competitive-landscape-2025-2026.md) — competitor UI patterns (ITONICS, HYPE, Brightidea) referenced in the competitor analysis section
+- [PRISM Scoring Model](01-prism-scoring-model.md) — scoring interface patterns (discrete buttons, not sliders) apply to PRISM sub-factor input
+- [Project Canvas Tools](18-project-canvas-tools.md) — canvas structure and stage-gated field requirements that inform the project detail UI

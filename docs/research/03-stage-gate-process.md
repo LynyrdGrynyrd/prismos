@@ -170,3 +170,17 @@ Industry data shows that gate processes kill far too few projects. The PDMA esti
 - Cooper, R.G. (2021). "Unlocking 'Pipeline Gridlock': Effective Portfolio Management is the Key." *Innovation Management*, Nov 8, 2021. Full paper.
 - Cooper, R.G., Desai, M., Green, L., & Kleinschmidt, E.J. (2024). "Strategies to Improve Portfolio Management of New Products." *Research-Technology Management* 67:1, 55–66. Full paper.
 - Cooper, R.G. & Fürst, P. (2020). "Agile development for manufacturers: The emergent gating model." *Innovation Management*, Nov 10, 2020.
+
+---
+
+## Related Reports
+
+- [PRISM Scoring Model](01-prism-scoring-model.md) — PRISM scoring is applied at gates; gate criteria and scoring protocol are defined here
+- [ECV Financial Models](02-ecv-financial-models.md) — gate-specific ECV formulas depend on which Stage-Gate stage the project occupies
+- [Cooper Publications 2024-2026](19-cooper-publications-2024-2026.md) — 5th Generation Stage-Gate, Agile-Stage-Gate (Tetra Pak), Eco-Stage-Gate, and Stage-Gate Agentic updates
+- [PDMA Handbook Insights](15-pdma-handbook-insights.md) — PDMA-recommended Stage-Gate improvements including scalable variants, front-end loading, and governance structure
+- [Portfolio Management](04-portfolio-management.md) — gates with teeth and pipeline gridlock solutions require portfolio-level resource commitment tracking
+- [AI in NPD](05-ai-in-npd.md) — RAPID process for AI adoption mirrors Stage-Gate structure; AI-PRISM positions at gate decision points
+- [NPD Success Factors](08-npd-success-factors.md) — process quality (not mere presence) drives NPD performance; gate rigor is a top success driver
+- [Framework Gap Analysis](12-framework-gap-analysis.md) — identifies Agile-Stage-Gate hybrid, TRL mapping, and Design Thinking as Stage-Gate extensions
+- [ISO 56000 Updates](22-iso56000-updates-2024-2026.md) — ISO 56001 Clause 8 (Operation) maps directly to Stage-Gate process requirements

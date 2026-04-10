@@ -281,3 +281,13 @@ Recharts is a React charting library built on SVG. Key implementation patterns f
 - Cleveland, W.S. & McGill, R. (1984). "Graphical Perception: Theory, Experimentation, and Application to the Development of Graphical Methods." *Journal of the American Statistical Association* 79(387): 531–554. (Cited by Schwabish.)
 - Cairo, A. (2016). *The Truthful Art*. New Riders. (Perceptual ranking diagram source, cited by Schwabish.)
 - Cooper, R.G. (2021). "Unlocking 'Pipeline Gridlock'." Figures 1, 2, 5, 6 (PI trend chart, resource allocation chart, project ranking chart formats).
+
+---
+
+## Related Reports
+
+- [UI/UX Patterns](13-ui-ux-patterns.md) — dashboard layout patterns, scoring interface design, and progressive disclosure principles for the same PrismOS views
+- [Portfolio Management](04-portfolio-management.md) — bubble diagram specifications and portfolio visualization requirements that dataviz principles apply to
+- [PRISM Scoring Model](01-prism-scoring-model.md) — the strengths/weaknesses waterfall chart and radar chart specifications for PRISM factor display
+- [R&D Metrics & ISO 56000](17-rd-metrics-iso56000.md) — KPI dashboard design requirements where these visualization guidelines apply
+- [Consulting Reports Survey](11-consulting-reports-survey.md) — IRI Technology Value Pyramid and McKinsey conversion metrics that need dashboard visualization

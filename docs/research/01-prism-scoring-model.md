@@ -379,3 +379,16 @@ All probability displays must include: "Estimated Ps — conversion algorithm ap
 | `BobCooper/03-Best-Practices-NPD/Cooper-1981-Empirically-Derived-New-Product-Selection-Model.pdf` | Original NewProd. 48 variables, 13 factors, regression equation |
 | `BobCooper/03-Best-Practices-NPD/Cooper-1992-NewProd-System-Industry-Experience.pdf` | NewProd refined. 9-factor model, 5-country validation |
 | `BobCooper/03-Best-Practices-NPD/Cooper-2018-Success-Drivers-in-NPD.pdf` | 20 success drivers confirming PRISM criterion selection |
+
+---
+
+## Related Reports
+
+- [Ps Reconstruction](14-ps-reconstruction.md) — reverse-engineers the undisclosed PRISM score-to-Ps conversion algorithm from published calibration data
+- [Cooper Publications 2024-2026](19-cooper-publications-2024-2026.md) — confirms PRISM model stability (no weight changes) and tracks the AI-PRISM validation studies
+- [ECV Financial Models](02-ecv-financial-models.md) — ECV formulas consume Ps as a primary input; the PRISM-to-ECV pipeline is the core PrismOS workflow
+- [AI in NPD](05-ai-in-npd.md) — details the AI-PRISM 10-run reliability method and cross-model validation (R² = 96.8%)
+- [NPD Success Factors](08-npd-success-factors.md) — empirical success drivers that justify PRISM criterion selection and weighting
+- [PDMA Handbook Insights](15-pdma-handbook-insights.md) — PDMA-recommended scoring models and gap analysis against PRISM
+- [Stage-Gate Process](03-stage-gate-process.md) — PRISM scoring is applied at gates; gate number determines which ECV formula and which PRISM sub-questions apply
+- [Framework Gap Analysis](12-framework-gap-analysis.md) — identifies complementary frameworks (JTBD, TRL, R-W-W) that extend PRISM's coverage

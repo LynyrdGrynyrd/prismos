@@ -577,3 +577,15 @@ The consulting frameworks are unanimous that the process layer (Cooper) is neces
 - [Innovation Performance: Critical Drivers of Success | Stage-Gate International](https://www.stage-gate.com/report/innovation-performance-critical-drivers-of-success/)
 - [Vitality Index Discussion | IRI Community Forum](https://www.iriweb.org/resources/community-forum-vitality-index)
 - [WIPO Global Innovation Index 2024](https://www.wipo.int/web/global-innovation-index/w/blogs/2025/end-of-year-edition)
+
+---
+
+## Related Reports
+
+- [Innovation Frameworks](07-innovation-frameworks.md) — McKinsey Eight Essentials and ISO 56002 covered in detail; this report provides the broader consulting landscape
+- [Academic Literature Survey](10-academic-literature-survey.md) — academic counterpart covering seminal NPD research and theory
+- [R&D Metrics & ISO 56000](17-rd-metrics-iso56000.md) — detailed R&D metrics and ISO 56000 measurement framework complementing the consulting benchmarks here
+- [Portfolio Management](04-portfolio-management.md) — IRI portfolio study and McKinsey 70/20/10 allocation heuristic applied to PrismOS
+- [Competitive Landscape](23-competitive-landscape-2025-2026.md) — commercial platforms (ITONICS, Brightidea, HYPE) that implement the consulting frameworks surveyed here
+- [Dataviz Best Practices](06-dataviz-best-practices.md) — visualization guidelines for the KPI dashboards recommended in this report
+- [Framework Gap Analysis](12-framework-gap-analysis.md) — maps consulting frameworks to PrismOS feature gaps

@@ -559,3 +559,9 @@ For high-assurance deployments, verify authenticator attestation via FIDO Metada
 ---
 
 *Source files with detailed notes are in `docs/research/sources/`.*
+
+---
+
+## Related Reports
+
+- [ISO 56000 Updates](22-iso56000-updates-2024-2026.md) — ISO 56001 Clause 7 (Support) and Clause 9 (Performance Evaluation) require documented information control and audit trails that depend on secure authentication

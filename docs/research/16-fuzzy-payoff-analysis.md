@@ -246,3 +246,14 @@ Not recommended for near-term PrismOS scope. The existing ECV-based Productivity
 4. **Cite Collan et al. (2009) in JSDoc** per codebase standards for all formula functions.
 
 5. **Label the success factor clearly** — it is a possibilistic measure, not a frequentist probability. UI copy must distinguish this from Ps.
+
+---
+
+## Related Reports
+
+- [ECV Financial Models](02-ecv-financial-models.md) — ECV is the primary valuation method; FPOM provides a complementary uncertainty-preserving alternative
+- [Portfolio Optimization Algorithms](21-portfolio-optimization-algorithms.md) — Hassanzadeh fuzzy integer programming for portfolio-level FPOM optimization
+- [Portfolio Management](04-portfolio-management.md) — FPOM ROV can supplement ECV/PI for portfolio ranking, especially for technology development projects
+- [Innovation Frameworks](07-innovation-frameworks.md) — FPOM positioned in the real-options tradition for innovation finance
+- [Academic Literature Survey](10-academic-literature-survey.md) — real options valuation approaches and fuzzy multi-criteria decision making literature
+- [Cooper Publications 2024-2026](19-cooper-publications-2024-2026.md) — ECV formulas unchanged; FPOM remains an extension not addressed in Cooper's recent work

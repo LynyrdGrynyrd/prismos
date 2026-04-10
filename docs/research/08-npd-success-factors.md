@@ -373,3 +373,16 @@ Cooper is clear that NPV-based screening at Stage 1 is unreliable and should not
 | Cooper (2010) — "Voice of Customer Methods: Best Source of Ideas" | Detailed VoC method protocols; ethnography (Dräger case); customer visit teams (Hilti); lead user analysis |
 | NeoGraf Innovation Hierarchy (internal) | Current state assessment: Stage-Gate gaps, VoC integration gap, no formal governance, no centralized platform |
 | Woods/HYPE — "The Collaborative Innovation Canvas" | Alignment-People-Process framework; stakeholder participation effects; resource commitment requirement |
+
+---
+
+## Related Reports
+
+- [PRISM Scoring Model](01-prism-scoring-model.md) — PRISM criteria are directly derived from the success drivers documented here
+- [Stage-Gate Process](03-stage-gate-process.md) — process quality and gate rigor are top success drivers; Stage-Gate execution matters more than adoption
+- [PDMA Handbook Insights](15-pdma-handbook-insights.md) — PDMA Handbook Ch. 1 (Cooper) extends the success factor analysis with updated benchmarks
+- [Cooper Publications 2024-2026](19-cooper-publications-2024-2026.md) — latest Cooper publications confirm stability of success factor findings
+- [Academic Literature Survey](10-academic-literature-survey.md) — meta-analyses (Montoya-Weiss, Evanschitzky) that validate the success factor rankings
+- [Portfolio Management](04-portfolio-management.md) — pipeline gridlock and weak portfolio management are identified here as key failure modes
+- [AI in NPD](05-ai-in-npd.md) — AI-PRISM addresses the VoC execution gap (only 18% of firms do VoC well)
+- [Framework Gap Analysis](12-framework-gap-analysis.md) — maps success factors to complementary frameworks (JTBD, Design Thinking) that strengthen front-end homework

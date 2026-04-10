@@ -298,3 +298,16 @@ Plot project distribution on a 2x2 of Innovation Type (incremental to disruptive
 ---
 
 *Note: Zotero library search was unavailable during this session (connection refused). Re-run Zotero queries with desktop app open for library cross-reference.*
+
+---
+
+## Related Reports
+
+- [NPD Success Factors](08-npd-success-factors.md) — detailed synthesis of Cooper's empirical success driver research referenced in the seminal works table
+- [Framework Gap Analysis](12-framework-gap-analysis.md) — operationalizes the complementary frameworks (JTBD, Lean Startup, Design Thinking, TRL) surveyed here
+- [Consulting Reports Survey](11-consulting-reports-survey.md) — practitioner-side counterpart covering consulting firm frameworks and benchmarks
+- [Portfolio Optimization Algorithms](21-portfolio-optimization-algorithms.md) — implements the real options, multi-objective optimization, and ML approaches surveyed here
+- [Fuzzy Pay-Off Analysis](16-fuzzy-payoff-analysis.md) — detailed treatment of the Collan et al. FPOM referenced in the real options section
+- [PRISM Scoring Model](01-prism-scoring-model.md) — PRISM inherits from the NewProd lineage traced in the seminal works
+- [Cooper Publications 2024-2026](19-cooper-publications-2024-2026.md) — latest Cooper work including AI-PRISM, Eco-Stage-Gate, and Stage-Gate Agentic
+- [PDMA Handbook Insights](15-pdma-handbook-insights.md) — PDMA Handbook as the practitioner-academic bridge referenced in the PDMA BoK section

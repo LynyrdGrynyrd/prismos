@@ -498,3 +498,16 @@ The architecture should keep the Cooper-standard greedy-by-PI as the default whi
 - **Primary:** HiGHS via `highs-js` npm package for ILP (MIT license, browser-compatible)
 - **Multi-objective:** Custom NSGA-II implementation in TypeScript (avoids dependency, full control)
 - **Bayesian:** Pure TypeScript Beta distribution utilities (trivial)
+
+---
+
+## Related Reports
+
+- [ECV Financial Models](02-ecv-financial-models.md) — ECV and PI are the primary inputs to portfolio optimization; the greedy-by-PI baseline consumes these values
+- [Portfolio Management](04-portfolio-management.md) — Cooper's portfolio management methods (PI ranking, strategic buckets, bubble diagrams) that the algorithms here extend
+- [Fuzzy Pay-Off Analysis](16-fuzzy-payoff-analysis.md) — FPOM ROV as an alternative objective for portfolio optimization; Hassanzadeh fuzzy integer programming
+- [Academic Literature Survey](10-academic-literature-survey.md) — real options, multi-objective optimization, and ML approaches surveyed at the literature level
+- [Framework Gap Analysis](12-framework-gap-analysis.md) — portfolio optimizer and synergy scoring identified as PrismOS gaps
+- [Competitive Landscape](23-competitive-landscape-2025-2026.md) — Planisware (particle swarm optimization) and Accolade (AI portfolio optimization) as competitive benchmarks
+- [PRISM Scoring Model](01-prism-scoring-model.md) — PRISM scores feed Ps, which feeds ECV, which feeds the optimizer
+- [Cooper Publications 2024-2026](19-cooper-publications-2024-2026.md) — Cooper's greedy-by-PI method remains the practitioner standard; algorithms here are academic extensions

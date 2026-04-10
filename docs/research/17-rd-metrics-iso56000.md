@@ -202,3 +202,15 @@ From Kerssens-van Drongelen Figure 2 (R&D Balanced Scorecard — empirically der
 | Kerssens-van Drongelen & Bilderbeek 1999 (R&D Management 29:1) | Empirical survey of 44 companies; balanced scorecard for R&D; effectiveness criteria |
 | ISO 56000:2020 | Vocabulary/fundamentals standard; performance/assessment terms; 8 management principles |
 | ECP 2024 (Edgewater Capital Partners) | Time bucket best practices for industrial materials R&D; target % by activity category |
+
+---
+
+## Related Reports
+
+- [ISO 56000 Updates](22-iso56000-updates-2024-2026.md) — updates this report with ISO 56001:2024 (certifiable standard), ISO 56008:2024 (measurement framework), and ISO 56000:2025 revision
+- [Innovation Frameworks](07-innovation-frameworks.md) — ISO 56002 and McKinsey Eight Essentials context for the metrics framework
+- [Portfolio Management](04-portfolio-management.md) — portfolio-level KPIs (NPVI, kill rate, pipeline load ratio) that the metrics here extend
+- [Consulting Reports Survey](11-consulting-reports-survey.md) — McKinsey RDP/NPM conversion metrics and IRI Technology Value Pyramid benchmarks
+- [PDMA Handbook Insights](15-pdma-handbook-insights.md) — PDMA NPPM success criteria overlap with ISO 56008 measurement categories
+- [Dataviz Best Practices](06-dataviz-best-practices.md) — visualization guidelines for the KPI dashboard recommended here
+- [ECV Financial Models](02-ecv-financial-models.md) — ECV and PI are ISO 56008-aligned portfolio outcome measurements

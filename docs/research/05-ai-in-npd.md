@@ -266,3 +266,15 @@ The most directly applicable to AI-PRISM's current scope is literature synthesis
 - Cooper, R.G. (2024). "Adopting AI for NPD: The RAPID Process." Pages 1–11.
 - Cooper, R.G. (2021). "Unlocking 'Pipeline Gridlock'." *Innovation Management*, Nov 2021. (Gate scorecard structure.)
 - Cooper, R.G. (2019). "Expected Commercial Value of New-Product Projects." Pages 1–14. (Probability estimation methods.)
+
+---
+
+## Related Reports
+
+- [PRISM Scoring Model](01-prism-scoring-model.md) — full PRISM criteria, weights, and validation data that AI-PRISM operationalizes
+- [Cooper Publications 2024-2026](19-cooper-publications-2024-2026.md) — 14 Cooper papers on AI in NPD including AI-PRISM validation, RAPID process, and Stage-Gate Agentic vision
+- [Ps Reconstruction](14-ps-reconstruction.md) — the undisclosed Ps algorithm that AI-PRISM uses to convert scores to probabilities
+- [ECV Financial Models](02-ecv-financial-models.md) — the PRISM-to-ECV pipeline where AI-PRISM output feeds financial valuation
+- [Stage-Gate Process](03-stage-gate-process.md) — RAPID process mirrors Stage-Gate structure for AI technology adoption
+- [Competitive Landscape](23-competitive-landscape-2025-2026.md) — AI feature comparison across innovation management platforms
+- [Academic Literature Survey](10-academic-literature-survey.md) — AI/ML applications in NPD including portfolio optimization and scoring

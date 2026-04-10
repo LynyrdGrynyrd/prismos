@@ -163,3 +163,16 @@ All citations refer to:
 - Markham, S.K. (Ch. 8) — "The Politics of Process: The Portfolio Management Framework," pp. 155–179.
 
 Key figures referenced but not reproduced: Fig. 1.1 (types of new products), Fig. 1.2 (Stage-Gate with VoC touchpoints), Fig. 1.3 (iterative/spiral development), Fig. 1.4 (Newness/Familiarity Risk Chart), Fig. 7.1 (four NPPM objectives), Fig. 7.2 (three-portfolio model), Fig. 8.1 (five-level governance structure), Fig. 8.2 (decisions/resources/information flow), Fig. 8.3 (Investment Flowchart), Fig. 8.4 (Portfolio Planning Cadence).
+
+---
+
+## Related Reports
+
+- [PRISM Scoring Model](01-prism-scoring-model.md) — PDMA Handbook Ch. 1 (Cooper) provides the success factors that PRISM criteria operationalize
+- [Stage-Gate Process](03-stage-gate-process.md) — PDMA documents Stage-Gate variants, front-end loading, and governance structure in detail
+- [Cooper Publications 2024-2026](19-cooper-publications-2024-2026.md) — latest Cooper publications extending PDMA Handbook content with AI-PRISM and Eco-Stage-Gate
+- [Portfolio Management](04-portfolio-management.md) — PDMA's NPPM success criteria, portfolio-on-a-page, and cross-project synergy scoring
+- [Framework Gap Analysis](12-framework-gap-analysis.md) — maps PDMA-recommended frameworks to PrismOS implementation gaps
+- [NPD Success Factors](08-npd-success-factors.md) — detailed success driver synthesis that PDMA Handbook Ch. 1 summarizes
+- [R&D Metrics & ISO 56000](17-rd-metrics-iso56000.md) — PDMA metrics (kill rate, pipeline balance, resource fit) overlap with ISO 56008 measurement framework
+- [Dataviz Best Practices](06-dataviz-best-practices.md) — visualization recommendations for the PDMA-suggested portfolio views (bubble chart, funnel, risk matrix)

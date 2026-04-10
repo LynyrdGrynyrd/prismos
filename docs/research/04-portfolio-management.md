@@ -251,3 +251,18 @@ interface ProjectPortfolioEntry {
 - Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation." *IEEE Engineering Management Review* 51(2): 75–87.
 - Cooper, R.G. (2019). "Expected Commercial Value of New-Product Projects." bobcooper.ca paper. Pages 1–14.
 - McKinsey. (2015). "The Eight Essentials of Innovation." McKinsey Quarterly, April 2015. de Jong, Marston, Roth. Pages 1–10.
+
+---
+
+## Related Reports
+
+- [Portfolio Optimization Algorithms](21-portfolio-optimization-algorithms.md) — academic algorithms (ILP, NSGA-II, Bayesian updating) that extend the greedy-by-PI optimizer
+- [ECV Financial Models](02-ecv-financial-models.md) — ECV and PI are the core financial tools for portfolio ranking and prioritization
+- [Framework Gap Analysis](12-framework-gap-analysis.md) — identifies missing portfolio frameworks (synergy scoring, familiarity matrix, BCG grid)
+- [Competitive Landscape](23-competitive-landscape-2025-2026.md) — competitive tools (Accolade, ITONICS, Planisware) that offer portfolio management features
+- [Stage-Gate Process](03-stage-gate-process.md) — gates with teeth and resource commitment are the operational mechanism for portfolio discipline
+- [Consulting Reports Survey](11-consulting-reports-survey.md) — McKinsey 70/20/10, BCG i2i, IRI Technology Value Pyramid provide portfolio benchmarks
+- [Innovation Frameworks](07-innovation-frameworks.md) — McKinsey Eight Essentials "Choose" maps directly to portfolio management discipline
+- [PDMA Handbook Insights](15-pdma-handbook-insights.md) — PDMA five-level governance structure and portfolio planning cadence
+- [R&D Metrics & ISO 56000](17-rd-metrics-iso56000.md) — portfolio-level KPIs (NPVI, kill rate, pipeline load ratio) and ISO 56008 measurement framework
+- [Cooper Publications 2024-2026](19-cooper-publications-2024-2026.md) — IRI 2020 portfolio benchmarks and Value-Based Scorecard (VBS) for portfolio prioritization

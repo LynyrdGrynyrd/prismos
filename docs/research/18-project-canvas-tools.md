@@ -167,3 +167,14 @@ The HYPE canvas operates at program level (how you run your innovation program) 
 | Strategic alignment dimension in PRISM | HYPE CIC | Program-level coherence | Medium |
 | Milestones field | Project Canvas | Not recommended for canvas | Low |
 | Program-level measurements | HYPE CIC | Portfolio dashboard, not canvas | Low |
+
+---
+
+## Related Reports
+
+- [UI/UX Patterns](13-ui-ux-patterns.md) — scoring interface patterns and progressive disclosure principles for the canvas-driven project detail views
+- [PRISM Scoring Model](01-prism-scoring-model.md) — canvas fields (Strategic Purpose, Constraints, Risks) feed directly into PRISM criterion scoring
+- [AI in NPD](05-ai-in-npd.md) — AI-PRISM prompt quality depends on structured canvas inputs for feasibility and risk dimensions
+- [Framework Gap Analysis](12-framework-gap-analysis.md) — Design Thinking and JTBD produce the VoC evidence that canvas fields should capture
+- [Stage-Gate Process](03-stage-gate-process.md) — stage-gated field requirements align with Stage-Gate deliverable expectations at each gate
+- [NPD Success Factors](08-npd-success-factors.md) — sharp product definition (success driver #2) is operationalized through canvas scope and success criteria fields

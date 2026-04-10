@@ -282,3 +282,15 @@ The McKinsey Eight Essentials serve as a self-assessment overlay for the system.
 - Collan, M., Fullér, R., & Mezei, J. (2009). "A Fuzzy Pay-Off Method for Real Option Valuation." *Journal of Applied Mathematics and Decision Sciences*, Article ID 238196. Pages 1–10.
 - Cooper, R.G., Desai, M., Green, L., & Kleinschmidt, E.J. (2024). "Strategies to Improve Portfolio Management of New Products." *Research-Technology Management* 67:1, 55–66. Full paper. (IRI benchmark data used throughout.)
 - Cooper, R.G. (2024). "The 5th Generation Stage-Gate Idea-to-Launch Process." *IEEE Engineering Management Review* 50(4). (Framework context for Stage-Gate as organizational innovation system.)
+
+---
+
+## Related Reports
+
+- [ISO 56000 Updates](22-iso56000-updates-2024-2026.md) — ISO 56001:2024 certifiable standard and ISO 56008 measurement framework update the ISO content in this report
+- [R&D Metrics & ISO 56000](17-rd-metrics-iso56000.md) — detailed R&D metrics, balanced scorecard for R&D, and ISO 56000 vocabulary definitions
+- [Consulting Reports Survey](11-consulting-reports-survey.md) — McKinsey, BCG, Bain, and Kearney innovation frameworks with benchmarks that complement the Eight Essentials
+- [Portfolio Management](04-portfolio-management.md) — McKinsey "Choose" essential operationalized through strategic buckets and portfolio ranking
+- [Framework Gap Analysis](12-framework-gap-analysis.md) — identifies which innovation frameworks PrismOS covers vs. gaps to fill
+- [Competitive Landscape](23-competitive-landscape-2025-2026.md) — ITONICS and competitor platforms that implement innovation framework features
+- [Fuzzy Pay-Off Analysis](16-fuzzy-payoff-analysis.md) — FPOM as a real-options valuation tool referenced in the innovation finance context

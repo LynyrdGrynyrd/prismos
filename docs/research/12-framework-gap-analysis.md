@@ -250,3 +250,17 @@ Recommendation: Include R-W-W in the methodology hub as a cross-reference, notin
 | Auernhammer, J. (2021). "The origin and evolution of Stanford University's design thinking." JPIM 38(4). | DT history; NPD integration; IDEO lineage |
 | Cooper, R.G. & Sommer, A.F. (2016). "The Agile–Stage-Gate Hybrid Model." JPIM 33(5). | Sprint integration; scrum for physical NPD; 5th Generation Stage-Gate |
 | Balanced Scorecard Institute. "OKR Basics." balancedscorecard.org. | BSC vs. OKR comparison; combined use guidance |
+
+---
+
+## Related Reports
+
+- [Portfolio Management](04-portfolio-management.md) — portfolio methods and metrics that the gap analysis benchmarks PrismOS against
+- [Competitive Landscape](23-competitive-landscape-2025-2026.md) — competitor feature matrices that reveal which frameworks others implement
+- [PRISM Scoring Model](01-prism-scoring-model.md) — PRISM is the baseline scoring model; gaps identified here extend beyond PRISM's coverage
+- [Academic Literature Survey](10-academic-literature-survey.md) — academic foundations for the complementary frameworks (JTBD, Design Thinking, TRL, Lean Startup)
+- [Consulting Reports Survey](11-consulting-reports-survey.md) — consulting firm frameworks (BCG i2i, Kearney House of Innovation) that inform the gap analysis
+- [Stage-Gate Process](03-stage-gate-process.md) — Stage-Gate variants (Lite, XPress, TD) and Agile-Stage-Gate hybrid identified as partially covered
+- [ISO 56000 Updates](22-iso56000-updates-2024-2026.md) — ISO 56001:2024 certification requirements create new compliance gaps for PrismOS
+- [PDMA Handbook Insights](15-pdma-handbook-insights.md) — PDMA-recommended frameworks and visualizations that surface additional gaps
+- [Cooper Publications 2024-2026](19-cooper-publications-2024-2026.md) — Eco-Stage-Gate and VBS are new frameworks not yet covered in PrismOS
