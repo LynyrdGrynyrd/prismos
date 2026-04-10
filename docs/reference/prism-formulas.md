@@ -1,6 +1,6 @@
 # PRISM Calculation Formulas — Verified Reference
 
-> Verified against AI-PRISM source: `C:/Users/jswanson/dyad-apps/AI-PRISM/`
+> Verified against the original AI-PRISM source app (not published — local dev reference only).
 > Status: **Zero discrepancies** between source app and InnovationOS spec.
 
 ## 7 Criteria & Weights (total = 10.0)
