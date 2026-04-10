@@ -1,5 +1,10 @@
 # Persistence Strategy — PIC InnovationOS
 
+> **Status (2026-04):** Phase 4 shipped. New code uses the three-DAL pattern
+> (dal-client / dal-api / dal-server). The legacy `repo/` abstraction below
+> is retained for backward compatibility with PIC fork slices but should NOT
+> be used for new features. See `lib/dal-factory.ts` for the current entry point.
+
 ## Design Principle
 
 Components never know where data lives. A repository abstraction sits between the Zustand store and the storage backend. Day 1 = localStorage. Day 30 = SQLite via Turso. Zero component changes required.
@@ -59,7 +64,7 @@ function createLocalStorageRepo(): Repository {
 
 Every read from localStorage passes through Zod schemas before entering the store. Invalid data falls back to seed data with a console warning. This prevents corrupt localStorage from crashing the app.
 
-## Phase 4: Drizzle DAL + Better Auth (In Progress)
+## Phase 4: Drizzle DAL + Better Auth (Shipped)
 
 PrismOS slices are being migrated from raw localStorage to a three-DAL architecture:
 
