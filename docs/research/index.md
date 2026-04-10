@@ -48,9 +48,18 @@
 
 - [20 — Auth Security Best Practices](20-auth-security-best-practices-2024-2026.md) — WebAuthn, Better Auth, TOTP, session mgmt, OWASP 2025 for PrismOS stack
 
+## Resource Allocation & Capacity Planning
+
+- [25 — R&D Resource Allocation & Capacity Planning](25-resource-allocation-capacity-planning.md) — FTE-based planning, pipeline gridlock quantification, ECP time-bucket tracking, strategic bucket resource allocation, capacity dashboard KPIs, implementation roadmap
+
 ## Market & Competitive
 
 - [23 — Competitive Landscape 2025-2026](23-competitive-landscape-2025-2026.md) — Market consolidation, 10-17% CAGR, vendor comparison, PrismOS positioning
+- [27 — Open-Source Business Models](27-open-source-business-models.md) — Open-core, managed SaaS, marketplace, licensing (AGPL), pricing tiers, community flywheel, revenue projections
+
+## AI Agents & Automation
+
+- [26 — LLM Agents for NPD Workflows](26-llm-agents-npd-workflows.md) — Agent architectures (ReAct, CrewAI, LangGraph, AutoGen), Stage-Gate Agentic, multi-agent scoring, data flywheel, MCP integration, Phase 5+ roadmap
 
 ## Entity Wiki Pages
 
@@ -64,4 +73,4 @@
 
 ## Source Materials
 
-- [sources/](sources/) — 45 individual source summaries backing the reports above
+- [sources/](sources/) — 64 individual source summaries backing the reports above
