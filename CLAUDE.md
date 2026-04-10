@@ -11,7 +11,9 @@ PrismOS is a Next.js 15 App Router application implementing Cooper's PRISM, ECV,
 
 **Codebase**: Fork of `pic-innovationos` — structure, patterns, and conventions from that project apply here unless this file says otherwise.
 
-**Docs**: `docs/plans/spec-v3.md` is the authoritative spec (Phase 3). See also spec-v2.md (Phase 2). `docs/plans/work_journal_v2.md` has key decisions. Phase 1 journal archived to docs/plans/archive/. `docs/plans/prompt_plan.md` is the 18-prompt implementation plan. `docs/research/` holds 17 reference reports — read-only, do not modify.
+**Docs**: `docs/plans/spec-v3.md` is the authoritative spec (Phase 3). See also spec-v2.md (Phase 2). `docs/plans/work_journal_v2.md` has key decisions. Phase 1 journal archived to docs/plans/archive/. `docs/plans/prompt_plan.md` is the 18-prompt implementation plan.
+
+**Research Knowledge Base**: `docs/research/index.md` is the entry point — read it FIRST when answering research questions. 23 reports, 7 wiki entity pages, 45 source files. See "Research Knowledge Base" section below for navigation rules.
 
 ---
 
@@ -117,12 +119,47 @@ scripts/      Setup and utility scripts
 drizzle/      Generated migration SQL (committed to VCS)
 e2e/          Playwright E2E tests
 docs/
-  research/   Reference reports — READ ONLY. Do not edit.
-  plans/      Specs, phase plans, prompt plans
+  research/
+    index.md    READ THIS FIRST — catalog of all reports, wiki pages, and sources
+    log.md      Append-only ingest chronology
+    01-23       23 research reports (cross-referenced)
+    wiki/       7 synthesized entity/concept pages (PRISM, ECV, Stage-Gate, etc.)
+    sources/    45 individual source summaries backing the reports
+  plans/        Specs, phase plans, prompt plans
   architecture/ ADRs, data model, persistence strategy
-  reference/  Source code guide, UI patterns, formulas, seed map
-  screenshots/ App screenshots for README/docs
+  reference/    Source code guide, UI patterns, formulas, seed map
+  screenshots/  App screenshots for README/docs
 ```
+
+---
+
+## Research Knowledge Base
+
+The `docs/research/` directory follows the [Karpathy LLM Wiki pattern](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) — a structured markdown knowledge base optimized for LLM navigation without vector databases.
+
+### How to Navigate (agents MUST follow this)
+
+1. **Start with `docs/research/index.md`** — scannable catalog of all reports, wiki pages, and sources organized by topic
+2. **Check wiki pages first** for synthesized answers — `docs/research/wiki/` has 7 entity pages that combine findings from multiple reports
+3. **Follow cross-references** — every report has a `## Related Reports` section linking to related topics
+4. **Check `docs/research/log.md`** for ingest history if you need to know when research was added
+
+### Structure
+
+| Layer | Path | Purpose |
+|-|-|-|
+| Index | `research/index.md` | Entry point — read first to find relevant reports |
+| Log | `research/log.md` | Append-only ingest chronology |
+| Wiki | `research/wiki/*.md` | 7 synthesized entity pages (PRISM, ECV, Stage-Gate, portfolio optimization, competitive landscape, ISO compliance, auth security) |
+| Reports | `research/01-23` | 23 detailed research reports with cross-references |
+| Sources | `research/sources/*.md` | 45 individual source summaries backing the reports |
+
+### Rules
+
+- **Reports are reference material** — do not modify report content. You may append cross-references.
+- **Wiki pages are living documents** — update them when new research is ingested or findings change.
+- **When ingesting new research**: (1) save source to `sources/`, (2) write or update report, (3) add cross-references, (4) update relevant wiki pages, (5) update `index.md`, (6) append to `log.md`.
+- **Report 09 must never be committed** — it is gitignored. Verify before every push.
 
 ---
 
