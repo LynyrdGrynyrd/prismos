@@ -1,3 +1,8 @@
+> **Historical document (Phase 2 prompts).** File paths below use `src/`
+> prefixes that no longer exist — PrismOS code lives at the repo root.
+> Auth references (Clerk) and persistence references (Turso) replaced by
+> Better Auth and Drizzle/libsql in Phase 4.
+
 # PrismOS Phase 2 — Implementation Prompt Plan
 
 > Layer-ordered implementation prompts for Phase 2 (Portfolio Analytics, v0.2.x).
