@@ -58,6 +58,10 @@
 - [23 — Competitive Landscape 2025-2026](23-competitive-landscape-2025-2026.md) — Market consolidation, 10-17% CAGR, vendor comparison, PrismOS positioning
 - [27 — Open-Source Business Models](27-open-source-business-models.md) — Open-core, managed SaaS, marketplace, licensing (AGPL), pricing tiers, community flywheel, revenue projections
 
+## Technology Readiness
+
+- [28 — Technology Readiness Levels](28-technology-readiness-levels.md) — NASA TRL 1-9, EU Horizon Europe TRL gating, DoD MRL/IRL companion scales, Software Readiness Levels, TRL-to-Stage-Gate mapping, academic criticism (inter-rater reliability), industry-specific usage (pharma, aerospace, materials), PRISM scoring interaction, implementation roadmap
+
 ## AI Agents & Automation
 
 - [26 — LLM Agents for NPD Workflows](26-llm-agents-npd-workflows.md) — Agent architectures (ReAct, CrewAI, LangGraph, AutoGen), Stage-Gate Agentic, multi-agent scoring, data flywheel, MCP integration, Phase 5+ roadmap
