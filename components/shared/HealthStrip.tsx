@@ -2,20 +2,14 @@
 
 import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useShallow } from 'zustand/shallow';
-import { useStore } from '@/store';
 import { cn } from '@/lib/utils';
+import { useLegacyHealthStripState } from '@/store/legacy-hooks';
 
 type Tone = 'success' | 'warning' | 'danger';
 
 export function HealthStrip() {
   const router = useRouter();
-  const { projects, portfolioConfig, impactEntries, fundingOpportunities } = useStore(useShallow((s) => ({
-    projects: s.projects,
-    portfolioConfig: s.portfolioConfig,
-    impactEntries: s.impactEntries,
-    fundingOpportunities: s.fundingOpportunities,
-  })));
+  const { projects, portfolioConfig, impactEntries, fundingOpportunities } = useLegacyHealthStripState();
 
   const indicators = useMemo(() => {
     const activeCount = projects.filter((p) => p.status === 'active').length;

@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { useFilteredProjects } from '@/hooks/use-filtered-projects';
 import { formatCurrencyShort } from '@/lib/format-utils';
-import { useStore } from '@/store';
+import { useLegacyPortfolioConfig } from '@/store/legacy-hooks';
 import type { StageDefinition } from '@/types/stage-template';
 import { ProjectCard } from './project-card';
 
@@ -17,7 +17,7 @@ const TEMPLATE_ORDER = ['pic-default', 'startup-accelerator', 'grant-lifecycle']
 
 export function KanbanView({ onProjectClick }: { onProjectClick: (id: string) => void }) {
   const filteredProjects = useFilteredProjects();
-  const portfolioConfig = useStore((state) => state.portfolioConfig);
+  const portfolioConfig = useLegacyPortfolioConfig();
 
   const columns = useMemo<StageColumn[]>(() => {
     const templates = portfolioConfig?.stageTemplates ?? [];

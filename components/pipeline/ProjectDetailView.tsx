@@ -89,6 +89,7 @@ interface EditFormValues {
   name: string;
   description: string;
   stage: StageGateStage;
+  status: PrismProjectStatus;
   innovationType: InnovationType;
   processVariant: ProcessVariant;
   trackType: TrackType;
@@ -98,6 +99,8 @@ interface EditFormValues {
   teamMembers: PrismTeamMember[];
   nextGateDate: string;
   targetLaunchDate: string;
+  killedAt: string;
+  completedAt: string;
 }
 
 function GateReviewsSection({
@@ -156,6 +159,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
           name: project.name,
           description: project.description,
           stage: project.stage,
+          status: project.status,
           innovationType: project.innovationType,
           processVariant: project.processVariant,
           trackType: project.trackType,
@@ -165,6 +169,8 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
           teamMembers: project.teamMembers,
           nextGateDate: project.nextGateDate ?? '',
           targetLaunchDate: project.targetLaunchDate ?? '',
+          killedAt: ('killedAt' in project ? project.killedAt : undefined) ?? '',
+          completedAt: ('completedAt' in project ? project.completedAt : undefined) ?? '',
         }
       : undefined,
   });
@@ -175,6 +181,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
         name: project.name,
         description: project.description,
         stage: project.stage,
+        status: project.status,
         innovationType: project.innovationType,
         processVariant: project.processVariant,
         trackType: project.trackType,
@@ -184,6 +191,8 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
         teamMembers: project.teamMembers,
         nextGateDate: project.nextGateDate ?? '',
         targetLaunchDate: project.targetLaunchDate ?? '',
+        killedAt: ('killedAt' in project ? project.killedAt : undefined) ?? '',
+        completedAt: ('completedAt' in project ? project.completedAt : undefined) ?? '',
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -228,12 +237,30 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
 
   const watchedStage = form.watch('stage');
   const watchedTeamMembers = form.watch('teamMembers');
+  const watchedStatus = form.watch('status');
+  const watchedKilledAt = form.watch('killedAt');
+
+  function applyDraftStatusPatch(patch: Partial<Parameters<typeof updatePrismProject>[1]>) {
+    if (patch.stage !== undefined) {
+      form.setValue('stage', patch.stage as StageGateStage, { shouldDirty: true });
+    }
+    if (patch.status !== undefined) {
+      form.setValue('status', patch.status as PrismProjectStatus, { shouldDirty: true });
+    }
+    if ('killedAt' in patch) {
+      form.setValue('killedAt', patch.killedAt ? String(patch.killedAt) : '', { shouldDirty: true });
+    }
+    if ('completedAt' in patch) {
+      form.setValue('completedAt', patch.completedAt ? String(patch.completedAt) : '', { shouldDirty: true });
+    }
+  }
 
   const onSave = form.handleSubmit((values) => {
     const patch: Parameters<typeof updatePrismProject>[1] = {
       name: values.name,
       description: values.description,
       stage: values.stage,
+      status: values.status,
       innovationType: values.innovationType,
       processVariant: values.processVariant,
       trackType: values.trackType,
@@ -244,6 +271,8 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       gateNumber: getGateForStage(values.stage),
       nextGateDate: values.nextGateDate || undefined,
       targetLaunchDate: values.targetLaunchDate || undefined,
+      killedAt: values.killedAt || undefined,
+      completedAt: values.completedAt || undefined,
     };
     if (values.stage !== project.stage) {
       (patch as Record<string, unknown>).stageChangedAt = new Date().toISOString();
@@ -393,14 +422,16 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <StatusBadge tone={STATUS_TONE_MAP[project.status]}>
-              {labelize(project.status)}
+            <StatusBadge tone={STATUS_TONE_MAP[isEditing ? watchedStatus : project.status]}>
+              {labelize(isEditing ? watchedStatus : project.status)}
             </StatusBadge>
             {isEditing && (
               <div className="mt-2">
                 <ProjectStatusActions
-                  project={project}
-                  onUpdate={(patch) => updatePrismProject(project.id, patch)}
+                  stage={watchedStage}
+                  status={watchedStatus}
+                  killedAt={watchedKilledAt || undefined}
+                  onUpdate={applyDraftStatusPatch}
                 />
               </div>
             )}

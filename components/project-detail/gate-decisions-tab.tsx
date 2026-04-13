@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { formatDate } from '@/lib/format-utils';
+import { useLegacyPortfolioConfig } from '@/store/legacy-hooks';
 import { useStore } from '@/store';
 import type { GateDecisionOutcome } from '@/types/gate-decision';
 import type { Project } from '@/types/project';
@@ -30,7 +31,7 @@ function outcomeTone(outcome: GateDecisionOutcome) {
 }
 
 export function GateDecisionsTab({ project }: { project: Project }) {
-  const portfolioConfig = useStore((state) => state.portfolioConfig);
+  const portfolioConfig = useLegacyPortfolioConfig();
   const decisions = useStore((state) => state.decisionsForProject(project.id));
   const addGateDecision = useStore((state) => state.addGateDecision);
   const [open, setOpen] = useState(false);

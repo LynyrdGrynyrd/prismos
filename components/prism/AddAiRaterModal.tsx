@@ -7,7 +7,7 @@
  *   1. "Paste JSON"   — parse AiScoresJsonSchema, validate 20 sub-factor IDs
  *   2. "Manual Entry" — 7 accordion sections, ScoreButtonGroup per sub-factor
  *
- * On save: calls addPrismRater + setRaterScores from prism-evaluation-slice.
+ * On save: calls addPrismRaterWithScores from prism-evaluation-slice.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -114,12 +114,11 @@ export function AddAiRaterModal({
   evaluationId,
 }: AddAiRaterModalProps) {
   // Store selectors
-  const { prismProjects, portfolioSettings, addPrismRater, setRaterScores } = useStore(
+  const { prismProjects, portfolioSettings, addPrismRaterWithScores } = useStore(
     useShallow((s) => ({
       prismProjects: s.prismProjects,
       portfolioSettings: s.portfolioSettings,
-      addPrismRater: s.addPrismRater,
-      setRaterScores: s.setRaterScores,
+      addPrismRaterWithScores: s.addPrismRaterWithScores,
     })),
   );
 
@@ -232,8 +231,7 @@ export function AddAiRaterModal({
       criterionScores: buildCriterionScores(scoresToSave),
     };
 
-    addPrismRater(projectId, evaluationId, rater);
-    setRaterScores(projectId, evaluationId, raterScores);
+    addPrismRaterWithScores(projectId, evaluationId, rater, raterScores);
     onOpenChange(false);
   }, [
     activeTab,
@@ -243,8 +241,7 @@ export function AddAiRaterModal({
     aiRaterCount,
     projectId,
     evaluationId,
-    addPrismRater,
-    setRaterScores,
+    addPrismRaterWithScores,
     onOpenChange,
   ]);
 

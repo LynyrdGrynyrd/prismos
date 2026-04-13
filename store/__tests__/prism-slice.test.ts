@@ -129,6 +129,20 @@ describe('prism-slice', () => {
     expect(scenario.calculations).toBeDefined();
   });
 
+  it('updates multiple rater scores and recalculates once per batch', () => {
+    useStore.getState().startEvaluation(BASE_EVALUATION);
+    useStore.getState().addRater('scenario-1', BASE_RATER);
+    useStore.getState().updateRaterScoresBatch('scenario-1', 'rater-1', [
+      { subFactorId: 'PA1', score: 8 },
+      { subFactorId: 'MA1', score: 7 },
+    ]);
+
+    const scenario = useStore.getState().currentEvaluation!.scenarios[0];
+    expect(scenario.raters[0].scores['PA1']).toBe(8);
+    expect(scenario.raters[0].scores['MA1']).toBe(7);
+    expect(scenario.calculations.totalScore).toBeGreaterThan(0);
+  });
+
   it('update rater score is no-op without active evaluation', () => {
     useStore.getState().updateRaterScore('scenario-1', 'rater-1', 'PA1', 8);
     expect(useStore.getState().currentEvaluation).toBeNull();
@@ -141,6 +155,37 @@ describe('prism-slice', () => {
     const scenario = useStore.getState().currentEvaluation!.scenarios[0];
     expect(scenario.financials.developmentCost).toBe(200_000);
     expect(scenario.financials.commercializationCost).toBe(50_000);
+  });
+
+  it('replaces scenario financials and recalculates', () => {
+    useStore.getState().startEvaluation(BASE_EVALUATION);
+    useStore.getState().addRater('scenario-1', {
+      ...BASE_RATER,
+      scores: {
+        PA1: 8, PA2: 7, PA3: 8,
+        MA1: 7, MA2: 7, MA3: 6,
+        LMS1: 6, LMS2: 6, LMS3: 6,
+        LTS1: 7, LTS2: 7, LTS3: 7,
+        CNL1: 8, CNL2: 8, CNL3: 7,
+        TF1: 6, TF2: 6, TF3: 6,
+        EF1: 5, EF2: 5,
+      },
+    });
+    useStore.getState().replaceScenarioFinancials('scenario-1', {
+      developmentCost: 150_000,
+      commercializationCost: 80_000,
+      discountRate: 12,
+      cashFlows: [{ id: 'cf-1', year: 2, value: 600_000 }],
+    });
+
+    const scenario = useStore.getState().currentEvaluation!.scenarios[0];
+    expect(scenario.financials).toEqual({
+      developmentCost: 150_000,
+      commercializationCost: 80_000,
+      discountRate: 12,
+      cashFlows: [{ id: 'cf-1', year: 2, value: 600_000 }],
+    });
+    expect(scenario.calculations.pv).toBeGreaterThan(0);
   });
 
   it('adds a cash flow', () => {

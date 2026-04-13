@@ -18,6 +18,10 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
   ],
-  // Dev server must already be running on port 3015
-  webServer: undefined,
+  webServer: {
+    command: 'npm run dev -- --port 3015',
+    url: 'http://localhost:3015',
+    reuseExistingServer: true,
+    timeout: 120_000,
+  },
 });

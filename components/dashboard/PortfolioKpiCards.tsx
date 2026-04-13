@@ -2,36 +2,45 @@
 
 import { useMemo } from 'react';
 import Link from 'next/link';
-import { useStore } from '@/store';
 import { generatePortfolioKpis } from '@/lib/portfolio-analytics';
 import { formatCurrencyShort } from '@/lib/format-utils';
 import { KpiCard } from '@/components/shared/KpiCard';
+import type { PrismProject } from '@/types/prism-project';
+import type { IdeaModel } from '@/types/idea-model';
 
 interface PortfolioKpiCardsProps {
   filterType?: string | null;
+  projects?: PrismProject[];
+  ideas?: IdeaModel[];
+  kpis?: {
+    activeProjects: number;
+    totalPipelineValue: number;
+    avgPs: number;
+    highRiskCount: number;
+    pendingIdeas: number;
+    aboveThreshold: number;
+    belowThreshold: number;
+  };
 }
 
-export function PortfolioKpiCards({ filterType }: PortfolioKpiCardsProps) {
-  const prismProjects = useStore((s) => s.prismProjects);
-  const prismIdeas = useStore((s) => s.prismIdeas);
-
+export function PortfolioKpiCards({ filterType, projects, ideas, kpis: precomputedKpis }: PortfolioKpiCardsProps) {
   const filteredProjects = useMemo(
     () =>
       filterType
-        ? prismProjects.filter(
+        ? (projects ?? []).filter(
             (p) => p.innovationType.toLowerCase() === filterType.toLowerCase(),
           )
-        : prismProjects,
-    [prismProjects, filterType],
+        : (projects ?? []),
+    [projects, filterType],
   );
 
-  const kpis = useMemo(
-    () => generatePortfolioKpis(filteredProjects, prismIdeas),
-    [filteredProjects, prismIdeas],
-  );
+  const kpis =
+    precomputedKpis && !filterType
+      ? precomputedKpis
+      : generatePortfolioKpis(filteredProjects, ideas ?? []);
 
   const portfolioHealth =
-    kpis.avgPs > 60 ? 'High' : kpis.avgPs >= 40 ? 'Medium' : 'Low';
+     kpis.avgPs > 60 ? 'High' : kpis.avgPs >= 40 ? 'Medium' : 'Low';
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">

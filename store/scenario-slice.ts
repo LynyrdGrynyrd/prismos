@@ -11,7 +11,9 @@ import type { StateCreator } from 'zustand';
 import { ScenarioSchema } from '@/types/scenario';
 import type { Scenario } from '@/types/scenario';
 import type { AppStore } from './index';
-import { tryGetDAL, isDALInitialized } from './dal-provider';
+import { tryGetDAL, isDALInitialized, isDbModeEnabled } from './dal-provider';
+
+let scenarioLoadPromise: Promise<void> | null = null;
 
 // ---------------------------------------------------------------------------
 // localStorage key
@@ -24,6 +26,7 @@ const STORAGE_KEY = 'prismos-scenarios';
 // ---------------------------------------------------------------------------
 
 function loadFromStorage(): Scenario[] {
+  if (isDbModeEnabled()) return [];
   if (typeof window === 'undefined') return [];
 
   try {
@@ -50,6 +53,7 @@ function loadFromStorage(): Scenario[] {
 }
 
 function saveToStorage(records: Scenario[]): void {
+  if (isDbModeEnabled()) return;
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
@@ -65,8 +69,10 @@ function saveToStorage(records: Scenario[]): void {
 export interface ScenarioSlice {
   /** All persisted scenarios. */
   scenarios: Scenario[];
+  /** Whether scenarios have been loaded at least once for this app session. */
+  isScenariosHydrated: boolean;
   /** Load scenarios from DAL (with localStorage fallback) or localStorage. */
-  loadScenarios: () => void;
+  loadScenarios: () => Promise<void>;
   /** Create a new scenario with all active projects included by default. */
   createScenario: (name: string, includedProjectIds?: string[]) => Scenario;
   /** Partially update an existing scenario by id. */
@@ -83,22 +89,35 @@ export interface ScenarioSlice {
 
 export const createScenarioSlice: StateCreator<AppStore, [], [], ScenarioSlice> = (set, get) => ({
   scenarios: [],
+  isScenariosHydrated: false,
 
   loadScenarios: () => {
-    if (isDALInitialized()) {
-      tryGetDAL()?.scenarios.list()
-        .then((records) => {
-          saveToStorage(records);
-          set({ scenarios: records });
-        })
-        .catch((err) => {
-          console.error('[scenario-slice] DAL load failed, falling back to localStorage', err);
-          set({ scenarios: loadFromStorage() });
-        });
-      return;
-    }
+    if (scenarioLoadPromise) return scenarioLoadPromise;
 
-    set({ scenarios: loadFromStorage() });
+    scenarioLoadPromise = (async () => {
+      if (isDALInitialized()) {
+        const dal = tryGetDAL();
+        if (!dal) {
+          throw new Error('[scenario-slice] DAL marked initialized but unavailable.');
+        }
+
+        try {
+          const records = await dal.scenarios.list();
+          set({ scenarios: records, isScenariosHydrated: true });
+          return;
+        } catch (err) {
+          console.error('[scenario-slice] DAL load failed.', err);
+          set({ scenarios: [], isScenariosHydrated: true });
+          return;
+        }
+      }
+
+      set({ scenarios: loadFromStorage(), isScenariosHydrated: true });
+    })().finally(() => {
+      scenarioLoadPromise = null;
+    });
+
+    return scenarioLoadPromise;
   },
 
   createScenario: (name, includedProjectIds) => {

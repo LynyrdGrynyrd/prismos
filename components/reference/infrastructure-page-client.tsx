@@ -2,10 +2,10 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatCurrency } from '@/lib/format-utils';
-import { useStore } from '@/store';
+import { useLegacyInfrastructureFacility } from '@/store/legacy-hooks';
 
 export function InfrastructurePageClient() {
-  const facility = useStore((state) => state.portfolioConfig?.infrastructure[0] ?? null);
+  const facility = useLegacyInfrastructureFacility();
 
   if (!facility) {
     return <div>No infrastructure data available.</div>;

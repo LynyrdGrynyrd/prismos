@@ -13,11 +13,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useStore } from '@/store';
+import { useLegacyRiskRegister } from '@/store/legacy-hooks';
 import type { RiskRegisterEntry } from '@/types/portfolio';
 import type { RiskCellSelection } from './risk-matrix';
-
-const EMPTY: never[] = [];
 
 type RiskRow = RiskRegisterEntry & {
   score: number;
@@ -53,8 +51,7 @@ function compareRows(left: RiskRow, right: RiskRow, key: SortKey): number {
 }
 
 export function RiskTable({ selectedCell }: { selectedCell: RiskCellSelection | null }) {
-  const portfolioConfig = useStore((state) => state.portfolioConfig);
-  const risks = portfolioConfig?.riskRegister ?? EMPTY;
+  const risks = useLegacyRiskRegister();
   const [sorting, setSorting] = useState<{ id: SortKey; desc: boolean }[]>([{ id: 'score', desc: true }]);
 
   const data = useMemo<RiskRow[]>(() => {

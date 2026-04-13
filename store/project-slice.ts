@@ -2,7 +2,14 @@ import { produce } from 'immer';
 import { toast } from 'sonner';
 import type { StateCreator } from 'zustand';
 import type { Project } from '@/types/project';
-import { getRepo } from './repo-ref';
+import { appendLegacyProject, removeLegacyProject, replaceLegacyProject, setLegacyProjects } from './legacy-domain-state';
+import {
+  createLegacyProject,
+  deleteLegacyProject,
+  getLegacyProject,
+  loadLegacyProjects,
+  updateLegacyProject,
+} from './legacy-domain-repo';
 import type { AppStore } from './index';
 
 export interface ProjectSlice {
@@ -20,8 +27,12 @@ export const createProjectSlice: StateCreator<AppStore, [], [], ProjectSlice> = 
 
   loadProjects: async () => {
     try {
-      const projects = await getRepo().projects.list();
-      set({ projects });
+      const projects = await loadLegacyProjects();
+      set(
+        produce((state: ProjectSlice) => {
+          setLegacyProjects(state, projects);
+        }),
+      );
     } catch (error) {
       console.error('Failed to load projects:', error);
       toast.error('Failed to load projects');
@@ -30,10 +41,10 @@ export const createProjectSlice: StateCreator<AppStore, [], [], ProjectSlice> = 
 
   addProject: async (input) => {
     try {
-      const project = await getRepo().projects.create(input);
+      const project = await createLegacyProject(input);
       set(
         produce((state: ProjectSlice) => {
-          state.projects.push(project);
+          appendLegacyProject(state, project);
         }),
       );
     } catch (error) {
@@ -44,13 +55,10 @@ export const createProjectSlice: StateCreator<AppStore, [], [], ProjectSlice> = 
 
   updateProject: async (id, patch) => {
     try {
-      const updated = await getRepo().projects.update(id, patch);
+      const updated = await updateLegacyProject(id, patch);
       set(
         produce((state: ProjectSlice) => {
-          const index = state.projects.findIndex((project) => project.id === id);
-          if (index !== -1) {
-            state.projects[index] = updated;
-          }
+          replaceLegacyProject(state, id, updated);
         }),
       );
     } catch (error) {
@@ -61,10 +69,10 @@ export const createProjectSlice: StateCreator<AppStore, [], [], ProjectSlice> = 
 
   deleteProject: async (id) => {
     try {
-      await getRepo().projects.delete(id);
+      await deleteLegacyProject(id);
       set(
         produce((state: ProjectSlice) => {
-          state.projects = state.projects.filter((project) => project.id !== id);
+          removeLegacyProject(state, id);
         }),
       );
     } catch (error) {
@@ -75,8 +83,7 @@ export const createProjectSlice: StateCreator<AppStore, [], [], ProjectSlice> = 
 
   advanceStage: async (id, newStageId) => {
     try {
-      const repo = getRepo();
-      const project = await repo.projects.get(id);
+      const project = await getLegacyProject(id);
 
       if (!project) {
         return;
@@ -88,7 +95,7 @@ export const createProjectSlice: StateCreator<AppStore, [], [], ProjectSlice> = 
         change: `Stage: ${project.stageId} → ${newStageId}`,
       };
 
-      const updated = await repo.projects.update(id, {
+      const updated = await updateLegacyProject(id, {
         stageId: newStageId,
         gateStatus: 'idle',
         auditLog: [...project.auditLog, logEntry],
@@ -96,10 +103,7 @@ export const createProjectSlice: StateCreator<AppStore, [], [], ProjectSlice> = 
 
       set(
         produce((state: ProjectSlice) => {
-          const index = state.projects.findIndex((candidate) => candidate.id === id);
-          if (index !== -1) {
-            state.projects[index] = updated;
-          }
+          replaceLegacyProject(state, id, updated);
         }),
       );
     } catch (error) {
@@ -110,22 +114,18 @@ export const createProjectSlice: StateCreator<AppStore, [], [], ProjectSlice> = 
 
   toggleGateStatus: async (id) => {
     try {
-      const repo = getRepo();
-      const project = await repo.projects.get(id);
+      const project = await getLegacyProject(id);
 
       if (!project) {
         return;
       }
 
       const gateStatus = project.gateStatus === 'idle' ? 'in-review' : 'idle';
-      const updated = await repo.projects.update(id, { gateStatus });
+      const updated = await updateLegacyProject(id, { gateStatus });
 
       set(
         produce((state: ProjectSlice) => {
-          const index = state.projects.findIndex((candidate) => candidate.id === id);
-          if (index !== -1) {
-            state.projects[index] = updated;
-          }
+          replaceLegacyProject(state, id, updated);
         }),
       );
     } catch (error) {

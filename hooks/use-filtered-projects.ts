@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useStore } from '@/store';
+import { useLegacyFilteredProjectInputs } from '@/store/legacy-hooks';
 import type { FilterKey } from '@/store/filter-slice';
 import type { Project } from '@/types/project';
 
@@ -58,11 +58,7 @@ function compareProjectValues(a: Project, b: Project, sortField: string, sortDir
 }
 
 export function useFilteredProjects(): Project[] {
-  const projects = useStore((state) => state.projects);
-  const search = useStore((state) => state.search);
-  const filters = useStore((state) => state.filters);
-  const sortField = useStore((state) => state.sortField);
-  const sortDirection = useStore((state) => state.sortDirection);
+  const { projects, search, filters, sortField, sortDirection } = useLegacyFilteredProjectInputs();
 
   return useMemo(() => {
     const filtered = projects.filter((project) => {

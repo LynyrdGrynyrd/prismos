@@ -1,10 +1,10 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import { useStore } from '@/store';
 import { calculateScenarioResult } from '@/lib/scenario-engine';
 import { ScenarioProjectList } from './ScenarioProjectList';
-import { ScenarioMetrics } from './ScenarioMetrics';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,10 +17,45 @@ import {
 } from '@/components/ui/select';
 import { Save, ToggleLeft, ToggleRight } from 'lucide-react';
 import { toast } from 'sonner';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+
+const ScenarioMetrics = dynamic(
+  () => import('./ScenarioMetrics').then((mod) => mod.ScenarioMetrics),
+  {
+    loading: () => <ScenarioMetricsSkeleton />,
+  },
+);
+
+function ScenarioMetricsSkeleton() {
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3">
+        {Array.from({ length: 4 }).map((_, index) => (
+          <Card key={index} className="border-border/60 shadow-sm">
+            <CardContent className="p-4">
+              <div className="h-3 w-20 rounded bg-muted" />
+              <div className="mt-3 h-8 w-24 rounded bg-muted" />
+              <div className="mt-2 h-3 w-16 rounded bg-muted" />
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+      <Card className="border-border/60 shadow-sm">
+        <CardHeader className="pb-2 pt-4 px-4">
+          <div className="h-4 w-32 rounded bg-muted" />
+        </CardHeader>
+        <CardContent className="px-4 pb-4">
+          <div className="h-[120px] rounded bg-muted" />
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
 
 export function ScenarioPageContent() {
   const prismProjects = useStore((s) => s.prismProjects);
   const scenarios = useStore((s) => s.scenarios);
+  const isScenariosHydrated = useStore((s) => s.isScenariosHydrated);
   const loadScenarios = useStore((s) => s.loadScenarios);
   const createScenario = useStore((s) => s.createScenario);
   const updateScenario = useStore((s) => s.updateScenario);
@@ -34,23 +69,27 @@ export function ScenarioPageContent() {
   const [compareToBaseline, setCompareToBaseline] = useState(false);
 
   useEffect(() => {
-    loadScenarios();
-  }, [loadScenarios]);
+    if (!isScenariosHydrated) {
+      void loadScenarios();
+    }
+  }, [isScenariosHydrated, loadScenarios]);
 
   const activeScenario = useMemo(
     () => scenarios.find((s) => s.id === activeScenarioId) ?? null,
     [scenarios, activeScenarioId],
+  );
+  const activeProjects = useMemo(
+    () => prismProjects.filter((project) => project.status === 'active'),
+    [prismProjects],
   );
 
   const includedIds = activeScenario ? activeScenario.includedProjectIds : localIncludedIds;
 
   const baseline = useMemo(() => {
     if (!compareToBaseline) return null;
-    const allActiveIds = prismProjects
-      .filter((p) => p.status === 'active')
-      .map((p) => p.id);
+    const allActiveIds = activeProjects.map((project) => project.id);
     return calculateScenarioResult(prismProjects, allActiveIds);
-  }, [compareToBaseline, prismProjects]);
+  }, [activeProjects, compareToBaseline, prismProjects]);
 
   function handleToggle(projectId: string) {
     if (activeScenario) {
@@ -85,15 +124,13 @@ export function ScenarioPageContent() {
   }
 
   function handleLoadScenario(id: string) {
-    if (id === '__new__') {
-      setActiveScenarioId(null);
-      setScenarioName('My Scenario');
-      setLocalIncludedIds(
-        prismProjects.filter((p) => p.status === 'active').map((p) => p.id),
-      );
-    } else {
-      const s = scenarios.find((sc) => sc.id === id);
-      if (s) {
+      if (id === '__new__') {
+        setActiveScenarioId(null);
+        setScenarioName('My Scenario');
+        setLocalIncludedIds(activeProjects.map((project) => project.id));
+      } else {
+        const s = scenarios.find((sc) => sc.id === id);
+        if (s) {
         setActiveScenarioId(s.id);
         setScenarioName(s.name);
       }
@@ -154,6 +191,7 @@ export function ScenarioPageContent() {
       {/* Two-column layout */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[320px_1fr]">
         <ScenarioProjectList
+          activeProjects={activeProjects}
           includedIds={includedIds}
           onToggle={handleToggle}
           onSetAll={handleSetAll}

@@ -1,25 +1,37 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useStore } from '@/store';
 import { calculateRdMetrics } from '@/lib/rd-metrics';
 import { detectGridlock } from '@/lib/gridlock';
 import { KpiCard } from '@/components/shared/KpiCard';
 import type { KpiCardProps } from '@/components/shared/KpiCard';
+import type { GridlockResult } from '@/lib/gridlock';
+import type { RdMetrics } from '@/types/rd-metrics';
+import type { PrismProject } from '@/types/prism-project';
 
-export function Phase2KpiCards() {
-  const prismProjects = useStore((s) => s.prismProjects);
-  const portfolioRevenue = useStore((s) => s.portfolioRevenue);
-  const gridlockThreshold = useStore((s) => s.gridlockThreshold);
+interface Phase2KpiCardsProps {
+  projects: PrismProject[];
+  portfolioRevenue: number;
+  gridlockThreshold: number;
+  gridlock?: GridlockResult;
+  metrics?: RdMetrics;
+}
 
+export function Phase2KpiCards({
+  projects,
+  portfolioRevenue,
+  gridlockThreshold,
+  gridlock: precomputedGridlock,
+  metrics: precomputedMetrics,
+}: Phase2KpiCardsProps) {
   const gridlock = useMemo(
-    () => detectGridlock(prismProjects, gridlockThreshold ?? 10),
-    [prismProjects, gridlockThreshold],
+    () => precomputedGridlock ?? detectGridlock(projects, gridlockThreshold),
+    [precomputedGridlock, projects, gridlockThreshold],
   );
 
   const metrics = useMemo(
-    () => calculateRdMetrics(prismProjects, portfolioRevenue, 0),
-    [prismProjects, portfolioRevenue],
+    () => precomputedMetrics ?? calculateRdMetrics(projects, portfolioRevenue, 0),
+    [precomputedMetrics, projects, portfolioRevenue],
   );
 
   const gridlockTone: KpiCardProps['tone'] =

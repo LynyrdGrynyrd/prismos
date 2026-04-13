@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { PrismProject } from '@/types/prism-project';
 import { StageGateStageSchema } from '@/types/prism-project';
 import type { StageGateStage } from '@/types/prism-project';
-import { getGateForStage, getStageLabel } from '@/lib/stage-gate-linker';
+import { getStageLabel } from '@/lib/stage-gate-linker';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,22 +25,26 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { RotateCcw } from 'lucide-react';
-import { toast } from 'sonner';
 
 interface ProjectStatusActionsProps {
-  project: PrismProject;
+  stage: PrismProject['stage'];
+  status: PrismProject['status'];
+  killedAt?: string;
   onUpdate: (patch: Partial<PrismProject>) => void;
 }
 
-export function ProjectStatusActions({ project, onUpdate }: ProjectStatusActionsProps) {
+export function ProjectStatusActions({
+  stage,
+  status,
+  killedAt,
+  onUpdate,
+}: ProjectStatusActionsProps) {
   const [recycleStage, setRecycleStage] = useState<StageGateStage | ''>('');
   const [recycleOpen, setRecycleOpen] = useState(false);
 
   const allStages = StageGateStageSchema.options;
-  const currentIdx = allStages.indexOf(project.stage);
+  const currentIdx = allStages.indexOf(stage);
   const earlierStages = allStages.slice(0, currentIdx);
-
-  const killedAt = (project as PrismProject & { killedAt?: string }).killedAt;
   const restoreExpired = killedAt
     ? Date.now() - new Date(killedAt).getTime() > 30 * 24 * 60 * 60 * 1000
     : false;
@@ -49,15 +53,11 @@ export function ProjectStatusActions({ project, onUpdate }: ProjectStatusActions
     if (!recycleStage) return;
     onUpdate({
       stage: recycleStage,
-      gateNumber: getGateForStage(recycleStage),
       status: 'active',
     });
-    toast.success(`Project recycled to ${getStageLabel(recycleStage)}`);
     setRecycleOpen(false);
     setRecycleStage('');
   }
-
-  const { status } = project;
 
   return (
     <div className="flex flex-wrap gap-2">
@@ -87,7 +87,6 @@ export function ProjectStatusActions({ project, onUpdate }: ProjectStatusActions
                 <AlertDialogAction
                   onClick={() => {
                     onUpdate({ status: 'killed', killedAt: new Date().toISOString() } as Partial<PrismProject>);
-                    toast.success('Project discontinued');
                   }}
                 >
                   Discontinue
@@ -173,7 +172,6 @@ export function ProjectStatusActions({ project, onUpdate }: ProjectStatusActions
                 <AlertDialogAction
                   onClick={() => {
                     onUpdate({ status: 'killed', killedAt: new Date().toISOString() } as Partial<PrismProject>);
-                    toast.success('Project discontinued');
                   }}
                 >
                   Discontinue
@@ -205,7 +203,6 @@ export function ProjectStatusActions({ project, onUpdate }: ProjectStatusActions
                 <AlertDialogAction
                   onClick={() => {
                     onUpdate({ status: 'killed', killedAt: new Date().toISOString() } as Partial<PrismProject>);
-                    toast.success('Project discontinued');
                   }}
                 >
                   Discontinue

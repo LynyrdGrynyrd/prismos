@@ -82,22 +82,31 @@ function KilledProjectRow({ project }: { readonly project: PrismProject }) {
 }
 
 interface PortfolioOnAPageViewProps {
-  searchQuery: string;
-  stageFilter: string[];
-  innovationTypeFilter: string[];
-  statusFilter: string[];
+  projects?: PrismProject[];
+  searchQuery?: string;
+  stageFilter?: string[];
+  innovationTypeFilter?: string[];
+  statusFilter?: string[];
 }
 
 export function PortfolioOnAPageView({
-  searchQuery,
-  stageFilter,
-  innovationTypeFilter,
-  statusFilter,
+  projects,
+  searchQuery = '',
+  stageFilter = [],
+  innovationTypeFilter = [],
+  statusFilter = [],
 }: PortfolioOnAPageViewProps) {
-  const prismProjects = useStore((s) => s.prismProjects);
+  const storeProjects = useStore((s) => s.prismProjects);
+  const prismProjects = projects ?? storeProjects;
 
-  const filtered = prismProjects.filter((p) => {
-    if (searchQuery && !p.name.toLowerCase().includes(searchQuery.toLowerCase()) && !p.description.toLowerCase().includes(searchQuery.toLowerCase())) return false;
+  const filtered = projects ?? prismProjects.filter((p) => {
+    if (
+      searchQuery &&
+      !p.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
+      !p.description.toLowerCase().includes(searchQuery.toLowerCase())
+    ) {
+      return false;
+    }
     if (stageFilter.length > 0 && !stageFilter.includes(p.stage)) return false;
     if (innovationTypeFilter.length > 0 && !innovationTypeFilter.includes(p.innovationType)) return false;
     if (statusFilter.length > 0 && !statusFilter.includes(p.status)) return false;

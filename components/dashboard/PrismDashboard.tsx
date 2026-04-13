@@ -1,8 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/store';
+import { generatePortfolioKpis } from '@/lib/portfolio-analytics';
+import { calculateRdMetrics } from '@/lib/rd-metrics';
+import { detectGridlock } from '@/lib/gridlock';
 import { SectionErrorBoundary } from '@/components/shared/error-boundary';
 import { DemoDataBanner } from '@/components/dashboard/DemoDataBanner';
 import { EmptyStateActions } from '@/components/tour/EmptyStateActions';
@@ -49,15 +53,46 @@ const TYPE_PILL_COLORS: Record<InnovationType, string> = {
  * All data flows from the Zustand store (prismProjects, prismIdeas, prismPortfolio).
  */
 export function PrismDashboard() {
-  const tourCompleted = useStore((s) => s.tourCompleted);
-  const prismProjects = useStore((s) => s.prismProjects);
+  const {
+    tourCompleted,
+    prismProjects,
+    prismIdeas,
+    strategicBuckets,
+    portfolioRevenue,
+    gridlockThreshold,
+  } = useStore(
+    useShallow((state) => ({
+      tourCompleted: state.tourCompleted,
+      prismProjects: state.prismProjects,
+      prismIdeas: state.prismIdeas,
+      strategicBuckets: state.portfolioSettings?.strategicBuckets ?? [],
+      portfolioRevenue: state.portfolioRevenue,
+      gridlockThreshold: state.gridlockThreshold,
+    })),
+  );
   const [typeFilter, setTypeFilter] = useState<InnovationType | null>(null);
 
-  const filteredProjects = typeFilter
-    ? prismProjects.filter((p) => p.innovationType === typeFilter.toLowerCase())
-    : prismProjects;
+  const filteredProjects = useMemo(
+    () =>
+      typeFilter
+        ? prismProjects.filter((project) => project.innovationType === typeFilter.toLowerCase())
+        : prismProjects,
+    [prismProjects, typeFilter],
+  );
+  const portfolioKpis = useMemo(
+    () => generatePortfolioKpis(filteredProjects, prismIdeas),
+    [filteredProjects, prismIdeas],
+  );
+  const phase2Metrics = useMemo(
+    () => calculateRdMetrics(prismProjects, portfolioRevenue, 0),
+    [prismProjects, portfolioRevenue],
+  );
+  const gridlock = useMemo(
+    () => detectGridlock(prismProjects, gridlockThreshold ?? 10),
+    [prismProjects, gridlockThreshold],
+  );
   const activeCount = filteredProjects.length;
-  const typeCount = new Set(filteredProjects.map((p) => p.innovationType).filter(Boolean)).size;
+  const typeCount = new Set(filteredProjects.map((project) => project.innovationType).filter(Boolean)).size;
 
   return (
     <div className="space-y-6">
@@ -108,12 +143,22 @@ export function PrismDashboard() {
 
       <SectionErrorBoundary fallbackLabel="KPI Cards">
         <div id="tour-kpi-cards">
-          <PortfolioKpiCards filterType={typeFilter} />
+          <PortfolioKpiCards
+            projects={filteredProjects}
+            ideas={prismIdeas}
+            kpis={portfolioKpis}
+          />
         </div>
       </SectionErrorBoundary>
 
       <SectionErrorBoundary fallbackLabel="Phase 2 KPI Cards">
-        <Phase2KpiCards />
+        <Phase2KpiCards
+          projects={prismProjects}
+          portfolioRevenue={portfolioRevenue}
+          gridlockThreshold={gridlockThreshold}
+          gridlock={gridlock}
+          metrics={phase2Metrics}
+        />
       </SectionErrorBoundary>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -123,7 +168,7 @@ export function PrismDashboard() {
           </CardHeader>
           <CardContent>
             <SectionErrorBoundary fallbackLabel="Stage Funnel Chart">
-              <PrismStageFunnelChart filterType={typeFilter} />
+              <PrismStageFunnelChart projects={filteredProjects} />
             </SectionErrorBoundary>
           </CardContent>
         </Card>
@@ -134,7 +179,10 @@ export function PrismDashboard() {
           </CardHeader>
           <CardContent>
             <SectionErrorBoundary fallbackLabel="Innovation Type Chart">
-              <InnovationTypePieChart filterType={typeFilter} />
+              <InnovationTypePieChart
+                projects={filteredProjects}
+                strategicBuckets={strategicBuckets}
+              />
             </SectionErrorBoundary>
           </CardContent>
         </Card>
@@ -146,7 +194,7 @@ export function PrismDashboard() {
         </CardHeader>
         <CardContent>
           <SectionErrorBoundary fallbackLabel="Portfolio Bubble Chart">
-            <PortfolioBubbleChart filterType={typeFilter} />
+            <PortfolioBubbleChart projects={filteredProjects} />
           </SectionErrorBoundary>
         </CardContent>
       </Card>

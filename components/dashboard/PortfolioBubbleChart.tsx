@@ -18,9 +18,9 @@ import {
   YAxis,
   ZAxis,
 } from 'recharts';
-import { useStore } from '@/store';
 import { generateBubbleChartData } from '@/lib/portfolio-analytics';
 import { formatCurrencyShort } from '@/lib/format-utils';
+import type { PrismProject } from '@/types/prism-project';
 
 /**
  * Portfolio bubble chart — Recharts ScatterChart (Phase 1).
@@ -35,14 +35,15 @@ import { formatCurrencyShort } from '@/lib/format-utils';
  */
 interface PortfolioBubbleChartProps {
   filterType?: string | null;
+  projects: PrismProject[];
 }
 
 export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
   filterType,
+  projects,
 }: PortfolioBubbleChartProps) {
   const router = useRouter();
   const { resolvedTheme } = useTheme();
-  const prismProjects = useStore((s) => s.prismProjects);
   const chartRef = useRef<HTMLDivElement>(null);
   const tickColor = resolvedTheme === 'dark' ? '#94a3b8' : '#374151';
   const gridColor = resolvedTheme === 'dark' ? '#334155' : '#9CA3AF';
@@ -50,11 +51,11 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
   const filteredProjects = useMemo(
     () =>
       filterType
-        ? prismProjects.filter(
+        ? projects.filter(
             (p) => p.innovationType.toLowerCase() === filterType.toLowerCase(),
           )
-        : prismProjects,
-    [prismProjects, filterType],
+        : projects,
+    [projects, filterType],
   );
 
   const handleExportPng = useCallback(() => {

@@ -19,31 +19,26 @@ vi.mock('recharts', () => {
   };
 });
 
-vi.mock('@/store', () => ({
-  useStore: (selector: (s: Record<string, unknown>) => unknown) =>
-    selector({
-      prismProjects: [
-        { id: '1', name: 'P1', status: 'active', stage: 'discovery' },
-        { id: '2', name: 'P2', status: 'active', stage: 'discovery' },
-        { id: '3', name: 'P3', status: 'active', stage: 'development' },
-        { id: '4', name: 'P4', status: 'killed', stage: 'scoping' },
-      ],
-    }),
-}));
+const projects = [
+  { id: '1', name: 'P1', status: 'active', stage: 'discovery' },
+  { id: '2', name: 'P2', status: 'active', stage: 'discovery' },
+  { id: '3', name: 'P3', status: 'active', stage: 'development' },
+  { id: '4', name: 'P4', status: 'killed', stage: 'scoping' },
+];
 
 // Import after mocks
 import { PrismStageFunnelChart } from '../PrismStageFunnelChart';
 
 describe('PrismStageFunnelChart', () => {
   it('renders headline with active project count', () => {
-    render(<PrismStageFunnelChart />);
+    render(<PrismStageFunnelChart projects={projects as never} />);
 
     // 3 active (killed excluded), most in Discovery
     expect(screen.getByText('3 Active — Most in Discovery')).toBeInTheDocument();
   });
 
   it('renders the chart container', () => {
-    render(<PrismStageFunnelChart />);
+    render(<PrismStageFunnelChart projects={projects as never} />);
 
     expect(screen.getByTestId('responsive-container')).toBeInTheDocument();
   });

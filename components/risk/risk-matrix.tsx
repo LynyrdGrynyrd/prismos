@@ -1,9 +1,7 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { useStore } from '@/store';
-
-const EMPTY: never[] = [];
+import { useLegacyRiskRegister } from '@/store/legacy-hooks';
 
 function densityOpacity(count: number): string {
   if (count >= 3) return 'opacity-100';
@@ -52,8 +50,7 @@ export function RiskMatrix({
   selectedCell: RiskCellSelection | null;
   onSelectCell: (cell: RiskCellSelection | null) => void;
 }) {
-  const portfolioConfig = useStore((state) => state.portfolioConfig);
-  const risks = portfolioConfig?.riskRegister ?? EMPTY;
+  const risks = useLegacyRiskRegister();
   const likelihoodLevels = [5, 4, 3, 2, 1];
   const impactLevels = [1, 2, 3, 4, 5];
 

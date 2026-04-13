@@ -4,10 +4,12 @@ import { useRef } from 'react';
 import { Download, Info, Plus, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { useStore } from '@/store';
+import { makeEmptyPortfolio, replaceSharedDataInCurrentMode } from '@/lib/shared-data-client';
 import { isDemoData } from '@/data/demo-portfolio';
 import { importFromJson } from '@/lib/import-export';
 import { importProjectsFromCsv } from '@/lib/csv-import';
 import { saveProjectsToStorage } from '@/store/prism-storage';
+import { isDbModeEnabled } from '@/store/dal-provider';
 import { Button } from '@/components/ui/button';
 
 const PRISMOS_STORAGE_KEYS = [
@@ -30,14 +32,29 @@ function clearAllPrismosData(): void {
  */
 export function DemoDataBanner() {
   const prismPortfolio = useStore((s) => s.prismPortfolio);
+  const portfolioSettings = useStore((s) => s.portfolioSettings);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (!prismPortfolio || !isDemoData(prismPortfolio.id)) {
     return null;
   }
 
-  function handleStartFresh(): void {
-    clearAllPrismosData();
+  async function handleStartFresh(): Promise<void> {
+    if (isDbModeEnabled()) {
+      try {
+        await replaceSharedDataInCurrentMode({
+          projects: [],
+          ideas: [],
+          portfolio: makeEmptyPortfolio(portfolioSettings),
+        });
+      } catch (error) {
+        console.error('DB-mode start fresh failed', error);
+        toast.error('Failed to reset demo data.');
+        return;
+      }
+    } else {
+      clearAllPrismosData();
+    }
     window.location.reload();
   }
 
@@ -48,7 +65,7 @@ export function DemoDataBanner() {
     const isCsv = file.name.toLowerCase().endsWith('.csv');
 
     const reader = new FileReader();
-    reader.onload = (event) => {
+    reader.onload = async (event) => {
       const text = event.target?.result;
       if (typeof text !== 'string') {
         toast.error('Could not read file.');
@@ -62,8 +79,22 @@ export function DemoDataBanner() {
           toast.error('No valid projects found in CSV. Check that the "name" column is filled.');
           return;
         }
-        clearAllPrismosData();
-        saveProjectsToStorage(projects);
+        if (isDbModeEnabled()) {
+          try {
+            await replaceSharedDataInCurrentMode({
+              projects,
+              ideas: [],
+              portfolio: makeEmptyPortfolio(portfolioSettings),
+            });
+          } catch (error) {
+            console.error('DB-mode CSV import failed', error);
+            toast.error('Import failed.');
+            return;
+          }
+        } else {
+          clearAllPrismosData();
+          saveProjectsToStorage(projects);
+        }
         toast.success(`Imported ${projects.length} project${projects.length === 1 ? '' : 's'} from CSV`);
         window.location.reload();
         return;
@@ -75,11 +106,25 @@ export function DemoDataBanner() {
         return;
       }
 
-      clearAllPrismosData();
-      localStorage.setItem('prismos-prism-projects', JSON.stringify(data.projects));
-      localStorage.setItem('prismos-prism-ideas', JSON.stringify(data.ideas));
-      if (data.portfolio) {
-        localStorage.setItem('prismos-prism-portfolio', JSON.stringify(data.portfolio));
+      if (isDbModeEnabled()) {
+        try {
+          await replaceSharedDataInCurrentMode({
+            projects: data.projects,
+            ideas: data.ideas,
+            portfolio: data.portfolio ?? makeEmptyPortfolio(portfolioSettings),
+          });
+        } catch (error) {
+          console.error('DB-mode JSON import failed', error);
+          toast.error('Import failed.');
+          return;
+        }
+      } else {
+        clearAllPrismosData();
+        localStorage.setItem('prismos-prism-projects', JSON.stringify(data.projects));
+        localStorage.setItem('prismos-prism-ideas', JSON.stringify(data.ideas));
+        if (data.portfolio) {
+          localStorage.setItem('prismos-prism-portfolio', JSON.stringify(data.portfolio));
+        }
       }
       window.location.reload();
     };

@@ -12,10 +12,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { useStore } from '@/store';
+import { useLegacyQuarterlySnapshots } from '@/store/legacy-hooks';
 import { GovernanceEventSchema, GovernanceEventTypeEnum, type GovernanceEvent } from '@/types/governance-event';
 
-const EMPTY: never[] = [];
 const NONE = '__none__';
 
 export type GovernanceEventInput = Omit<GovernanceEvent, 'id' | 'createdAt' | 'updatedAt'>;
@@ -48,8 +47,7 @@ export function EventForm({
   onSubmit: (values: GovernanceEventInput) => Promise<void>;
   initialData?: GovernanceEvent;
 }) {
-  const portfolioConfig = useStore((state) => state.portfolioConfig);
-  const snapshots = portfolioConfig?.quarterlySnapshots ?? EMPTY;
+  const snapshots = useLegacyQuarterlySnapshots();
   const form = useForm<GovernanceEventFormValues>({
     resolver: zodResolver(GovernanceEventFormSchema),
     defaultValues: {

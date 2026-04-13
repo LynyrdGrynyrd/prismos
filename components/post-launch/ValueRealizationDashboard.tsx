@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { CheckCircle, AlertTriangle, TrendingUp, TrendingDown } from 'lucide-react';
 import { useStore } from '@/store';
@@ -9,12 +9,20 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 
 export function ValueRealizationDashboard() {
-  const { reviews, projects } = useStore(
+  const { reviews, projects, isPostLaunchReviewsHydrated, loadPostLaunchReviews } = useStore(
     useShallow((s) => ({
       reviews: s.postLaunchReviews,
       projects: s.prismProjects,
+      isPostLaunchReviewsHydrated: s.isPostLaunchReviewsHydrated,
+      loadPostLaunchReviews: s.loadPostLaunchReviews,
     })),
   );
+
+  useEffect(() => {
+    if (!isPostLaunchReviewsHydrated) {
+      void loadPostLaunchReviews();
+    }
+  }, [isPostLaunchReviewsHydrated, loadPostLaunchReviews]);
 
   const metrics = useMemo(() => calculatePortfolioRealization(reviews), [reviews]);
 
@@ -29,7 +37,7 @@ export function ValueRealizationDashboard() {
     [projects, reviews],
   );
 
-  if (reviews.length === 0) return null;
+  if (!isPostLaunchReviewsHydrated || reviews.length === 0) return null;
 
   const fmtPct = (v: number) => {
     const sign = v >= 0 ? '+' : '';

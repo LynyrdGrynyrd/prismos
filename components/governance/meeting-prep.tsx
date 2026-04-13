@@ -4,16 +4,11 @@ import { useShallow } from 'zustand/shallow';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatCurrencyShort } from '@/lib/format-utils';
 import { aggregateImpactByTarget } from '@/lib/quarterly-snapshot-utils';
-import { useStore } from '@/store';
+import { useLegacyMeetingPrepState } from '@/store/legacy-hooks';
 import type { GovernanceEvent } from '@/types/governance-event';
 
 export function MeetingPrep({ event }: { event: GovernanceEvent | null }) {
-  const { portfolioConfig, projects, fundingOpportunities, impactEntries } = useStore(useShallow((state) => ({
-    portfolioConfig: state.portfolioConfig,
-    projects: state.projects,
-    fundingOpportunities: state.fundingOpportunities,
-    impactEntries: state.impactEntries,
-  })));
+  const { quarterlySnapshots, riskRegister, governanceEvents, projects, fundingOpportunities, impactEntries } = useLegacyMeetingPrepState();
 
   if (!event) {
     return (
@@ -23,7 +18,7 @@ export function MeetingPrep({ event }: { event: GovernanceEvent | null }) {
     );
   }
 
-  const baseline = portfolioConfig?.quarterlySnapshots.find((snapshot) => snapshot.id === event.relatedSnapshotId) ?? null;
+  const baseline = quarterlySnapshots.find((snapshot) => snapshot.id === event.relatedSnapshotId) ?? null;
   const currentKpis = aggregateImpactByTarget(impactEntries);
   const activeProjects = projects.filter((project) => project.status === 'active').length;
   const baselineActiveProjects = baseline?.projectsByStatus.active ?? 0;
@@ -54,7 +49,7 @@ export function MeetingPrep({ event }: { event: GovernanceEvent | null }) {
           `Projects in review gates: ${projects.filter((project) => project.gateStatus === 'in-review').length}`,
         ]} />
         <SectionCard title="Risk Changes" items={[
-          `High risks now: ${portfolioConfig?.riskRegister.filter((risk) => risk.likelihood * risk.impact >= 15).length ?? 0}`,
+          `High risks now: ${riskRegister.filter((risk) => risk.likelihood * risk.impact >= 15).length}`,
           baseline ? `Baseline high risks: ${baseline.riskSummary.high}` : 'No baseline snapshot linked',
           `Open project risks: ${projects.flatMap((project) => project.risks).filter((risk) => risk.status === 'active').length}`,
         ]} />
@@ -66,7 +61,7 @@ export function MeetingPrep({ event }: { event: GovernanceEvent | null }) {
         <SectionCard title="Action Items" items={[
           `Gate decisions pending: ${projects.filter((project) => project.gateStatus === 'in-review').length}`,
           `Memberships expiring in 90 days: ${expiringMemberships}`,
-          `Upcoming deadlines in next 30 days: ${portfolioConfig?.governanceEvents.filter((candidate) => !candidate.completed).length ?? 0}`,
+          `Upcoming deadlines in next 30 days: ${governanceEvents.filter((candidate) => !candidate.completed).length}`,
         ]} />
       </div>
     </div>

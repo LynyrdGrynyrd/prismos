@@ -24,44 +24,39 @@ vi.mock('recharts', () => {
   };
 });
 
-vi.mock('@/store', () => ({
-  useStore: (selector: (s: Record<string, unknown>) => unknown) =>
-    selector({
-      prismProjects: [
-        {
-          id: '1', name: 'Alpha', status: 'active', stage: 'development',
-          innovationType: 'incremental',
-          financials: { ecv: 2000, resourcesRemaining: 500 },
-          prismEvaluations: [{ calculations: { totalScore: 75 } }],
-        },
-        {
-          id: '2', name: 'Beta', status: 'active', stage: 'scoping',
-          innovationType: 'transformational',
-          financials: { ecv: -100, resourcesRemaining: 300 },
-          prismEvaluations: [{ calculations: { totalScore: 40 } }],
-        },
-        {
-          id: '3', name: 'Gamma', status: 'killed', stage: 'testing',
-          innovationType: 'adjacent',
-          financials: { ecv: 1000, resourcesRemaining: 100 },
-          prismEvaluations: [{ calculations: { totalScore: 60 } }],
-        },
-      ],
-    }),
-}));
+const projects = [
+  {
+    id: '1', name: 'Alpha', status: 'active', stage: 'development',
+    innovationType: 'incremental',
+    financials: { ecv: 2000, resourcesRemaining: 500 },
+    prismEvaluations: [{ calculations: { totalScore: 75 } }],
+  },
+  {
+    id: '2', name: 'Beta', status: 'active', stage: 'scoping',
+    innovationType: 'transformational',
+    financials: { ecv: -100, resourcesRemaining: 300 },
+    prismEvaluations: [{ calculations: { totalScore: 40 } }],
+  },
+  {
+    id: '3', name: 'Gamma', status: 'killed', stage: 'testing',
+    innovationType: 'adjacent',
+    financials: { ecv: 1000, resourcesRemaining: 100 },
+    prismEvaluations: [{ calculations: { totalScore: 60 } }],
+  },
+];
 
 import { PortfolioBubbleChart } from '../PortfolioBubbleChart';
 
 describe('PortfolioBubbleChart', () => {
   it('renders headline with active project count', () => {
-    render(<PortfolioBubbleChart />);
+    render(<PortfolioBubbleChart projects={projects as never} />);
 
     // 2 active (killed excluded), 1 above Ps=50 threshold (Alpha score=75)
     expect(screen.getByText('2 Projects — 1 Above Ps=50 Threshold')).toBeInTheDocument();
   });
 
   it('renders the chart container', () => {
-    render(<PortfolioBubbleChart />);
+    render(<PortfolioBubbleChart projects={projects as never} />);
 
     expect(screen.getByTestId('responsive-container')).toBeInTheDocument();
   });

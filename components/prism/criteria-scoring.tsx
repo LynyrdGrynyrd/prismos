@@ -1,12 +1,12 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import { useStore } from '@/store';
 import { PRISM_CRITERIA } from '@/types/prism';
+import { useLegacyPrismScoringSession } from './use-legacy-prism-scoring-session';
 
 function clampScore(value: number) {
   return Math.max(0, Math.min(10, value));
@@ -19,14 +19,11 @@ export function CriteriaScoring({
   scenarioId: string;
   activeRaterId: string | null;
 }) {
-  const evaluation = useStore((state) => state.currentEvaluation);
-  const updateRaterScore = useStore((state) => state.updateRaterScore);
   const [openSections, setOpenSections] = useState<string[]>([PRISM_CRITERIA[0].id]);
-
-  const scenario = evaluation?.scenarios.find((candidate) => candidate.scenarioId === scenarioId);
-  const rater = scenario?.raters.find((candidate) => candidate.id === activeRaterId) ?? scenario?.raters[0] ?? null;
-
-  const scores = useMemo(() => scenario?.calculations.mainScores ?? {}, [scenario?.calculations.mainScores]);
+  const { calculations, handleScoreChange, rater, scenario, scores } = useLegacyPrismScoringSession(
+    scenarioId,
+    activeRaterId,
+  );
 
   if (!scenario || !rater) {
     return null;
@@ -36,7 +33,7 @@ export function CriteriaScoring({
     <div className="space-y-3">
       {PRISM_CRITERIA.map((criterion) => {
         const isOpen = openSections.includes(criterion.id);
-        const score = scores[criterion.id] ?? 0;
+        const score = calculations.mainScores[criterion.id] ?? 0;
 
         return (
           <Card key={criterion.id} className="border-border/60 shadow-sm">
@@ -79,7 +76,7 @@ export function CriteriaScoring({
                           max={10}
                           step={0.5}
                           value={value}
-                          onChange={(event) => updateRaterScore(scenarioId, rater.id, subFactor.id, clampScore(Number(event.target.value)))}
+                          onChange={(event) => handleScoreChange(subFactor.id, clampScore(Number(event.target.value)))}
                           className="h-8 w-20 text-center"
                         />
                       </div>
@@ -89,7 +86,7 @@ export function CriteriaScoring({
                         max={10}
                         step={0.5}
                         value={value}
-                        onChange={(event) => updateRaterScore(scenarioId, rater.id, subFactor.id, clampScore(Number(event.target.value)))}
+                        onChange={(event) => handleScoreChange(subFactor.id, clampScore(Number(event.target.value)))}
                         className="w-full accent-primary"
                       />
                       <div className="flex justify-between text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">

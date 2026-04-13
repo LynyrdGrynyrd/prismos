@@ -11,8 +11,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { useStore } from '@/store';
 import type { StageGateStage } from '@/types/prism-project';
+import type { PrismProject } from '@/types/prism-project';
 
 /**
  * Stage order matching the Cooper stage-gate process (Discovery → Launch).
@@ -44,20 +44,21 @@ const BAR_FILL_DARK = '#60a5fa'; /* blue-400 — visible on dark navy bg */
 
 interface PrismStageFunnelChartProps {
   filterType?: string | null;
+  projects: PrismProject[];
 }
 
 export const PrismStageFunnelChart = memo(function PrismStageFunnelChart({
   filterType,
+  projects,
 }: PrismStageFunnelChartProps) {
   const router = useRouter();
   const { resolvedTheme } = useTheme();
   const barFill = resolvedTheme === 'dark' ? BAR_FILL_DARK : BAR_FILL_LIGHT;
   const tickColor = resolvedTheme === 'dark' ? '#94a3b8' : '#374151';
-  const prismProjects = useStore((s) => s.prismProjects);
 
   const { data, headline } = useMemo(() => {
     // Count active projects (not killed/completed) per stage, optionally filtered by type
-    const active = prismProjects.filter(
+    const active = projects.filter(
       (p) =>
         p.status !== 'killed' &&
         p.status !== 'completed' &&
@@ -90,7 +91,7 @@ export const PrismStageFunnelChart = memo(function PrismStageFunnelChart({
         : `${total} Active — Most in ${heaviest.label}`;
 
     return { data: chartData, headline: hl };
-  }, [prismProjects, filterType]);
+  }, [projects, filterType]);
 
   return (
     <div>

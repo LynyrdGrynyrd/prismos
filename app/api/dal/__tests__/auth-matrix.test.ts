@@ -1,0 +1,476 @@
+/**
+ * Authorization matrix for all DAL API routes.
+ *
+ * Each route/method combination is tested against every role (director,
+ * evaluator, viewer) and an unauthenticated caller (anon). The expected HTTP
+ * status codes are derived directly from lib/permissions.ts:
+ *
+ *   director  – all permissions
+ *   evaluator – view:all, run:prism, submit:ideas, export:reports
+ *   viewer    – view:all, submit:ideas, export:reports
+ *
+ * Reads (GET) require only authentication → all three roles: 200, anon: 401.
+ * Mutations check a specific permission → roles without that permission: 403.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { UserRole } from '@/lib/permissions';
+
+// ---------------------------------------------------------------------------
+// Hoist the auth mock so the mock factory can reference it.
+// ---------------------------------------------------------------------------
+const { mockGetAuthenticatedUser } = vi.hoisted(() => ({
+  mockGetAuthenticatedUser: vi.fn(),
+}));
+
+vi.mock('@/lib/auth-session', () => ({
+  getAuthenticatedUser: mockGetAuthenticatedUser,
+}));
+
+vi.mock('@/db/client', () => ({
+  getDb: vi.fn(() => ({})),
+}));
+
+// Minimal DAL stub – every method succeeds with an empty/stub value so
+// status codes come from auth checks alone, not from DAL errors.
+vi.mock('@/lib/dal-server', () => ({
+  createDrizzleDAL: vi.fn(() => ({
+    projects: {
+      list: vi.fn().mockResolvedValue([]),
+      create: vi.fn().mockResolvedValue({ id: 'p1' }),
+      get: vi.fn().mockResolvedValue({ id: 'p1' }),
+      update: vi.fn().mockResolvedValue(undefined),
+      delete: vi.fn().mockResolvedValue(undefined),
+    },
+    ideas: {
+      list: vi.fn().mockResolvedValue([]),
+      create: vi.fn().mockResolvedValue({ id: 'i1' }),
+      update: vi.fn().mockResolvedValue(undefined),
+      delete: vi.fn().mockResolvedValue(undefined),
+    },
+    gateReviews: {
+      listByProject: vi.fn().mockResolvedValue([]),
+      create: vi.fn().mockResolvedValue({ id: 'gr1' }),
+      update: vi.fn().mockResolvedValue(undefined),
+      delete: vi.fn().mockResolvedValue(undefined),
+    },
+    scenarios: {
+      list: vi.fn().mockResolvedValue([]),
+      create: vi.fn().mockResolvedValue({ id: 's1' }),
+      update: vi.fn().mockResolvedValue(undefined),
+      delete: vi.fn().mockResolvedValue(undefined),
+    },
+    postLaunchReviews: {
+      listByProject: vi.fn().mockResolvedValue([]),
+      create: vi.fn().mockResolvedValue({ id: 'pl1' }),
+      update: vi.fn().mockResolvedValue(undefined),
+      delete: vi.fn().mockResolvedValue(undefined),
+    },
+    portfolio: {
+      get: vi.fn().mockResolvedValue({}),
+      upsert: vi.fn().mockResolvedValue(undefined),
+    },
+    settings: {
+      get: vi.fn().mockResolvedValue(null),
+      set: vi.fn().mockResolvedValue(undefined),
+    },
+  })),
+}));
+
+// ---------------------------------------------------------------------------
+// Route handler imports (after mocks are declared).
+// ---------------------------------------------------------------------------
+import { GET as projectsGET, POST as projectsPOST } from '@/app/api/dal/projects/route';
+import {
+  GET as projectByIdGET,
+  PATCH as projectByIdPATCH,
+  DELETE as projectByIdDELETE,
+} from '@/app/api/dal/projects/[id]/route';
+import { GET as ideasGET, POST as ideasPOST } from '@/app/api/dal/ideas/route';
+import {
+  PATCH as ideaByIdPATCH,
+  DELETE as ideaByIdDELETE,
+} from '@/app/api/dal/ideas/[id]/route';
+import {
+  GET as gateReviewsGET,
+  POST as gateReviewsPOST,
+} from '@/app/api/dal/gate-reviews/route';
+import {
+  PATCH as gateReviewByIdPATCH,
+  DELETE as gateReviewByIdDELETE,
+} from '@/app/api/dal/gate-reviews/[id]/route';
+import {
+  GET as scenariosGET,
+  POST as scenariosPOST,
+} from '@/app/api/dal/scenarios/route';
+import {
+  PATCH as scenarioByIdPATCH,
+  DELETE as scenarioByIdDELETE,
+} from '@/app/api/dal/scenarios/[id]/route';
+import {
+  GET as postLaunchReviewsGET,
+  POST as postLaunchReviewsPOST,
+} from '@/app/api/dal/post-launch-reviews/route';
+import {
+  PATCH as postLaunchReviewByIdPATCH,
+  DELETE as postLaunchReviewByIdDELETE,
+} from '@/app/api/dal/post-launch-reviews/[id]/route';
+import {
+  GET as portfolioGET,
+  PUT as portfolioPUT,
+} from '@/app/api/dal/portfolio/route';
+import {
+  GET as invitesGET,
+  POST as invitesPOST,
+} from '@/app/api/dal/invites/route';
+import {
+  GET as settingsGET,
+  PUT as settingsPUT,
+} from '@/app/api/dal/settings/route';
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+type AnonOrRole = UserRole | 'anon';
+
+const USERS: Record<AnonOrRole, { userId: string; role: UserRole } | null> = {
+  director: { userId: 'dir-1', role: 'director' },
+  evaluator: { userId: 'eval-1', role: 'evaluator' },
+  viewer: { userId: 'view-1', role: 'viewer' },
+  anon: null,
+};
+
+type Expected = Record<AnonOrRole, number>;
+type RouteContext = { params: Promise<{ id: string }> };
+
+type RouteCase = {
+  label: string;
+  handler: (req: Request, ctx?: RouteContext) => Promise<Response>;
+  buildReq: () => Request;
+  // second argument for [id] route handlers
+  ctx?: RouteContext;
+  expected: Expected;
+};
+
+function makeCtx(id = 'test-id') {
+  return { params: Promise.resolve({ id }) };
+}
+
+function json(body: unknown = {}) {
+  return JSON.stringify(body);
+}
+
+// ---------------------------------------------------------------------------
+// Matrix definition
+// ---------------------------------------------------------------------------
+const MATRIX: RouteCase[] = [
+  // ── projects ──────────────────────────────────────────────────────────────
+  {
+    label: 'GET /projects',
+    handler: projectsGET,
+    buildReq: () => new Request('http://localhost/api/dal/projects'),
+    expected: { director: 200, evaluator: 200, viewer: 200, anon: 401 },
+  },
+  {
+    label: 'POST /projects  (requires edit:projects)',
+    handler: projectsPOST,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/projects', {
+        method: 'POST',
+        body: json({ name: 'Test' }),
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    expected: { director: 201, evaluator: 403, viewer: 403, anon: 401 },
+  },
+  {
+    label: 'GET /projects/[id]',
+    handler: projectByIdGET,
+    buildReq: () => new Request('http://localhost/api/dal/projects/p1'),
+    ctx: makeCtx('p1'),
+    expected: { director: 200, evaluator: 200, viewer: 200, anon: 401 },
+  },
+  {
+    label: 'PATCH /projects/[id]  (requires edit:projects)',
+    handler: projectByIdPATCH,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/projects/p1', {
+        method: 'PATCH',
+        body: json({ name: 'Updated' }),
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    ctx: makeCtx('p1'),
+    expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
+  },
+  {
+    label: 'DELETE /projects/[id]  (requires edit:projects)',
+    handler: projectByIdDELETE,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/projects/p1', { method: 'DELETE' }),
+    ctx: makeCtx('p1'),
+    expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
+  },
+
+  // ── ideas ─────────────────────────────────────────────────────────────────
+  {
+    label: 'GET /ideas',
+    handler: ideasGET,
+    buildReq: () => new Request('http://localhost/api/dal/ideas'),
+    expected: { director: 200, evaluator: 200, viewer: 200, anon: 401 },
+  },
+  {
+    // viewer has submit:ideas → all authenticated roles are allowed
+    label: 'POST /ideas  (requires submit:ideas)',
+    handler: ideasPOST,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/ideas', {
+        method: 'POST',
+        body: json({ title: 'New idea' }),
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    expected: { director: 201, evaluator: 201, viewer: 201, anon: 401 },
+  },
+  {
+    label: 'PATCH /ideas/[id]  (requires manage:ideas)',
+    handler: ideaByIdPATCH,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/ideas/i1', {
+        method: 'PATCH',
+        body: json({ title: 'Updated' }),
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    ctx: makeCtx('i1'),
+    expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
+  },
+  {
+    label: 'DELETE /ideas/[id]  (requires manage:ideas)',
+    handler: ideaByIdDELETE,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/ideas/i1', { method: 'DELETE' }),
+    ctx: makeCtx('i1'),
+    expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
+  },
+
+  // ── gate-reviews ──────────────────────────────────────────────────────────
+  {
+    label: 'GET /gate-reviews',
+    handler: gateReviewsGET,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/gate-reviews?projectId=p1'),
+    expected: { director: 200, evaluator: 200, viewer: 200, anon: 401 },
+  },
+  {
+    // evaluator has run:prism → director + evaluator allowed, viewer blocked
+    label: 'POST /gate-reviews  (requires run:prism)',
+    handler: gateReviewsPOST,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/gate-reviews', {
+        method: 'POST',
+        body: json({ projectId: 'p1' }),
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    expected: { director: 201, evaluator: 201, viewer: 403, anon: 401 },
+  },
+  {
+    label: 'PATCH /gate-reviews/[id]  (requires run:prism)',
+    handler: gateReviewByIdPATCH,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/gate-reviews/gr1', {
+        method: 'PATCH',
+        body: json({}),
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    ctx: makeCtx('gr1'),
+    expected: { director: 200, evaluator: 200, viewer: 403, anon: 401 },
+  },
+  {
+    label: 'DELETE /gate-reviews/[id]  (requires run:prism)',
+    handler: gateReviewByIdDELETE,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/gate-reviews/gr1', {
+        method: 'DELETE',
+      }),
+    ctx: makeCtx('gr1'),
+    expected: { director: 200, evaluator: 200, viewer: 403, anon: 401 },
+  },
+
+  // ── scenarios ─────────────────────────────────────────────────────────────
+  {
+    label: 'GET /scenarios',
+    handler: scenariosGET,
+    buildReq: () => new Request('http://localhost/api/dal/scenarios'),
+    expected: { director: 200, evaluator: 200, viewer: 200, anon: 401 },
+  },
+  {
+    label: 'POST /scenarios  (requires edit:projects)',
+    handler: scenariosPOST,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/scenarios', {
+        method: 'POST',
+        body: json({ name: 'Scenario A' }),
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    expected: { director: 201, evaluator: 403, viewer: 403, anon: 401 },
+  },
+  {
+    label: 'PATCH /scenarios/[id]  (requires edit:projects)',
+    handler: scenarioByIdPATCH,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/scenarios/s1', {
+        method: 'PATCH',
+        body: json({}),
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    ctx: makeCtx('s1'),
+    expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
+  },
+  {
+    label: 'DELETE /scenarios/[id]  (requires edit:projects)',
+    handler: scenarioByIdDELETE,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/scenarios/s1', {
+        method: 'DELETE',
+      }),
+    ctx: makeCtx('s1'),
+    expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
+  },
+
+  // ── post-launch-reviews ───────────────────────────────────────────────────
+  {
+    label: 'GET /post-launch-reviews',
+    handler: postLaunchReviewsGET,
+    buildReq: () =>
+      new Request(
+        'http://localhost/api/dal/post-launch-reviews?projectId=p1',
+      ),
+    expected: { director: 200, evaluator: 200, viewer: 200, anon: 401 },
+  },
+  {
+    label: 'POST /post-launch-reviews  (requires edit:projects)',
+    handler: postLaunchReviewsPOST,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/post-launch-reviews', {
+        method: 'POST',
+        body: json({ projectId: 'p1' }),
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    expected: { director: 201, evaluator: 403, viewer: 403, anon: 401 },
+  },
+  {
+    label: 'PATCH /post-launch-reviews/[id]  (requires edit:projects)',
+    handler: postLaunchReviewByIdPATCH,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/post-launch-reviews/pl1', {
+        method: 'PATCH',
+        body: json({}),
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    ctx: makeCtx('pl1'),
+    expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
+  },
+  {
+    label: 'DELETE /post-launch-reviews/[id]  (requires edit:projects)',
+    handler: postLaunchReviewByIdDELETE,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/post-launch-reviews/pl1', {
+        method: 'DELETE',
+      }),
+    ctx: makeCtx('pl1'),
+    expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
+  },
+
+  // ── portfolio ─────────────────────────────────────────────────────────────
+  {
+    label: 'GET /portfolio',
+    handler: portfolioGET,
+    buildReq: () => new Request('http://localhost/api/dal/portfolio'),
+    expected: { director: 200, evaluator: 200, viewer: 200, anon: 401 },
+  },
+  {
+    label: 'PUT /portfolio  (requires edit:portfolio-config)',
+    handler: portfolioPUT,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/portfolio', {
+        method: 'PUT',
+        body: json({}),
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
+  },
+
+  // ── invites ───────────────────────────────────────────────────────────────
+  {
+    label: 'GET /invites  (director only)',
+    handler: invitesGET,
+    buildReq: () => new Request('http://localhost/api/dal/invites'),
+    expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
+  },
+  {
+    label: 'POST /invites  (director only – stub returns 501)',
+    handler: invitesPOST,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/invites', {
+        method: 'POST',
+        body: json({}),
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    expected: { director: 501, evaluator: 403, viewer: 403, anon: 401 },
+  },
+
+  // ── settings ──────────────────────────────────────────────────────────────
+  {
+    label: 'GET /settings?key=prismos-migration-done  (allowlisted key)',
+    handler: settingsGET,
+    buildReq: () =>
+      new Request(
+        'http://localhost/api/dal/settings?key=prismos-migration-done',
+      ),
+    expected: { director: 200, evaluator: 200, viewer: 200, anon: 401 },
+  },
+  {
+    label: 'GET /settings?key=arbitrary-key  (non-allowlisted → 403)',
+    handler: settingsGET,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/settings?key=arbitrary-key'),
+    expected: { director: 403, evaluator: 403, viewer: 403, anon: 401 },
+  },
+  {
+    // migration flag is the only currently allowlisted write key; any
+    // authenticated role may set it (no manage:settings required).
+    label: 'PUT /settings  (migration flag – any authenticated role)',
+    handler: settingsPUT,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/settings', {
+        method: 'PUT',
+        body: json({ key: 'prismos-migration-done', value: true }),
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    expected: { director: 200, evaluator: 200, viewer: 200, anon: 401 },
+  },
+];
+
+// ---------------------------------------------------------------------------
+// Tests
+// ---------------------------------------------------------------------------
+const ROLES: AnonOrRole[] = ['director', 'evaluator', 'viewer', 'anon'];
+
+describe('DAL API authorization matrix', () => {
+  beforeEach(() => {
+    mockGetAuthenticatedUser.mockReset();
+  });
+
+  for (const { label, handler, buildReq, ctx, expected } of MATRIX) {
+    describe(label, () => {
+      for (const role of ROLES) {
+        it(`${role} → HTTP ${expected[role]}`, async () => {
+          mockGetAuthenticatedUser.mockResolvedValue(USERS[role]);
+
+          const req = buildReq();
+          const response = ctx
+            ? await handler(req, ctx)
+            : await handler(req);
+
+          expect(response.status).toBe(expected[role]);
+        });
+      }
+    });
+  }
+});

@@ -3,9 +3,7 @@
 import { useMemo } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useStore } from '@/store';
-
-const EMPTY: never[] = [];
+import { useLegacyTimelineMilestones } from '@/store/legacy-hooks';
 
 const CATEGORY_STYLES: Record<string, { bg: string; text: string; border: string; label: string }> = {
   governance: { bg: 'bg-purple-500/10', text: 'text-purple-600 dark:text-purple-400', border: 'border-purple-500/20', label: 'Governance' },
@@ -22,8 +20,7 @@ const STATUS_STYLES: Record<string, { dot: string; label: string }> = {
 };
 
 export function TimelinePageClient() {
-  const portfolioConfig = useStore((state) => state.portfolioConfig);
-  const milestones = portfolioConfig?.timelineMilestones ?? EMPTY;
+  const milestones = useLegacyTimelineMilestones();
 
   const byYear = useMemo(() => {
     const grouped = milestones.reduce<Record<string, typeof milestones>>((acc, m) => {

@@ -1,4 +1,19 @@
 import type { DataAccessLayer } from './dal';
+import type { Portfolio, PortfolioSettings } from '@/types/prism-portfolio';
+
+function makeMigratedPortfolio(settings: PortfolioSettings): Portfolio {
+  const now = new Date().toISOString();
+
+  return {
+    id: 'portfolio-default',
+    name: 'PrismOS Portfolio',
+    description: '',
+    createdAt: now,
+    updatedAt: now,
+    strategicBuckets: settings.strategicBuckets,
+    settings,
+  };
+}
 
 /**
  * One-time migration: reads PrismOS data from localStorage and writes to DB via DAL.
@@ -34,12 +49,22 @@ export async function migrateLocalStorageToDb(dal: DataAccessLayer): Promise<num
     } catch { /* skip */ }
   }
 
-  // Portfolio settings
-  const portfolioRaw = localStorage.getItem('prismos-portfolio-settings');
-  if (portfolioRaw) {
+  // Portfolio
+  const portfolioContainerRaw = localStorage.getItem('prismos-prism-portfolio');
+  if (portfolioContainerRaw) {
     try {
-      const settings: unknown = JSON.parse(portfolioRaw);
-      await dal.portfolio.upsert(settings as Parameters<typeof dal.portfolio.upsert>[0]);
+      const portfolio: unknown = JSON.parse(portfolioContainerRaw);
+      await dal.portfolio.upsert(portfolio as Parameters<typeof dal.portfolio.upsert>[0]);
+      count++;
+    } catch { /* skip corrupt data */ }
+  }
+
+  // Legacy portfolio settings fallback
+  const portfolioRaw = localStorage.getItem('prismos-portfolio-settings');
+  if (portfolioRaw && !portfolioContainerRaw) {
+    try {
+      const settings = JSON.parse(portfolioRaw) as PortfolioSettings;
+      await dal.portfolio.upsert(makeMigratedPortfolio(settings));
       count++;
     } catch { /* skip */ }
   }

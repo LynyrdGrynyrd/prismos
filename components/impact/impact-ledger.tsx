@@ -12,10 +12,8 @@ import {
 } from '@/components/ui/table';
 import { impactCategoryLabel, impactTargetLabel } from '@/lib/impact-utils';
 import { formatCurrencyShort, formatDate } from '@/lib/format-utils';
-import { useStore } from '@/store';
+import { useLegacyImpactLedgerState } from '@/store/legacy-hooks';
 import type { ImpactCategory, ImpactEntry } from '@/types/impact';
-
-const EMPTY: never[] = [];
 
 const CURRENCY_CATEGORIES = new Set<ImpactCategory>(['research-funding-attracted', 'capital-invested', 'economic-impact']);
 
@@ -48,9 +46,7 @@ export function ImpactLedger({
   onEdit?: (entry: ImpactEntry) => void;
   onDelete?: (id: string) => void;
 }) {
-  const projects = useStore((state) => state.projects);
-  const portfolioConfig = useStore((state) => state.portfolioConfig);
-  const fundingSources = portfolioConfig?.fundingSources ?? EMPTY;
+  const { projects, fundingSources } = useLegacyImpactLedgerState();
 
   function projectName(projectId: string) {
     return projects.find((project) => project.id === projectId)?.name ?? projectId;

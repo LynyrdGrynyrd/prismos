@@ -252,6 +252,67 @@ describe('prism-evaluation-slice — addPrismRater', () => {
   });
 });
 
+describe('prism-evaluation-slice — addPrismRaterWithScores', () => {
+  beforeEach(() => {
+    setupProjectInStore(true);
+  });
+
+  it('adds a rater and their scores in one evaluation write', () => {
+    const scores: PrismRaterScores = {
+      raterId: 'rater-alice',
+      criterionScores: [
+        {
+          criterionId: 'PA',
+          subFactorScores: [
+            { subFactorId: 'PA1', score: 8 },
+            { subFactorId: 'PA2', score: 8 },
+            { subFactorId: 'PA3', score: 8 },
+          ],
+        },
+      ],
+    };
+
+    useStore.getState().addPrismRaterWithScores('proj-eval-1', 'eval-1', RATER_ALICE, scores);
+
+    const eval_ = getEvaluation();
+    expect(eval_?.raters).toHaveLength(1);
+    expect(eval_?.raterScores).toHaveLength(1);
+    expect(eval_?.raterScores[0]).toEqual(scores);
+  });
+
+  it('recalculates after adding the scored rater', () => {
+    useStore.getState().addPrismRaterWithScores('proj-eval-1', 'eval-1', RATER_ALICE, {
+      raterId: 'rater-alice',
+      criterionScores: [
+        {
+          criterionId: 'PA',
+          subFactorScores: [
+            { subFactorId: 'PA1', score: 8 },
+            { subFactorId: 'PA2', score: 8 },
+            { subFactorId: 'PA3', score: 8 },
+          ],
+        },
+      ],
+    });
+
+    expect(getEvaluation()?.calculations.totalScore).toBeGreaterThan(0);
+  });
+
+  it('rejects mismatched rater IDs', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    useStore.getState().addPrismRaterWithScores('proj-eval-1', 'eval-1', RATER_ALICE, {
+      raterId: 'rater-bob',
+      criterionScores: [],
+    });
+
+    const eval_ = getEvaluation();
+    expect(eval_?.raters).toHaveLength(0);
+    expect(eval_?.raterScores).toHaveLength(0);
+    spy.mockRestore();
+  });
+});
+
 // ---------------------------------------------------------------------------
 // removePrismRater
 // ---------------------------------------------------------------------------
@@ -451,5 +512,78 @@ describe('prism-evaluation-slice — updatePrismRaterScore', () => {
 
     const after = getEvaluation()?.updatedAt;
     expect(after).not.toBe(before);
+  });
+});
+
+describe('prism-evaluation-slice — updatePrismRaterScoresBatch', () => {
+  beforeEach(() => {
+    setupProjectInStore(false);
+    useStore.setState({
+      prismProjects: [
+        { ...BASE_PROJECT, prismEvaluations: [{ ...BASE_EVALUATION, raters: [RATER_ALICE] }] },
+      ],
+    });
+  });
+
+  it('applies multiple score updates in one evaluation write', () => {
+    useStore.getState().updatePrismRaterScoresBatch('proj-eval-1', 'eval-1', 'rater-alice', [
+      { criterionId: 'PA', subFactorId: 'PA1', score: 8 },
+      { criterionId: 'MA', subFactorId: 'MA1', score: 7 },
+    ]);
+
+    const eval_ = getEvaluation();
+    const raterScore = eval_?.raterScores.find((record) => record.raterId === 'rater-alice');
+
+    expect(
+      raterScore?.criterionScores.find((record) => record.criterionId === 'PA')?.subFactorScores[0]?.score,
+    ).toBe(8);
+    expect(
+      raterScore?.criterionScores.find((record) => record.criterionId === 'MA')?.subFactorScores[0]?.score,
+    ).toBe(7);
+  });
+
+  it('uses the last score when the batch contains repeated sub-factor updates', () => {
+    useStore.getState().updatePrismRaterScoresBatch('proj-eval-1', 'eval-1', 'rater-alice', [
+      { criterionId: 'PA', subFactorId: 'PA1', score: 4 },
+      { criterionId: 'PA', subFactorId: 'PA1', score: 9 },
+    ]);
+
+    const eval_ = getEvaluation();
+    const score = eval_?.raterScores
+      .find((record) => record.raterId === 'rater-alice')
+      ?.criterionScores.find((record) => record.criterionId === 'PA')
+      ?.subFactorScores.find((record) => record.subFactorId === 'PA1')
+      ?.score;
+
+    expect(score).toBe(9);
+  });
+
+  it('recalculates once for the full batch and produces non-zero totals', () => {
+    useStore.getState().updatePrismRaterScoresBatch('proj-eval-1', 'eval-1', 'rater-alice', [
+      { criterionId: 'PA', subFactorId: 'PA1', score: 8 },
+      { criterionId: 'PA', subFactorId: 'PA2', score: 8 },
+      { criterionId: 'PA', subFactorId: 'PA3', score: 8 },
+      { criterionId: 'MA', subFactorId: 'MA1', score: 8 },
+      { criterionId: 'MA', subFactorId: 'MA2', score: 8 },
+      { criterionId: 'MA', subFactorId: 'MA3', score: 8 },
+      { criterionId: 'LMS', subFactorId: 'LMS1', score: 8 },
+      { criterionId: 'LMS', subFactorId: 'LMS2', score: 8 },
+      { criterionId: 'LMS', subFactorId: 'LMS3', score: 8 },
+      { criterionId: 'LTS', subFactorId: 'LTS1', score: 8 },
+      { criterionId: 'LTS', subFactorId: 'LTS2', score: 8 },
+      { criterionId: 'LTS', subFactorId: 'LTS3', score: 8 },
+      { criterionId: 'CNL', subFactorId: 'CNL1', score: 8 },
+      { criterionId: 'CNL', subFactorId: 'CNL2', score: 8 },
+      { criterionId: 'CNL', subFactorId: 'CNL3', score: 8 },
+      { criterionId: 'TF', subFactorId: 'TF1', score: 8 },
+      { criterionId: 'TF', subFactorId: 'TF2', score: 8 },
+      { criterionId: 'TF', subFactorId: 'TF3', score: 8 },
+      { criterionId: 'EF', subFactorId: 'EF1', score: 8 },
+      { criterionId: 'EF', subFactorId: 'EF2', score: 8 },
+    ]);
+
+    const eval_ = getEvaluation();
+    expect(eval_?.calculations.totalScore).toBeGreaterThan(0);
+    expect(eval_?.calculations.ps).toBeGreaterThan(0);
   });
 });

@@ -1,13 +1,13 @@
+import { produce } from 'immer';
 import { toast } from 'sonner';
 import type { StateCreator } from 'zustand';
 import type { GovernanceEvent } from '@/types/governance-event';
 import type { GeneratedReport } from '@/types/report-template';
-import { getRepo } from './repo-ref';
+import { loadLegacyPortfolioConfig, updateLegacyPortfolioConfig } from './legacy-domain-repo';
+import { setLegacyPortfolioConfig } from './legacy-domain-state';
 import type { AppStore } from './index';
 
 export interface GovernanceSlice {
-  governanceEvents: GovernanceEvent[];
-  generatedReports: GeneratedReport[];
   loadGovernanceData: () => Promise<void>;
   addGovernanceEvent: (event: Omit<GovernanceEvent, 'id' | 'createdAt' | 'updatedAt'>) => Promise<void>;
   updateGovernanceEvent: (id: string, patch: Partial<GovernanceEvent>) => Promise<void>;
@@ -16,17 +16,56 @@ export interface GovernanceSlice {
   deleteGeneratedReport: (id: string) => Promise<void>;
 }
 
-export const createGovernanceSlice: StateCreator<AppStore, [], [], GovernanceSlice> = (set, get) => ({
-  governanceEvents: [],
-  generatedReports: [],
+function createGovernanceEventRecord(
+  input: Omit<GovernanceEvent, 'id' | 'createdAt' | 'updatedAt'>,
+): GovernanceEvent {
+  const timestamp = new Date().toISOString();
 
+  return {
+    ...input,
+    id: crypto.randomUUID(),
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  };
+}
+
+function updateGovernanceEventRecords(
+  events: GovernanceEvent[],
+  id: string,
+  patch: Partial<GovernanceEvent>,
+): GovernanceEvent[] {
+  return events.map((event) => (
+    event.id === id ? { ...event, ...patch, updatedAt: new Date().toISOString() } : event
+  ));
+}
+
+function removeGovernanceEventRecord(events: GovernanceEvent[], id: string): GovernanceEvent[] {
+  return events.filter((event) => event.id !== id);
+}
+
+function createGeneratedReportRecord(
+  input: Omit<GeneratedReport, 'id' | 'createdAt'>,
+): GeneratedReport {
+  return {
+    ...input,
+    id: crypto.randomUUID(),
+    createdAt: new Date().toISOString(),
+  };
+}
+
+function removeGeneratedReportRecord(reports: GeneratedReport[], id: string): GeneratedReport[] {
+  return reports.filter((report) => report.id !== id);
+}
+
+export const createGovernanceSlice: StateCreator<AppStore, [], [], GovernanceSlice> = (set, get) => ({
   loadGovernanceData: async () => {
     try {
-      const portfolioConfig = await getRepo().portfolioConfig.get();
-      set({
-        governanceEvents: portfolioConfig.governanceEvents,
-        generatedReports: portfolioConfig.generatedReports,
-      });
+      const portfolioConfig = await loadLegacyPortfolioConfig();
+      set(
+        produce((state: Pick<AppStore, 'portfolioConfig'>) => {
+          setLegacyPortfolioConfig(state, portfolioConfig);
+        }),
+      );
     } catch (error) {
       console.error('Failed to load governance data:', error);
       toast.error('Failed to load governance data');
@@ -35,16 +74,14 @@ export const createGovernanceSlice: StateCreator<AppStore, [], [], GovernanceSli
 
   addGovernanceEvent: async (input) => {
     try {
-      const timestamp = new Date().toISOString();
-      const governanceEvent: GovernanceEvent = {
-        ...input,
-        id: crypto.randomUUID(),
-        createdAt: timestamp,
-        updatedAt: timestamp,
-      };
-      const governanceEvents = [...get().governanceEvents, governanceEvent];
-      const portfolioConfig = await getRepo().portfolioConfig.update({ governanceEvents });
-      set({ governanceEvents, portfolioConfig });
+      const governanceEvent = createGovernanceEventRecord(input);
+      const governanceEvents = [...(get().portfolioConfig?.governanceEvents ?? []), governanceEvent];
+      const portfolioConfig = await updateLegacyPortfolioConfig({ governanceEvents });
+      set(
+        produce((state: Pick<AppStore, 'portfolioConfig'>) => {
+          setLegacyPortfolioConfig(state, portfolioConfig);
+        }),
+      );
       toast.success('Governance event added');
     } catch (error) {
       console.error('Failed to add governance event:', error);
@@ -54,11 +91,17 @@ export const createGovernanceSlice: StateCreator<AppStore, [], [], GovernanceSli
 
   updateGovernanceEvent: async (id, patch) => {
     try {
-      const governanceEvents = get().governanceEvents.map((event) => (
-        event.id === id ? { ...event, ...patch, updatedAt: new Date().toISOString() } : event
-      ));
-      const portfolioConfig = await getRepo().portfolioConfig.update({ governanceEvents });
-      set({ governanceEvents, portfolioConfig });
+      const governanceEvents = updateGovernanceEventRecords(
+        get().portfolioConfig?.governanceEvents ?? [],
+        id,
+        patch,
+      );
+      const portfolioConfig = await updateLegacyPortfolioConfig({ governanceEvents });
+      set(
+        produce((state: Pick<AppStore, 'portfolioConfig'>) => {
+          setLegacyPortfolioConfig(state, portfolioConfig);
+        }),
+      );
     } catch (error) {
       console.error('Failed to update governance event:', error);
       toast.error('Failed to save governance event');
@@ -67,9 +110,16 @@ export const createGovernanceSlice: StateCreator<AppStore, [], [], GovernanceSli
 
   deleteGovernanceEvent: async (id) => {
     try {
-      const governanceEvents = get().governanceEvents.filter((event) => event.id !== id);
-      const portfolioConfig = await getRepo().portfolioConfig.update({ governanceEvents });
-      set({ governanceEvents, portfolioConfig });
+      const governanceEvents = removeGovernanceEventRecord(
+        get().portfolioConfig?.governanceEvents ?? [],
+        id,
+      );
+      const portfolioConfig = await updateLegacyPortfolioConfig({ governanceEvents });
+      set(
+        produce((state: Pick<AppStore, 'portfolioConfig'>) => {
+          setLegacyPortfolioConfig(state, portfolioConfig);
+        }),
+      );
       toast.success('Governance event removed');
     } catch (error) {
       console.error('Failed to delete governance event:', error);
@@ -79,14 +129,14 @@ export const createGovernanceSlice: StateCreator<AppStore, [], [], GovernanceSli
 
   addGeneratedReport: async (input) => {
     try {
-      const generatedReport: GeneratedReport = {
-        ...input,
-        id: crypto.randomUUID(),
-        createdAt: new Date().toISOString(),
-      };
-      const generatedReports = [...get().generatedReports, generatedReport];
-      const portfolioConfig = await getRepo().portfolioConfig.update({ generatedReports });
-      set({ generatedReports, portfolioConfig });
+      const generatedReport = createGeneratedReportRecord(input);
+      const generatedReports = [...(get().portfolioConfig?.generatedReports ?? []), generatedReport];
+      const portfolioConfig = await updateLegacyPortfolioConfig({ generatedReports });
+      set(
+        produce((state: Pick<AppStore, 'portfolioConfig'>) => {
+          setLegacyPortfolioConfig(state, portfolioConfig);
+        }),
+      );
       toast.success('Report saved');
     } catch (error) {
       console.error('Failed to add generated report:', error);
@@ -96,9 +146,16 @@ export const createGovernanceSlice: StateCreator<AppStore, [], [], GovernanceSli
 
   deleteGeneratedReport: async (id) => {
     try {
-      const generatedReports = get().generatedReports.filter((report) => report.id !== id);
-      const portfolioConfig = await getRepo().portfolioConfig.update({ generatedReports });
-      set({ generatedReports, portfolioConfig });
+      const generatedReports = removeGeneratedReportRecord(
+        get().portfolioConfig?.generatedReports ?? [],
+        id,
+      );
+      const portfolioConfig = await updateLegacyPortfolioConfig({ generatedReports });
+      set(
+        produce((state: Pick<AppStore, 'portfolioConfig'>) => {
+          setLegacyPortfolioConfig(state, portfolioConfig);
+        }),
+      );
       toast.success('Report removed');
     } catch (error) {
       console.error('Failed to delete generated report:', error);

@@ -1,6 +1,4 @@
 'use client';
-
-import { useMemo } from 'react';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -13,7 +11,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import { useStore } from '@/store';
 import { labelize } from '@/lib/format-utils';
 
 export interface PipelineFilterBarProps {
@@ -25,6 +22,9 @@ export interface PipelineFilterBarProps {
   onInnovationTypeFilterChange: (values: string[]) => void;
   statusFilter: string[];
   onStatusFilterChange: (values: string[]) => void;
+  stages?: string[];
+  innovationTypes?: string[];
+  statuses?: string[];
   onClearFilters: () => void;
 }
 
@@ -75,21 +75,11 @@ export function PipelineFilterBar({
   onInnovationTypeFilterChange,
   statusFilter,
   onStatusFilterChange,
+  stages = [],
+  innovationTypes = [],
+  statuses = [],
   onClearFilters,
 }: PipelineFilterBarProps) {
-  const prismProjects = useStore((state) => state.prismProjects);
-
-  const filterOptions = useMemo(() => {
-    const stages = Array.from(new Set(prismProjects.map((p) => p.stage))).sort();
-    const innovationTypes = Array.from(
-      new Set(prismProjects.map((p) => p.innovationType)),
-    ).sort();
-    const statuses = Array.from(
-      new Set(prismProjects.map((p) => p.status)),
-    ).sort();
-    return { stages, innovationTypes, statuses };
-  }, [prismProjects]);
-
   const activeCount =
     stageFilter.length +
     innovationTypeFilter.length +
@@ -125,13 +115,13 @@ export function PipelineFilterBar({
 
           <FilterDropdown
             label="Stage"
-            options={filterOptions.stages}
+            options={stages}
             selected={stageFilter}
             onToggle={(v) => toggleValue(stageFilter, v, onStageFilterChange)}
           />
           <FilterDropdown
             label="Innovation Type"
-            options={filterOptions.innovationTypes}
+            options={innovationTypes}
             selected={innovationTypeFilter}
             onToggle={(v) =>
               toggleValue(innovationTypeFilter, v, onInnovationTypeFilterChange)
@@ -139,7 +129,7 @@ export function PipelineFilterBar({
           />
           <FilterDropdown
             label="Status"
-            options={filterOptions.statuses}
+            options={statuses}
             selected={statusFilter}
             onToggle={(v) => toggleValue(statusFilter, v, onStatusFilterChange)}
           />

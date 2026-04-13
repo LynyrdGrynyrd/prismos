@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { calculateAllForScenario } from '@/lib/prism-calculations';
 import { useStore } from '@/store';
+import { useLegacyProject } from '@/store/legacy-hooks';
 import { emptyScores, type PrismEvaluation, type Scenario } from '@/types/prism';
 import { SectionErrorBoundary } from '@/components/shared/error-boundary';
 import { CriteriaScoring } from './criteria-scoring';
@@ -83,7 +84,7 @@ export function PrismDrawer({
     clearEvaluation: state.clearEvaluation,
     updateProject: state.updateProject,
   })));
-  const project = useStore((state) => state.projects.find((candidate) => candidate.id === projectId));
+  const project = useLegacyProject(projectId);
   const [activeRaterId, setActiveRaterId] = useState<string | null>(null);
 
   useEffect(() => {

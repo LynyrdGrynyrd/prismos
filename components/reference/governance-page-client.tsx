@@ -1,10 +1,10 @@
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useStore } from '@/store';
+import { useLegacyGovernanceStructure } from '@/store/legacy-hooks';
 
 export function GovernancePageClient() {
-  const governance = useStore((state) => state.portfolioConfig?.governanceStructure ?? null);
+  const governance = useLegacyGovernanceStructure();
 
   if (!governance) {
     return <div>No governance data available.</div>;

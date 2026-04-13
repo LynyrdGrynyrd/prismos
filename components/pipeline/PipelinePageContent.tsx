@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { Download, Plus, LayoutGrid, TableProperties } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useStore } from '@/store';
@@ -40,6 +40,48 @@ export function PipelinePageContent() {
     setInnovationTypeFilter([]);
     setStatusFilter([]);
   }, []);
+
+  const filterOptions = useMemo(() => {
+    const stages = Array.from(new Set(prismProjects.map((project) => project.stage))).sort();
+    const innovationTypes = Array.from(
+      new Set(prismProjects.map((project) => project.innovationType)),
+    ).sort();
+    const statuses = Array.from(new Set(prismProjects.map((project) => project.status))).sort();
+    return { stages, innovationTypes, statuses };
+  }, [prismProjects]);
+
+  const filteredProjects = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+
+    return prismProjects.filter((project) => {
+      if (
+        query &&
+        !project.name.toLowerCase().includes(query) &&
+        !project.description.toLowerCase().includes(query) &&
+        !project.lead.toLowerCase().includes(query) &&
+        !project.sponsor.toLowerCase().includes(query)
+      ) {
+        return false;
+      }
+
+      if (stageFilter.length > 0 && !stageFilter.includes(project.stage)) {
+        return false;
+      }
+
+      if (
+        innovationTypeFilter.length > 0 &&
+        !innovationTypeFilter.includes(project.innovationType)
+      ) {
+        return false;
+      }
+
+      if (statusFilter.length > 0 && !statusFilter.includes(project.status)) {
+        return false;
+      }
+
+      return true;
+    });
+  }, [prismProjects, searchQuery, stageFilter, innovationTypeFilter, statusFilter]);
 
   return (
     <div className="space-y-4">
@@ -95,24 +137,17 @@ export function PipelinePageContent() {
         onInnovationTypeFilterChange={setInnovationTypeFilter}
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}
+        stages={filterOptions.stages}
+        innovationTypes={filterOptions.innovationTypes}
+        statuses={filterOptions.statuses}
         onClearFilters={handleClearFilters}
       />
 
       <div id="tour-pipeline-grid">
         {viewMode === 'grid' ? (
-          <ProjectGridView
-            searchQuery={searchQuery}
-            stageFilter={stageFilter}
-            innovationTypeFilter={innovationTypeFilter}
-            statusFilter={statusFilter}
-          />
+          <ProjectGridView projects={filteredProjects} />
         ) : (
-          <PortfolioOnAPageView
-            searchQuery={searchQuery}
-            stageFilter={stageFilter}
-            innovationTypeFilter={innovationTypeFilter}
-            statusFilter={statusFilter}
-          />
+          <PortfolioOnAPageView projects={filteredProjects} />
         )}
       </div>
 

@@ -21,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useLegacyProjects } from '@/store/legacy-hooks';
 import { useStore } from '@/store';
 import type { FilterKey } from '@/store/filter-slice';
 import { labelize } from '@/lib/format-utils';
@@ -80,8 +81,8 @@ function FilterDropdown({
 }
 
 export function FilterBar() {
-  const { projects, search, setSearch, viewMode, setViewMode, clearFilters, activeFilterCount, sortField, sortDirection, setSort } = useStore(useShallow((state) => ({
-    projects: state.projects,
+  const projects = useLegacyProjects();
+  const { search, setSearch, viewMode, setViewMode, clearFilters, activeFilterCount, sortField, sortDirection, setSort } = useStore(useShallow((state) => ({
     search: state.search,
     setSearch: state.setSearch,
     viewMode: state.viewMode,

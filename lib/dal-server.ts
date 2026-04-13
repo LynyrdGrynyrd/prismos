@@ -12,68 +12,19 @@
 import { eq } from 'drizzle-orm';
 import type { LibSQLDatabase } from 'drizzle-orm/libsql';
 import * as schema from '@/db/schema';
+import type { DataAccessLayer } from '@/lib/dal';
 import type { PrismProject } from '@/types/prism-project';
 import { PrismProjectSchema } from '@/types/prism-project';
 import type { IdeaModel } from '@/types/idea-model';
 import { IdeaModelSchema } from '@/types/idea-model';
 import type { Portfolio, PortfolioSettings } from '@/types/prism-portfolio';
-import { PortfolioSchema, PortfolioSettingsSchema } from '@/types/prism-portfolio';
+import { PortfolioSchema } from '@/types/prism-portfolio';
 import type { Scenario } from '@/types/scenario';
 import { ScenarioSchema } from '@/types/scenario';
 import type { GateReviewRecord } from '@/types/gate-review';
 import { GateReviewRecordSchema } from '@/types/gate-review';
 import type { PostLaunchReview } from '@/types/post-launch-review';
 import { PostLaunchReviewSchema } from '@/types/post-launch-review';
-
-// ---------------------------------------------------------------------------
-// DAL interface (inline — dal.ts does not yet exist)
-// ---------------------------------------------------------------------------
-
-export interface DataAccessLayer {
-  projects: {
-    list(): Promise<PrismProject[]>;
-    get(id: string): Promise<PrismProject | null>;
-    create(project: PrismProject): Promise<PrismProject>;
-    update(id: string, project: Partial<PrismProject>): Promise<PrismProject | null>;
-    delete(id: string): Promise<void>;
-  };
-  ideas: {
-    list(): Promise<IdeaModel[]>;
-    get(id: string): Promise<IdeaModel | null>;
-    create(idea: IdeaModel): Promise<IdeaModel>;
-    update(id: string, idea: Partial<IdeaModel>): Promise<IdeaModel | null>;
-    delete(id: string): Promise<void>;
-  };
-  portfolio: {
-    get(): Promise<Portfolio | null>;
-    upsert(portfolio: Portfolio): Promise<Portfolio>;
-  };
-  scenarios: {
-    list(): Promise<Scenario[]>;
-    get(id: string): Promise<Scenario | null>;
-    create(scenario: Scenario): Promise<Scenario>;
-    update(id: string, scenario: Partial<Scenario>): Promise<Scenario | null>;
-    delete(id: string): Promise<void>;
-  };
-  gateReviews: {
-    listByProject(projectId: string): Promise<GateReviewRecord[]>;
-    get(id: string): Promise<GateReviewRecord | null>;
-    create(review: GateReviewRecord): Promise<GateReviewRecord>;
-    update(id: string, review: Partial<GateReviewRecord>): Promise<GateReviewRecord | null>;
-    delete(id: string): Promise<void>;
-  };
-  postLaunchReviews: {
-    listByProject(projectId: string): Promise<PostLaunchReview[]>;
-    get(id: string): Promise<PostLaunchReview | null>;
-    create(review: PostLaunchReview): Promise<PostLaunchReview>;
-    update(id: string, review: Partial<PostLaunchReview>): Promise<PostLaunchReview | null>;
-    delete(id: string): Promise<void>;
-  };
-  settings: {
-    get(key: string): Promise<unknown>;
-    set(key: string, value: unknown): Promise<void>;
-  };
-}
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -142,6 +93,7 @@ function rowToIdea(row: IdeaRow): IdeaModel | null {
     submittedBy: row.submittedBy ?? '',
     submittedAt: row.submittedAt ? new Date(row.submittedAt).toISOString() : new Date().toISOString(),
     status: row.status ?? 'submitted',
+    promotedToProjectId: row.promotedToProjectId ?? undefined,
     tags: jsonRead<string[]>(row.tags) ?? undefined,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -264,12 +216,18 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
         return project;
       },
 
+      async bulkCreate(projects) {
+        for (const project of projects) {
+          await this.create(project);
+        }
+      },
+
       async update(id, project) {
         const existing = await db
           .select()
           .from(schema.projects)
           .where(eq(schema.projects.id, id));
-        if (!existing[0]) return null;
+        if (!existing[0]) return;
 
         const now = nowMs();
         const updates: Partial<typeof schema.projects.$inferInsert> = { updatedAt: now };
@@ -290,11 +248,6 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
         if (project.tags !== undefined) updates.tags = jsonWrite(project.tags);
 
         await db.update(schema.projects).set(updates).where(eq(schema.projects.id, id));
-        const updated = await db
-          .select()
-          .from(schema.projects)
-          .where(eq(schema.projects.id, id));
-        return updated[0] ? rowToProject(updated[0]) : null;
       },
 
       async delete(id) {
@@ -339,7 +292,7 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
           .select()
           .from(schema.ideas)
           .where(eq(schema.ideas.id, id));
-        if (!existing[0]) return null;
+        if (!existing[0]) return;
 
         const updates: Partial<typeof schema.ideas.$inferInsert> = {};
         if (idea.title !== undefined) updates.title = idea.title;
@@ -350,11 +303,6 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
         if (idea.tags !== undefined) updates.tags = jsonWrite(idea.tags);
 
         await db.update(schema.ideas).set(updates).where(eq(schema.ideas.id, id));
-        const updated = await db
-          .select()
-          .from(schema.ideas)
-          .where(eq(schema.ideas.id, id));
-        return updated[0] ? rowToIdea(updated[0]) : null;
       },
 
       async delete(id) {
@@ -396,7 +344,6 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
         } else {
           await db.insert(schema.portfolios).values(values);
         }
-        return portfolio;
       },
     },
 
@@ -478,7 +425,7 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
           .select()
           .from(schema.scenarios)
           .where(eq(schema.scenarios.id, id));
-        if (!existing[0]) return null;
+        if (!existing[0]) return;
 
         const updates: Partial<typeof schema.scenarios.$inferInsert> = {};
         if (scenario.name !== undefined) updates.name = scenario.name;
@@ -502,8 +449,6 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
             );
           }
         }
-
-        return this.get(id);
       },
 
       async delete(id) {
@@ -516,6 +461,11 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
     // Gate Reviews
     // -----------------------------------------------------------------------
     gateReviews: {
+      async list() {
+        const rows = await db.select().from(schema.gateReviews);
+        return rows.map(rowToGateReview).filter((review): review is GateReviewRecord => review !== null);
+      },
+
       async listByProject(projectId) {
         const rows = await db
           .select()
@@ -555,7 +505,7 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
           .select()
           .from(schema.gateReviews)
           .where(eq(schema.gateReviews.id, id));
-        if (!existing[0]) return null;
+        if (!existing[0]) return;
 
         const updates: Partial<typeof schema.gateReviews.$inferInsert> = {};
         if (review.gateNumber !== undefined) updates.gateNumber = review.gateNumber;
@@ -566,11 +516,6 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
         if (review.deliverables !== undefined) updates.deliverables = jsonWrite(review.deliverables);
 
         await db.update(schema.gateReviews).set(updates).where(eq(schema.gateReviews.id, id));
-        const updated = await db
-          .select()
-          .from(schema.gateReviews)
-          .where(eq(schema.gateReviews.id, id));
-        return updated[0] ? rowToGateReview(updated[0]) : null;
       },
 
       async delete(id) {
@@ -582,6 +527,11 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
     // Post-Launch Reviews
     // -----------------------------------------------------------------------
     postLaunchReviews: {
+      async list() {
+        const rows = await db.select().from(schema.postLaunchReviews);
+        return rows.map(rowToPostLaunchReview).filter((review): review is PostLaunchReview => review !== null);
+      },
+
       async listByProject(projectId) {
         const rows = await db
           .select()
@@ -625,7 +575,7 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
           .select()
           .from(schema.postLaunchReviews)
           .where(eq(schema.postLaunchReviews.id, id));
-        if (!existing[0]) return null;
+        if (!existing[0]) return;
 
         const updates: Partial<typeof schema.postLaunchReviews.$inferInsert> = {};
         if (review.actualRevenue12m !== undefined) updates.actualRevenue12m = review.actualRevenue12m ?? null;
@@ -641,11 +591,6 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
         if (review.reviewedAt !== undefined) updates.reviewDate = review.reviewedAt;
 
         await db.update(schema.postLaunchReviews).set(updates).where(eq(schema.postLaunchReviews.id, id));
-        const updated = await db
-          .select()
-          .from(schema.postLaunchReviews)
-          .where(eq(schema.postLaunchReviews.id, id));
-        return updated[0] ? rowToPostLaunchReview(updated[0]) : null;
       },
 
       async delete(id) {

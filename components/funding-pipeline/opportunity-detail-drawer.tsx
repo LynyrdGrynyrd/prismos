@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { useStore } from '@/store';
+import { useLegacyProjects } from '@/store/legacy-hooks';
 import type { FundingOpportunity, FundingOpportunityStage } from '@/types/funding-opportunity';
 
 const STAGES: FundingOpportunityStage[] = [
@@ -66,8 +67,8 @@ export function OpportunityDetailDrawer({
   opportunityId: string | null;
   onClose: () => void;
 }) {
-  const { projects, fundingOpportunities, updateFundingOpportunity, deleteFundingOpportunity } = useStore(useShallow((state) => ({
-    projects: state.projects,
+  const projects = useLegacyProjects();
+  const { fundingOpportunities, updateFundingOpportunity, deleteFundingOpportunity } = useStore(useShallow((state) => ({
     fundingOpportunities: state.fundingOpportunities,
     updateFundingOpportunity: state.updateFundingOpportunity,
     deleteFundingOpportunity: state.deleteFundingOpportunity,

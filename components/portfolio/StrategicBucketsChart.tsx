@@ -10,6 +10,9 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { useStore } from '@/store';
+import { calculateBucketAllocation } from '@/lib/portfolio-analytics';
+import type { PrismProject } from '@/types/prism-project';
+import type { StrategicBucket } from '@/types/prism-portfolio';
 
 interface ChartRow {
   name: string;
@@ -17,11 +20,19 @@ interface ChartRow {
   actual: number;
 }
 
-export function StrategicBucketsChart() {
-  const buckets = useStore((s) => s.portfolioSettings.strategicBuckets);
-  const projects = useStore((s) => s.prismProjects);
+interface StrategicBucketsChartProps {
+  data?: ChartRow[];
+  projects?: PrismProject[];
+  buckets?: StrategicBucket[];
+}
 
-  if (!buckets || buckets.length === 0) {
+export function StrategicBucketsChart({ data: providedData, projects, buckets }: StrategicBucketsChartProps) {
+  const storeBuckets = useStore((s) => s.portfolioSettings.strategicBuckets);
+  const storeProjects = useStore((s) => s.prismProjects);
+  const resolvedBuckets = buckets ?? storeBuckets;
+  const resolvedProjects = projects ?? storeProjects;
+
+  if (!resolvedBuckets || resolvedBuckets.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
         Configure strategic bucket targets in Settings &rarr; Portfolio.
@@ -29,25 +40,13 @@ export function StrategicBucketsChart() {
     );
   }
 
-  const activeProjects = projects.filter((p) => p.status === 'active');
-  const totalActive = activeProjects.length;
-
-  const actualByType: Record<string, number> = {};
-  for (const project of activeProjects) {
-    const key = project.innovationType.toLowerCase();
-    actualByType[key] = (actualByType[key] ?? 0) + 1;
-  }
-
-  const data: ChartRow[] = buckets.map((bucket) => {
-    const key = bucket.name.toLowerCase();
-    const count = actualByType[key] ?? 0;
-    const actual = totalActive > 0 ? Math.round((count / totalActive) * 100) : 0;
-    return {
-      name: bucket.name,
-      target: bucket.targetAllocationPercent,
-      actual,
-    };
-  });
+  const data: ChartRow[] =
+    providedData ??
+    calculateBucketAllocation(resolvedProjects, resolvedBuckets).map((bucket) => ({
+      name: bucket.bucketName,
+      target: bucket.targetPercent,
+      actual: Math.round(bucket.actualPercent),
+    }));
 
   return (
     <ResponsiveContainer width="100%" height={200}>

@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 import { createDrizzleDAL } from '@/lib/dal-server';
 import { getDb } from '@/db/client';
-import { requireAuth } from '@/app/api/dal/_helpers';
+import { requireAuth, requirePermission } from '@/app/api/dal/_helpers';
+
+const ALLOWED_SETTINGS_KEYS = new Set(['prismos-migration-done']);
 
 function getDal() {
   const db = getDb();
@@ -17,6 +19,9 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const key = searchParams.get('key');
   if (!key) return NextResponse.json({ error: 'Missing key param' }, { status: 400 });
+  if (!ALLOWED_SETTINGS_KEYS.has(key)) {
+    return NextResponse.json({ error: 'Forbidden settings key' }, { status: 403 });
+  }
   const value = await dal.settings.get(key);
   return NextResponse.json(value);
 }
@@ -27,6 +32,13 @@ export async function PUT(req: Request) {
   const dal = getDal();
   if (!dal) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });
   const body = await req.json() as { key: string; value: unknown };
+  if (!ALLOWED_SETTINGS_KEYS.has(body.key)) {
+    return NextResponse.json({ error: 'Forbidden settings key' }, { status: 403 });
+  }
+  if (body.key !== 'prismos-migration-done') {
+    const { error } = await requirePermission(req, 'manage:settings');
+    if (error) return error;
+  }
   await dal.settings.set(body.key, body.value);
   return NextResponse.json({ ok: true });
 }

@@ -1,7 +1,9 @@
+import { produce } from 'immer';
 import { toast } from 'sonner';
 import type { StateCreator } from 'zustand';
 import type { PortfolioConfig } from '@/types/portfolio';
-import { getRepo } from './repo-ref';
+import { loadLegacyPortfolioConfig, updateLegacyPortfolioConfig } from './legacy-domain-repo';
+import { setLegacyPortfolioConfig } from './legacy-domain-state';
 import type { AppStore } from './index';
 
 export interface PortfolioSlice {
@@ -15,8 +17,12 @@ export const createPortfolioSlice: StateCreator<AppStore, [], [], PortfolioSlice
 
   loadPortfolioConfig: async () => {
     try {
-      const portfolioConfig = await getRepo().portfolioConfig.get();
-      set({ portfolioConfig });
+      const portfolioConfig = await loadLegacyPortfolioConfig();
+      set(
+        produce((state: PortfolioSlice) => {
+          setLegacyPortfolioConfig(state, portfolioConfig);
+        }),
+      );
     } catch (error) {
       console.error('Failed to load portfolio config:', error);
       toast.error('Failed to load portfolio configuration');
@@ -25,8 +31,12 @@ export const createPortfolioSlice: StateCreator<AppStore, [], [], PortfolioSlice
 
   updatePortfolioConfig: async (patch) => {
     try {
-      const portfolioConfig = await getRepo().portfolioConfig.update(patch);
-      set({ portfolioConfig });
+      const portfolioConfig = await updateLegacyPortfolioConfig(patch);
+      set(
+        produce((state: PortfolioSlice) => {
+          setLegacyPortfolioConfig(state, portfolioConfig);
+        }),
+      );
     } catch (error) {
       console.error('Failed to update portfolio config:', error);
       toast.error('Failed to save portfolio changes');

@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ChevronDown, FileText } from 'lucide-react';
+import { useShallow } from 'zustand/shallow';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -17,6 +19,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { useStore } from '@/store';
+import { flushQueuedPrismProjectWrites } from '@/store/prism-project-write';
 import { ProjectCanvasSchema } from '@/types/prism-project';
 import type { ProjectCanvas } from '@/types/prism-project';
 import { labelize } from '@/lib/format-utils';
@@ -34,6 +37,14 @@ interface ProjectCanvasProps {
 // ---------------------------------------------------------------------------
 
 const DEBOUNCE_MS = 600;
+
+const CANVAS_DEFAULT_VALUES = {
+  productDescription: '',
+  targetMarket: '',
+  valueProposition: '',
+  technicalApproach: '',
+  competitiveLandscape: '',
+} satisfies Record<keyof ProjectCanvas, string>;
 
 const CANVAS_FIELDS: {
   name: keyof ProjectCanvas;
@@ -72,59 +83,103 @@ const CANVAS_FIELDS: {
 // ---------------------------------------------------------------------------
 
 export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
-  const project = useStore((state) =>
-    state.prismProjects.find((p) => p.id === projectId),
+  const { project, updatePrismProject } = useStore(
+    useShallow((state) => ({
+      project: state.prismProjects.find((candidate) => candidate.id === projectId),
+      updatePrismProject: state.updatePrismProject,
+    })),
   );
-  const updatePrismProject = useStore((state) => state.updatePrismProject);
 
   const canvas = project?.canvas ?? {};
-
-  const hasContent = useMemo(
-    () => CANVAS_FIELDS.some((f) => Boolean(canvas[f.name]?.trim())),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [
-      canvas.productDescription,
-      canvas.targetMarket,
-      canvas.valueProposition,
-      canvas.technicalApproach,
-      canvas.competitiveLandscape,
-    ],
-  );
-
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Default open when content exists; lazy init so it doesn't re-collapse on re-render
-  const [open, setOpen] = useState(() => hasContent);
+  const [open, setOpen] = useState(() => hasCanvasContent(canvas));
 
   const form = useForm<ProjectCanvas>({
     resolver: zodResolver(ProjectCanvasSchema),
-    defaultValues: {
-      productDescription: canvas.productDescription ?? '',
-      targetMarket: canvas.targetMarket ?? '',
-      valueProposition: canvas.valueProposition ?? '',
-      technicalApproach: canvas.technicalApproach ?? '',
-      competitiveLandscape: canvas.competitiveLandscape ?? '',
-    },
+    defaultValues: normalizeCanvasValues(canvas),
   });
 
-  // Sync external store changes (e.g. undo, initial load) back into form
-  useEffect(() => {
-    form.reset({
-      productDescription: canvas.productDescription ?? '',
-      targetMarket: canvas.targetMarket ?? '',
-      valueProposition: canvas.valueProposition ?? '',
-      technicalApproach: canvas.technicalApproach ?? '',
-      competitiveLandscape: canvas.competitiveLandscape ?? '',
-    });
-    // Only re-sync when project canvas reference changes, not on every form render
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [project?.canvas]);
+  const watchedCanvas = useWatch({
+    control: form.control,
+  });
 
-  function scheduleAutoSave(values: ProjectCanvas) {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
-      updatePrismProject(projectId, { canvas: values });
+  const normalizedCanvas = normalizeCanvasValues(watchedCanvas);
+
+  const committedCanvasRef = useRef(normalizeCanvasValues(canvas));
+  const pendingCanvasRef = useRef(normalizedCanvas);
+
+  useEffect(() => {
+    committedCanvasRef.current = normalizeCanvasValues(project?.canvas);
+    if (!areCanvasValuesEqual(pendingCanvasRef.current, committedCanvasRef.current)) {
+      return;
+    }
+
+    form.reset(committedCanvasRef.current);
+  }, [form, project?.canvas]);
+
+  useEffect(() => {
+    pendingCanvasRef.current = normalizedCanvas;
+  }, [normalizedCanvas]);
+
+  const hasContent = useMemo(
+    () => hasCanvasContent(normalizedCanvas),
+    [normalizedCanvas],
+  );
+
+  const flushPendingCanvas = useCallback((persistImmediately = false) => {
+    const pendingCanvas = pendingCanvasRef.current;
+    const committedCanvas = committedCanvasRef.current;
+
+    if (areCanvasValuesEqual(pendingCanvas, committedCanvas)) {
+      return;
+    }
+
+    committedCanvasRef.current = pendingCanvas;
+    updatePrismProject(projectId, { canvas: pendingCanvas });
+
+    if (persistImmediately) {
+      flushQueuedPrismProjectWrites();
+    }
+  }, [projectId, updatePrismProject]);
+
+  useEffect(() => {
+    if (areCanvasValuesEqual(normalizedCanvas, committedCanvasRef.current)) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      flushPendingCanvas();
     }, DEBOUNCE_MS);
-  }
+
+    return () => window.clearTimeout(timeoutId);
+  }, [flushPendingCanvas, normalizedCanvas]);
+
+  useEffect(() => {
+    return () => {
+      flushPendingCanvas(true);
+    };
+  }, [flushPendingCanvas]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const handlePageHide = () => {
+      flushPendingCanvas(true);
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        flushPendingCanvas(true);
+      }
+    };
+
+    window.addEventListener('pagehide', handlePageHide);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      window.removeEventListener('pagehide', handlePageHide);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [flushPendingCanvas]);
 
   if (!project) return null;
 
@@ -180,12 +235,7 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
       {open && (
         <CardContent className="pt-0">
           <Form {...form}>
-            <form
-              onChange={form.handleSubmit(scheduleAutoSave, () => {
-                scheduleAutoSave(form.getValues());
-              })}
-              className="space-y-0"
-            >
+            <form className="space-y-0">
               {CANVAS_FIELDS.map((field, index) => (
                 <div key={field.name}>
                   {index > 0 && (
@@ -225,4 +275,19 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
       )}
     </Card>
   );
+}
+
+function normalizeCanvasValues(canvas?: Partial<ProjectCanvas>): ProjectCanvas {
+  return {
+    ...CANVAS_DEFAULT_VALUES,
+    ...canvas,
+  };
+}
+
+function areCanvasValuesEqual(left: ProjectCanvas, right: ProjectCanvas): boolean {
+  return CANVAS_FIELDS.every((field) => left[field.name] === right[field.name]);
+}
+
+function hasCanvasContent(canvas?: Partial<ProjectCanvas>): boolean {
+  return CANVAS_FIELDS.some((field) => Boolean(canvas?.[field.name]?.trim()));
 }

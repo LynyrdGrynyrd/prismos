@@ -11,7 +11,9 @@ import type { StateCreator } from 'zustand';
 import { GateReviewRecordSchema } from '@/types/gate-review';
 import type { GateReviewRecord } from '@/types/gate-review';
 import type { AppStore } from './index';
-import { tryGetDAL, isDALInitialized } from './dal-provider';
+import { tryGetDAL, isDALInitialized, isDbModeEnabled } from './dal-provider';
+
+let gateReviewLoadPromise: Promise<void> | null = null;
 
 // ---------------------------------------------------------------------------
 // localStorage key
@@ -24,6 +26,7 @@ const STORAGE_KEY = 'prismos-gate-reviews';
 // ---------------------------------------------------------------------------
 
 function loadFromStorage(): GateReviewRecord[] {
+  if (isDbModeEnabled()) return [];
   if (typeof window === 'undefined') return [];
 
   try {
@@ -50,6 +53,7 @@ function loadFromStorage(): GateReviewRecord[] {
 }
 
 function saveToStorage(records: GateReviewRecord[]): void {
+  if (isDbModeEnabled()) return;
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
@@ -65,8 +69,10 @@ function saveToStorage(records: GateReviewRecord[]): void {
 export interface GateReviewSlice {
   /** All persisted gate review records. */
   gateReviews: GateReviewRecord[];
+  /** Whether gate review records have been loaded at least once for this app session. */
+  isGateReviewsHydrated: boolean;
   /** Load gate reviews from DAL (with localStorage fallback) or localStorage. */
-  loadGateReviews: () => void;
+  loadGateReviews: () => Promise<void>;
   /** Add a new gate review record. Generates id and timestamps. */
   addGateReview: (record: Omit<GateReviewRecord, 'id' | 'createdAt' | 'updatedAt'>) => void;
   /** Partially update an existing gate review by id. */
@@ -81,22 +87,35 @@ export interface GateReviewSlice {
 
 export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSlice> = (set) => ({
   gateReviews: [],
+  isGateReviewsHydrated: false,
 
   loadGateReviews: () => {
-    if (isDALInitialized()) {
-      tryGetDAL()?.gateReviews.list()
-        .then((records) => {
-          saveToStorage(records);
-          set({ gateReviews: records });
-        })
-        .catch((err) => {
-          console.error('[gate-review-slice] DAL load failed, falling back to localStorage', err);
-          set({ gateReviews: loadFromStorage() });
-        });
-      return;
-    }
+    if (gateReviewLoadPromise) return gateReviewLoadPromise;
 
-    set({ gateReviews: loadFromStorage() });
+    gateReviewLoadPromise = (async () => {
+      if (isDALInitialized()) {
+        const dal = tryGetDAL();
+        if (!dal) {
+          throw new Error('[gate-review-slice] DAL marked initialized but unavailable.');
+        }
+
+        try {
+          const records = await dal.gateReviews.list();
+          set({ gateReviews: records, isGateReviewsHydrated: true });
+          return;
+        } catch (err) {
+          console.error('[gate-review-slice] DAL load failed.', err);
+          set({ gateReviews: [], isGateReviewsHydrated: true });
+          return;
+        }
+      }
+
+      set({ gateReviews: loadFromStorage(), isGateReviewsHydrated: true });
+    })().finally(() => {
+      gateReviewLoadPromise = null;
+    });
+
+    return gateReviewLoadPromise;
   },
 
   addGateReview: (record) => {

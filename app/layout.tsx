@@ -2,9 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { Inter, Playfair_Display } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/next';
-import { StoreProvider } from '@/components/providers/StoreProvider';
 import { ThemeProvider } from '@/components/providers/ThemeProvider';
-import { AppShell } from '@/components/shared/AppShell';
 import { Toaster } from '@/components/ui/sonner';
 import './globals.css';
 
@@ -58,10 +56,8 @@ export default function RootLayout({
           Skip to main content
         </a>
         <ThemeProvider>
-          <StoreProvider>
-            <AppShell>{children}</AppShell>
-            <Toaster />
-          </StoreProvider>
+          {children}
+          <Toaster />
         </ThemeProvider>
         <Analytics />
       </body>

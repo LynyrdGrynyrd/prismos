@@ -17,10 +17,10 @@ import { produce } from 'immer';
 import { toast } from 'sonner';
 import type { StateCreator } from 'zustand';
 import { calculateAllPrism } from '@/lib/prism-calculator';
+import { applyPrismRaterScoreUpdates, type PrismRaterScoreUpdate } from '@/lib/prism-score-updates';
 import type { PrismEvaluationModel, PrismRater, PrismRaterScores } from '@/types/prism-evaluation';
 import type { AppStore } from './index';
-import { saveProjectsToStorage } from './prism-storage';
-import { tryGetDAL } from './dal-provider';
+import { finalizePrismProjectUpdate, persistPrismProjectUpdate } from './prism-project-write';
 
 function dalWriteError(err: unknown): void {
   console.error('DAL write failed:', err);
@@ -51,6 +51,17 @@ export interface PrismEvaluationSlice {
    * Note: named `addPrismRater` to avoid conflict with the legacy PrismSlice `addRater` action.
    */
   addPrismRater: (projectId: string, evaluationId: string, rater: PrismRater) => void;
+
+  /**
+   * Add a rater together with their full score set in one evaluation write.
+   * Recalculates once and persists the project once for the combined action.
+   */
+  addPrismRaterWithScores: (
+    projectId: string,
+    evaluationId: string,
+    rater: PrismRater,
+    raterScores: PrismRaterScores,
+  ) => void;
 
   /**
    * Remove a rater and their score record from a PrismOS evaluation session.
@@ -89,6 +100,17 @@ export interface PrismEvaluationSlice {
     subFactorId: string,
     score: number,
   ) => void;
+
+  /**
+   * Update multiple sub-factor scores for the same rater in one evaluation write.
+   * Recalculates once and persists the project once for the batch.
+   */
+  updatePrismRaterScoresBatch: (
+    projectId: string,
+    evaluationId: string,
+    raterId: string,
+    updates: PrismRaterScoreUpdate[],
+  ) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -115,12 +137,10 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
         };
 
         project.prismEvaluations.push(initialised);
-        touchAndPersistProject(state, projectId);
-        updated = project;
-        saveProjectsToStorage(state.prismProjects);
+        updated = finalizePrismProjectUpdate(state, projectId);
       }),
     );
-    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
+    persistPrismProjectUpdate(projectId, updated, dalWriteError);
   },
 
   deleteEvaluation: (projectId, evaluationId) => {
@@ -137,12 +157,10 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
           console.warn(`[prism-evaluation-slice] deleteEvaluation: evaluation ${evaluationId} not found`);
         }
 
-        touchAndPersistProject(state, projectId);
-        updated = project;
-        saveProjectsToStorage(state.prismProjects);
+        updated = finalizePrismProjectUpdate(state, projectId);
       }),
     );
-    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
+    persistPrismProjectUpdate(projectId, updated, dalWriteError);
   },
 
   addPrismRater: (projectId, evaluationId, rater) => {
@@ -162,12 +180,40 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
         evaluation.calculations = calculateAllPrism(evaluation, state.portfolioSettings.psModel);
         evaluation.updatedAt = new Date().toISOString();
 
-        touchAndPersistProject(state, projectId);
-        updated = state.prismProjects.find((p) => p.id === projectId);
-        saveProjectsToStorage(state.prismProjects);
+        updated = finalizePrismProjectUpdate(state, projectId);
       }),
     );
-    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
+    persistPrismProjectUpdate(projectId, updated, dalWriteError);
+  },
+
+  addPrismRaterWithScores: (projectId, evaluationId, rater, raterScores) => {
+    let updated: import('@/types/prism-project').PrismProject | undefined;
+    set(
+      produce((state: AppStore) => {
+        const evaluation = findEvaluation(state, projectId, evaluationId);
+        if (!evaluation) return;
+
+        if (raterScores.raterId !== rater.id) {
+          console.error(
+            `[prism-evaluation-slice] addPrismRaterWithScores: score record ${raterScores.raterId} does not match rater ${rater.id}`,
+          );
+          return;
+        }
+
+        if (evaluation.raters.some((candidate) => candidate.id === rater.id)) {
+          console.warn(`[prism-evaluation-slice] addRater: rater ${rater.id} already exists`);
+          return;
+        }
+
+        evaluation.raters.push(rater);
+        upsertRaterScores(evaluation, raterScores);
+        evaluation.calculations = calculateAllPrism(evaluation, state.portfolioSettings.psModel);
+        evaluation.updatedAt = new Date().toISOString();
+
+        updated = finalizePrismProjectUpdate(state, projectId);
+      }),
+    );
+    persistPrismProjectUpdate(projectId, updated, dalWriteError);
   },
 
   removePrismRater: (projectId, evaluationId, raterId) => {
@@ -182,12 +228,10 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
         evaluation.calculations = calculateAllPrism(evaluation, state.portfolioSettings.psModel);
         evaluation.updatedAt = new Date().toISOString();
 
-        touchAndPersistProject(state, projectId);
-        updated = state.prismProjects.find((p) => p.id === projectId);
-        saveProjectsToStorage(state.prismProjects);
+        updated = finalizePrismProjectUpdate(state, projectId);
       }),
     );
-    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
+    persistPrismProjectUpdate(projectId, updated, dalWriteError);
   },
 
   setRaterScores: (projectId, evaluationId, raterScores) => {
@@ -197,22 +241,14 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
         const evaluation = findEvaluation(state, projectId, evaluationId);
         if (!evaluation) return;
 
-        const idx = evaluation.raterScores.findIndex((rs) => rs.raterId === raterScores.raterId);
-        if (idx === -1) {
-          evaluation.raterScores.push(raterScores);
-        } else {
-          evaluation.raterScores[idx] = raterScores;
-        }
-
+        upsertRaterScores(evaluation, raterScores);
         evaluation.calculations = calculateAllPrism(evaluation, state.portfolioSettings.psModel);
         evaluation.updatedAt = new Date().toISOString();
 
-        touchAndPersistProject(state, projectId);
-        updated = state.prismProjects.find((p) => p.id === projectId);
-        saveProjectsToStorage(state.prismProjects);
+        updated = finalizePrismProjectUpdate(state, projectId);
       }),
     );
-    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
+    persistPrismProjectUpdate(projectId, updated, dalWriteError);
   },
 
   updatePrismRaterScore: (projectId, evaluationId, raterId, criterionId, subFactorId, score) => {
@@ -222,42 +258,34 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
         const evaluation = findEvaluation(state, projectId, evaluationId);
         if (!evaluation) return;
 
-        // Locate or create the rater score record
-        let raterScoreRecord = evaluation.raterScores.find((rs) => rs.raterId === raterId);
-        if (!raterScoreRecord) {
-          raterScoreRecord = { raterId, criterionScores: [] };
-          evaluation.raterScores.push(raterScoreRecord);
-        }
+        applyPrismRaterScoreUpdates(evaluation, raterId, [{ criterionId, subFactorId, score }]);
 
-        // Locate or create the criterion score record
-        let criterionScoreRecord = raterScoreRecord.criterionScores.find(
-          (cs) => cs.criterionId === criterionId,
-        );
-        if (!criterionScoreRecord) {
-          criterionScoreRecord = { criterionId, subFactorScores: [] };
-          raterScoreRecord.criterionScores.push(criterionScoreRecord);
-        }
-
-        // Locate or create the sub-factor score record
-        const sfIdx = criterionScoreRecord.subFactorScores.findIndex(
-          (sf) => sf.subFactorId === subFactorId,
-        );
-        if (sfIdx === -1) {
-          criterionScoreRecord.subFactorScores.push({ subFactorId, score });
-        } else {
-          criterionScoreRecord.subFactorScores[sfIdx].score = score;
-        }
-
-        // Recalculate all derived values
         evaluation.calculations = calculateAllPrism(evaluation, state.portfolioSettings.psModel);
         evaluation.updatedAt = new Date().toISOString();
 
-        touchAndPersistProject(state, projectId);
-        updated = state.prismProjects.find((p) => p.id === projectId);
-        saveProjectsToStorage(state.prismProjects);
+        updated = finalizePrismProjectUpdate(state, projectId);
       }),
     );
-    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
+    persistPrismProjectUpdate(projectId, updated, dalWriteError);
+  },
+
+  updatePrismRaterScoresBatch: (projectId, evaluationId, raterId, updates) => {
+    if (updates.length === 0) return;
+
+    let updated: import('@/types/prism-project').PrismProject | undefined;
+    set(
+      produce((state: AppStore) => {
+        const evaluation = findEvaluation(state, projectId, evaluationId);
+        if (!evaluation) return;
+
+        applyPrismRaterScoreUpdates(evaluation, raterId, updates);
+        evaluation.calculations = calculateAllPrism(evaluation, state.portfolioSettings.psModel);
+        evaluation.updatedAt = new Date().toISOString();
+
+        updated = finalizePrismProjectUpdate(state, projectId);
+      }),
+    );
+    persistPrismProjectUpdate(projectId, updated, dalWriteError);
   },
 });
 
@@ -289,10 +317,15 @@ function findEvaluation(
   return evaluation;
 }
 
-/** Update `project.updatedAt` after evaluation mutations and persist to storage. */
-function touchAndPersistProject(state: AppStore, projectId: string): void {
-  const project = state.prismProjects.find((p) => p.id === projectId);
-  if (project) {
-    project.updatedAt = new Date().toISOString();
+function upsertRaterScores(
+  evaluation: PrismEvaluationModel,
+  raterScores: PrismRaterScores,
+): void {
+  const idx = evaluation.raterScores.findIndex((record) => record.raterId === raterScores.raterId);
+  if (idx === -1) {
+    evaluation.raterScores.push(raterScores);
+    return;
   }
+
+  evaluation.raterScores[idx] = raterScores;
 }

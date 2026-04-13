@@ -22,6 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { stageColor } from '@/lib/format-utils';
 import { cn } from '@/lib/utils';
 import { useStore } from '@/store';
+import { useLegacyProject } from '@/store/legacy-hooks';
 import { ActivityTab } from './activity-tab';
 import { AiPromptsTab } from './ai-prompts-tab';
 import { EvaluationsTab } from './evaluations-tab';
@@ -43,7 +44,7 @@ export function ProjectDetailDrawer({
   onClose: () => void;
 }) {
   const [prismOpen, setPrismOpen] = useState(false);
-  const project = useStore((state) => state.projects.find((candidate) => candidate.id === projectId));
+  const project = useLegacyProject(projectId);
   const deleteProject = useStore((state) => state.deleteProject);
 
   return (

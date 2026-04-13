@@ -60,6 +60,13 @@ export function createApiDAL(): DataAccessLayer {
         const res = await apiFetch('/api/dal/ideas');
         return res.json();
       },
+      get: async (id) => {
+        const ideas = await (async () => {
+          const res = await apiFetch('/api/dal/ideas');
+          return res.json();
+        })();
+        return ideas.find((idea: { id: string }) => idea.id === id) ?? null;
+      },
       create: async (idea) => {
         const res = await apiFetch('/api/dal/ideas', {
           method: 'POST',
@@ -84,6 +91,13 @@ export function createApiDAL(): DataAccessLayer {
       list: async () => {
         const res = await apiFetch('/api/dal/gate-reviews');
         return res.json();
+      },
+      get: async (id) => {
+        const reviews = await (async () => {
+          const res = await apiFetch('/api/dal/gate-reviews');
+          return res.json();
+        })();
+        return reviews.find((review: { id: string }) => review.id === id) ?? null;
       },
       listByProject: async (projectId) => {
         const res = await apiFetch(`/api/dal/gate-reviews?projectId=${encodeURIComponent(projectId)}`);
@@ -114,6 +128,13 @@ export function createApiDAL(): DataAccessLayer {
         const res = await apiFetch('/api/dal/scenarios');
         return res.json();
       },
+      get: async (id) => {
+        const scenarios = await (async () => {
+          const res = await apiFetch('/api/dal/scenarios');
+          return res.json();
+        })();
+        return scenarios.find((scenario: { id: string }) => scenario.id === id) ?? null;
+      },
       create: async (scenario) => {
         const res = await apiFetch('/api/dal/scenarios', {
           method: 'POST',
@@ -138,6 +159,13 @@ export function createApiDAL(): DataAccessLayer {
       list: async () => {
         const res = await apiFetch('/api/dal/post-launch-reviews');
         return res.json();
+      },
+      get: async (id) => {
+        const reviews = await (async () => {
+          const res = await apiFetch('/api/dal/post-launch-reviews');
+          return res.json();
+        })();
+        return reviews.find((review: { id: string }) => review.id === id) ?? null;
       },
       listByProject: async (projectId) => {
         const res = await apiFetch(`/api/dal/post-launch-reviews?projectId=${encodeURIComponent(projectId)}`);

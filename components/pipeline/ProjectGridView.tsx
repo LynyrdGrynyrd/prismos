@@ -50,14 +50,16 @@ type SortField =
 type SortDirection = 'asc' | 'desc';
 
 export interface ProjectGridViewProps {
+  /** Pre-filtered projects from a route owner. */
+  projects?: PrismProject[];
   /** Filters: stage values to include (empty = all). */
-  stageFilter: string[];
+  stageFilter?: string[];
   /** Filters: innovationType values to include (empty = all). */
-  innovationTypeFilter: string[];
+  innovationTypeFilter?: string[];
   /** Filters: status values to include (empty = all). */
-  statusFilter: string[];
+  statusFilter?: string[];
   /** Text search query. */
-  searchQuery: string;
+  searchQuery?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -137,13 +139,15 @@ const COLUMNS: { key: SortField; label: string; align?: 'right' }[] = [
 // ---------------------------------------------------------------------------
 
 export function ProjectGridView({
-  stageFilter,
-  innovationTypeFilter,
-  statusFilter,
-  searchQuery,
+  projects,
+  stageFilter = [],
+  innovationTypeFilter = [],
+  statusFilter = [],
+  searchQuery = '',
 }: ProjectGridViewProps) {
   const router = useRouter();
-  const prismProjects = useStore((state) => state.prismProjects);
+  const storeProjects = useStore((state) => state.prismProjects);
+  const prismProjects = projects ?? storeProjects;
 
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
@@ -161,6 +165,10 @@ export function ProjectGridView({
   );
 
   const filtered = useMemo(() => {
+    if (projects) {
+      return projects;
+    }
+
     let result = prismProjects;
 
     // Text search
@@ -189,7 +197,7 @@ export function ProjectGridView({
     }
 
     return result;
-  }, [prismProjects, searchQuery, stageFilter, innovationTypeFilter, statusFilter]);
+  }, [projects, prismProjects, searchQuery, stageFilter, innovationTypeFilter, statusFilter]);
 
   const sorted = useMemo(() => {
     return [...filtered].sort((a, b) => {

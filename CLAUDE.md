@@ -9,6 +9,8 @@
 
 PrismOS is a Next.js 15 App Router application implementing Cooper's PRISM, ECV, Stage-Gate, and related portfolio frameworks as interactive, interconnected tools. The immediate goal is a polished demo for Bob Cooper and LinkedIn; the long-term goal is the definitive open-source innovation portfolio platform.
 
+**Workflow guide**: `AGENTS.md` defines agent workflow, scope control, delegation, and documentation-update rules. This file remains the source of truth for architecture, domain, and coding constraints.
+
 **Codebase**: Fork of `pic-innovationos` — structure, patterns, and conventions from that project apply here unless this file says otherwise.
 
 **Docs**: `docs/plans/spec-v3.md` is the authoritative spec (Phase 3). See also spec-v2.md (Phase 2). `docs/plans/work_journal_v2.md` has key decisions. Phase 1 journal archived to docs/plans/archive/. `docs/plans/prompt_plan.md` is the 18-prompt implementation plan.
@@ -164,6 +166,29 @@ The `docs/research/` directory follows the [Karpathy LLM Wiki pattern](https://g
 ---
 
 ## Coding Standards
+
+### Code Philosophy
+
+#### Locality of Behavior
+
+- Keep related code close together rather than over-abstracting
+- Code that relates to a process should be near that process
+- Functions that serve as interfaces to data structures should live with those structures
+
+#### Solve Today's Problems
+
+- Deal with local problems that exist today
+- Avoid excessive abstraction for hypothetical future problems
+
+#### Minimal Abstraction
+
+- Prefer simple function calls over complex inheritance hierarchies
+- Just calling a function is cleaner than complex inheritance scenarios
+
+#### Readability > Cleverness
+
+- Code should be obvious and easy to follow
+- Same structure in every file reduces cognitive load
 
 ### Scoring UI: No Sliders
 

@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
-import { useShallow } from 'zustand/shallow';
 import { ImpactEntryForm, type ImpactEntryInput } from '@/components/impact/impact-entry-form';
 import { ImpactLedger } from '@/components/impact/impact-ledger';
 import { useSortState } from '@/hooks/use-sort-state';
@@ -25,7 +24,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { useStore } from '@/store';
+import { useLegacyImpactPageState } from '@/store/legacy-hooks';
 import type { ImpactCategory, ImpactEntry } from '@/types/impact';
 
 const CATEGORY_OPTIONS: Array<ImpactCategory | 'all'> = [
@@ -51,14 +50,7 @@ function categoryLabel(category: ImpactCategory | 'all') {
 }
 
 export function ImpactPageClient() {
-  const { projects, impactEntries, portfolioConfig, addImpactEntry, updateImpactEntry, deleteImpactEntry } = useStore(useShallow((state) => ({
-    projects: state.projects,
-    impactEntries: state.impactEntries,
-    portfolioConfig: state.portfolioConfig,
-    addImpactEntry: state.addImpactEntry,
-    updateImpactEntry: state.updateImpactEntry,
-    deleteImpactEntry: state.deleteImpactEntry,
-  })));
+  const { projects, impactEntries, quarterlySnapshots, addImpactEntry, updateImpactEntry, deleteImpactEntry } = useLegacyImpactPageState();
   const [formOpen, setFormOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<ImpactEntry | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -66,7 +58,7 @@ export function ImpactPageClient() {
   const [selectedProjectId, setSelectedProjectId] = useState<string | 'all'>('all');
   const { sortField, sortDirection, handleSort } = useSortState<SortField>('date', 'desc');
 
-  const latestSnapshot = portfolioConfig?.quarterlySnapshots.at(-1);
+  const latestSnapshot = quarterlySnapshots.at(-1);
 
   const filteredEntries = useMemo(() => {
     return impactEntries

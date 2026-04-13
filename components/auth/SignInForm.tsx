@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { authClient } from '@/lib/auth-client';
 import { toast } from 'sonner';
 import Link from 'next/link';
@@ -29,6 +29,7 @@ type SignInFormData = z.infer<typeof signInSchema>;
 
 export function SignInForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [isLoading, setIsLoading] = useState(false);
 
   const {
@@ -47,7 +48,8 @@ export function SignInForm() {
         email: data.email,
         password: data.password,
       });
-      router.push('/');
+      const callbackUrl = searchParams.get('callbackUrl') ?? '/';
+      router.push(callbackUrl);
     } catch {
       toast.error('Sign in failed. Check your credentials.');
     } finally {
@@ -58,7 +60,8 @@ export function SignInForm() {
   async function signInWithPasskey() {
     try {
       await authClient.signIn.passkey();
-      router.push('/');
+      const callbackUrl = searchParams.get('callbackUrl') ?? '/';
+      router.push(callbackUrl);
     } catch {
       toast.error('Passkey authentication failed.');
     }

@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useStore } from '@/store';
 import { optimizePortfolio } from '@/lib/scenario-engine';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { SlidersHorizontal, CheckSquare, Square } from 'lucide-react';
-import type { InnovationType } from '@/types/prism-project';
+import type { InnovationType, PrismProject } from '@/types/prism-project';
 
 const INNOVATION_TYPE_LABELS: Record<InnovationType, string> = {
   incremental: 'Incremental',
@@ -26,21 +25,20 @@ const INNOVATION_TYPE_ORDER: InnovationType[] = [
 ];
 
 interface ScenarioProjectListProps {
+  activeProjects: PrismProject[];
   includedIds: string[];
   onToggle: (projectId: string) => void;
   onSetAll: (ids: string[]) => void;
 }
 
 export function ScenarioProjectList({
+  activeProjects,
   includedIds,
   onToggle,
   onSetAll,
 }: ScenarioProjectListProps) {
-  const prismProjects = useStore((s) => s.prismProjects);
   const [constraintInput, setConstraintInput] = useState('');
   const [showOptimize, setShowOptimize] = useState(false);
-
-  const activeProjects = prismProjects.filter((p) => p.status === 'active');
 
   const grouped = INNOVATION_TYPE_ORDER.reduce<Record<InnovationType, typeof activeProjects>>(
     (acc, type) => {

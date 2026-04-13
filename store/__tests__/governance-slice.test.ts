@@ -3,6 +3,7 @@ import { useStore } from '../index';
 import { setRepo } from '../repo-ref';
 import { makeStubRepo } from './test-helpers';
 import type { Repository } from '@/repo/types';
+import type { PortfolioConfig } from '@/types/portfolio';
 import type { GovernanceEvent } from '@/types/governance-event';
 import type { GeneratedReport } from '@/types/report-template';
 
@@ -38,7 +39,7 @@ const BASE_REPORT: GeneratedReport = {
 };
 
 function makeRepo(overrides?: Partial<Repository>) {
-  const configStore = {
+  const configStore: Pick<PortfolioConfig, 'governanceEvents' | 'generatedReports'> = {
     governanceEvents: [] as GovernanceEvent[],
     generatedReports: [] as GeneratedReport[],
   };
@@ -56,14 +57,33 @@ function makeRepo(overrides?: Partial<Repository>) {
 
 describe('governance-slice', () => {
   beforeEach(() => {
-    useStore.setState({ governanceEvents: [], generatedReports: [] });
+    useStore.setState({
+      portfolioConfig: {
+        fundingSources: [],
+        governanceStructure: {
+          leadershipCommittee: { established: '2023-01-01', coChairs: [] },
+          advisoryCouncil: { established: '2023-01-01', memberCount: 0 },
+          operationalStaff: [],
+        },
+        performanceTargets: { deadline: '2031-09-30', metrics: {} },
+        quarterlySnapshots: [],
+        governanceEvents: [],
+        generatedReports: [],
+        partnerEcosystem: [],
+        investingPartners: [],
+        timelineMilestones: [],
+        infrastructure: [],
+        riskRegister: [],
+        stageTemplates: [],
+      },
+    });
     setRepo(makeRepo());
   });
 
   it('initial state has empty governance events and reports', () => {
     const state = useStore.getState();
-    expect(state.governanceEvents).toEqual([]);
-    expect(state.generatedReports).toEqual([]);
+    expect(state.portfolioConfig?.governanceEvents).toEqual([]);
+    expect(state.portfolioConfig?.generatedReports).toEqual([]);
   });
 
   it('loadGovernanceData populates events and reports from portfolioConfig', async () => {
@@ -77,17 +97,17 @@ describe('governance-slice', () => {
     await useStore.getState().loadGovernanceData();
 
     const state = useStore.getState();
-    expect(state.governanceEvents).toHaveLength(1);
-    expect(state.governanceEvents[0].title).toBe('Board Meeting');
-    expect(state.generatedReports).toHaveLength(1);
-    expect(state.generatedReports[0].title).toBe('Quarterly Impact Report');
+    expect(state.portfolioConfig?.governanceEvents).toHaveLength(1);
+    expect(state.portfolioConfig?.governanceEvents[0].title).toBe('Board Meeting');
+    expect(state.portfolioConfig?.generatedReports).toHaveLength(1);
+    expect(state.portfolioConfig?.generatedReports[0].title).toBe('Quarterly Impact Report');
   });
 
   it('addGovernanceEvent appends event to state and updates portfolioConfig', async () => {
     const { id: _id, createdAt: _c, updatedAt: _u, ...input } = BASE_EVENT;
     await useStore.getState().addGovernanceEvent(input);
 
-    const events = useStore.getState().governanceEvents;
+    const events = useStore.getState().portfolioConfig?.governanceEvents ?? [];
     expect(events).toHaveLength(1);
     expect(events[0].title).toBe('Board Meeting');
     expect(events[0].id).toBeDefined();
@@ -98,27 +118,27 @@ describe('governance-slice', () => {
     const { id: _id, createdAt: _c, updatedAt: _u, ...input } = BASE_EVENT;
     await useStore.getState().addGovernanceEvent(input);
 
-    const eventId = useStore.getState().governanceEvents[0].id;
+    const eventId = useStore.getState().portfolioConfig?.governanceEvents[0].id;
     await useStore.getState().updateGovernanceEvent(eventId, { title: 'Updated Meeting' });
 
-    expect(useStore.getState().governanceEvents[0].title).toBe('Updated Meeting');
+    expect(useStore.getState().portfolioConfig?.governanceEvents[0].title).toBe('Updated Meeting');
   });
 
   it('deleteGovernanceEvent removes event from state', async () => {
     const { id: _id, createdAt: _c, updatedAt: _u, ...input } = BASE_EVENT;
     await useStore.getState().addGovernanceEvent(input);
 
-    const eventId = useStore.getState().governanceEvents[0].id;
+    const eventId = useStore.getState().portfolioConfig?.governanceEvents[0].id;
     await useStore.getState().deleteGovernanceEvent(eventId);
 
-    expect(useStore.getState().governanceEvents).toHaveLength(0);
+    expect(useStore.getState().portfolioConfig?.governanceEvents).toHaveLength(0);
   });
 
   it('addGeneratedReport appends report to state', async () => {
     const { id: _id, createdAt: _c, ...input } = BASE_REPORT;
     await useStore.getState().addGeneratedReport(input);
 
-    const reports = useStore.getState().generatedReports;
+    const reports = useStore.getState().portfolioConfig?.generatedReports ?? [];
     expect(reports).toHaveLength(1);
     expect(reports[0].title).toBe('Quarterly Impact Report');
     expect(reports[0].id).toBeDefined();
@@ -128,10 +148,10 @@ describe('governance-slice', () => {
     const { id: _id, createdAt: _c, ...input } = BASE_REPORT;
     await useStore.getState().addGeneratedReport(input);
 
-    const reportId = useStore.getState().generatedReports[0].id;
+    const reportId = useStore.getState().portfolioConfig?.generatedReports[0].id;
     await useStore.getState().deleteGeneratedReport(reportId);
 
-    expect(useStore.getState().generatedReports).toHaveLength(0);
+    expect(useStore.getState().portfolioConfig?.generatedReports).toHaveLength(0);
   });
 
   it('addGovernanceEvent is no-op when repo fails', async () => {
@@ -142,6 +162,6 @@ describe('governance-slice', () => {
     const { id: _id, createdAt: _c, updatedAt: _u, ...input } = BASE_EVENT;
     await useStore.getState().addGovernanceEvent(input);
 
-    expect(useStore.getState().governanceEvents).toHaveLength(0);
+    expect(useStore.getState().portfolioConfig?.governanceEvents).toHaveLength(0);
   });
 });

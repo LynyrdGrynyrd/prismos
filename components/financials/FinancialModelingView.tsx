@@ -1,20 +1,61 @@
 'use client';
 
-import { useCallback } from 'react';
-import { useShallow } from 'zustand/shallow';
 import { ArrowLeft } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useStore } from '@/store';
-import type { ProjectFinancials } from '@/types/prism-project';
 import { FinancialsForm } from './FinancialsForm';
 import { CashFlowTable } from './CashFlowTable';
 import { EcvDashboard } from './EcvDashboard';
 import { EcvFormulaReference } from './EcvFormulaReference';
 import { SectionErrorBoundary } from '@/components/shared/error-boundary';
-import { FuzzyPayoffTab } from './FuzzyPayoffTab';
-import { MonteCarloTab } from './MonteCarloTab';
+import { useFinancialModelingSession } from './use-financial-modeling-session';
+
+function FinancialTabSkeleton({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">{title}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <p className="text-sm text-muted-foreground">{description}</p>
+        <div className="h-24 animate-pulse rounded-md bg-muted/50" />
+      </CardContent>
+    </Card>
+  );
+}
+
+const FuzzyPayoffTab = dynamic(
+  () => import('./FuzzyPayoffTab').then((mod) => mod.FuzzyPayoffTab),
+  {
+    loading: () => (
+      <FinancialTabSkeleton
+        title="Loading fuzzy pay-off"
+        description="Preparing the payoff scenario workspace."
+      />
+    ),
+  },
+);
+
+const MonteCarloTab = dynamic(
+  () => import('./MonteCarloTab').then((mod) => mod.MonteCarloTab),
+  {
+    loading: () => (
+      <FinancialTabSkeleton
+        title="Loading Monte Carlo"
+        description="Preparing the simulation workspace."
+      />
+    ),
+  },
+);
 
 // ---------------------------------------------------------------------------
 // Props
@@ -32,44 +73,14 @@ export interface FinancialModelingViewProps {
  * Composed financial modeling view — form on left/top, results on right/bottom.
  * Accessible from the project detail route as a dedicated page.
  *
- * Wires FinancialsForm and CashFlowTable inputs to prism-financial-slice actions,
- * and renders EcvDashboard + EcvFormulaReference from computed state.
+ * Wires FinancialsForm and CashFlowTable through a local financial modeling session,
+ * then flushes consolidated edits into prism-financial-slice.
  *
  * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
  */
 export function FinancialModelingView({ projectId }: FinancialModelingViewProps) {
-  const { project, updateFinancials, addProjectCashFlow, removeProjectCashFlow } = useStore(
-    useShallow((state) => {
-      const p = state.prismProjects.find((proj) => proj.id === projectId);
-      return {
-        project: p,
-        updateFinancials: state.updateFinancials,
-        addProjectCashFlow: state.addProjectCashFlow,
-        removeProjectCashFlow: state.removeProjectCashFlow,
-      };
-    }),
-  );
-
-  const handleUpdate = useCallback(
-    (patch: Partial<ProjectFinancials>) => {
-      updateFinancials(projectId, patch);
-    },
-    [projectId, updateFinancials],
-  );
-
-  const handleAddCashFlow = useCallback(
-    (cf: { year: number; amount: number }) => {
-      addProjectCashFlow(projectId, cf);
-    },
-    [projectId, addProjectCashFlow],
-  );
-
-  const handleRemoveCashFlow = useCallback(
-    (year: number) => {
-      removeProjectCashFlow(projectId, year);
-    },
-    [projectId, removeProjectCashFlow],
-  );
+  const { financials, handleAddCashFlow, handleRemoveCashFlow, handleUpdate, project } =
+    useFinancialModelingSession(projectId);
 
   if (!project) {
     return (
@@ -85,7 +96,8 @@ export function FinancialModelingView({ projectId }: FinancialModelingViewProps)
     );
   }
 
-  const { financials, gateNumber, name } = project;
+  const { gateNumber, name } = project;
+  if (!financials) return null;
 
   return (
     <div className="space-y-6">

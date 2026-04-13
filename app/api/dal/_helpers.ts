@@ -1,15 +1,23 @@
-import { auth } from '@/lib/auth';
+import { getAuthenticatedUser } from '@/lib/auth-session';
+import type { Permission } from '@/lib/permissions';
+import { hasPermission } from '@/lib/permissions';
 
 export async function requireAuth(req: Request) {
-  if (!auth) return null;
-  const session = await auth.api.getSession({ headers: req.headers });
-  if (!session?.user) return null;
-  return { userId: session.user.id, role: ((session.user as Record<string, unknown>).role as string) ?? 'viewer' };
+  return getAuthenticatedUser(req.headers);
 }
 
 export async function requireDirector(req: Request) {
   const user = await requireAuth(req);
   if (!user) return { user: null, error: Response.json({ error: 'Unauthorized' }, { status: 401 }) };
   if (user.role !== 'director') return { user: null, error: Response.json({ error: 'Forbidden' }, { status: 403 }) };
+  return { user, error: null };
+}
+
+export async function requirePermission(req: Request, permission: Permission) {
+  const user = await requireAuth(req);
+  if (!user) return { user: null, error: Response.json({ error: 'Unauthorized' }, { status: 401 }) };
+  if (!hasPermission(user.role, permission)) {
+    return { user: null, error: Response.json({ error: 'Forbidden' }, { status: 403 }) };
+  }
   return { user, error: null };
 }

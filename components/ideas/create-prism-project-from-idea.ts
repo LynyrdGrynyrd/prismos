@@ -1,0 +1,71 @@
+import { DEMO_PORTFOLIO_ID } from '@/data/demo-portfolio';
+import type { PrismProject } from '@/types/prism-project';
+
+interface CreatePrismProjectFromIdeaOptions {
+  projectId: string;
+  title: string;
+  description: string;
+  submittedBy: string;
+  tags?: string[];
+  portfolioId?: string;
+  createdAt?: string;
+  trl?: number;
+  canvasDescription?: string;
+}
+
+export function createPrismProjectFromIdea({
+  projectId,
+  title,
+  description,
+  submittedBy,
+  tags,
+  portfolioId,
+  createdAt = new Date().toISOString(),
+  trl = 2,
+  canvasDescription,
+}: CreatePrismProjectFromIdeaOptions): PrismProject {
+  const project: PrismProject = {
+    id: projectId,
+    portfolioId: portfolioId ?? DEMO_PORTFOLIO_ID,
+    name: title.trim(),
+    description: description.trim(),
+    stage: 'discovery',
+    gateNumber: 1,
+    innovationType: 'incremental',
+    status: 'active',
+    trl,
+    processVariant: 'full',
+    trackType: 'commercial',
+    sponsor: submittedBy,
+    lead: submittedBy,
+    teamMembers: [],
+    stakeholders: [],
+    prismEvaluations: [],
+    gateDecisions: [],
+    tags: tags ?? [],
+    financials: {
+      devCost: 0,
+      commercializationCost: 0,
+      validationCost: 0,
+      feasibilityCost: 0,
+      discountRate: 0.05,
+      cashFlows: [],
+      probabilityFeasibilitySuccess: 0.7,
+      probabilityDevelopmentSuccess: 0.7,
+      probabilityValidationSuccess: 0.8,
+      probabilityCommercialSuccess: 0.6,
+      resourcesRemaining: 0,
+      resourcesRemainingUnit: 'dollars',
+      pv: 0,
+      ecv: 0,
+    },
+    createdAt,
+    updatedAt: createdAt,
+  };
+
+  if (canvasDescription) {
+    project.canvas = { productDescription: canvasDescription.trim() };
+  }
+
+  return project;
+}

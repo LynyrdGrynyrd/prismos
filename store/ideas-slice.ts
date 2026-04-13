@@ -2,7 +2,20 @@ import { produce } from 'immer';
 import { toast } from 'sonner';
 import type { StateCreator } from 'zustand';
 import type { Idea } from '@/types/idea';
-import { getRepo } from './repo-ref';
+import {
+  createLegacyIdea,
+  createLegacyProject,
+  deleteLegacyIdea,
+  loadLegacyIdeas,
+  updateLegacyIdea,
+} from './legacy-domain-repo';
+import {
+  appendLegacyIdea,
+  appendLegacyProject,
+  removeLegacyIdea,
+  replaceLegacyIdea,
+  setLegacyIdeas,
+} from './legacy-domain-state';
 import type { AppStore } from './index';
 
 export interface IdeasSlice {
@@ -21,8 +34,12 @@ export const createIdeasSlice: StateCreator<AppStore, [], [], IdeasSlice> = (set
 
   loadIdeas: async () => {
     try {
-      const ideas = await getRepo().ideas.list();
-      set({ ideas });
+      const ideas = await loadLegacyIdeas();
+      set(
+        produce((state: IdeasSlice) => {
+          setLegacyIdeas(state, ideas);
+        }),
+      );
     } catch (error) {
       console.error('Failed to load ideas:', error);
       toast.error('Failed to load ideas');
@@ -31,10 +48,10 @@ export const createIdeasSlice: StateCreator<AppStore, [], [], IdeasSlice> = (set
 
   addIdea: async (input) => {
     try {
-      const idea = await getRepo().ideas.create(input);
+      const idea = await createLegacyIdea(input);
       set(
         produce((state: IdeasSlice) => {
-          state.ideas.push(idea);
+          appendLegacyIdea(state, idea);
         }),
       );
       toast.success('Idea submitted');
@@ -46,13 +63,10 @@ export const createIdeasSlice: StateCreator<AppStore, [], [], IdeasSlice> = (set
 
   updateIdea: async (id, patch) => {
     try {
-      const updated = await getRepo().ideas.update(id, patch);
+      const updated = await updateLegacyIdea(id, patch);
       set(
         produce((state: IdeasSlice) => {
-          const index = state.ideas.findIndex((idea) => idea.id === id);
-          if (index !== -1) {
-            state.ideas[index] = updated;
-          }
+          replaceLegacyIdea(state, id, updated);
         }),
       );
     } catch (error) {
@@ -63,10 +77,10 @@ export const createIdeasSlice: StateCreator<AppStore, [], [], IdeasSlice> = (set
 
   deleteIdea: async (id) => {
     try {
-      await getRepo().ideas.delete(id);
+      await deleteLegacyIdea(id);
       set(
         produce((state: IdeasSlice) => {
-          state.ideas = state.ideas.filter((idea) => idea.id !== id);
+          removeLegacyIdea(state, id);
         }),
       );
     } catch (error) {
@@ -85,14 +99,11 @@ export const createIdeasSlice: StateCreator<AppStore, [], [], IdeasSlice> = (set
 
       const ratings = [...(idea.ratings ?? []), rating];
       const averageRating = ratings.reduce((sum, value) => sum + value, 0) / ratings.length;
-      const updated = await getRepo().ideas.update(id, { ratings, averageRating });
+      const updated = await updateLegacyIdea(id, { ratings, averageRating });
 
       set(
         produce((state: IdeasSlice) => {
-          const index = state.ideas.findIndex((candidate) => candidate.id === id);
-          if (index !== -1) {
-            state.ideas[index] = updated;
-          }
+          replaceLegacyIdea(state, id, updated);
         }),
       );
 
@@ -109,14 +120,11 @@ export const createIdeasSlice: StateCreator<AppStore, [], [], IdeasSlice> = (set
         status,
         declineReason: status === 'declined' ? reason : undefined,
       };
-      const updated = await getRepo().ideas.update(id, patch);
+      const updated = await updateLegacyIdea(id, patch);
 
       set(
         produce((state: IdeasSlice) => {
-          const index = state.ideas.findIndex((candidate) => candidate.id === id);
-          if (index !== -1) {
-            state.ideas[index] = updated;
-          }
+          replaceLegacyIdea(state, id, updated);
         }),
       );
 
@@ -129,14 +137,13 @@ export const createIdeasSlice: StateCreator<AppStore, [], [], IdeasSlice> = (set
 
   promoteIdeaToProject: async (id) => {
     try {
-      const repo = getRepo();
       const idea = get().ideas.find((candidate) => candidate.id === id);
 
       if (!idea) {
         return;
       }
 
-      const newProject = await repo.projects.create({
+      const newProject = await createLegacyProject({
         name: idea.title,
         description: idea.description,
         stageTemplateId: 'pic-default',
@@ -166,16 +173,12 @@ export const createIdeasSlice: StateCreator<AppStore, [], [], IdeasSlice> = (set
         comments: [],
       });
 
-      await repo.ideas.update(id, { status: 'promoted', declineReason: undefined });
+      const updatedIdea = await updateLegacyIdea(id, { status: 'promoted', declineReason: undefined });
 
       set(
         produce((state: AppStore) => {
-          state.projects.push(newProject);
-          const ideaIndex = state.ideas.findIndex((candidate) => candidate.id === id);
-          if (ideaIndex !== -1) {
-            state.ideas[ideaIndex].status = 'promoted';
-            state.ideas[ideaIndex].declineReason = undefined;
-          }
+          appendLegacyProject(state, newProject);
+          replaceLegacyIdea(state, id, updatedIdea);
         }),
       );
 

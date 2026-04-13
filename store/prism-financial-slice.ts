@@ -26,8 +26,7 @@ import { StoredMonteCarloSchema } from '@/types/monte-carlo';
 import type { StoredMonteCarlo } from '@/types/monte-carlo';
 import type { ProjectFinancials } from '@/types/prism-project';
 import type { AppStore } from './index';
-import { saveProjectsToStorage } from './prism-storage';
-import { tryGetDAL } from './dal-provider';
+import { finalizePrismProjectUpdate, persistPrismProjectUpdate } from './prism-project-write';
 import { toast } from 'sonner';
 
 function dalWriteError(err: unknown): void {
@@ -113,12 +112,10 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
         // Merge the patch, then recalculate all derived fields
         const merged: ProjectFinancials = { ...project.financials, ...patch };
         project.financials = calculateAllFinancials(merged, project.gateNumber);
-        project.updatedAt = new Date().toISOString();
-        updated = project;
-        saveProjectsToStorage(state.prismProjects);
+        updated = finalizePrismProjectUpdate(state, projectId);
       }),
     );
-    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
+    persistPrismProjectUpdate(projectId, updated, dalWriteError);
   },
 
   addProjectCashFlow: (projectId, cashFlow) => {
@@ -133,12 +130,10 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
 
         project.financials.cashFlows.push(cashFlow);
         project.financials = calculateAllFinancials(project.financials, project.gateNumber);
-        project.updatedAt = new Date().toISOString();
-        updated = project;
-        saveProjectsToStorage(state.prismProjects);
+        updated = finalizePrismProjectUpdate(state, projectId);
       }),
     );
-    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
+    persistPrismProjectUpdate(projectId, updated, dalWriteError);
   },
 
   removeProjectCashFlow: (projectId, year) => {
@@ -155,12 +150,10 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
           (cf) => cf.year !== year,
         );
         project.financials = calculateAllFinancials(project.financials, project.gateNumber);
-        project.updatedAt = new Date().toISOString();
-        updated = project;
-        saveProjectsToStorage(state.prismProjects);
+        updated = finalizePrismProjectUpdate(state, projectId);
       }),
     );
-    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
+    persistPrismProjectUpdate(projectId, updated, dalWriteError);
   },
 
   setCashFlows: (projectId, cashFlows) => {
@@ -175,12 +168,10 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
 
         project.financials.cashFlows = cashFlows;
         project.financials = calculateAllFinancials(project.financials, project.gateNumber);
-        project.updatedAt = new Date().toISOString();
-        updated = project;
-        saveProjectsToStorage(state.prismProjects);
+        updated = finalizePrismProjectUpdate(state, projectId);
       }),
     );
-    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
+    persistPrismProjectUpdate(projectId, updated, dalWriteError);
   },
 
   updateFuzzyPayoff: (projectId, inputs) => {
@@ -204,12 +195,10 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
           possibilisticMean: result.possibilisticMean,
         };
         project.financials = calculateAllFinancials(project.financials, project.gateNumber);
-        project.updatedAt = new Date().toISOString();
-        updated = project;
-        saveProjectsToStorage(state.prismProjects);
+        updated = finalizePrismProjectUpdate(state, projectId);
       }),
     );
-    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
+    persistPrismProjectUpdate(projectId, updated, dalWriteError);
   },
 
   clearFuzzyPayoff: (projectId) => {
@@ -221,12 +210,10 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
 
         project.financials.fuzzyPayoff = undefined;
         project.financials = calculateAllFinancials(project.financials, project.gateNumber);
-        project.updatedAt = new Date().toISOString();
-        updated = project;
-        saveProjectsToStorage(state.prismProjects);
+        updated = finalizePrismProjectUpdate(state, projectId);
       }),
     );
-    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
+    persistPrismProjectUpdate(projectId, updated, dalWriteError);
   },
 
   updateMonteCarlo: (projectId, stored) => {
@@ -246,12 +233,10 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
 
         project.financials.monteCarlo = parseResult.data;
         project.financials = calculateAllFinancials(project.financials, project.gateNumber);
-        project.updatedAt = new Date().toISOString();
-        updated = project;
-        saveProjectsToStorage(state.prismProjects);
+        updated = finalizePrismProjectUpdate(state, projectId);
       }),
     );
-    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
+    persistPrismProjectUpdate(projectId, updated, dalWriteError);
   },
 
   clearMonteCarlo: (projectId) => {
@@ -263,11 +248,9 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
 
         project.financials.monteCarlo = undefined;
         project.financials = calculateAllFinancials(project.financials, project.gateNumber);
-        project.updatedAt = new Date().toISOString();
-        updated = project;
-        saveProjectsToStorage(state.prismProjects);
+        updated = finalizePrismProjectUpdate(state, projectId);
       }),
     );
-    if (updated) tryGetDAL()?.projects.update(projectId, updated).catch(dalWriteError);
+    persistPrismProjectUpdate(projectId, updated, dalWriteError);
   },
 });

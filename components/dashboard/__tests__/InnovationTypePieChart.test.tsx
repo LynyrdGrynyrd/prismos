@@ -21,29 +21,23 @@ vi.mock('recharts', () => {
   };
 });
 
-vi.mock('@/store', () => ({
-  useStore: (selector: (s: Record<string, unknown>) => unknown) =>
-    selector({
-      prismProjects: [
-        { id: '1', status: 'active', innovationType: 'incremental', financials: { ecv: 1000 } },
-        { id: '2', status: 'active', innovationType: 'incremental', financials: { ecv: 2000 } },
-        { id: '3', status: 'active', innovationType: 'adjacent', financials: { ecv: 500 } },
-      ],
-      prismPortfolio: null,
-    }),
-}));
+const projects = [
+  { id: '1', status: 'active', innovationType: 'incremental', financials: { ecv: 1000 } },
+  { id: '2', status: 'active', innovationType: 'incremental', financials: { ecv: 2000 } },
+  { id: '3', status: 'active', innovationType: 'adjacent', financials: { ecv: 500 } },
+];
 
 import { InnovationTypePieChart } from '../InnovationTypePieChart';
 
 describe('InnovationTypePieChart', () => {
   it('renders headline with project count', () => {
-    render(<InnovationTypePieChart />);
+    render(<InnovationTypePieChart projects={projects as never} />);
 
     expect(screen.getByText('3 Projects Across 2 Types')).toBeInTheDocument();
   });
 
   it('renders the chart container', () => {
-    render(<InnovationTypePieChart />);
+    render(<InnovationTypePieChart projects={projects as never} />);
 
     expect(screen.getByTestId('responsive-container')).toBeInTheDocument();
   });

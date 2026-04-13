@@ -5,7 +5,7 @@ import { useStore } from '@/store';
 import { buildNewnessMatrixPoints, summarizeRiskDistribution } from '@/lib/newness-matrix';
 import type { NewnessMatrixPoint } from '@/lib/newness-matrix';
 import type { RiskZone } from '@/types/newness-matrix';
-import type { TechnologyNewness, MarketNewness } from '@/types/prism-project';
+import type { PrismProject, TechnologyNewness, MarketNewness } from '@/types/prism-project';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -88,8 +88,13 @@ function jitter(index: number, total: number, cellW: number, cellH: number): { d
 // Component
 // ---------------------------------------------------------------------------
 
-export function NewnessRiskMatrix() {
-  const prismProjects = useStore(s => s.prismProjects);
+interface NewnessRiskMatrixProps {
+  projects?: PrismProject[];
+}
+
+export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
+  const storeProjects = useStore(s => s.prismProjects);
+  const prismProjects = projects ?? storeProjects;
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null);
 

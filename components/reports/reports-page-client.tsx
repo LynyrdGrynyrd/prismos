@@ -2,28 +2,19 @@
 
 import { useMemo, useState } from 'react';
 import { FileText, Save } from 'lucide-react';
-import { useShallow } from 'zustand/shallow';
 import { ReportBuilder } from '@/components/reports/report-builder';
 import { ReportPreview } from '@/components/reports/report-preview';
 import { TemplateSelector } from '@/components/reports/template-selector';
 import { Button } from '@/components/ui/button';
 import { REPORT_TEMPLATES, type ReportTemplateConfig } from '@/lib/report-templates';
-import { useStore } from '@/store';
+import { useLegacyReportsState } from '@/store/legacy-hooks';
 import type { ReportSection } from '@/types/report-template';
 
 export function ReportsPageClient() {
   const {
     portfolioConfig, projects, fundingOpportunities, impactEntries,
     governanceEvents, generatedReports, addGeneratedReport,
-  } = useStore(useShallow((state) => ({
-    portfolioConfig: state.portfolioConfig,
-    projects: state.projects,
-    fundingOpportunities: state.fundingOpportunities,
-    impactEntries: state.impactEntries,
-    governanceEvents: state.governanceEvents,
-    generatedReports: state.generatedReports,
-    addGeneratedReport: state.addGeneratedReport,
-  })));
+  } = useLegacyReportsState();
   const [selectedTemplate, setSelectedTemplate] = useState<ReportTemplateConfig | null>(REPORT_TEMPLATES[0]);
   const [sections, setSections] = useState<ReportSection[]>(REPORT_TEMPLATES[0].sections);
 

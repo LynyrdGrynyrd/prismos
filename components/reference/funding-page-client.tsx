@@ -1,12 +1,9 @@
 'use client';
 
-import { useShallow } from 'zustand/shallow';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { formatCurrency } from '@/lib/format-utils';
-import { useStore } from '@/store';
-
-const EMPTY: never[] = [];
+import { useLegacyFundingSources } from '@/store/legacy-hooks';
 
 const STATUS_PROGRESS: Record<string, number> = {
   'active-disbursing': 72,
@@ -16,10 +13,7 @@ const STATUS_PROGRESS: Record<string, number> = {
 };
 
 export function FundingPageClient() {
-  const { portfolioConfig } = useStore(useShallow((state) => ({
-    portfolioConfig: state.portfolioConfig,
-  })));
-  const sources = portfolioConfig?.fundingSources ?? EMPTY;
+  const sources = useLegacyFundingSources();
   const total = sources.reduce((sum, source) => sum + source.totalAmount, 0);
   const matched = sources.reduce((sum, source) => sum + (source.matchAmount ?? 0), 0);
 

@@ -21,6 +21,7 @@ import type { Scenario } from '@/types/scenario';
 import { ScenarioSchema } from '@/types/scenario';
 import type { PostLaunchReview } from '@/types/post-launch-review';
 import { PostLaunchReviewSchema } from '@/types/post-launch-review';
+import type { DataAccessLayer } from './dal';
 
 // Duck-typed schema interface avoids resolving z.ZodType from any specific Zod
 // instance (Next.js bundles its own compiled copy, causing TS2719 "two different
@@ -121,6 +122,10 @@ export const projectsDAL = {
     return readArray(PROJECTS_KEY, PrismProjectSchema);
   },
 
+  get(id: string): ZodProject | null {
+    return readArray(PROJECTS_KEY, PrismProjectSchema).find((project) => project.id === id) ?? null;
+  },
+
   create(item: ZodProject): void {
     const existing = readArray(PROJECTS_KEY, PrismProjectSchema);
     writeArray(PROJECTS_KEY, [...existing, item]);
@@ -162,6 +167,10 @@ export const projectsDAL = {
 export const ideasDAL = {
   list(): ZodIdea[] {
     return readArray(IDEAS_KEY, IdeaModelSchema);
+  },
+
+  get(id: string): ZodIdea | null {
+    return readArray(IDEAS_KEY, IdeaModelSchema).find((idea) => idea.id === id) ?? null;
   },
 
   create(item: ZodIdea): void {
@@ -229,6 +238,14 @@ export const gateReviewsDAL = {
     return readArray(GATE_REVIEWS_KEY, GateReviewRecordSchema);
   },
 
+  listByProject(projectId: string): ZodGateReview[] {
+    return readArray(GATE_REVIEWS_KEY, GateReviewRecordSchema).filter((review) => review.projectId === projectId);
+  },
+
+  get(id: string): ZodGateReview | null {
+    return readArray(GATE_REVIEWS_KEY, GateReviewRecordSchema).find((review) => review.id === id) ?? null;
+  },
+
   create(item: ZodGateReview): void {
     const existing = readArray(GATE_REVIEWS_KEY, GateReviewRecordSchema);
     writeArray(GATE_REVIEWS_KEY, [...existing, item]);
@@ -262,6 +279,10 @@ export const scenariosDAL = {
     return readArray(SCENARIOS_KEY, ScenarioSchema);
   },
 
+  get(id: string): ZodScenario | null {
+    return readArray(SCENARIOS_KEY, ScenarioSchema).find((scenario) => scenario.id === id) ?? null;
+  },
+
   create(item: ZodScenario): void {
     const existing = readArray(SCENARIOS_KEY, ScenarioSchema);
     writeArray(SCENARIOS_KEY, [...existing, item]);
@@ -293,6 +314,15 @@ export const scenariosDAL = {
 export const postLaunchReviewsDAL = {
   list(): ZodPostLaunchReview[] {
     return readArray(POST_LAUNCH_REVIEWS_KEY, PostLaunchReviewSchema);
+  },
+
+  listByProject(projectId: string): ZodPostLaunchReview[] {
+    return readArray(POST_LAUNCH_REVIEWS_KEY, PostLaunchReviewSchema)
+      .filter((review) => review.projectId === projectId);
+  },
+
+  get(id: string): ZodPostLaunchReview | null {
+    return readArray(POST_LAUNCH_REVIEWS_KEY, PostLaunchReviewSchema).find((review) => review.id === id) ?? null;
   },
 
   create(item: ZodPostLaunchReview): void {
@@ -372,14 +402,96 @@ export const appSettingsDAL = {
 // ---------------------------------------------------------------------------
 
 export const localStorageDAL = {
-  projects: projectsDAL,
-  ideas: ideasDAL,
-  portfolio: portfolioDAL,
+  projects: {
+    list: async () => projectsDAL.list(),
+    get: async (id: string) => projectsDAL.get(id),
+    create: async (project: ZodProject) => {
+      projectsDAL.create(project);
+      return project;
+    },
+    update: async (id: string, patch: Partial<ZodProject>) => {
+      projectsDAL.update(id, patch);
+    },
+    delete: async (id: string) => {
+      projectsDAL.delete(id);
+    },
+    bulkCreate: async (projects: ZodProject[]) => {
+      projectsDAL.bulkCreate(projects);
+    },
+  },
+  ideas: {
+    list: async () => ideasDAL.list(),
+    get: async (id: string) => ideasDAL.get(id),
+    create: async (idea: ZodIdea) => {
+      ideasDAL.create(idea);
+      return idea;
+    },
+    update: async (id: string, patch: Partial<ZodIdea>) => {
+      ideasDAL.update(id, patch);
+    },
+    delete: async (id: string) => {
+      ideasDAL.delete(id);
+    },
+  },
+  portfolio: {
+    get: async () => portfolioDAL.get(),
+    upsert: async (portfolio: ZodPortfolio) => {
+      portfolioDAL.upsert(portfolio);
+    },
+  },
   portfolioSettings: portfolioSettingsDAL,
-  gateReviews: gateReviewsDAL,
-  scenarios: scenariosDAL,
-  postLaunchReviews: postLaunchReviewsDAL,
-  settings: appSettingsDAL,
-} as const;
+  gateReviews: {
+    list: async () => gateReviewsDAL.list(),
+    listByProject: async (projectId: string) => gateReviewsDAL.listByProject(projectId),
+    get: async (id: string) => gateReviewsDAL.get(id),
+    create: async (review: ZodGateReview) => {
+      gateReviewsDAL.create(review);
+      return review;
+    },
+    update: async (id: string, patch: Partial<ZodGateReview>) => {
+      gateReviewsDAL.update(id, patch);
+    },
+    delete: async (id: string) => {
+      gateReviewsDAL.delete(id);
+    },
+  },
+  scenarios: {
+    list: async () => scenariosDAL.list(),
+    get: async (id: string) => scenariosDAL.get(id),
+    create: async (scenario: ZodScenario) => {
+      scenariosDAL.create(scenario);
+      return scenario;
+    },
+    update: async (id: string, patch: Partial<ZodScenario>) => {
+      scenariosDAL.update(id, patch);
+    },
+    delete: async (id: string) => {
+      scenariosDAL.delete(id);
+    },
+  },
+  postLaunchReviews: {
+    list: async () => postLaunchReviewsDAL.list(),
+    listByProject: async (projectId: string) => postLaunchReviewsDAL.listByProject(projectId),
+    get: async (id: string) => postLaunchReviewsDAL.get(id),
+    create: async (review: ZodPostLaunchReview) => {
+      postLaunchReviewsDAL.create(review);
+      return review;
+    },
+    update: async (id: string, patch: Partial<ZodPostLaunchReview>) => {
+      postLaunchReviewsDAL.update(id, patch);
+    },
+    delete: async (id: string) => {
+      postLaunchReviewsDAL.delete(id);
+    },
+  },
+  settings: {
+    get: async (key: string) => appSettingsDAL.get(key),
+    set: async (key: string, value: unknown) => {
+      appSettingsDAL.set(key, value);
+    },
+  },
+} satisfies DataAccessLayer & {
+  portfolioSettings: typeof portfolioSettingsDAL;
+};
 
 export type LocalStorageDAL = typeof localStorageDAL;

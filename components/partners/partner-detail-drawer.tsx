@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
-import { useShallow } from "zustand/shallow";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatCurrencyShort } from "@/lib/format-utils";
-import { useStore } from "@/store";
+import { useLegacyPartnerDetailState } from "@/store/legacy-hooks";
 import { PartnerForm } from "./partner-form";
 import { PartnerImpact } from "./partner-impact";
 import { PartnerProjects } from "./partner-projects";
@@ -18,13 +17,7 @@ import { PartnerValueSummary } from "./partner-value-summary";
 import { PartnerWorkforce } from "./partner-workforce";
 
 export function PartnerDetailDrawer({ partnerId, onClose }: { partnerId: string | null; onClose: () => void; }) {
-  const { partners, updatePartner, deletePartner, projects, impactEntries } = useStore(useShallow((state) => ({
-    partners: state.partners,
-    updatePartner: state.updatePartner,
-    deletePartner: state.deletePartner,
-    projects: state.projects,
-    impactEntries: state.impactEntries,
-  })));
+  const { partners, updatePartner, deletePartner, projects, impactEntries } = useLegacyPartnerDetailState();
   const partner = partners.find((candidate) => candidate.id === partnerId) ?? null;
   const [editFormOpen, setEditFormOpen] = useState(false);
 

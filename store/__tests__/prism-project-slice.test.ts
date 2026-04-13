@@ -8,11 +8,14 @@
  * prism-project-slice reads/writes localStorage directly (not via the repo ref).
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { waitFor } from '@testing-library/react';
+import type { DataAccessLayer } from '@/lib/dal';
 import { useStore } from '../index';
 import type { PrismProject } from '@/types/prism-project';
 import type { IdeaModel } from '@/types/idea-model';
 import { DEMO_PROJECTS, DEMO_IDEAS, DEMO_PORTFOLIO } from '@/data/demo-portfolio';
+import { resetDALForTests, setDAL } from '../dal-provider';
 
 // ---------------------------------------------------------------------------
 // localStorage mock
@@ -452,5 +455,87 @@ describe('prism-project-slice — updatePrismPortfolio', () => {
 
     expect(useStore.getState().prismPortfolio).toBeNull();
     spy.mockRestore();
+  });
+});
+
+describe('prism-project-slice — DB mode update persistence', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
+    vi.stubGlobal('localStorage', makeLocalStorageMock());
+    resetDALForTests();
+    resetStore();
+    useStore.setState({ prismProjects: [BASE_PROJECT] });
+  });
+
+  afterEach(() => {
+    resetDALForTests();
+    vi.unstubAllEnvs();
+  });
+
+  it('persists updated project snapshots through the DAL', async () => {
+    const projectsUpdate = vi.fn(async () => undefined);
+
+    setDAL({
+      projects: {
+        list: vi.fn(async () => []),
+        get: vi.fn(async () => null),
+        create: vi.fn(async (project) => project),
+        update: projectsUpdate,
+        delete: vi.fn(async () => undefined),
+        bulkCreate: vi.fn(async () => undefined),
+      },
+      ideas: {
+        list: vi.fn(async () => []),
+        get: vi.fn(async () => null),
+        create: vi.fn(async (idea) => idea),
+        update: vi.fn(async () => undefined),
+        delete: vi.fn(async () => undefined),
+      },
+      gateReviews: {
+        list: vi.fn(async () => []),
+        listByProject: vi.fn(async () => []),
+        get: vi.fn(async () => null),
+        create: vi.fn(async (review) => review),
+        update: vi.fn(async () => undefined),
+        delete: vi.fn(async () => undefined),
+      },
+      scenarios: {
+        list: vi.fn(async () => []),
+        get: vi.fn(async () => null),
+        create: vi.fn(async (scenario) => scenario),
+        update: vi.fn(async () => undefined),
+        delete: vi.fn(async () => undefined),
+      },
+      postLaunchReviews: {
+        list: vi.fn(async () => []),
+        listByProject: vi.fn(async () => []),
+        get: vi.fn(async () => null),
+        create: vi.fn(async (review) => review),
+        update: vi.fn(async () => undefined),
+        delete: vi.fn(async () => undefined),
+      },
+      portfolio: {
+        get: vi.fn(async () => DEMO_PORTFOLIO),
+        upsert: vi.fn(async () => undefined),
+      },
+      settings: {
+        get: vi.fn(async () => undefined),
+        set: vi.fn(async () => undefined),
+      },
+    } satisfies DataAccessLayer);
+
+    useStore.getState().updatePrismProject('test-proj-1', { name: 'Updated Name' });
+
+    await waitFor(() => {
+      expect(projectsUpdate).toHaveBeenCalledTimes(1);
+    });
+
+    expect(projectsUpdate).toHaveBeenCalledWith(
+      'test-proj-1',
+      expect.objectContaining({
+        id: 'test-proj-1',
+        name: 'Updated Name',
+      }),
+    );
   });
 });

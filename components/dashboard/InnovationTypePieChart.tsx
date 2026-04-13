@@ -11,8 +11,9 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { useStore } from '@/store';
 import { calculateBucketAllocation } from '@/lib/portfolio-analytics';
+import type { StrategicBucket } from '@/types/prism-portfolio';
+import type { PrismProject } from '@/types/prism-project';
 
 const TYPE_COLORS: Record<string, string> = {
   Incremental: '#6B7280',      // gray-500
@@ -32,20 +33,22 @@ interface BarEntry {
 
 interface InnovationTypePieChartProps {
   filterType?: string | null;
+  projects: PrismProject[];
+  strategicBuckets?: StrategicBucket[];
 }
 
 export const InnovationTypePieChart = memo(function InnovationTypePieChart({
   filterType,
+  projects,
+  strategicBuckets,
 }: InnovationTypePieChartProps) {
   const router = useRouter();
-  const prismProjects = useStore((s) => s.prismProjects);
-  const prismPortfolio = useStore((s) => s.prismPortfolio);
 
   const bars = useMemo((): BarEntry[] => {
-    const buckets = prismPortfolio?.settings?.strategicBuckets ?? [];
+    const buckets = strategicBuckets ?? [];
 
     if (buckets.length === 0) {
-      const active = prismProjects.filter(
+      const active = projects.filter(
         (p) =>
           p.status !== 'killed' &&
           p.status !== 'completed' &&
@@ -69,10 +72,10 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart({
     }
 
     const filteredForBuckets = filterType
-      ? prismProjects.filter(
+      ? projects.filter(
           (p) => p.innovationType.toLowerCase() === filterType.toLowerCase(),
         )
-      : prismProjects;
+      : projects;
     const allocations = calculateBucketAllocation(filteredForBuckets, buckets);
     return allocations
       .filter((a) => a.projectCount > 0)
@@ -82,7 +85,7 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart({
         label: `${a.bucketName} — ${a.projectCount} (${Math.round(a.actualPercent)}%)`,
         fill: TYPE_COLORS[a.bucketName] ?? DEFAULT_COLOR,
       }));
-  }, [prismProjects, prismPortfolio, filterType]);
+  }, [projects, strategicBuckets, filterType]);
 
   const totalProjects = bars.reduce((s, b) => s + b.value, 0);
 

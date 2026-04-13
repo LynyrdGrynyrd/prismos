@@ -29,10 +29,11 @@ import { PortfolioSchema } from '@/types/prism-portfolio';
 import { DEMO_PROJECTS, DEMO_IDEAS, DEMO_PORTFOLIO } from '@/data/demo-portfolio';
 import type { AppStore } from './index';
 import { saveProjectsToStorage } from './prism-storage';
-import { tryGetDAL, isDALInitialized } from './dal-provider';
+import { tryGetDAL, isDALInitialized, isDbModeEnabled } from './dal-provider';
+import { finalizePrismProjectUpdate, persistPrismProjectUpdate } from './prism-project-write';
 
 // Module-level deduplication guard for loadPrismData
-let _loadInProgress = false;
+let _loadPromise: Promise<void> | null = null;
 
 // ---------------------------------------------------------------------------
 // localStorage keys
@@ -50,6 +51,7 @@ const PrismProjectArraySchema = z.array(PrismProjectSchema);
 const IdeaModelArraySchema = z.array(IdeaModelSchema);
 
 function isFirstVisit(): boolean {
+  if (isDbModeEnabled()) return false;
   if (typeof window === 'undefined') return false;
   return window.localStorage.getItem(PROJECTS_KEY) === null;
 }
@@ -60,6 +62,7 @@ function dalWriteError(err: unknown): void {
 }
 
 function loadProjectsFromStorage(): PrismProject[] {
+  if (isDbModeEnabled()) return [];
   if (typeof window === 'undefined') return [];
 
   try {
@@ -80,6 +83,7 @@ function loadProjectsFromStorage(): PrismProject[] {
 }
 
 function loadIdeasFromStorage(): IdeaModel[] {
+  if (isDbModeEnabled()) return [];
   if (typeof window === 'undefined') return [];
 
   try {
@@ -100,6 +104,7 @@ function loadIdeasFromStorage(): IdeaModel[] {
 }
 
 function loadPortfolioFromStorage(): Portfolio | null {
+  if (isDbModeEnabled()) return null;
   if (typeof window === 'undefined') return null;
 
   try {
@@ -120,6 +125,7 @@ function loadPortfolioFromStorage(): Portfolio | null {
 }
 
 function saveIdeasToStorage(ideas: IdeaModel[]): void {
+  if (isDbModeEnabled()) return;
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(IDEAS_KEY, JSON.stringify(ideas));
@@ -129,6 +135,7 @@ function saveIdeasToStorage(ideas: IdeaModel[]): void {
 }
 
 function savePortfolioToStorage(portfolio: Portfolio): void {
+  if (isDbModeEnabled()) return;
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(PORTFOLIO_KEY, JSON.stringify(portfolio));
@@ -153,7 +160,7 @@ export interface PrismProjectSlice {
    * Load prismProjects, prismIdeas, and prismPortfolio from localStorage.
    * On first visit (no existing key), loads DEMO_PROJECTS, DEMO_IDEAS, DEMO_PORTFOLIO.
    */
-  loadPrismData: () => void;
+  loadPrismData: () => Promise<void>;
 
   /** Add a new PrismProject. Recalculates financials before storing. */
   addPrismProject: (project: PrismProject) => void;
@@ -181,66 +188,70 @@ export interface PrismProjectSlice {
 // Slice creator
 // ---------------------------------------------------------------------------
 
-export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjectSlice> = (set) => ({
+export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjectSlice> = (set, get) => ({
   prismProjects: [],
   prismIdeas: [],
   prismPortfolio: null,
 
   loadPrismData: () => {
-    if (_loadInProgress) return;
-    _loadInProgress = true;
+    if (_loadPromise) return _loadPromise;
 
-    if (isDALInitialized()) {
-      // DAL path — async load from DAL
-      Promise.all([tryGetDAL()!.projects.list(), tryGetDAL()!.ideas.list()])
-        .then(([prismProjects, prismIdeas]) => {
+    _loadPromise = (async () => {
+      if (isDALInitialized()) {
+        const dal = tryGetDAL();
+        if (!dal) {
+          throw new Error('[prism-project-slice] DAL marked initialized but unavailable.');
+        }
+
+        try {
+          const [prismProjects, prismIdeas, prismPortfolio] = await Promise.all([
+            dal.projects.list(),
+            dal.ideas.list(),
+            dal.portfolio.get(),
+          ]);
+
           if (prismProjects.length === 0) {
-            // First visit via DAL — seed demo data
-            tryGetDAL()?.projects.bulkCreate(DEMO_PROJECTS).catch(console.error);
-            saveIdeasToStorage(DEMO_IDEAS);
-            savePortfolioToStorage(DEMO_PORTFOLIO);
+            await dal.projects.bulkCreate(DEMO_PROJECTS);
+            await Promise.all(DEMO_IDEAS.map((idea) => dal.ideas.create(idea)));
+            await dal.portfolio.upsert(DEMO_PORTFOLIO);
             set({
               prismProjects: DEMO_PROJECTS,
               prismIdeas: DEMO_IDEAS,
               prismPortfolio: DEMO_PORTFOLIO,
             });
-          } else {
-            const prismPortfolio = loadPortfolioFromStorage();
-            set({ prismProjects, prismIdeas, prismPortfolio });
+            return;
           }
-        })
-        .catch((err) => {
-          console.error('[prism-project-slice] DAL load failed, falling back to localStorage', err);
-          // Fallback to localStorage
-          const prismProjects = loadProjectsFromStorage();
-          const prismIdeas = loadIdeasFromStorage();
-          const prismPortfolio = loadPortfolioFromStorage();
-          set({ prismProjects, prismIdeas, prismPortfolio });
-        })
-        .finally(() => {
-          _loadInProgress = false;
-        });
-      return;
-    }
 
-    // localStorage path
-    if (isFirstVisit()) {
-      // First visit — seed with demo data and persist
-      saveProjectsToStorage(DEMO_PROJECTS);
-      saveIdeasToStorage(DEMO_IDEAS);
-      savePortfolioToStorage(DEMO_PORTFOLIO);
-      set({
-        prismProjects: DEMO_PROJECTS,
-        prismIdeas: DEMO_IDEAS,
-        prismPortfolio: DEMO_PORTFOLIO,
-      });
-    } else {
+          set({ prismProjects, prismIdeas, prismPortfolio });
+          return;
+        } catch (err) {
+          console.error('[prism-project-slice] DAL load failed.', err);
+          set({ prismProjects: [], prismIdeas: [], prismPortfolio: null });
+          return;
+        }
+      }
+
+      if (isFirstVisit()) {
+        saveProjectsToStorage(DEMO_PROJECTS);
+        saveIdeasToStorage(DEMO_IDEAS);
+        savePortfolioToStorage(DEMO_PORTFOLIO);
+        set({
+          prismProjects: DEMO_PROJECTS,
+          prismIdeas: DEMO_IDEAS,
+          prismPortfolio: DEMO_PORTFOLIO,
+        });
+        return;
+      }
+
       const prismProjects = loadProjectsFromStorage();
       const prismIdeas = loadIdeasFromStorage();
       const prismPortfolio = loadPortfolioFromStorage();
       set({ prismProjects, prismIdeas, prismPortfolio });
-    }
-    _loadInProgress = false;
+    })().finally(() => {
+      _loadPromise = null;
+    });
+
+    return _loadPromise;
   },
 
   addPrismProject: (project) => {
@@ -260,32 +271,28 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
   updatePrismProject: (id, patch) => {
     let updatedProject: PrismProject | undefined;
     set(
-      produce((state: PrismProjectSlice) => {
-        const idx = state.prismProjects.findIndex((p) => p.id === id);
-        if (idx === -1) {
+      produce((state: AppStore) => {
+        const project = state.prismProjects.find((candidate) => candidate.id === id);
+        if (!project) {
           console.error(`[prism-project-slice] updatePrismProject: project ${id} not found`);
           return;
         }
 
-        const updated: PrismProject = {
-          ...state.prismProjects[idx],
-          ...patch,
-          updatedAt: new Date().toISOString(),
-        };
+        Object.assign(project, patch);
 
         // Re-run financial calculation if any financial or gate field changed
         if (patch.financials !== undefined || patch.gateNumber !== undefined) {
-          updated.financials = calculateAllFinancials(updated.financials, updated.gateNumber);
+          project.financials = calculateAllFinancials(project.financials, project.gateNumber);
         }
 
-        state.prismProjects[idx] = updated;
-        updatedProject = updated;
-        saveProjectsToStorage(state.prismProjects);
+        updatedProject = finalizePrismProjectUpdate(
+          state,
+          id,
+          `[prism-project-slice] updatePrismProject: project ${id} not found`,
+        );
       }),
     );
-    if (updatedProject) {
-      tryGetDAL()?.projects.update(id, updatedProject).catch(dalWriteError);
-    }
+    persistPrismProjectUpdate(id, updatedProject, dalWriteError);
   },
 
   deletePrismProject: (id) => {
@@ -344,6 +351,7 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
   },
 
   updatePrismPortfolio: (patch) => {
+    let updatedPortfolio: Portfolio | undefined;
     set(
       produce((state: PrismProjectSlice) => {
         if (!state.prismPortfolio) {
@@ -355,8 +363,12 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
           ...patch,
           updatedAt: new Date().toISOString(),
         };
+        updatedPortfolio = state.prismPortfolio;
         savePortfolioToStorage(state.prismPortfolio);
       }),
     );
+    if (updatedPortfolio && isDALInitialized()) {
+      tryGetDAL()?.portfolio.upsert(updatedPortfolio).catch(dalWriteError);
+    }
   },
 });

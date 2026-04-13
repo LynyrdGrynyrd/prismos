@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useShallow } from 'zustand/shallow';
 import { Check, X, Pause, RefreshCw, ChevronDown, ChevronUp, ClipboardList } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -140,7 +141,20 @@ function ReviewCard({ review }: { review: GateReviewRecord }) {
 }
 
 export function GateReviewHistory({ projectId }: Props) {
-  const allReviews = useStore((s) => s.gateReviews);
+  const { allReviews, isGateReviewsHydrated, loadGateReviews } = useStore(
+    useShallow((s) => ({
+      allReviews: s.gateReviews,
+      isGateReviewsHydrated: s.isGateReviewsHydrated,
+      loadGateReviews: s.loadGateReviews,
+    })),
+  );
+
+  useEffect(() => {
+    if (!isGateReviewsHydrated) {
+      void loadGateReviews();
+    }
+  }, [isGateReviewsHydrated, loadGateReviews]);
+
   const reviews = useMemo(
     () =>
       allReviews
@@ -149,6 +163,15 @@ export function GateReviewHistory({ projectId }: Props) {
         .sort((a, b) => new Date(b.reviewDate).getTime() - new Date(a.reviewDate).getTime()),
     [allReviews, projectId],
   );
+
+  if (!isGateReviewsHydrated) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-10 text-center">
+        <ClipboardList className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
+        <p className="text-sm font-medium text-muted-foreground">Loading gate reviews...</p>
+      </div>
+    );
+  }
 
   if (reviews.length === 0) {
     return (

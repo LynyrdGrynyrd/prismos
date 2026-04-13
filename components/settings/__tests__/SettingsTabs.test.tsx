@@ -2,6 +2,11 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+const { mockLoadPrismData, mockReplaceSharedData } = vi.hoisted(() => ({
+  mockLoadPrismData: vi.fn(),
+  mockReplaceSharedData: vi.fn(),
+}));
+
 // Mock next-themes
 vi.mock('next-themes', () => ({
   useTheme: () => ({
@@ -32,7 +37,7 @@ vi.mock('@/store', () => ({
       updateDiscountRate: vi.fn(),
       updateNpviLookbackYears: vi.fn(),
       updatePsModel: vi.fn(),
-      loadPrismData: vi.fn(),
+      loadPrismData: mockLoadPrismData,
     }),
 }));
 
@@ -48,9 +53,23 @@ vi.mock('@/store/prism-storage', () => ({
   saveProjectsToStorage: vi.fn(),
 }));
 
+vi.mock('@/lib/shared-data-client', () => ({
+  makeEmptyPortfolio: vi.fn(() => ({ id: 'empty', name: 'Empty', description: '', createdAt: '', updatedAt: '', strategicBuckets: [], settings: {} })),
+  replaceSharedDataInCurrentMode: mockReplaceSharedData,
+}));
+
+vi.mock('@/store/dal-provider', () => ({
+  isDbModeEnabled: vi.fn(() => true),
+}));
+
 import { SettingsTabs } from '../SettingsTabs';
 
 describe('SettingsTabs', () => {
+  beforeEach(() => {
+    mockLoadPrismData.mockReset();
+    mockReplaceSharedData.mockReset();
+  });
+
   it('renders the settings page heading', () => {
     render(<SettingsTabs />);
     expect(screen.getByText('Settings')).toBeInTheDocument();
@@ -105,5 +124,28 @@ describe('SettingsTabs', () => {
     expect(screen.getByText('MIT')).toBeInTheDocument();
     expect(screen.getByText('Robert G. Cooper')).toBeInTheDocument();
     expect(screen.getByText('GitHub')).toBeInTheDocument();
+  });
+
+  it('uses DAL-backed replacement when loading demo data in DB mode', async () => {
+    const user = userEvent.setup();
+    render(<SettingsTabs />);
+
+    await user.click(screen.getByText('Data Management'));
+    await user.click(screen.getByTestId('load-demo-btn'));
+
+    expect(mockReplaceSharedData).toHaveBeenCalledTimes(1);
+    expect(mockLoadPrismData).toHaveBeenCalled();
+  });
+
+  it('uses DAL-backed replacement when clearing data in DB mode', async () => {
+    const user = userEvent.setup();
+    render(<SettingsTabs />);
+
+    await user.click(screen.getByText('Data Management'));
+    await user.click(screen.getByTestId('clear-all-btn'));
+    await user.click(screen.getByRole('button', { name: 'Yes, clear everything' }));
+
+    expect(mockReplaceSharedData).toHaveBeenCalledTimes(1);
+    expect(mockLoadPrismData).toHaveBeenCalled();
   });
 });

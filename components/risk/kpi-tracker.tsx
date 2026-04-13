@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { aggregateImpactByTarget } from '@/lib/impact-utils';
 import { formatCurrencyShort } from '@/lib/format-utils';
-import { useStore } from '@/store';
+import { useLegacyKpiTrackerState } from '@/store/legacy-hooks';
 
 const CURRENCY_METRICS = new Set([
   'researchFundingAttracted',
@@ -29,13 +29,12 @@ function formatMetricValue(key: string, value: number) {
 }
 
 export function KpiTracker() {
-  const portfolioConfig = useStore((state) => state.portfolioConfig);
-  const impactEntries = useStore((state) => state.impactEntries);
+  const { performanceTargets, impactEntries } = useLegacyKpiTrackerState();
 
   const impactMetrics = aggregateImpactByTarget(impactEntries);
   const currentMetrics: Record<string, number> = { ...impactMetrics };
 
-  const metrics = Object.entries(portfolioConfig?.performanceTargets.metrics ?? {}).map(([key, target]) => {
+  const metrics = Object.entries(performanceTargets?.metrics ?? {}).map(([key, target]) => {
     const current = currentMetrics[key] ?? 0;
     const progress = target > 0 ? Math.min(100, (current / target) * 100) : 0;
 
@@ -51,7 +50,7 @@ export function KpiTracker() {
   return (
     <Card className="border-border/60 shadow-sm">
       <CardHeader>
-        <CardTitle>KPI Progress to {portfolioConfig?.performanceTargets.deadline ?? '2031'}</CardTitle>
+        <CardTitle>KPI Progress to {performanceTargets?.deadline ?? '2031'}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-5">
         {metrics.map((metric) => (

@@ -32,3 +32,12 @@ export function setDAL(dal: DataAccessLayer): void {
 export function isDALInitialized(): boolean {
   return _initialized;
 }
+
+export function isDbModeEnabled(): boolean {
+  return !!process.env.NEXT_PUBLIC_AUTH_ENABLED;
+}
+
+export function resetDALForTests(): void {
+  _dal = null;
+  _initialized = false;
+}

@@ -20,17 +20,12 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useStore } from '@/store';
+import { useLegacyGovernancePageState, useLegacyGovernanceStructure } from '@/store/legacy-hooks';
 import type { GovernanceEvent } from '@/types/governance-event';
 
 export function GovernancePageClient() {
-  const { governanceEvents, addGovernanceEvent, updateGovernanceEvent, deleteGovernanceEvent } = useStore(useShallow((state) => ({
-    governanceEvents: state.governanceEvents,
-    addGovernanceEvent: state.addGovernanceEvent,
-    updateGovernanceEvent: state.updateGovernanceEvent,
-    deleteGovernanceEvent: state.deleteGovernanceEvent,
-  })));
-  const governance = useStore((state) => state.portfolioConfig?.governanceStructure ?? null);
+  const { governanceEvents, addGovernanceEvent, updateGovernanceEvent, deleteGovernanceEvent } = useLegacyGovernancePageState();
+  const governance = useLegacyGovernanceStructure();
   const [formOpen, setFormOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<GovernanceEvent | null>(null);
   const [editingEntry, setEditingEntry] = useState<GovernanceEvent | null>(null);

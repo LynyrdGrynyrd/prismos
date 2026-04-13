@@ -16,8 +16,10 @@ import type { StateCreator } from 'zustand';
 import { PostLaunchReviewSchema } from '@/types/post-launch-review';
 import type { PostLaunchReview } from '@/types/post-launch-review';
 import type { AppStore } from './index';
-import { saveProjectsToStorage } from './prism-storage';
-import { tryGetDAL, isDALInitialized } from './dal-provider';
+import { tryGetDAL, isDALInitialized, isDbModeEnabled } from './dal-provider';
+import { finalizePrismProjectUpdate, persistPrismProjectUpdate } from './prism-project-write';
+
+let postLaunchReviewLoadPromise: Promise<void> | null = null;
 
 // ---------------------------------------------------------------------------
 // localStorage key
@@ -30,6 +32,7 @@ const STORAGE_KEY = 'prismos-post-launch-reviews';
 // ---------------------------------------------------------------------------
 
 function loadFromStorage(): PostLaunchReview[] {
+  if (isDbModeEnabled()) return [];
   if (typeof window === 'undefined') return [];
 
   try {
@@ -56,12 +59,33 @@ function loadFromStorage(): PostLaunchReview[] {
 }
 
 function saveReviewsToStorage(records: PostLaunchReview[]): void {
+  if (isDbModeEnabled()) return;
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
   } catch (error) {
     console.error('[post-launch-review-slice] Failed to write to localStorage.', error);
   }
+}
+
+function dalWriteError(error: unknown): void {
+  console.error('DAL write failed:', error);
+  toast.error('Save failed — your changes may not persist.');
+}
+
+function syncPostLaunchProjectState(
+  state: AppStore,
+  projectId: string,
+  mutate: (project: AppStore['prismProjects'][number]) => void,
+) {
+  const project = state.prismProjects.find((candidate) => candidate.id === projectId);
+  if (!project) {
+    console.error(`[post-launch-review-slice] project ${projectId} not found`);
+    return undefined;
+  }
+
+  mutate(project);
+  return finalizePrismProjectUpdate(state, projectId);
 }
 
 // ---------------------------------------------------------------------------
@@ -71,8 +95,10 @@ function saveReviewsToStorage(records: PostLaunchReview[]): void {
 export interface PostLaunchReviewSlice {
   /** All persisted post-launch reviews. */
   postLaunchReviews: PostLaunchReview[];
+  /** Whether post-launch reviews have been loaded at least once for this app session. */
+  isPostLaunchReviewsHydrated: boolean;
   /** Load reviews from DAL (with localStorage fallback) or localStorage. */
-  loadPostLaunchReviews: () => void;
+  loadPostLaunchReviews: () => Promise<void>;
   /**
    * Add a post-launch review. Generates id and timestamps.
    * Also sets `postLaunchReviewComplete` and `hitRateMet` on the parent project.
@@ -90,22 +116,35 @@ export interface PostLaunchReviewSlice {
 
 export const createPostLaunchReviewSlice: StateCreator<AppStore, [], [], PostLaunchReviewSlice> = (set) => ({
   postLaunchReviews: [],
+  isPostLaunchReviewsHydrated: false,
 
   loadPostLaunchReviews: () => {
-    if (isDALInitialized()) {
-      tryGetDAL()?.postLaunchReviews.list()
-        .then((records) => {
-          saveReviewsToStorage(records);
-          set({ postLaunchReviews: records });
-        })
-        .catch((err) => {
-          console.error('[post-launch-review-slice] DAL load failed, falling back to localStorage', err);
-          set({ postLaunchReviews: loadFromStorage() });
-        });
-      return;
-    }
+    if (postLaunchReviewLoadPromise) return postLaunchReviewLoadPromise;
 
-    set({ postLaunchReviews: loadFromStorage() });
+    postLaunchReviewLoadPromise = (async () => {
+      if (isDALInitialized()) {
+        const dal = tryGetDAL();
+        if (!dal) {
+          throw new Error('[post-launch-review-slice] DAL marked initialized but unavailable.');
+        }
+
+        try {
+          const records = await dal.postLaunchReviews.list();
+          set({ postLaunchReviews: records, isPostLaunchReviewsHydrated: true });
+          return;
+        } catch (err) {
+          console.error('[post-launch-review-slice] DAL load failed.', err);
+          set({ postLaunchReviews: [], isPostLaunchReviewsHydrated: true });
+          return;
+        }
+      }
+
+      set({ postLaunchReviews: loadFromStorage(), isPostLaunchReviewsHydrated: true });
+    })().finally(() => {
+      postLaunchReviewLoadPromise = null;
+    });
+
+    return postLaunchReviewLoadPromise;
   },
 
   addPostLaunchReview: (review) => {
@@ -116,34 +155,31 @@ export const createPostLaunchReviewSlice: StateCreator<AppStore, [], [], PostLau
       createdAt: now,
       updatedAt: now,
     };
+    let updatedProject: AppStore['prismProjects'][number] | undefined;
 
     set(
       produce((state: AppStore) => {
         state.postLaunchReviews.push(newReview);
         saveReviewsToStorage(state.postLaunchReviews);
 
-        // Cross-slice write: update the parent project's post-launch flags
-        const project = state.prismProjects.find(p => p.id === review.projectId);
-        if (project) {
+        updatedProject = syncPostLaunchProjectState(state, review.projectId, (project) => {
           project.postLaunchReviewComplete = true;
           project.hitRateMet = review.metFinancialObjectives;
-          project.updatedAt = now;
-          saveProjectsToStorage(state.prismProjects);
-        }
+        });
       }),
     );
 
-    if (isDALInitialized()) {
-      tryGetDAL()?.postLaunchReviews.create(newReview).catch(toast.error);
-    }
+    tryGetDAL()?.postLaunchReviews.create(newReview).catch(dalWriteError);
+    persistPrismProjectUpdate(review.projectId, updatedProject, dalWriteError);
   },
 
   updatePostLaunchReview: (id, patch) => {
     let updated: PostLaunchReview | undefined;
+    let updatedProject: AppStore['prismProjects'][number] | undefined;
 
     set(
       produce((state: AppStore) => {
-        const idx = state.postLaunchReviews.findIndex(r => r.id === id);
+        const idx = state.postLaunchReviews.findIndex((r) => r.id === id);
         if (idx === -1) return;
 
         const record = {
@@ -157,53 +193,44 @@ export const createPostLaunchReviewSlice: StateCreator<AppStore, [], [], PostLau
 
         // If metFinancialObjectives was updated, propagate to the parent project
         if (patch.metFinancialObjectives !== undefined) {
-          const project = state.prismProjects.find(p => p.id === record.projectId);
-          if (project) {
+          updatedProject = syncPostLaunchProjectState(state, record.projectId, (project) => {
             project.hitRateMet = patch.metFinancialObjectives;
-            project.updatedAt = new Date().toISOString();
-            saveProjectsToStorage(state.prismProjects);
-          }
+          });
         }
       }),
     );
 
-    if (isDALInitialized() && updated) {
-      tryGetDAL()?.postLaunchReviews.update(id, updated).catch(toast.error);
+    if (updated) {
+      tryGetDAL()?.postLaunchReviews.update(id, updated).catch(dalWriteError);
     }
+    persistPrismProjectUpdate(updated?.projectId ?? '', updatedProject, dalWriteError);
   },
 
   deletePostLaunchReview: (id) => {
     let deletedProjectId: string | undefined;
-    let hasRemainingReviews = false;
+    let updatedProject: AppStore['prismProjects'][number] | undefined;
 
     set(
       produce((state: AppStore) => {
-        const review = state.postLaunchReviews.find(r => r.id === id);
-        state.postLaunchReviews = state.postLaunchReviews.filter(r => r.id !== id);
+        const review = state.postLaunchReviews.find((r) => r.id === id);
+        state.postLaunchReviews = state.postLaunchReviews.filter((r) => r.id !== id);
         saveReviewsToStorage(state.postLaunchReviews);
 
         // If this was the only review for the project, reset the flags
         if (review) {
           deletedProjectId = review.projectId;
-          const remainingForProject = state.postLaunchReviews.filter(
-            r => r.projectId === review.projectId,
-          );
-          hasRemainingReviews = remainingForProject.length > 0;
-          if (!hasRemainingReviews) {
-            const project = state.prismProjects.find(p => p.id === review.projectId);
-            if (project) {
+          const remainingForProject = state.postLaunchReviews.filter((r) => r.projectId === review.projectId);
+          if (remainingForProject.length === 0) {
+            updatedProject = syncPostLaunchProjectState(state, review.projectId, (project) => {
               project.postLaunchReviewComplete = false;
               project.hitRateMet = undefined;
-              project.updatedAt = new Date().toISOString();
-              saveProjectsToStorage(state.prismProjects);
-            }
+            });
           }
         }
       }),
     );
 
-    if (isDALInitialized()) {
-      tryGetDAL()?.postLaunchReviews.delete(id).catch(toast.error);
-    }
+    tryGetDAL()?.postLaunchReviews.delete(id).catch(dalWriteError);
+    persistPrismProjectUpdate(deletedProjectId ?? '', updatedProject, dalWriteError);
   },
 });

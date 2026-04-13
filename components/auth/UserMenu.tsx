@@ -1,6 +1,7 @@
 'use client';
 
 import { authClient } from '@/lib/auth-client';
+import { clearSharedPrismosData } from '@/lib/client-storage';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { LogOut, Shield } from 'lucide-react';
@@ -25,6 +26,9 @@ export function UserMenu() {
 
   async function handleSignOut() {
     await authClient.signOut();
+    if (process.env.NEXT_PUBLIC_AUTH_ENABLED) {
+      clearSharedPrismosData();
+    }
     router.push('/sign-in');
     toast.success('Signed out');
   }

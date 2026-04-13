@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createDrizzleDAL } from '@/lib/dal-server';
 import { getDb } from '@/db/client';
-import { requireAuth } from '@/app/api/dal/_helpers';
+import { requireAuth, requirePermission } from '@/app/api/dal/_helpers';
 
 function getDal() {
   const db = getDb();
@@ -21,8 +21,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 }
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const user = await requireAuth(req);
-  if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+  const { error } = await requirePermission(req, 'edit:projects');
+  if (error) return error;
   const dal = getDal();
   if (!dal) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });
   const { id } = await params;
@@ -32,8 +32,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 }
 
 export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const user = await requireAuth(req);
-  if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+  const { error } = await requirePermission(req, 'edit:projects');
+  if (error) return error;
   const dal = getDal();
   if (!dal) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });
   const { id } = await params;

@@ -31,7 +31,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { impactCategoryLabel, impactTargetLabel, PERFORMANCE_TARGET_LABELS } from '@/lib/impact-utils';
-import { useStore } from '@/store';
+import { useLegacyImpactFormState } from '@/store/legacy-hooks';
 import { ImpactCategoryEnum, ImpactEntrySchema, type ImpactEntry } from '@/types/impact';
 
 export type ImpactEntryInput = Omit<ImpactEntry, 'id' | 'createdAt' | 'updatedAt'>;
@@ -49,7 +49,6 @@ const ImpactEntryFormSchema = ImpactEntrySchema.omit({
 
 type ImpactEntryFormValues = z.infer<typeof ImpactEntryFormSchema>;
 
-const EMPTY: never[] = [];
 const IMPACT_CATEGORIES = ImpactCategoryEnum.options;
 
 function normalizeOptional(value?: string) {
@@ -67,9 +66,7 @@ export function ImpactEntryForm({
   onSubmit: (values: ImpactEntryInput) => Promise<void>;
   initialData?: ImpactEntry;
 }) {
-  const projects = useStore((state) => state.projects);
-  const portfolioConfig = useStore((state) => state.portfolioConfig);
-  const fundingSources = portfolioConfig?.fundingSources ?? EMPTY;
+  const { projects, fundingSources } = useLegacyImpactFormState();
   const form = useForm<ImpactEntryFormValues>({
     resolver: zodResolver(ImpactEntryFormSchema),
     defaultValues: {

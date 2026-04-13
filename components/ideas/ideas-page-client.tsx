@@ -1,24 +1,20 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { IdeaSubmissionModal } from '@/components/ideas/idea-submission-modal';
 import { IdeasPipeline } from '@/components/ideas/ideas-pipeline';
 import { ProjectDetailDrawer } from '@/components/project-detail/project-detail-drawer';
 import { Button } from '@/components/ui/button';
 import { useStore } from '@/store';
+import { useLegacyProjectNameLookup } from '@/store/legacy-hooks';
 import type { Idea } from '@/types/idea';
 
 export function IdeasPageClient() {
   const addIdea = useStore((state) => state.addIdea);
-  const projects = useStore((state) => state.projects);
+  const projectLookup = useLegacyProjectNameLookup();
   const [submissionOpen, setSubmissionOpen] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
-
-  const projectLookup = useMemo(
-    () => new Map(projects.map((project) => [project.name, project.id])),
-    [projects],
-  );
 
   function handleViewProject(idea: Idea): void {
     const projectId = projectLookup.get(idea.title);

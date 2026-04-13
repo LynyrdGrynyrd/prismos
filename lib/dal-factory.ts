@@ -21,5 +21,5 @@ export function createDAL(): DataAccessLayer {
     return createApiDAL();
   }
 
-  return localStorageDAL as unknown as DataAccessLayer;
+  return localStorageDAL;
 }

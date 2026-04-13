@@ -6,7 +6,7 @@
 
 import type { PrismProject } from '@/types/prism-project';
 import type { IdeaModel } from '@/types/idea-model';
-import type { PortfolioSettings } from '@/types/prism-portfolio';
+import type { Portfolio } from '@/types/prism-portfolio';
 import type { GateReviewRecord } from '@/types/gate-review';
 import type { Scenario } from '@/types/scenario';
 import type { PostLaunchReview } from '@/types/post-launch-review';
@@ -22,6 +22,7 @@ export interface DataAccessLayer {
   };
   ideas: {
     list(): Promise<IdeaModel[]>;
+    get(id: string): Promise<IdeaModel | null>;
     create(idea: IdeaModel): Promise<IdeaModel>;
     update(id: string, idea: Partial<IdeaModel>): Promise<void>;
     delete(id: string): Promise<void>;
@@ -29,12 +30,14 @@ export interface DataAccessLayer {
   gateReviews: {
     list(): Promise<GateReviewRecord[]>;
     listByProject(projectId: string): Promise<GateReviewRecord[]>;
+    get(id: string): Promise<GateReviewRecord | null>;
     create(review: GateReviewRecord): Promise<GateReviewRecord>;
     update(id: string, review: Partial<GateReviewRecord>): Promise<void>;
     delete(id: string): Promise<void>;
   };
   scenarios: {
     list(): Promise<Scenario[]>;
+    get(id: string): Promise<Scenario | null>;
     create(scenario: Scenario): Promise<Scenario>;
     update(id: string, scenario: Partial<Scenario>): Promise<void>;
     delete(id: string): Promise<void>;
@@ -42,13 +45,14 @@ export interface DataAccessLayer {
   postLaunchReviews: {
     list(): Promise<PostLaunchReview[]>;
     listByProject(projectId: string): Promise<PostLaunchReview[]>;
+    get(id: string): Promise<PostLaunchReview | null>;
     create(review: PostLaunchReview): Promise<PostLaunchReview>;
     update(id: string, review: Partial<PostLaunchReview>): Promise<void>;
     delete(id: string): Promise<void>;
   };
   portfolio: {
-    get(): Promise<PortfolioSettings | null>;
-    upsert(settings: PortfolioSettings): Promise<void>;
+    get(): Promise<Portfolio | null>;
+    upsert(portfolio: Portfolio): Promise<void>;
   };
   settings: {
     get(key: string): Promise<unknown>;

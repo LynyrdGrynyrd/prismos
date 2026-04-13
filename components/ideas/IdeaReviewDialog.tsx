@@ -1,13 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import { X, AlertTriangle } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { useStore } from '@/store';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
   DialogContent,
@@ -15,11 +13,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { createPrismProjectFromIdea } from './create-prism-project-from-idea';
 import type { IdeaModel } from '@/types/idea-model';
-import type { PrismProject } from '@/types/prism-project';
-import { DEMO_PORTFOLIO_ID } from '@/data/demo-portfolio';
-
-const REVIEWER_KEY = 'prismos-reviewer-name';
+import { useIdeaReviewDraft } from './useIdeaReviewDraft';
+import { IdeaReviewTagEditor } from './IdeaReviewTagEditor';
+import { IdeaDeclinePanel } from './IdeaDeclinePanel';
 
 interface IdeaReviewDialogProps {
   idea: IdeaModel;
@@ -31,66 +29,28 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
   const updatePrismIdea = useStore((s) => s.updatePrismIdea);
   const addPrismProject = useStore((s) => s.addPrismProject);
   const prismPortfolio = useStore((s) => s.prismPortfolio);
-
-  const [title, setTitle] = useState(idea.title);
-  const [description, setDescription] = useState(idea.description);
-  const [reviewerName, setReviewerName] = useState('');
-  const [score, setScore] = useState<number | undefined>(idea.score);
-  const [reviewNotes, setReviewNotes] = useState(idea.reviewNotes ?? '');
-  const [tags, setTags] = useState<string[]>(idea.tags ?? []);
-  const [tagInput, setTagInput] = useState('');
-  const [decliningMode, setDecliningMode] = useState(false);
-  const [declineReason, setDeclineReason] = useState('');
-
-  // Sync fields when idea prop changes (dialog reopened for different idea)
-  useEffect(() => {
-    setTitle(idea.title);
-    setDescription(idea.description);
-    setScore(idea.score);
-    setReviewNotes(idea.reviewNotes ?? '');
-    setTags(idea.tags ?? []);
-    setDecliningMode(false);
-    setDeclineReason('');
-    setTagInput('');
-  }, [idea.id, idea.title, idea.description, idea.score, idea.reviewNotes, idea.tags]);
-
-  // Load reviewer name from localStorage on mount
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      setReviewerName(localStorage.getItem(REVIEWER_KEY) ?? '');
-    }
-  }, []);
-
-  function handleReviewerNameChange(val: string) {
-    setReviewerName(val);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(REVIEWER_KEY, val);
-    }
-  }
-
-  function validateFields(): boolean {
-    if (!title.trim()) {
-      toast.error('Title cannot be empty');
-      return false;
-    }
-    if (!description.trim()) {
-      toast.error('Description cannot be empty');
-      return false;
-    }
-    return true;
-  }
-
-  function addTag() {
-    const trimmed = tagInput.trim();
-    if (trimmed && !tags.includes(trimmed)) {
-      setTags([...tags, trimmed]);
-    }
-    setTagInput('');
-  }
-
-  function removeTag(tag: string) {
-    setTags(tags.filter((t) => t !== tag));
-  }
+  const {
+    addTag,
+    decliningMode,
+    declineReason,
+    description,
+    handleReviewerNameChange,
+    removeTag,
+    reviewNotes,
+    reviewerName,
+    score,
+    setDecliningMode,
+    setDeclineReason,
+    setDescription,
+    setReviewNotes,
+    setScore,
+    setTagInput,
+    setTitle,
+    tagInput,
+    tags,
+    title,
+    validateFields,
+  } = useIdeaReviewDraft(idea);
 
   function handleSaveDraft() {
     if (!validateFields()) return;
@@ -114,51 +74,18 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
 
     const now = new Date().toISOString();
     const projectId = crypto.randomUUID();
-    const portfolioId = prismPortfolio?.id ?? DEMO_PORTFOLIO_ID;
 
-    const newProject: PrismProject = {
-      id: projectId,
-      portfolioId,
-      name: title.trim(),
-      description: description.trim(),
-      stage: 'discovery',
-      gateNumber: 1,
-      innovationType: 'incremental',
-      status: 'active',
-      trl: 1,
-      processVariant: 'full',
-      trackType: 'commercial',
-      sponsor: idea.submittedBy,
-      lead: idea.submittedBy,
-      teamMembers: [],
-      stakeholders: [],
-      prismEvaluations: [],
-      gateDecisions: [],
+    addPrismProject(createPrismProjectFromIdea({
+      projectId,
+      title,
+      description,
+      submittedBy: idea.submittedBy,
       tags,
-      canvas: {
-        productDescription: description.trim(),
-      },
-      financials: {
-        devCost: 0,
-        commercializationCost: 0,
-        validationCost: 0,
-        feasibilityCost: 0,
-        discountRate: 0.05,
-        cashFlows: [],
-        probabilityFeasibilitySuccess: 0.7,
-        probabilityDevelopmentSuccess: 0.7,
-        probabilityValidationSuccess: 0.8,
-        probabilityCommercialSuccess: 0.6,
-        resourcesRemaining: 0,
-        resourcesRemainingUnit: 'dollars',
-        pv: 0,
-        ecv: 0,
-      },
+      portfolioId: prismPortfolio?.id,
       createdAt: now,
-      updatedAt: now,
-    };
-
-    addPrismProject(newProject);
+      trl: 1,
+      canvasDescription: description,
+    }));
     updatePrismIdea(idea.id, {
       title: title.trim(),
       description: description.trim(),
@@ -292,81 +219,21 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
             />
           </div>
 
-          {/* Tags */}
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium">Tags</label>
-            {tags.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 mb-2">
-                {tags.map((tag) => (
-                  <Badge
-                    key={tag}
-                    variant="secondary"
-                    className="flex items-center gap-1 pr-1"
-                  >
-                    {tag}
-                    <button
-                      type="button"
-                      onClick={() => removeTag(tag)}
-                      className="rounded-full hover:bg-muted ml-0.5"
-                      aria-label={`Remove tag ${tag}`}
-                    >
-                      <X className="h-3 w-3" aria-hidden="true" />
-                    </button>
-                  </Badge>
-                ))}
-              </div>
-            )}
-            <div className="flex gap-2">
-              <Input
-                value={tagInput}
-                onChange={(e) => setTagInput(e.target.value)}
-                placeholder="Add a tag..."
-                className="flex-1"
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    addTag();
-                  }
-                }}
-              />
-              <Button type="button" variant="outline" size="sm" onClick={addTag}>
-                Add
-              </Button>
-            </div>
-          </div>
+          <IdeaReviewTagEditor
+            tags={tags}
+            tagInput={tagInput}
+            addTag={addTag}
+            onTagInputChange={setTagInput}
+            onTagRemove={removeTag}
+          />
 
-          {/* Decline section — shown inline when decline mode is active */}
           {decliningMode && (
-            <div className="rounded-md border border-destructive/30 bg-destructive/5 p-4 space-y-3">
-              <label className="text-sm font-medium text-destructive" htmlFor="decline-reason">
-                Reason for declining (required)
-              </label>
-              <Textarea
-                id="decline-reason"
-                value={declineReason}
-                onChange={(e) => setDeclineReason(e.target.value)}
-                placeholder="Explain why this idea is being declined..."
-                rows={2}
-              />
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  onClick={handleDeclineConfirm}
-                >
-                  Confirm Decline
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setDecliningMode(false)}
-                >
-                  Cancel
-                </Button>
-              </div>
-            </div>
+            <IdeaDeclinePanel
+              declineReason={declineReason}
+              onDeclineReasonChange={setDeclineReason}
+              onConfirm={handleDeclineConfirm}
+              onCancel={() => setDecliningMode(false)}
+            />
           )}
         </div>
 

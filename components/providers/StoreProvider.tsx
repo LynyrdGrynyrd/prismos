@@ -2,7 +2,6 @@
 
 import type { ReactNode } from 'react';
 import { useEffect } from 'react';
-import { usePathname } from 'next/navigation';
 import { toast } from 'sonner';
 import { useStore } from '@/store';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -11,31 +10,19 @@ import { setDAL } from '@/store/dal-provider';
 
 function HydrationSkeleton() {
   return (
-    <div className="flex h-screen w-full">
-      {/* Sidebar skeleton */}
-      <div className="w-64 border-r p-4 space-y-3 shrink-0">
-        <Skeleton className="h-8 w-36" />
-        <div className="space-y-2 pt-4">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-8 w-full" />
-          ))}
-        </div>
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-8 w-32" />
       </div>
-      {/* Main content skeleton */}
-      <div className="flex-1 p-6 space-y-6 overflow-hidden">
-        <div className="flex items-center justify-between">
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-8 w-32" />
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-28 rounded-lg" />
-          ))}
-        </div>
-        <div className="grid grid-cols-3 gap-4">
-          <Skeleton className="col-span-2 h-64 rounded-lg" />
-          <Skeleton className="h-64 rounded-lg" />
-        </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <Skeleton key={i} className="h-28 rounded-lg" />
+        ))}
+      </div>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Skeleton className="lg:col-span-2 h-64 rounded-lg" />
+        <Skeleton className="h-64 rounded-lg" />
       </div>
     </div>
   );
@@ -43,10 +30,6 @@ function HydrationSkeleton() {
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const isHydrated = useStore((s) => s.isHydrated);
-  const pathname = usePathname();
-  const isDbMode = !!process.env.NEXT_PUBLIC_AUTH_ENABLED;
-  const isAuthPage =
-    pathname?.startsWith('/sign-in') || pathname?.startsWith('/sign-up');
 
   useEffect(() => {
     async function init() {
@@ -74,15 +57,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
 
         const state = useStore.getState();
-        // PrismOS data (DAL-backed)
-        await state.loadPrismData();
-        await state.loadPortfolioSettings();
-        // Phase 2+ slices (DAL-backed)
-        await state.loadGateReviews();
-        await state.loadScenarios();
-        await state.loadPostLaunchReviews();
-        // UI settings — always localStorage, NOT DAL
         state.loadUiSettings();
+
+        await Promise.all([
+          state.loadPrismData(),
+          state.loadPortfolioSettings(),
+        ]);
 
         useStore.setState({ isHydrated: true });
       } catch (error) {
@@ -93,12 +73,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     init();
   }, []);
-
-  // In DB mode, auth pages render immediately (no hydration gate) to
-  // avoid deadlock where session cookie isn't available yet.
-  if (isDbMode && isAuthPage) {
-    return <>{children}</>;
-  }
 
   if (!isHydrated) {
     return <HydrationSkeleton />;
