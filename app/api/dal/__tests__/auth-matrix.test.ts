@@ -141,10 +141,13 @@ const USERS: Record<AnonOrRole, { userId: string; role: UserRole } | null> = {
 
 type Expected = Record<AnonOrRole, number>;
 type RouteContext = { params: Promise<{ id: string }> };
+type RouteHandler =
+  | ((req: Request) => Promise<Response>)
+  | ((req: Request, ctx: RouteContext) => Promise<Response>);
 
 type RouteCase = {
   label: string;
-  handler: (req: Request, ctx?: RouteContext) => Promise<Response>;
+  handler: RouteHandler;
   buildReq: () => Request;
   // second argument for [id] route handlers
   ctx?: RouteContext;
@@ -465,8 +468,8 @@ describe('DAL API authorization matrix', () => {
 
           const req = buildReq();
           const response = ctx
-            ? await handler(req, ctx)
-            : await handler(req);
+            ? await (handler as (req: Request, ctx: RouteContext) => Promise<Response>)(req, ctx)
+            : await (handler as (req: Request) => Promise<Response>)(req);
 
           expect(response.status).toBe(expected[role]);
         });

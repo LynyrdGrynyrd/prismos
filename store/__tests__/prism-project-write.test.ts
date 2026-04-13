@@ -114,42 +114,49 @@ describe('prism-project-write', () => {
     const dal: DataAccessLayer = {
       projects: {
         list: vi.fn(),
-        getById: vi.fn(),
+        get: vi.fn(),
         create: vi.fn(),
         update,
         delete: vi.fn(),
+        bulkCreate: vi.fn(),
       },
       ideas: {
         list: vi.fn(),
-        getById: vi.fn(),
+        get: vi.fn(),
         create: vi.fn(),
         update: vi.fn(),
         delete: vi.fn(),
       },
       portfolio: {
         get: vi.fn(),
-        save: vi.fn(),
+        upsert: vi.fn(),
       },
       gateReviews: {
         list: vi.fn(),
-        getById: vi.fn(),
+        listByProject: vi.fn(),
+        get: vi.fn(),
         create: vi.fn(),
         update: vi.fn(),
         delete: vi.fn(),
       },
       scenarios: {
         list: vi.fn(),
-        getById: vi.fn(),
+        get: vi.fn(),
         create: vi.fn(),
         update: vi.fn(),
         delete: vi.fn(),
       },
       postLaunchReviews: {
         list: vi.fn(),
-        getById: vi.fn(),
+        listByProject: vi.fn(),
+        get: vi.fn(),
         create: vi.fn(),
         update: vi.fn(),
         delete: vi.fn(),
+      },
+      settings: {
+        get: vi.fn(),
+        set: vi.fn(),
       },
     };
     setDAL(dal);

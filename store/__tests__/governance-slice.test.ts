@@ -118,7 +118,8 @@ describe('governance-slice', () => {
     const { id: _id, createdAt: _c, updatedAt: _u, ...input } = BASE_EVENT;
     await useStore.getState().addGovernanceEvent(input);
 
-    const eventId = useStore.getState().portfolioConfig?.governanceEvents[0].id;
+    const eventId = useStore.getState().portfolioConfig?.governanceEvents[0]?.id ?? '';
+    expect(eventId).not.toBe('');
     await useStore.getState().updateGovernanceEvent(eventId, { title: 'Updated Meeting' });
 
     expect(useStore.getState().portfolioConfig?.governanceEvents[0].title).toBe('Updated Meeting');
@@ -128,7 +129,8 @@ describe('governance-slice', () => {
     const { id: _id, createdAt: _c, updatedAt: _u, ...input } = BASE_EVENT;
     await useStore.getState().addGovernanceEvent(input);
 
-    const eventId = useStore.getState().portfolioConfig?.governanceEvents[0].id;
+    const eventId = useStore.getState().portfolioConfig?.governanceEvents[0]?.id ?? '';
+    expect(eventId).not.toBe('');
     await useStore.getState().deleteGovernanceEvent(eventId);
 
     expect(useStore.getState().portfolioConfig?.governanceEvents).toHaveLength(0);
@@ -148,7 +150,8 @@ describe('governance-slice', () => {
     const { id: _id, createdAt: _c, ...input } = BASE_REPORT;
     await useStore.getState().addGeneratedReport(input);
 
-    const reportId = useStore.getState().portfolioConfig?.generatedReports[0].id;
+    const reportId = useStore.getState().portfolioConfig?.generatedReports[0]?.id ?? '';
+    expect(reportId).not.toBe('');
     await useStore.getState().deleteGeneratedReport(reportId);
 
     expect(useStore.getState().portfolioConfig?.generatedReports).toHaveLength(0);

@@ -79,7 +79,7 @@ describe('usePrismScoringSession', () => {
       portfolioSettings: {
         defaultDiscountRate: 0.05,
         npviLookbackYears: 5,
-        psModel: 'lookup',
+        psModel: { type: 'lookup' },
         strategicBuckets: [],
         gateTemplates: {},
       },
