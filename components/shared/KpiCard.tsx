@@ -2,6 +2,7 @@
 
 import { cn } from '@/lib/utils';
 import { Card, CardContent } from '@/components/ui/card';
+import { CitationLink, type Citation } from './CitationLink';
 
 export interface KpiCardProps {
   /** Short metric label shown above the value. */
@@ -14,6 +15,8 @@ export interface KpiCardProps {
   hint?: string;
   /** Stagger index for card-rise animation delay. */
   index?: number;
+  /** Optional citations surfaced as a 📖 affordance next to the title. */
+  citations?: readonly Citation[];
 }
 
 const toneBorder: Record<KpiCardProps['tone'], string> = {
@@ -24,7 +27,7 @@ const toneBorder: Record<KpiCardProps['tone'], string> = {
   slate: 'border-l-[#94a3b8]',
 };
 
-export function KpiCard({ title, value, tone, hint, index = 0 }: KpiCardProps) {
+export function KpiCard({ title, value, tone, hint, index = 0, citations }: KpiCardProps) {
   return (
     <Card
       className={cn(
@@ -36,6 +39,9 @@ export function KpiCard({ title, value, tone, hint, index = 0 }: KpiCardProps) {
       <CardContent className="p-6">
         <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
           {title}
+          {citations && citations.length > 0 && (
+            <CitationLink citations={[...citations]} className="text-muted-foreground/70" />
+          )}
         </p>
         <p className="mt-2 text-5xl font-black tabular-nums text-foreground">{value}</p>
         {hint ? (

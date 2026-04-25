@@ -2,9 +2,11 @@
 
 # PrismOS
 
-R&D teams deserve better than spreadsheets for Go/Kill decisions.
+**An open-source implementation of Dr. Robert G. Cooper's PRISM, ECV, and Stage-Gate frameworks.** Free. MIT-licensed. No account, no database required to start.
 
-PrismOS is a free, open-source innovation portfolio management platform built on the published research of Dr. Robert G. Cooper. It turns Cooper's PRISM scoring model, Expected Commercial Value calculations, and stage-gate portfolio tools into interactive software that any innovation team can use today.
+PrismOS turns Cooper's published research — the PRISM scoring model (RTM 2025), gate-specific ECV formulas (PDMA 2023), Strategic Buckets (CEK 2001), and the full Stage-Gate process — into interactive software any innovation team can use. Every Cooper formula in the codebase has a JSDoc citation traceable back to its source paper, surfaced in the UI as a 📖 affordance next to the metric. Where PrismOS extends Cooper (e.g., the Ps lookup-table approximation, EF criterion ESG-scope extension), it says so out loud — see the [knowledge graph](docs/research/knowledge-graph.md).
+
+> Try it locally with the Robo-Crop case study (from Cooper's RTM 2025 paper) pre-loaded — the math is verifiable line-by-line against the published example.
 
 ![PrismOS Dashboard](docs/screenshots/dashboard.png)
 

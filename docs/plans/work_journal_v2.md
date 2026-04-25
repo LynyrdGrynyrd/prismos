@@ -279,6 +279,38 @@ _Pending_
 
 ### Batch B-6: Post-Launch Reviews + PRISM Weight Recalibration
 
+### Buckwild Plan C — Research Moat + Citation Rigor (2026-04-25)
+
+**Shipped 2026-04-25.** Single-session sprint after a 4-agent brainstorm chose Plan C ("research moat") over demo-polish or OSS-launch alternatives. Goal: bulletproof citation rigor before any Cooper-facing demo.
+
+**Phase 1** — 3 parallel audit subagents (citation / cross-ref / knowledge-graph). Findings: 8 HIGH + 7 MED + 7 LOW issues across code citations, cross-document contradictions, and knowledge-network gaps.
+
+**Phase 2** — applied all HIGH fixes:
+- `lib/prism-calculations.ts` legacy scenario calc was applying the CLAUDE.md-forbidden Ps regression (slope=1.29 / intercept=-27.61). Migrated to the `DEFAULT_PS_MODEL` lookup-table via `lib/prism-calculator.ts` so the legacy PRISM drawer now matches the modern dashboard for the same scores. Updated 3 deprecated tests to assert lookup-table behavior.
+- `lib/portfolio-analytics.ts` rewrote 4 citations to non-existent Cooper papers ("Gates with Teeth" / "Dynamic ECV" / "Portfolio Bubble Charts" / "Innovation KPIs") — replaced with verified primary sources (Cooper & Edgett 2012; Cooper, Edgett & Kleinschmidt 2001; Cooper 2023 PDMA) and explicit "PrismOS UX heuristic" notes for derived numeric thresholds.
+- `lib/financial-calculator.ts` NPVI citation upgraded from generic "Cooper 2024 PDMA" to the actual benchmark source (IRI 2020 industrial R&D survey) + Cooper 2023 PDMA for the definition.
+- `types/prism-criteria.ts` added explicit "PrismOS scope extension" disclosure to EF criterion (PrismOS extends Cooper's narrower regulatory-only EF to include sustainability + macro-trend alignment).
+- `CLAUDE.md` PRISM Criteria Reference table reconciled to canonical sub-factor labels in `types/prism-criteria.ts` (was paraphrased and diverged from the UI). Research-corpus counts updated (29 reports / 11 wiki / 82 sources). Ps lookup attribution corrected (11 directly-observed + 2 extrapolated).
+- `docs/research/knowledge-graph.md` new public artifact: Mermaid graph + JSON adjacency + dangling-ref findings + hub/singleton inventory + "how to use this graph" guide.
+
+**Phase 3** — UI surface (`<CitationLink>` component):
+- New `components/shared/CitationLink.tsx` with a Radix Tooltip-backed 📖 affordance and a `CITATIONS` library mapping 13 metric keys → verified citations (each entry mirrors a JSDoc `@see` from the Phase 2 audit).
+- Wired through `components/shared/KpiCard.tsx` so every KPI card optionally renders a citation pin next to its title.
+- All 7 cards in `Phase2KpiCards` now carry citations: Pipeline Health, Kill Rate (with 20%-as-PrismOS-UX note), Hit Rate, On-Time Gate Rate, Pipeline Balance, NPVI (with IRI source), Median TTM.
+
+**Phase 4** — outreach + README polish:
+- `README.md` hero rewritten to lead with Cooper-fidelity claim now backed by the auditable citation network (links to `knowledge-graph.md`); explicitly calls out the in-UI 📖 affordance + the open ledger of PrismOS-extension points.
+- `docs/plans/cooper-outreach-draft.md` Version 1 + 2 updated: corrected "16 calibration points" → "11 directly-observed + 2 extrapolated," added forward reference to the published knowledge graph, and pointed at the in-UI source affordance as proof of attribution rigor.
+
+**Tests added (11):** `components/shared/__tests__/CitationLink.test.tsx` covers empty-citations no-op, screen-reader labels (singular vs plural), tooltip content, external-link target/rel attrs, italic notes, and the CITATIONS library invariants (13 keys, NPVI cites IRI, killRate flags PrismOS-UX threshold, strategicBuckets cites CEK 2001).
+
+**Out of scope this session (deferred to future passes):**
+- Report 02 Gate-2 ECV typo (cross-ref audit found a stray `F×Pf` term — code is internally correct via decision-tree expansion; report 02 needs a doc fix).
+- NPVI benchmark drift across reports 02/04/07 (standardize to 25-32%).
+- Wiki page "Last updated" stamps refresh.
+- Add `@see docs/research/sources/cooper-*.md` lines to lib/ JSDoc to close the broken code↔source layer (knowledge-graph quick win).
+- 22 fully orphan source files (knowledge-graph finding) — either link them from the right reports or move them to an archive directory.
+
 ### Batch B-6: Post-Launch Reviews + PRISM Weight Recalibration
 _Pending_
 

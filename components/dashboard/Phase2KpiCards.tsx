@@ -10,6 +10,7 @@ import {
 import { calculatePortfolioTtm } from '@/lib/time-to-market';
 import { KpiCard } from '@/components/shared/KpiCard';
 import type { KpiCardProps } from '@/components/shared/KpiCard';
+import { CITATIONS } from '@/components/shared/CitationLink';
 import type { GridlockResult } from '@/lib/gridlock';
 import type { RdMetrics } from '@/types/rd-metrics';
 import type { PrismProject } from '@/types/prism-project';
@@ -108,6 +109,7 @@ export function Phase2KpiCards({
         tone={gridlockTone}
         hint={gridlock.message}
         index={0}
+        citations={CITATIONS.pipelineHealth}
       />
       <KpiCard
         title="Kill Rate"
@@ -115,6 +117,7 @@ export function Phase2KpiCards({
         tone={killRateTone}
         hint="Cooper benchmark: 30-50% kill rate is healthy"
         index={1}
+        citations={CITATIONS.killRate}
       />
       <KpiCard
         title="Hit Rate"
@@ -122,6 +125,7 @@ export function Phase2KpiCards({
         tone="emerald"
         hint="Projects meeting financial objectives"
         index={2}
+        citations={CITATIONS.hitRate}
       />
       <KpiCard
         title="On-Time Gate Rate"
@@ -129,6 +133,7 @@ export function Phase2KpiCards({
         tone={onTimeTone}
         hint="Gates reached on schedule"
         index={3}
+        citations={CITATIONS.onTimeGateRate}
       />
       <KpiCard
         title="Pipeline Balance"
@@ -140,6 +145,7 @@ export function Phase2KpiCards({
             : 'Configure strategic buckets in Settings → Portfolio'
         }
         index={4}
+        citations={CITATIONS.strategicBuckets}
       />
       <KpiCard
         title="NPVI"
@@ -151,6 +157,7 @@ export function Phase2KpiCards({
             : `% revenue from products launched in last ${npviLookbackYears} yrs (best-in-class: 25-32%)`
         }
         index={5}
+        citations={CITATIONS.npvi}
       />
       <KpiCard
         title="Median TTM"
@@ -162,6 +169,7 @@ export function Phase2KpiCards({
             : `Median creation→launch across ${ttm.completedTtm.length} completed projects`
         }
         index={6}
+        citations={CITATIONS.ttm}
       />
     </div>
   );
