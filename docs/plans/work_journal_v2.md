@@ -171,7 +171,26 @@ No production behavior changed. This was a documentation + test-coverage pass to
 _Pending_
 
 ### Batch B-2: Budget Variance + KPI Dashboard
-_Pending_
+**Shipped 2026-04-25.**
+
+**Discovery**: Budget Variance (F-10) and the % on-time KPI were already shipped in earlier work (`lib/budget-variance.ts`, `components/pipeline/BudgetVarianceCard.tsx`, `Phase2KpiCards` on-time card). Real B-2 scope was filling the test-coverage gap and adding the missing NPPM-panel KPIs.
+
+**What landed:**
+- `lib/portfolio-balance.ts` (new) — `calculatePortfolioBalance(projects, buckets)` returns 0-1 alignment score from sum of |target - actual| deviations across strategic buckets. `calculatePortfolioNpvi(projects, totalAnnualSales, lookbackYears)` wraps the existing pure `calculateNpvi` with PrismProject-aware launch detection (status='completed' + actualLaunchDate).
+- `Phase2KpiCards` extended from 4 → 6 cards: added Pipeline Balance + NPVI. Tone bands per Cooper: Pipeline Balance ≥80% emerald / 50-80 amber / <50 rose; NPVI ≥25% emerald / 20-25 amber / <20 rose. Em-dash + "Configure" hints when prerequisites missing.
+- `PrismDashboard` wires `strategicBuckets` + `npviLookbackYears` from `portfolioSettings` into Phase2KpiCards.
+- `components/pipeline/__tests__/BudgetVarianceCard.test.tsx` (new, 6 tests) — closed prior coverage gap on the existing Budget Variance UI.
+
+**Tests:** 6 BudgetVarianceCard, 10 portfolio-balance (incl. 4 NPVI wrapper), 3 new Phase2KpiCards (incl. NPPM panel surface).
+
+**Explicitly deferred** (per scope guard, not bugs):
+- **Resource fit KPI** — needs FTE allocation infra (Phase 4 territory; "researcher FTEs × project resource demand" per work_journal Phase 2 plan).
+- **Trend sparklines** — needs historical metric snapshots (no time-series backend exists yet); deferred until B-2.5 or Phase 4.
+
+**Decisions worth remembering:**
+- Pipeline Balance uses ECV-weighted bucket allocation (with count-based fallback when total ECV is 0). This matches `calculateBucketAllocation` semantics, not unweighted project counts.
+- NPVI launch detection requires BOTH `status === 'completed'` AND `actualLaunchDate`. Active projects with an `actualLaunchDate` set (mid-flight launch) are excluded from numerator but still don't inflate NPVI.
+- Grid layout shifted from `lg:grid-cols-4` to `lg:grid-cols-3 xl:grid-cols-6` to keep cards readable at 6 items.
 
 ### Batch B-3: Time-to-Market + Newness/Risk Matrix
 _Pending_

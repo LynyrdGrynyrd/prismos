@@ -58,6 +58,7 @@ export function PrismDashboard() {
     prismProjects,
     prismIdeas,
     strategicBuckets,
+    npviLookbackYears,
     portfolioRevenue,
     gridlockThreshold,
   } = useStore(
@@ -66,6 +67,7 @@ export function PrismDashboard() {
       prismProjects: state.prismProjects,
       prismIdeas: state.prismIdeas,
       strategicBuckets: state.portfolioSettings?.strategicBuckets ?? [],
+      npviLookbackYears: state.portfolioSettings?.npviLookbackYears ?? 5,
       portfolioRevenue: state.portfolioRevenue,
       gridlockThreshold: state.gridlockThreshold,
     })),
@@ -156,6 +158,8 @@ export function PrismDashboard() {
           projects={prismProjects}
           portfolioRevenue={portfolioRevenue}
           gridlockThreshold={gridlockThreshold}
+          strategicBuckets={strategicBuckets}
+          npviLookbackYears={npviLookbackYears}
           gridlock={gridlock}
           metrics={phase2Metrics}
         />

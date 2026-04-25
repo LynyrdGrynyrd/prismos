@@ -31,7 +31,7 @@ function metrics(overrides: Partial<RdMetrics> = {}): RdMetrics {
 }
 
 describe('Phase2KpiCards', () => {
-  it('renders all four Phase 1 quick-win KPIs', () => {
+  it('renders all six NPPM-panel KPIs (Phase 1 quick wins + Pipeline Balance + NPVI)', () => {
     render(
       <Phase2KpiCards
         projects={[makeProject({ gate: 3 })]}
@@ -46,6 +46,51 @@ describe('Phase2KpiCards', () => {
     expect(screen.getByText('Kill Rate')).toBeInTheDocument();
     expect(screen.getByText('Hit Rate')).toBeInTheDocument();
     expect(screen.getByText('On-Time Gate Rate')).toBeInTheDocument();
+    expect(screen.getByText('Pipeline Balance')).toBeInTheDocument();
+    expect(screen.getByText('NPVI')).toBeInTheDocument();
+  });
+
+  it('renders Pipeline Balance em-dash + "Configure strategic buckets" hint when no buckets configured', () => {
+    render(
+      <Phase2KpiCards
+        projects={[makeProject({ gate: 3 })]}
+        portfolioRevenue={1_000_000}
+        gridlockThreshold={10}
+        gridlock={gridlock()}
+        metrics={metrics()}
+      />,
+    );
+    expect(screen.getByText(/Configure strategic buckets/i)).toBeInTheDocument();
+  });
+
+  it('renders Pipeline Balance score percent when buckets present and aligned', () => {
+    render(
+      <Phase2KpiCards
+        projects={[makeProject({ gate: 3 })]}
+        portfolioRevenue={1_000_000}
+        gridlockThreshold={10}
+        strategicBuckets={[
+          { id: 'b1', name: 'Incremental', targetAllocationPercent: 100, color: '#000' },
+        ]}
+        gridlock={gridlock()}
+        metrics={metrics()}
+      />,
+    );
+    // 1 incremental project, 1 bucket targeting 100% incremental → perfect alignment
+    expect(screen.getByText('100%')).toBeInTheDocument();
+  });
+
+  it('renders NPVI em-dash when portfolio revenue is 0', () => {
+    render(
+      <Phase2KpiCards
+        projects={[makeProject({ gate: 3 })]}
+        portfolioRevenue={0}
+        gridlockThreshold={10}
+        gridlock={gridlock()}
+        metrics={metrics()}
+      />,
+    );
+    expect(screen.getByText(/Set portfolio revenue/i)).toBeInTheDocument();
   });
 
   it('renders kill rate as percentage rounded to integer', () => {

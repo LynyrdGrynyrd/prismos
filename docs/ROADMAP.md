@@ -50,11 +50,11 @@ All 7 quick wins shipped as of 2026-04-25. Test coverage added in the same accur
 |-|-|-|-|
 | Time-to-market tracker | `targetLaunchDate` vs. `actualLaunchDate` (Phase 2 planned) per project. TTM KPI card (actual vs. reference). Best-in-class benchmark (Cooper: top firms 40% faster). | R17 §1 | M |
 | Newness / Risk Matrix | 3×3 grid: Technology Newness × Market Newness (Roberts & Berry 1985). Color-coded risk zones (Low → Very High). Bubble size = resource requirement. Uses `technologyNewness` + `marketNewness` fields. Rendered with Recharts ScatterChart. | R15 §Q1, §Medium #1 | M |
-| Budget variance tracking | `actualCostByStage (Phase 2 planned)` vs. `plannedCostByStage (Phase 2 planned)` per stage. Variance KPI card + per-project badge. Cooper documents budget overruns as a leading kill signal. | R17 §1 | S |
+| Budget variance tracking | **Shipped** — `actualCostByStage` vs `plannedCostByStage` per stage. `BudgetVarianceCard` with color+icon variance badge in `ProjectDetailView`. Lib: `lib/budget-variance.ts`. | R17 §1 | S |
 | R&D Intensity metric | R&D spend / revenue as a portfolio-level KPI. Benchmarkable against industry peers. Requires portfolio-level revenue input in settings. | R17 §1 | S |
-| Stage-gated canvas fields | (see Phase 1 quick win #6 — promoted if not shipped in Phase 1) | R18 §4 | M |
+| Stage-gated canvas fields | **Shipped 2026-04-25 (B-1)** — see Phase 1 quick win #6. Commercial+full track only; TD/lite/xpress in B-1.5. | R18 §4 | M |
 | Gate review formal workflow | Gate minutes, required deliverables checklist per gate, reviewer sign-off fields. Go/Kill recommendation with explicit rationale field. Auto-generate gate summary document. | R15 §Q4 | M |
-| NPPM KPI dashboard panel | Portfolio Health panel: (a) % projects on time, (b) pipeline balance score, (c) resource fit score, (d) NPVI. Four numbers, four trend sparklines. | R15 §Medium #4 | M |
+| NPPM KPI dashboard panel | **Partially shipped (B-2, 2026-04-25)** — `Phase2KpiCards` now includes Pipeline Health, Kill Rate, Hit Rate, On-Time Gate Rate, Pipeline Balance, NPVI. **Deferred**: resource fit score (needs Phase 4 FTE infra) and trend sparklines (needs historical metric snapshots). | R15 §Medium #4 | M |
 | Product roadmap timeline | Gantt-style view: X = quarters, Y = strategic arena. Each project shown as a bar from current stage to projected launch. Requires `targetLaunchDate` + `strategicArena`. Recharts BarChart or lightweight SVG. | R15 §Medium #2 | M |
 | Project Charter template | "Charter" tab in project detail. Sections: Market Problem, Target Segment, Proposed Solution, Value Proposition, Estimated Resources, Path to Market, H/S/E notes. Exportable as formatted HTML. Maps to PDMA Ch. 8 Investment Case deliverable. | R15 §Medium #3 | M |
 | RDP / NPM conversion metrics | McKinsey: RDP = new product sales / R&D spend. NPM = gross margin % / new product sales %. Both require portfolio-level financial inputs. | R17 §1 | S |

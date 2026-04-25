@@ -3,16 +3,25 @@
 import { useMemo } from 'react';
 import { calculateRdMetrics } from '@/lib/rd-metrics';
 import { detectGridlock } from '@/lib/gridlock';
+import {
+  calculatePortfolioBalance,
+  calculatePortfolioNpvi,
+} from '@/lib/portfolio-balance';
 import { KpiCard } from '@/components/shared/KpiCard';
 import type { KpiCardProps } from '@/components/shared/KpiCard';
 import type { GridlockResult } from '@/lib/gridlock';
 import type { RdMetrics } from '@/types/rd-metrics';
 import type { PrismProject } from '@/types/prism-project';
+import type { StrategicBucket } from '@/types/prism-portfolio';
 
 interface Phase2KpiCardsProps {
   projects: PrismProject[];
   portfolioRevenue: number;
   gridlockThreshold: number;
+  /** Configured strategic buckets — used for the Pipeline Balance KPI. */
+  strategicBuckets?: StrategicBucket[];
+  /** Lookback window in years for NPVI. Defaults to portfolioSettings.npviLookbackYears via parent. */
+  npviLookbackYears?: number;
   gridlock?: GridlockResult;
   metrics?: RdMetrics;
 }
@@ -21,6 +30,8 @@ export function Phase2KpiCards({
   projects,
   portfolioRevenue,
   gridlockThreshold,
+  strategicBuckets = [],
+  npviLookbackYears = 5,
   gridlock: precomputedGridlock,
   metrics: precomputedMetrics,
 }: Phase2KpiCardsProps) {
@@ -32,6 +43,16 @@ export function Phase2KpiCards({
   const metrics = useMemo(
     () => precomputedMetrics ?? calculateRdMetrics(projects, portfolioRevenue, 0),
     [precomputedMetrics, projects, portfolioRevenue],
+  );
+
+  const balance = useMemo(
+    () => calculatePortfolioBalance(projects, strategicBuckets),
+    [projects, strategicBuckets],
+  );
+
+  const npvi = useMemo(
+    () => calculatePortfolioNpvi(projects, portfolioRevenue, npviLookbackYears),
+    [projects, portfolioRevenue, npviLookbackYears],
   );
 
   const gridlockTone: KpiCardProps['tone'] =
@@ -51,8 +72,28 @@ export function Phase2KpiCards({
           ? 'amber'
           : 'rose';
 
+  // Cooper bands: <50 amber/rose; 50-80 amber; >80 emerald
+  const balanceTone: KpiCardProps['tone'] = !balance.hasBuckets
+    ? 'slate'
+    : balance.scorePercent >= 80
+      ? 'emerald'
+      : balance.scorePercent >= 50
+        ? 'amber'
+        : 'rose';
+
+  // NPVI bands (IRI/Cooper 2024): <20% under-performing, 20-25 average, 25-32 best-in-class
+  const npviPercent = npvi === null ? null : npvi * 100;
+  const npviTone: KpiCardProps['tone'] =
+    npviPercent === null
+      ? 'slate'
+      : npviPercent >= 25
+        ? 'emerald'
+        : npviPercent >= 20
+          ? 'amber'
+          : 'rose';
+
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
       <KpiCard
         title="Pipeline Health"
         value={`${gridlock.activeCount}/${gridlock.threshold}`}
@@ -80,6 +121,28 @@ export function Phase2KpiCards({
         tone={onTimeTone}
         hint="Gates reached on schedule"
         index={3}
+      />
+      <KpiCard
+        title="Pipeline Balance"
+        value={balance.hasBuckets ? `${balance.scorePercent}%` : '—'}
+        tone={balanceTone}
+        hint={
+          balance.hasBuckets
+            ? 'Alignment of actual ECV vs strategic-bucket targets'
+            : 'Configure strategic buckets in Settings → Portfolio'
+        }
+        index={4}
+      />
+      <KpiCard
+        title="NPVI"
+        value={npviPercent === null ? '—' : `${npviPercent.toFixed(0)}%`}
+        tone={npviTone}
+        hint={
+          npviPercent === null
+            ? 'Set portfolio revenue in Settings → Portfolio'
+            : `% revenue from products launched in last ${npviLookbackYears} yrs (best-in-class: 25-32%)`
+        }
+        index={5}
       />
     </div>
   );
