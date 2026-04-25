@@ -26,13 +26,7 @@ import { StoredMonteCarloSchema } from '@/types/monte-carlo';
 import type { StoredMonteCarlo } from '@/types/monte-carlo';
 import type { ProjectFinancials } from '@/types/prism-project';
 import type { AppStore } from './index';
-import { finalizePrismProjectUpdate, persistPrismProjectUpdate } from './prism-project-write';
-import { toast } from 'sonner';
-
-function dalWriteError(err: unknown): void {
-  console.error('DAL write failed:', err);
-  toast.error('Save failed — your changes may not persist.');
-}
+import { dalWriteError, finalizePrismProjectUpdate, persistPrismProjectUpdate } from './prism-project-write';
 
 // ---------------------------------------------------------------------------
 // Slice interface

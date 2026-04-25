@@ -14,18 +14,12 @@
  */
 
 import { produce } from 'immer';
-import { toast } from 'sonner';
 import type { StateCreator } from 'zustand';
 import { calculateAllPrism } from '@/lib/prism-calculator';
 import { applyPrismRaterScoreUpdates, type PrismRaterScoreUpdate } from '@/lib/prism-score-updates';
 import type { PrismEvaluationModel, PrismRater, PrismRaterScores } from '@/types/prism-evaluation';
 import type { AppStore } from './index';
-import { finalizePrismProjectUpdate, persistPrismProjectUpdate } from './prism-project-write';
-
-function dalWriteError(err: unknown): void {
-  console.error('DAL write failed:', err);
-  toast.error('Save failed — your changes may not persist.');
-}
+import { dalWriteError, finalizePrismProjectUpdate, persistPrismProjectUpdate } from './prism-project-write';
 
 // ---------------------------------------------------------------------------
 // Slice interface

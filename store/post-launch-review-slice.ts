@@ -11,13 +11,12 @@
  */
 
 import { produce } from 'immer';
-import { toast } from 'sonner';
 import type { StateCreator } from 'zustand';
 import { PostLaunchReviewSchema } from '@/types/post-launch-review';
 import type { PostLaunchReview } from '@/types/post-launch-review';
 import type { AppStore } from './index';
 import { tryGetDAL, isDALInitialized, isDbModeEnabled } from './dal-provider';
-import { finalizePrismProjectUpdate, persistPrismProjectUpdate } from './prism-project-write';
+import { dalWriteError, finalizePrismProjectUpdate, persistPrismProjectUpdate } from './prism-project-write';
 
 let postLaunchReviewLoadPromise: Promise<void> | null = null;
 
@@ -66,11 +65,6 @@ function saveReviewsToStorage(records: PostLaunchReview[]): void {
   } catch (error) {
     console.error('[post-launch-review-slice] Failed to write to localStorage.', error);
   }
-}
-
-function dalWriteError(error: unknown): void {
-  console.error('DAL write failed:', error);
-  toast.error('Save failed — your changes may not persist.');
 }
 
 function syncPostLaunchProjectState(

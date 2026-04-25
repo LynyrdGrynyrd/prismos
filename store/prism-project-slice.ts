@@ -30,7 +30,7 @@ import { DEMO_PROJECTS, DEMO_IDEAS, DEMO_PORTFOLIO } from '@/data/demo-portfolio
 import type { AppStore } from './index';
 import { saveProjectsToStorage } from './prism-storage';
 import { tryGetDAL, isDALInitialized, isDbModeEnabled } from './dal-provider';
-import { finalizePrismProjectUpdate, persistPrismProjectUpdate } from './prism-project-write';
+import { dalWriteError, finalizePrismProjectUpdate, persistPrismProjectUpdate } from './prism-project-write';
 
 // Module-level deduplication guard for loadPrismData
 let _loadPromise: Promise<void> | null = null;
@@ -54,11 +54,6 @@ function isFirstVisit(): boolean {
   if (isDbModeEnabled()) return false;
   if (typeof window === 'undefined') return false;
   return window.localStorage.getItem(PROJECTS_KEY) === null;
-}
-
-function dalWriteError(err: unknown): void {
-  console.error('DAL write failed:', err);
-  toast.error('Save failed — your changes may not persist.');
 }
 
 function loadProjectsFromStorage(): PrismProject[] {

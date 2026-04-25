@@ -429,11 +429,14 @@ function ScorePreviewTable({ scores }: { scores: Record<string, number> }) {
                   {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
                     <td key={n} className="px-1 py-1.5 text-center">
                       {val === n ? (
-                        <span className="inline-block h-4 w-4 rounded bg-[#1e3a5f] text-[10px] font-bold leading-4 text-white">
+                        <span
+                          aria-label={`Selected score ${n}`}
+                          className="inline-flex h-4 w-4 items-center justify-center rounded bg-[#1e3a5f] text-[10px] font-bold leading-none text-white ring-1 ring-white/40"
+                        >
                           {n}
                         </span>
                       ) : (
-                        <span className="text-muted-foreground/30">·</span>
+                        <span aria-hidden className="text-muted-foreground/30">·</span>
                       )}
                     </td>
                   ))}

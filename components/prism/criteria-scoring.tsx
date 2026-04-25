@@ -3,14 +3,10 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { ScoreButtonGroup } from '@/components/shared/ScoreButtonGroup';
 import { cn } from '@/lib/utils';
 import { PRISM_CRITERIA } from '@/types/prism';
 import { useLegacyPrismScoringSession } from './use-legacy-prism-scoring-session';
-
-function clampScore(value: number) {
-  return Math.max(0, Math.min(10, value));
-}
 
 export function CriteriaScoring({
   scenarioId,
@@ -61,33 +57,19 @@ export function CriteriaScoring({
               <CardContent className="space-y-4 pt-0">
                 {criterion.subFactors.map((subFactor) => {
                   const [lowLabel = 'Low', highLabel = 'High'] = subFactor.desc.split('|');
-                  const value = rater.scores[subFactor.id] ?? 0;
+                  const rawValue = rater.scores[subFactor.id];
+                  const buttonValue = typeof rawValue === 'number' && Number.isInteger(rawValue) ? rawValue : null;
 
                   return (
                     <div key={subFactor.id} className="space-y-2 rounded-lg border p-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <p className="text-sm font-medium">{subFactor.name}</p>
-                          <p className="text-xs text-muted-foreground">{subFactor.desc.replace('|', ' vs ')}</p>
-                        </div>
-                        <Input
-                          type="number"
-                          min={0}
-                          max={10}
-                          step={0.5}
-                          value={value}
-                          onChange={(event) => handleScoreChange(subFactor.id, clampScore(Number(event.target.value)))}
-                          className="h-8 w-20 text-center"
-                        />
+                      <div>
+                        <p className="text-sm font-medium">{subFactor.name}</p>
+                        <p className="text-xs text-muted-foreground">{subFactor.desc.replace('|', ' vs ')}</p>
                       </div>
-                      <input
-                        type="range"
-                        min={0}
-                        max={10}
-                        step={0.5}
-                        value={value}
-                        onChange={(event) => handleScoreChange(subFactor.id, clampScore(Number(event.target.value)))}
-                        className="w-full accent-primary"
+                      <ScoreButtonGroup
+                        value={buttonValue}
+                        onChange={(score) => handleScoreChange(subFactor.id, score)}
+                        label={subFactor.name}
                       />
                       <div className="flex justify-between text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                         <span>{lowLabel.trim()}</span>

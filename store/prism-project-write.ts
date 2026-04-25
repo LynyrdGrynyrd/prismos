@@ -1,4 +1,5 @@
 import { current, isDraft } from 'immer';
+import { toast } from 'sonner';
 import type { PrismProject } from '@/types/prism-project';
 import type { AppStore } from './index';
 import { saveProjectsToStorage } from './prism-storage';
@@ -7,6 +8,7 @@ import { tryGetDAL } from './dal-provider';
 const PRISM_PERSIST_DEBOUNCE_MS = 750;
 
 let pendingProjectsSnapshot: PrismProject[] | null = null;
+let lastFlushedProjectsSnapshot: PrismProject[] | null = null;
 let storageWriteTimer: ReturnType<typeof setTimeout> | null = null;
 let flushListenersRegistered = false;
 
@@ -15,6 +17,16 @@ const pendingProjectUpdates = new Map<string, {
   onError: (error: unknown) => void;
 }>();
 let dalWriteTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * Default DAL error handler for project-related writes. Shared across all
+ * slices that route persistence through this module so a failed write surfaces
+ * to the user instead of being silently swallowed.
+ */
+export function dalWriteError(error: unknown): void {
+  console.error('DAL write failed:', error);
+  toast.error('Save failed — your changes may not persist.');
+}
 
 export function finalizePrismProjectUpdate(
   state: AppStore,
@@ -60,10 +72,15 @@ export function resetPrismProjectWriteQueueForTests(): void {
   }
 
   pendingProjectsSnapshot = null;
+  lastFlushedProjectsSnapshot = null;
   pendingProjectUpdates.clear();
 }
 
 function queueProjectsStorageWrite(projects: PrismProject[]): void {
+  if (projects === lastFlushedProjectsSnapshot) {
+    return;
+  }
+
   pendingProjectsSnapshot = projects;
   ensureFlushListenersRegistered();
 
@@ -83,6 +100,7 @@ function flushProjectsStorageWrite(): void {
   if (!pendingProjectsSnapshot) return;
 
   saveProjectsToStorage(pendingProjectsSnapshot);
+  lastFlushedProjectsSnapshot = pendingProjectsSnapshot;
   pendingProjectsSnapshot = null;
 }
 
@@ -118,8 +136,16 @@ function flushProjectDALWrites(): void {
   const writes = Array.from(pendingProjectUpdates.entries());
   pendingProjectUpdates.clear();
 
-  for (const [projectId, { project, onError }] of writes) {
-    dal.projects.update(projectId, project).catch(onError);
+  void Promise.all(
+    writes.map(([projectId, { project, onError }]) =>
+      dal.projects.update(projectId, project).catch(onError),
+    ),
+  );
+}
+
+function handleVisibilityFlush(): void {
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+    flushQueuedPrismProjectWrites();
   }
 }
 
@@ -128,11 +154,7 @@ function ensureFlushListenersRegistered(): void {
 
   window.addEventListener('pagehide', flushQueuedPrismProjectWrites);
   if (typeof document !== 'undefined') {
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') {
-        flushQueuedPrismProjectWrites();
-      }
-    });
+    document.addEventListener('visibilitychange', handleVisibilityFlush);
   }
 
   flushListenersRegistered = true;
