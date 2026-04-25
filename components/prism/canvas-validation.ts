@@ -1,14 +1,14 @@
 /**
  * Stage-gated canvas validation — feature-local pure logic for ProjectCanvas.
  *
- * Source of truth: docs/plans/spec-v2.md §F-06 (verbatim quote below).
- * Co-located with ProjectCanvas.tsx per AGENTS.md "Locality of Behavior".
+ * Source of truth for commercial+full: docs/plans/spec-v2.md §F-06 (verbatim quote below).
+ * Source for variants (lite/xpress/TD): PrismOS-interpreted compression of the Full schema —
+ * Cooper has not published exact per-variant requirement tables. See docs/research/03-stage-gate-process.md.
  *
- * Scope guard (B-1): commercial track + full process variant only.
- * TD track and lite/xpress variants return scope='unsupported' until B-1.5.
+ * Co-located with ProjectCanvas.tsx per AGENTS.md "Locality of Behavior".
  */
 
-import type { PrismProject, ProjectCanvas } from '@/types/prism-project';
+import type { PrismProject, ProcessVariant, ProjectCanvas, TrackType } from '@/types/prism-project';
 
 /**
  * Verbatim quote from docs/plans/spec-v2.md:521-526:
@@ -60,6 +60,82 @@ export const CANVAS_GATE_REQUIREMENTS: Readonly<Record<1 | 2 | 3 | 4 | 5, readon
   5: GATE_4_FIELDS,
 };
 
+// ---------------------------------------------------------------------------
+// Variant-specific gate requirements (B-1.5)
+// ---------------------------------------------------------------------------
+
+/**
+ * Stage-Gate Lite (3 gates, compressed). PrismOS interpretation:
+ * G1 = idea screen, G2 = combined scoping+business case, G3 = combined dev+launch.
+ */
+const LITE_GATE_1: RequiredField[] = GATE_1_FIELDS;
+const LITE_GATE_2: RequiredField[] = [
+  ...LITE_GATE_1,
+  { source: 'canvas', key: 'targetMarket' },
+  { source: 'canvas', key: 'valueProposition' },
+  { source: 'canvas', key: 'technicalApproach' },
+];
+const LITE_GATE_3: RequiredField[] = [
+  ...LITE_GATE_2,
+  { source: 'canvas', key: 'competitiveLandscape' },
+  { source: 'canvas', key: 'productDescription' },
+];
+
+/**
+ * Stage-Gate XPress (1 gate, minimal overhead). Single decision gate
+ * needs the bare minimum to make a go/no-go call on a small modification.
+ */
+const XPRESS_GATE_1: RequiredField[] = [
+  ...GATE_1_FIELDS,
+  { source: 'canvas', key: 'valueProposition' },
+];
+
+/**
+ * Stage-Gate TD (4 gates, technology-first). Different field-emphasis order
+ * vs commercial: technicalApproach is required earliest because the technology
+ * is the deliverable, not a product.
+ */
+const TD_GATE_1: RequiredField[] = [
+  ...GATE_1_FIELDS,
+  { source: 'canvas', key: 'technicalApproach' },
+];
+const TD_GATE_2: RequiredField[] = [
+  ...TD_GATE_1,
+  { source: 'canvas', key: 'targetMarket' },
+];
+const TD_GATE_3: RequiredField[] = [
+  ...TD_GATE_2,
+  { source: 'canvas', key: 'valueProposition' },
+];
+const TD_GATE_4: RequiredField[] = [
+  ...TD_GATE_3,
+  { source: 'canvas', key: 'competitiveLandscape' },
+  { source: 'canvas', key: 'productDescription' },
+];
+
+type VariantTable = Readonly<Record<number, readonly RequiredField[]>>;
+
+/**
+ * (track, variant) → gate-number → required fields.
+ *
+ * Lookup logic:
+ * - commercial + full → CANVAS_GATE_REQUIREMENTS (5 gates)
+ * - commercial + lite → 3 gates; gate 4-5 fall back to gate 3 requirements
+ * - commercial + xpress → 1 gate; gate 2-5 fall back to gate 1 requirements
+ * - technology-development + td → 4 gates (TD1-TD4); gate 5 falls back to gate 4
+ * - any other combo → throws (caller should check before use)
+ */
+const VARIANT_REQUIREMENTS: Readonly<Record<TrackType, Partial<Record<ProcessVariant, VariantTable>>>> = {
+  commercial: {
+    full: CANVAS_GATE_REQUIREMENTS,
+    lite: { 1: LITE_GATE_1, 2: LITE_GATE_2, 3: LITE_GATE_3 },
+    xpress: { 1: XPRESS_GATE_1 },
+  },
+  'technology-development': {
+    td: { 1: TD_GATE_1, 2: TD_GATE_2, 3: TD_GATE_3, 4: TD_GATE_4 },
+  },
+};
+
 /**
  * Human-readable label for a required field. Used in warning text and CTAs.
  */
@@ -81,13 +157,22 @@ export const FIELD_LABELS: Record<RequiredProjectField | RequiredCanvasField, st
  * Result of evaluating a project's canvas completeness against its current gate.
  *
  * `scope`:
- * - 'commercial-full': project is commercial track + full variant; warnings apply.
- * - 'unsupported': project uses TD track or lite/xpress variant — gating
- *   semantics are not yet defined (B-1.5 follow-up). UI should suppress
- *   warnings and show a "stage-gating not yet available" affordance instead.
+ * - 'commercial-full' | 'commercial-lite' | 'commercial-xpress' | 'td':
+ *   warnings apply; the variant-specific requirements table was used.
+ * - 'unsupported': (track, variant) combo isn't defined (e.g. commercial+td or
+ *   technology-development+lite). UI should suppress warnings rather than
+ *   render misleading ones.
  * - 'undefined-canvas': project.canvas === undefined — treat as ungated until
  *   the user opens the brief, to avoid noisy warnings on legacy data.
  */
+export type CanvasCompletionScope =
+  | 'commercial-full'
+  | 'commercial-lite'
+  | 'commercial-xpress'
+  | 'td'
+  | 'unsupported'
+  | 'undefined-canvas';
+
 export interface CanvasCompletionStatus {
   complete: boolean;
   /** Required fields not yet filled at the current gate. Empty when complete. */
@@ -96,7 +181,7 @@ export interface CanvasCompletionStatus {
   total: number;
   /** Required fields that are filled (non-blank, non-whitespace). */
   filled: number;
-  scope: 'commercial-full' | 'unsupported' | 'undefined-canvas';
+  scope: CanvasCompletionScope;
 }
 
 const EMPTY_STATUS: CanvasCompletionStatus = {
@@ -114,6 +199,34 @@ const UNSUPPORTED_STATUS: CanvasCompletionStatus = {
   filled: 0,
   scope: 'unsupported',
 };
+
+function scopeFor(trackType: TrackType, variant: ProcessVariant): CanvasCompletionScope | null {
+  if (trackType === 'commercial') {
+    if (variant === 'full') return 'commercial-full';
+    if (variant === 'lite') return 'commercial-lite';
+    if (variant === 'xpress') return 'commercial-xpress';
+    return null;
+  }
+  if (trackType === 'technology-development' && variant === 'td') return 'td';
+  return null;
+}
+
+function maxGateFor(variant: ProcessVariant): number {
+  switch (variant) {
+    case 'full':
+      return 5;
+    case 'td':
+      return 4;
+    case 'lite':
+      return 3;
+    case 'xpress':
+      return 1;
+  }
+}
+
+function clampGate(gateNumber: number, variant: ProcessVariant): number {
+  return Math.max(1, Math.min(maxGateFor(variant), Math.round(gateNumber)));
+}
 
 function isFilled(value: string | undefined | null): boolean {
   return typeof value === 'string' && value.trim().length > 0;
@@ -149,7 +262,8 @@ export function getCanvasCompletionStatus(
   project: PrismProject,
   gateNumber: number,
 ): CanvasCompletionStatus {
-  if (project.trackType !== 'commercial' || project.processVariant !== 'full') {
+  const scope = scopeFor(project.trackType, project.processVariant);
+  if (scope === null) {
     return UNSUPPORTED_STATUS;
   }
 
@@ -157,8 +271,9 @@ export function getCanvasCompletionStatus(
     return EMPTY_STATUS;
   }
 
-  const clamped = Math.max(1, Math.min(5, Math.round(gateNumber))) as 1 | 2 | 3 | 4 | 5;
-  const required = CANVAS_GATE_REQUIREMENTS[clamped];
+  const variantTable = VARIANT_REQUIREMENTS[project.trackType][project.processVariant]!;
+  const clamped = clampGate(gateNumber, project.processVariant);
+  const required = variantTable[clamped] ?? [];
 
   const missing: RequiredField[] = [];
   let filled = 0;
@@ -175,15 +290,22 @@ export function getCanvasCompletionStatus(
     missing,
     total: required.length,
     filled,
-    scope: 'commercial-full',
+    scope,
   };
 }
 
 /**
- * Required fields for a given gate (1-5). Convenience accessor for UI copy
- * (e.g. gate-specific empty-state CTAs).
+ * Required fields for a given gate. Defaults to commercial+full for
+ * back-compat (B-1 callers); pass (track, variant) for variant-specific
+ * requirements (B-1.5).
  */
-export function getRequiredCanvasFields(gateNumber: number): readonly RequiredField[] {
-  const clamped = Math.max(1, Math.min(5, Math.round(gateNumber))) as 1 | 2 | 3 | 4 | 5;
-  return CANVAS_GATE_REQUIREMENTS[clamped];
+export function getRequiredCanvasFields(
+  gateNumber: number,
+  trackType: TrackType = 'commercial',
+  variant: ProcessVariant = 'full',
+): readonly RequiredField[] {
+  const table = VARIANT_REQUIREMENTS[trackType][variant];
+  if (!table) return [];
+  const clamped = clampGate(gateNumber, variant);
+  return table[clamped] ?? [];
 }

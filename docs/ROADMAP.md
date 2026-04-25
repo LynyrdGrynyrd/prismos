@@ -39,7 +39,7 @@ All 7 quick wins shipped as of 2026-04-25. Test coverage added in the same accur
 | 3 | Hit rate metric | **Shipped** — KPI card; em-dash when no post-launch reviews | `components/dashboard/Phase2KpiCards.tsx`, `lib/rd-metrics.ts` (`calculateHitRate`), `lib/value-realization.ts` |
 | 4 | Portfolio-on-a-Page table | **Shipped** — Pipeline-page view: projects as rows, stages as columns, killed projects under "Discontinued" sub-header | `components/pipeline/PortfolioOnAPageView.tsx` |
 | 5 | Fuzzy Pay-Off calculator | **Shipped** — Methodology Hub "Try it" calculator (pessimistic/most-likely/optimistic NPV → ROV) | `components/methodology/calculators/FuzzyPayoffCalculator.tsx` |
-| 6 | Stage-gated canvas fields | **Shipped 2026-04-25** (commercial+full track only; TD/lite/xpress in B-1.5 follow-up). Per-field warnings on `ProjectCanvas`, pre-decision banner on `GateReviewForm`, ambient badge on `ProjectDetailView`. | `components/prism/canvas-validation.ts`, `components/prism/ProjectCanvas.tsx` |
+| 6 | Stage-gated canvas fields | **Shipped 2026-04-25 (B-1 + B-1.5)** — all 4 variants supported (Full / Lite / XPress / TD). Per-field warnings on `ProjectCanvas`, pre-decision banner on `GateReviewForm`, ambient badge on `ProjectDetailView`. Variant gate tables are PrismOS interpretations of Cooper's compression scheme (not Cooper-published per-variant tables). | `components/prism/canvas-validation.ts`, `components/prism/ProjectCanvas.tsx` |
 | 7 | On-time gate rate | **Shipped** — KPI card; em-dash when insufficient gate-date data; tone bands (>60% emerald, 40-60% amber, <40% rose) | `components/dashboard/Phase2KpiCards.tsx`, `lib/rd-metrics.ts` (`calculateOnTimeGateRate`) |
 
 ---
@@ -52,7 +52,7 @@ All 7 quick wins shipped as of 2026-04-25. Test coverage added in the same accur
 | Newness / Risk Matrix | 3×3 grid: Technology Newness × Market Newness (Roberts & Berry 1985). Color-coded risk zones (Low → Very High). Bubble size = resource requirement. Uses `technologyNewness` + `marketNewness` fields. Rendered with Recharts ScatterChart. | R15 §Q1, §Medium #1 | M |
 | Budget variance tracking | **Shipped** — `actualCostByStage` vs `plannedCostByStage` per stage. `BudgetVarianceCard` with color+icon variance badge in `ProjectDetailView`. Lib: `lib/budget-variance.ts`. | R17 §1 | S |
 | R&D Intensity metric | R&D spend / revenue as a portfolio-level KPI. Benchmarkable against industry peers. Requires portfolio-level revenue input in settings. | R17 §1 | S |
-| Stage-gated canvas fields | **Shipped 2026-04-25 (B-1)** — see Phase 1 quick win #6. Commercial+full track only; TD/lite/xpress in B-1.5. | R18 §4 | M |
+| Stage-gated canvas fields | **Shipped 2026-04-25 (B-1 + B-1.5)** — all 4 variants. See Phase 1 quick win #6. | R18 §4 | M |
 | Gate review formal workflow | Gate minutes, required deliverables checklist per gate, reviewer sign-off fields. Go/Kill recommendation with explicit rationale field. Auto-generate gate summary document. | R15 §Q4 | M |
 | NPPM KPI dashboard panel | **Partially shipped (B-2, 2026-04-25)** — `Phase2KpiCards` now includes Pipeline Health, Kill Rate, Hit Rate, On-Time Gate Rate, Pipeline Balance, NPVI. **Deferred**: resource fit score (needs Phase 4 FTE infra) and trend sparklines (needs historical metric snapshots). | R15 §Medium #4 | M |
 | Product roadmap timeline | Gantt-style view: X = quarters, Y = strategic arena. Each project shown as a bar from current stage to projected launch. Requires `targetLaunchDate` + `strategicArena`. Recharts BarChart or lightweight SVG. | R15 §Medium #2 | M |

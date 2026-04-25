@@ -63,10 +63,10 @@ describe('getRequiredCanvasFields', () => {
 describe('getCanvasCompletionStatus — variant/track scope', () => {
   it.each<[TrackType, ProcessVariant]>([
     ['technology-development', 'full'],
-    ['commercial', 'lite'],
-    ['commercial', 'xpress'],
+    ['technology-development', 'lite'],
+    ['technology-development', 'xpress'],
     ['commercial', 'td'],
-  ])('returns scope=unsupported for trackType=%s + variant=%s', (trackType, processVariant) => {
+  ])('returns scope=unsupported for invalid trackType=%s + variant=%s combo', (trackType, processVariant) => {
     const project = makeProject({ trackType, processVariant });
     const result = getCanvasCompletionStatus(project, 3);
     expect(result.scope).toBe('unsupported');
@@ -74,9 +74,110 @@ describe('getCanvasCompletionStatus — variant/track scope', () => {
     expect(result.complete).toBe(true);
   });
 
-  it('returns scope=commercial-full for commercial + full', () => {
-    const project = makeProject({ trackType: 'commercial', processVariant: 'full' });
-    expect(getCanvasCompletionStatus(project, 3).scope).toBe('commercial-full');
+  it.each<[TrackType, ProcessVariant, string]>([
+    ['commercial', 'full', 'commercial-full'],
+    ['commercial', 'lite', 'commercial-lite'],
+    ['commercial', 'xpress', 'commercial-xpress'],
+    ['technology-development', 'td', 'td'],
+  ])('returns scope=%s for valid track=%s + variant=%s', (trackType, processVariant, expectedScope) => {
+    const project = makeProject({ trackType, processVariant });
+    expect(getCanvasCompletionStatus(project, 1).scope).toBe(expectedScope);
+  });
+});
+
+describe('getCanvasCompletionStatus — Lite variant (3 gates, compressed)', () => {
+  it('Gate 1 requires only project name + description (same as Full G1)', () => {
+    const project = makeProject({ processVariant: 'lite', gate: 1, canvasCompleteness: 'empty' });
+    const result = getCanvasCompletionStatus(project, 1);
+    expect(result.complete).toBe(true);
+    expect(result.total).toBe(2);
+  });
+
+  it('Gate 2 requires the combined Scoping+BC fields (target market + value prop + technical approach)', () => {
+    const project = makeProject({ processVariant: 'lite', gate: 2, canvasCompleteness: 'empty' });
+    const result = getCanvasCompletionStatus(project, 2);
+    expect(result.total).toBe(5);
+    expect(result.missing.map((f) => f.key)).toEqual(
+      expect.arrayContaining(['targetMarket', 'valueProposition', 'technicalApproach']),
+    );
+  });
+
+  it('Gate 3 requires all 7 fields', () => {
+    const project = makeProject({ processVariant: 'lite', gate: 3, canvasCompleteness: 'complete' });
+    const result = getCanvasCompletionStatus(project, 3);
+    expect(result.total).toBe(7);
+    expect(result.complete).toBe(true);
+  });
+
+  it('clamps gate=4 to gate=3 (Lite has only 3 gates)', () => {
+    const project = makeProject({ processVariant: 'lite', gate: 3, canvasCompleteness: 'complete' });
+    const clamped = getCanvasCompletionStatus(project, 4);
+    const exact = getCanvasCompletionStatus(project, 3);
+    expect(clamped.total).toBe(exact.total);
+  });
+});
+
+describe('getCanvasCompletionStatus — XPress variant (1 gate, minimal)', () => {
+  it('single gate needs name + description + value proposition', () => {
+    const project = makeProject({ processVariant: 'xpress', gate: 1, canvasCompleteness: 'empty' });
+    const result = getCanvasCompletionStatus(project, 1);
+    expect(result.total).toBe(3);
+    expect(result.missing.map((f) => f.key)).toContain('valueProposition');
+  });
+
+  it('any gateNumber > 1 clamps to gate 1 (XPress has only 1 gate)', () => {
+    const project = makeProject({ processVariant: 'xpress', canvasCompleteness: 'empty' });
+    const g3 = getCanvasCompletionStatus(project, 3);
+    const g1 = getCanvasCompletionStatus(project, 1);
+    expect(g3.total).toBe(g1.total);
+  });
+});
+
+describe('getCanvasCompletionStatus — TD variant (4 gates, technology-first)', () => {
+  it('TD1 requires technicalApproach (technology is the deliverable)', () => {
+    const project = makeProject({
+      trackType: 'technology-development',
+      processVariant: 'td',
+      gate: 1,
+      canvasCompleteness: 'empty',
+    });
+    const result = getCanvasCompletionStatus(project, 1);
+    expect(result.missing.map((f) => f.key)).toContain('technicalApproach');
+  });
+
+  it('TD2 adds targetMarket (platform-level applications)', () => {
+    const project = makeProject({
+      trackType: 'technology-development',
+      processVariant: 'td',
+      gate: 2,
+      canvasCompleteness: 'empty',
+    });
+    const result = getCanvasCompletionStatus(project, 2);
+    expect(result.missing.map((f) => f.key)).toEqual(
+      expect.arrayContaining(['technicalApproach', 'targetMarket']),
+    );
+  });
+
+  it('TD4 requires all 7 fields', () => {
+    const project = makeProject({
+      trackType: 'technology-development',
+      processVariant: 'td',
+      gate: 4,
+      canvasCompleteness: 'complete',
+    });
+    const result = getCanvasCompletionStatus(project, 4);
+    expect(result.total).toBe(7);
+    expect(result.complete).toBe(true);
+  });
+
+  it('clamps gate=5 to gate=4 (TD has only 4 gates)', () => {
+    const project = makeProject({
+      trackType: 'technology-development',
+      processVariant: 'td',
+      canvasCompleteness: 'complete',
+    });
+    const clamped = getCanvasCompletionStatus(project, 5);
+    expect(clamped.total).toBe(7);
   });
 });
 
@@ -196,8 +297,9 @@ describe('getCanvasCompletionStatus — gate-downgrade case', () => {
 
 describe('getCanvasCompletionStatus — referential stability', () => {
   it('returns the same object reference for repeated unsupported calls (memoization-friendly short-circuit)', () => {
-    const projectA = makeProject({ trackType: 'technology-development' });
-    const projectB = makeProject({ processVariant: 'lite' });
+    // Both projects use invalid (track, variant) combos: commercial+td and TD+lite are unsupported
+    const projectA = makeProject({ trackType: 'commercial', processVariant: 'td' });
+    const projectB = makeProject({ trackType: 'technology-development', processVariant: 'lite' });
     const a = getCanvasCompletionStatus(projectA, 3);
     const b = getCanvasCompletionStatus(projectB, 5);
     expect(a).toBe(b);

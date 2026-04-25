@@ -194,8 +194,8 @@ describe('ProjectCanvas — stage-gated warnings (B-1)', () => {
     expect(screen.queryByText(/Required for Gate/)).toBeNull();
   });
 
-  it('does NOT render warnings for unsupported variant (lite)', () => {
-    setProject({ gateNumber: 3, processVariant: 'lite' });
+  it('does NOT render warnings for invalid (track, variant) combo (commercial+td)', () => {
+    setProject({ gateNumber: 3, trackType: 'commercial', processVariant: 'td' });
     render(<ProjectCanvas projectId="proj-canvas-1" />);
 
     expect(screen.queryByText(/Required for Gate/)).toBeNull();

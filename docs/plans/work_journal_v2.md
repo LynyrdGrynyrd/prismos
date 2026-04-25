@@ -157,6 +157,31 @@ Phase 1 shipped with all planned features and comprehensive test coverage (806/8
 
 **Next seam:** B-1.5 to define gate-tier thresholds for TD track + lite/xpress variants. Until then, those projects show no canvas warnings (intentionally — better than misleading ones).
 
+### Batch B-1.5: Variant + track expansion for canvas validation (2026-04-25)
+**Shipped 2026-04-25.**
+
+Closes the explicit B-1 deferral by extending `getCanvasCompletionStatus` to all four (track, variant) combinations supported by PrismProject schema. Cooper has not published exact per-variant requirement tables; PrismOS interpretations below are derived from the Stage-Gate compression scheme in `docs/research/03-stage-gate-process.md` and clearly marked as such in code comments.
+
+**What landed:**
+- `components/prism/canvas-validation.ts`:
+  - `CanvasCompletionScope` type expanded from 3 → 6 values: `commercial-full | commercial-lite | commercial-xpress | td | unsupported | undefined-canvas`.
+  - New `VARIANT_REQUIREMENTS` 2D table indexed by `(trackType, processVariant) → gate → fields`.
+  - `clampGate(gateNumber, variant)` honours each variant's max gate (full=5, td=4, lite=3, xpress=1).
+  - `getRequiredCanvasFields(gate, track?, variant?)` now accepts optional track + variant params (defaults to commercial+full for back-compat with B-1 callers).
+- 13 new variant tests covering Lite (3 gates), XPress (1 gate), TD (4 tech-first gates), gate-clamp behaviour, and the full (4-cell) supported×unsupported variant/track matrix.
+- Existing B-1 tests updated to reflect that lite/xpress/td are now SUPPORTED scopes (not unsupported). Truly invalid combos (commercial+td, technology-development+lite/xpress/full) remain `scope: 'unsupported'`.
+
+**Variant requirements (PrismOS interpretation):**
+| Variant | Gates | Compression rationale |
+|--|--|--|
+| Lite | 3 (G1=Idea, G2=Scope+BC, G3=Dev+Launch) | Combined Scoping + Business Case at G2; combined Dev + Launch at G3. |
+| XPress | 1 single decision gate | Bare minimum: name+description+valueProposition. |
+| TD | 4 (TD1-TD4) | Technology-first: technicalApproach required earliest; competitiveLandscape last. |
+
+**Decisions worth remembering:**
+- For each variant, gateNumbers above the variant's max gate clamp down to max (e.g. xpress at gate=3 clamps to gate=1). This protects against schema drift if a project's `gateNumber` is briefly inconsistent with `processVariant`.
+- The variant gate tables are PrismOS interpretations, NOT Cooper-published. Documented in canvas-validation.ts header comment + flagged for revisit if Cooper publishes a definitive per-variant table.
+
 ### Phase 1 Quick Wins — Test-coverage + roadmap-accuracy pass (2026-04-25)
 
 Discovery during B-1 follow-up: ROADMAP listed quick wins #1, #2, #3, #4, #5, #7 as "remaining" but all were already shipped (only #6 was actually outstanding, closed by B-1). Ran an accuracy pass:
