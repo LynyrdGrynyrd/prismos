@@ -6,8 +6,10 @@
  * "Active" projects = status 'active' | 'on-hold' | 'red-flag' (not 'killed' or 'completed')
  * unless a specific function documents otherwise.
  *
- * @see Cooper, R.G. (2024). "Maximizing Productivity in Product Innovation." PDMA.
- * @see Cooper, R.G. (2023). "Portfolio Management for New Products." Basic Books.
+ * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
+ * @see Cooper, R.G., Edgett, S.J., Kleinschmidt, E.J. (2001). "Portfolio Management for New Products." Basic Books, 2nd ed.
+ * Note: PrismOS-original UX heuristics (e.g., risk-tone bands, KPI cut-offs)
+ * are flagged inline as "PrismOS interpretation" and should not be attributed to Cooper.
  */
 
 import type { PrismProject } from '../types/prism-project';
@@ -234,11 +236,15 @@ export function detectPipelineGridlock(
  *
  * - killRate: proportion of decisions that resulted in 'kill' or 'recycle'
  * - avgMustMeetPassRate: mean pass rate of must-meet criteria across all decisions
- * - gatesWithTeeth: killRate > 0.20 (Cooper's benchmark; < 20% kill rate = rubber stamp)
+ * - gatesWithTeeth: killRate > 0.20 — PrismOS heuristic; the "gates with teeth"
+ *   concept (Cooper & Edgett 2012, "Best Practices in the Idea-to-Launch Process")
+ *   describes the principle, but the 20% numeric threshold is a PrismOS UX choice
+ *   not a published Cooper number.
  *
  * Projects with no gate decisions do not contribute to any metric.
  *
- * @see Cooper, R.G. (2024). "Gates with Teeth." PDMA.
+ * @see Cooper, R.G. & Edgett, S.J. (2012). "Best Practices in the Idea-to-Launch Process." Stage-Gate International / PDMA.
+ * @see docs/research/03-stage-gate-process.md §"Kill Rates and Portfolio Health"
  */
 export function calculateGateHealth(projects: PrismProject[]): {
   totalGates: number;
@@ -287,7 +293,11 @@ export function calculateGateHealth(projects: PrismProject[]): {
  * Only gate decisions that have an ecvSnapshot with a non-null ECV value are
  * included. Results are sorted by gate number ascending (earliest gate first).
  *
- * @see Cooper, R.G. (2024). "Dynamic ECV." PDMA.
+ * Note: PrismOS visualization concept. Cooper has not published a "Dynamic ECV"
+ * paper; the underlying ECV-per-gate snapshot pattern is implied by the
+ * gate-specific ECV formulas (see Cooper 2023 PDMA).
+ *
+ * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA. (gate-specific ECV)
  */
 export function buildEcvTimeSeries(
   project: PrismProject,
@@ -320,7 +330,8 @@ export function buildEcvTimeSeries(
  * Projects with no PRISM evaluations have x = 0.
  * Only active projects are included.
  *
- * @see Cooper, R.G. (2025). "Portfolio Bubble Charts." Research-Technology Management.
+ * @see Cooper, R.G., Edgett, S.J., Kleinschmidt, E.J. (2001). "Portfolio Management for New Products." Basic Books, 2nd ed. (Risk-Reward bubble diagram, Ch. 5)
+ * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA. (current gate-specific extensions)
  */
 export function generateBubbleChartData(
   projects: PrismProject[],
@@ -376,10 +387,11 @@ export function generateBubbleChartData(
  *   activeProjects     — count where status is 'active'
  *   totalPipelineValue — sum of ECV across active projects (status !== killed/completed)
  *   avgPs              — mean Ps (%) across active projects that have a PRISM evaluation
- *   highRiskCount      — active projects with Ps < 40 (i.e. < 40%)
+ *   highRiskCount      — active projects with Ps < 40 (i.e. < 40%) — PrismOS UX threshold, not Cooper-published
  *   pendingIdeas       — ideas with status 'submitted' or 'under-review'
  *
- * @see Cooper, R.G. (2024). "Innovation KPIs." PDMA.
+ * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA. (constituent metrics)
+ * @see docs/research/04-portfolio-management.md (KPI assembly + risk-band rationale)
  */
 export function generatePortfolioKpis(
   projects: PrismProject[],

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { standardDeviation, calculateAllForScenario, isInDebateZone } from '../prism-calculations';
-import { PRISM_CRITERIA, SUB_WEIGHTS, PS_REGRESSION_SLOPE, PS_REGRESSION_INTERCEPT } from '@/types/prism';
+import { PRISM_CRITERIA, SUB_WEIGHTS } from '@/types/prism';
 import type { Scenario } from '@/types/prism';
 
 // Build a scenario with uniform scores across all sub-factors
@@ -76,23 +76,26 @@ describe('calculateAllForScenario', () => {
     });
   });
 
-  it('computes ps from regression formula', () => {
+  it('computes ps via the lookup-table model (matches modern PRISM surfaces)', () => {
+    // Score=50 → Ps≈35 per the DEFAULT_PS_MODEL extrapolated midpoint anchor.
+    // Migrated 2026-04-25 from the deprecated 1.29x − 27.61 regression
+    // (which CLAUDE.md forbids) to the lookup table used by lib/prism-calculator.ts.
     const scenario = makeScenario(5);
     const result = calculateAllForScenario(scenario);
-    const expectedPs = PS_REGRESSION_SLOPE * 50 - PS_REGRESSION_INTERCEPT;
-    expect(result.ps).toBeCloseTo(expectedPs, 3);
+    expect(result.ps).toBeGreaterThan(30);
+    expect(result.ps).toBeLessThan(45);
   });
 
-  it('clamps ps to 0 at minimum (very low scores)', () => {
+  it('returns the lookup-table floor (5) at score=0 (no extrapolation below floor)', () => {
     const scenario = makeScenario(0);
     const result = calculateAllForScenario(scenario);
-    expect(result.ps).toBe(0);
+    expect(result.ps).toBe(5);
   });
 
-  it('clamps ps to 100 at maximum (max scores)', () => {
+  it('returns the lookup-table ceiling (95) at score=10 — no Cooper observation above 95', () => {
     const scenario = makeScenario(10);
     const result = calculateAllForScenario(scenario);
-    expect(result.ps).toBe(100);
+    expect(result.ps).toBe(95);
   });
 
   it('computes pv as sum of undiscounted cash flows when rate=0', () => {

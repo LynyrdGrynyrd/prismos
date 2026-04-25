@@ -419,7 +419,8 @@ export function calculateTechProbability(factors: {
  * @param lookbackYears     - Lookback window in years (default: 5).
  * @returns NPVI as decimal (0–1), or null if totalAnnualSales === 0.
  *
- * @see Cooper, R.G. (2024). "Portfolio benchmarks." PDMA.
+ * @see Industrial Research Institute (IRI) (2020). "Industrial R&D Survey." (25-32% best-in-class benchmark)
+ * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA. (NPVI definition + portfolio context)
  */
 export function calculateNpvi(
   launchedProducts: { launchDate: string; annualRevenue: number }[],

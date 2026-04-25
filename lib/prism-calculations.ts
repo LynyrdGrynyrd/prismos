@@ -1,12 +1,12 @@
 import {
   DEBATE_ZONE_THRESHOLD,
   PRISM_CRITERIA,
-  PS_REGRESSION_INTERCEPT,
-  PS_REGRESSION_SLOPE,
   SUB_WEIGHTS,
   type Calculations,
   type Scenario,
 } from '@/types/prism';
+import { DEFAULT_PS_MODEL } from '@/data/constants';
+import { calculatePs } from './prism-calculator';
 
 export function formatCurrency(num: number): string {
   return new Intl.NumberFormat('en-US', {
@@ -69,8 +69,13 @@ export function calculateAllForScenario(scenario: Scenario): Calculations {
     0,
   );
 
-  const psRaw = PS_REGRESSION_SLOPE * totalScore - PS_REGRESSION_INTERCEPT;
-  const ps = Math.max(0, Math.min(100, psRaw));
+  // Legacy scenario calc — delegates to the same lookup-table Ps model the
+  // modern PRISM surfaces use, so legacy drawer Ps values match the modern
+  // dashboard for the same scores. The deprecated regression coefficients
+  // (slope=1.29, intercept=-27.61) in `types/prism.ts` are kept only for
+  // backward shape compatibility and are NEVER applied (per CLAUDE.md
+  // "Ps Model: Lookup Table Default").
+  const ps = calculatePs(totalScore, DEFAULT_PS_MODEL);
   const rate = scenario.financials.discountRate / 100;
   const pv = scenario.financials.cashFlows.reduce(
     (sum, cashFlow) => sum + cashFlow.value / Math.pow(1 + rate, cashFlow.year),

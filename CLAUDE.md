@@ -15,7 +15,7 @@ PrismOS is a Next.js 15 App Router application implementing Cooper's PRISM, ECV,
 
 **Docs**: `docs/plans/spec-v3.md` is the authoritative spec (Phase 3). See also spec-v2.md (Phase 2). `docs/plans/work_journal_v2.md` has key decisions. Phase 1 journal archived to docs/plans/archive/. `docs/plans/prompt_plan.md` is the 18-prompt implementation plan.
 
-**Research Knowledge Base**: `docs/research/index.md` is the entry point — read it FIRST when answering research questions. 23 reports, 7 wiki entity pages, 45 source files. See "Research Knowledge Base" section below for navigation rules.
+**Research Knowledge Base**: `docs/research/index.md` is the entry point — read it FIRST when answering research questions. 29 reports, 11 wiki entity pages, ~82 source files (treat `index.md` as canonical for current counts). See "Research Knowledge Base" section below for navigation rules.
 
 ---
 
@@ -231,7 +231,7 @@ export function calculateEcvGate3(s: number, ps: number, pc: number, pt: number,
 
 ### Ps Model: Lookup Table Default
 
-The default Ps model is the **lookup table** interpolated from 16 published calibration points (Cooper, 2025). It is defined in `data/constants.ts` as `DEFAULT_PS_MODEL`.
+The default Ps model is the **lookup table** built from 11 directly-observed score/probability pairs in Cooper's published examples (RTM 2025), plus 2 extrapolated anchors (a 5% floor and a 95% ceiling) for edge clamping. It is defined in `data/constants.ts` as `DEFAULT_PS_MODEL`.
 
 **Never use these deprecated linear coefficients**: `slope: 1.29, intercept: -27.61`. The correct OLS-fitted linear fallback is `slope: 1.2255, intercept: -22.56` (R²=0.9969), but both are superseded by the lookup table. See `docs/research/14-ps-reconstruction.md` for the full analysis.
 
@@ -345,7 +345,7 @@ ITONICS has a product called "ITONICS Prism." This is an established commercial 
 
 ### Cooper's Ps Algorithm is Undisclosed
 
-Cooper has not published the exact Ps conversion algorithm. The lookup table in `DEFAULT_PS_MODEL` is an approximation derived from 16 published calibration data points. This must always be clearly labeled in the UI and any documentation. Never present Ps as exact or as directly implementing Cooper's proprietary calculation.
+Cooper has not published the exact Ps conversion algorithm. The lookup table in `DEFAULT_PS_MODEL` is an approximation built from 11 directly-observed calibration data points plus 2 extrapolated edge anchors. This must always be clearly labeled in the UI and any documentation. Never present Ps as exact or as directly implementing Cooper's proprietary calculation.
 
 ---
 
@@ -390,15 +390,17 @@ Fields that agents commonly get wrong:
 
 7 criteria, 20 sub-factors total (Cooper, 2025). These are constants in `data/constants.ts`:
 
-| ID | Criterion | Weight | Sub-factors |
+Sub-factor labels below mirror `types/prism-criteria.ts` exactly (the UI's source of truth). If a label needs to change, update the type file and this table together — research wiki pages also reference these names.
+
+| ID | Criterion | Weight | Sub-factors (canonical names from types/prism-criteria.ts) |
 |-|-|-|-|
-| PA | Product Advantage | 2.8 | PA1 Unique superior product (4.0), PA2 Meets needs better (3.0), PA3 Value for money (3.0) |
-| MA | Market Attractiveness | 1.8 | MA1 Large market (3.5), MA2 Growing market (3.5), MA3 Weak competition (3.0) |
-| LMS | Leverages Marketing Strengths | 1.4 | LMS1 Distribution fit (4.0), LMS2 Brand leverage (3.0), LMS3 Customer relationship leverage (3.0) |
-| LTS | Leverages Technological Strengths | 1.4 | LTS1 Technology fit (4.0), LTS2 Mfg/ops synergy (3.0), LTS3 IP leverage (3.0) |
-| CNL | Customer Need Level | 1.4 | CNL1 Compelling unmet need (4.0), CNL2 Willingness to pay (3.0), CNL3 Urgency (3.0) |
-| TF | Technical Feasibility | 0.8 | TF1 Small tech gap (4.0), TF2 Proof of concept (3.0), TF3 Resources available (3.0) |
-| EF | Environmental Factors | 0.4 | EF1 Regulatory/sustainability fit (5.0), EF2 Macro trend alignment (5.0) |
+| PA | Product Advantage | 2.8 | PA1 Unique superior product (4.0), PA2 Meets customer needs better (3.0), PA3 Offers value for money (3.0) |
+| MA | Market Attractiveness | 1.8 | MA1 Large market potential (3.5), MA2 Growing market (3.5), MA3 Weak competition (3.0) |
+| LMS | Leverages Marketing Strengths | 1.4 | LMS1 Distribution & sales force fit (4.0), LMS2 Brand & reputation leverage (3.0), LMS3 Customer relationship leverage (3.0) |
+| LTS | Leverages Technological Strengths | 1.4 | LTS1 Technology & expertise fit (4.0), LTS2 Manufacturing/ops synergy (3.0), LTS3 IP & know-how leverage (3.0) |
+| CNL | Customer Need Level | 1.4 | CNL1 Compelling unmet need (4.0), CNL2 Customer willingness to pay (3.0), CNL3 Urgency of need (3.0) |
+| TF | Technical Feasibility | 0.8 | TF1 Technical gap is small (4.0), TF2 Proof of concept exists (3.0), TF3 Resources available (3.0) |
+| EF | Environmental Factors | 0.4 | EF1 Regulatory/sustainability fit (5.0), EF2 Macro trend alignment (5.0) — **PrismOS scope extension over Cooper's narrower regulatory-only EF**; see types/prism-criteria.ts JSDoc |
 
 The previous AI-PRISM codebase had 18 sub-factors across 6 criteria. PrismOS uses 20 sub-factors across 7 — reconcile any imported code accordingly.
 

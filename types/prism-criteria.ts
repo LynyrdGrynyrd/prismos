@@ -252,7 +252,13 @@ export const PRISM_CRITERIA: readonly CriterionDefinition[] = [
     id: 'EF',
     name: 'Environmental Factors',
     weight: 0.4,
-    // Only 2 sub-factors; each weighted 5.0 (sum = 10.0).
+    // Cooper's published EF criterion (RTM 2025) names the two sub-factors
+    // "Minimal regulatory hurdles" and "Time and costs for approvals" —
+    // narrowly scoped to regulatory friction. PrismOS extends EF1 to include
+    // sustainability fit (ESG) and reframes EF2 as macro-trend alignment so the
+    // criterion captures the modern ESG + macro-trend context. Total weight
+    // (0.4) and sub-weights (5.0 / 5.0) are unchanged from Cooper's source.
+    // Flagged as an intentional PrismOS scope extension, not a Cooper claim.
     subFactors: [
       {
         id: 'EF1',
