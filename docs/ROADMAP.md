@@ -37,7 +37,7 @@
 | 3 | Hit rate metric | % of launched projects meeting financial objectives. Requires `postLaunchReviewComplete` flag + outcome field. Surface as KPI card on dashboard. | R17 §1 | S |
 | 4 | Portfolio-on-a-Page table | New view on Pipeline page: projects as rows, stages as columns, cells = date project entered that stage. Exec communication value for near-zero dev cost. | R15 §Quick Wins #3 | S |
 | 5 | Fuzzy Pay-Off calculator | Standalone calculator: pessimistic/most-likely/optimistic NPV → ROV + success factor (% positive outcomes). Complementary to ECV, not a replacement. Add as a Methodology Hub "Try it" target. | R16 §3–4 | M |
-| 6 | Stage-gated canvas fields | Canvas fields required at each gate vary by gate number. Gate 1 (Idea Screen): name + purpose. Gate 2+: add scope and success criteria. Gate 3+: add technical approach, constraints, risks. Enforce via form validation. | R18 §4 | M |
+| 6 | Stage-gated canvas fields | **Shipped 2026-04-25** (commercial+full track only; TD/lite/xpress in B-1.5 follow-up). Canvas fields required at each gate vary by gate number. Gate 1: name + description. Gate 2: + targetMarket, valueProposition. Gate 3: + technicalApproach, competitiveLandscape. Gate 4+: all 5 canvas fields. Surfaced as non-blocking warnings on ProjectCanvas, GateReviewForm pre-decision banner, and ambient ProjectDetail badge. | R18 §4 | M |
 | 7 | On-time gate rate | % of projects that reached each gate by their projected date. Requires `projectedGateDates` (Phase 2 planned) field per project. Surface as KPI card and trend sparkline. | R17 §1 | S |
 
 ---

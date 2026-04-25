@@ -41,3 +41,12 @@ if (typeof window !== 'undefined') {
   window.getComputedStyle = ((elt: Element, pseudoElt?: string | null) =>
     originalGetComputedStyle(elt, pseudoElt ? undefined : pseudoElt)) as typeof window.getComputedStyle;
 }
+
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  class ResizeObserverMock {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  globalThis.ResizeObserver = ResizeObserverMock as unknown as typeof ResizeObserver;
+}

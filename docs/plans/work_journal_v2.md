@@ -136,6 +136,28 @@ Phase 1 shipped with all planned features and comprehensive test coverage (806/8
 (To be filled during Phase 2 execution)
 
 ### Batch B-1: Stage-Gated Canvas Fields + Validation
+**Shipped 2026-04-25.**
+
+**Scope:** `trackType: 'commercial'` + `processVariant: 'full'` only. TD/lite/xpress deferred to follow-up batch B-1.5 (validator returns `scope: 'unsupported'` for those projects so UI is silent rather than misleading).
+
+**What landed:**
+- `components/prism/canvas-validation.ts` — co-located feature lib (per AGENTS.md locality rule). `CANVAS_GATE_REQUIREMENTS` table is a verbatim quote of `docs/plans/spec-v2.md:521-526`. Gate 1 → name+description (PrismProject); Gate 2 adds targetMarket+valueProposition; Gate 3 adds technicalApproach+competitiveLandscape; Gate 4+ all 7 fields.
+- `getCanvasCompletionStatus(project, gateNumber)` — pure function. Same-reference short-circuits for unsupported / undefined-canvas scopes (memoization-friendly). Whitespace-trimmed field detection. Uses caller-provided `gateNumber` (not `maxGateReached`) so warnings track downgrade case.
+- `components/prism/__tests__/fixtures/canvas-fixtures.ts` — shared `makeProject()` factory + named scenarios (`EMPTY_CANVAS`, `PARTIAL_CANVAS_GATE2`, `COMPLETE_CANVAS`, `WHITESPACE_ONLY_CANVAS`, `RP_CANVAS_GATE3` regression guard).
+- `ProjectCanvas.tsx` — gate-driven amber AlertCircle warnings + emerald CheckCircle2 confirms next to each label; gate-specific "Gate N needs:" CTA in collapsed-card subtitle. Replaced previous hardcoded "Required for MA3 + PA3" hint that conflicted with gate semantics.
+- `GateReviewForm.tsx` — pre-decision amber warning banner above the date field when canvas incomplete for the current gate.
+- `ProjectDetailView.tsx` `GateReviewsSection` — ambient "Brief incomplete (X/Y)" or "Brief complete" badge next to the section heading.
+
+**Tests:** 32 new validator tests, 7 new ProjectCanvas tests, 6 new GateReviewForm tests, 3 new ProjectDetailView tests. All vitest-axe-clean. ResizeObserver polyfill added to `vitest.setup.ts` (Radix Checkbox dep).
+
+**Decisions worth remembering:**
+- Validator lives next to ProjectCanvas, not in `lib/`. `lib/` is reserved for Cooper formulas with citations; canvas validation is feature-local UI logic (architect agent flag during plan critique).
+- Validator signature is `(project, gateNumber)` not `(canvas, gateNumber)` because Gate 1's required fields (name, description) live on PrismProject, not on ProjectCanvas. Architect critique caught this — would have shipped a trivially-passing Gate 1 check otherwise.
+- 600ms debounce in code wins over the spec's 800ms. spec-v2.md updated in same pass.
+
+**Next seam:** B-1.5 to define gate-tier thresholds for TD track + lite/xpress variants. Until then, those projects show no canvas warnings (intentionally — better than misleading ones).
+
+### Batch B-2: Budget Variance + KPI Dashboard
 _Pending_
 
 ### Batch B-2: Budget Variance + KPI Dashboard

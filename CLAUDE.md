@@ -432,3 +432,11 @@ The previous AI-PRISM codebase had 18 sub-factors across 6 criteria. PrismOS use
 - **Scenario planning sandbox** — `/scenarios` page with project checklist, greedy-by-PI optimizer (with fill pass), live KPI cards, innovation balance chart, delta badges vs baseline. Saved scenarios persist.
 - **Post-launch value realization** — review form for post-launch projects comparing projected vs actual revenue/cost/timeline, variance cards, reviewer name, lessons learned. Portfolio-level value realization dashboard with hit rate and average variances.
 - **57 new unit tests** — 100% coverage on `lib/monte-carlo.ts`, `lib/scenario-engine.ts`, `lib/value-realization.ts`
+
+### Phase 2 — Batch B-1: Stage-Gated Canvas Validation (2026-04-25)
+
+- **Stage-gated canvas warnings** — non-blocking AlertCircle/CheckCircle indicators on `ProjectCanvas` for missing required fields per current gate. Pre-decision warning banner on `GateReviewForm`. Ambient "Brief incomplete (X/Y)" / "Brief complete" badge on `ProjectDetailView` near `GateReviewsSection`.
+- **Validator location**: `components/prism/canvas-validation.ts` (feature-local per AGENTS.md). NOT in `lib/` — `lib/` is reserved for Cooper formulas with citations. Future feature-local validators should follow this convention.
+- **Scope guard**: B-1 covers `trackType: 'commercial'` + `processVariant: 'full'` only. Validator returns `scope: 'unsupported'` for TD track / lite / xpress variants — UI renders no warnings rather than misleading ones. B-1.5 will define gate-tier thresholds for those variants.
+- **Validator signature**: `getCanvasCompletionStatus(project: PrismProject, gateNumber: number)` — takes the whole project (NOT just `project.canvas`) because Gate 1's required fields (`name` + `description`) live on PrismProject. Pass `project.gateNumber` explicitly so warnings track the *current* gate, not max-reached (downgrade case).
+- **45 new tests** — 32 validator unit tests, 7 ProjectCanvas component tests, 6 GateReviewForm tests, 3 ProjectDetailView tests. All vitest-axe-clean.

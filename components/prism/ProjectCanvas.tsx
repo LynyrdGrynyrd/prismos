@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ChevronDown, FileText } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronDown, FileText } from 'lucide-react';
 import { useShallow } from 'zustand/shallow';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,6 +23,11 @@ import { flushQueuedPrismProjectWrites } from '@/store/prism-project-write';
 import { ProjectCanvasSchema } from '@/types/prism-project';
 import type { ProjectCanvas } from '@/types/prism-project';
 import { labelize } from '@/lib/format-utils';
+import {
+  FIELD_LABELS,
+  getCanvasCompletionStatus,
+  type RequiredField,
+} from './canvas-validation';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -126,6 +131,37 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
     [normalizedCanvas],
   );
 
+  // Gate-driven completion status. Recomputed on canvas/gate changes only —
+  // the validator returns same-reference results for unsupported / undefined
+  // scopes so React.memo'd children won't re-render needlessly.
+  const completionStatus = useMemo(() => {
+    if (!project) return null;
+    return getCanvasCompletionStatus(
+      { ...project, canvas: normalizedCanvas },
+      project.gateNumber,
+    );
+  }, [project, normalizedCanvas]);
+
+  const missingCanvasKeys = useMemo(() => {
+    if (!completionStatus) return new Set<string>();
+    return new Set(
+      completionStatus.missing
+        .filter((field): field is Extract<RequiredField, { source: 'canvas' }> => field.source === 'canvas')
+        .map((field) => field.key),
+    );
+  }, [completionStatus]);
+
+  const ctaCopy = useMemo(() => {
+    if (!project || !completionStatus || completionStatus.scope !== 'commercial-full') {
+      return 'Complete your project brief to improve AI-PRISM scoring accuracy.';
+    }
+    if (completionStatus.complete) {
+      return 'Project brief complete — ready for gate review.';
+    }
+    const missingLabels = completionStatus.missing.map((field) => FIELD_LABELS[field.key]).join(', ');
+    return `Gate ${project.gateNumber} needs: ${missingLabels}.`;
+  }, [project, completionStatus]);
+
   const flushPendingCanvas = useCallback((persistImmediately = false) => {
     const pendingCanvas = pendingCanvasRef.current;
     const committedCanvas = committedCanvasRef.current;
@@ -224,10 +260,12 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
           </div>
         </div>
 
-        {/* Collapsed CTA — shown only when closed and no content */}
-        {!open && !hasContent && (
-          <p className="mt-1 text-xs text-muted-foreground italic">
-            Complete your project brief to improve AI-PRISM scoring accuracy.
+        {!open && (!hasContent || (completionStatus && !completionStatus.complete && completionStatus.scope === 'commercial-full')) && (
+          <p className="mt-1 flex items-center gap-1.5 text-xs italic text-muted-foreground">
+            {completionStatus && !completionStatus.complete && completionStatus.scope === 'commercial-full' && (
+              <AlertCircle aria-hidden className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+            )}
+            <span>{ctaCopy}</span>
           </p>
         )}
       </CardHeader>
@@ -247,14 +285,29 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
                     name={field.name}
                     render={({ field: rhfField }) => (
                       <FormItem>
-                        <FormLabel className="font-['Playfair_Display',serif] italic text-sm text-foreground/80 tracking-normal">
-                          {field.label}
-                          {field.name === 'competitiveLandscape' && (
-                            <span className="ml-1.5 text-[10px] font-sans not-italic text-amber-600 dark:text-amber-400 font-medium">
-                              Required for MA3 + PA3 scoring
+                        <div className="flex items-center gap-2">
+                          <FormLabel className="font-['Playfair_Display',serif] italic text-sm text-foreground/80 tracking-normal">
+                            {field.label}
+                          </FormLabel>
+                          {missingCanvasKeys.has(field.name) && (
+                            <span
+                              role="status"
+                              className="inline-flex items-center gap-1 text-[10px] font-sans not-italic font-medium text-amber-600 dark:text-amber-400"
+                            >
+                              <AlertCircle aria-hidden className="h-3 w-3" />
+                              Required for Gate {project.gateNumber}
                             </span>
                           )}
-                        </FormLabel>
+                          {!missingCanvasKeys.has(field.name) && completionStatus?.scope === 'commercial-full' && Boolean(rhfField.value?.trim()) && (
+                            <span
+                              role="status"
+                              className="inline-flex items-center gap-1 text-[10px] font-sans not-italic font-medium text-emerald-600 dark:text-emerald-400"
+                            >
+                              <CheckCircle2 aria-hidden className="h-3 w-3" />
+                              Complete
+                            </span>
+                          )}
+                        </div>
                         <FormControl>
                           <Textarea
                             {...rhfField}

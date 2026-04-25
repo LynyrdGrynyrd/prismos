@@ -542,7 +542,7 @@ export function calculateRov(possibilisticMean: number, successFactor: number): 
 **Acceptance criteria**:
 - Missing required canvas fields for current gate shown as warnings (not blocking)
 - Missing fields surface on Gate Health Dashboard as "Canvas incomplete"
-- Auto-save fires after 800ms debounce
+- Auto-save fires after 600ms debounce (reconciled to shipped code in B-1, 2026-04-25 — previously 800ms in spec)
 - Empty canvas state shows CTA with gate-specific guidance
 
 **Effort**: M (1 week, combined with AI-PRISM canvas work)
@@ -810,7 +810,7 @@ const AiScoresJsonSchema = z.object({
 **PromptGeneratorModal visual**: `bg-[#0d1f35]` navy, `font-mono text-amber-400`, `>_ PRISM PROMPT ENGINE v1.0` header.
 
 **Acceptance criteria**:
-- Canvas auto-saves on 800ms debounce
+- Canvas auto-saves on 600ms debounce (reconciled to shipped code in B-1)
 - Prompt modal stays open after copy (user needs to see it while switching tabs)
 - JSON paste shows parse status: loading → success ("20/20 scores parsed") → error
 - Manual entry tab mirrors existing PrismScoringForm pattern

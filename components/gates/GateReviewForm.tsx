@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { toast } from 'sonner';
-import { Plus, CheckSquare, Square, Check, X, Pause, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Plus, CheckSquare, Square, Check, X, Pause, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -13,6 +13,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useStore } from '@/store';
 import { DEFAULT_GATE_DELIVERABLES } from '@/types/gate-review';
 import type { GateReviewDecision, GateDeliverable } from '@/types/gate-review';
+import { FIELD_LABELS, getCanvasCompletionStatus } from '@/components/prism/canvas-validation';
 
 interface Props {
   projectId: string;
@@ -76,8 +77,16 @@ function buildInitialDeliverables(gateNumber: number): GateDeliverable[] {
 
 export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
   const addGateReview = useStore((s) => s.addGateReview);
+  const project = useStore((s) => s.prismProjects.find((p) => p.id === projectId));
 
   const gate = Math.max(1, Math.min(5, gateNumber)) as 1 | 2 | 3 | 4 | 5;
+
+  const canvasStatus = useMemo(
+    () => (project ? getCanvasCompletionStatus(project, gate) : null),
+    [project, gate],
+  );
+  const showCanvasWarning =
+    canvasStatus?.scope === 'commercial-full' && !canvasStatus.complete;
   const [deliverables, setDeliverables] = useState<GateDeliverable[]>(
     buildInitialDeliverables(gate),
   );
@@ -138,6 +147,23 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
 
   return (
     <form onSubmit={onSubmit} className="space-y-6" aria-label={`Gate ${gate} review form`}>
+      {showCanvasWarning && canvasStatus && (
+        <div
+          role="status"
+          className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
+        >
+          <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 flex-shrink-0" />
+          <div>
+            <p className="font-medium">Project brief incomplete for Gate {gate}.</p>
+            <p className="mt-0.5 text-xs text-amber-800 dark:text-amber-300">
+              Missing: {canvasStatus.missing.map((f) => FIELD_LABELS[f.key]).join(', ')}. The brief
+              informs PRISM scoring — completing it before the gate review is recommended but not
+              required.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* 1. Date */}
       <div className="space-y-1.5">
         <Label htmlFor="review-date">Review Date</Label>

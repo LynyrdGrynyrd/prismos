@@ -111,4 +111,57 @@ describe('ProjectDetailView', () => {
       }),
     );
   });
+
+  // -------------------------------------------------------------------------
+  // B-1: Canvas-incomplete badge surfaces near GateReviewsSection
+  // -------------------------------------------------------------------------
+
+  it('shows "Brief incomplete" badge near Gate Reviews when canvas missing required fields at current gate', () => {
+    useStore.setState({
+      prismProjects: [{ ...BASE_PROJECT, canvas: undefined }],
+    });
+    // Default canvas is undefined → scope='undefined-canvas' → NO badge.
+    // Now set a partial canvas at Gate 3 → 4 fields missing.
+    useStore.setState({
+      prismProjects: [
+        {
+          ...BASE_PROJECT,
+          canvas: { productDescription: 'X', targetMarket: '', valueProposition: '', technicalApproach: '', competitiveLandscape: '' },
+        },
+      ],
+    });
+    render(<ProjectDetailView projectId="proj-1" />);
+
+    expect(screen.getByText(/Brief incomplete \(\d\/\d\)/)).toBeInTheDocument();
+  });
+
+  it('shows "Brief complete" badge when all required fields filled at current gate', () => {
+    useStore.setState({
+      prismProjects: [
+        {
+          ...BASE_PROJECT,
+          canvas: {
+            productDescription: 'P',
+            targetMarket: 'T',
+            valueProposition: 'V',
+            technicalApproach: 'TA',
+            competitiveLandscape: 'CL',
+          },
+        },
+      ],
+    });
+    render(<ProjectDetailView projectId="proj-1" />);
+
+    expect(screen.getByText(/Brief complete/)).toBeInTheDocument();
+  });
+
+  it('shows neither badge for unsupported track (technology-development)', () => {
+    useStore.setState({
+      prismProjects: [{ ...BASE_PROJECT, trackType: 'technology-development' }],
+    });
+    render(<ProjectDetailView projectId="proj-1" />);
+
+    expect(screen.queryByText(/Brief incomplete/)).toBeNull();
+    expect(screen.queryByText(/Brief complete/)).toBeNull();
+  });
 });
