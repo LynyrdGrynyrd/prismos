@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { toast } from 'sonner';
-import { AlertTriangle, Plus, CheckSquare, Square, Check, X, Pause, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Plus, CheckSquare, Square, Check, X, Pause, RefreshCw, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useStore } from '@/store';
 import { DEFAULT_GATE_DELIVERABLES } from '@/types/gate-review';
-import type { GateReviewDecision, GateDeliverable } from '@/types/gate-review';
+import type { GateReviewDecision, GateDeliverable, GateReviewAttendee } from '@/types/gate-review';
 import { FIELD_LABELS, getCanvasCompletionStatus } from '@/components/prism/canvas-validation';
 
 interface Props {
@@ -91,6 +91,9 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
     buildInitialDeliverables(gate),
   );
   const [customLabel, setCustomLabel] = useState('');
+  const [attendees, setAttendees] = useState<GateReviewAttendee[]>([]);
+  const [attendeeName, setAttendeeName] = useState('');
+  const [attendeeRole, setAttendeeRole] = useState('');
 
   const {
     register,
@@ -130,12 +133,34 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
     setCustomLabel('');
   };
 
+  const addAttendee = () => {
+    const name = attendeeName.trim();
+    const role = attendeeRole.trim();
+    if (!name || !role) return;
+    setAttendees((prev) => [
+      ...prev,
+      { id: `att-${Date.now()}`, name, role, signedOff: false },
+    ]);
+    setAttendeeName('');
+    setAttendeeRole('');
+  };
+
+  const toggleSignOff = (id: string) => {
+    setAttendees((prev) =>
+      prev.map((a) => (a.id === id ? { ...a, signedOff: !a.signedOff } : a)),
+    );
+  };
+
+  const removeAttendee = (id: string) => {
+    setAttendees((prev) => prev.filter((a) => a.id !== id));
+  };
+
   const onSubmit = handleSubmit((values) => {
     addGateReview({
       projectId,
       gateNumber: gate,
       reviewDate: values.reviewDate,
-      attendees: [],
+      attendees,
       deliverables,
       decision: values.decision,
       rationale: values.rationale,
@@ -236,7 +261,94 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
         )}
       </div>
 
-      {/* 4. Deliverables */}
+      {/* 4. Attendees */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm font-medium">Attendees &amp; Sign-Off</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {attendees.length > 0 && (
+            <ul className="space-y-2" aria-label="Gate review attendees">
+              {attendees.map((att) => (
+                <li
+                  key={att.id}
+                  className="flex items-center gap-2 rounded-md border bg-card px-3 py-2"
+                >
+                  <Checkbox
+                    id={`att-signoff-${att.id}`}
+                    checked={att.signedOff}
+                    onCheckedChange={() => toggleSignOff(att.id)}
+                    aria-label={`${att.name} sign-off`}
+                  />
+                  <Label
+                    htmlFor={`att-signoff-${att.id}`}
+                    className="flex-1 cursor-pointer text-sm"
+                  >
+                    <span className="font-medium">{att.name}</span>
+                    <span className="ml-2 text-xs text-muted-foreground">{att.role}</span>
+                    {att.signedOff && (
+                      <span className="ml-2 inline-flex items-center gap-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                        <Check className="h-3 w-3" aria-hidden="true" />
+                        Signed off
+                      </span>
+                    )}
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => removeAttendee(att.id)}
+                    aria-label={`Remove ${att.name}`}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="min-w-[140px] flex-1">
+              <Label htmlFor="attendee-name" className="text-xs">Name</Label>
+              <Input
+                id="attendee-name"
+                value={attendeeName}
+                onChange={(e) => setAttendeeName(e.target.value)}
+                placeholder="e.g. A. Stakeholder"
+                className="h-8 text-sm"
+              />
+            </div>
+            <div className="min-w-[120px] flex-1">
+              <Label htmlFor="attendee-role" className="text-xs">Role</Label>
+              <Input
+                id="attendee-role"
+                value={attendeeRole}
+                onChange={(e) => setAttendeeRole(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addAttendee();
+                  }
+                }}
+                placeholder="e.g. Sponsor"
+                className="h-8 text-sm"
+              />
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={addAttendee}
+              disabled={!attendeeName.trim() || !attendeeRole.trim()}
+              aria-label="Add attendee"
+            >
+              <Plus className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+              Add
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* 5. Deliverables */}
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-sm font-medium">Deliverables Checklist</CardTitle>
@@ -292,7 +404,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
         </CardContent>
       </Card>
 
-      {/* 5. Minutes */}
+      {/* 6. Minutes */}
       <div className="space-y-1.5">
         <Label htmlFor="minutes-summary">Meeting Minutes (optional)</Label>
         <Textarea

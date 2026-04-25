@@ -238,7 +238,24 @@ _Pending_
 ### Batch B-4: Formal Gate Review Workflow
 
 ### Batch B-4: Formal Gate Review Workflow
-_Pending_
+**Shipped 2026-04-25.**
+
+**Discovery**: `GateReviewForm`, `GateReviewHistory`, the `gate-review-slice`, and the `GateReviewRecord` schema (incl. attendees + deliverables types) were already shipped. The form was hardcoding `attendees: []` even though the schema supported sign-off. No tests existed for the slice or the history component.
+
+**What landed:**
+- `store/__tests__/gate-review-slice.test.ts` (new, 11 tests) — addGateReview generates id+timestamps; updateGateReview patches + bumps updatedAt; deleteGateReview filters; loadGateReviews hydrates from localStorage with safeParse silent recovery for invalid records and graceful fallback on malformed JSON.
+- `components/gates/__tests__/GateReviewHistory.test.tsx` (new, 12 tests) — loading/empty/hydrated states, projectId filter, newest-first sort, all 4 decision badges, rationale truncation+expand, and the new deliverables/sign-off badges.
+- `components/gates/GateReviewForm.tsx`: added a 4th form section "Attendees & Sign-Off" with name/role inputs, add/remove, and per-attendee signed-off checkbox. Now persists `attendees` (was hardcoded empty).
+- `components/gates/GateReviewHistory.tsx`: collapsed-card header now shows "X/Y deliverables" badge (color+icon: emerald check when all complete, amber clipboard otherwise) and "X/Y signed" badge (Users icon) when each array is non-empty. Expanded view adds an Attendees list with sign-off icons.
+
+**Tests added (16):** 11 gate-review-slice + 5 new GateReviewHistory (3 existing tests retained: loading, empty, sort, etc).
+
+**Decisions worth remembering:**
+- Attendee schema (`{ id, name, role, signedOff }`) already existed — the form just wasn't wiring it. This is a 90% UI gap, not a 90% schema gap. Worth keeping in mind when other schema fields look "underused."
+- Deliverables and sign-off are separate badges (not a single combined "review readiness" score) so each surface signals a different organizational concern. Cooper's "gates with teeth" rule cares about decisions made with evidence — separate badges keep the evidence visible.
+- **Deferred to a follow-up batch** (B-4.5): overdue detection. Spec calls for `scheduledDate` past + `status !== 'completed'` but `GateReviewRecord` has no `scheduledDate` field — that requires schema migration + UI for scheduling reviews ahead of the actual review event. Out of scope for B-4's "wire what's already half-built" framing.
+
+### Batch B-5: Project Charter Template + Roadmap Timeline
 
 ### Batch B-5: Project Charter Template + Roadmap Timeline
 _Pending_

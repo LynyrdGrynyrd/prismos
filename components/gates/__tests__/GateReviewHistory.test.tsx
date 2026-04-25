@@ -1,0 +1,186 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useStore } from '@/store';
+import { GateReviewHistory } from '../GateReviewHistory';
+import type { GateReviewRecord } from '@/types/gate-review';
+
+function review(overrides: Partial<GateReviewRecord> = {}): GateReviewRecord {
+  return {
+    id: `gr-${Math.random().toString(36).slice(2, 8)}`,
+    projectId: 'p1',
+    gateNumber: 3,
+    reviewDate: '2026-04-15',
+    attendees: [],
+    deliverables: [],
+    decision: 'go',
+    rationale: 'Solid go decision after review.',
+    createdAt: '2026-04-15T00:00:00.000Z',
+    updatedAt: '2026-04-15T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
+function setReviews(reviews: GateReviewRecord[], hydrated = true) {
+  useStore.setState({
+    gateReviews: reviews,
+    isGateReviewsHydrated: hydrated,
+    loadGateReviews: vi.fn(),
+  });
+}
+
+describe('GateReviewHistory', () => {
+  beforeEach(() => {
+    useStore.setState({ gateReviews: [], isGateReviewsHydrated: false });
+  });
+
+  it('shows loading state when reviews not yet hydrated', () => {
+    setReviews([], false);
+    render(<GateReviewHistory projectId="p1" />);
+    expect(screen.getByText(/Loading gate reviews/i)).toBeInTheDocument();
+  });
+
+  it('triggers loadGateReviews on mount when not hydrated', () => {
+    const loadFn = vi.fn();
+    useStore.setState({
+      gateReviews: [],
+      isGateReviewsHydrated: false,
+      loadGateReviews: loadFn,
+    });
+    render(<GateReviewHistory projectId="p1" />);
+    expect(loadFn).toHaveBeenCalled();
+  });
+
+  it('shows empty state when hydrated but no reviews exist', () => {
+    setReviews([]);
+    render(<GateReviewHistory projectId="p1" />);
+    expect(screen.getByText(/No gate reviews recorded yet/i)).toBeInTheDocument();
+  });
+
+  it('filters reviews by projectId (hides reviews for other projects)', () => {
+    setReviews([
+      review({ id: 'mine', projectId: 'p1', rationale: 'Mine' }),
+      review({ id: 'theirs', projectId: 'p2', rationale: 'Theirs' }),
+    ]);
+    render(<GateReviewHistory projectId="p1" />);
+    expect(screen.getByText('Mine')).toBeInTheDocument();
+    expect(screen.queryByText('Theirs')).toBeNull();
+  });
+
+  it('sorts reviews newest-first by reviewDate', () => {
+    setReviews([
+      review({ id: 'old', reviewDate: '2026-01-01', rationale: 'Older review entry.' }),
+      review({ id: 'new', reviewDate: '2026-04-01', rationale: 'Newer review entry.' }),
+    ]);
+    render(<GateReviewHistory projectId="p1" />);
+    const list = screen.getByRole('list', { name: /gate review history/i });
+    const items = within(list).getAllByRole('listitem');
+    expect(items[0]!.textContent).toMatch(/Newer review entry/);
+    expect(items[1]!.textContent).toMatch(/Older review entry/);
+  });
+
+  it('renders all 4 decision types with correct labels', () => {
+    setReviews([
+      review({ decision: 'go', rationale: 'go review one' }),
+      review({ decision: 'kill', rationale: 'kill review two' }),
+      review({ decision: 'hold', rationale: 'hold review three' }),
+      review({ decision: 'recycle', rationale: 'recycle review four' }),
+    ]);
+    render(<GateReviewHistory projectId="p1" />);
+    expect(screen.getByText('Go')).toBeInTheDocument();
+    expect(screen.getByText('Kill')).toBeInTheDocument();
+    expect(screen.getByText('Hold')).toBeInTheDocument();
+    expect(screen.getByText('Recycle')).toBeInTheDocument();
+  });
+
+  it('truncates long rationales and shows full text when expanded', () => {
+    const longRationale = 'A'.repeat(200);
+    setReviews([review({ rationale: longRationale })]);
+    render(<GateReviewHistory projectId="p1" />);
+
+    expect(screen.getByText(/A{120}\.\.\./)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /expand review details/i }));
+
+    expect(screen.getByText(longRationale)).toBeInTheDocument();
+  });
+
+  it('shows deliverables and minutes only when expanded', () => {
+    setReviews([
+      review({
+        rationale: 'rationale text',
+        deliverables: [
+          { id: 'd1', label: 'VoC research', required: true, complete: true },
+          { id: 'd2', label: 'Risk plan', required: true, complete: false },
+        ],
+        minutesSummary: 'Discussed mitigations',
+      }),
+    ]);
+    render(<GateReviewHistory projectId="p1" />);
+
+    expect(screen.queryByText('VoC research')).toBeNull();
+    expect(screen.queryByText(/Discussed mitigations/)).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /expand review details/i }));
+
+    expect(screen.getByText('VoC research')).toBeInTheDocument();
+    expect(screen.getByText('Risk plan')).toBeInTheDocument();
+    expect(screen.getByText(/Discussed mitigations/)).toBeInTheDocument();
+  });
+
+  it('renders deliverables progress badge "X/Y deliverables" in collapsed header', () => {
+    setReviews([
+      review({
+        deliverables: [
+          { id: 'd1', label: 'A', required: true, complete: true },
+          { id: 'd2', label: 'B', required: true, complete: false },
+          { id: 'd3', label: 'C', required: true, complete: true },
+        ],
+      }),
+    ]);
+    render(<GateReviewHistory projectId="p1" />);
+    expect(screen.getByLabelText(/2 of 3 deliverables complete/i)).toBeInTheDocument();
+    expect(screen.getByText(/2\/3 deliverables/)).toBeInTheDocument();
+  });
+
+  it('renders sign-off badge "X/Y signed" when attendees exist', () => {
+    setReviews([
+      review({
+        attendees: [
+          { id: 'a1', name: 'Alex', role: 'Sponsor', signedOff: true },
+          { id: 'a2', name: 'Beth', role: 'Reviewer', signedOff: false },
+        ],
+      }),
+    ]);
+    render(<GateReviewHistory projectId="p1" />);
+    expect(screen.getByLabelText(/1 of 2 attendees signed off/i)).toBeInTheDocument();
+    expect(screen.getByText(/1\/2 signed/)).toBeInTheDocument();
+  });
+
+  it('shows attendees list with sign-off icons in expanded view', () => {
+    setReviews([
+      review({
+        attendees: [
+          { id: 'a1', name: 'Alex Reviewer', role: 'Sponsor', signedOff: true },
+          { id: 'a2', name: 'Beth Reviewer', role: 'PM', signedOff: false },
+        ],
+      }),
+    ]);
+    render(<GateReviewHistory projectId="p1" />);
+
+    expect(screen.queryByText('Alex Reviewer')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /expand review details/i }));
+
+    expect(screen.getByText('Alex Reviewer')).toBeInTheDocument();
+    expect(screen.getByText('Beth Reviewer')).toBeInTheDocument();
+    expect(screen.getByLabelText('Signed off')).toBeInTheDocument();
+    expect(screen.getByLabelText('Pending sign-off')).toBeInTheDocument();
+  });
+
+  it('does NOT render deliverables/sign-off badges when both arrays empty', () => {
+    setReviews([review({ attendees: [], deliverables: [] })]);
+    render(<GateReviewHistory projectId="p1" />);
+    expect(screen.queryByText(/deliverables/)).toBeNull();
+    expect(screen.queryByText(/signed/)).toBeNull();
+  });
+});

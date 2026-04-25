@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
-import { Check, X, Pause, RefreshCw, ChevronDown, ChevronUp, ClipboardList } from 'lucide-react';
+import { Check, X, Pause, RefreshCw, ChevronDown, ChevronUp, ClipboardList, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { useStore } from '@/store';
@@ -51,6 +51,12 @@ function ReviewCard({ review }: { review: GateReviewRecord }) {
       ? review.rationale.slice(0, 120) + '...'
       : review.rationale;
 
+  const totalDeliverables = review.deliverables.length;
+  const completeDeliverables = review.deliverables.filter((d) => d.complete).length;
+  const allComplete = totalDeliverables > 0 && completeDeliverables === totalDeliverables;
+  const totalSignOffs = review.attendees.length;
+  const signedOffCount = review.attendees.filter((a) => a.signedOff).length;
+
   return (
     <div className="relative pl-6">
       {/* Timeline dot */}
@@ -75,6 +81,36 @@ function ReviewCard({ review }: { review: GateReviewRecord }) {
                   {meta.icon}
                   {meta.label}
                 </Badge>
+                {totalDeliverables > 0 && (
+                  <Badge
+                    variant="outline"
+                    role="status"
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium ${
+                      allComplete
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300'
+                        : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300'
+                    }`}
+                    aria-label={`${completeDeliverables} of ${totalDeliverables} deliverables complete`}
+                  >
+                    {allComplete ? (
+                      <Check className="h-3 w-3" aria-hidden="true" />
+                    ) : (
+                      <ClipboardList className="h-3 w-3" aria-hidden="true" />
+                    )}
+                    {completeDeliverables}/{totalDeliverables} deliverables
+                  </Badge>
+                )}
+                {totalSignOffs > 0 && (
+                  <Badge
+                    variant="outline"
+                    role="status"
+                    className="inline-flex items-center gap-1 border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300"
+                    aria-label={`${signedOffCount} of ${totalSignOffs} attendees signed off`}
+                  >
+                    <Users className="h-3 w-3" aria-hidden="true" />
+                    {signedOffCount}/{totalSignOffs} signed
+                  </Badge>
+                )}
               </div>
               <p className="text-sm text-muted-foreground">
                 {expanded ? review.rationale : rationaleExcerpt}
@@ -98,6 +134,28 @@ function ReviewCard({ review }: { review: GateReviewRecord }) {
 
           {expanded && (
             <div className="mt-4 space-y-4 border-t pt-4">
+              {/* Attendees */}
+              {review.attendees.length > 0 && (
+                <div>
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Attendees
+                  </p>
+                  <ul className="space-y-1" aria-label="Attendees">
+                    {review.attendees.map((att) => (
+                      <li key={att.id} className="flex items-center gap-2 text-sm">
+                        {att.signedOff ? (
+                          <Check className="h-3.5 w-3.5 text-emerald-600" aria-label="Signed off" />
+                        ) : (
+                          <ClipboardList className="h-3.5 w-3.5 text-muted-foreground" aria-label="Pending sign-off" />
+                        )}
+                        <span className="font-medium">{att.name}</span>
+                        <span className="text-xs text-muted-foreground">{att.role}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
               {/* Deliverables */}
               {review.deliverables.length > 0 && (
                 <div>
