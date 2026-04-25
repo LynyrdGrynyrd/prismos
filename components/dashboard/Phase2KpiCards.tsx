@@ -7,6 +7,7 @@ import {
   calculatePortfolioBalance,
   calculatePortfolioNpvi,
 } from '@/lib/portfolio-balance';
+import { calculatePortfolioTtm } from '@/lib/time-to-market';
 import { KpiCard } from '@/components/shared/KpiCard';
 import type { KpiCardProps } from '@/components/shared/KpiCard';
 import type { GridlockResult } from '@/lib/gridlock';
@@ -55,6 +56,8 @@ export function Phase2KpiCards({
     [projects, portfolioRevenue, npviLookbackYears],
   );
 
+  const ttm = useMemo(() => calculatePortfolioTtm(projects), [projects]);
+
   const gridlockTone: KpiCardProps['tone'] =
     gridlock.severity === 'critical' ? 'rose' : gridlock.severity === 'warning' ? 'amber' : 'emerald';
 
@@ -92,8 +95,13 @@ export function Phase2KpiCards({
           ? 'amber'
           : 'rose';
 
+  // TTM tone: Cooper notes top-quartile firms launch ~40% faster than median.
+  // Without an industry-pegged anchor we use a relative band: more launches = more confidence.
+  // Slate when no completed launches yet; otherwise emerald (informational, not a pass/fail KPI).
+  const ttmTone: KpiCardProps['tone'] = ttm.medianActualDays === null ? 'slate' : 'emerald';
+
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7">
       <KpiCard
         title="Pipeline Health"
         value={`${gridlock.activeCount}/${gridlock.threshold}`}
@@ -143,6 +151,17 @@ export function Phase2KpiCards({
             : `% revenue from products launched in last ${npviLookbackYears} yrs (best-in-class: 25-32%)`
         }
         index={5}
+      />
+      <KpiCard
+        title="Median TTM"
+        value={ttm.medianActualDays === null ? '—' : `${ttm.medianActualDays}d`}
+        tone={ttmTone}
+        hint={
+          ttm.medianActualDays === null
+            ? 'No completed launches yet — set actualLaunchDate to populate'
+            : `Median creation→launch across ${ttm.completedTtm.length} completed projects`
+        }
+        index={6}
       />
     </div>
   );

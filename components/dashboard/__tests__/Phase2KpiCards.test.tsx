@@ -31,7 +31,7 @@ function metrics(overrides: Partial<RdMetrics> = {}): RdMetrics {
 }
 
 describe('Phase2KpiCards', () => {
-  it('renders all six NPPM-panel KPIs (Phase 1 quick wins + Pipeline Balance + NPVI)', () => {
+  it('renders all seven NPPM-panel KPIs (incl. Median TTM)', () => {
     render(
       <Phase2KpiCards
         projects={[makeProject({ gate: 3 })]}
@@ -48,6 +48,40 @@ describe('Phase2KpiCards', () => {
     expect(screen.getByText('On-Time Gate Rate')).toBeInTheDocument();
     expect(screen.getByText('Pipeline Balance')).toBeInTheDocument();
     expect(screen.getByText('NPVI')).toBeInTheDocument();
+    expect(screen.getByText('Median TTM')).toBeInTheDocument();
+  });
+
+  it('renders Median TTM em-dash + hint when no completed launches', () => {
+    render(
+      <Phase2KpiCards
+        projects={[makeProject({ gate: 3 })]}
+        portfolioRevenue={1_000_000}
+        gridlockThreshold={10}
+        gridlock={gridlock()}
+        metrics={metrics()}
+      />,
+    );
+    expect(screen.getByText(/No completed launches yet/i)).toBeInTheDocument();
+  });
+
+  it('renders Median TTM days when projects have actualLaunchDate', () => {
+    const launched = {
+      ...makeProject({ gate: 5 }),
+      id: 'launched',
+      status: 'completed' as const,
+      createdAt: '2024-01-01T00:00:00.000Z',
+      actualLaunchDate: '2024-12-31',
+    };
+    render(
+      <Phase2KpiCards
+        projects={[launched]}
+        portfolioRevenue={1_000_000}
+        gridlockThreshold={10}
+        gridlock={gridlock()}
+        metrics={metrics()}
+      />,
+    );
+    expect(screen.getByText('365d')).toBeInTheDocument();
   });
 
   it('renders Pipeline Balance em-dash + "Configure strategic buckets" hint when no buckets configured', () => {

@@ -218,7 +218,24 @@ _Pending_
 - Grid layout shifted from `lg:grid-cols-4` to `lg:grid-cols-3 xl:grid-cols-6` to keep cards readable at 6 items.
 
 ### Batch B-3: Time-to-Market + Newness/Risk Matrix
-_Pending_
+**Shipped 2026-04-25.**
+
+**Discovery**: Both lib functions (`lib/time-to-market.ts` with calculateProjectTtm + calculatePortfolioTtm; `lib/newness-matrix.ts` with buildNewnessMatrixPoints + summarizeRiskDistribution) and both UI components (`TtmTimelineBar` on ProjectDetailView; `NewnessRiskMatrix` on the Portfolio page) were already shipped in earlier work. Real B-3 scope was test-coverage gap closure + the missing dashboard surface for portfolio-level TTM.
+
+**What landed:**
+- `components/pipeline/__tests__/TtmTimelineBar.test.tsx` (new, 7 tests) — covers launched-state with actual days, slippage callouts (early/late), no-launch-date empty state, in-progress progressbar, "Behind schedule" callout, and missing-project guard.
+- `components/portfolio/__tests__/NewnessRiskMatrix.test.tsx` (new, 7 tests) — covers empty-state CTA (zero and one project), 3×3 matrix render, risk-distribution legend with all 4 zones, Unclassified count, low-risk count derivation, and store-fallback when no projects prop.
+- `components/dashboard/Phase2KpiCards.tsx` extended from 6 → 7 cards: added Median TTM card sourced from `calculatePortfolioTtm(projects).medianActualDays`. Em-dash + actionable hint when no completed launches; days + count hint when present. Grid shifted to xl:grid-cols-7.
+- `components/dashboard/__tests__/Phase2KpiCards.test.tsx`: 2 new tests covering the Median TTM card (em-dash empty state + populated days display).
+
+**Tests added (16):** 7 TtmTimelineBar + 7 NewnessRiskMatrix + 2 Phase2KpiCards.
+
+**Decisions worth remembering:**
+- TTM tone is informational (slate when null, emerald otherwise), not pass/fail. Cooper's "top firms 40% faster than median" benchmark needs an industry anchor that we don't have in-app yet — promoting that to a tone band would be misleading. Annotation-only for now.
+- NewnessRiskMatrix empty-state requires ≥2 classified projects (not ≥1) — matches the original component contract; classified=1 still renders the CTA.
+- TtmTimelineBar uses `vi.useFakeTimers()` + `vi.setSystemTime()` for the in-progress + behind-schedule cases since "elapsed days" is computed against now.
+
+### Batch B-4: Formal Gate Review Workflow
 
 ### Batch B-4: Formal Gate Review Workflow
 _Pending_

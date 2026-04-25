@@ -48,8 +48,8 @@ All 7 quick wins shipped as of 2026-04-25. Test coverage added in the same accur
 
 | Feature | Description | Source | Effort |
 |-|-|-|-|
-| Time-to-market tracker | `targetLaunchDate` vs. `actualLaunchDate` (Phase 2 planned) per project. TTM KPI card (actual vs. reference). Best-in-class benchmark (Cooper: top firms 40% faster). | R17 §1 | M |
-| Newness / Risk Matrix | 3×3 grid: Technology Newness × Market Newness (Roberts & Berry 1985). Color-coded risk zones (Low → Very High). Bubble size = resource requirement. Uses `technologyNewness` + `marketNewness` fields. Rendered with Recharts ScatterChart. | R15 §Q1, §Medium #1 | M |
+| Time-to-market tracker | **Shipped (B-3, 2026-04-25)** — `lib/time-to-market.ts` + `TtmTimelineBar` (per-project, in `ProjectDetailView`) + Median TTM KPI on dashboard. Slippage callouts (early/late vs target). | R17 §1 | M |
+| Newness / Risk Matrix | **Shipped (B-3, 2026-04-25)** — `lib/newness-matrix.ts` + `components/portfolio/NewnessRiskMatrix.tsx` on the Portfolio page. 3×3 SVG grid, bubble size = resourcesRemaining, distribution legend. | R15 §Q1, §Medium #1 | M |
 | Budget variance tracking | **Shipped** — `actualCostByStage` vs `plannedCostByStage` per stage. `BudgetVarianceCard` with color+icon variance badge in `ProjectDetailView`. Lib: `lib/budget-variance.ts`. | R17 §1 | S |
 | R&D Intensity metric | R&D spend / revenue as a portfolio-level KPI. Benchmarkable against industry peers. Requires portfolio-level revenue input in settings. | R17 §1 | S |
 | Stage-gated canvas fields | **Shipped 2026-04-25 (B-1 + B-1.5)** — all 4 variants. See Phase 1 quick win #6. | R18 §4 | M |
