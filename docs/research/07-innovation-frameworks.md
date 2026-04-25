@@ -233,7 +233,7 @@ Portfolio-level and program-level KPIs that AI-PRISM should track or be able to 
 
 | KPI | Formula | Benchmark |
 |-|-|-|
-| NPVI | % annual sales from NPs in last 5 years | 22–28% (IRI/APQC) |
+| NPVI | % annual sales from NPs in last 5 years | **25–32%** best-in-class (IRI 2020 + Cooper 2024; `data/constants.ts` NPVI_BENCHMARK_LOW/HIGH) |
 | NPD Success Rate | % approved projects meeting profit objectives | 41% (IRI) to 60% (APQC) |
 | Time-to-Market | Months from Gate 1 to commercial launch | Varies by industry |
 | R&D ROI | Revenue from NPs / R&D investment (5-year lag) | 3–5× target |

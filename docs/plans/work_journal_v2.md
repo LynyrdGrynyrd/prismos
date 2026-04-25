@@ -311,6 +311,20 @@ _Pending_
 - Add `@see docs/research/sources/cooper-*.md` lines to lib/ JSDoc to close the broken code↔source layer (knowledge-graph quick win).
 - 22 fully orphan source files (knowledge-graph finding) — either link them from the right reports or move them to an archive directory.
 
+### Buckwild Plan C — Follow-up Pass (2026-04-25)
+
+Closed three of the five buckwild deferrals in a quick post-session pass:
+
+1. **Report 02 Gate-2 ECV typo fix.** The audit's "stray F×Pf" finding was confirmed; the report had `S×Ps - C×Pt - V×Pd - F×Pf - F` (incorrectly multiplying sunk feasibility cost F by Pf). Replaced with both the compact `(S×Ps - C×Pt - V×Pd - D) × Pf - F` form and the equivalent expanded form that matches `lib/financial-calculator.ts` Gate 2 branch. Added explicit reconciliation note + cross-link to the code's source-of-truth implementation.
+2. **NPVI benchmark standardization.** Reports 04 and 07 cited "22-28%" — superseded by the 25-32% standard already in `data/constants.ts` NPVI_BENCHMARK_LOW/HIGH and the dashboard tone bands. Both reports updated; explicit "older docs cited 22-28% — superseded as of 2026-04-25" notes added so future readers know which ranges are stale.
+3. **Code↔source JSDoc layer closure (highest-traffic citations only).** Added `@see docs/research/sources/cooper-*.md` lines to: `calculatePs` (cooper-2025-rtm-prism-validation, cooper-2024-ai-npd-rtm), `calculateNpvi` (cooper-2024-ai-npd-rtm + 02-ecv-financial-models.md), `calculateEcvForGate` (cooper-2023-ecv-high-uncertainty + 02-ecv-financial-models.md). These three functions account for the majority of Cooper-attributed math the user touches. Broader coverage is a future incremental pass.
+
+**Still deferred:**
+- Wiki page "Last updated" stamps refresh (each wiki page needs content review per page; not just a date bump).
+- 22 orphan source files (decision-per-source: link from a report or move to an archive subdirectory).
+
+Verified: 1383 tests still pass; tsc clean.
+
 ### Batch B-6: Post-Launch Reviews + PRISM Weight Recalibration
 _Pending_
 

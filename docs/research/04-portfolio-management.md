@@ -185,7 +185,7 @@ Roadmapping provides a 3–5 year forward view of what the firm intends to devel
 - **Budget performance:** Actual spend vs. approved stage budget.
 
 ### Portfolio-Level Metrics
-- **NPVI:** % of annual sales from products launched in the last 5 years. Benchmark: 22–28%.
+- **NPVI:** % of annual sales from products launched in the last 5 years. Best-in-class benchmark: **25–32%** (IRI 2020 + Cooper 2024; aligned with `data/constants.ts` NPVI_BENCHMARK_LOW/HIGH and the dashboard NPVI tone bands). Older PrismOS docs cited 22–28% — superseded by the 25–32% standard as of 2026-04-25.
 - **Success rate:** % of approved projects that meet profit objectives. Benchmark: 41–60%.
 - **Balance score:** % of resources going to each bucket vs. target. Deviation > 10 percentage points triggers strategic review.
 - **Pipeline load ratio:** Total requested FTEs / available FTEs. Target ≤ 1.0. Above 1.3 is gridlock territory.

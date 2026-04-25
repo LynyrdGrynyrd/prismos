@@ -196,6 +196,8 @@ export function calculateTotalPrismScore(
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4). Figure 2.
  * @see Cooper, R.G. (2024). "AI-PRISM." PDMA kHUB. Figure 1.
  * @see docs/research/14-ps-reconstruction.md
+ * @see docs/research/sources/cooper-2025-rtm-prism-validation.md
+ * @see docs/research/sources/cooper-2024-ai-npd-rtm.md
  */
 export function calculatePs(prismScore: number, model: PsModelConfig): number {
   let raw: number;

@@ -79,6 +79,8 @@ export function calculatePV(
  * @returns Gate-specific ECV value, or null if gateNumber === 1.
  *
  * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
+ * @see docs/research/02-ecv-financial-models.md (in-repo gate formula reference)
+ * @see docs/research/sources/cooper-2023-ecv-high-uncertainty.md
  */
 export function calculateEcvForGate(
   gateNumber: number,
@@ -421,6 +423,8 @@ export function calculateTechProbability(factors: {
  *
  * @see Industrial Research Institute (IRI) (2020). "Industrial R&D Survey." (25-32% best-in-class benchmark)
  * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA. (NPVI definition + portfolio context)
+ * @see docs/research/02-ecv-financial-models.md (in-repo NPVI section + benchmark history)
+ * @see docs/research/sources/cooper-2024-ai-npd-rtm.md
  */
 export function calculateNpvi(
   launchedProducts: { launchDate: string; annualRevenue: number }[],

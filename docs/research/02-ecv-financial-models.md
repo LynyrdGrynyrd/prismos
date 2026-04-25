@@ -41,9 +41,20 @@ Where:
 
 **Gate 2 (Feasibility — adds Feasibility stage cost F):**
 ```
-ECV = S × Ps - C × Pt - V × Pd - F × Pf - F
+ECV = (S × Ps - C × Pt - V × Pd - D) × Pf - F
 ```
-Where `Pf` = probability Feasibility stage yields a positive result, `F` = cost of Stage 2 Feasibility work.
+Equivalent expanded form (matches `lib/financial-calculator.ts` Gate 2 branch):
+```
+ECV = S × Ps × Pf - C × Pt × Pf - V × Pd × Pf - D × Pf - F
+```
+Where `Pf` = probability Feasibility stage yields a positive result, `F` = cost of
+Stage 2 Feasibility work, `D` = subsequent development cost. The decision-tree
+expansion multiplies all post-Feasibility cashflows by `Pf` (the probability we
+ever reach them) and subtracts `F` (the sunk feasibility cost). An earlier
+revision of this report had `... - F × Pf - F` which is incorrect — `F` is a
+sunk cost regardless of feasibility outcome and should not be multiplied by `Pf`.
+Reconciled 2026-04-25 against the code's source-of-truth implementation
+(see `lib/financial-calculator.ts:107-119`).
 
 **Gate 1:** Too early for reliable financial analysis. Use a scorecard instead (PRISM or similar).
 
