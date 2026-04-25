@@ -20,7 +20,7 @@
 | Pipeline grid view | Sortable, filterable table: Stage, Innovation Type, Status, TRL, PRISM, Ps, ECV, PI. |
 | Project detail drawer | Summary, PRISM scoring, financials, cash flow, ECV formula reference, AI prompts tab. |
 | Ideas pipeline | Separate Kanban for pre-Stage-Gate ideas. |
-| Gate health dashboard | Gate criteria status across all active projects. |
+| Gate health metrics (lib) | `calculateGateHealth` in lib/portfolio-analytics.ts (kill rate, avg must-meet pass rate, gates-with-teeth flag). No dedicated dashboard component — surfaced via Phase2KpiCards + GateReviewForm. |
 | Methodology Hub | 8 Cooper framework pages + 4 complementary frameworks with formulas and citations. |
 | AI-PRISM prompt generation | LLM-ready prompts (PRISM eval, portfolio analysis, gate review) for copy-paste to any AI. |
 | Guided tour | driver.js 5-step opt-in tour. EmptyStateActions on first visit. |

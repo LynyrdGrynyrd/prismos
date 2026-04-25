@@ -1,5 +1,11 @@
 # Navigation Architecture — PIC InnovationOS
 
+> **Historical document — describes the legacy PIC InnovationOS navigation.**
+> PrismOS routes are different: `/dashboard /pipeline /portfolio /scenarios /ideas /methodology /settings`
+> (plus `/sign-in /sign-up /auth/mfa-setup` from Phase 4 Better Auth). The Health Strip and PIC-specific
+> sidebar items below (Risk / Impact / Revenue / Workforce / IP / Assets / Reports) are NOT present in
+> PrismOS.
+
 ## Layout
 
 ```

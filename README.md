@@ -17,7 +17,8 @@ PrismOS is a free, open-source innovation portfolio management platform built on
 - **12 Methodology Pages** -- Interactive reference for PRISM, ECV, Strategic Buckets, Gates with Teeth, NPVI, Design Thinking, JTBD, Lean Startup, and more.
 - **AI Prompt Generation** -- Generate structured prompts for LLM-assisted project evaluation. Copy to clipboard and paste into any AI tool.
 - **Guided Tour** -- Opt-in walkthrough of all major features for new users.
-- **Zero Infrastructure** -- Runs entirely in the browser with localStorage. No account, no database, no credit card.
+- **Zero Infrastructure** -- Runs entirely in the browser with localStorage by default. No account, no database, no credit card.
+- **Optional Self-Hosted Mode** -- Opt-in DB+Auth mode (Drizzle ORM + libsql/SQLite, Better Auth with passkeys + TOTP) for multi-user teams; Caddy TLS, Docker compose included.
 
 ## Quick Start
 
@@ -46,8 +47,11 @@ One click. Free tier. No configuration needed.
 | UI | shadcn/ui + Tailwind CSS 3 |
 | Charts | Recharts 3 |
 | Validation | Zod 3 |
-| Testing | Vitest + React Testing Library |
-| Deployment | Vercel |
+| Testing | Vitest + React Testing Library + vitest-axe |
+| Persistence (default) | localStorage (zero-infrastructure) |
+| Persistence (opt-in) | Drizzle ORM + libsql / SQLite (Phase 4) |
+| Auth (opt-in) | Better Auth + passkeys + TOTP 2FA (Phase 4) |
+| Deployment | Vercel (default), Docker + Caddy (self-hosted) |
 
 ## Cooper Attribution
 

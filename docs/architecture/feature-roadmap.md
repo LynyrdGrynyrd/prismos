@@ -1,5 +1,10 @@
 # Feature Roadmap — PIC InnovationOS
 
+> **Historical document — superseded by `docs/ROADMAP.md` for PrismOS.**
+> This file is the legacy PIC InnovationOS roadmap (consortium / federal-funding / EDA scope).
+> PrismOS evolved out of the PIC fork and has its own roadmap. Do not treat anything below
+> as the PrismOS feature backlog.
+
 > Generated from two multi-agent brainstorm sessions (2026-03-15). Round 1: five agents (Director, Sustainability, AI/Data, Governance, Ecosystem). Round 2: five research agents (Innovation Management, Consortium Best Practices, Public-Private Partnerships, Regional Economic Development, Tech Transfer & IP). 58 raw proposals deduplicated into 39 distinct features.
 
 ## Status Key

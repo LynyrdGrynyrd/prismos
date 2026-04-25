@@ -33,7 +33,12 @@ interface Repository {
 }
 ```
 
-## localStorage Implementation (Day 1)
+## Legacy localStorage Implementation (PIC fork)
+
+> The `pic-ios-*` keys below are **legacy PIC InnovationOS** keys. PrismOS uses `prismos-*`
+> keys (see `store/prism-storage.ts`, e.g. `prismos-prism-projects`, `prismos-prism-ideas`,
+> `prismos-prism-portfolio`). The legacy repo abstraction is preserved for backward
+> compatibility but new code uses the DAL (`lib/dal-*.ts`) per the banner above.
 
 ```typescript
 function createLocalStorageRepo(): Repository {

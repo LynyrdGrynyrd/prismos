@@ -9,6 +9,7 @@ function gridlock(overrides: Partial<GridlockResult> = {}): GridlockResult {
   return {
     activeCount: 3,
     threshold: 10,
+    isGridlocked: false,
     severity: 'ok',
     message: '',
     ...overrides,
@@ -20,9 +21,11 @@ function metrics(overrides: Partial<RdMetrics> = {}): RdMetrics {
     killRate: 0.35,
     hitRate: 0.6,
     onTimeGateRate: 0.7,
+    cycleTime: null,
     rdIntensity: null,
-    rdpRatio: null,
-    npmRatio: null,
+    activeCount: 1,
+    killedCount: 0,
+    launchedCount: 0,
     ...overrides,
   };
 }

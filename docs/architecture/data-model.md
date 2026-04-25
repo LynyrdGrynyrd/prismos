@@ -1,5 +1,11 @@
 # Data Model — PIC InnovationOS
 
+> **Historical document — describes the legacy PIC InnovationOS `Project` schema.**
+> The PrismOS canonical schema is `PrismProject` in `types/prism-project.ts` (different shape:
+> `processVariant`, `trackType`, `gateNumber`, `canvas`, `prismEvaluations`, etc.). The legacy
+> `Project` type in `types/project.ts` is preserved for backward compatibility but is no longer
+> the source of truth for new development.
+
 ## Design Principle
 
 InnovationOS's `Project` type is the single source of truth. PRISM evaluations are nested per-project. PIC's portfolio-level data (governance, KPIs, partners) lives in a separate store slice.
@@ -101,7 +107,9 @@ interface Financials {
 interface Calculations {
   mainScores: Record<string, number>;  // criterionId → weighted score
   totalScore: number;
-  ps: number;   // Probability of Success (%): Ps = max(0, min(100, 1.29 × totalScore - 27.61))
+  ps: number;   // Probability of Success (%) — DEPRECATED COEFFICIENTS in this snippet.
+                // CLAUDE.md "Ps Model: Lookup Table Default" forbids slope=1.29/intercept=-27.61.
+                // PrismOS uses DEFAULT_PS_MODEL (16-point Cooper 2025 lookup table) in data/constants.ts.
   pv: number;   // Present Value ($): PV = Σ(cashFlow[i] / (1 + rate)^year[i])
   ecv: number;  // Expected Commercial Value ($): ECV = (Ps/100) × PV - (devCost + commCost)
 }

@@ -1,6 +1,8 @@
 # PrismOS Phase 3 — Developer Specification v3.0
 
 > Compiled 2026-03-26. Covers Phase 3: Valuation Models (v0.3.x).
+> **Status (2026-04-25): Phase 3 features Shipped.** Phase 4 (Better Auth + Drizzle/libsql) also shipped.
+> Phase 1 quick wins all shipped (incl. B-1 stage-gated canvas validation).
 > Authoritative — supersedes any conflicting plan documents for Phase 3 scope.
 
 ---
@@ -9,7 +11,7 @@
 
 ### 1.1 What's Already Built
 
-PrismOS Phases 1+2 are shipped with 940 tests passing. Key Phase 3 precursors:
+PrismOS Phases 1+2+3+4 are shipped with 1278 tests passing as of 2026-04-25. Key Phase 3 precursors (now historical context):
 
 | Precursor | Location | Status |
 |-|-|-|

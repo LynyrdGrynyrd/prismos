@@ -108,7 +108,7 @@ components/
   pipeline/   Kanban, Grid, project cards
   prism/      PRISM evaluation drawer
   portfolio/  Bubble chart, strategic buckets, rankings
-  gates/      Gate health dashboard
+  gates/      GateReviewForm (record decisions) + GateReviewHistory; gate-health metrics live in lib/portfolio-analytics.ts (no dashboard component)
   ideas/      Ideas pipeline
   methodology/ Interactive methodology hub
   settings/   Settings tabs
