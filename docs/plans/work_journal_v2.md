@@ -258,7 +258,26 @@ _Pending_
 ### Batch B-5: Project Charter Template + Roadmap Timeline
 
 ### Batch B-5: Project Charter Template + Roadmap Timeline
-_Pending_
+**Shipped 2026-04-25.**
+
+**Discovery**: Both features were genuinely new — no `charter` field on PrismProject schema, no Charter component, no roadmap timeline component, no `strategicArena` field. First B-batch this session that added real new schema + behavior end-to-end (vs filling test/wiring gaps).
+
+**What landed:**
+- `types/prism-project.ts`: added `ProjectCharterSchema` with 7 PDMA Investment Case sections (marketProblem, targetSegment, proposedSolution, valueProposition, estimatedResources, pathToMarket, hseNotes). Optional `charter?: ProjectCharter` field on PrismProject — additive only, no migration needed.
+- `lib/charter-export.ts` (new) + 8 tests: `formatCharterHtml(project)` returns a self-contained HTML document with inline styles (Playfair Display headings + section structure). `downloadCharterHtml(project)` triggers browser download. XSS-safe (escapes user content). Empty sections render with "Not yet documented" placeholder.
+- `components/prism/ProjectCharterCard.tsx` (new) + 7 tests: collapsible card with 7 textareas, debounced auto-save (600ms, mirrors ProjectCanvas pattern), flush-on-unmount + pagehide/visibilitychange. Download button flushes pending edits before exporting. Auto-opens when any section has content.
+- `components/portfolio/ProductRoadmapTimeline.tsx` (new) + 8 tests: SVG horizontal-bar Gantt grouped by innovationType (Incremental / Adjacent / Transformational / Radical). Bars span createdAt → actualLaunchDate (solid) or → targetLaunchDate (dashed). Quarter headers, tooltips, name truncation, empty-state CTA. Color-coded by innovation type.
+- Surface integrations: `ProjectCharterCard` placed under `ProjectCanvas` in `ProjectDetailView`. `ProductRoadmapTimeline` added as a new section between Strategic Buckets and Newness/Risk Matrix on the portfolio page (lazy-loaded via `dynamic`).
+
+**Tests added (23):** 8 charter-export + 7 ProjectCharterCard + 8 ProductRoadmapTimeline.
+
+**Decisions worth remembering:**
+- **Charter ≠ Canvas.** The Canvas (5 fields) is for early stages and AI-PRISM scoring inputs; the Charter (7 PDMA sections) is the formal Gate 3 Investment Case deliverable. Both coexist on ProjectDetailView intentionally — different audiences, different stages.
+- **Roadmap groups by innovationType, not strategicArena.** The spec calls for `strategicArena` on Y-axis but that field doesn't exist on the schema. Used innovationType as a faithful proxy (incremental / adjacent / transformational / radical) and noted the substitution in the component footer + this entry. Adding `strategicArena` is a B-5.5 follow-up if needed.
+- **Charter export is XSS-safe end-to-end.** All user-provided content goes through escapeHtml before paragraphize. Tests assert script tags are escaped, not stripped.
+- **InnovationType has 4 values not 3.** Spec mentions "Incremental / Adjacent / Transformational" but the schema also has `radical`. Component handles all 4 via type-exhaustive Record.
+
+### Batch B-6: Post-Launch Reviews + PRISM Weight Recalibration
 
 ### Batch B-6: Post-Launch Reviews + PRISM Weight Recalibration
 _Pending_

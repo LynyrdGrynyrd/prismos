@@ -49,6 +49,7 @@ import { getGateForStage, getStageLabel } from '@/lib/stage-gate-linker';
 import type { PrismProjectStatus, StageGateStage, PrismTeamMember, InnovationType, ProcessVariant, TrackType } from '@/types/prism-project';
 import { StageGateStageSchema, InnovationTypeSchema, ProcessVariantSchema, TrackTypeSchema } from '@/types/prism-project';
 import { ProjectCanvas } from '@/components/prism/ProjectCanvas';
+import { ProjectCharterCard } from '@/components/prism/ProjectCharterCard';
 import { getCanvasCompletionStatus } from '@/components/prism/canvas-validation';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { PRISM_CRITERIA } from '@/types/prism-criteria';
@@ -749,6 +750,9 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
 
       {/* Project Canvas */}
       <ProjectCanvas projectId={project.id} />
+
+      {/* Project Charter (PDMA Investment Case) */}
+      <ProjectCharterCard projectId={project.id} />
 
       {/* Navigation links */}
       <div className="grid gap-4 md:grid-cols-2">

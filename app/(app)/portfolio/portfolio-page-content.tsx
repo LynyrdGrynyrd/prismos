@@ -41,6 +41,16 @@ const PortfolioBubbleChart = dynamic(
   },
 );
 
+const ProductRoadmapTimeline = dynamic(
+  () =>
+    import('@/components/portfolio/ProductRoadmapTimeline').then(
+      (mod) => mod.ProductRoadmapTimeline,
+    ),
+  {
+    loading: () => <PortfolioPanelSkeleton heightClass="h-[260px]" />,
+  },
+);
+
 export function PortfolioPageContent() {
   const { prismProjects, prismIdeas, strategicBuckets } = useStore(
     useShallow((state) => ({
@@ -82,6 +92,14 @@ export function PortfolioPageContent() {
           Target vs. actual allocation of active projects by innovation type.
         </p>
         <StrategicBucketsChart data={strategicBucketData} />
+      </div>
+
+      <div className="rounded-lg border bg-card p-4">
+        <h2 className="mb-2 text-lg font-semibold">Product Roadmap Timeline</h2>
+        <p className="mb-4 text-sm text-muted-foreground">
+          Project bars from creation → projected/actual launch, grouped by innovation type.
+        </p>
+        <ProductRoadmapTimeline projects={prismProjects} />
       </div>
 
       <div className="rounded-lg border bg-card p-4">

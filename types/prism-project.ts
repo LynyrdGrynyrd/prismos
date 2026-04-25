@@ -355,6 +355,26 @@ export const ProjectCanvasSchema = z.object({
 export type ProjectCanvas = z.infer<typeof ProjectCanvasSchema>;
 
 // ---------------------------------------------------------------------------
+// Project Charter (PDMA Investment Case template)
+// ---------------------------------------------------------------------------
+
+/**
+ * Project Charter — long-form PDMA Ch. 8 Investment Case sections.
+ * More comprehensive than ProjectCanvas; intended for the formal Gate 3
+ * business-case package. Auto-saves like Canvas; exportable as HTML.
+ */
+export const ProjectCharterSchema = z.object({
+  marketProblem: z.string().optional(),
+  targetSegment: z.string().optional(),
+  proposedSolution: z.string().optional(),
+  valueProposition: z.string().optional(),
+  estimatedResources: z.string().optional(),
+  pathToMarket: z.string().optional(),
+  hseNotes: z.string().optional(),
+});
+export type ProjectCharter = z.infer<typeof ProjectCharterSchema>;
+
+// ---------------------------------------------------------------------------
 // PrismProject (core entity)
 // ---------------------------------------------------------------------------
 
@@ -446,6 +466,7 @@ export const PrismProjectSchema = z.object({
   /** Whether the post-launch review has been completed. */
   postLaunchReviewComplete: z.boolean().optional(),
   canvas: ProjectCanvasSchema.optional(),
+  charter: ProjectCharterSchema.optional(),
 });
 
 export interface PrismProject {
@@ -490,6 +511,7 @@ export interface PrismProject {
   /** Whether the post-launch review has been completed. */
   postLaunchReviewComplete?: boolean;
   canvas?: ProjectCanvas;
+  charter?: ProjectCharter;
 }
 
 export type PrismProjectInput = z.infer<typeof PrismProjectSchema>;
