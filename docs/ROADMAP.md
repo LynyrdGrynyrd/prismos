@@ -28,17 +28,19 @@
 | Demo data | Cooper case study projects pre-loaded. |
 | PWA manifest + SEO | Offline-capable, Open Graph, Twitter card, Vercel Analytics. |
 
-### Remaining Quick Wins (Phase 1 completion)
+### Quick Wins (Phase 1 completion) — Complete
 
-| # | Feature | Description | Source | Effort |
-|-|-|-|-|-|
-| 1 | Pipeline gridlock alert | Compute `activeProjects > resourceCapacityThreshold`. Surface warning badge on Portfolio Dashboard: "Pipeline at risk: X projects." User-configurable threshold. | R15 §Quick Wins #1 | S |
-| 2 | Kill rate metric | % of projects killed at each gate vs. advanced. Cooper documents that best performers have higher kill rates at early gates. Computed from pipeline data, shown on gate health dashboard. | R15 §Q3 | S |
-| 3 | Hit rate metric | % of launched projects meeting financial objectives. Requires `postLaunchReviewComplete` flag + outcome field. Surface as KPI card on dashboard. | R17 §1 | S |
-| 4 | Portfolio-on-a-Page table | New view on Pipeline page: projects as rows, stages as columns, cells = date project entered that stage. Exec communication value for near-zero dev cost. | R15 §Quick Wins #3 | S |
-| 5 | Fuzzy Pay-Off calculator | Standalone calculator: pessimistic/most-likely/optimistic NPV → ROV + success factor (% positive outcomes). Complementary to ECV, not a replacement. Add as a Methodology Hub "Try it" target. | R16 §3–4 | M |
-| 6 | Stage-gated canvas fields | **Shipped 2026-04-25** (commercial+full track only; TD/lite/xpress in B-1.5 follow-up). Canvas fields required at each gate vary by gate number. Gate 1: name + description. Gate 2: + targetMarket, valueProposition. Gate 3: + technicalApproach, competitiveLandscape. Gate 4+: all 5 canvas fields. Surfaced as non-blocking warnings on ProjectCanvas, GateReviewForm pre-decision banner, and ambient ProjectDetail badge. | R18 §4 | M |
-| 7 | On-time gate rate | % of projects that reached each gate by their projected date. Requires `projectedGateDates` (Phase 2 planned) field per project. Surface as KPI card and trend sparkline. | R17 §1 | S |
+All 7 quick wins shipped as of 2026-04-25. Test coverage added in the same accuracy pass.
+
+| # | Feature | Status | Component(s) |
+|-|-|-|-|
+| 1 | Pipeline gridlock alert | **Shipped** — `Phase2KpiCards` "Pipeline Health" card, threshold-aware tone (ok/warning/critical) | `components/dashboard/Phase2KpiCards.tsx`, `lib/gridlock.ts` |
+| 2 | Kill rate metric | **Shipped** — KPI card with Cooper benchmark hint (30-50% healthy) | `components/dashboard/Phase2KpiCards.tsx`, `lib/rd-metrics.ts` (`calculateKillRate`) |
+| 3 | Hit rate metric | **Shipped** — KPI card; em-dash when no post-launch reviews | `components/dashboard/Phase2KpiCards.tsx`, `lib/rd-metrics.ts` (`calculateHitRate`), `lib/value-realization.ts` |
+| 4 | Portfolio-on-a-Page table | **Shipped** — Pipeline-page view: projects as rows, stages as columns, killed projects under "Discontinued" sub-header | `components/pipeline/PortfolioOnAPageView.tsx` |
+| 5 | Fuzzy Pay-Off calculator | **Shipped** — Methodology Hub "Try it" calculator (pessimistic/most-likely/optimistic NPV → ROV) | `components/methodology/calculators/FuzzyPayoffCalculator.tsx` |
+| 6 | Stage-gated canvas fields | **Shipped 2026-04-25** (commercial+full track only; TD/lite/xpress in B-1.5 follow-up). Per-field warnings on `ProjectCanvas`, pre-decision banner on `GateReviewForm`, ambient badge on `ProjectDetailView`. | `components/prism/canvas-validation.ts`, `components/prism/ProjectCanvas.tsx` |
+| 7 | On-time gate rate | **Shipped** — KPI card; em-dash when insufficient gate-date data; tone bands (>60% emerald, 40-60% amber, <40% rose) | `components/dashboard/Phase2KpiCards.tsx`, `lib/rd-metrics.ts` (`calculateOnTimeGateRate`) |
 
 ---
 

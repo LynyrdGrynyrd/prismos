@@ -157,6 +157,16 @@ Phase 1 shipped with all planned features and comprehensive test coverage (806/8
 
 **Next seam:** B-1.5 to define gate-tier thresholds for TD track + lite/xpress variants. Until then, those projects show no canvas warnings (intentionally — better than misleading ones).
 
+### Phase 1 Quick Wins — Test-coverage + roadmap-accuracy pass (2026-04-25)
+
+Discovery during B-1 follow-up: ROADMAP listed quick wins #1, #2, #3, #4, #5, #7 as "remaining" but all were already shipped (only #6 was actually outstanding, closed by B-1). Ran an accuracy pass:
+
+- Added `components/dashboard/__tests__/Phase2KpiCards.test.tsx` — 6 tests covering pipeline health, kill rate rounding, hit-rate null fallback, on-time-rate null fallback, gridlock count display, and computed-fallback path when metrics not pre-supplied.
+- Added `components/pipeline/__tests__/PortfolioOnAPageView.test.tsx` — 6 tests covering empty state, header rendering, killed-project section, past-stage check icons, search-bypass when explicit projects supplied, and innovationType→stage sort order.
+- Updated `docs/ROADMAP.md` Phase 1 quick wins table: changed header from "Remaining" to "Complete", marked all 7 items shipped with component citations.
+
+No production behavior changed. This was a documentation + test-coverage pass to make the roadmap a truthful artifact.
+
 ### Batch B-2: Budget Variance + KPI Dashboard
 _Pending_
 
