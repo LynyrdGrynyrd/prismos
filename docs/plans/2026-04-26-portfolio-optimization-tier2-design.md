@@ -1,307 +1,387 @@
 # Portfolio Optimization — Tier 2 (NSGA-II Pareto frontier)
 
-**Status:** Plan **v3** — locked after TWO rounds of agent critique
+**Status:** Plan **v4** — locked after THREE rounds of agent critique
 **Date:** 2026-04-26
 **Predecessor:** [Tier 1 design](./2026-04-26-portfolio-optimization-design.md) (shipped as v0.3.0)
 **Research base:** [Report 21 § Multi-Objective](../research/21-portfolio-optimization-algorithms.md) + 4 Phase-A research subagents
 
 **Active scope:** Tier 2 **MVP** — 2-objective Pareto frontier (**ECV + Bucket-Deviation**) + Recharts scatter + knee.
-**Deferred to v0.4.1:** Risk objective, projected NPVI + financial-calculator refactor, parallel-coordinates SVG, M-D HSO recursion, 30-seed Wilcoxon validation harness.
+**Deferred to v0.4.0.1 patch (~1 week post-ship):** Risk objective.
+**Deferred to v0.4.1 (anchored to GAC Q2 portfolio review):** parcoords SVG, projected NPVI + financial-calculator refactor, M-D HSO, 30-seed Wilcoxon, DTLZ2 fixtures, real-coded operators, saved-Pareto-as-scenarios.
 **Tier 3** (stochastic SAA + CVaR) deferred indefinitely.
 
 ---
 
-## What changed from Plan v2 (round-2 critique)
+## What changed from Plan v3 (round-3 critique)
 
-A second critique team (implementation-feasibility / test-strategy / Cooper-demo audience) surfaced 16 issues that survived round 1. The single most consequential: **the audience reviewer caught that ECV-vs-Risk double-counts probability data already inside ECV** — an axis selection no disclaimer chip can paper over.
+A third critique team (adversarial / future-self / cross-cutting) surfaced 20 issues. Triple convergence on: **~70% of v3's rigor lives only in the design doc and won't survive 6 months of refactors** — the highest-leverage v4 intervention is extracting design-doc lock-ins into in-code, in-CLAUDE.md, in-CI artifacts.
 
 | # | Change | Source | Effect |
 |---|--------|--------|--------|
-| **V3-1** | **SWAP OBJECTIVE: ECV+Risk → ECV+Bucket-Deviation.** Bucket Deviation IS Cooper (Pillar 2 of Cooper & Edgett 2001 portfolio framework); Risk-as-axis double-counts probability data already in ECV via Ps/Pt/Pc | demo-audience | Eliminates audience-killing concern. Demo narrative becomes concrete: "the actual portfolio-balance trade-off curve." Risk objective defers cleanly alongside NPVI to v0.4.1 |
-| V3-2 | **Inject `rng: () => number` parameter** through NSGA-II core + operators. Add `mulberry32` (8 LOC) as test-only helper (`lib/__tests__/test-helpers/mulberry32.ts`); production code never imports it | impl-feasibility | Eliminates `vi.spyOn(Math, 'random')` flakes (12k+ calls/run); ships zero PRNG dep |
-| V3-3 | **NSGA-II core takes generic `crossover` and `mutate` callbacks**; T2-K supplies binary uniform-crossover + bit-flip-mutation. SBX/polymut deferred (real-coded only) | impl-feasibility | Eliminates real→binary decode complexity; T2-A actually drops ~25 LOC |
-| V3-4 | **Lock operator order in T2-A JSDoc**: `crossover → mutation → repair → fitness-eval`. Direct unit test on the repair function | impl-feasibility + test-strategy P0 | Prevents silent regression from order swap |
-| V3-5 | **Move greedy + MILP reference-dot computation from T2-K to T2-M** (UI). Reverses architect catch C9 from v2 | impl-feasibility | Prevents YALPS being pulled into NSGA-II chunk via wrapper transitively importing optimizer-milp |
-| V3-6 | **Knee detector adds concavity-detection branch** — returns `null` when front is concave/near-linear; T2-M renders "no knee detected" message instead of confident star | impl-feasibility | Prevents Cooper-positioning damage on concave fronts (algorithm returns *a* point but visually there's no knee) |
-| V3-7 | **Export `fundableProjects` from `optimizer-milp.ts`**; T2-K reuses it for cross-algorithm consistency. Greedy in `scenario-engine.ts` is also reconciled to use it | impl-feasibility | Prevents "greedy lands ABOVE Pareto frontier" via mismatched fundable filters |
-| V3-8 | **Determinism invariants locked** in T2-A JSDoc subsection: stable-sort tiebreakers (project.id lex ascending), eval-before-sort, no `Set` iteration for stochastic decisions, repair tiebreakers | impl-feasibility | Prevents "passes locally, fails in CI / on contributor's Node version" class |
-| V3-9 | **Test additions (P0)** — frontier-cardinality + set-coverage vs pymoo (HV alone misses 30%-of-front bugs); crowding-distance ∞-position direct unit test; repair-operator unit; Math.random canary in separate file | test-strategy | Catches the 4 dominant "wrong-but-plausible" bug classes |
-| V3-10 | **Knee disclaimer reworded** from legalistic to user-educational: "★ marks the steepest trade-off knee — past this point, ECV gains require disproportionate bucket drift. Visual aid, not a recommendation." Das 1999 citation moves to JSDoc only | demo-audience | Removes "not a Cooper-published recommendation" phrase that audience-reads as "this is operating outside the framework you trust" |
-| V3-11 | **T2-DEMO bumped from 30min Sonnet to 90min Sonnet + 30min Opus.** Starts in parallel with Phase 1, not Phase 3. Demo fixture locked in `lib/__tests__/fixtures/cooper-demo-portfolio.ts` with snapshot test guarding the LinkedIn-screenshot output | demo-audience | Demo-narrative artifact is the unit-of-work for a Cooper-LinkedIn-DM-grade demo — not a 30-min afterthought |
-| V3-12 | **Replace "2-week timer" with single anchor event**: "Pareto run on actual GAC Q2 portfolio review on [date]; that drives v0.4.1." Add localStorage usage counter (~10 LOC) as secondary signal | demo-audience | 2-week window catches zero quarterly Stage-Gate reviews; produces zero feedback signal |
-| V3-13 | **All 5 cascade states + `done.warning` substate enumerated in T2-O** (idle/loading/error/no-projects/done + done.warning for 1-point frontier collapse) | test-strategy | Cascade taxonomy must be tested per-state, not aggregated |
-| V3-14 | **Pymoo fixtures get version header + actionable failure messages** (e.g. "HV gap 6.2% exceeds 5% on seed 1; likely causes: front-promotion off-by-one, ref-point normalization, missing elitism in survival") | test-strategy | Saves ~30 min debug per failure |
-| V3-15 | **Recharts `<ResponsiveContainer>` jsdom mock** noted in T2-O alongside Radix-Select trap precedent | test-strategy | Prevents Tier 1's "Radix-Select-in-jsdom" pattern recurrence |
-| V3-16 | **Time budget recalibrated**: +30min impl (T2-E +15, T2-B +15), +120min tests, +90min demo. Critical path: ~6.5-7h → **~9-9.5h**. Still one focused day, less comfortable | all three | Honest sizing; the Tier 1 17-test discipline is load-bearing for the PrismOS narrative |
+| **V4-1** | **NEW: `## Optimization framework` section in CLAUDE.md** locking the Cooper-extending three-algorithm stack, provenance-tag convention, forbidden phrasings, locked operator order, determinism rules, and `lib/` file-organization rules. Paste-ready text in this doc § "CLAUDE.md additions" | future-self (single highest-leverage intervention) | Every fresh agent reads CLAUDE.md on session start; design-doc-only locks become session-loaded invariants |
+| **V4-2** | **NEW: 3 CI grep checks** — (a) `ci/no-math-random-in-optimizer.sh` (forbids module-level Math.random in optimizer-nsga2*.ts), (b) `ci/no-cooper-misframings.sh` (greps `components/scenarios/**` and `app/**` for forbidden phrasings), (c) `ci/check-bundle-budget.sh` (asserts NSGA-II chunk ≤15KB). Same shape as existing pre-push report-09 check | adversarial C2/C3/M4 | Enforces design-doc lock-ins at PR time; defends against well-meaning refactors |
+| **V4-3** | **Demo fixture integrity guards** — separate `cooper-demo-portfolio.invariants.test.ts` asserting greedy-knee distance bounds, frontier cardinality bounds, greedy-not-dominated-by-frontier; mandatory provenance comment header (`// Synthetic data — NOT real GAC, NeoGraf, Aropha, or any client portfolio`); top-of-file `// DO NOT regenerate snapshot without re-reading docs/demo/cooper-narrative.md` warning | adversarial C1, cross-cutting P1-7 | Snapshot-only protection insufficient; structural invariants needed |
+| **V4-4** | **Load-bearing JSDoc comments at every design-doc-only lock**: `kneeIsNull===true is INTENTIONAL on concave fronts — see V3-6` in `findKnee` and `ParetoFrontierView`; `Reference dots computed in ParetoFrontierView, NOT here — prevents YALPS bundle bloat — see V3-5` in `optimizer-nsga2-portfolio.ts`; `LOCKED ORDER — reordering will silently degrade Pareto quality — see V3-4` at the generation loop; `// generic callback — wrapper supplies binary uniform; SBX/polymut deferred (real-coded only)` at the operator parameters; `Recharts <Scatter line> requires pre-sorted X` near the sort call; `LAST-VERIFIED: 2026-04-26. 17 projects = locked demo asset` at the fixture head | future-self | Inline survives refactor; design doc doesn't |
+| **V4-5** | **NEW: `docs/plans/v0.4.x-deferred.md` tracking artifact** — append-only ledger of 8 deferred items with `STATUS: deferred / shipped / abandoned / rolled-into-vX.Y` columns. Updated by every release. CHANGELOG `[Unreleased]` section pre-populated with v0.4.0.1 Risk-objective commitment | future-self, adversarial H6 | Combats vapor: Tier 1's "Tier 2 deferred" sketch already drifted before this plan was written |
+| **V4-6** | **NEW: `docs/plans/index.md`** — one-table-per-section layout (Active / Shipped / Archived). Adds `STATUS:` line atop every plan doc. CHANGELOG entries link plan paths | future-self | `docs/plans/` is already 28 files deep with no index; Tier 1 vs Tier 2 plans look identical to fresh agent |
+| **V4-7** | **Dark-mode color matrix** for T2-M (10-row table with named tokens, light + dark hex, WCAG ratios). Vitest-axe runs TWICE (light + dark) | cross-cutting P0-1 | Recharts doesn't auto-switch with next-themes; named tokens + dual-mode test mandatory |
+| **V4-8** | **a11y triple**: (a) `prefers-reduced-motion` mocked test asserts no animate-* classes applied; (b) keyboard nav across Pareto points via `<button>` in `<foreignObject>` OR parallel hidden `<ul role="listbox">` (decision documented); (c) mobile responsive — Sheet on `< sm` for detail panel, `flex flex-wrap` controls, sub-360px out of scope | cross-cutting P0-2/P0-3/P0-4 | vitest-axe doesn't catch any of these; explicit specs needed |
+| **V4-9** | **Production observability**: (a) `track('nsga2_complete', { runtimeMs, n, generations, frontierSize, kneeIsNull })` via `@vercel/analytics` (numeric-only payload, NO project IDs/names); (b) sanity invariant `console.error` + analytics track + degrade to `cascade=error` (don't crash); (c) AbortSignal parameter to `optimizeNsga2Portfolio` for unmount-during-run; (d) inter-generation scheduler yield every 10 generations | cross-cutting P1-5/P1-6/P2-11 | Currently silent; if cascade fires John has no signal |
+| **V4-10** | **localStorage schema lock** — `{ runs: number, lastRunAt: ISO, lastFrontierSize: number, lastRuntimeMs: number }`; T2-O assertion: localStorage value contains zero substring matches of any project name. Also: append-only `Date.now()`-keyed entries instead of read-modify-write counter (multi-tab race protection) | adversarial H3, cross-cutting P1-7 | Privacy + multi-tab consistency |
+| **V4-11** | **v0.3.0 → v0.4.0 schema-migration test** — fixture `lib/__tests__/fixtures/scenarios-v0.3.0.json` containing 2-3 hand-rolled saved scenarios (greedy + milp + milp-scenario-mean); `safeParse` succeeds for all after v0.4.0 schema change | cross-cutting P1-9 | Zod `version: 1` is in place but untested for migration |
+| **V4-12** | **First-run UX + i18n forward-compat**: (a) `<Info>` icon adjacent to T2-M title with Cooper-positioning Tooltip; (b) all Pareto-frontier user-facing copy colocated in `components/scenarios/pareto-strings.ts` exporting `PARETO_COPY` constants (no i18n lib — just colocation; ~15 min cost) | cross-cutting P1-8/P2-12 | Tier 1 missed first-run callout; future i18n migration deferred but not blocked |
+| **V4-13** | **3 explicit "Out of scope" lines** added: sub-360px viewport, server-side telemetry of project content, i18n localized copy | cross-cutting | Removes silent assumed-in-scope |
+| **V4-14** | **Knee-disclaimer text single-sourced** — `KNEE_DISCLAIMER_COPY` constant exported from `pareto-strings.ts`; component AND test import same constant. Test exact-string equality, not regex substring | adversarial H2 | Regex on substring lets rendered text drift from V3-10 wording while passing |
+| **V4-15** | **Pymoo fixture reproducibility lockdown**: `regenerate-fixtures.sh` script using `python:3.11-slim` Docker image with pinned versions (pymoo, numpy, scipy); writes `fixture-hash.txt` next to each JSON; CI verifies hash matches before running comparison tests; any regeneration MUST update hash in same commit | adversarial H5 | Different scipy minor → different floats → silent oracle shift |
+| **V4-16** | **Concurrent "Run" guard in T2-M**: button disabled while `runState.kind === 'loading'` (mirror Tier 1) + `latestRunIdRef` for stale-completion ignore. Documented in T2-M spec | adversarial H4 | Two NSGA-II in flight → state race → flickering frontiers |
+| **V4-17** | **Operator-order test + kneeIsNull render-branch test** explicitly named: `'GENERATION ORDER LOCKED: crossover → mutation → repair → fitness-eval (see plan v3 V3-4)'` and `'kneeIsNull===true → no <ReferenceDot> AND "no knee detected" text'`. Test names themselves become rot guards | adversarial M2/M3 | JSDoc rots; test names visible in CI output |
+| **V4-18** | **Performance test bumped to n=300** (3000ms CI budget); decision rule: if `dominatedPoints.length > 200`, render dominated as single `<Scatter>` with uniform fill (no per-cell). T2-K hard cap at 500 projects | cross-cutting P1-5, adversarial L5 | Real GAC portfolios can hit 300+; 530-point per-cell render is borderline |
+| **V4-19** | **cooper-narrative.md discoverability**: linked from README ("Demo narrative: Cooper-extending optimizer trio"), CLAUDE.md "Shipped Features" section, and `docs/research/index.md`. Top-of-file `<!-- referenced by README.md, CLAUDE.md, docs/research/index.md -->` HTML comment | adversarial H1 | Cooper-DM cold reader will not find a `docs/demo/` artifact |
+| **V4-20** | **mulberry32 self-test golden-value regression guard** — first 5 outputs of `mulberry32(42)` asserted against hardcoded floats. Comment: "Any change must update these AND regenerate pymoo fixtures" | adversarial M1 | 8-LOC inline impl gets "improved" silently |
 
-**Round 1 (architect/scope-risk/cost-tier) catches preserved from v2.** Round 2 builds on top of them.
+**Cumulative effect:** the plan stops being a snapshot of decisions and starts being a *production blueprint that survives*. Most v4 changes are <30min each (CI scripts, JSDoc comments, constants). Critical-path impact: ~9h → **~10.5-11h**.
 
 ---
 
-## Cooper positioning (LOCKED — round 2 reframe)
+## Cooper positioning (LOCKED — round 2 reframe + V4-1 CLAUDE.md extraction)
 
 **Required UI framing:**
 
 > "Greedy-by-PI is Cooper's recommended single-objective method. MILP exposes the optimality gap. **NSGA-II surfaces the Cooper Strategic-Buckets trade-off curve — every portfolio along the frontier is a different answer to 'how much ECV are you willing to give up to stay on your bucket targets?'** Use it when the highest-ECV portfolio drifts too far from your strategic mix."
 
-**Required knee-point disclaimer (every UI surface where the knee appears):**
+**Required knee-point disclaimer (every UI surface where the knee appears, single-sourced via V4-14):**
 
 > "★ marks the steepest trade-off knee — past this point, ECV gains require disproportionate bucket drift. Visual aid, not a recommendation."
 
-(Das 1999 citation lives in JSDoc only — see V3-10.)
-
-**Forbidden phrasings:**
+**Forbidden phrasings (also enforced by V4-2 CI grep):**
 - ❌ "NSGA-II improves on MILP" (different problem class)
 - ❌ "Optimal portfolio" without the multi-objective qualifier
 - ❌ "The knee point is the recommended portfolio" (it's a geometric construct)
 - ❌ "Cooper recommends NSGA-II / Pareto / knee selection" (he doesn't publish on any of these)
-- ❌ "Not a Cooper-published recommendation" in user-facing copy (audience reads as "operating outside the framework you trust" — keep it in JSDoc/CHANGELOG, not the chart)
+- ❌ "Not a Cooper-published recommendation" in user-facing copy
 
-**Required code-side tags:**
-- `[PrismOS-original]` JSDoc on `findKnee`, `optimizeNsga2Portfolio` wrapper
-- `[verified]` JSDoc with primary citations (Deb 2002, Das 1999, Zitzler 1999, Cooper & Edgett 2001 Ch. 4) on algorithm cores and bucket-deviation objective
-- `[verified]` Cooper Strategic-Buckets citation (Cooper & Edgett 2001, *Portfolio Management for New Products*, Ch. 4) on the bucket-deviation objective wrap
+**Required code-side tags** (definition added to CLAUDE.md per V4-1):
+- `[PrismOS-original]` JSDoc on `findKnee`, `optimizeNsga2Portfolio` wrapper, `portfolioBucketDeviation` (L1-norm choice)
+- `[verified DOI/URL]` JSDoc with primary citations (Deb 2002, Das 1999, Zitzler 1999, Cooper & Edgett 2001 Ch. 4)
 
-**Why bucket-deviation, not risk:** Strategic Buckets is one of the four pillars of Cooper's portfolio framework. The PrismOS dashboard already ships `calculatePortfolioBalance` and a Pipeline Balance KPI card with full Cooper citation. The trade-off — "highest-ECV portfolio almost always over-weights the bucket with the most mature projects" — is the conversation Cooper has been having with portfolio managers for 25 years; PrismOS is *plotting the curve he has described verbally*. That's the cleanest possible "extends-where-Cooper-is-silent" pitch.
+---
+
+## CLAUDE.md additions (V4-1 — paste-ready)
+
+T2-Q appends this section to `/home/john/prismos/CLAUDE.md` after `## Dependency policy`:
+
+```markdown
+## Optimization framework
+
+PrismOS extends, never supersedes, Cooper. Three-algorithm stack:
+
+| Algorithm | Role | File |
+|-|-|-|
+| Greedy-by-PI | Cooper-recommended default | `lib/scenario-engine.ts` |
+| MILP (YALPS) | Optimality gap + multi-constraint expressiveness | `lib/optimizer-milp.ts` |
+| NSGA-II | Bucket-vs-ECV trade-off curve (Pillar 2 of Cooper) | `lib/optimizer-nsga2.ts` + wrapper |
+
+**Cross-algorithm types** live in `lib/optimizer-types.ts`. **Per-algorithm internal types** live in the algorithm file. Never split `optimizer-types.ts` by algorithm — the `ScenarioAlgorithm` discriminator binds them.
+
+**Provenance tags (required JSDoc on every Cooper-related function):**
+- `[verified DOI/URL]` — directly cites a published paper or book chapter
+- `[PrismOS-original]` — our extension where Cooper is silent (e.g., NSGA-II application, knee detection, L1 norm choice for bucket deviation)
+- `[engineering judgment]` — implementation choice with no published basis
+- `[unverified]` — claim awaiting citation; must be resolved before release
+
+**Determinism (NSGA-II):** `rng: () => number` is INJECTED, never module-imported. Production uses `Math.random` default; tests pass `mulberry32(seed)`. Stable sort comparators must include explicit tiebreaker (project.id lex ascending) — never return zero. CI grep check `ci/no-math-random-in-optimizer.sh` enforces.
+
+**Forbidden UI/copy phrasings (enforced by `ci/no-cooper-misframings.sh`):**
+- "NSGA-II improves on MILP" — different problem class
+- "Optimal portfolio" without the multi-objective qualifier
+- "The knee point is the recommended portfolio" — geometric construct
+- "Cooper recommends NSGA-II / Pareto / knee selection" — he doesn't publish on these
+- "Not a Cooper-published recommendation" in user-facing copy — keep in JSDoc/CHANGELOG
+
+**Operator order (NSGA-II generation, LOCKED):** selection → crossover → mutation → repair → evaluate → environmental-select. See plan v4 V3-4 + named test in `optimizer-nsga2.test.ts`.
+
+**Locality of behavior:** new portfolio objectives go in `lib/portfolio-objectives.ts`. One exported function per objective, grouped by Cooper pillar. If file >300 LOC, split by pillar (`portfolio-objectives-buckets.ts`, etc.).
+
+**Bundle budget:** NSGA-II chunk ≤ 15KB minified (`ci/check-bundle-budget.sh`). Greedy + MILP reference dots are computed in the UI component (not the wrapper) to prevent YALPS being pulled into the NSGA-II chunk.
+```
+
+---
+
+## CI check additions (V4-2)
+
+Three pre-push grep scripts, ~10 LOC each:
+
+**`ci/no-math-random-in-optimizer.sh`:**
+```sh
+#!/usr/bin/env bash
+set -e
+if grep -rn 'Math\.random' lib/optimizer-nsga2*.ts lib/portfolio-objectives*.ts 2>/dev/null; then
+  echo "ERROR: Math.random found in optimizer module — must use injected rng. See CLAUDE.md § Optimization framework."
+  exit 1
+fi
+```
+
+**`ci/no-cooper-misframings.sh`:**
+```sh
+#!/usr/bin/env bash
+set -e
+PHRASES=(
+  "NSGA-II improves on MILP"
+  "the knee point is the recommended"
+  "Cooper recommends NSGA-II"
+  "Cooper recommends Pareto"
+  "Cooper recommends knee"
+  "Not a Cooper-published recommendation"
+)
+for p in "${PHRASES[@]}"; do
+  if grep -rni -F "$p" components/scenarios/ app/ 2>/dev/null; then
+    echo "ERROR: forbidden Cooper-misframing phrase found: '$p'"
+    exit 1
+  fi
+done
+```
+
+**`ci/check-bundle-budget.sh`:**
+```sh
+#!/usr/bin/env bash
+set -e
+SIZE=$(stat -c%s .next/static/chunks/lib_optimizer-nsga2*.js 2>/dev/null | head -1 || echo 0)
+LIMIT=15360  # 15 KB
+if [ "$SIZE" -gt "$LIMIT" ]; then
+  echo "ERROR: NSGA-II chunk size $SIZE exceeds budget $LIMIT bytes."
+  exit 1
+fi
+```
+
+All three wired into `package.json` `lint` script (or pre-push hook).
 
 ---
 
 ## Verification gates (must close before code lands)
 
-Mirrors Tier 1's G1-G4 pattern. **G3 dropped** (NPVI deferred). **G1 trimmed** to ZDT1 only. All gates run in parallel; T2-A may start concurrent with G1.
-
 | Gate | Subject | Model | Output | Effort |
 |------|---------|-------|--------|--------|
-| **G1** | NSGA-II reference solve in pymoo | Sonnet | Python script + `lib/__tests__/fixtures/pymoo-reference/zdt1-seed-{0..4}.json` (5-seed reference data — bumped from 3, per test-strategy review). JSON header includes `pymoo_version`, `generated_at`, `params` | 30 min |
-| **G2** | Bundle-budget **measurement** (not gate) | Haiku | `docs/architecture/dependency-audit.md` measurement entry. Target ≤15 KB; if exceeded, fallback decision: ship as-is + add Web Worker in v0.4.1 | 30 min |
-| **G4** | Dependency-audit ledger update | Haiku | Append rejected libs (`nsga2`, `nsga-ii`, `@oraclaw/evolve`, `parcoord-es`, `@nivo/parallel-coordinates`, `react-parallel-coordinates`) with reasons. **No new runtime deps in Tier 2 v0.4.0.** `seedrandom` allowed only as devDependency (Mulberry32 is shorter and inlined as test helper) | 20 min |
+| **G1** | NSGA-II reference solve in pymoo (Docker-pinned per V4-15) | Sonnet | Python script + `lib/__tests__/fixtures/pymoo-reference/zdt1-seed-{0..4}.json` (5-seed reference data) + `fixture-hash.txt` + `regenerate-fixtures.sh` | 45 min |
+| **G2** | Bundle-budget **measurement** | Haiku | `docs/architecture/dependency-audit.md` measurement entry. Target ≤15 KB; if exceeded, ship as-is + Web Worker in v0.4.1 | 30 min |
+| **G4** | Dependency-audit ledger update | Haiku | Append rejected libs (`nsga2`, `nsga-ii`, `@oraclaw/evolve`, `parcoord-es`, `@nivo/parallel-coordinates`, `react-parallel-coordinates`); confirm no new runtime deps | 20 min |
 
 ---
 
 ## Constraint-repair strategy + operator order (LOCKED)
 
-NSGA-II 0/1 chromosomes can produce infeasible portfolios under any of the Tier 1 constraint types. v0.4.0 strategy:
-
 | Constraint type | Repair strategy | Rationale |
 |-----------------|-----------------|-----------|
-| **budget** | **Penalty in fitness** — `riskScore += k × max(0, totalCost − budget)`, `k = 10 × max(ECV)`. Selection pressure pushes infeasible offspring out | Standard EMO practice; preserves Pareto-front diversity |
-| **mutex** | **Greedy-keep-highest-PI repair**, ties broken by `project.id` lex ascending | Honors Tier 1 semantics; deterministic |
-| **prerequisite** | **Cascade-deselect** — if `dependent` selected without `requires`, deselect `dependent` | Preserves chromosome validity post-mutation |
-| **strategicBucket** | **Encoded as the bucket-deviation OBJECTIVE in v0.4.0**, not a hard constraint | Avoids double-encoding (objective vs. constraint) |
-| **gateStageCap** | **Penalty in fitness** — same shape as budget | Soft cap consistent with budget |
+| **budget** | Penalty in fitness — `riskScore += k × max(0, totalCost − budget)`, `k = 10 × max(ECV)` | Standard EMO; preserves Pareto diversity |
+| **mutex** | Greedy-keep-highest-PI repair, ties broken by `project.id` lex ascending | Honors Tier 1 semantics; deterministic |
+| **prerequisite** | Cascade-deselect — if `dependent` selected without `requires`, deselect `dependent` | Preserves chromosome validity |
+| **strategicBucket** | Encoded as bucket-deviation OBJECTIVE in v0.4.0 | Avoids double-encoding |
+| **gateStageCap** | Penalty in fitness — same shape as budget | Soft cap |
 
-**Operator order LOCKED (every generation):**
-
+**Operator order LOCKED:**
 ```
-1. binaryTournament(population)          # selection (rank-then-crowding)
-2. uniformCrossover(parents, rng)        # binary crossover
-3. bitFlipMutation(offspring, rng, pm)   # binary mutation
-4. repair(offspring)                     # mutex → prereq (in that order)
-5. evaluate(offspring)                   # objectives + budget/gateStageCap penalty
-6. environmentalSelect(parents ++ offspring)  # (μ+λ) elitist
+1. binaryTournament(population, rng)      # selection (rank-then-crowding)
+2. uniformCrossover(parents, rng)         # binary crossover
+3. bitFlipMutation(offspring, rng, pm)    # binary mutation
+4. repair(offspring)                      # mutex → prereq
+5. evaluate(offspring)                    # objectives + budget/gateStageCap penalty
+6. environmentalSelect(parents ++ offspring)
 ```
 
-`repair` runs ONCE after mutation, BEFORE evaluation. Bucket-deviation/budget/gateStageCap are **objective penalties**, not repair targets. Document this in `lib/optimizer-nsga2.ts` JSDoc.
+`repair` runs ONCE after mutation, BEFORE evaluation. Documented in V4-4 load-bearing JSDoc + V4-17 named test.
 
 ---
 
-## Determinism invariants (LOCKED)
+## Determinism invariants (LOCKED — V4-1 extracts to CLAUDE.md)
 
-For "same seed → same Pareto front" across machines, Node versions, and CI:
-
-1. **`rng` is injected**, not module-imported. `nsga2(config: { ..., rng: () => number = Math.random })`. Tests pass `mulberry32(seed)`; production omits → defaults to `Math.random`.
-2. **All sorts use stable comparator with explicit tiebreaker** (project.id lex ascending). Never return zero from a comparator. (V8 TimSort is stable but Safari/older runtimes may differ; explicit tiebreaker forces determinism.)
-3. **Eval before sort, always.** No parallel-eval optimization without re-locking the invariant.
+1. **`rng` is injected**, never module-imported. CI grep enforces.
+2. **All sorts use stable comparator with explicit tiebreaker** (project.id lex ascending). Never return zero.
+3. **Eval before sort, always.**
 4. **`randomGenome` and `mutate` iterate genome positions in fixed order** (`for i = 0; i < n; i++`).
-5. **Repair tiebreakers are deterministic** — "greedy-keep-highest-PI" ties broken by id.
-6. **Never iterate a `Set<object>` for stochastic decisions** — use sorted arrays.
+5. **Repair tiebreakers deterministic** — "greedy-keep-highest-PI" ties broken by id.
+6. **Never iterate a `Set<object>` for stochastic decisions**.
 
-Verified by T2-B determinism test: same `mulberry32(42)` seed → identical `frontier.map(p => p.selectedProjectIds.sort().join(','))` across two consecutive runs.
+T2-B determinism test: same `mulberry32(42)` seed → identical `frontier.map(p => p.selectedProjectIds.sort().join(','))` across two consecutive runs.
 
 ---
 
-## Tier 2 step table (v3 — MVP)
+## Tier 2 step table (v4 — MVP with cross-cutting concerns)
 
-### Phase 1 — Algorithm cores (after gates close; T2-A may start concurrent with G1; T2-DEMO starts here)
+### Phase 1 — Algorithm cores
 
-| # | Step | Files | Model | Why this tier | Effort |
-|---|------|-------|-------|---------------|--------|
-| **T2-A** | Hand-roll NSGA-II core: fast-non-dominated-sort, crowding-distance (∞ at boundaries with `fmax===fmin` guard), binary-tournament select-by-rank-then-crowding, **generic `crossover`/`mutate` callbacks** (NOT SBX/polymut — those are real-coded), elitist (μ+λ) survival. **`rng: () => number` parameter throughout.** Determinism invariants in JSDoc subsection. | `lib/optimizer-nsga2.ts` (new) | **Opus** | Domination-count off-by-one + crowding-distance ∞-boundary traps + the `fmax===fmin` NaN edge are textbook bugs. Pymoo oracle catches statistical drift but not all structural bugs | 150 min |
-| **T2-B** | NSGA-II tests: per-seed equality vs pymoo on ZDT1 (5 seeds from G1); ≤5% HV gap; ≤10% IGD gap; **frontier-cardinality assertion** (`expect(ours.length).toBeGreaterThanOrEqual(pymoo.length * 0.85)`); **set-coverage** (every pymoo point has TS point within ε); **no-self-domination property test**; **crowding-distance ∞-position direct unit test** on 5-point synthetic 2D front; **repair-operator unit tests** (mutex-keep-highest-PI, prereq-cascade); **determinism test** with `mulberry32(42)` × 2 runs; **Math.random canary test in separate file** + `afterEach(vi.restoreAllMocks)` in setup. **Actionable failure messages** wrapping HV/IGD assertions | `lib/__tests__/optimizer-nsga2.test.ts`, `lib/__tests__/test-helpers/mulberry32.ts` (new), `lib/__tests__/fixtures/pymoo-reference/`, `lib/__tests__/math-random-canary.test.ts` (new) | Sonnet | 5 P0 test additions from round-2 review; oracle in hand | 105 min |
-| **T2-C** | 2D hypervolume (sweep ~15 LOC) + IGD (~15 LOC). Reference point per Ishibuchi 2018: `r = nadir × 1.1` on normalized objectives. **Pre-dedupe front; throw on points outside reference.** **No M-D HSO** (deferred to v0.4.1) | `lib/optimizer-quality-indicators.ts` (new) | Sonnet | Locked algorithm + locked reference-point rule + analytical fixture in T2-D = oracle-bounded | 45 min |
-| **T2-D** | Quality-indicator unit tests: closed-form HV on 3-point 2D fronts; IGD on ZDT1 against `f₂ = 1 − √f₁`; **HV-monotonicity property test** (HV(frontier) ≥ HV(any subset)); **IGD-self-zero property test** | `lib/__tests__/optimizer-quality-indicators.test.ts` | Haiku | Pre-derived analytical fixtures + property tests | 45 min |
-| **T2-E** | 2D knee-point detector: perpendicular distance from extremes chord (Das 1999), normalized to [0,1]. **Concavity-detection branch — returns `null` for concave/near-linear fronts.** 2D fast-path only | `lib/optimizer-knee-point.ts` (new) | Sonnet | Bumped 15 min for concavity branch — prevents "confident knee on smooth concave curve" Cooper-positioning damage | 45 min |
-| **T2-F** | Knee-point tests: convex (ZDT1) → returns elbow; concave → returns `null`; near-linear → returns `null`; **knee-on-frontier property test**; normalize-before-distance regression test | `lib/__tests__/optimizer-knee-point.test.ts` | Haiku | Pure data-shape + property tests | 30 min |
-| **T2-DEMO** | `docs/demo/cooper-narrative.md` — 3-pane Cooper-extending sequence: (1) Cooper teaches greedy-by-PI ranking + Strategic Buckets pillar, (2) MILP adds constraint expressiveness + optimality gap, (3) NSGA-II plots the bucket-vs-ECV trade-off curve Cooper has described verbally. Includes locked demo fixture (`lib/__tests__/fixtures/cooper-demo-portfolio.ts`) with greedy-near-but-not-on-knee positioning + auto-generated narrative sentence template | `docs/demo/cooper-narrative.md`, `lib/__tests__/fixtures/cooper-demo-portfolio.ts`, `lib/__tests__/fixtures/cooper-demo-portfolio.snapshot.json` | **Opus** (30min) + **Sonnet** (90min) | The artifact-the-feature-exists-to-produce. Opus opens the framing; Sonnet executes the narrative. Snapshot test guards the LinkedIn-screenshot output | 120 min |
+| # | Step | Files | Model | Effort |
+|---|------|-------|-------|--------|
+| **T2-A** | Hand-roll NSGA-II core: fast-non-dominated-sort, crowding-distance (∞ at boundaries with `fmax===fmin` guard), binary-tournament select, generic `crossover`/`mutate` callbacks, elitist (μ+λ) survival, INJECTED `rng` parameter, INTER-GENERATION yield every 10 gens (V4-9), AbortSignal support (V4-9). V4-4 load-bearing JSDoc at every locked invariant. Determinism invariants in JSDoc subsection | `lib/optimizer-nsga2.ts` (new) | **Opus** | 165 min |
+| **T2-B** | NSGA-II tests: per-seed equality vs pymoo on ZDT1 (5 seeds); ≤5% HV gap; ≤10% IGD gap; frontier-cardinality assertion; set-coverage; no-self-domination property; **operator-order named test** (V4-17); crowding-distance ∞-position direct unit; **mulberry32 golden-value self-test** (V4-20); **repair-operator unit tests**; determinism test; **Math.random canary in separate file**. Actionable failure messages. AbortSignal cancellation test | `lib/__tests__/optimizer-nsga2.test.ts`, `lib/__tests__/test-helpers/mulberry32.ts` (new), `lib/__tests__/fixtures/pymoo-reference/`, `lib/__tests__/math-random-canary.test.ts` (new) | Sonnet | 120 min |
+| **T2-C** | 2D hypervolume (sweep) + IGD. `r = nadir × 1.1` on normalized objectives. Pre-dedupe front; throw on points outside reference | `lib/optimizer-quality-indicators.ts` (new) | Sonnet | 45 min |
+| **T2-D** | Quality-indicator unit tests: closed-form HV on 3-point 2D + IGD on `f₂ = 1 − √f₁`; HV-monotonicity property; IGD-self-zero property | `lib/__tests__/optimizer-quality-indicators.test.ts` | Haiku | 45 min |
+| **T2-E** | 2D knee-point detector with **concavity-detection branch** (returns `null`); V4-4 load-bearing JSDoc | `lib/optimizer-knee-point.ts` (new) | Sonnet | 45 min |
+| **T2-F** | Knee-point tests: convex (ZDT1), concave→null, near-linear→null, knee-on-frontier property, normalize-before-distance regression | `lib/__tests__/optimizer-knee-point.test.ts` | Haiku | 30 min |
+| **T2-DEMO** | `docs/demo/cooper-narrative.md` 3-pane sequence + locked demo fixture (`cooper-demo-portfolio.ts` with V4-3 provenance comment + invariant test file `cooper-demo-portfolio.invariants.test.ts`) + 200-word digest of Cooper Ch.4 bucket framing (adversarial L4) | `docs/demo/cooper-narrative.md`, `lib/__tests__/fixtures/cooper-demo-portfolio.ts`, `lib/__tests__/fixtures/cooper-demo-portfolio.invariants.test.ts`, `lib/__tests__/fixtures/cooper-demo-portfolio.snapshot.json` | **Opus** (30) + **Sonnet** (90) | 120 min |
 
-### Phase 2 — Portfolio objective wrap (after Phase 1 green)
+### Phase 2 — Portfolio objective wrap
 
-| # | Step | Files | Model | Why | Effort |
-|---|------|-------|-------|-----|--------|
-| **T2-G** | `portfolioBucketDeviation(projects, buckets)` — pure adapter exposing `calculatePortfolioBalance().totalDeviationPoints`. Tagged `[verified]` Cooper & Edgett 2001 Ch. 4 + `[PrismOS-original]` for the L1 norm choice (Cooper qualitative; PrismOS quantifies) | `lib/portfolio-objectives.ts` (new) | Haiku | Trivial wrapper; no novel design | 15 min |
-| **T2-J** | Unit tests for `portfolioBucketDeviation` — happy path with active buckets, no-buckets fallback (returns 0), all-in-one-bucket extreme, mixed | `lib/__tests__/portfolio-objectives.test.ts` | Haiku | Coverage closure on 1 pure function | 30 min |
-| **T2-K0** | Extend `lib/optimizer-types.ts`: add `ParetoPointSchema`, `ParetoResultSchema` (5-state union: `optimal`/`no-projects`/`no-converge`/`degenerate`/`infeasible`), `ParetoDiagnosticsSchema` (HV, IGD, generations, runtimeMs, seed, normalizationBasis, kneeIsNull). Extend `ScenarioAlgorithmSchema` enum to add `'nsga2'`. All `version: 1`. **Export `fundableProjects`** from `lib/optimizer-milp.ts` for cross-algorithm reuse (V3-7) | `lib/optimizer-types.ts`, `lib/optimizer-milp.ts` (modify) | Sonnet | Architect must-fix MF-1 + cross-algorithm sanity (V3-7) | 25 min |
-| **T2-K** | `lib/optimizer-nsga2-portfolio.ts` — wraps `optimizer-nsga2` for the **2-objective** problem [maxECV, minBucketDeviation]. Encodes selection as binary vector. Reuses `fundableProjects` from `optimizer-milp.ts`. Implements constraint-repair per the table above. Returns `ParetoResult` from `optimizer-types.ts`. **Does NOT compute greedy/MILP reference dots** — those move to T2-M (V3-5) | New file | **Opus** | Sign-and-normalization on 2-obj is bounded but constraint-repair correctness on mutex/prereq is novel-design with no PrismOS precedent | 60 min |
-| **T2-L** | Portfolio-NSGA tests: empty/degenerate, MILP-on-frontier sanity check (using shared `fundableProjects`), greedy-on-frontier reference, no-self-domination, mutex-honored, prereq-honored, **better-project-property test** (adding strictly-dominant project never shrinks frontier), **runtime-perf test** (100 projects × 50 generations < 1000ms CI / 500ms local) | `lib/__tests__/optimizer-nsga2-portfolio.test.ts`, extend `lib/__tests__/fixtures/optimizer-projects.ts` (every fixture project has explicit `monteCarlo` or explicit `probabilityCommercialSuccess`) | Sonnet | 2 P1 test additions; perf budget catches future regressions | 90 min |
+| # | Step | Files | Model | Effort |
+|---|------|-------|-------|--------|
+| **T2-G** | `portfolioBucketDeviation(projects, buckets)` adapter — `[verified]` Cooper Ch.4 + `[PrismOS-original]` L1 choice. Handles NaN-bucket + undefined-innovationType (V4 cross-cutting M6) | `lib/portfolio-objectives.ts` (new) | Haiku | 20 min |
+| **T2-J** | Unit tests: happy/no-buckets/all-in-one/mixed/undefined-innovationType/NaN-input | `lib/__tests__/portfolio-objectives.test.ts` | Haiku | 35 min |
+| **T2-K0** | Extend `lib/optimizer-types.ts`: `ParetoPointSchema`, `ParetoResultSchema` (5-state union), `ParetoDiagnosticsSchema` (HV, IGD, generations, runtimeMs, seed, normalizationBasis, kneeIsNull). Extend `ScenarioAlgorithmSchema` enum to add `'nsga2'`. Export `fundableProjects` from `lib/optimizer-milp.ts`. **V4-11 schema-migration test** with `scenarios-v0.3.0.json` fixture | `lib/optimizer-types.ts`, `lib/optimizer-milp.ts` (modify), `lib/__tests__/fixtures/scenarios-v0.3.0.json` (new) | Sonnet | 35 min |
+| **T2-K** | `lib/optimizer-nsga2-portfolio.ts` — wraps NSGA-II for [maxECV, minBucketDeviation]. Reuses `fundableProjects`. Implements constraint-repair. **No greedy/MILP reference dots** (V3-5). **AbortSignal parameter** (V4-9). **Hard cap at 500 projects** (V4-18). V4-9 analytics emission. V4-4 load-bearing JSDoc on relocation rationale | New file | **Opus** | 75 min |
+| **T2-L** | Portfolio-NSGA tests: empty/degenerate, MILP-on-frontier sanity (using shared `fundableProjects`), greedy-on-frontier reference, no-self-domination, mutex-honored, prereq-honored, better-project-property, runtime-perf at n=100 (<500ms local) AND **n=300 (<3000ms CI per V4-18)**, AbortSignal cancellation, hard-cap-rejection-at-501 | `lib/__tests__/optimizer-nsga2-portfolio.test.ts`, extend `lib/__tests__/fixtures/optimizer-projects.ts` | Sonnet | 105 min |
 
-### Phase 3 — UI surface (after Phase 2 green)
+### Phase 3 — UI surface
 
-| # | Step | Files | Model | Why | Effort |
-|---|------|-------|-------|-----|--------|
-| **T2-M** | `ParetoFrontierView.tsx` — Recharts `<ScatterChart>` with `<Scatter line lineType="joint">` (frontier sorted by X explicitly), `<ReferenceDot>` + custom star shape for knee (color+icon a11y), gray dominated points, **`done` state renders "no knee detected" message instead of star when `kneeIsNull===true`** (V3-6), **labeled reference dots for greedy + MILP computed in T2-M** via `await import('@/lib/optimizer-milp')` mirroring Tier 1 — distinct shapes (square / diamond) + "Hide baselines" toggle, click → portfolio-detail panel. **5-state cascade** (idle/loading/error/no-projects/done) with `done.diagnostics.warning` substate. Required knee-point disclaimer chip with V3-10 wording. **Single dynamic-import boundary** via `await import('@/lib/optimizer-nsga2-portfolio')` + scheduler yield. **localStorage usage counter** (~10 LOC, V3-12) | `components/scenarios/ParetoFrontierView.tsx` (new) | Sonnet | All specs + visual + cascade + disclaimer locked in this doc; Sonnet authoring against locked spec + Tier 1 precedent | 90 min |
-| **T2-O** | Component tests: **all 5 cascade states + `done.warning` substate** (V3-13) as separate `it()` blocks; run-button gating; knee-disclaimer presence (text-based assertion `getByRole('note', { name: /steepest trade-off/i })`); **knee-null-message** when `kneeIsNull===true`; greedy/MILP reference dots present **with numeric coordinate assertions** (V3-9); reference-dot toggle works; usage counter increments; vitest-axe (color+icon, keyboard nav across points, knee accessible name contains disclaimer). **`<ResponsiveContainer>` jsdom mock note** alongside Radix-Select trap (V3-15) | `components/scenarios/__tests__/ParetoFrontierView.test.tsx`, `vitest.setup.ts` (modify if Recharts mock needed) | Sonnet | 6 cascade states × ~3 assertions each + a11y + numeric coordinate checks | 75 min |
-| **T2-P** | Wire `ParetoFrontierView` into `ScenarioPageContent.tsx` directly under `<OptimizerCompareCard>`. Dynamic-import boundary identical to Tier 1 | `components/scenarios/ScenarioPageContent.tsx` (modify) | Haiku | Trivial integration | 15 min |
+| # | Step | Files | Model | Effort |
+|---|------|-------|-------|--------|
+| **T2-M** | `ParetoFrontierView.tsx` — Recharts ScatterChart with frontier line, knee star, gray dominated points, **render-mode threshold at 200 dominated→single Scatter** (V4-18), **`done.kneeIsNull===true` renders "no knee detected" message** (V3-6 + V4-4 comment), labeled greedy/MILP reference dots computed in T2-M (V3-5), distinct shapes + "Hide baselines" toggle, click → portfolio-detail panel (Sheet on `<sm` per V4-8). 5-state cascade + `done.warning`. V4-14 single-sourced disclaimer constant. Single dynamic-import boundary. **V4-9 AbortSignal + scheduler yield**. **V4-10 localStorage schema** lock. **V4-12 `<Info>` Cooper-positioning Tooltip + pareto-strings.ts** colocation. **V4-16 runId guard** for concurrent runs. **V4-7 dark-mode color matrix** with named tokens. **V4-8 `motion-safe:` prefixes + keyboard nav pattern**. **V4-19 README + CLAUDE.md + research-index links** to cooper-narrative.md | `components/scenarios/ParetoFrontierView.tsx` (new), `components/scenarios/pareto-strings.ts` (new) | Sonnet | 120 min |
+| **T2-O** | Component tests: **all 5 cascade states** + `done.warning` + `done.kneeIsNull===true→no <ReferenceDot>` (V4-17); knee-disclaimer exact-string assertion (V4-14); reference-dot **numeric coordinate assertions**; toggle works; usage counter increments; **vitest-axe in light AND dark modes** (V4-7); **`prefers-reduced-motion` mocked test** (V4-8); **keyboard `userEvent.tab()` traversal** (V4-8); **mobile-layout test** (V4-8); **localStorage no-PII assertion** (V4-10); AbortSignal-on-unmount cleanup; concurrent-run runId guard; Recharts `<ResponsiveContainer>` jsdom mock setup | `components/scenarios/__tests__/ParetoFrontierView.test.tsx`, `vitest.setup.ts` (modify) | Sonnet | 120 min |
+| **T2-P** | Wire into `ScenarioPageContent.tsx` directly under `<OptimizerCompareCard>` | Modify | Haiku | 15 min |
 
 ### Phase 4 — Closeout
 
-| # | Step | Files | Model | Why | Effort |
-|---|------|-------|-------|-----|--------|
-| **T2-Q** | Append [0.4.0] entry to `CHANGELOG.md`; bump version in `package.json`, `components/settings/settings-constants.ts`, `components/shared/Sidebar.tsx`; update SettingsTabs version test. Update `docs/ROADMAP.md` Phase 5 note. Append work_journal_v2.md entry. Reference the GAC Q2 anchor event for v0.4.1 (V3-12) | 6 files (modify) | Haiku | Mechanical doc work | 30 min |
-| **T2-R** | Full test suite + production build + commit chain (`feat: NSGA-II 2-objective Pareto Tier 2 MVP (ECV vs Bucket-Deviation)`; `chore: release v0.4.0`) | n/a | Haiku | Verify-and-ship | 20 min |
+| # | Step | Files | Model | Effort |
+|---|------|-------|-------|--------|
+| **T2-CI** | Add 3 CI grep scripts (V4-2) to `ci/`; wire into `package.json` `lint` script and pre-push hook | `ci/no-math-random-in-optimizer.sh`, `ci/no-cooper-misframings.sh`, `ci/check-bundle-budget.sh`, `package.json` (modify) | Haiku | 30 min |
+| **T2-DOCS** | (a) Add `## Optimization framework` section to `CLAUDE.md` (V4-1); (b) create `docs/plans/index.md` (V4-6); (c) create `docs/plans/v0.4.x-deferred.md` (V4-5); (d) link `cooper-narrative.md` from README.md, CLAUDE.md, `docs/research/index.md` (V4-19); (e) `STATUS:` headers to Tier 1 + Tier 2 plans | 7 files (modify/create) | Haiku | 45 min |
+| **T2-Q** | Append [0.4.0] entry to `CHANGELOG.md`; add `[Unreleased]` section pre-populated with v0.4.0.1 Risk-objective commitment + link to `v0.4.x-deferred.md`; bump version in `package.json`, `components/settings/settings-constants.ts`, `components/shared/Sidebar.tsx`; update SettingsTabs version test; update `docs/ROADMAP.md` Phase 5 note; append `work_journal_v2.md` entry | 7 files (modify) | Haiku | 35 min |
+| **T2-R** | Full test suite + production build + commit chain | n/a | Haiku | 25 min |
 
 ---
 
 ## Total
 
-| Phase | Steps | Critical-path effort | Notes |
-|-------|-------|----------------------|-------|
-| Gates | G1, G2, G4 | 30 min (parallel) | T2-A may start concurrent |
-| Phase 1 | T2-A→F + T2-DEMO | T2-A + T2-B = 255min critical (T2-C/D, T2-E/F bundled in parallel; T2-DEMO parallel with Phase 1 critical path) | |
-| Phase 2 | T2-G, T2-J, T2-K0, T2-K, T2-L | T2-G + T2-K0 + T2-K + T2-L = 190min critical (T2-J runs parallel) | |
-| Phase 3 | T2-M, T2-O, T2-P | 180 min serial | |
-| Phase 4 | T2-Q, T2-R | 50 min serial | |
+| Phase | Critical-path effort | Notes |
+|-------|----------------------|-------|
+| Gates | 45 min (G1 longest, parallel) | T2-A starts concurrent with G1 |
+| Phase 1 | T2-A + T2-B = 285min critical (others parallel; T2-DEMO parallel) | |
+| Phase 2 | T2-K0 + T2-K + T2-L = 215min critical (T2-G/J parallel) | |
+| Phase 3 | T2-M + T2-O + T2-P = 255min serial | |
+| Phase 4 | T2-CI + T2-DOCS + T2-Q + T2-R = 135min serial (T2-CI/T2-DOCS may parallel) | |
 
-**Wall-clock with parallelism: ~9-9.5h** (one focused day, not comfortable).
-**Wall-clock if fully serial: ~14h** (~1.5-2 days).
+**Wall-clock with parallelism: ~10.5-11h** (one focused day; uncomfortable).
+**Wall-clock if fully serial: ~17h.**
 
-This is **+2.5h vs v2** — round 2 added P0 test infrastructure, doubled the demo budget, and added concavity-detection + repair-operator unit tests. The Tier 1 17-test discipline is load-bearing for the PrismOS narrative; this is the right place to spend the time.
-
----
-
-## Dependency graph (v3 parallelism)
-
-```
-                   ┌── G1 (pymoo, 30min) ─────┐
-START ────────────►├── G2 (bundle, 30min) ────┤── (gates close, 30min wall)
-                   └── G4 (dep audit, 20min) ─┘
-        │
-        │ (T2-A may start concurrent with G1; T2-DEMO Opus opens then runs parallel through Phase 1)
-        ▼
-PHASE 1 (parallel-bundled within):
-   ┌─── T2-A (NSGA-II core, OPUS, 150min) ── T2-B (tests, SONNET, 105min) ─┐
-   ├─── T2-C (HV+IGD, SONNET, 45min) ─────── T2-D (tests, HAIKU, 45min) ───┤
-   ├─── T2-E (knee, SONNET, 45min) ────────── T2-F (tests, HAIKU, 30min) ──┤
-   └─── T2-DEMO (OPUS 30min + SONNET 90min) ──────────────────────────────┘
-   Critical path = T2-A + T2-B = 255min
-        │
-        ▼
-PHASE 2:
-   ┌─── T2-G (bucket, HAIKU, 15min) ─── T2-J (tests, HAIKU, 30min) ─┐
-   └─── T2-K0 (types+export, SONNET, 25min) ─ T2-K (wrap, OPUS, 60min) ── T2-L (tests, SONNET, 90min)
-   Critical path = T2-K0 + T2-K + T2-L = 175min
-        │
-        ▼
-PHASE 3:
-   T2-M (Pareto view, SONNET, 90min) ── T2-O (tests, SONNET, 75min) ── T2-P (wire-in, HAIKU, 15min)
-   Critical path = 180min
-        │
-        ▼
-PHASE 4:
-   T2-Q (release docs, HAIKU, 30min) ── T2-R (verify+ship, HAIKU, 20min)
-```
-
-**Critical path:** Gates → T2-A → T2-B → T2-K0 → T2-K → T2-L → T2-M → T2-O → T2-P → T2-Q → T2-R ≈ **9h**.
+This is **+1.5-2h vs v3** — round 3 added in-code rot-defense infrastructure (CI checks, load-bearing JSDoc, CLAUDE.md section, demo fixture invariants, dark mode + a11y + mobile). The Tier 1 lesson held: features ship best when their lock-ins live in code, not design docs.
 
 ---
 
-## Model-tier summary (v3)
+## Model-tier summary (v4)
 
 | Tier | Steps | Total min | Cost rationale |
 |------|-------|-----------|----------------|
-| **Opus** | T2-A, T2-K, T2-DEMO (Opus portion) | 240 | NSGA-II domination/crowding traps + 2-obj wrap with novel constraint-repair design + Cooper-narrative framing |
-| **Sonnet** | T2-B, T2-C, T2-E, T2-K0, T2-L, T2-M, T2-O, T2-DEMO (Sonnet portion), G1 | 605 | Test-shape work, locked-spec UI authoring, locked-algorithm impl with oracle, types extension, demo execution |
-| **Haiku** | T2-D, T2-F, T2-G, T2-J, T2-P, T2-Q, T2-R, G2, G4 | 220 | Mechanical / verify-and-ship / pure-fixture tests / Cooper-already-cited adapter |
+| **Opus** | T2-A, T2-K, T2-DEMO (Opus portion) | 270 | NSGA-II correctness traps + 2-obj wrap with novel constraint-repair design + Cooper-narrative framing |
+| **Sonnet** | T2-B, T2-C, T2-E, T2-K0, T2-L, T2-M, T2-O, T2-DEMO (Sonnet portion), G1 | 735 | Test-shape, locked-spec UI, types extension, demo execution, expanded test coverage |
+| **Haiku** | T2-D, T2-F, T2-G, T2-J, T2-P, T2-CI, T2-DOCS, T2-Q, T2-R, G2, G4 | 290 | Mechanical / verify-and-ship / pure-fixture tests / CI scripts / docs updates |
 
-**Cost shift vs v2:** Opus 210 → 240 min (T2-DEMO Opus portion added). Sonnet 470 → 605 min (test infrastructure expansions). Haiku stable. The Opus portion stays small because the algorithmic-correctness work is concentrated in T2-A and T2-K; everything else is test-shape or locked-spec authoring.
+Total cost surface bumped slightly vs v3 (Sonnet +130min mostly on cross-cutting test additions; Haiku +70min on V4 docs/CI work). Opus stays concentrated on the two genuinely-novel correctness tasks.
 
 ---
 
-## Out of scope (explicit — v0.4.0 only)
+## Out of scope (v0.4.0 only)
 
-Cut from v0.4.0, deferred to v0.4.1+:
+Cut from v0.4.0:
 
-- **Risk objective** (`portfolioRiskScore`) — defers along with NPVI; needs reframing to avoid double-counting probability data already in ECV (V3-1 audience finding)
-- **Projected NPVI objective + `calculateNpvi` `referenceDate` refactor** — requires its own G3 sign-off cycle
-- **Parallel-coordinates SVG view** — toggle behind feature flag in v0.4.1
-- **M-D HSO hypervolume recursion** — only if 3+-objective case ever ships
-- **30-seed Wilcoxon validation harness** — 5-seed per-seed-equality on ZDT1 sufficient
-- **DTLZ2 reference fixtures** — ZDT1 only for v0.4.0
-- **Real-coded NSGA-II operators** (SBX, polymut) — binary uniform-crossover + bit-flip-mutation are sufficient for portfolio selection (V3-3)
-- **Saving Pareto runs as scenarios** — needs UX design (which point becomes "the saved scenario"?)
-- **Server-side `/api/dal/optimize` route** — Tier 1 stub already reserves the path
-- **Web Worker for NSGA-II** — only if G2 measurement shows main-thread block > 200ms
+- **Risk objective** — ships as **v0.4.0.1 patch** within ~1 week (commitment tracked in `docs/plans/v0.4.x-deferred.md` per V4-5 + CHANGELOG `[Unreleased]`)
+- **Projected NPVI + `calculateNpvi` `referenceDate` refactor** — v0.4.1 (own G3)
+- **Parallel-coordinates SVG view** — v0.4.1 (toggle behind feature flag)
+- **M-D HSO hypervolume recursion** — only if 3+-objective ships
+- **30-seed Wilcoxon validation harness** — 5-seed sufficient
+- **DTLZ2 reference fixtures** — ZDT1 only
+- **Real-coded NSGA-II operators (SBX, polymut)** — binary uniform + bit-flip sufficient
+- **Saving Pareto runs as scenarios** — needs UX design
+- **Server-side `/api/dal/optimize` route** — Tier 1 stub reserves the path
+- **Web Worker for NSGA-II** — only if G2 measurement triggers
+
+**V4 explicit out-of-scope additions:**
+- **Sub-360px viewport** — chart degrades to "View on larger screen" message; not actively designed for
+- **Server-side telemetry of project content** — Vercel analytics receives ONLY numeric aggregate fields (runtimeMs, frontierSize, errorPhase). No PII, no portfolio data
+- **i18n / localized copy** — strings colocated in `pareto-strings.ts` for future extraction; v0.4.0 ships English only
 
 Cut indefinitely:
-
-- **Tier 3 stochastic SAA + CVaR** — separate cycle
-- **NSGA-III for 5+ objectives** — no current need
-- **Auto-apply Pareto recommendations** — informational only
-- **Real-time interactive frontier** (slider drag → live update)
-
-**v0.4.0.1 patch commitment** (V3-12 audience recommendation): one item from the deferred list ships within ~1 week of v0.4.0 to combat "trust me, the rest is coming" deferral debt. Natural pick: Risk objective (reframed, with Cooper-axis defense built into the JSDoc rather than the UI chip).
+- Tier 3 stochastic SAA + CVaR
+- NSGA-III for 5+ objectives
+- Auto-apply Pareto recommendations
+- Real-time interactive frontier
 
 ---
 
-## Risk register (v3)
+## Dark-mode color matrix (V4-7)
 
-| Risk | Mitigation |
-|------|------------|
-| NSGA-II off-by-one in fast-non-dominated-sort | T2-A Opus-tier; T2-B per-seed equality + frontier-cardinality + set-coverage vs pymoo on ZDT1 |
-| Crowding-distance ∞-assignment trap at front boundaries | T2-A correctness comment + `fmax===fmin` guard; T2-B direct unit test on 5-point synthetic front |
-| `vi.spyOn(Math, 'random')` flakes on 12k+ calls/run | V3-2: inject `rng` parameter; mulberry32 test helper; canary test in separate file |
-| Hypervolume reference-point selection wrong | T2-C uses Ishibuchi 2018 `r = 1.1×nadir`; T2-D analytical-3-point + monotonicity property test |
-| **Knee-point on concave fronts produces meaningless star → Cooper-positioning damage** | **V3-6: T2-E concavity branch returns `null`; T2-M renders "no knee detected" instead of star; T2-F regression test on concave fixture** |
-| **Knee-point misread as "Cooper recommends this portfolio"** | T2-M disclaimer with V3-10 wording; vitest-axe + text-based assertion in T2-O |
-| **"Wrong-but-plausible" Pareto frontier** (no user baseline expectation) | T2-B no-self-domination + frontier-cardinality + set-coverage; T2-K production sanity invariant; **T2-DEMO snapshot-test guards the demo-fixture output as a regression guard** |
-| **Greedy lands ABOVE Pareto frontier** (sign error or fundable-filter mismatch) | V3-7: shared `fundableProjects` from `optimizer-milp.ts`; T2-L cross-algorithm dominance assertion |
-| **YALPS pulled into NSGA-II chunk** via T2-K embedding reference dots | V3-5: reference-dot computation in T2-M (UI), not T2-K (wrapper) |
-| **Audience reads ECV-vs-Risk as double-counting** Ps/Pt/Pc inside ECV | V3-1: swapped to ECV-vs-Bucket-Deviation; Cooper-aligned trade-off Cooper has verbally described for 25 years |
-| **2-week feedback window catches zero gate reviews** | V3-12: anchor v0.4.1 to GAC Q2 portfolio review event; localStorage usage counter as secondary signal |
-| **30-min demo-narrative budget vs feature whose stated goal is demo** | V3-11: bumped to 90min Sonnet + 30min Opus; T2-DEMO starts in parallel with Phase 1 so example fixtures serve the narrative |
-| **Operator order swap (refactor) silently changes results** | V3-4: locked in T2-A JSDoc + repair-operator unit test in T2-B |
-| Constraint-repair strategy ambiguous | LOCKED in this doc + T2-K JSDoc |
-| Pareto frontier UX incomprehensible to first-time users | T2-DEMO 3-pane Cooper-narrative; auto-generated narrative sentence on the card; greedy/MILP labeled reference dots |
-| Bundle weight bloat | G2 measures up-front (target ≤15 KB); fallback decision documented |
-| Recharts `<Scatter line lineType="joint">` misbehaves | T2-M sorts frontier by X explicitly; T2-O numeric-coordinate snapshot test (NOT SVG snapshot — Recharts SVG is jsdom-fragile) |
-| Recharts `<ResponsiveContainer>` returns 0×0 in jsdom | V3-15: setup-file mock noted alongside Radix-Select trap precedent |
-| Pymoo cross-validation install fails on contributor's machine | G1 ships pymoo reference outputs as committed JSON fixtures with version header; contributors don't need pymoo to run TS tests |
-| Pymoo fixture goes stale when pymoo defaults change | V3-14: JSON header includes `pymoo_version`; failure messages name expected pymoo version |
-| `glpk.js` GPL trap re-tripped | G4 ledger refresh; CLAUDE.md `## Dependency policy` already in place |
-| User wants 4 objectives later → 2-obj decision blocks the path | `optimizer-nsga2-portfolio.ts` returns N-objective shape; only the wrapper hardcodes 2; v0.4.1 extends the wrapper |
-| Greedy/MILP reference dots clutter the scatter | T2-M renders distinct shapes (square/diamond) + "Hide baselines" toggle |
-| **Demo screenshot becomes wrong after future regression** | V3-11: T2-DEMO fixture lives in `lib/__tests__/fixtures/cooper-demo-portfolio.ts` with snapshot test; demo asset is load-bearing in CI |
+T2-M renders these named tokens; tokens defined in `pareto-strings.ts` or a sibling `pareto-colors.ts`:
+
+| Token | Light | Dark | Notes |
+|-------|-------|------|-------|
+| `dominatedFill` | `#9CA3AF` (gray-400) | `#4B5563` (gray-600) | matches BubbleChart gridColor family |
+| `frontierFill` | `#F59E0B` (amber-500) | `#FBBF24` (amber-400) | dark needs lighter for AA on `#0F172A` |
+| `kneeStarFill` | `#1F2937` (gray-800) | `#F8FAFC` (slate-50) | invert for contrast |
+| `frontierLine` | `#D97706` (amber-600) | `#F59E0B` (amber-500) | |
+| `greedyDot` | `#475569` (slate-600) | `#94A3B8` (slate-400) | square shape |
+| `milpDot` | `#10B981` (emerald-500) | `#34D399` (emerald-400) | diamond — matches OptimizerCompareCard emerald baseline |
+| `tooltipBg` | tailwind `bg-background` | same | use Tailwind token, not raw |
+| `disclaimerChipBg` | tailwind `bg-muted/50` | same | use Tailwind token |
+| `focusRing` | `#F59E0B` (amber-500) | same | 2px outline-offset |
+| `kneeStarStroke` | `#1F2937` (gray-800) | `#F8FAFC` (slate-50) | matches kneeStarFill inversion |
+
+T2-O runs vitest-axe twice — once with default theme, once with `<ThemeProvider attribute="class" defaultTheme="dark">` wrapper.
 
 ---
 
-## Provenance
+## Risk register (v4 — additions only; v3 risks preserved)
+
+| New risk | Mitigation |
+|----------|------------|
+| **Demo fixture mutated by "test cleanup" PR** | V4-3 invariant test + provenance comment + `// DO NOT regenerate snapshot` warning |
+| **`rng` injection regressed by "simplification" PR** | V4-2 `ci/no-math-random-in-optimizer.sh` |
+| **Forbidden Cooper-misframing copy slips into UI** | V4-2 `ci/no-cooper-misframings.sh` + V4-1 CLAUDE.md section |
+| **Bundle bloated by greedy/MILP DRY refactor** | V4-2 `ci/check-bundle-budget.sh` + V4-4 load-bearing comment |
+| **`mulberry32` "improved" silently** | V4-20 golden-value self-test |
+| **kneeIsNull rendered as star by "fix the missing knee" PR** | V4-17 named test + V4-4 comment |
+| **Operator order swapped by "more efficient" refactor** | V4-17 named test + V4-4 comment |
+| **Pymoo fixture drifts on contributor's scipy version** | V4-15 Docker-pinned regenerate script + fixture-hash.txt |
+| **localStorage counter race in multi-tab** | V4-10 append-only Date.now()-keyed entries |
+| **Concurrent "Run" clicks → flickering frontiers** | V4-16 button-disabled + runId guard |
+| **localStorage leaks project names in screenshot** | V4-10 schema lock + T2-O no-PII assertion |
+| **Saved v0.3.0 scenarios fail to load on v0.4.0** | V4-11 migration test fixture |
+| **Dark-mode unspecified colors fail WCAG** | V4-7 color matrix + dual-mode vitest-axe |
+| **`prefers-reduced-motion` violation** | V4-8 `motion-safe:` + mocked test |
+| **Keyboard inaccessibility (vitest-axe doesn't catch)** | V4-8 `userEvent.tab()` traversal test |
+| **Mobile layout broken at sub-sm breakpoints** | V4-8 Sheet pattern + responsive tests; V4-13 sub-360px out-of-scope |
+| **Production NSGA-II errors silent (no observability)** | V4-9 @vercel/analytics emission |
+| **Main thread frozen during 5s NSGA-II run** | V4-9 inter-generation scheduler yield |
+| **Unmount-during-run leak** | V4-9 AbortSignal parameter |
+| **530-point per-Cell render stutters** | V4-18 render-mode threshold at 200 dominated |
+| **Real GAC portfolios at 300+ projects untested** | V4-18 perf test at n=300 |
+| **v0.4.0.1 patch commitment forgotten** | V4-5 `v0.4.x-deferred.md` ledger + CHANGELOG `[Unreleased]` + TODO marker in code |
+| **`cooper-narrative.md` not discoverable** | V4-19 README + CLAUDE.md + research-index links |
+| **Plan-doc `docs/plans/` graveyard (28+ files no index)** | V4-6 `index.md` + STATUS headers |
+| **Design-doc-only invariants rot in 6 months** | V4-1 CLAUDE.md section + V4-4 load-bearing JSDoc |
+
+---
+
+## Provenance (the meta-narrative)
 
 This plan was produced by:
 
-1. **4 parallel research subagents** (Phase A) — JS NSGA-II ecosystem audit (caught: no viable library), risk-objective formalization (caught: NPVI P0), knee-point + hypervolume + IGD method verification, Recharts Pareto-viz patterns. All citations tagged `[verified DOI/URL]` / `[unverified]` / `[PrismOS-original]` / `[engineering judgment]`.
-2. **Plan v1 draft** — full 4-objective + parcoords + Wilcoxon + Mulberry32 ambition.
-3. **3 parallel critique subagents — round 1** (architect / scope-risk / cost-tier). Triple consensus: over-scoped + over-Opus'd. Produced 16 changes (C1-C16).
-4. **Plan v2 draft** — 2-objective MVP (ECV + Risk) with round-1 fixes.
-5. **3 parallel critique subagents — round 2** (implementation-feasibility / test-strategy / Cooper-demo audience). Surfaced 16 issues that survived round 1, including the audience-killing ECV-vs-Risk double-counting concern.
-6. **Plan v3 revision** — incorporated 16 changes (V3-1 through V3-16), with the ECV→Bucket-Deviation swap as the single most consequential.
+1. **4 parallel research subagents** (Phase A) — JS NSGA-II ecosystem, risk-objective, knee/HV/IGD methods, Recharts patterns
+2. **Plan v1 draft** — over-scoped 4-objective + parcoords + Wilcoxon
+3. **Round 1 critique** (architect / scope-risk / cost-tier) — TRIM-TO-MVP + 16 changes
+4. **Plan v2** — 2-objective MVP (ECV + Risk)
+5. **Round 2 critique** (impl-feasibility / test-strategy / Cooper-demo audience) — caught the ECV-vs-Risk double-counting; SWAP to bucket-deviation + 16 more changes
+6. **Plan v3** — 2-objective MVP (ECV + Bucket-Deviation)
+7. **Round 3 critique** (adversarial / future-self / cross-cutting) — caught design-doc-only rot risk; extracted to CLAUDE.md + CI + load-bearing JSDoc + 20 changes
+8. **Plan v4** — production blueprint that survives 6 months of refactors
 
-The Tier 1 cycle's `npm view` verification gates caught 2 hallucinated package names from research agents in real time. Same gates apply here (G4 dependency-audit ledger).
+Saving catches by round:
+- **Tier 1 cycle**: "Cooper-extending framing" (architect)
+- **Tier 2 v1→v2**: scope creep + over-Opus (scope-risk + cost-tier)
+- **Tier 2 v2→v3**: ECV-vs-Risk double-counting (Cooper-demo audience)
+- **Tier 2 v3→v4**: design-doc-only rot risk (future-self) + adversarial regression attacks (red-team) + cross-cutting gaps (dark mode, a11y, mobile, observability)
 
 ---
 
 ## Decision summary for execution
 
-**Ship v0.4.0 as 2-objective MVP — ECV vs Bucket-Deviation** — with scatter+knee+greedy+MILP reference dots, locked Cooper-narrative demo asset, and snapshot-tested demo fixture. **Anchor v0.4.1 to the GAC Q2 portfolio review event**, not a calendar window. Ship the Risk objective as v0.4.0.1 patch within ~1 week to combat deferral debt.
+**Ship v0.4.0 as 2-objective MVP — ECV vs Bucket-Deviation** — with scatter+knee+greedy+MILP reference dots, locked Cooper-narrative demo asset, snapshot-tested + invariant-tested demo fixture. **`## Optimization framework` section in CLAUDE.md + 3 CI grep checks + load-bearing in-code JSDoc** are the rot-defense backbone. **v0.4.0.1 Risk-objective patch within ~1 week** (tracked in `v0.4.x-deferred.md`).
 
-**Critical path: ~9h** (one focused day, not comfortable). **Opus budget: 4h** on (a) NSGA-II core, (b) wrap-with-novel-constraint-repair, (c) Cooper-narrative framing. Everything else is Sonnet against locked specs / oracle tests / Tier 1 precedent files / Cooper-already-cited adapters.
+**Critical path: ~10.5-11h** (one focused day; uncomfortable). **Opus budget: 4.5h** on (a) NSGA-II core, (b) wrap-with-novel-constraint-repair, (c) Cooper-narrative framing. Everything else is Sonnet/Haiku against locked specs / oracle tests / Tier 1 precedent files / Cooper-already-cited adapters / mechanical CI+docs.
 
-**The single most important framing:** v0.4.0 is plotting the bucket-vs-ECV trade-off curve Cooper has described verbally for 25 years. That's the story; everything else is engineering to support it.
+**The single most important framing:** v0.4.0 is plotting the bucket-vs-ECV trade-off curve Cooper has described verbally for 25 years, with rot-defenses built in so it survives a year of well-meaning refactors. That's the story; everything else is engineering to support it.
