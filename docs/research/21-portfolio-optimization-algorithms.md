@@ -511,3 +511,50 @@ The architecture should keep the Cooper-standard greedy-by-PI as the default whi
 - [Competitive Landscape](23-competitive-landscape-2025-2026.md) — Planisware (particle swarm optimization) and Accolade (AI portfolio optimization) as competitive benchmarks
 - [PRISM Scoring Model](01-prism-scoring-model.md) — PRISM scores feed Ps, which feeds ECV, which feeds the optimizer
 - [Cooper Publications 2024-2026](19-cooper-publications-2024-2026.md) — Cooper's greedy-by-PI method remains the practitioner standard; algorithms here are academic extensions
+
+---
+
+## Addendum 2026-04-26 — Implementation-Ready Stack (Verified)
+
+After a 4-agent parallel research dispatch (LP/exact-knapsack, multi-objective/Pareto, MCTS/RL, JS-ecosystem-license-audit) followed by `npm view` verification on every recommended package, the following corrections + clarifications apply to the §Appendix solver table above:
+
+### Package-name corrections
+
+| Earlier reference | Verified state (2026-04-26) | Action |
+|--|--|--|
+| `highs-js` (in §Appendix table) | **Does not exist on npm.** Correct name is `highs` (no suffix), MIT, v1.8.0, by `lovasoa`. Active: 2024-11-05. | Update §Appendix recommendation: HiGHS via `highs` package. |
+| (not listed) | **`yalps`** — MIT, v0.6.4. Modern TS-native LP/MILP solver; explicit rewrite of `javascript-lp-solver` per its own description. | Add as **primary v1 recommendation** ahead of HiGHS-WASM (lower bundle weight, TS-first API; HiGHS becomes upgrade path). |
+| (not listed) | **`highs-dx`** — v0.2.0, by `wspringer`. TypeScript DX wrapper around HiGHS. | Note as alternative to using `highs` directly if its TS ergonomics prove painful. |
+| `glpk.js` | **Verified GPL-3.0 v5.0.0.** Same trap as shepherd.js (AGPL trap that PrismOS already learned). | Document the rejection in code comments so a future agent doesn't re-evaluate. |
+| `javascript-lp-solver` | Unlicense (public-domain dedication, MIT-compatible) v1.0.3. Last release predates YALPS rewrite. | Skip — supplanted by YALPS by author lineage. |
+
+### Method-selection refinement (vs §7 ML / RL section)
+
+The original §7 surveyed ML and RL approaches at the literature level. After re-research with explicit anti-hallucination instruction:
+
+- **No verified prior published work applying MCTS to R&D portfolio selection or Stage-Gate capital budgeting** was found. PrismOS would be making the novelty claim itself; per the citation-rigor lessons (4 fake Cooper-paper citations caught and corrected in the v0.2.0 cycle), do not market this as "PrismOS-original MCTS application" without a fresh Google Scholar verification step.
+- **Stochastic MILP with SAA + CVaR** is the textbook fit for portfolio selection under uncertainty, NOT MCTS. Birge & Louveaux *Introduction to Stochastic Programming* (Springer); Rockafellar & Uryasev (2000) "Optimization of Conditional Value-at-Risk" *Journal of Risk* 2(3): 21–41. Convex, expressible as LP constraints, integrates cleanly with the existing `lib/monte-carlo.ts` scenario sampler.
+- **RL is overkill** for portfolio selection at PrismOS's scale — no online environment, no policy reuse across episodes, no sequential structure stronger than annual gate decisions.
+
+### Implementation-ready roadmap (PrismOS-original sequencing)
+
+| Tier | Scope | Library | Effort estimate |
+|--|--|--|--|
+| **1. Exact MILP baseline** | Build `lib/optimizer/milp-portfolio.ts` — formulate budget + side-constraint MILP, call YALPS, return `{ selectedProjectIds, totalEcv, totalCost, gapVsLpRelaxation }`. Surface in `/scenarios` page as "Optimize" button alongside greedy-by-PI baseline. Side-by-side: greedy ECV vs MILP-optimal ECV ("money left on the table" framing). | `yalps` (MIT) | 4–6h |
+| **2. Multi-objective Pareto sweep** | Build `lib/optimizer/nsga2-portfolio.ts` — hand-rolled NSGA-II (Deb et al. 2002), ~200–300 LOC. 4 objectives: ECV / risk-concentration / strategic-bucket-deviation / NPVI. UI: parallel-coordinate plot + knee-point recommendation (Branke et al. 2004). | none (build) | 6–8h |
+| **3. Stochastic SAA + CVaR (deferred)** | Build `lib/optimizer/stochastic-portfolio.ts` — generate ~100–500 representative scenarios from `lib/monte-carlo.ts` distributions; solve deterministic-equivalent MILP per scenario; aggregate into expected-ECV + CVaR_5%. UI: risk-vs-return scatter highlighting greedy + MILP-baseline + CVaR-conservative portfolios. | `yalps` (re-used) | 8–12h |
+
+**Out of scope** (honest scope limits):
+- MCTS — wrong algorithm at this scale + no verified prior work
+- Hand-rolled simplex/branch-and-bound — wrong-coded; YALPS is mature
+
+### Verification gates that MUST close before any implementation code
+
+1. ✅ `yalps` MIT confirmed via `npm view yalps license` (2026-04-26)
+2. ✅ `highs` MIT confirmed via `npm view highs license` (2026-04-26)
+3. ✅ `glpk.js` GPL-3.0 confirmed (2026-04-26) — REJECTION DOCUMENTED
+4. ⏳ `yalps` MILP correctness on prerequisite/mutex constraints — empirical sandbox test before production use
+5. ⏳ Bundle-size of YALPS measured with `@next/bundle-analyzer` (not estimated)
+6. ⏳ Google Scholar search for any prior MCTS-for-capital-budgeting paper — affects only marketing copy, not Tier 1/2 code
+
+The full implementation plan (with model-tier annotations + parallel/sequential dependency graph + 3-agent critique pass) lives at `docs/plans/2026-04-26-portfolio-optimization-design.md`.
