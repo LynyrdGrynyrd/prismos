@@ -7,6 +7,7 @@ import {
   calculatePortfolioBalance,
   calculatePortfolioNpvi,
 } from '@/lib/portfolio-balance';
+import { calculateProjectedPortfolioNpvi } from '@/lib/portfolio-projected-npvi';
 import { calculatePortfolioTtm } from '@/lib/time-to-market';
 import { KpiCard } from '@/components/shared/KpiCard';
 import type { KpiCardProps } from '@/components/shared/KpiCard';
@@ -54,6 +55,11 @@ export function Phase2KpiCards({
 
   const npvi = useMemo(
     () => calculatePortfolioNpvi(projects, portfolioRevenue, npviLookbackYears),
+    [projects, portfolioRevenue, npviLookbackYears],
+  );
+
+  const projectedNpvi = useMemo(
+    () => calculateProjectedPortfolioNpvi(projects, portfolioRevenue, npviLookbackYears),
     [projects, portfolioRevenue, npviLookbackYears],
   );
 
@@ -108,13 +114,23 @@ export function Phase2KpiCards({
           ? 'amber'
           : 'rose';
 
+  const projectedNpviPercent = projectedNpvi === null ? null : projectedNpvi * 100;
+  const projectedNpviTone: KpiCardProps['tone'] =
+    projectedNpviPercent === null
+      ? 'slate'
+      : projectedNpviPercent >= 25
+        ? 'emerald'
+        : projectedNpviPercent >= 20
+          ? 'amber'
+          : 'rose';
+
   // TTM tone: Cooper notes top-quartile firms launch ~40% faster than median.
   // Without an industry-pegged anchor we use a relative band: more launches = more confidence.
   // Slate when no completed launches yet; otherwise emerald (informational, not a pass/fail KPI).
   const ttmTone: KpiCardProps['tone'] = ttm.medianActualDays === null ? 'slate' : 'emerald';
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       <KpiCard
         title="Pipeline Health"
         value={`${gridlock.activeCount}/${gridlock.threshold}`}
@@ -172,6 +188,18 @@ export function Phase2KpiCards({
         citations={CITATIONS.npvi}
       />
       <KpiCard
+        title="Projected NPVI"
+        value={projectedNpviPercent === null ? '—' : `${projectedNpviPercent.toFixed(0)}%`}
+        tone={projectedNpviTone}
+        hint={
+          projectedNpviPercent === null
+            ? 'Set portfolio revenue + project targetLaunchDates'
+            : `Forward-looking: % from active projects launching in next ${npviLookbackYears} yrs (PrismOS extension)`
+        }
+        index={6}
+        citations={CITATIONS.projectedNpvi}
+      />
+      <KpiCard
         title="Median TTM"
         value={ttm.medianActualDays === null ? '—' : `${ttm.medianActualDays}d`}
         tone={ttmTone}
@@ -180,7 +208,7 @@ export function Phase2KpiCards({
             ? 'No completed launches yet — set actualLaunchDate to populate'
             : `Median creation→launch across ${ttm.completedTtm.length} completed projects`
         }
-        index={6}
+        index={7}
         citations={CITATIONS.ttm}
       />
     </div>

@@ -133,6 +133,13 @@ export const CITATIONS = {
     },
     { source: 'Cooper (2023) "Maximizing Productivity in Product Innovation" PDMA' },
   ],
+  projectedNpvi: [
+    {
+      source: 'Cooper (2023) "Maximizing Productivity in Product Innovation" PDMA',
+      note: 'Historical NPVI definition; forward-looking projection is a PrismOS-original extension',
+    },
+    { source: 'IRI (2020) "Industrial R&D Survey"', note: '25-32% best-in-class benchmark' },
+  ],
   strategicBuckets: [
     {
       source: 'Cooper, Edgett & Kleinschmidt (2001) "Portfolio Management for New Products" Ch. 3, Basic Books, 2nd ed.',

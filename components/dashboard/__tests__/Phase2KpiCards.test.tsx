@@ -31,7 +31,7 @@ function metrics(overrides: Partial<RdMetrics> = {}): RdMetrics {
 }
 
 describe('Phase2KpiCards', () => {
-  it('renders all seven NPPM-panel KPIs (incl. Median TTM)', () => {
+  it('renders all eight NPPM-panel KPIs (incl. Projected NPVI + Median TTM)', () => {
     render(
       <Phase2KpiCards
         projects={[makeProject({ gate: 3 })]}
@@ -48,6 +48,7 @@ describe('Phase2KpiCards', () => {
     expect(screen.getByText('On-Time Gate Rate')).toBeInTheDocument();
     expect(screen.getByText('Pipeline Balance')).toBeInTheDocument();
     expect(screen.getByText('NPVI')).toBeInTheDocument();
+    expect(screen.getByText('Projected NPVI')).toBeInTheDocument();
     expect(screen.getByText('Median TTM')).toBeInTheDocument();
   });
 
@@ -124,7 +125,8 @@ describe('Phase2KpiCards', () => {
         metrics={metrics()}
       />,
     );
-    expect(screen.getByText(/Set portfolio revenue/i)).toBeInTheDocument();
+    expect(screen.getByText(/Set portfolio revenue in Settings/i)).toBeInTheDocument();
+    expect(screen.getByText(/Set portfolio revenue \+ project targetLaunchDates/i)).toBeInTheDocument();
   });
 
   it('renders kill rate as percentage rounded to integer', () => {

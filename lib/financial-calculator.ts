@@ -419,6 +419,9 @@ export function calculateTechProbability(factors: {
  * @param launchedProducts  - Products with launchDate (ISO 8601) and annualRevenue.
  * @param totalAnnualSales  - Total portfolio annual sales (same currency unit).
  * @param lookbackYears     - Lookback window in years (default: 5).
+ * @param referenceDate     - Date the cutoff is computed from (default: `new Date()`).
+ *                            Lifted to a parameter for deterministic snapshots and forward-looking
+ *                            projections (`calculateProjectedPortfolioNpvi` passes a future anchor).
  * @returns NPVI as decimal (0–1), or null if totalAnnualSales === 0.
  *
  * @see Industrial Research Institute (IRI) (2020). "Industrial R&D Survey." (25-32% best-in-class benchmark)
@@ -430,10 +433,11 @@ export function calculateNpvi(
   launchedProducts: { launchDate: string; annualRevenue: number }[],
   totalAnnualSales: number,
   lookbackYears = 5,
+  referenceDate: Date = new Date(),
 ): number | null {
   if (totalAnnualSales === 0) return null;
 
-  const cutoffDate = new Date();
+  const cutoffDate = new Date(referenceDate);
   cutoffDate.setFullYear(cutoffDate.getFullYear() - lookbackYears);
 
   const recentRevenue = launchedProducts.reduce((sum, product) => {

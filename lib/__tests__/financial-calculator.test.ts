@@ -473,6 +473,16 @@ describe('calculateNpvi', () => {
     ];
     expect(calculateNpvi(products, 1000)).toBeCloseTo(0.25, 5);
   });
+
+  it('honors explicit referenceDate (deterministic + supports forward-looking projections)', () => {
+    // Reference date = 2030-01-01; lookback 5 years → cutoff 2025-01-01
+    const ref = new Date('2030-01-01T00:00:00Z');
+    const products = [
+      { launchDate: '2024-12-31T00:00:00Z', annualRevenue: 100 }, // outside window
+      { launchDate: '2026-06-15T00:00:00Z', annualRevenue: 300 }, // inside
+    ];
+    expect(calculateNpvi(products, 1000, 5, ref)).toBeCloseTo(0.3, 5);
+  });
 });
 
 // ---------------------------------------------------------------------------
