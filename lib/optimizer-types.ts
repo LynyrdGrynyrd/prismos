@@ -1,26 +1,13 @@
 /**
  * Portfolio-optimizer shared types.
  *
- * `OptimizationConstraint` is a discriminated union — versioned via the
- * `version` literal so future constraint additions don't break old saved
- * scenarios silently. When adding a new `type`, bump no version on existing
- * variants; old scenarios continue to validate. When *changing* an existing
- * variant's shape, bump that variant's `version` and write a migration in
- * `lib/optimizer-constraint-migrations.ts` (not yet exists — create on first
- * such change).
- *
- * @see docs/research/21-portfolio-optimization-algorithms.md § Addendum 2026-04-26
- * @see docs/plans/2026-04-26-portfolio-optimization-design.md
+ * `OptimizationConstraint` is a discriminated union; each variant carries a
+ * `version` literal so changing a shape later requires bumping that variant's
+ * version and writing a migration (forward-compat for saved scenarios).
  */
 
 import { z } from 'zod';
-import type { InnovationType } from '@/types/prism-project';
-
-// ---------------------------------------------------------------------------
-// Constraint discriminated union
-// ---------------------------------------------------------------------------
-
-const InnovationTypeEnum = z.enum(['incremental', 'adjacent', 'transformational', 'radical']);
+import { InnovationTypeSchema, type InnovationType } from '@/types/prism-project';
 
 export const OptimizationConstraintSchema = z.discriminatedUnion('type', [
   z.object({
@@ -32,7 +19,7 @@ export const OptimizationConstraintSchema = z.discriminatedUnion('type', [
   z.object({
     version: z.literal(1),
     type: z.literal('strategicBucket'),
-    innovationType: InnovationTypeEnum,
+    innovationType: InnovationTypeSchema,
     /** Minimum fraction of total budget that must go to projects of this innovation type. */
     minFraction: z.number().min(0).max(1).optional(),
     /** Maximum fraction allowed. */

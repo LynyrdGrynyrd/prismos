@@ -1,25 +1,16 @@
 /**
  * Tier 1 portfolio optimizer — exact MILP via YALPS.
  *
- * Pure function: `(projects, constraints) → MilpResult`. No DOM, no fetch, no
- * store access — the caller is responsible for I/O. A future server-side
- * `/api/dal/optimize` route (`app/api/dal/optimize/route.ts`) wraps this same
- * function for DAL-mode users; the client signature stays clean.
- *
- * **Cooper positioning:** Greedy-by-PI (in `lib/scenario-engine.ts`) remains
- * the practitioner default per Cooper (2025). MILP is opt-in. This module
- * exists to (a) expose the optimality gap and (b) handle multi-constraint
- * cases — strategic-bucket bounds, mutex, prerequisites — that greedy cannot
- * express. It does NOT supersede greedy.
+ * Greedy-by-PI (`lib/scenario-engine.ts`) remains the Cooper-recommended
+ * default; this module is opt-in for the optimality gap and multi-constraint
+ * cases (strategic buckets, mutex, prerequisites) that greedy cannot express.
  *
  * @see Lorie & Savage (1955). "Three Problems in Rationing Capital." *Journal of Business* 28(4): 229–239.
  * @see Land & Doig (1960). "An Automatic Method of Solving Discrete Programming Problems." *Econometrica* 28: 497–520.
- * @see docs/research/21-portfolio-optimization-algorithms.md § Addendum 2026-04-26
- * @see docs/plans/2026-04-26-portfolio-optimization-design.md
  */
 
-// REJECTED: glpk.js — GPL-3.0 conflicts with PrismOS MIT distribution.
-// See docs/architecture/dependency-audit.md for the full rejection rationale.
+// glpk.js (GPL-3.0) was rejected for MIT-bundle compatibility — see
+// docs/architecture/dependency-audit.md.
 import { solve, type Model, type Constraint as YalpsConstraint } from 'yalps';
 
 import type { PrismProject } from '@/types/prism-project';
@@ -74,13 +65,6 @@ function emptyResult(status: MilpResult['status'], runtimeMs: number, bindingCon
 // Model translation
 // ---------------------------------------------------------------------------
 
-/**
- * Build the YALPS model from PrismOS-shaped projects + constraints.
- *
- * Each project becomes a binary variable; the objective is total ECV; budget
- * + each side constraint maps to a YALPS constraint with the appropriate
- * coefficient on each project variable.
- */
 function buildModel(projects: PrismProject[], constraints: readonly OptimizationConstraint[]): Model {
   const variables: Record<string, Record<string, number>> = {};
   const yalpsConstraints: Record<string, YalpsConstraint> = {};
@@ -92,44 +76,34 @@ function buildModel(projects: PrismProject[], constraints: readonly Optimization
     };
   }
 
-  // Budget always present (even if Infinity); falls back to Number.MAX_SAFE_INTEGER
-  // if no budget constraint specified — caller still gets a valid solve.
   const budget = findBudgetConstraint(constraints);
   yalpsConstraints[BUDGET_CONSTRAINT] = {
     max: budget?.type === 'budget' ? budget.max : Number.MAX_SAFE_INTEGER,
   };
 
-  // Side constraints — each contributes its own row in the LP matrix.
   let nonceCounter = 0;
   const nextNonce = () => `_c${nonceCounter++}`;
 
+  const addBucketRow = (
+    innovationType: string,
+    fraction: number,
+    bound: 'min' | 'max',
+  ) => {
+    const key = `bucket_${bound}_${innovationType}_${nextNonce()}`;
+    for (const project of projects) {
+      const match = project.innovationType === innovationType ? 1 : 0;
+      variables[project.id]![key] = (match - fraction) * project.financials.resourcesRemaining;
+    }
+    yalpsConstraints[key] = bound === 'min' ? { min: 0 } : { max: 0 };
+  };
+
   for (const c of constraints) {
-    if (c.type === 'budget') continue; // already handled
+    if (c.type === 'budget') continue;
 
     if (c.type === 'strategicBucket') {
-      // Σ (typeMatch ? cost : 0) ≥ minFraction · Σ cost
-      // Reformulate: Σᵢ (typeMatch_i · cost_i − fraction · cost_i) · xᵢ ≥ 0 (for min)
-      //             Σᵢ (typeMatch_i · cost_i − fraction · cost_i) · xᵢ ≤ 0 (for max)
-      const matches = (p: PrismProject) => p.innovationType === c.innovationType ? 1 : 0;
-
-      if (c.minFraction !== undefined) {
-        const key = `bucket_min_${c.innovationType}_${nextNonce()}`;
-        for (const project of projects) {
-          const coef = matches(project) * project.financials.resourcesRemaining
-            - c.minFraction * project.financials.resourcesRemaining;
-          variables[project.id]![key] = coef;
-        }
-        yalpsConstraints[key] = { min: 0 };
-      }
-      if (c.maxFraction !== undefined) {
-        const key = `bucket_max_${c.innovationType}_${nextNonce()}`;
-        for (const project of projects) {
-          const coef = matches(project) * project.financials.resourcesRemaining
-            - c.maxFraction * project.financials.resourcesRemaining;
-          variables[project.id]![key] = coef;
-        }
-        yalpsConstraints[key] = { max: 0 };
-      }
+      // Σᵢ (typeMatch_i − fraction) · cost_i · xᵢ  ≥ 0  (min)  or  ≤ 0  (max)
+      if (c.minFraction !== undefined) addBucketRow(c.innovationType, c.minFraction, 'min');
+      if (c.maxFraction !== undefined) addBucketRow(c.innovationType, c.maxFraction, 'max');
     } else if (c.type === 'gateStageCap') {
       const key = `gateCap_g${c.gateNumber}_${nextNonce()}`;
       for (const project of projects) {
@@ -165,13 +139,10 @@ function buildModel(projects: PrismProject[], constraints: readonly Optimization
 }
 
 /**
- * Compute the LP-relaxation upper bound by re-solving with x_i ∈ [0, 1]
- * continuous — used to report the optimality gap (informational; does not
- * affect the integer answer).
- *
- * YALPS without `binaries` makes variables unbounded above 0 by default;
- * we must explicitly add per-variable [0, 1] upper bounds for the LP
- * relaxation of a 0-1 knapsack to be well-defined.
+ * LP-relaxation upper bound for the optimality-gap diagnostic. YALPS without
+ * `binaries` leaves variables unbounded above 0, so we must explicitly add
+ * per-variable [0, 1] upper-bound rows for the 0-1 knapsack relaxation to be
+ * well-defined.
  */
 function lpRelaxationBound(model: Model): number | null {
   try {
@@ -204,20 +175,12 @@ function lpRelaxationBound(model: Model): number | null {
 // ---------------------------------------------------------------------------
 
 /**
- * Optimize a portfolio via mixed-integer linear programming.
+ * Optimize a portfolio via MILP. Pure: same input → same output.
  *
- * Pure function. Same input → same output (YALPS verified deterministic
- * across 100 runs in G1 sandbox, 2026-04-26).
- *
- * Cascade-error states:
- * - `no-projects`: zero fundable projects after filtering (killed/completed/
- *    invalid-financials excluded). UI should suggest adding projects.
- * - `infeasible`: constraint set has no feasible portfolio. `bindingConstraint`
- *    identifies the first constraint preventing any selection (heuristic —
- *    usually budget too tight).
- * - `timeout`: solve exceeded internal solver limits. `bestFeasible` carries
- *    the best portfolio found so far (may be empty).
- * - `optimal`: standard happy path. `selectedProjectIds` is the optimum.
+ * Cascade states: `no-projects` (zero fundable after killed/completed filter),
+ * `infeasible` (with `bindingConstraint` heuristic — usually budget too
+ * tight), `timeout` (with `bestFeasible` of the best portfolio found so far),
+ * `optimal`.
  */
 export function optimizePortfolioMilp(
   projects: PrismProject[],
@@ -238,18 +201,14 @@ export function optimizePortfolioMilp(
     return emptyResult('infeasible', runtimeMs, findBudgetConstraint(constraints));
   }
   if (result.status === 'timedout' || result.status === 'cycled') {
-    return {
-      ...emptyResult('timeout', runtimeMs),
-      bestFeasible: { selectedProjectIds: [], totalEcv: 0, totalCost: 0 },
-    };
+    return emptyResult('timeout', runtimeMs);
   }
 
-  // status === 'optimal'
   const selectedPairs = result.variables as [string, number][];
   const selectedIds = selectedPairs.filter(([, v]) => v > 0.5).map(([id]) => id);
 
-  // YALPS may return status='optimal' with empty selection (e.g. budget
-  // smaller than every project's cost). Treat as infeasible for UX clarity.
+  // YALPS can return status='optimal' with empty selection (e.g. every
+  // project's cost > budget). Treat as infeasible for UX clarity.
   if (selectedIds.length === 0) {
     return emptyResult('infeasible', runtimeMs, findBudgetConstraint(constraints));
   }
@@ -270,23 +229,13 @@ export function optimizePortfolioMilp(
   };
 }
 
-// ---------------------------------------------------------------------------
-// Scenario-mean wrapper (A5) — bridges to perceived-uncertainty expectation
-// ---------------------------------------------------------------------------
-
 /**
- * Run MILP three times on P10 / P50 / P90 input vectors derived from each
- * project's `financials.monteCarlo` distribution (when present), returning
- * the three resulting portfolios side-by-side.
+ * Run MILP three times on P10 / P50 / P90 ECV vectors derived from each
+ * project's `financials.monteCarlo` distribution (point ECV when absent).
  *
- * If a project has no Monte Carlo data, all three vectors use its point ECV.
- *
- * This is NOT a stochastic program (Tier 3). It's a 3-shot pessimistic /
- * baseline / optimistic deterministic sweep. Bridges the "where's portfolio
- * uncertainty?" expectation that PrismOS users acquire from the existing
- * per-project Monte Carlo simulator.
- *
- * @see lib/monte-carlo.ts (per-project ECV simulator)
+ * Deterministic 3-shot sweep — NOT a stochastic program (that's Tier 3).
+ * Bridges the per-project Monte Carlo simulator (`lib/monte-carlo.ts`) to
+ * portfolio-level uncertainty.
  */
 export function optimizePortfolioMilpScenarioMean(
   projects: PrismProject[],

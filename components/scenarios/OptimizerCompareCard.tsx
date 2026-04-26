@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import dynamic from 'next/dynamic';
 import { AlertCircle, ArrowRight, Calculator, Info, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -16,7 +15,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { CitationLink } from '@/components/shared/CitationLink';
-import { optimizePortfolio } from '@/lib/scenario-engine';
+import { calculateScenarioResult, optimizePortfolio } from '@/lib/scenario-engine';
 import { formatCurrencyShort } from '@/lib/format-utils';
 import type { PrismProject } from '@/types/prism-project';
 import type { MilpResult, OptimizationConstraint, ScenarioAlgorithm } from '@/lib/optimizer-types';
@@ -26,14 +25,34 @@ interface Props {
   projects: PrismProject[];
 }
 
-interface RunState {
-  algorithm: ScenarioAlgorithm;
-  greedy: { selectedIds: string[]; totalEcv: number; totalCost: number };
-  milp?: MilpResult;
-  scenarioMean?: { p10: MilpResult; p50: MilpResult; p90: MilpResult };
-  loading: boolean;
-  error?: string;
+interface GreedyTotals {
+  selectedIds: string[];
+  totalEcv: number;
+  totalCost: number;
 }
+
+interface ScenarioMean {
+  p10: MilpResult;
+  p50: MilpResult;
+  p90: MilpResult;
+}
+
+type RunState =
+  | { kind: 'loading'; algorithm: ScenarioAlgorithm }
+  | { kind: 'error'; algorithm: ScenarioAlgorithm; message: string }
+  | {
+      kind: 'done';
+      algorithm: ScenarioAlgorithm;
+      greedy: GreedyTotals;
+      milp?: MilpResult;
+      scenarioMean?: ScenarioMean;
+    };
+
+const ALGORITHM_LABELS: Record<ScenarioAlgorithm, string> = {
+  greedy: 'Greedy by PI (Cooper baseline)',
+  milp: 'MILP (exact optimum)',
+  'milp-scenario-mean': 'MILP — Scenario Mean (P10 / P50 / P90)',
+};
 
 const COOPER_FRAMING = (
   <>
@@ -63,56 +82,51 @@ export function OptimizerCompareCard({ projects }: Props) {
     [projects],
   );
 
+  const projectsById = useMemo(
+    () => new Map(projects.map((p) => [p.id, p])),
+    [projects],
+  );
+
   const parsedBudget = budget === '' ? null : Number(budget);
   const budgetValid = parsedBudget !== null && Number.isFinite(parsedBudget) && parsedBudget > 0;
 
   const handleRun = async () => {
     if (!budgetValid) return;
-    setRunState({
-      algorithm,
-      greedy: { selectedIds: [], totalEcv: 0, totalCost: 0 },
-      loading: true,
-    });
+    setRunState({ kind: 'loading', algorithm });
     try {
-      // Always compute greedy as the comparison baseline.
-      const greedyIds = optimizePortfolio(projects, parsedBudget!);
-      const greedySelected = projects.filter((p) => greedyIds.includes(p.id));
-      const greedyEcv = greedySelected.reduce((s, p) => s + p.financials.ecv, 0);
-      const greedyCost = greedySelected.reduce((s, p) => s + p.financials.resourcesRemaining, 0);
-
       const constraints: OptimizationConstraint[] = [
         { version: 1, type: 'budget', max: parsedBudget! },
       ];
 
-      let milp: MilpResult | undefined;
-      let scenarioMean: { p10: MilpResult; p50: MilpResult; p90: MilpResult } | undefined;
+      const greedyIds = optimizePortfolio(projects, parsedBudget!);
+      const greedyAgg = calculateScenarioResult(projects, greedyIds);
+      const greedy: GreedyTotals = {
+        selectedIds: greedyIds,
+        totalEcv: greedyAgg.totalEcv,
+        totalCost: greedyAgg.totalResources,
+      };
 
-      if (algorithm === 'milp') {
+      let milp: MilpResult | undefined;
+      let scenarioMean: ScenarioMean | undefined;
+
+      if (algorithm === 'milp' || algorithm === 'milp-scenario-mean') {
         const mod = await import('@/lib/optimizer-milp');
-        milp = mod.optimizePortfolioMilp(projects, constraints);
-      } else if (algorithm === 'milp-scenario-mean') {
-        const mod = await import('@/lib/optimizer-milp');
-        scenarioMean = mod.optimizePortfolioMilpScenarioMean(projects, constraints);
-        milp = scenarioMean.p50;
+        // Yield a frame so React commits the loading spinner before YALPS blocks.
+        await new Promise((r) => setTimeout(r, 0));
+        if (algorithm === 'milp') {
+          milp = mod.optimizePortfolioMilp(projects, constraints);
+        } else {
+          scenarioMean = mod.optimizePortfolioMilpScenarioMean(projects, constraints);
+          milp = scenarioMean.p50;
+        }
       }
 
-      setRunState({
-        algorithm,
-        greedy: {
-          selectedIds: greedyIds,
-          totalEcv: greedyEcv,
-          totalCost: greedyCost,
-        },
-        milp,
-        scenarioMean,
-        loading: false,
-      });
+      setRunState({ kind: 'done', algorithm, greedy, milp, scenarioMean });
     } catch (err) {
       setRunState({
+        kind: 'error',
         algorithm,
-        greedy: { selectedIds: [], totalEcv: 0, totalCost: 0 },
-        loading: false,
-        error: err instanceof Error ? err.message : 'Optimizer failed',
+        message: err instanceof Error ? err.message : 'Optimizer failed',
       });
     }
   };
@@ -148,19 +162,19 @@ export function OptimizerCompareCard({ projects }: Props) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="greedy">Greedy by PI (Cooper baseline)</SelectItem>
-                <SelectItem value="milp">MILP (exact optimum)</SelectItem>
-                <SelectItem value="milp-scenario-mean">MILP — Scenario Mean (P10 / P50 / P90)</SelectItem>
+                {(Object.keys(ALGORITHM_LABELS) as ScenarioAlgorithm[]).map((a) => (
+                  <SelectItem key={a} value={a}>{ALGORITHM_LABELS[a]}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
           <Button
             onClick={handleRun}
-            disabled={!budgetValid || runState?.loading}
+            disabled={!budgetValid || runState?.kind === 'loading'}
             size="sm"
             className="h-9 gap-1.5"
           >
-            {runState?.loading ? (
+            {runState?.kind === 'loading' ? (
               <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
             ) : (
               <ArrowRight aria-hidden className="h-3.5 w-3.5" />
@@ -173,29 +187,20 @@ export function OptimizerCompareCard({ projects }: Props) {
           <EmptyState message="No active projects to optimize. Add a project with a positive ECV first." />
         )}
 
-        {runState && !runState.loading && !runState.error && runState.milp && (
+        {runState?.kind === 'done' && (
           <CompareGrid
             algorithm={runState.algorithm}
             greedy={runState.greedy}
             milp={runState.milp}
             scenarioMean={runState.scenarioMean}
-            projects={projects}
+            projectsById={projectsById}
           />
         )}
 
-        {runState && !runState.loading && runState.algorithm === 'greedy' && !runState.milp && (
-          <CompareGrid
-            algorithm="greedy"
-            greedy={runState.greedy}
-            milp={undefined}
-            projects={projects}
-          />
-        )}
-
-        {runState?.error && (
+        {runState?.kind === 'error' && (
           <div role="alert" className="rounded-md border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900 dark:border-rose-700 dark:bg-rose-950/40 dark:text-rose-200">
             <AlertCircle aria-hidden className="mr-1 inline h-3.5 w-3.5" />
-            Optimizer failed: {runState.error}
+            Optimizer failed: {runState.message}
           </div>
         )}
       </CardContent>
@@ -214,13 +219,13 @@ function EmptyState({ message }: { message: string }) {
 
 interface CompareGridProps {
   algorithm: ScenarioAlgorithm;
-  greedy: { selectedIds: string[]; totalEcv: number; totalCost: number };
+  greedy: GreedyTotals;
   milp: MilpResult | undefined;
-  scenarioMean?: { p10: MilpResult; p50: MilpResult; p90: MilpResult };
-  projects: PrismProject[];
+  scenarioMean?: ScenarioMean;
+  projectsById: Map<string, PrismProject>;
 }
 
-function CompareGrid({ algorithm, greedy, milp, scenarioMean, projects }: CompareGridProps) {
+function CompareGrid({ algorithm, greedy, milp, scenarioMean, projectsById }: CompareGridProps) {
   if (milp?.status === 'no-projects') {
     return <EmptyState message="No projects are currently fundable (all are killed, completed, or have invalid financials)." />;
   }
@@ -303,7 +308,7 @@ function CompareGrid({ algorithm, greedy, milp, scenarioMean, projects }: Compar
 
       {milp && (
         <p className="text-[11px] text-muted-foreground">
-          Selected: {milp.selectedProjectIds.map((id) => projects.find((p) => p.id === id)?.name ?? id).join(', ') || '(none)'}.
+          Selected: {milp.selectedProjectIds.map((id) => projectsById.get(id)?.name ?? id).join(', ') || '(none)'}.
           Runtime: {milp.diagnostics.runtimeMs.toFixed(1)}ms.
         </p>
       )}
