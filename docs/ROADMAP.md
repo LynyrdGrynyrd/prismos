@@ -46,7 +46,7 @@ All 7 quick wins shipped as of 2026-04-25. Test coverage added in the same accur
 
 ## Phase 2: Portfolio Analytics (v0.2.x)
 
-> **Status (2026-04-25):** Batches B-1, B-1.5, B-2, B-3, B-4, B-5, B-6 shipped (incl. PrismOS-original Weight Recalibration tab). Only B-7 (polish + v0.2.0 release ceremony) remains for Phase 2 closeout.
+> **Status (2026-04-25): Phase 2 — Complete.** All 7 batches shipped (B-1, B-1.5, B-2, B-3, B-4, B-5, B-6, B-7). Released as **v0.2.0**. See `CHANGELOG.md` + `RELEASE_NOTES.md`.
 
 | Feature | Description | Source | Effort |
 |-|-|-|-|

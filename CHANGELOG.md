@@ -1,0 +1,71 @@
+# Changelog
+
+All notable changes to PrismOS are documented here.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [0.2.0] — 2026-04-25
+
+### Added — Phase 2 Portfolio Analytics
+
+**Stage-gated canvas validation (B-1 + B-1.5)**
+- `getCanvasCompletionStatus(project, gateNumber)` pure validator with same-reference short-circuits for memoization-safe consumers.
+- Per-field amber/emerald warnings on `ProjectCanvas`; pre-decision banner on `GateReviewForm`; ambient "Brief incomplete (X/Y)" badge on `ProjectDetailView`.
+- Variant matrix: commercial-full (5 gates), commercial-lite (3 gates compressed), commercial-xpress (1 gate minimal), TD (4 tech-first gates). Variant gate tables are documented PrismOS interpretations of Cooper's Stage-Gate compression scheme.
+
+**NPPM dashboard panel (B-2 + B-3)**
+- `Phase2KpiCards` extended from 4 → 7 cards: Pipeline Health, Kill Rate, Hit Rate, On-Time Gate Rate, Pipeline Balance (new), NPVI (new), Median TTM (new).
+- `lib/portfolio-balance.ts`: `calculatePortfolioBalance` (0-1 alignment score from |target − actual| bucket deviations) and `calculatePortfolioNpvi` wrapper (PrismProject-aware launch detection).
+- New surfaces: `BudgetVarianceCard` (color+icon variance badges) and `ProductRoadmapTimeline` (SVG Gantt grouped by innovation type). Newness/Risk Matrix already shipped; coverage tests added.
+
+**Formal gate review workflow (B-4)**
+- `GateReviewForm` now persists attendees + per-attendee sign-off (was hardcoded empty).
+- `GateReviewHistory` collapsed-card header now shows "X/Y deliverables" + "X/Y signed" badges; expanded view lists attendees with sign-off icons.
+
+**Project Charter + Roadmap Timeline (B-5)**
+- `ProjectCharterCard` (PDMA Investment Case template) on `ProjectDetailView` — 7 sections, debounced auto-save, "Download HTML" export with XSS-safe `lib/charter-export.ts`.
+- `ProductRoadmapTimeline` (SVG Gantt, color-coded by innovation type) on the Portfolio page.
+
+**PRISM Weight Recalibration (B-6)**
+- `lib/weight-recalibration.ts` (PrismOS-original synthesis, NOT Cooper-published) — bucket post-launch reviewed projects by criterion mainScore (high ≥7, low ≤4), compute predictive accuracy, suggest weight delta with conservative 0.5× adjustment factor.
+- New "PRISM Recalibration" tab in Settings — read-only suggestion table with direction icons, color-banded confidence (high/med/low/insufficient), sample-size + bucket-split details. Suggestions are informational; never auto-applied.
+
+### Added — Cooper-fidelity moat (Buckwild Plan C)
+
+- `<CitationLink>` component (`components/shared/CitationLink.tsx`) — Radix Tooltip-backed 📖 affordance surfacing JSDoc citations as in-UI source links, with a `CITATIONS` library mapping 13 metric keys to verified Cooper sources.
+- All 7 dashboard KPI cards now carry citations (Pipeline Health, Kill Rate with PrismOS-UX-threshold note, Hit Rate, On-Time Gate Rate, Pipeline Balance, NPVI with IRI source, Median TTM).
+- `docs/research/knowledge-graph.md` — public artifact: Mermaid graph + JSON adjacency + dangling-ref findings + hub/singleton inventory of the report ↔ wiki ↔ source ↔ code citation network.
+
+### Fixed
+
+- **Legacy PRISM drawer Ps divergence** (`lib/prism-calculations.ts`): legacy scenario calc was applying the CLAUDE.md-forbidden Ps regression (slope=1.29, intercept=-27.61), so the legacy drawer showed different Ps values from the modern surfaces for the same scores. Migrated to the lookup-table model — both surfaces now agree.
+- **Four citations to non-existent Cooper papers** in `lib/portfolio-analytics.ts`: "Gates with Teeth" PDMA, "Dynamic ECV" PDMA, "Portfolio Bubble Charts" RTM, "Innovation KPIs" PDMA — replaced with verified primary sources (Cooper & Edgett 2012; Cooper, Edgett & Kleinschmidt 2001; Cooper 2023 PDMA), with explicit "PrismOS UX heuristic" notes for derived numeric thresholds.
+- **NPVI generic citation** in `lib/financial-calculator.ts`: replaced "Cooper 2024 Portfolio benchmarks PDMA" with the actual benchmark source (IRI 2020 industrial R&D survey) + Cooper 2023 PDMA for the definition.
+- **EF criterion scope drift** (`types/prism-criteria.ts`): Cooper's published EF is regulatory-only; PrismOS extends EF1 to include sustainability fit (ESG) and reframes EF2 as macro-trend alignment. Now flagged with explicit PrismOS-scope-extension JSDoc instead of being unflagged Cooper attribution.
+- **Report 02 Gate-2 ECV typo**: replaced the broken `... - F×Pf - F` form with both compact `(S×Ps - C×Pt - V×Pd - D) × Pf - F` decision-tree form and the equivalent expanded form that matches `lib/financial-calculator.ts`.
+- **NPVI benchmark drift** in reports 04/07: standardized to 25-32% (matches `data/constants.ts` NPVI_BENCHMARK_LOW/HIGH and dashboard tone bands). Older 22-28% references now carry a "superseded" disclosure.
+- **PRISM sub-factor name divergence**: `CLAUDE.md` PRISM Criteria Reference table reconciled to canonical sub-factor labels in `types/prism-criteria.ts`. Header note added: "labels mirror types/ exactly; update both together if changing."
+- **Slider-based scoring** (`components/prism/criteria-scoring.tsx`): replaced `<input type="range">` with `ScoreButtonGroup` per CLAUDE.md "no sliders for scoring" rule.
+- **Color-only score chip** in `AddAiRaterModal` heat-map: added aria-label + ring (the digit was already an icon, but accessibility improved).
+
+### Changed
+
+- **PRISM write-path simplification**: extracted shared `dalWriteError` helper (was duplicated 4×), added equality short-circuit on `queueProjectsStorageWrite` (drops redundant snapshots during rapid scoring bursts), parallelized DAL writes via `Promise.all`, named the visibility flush handler so it can be removed.
+- **Research-corpus counts** in `CLAUDE.md`: updated stale "23 reports / 7 wiki / 45 sources" → "29 reports / 11 wiki / ~82 sources" (treat `index.md` as canonical).
+- **Ps lookup attribution**: corrected from "16 published calibration points" to "11 directly-observed score/probability pairs + 2 extrapolated edge anchors" across CLAUDE.md, settings UI, and outreach drafts.
+- **Living docs freshness pass**: refreshed `README.md` (lead with Cooper-fidelity claim + auditable citation network), `docs/plans/spec-v3.md` (status banner: Phases 1+3+4 + most of 2 shipped), `docs/architecture/refactor-performance-audit-*.md` (added 9th mitigation). Banners added to legacy PIC-fork docs (`feature-roadmap.md`, `data-model.md`, `navigation.md`) so they're not mistaken for current PrismOS guidance.
+- **Cooper outreach draft**: corrected the "16 calibration points" claim to "11 directly-observed + 2 extrapolated"; added forward references to the published knowledge graph and the in-UI source affordance.
+
+### Tests
+
+- Added 964 tests over the v0.1.0 → v0.2.0 cycle (436 → 1400). Coverage closure on previously-untested surfaces: `Phase2KpiCards`, `PortfolioOnAPageView`, `BudgetVarianceCard`, `TtmTimelineBar`, `NewnessRiskMatrix`, `gate-review-slice`, `GateReviewHistory`, `CitationLink`, `PrismRecalibrationTab`, plus full coverage on every new lib (`canvas-validation`, `portfolio-balance`, `weight-recalibration`, `charter-export`).
+- `vitest.setup.ts`: added ResizeObserver polyfill for Radix Checkbox tests.
+
+---
+
+## [0.1.0] — 2026-03-29
+
+Initial demo release — Phase 1 + Phase 3 + Phase 4 features (PRISM scoring, gate-specific ECV, Productivity Index, Strategic Buckets, NPVI, Ideas pipeline, AI-PRISM workflow, methodology hub, Monte Carlo + scenario optimizer + post-launch value realization, Better Auth + Drizzle/libsql opt-in DB mode). See `docs/ROADMAP.md` for phase history.

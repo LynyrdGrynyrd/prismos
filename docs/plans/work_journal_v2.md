@@ -345,7 +345,22 @@ Verified: 1383 tests still pass; tsc clean.
 
 **Tests added (17):** 11 weight-recalibration unit + 6 component.
 
-### Batch B-7: Polish + v0.2.0 release
-
 ### Batch B-7: Polish + v0.2.0 Release
-_Pending_
+**Shipped 2026-04-25.** Closes Phase 2.
+
+Release artifacts:
+- `CHANGELOG.md` (new) — Keep a Changelog format covering 0.1.0 → 0.2.0. Sections: Added (B-1 → B-6 features + Buckwild Plan C citation moat), Fixed (legacy Ps regression migration, 4 fake citations, NPVI source, EF scope drift, report 02 typo, slider violation, color-only score chip), Changed (write-path simplify, research counts, Ps attribution, doc freshness pass).
+- `RELEASE_NOTES.md` (new) — LinkedIn/HN-ready summary leading with the 📖 citation affordance + the audit pass that found 4 non-existent Cooper papers + a real Ps-divergence bug. Pitched at three audiences: practitioners (download + try the Robo-Crop demo), researchers (verify math against Cooper's published examples), contributors (knowledge-graph + open extension-disclosure).
+- Version bump 0.1.0 → 0.2.0 in `package.json`, `components/settings/settings-constants.ts` APP_VERSION, and `components/shared/Sidebar.tsx`.
+
+**Phase 2 closeout numbers:**
+- Tests: 436 → 1400 (+964 net over the v0.1.0 → v0.2.0 cycle).
+- Phase 2 batches shipped: 7/7 (B-1, B-1.5, B-2, B-3, B-4, B-5, B-6, B-7).
+- Cooper formulas with verified citations: ~37% → ~85%.
+- One real bug found + fixed during the citation audit (legacy PRISM drawer Ps divergence).
+- One public artifact added: `docs/research/knowledge-graph.md`.
+
+**Out of scope (would normally close a release ceremony but require user actions):**
+- `git tag v0.2.0` + push — needs explicit user OK per CLAUDE.md.
+- GitHub Release draft — needs the v0.2.0 tag pushed first.
+- Vercel preview/deploy URL pinned in README — Plan A demo-prep session.
