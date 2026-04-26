@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.3.0] — 2026-04-26
+
+### Added — Portfolio Optimization Tier 1
+
+**Cooper-extending MILP optimizer.** Greedy-by-PI (Cooper's recommended practitioner method) remains the default. The new opt-in MILP optimizer exposes the optimality gap and unlocks multi-constraint cases — bucket bounds, mutex, prerequisites — that greedy cannot express. Framing copy in the UI is explicit: "MILP does not supersede greedy; it extends where greedy is silent."
+
+- `lib/optimizer-milp.ts` (new) — pure `optimizePortfolioMilp(projects, constraints)` returning `MilpResult` with selected project IDs, total ECV, total cost, LP-relaxation gap diagnostic. Cascade-error states (`no-projects` / `infeasible` with `bindingConstraint` / `timeout` with `bestFeasible` / `optimal`).
+- `optimizePortfolioMilpScenarioMean()` — runs MILP three times on P10/P50/P90 input vectors derived from each project's `financials.monteCarlo` distribution; bridges to the perceived-uncertainty expectation users acquire from the existing per-project Monte Carlo simulator.
+- `lib/optimizer-types.ts` (new) — Zod-versioned `OptimizationConstraint` discriminated union (budget / strategicBucket / gateStageCap / mutex / prerequisite, each with `version: 1` for forward-compatibility), `MilpResult` interface, `ScenarioAlgorithm` enum.
+- `components/scenarios/OptimizerCompareCard.tsx` (new) — algorithm picker, side-by-side greedy-vs-MILP comparison, "MILP unlocks +$X" callout, scenario-mean P10/P50/P90 badges, full cascade-error UX. Lazy-loaded into `/scenarios` page below the existing greedy-baseline UI (additive; doesn't disrupt the existing manual-selection workflow).
+- `app/api/dal/optimize/route.ts` (new stub) — reserved future server-side route path. Returns 501 with a `reservedSince` note.
+- 21 new tests: 17 unit (canonical greedy-by-PI counterexample shows greedy=$9 vs MILP=$12 with LP-gap=$0.6; strategic-bucket honoring; mutex/prereq behavior; cascade error states; Zod schema validation; determinism across 50 runs; A5 wrapper) + 4 component (Cooper-extending framing, empty-state, run-button gating, greedy-only flow).
+
+### Added — Dependency policy
+
+- `docs/architecture/dependency-audit.md` (new) — license + maintenance ledger with 6-month recheck cadence. Documents `glpk.js` (GPL-3.0) rejection alongside the existing `shepherd.js` (AGPL) precedent. CLAUDE.md gains a new `## Dependency policy` section pointing at the ledger.
+- `yalps` (MIT, v0.6.4) added as the MILP solver. Verified MIT via `npm view`. Bundle weight: ~6KB minified ESM.
+
+### Added — Research artifact
+
+- `docs/research/21-portfolio-optimization-algorithms.md` § Addendum 2026-04-26 — verified npm package licenses, corrections to earlier ecosystem assumptions (`highs-js` doesn't exist on npm — correct name is `highs`; `javascript-lp-solver` is Unlicense not MIT). Tier 1/2/3 implementation roadmap framing.
+
+### Provenance
+
+Plan v2 (committed in `6150b06`) was produced by 4 parallel research subagents (LP/exact-knapsack, multi-objective/Pareto, MCTS/RL, JS-ecosystem-license-audit) followed by 3 parallel critique agents (architect / scope-risk / cost-tier). All algorithm citations tagged `[verified]` / `[unverified]` / `[engineering judgment]`. `npm view` verification gates closed in real time, catching 2 wrong package-name guesses by research agents. Cooper-extending framing locked after the architect + scope-risk reviewers convergent must-fix.
+
+### Tests
+
+- Total: 1415 → **1436** (+21 from Tier 1 portfolio optimization)
+
+---
+
 ## [0.2.0] — 2026-04-25
 
 ### Added — Phase 2 Portfolio Analytics
