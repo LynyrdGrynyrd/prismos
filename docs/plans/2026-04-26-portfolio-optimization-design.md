@@ -2,8 +2,8 @@
 
 **Date:** 2026-04-26
 **Source-of-truth research:** `docs/research/21-portfolio-optimization-algorithms.md` § Addendum 2026-04-26
-**Status:** v2 (revised after 4-agent research dispatch + 3-agent critique pass)
-**Active scope this cycle:** Tier 1 only (MILP via YALPS). Tier 2 NSGA-II Pareto deferred to a follow-on cycle.
+**Status:** **SHIPPED as v0.3.0 (2026-04-26)** — see `CHANGELOG.md` § [0.3.0]. Plan was v2 (revised after 4-agent research dispatch + 3-agent critique pass).
+**Active scope this cycle:** Tier 1 only (MILP via YALPS). Tier 2 NSGA-II Pareto plan exists at `2026-04-26-portfolio-optimization-tier2-design.md` (FROZEN at v5, de-prioritized).
 
 ---
 

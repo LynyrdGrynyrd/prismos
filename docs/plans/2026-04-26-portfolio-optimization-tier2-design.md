@@ -1,6 +1,6 @@
 # Portfolio Optimization — Tier 2 (NSGA-II Pareto frontier)
 
-**Status:** Plan **v5 — FROZEN** after FOUR rounds of agent critique. **No further critique rounds.** Ship blockers go in `docs/plans/v0.4.x-deferred.md`, not into this plan.
+**Status:** Plan **v5 — FROZEN + DE-PRIORITIZED** after FOUR rounds of agent critique. v0.4.0 shipped projected NPVI instead (round-4 pre-mortem flagged Tier 2's "John ran it twice / Cooper sent polite ack" failure mode). **Revisit when usage signal warrants the Pareto investment** — i.e., users explicitly ask for multi-objective trade-off views, OR a v0.4.x cycle has Opus budget to spare. **No further critique rounds.**
 **Date:** 2026-04-26
 **Predecessor:** [Tier 1 design](./2026-04-26-portfolio-optimization-design.md) (shipped as v0.3.0)
 **Research base:** [Report 21 § Multi-Objective](../research/21-portfolio-optimization-algorithms.md) + 4 Phase-A research subagents

@@ -94,7 +94,11 @@ All 7 quick wins shipped as of 2026-04-25. Test coverage added in the same accur
 
 ## Phase 5: Platform (v2.0)
 
-> **Update 2026-04-26:** Portfolio Optimization Tier 1 (MILP via YALPS) shipped as v0.3.0 — see `docs/plans/2026-04-26-portfolio-optimization-design.md`. Cooper-extending framing locked: greedy-by-PI remains the practitioner default; MILP is opt-in for budget + bucket + mutex + prerequisite cases. Tier 2 (NSGA-II Pareto) and Tier 3 (stochastic SAA+CVaR) remain deferred for separate cycles.
+> **Update 2026-04-26:** Portfolio Optimization Tier 1 (MILP via YALPS) shipped as v0.3.0 — see `docs/plans/2026-04-26-portfolio-optimization-design.md`. Cooper-extending framing locked: greedy-by-PI remains the practitioner default; MILP is opt-in for budget + bucket + mutex + prerequisite cases.
+>
+> **Update 2026-04-26 (v0.4.0):** Projected NPVI shipped as a new dashboard KPI — forward-looking companion to the Cooper-published historical NPVI metric. `[PrismOS-original]` extension; uses `targetLaunchDate` (or fallback `projectedGateDates['5']`) per active project. Daily-dashboard relevance won over the alternative Tier 2 NSGA-II Pareto path, which had higher novelty but uncertain daily-use payoff per the round-4 critique pre-mortem.
+>
+> **Tier 2 (NSGA-II Pareto)** plan is frozen at v5 (`docs/plans/2026-04-26-portfolio-optimization-tier2-design.md`) but **de-prioritized** until usage signal warrants the investment. Tier 3 (stochastic SAA+CVaR) remains deferred indefinitely.
 
 | Feature | Description | Source | Effort |
 |-|-|-|-|

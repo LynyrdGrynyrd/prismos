@@ -401,3 +401,27 @@ Release artifacts:
 - `git tag v0.2.0` + push — needs explicit user OK per CLAUDE.md.
 - GitHub Release draft — needs the v0.2.0 tag pushed first.
 - Vercel preview/deploy URL pinned in README — Plan A demo-prep session.
+
+---
+
+### v0.3.0 — Portfolio Optimization Tier 1 (MILP) (2026-04-26)
+
+**Shipped:** Cooper-extending MILP optimizer via YALPS (~6KB MIT). Greedy-by-PI stays the practitioner default; MILP is opt-in for budget + bucket + mutex + prerequisite constraints. New `OptimizerCompareCard` on `/scenarios` page below the existing greedy UI; full cascade-error UX (no-projects / infeasible / timeout / optimal); scenario-mean wrapper runs MILP three times on P10/P50/P90 vectors.
+
+**Tests:** 1415 → 1436 (+21 — 17 unit + 4 component).
+
+**Files:** `lib/optimizer-milp.ts`, `lib/optimizer-types.ts`, `components/scenarios/OptimizerCompareCard.tsx`, `app/api/dal/optimize/route.ts` (501 stub), `docs/architecture/dependency-audit.md` (license ledger; documents `glpk.js` GPL-3.0 rejection alongside the existing `shepherd.js` AGPL precedent).
+
+**Provenance:** Plan v2 from 4 parallel research subagents (LP/exact-knapsack, multi-objective/Pareto, MCTS/RL, JS-ecosystem-license-audit) + 3 parallel critique agents (architect / scope-risk / cost-tier). `npm view` verification gates closed in real time, catching 2 wrong package-name guesses by research agents.
+
+---
+
+### v0.4.0 — Projected NPVI (2026-04-26)
+
+**Shipped:** Forward-looking NPVI as a new dashboard KPI alongside the historical "NPVI" card. Cooper publishes NPVI as backward-looking; this `[PrismOS-original]` extension projects an active portfolio's contribution using each project's `targetLaunchDate` (or fallback `projectedGateDates['5']`) as the planned launch anchor. Same IRI 25-32% best-in-class tone bands; explicit "(PrismOS extension)" hint to avoid Cooper-attribution drift.
+
+**Tests:** 1436 → 1447 (+11 — 9 unit + 1 financial-calculator referenceDate test + 1 dashboard card-count update).
+
+**Files:** `lib/portfolio-projected-npvi.ts` (new), `lib/financial-calculator.ts` (refactored `calculateNpvi` to accept optional `referenceDate: Date = new Date()` parameter — backward-compat default; enables forward-anchored projection), `components/dashboard/Phase2KpiCards.tsx` (8th KPI card), `components/shared/CitationLink.tsx` (new `projectedNpvi` citation entry).
+
+**Direction-change provenance:** Originally planned as v0.4.0 = NSGA-II Pareto frontier (Tier 2 of portfolio optimization). After 4 rounds of plan critique, the round-4 pre-mortem agent flagged Tier 2's most-likely failure mode as "John ran it twice; Cooper sent polite ack" — Pareto is a quarterly-question feature, not daily-actionable. Cross-cutting / audience reviewers separately surfaced that bucket-deviation-vs-ECV (the v3-locked Pareto axis pair) was technically defensible but audience-wrong relative to the demoability goal. Pivoted to projected NPVI: Cooper-aligned (extends his published metric forward), daily-dashboard-relevant, ~5h end-to-end vs Tier 2's projected ~10.5h. Tier 2 plan stays frozen at v5 in `docs/plans/2026-04-26-portfolio-optimization-tier2-design.md` for a future cycle if usage signal warrants it.
