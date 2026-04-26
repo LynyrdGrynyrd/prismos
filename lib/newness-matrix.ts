@@ -1,3 +1,10 @@
+/**
+ * Newness/Risk Matrix — pure functions for the 3×3 Tech-newness × Market-newness grid.
+ *
+ * @see Roberts, E.B. & Berry, C.A. (1985). "Entering New Businesses: Selecting Strategies for Success." Sloan Management Review 26(3): 3–17. — primary source for the 3×3 newness matrix.
+ * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM 68(4). — modern PrismOS-aligned bucketing.
+ */
+
 import type { PrismProject, TechnologyNewness, MarketNewness } from '@/types/prism-project';
 import type { NewnessMatrixCell, RiskZone } from '@/types/newness-matrix';
 import { NEWNESS_MATRIX } from '@/types/newness-matrix';

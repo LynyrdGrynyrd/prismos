@@ -69,7 +69,69 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
       .filter((p) => p.endMs > p.startMs);
   }, [all]);
 
-  if (positioned.length === 0) {
+  // All layout math memoized — Math.min/max spreads + grouping + row walk
+  // were running on every render before. Recompute only when projects or
+  // quarter-width change.
+  const layout = useMemo(() => {
+    if (positioned.length === 0) return null;
+
+    let minMs = Infinity;
+    let maxMs = -Infinity;
+    for (const p of positioned) {
+      if (p.startMs < minMs) minMs = p.startMs;
+      if (p.endMs > maxMs) maxMs = p.endMs;
+    }
+
+    const startQuarter = quarterStart(new Date(minMs));
+    const endQuarter = quarterStart(new Date(maxMs));
+
+    const quarters: Date[] = [];
+    for (let q = new Date(startQuarter); q <= endQuarter; q = nextQuarter(q)) {
+      quarters.push(new Date(q));
+    }
+    quarters.push(nextQuarter(quarters[quarters.length - 1]!));
+
+    const totalRangeMs = quarters[quarters.length - 1]!.getTime() - quarters[0]!.getTime();
+    const chartWidth = quarters.length * quarterWidth;
+    const firstQuarterMs = quarters[0]!.getTime();
+    const xForMs = (ms: number) => ((ms - firstQuarterMs) / totalRangeMs) * chartWidth;
+
+    const grouped: Record<InnovationType, PositionedProject[]> = {
+      incremental: [],
+      adjacent: [],
+      transformational: [],
+      radical: [],
+    };
+    for (const p of positioned) grouped[p.project.innovationType].push(p);
+
+    type RowLayout =
+      | { kind: 'group'; label: string; y: number }
+      | { kind: 'project'; project: PositionedProject; y: number };
+    const rows: RowLayout[] = [];
+    let yCursor = HEADER_HEIGHT;
+    for (const group of INNOVATION_GROUPS) {
+      const projectsInGroup = grouped[group];
+      if (projectsInGroup.length === 0) continue;
+      rows.push({ kind: 'group', label: INNOVATION_LABELS[group], y: yCursor });
+      yCursor += ROW_HEIGHT;
+      for (const project of projectsInGroup) {
+        rows.push({ kind: 'project', project, y: yCursor });
+        yCursor += ROW_HEIGHT + ROW_GAP;
+      }
+      yCursor += ROW_GAP;
+    }
+
+    return {
+      quarters,
+      chartWidth,
+      xForMs,
+      rows,
+      svgHeight: yCursor + 8,
+      totalWidth: LABEL_COL_WIDTH + chartWidth + PADDING_X * 2,
+    };
+  }, [positioned, quarterWidth]);
+
+  if (!layout) {
     return (
       <div className="rounded-md border border-dashed bg-muted/30 p-6 text-center">
         <p className="text-sm text-muted-foreground">
@@ -79,51 +141,7 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
     );
   }
 
-  const minMs = Math.min(...positioned.map((p) => p.startMs));
-  const maxMs = Math.max(...positioned.map((p) => p.endMs));
-  const startQuarter = quarterStart(new Date(minMs));
-  const endQuarter = quarterStart(new Date(maxMs));
-
-  const quarters: Date[] = [];
-  for (let q = new Date(startQuarter); q <= endQuarter; q = nextQuarter(q)) {
-    quarters.push(new Date(q));
-  }
-  // Pad one extra quarter for visual room
-  quarters.push(nextQuarter(quarters[quarters.length - 1]!));
-
-  const totalRangeMs = quarters[quarters.length - 1]!.getTime() - quarters[0]!.getTime();
-  const chartWidth = quarters.length * quarterWidth;
-
-  const xForMs = (ms: number) =>
-    ((ms - quarters[0]!.getTime()) / totalRangeMs) * chartWidth;
-
-  const grouped: Record<InnovationType, PositionedProject[]> = {
-    incremental: [],
-    adjacent: [],
-    transformational: [],
-    radical: [],
-  };
-  for (const p of positioned) grouped[p.project.innovationType].push(p);
-
-  let yCursor = HEADER_HEIGHT;
-  type RowLayout =
-    | { kind: 'group'; label: string; y: number }
-    | { kind: 'project'; project: PositionedProject; y: number };
-  const rows: RowLayout[] = [];
-  for (const group of INNOVATION_GROUPS) {
-    const projects = grouped[group];
-    if (projects.length === 0) continue;
-    rows.push({ kind: 'group', label: INNOVATION_LABELS[group], y: yCursor });
-    yCursor += ROW_HEIGHT;
-    for (const project of projects) {
-      rows.push({ kind: 'project', project, y: yCursor });
-      yCursor += ROW_HEIGHT + ROW_GAP;
-    }
-    yCursor += ROW_GAP;
-  }
-
-  const svgHeight = yCursor + 8;
-  const totalWidth = LABEL_COL_WIDTH + chartWidth + PADDING_X * 2;
+  const { quarters, chartWidth, xForMs, rows, svgHeight, totalWidth } = layout;
 
   return (
     <div className="overflow-x-auto">
@@ -211,9 +229,27 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
           );
         })}
       </svg>
-      <p className="mt-2 text-[11px] text-muted-foreground">
-        Solid bars = launched (actualLaunchDate). Dashed bars = projected (targetLaunchDate). Color =
-        innovation type. Grouped on Y axis since strategicArena is not yet on the schema.
+
+      {/* Color+letter legend (CLAUDE.md: never encode status with color alone). */}
+      <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
+        <span className="font-medium uppercase tracking-wide">Innovation type:</span>
+        {INNOVATION_GROUPS.map((group) => (
+          <span key={group} className="inline-flex items-center gap-1.5">
+            <span
+              aria-hidden
+              className="inline-flex h-3.5 w-3.5 items-center justify-center rounded text-[9px] font-bold text-white"
+              style={{ backgroundColor: INNOVATION_BAR_COLOR[group] }}
+            >
+              {INNOVATION_LABELS[group][0]}
+            </span>
+            {INNOVATION_LABELS[group]}
+          </span>
+        ))}
+      </div>
+
+      <p className="mt-1 text-[11px] text-muted-foreground">
+        Solid bars = launched (actualLaunchDate). Dashed bars = projected (targetLaunchDate). Grouped
+        on Y axis by innovation type since `strategicArena` is not yet on the schema.
       </p>
     </div>
   );

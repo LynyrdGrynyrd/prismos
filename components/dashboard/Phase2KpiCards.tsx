@@ -76,6 +76,18 @@ export function Phase2KpiCards({
           ? 'amber'
           : 'rose';
 
+  // Hit-rate bands: Cooper benchmark "best-in-class >50% meet financial
+  // objectives" (Winning at New Products 5th ed.). Below 30% indicates
+  // systemic over-optimism; 30-50% acceptable; >50% strong.
+  const hitRateTone: KpiCardProps['tone'] =
+    hitRate === null
+      ? 'slate'
+      : hitRate >= 0.5
+        ? 'emerald'
+        : hitRate >= 0.3
+          ? 'amber'
+          : 'rose';
+
   // Cooper bands: <50 amber/rose; 50-80 amber; >80 emerald
   const balanceTone: KpiCardProps['tone'] = !balance.hasBuckets
     ? 'slate'
@@ -122,8 +134,8 @@ export function Phase2KpiCards({
       <KpiCard
         title="Hit Rate"
         value={hitRate === null ? '—' : `${(hitRate * 100).toFixed(0)}%`}
-        tone="emerald"
-        hint="Projects meeting financial objectives"
+        tone={hitRateTone}
+        hint="Projects meeting financial objectives (Cooper: >50% strong)"
         index={2}
         citations={CITATIONS.hitRate}
       />

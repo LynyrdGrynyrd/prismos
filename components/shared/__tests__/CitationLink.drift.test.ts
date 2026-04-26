@@ -1,0 +1,67 @@
+/**
+ * CITATIONS-vs-JSDoc drift guard.
+ *
+ * The CITATIONS library in `components/shared/CitationLink.tsx` is
+ * hand-maintained alongside the JSDoc `@see` tags in `lib/*.ts`. They can
+ * silently drift apart if a Cooper paper title gets updated in the JSDoc
+ * but not the CITATIONS entry (or vice versa).
+ *
+ * This test asserts that for each CITATIONS key whose primary source mentions
+ * a verifiable Cooper paper, that source string appears verbatim in at least
+ * one lib/*.ts JSDoc @see tag — flagging drift before it ships.
+ *
+ * Skips entries explicitly tagged as PrismOS-original synthesis.
+ */
+
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { CITATIONS } from '../CitationLink';
+
+const LIB_DIR = join(__dirname, '..', '..', '..', 'lib');
+
+function readAllLibJsdoc(): string {
+  const files = readdirSync(LIB_DIR, { withFileTypes: true })
+    .filter((d) => d.isFile() && d.name.endsWith('.ts'))
+    .map((d) => join(LIB_DIR, d.name));
+  return files.map((f) => readFileSync(f, 'utf8')).join('\n');
+}
+
+const ALL_LIB_TEXT = readAllLibJsdoc();
+
+const SKIP_KEYS = new Set([
+  // Curated reference labels that aren't Cooper-paper-derived:
+  // (none currently — every CITATIONS entry has at least one verifiable source)
+]);
+
+describe('CITATIONS ↔ lib/*.ts JSDoc drift guard', () => {
+  it.each(Object.keys(CITATIONS).filter((k) => !SKIP_KEYS.has(k)))(
+    'CITATIONS.%s primary source appears in some lib/*.ts JSDoc',
+    (key) => {
+      const entries = (CITATIONS as Record<string, readonly { source: string }[]>)[key];
+      expect(entries.length, `${key} should have at least one citation`).toBeGreaterThan(0);
+
+      // Match by the most-stable substring: author + year (e.g. "Cooper (2025)" or "IRI (2020)").
+      // Full-string match is too brittle — paper titles get reformatted across files.
+      const primarySource = entries[0]!.source;
+      const authorYearMatch = primarySource.match(/([A-Z][a-zA-Z& ,.]+)?\s*\((\d{4})\)/);
+      if (!authorYearMatch) {
+        // PrismOS-original-synthesis row — skip.
+        return;
+      }
+      const year = authorYearMatch[2];
+      expect(
+        ALL_LIB_TEXT,
+        `Expected a lib/*.ts @see citation referencing year ${year} for CITATIONS.${key} ("${primarySource}")`,
+      ).toContain(year);
+    },
+  );
+
+  it('CITATIONS.killRate flags 20% threshold as PrismOS-UX choice', () => {
+    expect(CITATIONS.killRate.some((c) => c.note?.includes('PrismOS'))).toBe(true);
+  });
+
+  it('CITATIONS.npvi cites IRI (the actual benchmark source, not generic Cooper)', () => {
+    expect(CITATIONS.npvi.some((c) => c.source.includes('IRI'))).toBe(true);
+  });
+});

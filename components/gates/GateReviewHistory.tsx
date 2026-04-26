@@ -2,45 +2,20 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
-import { Check, X, Pause, RefreshCw, ChevronDown, ChevronUp, ClipboardList, Users } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, ClipboardList, Users, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { useStore } from '@/store';
-import type { GateReviewDecision, GateReviewRecord } from '@/types/gate-review';
+import type { GateReviewRecord } from '@/types/gate-review';
+import { GATE_REVIEW_DECISION_META } from './gate-review-meta';
 
 interface Props {
   projectId: string;
 }
 
-const DECISION_META: Record<
-  GateReviewDecision,
-  { label: string; icon: React.ReactNode; badgeClass: string }
-> = {
-  go: {
-    label: 'Go',
-    icon: <Check className="h-3.5 w-3.5" aria-hidden="true" />,
-    badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300',
-  },
-  kill: {
-    label: 'Kill',
-    icon: <X className="h-3.5 w-3.5" aria-hidden="true" />,
-    badgeClass: 'bg-red-100 text-red-800 border-red-200 dark:bg-red-950 dark:text-red-300',
-  },
-  hold: {
-    label: 'Hold',
-    icon: <Pause className="h-3.5 w-3.5" aria-hidden="true" />,
-    badgeClass: 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950 dark:text-amber-300',
-  },
-  recycle: {
-    label: 'Recycle',
-    icon: <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />,
-    badgeClass: 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-950 dark:text-blue-300',
-  },
-};
-
 function ReviewCard({ review }: { review: GateReviewRecord }) {
   const [expanded, setExpanded] = useState(false);
-  const meta = DECISION_META[review.decision];
+  const meta = GATE_REVIEW_DECISION_META[review.decision];
   const dateStr = new Date(review.reviewDate).toLocaleDateString(undefined, {
     year: 'numeric',
     month: 'short',
@@ -78,7 +53,7 @@ function ReviewCard({ review }: { review: GateReviewRecord }) {
                   variant="outline"
                   className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold border ${meta.badgeClass}`}
                 >
-                  {meta.icon}
+                  {meta.icon({ className: 'h-3.5 w-3.5' })}
                   {meta.label}
                 </Badge>
                 {totalDeliverables > 0 && (

@@ -80,11 +80,16 @@ export function calculatePortfolioNpvi(
   const launched = projects
     .filter((p) => p.status === 'completed' && Boolean(p.actualLaunchDate))
     .map((p) => {
-      const positiveCashFlows = (p.financials.cashFlows ?? []).filter((cf) => cf.amount > 0);
-      const annualRevenue =
-        positiveCashFlows.length > 0
-          ? positiveCashFlows[positiveCashFlows.length - 1]!.amount
-          : 0;
+      // "Most recent positive cashflow" = highest year with amount > 0.
+      // cashFlows is NOT guaranteed sorted by year — scan for the max.
+      let annualRevenue = 0;
+      let maxYear = -Infinity;
+      for (const cf of p.financials.cashFlows ?? []) {
+        if (cf.amount > 0 && cf.year > maxYear) {
+          maxYear = cf.year;
+          annualRevenue = cf.amount;
+        }
+      }
       return {
         launchDate: p.actualLaunchDate as string,
         annualRevenue,

@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { toast } from 'sonner';
-import { AlertTriangle, Plus, CheckSquare, Square, Check, X, Pause, RefreshCw, Trash2 } from 'lucide-react';
+import { AlertTriangle, Plus, CheckSquare, Check, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -14,6 +14,7 @@ import { useStore } from '@/store';
 import { DEFAULT_GATE_DELIVERABLES } from '@/types/gate-review';
 import type { GateReviewDecision, GateDeliverable, GateReviewAttendee } from '@/types/gate-review';
 import { FIELD_LABELS, getCanvasCompletionStatus } from '@/components/prism/canvas-validation';
+import { GATE_REVIEW_DECISION_META, GATE_REVIEW_DECISION_ORDER } from './gate-review-meta';
 
 interface Props {
   projectId: string;
@@ -27,38 +28,6 @@ interface FormValues {
   rationale: string;
   minutesSummary: string;
 }
-
-const DECISION_OPTIONS: {
-  value: GateReviewDecision;
-  label: string;
-  icon: React.ReactNode;
-  colorClass: string;
-}[] = [
-  {
-    value: 'go',
-    label: 'Go',
-    icon: <Check className="h-4 w-4" aria-hidden="true" />,
-    colorClass: 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
-  },
-  {
-    value: 'kill',
-    label: 'Kill',
-    icon: <X className="h-4 w-4" aria-hidden="true" />,
-    colorClass: 'border-red-500 bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300',
-  },
-  {
-    value: 'hold',
-    label: 'Hold',
-    icon: <Pause className="h-4 w-4" aria-hidden="true" />,
-    colorClass: 'border-amber-500 bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
-  },
-  {
-    value: 'recycle',
-    label: 'Recycle',
-    icon: <RefreshCw className="h-4 w-4" aria-hidden="true" />,
-    colorClass: 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
-  },
-];
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
@@ -212,23 +181,24 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
           rules={{ required: true }}
           render={({ field }) => (
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Gate decision">
-              {DECISION_OPTIONS.map((opt) => {
-                const isSelected = field.value === opt.value;
+              {GATE_REVIEW_DECISION_ORDER.map((value) => {
+                const meta = GATE_REVIEW_DECISION_META[value];
+                const isSelected = field.value === value;
                 return (
                   <button
-                    key={opt.value}
+                    key={value}
                     type="button"
                     role="radio"
                     aria-checked={isSelected}
-                    onClick={() => field.onChange(opt.value)}
+                    onClick={() => field.onChange(value)}
                     className={`inline-flex items-center gap-1.5 rounded-md border-2 px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                       isSelected
-                        ? opt.colorClass
+                        ? meta.buttonClass
                         : 'border-border bg-background text-muted-foreground hover:border-muted-foreground'
                     }`}
                   >
-                    {opt.icon}
-                    {opt.label}
+                    {meta.icon()}
+                    {meta.label}
                   </button>
                 );
               })}

@@ -35,10 +35,15 @@
 import { PRISM_CRITERIA } from '@/types/prism-criteria';
 import type { PrismProject } from '@/types/prism-project';
 
+/** PrismOS UX choice (not Cooper-published). High-score bucket cutoff. See file header. */
 const HIGH_SCORE_THRESHOLD = 7;
+/** PrismOS UX choice (not Cooper-published). Low-score bucket cutoff. See file header. */
 const LOW_SCORE_THRESHOLD = 4;
+/** PrismOS UX choice (not Cooper-published). Conservative smoothing on per-criterion weight delta. See file header. */
 const ADJUSTMENT_FACTOR = 0.5;
+/** PrismOS UX choice. Floor on suggested weight to prevent zeroing out a criterion on noisy data. */
 const WEIGHT_MIN = 0.1;
+/** PrismOS UX choice. Ceiling on suggested weight; matches the practical Cooper weight range. */
 const WEIGHT_MAX = 5.0;
 
 export type RecalibrationConfidence = 'high' | 'med' | 'low' | 'insufficient';
@@ -76,15 +81,12 @@ export interface RecalibrationResult {
   hasAnySuggestion: boolean;
 }
 
-function latestMainScore(project: PrismProject, criterionId: string): number | null {
+function latestEvaluation(project: PrismProject) {
   const evals = project.prismEvaluations ?? [];
-  if (evals.length === 0) return null;
-  // Most recent evaluation = highest createdAt timestamp.
-  const latest = evals.reduce((latest, current) =>
+  if (evals.length === 0) return undefined;
+  return evals.reduce((latest, current) =>
     new Date(current.createdAt).getTime() > new Date(latest.createdAt).getTime() ? current : latest,
   );
-  const score = latest.calculations.mainScores[criterionId];
-  return typeof score === 'number' ? score : null;
 }
 
 function confidenceFor(highBucket: number, lowBucket: number): RecalibrationConfidence {
@@ -111,6 +113,13 @@ export function calculateWeightRecalibration(projects: PrismProject[]): Recalibr
       (p.prismEvaluations?.length ?? 0) > 0,
   );
 
+  // Compute latest evaluation per project ONCE — was previously repeated per
+  // criterion per project (7×N date-parse + reduce passes for 7 criteria).
+  const latestByProject = new Map<string, ReturnType<typeof latestEvaluation>>();
+  for (const project of reviewed) {
+    latestByProject.set(project.id, latestEvaluation(project));
+  }
+
   const criteria: CriterionRecalibration[] = PRISM_CRITERIA.map((criterion) => {
     let highHit = 0;
     let highTotal = 0;
@@ -118,8 +127,10 @@ export function calculateWeightRecalibration(projects: PrismProject[]): Recalibr
     let lowTotal = 0;
 
     for (const project of reviewed) {
-      const score = latestMainScore(project, criterion.id);
-      if (score === null) continue;
+      const latest = latestByProject.get(project.id);
+      const rawScore = latest?.calculations.mainScores[criterion.id];
+      if (typeof rawScore !== 'number') continue;
+      const score = rawScore;
       const hit = project.hitRateMet === true ? 1 : 0;
 
       if (score >= HIGH_SCORE_THRESHOLD) {

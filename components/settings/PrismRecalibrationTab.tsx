@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { AlertCircle, ArrowDown, ArrowRight, ArrowUp, Info } from 'lucide-react';
+import { AlertCircle, ArrowDown, ArrowRight, ArrowUp, CheckCircle2, HelpCircle, Info, MinusCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useStore } from '@/store';
@@ -14,6 +14,13 @@ const CONFIDENCE_LABEL: Record<RecalibrationConfidence, string> = {
   med: 'Med',
   low: 'Low',
   insufficient: 'Insufficient data',
+};
+
+const CONFIDENCE_ICON: Record<RecalibrationConfidence, typeof CheckCircle2> = {
+  high: CheckCircle2,
+  med: AlertCircle,
+  low: HelpCircle,
+  insufficient: MinusCircle,
 };
 
 const CONFIDENCE_BADGE: Record<RecalibrationConfidence, string> = {
@@ -64,7 +71,11 @@ function CriterionRow({ row }: { row: CriterionRecalibration }) {
         )}
       </td>
       <td className="py-2 pr-3 align-top">
-        <Badge variant="outline" className={`text-[10px] ${CONFIDENCE_BADGE[confidence]}`}>
+        <Badge variant="outline" className={`inline-flex items-center gap-1 text-[10px] ${CONFIDENCE_BADGE[confidence]}`}>
+          {(() => {
+            const Icon = CONFIDENCE_ICON[confidence];
+            return <Icon aria-hidden className="h-3 w-3" />;
+          })()}
           {CONFIDENCE_LABEL[confidence]}
         </Badge>
       </td>

@@ -4,6 +4,11 @@ import { BookOpen } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
+// AppShell mounts a single app-wide TooltipProvider so the production dashboard
+// doesn't pay per-card provider cost. The local TooltipProvider below is only
+// material for isolated mounts (unit tests, Storybook, deep-link surfaces
+// without AppShell) — Radix nested providers are cheap.
+
 export interface Citation {
   /** Author + year + paper title (e.g. "Cooper (2025) RTM 68(4) Fig. 2"). */
   source: string;
