@@ -326,7 +326,26 @@ Closed three of the five buckwild deferrals in a quick post-session pass:
 Verified: 1383 tests still pass; tsc clean.
 
 ### Batch B-6: Post-Launch Reviews + PRISM Weight Recalibration
-_Pending_
+**Shipped 2026-04-25.**
+
+**Discovery**: Post-Launch Reviews + the value-realization dashboard were already shipped in Phase 3. Real B-6 work was the **Weight Recalibration** feedback loop — the data-flywheel concept where post-launch hit/miss outcomes inform PRISM weight adjustments.
+
+**Scope guard upfront**: Cooper has NOT published a weight-recalibration formula. This is a PrismOS-original synthesis. The bucket thresholds, confidence bands, and conservative 0.5× adjustment factor are PrismOS UX choices, not Cooper-published parameters. Surfaced as informational suggestions only — never auto-applied.
+
+**What landed:**
+- `lib/weight-recalibration.ts` (new) + 11 tests: pure `calculateWeightRecalibration(projects)` returns per-criterion `{currentWeight, suggestedWeight, predictiveAccuracy, sampleSize, confidence}`. Algorithm: bucket reviewed projects by criterion mainScore (high ≥7, low ≤4), compare hit rates, suggest weight delta = currentWeight × (1 + predictiveAccuracy × 0.5), clamp [0.1, 5.0]. Confidence bands: high (≥10 in each bucket), med (5-9), low (<5), insufficient (one bucket empty).
+- `components/settings/PrismRecalibrationTab.tsx` (new) + 6 tests: read-only Settings tab showing per-criterion suggestion table with direction icons (↑ ↓ →), color-banded confidence badges, sample-size + bucket-split details, and a leading PrismOS-original-synthesis disclosure banner.
+- `components/settings/SettingsTabs.tsx` + `settings-constants.ts`: added "PRISM Recalibration" tab between Display and About. Also fixed stale `psModelLabel('lookup')` text from "16 points" → "11 points + 2 anchors" (matches the buckwild Plan C citation correction).
+
+**Decisions worth remembering:**
+- The 0.5× adjustment factor is conservative on purpose: typical post-launch sample sizes are small (often <20 reviewed projects), and overcorrecting on noisy data is worse than undercorrecting on signal. A future B-6.5 could expose the adjustment factor as a setting if users want to tune aggressiveness.
+- Mid-range scores (4 < score < 7) are excluded from the comparison so the high-vs-low signal is cleaner. This is a PrismOS UX choice; the audit-disclosed implementation lets a user verify it.
+- Suggestions never auto-apply. The flywheel is informational + manual — the user has final judgment. (Auto-apply would create a hidden state-mutation pathway that conflicts with the citation-rigor principle that PrismOS surfaces, not silently changes, derivations.)
+- The Settings tab uses the existing `<CitationLink>` affordance to disclose the PrismOS-synthesis nature inline — the same surface that backs the Cooper-fidelity claim on the dashboard now also discloses where PrismOS goes beyond Cooper.
+
+**Tests added (17):** 11 weight-recalibration unit + 6 component.
+
+### Batch B-7: Polish + v0.2.0 release
 
 ### Batch B-7: Polish + v0.2.0 Release
 _Pending_

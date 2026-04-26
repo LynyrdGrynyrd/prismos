@@ -46,6 +46,8 @@ All 7 quick wins shipped as of 2026-04-25. Test coverage added in the same accur
 
 ## Phase 2: Portfolio Analytics (v0.2.x)
 
+> **Status (2026-04-25):** Batches B-1, B-1.5, B-2, B-3, B-4, B-5, B-6 shipped (incl. PrismOS-original Weight Recalibration tab). Only B-7 (polish + v0.2.0 release ceremony) remains for Phase 2 closeout.
+
 | Feature | Description | Source | Effort |
 |-|-|-|-|
 | Time-to-market tracker | **Shipped (B-3, 2026-04-25)** — `lib/time-to-market.ts` + `TtmTimelineBar` (per-project, in `ProjectDetailView`) + Median TTM KPI on dashboard. Slippage callouts (early/late vs target). | R17 §1 | M |

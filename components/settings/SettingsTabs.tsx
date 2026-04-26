@@ -5,6 +5,7 @@ import { tabLabels } from './settings-constants';
 import { PortfolioSettingsTab } from './PortfolioSettingsTab';
 import { DataManagementTab } from './DataManagementTab';
 import { DisplayTab } from './DisplayTab';
+import { PrismRecalibrationTab } from './PrismRecalibrationTab';
 import { AboutTab } from './AboutTab';
 
 // ---------------------------------------------------------------------------
@@ -40,6 +41,10 @@ export function SettingsTabs() {
 
         <TabsContent value="display">
           <DisplayTab />
+        </TabsContent>
+
+        <TabsContent value="recalibration">
+          <PrismRecalibrationTab />
         </TabsContent>
 
         <TabsContent value="about">
