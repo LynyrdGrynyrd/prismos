@@ -29,7 +29,7 @@ function readAllLibJsdoc(): string {
 
 const ALL_LIB_TEXT = readAllLibJsdoc();
 
-const SKIP_KEYS = new Set([
+const SKIP_KEYS = new Set<string>([
   // Curated reference labels that aren't Cooper-paper-derived:
   // (none currently — every CITATIONS entry has at least one verifiable source)
 ]);

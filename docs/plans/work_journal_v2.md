@@ -311,6 +311,43 @@ _Pending_
 - Add `@see docs/research/sources/cooper-*.md` lines to lib/ JSDoc to close the broken code↔source layer (knowledge-graph quick win).
 - 22 fully orphan source files (knowledge-graph finding) — either link them from the right reports or move them to an archive directory.
 
+### B-Optimizer-Tier-1: Portfolio Optimization MILP (2026-04-26)
+
+**Shipped 2026-04-26.** Closes Tier 1 of the portfolio-optimization phase. Plan v2 lives at `docs/plans/2026-04-26-portfolio-optimization-design.md` after a 4-agent research dispatch + 3-agent critique cycle. KB doc at `docs/research/21-portfolio-optimization-algorithms.md` § Addendum 2026-04-26.
+
+**Cooper positioning (locked):** Greedy-by-PI remains the default. MILP is opt-in. Saved scenarios will carry an `algorithm` discriminator (Tier 1 ships the type; Tier 2 wires it to persistence). Framing copy on the UI explicitly says: "MILP does not supersede greedy; it extends where greedy is silent."
+
+**What landed:**
+- `lib/optimizer-types.ts` (new) — Zod-versioned `OptimizationConstraint` discriminated union (budget / strategicBucket / gateStageCap / mutex / prerequisite), `MilpResult` interface, `OptimizationDiagnostics`, `ScenarioAlgorithm` enum.
+- `lib/optimizer-milp.ts` (new) — pure `optimizePortfolioMilp(projects, constraints) → MilpResult`. Maps PrismOS projects + constraints to a YALPS MILP model. Cascade-error states: `no-projects` / `infeasible` (with `bindingConstraint`) / `timeout` (with `bestFeasible`) / `optimal`. Reports LP-relaxation gap as informational diagnostic. **Plus `optimizePortfolioMilpScenarioMean` wrapper** that runs MILP three times on P10/P50/P90 input vectors derived from each project's `financials.monteCarlo` distribution — bridges to perceived-uncertainty expectation that PrismOS users acquire from per-project Monte Carlo.
+- `lib/__tests__/fixtures/optimizer-projects.ts` (new) — named PrismProject sets + `OptimizationConstraint[]` scenarios covering each constraint type + infeasibility + canonical greedy-by-PI counterexample.
+- 17 unit tests on `optimizer-milp.ts`: counterexample shows greedy=9 vs MILP=12 (the "money left on the table" the LP relaxation shows is gap=0.6); strategic-bucket honors a 60% floor; mutex limits; prerequisite drag-in; cascade error states; Zod schema validation; determinism (50-run identity); A5 wrapper integration.
+- `components/scenarios/OptimizerCompareCard.tsx` (new) — algorithm picker (Greedy / MILP / MILP-Scenario-Mean), budget input, side-by-side compare, "MILP unlocks +$X" callout, LP-gap explainer, scenario-mean P10/P50/P90 badges, full cascade-error UX (no-projects / infeasible / timeout). Lazy-loaded into `/scenarios` page below the existing greedy-baseline UI (additive, not disruptive).
+- 4 component tests: framing copy renders, empty-state, run-button gating, greedy-only flow. (2 Radix-Select MILP-flow tests deferred — Radix Portal is fragile in jsdom; MILP correctness is exhaustively covered at unit level.)
+- `app/api/dal/optimize/route.ts` (new stub) — reserves the future server-side route path. Returns 501 with reservedSince note. Implementation deferred until YALPS proves slow at >200 projects or DAL-mode wants the solver off the client.
+- `docs/architecture/dependency-audit.md` (new) — license + maintenance ledger with 6-month recheck cadence. Documents `glpk.js` (GPL-3.0) rejection alongside the existing `shepherd.js` (AGPL) precedent.
+- `CLAUDE.md` — new `## Dependency policy` section pointing at the ledger.
+
+**Verification gates closed:**
+- ✅ G1 YALPS sandbox: 10/10 correctness checks (knapsack, prereq, mutex, bucket, infeasibility, **deterministic across 100 runs**)
+- ✅ G2 bundle size: YALPS is ~6KB minified ESM (massively smaller than the 50KB estimate). Code-split is unnecessary for size but kept for clean separation.
+- ✅ G4 dependency-audit ledger created with full re-audit instructions
+- ⏳ G3 Google Scholar MCTS-prior-art search: deferred (affects only Tier 3 marketing copy, not Tier 1 code)
+
+**Decisions worth remembering:**
+- YALPS `binaries: undefined` makes variables unbounded above 0, NOT continuous in [0,1]. The LP-relaxation function explicitly adds per-variable upper bounds. (Caught at first test run; baseline was wrong before fix.)
+- Constraint metadata (prerequisites / mutex groups / bucket tags) lives in the `OptimizationConstraint[]` argument, NOT on PrismProject. Keeps the production schema unchanged and matches the optimizer's pure-fn contract.
+- The `version: 1` literal on every constraint variant is a Zod-validated forward-compat hedge: future variant additions don't break old saved scenarios; future variant *shape changes* will need a migration in `lib/optimizer-constraint-migrations.ts` (file doesn't exist yet — create on first such change).
+- Radix Select interaction is fragile in jsdom (Portal subtree unmounts mid-test). Don't fight the framework; cover the underlying behavior at the lib unit-test layer.
+
+**Tests added (21):** 17 optimizer-milp + 4 OptimizerCompareCard.
+
+**Out of scope this cycle (deferred):**
+- Tier 2 NSGA-II Pareto frontier — separate cycle; T2-A and T2-C marked Opus-tier per cost-tier critique
+- Tier 3 stochastic SAA+CVaR — phase 3
+- MCTS / RL — wrong algorithms at this scale + no verified prior published work
+- HiGHS WASM upgrade path — only if YALPS perf inadequate at >200 projects
+
 ### Buckwild Plan C — Follow-up Pass (2026-04-25)
 
 Closed three of the five buckwild deferrals in a quick post-session pass:

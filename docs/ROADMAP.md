@@ -94,6 +94,8 @@ All 7 quick wins shipped as of 2026-04-25. Test coverage added in the same accur
 
 ## Phase 5: Platform (v2.0)
 
+> **Update 2026-04-26:** Portfolio Optimization Tier 1 (MILP via YALPS) shipped as v0.3.0 — see `docs/plans/2026-04-26-portfolio-optimization-design.md`. Cooper-extending framing locked: greedy-by-PI remains the practitioner default; MILP is opt-in for budget + bucket + mutex + prerequisite cases. Tier 2 (NSGA-II Pareto) and Tier 3 (stochastic SAA+CVaR) remain deferred for separate cycles.
+
 | Feature | Description | Source | Effort |
 |-|-|-|-|
 | Plugin system for custom scoring models | Replace default PRISM criteria/weights with organization-specific models. Plugin API: `registerScoringModel(id, criteria[], weights[])`. Enables domain-specific variants (pharma, hardware, software) without forking. | R19 §3 — | L |

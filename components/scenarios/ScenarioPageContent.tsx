@@ -26,6 +26,17 @@ const ScenarioMetrics = dynamic(
   },
 );
 
+const OptimizerCompareCard = dynamic(
+  () => import('./OptimizerCompareCard').then((mod) => mod.OptimizerCompareCard),
+  {
+    loading: () => (
+      <div className="rounded-md border bg-muted/30 p-6 text-sm text-muted-foreground">
+        Loading optimizer…
+      </div>
+    ),
+  },
+);
+
 function ScenarioMetricsSkeleton() {
   return (
     <div className="space-y-4">
@@ -202,6 +213,9 @@ export function ScenarioPageContent() {
           baseline={baseline}
         />
       </div>
+
+      {/* Tier-1 Cooper-extending MILP optimizer (B-Optimizer-T1) */}
+      <OptimizerCompareCard projects={activeProjects} />
     </div>
   );
 }

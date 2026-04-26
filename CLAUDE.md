@@ -376,6 +376,12 @@ Fields that agents commonly get wrong:
 
 ---
 
+## Dependency policy
+
+PrismOS is MIT-licensed. Anything we link or bundle must be MIT-compatible: MIT, ISC, BSD-2/3, Apache-2.0, Unlicense, CC0. **Disallowed in the bundle**: GPL (any version), LGPL (when statically linked), AGPL, CC-BY-NC, source-available-not-OSI.
+
+Before adding any new dependency, check `npm view <pkg> license`. If the answer surprises you, log it (and the rejection-or-adoption decision) in `docs/architecture/dependency-audit.md` so a future agent doesn't repeat the evaluation. Hard-won rejections like `shepherd.js` (AGPL) → `driver.js` (MIT) and `glpk.js` (GPL-3.0) → `yalps` (MIT) live in that ledger.
+
 ## Development Workflow
 
 - Conventional commits: `feat:`, `fix:`, `refactor:`, `test:`, `docs:`
