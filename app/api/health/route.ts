@@ -1,8 +1,5 @@
-import { isDbMode } from '@/db/client';
+import { getRuntimeHealth } from '@/lib/runtime-health';
 
 export async function GET() {
-  return Response.json({
-    status: 'ok',
-    mode: isDbMode() ? 'db' : 'localStorage',
-  });
+  return Response.json(getRuntimeHealth('ok'));
 }

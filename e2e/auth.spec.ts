@@ -76,6 +76,16 @@ test.describe('auth navigation', () => {
     expect(body.status).toBe('ok');
     expect(body.mode).toBe('localStorage');
   });
+
+  test('ready endpoint returns safe readiness diagnostics', async ({ request }) => {
+    const response = await request.get('/api/ready');
+    expect(response.ok()).toBeTruthy();
+    const body = await response.json();
+    expect(body.status).toBe('ready');
+    expect(body.app).toBe('prismos');
+    expect(body.mode).toBe('localStorage');
+    expect(JSON.stringify(body)).not.toMatch(/secret|token|password|key/i);
+  });
 });
 
 // TODO: DB-mode auth flow tests (sign-up → sign-in → session) require a running database.

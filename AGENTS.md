@@ -76,6 +76,17 @@ Agents should move through work in this order:
 
 ---
 
+## Harness And Symphony
+
+- `WORKFLOW.md` is the repo-owned Symphony contract for Linear-backed orchestration.
+- `docs/agent-harness.md` defines validation gates, workpad structure, and PR handoff expectations.
+- `docs/symphony.md` defines the Linear state model, workspace hooks, and live-run setup.
+- Use `npm run harness:workflow` after editing `WORKFLOW.md`, `package.json`, or harness docs.
+- Use `npm run verify:fast` for the default implementation gate, `npm run verify` before PR handoff, and `npm run test:e2e` when route, UI, auth, persistence, health/readiness, or Playwright-covered behavior changes.
+- Agents may land work only when the tracker issue is explicitly in `Merging` and human approval is clear; normal completed implementation moves to `Human Review`.
+
+---
+
 ## Scope and Todo Rules
 
 ### Work from Explicit Scope

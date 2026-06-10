@@ -1,0 +1,139 @@
+#!/usr/bin/env node
+
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+
+const checks = [];
+const warnings = [];
+
+function run(command, args = [], options = {}) {
+  return spawnSync(command, args, {
+    cwd: process.cwd(),
+    encoding: 'utf8',
+    shell: false,
+    ...options,
+  });
+}
+
+function shell(command) {
+  return spawnSync(command, {
+    cwd: process.cwd(),
+    encoding: 'utf8',
+    shell: true,
+  });
+}
+
+function pass(name, detail = '') {
+  checks.push({ name, ok: true, detail });
+}
+
+function fail(name, detail = '') {
+  checks.push({ name, ok: false, detail });
+}
+
+function warn(message) {
+  warnings.push(message);
+}
+
+function requireCommand(command) {
+  const result = shell(`command -v ${command}`);
+  if (result.status === 0) {
+    pass(`${command} available`, result.stdout.trim());
+  } else {
+    fail(`${command} available`, 'not found on PATH');
+  }
+}
+
+function requireNodeMajor(minMajor) {
+  const version = process.versions.node;
+  const major = Number(version.split('.')[0]);
+  if (major >= minMajor) {
+    pass('node version', version);
+  } else {
+    fail('node version', `found ${version}, expected >= ${minMajor}`);
+  }
+}
+
+function checkNpmScript(scriptName) {
+  const pkg = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8'));
+  if (pkg.scripts?.[scriptName]) {
+    pass(`npm script ${scriptName}`, 'registered');
+    return;
+  }
+  fail(`npm script ${scriptName}`, 'missing');
+}
+
+function checkGitHubAuth() {
+  const result = run('gh', ['auth', 'status', '--hostname', 'github.com']);
+  if (result.status === 0) {
+    pass('GitHub CLI auth', 'authenticated');
+  } else {
+    warn('GitHub CLI auth is not available; agents cannot publish PRs until gh is authenticated.');
+  }
+}
+
+function checkEnvPresence(name, requiredForLive = false) {
+  if (process.env[name]) {
+    pass(`${name} env`, 'set');
+  } else if (requiredForLive) {
+    warn(`${name} env is unset; live Symphony dispatch needs it, but local harness checks can still run.`);
+  } else {
+    pass(`${name} env`, 'optional and unset');
+  }
+}
+
+function checkCodexSchema() {
+  const outputDir = mkdtempSync(join(tmpdir(), 'prismos-codex-schema-'));
+  const result = run('codex', ['app-server', 'generate-json-schema', '--out', outputDir]);
+  rmSync(outputDir, { recursive: true, force: true });
+
+  if (result.status === 0) {
+    pass('Codex app-server schema', 'generated successfully');
+  } else {
+    fail('Codex app-server schema', result.stderr.trim() || result.stdout.trim() || 'schema generation failed');
+  }
+}
+
+function checkPlaywright() {
+  const version = run('npx', ['playwright', '--version']);
+  if (version.status === 0) {
+    pass('Playwright CLI', version.stdout.trim());
+  } else {
+    fail('Playwright CLI', version.stderr.trim() || 'npx playwright --version failed');
+    return;
+  }
+
+  const dryRun = run('npx', ['playwright', 'install', '--dry-run', 'chromium']);
+  if (dryRun.status === 0) {
+    pass('Playwright chromium install plan', 'available');
+  } else {
+    warn('Could not dry-run Playwright chromium install; run `npx playwright install chromium` before live e2e dispatch.');
+  }
+}
+
+requireNodeMajor(20);
+['npm', 'git', 'gh', 'codex'].forEach(requireCommand);
+['harness:workflow', 'verify:fast', 'verify', 'verify:full', 'test:e2e'].forEach(checkNpmScript);
+checkGitHubAuth();
+checkEnvPresence('LINEAR_API_KEY', true);
+checkEnvPresence('SYMPHONY_WORKSPACE_ROOT');
+checkCodexSchema();
+checkPlaywright();
+
+for (const check of checks) {
+  const marker = check.ok ? 'ok' : 'fail';
+  console.log(`${marker}: ${check.name}${check.detail ? ` - ${check.detail}` : ''}`);
+}
+
+for (const message of warnings) {
+  console.warn(`warn: ${message}`);
+}
+
+const failures = checks.filter((check) => !check.ok);
+console.log(`checked=${checks.length} warnings=${warnings.length} failures=${failures.length}`);
+
+if (failures.length > 0) {
+  process.exit(1);
+}
