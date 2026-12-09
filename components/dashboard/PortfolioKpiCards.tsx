@@ -51,7 +51,7 @@ export function PortfolioKpiCards({ filterType, projects, ideas, kpis: precomput
       <KpiCard
         title="Active Projects"
         value={kpis.activeProjects}
-        tone={!overCapacity ? 'indigo' : gridlock.severity === 'critical' ? 'rose' : 'amber'}
+        tone={!overCapacity ? 'slate' : gridlock.severity === 'critical' ? 'rose' : 'amber'}
         hint={
           overCapacity ? (
             <span className="flex items-center gap-1 font-medium text-foreground">
@@ -65,21 +65,21 @@ export function PortfolioKpiCards({ filterType, projects, ideas, kpis: precomput
       <KpiCard
         title="Total Pipeline Value"
         value={formatCurrencyShort(kpis.totalPipelineValue)}
-        tone="emerald"
+        tone="slate"
         index={1}
         citations={CITATIONS.ecv}
       />
       <KpiCard
         title="Average Ps"
         value={`${kpis.avgPs.toFixed(1)}%`}
-        tone="amber"
+        tone="slate"
         index={2}
         citations={CITATIONS.ps}
       />
       <KpiCard
         title="High Risk (Ps < 40%)"
         value={kpis.highRiskCount}
-        tone="rose"
+        tone="slate"
         index={3}
       />
       <Link href="/ideas" className="block">
