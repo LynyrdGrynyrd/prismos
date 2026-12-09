@@ -25,6 +25,8 @@ export interface ReplaceAllRequest {
   confirmLabel: string;
   snapshot: ReplaceAllSnapshot;
   options?: ReplaceAllOptions;
+  /** An import's revenue and gridlock threshold; set after the replace, through the portfolio slice. */
+  analytics?: { portfolioRevenue: number; gridlockThreshold: number };
   /** Success toast, before the counts: "Cooper Case Studies loaded". */
   done: string;
   failed: string;
@@ -54,6 +56,11 @@ export async function applyReplaceAll(request: ReplaceAllRequest): Promise<boole
     return false;
   }
   await reloadSharedData();
+  if (request.analytics) {
+    const { setPortfolioRevenue, setGridlockThreshold } = useStore.getState();
+    setPortfolioRevenue(request.analytics.portfolioRevenue);
+    setGridlockThreshold(request.analytics.gridlockThreshold);
+  }
   const counts = ENTITIES.filter(({ key }) => request.snapshot[key].length > 0).map(
     ({ key, one, many }) => `${request.snapshot[key].length} ${request.snapshot[key].length === 1 ? one : many}`,
   );

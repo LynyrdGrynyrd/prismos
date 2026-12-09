@@ -28,9 +28,70 @@ vi.mock('@/composition/data/replace-all', async (importOriginal) => {
 });
 
 const [materials] = DEMO_SETS;
-const JSON_FILE = new File([exportToJson(materials.projects, materials.ideas, materials.portfolio)], 'portfolio.json', {
-  type: 'application/json',
-});
+const JSON_FILE = new File(
+  [
+    exportToJson({
+      projects: materials.projects,
+      ideas: materials.ideas,
+      portfolio: materials.portfolio,
+      gateReviews: [],
+      postLaunchReviews: [],
+      scenarios: [],
+      analytics: { portfolioRevenue: 0, gridlockThreshold: 10 },
+    }),
+  ],
+  'portfolio.json',
+  { type: 'application/json' },
+);
+const PROJECT_ID = materials.projects[0]?.id ?? '';
+const STAMP = '2026-04-10T00:00:00.000Z';
+/** One gate review, post-launch review and scenario: the parts envelope 1.1.0 added. */
+const EVERY_OTHER_ENTITY = {
+  gateReviews: [
+    {
+      id: 'gr-1',
+      projectId: PROJECT_ID,
+      gateNumber: 3,
+      reviewDate: STAMP,
+      attendees: [{ id: 'att-1', name: 'Alice', role: 'Director', signedOff: true }],
+      deliverables: [],
+      decision: 'go' as const,
+      rationale: 'Ready',
+      createdAt: STAMP,
+      updatedAt: STAMP,
+    },
+  ],
+  postLaunchReviews: [
+    {
+      id: 'plr-1',
+      projectId: PROJECT_ID,
+      actualRevenue12m: 1_200_000,
+      projectedRevenue12m: 1_000_000,
+      actualTotalCost: 450_000,
+      projectedTotalCost: 400_000,
+      actualLaunchDate: '2026-03-01',
+      targetLaunchDate: '2026-02-15',
+      metFinancialObjectives: true,
+      lessonsLearned: 'Plan the launch early.',
+      lessonTags: ['launch'],
+      reviewedBy: 'Alice',
+      reviewedAt: STAMP,
+      createdAt: STAMP,
+      updatedAt: STAMP,
+    },
+  ],
+  scenarios: [
+    {
+      id: 'scenario-1',
+      name: 'Budget cut',
+      includedProjectIds: [PROJECT_ID],
+      resourceConstraint: 1_000_000,
+      resourceUnit: 'dollars' as const,
+      createdAt: STAMP,
+      updatedAt: STAMP,
+    },
+  ],
+};
 const CSV_FILE = new File(
   [fs.readFileSync(path.resolve(process.cwd(), 'public/prismos-import-template.csv'), 'utf-8')],
   'projects.csv',
@@ -234,6 +295,106 @@ describe('replace-all actions', () => {
     await waitFor(() => expect(useStore.getState().prismPortfolio?.id).toBe(cooper?.portfolio.id));
     expect(useStore.getState().prismProjects).toHaveLength(cooper?.projects.length ?? -1);
     expect(replaceAll).toHaveBeenCalledOnce();
+  });
+
+  it.each(FILE_INPUTS.filter(({ name }) => name !== 'Import CSV'))(
+    "$name brings in a 1.1.0 file's reviews, scenarios and analytics",
+    async ({ input }) => {
+      const file = new File(
+        [
+          exportToJson({
+            projects: materials.projects,
+            ideas: materials.ideas,
+            portfolio: materials.portfolio,
+            ...EVERY_OTHER_ENTITY,
+            analytics: { portfolioRevenue: 90_000_000, gridlockThreshold: 7 },
+          }),
+        ],
+        'backup.json',
+        { type: 'application/json' },
+      );
+      const user = userEvent.setup({ applyAccept: false });
+
+      await user.upload(input(), file);
+      const dialog = await screen.findByRole('alertdialog');
+      for (const row of ['Gate reviews', 'Post-launch reviews', 'Scenarios']) {
+        expect(within(dialog).getByRole('row', { name: new RegExp(`^${row}`) })).toHaveTextContent(/1$/);
+      }
+      await user.click(within(dialog).getByRole('button', { name: 'Replace all data' }));
+
+      await waitFor(() => expect(useStore.getState().portfolioRevenue).toBe(90_000_000));
+      const state = useStore.getState();
+      expect(state.gridlockThreshold).toBe(7);
+      expect([state.gateReviews, state.postLaunchReviews, state.scenarios]).toEqual([
+        EVERY_OTHER_ENTITY.gateReviews,
+        EVERY_OTHER_ENTITY.postLaunchReviews,
+        EVERY_OTHER_ENTITY.scenarios,
+      ]);
+    },
+  );
+
+  it('Export JSON, then Clear All, then Import JSON gives back the same store', async () => {
+    await replaceAll({
+      projects: materials.projects,
+      ideas: materials.ideas,
+      portfolio: materials.portfolio,
+      ...EVERY_OTHER_ENTITY,
+    });
+    await loadStore();
+    useStore.getState().setPortfolioRevenue(250_000_000);
+    useStore.getState().setGridlockThreshold(12);
+    const shared = () => {
+      const s = useStore.getState();
+      return {
+        projects: s.prismProjects,
+        ideas: s.prismIdeas,
+        portfolio: s.prismPortfolio,
+        gateReviews: s.gateReviews,
+        postLaunchReviews: s.postLaunchReviews,
+        scenarios: s.scenarios,
+        portfolioRevenue: s.portfolioRevenue,
+        gridlockThreshold: s.gridlockThreshold,
+      };
+    };
+    const before = shared();
+    expect(before.gateReviews).toHaveLength(1);
+    // As on a page that never showed them: export has to load these itself.
+    useStore.setState({
+      gateReviews: [],
+      isGateReviewsHydrated: false,
+      postLaunchReviews: [],
+      isPostLaunchReviewsHydrated: false,
+      scenarios: [],
+      isScenariosHydrated: false,
+    });
+    const blobs: Blob[] = [];
+    const { createObjectURL, revokeObjectURL } = URL;
+    URL.createObjectURL = (blob: Blob) => {
+      blobs.push(blob);
+      return 'blob:export';
+    };
+    URL.revokeObjectURL = () => {};
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    onTestFinished(() => {
+      Object.assign(URL, { createObjectURL, revokeObjectURL });
+      click.mockRestore();
+    });
+    const user = userEvent.setup({ applyAccept: false });
+    render(<DataManagementTab />);
+
+    await user.click(screen.getByTestId('export-json-btn'));
+    await waitFor(() => expect(blobs).toHaveLength(1));
+    const backup = new File([await blobs[0]!.text()], 'backup.json', { type: 'application/json' });
+
+    await user.click(screen.getByTestId('clear-all-btn'));
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Yes, clear everything' }));
+    await waitFor(() => expect(useStore.getState().prismProjects).toHaveLength(0));
+    expect(useStore.getState().portfolioRevenue).toBe(0);
+
+    await user.upload(screen.getByTestId('import-file-input'), backup);
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Replace all data' }));
+
+    await waitFor(() => expect(shared()).toEqual(before));
   });
 
   it('Clear All forgets the reviewer name', async () => {

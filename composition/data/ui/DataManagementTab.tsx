@@ -18,15 +18,31 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/sha
 
 export function DataManagementTab() {
   const prismProjects = useStore((s) => s.prismProjects);
-  const prismIdeas = useStore((s) => s.prismIdeas);
   const prismPortfolio = useStore((s) => s.prismPortfolio);
   const portfolioSettings = useStore((s) => s.portfolioSettings);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const csvFileInputRef = useRef<HTMLInputElement>(null);
   const [request, setRequest] = useState<ReplaceAllRequest | null>(null);
 
-  const handleExportJson = useCallback(() => {
-    const json = exportToJson(prismProjects, prismIdeas, prismPortfolio);
+  const handleExportJson = useCallback(async () => {
+    // These load only on the pages that show them. Reloading one that is already loaded could
+    // overwrite an edit still being saved, so only the unloaded ones load.
+    const loading = useStore.getState();
+    await Promise.all([
+      loading.isGateReviewsHydrated || loading.loadGateReviews(),
+      loading.isPostLaunchReviewsHydrated || loading.loadPostLaunchReviews(),
+      loading.isScenariosHydrated || loading.loadScenarios(),
+    ]);
+    const state = useStore.getState();
+    const json = exportToJson({
+      projects: state.prismProjects,
+      ideas: state.prismIdeas,
+      portfolio: state.prismPortfolio,
+      gateReviews: state.gateReviews,
+      postLaunchReviews: state.postLaunchReviews,
+      scenarios: state.scenarios,
+      analytics: { portfolioRevenue: state.portfolioRevenue, gridlockThreshold: state.gridlockThreshold },
+    });
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -35,7 +51,7 @@ export function DataManagementTab() {
     a.click();
     URL.revokeObjectURL(url);
     toast.success('Portfolio exported as JSON');
-  }, [prismProjects, prismIdeas, prismPortfolio]);
+  }, []);
 
   const handleExportCsv = useCallback(() => {
     downloadCsv(`prismos-projects-${new Date().toISOString().slice(0, 10)}.csv`, exportProjectsToCsv(prismProjects));
@@ -66,10 +82,11 @@ export function DataManagementTab() {
             projects: result.projects,
             ideas: result.ideas,
             portfolio: result.portfolio ?? makeEmptyPortfolio(portfolioSettings),
-            gateReviews: [],
-            postLaunchReviews: [],
-            scenarios: [],
+            gateReviews: result.gateReviews,
+            postLaunchReviews: result.postLaunchReviews,
+            scenarios: result.scenarios,
           },
+          ...(result.analytics && { analytics: result.analytics }),
           done: 'Imported',
           failed: 'Import failed.',
         });
@@ -161,7 +178,7 @@ export function DataManagementTab() {
           <CardTitle>Export</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-3">
-          <Button variant="outline" onClick={handleExportJson} data-testid="export-json-btn">
+          <Button variant="outline" onClick={() => void handleExportJson()} data-testid="export-json-btn">
             <Download className="mr-2 h-4 w-4" />
             Export JSON
           </Button>
