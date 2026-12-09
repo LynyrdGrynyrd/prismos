@@ -149,6 +149,39 @@ describe('replace-all actions', () => {
     expect(storedKeys()).toEqual(before);
   });
 
+  it('counts stored records that no page has loaded yet', async () => {
+    const projectId = materials.projects[0]?.id ?? '';
+    await replaceAll({
+      projects: materials.projects,
+      ideas: materials.ideas,
+      portfolio: materials.portfolio,
+      gateReviews: [
+        {
+          id: 'gr-1',
+          projectId,
+          gateNumber: 3,
+          reviewDate: '2026-04-10T00:00:00.000Z',
+          attendees: [],
+          deliverables: [],
+          decision: 'go',
+          rationale: 'Ready',
+          createdAt: '2026-04-10T00:00:00.000Z',
+          updatedAt: '2026-04-10T00:00:00.000Z',
+        },
+      ],
+      postLaunchReviews: [],
+      scenarios: [],
+    });
+    useStore.setState({ gateReviews: [] });
+    const user = userEvent.setup();
+    render(<DataManagementTab />);
+
+    await user.click(screen.getByRole('button', { name: 'Load Cooper Case Studies' }));
+
+    const dialog = await screen.findByRole('alertdialog');
+    await waitFor(() => expect(within(dialog).getByRole('row', { name: /^Gate reviews/ })).toHaveTextContent(/^Gate reviews\s*1\s*0$/));
+  });
+
   it('confirming reloads the store from the DAL without reloading the page', async () => {
     const user = userEvent.setup();
     render(<DataManagementTab />);

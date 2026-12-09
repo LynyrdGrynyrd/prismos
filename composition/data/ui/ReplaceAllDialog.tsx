@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { toast } from 'sonner';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
@@ -90,6 +91,11 @@ export function ReplaceAllDialog({
 
 /** Reads the store only while the dialog is open. */
 function ReplaceAllDialogContent({ request, onConfirm }: { request: ReplaceAllRequest; onConfirm: () => void }) {
+  // These load only on the pages that show them, so load them here or their counts read 0.
+  useEffect(() => {
+    const state = useStore.getState();
+    void Promise.all([state.loadGateReviews(), state.loadScenarios(), state.loadPostLaunchReviews()]);
+  }, []);
   const current = useStore(
     useShallow(
       (s): Counts => ({
