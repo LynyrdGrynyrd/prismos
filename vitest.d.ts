@@ -1,6 +1,8 @@
-import type { AxeMatchers } from 'vitest-axe/matchers';
+import 'vitest';
 
-declare module '@vitest/expect' {
-  interface Assertion<T = unknown> extends AxeMatchers {}
-  interface AsymmetricMatchersContaining extends AxeMatchers {}
+// vitest-axe 0.1.0 still augments the global `Vi` namespace, which Vitest 5 no longer reads.
+declare module 'vitest' {
+  interface Matchers<R, T> {
+    toHaveNoViolations: () => R;
+  }
 }

@@ -24,7 +24,7 @@ export function IdeasFilterTabs({ activeTab, counts, onTabChange }: IdeasFilterT
               : 'bg-muted text-muted-foreground hover:bg-muted/80',
           ].join(' ')}
         >
-          {label}
+          {label}{' '}
           <span
             className={[
               'inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1 text-xs font-semibold',
