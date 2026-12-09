@@ -25,7 +25,7 @@ function getPsTone(ps: number): {
 } {
   if (ps >= 60) {
     return {
-      color: 'text-emerald-600 dark:text-emerald-400',
+      color: 'text-emerald-700 dark:text-emerald-400',
       bgColor: 'bg-emerald-100 dark:bg-emerald-950',
       Icon: CheckCircle,
       label: 'High',
@@ -33,7 +33,7 @@ function getPsTone(ps: number): {
   }
   if (ps >= 40) {
     return {
-      color: 'text-amber-600 dark:text-amber-400',
+      color: 'text-amber-700 dark:text-amber-400',
       bgColor: 'bg-amber-100 dark:bg-amber-950',
       Icon: AlertTriangle,
       label: 'Moderate',

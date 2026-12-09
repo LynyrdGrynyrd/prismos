@@ -33,7 +33,7 @@ export function TtmTimelineBar({ projectId }: Props) {
           <p className="text-xs text-muted-foreground">
             Projected: {ttm.projectedDays} days
             {ttm.slippageDays != null && ttm.slippageDays !== 0 && (
-              <span className={ttm.slippageDays > 0 ? ' text-red-600' : ' text-blue-600'}>
+              <span className={ttm.slippageDays > 0 ? 'text-red-600 dark:text-red-400' : 'text-blue-600 dark:text-blue-400'}>
                 {' '}({ttm.slippageDays > 0 ? '+' : ''}{ttm.slippageDays}d vs target)
               </span>
             )}
@@ -79,7 +79,7 @@ export function TtmTimelineBar({ projectId }: Props) {
         />
       </div>
       {isBehind && (
-        <p className="text-xs text-red-600 font-medium">
+        <p className="text-xs font-medium text-red-600 dark:text-red-400">
           Behind schedule by {elapsedDays - ttm.projectedDays}d
         </p>
       )}
