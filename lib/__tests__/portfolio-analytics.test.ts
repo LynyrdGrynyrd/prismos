@@ -122,6 +122,20 @@ describe('calculateBucketAllocation', () => {
     makeBucket('b3', 'Transformational', 10),
   ];
 
+  // When no ECV exists yet (all Gate 1), shares fall back to counts. They must use the
+  // same denominator as the ECV shares: projects in a bucket, not every active project.
+  it('count fallback shares add up to 100% when some projects fit no bucket', () => {
+    const projects = [
+      makeProject('i1', { innovationType: 'incremental', ecv: 0 }),
+      makeProject('a1', { innovationType: 'adjacent', ecv: 0 }),
+      makeProject('r1', { innovationType: 'radical', ecv: 0 }),
+    ];
+    const result = calculateBucketAllocation(projects, buckets);
+    const total = result.reduce((sum, r) => sum + r.actualPercent, 0);
+    expect(total).toBeCloseTo(100, 5);
+    expect(result.find((r) => r.bucketName === 'Incremental')?.actualPercent).toBeCloseTo(50, 5);
+  });
+
   it('returns one entry per bucket even with empty project list', () => {
     const result = calculateBucketAllocation([], buckets);
     expect(result).toHaveLength(3);

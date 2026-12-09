@@ -72,7 +72,8 @@ export function calculateBucketAllocation(
   // Portfolio total ECV (only buckets that matched)
   const portfolioTotalEcv = Array.from(ecvMap.values()).reduce((s, v) => s + v, 0);
   const useCountFallback = portfolioTotalEcv === 0;
-  const totalCount = active.length;
+  // Projects in a bucket, the same set the ECV total covers.
+  const totalCount = Array.from(countMap.values()).reduce((s, n) => s + n, 0);
 
   return buckets.map((b) => {
     const bucketEcv = ecvMap.get(b.id) ?? 0;
