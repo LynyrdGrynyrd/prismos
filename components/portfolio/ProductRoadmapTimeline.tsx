@@ -94,7 +94,10 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
     const totalRangeMs = quarters[quarters.length - 1]!.getTime() - quarters[0]!.getTime();
     const chartWidth = quarters.length * quarterWidth;
     const firstQuarterMs = quarters[0]!.getTime();
-    const xForMs = (ms: number) => ((ms - firstQuarterMs) / totalRangeMs) * chartWidth;
+    // The last entry closes the range: time spans the gaps between quarter lines,
+    // one fewer than the quarters. chartWidth keeps room for the closing label.
+    const xForMs = (ms: number) =>
+      ((ms - firstQuarterMs) / totalRangeMs) * (quarters.length - 1) * quarterWidth;
 
     const grouped: Record<InnovationType, PositionedProject[]> = {
       incremental: [],

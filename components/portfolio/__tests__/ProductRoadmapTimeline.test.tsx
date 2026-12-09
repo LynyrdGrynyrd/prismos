@@ -103,6 +103,23 @@ describe('ProductRoadmapTimeline', () => {
       expect(within(svg).getByText('Today')).toBeInTheDocument();
     });
 
+    it('places today and each bar end inside its own quarter', () => {
+      render(
+        <ProductRoadmapTimeline
+          projects={[withDates('mid', 'incremental', '2026-10-15T12:00:00Z', '2027-03-15')]}
+        />,
+      );
+      const svg = screen.getByRole('img', { name: /product roadmap timeline/i });
+      // Quarter labels and the Today label sit 4px right of their lines.
+      const lineX = (label: string) => Number(within(svg).getByText(label).getAttribute('x')) - 4;
+      const bar = svg.querySelector('rect')!;
+      const barEnd = Number(bar.getAttribute('x')) + Number(bar.getAttribute('width'));
+      expect(lineX('Today')).toBeGreaterThan(lineX("Q4 '26"));
+      expect(lineX('Today')).toBeLessThan(lineX("Q1 '27"));
+      expect(barEnd).toBeGreaterThan(lineX("Q1 '27"));
+      expect(barEnd).toBeLessThan(lineX("Q2 '27"));
+    });
+
     it('leads with launches past their target date', () => {
       render(
         <ProductRoadmapTimeline
