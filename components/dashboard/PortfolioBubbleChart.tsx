@@ -59,6 +59,42 @@ function statusFill(status: PrismProject['status']): string {
   return STATUS_FILL[status] ?? 'var(--viz-context)';
 }
 
+/** Average glyph width of 11px Inter at weight 500, to tell whether a name fits. */
+const NAME_CHAR_PX = 6.3;
+
+/**
+ * One line beside a bubble: right of it if the name fits in the plot, else left,
+ * else cut to the wider side with an ellipsis (the table and the hover title keep
+ * the full name). Needs the plot area, so it renders inside the chart.
+ */
+function BubbleName({ x, y, width, name }: { x: number; y: number; width: number; name: string }) {
+  const plot = usePlotArea();
+  const r = width / 2;
+  const cx = x + r;
+  const rightRoom = plot ? plot.x + plot.width - (cx + r + 4) : Number.POSITIVE_INFINITY;
+  const leftRoom = plot ? cx - r - 4 - plot.x : 0;
+  const needed = name.length * NAME_CHAR_PX;
+  const left = needed > rightRoom && leftRoom > rightRoom;
+  const room = left ? leftRoom : rightRoom;
+  const fits = Math.floor(room / NAME_CHAR_PX);
+  const text = needed <= room ? name : fits >= 6 ? `${name.slice(0, fits - 1).trimEnd()}…` : null;
+  if (!text) return null;
+  return (
+    <text
+      x={left ? cx - r - 4 : cx + r + 4}
+      y={y + r}
+      textAnchor={left ? 'end' : 'start'}
+      dominantBaseline="central"
+      fontSize={11}
+      fontWeight={500}
+      fill="var(--color-foreground)"
+    >
+      {text !== name && <title>{name}</title>}
+      {text}
+    </text>
+  );
+}
+
 /**
  * Cooper's quadrant names, just inside the plot's top and bottom edges so they
  * clear the ECV 0 line. A chart child reads the plot through hooks (Recharts 3);
@@ -301,8 +337,10 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
               }}
             />
 
+            {/* No entry animation: labels and the PNG export appear with the bubbles. */}
             <Scatter
               data={bubbleData}
+              isAnimationActive={false}
               onClick={(entry) => handleClick(entry as { id?: string; name?: string })}
               style={{ cursor: 'pointer' }}
             >
@@ -315,28 +353,11 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
                   strokeWidth={2}
                 />
               ))}
-              {/* One line beside each bubble; past Ps 70% the name goes on the left
-                  so it stays inside the plot. */}
               <LabelList
                 dataKey="name"
-                content={({ x, y, width, value, index }) => {
-                  const r = Number(width) / 2;
-                  const cx = Number(x) + r;
-                  const left = (bubbleData[index ?? 0]?.x ?? 0) > 70;
-                  return (
-                    <text
-                      x={left ? cx - r - 4 : cx + r + 4}
-                      y={Number(y) + r}
-                      textAnchor={left ? 'end' : 'start'}
-                      dominantBaseline="central"
-                      fontSize={11}
-                      fontWeight={500}
-                      fill="var(--color-foreground)"
-                    >
-                      {value}
-                    </text>
-                  );
-                }}
+                content={({ x, y, width, value }) => (
+                  <BubbleName x={Number(x)} y={Number(y)} width={Number(width)} name={String(value)} />
+                )}
               />
             </Scatter>
           </ScatterChart>

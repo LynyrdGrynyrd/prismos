@@ -82,7 +82,8 @@ export const PrismRadarChart = memo(function PrismRadarChart({
       }}
     >
       <ResponsiveContainer width="100%" height={300}>
-        <RadarChart data={rows} outerRadius="70%">
+        {/* Side margins keep the axis names inside the frame on a phone. */}
+        <RadarChart data={rows} outerRadius="70%" margin={{ top: 8, right: 40, bottom: 8, left: 40 }}>
           <PolarGrid stroke="var(--viz-grid)" />
           <PolarAngleAxis dataKey="criterion" tick={{ fontSize: 11, fill: 'var(--color-foreground)' }} />
           <PolarRadiusAxis
@@ -122,19 +123,21 @@ function CollapsibleRadarPanel({ children }: { children: ReactNode }) {
   return (
     <Card>
       <CardHeader className="p-0">
-        <button
-          type="button"
-          aria-expanded={isOpen}
-          aria-controls={contentId}
-          onClick={() => setIsOpen((v) => !v)}
-          className="flex w-full items-center justify-between rounded-xl p-4 text-left text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          Criteria Radar
-          <ChevronDown
-            className={cn('h-4 w-4 transition-transform', isOpen && 'rotate-180')}
-            aria-hidden="true"
-          />
-        </button>
+        <h2>
+          <button
+            type="button"
+            aria-expanded={isOpen}
+            aria-controls={contentId}
+            onClick={() => setIsOpen((v) => !v)}
+            className="flex w-full items-center justify-between rounded-xl p-4 text-left text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Criteria Radar
+            <ChevronDown
+              className={cn('h-4 w-4 transition-transform', isOpen && 'rotate-180')}
+              aria-hidden="true"
+            />
+          </button>
+        </h2>
       </CardHeader>
       {isOpen ? (
         <CardContent id={contentId} className="pt-0">

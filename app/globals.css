@@ -183,7 +183,7 @@
     --viz-context: #8492a6;
     --viz-emphasis: #1e3a5f;
     --viz-warning: #d97706;
-    --viz-critical: #dc2626;
+    --viz-critical: #b91c1c; /* red-700: red-600 sat 14.4 ΔE from the warning amber (floor 15) */
     --radius: 8px;
     --sidebar-background: 222 47% 24%;
     --sidebar-foreground: 0 0% 100%;

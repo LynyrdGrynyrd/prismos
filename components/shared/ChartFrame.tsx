@@ -48,8 +48,9 @@ export function ChartFrame({ title, subtitle, notes, table, actions, className, 
       aria-describedby={notes ? notesId : undefined}
       className={cn('flex flex-col gap-3', className)}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+      {/* The controls wrap below the title once the title would get narrower than 12rem. */}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-48">
           <h3 id={titleId} className="text-base font-semibold leading-snug">
             {title}
           </h3>

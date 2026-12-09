@@ -161,7 +161,7 @@ export function FuzzyPayoffTab({ projectId }: FuzzyPayoffTabProps) {
       {result && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Triangular Distribution</CardTitle>
+            <h2 className="text-base font-semibold leading-none tracking-tight">Triangular Distribution</h2>
           </CardHeader>
           <CardContent>
             <FuzzyTriangleChart

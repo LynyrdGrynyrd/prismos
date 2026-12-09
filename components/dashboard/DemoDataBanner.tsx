@@ -109,7 +109,7 @@ export function DemoDataBanner() {
       <span className="text-amber-800 dark:text-amber-200">
         Exploring with sample data from Cooper&apos;s published case studies.
       </span>
-      <div className="flex gap-2 ml-auto">
+      <div className="flex flex-wrap gap-2 ml-auto">
         <Button
           variant="outline"
           size="sm"

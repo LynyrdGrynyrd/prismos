@@ -88,7 +88,8 @@ export const ImpactChart = memo(function ImpactChart({ calculations }: ImpactCha
 
   return (
     <Card>
-      <CardContent className="p-4">
+      <CardContent className="flex flex-col gap-3 p-4">
+        <h2 className="text-sm font-semibold">Strengths &amp; Weaknesses</h2>
         <ChartFrame
           title={title}
           subtitle="Impact on the PRISM score, by criterion"

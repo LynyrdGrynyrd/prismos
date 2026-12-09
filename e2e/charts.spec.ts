@@ -69,3 +69,54 @@ test.describe('Project charts', () => {
     for (const v of values) expect(Math.abs(v / step - Math.round(v / step))).toBeLessThan(1e-9);
   });
 });
+
+test.describe('Scenario charts', () => {
+  test('innovation balance titles the leading type and opens as a table', async ({ page }) => {
+    await page.goto('/scenarios');
+    const balance = page.getByRole('figure', { name: /Leads: \d+ of \d+ Projects$|Tie at \d+ Projects? Each$/ });
+    await expect(balance).toBeVisible();
+    await balance.getByRole('button', { name: 'Table' }).click();
+    await expect(balance.getByRole('columnheader', { name: 'Share' })).toBeVisible();
+  });
+});
+
+// Chart text must stay inside its figure (text in a scroll region is reachable by
+// scrolling), and the page must not scroll sideways.
+test.describe('Charts on narrow screens', () => {
+  const CASES = [
+    { route: '/dashboard', width: 375 },
+    { route: '/portfolio', width: 375 },
+    { route: '/portfolio', width: 768 },
+    { route: '/pipeline/proj-robo-picker/prism', width: 375, radar: true },
+  ];
+  for (const { route, width, radar } of CASES) {
+    test(`${route} at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(route);
+      if (radar) await page.getByRole('button', { name: 'Criteria Radar' }).click();
+      // Every figure has drawn its text (charts render after they measure).
+      await expect(async () => {
+        const waiting = await page.evaluate(
+          () => [...document.querySelectorAll('figure')].filter((f) => !f.querySelector('svg text')).length,
+        );
+        expect(waiting).toBe(0);
+      }).toPass();
+      await page.waitForLoadState('networkidle');
+
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0);
+      const outside = await page.evaluate(() =>
+        [...document.querySelectorAll('figure')].flatMap((figure) => {
+          const box = figure.getBoundingClientRect();
+          return [...figure.querySelectorAll('svg text')]
+            .filter((t) => !t.closest('[role="region"]'))
+            .filter((t) => {
+              const r = t.getBoundingClientRect();
+              return r.width > 0 && (r.left < box.left - 1 || r.right > box.right + 1);
+            })
+            .map((t) => t.textContent);
+        }),
+      );
+      expect(outside).toEqual([]);
+    });
+  }
+});
