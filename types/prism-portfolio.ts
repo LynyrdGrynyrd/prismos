@@ -86,6 +86,19 @@ export interface PsModelConfig {
 // Portfolio Settings
 // ---------------------------------------------------------------------------
 
+/** An objective and its key results (OKR). */
+export const OkrSchema = z.object({
+  id: z.string(),
+  objective: z.string(),
+  keyResults: z.array(z.string()),
+});
+
+export interface Okr {
+  id: string;
+  objective: string;
+  keyResults: string[];
+}
+
 export const PortfolioSettingsSchema = z.object({
   /**
    * Risk-free discount rate for PV calculations (not WACC — Cooper specifies probabilities carry risk).
@@ -109,6 +122,8 @@ export const PortfolioSettingsSchema = z.object({
       shouldMeet: z.array(z.string()),
     }),
   ),
+  /** Business objectives that projects link to through `okrIds`. */
+  okrs: z.array(OkrSchema).optional(),
 });
 
 export interface PortfolioSettings {
@@ -128,6 +143,8 @@ export interface PortfolioSettings {
    * Key is gate number (1-5).
    */
   gateTemplates: Record<string, { mustMeet: string[]; shouldMeet: string[] }>;
+  /** Business objectives that projects link to through `okrIds`. */
+  okrs?: Okr[];
 }
 
 // ---------------------------------------------------------------------------

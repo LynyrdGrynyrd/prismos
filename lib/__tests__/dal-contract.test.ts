@@ -503,3 +503,51 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(await dal.settings.get('prismos-migration-done')).toBe(true);
   });
 });
+
+// DB mode stores selected project columns only (docs/self-hosting.md), so these
+// optional commercialization fields are a localStorage contract.
+describe('localStorage DAL commercialization fields', () => {
+  afterEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('round-trips qualifications, MRL, end markets, sustainability and OKRs', async () => {
+    window.localStorage.clear();
+    const project: PrismProject = {
+      ...clone(projectA),
+      customerQualifications: [
+        {
+          id: 'cq-1',
+          customer: 'Tier 1 film converter',
+          stage: 'plant-trial',
+          trials: [{ id: 'lt-1', date: '2026-03-02', grade: 'Grade A', result: 'pass', note: 'Met haze spec' }],
+        },
+      ],
+      mrl: 6,
+      scaleUpStage: 'first-production',
+      endMarkets: ['packaging'],
+      sustainability: ['recycled-content'],
+      okrIds: ['okr-1'],
+    };
+    const portfolio: Portfolio = {
+      ...clone(portfolioA),
+      settings: {
+        ...clone(portfolioA.settings),
+        okrs: [{ id: 'okr-1', objective: 'Grow circular revenue', keyResults: ['Two recycled-content launches'] }],
+      },
+    };
+
+    await localStorageDAL.projects.create(project);
+    await localStorageDAL.portfolio.upsert(portfolio);
+
+    expect(await localStorageDAL.projects.get(project.id)).toMatchObject({
+      customerQualifications: project.customerQualifications,
+      mrl: 6,
+      scaleUpStage: 'first-production',
+      endMarkets: ['packaging'],
+      sustainability: ['recycled-content'],
+      okrIds: ['okr-1'],
+    });
+    expect((await localStorageDAL.portfolio.get())?.settings.okrs).toEqual(portfolio.settings.okrs);
+  });
+});

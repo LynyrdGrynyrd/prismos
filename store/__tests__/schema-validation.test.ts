@@ -312,6 +312,54 @@ describe('PrismProjectSchema', () => {
       PrismProjectSchema.safeParse({ ...VALID_PROJECT, archivedAt: '2026-06-01T00:00:00.000Z' }).success,
     ).toBe(true);
   });
+
+  const COMMERCIAL_FIELDS = {
+    customerQualifications: [
+      {
+        id: 'cq-1',
+        customer: 'Tier 1 film converter',
+        stage: 'lab-trial',
+        trials: [
+          { id: 'lt-1', date: '2026-03-02', grade: 'Grade A', result: 'pass', note: 'Met haze spec' },
+          { id: 'lt-2', date: '2026-04-15', grade: 'Grade B', result: 'pending' },
+        ],
+      },
+    ],
+    mrl: 4,
+    scaleUpStage: 'pilot',
+    endMarkets: ['packaging', 'healthcare'],
+    sustainability: ['recycled-content', 'design-for-recycling'],
+    okrIds: ['okr-1'],
+  };
+
+  it('keeps the optional commercialization fields', () => {
+    const result = PrismProjectSchema.safeParse({ ...VALID_PROJECT, ...COMMERCIAL_FIELDS });
+    expect(result.success).toBe(true);
+    expect(result.data).toMatchObject(COMMERCIAL_FIELDS);
+  });
+
+  it.each([0, 11, 4.5])('rejects mrl %s', (mrl) => {
+    expect(PrismProjectSchema.safeParse({ ...VALID_PROJECT, mrl }).success).toBe(false);
+  });
+
+  it.each([
+    ['scaleUpStage', 'warehouse'],
+    ['endMarkets', ['aerospace']],
+    ['sustainability', ['carbon-neutral']],
+    ['customerQualifications', [{ ...COMMERCIAL_FIELDS.customerQualifications[0], stage: 'pilot-order' }]],
+  ])('rejects an unknown %s value', (field, value) => {
+    expect(PrismProjectSchema.safeParse({ ...VALID_PROJECT, [field]: value }).success).toBe(false);
+  });
+
+  it.each(['2026-3-2', '2026-02-30', 'next week'])('rejects lab-trial date %s', (date) => {
+    const qualification = {
+      ...COMMERCIAL_FIELDS.customerQualifications[0],
+      trials: [{ id: 'lt-1', date, grade: 'Grade A', result: 'pass' }],
+    };
+    expect(
+      PrismProjectSchema.safeParse({ ...VALID_PROJECT, customerQualifications: [qualification] }).success,
+    ).toBe(false);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -787,6 +835,24 @@ describe('PortfolioSettingsSchema', () => {
   it('rejects npviLookbackYears > 20', () => {
     expect(
       PortfolioSettingsSchema.safeParse({ ...VALID_PORTFOLIO_SETTINGS, npviLookbackYears: 21 }).success,
+    ).toBe(false);
+  });
+
+  it('keeps optional OKRs', () => {
+    const okrs = [
+      { id: 'okr-1', objective: 'Grow circular revenue', keyResults: ['30% of new-product sales from recycled-content grades'] },
+    ];
+    const result = PortfolioSettingsSchema.safeParse({ ...VALID_PORTFOLIO_SETTINGS, okrs });
+    expect(result.success).toBe(true);
+    expect(result.data?.okrs).toEqual(okrs);
+  });
+
+  it('rejects an OKR without an objective', () => {
+    expect(
+      PortfolioSettingsSchema.safeParse({
+        ...VALID_PORTFOLIO_SETTINGS,
+        okrs: [{ id: 'okr-1', keyResults: [] }],
+      }).success,
     ).toBe(false);
   });
 });

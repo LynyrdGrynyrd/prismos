@@ -98,6 +98,83 @@ export const MarketNewnessSchema = z.enum(['base', 'familiar', 'new']);
 export type MarketNewness = z.infer<typeof MarketNewnessSchema>;
 
 // ---------------------------------------------------------------------------
+// Commercialization (customer qualification, scale-up, markets, OKRs)
+// ---------------------------------------------------------------------------
+
+/** Where a customer stands in qualifying a new grade, in order. */
+export const QualificationStageSchema = z.enum([
+  'sample-request',
+  'lab-trial',
+  'plant-trial',
+  'spec-approval',
+  'first-order',
+]);
+export type QualificationStage = z.infer<typeof QualificationStageSchema>;
+
+export const LabTrialResultSchema = z.enum(['pending', 'pass', 'fail']);
+export type LabTrialResult = z.infer<typeof LabTrialResultSchema>;
+
+export const LabTrialSchema = z.object({
+  id: z.string(),
+  /** YYYY-MM-DD. */
+  date: z.iso.date(),
+  /** The grade or formulation trialed. */
+  grade: z.string(),
+  result: LabTrialResultSchema,
+  note: z.string().optional(),
+});
+
+export interface LabTrial {
+  id: string;
+  /** YYYY-MM-DD. */
+  date: string;
+  /** The grade or formulation trialed. */
+  grade: string;
+  result: LabTrialResult;
+  note?: string;
+}
+
+export const CustomerQualificationSchema = z.object({
+  id: z.string(),
+  customer: z.string(),
+  stage: QualificationStageSchema,
+  trials: z.array(LabTrialSchema),
+});
+
+export interface CustomerQualification {
+  id: string;
+  customer: string;
+  stage: QualificationStage;
+  trials: LabTrial[];
+}
+
+/** Production scale reached so far, in order. */
+export const ScaleUpStageSchema = z.enum(['lab', 'pilot', 'first-production', 'full-scale']);
+export type ScaleUpStage = z.infer<typeof ScaleUpStageSchema>;
+
+export const EndMarketSchema = z.enum([
+  'packaging',
+  'healthcare',
+  'transportation',
+  'building-construction',
+  'consumer',
+  'electrical-electronics',
+  'industrial',
+  'energy',
+]);
+export type EndMarket = z.infer<typeof EndMarketSchema>;
+
+export const SustainabilityAttributeSchema = z.enum([
+  'recycled-content',
+  'bio-based',
+  'design-for-recycling',
+  'lightweighting',
+  'energy-efficiency',
+  'safer-chemistry',
+]);
+export type SustainabilityAttribute = z.infer<typeof SustainabilityAttributeSchema>;
+
+// ---------------------------------------------------------------------------
 // Team and Stakeholder
 // ---------------------------------------------------------------------------
 
@@ -468,6 +545,18 @@ export const PrismProjectSchema = z.object({
   postLaunchReviewComplete: z.boolean().optional(),
   canvas: ProjectCanvasSchema.optional(),
   charter: ProjectCharterSchema.optional(),
+  /** Customers qualifying this product, each with its lab-trial log. */
+  customerQualifications: z.array(CustomerQualificationSchema).optional(),
+  /**
+   * Manufacturing Readiness Level (1-10), the manufacturing counterpart of TRL.
+   * @see U.S. Department of Defense, Manufacturing Readiness Level (MRL) Deskbook.
+   */
+  mrl: z.number().int().min(1).max(10).optional(),
+  scaleUpStage: ScaleUpStageSchema.optional(),
+  endMarkets: z.array(EndMarketSchema).optional(),
+  sustainability: z.array(SustainabilityAttributeSchema).optional(),
+  /** IDs of the portfolio OKRs (settings.okrs) this project serves. */
+  okrIds: z.array(z.string()).optional(),
 });
 
 export interface PrismProject {
@@ -513,6 +602,15 @@ export interface PrismProject {
   postLaunchReviewComplete?: boolean;
   canvas?: ProjectCanvas;
   charter?: ProjectCharter;
+  /** Customers qualifying this product, each with its lab-trial log. */
+  customerQualifications?: CustomerQualification[];
+  /** 1-10 Manufacturing Readiness Level. */
+  mrl?: number;
+  scaleUpStage?: ScaleUpStage;
+  endMarkets?: EndMarket[];
+  sustainability?: SustainabilityAttribute[];
+  /** IDs of the portfolio OKRs (settings.okrs) this project serves. */
+  okrIds?: string[];
 }
 
 export type PrismProjectInput = z.infer<typeof PrismProjectSchema>;
