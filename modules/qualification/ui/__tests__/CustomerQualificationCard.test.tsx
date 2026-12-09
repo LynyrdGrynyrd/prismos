@@ -6,6 +6,7 @@ import { useStore } from '@/composition/store';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import type { CustomerQualification, PrismProject } from '@/modules/projects/model';
 import { CustomerQualificationCard } from '../CustomerQualificationCard';
+import { applyPatch } from '@/shared/lib/patch';
 
 const QUALIFICATIONS: CustomerQualification[] = [
   {
@@ -21,7 +22,7 @@ const QUALIFICATIONS: CustomerQualification[] = [
 ];
 
 function project(customerQualifications?: CustomerQualification[]): PrismProject {
-  return { ...makeProject({ gate: 3 }), id: 'proj-1', customerQualifications };
+  return applyPatch({ ...makeProject({ gate: 3 }), id: 'proj-1' }, { customerQualifications });
 }
 
 const update = () => useStore.getState().updatePrismProject as ReturnType<typeof vi.fn>;
