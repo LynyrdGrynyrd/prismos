@@ -18,8 +18,10 @@ function createNonce() {
 function createCsp(nonce: string) {
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}'`,
-    "style-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
+    // Inline styles stay allowed: sonner and Radix inject <style> elements
+    // without a nonce. Scripts carry the real protection.
+    "style-src 'self' 'unsafe-inline'",
     "style-src-attr 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
@@ -47,8 +49,12 @@ function applySecurityHeaders(response: NextResponse, csp: string, nonce: string
 export default async function middleware(req: NextRequest) {
   const nonce = createNonce();
   const csp = createCsp(nonce);
+  // Next.js reads the nonce from the request's CSP header and adds it to its own
+  // <script> tags. That only happens for dynamically rendered pages, which is why
+  // the root layout reads headers().
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set('x-nonce', nonce);
+  requestHeaders.set('Content-Security-Policy', csp);
 
   if (!process.env.NEXT_PUBLIC_AUTH_ENABLED || PUBLIC_AUTH_ROUTES.has(req.nextUrl.pathname)) {
     return applySecurityHeaders(
@@ -74,7 +80,7 @@ export default async function middleware(req: NextRequest) {
 
 export const config = {
   matcher: [
-    // Exclude: auth API, DAL API (has its own auth), health, and static files
-    '/((?!api/auth|api/dal|api/health|_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
+    // Exclude: auth API, DAL API (has its own auth), health and readiness probes, and static files
+    '/((?!api/auth|api/dal|api/health|api/ready|_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
   ],
 };

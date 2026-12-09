@@ -18,10 +18,12 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
   ],
+  // Tests run against a production build: dev mode renders differently and
+  // hid a CSP bug that blanked every page in production.
   webServer: {
-    command: 'npm run dev -- --port 3015',
+    command: 'npm run build && npx next start --port 3015',
     url: 'http://localhost:3015',
-    reuseExistingServer: true,
-    timeout: 120_000,
+    reuseExistingServer: !process.env.CI,
+    timeout: 300_000,
   },
 });

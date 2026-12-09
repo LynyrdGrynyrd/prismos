@@ -29,6 +29,18 @@ describe('middleware auth protection', () => {
     expect(mockGetAuthenticatedUser).not.toHaveBeenCalled();
   });
 
+  it('forwards the CSP to the request so Next.js can nonce its own scripts', async () => {
+    const response = await middleware(new NextRequest('http://localhost/dashboard'));
+    const responseCsp = response.headers.get('content-security-policy');
+    const forwardedCsp = response.headers.get('x-middleware-request-content-security-policy');
+    const nonce = response.headers.get('x-middleware-request-x-nonce');
+
+    expect(forwardedCsp).toBe(responseCsp);
+    expect(forwardedCsp).toContain(`'nonce-${nonce}'`);
+    expect(forwardedCsp).toContain("'strict-dynamic'");
+    expect(forwardedCsp).toContain("style-src 'self' 'unsafe-inline'");
+  });
+
   it('redirects to sign-in when the session is missing', async () => {
     vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
     mockGetAuthenticatedUser.mockResolvedValue(null);
@@ -89,7 +101,7 @@ describe('middleware auth protection', () => {
 
   it('keeps auth and DAL APIs out of the matcher', () => {
     expect(config.matcher).toEqual([
-      '/((?!api/auth|api/dal|api/health|_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
+      '/((?!api/auth|api/dal|api/health|api/ready|_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
     ]);
   });
 });
