@@ -53,7 +53,7 @@ Direction shipped after a four-round critique cycle on the alternative Tier 2 pl
 
 ### Provenance
 
-Plan v2 (committed in `6150b06`) was produced by 4 parallel research subagents (LP/exact-knapsack, multi-objective/Pareto, MCTS/RL, JS-ecosystem-license-audit) followed by 3 parallel critique agents (architect / scope-risk / cost-tier). All algorithm citations tagged `[verified]` / `[unverified]` / `[engineering judgment]`. `npm view` verification gates closed in real time, catching 2 wrong package-name guesses by research agents. Cooper-extending framing locked after the architect + scope-risk reviewers convergent must-fix.
+Plan v2 (committed in `e5c565b`) was produced by 4 parallel research subagents (LP/exact-knapsack, multi-objective/Pareto, MCTS/RL, JS-ecosystem-license-audit) followed by 3 parallel critique agents (architect / scope-risk / cost-tier). All algorithm citations tagged `[verified]` / `[unverified]` / `[engineering judgment]`. `npm view` verification gates closed in real time, catching 2 wrong package-name guesses by research agents. Cooper-extending framing locked after the architect + scope-risk reviewers convergent must-fix.
 
 ### Tests
 
