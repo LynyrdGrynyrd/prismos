@@ -1,9 +1,6 @@
 import type { NextConfig } from 'next';
-import { dirname } from 'path';
-import { fileURLToPath } from 'url';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
+// Next compiles this file to CommonJS, which provides __dirname (import.meta would make Node load it as ESM).
 
 const nextConfig: NextConfig = {
   output: 'standalone',
@@ -19,6 +16,8 @@ const nextConfig: NextConfig = {
     },
   ],
   outputFileTracingRoot: __dirname,
+  // Upgrades follow PLAN-style steps, not reminders that `next dev` writes into AGENTS.md.
+  experimental: { agentUpgrade: false },
 };
 
 export default nextConfig;

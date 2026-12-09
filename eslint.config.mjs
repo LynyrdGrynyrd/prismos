@@ -1,12 +1,6 @@
-import { dirname } from 'path';
-import { fileURLToPath } from 'url';
-import { FlatCompat } from '@eslint/eslintrc';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-const compat = new FlatCompat({
-  baseDirectory: __dirname,
-});
+import { defineConfig } from 'eslint/config';
+import nextVitals from 'eslint-config-next/core-web-vitals';
+import nextTs from 'eslint-config-next/typescript';
 
 // House rules from AGENTS.md, enforced. eslint.config.test.ts proves each one fires.
 const NO_SLIDERS = 'No sliders for 1-10 judgments: use a discrete button group (AGENTS.md, report 13).';
@@ -19,8 +13,9 @@ const bannedPackages = [
   { name: '@radix-ui/react-slider', message: NO_SLIDERS },
 ];
 
-const config = [
-  ...compat.extends('next/core-web-vitals', 'next/typescript'),
+const config = defineConfig([
+  ...nextVitals,
+  ...nextTs,
   {
     rules: {
       // Part of next/typescript but not a house rule: 23 unused vars and 6 require() calls exist today.
@@ -68,6 +63,6 @@ const config = [
       '@typescript-eslint/ban-ts-comment': ['error', { 'ts-ignore': true, 'ts-nocheck': true, 'ts-expect-error': 'allow-with-description' }],
     },
   },
-];
+]);
 
 export default config;

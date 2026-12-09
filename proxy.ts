@@ -46,7 +46,7 @@ function applySecurityHeaders(response: NextResponse, csp: string, nonce: string
  * Verifies the Better Auth session and redirects to /sign-in if invalid.
  * Auth/DAL APIs and static assets are excluded at the matcher level.
  */
-export default async function middleware(req: NextRequest) {
+export default async function proxy(req: NextRequest) {
   const nonce = createNonce();
   const csp = createCsp(nonce);
   // Next.js reads the nonce from the request's CSP header and adds it to its own

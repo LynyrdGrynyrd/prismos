@@ -23,7 +23,7 @@ Every app page is a thin `page.tsx` that renders one component. The `(app)` layo
 | `/sign-in`, `/sign-up` | `components/auth/SignInForm.tsx`, `components/auth/SignUpForm.tsx` (DB mode) |
 | `/auth/mfa-setup` | `components/auth/MfaSetupDialog.tsx`, `components/auth/PasskeyEnrollDialog.tsx` (DB mode) |
 
-API routes: `app/api/dal/` (the DB-mode DAL over HTTP), `app/api/auth/[...all]/route.ts` (Better Auth), and `app/api/health/route.ts` and `app/api/ready/route.ts` (probes). `middleware.ts` sets the nonce CSP and, in DB mode, gates pages behind sign-in.
+API routes: `app/api/dal/` (the DB-mode DAL over HTTP), `app/api/auth/[...all]/route.ts` (Better Auth), and `app/api/health/route.ts` and `app/api/ready/route.ts` (probes). `proxy.ts` sets the nonce CSP and, in DB mode, gates pages behind sign-in.
 
 ## Data flow
 

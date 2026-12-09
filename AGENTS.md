@@ -1,6 +1,6 @@
 # PrismOS agent guide
 
-PrismOS is an open-source (MIT) portfolio tool built on Bob Cooper's published frameworks: PRISM scoring, gate-specific ECV, the stage-gate process and strategic buckets. Next.js 15 App Router, React 19, TypeScript strict, Zustand + Immer, Zod 4, Tailwind 3 with shadcn/ui, Vitest, Playwright. This file is the one guide for every agent; `CLAUDE.md` imports it.
+PrismOS is an open-source (MIT) portfolio tool built on Bob Cooper's published frameworks: PRISM scoring, gate-specific ECV, the stage-gate process and strategic buckets. Next.js 16 App Router, React 19, TypeScript strict, Zustand + Immer, Zod 4, Tailwind 3 with shadcn/ui, Vitest, Playwright. This file is the one guide for every agent; `CLAUDE.md` imports it.
 
 ## Read next
 
@@ -50,7 +50,7 @@ These rules protect financial results. A mistake here is a wrong ECV shown to a 
 - **`lib/` is pure.** No side effects, and no imports from `store/` or `components/` (lint-enforced; `lib/shared-data-client.ts` is the one exception). Feature-local helpers live with the feature, as `components/prism/canvas-validation.ts` does.
 - **Types and schemas together.** Every interface in `types/` has a Zod schema in the same file. Parse unknown data once, at the DAL boundary, and pass typed values inward.
 - **Store.** One slice per file in `store/`. Mutate only inside Immer producers. Select with `useShallow` when a selector returns a new object or array.
-- **CSP.** `middleware.ts` sends a nonce CSP, which needs every page rendered per request. `app/layout.tsx` reads the nonce for that reason, so keep it.
+- **CSP.** `proxy.ts` (Next 16's name for middleware) sends a nonce CSP, which needs every page rendered per request. `app/layout.tsx` reads the nonce for that reason, so keep it.
 - **DB mode** (Drizzle + libsql, Better Auth) is experimental. localStorage mode is the default and the one to keep working.
 
 ## UI rules
@@ -94,3 +94,13 @@ Bundled code must be MIT-compatible: MIT, ISC, BSD, Apache-2.0, Unlicense or CC0
 - Conventional commits (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`), on a feature branch off `main`.
 - When a change alters behavior, ownership or a rule here, update this file or the linked doc in the same change. `npm run lint:docs` fails when a current doc names a path that doesn't exist.
 - Tracker-driven runs (Symphony and Linear): `WORKFLOW.md`, `docs/agent-harness.md`, `docs/symphony.md`. Run `npm run harness:workflow` after editing them, and `npm run harness:doctor` to check the local tools.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

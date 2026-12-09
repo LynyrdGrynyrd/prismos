@@ -9,16 +9,16 @@ vi.mock('@/lib/auth-session-middleware', () => ({
   getAuthenticatedUserForMiddleware: mockGetAuthenticatedUser,
 }));
 
-import middleware, { config } from './middleware';
+import proxy, { config } from './proxy';
 
-describe('middleware auth protection', () => {
+describe('proxy auth protection', () => {
   beforeEach(() => {
     mockGetAuthenticatedUser.mockReset();
     vi.unstubAllEnvs();
   });
 
   it('skips auth checks when DB mode is disabled', async () => {
-    const response = await middleware(new NextRequest('http://localhost/dashboard'));
+    const response = await proxy(new NextRequest('http://localhost/dashboard'));
     const csp = response.headers.get('content-security-policy');
 
     expect(response.headers.get('x-middleware-next')).toBe('1');
@@ -30,7 +30,7 @@ describe('middleware auth protection', () => {
   });
 
   it('forwards the CSP to the request so Next.js can nonce its own scripts', async () => {
-    const response = await middleware(new NextRequest('http://localhost/dashboard'));
+    const response = await proxy(new NextRequest('http://localhost/dashboard'));
     const responseCsp = response.headers.get('content-security-policy');
     const forwardedCsp = response.headers.get('x-middleware-request-content-security-policy');
     const nonce = response.headers.get('x-middleware-request-x-nonce');
@@ -45,7 +45,7 @@ describe('middleware auth protection', () => {
     vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
     mockGetAuthenticatedUser.mockResolvedValue(null);
 
-    const response = await middleware(new NextRequest('http://localhost/dashboard?tab=active'));
+    const response = await proxy(new NextRequest('http://localhost/dashboard?tab=active'));
     const csp = response.headers.get('content-security-policy');
 
     expect(response.status).toBe(307);
@@ -65,7 +65,7 @@ describe('middleware auth protection', () => {
       },
     });
 
-    const response = await middleware(request);
+    const response = await proxy(request);
 
     expect(response.status).toBe(307);
     expect(response.headers.get('location')).toBe('http://localhost/sign-in?callbackUrl=%2Fportfolio');
@@ -76,7 +76,7 @@ describe('middleware auth protection', () => {
     vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
     mockGetAuthenticatedUser.mockResolvedValue({ userId: 'u1', role: 'viewer' });
 
-    const response = await middleware(new NextRequest('http://localhost/dashboard'));
+    const response = await proxy(new NextRequest('http://localhost/dashboard'));
     const csp = response.headers.get('content-security-policy');
 
     expect(response.headers.get('x-middleware-next')).toBe('1');
@@ -89,7 +89,7 @@ describe('middleware auth protection', () => {
     vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
     mockGetAuthenticatedUser.mockResolvedValue(null);
 
-    const response = await middleware(new NextRequest('http://localhost/sign-in'));
+    const response = await proxy(new NextRequest('http://localhost/sign-in'));
     const csp = response.headers.get('content-security-policy');
 
     expect(response.headers.get('x-middleware-next')).toBe('1');
