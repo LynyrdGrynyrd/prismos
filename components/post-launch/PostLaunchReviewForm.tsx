@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
@@ -92,7 +92,6 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
     register,
     control,
     handleSubmit,
-    watch,
     reset,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
@@ -125,14 +124,17 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
     }
   }, [project?.financials?.ecv, reset]);
 
-  const watched = watch([
-    'projectedRevenue12m',
-    'actualRevenue12m',
-    'projectedTotalCost',
-    'actualTotalCost',
-    'targetLaunchDate',
-    'actualLaunchDate',
-  ]);
+  const watched = useWatch({
+    control,
+    name: [
+      'projectedRevenue12m',
+      'actualRevenue12m',
+      'projectedTotalCost',
+      'actualTotalCost',
+      'targetLaunchDate',
+      'actualLaunchDate',
+    ],
+  });
 
   const variances = useMemo(() => {
     const [projRev, actRev, projCost, actCost, tgtDate, actDate] = watched;

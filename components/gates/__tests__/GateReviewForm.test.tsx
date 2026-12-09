@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStore } from '@/store';
 import { GateReviewForm } from '../GateReviewForm';
@@ -67,5 +68,18 @@ describe('GateReviewForm — canvas warning surface (B-1)', () => {
     // Lucide icons render as inline SVG inside the warning
     expect(warning.querySelector('svg')).not.toBeNull();
     expect(warning.textContent).toMatch(/Project brief incomplete/);
+  });
+});
+
+describe('GateReviewForm decision', () => {
+  it('announces the decision the reviewer picks', async () => {
+    useStore.setState({ addGateReview: vi.fn(), prismProjects: [{ ...makeProject({ gate: 3 }), id: 'p1' }] });
+    render(<GateReviewForm projectId="p1" gateNumber={3} />);
+
+    expect(screen.getByText('Selected: go')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('radio', { name: 'Kill' }));
+
+    expect(screen.getByRole('radio', { name: 'Kill' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByText('Selected: kill')).toBeInTheDocument();
   });
 });

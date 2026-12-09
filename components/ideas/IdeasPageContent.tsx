@@ -112,6 +112,7 @@ export function IdeasPageContent() {
 
       {reviewIdea && (
         <IdeaReviewDialog
+          key={reviewIdea.id}
           idea={reviewIdea}
           open={!!reviewIdea}
           onOpenChange={handleReviewOpenChange}

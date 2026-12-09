@@ -107,6 +107,7 @@ function computeLivePs(
 // Main component
 // ---------------------------------------------------------------------------
 
+/** Mount only while open: closing unmounts it, which resets the draft. */
 export function AddAiRaterModal({
   open,
   onOpenChange,
@@ -132,13 +133,6 @@ export function AddAiRaterModal({
 
   // Rater name
   const [raterName, setRaterName] = useState(`AI Run #${aiRaterCount + 1}`);
-
-  // Update name when count changes (e.g., modal re-opened)
-  useEffect(() => {
-    if (open) {
-      setRaterName(`AI Run #${aiRaterCount + 1}`);
-    }
-  }, [open, aiRaterCount]);
 
   // Active tab
   const [activeTab, setActiveTab] = useState<'paste' | 'manual'>('paste');
@@ -193,17 +187,6 @@ export function AddAiRaterModal({
       if (parseTimerRef.current) clearTimeout(parseTimerRef.current);
     };
   }, []);
-
-  // Reset state when modal closes
-  useEffect(() => {
-    if (!open) {
-      setJsonText('');
-      setParseStatus({ kind: 'idle' });
-      setManualScores({});
-      setOpenAccordions([PRISM_CRITERIA[0].id]);
-      setActiveTab('paste');
-    }
-  }, [open]);
 
   // Can save?
   const canSave = useMemo(() => {

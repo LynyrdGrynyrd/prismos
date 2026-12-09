@@ -41,12 +41,13 @@ export function ProjectStatusActions({
 }: ProjectStatusActionsProps) {
   const [recycleStage, setRecycleStage] = useState<StageGateStage | ''>('');
   const [recycleOpen, setRecycleOpen] = useState(false);
+  const [mountedAt] = useState(() => Date.now());
 
   const allStages = StageGateStageSchema.options;
   const currentIdx = allStages.indexOf(stage);
   const earlierStages = allStages.slice(0, currentIdx);
   const restoreExpired = killedAt
-    ? Date.now() - new Date(killedAt).getTime() > 30 * 24 * 60 * 60 * 1000
+    ? mountedAt - new Date(killedAt).getTime() > 30 * 24 * 60 * 60 * 1000
     : false;
 
   function handleRecycle() {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { authClient } from '@/lib/auth-client';
 import { toast } from 'sonner';
 import {
@@ -20,6 +20,13 @@ interface Passkey {
   createdAt?: string;
 }
 
+async function fetchPasskeys(): Promise<Passkey[]> {
+  const res = await fetch('/api/auth/passkey/list-user-passkeys');
+  if (!res.ok) throw new Error(`Passkey list returned ${res.status}`);
+  const data: unknown = await res.json();
+  return Array.isArray(data) ? (data as Passkey[]) : [];
+}
+
 interface PasskeyEnrollDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -33,30 +40,32 @@ export function PasskeyEnrollDialog({ open, onOpenChange }: PasskeyEnrollDialogP
   const isLocalhost =
     typeof window !== 'undefined' && window.location.hostname === 'localhost';
 
-  const loadPasskeys = useCallback(async () => {
-    try {
-      const res = await fetch('/api/auth/passkey/list-user-passkeys');
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data)) setPasskeys(data as unknown as Passkey[]);
-      }
-    } catch {
-      // Silently ignore list failures — not critical
-    }
-  }, []);
+  // A failed list is not fatal: the dialog still registers passkeys, so the error goes to the console.
+  function refreshPasskeys() {
+    return fetchPasskeys()
+      .then(setPasskeys)
+      .catch((error: unknown) => console.error('Passkey list failed', error));
+  }
 
   useEffect(() => {
-    if (open) {
-      void loadPasskeys();
-    }
-  }, [open, loadPasskeys]);
+    if (!open) return;
+    let current = true;
+    fetchPasskeys()
+      .then((list) => {
+        if (current) setPasskeys(list);
+      })
+      .catch((error: unknown) => console.error('Passkey list failed', error));
+    return () => {
+      current = false;
+    };
+  }, [open]);
 
   async function registerPasskey() {
     setLoading(true);
     try {
       await authClient.passkey.addPasskey();
       toast.success('Passkey registered!');
-      await loadPasskeys();
+      await refreshPasskeys();
     } catch {
       toast.error('Passkey registration failed.');
     } finally {

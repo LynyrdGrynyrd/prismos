@@ -357,13 +357,14 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
         </CardContent>
       </Card>
 
-      {/* Add AI Rater Modal */}
-      <AddAiRaterModal
-        open={addAiOpen}
-        onOpenChange={setAddAiOpen}
-        projectId={projectId}
-        evaluationId={evaluationId}
-      />
+      {addAiOpen ? (
+        <AddAiRaterModal
+          open
+          onOpenChange={setAddAiOpen}
+          projectId={projectId}
+          evaluationId={evaluationId}
+        />
+      ) : null}
     </div>
   );
 }

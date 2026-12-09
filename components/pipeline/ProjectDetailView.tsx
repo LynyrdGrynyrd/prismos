@@ -13,7 +13,7 @@ import {
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -237,6 +237,19 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
     return () => window.removeEventListener('beforeunload', handler);
   }, [isEditing, isDirty]);
 
+  const [
+    watchedStage,
+    watchedStatus,
+    watchedTeamMembers,
+    watchedProcessVariant,
+    watchedInnovationType,
+    watchedTrackType,
+    watchedTrl,
+  ] = useWatch({
+    control: form.control,
+    name: ['stage', 'status', 'teamMembers', 'processVariant', 'innovationType', 'trackType', 'trl'],
+  });
+
   if (!project) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center">
@@ -264,9 +277,6 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
         .slice(0, 3)
     : [];
 
-  const watchedStage = form.watch('stage');
-  const watchedTeamMembers = form.watch('teamMembers');
-  const watchedStatus = form.watch('status');
   const draftGateNumber = nextGateNumber(project, watchedStage);
 
   function applyDraftStatusPatch(patch: Partial<Parameters<typeof updatePrismProject>[1]>) {
@@ -417,7 +427,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
                 <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                   <span>Gate {draftGateNumber} ·</span>
                   <Select
-                    value={form.watch('processVariant')}
+                    value={watchedProcessVariant}
                     onValueChange={(v) => form.setValue('processVariant', v as ProcessVariant)}
                   >
                     <SelectTrigger className="h-6 text-xs inline-flex w-auto border-0 bg-transparent px-0 focus:ring-0">
@@ -476,7 +486,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
             {isEditing ? (
               <div className={EDIT_FIELD_CLASS}>
                 <Select
-                  value={form.watch('innovationType')}
+                  value={watchedInnovationType}
                   onValueChange={(v) => form.setValue('innovationType', v as InnovationType)}
                 >
                   <SelectTrigger className="h-8 text-sm">
@@ -490,7 +500,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
                 </Select>
                 <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                   <Select
-                    value={form.watch('trackType')}
+                    value={watchedTrackType}
                     onValueChange={(v) => form.setValue('trackType', v as TrackType)}
                   >
                     <SelectTrigger className="h-6 text-xs inline-flex w-auto border-0 bg-transparent px-0 focus:ring-0">
@@ -529,7 +539,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
                   TRL (Technology Readiness Level, 1-9)
                 </Label>
                 <Select
-                  value={String(form.watch('trl'))}
+                  value={String(watchedTrl)}
                   onValueChange={(v) => form.setValue('trl', Number(v))}
                 >
                   <SelectTrigger className="h-8 text-sm">

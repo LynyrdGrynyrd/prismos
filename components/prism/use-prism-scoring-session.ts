@@ -30,7 +30,7 @@ export function usePrismScoringSession(projectId: string) {
     [prismProjects, projectId],
   );
 
-  const [activeEvalId, setActiveEvalId] = useState<string | null>(null);
+  const activeEvalId = project?.prismEvaluations[0]?.id ?? null;
 
   useEffect(() => {
     if (!project) return;
@@ -52,11 +52,7 @@ export function usePrismScoringSession(projectId: string) {
         updatedAt: now,
       };
       createEvaluation(projectId, newEval);
-      setActiveEvalId(evalId);
-      return;
     }
-
-    setActiveEvalId(project.prismEvaluations[0].id);
   }, [project, projectId, createEvaluation]);
 
   const evaluation = useMemo(

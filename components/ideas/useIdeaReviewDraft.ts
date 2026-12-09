@@ -1,38 +1,22 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import type { IdeaModel } from '@/types/idea-model';
 
 const REVIEWER_KEY = 'prismos-reviewer-name';
 
+/** Draft state for one idea. Callers remount per idea (key={idea.id}) to start a fresh draft. */
 export function useIdeaReviewDraft(idea: IdeaModel) {
   const [title, setTitle] = useState(idea.title);
   const [description, setDescription] = useState(idea.description);
-  const [reviewerName, setReviewerName] = useState('');
+  const [reviewerName, setReviewerName] = useState(() => localStorage.getItem(REVIEWER_KEY) ?? '');
   const [score, setScore] = useState<number | undefined>(idea.score);
   const [reviewNotes, setReviewNotes] = useState(idea.reviewNotes ?? '');
   const [tags, setTags] = useState<string[]>(idea.tags ?? []);
   const [tagInput, setTagInput] = useState('');
   const [decliningMode, setDecliningMode] = useState(false);
   const [declineReason, setDeclineReason] = useState('');
-
-  useEffect(() => {
-    setTitle(idea.title);
-    setDescription(idea.description);
-    setScore(idea.score);
-    setReviewNotes(idea.reviewNotes ?? '');
-    setTags(idea.tags ?? []);
-    setDecliningMode(false);
-    setDeclineReason('');
-    setTagInput('');
-  }, [idea.id, idea.title, idea.description, idea.score, idea.reviewNotes, idea.tags]);
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      setReviewerName(localStorage.getItem(REVIEWER_KEY) ?? '');
-    }
-  }, []);
 
   const handleReviewerNameChange = (value: string) => {
     setReviewerName(value);

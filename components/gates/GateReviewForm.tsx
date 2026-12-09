@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, useWatch, Controller } from 'react-hook-form';
 import { toast } from 'sonner';
 import { AlertTriangle, Plus, CheckSquare, Check, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -68,7 +68,6 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
     register,
     control,
     handleSubmit,
-    watch,
     formState: { errors },
   } = useForm<FormValues>({
     defaultValues: {
@@ -79,7 +78,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
     },
   });
 
-  const selectedDecision = watch('decision');
+  const selectedDecision = useWatch({ control, name: 'decision' });
 
   const toggleDeliverable = (id: string) => {
     setDeliverables((prev) =>
