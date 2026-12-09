@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useState, type ReactNode } from 'react';
+import { memo, useId, useState, type ReactNode } from 'react';
 import {
   Radar,
   RadarChart,
@@ -10,7 +10,8 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { ChevronDown } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { ChartFrame } from '@/components/shared/ChartFrame';
 import { cn } from '@/lib/utils';
 import { PRISM_CRITERIA } from '@/types/prism-criteria';
 import type { PrismCalculations } from '@/types/prism-evaluation';
@@ -46,7 +47,7 @@ export interface PrismRadarChartProps {
 /**
  * 7-axis PRISM radar chart — supplemental visualization.
  * Placed in a collapsible panel per spec (NOT the primary view).
- * Amber fill at 20% opacity. Domain [0, 10].
+ * Domain [0, 10]. The title states the lowest and highest criterion scores.
  *
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4).
  */
@@ -54,33 +55,53 @@ export const PrismRadarChart = memo(function PrismRadarChart({
   calculations,
   collapsible = true,
 }: PrismRadarChartProps) {
-  const radarData = PRISM_CRITERIA.map((c) => ({
+  const rows = PRISM_CRITERIA.map((c) => ({
+    name: c.name,
     criterion: SHORT_LABELS[c.id] ?? c.id,
     score: calculations.mainScores[c.id] ?? 0,
-    fullMark: 10,
   }));
+  // Compare and print at the precision shown, so the title matches the table.
+  const shown = rows.map((r) => r.score.toFixed(1));
+  const values = shown.map(Number);
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  // Name the criterion at an end only when it holds that score alone; ties would run long.
+  const at = (v: number) => {
+    const holders = rows.filter((_, i) => values[i] === v);
+    return holders.length === 1 ? `${v.toFixed(1)} (${holders[0]?.name})` : v.toFixed(1);
+  };
+  const title = lo === hi ? `Every Criterion Scores ${hi.toFixed(1)}` : `Scores Range From ${at(lo)} to ${at(hi)}`;
 
   const chart = (
-    <div className="h-[300px] w-full">
-      <ResponsiveContainer width="100%" height="100%">
-        <RadarChart data={radarData} outerRadius="70%">
-          <PolarGrid stroke="currentColor" className="text-border" />
-          <PolarAngleAxis
-            dataKey="criterion"
-            tick={{ fontSize: 11, fill: 'currentColor' }}
-            className="text-muted-foreground"
+    <ChartFrame
+      title={title}
+      subtitle="Criterion score, 0 to 10"
+      table={{
+        columns: [{ label: 'Criterion' }, { label: 'Score', numeric: true }],
+        rows: rows.map((r, i) => [r.name, shown[i] ?? '']),
+      }}
+    >
+      <ResponsiveContainer width="100%" height={300}>
+        <RadarChart data={rows} outerRadius="70%">
+          <PolarGrid stroke="var(--viz-grid)" />
+          <PolarAngleAxis dataKey="criterion" tick={{ fontSize: 11, fill: 'var(--color-foreground)' }} />
+          <PolarRadiusAxis
+            domain={[0, 10]}
+            tickCount={3}
+            axisLine={false}
+            tick={{ fontSize: 10, fill: 'var(--color-muted-foreground)' }}
           />
-          <PolarRadiusAxis domain={[0, 10]} tick={{ fontSize: 10 }} />
           <Radar
             dataKey="score"
-            stroke="#f59e0b"
-            fill="#f59e0b"
-            fillOpacity={0.2}
+            stroke="var(--viz-emphasis)"
+            fill="var(--viz-emphasis)"
+            fillOpacity={0.15}
             strokeWidth={2}
+            isAnimationActive={false}
           />
         </RadarChart>
       </ResponsiveContainer>
-    </div>
+    </ChartFrame>
   );
 
   if (!collapsible) {
@@ -96,19 +117,30 @@ export const PrismRadarChart = memo(function PrismRadarChart({
 
 function CollapsibleRadarPanel({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
+  const contentId = useId();
 
   return (
     <Card>
-      <CardHeader className="cursor-pointer p-4" onClick={() => setIsOpen((v) => !v)}>
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-sm font-semibold">Criteria Radar</CardTitle>
+      <CardHeader className="p-0">
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          aria-controls={contentId}
+          onClick={() => setIsOpen((v) => !v)}
+          className="flex w-full items-center justify-between rounded-xl p-4 text-left text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          Criteria Radar
           <ChevronDown
             className={cn('h-4 w-4 transition-transform', isOpen && 'rotate-180')}
             aria-hidden="true"
           />
-        </div>
+        </button>
       </CardHeader>
-      {isOpen ? <CardContent className="pt-0">{children}</CardContent> : null}
+      {isOpen ? (
+        <CardContent id={contentId} className="pt-0">
+          {children}
+        </CardContent>
+      ) : null}
     </Card>
   );
 }

@@ -25,7 +25,7 @@ function DistributionPreview({ config }: { config: DistributionConfig }) {
     const botY = H - 4;
     return (
       <svg width={W} height={H} aria-hidden="true" className="shrink-0">
-        <rect x={x1} y={topY} width={x2 - x1} height={botY - topY} fill="#1e3a5f" fillOpacity={0.35} stroke="#1e3a5f" strokeWidth={1} />
+        <rect x={x1} y={topY} width={x2 - x1} height={botY - topY} fill="var(--viz-emphasis)" fillOpacity={0.35} stroke="var(--viz-emphasis)" strokeWidth={1} />
       </svg>
     );
   }
@@ -41,7 +41,7 @@ function DistributionPreview({ config }: { config: DistributionConfig }) {
 
   return (
     <svg width={W} height={H} aria-hidden="true" className="shrink-0">
-      <polygon points={points} fill="#1e3a5f" fillOpacity={0.35} stroke="#1e3a5f" strokeWidth={1} />
+      <polygon points={points} fill="var(--viz-emphasis)" fillOpacity={0.35} stroke="var(--viz-emphasis)" strokeWidth={1} />
     </svg>
   );
 }

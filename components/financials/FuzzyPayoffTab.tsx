@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { FuzzyTriangleChart } from '@/components/shared/FuzzyTriangleChart';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -21,100 +22,6 @@ const fmtUSD = (n: number) =>
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 const fmtInput = (n: number) => n.toLocaleString('en-US');
 const parseInput = (v: string) => parseFloat(v.replace(/[^-\d.]/g, '')) || 0;
-
-const fmtCompact = (n: number) =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 2 }).format(n);
-
-// ---------------------------------------------------------------------------
-// Triangle SVG (reused pattern from FuzzyPayoffCalculator)
-// ---------------------------------------------------------------------------
-
-interface TriangleVizProps {
-  pessimistic: number;
-  mostLikely: number;
-  optimistic: number;
-}
-
-function TriangleViz({ pessimistic, mostLikely, optimistic }: TriangleVizProps) {
-  const W = 300;
-  const H = 100;
-  const PAD = 20;
-  const range = optimistic - pessimistic || 1;
-
-  const toX = (v: number) => PAD + ((v - pessimistic) / range) * (W - 2 * PAD);
-  const zeroX = toX(0);
-  const peakX = toX(mostLikely);
-
-  const leftX = PAD;
-  const rightX = W - PAD;
-  const apexY = 10;
-  const baseY = H - 10;
-
-  const clippedZeroX = Math.max(leftX, Math.min(rightX, zeroX));
-
-  const positivePoints: [number, number][] = [];
-  if (clippedZeroX < rightX) {
-    if (clippedZeroX <= leftX) {
-      positivePoints.push([leftX, baseY], [peakX, apexY], [rightX, baseY]);
-    } else if (clippedZeroX <= peakX) {
-      const t = (clippedZeroX - leftX) / (peakX - leftX);
-      const yCross = baseY - t * (baseY - apexY);
-      positivePoints.push([clippedZeroX, yCross], [peakX, apexY], [rightX, baseY], [clippedZeroX, baseY]);
-    } else {
-      const t = (clippedZeroX - peakX) / (rightX - peakX);
-      const yCross = apexY + t * (baseY - apexY);
-      positivePoints.push([clippedZeroX, yCross], [rightX, baseY], [clippedZeroX, baseY]);
-    }
-  }
-
-  const negativePoints: [number, number][] = [];
-  if (clippedZeroX > leftX) {
-    if (clippedZeroX >= rightX) {
-      negativePoints.push([leftX, baseY], [peakX, apexY], [rightX, baseY]);
-    } else if (clippedZeroX <= peakX) {
-      const t = (clippedZeroX - leftX) / (peakX - leftX);
-      const yCross = baseY - t * (baseY - apexY);
-      negativePoints.push([leftX, baseY], [clippedZeroX, yCross], [clippedZeroX, baseY]);
-    } else {
-      const t = (clippedZeroX - peakX) / (rightX - peakX);
-      const yCross = apexY + t * (baseY - apexY);
-      negativePoints.push([leftX, baseY], [peakX, apexY], [clippedZeroX, yCross], [clippedZeroX, baseY]);
-    }
-  }
-
-  const toPolyStr = (pts: [number, number][]) => pts.map(([x, y]) => `${x},${y}`).join(' ');
-
-  return (
-    <svg viewBox={`-20 -10 ${W + 40} ${H + 24}`} className="w-full max-w-lg mx-auto" aria-hidden="true">
-      {negativePoints.length > 0 && (
-        <polygon points={toPolyStr(negativePoints)} fill="#ef4444" fillOpacity={0.35} />
-      )}
-      {positivePoints.length > 0 && (
-        <polygon points={toPolyStr(positivePoints)} fill="#1e3a5f" fillOpacity={0.5} />
-      )}
-      <polygon
-        points={`${leftX},${baseY} ${peakX},${apexY} ${rightX},${baseY}`}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1.5}
-        className="text-foreground/60"
-      />
-      {clippedZeroX > leftX && clippedZeroX < rightX && (
-        <line
-          x1={clippedZeroX} y1={apexY - 4}
-          x2={clippedZeroX} y2={baseY + 2}
-          stroke="currentColor"
-          strokeDasharray="3 2"
-          strokeWidth={1}
-          className="text-foreground/40"
-        />
-      )}
-      <text x={leftX} y={baseY + 14} fontSize={9} textAnchor="middle" className="fill-muted-foreground">{fmtCompact(pessimistic)}</text>
-      <text x={peakX} y={apexY - 4} fontSize={9} textAnchor="middle" className="fill-muted-foreground">{fmtCompact(mostLikely)}</text>
-      <text x={rightX} y={baseY + 14} fontSize={9} textAnchor="middle" className="fill-muted-foreground">{fmtCompact(optimistic)}</text>
-    </svg>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Props
@@ -251,29 +158,18 @@ export function FuzzyPayoffTab({ projectId }: FuzzyPayoffTabProps) {
       </Card>
 
       {/* Triangle visualization */}
-      {!isInvalid && (
+      {result && (
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Triangular Distribution</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex justify-center py-2">
-              <TriangleViz
-                pessimistic={pessimistic}
-                mostLikely={mostLikely}
-                optimistic={optimistic}
-              />
-            </div>
-            <div className="flex gap-4 justify-center text-xs text-muted-foreground mt-2">
-              <span className="flex items-center gap-1">
-                <span className="inline-block w-3 h-3 rounded-sm bg-[#ef4444] opacity-60" aria-hidden="true" />
-                Negative area
-              </span>
-              <span className="flex items-center gap-1">
-                <span className="inline-block w-3 h-3 rounded-sm bg-navy-800 opacity-70" aria-hidden="true" />
-                Positive area
-              </span>
-            </div>
+            <FuzzyTriangleChart
+              pessimistic={pessimistic}
+              mostLikely={mostLikely}
+              optimistic={optimistic}
+              share={result.positiveAreaFraction}
+            />
           </CardContent>
         </Card>
       )}

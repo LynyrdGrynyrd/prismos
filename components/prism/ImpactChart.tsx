@@ -6,97 +6,134 @@ import {
   Bar,
   XAxis,
   YAxis,
-  CartesianGrid,
   Cell,
+  LabelList,
   ResponsiveContainer,
   ReferenceLine,
+  Rectangle,
   Tooltip,
+  type BarShapeProps,
 } from 'recharts';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import { ChartFrame } from '@/components/shared/ChartFrame';
 import { calculateImpact } from '@/lib/prism-calculator';
 import { PRISM_CRITERIA } from '@/types/prism-criteria';
 import type { PrismCalculations } from '@/types/prism-evaluation';
 
-// ---------------------------------------------------------------------------
-// Colors per spec: navy = strength (positive), rose = weakness (negative)
-// ---------------------------------------------------------------------------
+const AND = new Intl.ListFormat('en', { type: 'conjunction' });
+const SIGNED = new Intl.NumberFormat('en-US', {
+  signDisplay: 'exceptZero',
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+const formatImpact = (value: unknown) => SIGNED.format(Number(value));
+// A custom shape keeps zero-width bars in the series, so a neutral criterion still
+// gets its "0.0" label; Recharts drops a zero bar and its label otherwise.
+const impactBar = (props: BarShapeProps) => <Rectangle {...props} />;
 
-const STRENGTH_COLOR = '#1e3a5f'; // navy-800
-const WEAKNESS_COLOR = '#e11d48'; // warm-rose-600
-
-// ---------------------------------------------------------------------------
-// Props
-// ---------------------------------------------------------------------------
+/** "Biggest Strength: A", "Biggest Strengths: A and B" or the `none` text. */
+function naming(names: string[], label: string, none: string): string {
+  if (names.length === 0) return none;
+  return `${label}${names.length > 1 ? 's' : ''}: ${AND.format(names)}`;
+}
 
 export interface ImpactChartProps {
   calculations: PrismCalculations;
 }
 
-// ---------------------------------------------------------------------------
-// Component
-// ---------------------------------------------------------------------------
-
 /**
  * Strengths/weaknesses diverging bar chart — Cooper's Figure 2 concept.
  *
- * Uses calculateImpact() from prism-calculator.ts.
- * Positive impact = strength (navy, right). Negative = weakness (rose, left).
- * Sorted by impact magnitude for easy reading.
+ * Impact = (criterion score − 5) × weight, from calculateImpact(). Bars right of
+ * zero raise the PRISM score, bars left of it lower it. Sorted by impact. The
+ * title names the biggest strength and weakness; only those bars carry color.
  *
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4). Figure 2.
  */
 export const ImpactChart = memo(function ImpactChart({ calculations }: ImpactChartProps) {
-  const data = useMemo(() => {
-    return PRISM_CRITERIA.map((c) => {
-      const criterionScore = calculations.mainScores[c.id] ?? 0;
-      const impact = calculateImpact(criterionScore, c.weight);
+  const { data, title, domain } = useMemo(() => {
+    const rows = PRISM_CRITERIA.map((c) => {
+      const score = calculations.mainScores[c.id] ?? 0;
       return {
         name: c.name,
-        id: c.id,
-        impact: Number(impact.toFixed(2)),
-        score: criterionScore,
+        score,
+        weight: c.weight,
+        impact: Number(calculateImpact(score, c.weight).toFixed(2)),
       };
     }).sort((a, b) => b.impact - a.impact);
+
+    const top = rows[0]?.impact ?? 0;
+    const bottom = rows.at(-1)?.impact ?? 0;
+    const strengths = top > 0 ? rows.filter((r) => r.impact === top).map((r) => r.name) : [];
+    const weaknesses = bottom < 0 ? rows.filter((r) => r.impact === bottom).map((r) => r.name) : [];
+    const named = new Set([...strengths, ...weaknesses]);
+
+    // Room past the longest bar on each side for its value label.
+    const lo = Math.min(0, bottom);
+    const hi = Math.max(0, top);
+    const pad = (hi - lo || 1) * 0.18;
+
+    return {
+      data: rows.map((r) => ({
+        ...r,
+        fill: named.has(r.name) ? 'var(--viz-emphasis)' : 'var(--viz-context)',
+      })),
+      title:
+        named.size === 0
+          ? 'Every Criterion Is Neutral at 5'
+          : `${naming(strengths, 'Biggest Strength', 'No Strengths')}; ${naming(weaknesses, 'Biggest Weakness', 'No Weaknesses')}`,
+      domain: [lo - (lo < 0 ? pad : 0), hi + (hi > 0 ? pad : 0)] as [number, number],
+    };
   }, [calculations.mainScores]);
 
   return (
     <Card>
-      <CardHeader className="p-4">
-        <CardTitle className="text-sm font-semibold">Strengths & Weaknesses</CardTitle>
-      </CardHeader>
-      <CardContent className="pt-0">
-        <div className="h-[280px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data} layout="vertical" margin={{ left: 20, right: 20, top: 5, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-              <XAxis type="number" tick={{ fontSize: 11 }} />
+      <CardContent className="p-4">
+        <ChartFrame
+          title={title}
+          subtitle="Impact on the PRISM score, by criterion"
+          notes="Impact = (criterion score − 5) × criterion weight."
+          table={{
+            columns: [
+              { label: 'Criterion' },
+              { label: 'Score', numeric: true },
+              { label: 'Weight', numeric: true },
+              { label: 'Impact', numeric: true },
+            ],
+            rows: data.map((d) => [d.name, d.score.toFixed(1), d.weight.toFixed(1), formatImpact(d.impact)]),
+          }}
+        >
+          <ResponsiveContainer width="100%" height={280}>
+            <BarChart data={data} layout="vertical" margin={{ left: 0, right: 8, top: 4, bottom: 4 }}>
+              <XAxis type="number" domain={domain} hide />
               <YAxis
                 type="category"
                 dataKey="name"
-                width={130}
-                tick={{ fontSize: 11 }}
+                width={150}
+                axisLine={false}
+                tickLine={false}
+                tick={{ fontSize: 12, fill: 'var(--color-foreground)' }}
               />
               <Tooltip
-                formatter={(value: unknown) => {
-                  const num = Number(value);
-                  return [`Impact: ${num.toFixed(2)}`, ''];
-                }}
+                cursor={{ fill: 'var(--color-muted)' }}
+                formatter={(value: unknown) => [formatImpact(value), 'Impact']}
               />
-              <ReferenceLine x={0} stroke="currentColor" className="text-border" />
-              <Bar dataKey="impact" radius={[0, 4, 4, 0]}>
+              <ReferenceLine x={0} stroke="var(--viz-axis)" />
+              <Bar dataKey="impact" radius={[0, 4, 4, 0]} shape={impactBar} isAnimationActive={false}>
                 {data.map((entry) => (
-                  <Cell
-                    key={entry.id}
-                    fill={entry.impact >= 0 ? STRENGTH_COLOR : WEAKNESS_COLOR}
-                  />
+                  <Cell key={entry.name} fill={entry.fill} />
                 ))}
+                <LabelList
+                  dataKey="impact"
+                  position="right"
+                  formatter={formatImpact}
+                  fontSize={11}
+                  fill="var(--color-foreground)"
+                />
               </Bar>
             </BarChart>
           </ResponsiveContainer>
-        </div>
-        <p className="mt-2 text-[10px] text-muted-foreground">
-          Impact = (criterion score - 5) x criterion weight. Positive = strength, negative = weakness.
-        </p>
+        </ChartFrame>
       </CardContent>
     </Card>
   );

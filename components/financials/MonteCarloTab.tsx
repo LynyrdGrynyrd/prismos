@@ -195,7 +195,7 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
         <div className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">ECV Distribution ({result.iterations.toLocaleString()} runs)</CardTitle>
+              <CardTitle className="text-base">ECV Distribution</CardTitle>
             </CardHeader>
             <CardContent>
               <MonteCarloHistogram result={result} />

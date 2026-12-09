@@ -7,14 +7,20 @@ import {
   BarChart,
   Cell,
   LabelList,
+  Rectangle,
   ResponsiveContainer,
   XAxis,
   YAxis,
+  type BarShapeProps,
 } from 'recharts';
 import type { StageGateStage } from '@/types/prism-project';
 import type { PrismProject } from '@/types/prism-project';
 import { isActiveProject } from '@/lib/project-lifecycle';
 import { ChartFrame } from '@/components/shared/ChartFrame';
+
+// A custom shape keeps zero-width bars in the series, so an empty stage still gets
+// its "0" label; Recharts drops a zero bar and its label otherwise.
+const stageBar = (props: BarShapeProps) => <Rectangle {...props} />;
 
 /**
  * Stage order matching the Cooper stage-gate process (Discovery → Launch).
@@ -118,6 +124,7 @@ export const PrismStageFunnelChart = memo(function PrismStageFunnelChart({
           <Bar
             dataKey="count"
             radius={[0, 4, 4, 0]}
+            shape={stageBar}
             isAnimationActive={false}
             style={{ cursor: 'pointer' }}
             onClick={(entry) => { const s = (entry as unknown as { stage?: string })?.stage; if (s) router.push(`/pipeline?stage=${s}`); }}

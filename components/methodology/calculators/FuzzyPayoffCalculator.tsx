@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Copy, Check } from 'lucide-react';
+import { FuzzyTriangleChart } from '@/components/shared/FuzzyTriangleChart';
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 2 }).format(n);
@@ -23,90 +24,6 @@ const CASE_LABELS: Record<string, string> = {
   'straddle-a-positive': 'Straddle (most-likely > 0) — partial upside',
   'straddle-a-negative': 'Straddle (most-likely ≤ 0) — right-tail upside only',
 };
-
-interface TriangleProps {
-  pessimistic: number;
-  mostLikely: number;
-  optimistic: number;
-}
-
-function TriangleViz({ pessimistic, mostLikely, optimistic }: TriangleProps) {
-  const W = 300;
-  const H = 100;
-  const PAD = 20;
-  const range = optimistic - pessimistic || 1;
-
-  const toX = (v: number) => PAD + ((v - pessimistic) / range) * (W - 2 * PAD);
-  const zeroX = toX(0);
-  const peakX = toX(mostLikely);
-
-  // Triangle points
-  const leftX = PAD;
-  const rightX = W - PAD;
-  const apexY = 10;
-  const baseY = H - 10;
-
-  // Clip zero line to [leftX, rightX]
-  const clippedZeroX = Math.max(leftX, Math.min(rightX, zeroX));
-
-  // Positive area polygon: intersection of triangle with x > zeroX
-  const positivePoints: [number, number][] = [];
-  if (clippedZeroX < rightX) {
-    if (clippedZeroX <= leftX) {
-      // Entire triangle is positive
-      positivePoints.push([leftX, baseY], [peakX, apexY], [rightX, baseY]);
-    } else if (clippedZeroX <= peakX) {
-      // Zero crosses left slope
-      const t = (clippedZeroX - leftX) / (peakX - leftX);
-      const yCross = baseY - t * (baseY - apexY);
-      positivePoints.push([clippedZeroX, yCross], [peakX, apexY], [rightX, baseY], [clippedZeroX, baseY]);
-    } else {
-      // Zero crosses right slope
-      const t = (clippedZeroX - peakX) / (rightX - peakX);
-      const yCross = apexY + t * (baseY - apexY);
-      positivePoints.push([clippedZeroX, yCross], [rightX, baseY], [clippedZeroX, baseY]);
-    }
-  }
-
-  // Negative area polygon: intersection of triangle with x <= zeroX
-  const negativePoints: [number, number][] = [];
-  if (clippedZeroX > leftX) {
-    if (clippedZeroX >= rightX) {
-      negativePoints.push([leftX, baseY], [peakX, apexY], [rightX, baseY]);
-    } else if (clippedZeroX <= peakX) {
-      const t = (clippedZeroX - leftX) / (peakX - leftX);
-      const yCross = baseY - t * (baseY - apexY);
-      negativePoints.push([leftX, baseY], [clippedZeroX, yCross], [clippedZeroX, baseY]);
-    } else {
-      const t = (clippedZeroX - peakX) / (rightX - peakX);
-      const yCross = apexY + t * (baseY - apexY);
-      negativePoints.push([leftX, baseY], [peakX, apexY], [clippedZeroX, yCross], [clippedZeroX, baseY]);
-    }
-  }
-
-  const toPolyStr = (pts: [number, number][]) => pts.map(([x, y]) => `${x},${y}`).join(' ');
-
-  return (
-    <svg viewBox={`-20 -10 ${W + 40} ${H + 24}`} className="w-full max-w-lg mx-auto" aria-hidden="true">
-      {negativePoints.length > 0 && (
-        <polygon points={toPolyStr(negativePoints)} fill="#ef4444" fillOpacity={0.35} />
-      )}
-      {positivePoints.length > 0 && (
-        <polygon points={toPolyStr(positivePoints)} fill="#1e3a5f" fillOpacity={0.5} />
-      )}
-      {/* Triangle outline */}
-      <polygon points={`${leftX},${baseY} ${peakX},${apexY} ${rightX},${baseY}`} fill="none" stroke="currentColor" strokeWidth={1.5} className="text-foreground/60" />
-      {/* Zero line */}
-      {clippedZeroX > leftX && clippedZeroX < rightX && (
-        <line x1={clippedZeroX} y1={apexY - 4} x2={clippedZeroX} y2={baseY + 2} stroke="currentColor" strokeDasharray="3 2" strokeWidth={1} className="text-foreground/40" />
-      )}
-      {/* Labels */}
-      <text x={leftX} y={baseY + 14} fontSize={9} textAnchor="middle" className="fill-muted-foreground">{fmt(pessimistic)}</text>
-      <text x={peakX} y={apexY - 4} fontSize={9} textAnchor="middle" className="fill-muted-foreground">{fmt(mostLikely)}</text>
-      <text x={rightX} y={baseY + 14} fontSize={9} textAnchor="middle" className="fill-muted-foreground">{fmt(optimistic)}</text>
-    </svg>
-  );
-}
 
 export function FuzzyPayoffCalculator() {
   const [pessimistic, setPessimistic] = useState(-2_000_000);
@@ -184,10 +101,13 @@ export function FuzzyPayoffCalculator() {
       )}
 
       {/* Triangle visualization */}
-      {!isInvalid && (
-        <div className="flex justify-center py-2">
-          <TriangleViz pessimistic={pessimistic} mostLikely={mostLikely} optimistic={optimistic} />
-        </div>
+      {result && (
+        <FuzzyTriangleChart
+          pessimistic={pessimistic}
+          mostLikely={mostLikely}
+          optimistic={optimistic}
+          share={result.positiveAreaFraction}
+        />
       )}
 
       {/* Results */}

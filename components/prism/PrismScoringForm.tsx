@@ -258,19 +258,29 @@ function SubFactorInput({
 function MicroHistogram({ scores, currentScore }: { scores: number[]; currentScore: number }) {
   const bins = Array.from({ length: 10 }, (_, i) => scores.filter((s) => Math.round(s) === i + 1).length);
   const max = Math.max(...bins, 1);
+  const current = Math.round(currentScore) - 1;
+  const label = `Other projects: ${bins
+    .flatMap((count, i) => (count > 0 ? [`${count} at ${i + 1}`] : []))
+    .join(', ')}`;
   return (
-    <svg width={60} height={20} className="inline-block ml-2 shrink-0" aria-label="Score distribution across portfolio">
-      {bins.map((count, i) => (
-        <rect
-          key={i}
-          x={i * 6}
-          y={20 - (count / max) * 18}
-          width={4}
-          height={(count / max) * 18}
-          fill={i + 1 === Math.round(currentScore) ? '#1e3a5f' : '#D1D5DB'}
-          rx={1}
-        />
-      ))}
+    <svg width={60} height={23} className="inline-block ml-2 shrink-0" role="img" aria-label={label}>
+      {bins.map((count, i) =>
+        count > 0 ? (
+          <rect
+            key={i}
+            x={i * 6}
+            y={20 - (count / max) * 18}
+            width={4}
+            height={(count / max) * 18}
+            fill={i === current ? 'var(--viz-emphasis)' : 'var(--viz-context)'}
+            rx={1}
+          />
+        ) : null,
+      )}
+      {/* This project's score, marked even when no other project shares it. */}
+      {current >= 0 && current < 10 && (
+        <line x1={current * 6} x2={current * 6 + 4} y1={22} y2={22} stroke="var(--viz-emphasis)" strokeWidth={2} />
+      )}
     </svg>
   );
 }

@@ -70,7 +70,7 @@ Urban Institute and Jonathan Schwabish practice, applied in Recharts 3.
 - **Honest scales.** Bars start at zero. One y-axis, never two. Bubble area, not radius, tracks the value. Ticks are round numbers with units.
 - **Label directly.** Name up to four series at the marks; a legend lists only the series on screen.
 - **Check colors** with the dataviz validator in both themes: marks 3:1 on the card, text 4.5:1.
-- **Recharts 3:** a `ReferenceLine` at a value needs a numeric axis (a category axis drops it). `Customized` gets no scales; render a child that calls `useXAxisScale()` and `useYAxisScale()`.
+- **Recharts 3:** a `ReferenceLine` at a value needs a numeric axis (a category axis drops it). `Customized` gets no scales; render a child that calls `useXAxisScale()` and `useYAxisScale()`. A `Bar` drops a zero-size bar together with its label; pass `shape` (a `Rectangle`) to keep the "0" label. Axis tick labels render in `.recharts-xAxis-tick-labels`, apart from the tick lines.
 
 ## Code rules
 
