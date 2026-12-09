@@ -1,0 +1,588 @@
+'use client';
+
+/**
+ * AddAiRaterModal — lets users paste structured AI output as a new PRISM rater.
+ *
+ * Two tabs:
+ *   1. "Paste JSON"   — parse AiScoresJsonSchema, validate 20 sub-factor IDs
+ *   2. "Manual Entry" — 7 accordion sections, ScoreButtonGroup per sub-factor
+ *
+ * On save: calls addPrismRaterWithScores from prism-evaluation-slice.
+ */
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CheckCircle2, ChevronDown, Loader2, XCircle } from 'lucide-react';
+import { useShallow } from 'zustand/shallow';
+import { Badge } from '@/shared/ui/badge';
+import { Button } from '@/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/shared/ui/dialog';
+import { Input } from '@/shared/ui/input';
+import { Label } from '@/shared/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
+import { Textarea } from '@/shared/ui/textarea';
+import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
+import { cn } from '@/shared/lib/utils';
+import { formatPercent } from '@/shared/lib/format-utils';
+import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
+import { useStore } from '@/composition/store';
+import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
+import type { CriterionDefinition } from '@/modules/prism/model/prism-criteria';
+import { AiScoresJsonSchema } from '@/modules/projects/model';
+import type { PrismRater, PrismRaterScores, CriterionScore } from '@/modules/projects/model';
+import type { PsModelConfig } from '@/modules/prism/model/ps-model';
+
+// ---------------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------------
+
+/** Canonical ordered list of all 20 sub-factor IDs. */
+const ALL_SUB_FACTOR_IDS: readonly string[] = PRISM_CRITERIA.flatMap((c) =>
+  c.subFactors.map((sf) => sf.id),
+);
+
+// ---------------------------------------------------------------------------
+// Props
+// ---------------------------------------------------------------------------
+
+export interface AddAiRaterModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  projectId: string;
+  evaluationId: string;
+}
+
+// ---------------------------------------------------------------------------
+// Parse status types
+// ---------------------------------------------------------------------------
+
+type ParseStatus =
+  | { kind: 'idle' }
+  | { kind: 'parsing' }
+  | { kind: 'success'; scores: Record<string, number>; count: number }
+  | { kind: 'error'; message: string };
+
+// ---------------------------------------------------------------------------
+// Helper: build CriterionScores array from a flat scores map
+// ---------------------------------------------------------------------------
+
+function buildCriterionScores(scores: Record<string, number>): CriterionScore[] {
+  return PRISM_CRITERIA.map((criterion) => ({
+    criterionId: criterion.id,
+    subFactorScores: criterion.subFactors.flatMap((sf) => {
+      const score = scores[sf.id];
+      return score === undefined ? [] : [{ subFactorId: sf.id, score }];
+    }),
+  })).filter((cs) => cs.subFactorScores.length > 0);
+}
+
+// ---------------------------------------------------------------------------
+// Helper: compute live Ps from a flat scores map + psModel
+// ---------------------------------------------------------------------------
+
+function computeLivePs(
+  scores: Record<string, number>,
+  raterId: string,
+  psModel: PsModelConfig,
+): number {
+  const mockEvaluation = {
+    id: '__preview__',
+    projectId: '__preview__',
+    name: '__preview__',
+    mode: 'individual' as const,
+    raters: [{ id: raterId, name: 'preview', type: 'ai-generated' as const }],
+    raterScores: [{ raterId, criterionScores: buildCriterionScores(scores) }],
+    calculations: { mainScores: {}, totalScore: 0, ps: 0, psModel: psModel.type },
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+  return calculateAllPrism(mockEvaluation, psModel).ps;
+}
+
+// ---------------------------------------------------------------------------
+// Main component
+// ---------------------------------------------------------------------------
+
+/** Mount only while open: closing unmounts it, which resets the draft. */
+export function AddAiRaterModal({
+  open,
+  onOpenChange,
+  projectId,
+  evaluationId,
+}: AddAiRaterModalProps) {
+  // Store selectors
+  const { prismProjects, portfolioSettings, addPrismRaterWithScores } = useStore(
+    useShallow((s) => ({
+      prismProjects: s.prismProjects,
+      portfolioSettings: s.portfolioSettings,
+      addPrismRaterWithScores: s.addPrismRaterWithScores,
+    })),
+  );
+
+  // Derive existing AI raters count for default name
+  const aiRaterCount = useMemo(() => {
+    const project = prismProjects.find((p) => p.id === projectId);
+    const evaluation = project?.prismEvaluations.find((e) => e.id === evaluationId);
+    if (!evaluation) return 0;
+    return evaluation.raters.filter((r) => r.type === 'ai-generated').length;
+  }, [prismProjects, projectId, evaluationId]);
+
+  // Rater name
+  const [raterName, setRaterName] = useState(`AI Run #${aiRaterCount + 1}`);
+
+  // Active tab
+  const [activeTab, setActiveTab] = useState<'paste' | 'manual'>('paste');
+
+  // --- Tab 1: Paste JSON state ---
+  const [jsonText, setJsonText] = useState('');
+  const [parseStatus, setParseStatus] = useState<ParseStatus>({ kind: 'idle' });
+  const parseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // --- Tab 2: Manual entry state ---
+  const [manualScores, setManualScores] = useState<Record<string, number>>({});
+  const [openAccordions, setOpenAccordions] = useState<string[]>([PRISM_CRITERIA[0]!.id]);
+
+  // Unified scores for live Ps computation
+  const activeScores: Record<string, number> = useMemo(() => {
+    if (activeTab === 'paste' && parseStatus.kind === 'success') {
+      return parseStatus.scores;
+    }
+    if (activeTab === 'manual') {
+      return manualScores;
+    }
+    return {};
+  }, [activeTab, parseStatus, manualScores]);
+
+  // Live Ps
+  const previewRaterId = '__ai-rater-preview__';
+  const livePs = useMemo(
+    () =>
+      Object.keys(activeScores).length > 0
+        ? computeLivePs(activeScores, previewRaterId, portfolioSettings.psModel)
+        : null,
+    [activeScores, portfolioSettings.psModel],
+  );
+
+  // Parse JSON with debounce
+  const handleJsonChange = useCallback((value: string) => {
+    setJsonText(value);
+    if (parseTimerRef.current) clearTimeout(parseTimerRef.current);
+    if (!value.trim()) {
+      setParseStatus({ kind: 'idle' });
+      return;
+    }
+    setParseStatus({ kind: 'parsing' });
+    parseTimerRef.current = setTimeout(() => {
+      parseAiJson(value, setParseStatus);
+    }, 300);
+  }, []);
+
+  // Cleanup timer on unmount
+  useEffect(() => {
+    return () => {
+      if (parseTimerRef.current) clearTimeout(parseTimerRef.current);
+    };
+  }, []);
+
+  // Can save?
+  const canSave = useMemo(() => {
+    if (activeTab === 'paste') return parseStatus.kind === 'success';
+    // Manual: require at least one score
+    return Object.keys(manualScores).length > 0;
+  }, [activeTab, parseStatus, manualScores]);
+
+  // Save handler
+  const handleSave = useCallback(() => {
+    const scoresToSave =
+      activeTab === 'paste' && parseStatus.kind === 'success'
+        ? parseStatus.scores
+        : manualScores;
+
+    const raterId = `ai-rater-${Date.now()}`;
+    const rater: PrismRater = {
+      id: raterId,
+      name: raterName.trim() || `AI Run #${aiRaterCount + 1}`,
+      type: 'ai-generated',
+      scoredAt: new Date().toISOString(),
+    };
+    const raterScores: PrismRaterScores = {
+      raterId,
+      criterionScores: buildCriterionScores(scoresToSave),
+    };
+
+    addPrismRaterWithScores(projectId, evaluationId, rater, raterScores);
+    onOpenChange(false);
+  }, [
+    activeTab,
+    parseStatus,
+    manualScores,
+    raterName,
+    aiRaterCount,
+    projectId,
+    evaluationId,
+    addPrismRaterWithScores,
+    onOpenChange,
+  ]);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="flex max-h-[90vh] w-full max-w-2xl flex-col gap-0 overflow-hidden p-0">
+        {/* Header */}
+        <DialogHeader className="border-b px-6 py-4">
+          <div className="flex items-center justify-between gap-4">
+            <DialogTitle className="text-lg font-semibold">Add AI Rater</DialogTitle>
+            {livePs !== null && (
+              <Badge
+                variant="secondary"
+                className="shrink-0 bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300"
+              >
+                Ps {formatPercent(livePs)}
+              </Badge>
+            )}
+          </div>
+
+          {/* Rater name */}
+          <div className="flex items-center gap-3">
+            <Label htmlFor="ai-rater-name" className="shrink-0 text-sm font-medium">
+              Rater name
+            </Label>
+            <Input
+              id="ai-rater-name"
+              value={raterName}
+              onChange={(e) => setRaterName(e.target.value)}
+              className="h-8 text-sm"
+              placeholder={`AI Run #${aiRaterCount + 1}`}
+            />
+          </div>
+        </DialogHeader>
+
+        {/* Body */}
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+          <Tabs
+            value={activeTab}
+            onValueChange={(v) => setActiveTab(v as 'paste' | 'manual')}
+          >
+            <TabsList className="mb-4 w-full">
+              <TabsTrigger value="paste" className="flex-1">
+                Paste JSON
+              </TabsTrigger>
+              <TabsTrigger value="manual" className="flex-1">
+                Manual Entry
+              </TabsTrigger>
+            </TabsList>
+
+            {/* Tab 1: Paste JSON */}
+            <TabsContent value="paste" className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="ai-json-paste">Paste AI JSON response</Label>
+                <Textarea
+                  id="ai-json-paste"
+                  value={jsonText}
+                  onChange={(e) => handleJsonChange(e.target.value)}
+                  placeholder={'{"scores": {"PA1": 8, "PA2": 7, ...}, "reasoning": {...}}'}
+                  className="min-h-[160px] font-mono text-xs"
+                  aria-describedby="ai-json-status"
+                />
+              </div>
+
+              {/* Parse status feedback */}
+              <ParseStatusDisplay status={parseStatus} />
+            </TabsContent>
+
+            {/* Tab 2: Manual Entry */}
+            <TabsContent value="manual" className="space-y-3">
+              {PRISM_CRITERIA.map((criterion) => (
+                <ManualCriterionAccordion
+                  key={criterion.id}
+                  criterion={criterion}
+                  scores={manualScores}
+                  isOpen={openAccordions.includes(criterion.id)}
+                  onToggle={(id) =>
+                    setOpenAccordions((prev) =>
+                      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+                    )
+                  }
+                  onScoreChange={(sfId, score) =>
+                    setManualScores((prev) => ({ ...prev, [sfId]: score }))
+                  }
+                />
+              ))}
+            </TabsContent>
+          </Tabs>
+        </div>
+
+        {/* Footer */}
+        <DialogFooter className="border-t px-6 py-4">
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button onClick={handleSave} disabled={!canSave}>
+            Add AI Rater
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// ParseStatusDisplay
+// ---------------------------------------------------------------------------
+
+function ParseStatusDisplay({ status }: { status: ParseStatus }) {
+  if (status.kind === 'idle') return null;
+
+  if (status.kind === 'parsing') {
+    return (
+      <div
+        id="ai-json-status"
+        className="flex items-center gap-2 text-sm text-muted-foreground"
+        aria-live="polite"
+      >
+        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        Parsing...
+      </div>
+    );
+  }
+
+  if (status.kind === 'error') {
+    return (
+      <div
+        id="ai-json-status"
+        role="alert"
+        aria-live="polite"
+        className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800/40 dark:bg-red-900/20 dark:text-red-300"
+      >
+        <XCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        <span>{status.message}</span>
+      </div>
+    );
+  }
+
+  // success
+  return (
+    <div id="ai-json-status" className="space-y-3" aria-live="polite">
+      <div className="flex items-center gap-2 text-sm font-medium text-green-700 dark:text-green-400">
+        <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+        {status.count}/{ALL_SUB_FACTOR_IDS.length} scores parsed
+      </div>
+      <ScorePreviewTable scores={status.scores} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// ScorePreviewTable — compact grid showing parsed scores by criterion
+// ---------------------------------------------------------------------------
+
+function ScorePreviewTable({ scores }: { scores: Record<string, number> }) {
+  return (
+    <div className="overflow-hidden rounded-md border text-xs">
+      <table className="w-full">
+        <thead>
+          <tr className="border-b bg-muted/50">
+            <th className="px-3 py-2 text-left font-semibold">Criterion</th>
+            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+              <th key={n} className="w-7 px-1 py-2 text-center font-normal text-muted-foreground">
+                {n}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {PRISM_CRITERIA.map((criterion) =>
+            criterion.subFactors.map((sf, sfIdx) => {
+              const val = scores[sf.id];
+              return (
+                <tr
+                  key={sf.id}
+                  className={cn(
+                    'border-b last:border-b-0',
+                    sfIdx === 0 && 'border-t-2 border-t-border/40',
+                  )}
+                >
+                  <td className="px-3 py-1.5 font-medium">
+                    <span className="text-muted-foreground">{sf.id}</span>
+                    <span className="ml-1 hidden sm:inline">{sf.name}</span>
+                  </td>
+                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+                    <td key={n} className="px-1 py-1.5 text-center">
+                      {val === n ? (
+                        <span
+                          aria-label={`Selected score ${n}`}
+                          className="inline-flex h-4 w-4 items-center justify-center rounded bg-navy-800 text-[10px] font-bold leading-none text-white ring-1 ring-white/40"
+                        >
+                          {n}
+                        </span>
+                      ) : (
+                        <span aria-hidden className="text-muted-foreground/30">·</span>
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              );
+            }),
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// ManualCriterionAccordion
+// ---------------------------------------------------------------------------
+
+interface ManualCriterionAccordionProps {
+  criterion: CriterionDefinition;
+  scores: Record<string, number>;
+  isOpen: boolean;
+  onToggle: (id: string) => void;
+  onScoreChange: (subFactorId: string, score: number) => void;
+}
+
+function ManualCriterionAccordion({
+  criterion,
+  scores,
+  isOpen,
+  onToggle,
+  onScoreChange,
+}: ManualCriterionAccordionProps) {
+  const scoredCount = criterion.subFactors.filter((sf) => scores[sf.id] !== undefined).length;
+
+  return (
+    <div className="overflow-hidden rounded-lg border border-border/60 shadow-sm">
+      <button
+        type="button"
+        onClick={() => onToggle(criterion.id)}
+        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-muted/30"
+        aria-expanded={isOpen}
+      >
+        <div>
+          <p className="font-semibold">{criterion.name}</p>
+          <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
+            Weight {(criterion.weight * 10).toFixed(0)}%
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {scoredCount > 0 && (
+            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+              {scoredCount}/{criterion.subFactors.length}
+            </span>
+          )}
+          <ChevronDown
+            className={cn('h-4 w-4 transition-transform', isOpen && 'rotate-180')}
+            aria-hidden="true"
+          />
+        </div>
+      </button>
+
+      {isOpen && (
+        <div className="space-y-3 border-t px-4 py-3">
+          {criterion.subFactors.map((sf) => (
+            <div key={sf.id} className="space-y-2 rounded-lg border p-3">
+              <div className="flex items-start gap-1.5">
+                <p className="text-sm font-medium">{sf.name}</p>
+                <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                  {sf.id}
+                </span>
+              </div>
+              <ScoreButtonGroup
+                value={scores[sf.id] ?? null}
+                onChange={(score) => onScoreChange(sf.id, score)}
+                label={`${sf.name} score`}
+              />
+              <div className="flex justify-between text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                <span>{sf.lowGuidance}</span>
+                <span>{sf.highGuidance}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// parseAiJson — validates JSON, checks sub-factor IDs, sets parse status
+// ---------------------------------------------------------------------------
+
+function parseAiJson(
+  text: string,
+  setStatus: (s: ParseStatus) => void,
+): void {
+  // Detect plain text (no JSON structure)
+  const trimmed = text.trim();
+  if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) {
+    setStatus({
+      kind: 'error',
+      message:
+        'Plain text detected — paste the full JSON object with a "scores" key, e.g. {"scores": {"PA1": 8, ...}}',
+    });
+    return;
+  }
+
+  // Parse JSON
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    setStatus({
+      kind: 'error',
+      message: 'Invalid JSON — check for missing commas, unquoted keys, or trailing commas.',
+    });
+    return;
+  }
+
+  // Validate with Zod schema
+  const result = AiScoresJsonSchema.safeParse(parsed);
+  if (!result.success) {
+    const firstIssue = result.error.issues[0];
+    setStatus({
+      kind: 'error',
+      message: `Schema error: ${firstIssue?.message ?? 'unexpected structure'} (path: ${firstIssue?.path.join('.') ?? 'root'})`,
+    });
+    return;
+  }
+
+  const { scores } = result.data;
+
+  // Validate sub-factor IDs
+  const parsedIds = Object.keys(scores);
+  const expectedSet = new Set(ALL_SUB_FACTOR_IDS);
+  const parsedSet = new Set(parsedIds);
+
+  const missing = ALL_SUB_FACTOR_IDS.filter((id) => !parsedSet.has(id));
+  const extra = parsedIds.filter((id) => !expectedSet.has(id));
+
+  if (extra.length > 0) {
+    setStatus({
+      kind: 'error',
+      message: `Unrecognized sub-factor IDs: ${extra.join(', ')}. Expected only PRISM sub-factor IDs (PA1-PA3, MA1-MA3, LMS1-LMS3, LTS1-LTS3, CNL1-CNL3, TF1-TF3, EF1-EF2).`,
+    });
+    return;
+  }
+
+  if (missing.length > 0) {
+    // Warn but still succeed — partial scores are allowed
+    setStatus({
+      kind: 'success',
+      scores,
+      count: parsedIds.length,
+    });
+    // Attach warning as a separate toast is not needed — count display conveys the gap
+    return;
+  }
+
+  setStatus({
+    kind: 'success',
+    scores,
+    count: parsedIds.length,
+  });
+}

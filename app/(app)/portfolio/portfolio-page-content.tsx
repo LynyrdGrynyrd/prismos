@@ -5,12 +5,12 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { Printer } from 'lucide-react';
 import { useShallow } from 'zustand/shallow';
-import { Button } from '@/components/ui/button';
-import { Phase2KpiCards } from '@/components/dashboard/Phase2KpiCards';
-import { ValueRealizationDashboard } from '@/components/post-launch/ValueRealizationDashboard';
-import { OkrCoverage } from '@/components/portfolio/OkrCoverage';
-import { useStore } from '@/store';
-import { calculateBucketAllocation } from '@/lib/portfolio-analytics';
+import { Button } from '@/shared/ui/button';
+import { Phase2KpiCards } from '@/modules/portfolio/ui/Phase2KpiCards';
+import { ValueRealizationDashboard } from '@/modules/gates/ui/ValueRealizationDashboard';
+import { OkrCoverage } from '@/modules/portfolio/ui/OkrCoverage';
+import { useStore } from '@/composition/store';
+import { calculateBucketAllocation } from '@/modules/portfolio/model/portfolio-analytics';
 
 function PortfolioPanelSkeleton({ heightClass }: { heightClass: string }) {
   return <div className={`${heightClass} animate-pulse rounded-md bg-muted/50`} />;
@@ -18,7 +18,7 @@ function PortfolioPanelSkeleton({ heightClass }: { heightClass: string }) {
 
 const StrategicBucketsChart = dynamic(
   () =>
-    import('@/components/portfolio/StrategicBucketsChart').then(
+    import('@/modules/portfolio/ui/StrategicBucketsChart').then(
       (mod) => mod.StrategicBucketsChart,
     ),
   {
@@ -28,7 +28,7 @@ const StrategicBucketsChart = dynamic(
 
 const EndMarketEcvChart = dynamic(
   () =>
-    import('@/components/portfolio/EndMarketEcvChart').then(
+    import('@/modules/portfolio/ui/EndMarketEcvChart').then(
       (mod) => mod.EndMarketEcvChart,
     ),
   {
@@ -38,7 +38,7 @@ const EndMarketEcvChart = dynamic(
 
 const NewnessRiskMatrix = dynamic(
   () =>
-    import('@/components/portfolio/NewnessRiskMatrix').then(
+    import('@/modules/portfolio/ui/NewnessRiskMatrix').then(
       (mod) => mod.NewnessRiskMatrix,
     ),
   {
@@ -48,7 +48,7 @@ const NewnessRiskMatrix = dynamic(
 
 const PortfolioBubbleChart = dynamic(
   () =>
-    import('@/components/dashboard/PortfolioBubbleChart').then(
+    import('@/modules/portfolio/ui/PortfolioBubbleChart').then(
       (mod) => mod.PortfolioBubbleChart,
     ),
   {
@@ -58,7 +58,7 @@ const PortfolioBubbleChart = dynamic(
 
 const ProductRoadmapTimeline = dynamic(
   () =>
-    import('@/components/portfolio/ProductRoadmapTimeline').then(
+    import('@/modules/portfolio/ui/ProductRoadmapTimeline').then(
       (mod) => mod.ProductRoadmapTimeline,
     ),
   {

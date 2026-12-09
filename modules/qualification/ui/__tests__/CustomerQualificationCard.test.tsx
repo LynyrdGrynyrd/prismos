@@ -1,0 +1,144 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { axe } from 'vitest-axe';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useStore } from '@/composition/store';
+import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
+import type { CustomerQualification, PrismProject } from '@/modules/projects/model';
+import { CustomerQualificationCard } from '../CustomerQualificationCard';
+
+const QUALIFICATIONS: CustomerQualification[] = [
+  {
+    id: 'cq-1',
+    customer: 'Pouch Converter',
+    stage: 'plant-trial',
+    trials: [
+      { id: 'lt-1', date: '2026-03-03', grade: 'FG-210', result: 'fail', note: 'Odor above spec' },
+      { id: 'lt-2', date: '2026-05-12', grade: 'FG-218', result: 'pass' },
+    ],
+  },
+  { id: 'cq-2', customer: 'Brand Owner', stage: 'sample-request', trials: [] },
+];
+
+function project(customerQualifications?: CustomerQualification[]): PrismProject {
+  return { ...makeProject({ gate: 3 }), id: 'proj-1', customerQualifications };
+}
+
+const update = () => useStore.getState().updatePrismProject as ReturnType<typeof vi.fn>;
+const lastPatch = () => update().mock.calls.at(-1)![1] as Pick<PrismProject, 'customerQualifications'>;
+
+describe('CustomerQualificationCard', () => {
+  beforeEach(() => {
+    useStore.setState({ prismProjects: [project(QUALIFICATIONS)], updatePrismProject: vi.fn() });
+  });
+
+  it('shows each customer at its stage, with trials newest first', () => {
+    render(<CustomerQualificationCard projectId="proj-1" />);
+
+    const steps = screen.getByRole('list', { name: 'Pouch Converter qualification stage' });
+    expect(within(steps).getByRole('button', { current: 'step' })).toHaveTextContent('Plant Trial');
+
+    const rows = within(screen.getByRole('table', { name: 'Pouch Converter trials' })).getAllByRole('row');
+    expect(rows[1]).toHaveTextContent(/May 12, 2026.*FG-218.*Pass/);
+    expect(rows[2]).toHaveTextContent(/Mar 3, 2026.*FG-210.*Fail.*Odor above spec/);
+    expect(screen.queryByRole('table', { name: 'Brand Owner trials' })).not.toBeInTheDocument();
+  });
+
+  it('shows trial dates on their calendar day west of UTC', () => {
+    vi.stubEnv('TZ', 'America/New_York');
+    try {
+      render(<CustomerQualificationCard projectId="proj-1" />);
+      expect(screen.getByText('Mar 3, 2026')).toBeInTheDocument();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('says so when no customer is in qualification', () => {
+    useStore.setState({ prismProjects: [project()] });
+    render(<CustomerQualificationCard projectId="proj-1" />);
+    expect(screen.getByText('No customers in qualification.')).toBeInTheDocument();
+  });
+
+  it('adds a customer at sample request', async () => {
+    const user = userEvent.setup();
+    render(<CustomerQualificationCard projectId="proj-1" />);
+
+    await user.click(screen.getByRole('button', { name: 'Add customer' }));
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    expect(await screen.findByText('Enter a customer')).toBeInTheDocument();
+    expect(update()).not.toHaveBeenCalled();
+
+    await user.type(screen.getByLabelText('Customer'), '  Film Extruder  ');
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+
+    const added = lastPatch().customerQualifications!.at(-1)!;
+    expect(lastPatch().customerQualifications).toHaveLength(3);
+    expect(added).toMatchObject({ customer: 'Film Extruder', stage: 'sample-request', trials: [] });
+    expect(added.id).toEqual(expect.any(String));
+  });
+
+  it('moves a customer to the stage clicked', async () => {
+    const user = userEvent.setup();
+    render(<CustomerQualificationCard projectId="proj-1" />);
+
+    const steps = screen.getByRole('list', { name: 'Brand Owner qualification stage' });
+    await user.click(within(steps).getByRole('button', { name: 'Lab Trial' }));
+
+    expect(lastPatch().customerQualifications).toEqual([
+      QUALIFICATIONS[0],
+      { ...QUALIFICATIONS[1], stage: 'lab-trial' },
+    ]);
+  });
+
+  it('logs a trial for one customer', async () => {
+    const user = userEvent.setup();
+    render(<CustomerQualificationCard projectId="proj-1" />);
+
+    await user.click(screen.getByRole('button', { name: 'Log trial for Brand Owner' }));
+    const form = screen.getByRole('form', { name: 'Log trial for Brand Owner' });
+    await user.click(within(form).getByRole('button', { name: 'Log trial' }));
+    expect(await within(form).findByText('Enter a date')).toBeInTheDocument();
+    expect(within(form).getByText('Enter the grade')).toBeInTheDocument();
+    expect(update()).not.toHaveBeenCalled();
+
+    await user.type(within(form).getByLabelText('Date'), '2026-06-01');
+    await user.type(within(form).getByLabelText('Grade'), 'FG-220');
+    await user.click(within(form).getByRole('button', { name: 'Pass' }));
+    await user.click(within(form).getByRole('button', { name: 'Log trial' }));
+
+    const trials = lastPatch().customerQualifications![1]!.trials;
+    expect(trials).toEqual([{ id: expect.any(String), date: '2026-06-01', grade: 'FG-220', result: 'pass' }]);
+    expect(lastPatch().customerQualifications![0]).toEqual(QUALIFICATIONS[0]);
+  });
+
+  it('removes a trial', async () => {
+    const user = userEvent.setup();
+    render(<CustomerQualificationCard projectId="proj-1" />);
+
+    await user.click(screen.getByRole('button', { name: 'Remove FG-210 trial of Mar 3, 2026' }));
+    expect(lastPatch().customerQualifications![0]!.trials.map((t) => t.id)).toEqual(['lt-2']);
+  });
+
+  it('removes a customer and its trials after confirming', async () => {
+    const user = userEvent.setup();
+    render(<CustomerQualificationCard projectId="proj-1" />);
+
+    await user.click(screen.getByRole('button', { name: 'Remove Pouch Converter' }));
+    expect(update()).not.toHaveBeenCalled();
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' }));
+
+    expect(lastPatch().customerQualifications).toEqual([QUALIFICATIONS[1]]);
+  });
+
+  it('titles the card one level under the page heading, and each customer one under that', () => {
+    render(<CustomerQualificationCard projectId="proj-1" />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Customer Qualification' })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Pouch Converter', 'Brand Owner']);
+  });
+
+  it('has no axe violations', async () => {
+    const { container } = render(<CustomerQualificationCard projectId="proj-1" />);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});

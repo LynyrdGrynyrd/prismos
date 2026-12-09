@@ -7,7 +7,7 @@
 
 async function main() {
   // 1. Validate environment
-  const { validateEnv } = require('./lib/env-check');
+  const { validateEnv } = require('./platform/runtime/env-check');
   validateEnv();
 
   // 2. Run migrations if DB mode

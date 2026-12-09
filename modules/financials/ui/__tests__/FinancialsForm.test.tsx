@@ -1,0 +1,77 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { FinancialsForm } from '../FinancialsForm';
+import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
+
+// ---------------------------------------------------------------------------
+// Fixtures
+// ---------------------------------------------------------------------------
+
+const baseFinancials: ProjectFinancials = {
+  devCost: 500,
+  commercializationCost: 300,
+  validationCost: 200,
+  feasibilityCost: 100,
+  discountRate: 0.05,
+  cashFlows: [],
+  probabilityFeasibilitySuccess: 0.8,
+  probabilityDevelopmentSuccess: 0.7,
+  probabilityValidationSuccess: 0.8,
+  probabilityCommercialSuccess: 0.6,
+  probabilityTechnicalSuccess: 0.56,
+  probabilityOverallSuccess: 0.336,
+  resourcesRemaining: 400,
+  resourcesRemainingUnit: 'dollars',
+  pv: 0,
+  ecv: 0,
+};
+
+// ---------------------------------------------------------------------------
+// Tests
+// ---------------------------------------------------------------------------
+
+describe('FinancialsForm', () => {
+  it('renders Pc label as "Pc (commercial success)" — never as "Ps"', () => {
+    render(<FinancialsForm financials={baseFinancials} onUpdate={vi.fn()} />);
+    // The label should contain "commercial"
+    const pcLabel = screen.getByText(/Pc \(commercial success\)/);
+    expect(pcLabel).toBeInTheDocument();
+    // Verify Pc label includes "commercial" not "overall"
+    expect(pcLabel.textContent).toContain('commercial');
+    expect(pcLabel.textContent).not.toContain('overall');
+  });
+
+  it('shows derived Pt = Pd x Pv as read-only', () => {
+    render(<FinancialsForm financials={baseFinancials} onUpdate={vi.fn()} />);
+    expect(screen.getByText(/Pt = Pd x Pv/)).toBeInTheDocument();
+    const ptDisplay = screen.getByTestId('pt-display');
+    // Pt = 0.7 * 0.8 = 0.56
+    expect(ptDisplay.textContent).toBe('0.5600');
+  });
+
+  it('shows derived Ps = Pc x Pt as read-only', () => {
+    render(<FinancialsForm financials={baseFinancials} onUpdate={vi.fn()} />);
+    expect(screen.getByText(/Ps = Pc x Pt/)).toBeInTheDocument();
+    const psDisplay = screen.getByTestId('ps-derived-display');
+    // Ps = 0.6 * 0.56 = 0.336
+    expect(psDisplay.textContent).toBe('0.3360');
+  });
+
+  it('has separate Pd, Pv, Pc, Pf input fields', () => {
+    render(<FinancialsForm financials={baseFinancials} onUpdate={vi.fn()} />);
+    expect(screen.getByText(/Pd \(development/)).toBeInTheDocument();
+    expect(screen.getByText(/Pv \(validation/)).toBeInTheDocument();
+    expect(screen.getByText(/Pc \(commercial/)).toBeInTheDocument();
+    expect(screen.getByText(/Pf \(feasibility/)).toBeInTheDocument();
+  });
+
+  it('includes a resources remaining section with "investment yet to be made" label', () => {
+    render(<FinancialsForm financials={baseFinancials} onUpdate={vi.fn()} />);
+    expect(screen.getByText(/investment yet to be made/)).toBeInTheDocument();
+  });
+
+  it('renders unit selector with dollars and person-days options', () => {
+    render(<FinancialsForm financials={baseFinancials} onUpdate={vi.fn()} />);
+    expect(screen.getByText('Unit')).toBeInTheDocument();
+  });
+});

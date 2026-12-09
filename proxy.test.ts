@@ -5,7 +5,7 @@ const { mockGetAuthenticatedUser } = vi.hoisted(() => ({
   mockGetAuthenticatedUser: vi.fn(),
 }));
 
-vi.mock('@/lib/auth-session-middleware', () => ({
+vi.mock('@/platform/auth/auth-session-middleware', () => ({
   getAuthenticatedUserForMiddleware: mockGetAuthenticatedUser,
 }));
 

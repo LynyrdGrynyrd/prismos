@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { FinancialModelingView } from '@/components/financials/FinancialModelingView';
+import { FinancialModelingView } from '@/modules/financials/ui/FinancialModelingView';
 
 export const metadata: Metadata = {
   title: 'Financial Modeling | PrismOS',

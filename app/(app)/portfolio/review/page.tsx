@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { PortfolioReview } from '@/components/portfolio/PortfolioReview';
+import { PortfolioReview } from '@/modules/portfolio/ui/PortfolioReview';
 
 export const metadata: Metadata = {
   title: 'Portfolio Review | PrismOS',

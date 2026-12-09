@@ -1,4 +1,4 @@
-# current path	target path (generated 2026-12-09; tests in __tests__/ follow their sources)
+# current path	target path	symbols that move out of the file (generated 2026-12-09, corrected for X-01 step 1; tests in __tests__/ follow their sources)
 components/auth/MfaSetupDialog.tsx	platform/auth/ui/MfaSetupDialog.tsx
 components/auth/PasskeyEnrollDialog.tsx	platform/auth/ui/PasskeyEnrollDialog.tsx
 components/auth/SignInForm.tsx	platform/auth/ui/SignInForm.tsx
@@ -130,7 +130,7 @@ components/prism/__tests__/ProjectCanvas.test.tsx	modules/prism/ui/__tests__/Pro
 components/prism/__tests__/ProjectCharterCard.test.tsx	modules/prism/ui/__tests__/ProjectCharterCard.test.tsx
 components/prism/__tests__/PsDisplay.test.tsx	modules/prism/ui/__tests__/PsDisplay.test.tsx
 components/prism/__tests__/canvas-validation.test.ts	modules/prism/ui/__tests__/canvas-validation.test.ts
-components/prism/__tests__/fixtures/canvas-fixtures.ts	modules/prism/ui/__tests__/fixtures/canvas-fixtures.ts
+components/prism/__tests__/fixtures/canvas-fixtures.ts	composition/testing/fixtures/canvas-fixtures.ts
 components/prism/__tests__/use-prism-scoring-session.test.tsx	modules/prism/ui/__tests__/use-prism-scoring-session.test.tsx
 components/prism/canvas-validation.ts	modules/prism/ui/canvas-validation.ts
 components/prism/use-prism-scoring-session.ts	modules/prism/ui/use-prism-scoring-session.ts
@@ -151,7 +151,7 @@ components/settings/SettingsTabs.tsx	composition/settings/SettingsTabs.tsx
 components/settings/__tests__/PortfolioSettingsTab.test.tsx	modules/portfolio/ui/__tests__/PortfolioSettingsTab.test.tsx
 components/settings/__tests__/PrismRecalibrationTab.test.tsx	modules/prism/ui/__tests__/PrismRecalibrationTab.test.tsx
 components/settings/__tests__/SettingsTabs.test.tsx	composition/settings/__tests__/SettingsTabs.test.tsx
-components/settings/settings-constants.ts	composition/settings/settings-constants.ts
+components/settings/settings-constants.ts	composition/settings/settings-constants.ts	psModelLabel -> modules/prism/model/ps-model.ts
 components/shared/AppShell.tsx	composition/shell/AppShell.tsx
 components/shared/ChartFrame.tsx	shared/components/ChartFrame.tsx
 components/shared/CitationLink.tsx	shared/components/CitationLink.tsx
@@ -172,8 +172,8 @@ components/shared/__tests__/Header.test.tsx	composition/shell/__tests__/Header.t
 components/shared/__tests__/KpiCard.test.tsx	shared/components/__tests__/KpiCard.test.tsx
 components/shared/__tests__/ScoreButtonGroup.test.tsx	shared/components/__tests__/ScoreButtonGroup.test.tsx
 components/shared/__tests__/StatusBadge.test.tsx	shared/components/__tests__/StatusBadge.test.tsx
-components/shared/__tests__/chart-colors.test.ts	shared/components/__tests__/chart-colors.test.ts
-components/shared/chart-colors.ts	shared/components/chart-colors.ts
+components/shared/__tests__/chart-colors.test.ts	modules/projects/ui/__tests__/chart-colors.test.ts
+components/shared/chart-colors.ts	modules/projects/ui/chart-colors.ts
 components/shared/error-boundary.tsx	shared/components/error-boundary.tsx
 components/tour/EmptyStateActions.tsx	modules/onboarding/ui/EmptyStateActions.tsx
 components/tour/GuidedTour.tsx	modules/onboarding/ui/GuidedTour.tsx
@@ -202,7 +202,7 @@ components/ui/tabs.tsx	shared/ui/tabs.tsx
 components/ui/textarea.tsx	shared/ui/textarea.tsx
 components/ui/tooltip.tsx	shared/ui/tooltip.tsx
 data/__tests__/demo-sets.test.ts	composition/demo/__tests__/demo-sets.test.ts
-data/constants.ts	SPLIT: prism/model (DEFAULT_PS_MODEL, DEBATE_ZONE_THRESHOLD), projects/model (TRL_LABELS), financials/model (GATE_ECV_FORMULA_DESCRIPTIONS), portfolio/model (NPVI_BENCHMARK_*)
+data/constants.ts	modules/prism/model/ps-model.ts	TRL_LABELS -> modules/projects/model/trl.ts; GATE_ECV_FORMULA_DESCRIPTIONS -> modules/financials/model/ecv-formula-text.ts; NPVI_BENCHMARK_LOW, NPVI_BENCHMARK_HIGH -> modules/portfolio/model/npvi.ts; the PRISM_CRITERIA re-export is dropped
 data/demo-materials.ts	composition/demo/demo-materials.ts
 data/demo-portfolio.ts	composition/demo/demo-portfolio.ts
 data/demo-sets.ts	composition/demo/demo-sets.ts
@@ -212,11 +212,11 @@ hooks/use-mobile.tsx	shared/hooks/use-mobile.tsx
 lib/__tests__/auth-sign-up.test.ts	platform/auth/__tests__/auth-sign-up.test.ts
 lib/__tests__/budget-variance.test.ts	modules/projects/model/__tests__/budget-variance.test.ts
 lib/__tests__/charter-export.test.ts	modules/projects/model/__tests__/charter-export.test.ts
-lib/__tests__/dal-contract.test.ts	composition/data/__tests__/dal-contract.test.ts
+lib/__tests__/dal-contract.test.ts	app/api/dal/__tests__/dal-contract.test.ts
 lib/__tests__/edge-cases-phase2.test.ts	composition/__tests__/edge-cases-phase2.test.ts
 lib/__tests__/financial-calculator.test.ts	modules/financials/model/__tests__/financial-calculator.test.ts
 lib/__tests__/fixtures/optimizer-projects.ts	modules/scenarios/model/__tests__/optimizer-projects.ts
-lib/__tests__/fixtures/phase2-projects.ts	composition/__tests__/fixtures/phase2-projects.ts
+lib/__tests__/fixtures/phase2-projects.ts	composition/testing/fixtures/phase2-projects.ts
 lib/__tests__/format-utils.test.ts	shared/lib/__tests__/format-utils.test.ts
 lib/__tests__/fuzzy-payoff.test.ts	modules/financials/model/__tests__/fuzzy-payoff.test.ts
 lib/__tests__/gridlock.test.ts	modules/portfolio/model/__tests__/gridlock.test.ts
@@ -252,7 +252,7 @@ lib/dal-server.ts	composition/data/dal-server.ts
 lib/dal.ts	composition/data/dal.ts
 lib/env-check.ts	platform/runtime/env-check.ts
 lib/financial-calculator.ts	modules/financials/model/financial-calculator.ts
-lib/format-utils.ts	shared/lib/format-utils.ts
+lib/format-utils.ts	shared/lib/format-utils.ts	END_MARKET_LABELS, SUSTAINABILITY_LABELS -> modules/projects/model/project-labels.ts
 lib/fuzzy-payoff.ts	modules/financials/model/fuzzy-payoff.ts
 lib/gridlock.ts	modules/portfolio/model/gridlock.ts
 lib/import-export.ts	composition/data/import-export.ts
@@ -302,14 +302,14 @@ types/budget-tracking.ts	modules/projects/model/budget-tracking.ts
 types/ecv.ts	modules/financials/model/ecv.ts
 types/fuzzy-payoff.ts	modules/financials/model/fuzzy-payoff-schema.ts
 types/gate-review.ts	modules/gates/model/gate-review.ts
-types/gate.ts	modules/gates/model/gate.ts
+types/gate.ts	modules/projects/model/gate-decision.ts
 types/idea-model.ts	modules/ideas/model/idea-model.ts
 types/monte-carlo.ts	modules/financials/model/monte-carlo-schema.ts
 types/newness-matrix.ts	modules/portfolio/model/newness-matrix-schema.ts
 types/post-launch-review.ts	modules/gates/model/post-launch-review.ts
 types/prism-criteria.ts	modules/prism/model/prism-criteria.ts
-types/prism-evaluation.ts	modules/prism/model/prism-evaluation.ts
-types/prism-portfolio.ts	modules/portfolio/model/prism-portfolio.ts
-types/prism-project.ts	modules/projects/model/prism-project.ts
+types/prism-evaluation.ts	modules/projects/model/prism-evaluation.ts
+types/prism-portfolio.ts	modules/portfolio/model/prism-portfolio.ts	PsModelTypeSchema, PsModelType -> modules/projects/model/prism-evaluation.ts; PsModelConfigSchema, PsModelConfig -> modules/prism/model/ps-model.ts
+types/prism-project.ts	modules/projects/model/prism-project.ts	ProjectFinancialsSchema, ProjectFinancials -> modules/financials/model/project-financials.ts
 types/rd-metrics.ts	modules/portfolio/model/rd-metrics-schema.ts
 types/scenario.ts	modules/scenarios/model/scenario.ts

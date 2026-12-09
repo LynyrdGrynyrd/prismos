@@ -1,0 +1,338 @@
+'use client';
+
+import { useMemo, useState, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  Search,
+  TrendingUp,
+  TrendingDown,
+  Info,
+} from 'lucide-react';
+import { useStore } from '@/composition/store';
+import { StatusBadge } from '@/shared/components/StatusBadge';
+import type { StatusTone } from '@/shared/components/StatusBadge';
+import { formatCurrencyShort, labelize } from '@/shared/lib/format-utils';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/shared/ui/table';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/shared/ui/tooltip';
+import type { PrismProject, PrismProjectStatus } from '@/modules/projects/model/prism-project';
+import type { PrismCalculations } from '@/modules/projects/model/prism-evaluation';
+
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+
+type SortField =
+  | 'name'
+  | 'stage'
+  | 'innovationType'
+  | 'status'
+  | 'trl'
+  | 'prismScore'
+  | 'ps'
+  | 'ecv'
+  | 'pi';
+
+type SortDirection = 'asc' | 'desc';
+
+export interface ProjectGridViewProps {
+  /** Pre-filtered projects from a route owner. */
+  projects?: PrismProject[];
+  /** Filters: stage values to include (empty = all). */
+  stageFilter?: string[];
+  /** Filters: innovationType values to include (empty = all). */
+  innovationTypeFilter?: string[];
+  /** Filters: status values to include (empty = all). */
+  statusFilter?: string[];
+  /** Text search query. */
+  searchQuery?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+const STATUS_TONE_MAP: Record<PrismProjectStatus, StatusTone> = {
+  active: 'success',
+  'on-hold': 'neutral',
+  killed: 'danger',
+  completed: 'success',
+  'red-flag': 'warning',
+};
+
+const COLUMN_TOOLTIPS: Record<string, string> = {
+  'PRISM Score': 'Weighted score from Cooper\'s 7-criterion PRISM model (0-100)',
+  'Ps': 'Probability of Success — derived from PRISM score via lookup table',
+  'ECV': 'Expected Commercial Value — probability-weighted project valuation',
+  'PI': 'Productivity Index — ECV divided by resources remaining',
+  'TRL': 'Technology Readiness Level (1-9)',
+};
+
+function getLatestCalculations(project: PrismProject): PrismCalculations | null {
+  const evals = project.prismEvaluations;
+  if (evals.length === 0) return null;
+  return evals[evals.length - 1]?.calculations ?? null;
+}
+
+function getSortValue(
+  project: PrismProject,
+  field: SortField,
+): string | number {
+  switch (field) {
+    case 'name':
+      return project.name.toLowerCase();
+    case 'stage':
+      return project.stage;
+    case 'innovationType':
+      return project.innovationType;
+    case 'status':
+      return project.status;
+    case 'trl':
+      return project.trl;
+    case 'prismScore': {
+      const calc = getLatestCalculations(project);
+      return calc?.totalScore ?? -Infinity;
+    }
+    case 'ps': {
+      const calc = getLatestCalculations(project);
+      return calc?.ps ?? -Infinity;
+    }
+    case 'ecv':
+      return project.financials.ecv ?? -Infinity;
+    case 'pi':
+      return project.financials.productivityIndex ?? -Infinity;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Column definitions
+// ---------------------------------------------------------------------------
+
+const COLUMNS: { key: SortField; label: string; align?: 'right' }[] = [
+  { key: 'name', label: 'Name' },
+  { key: 'stage', label: 'Stage' },
+  { key: 'innovationType', label: 'Innovation Type' },
+  { key: 'status', label: 'Status' },
+  { key: 'trl', label: 'TRL', align: 'right' },
+  { key: 'prismScore', label: 'PRISM Score', align: 'right' },
+  { key: 'ps', label: 'Ps', align: 'right' },
+  { key: 'ecv', label: 'ECV', align: 'right' },
+  { key: 'pi', label: 'PI', align: 'right' },
+];
+
+// ---------------------------------------------------------------------------
+// Component
+// ---------------------------------------------------------------------------
+
+export function ProjectGridView({
+  projects,
+  stageFilter = [],
+  innovationTypeFilter = [],
+  statusFilter = [],
+  searchQuery = '',
+}: ProjectGridViewProps) {
+  const router = useRouter();
+  const storeProjects = useStore((state) => state.prismProjects);
+  const prismProjects = projects ?? storeProjects;
+
+  const [sortField, setSortField] = useState<SortField>('name');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
+
+  const handleSort = useCallback(
+    (field: SortField) => {
+      if (sortField === field) {
+        setSortDirection((d) => (d === 'asc' ? 'desc' : 'asc'));
+      } else {
+        setSortField(field);
+        setSortDirection('asc');
+      }
+    },
+    [sortField],
+  );
+
+  const filtered = useMemo(() => {
+    if (projects) {
+      return projects;
+    }
+
+    let result = prismProjects;
+
+    // Text search
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      result = result.filter(
+        (p) =>
+          p.name.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q) ||
+          p.lead.toLowerCase().includes(q) ||
+          p.sponsor.toLowerCase().includes(q),
+      );
+    }
+
+    // Multi-select filters
+    if (stageFilter.length > 0) {
+      result = result.filter((p) => stageFilter.includes(p.stage));
+    }
+    if (innovationTypeFilter.length > 0) {
+      result = result.filter((p) =>
+        innovationTypeFilter.includes(p.innovationType),
+      );
+    }
+    if (statusFilter.length > 0) {
+      result = result.filter((p) => statusFilter.includes(p.status));
+    }
+
+    return result;
+  }, [projects, prismProjects, searchQuery, stageFilter, innovationTypeFilter, statusFilter]);
+
+  const sorted = useMemo(() => {
+    return [...filtered].sort((a, b) => {
+      const aVal = getSortValue(a, sortField);
+      const bVal = getSortValue(b, sortField);
+
+      if (typeof aVal === 'number' && typeof bVal === 'number') {
+        return sortDirection === 'asc' ? aVal - bVal : bVal - aVal;
+      }
+
+      const cmp = String(aVal).localeCompare(String(bVal), undefined, {
+        numeric: true,
+        sensitivity: 'base',
+      });
+      return sortDirection === 'asc' ? cmp : -cmp;
+    });
+  }, [filtered, sortField, sortDirection]);
+
+  if (sorted.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12 text-center text-muted-foreground">
+        <Search className="h-10 w-10 mb-3" />
+        <p className="text-sm font-medium">No projects match your filters</p>
+      </div>
+    );
+  }
+
+  return (
+    <TooltipProvider>
+      <div className="rounded-xl border border-border/60 bg-card shadow-sm">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              {COLUMNS.map((col) => (
+                <TableHead
+                  key={col.key}
+                  className={`cursor-pointer select-none whitespace-nowrap border-b-2 border-border uppercase text-xs tracking-wide font-semibold ${col.align === 'right' ? 'text-right' : ''}`}
+                  onClick={() => handleSort(col.key)}
+                  role="columnheader"
+                  aria-sort={
+                    sortField === col.key
+                      ? sortDirection === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                >
+                  <span className="inline-flex items-center gap-1">
+                    {COLUMN_TOOLTIPS[col.label] ? (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span className="inline-flex items-center gap-1 cursor-help">
+                            {col.label}
+                            <Info className="h-3 w-3 opacity-60" />
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent>{COLUMN_TOOLTIPS[col.label]}</TooltipContent>
+                      </Tooltip>
+                    ) : (
+                      col.label
+                    )}
+                    {sortField === col.key ? (
+                      sortDirection === 'asc' ? (
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      ) : (
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      )
+                    ) : (
+                      <ArrowUpDown className="h-3.5 w-3.5 opacity-40" />
+                    )}
+                  </span>
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+        <TableBody>
+          {sorted.map((project) => {
+            const calc = getLatestCalculations(project);
+            const ecv = project.financials.ecv;
+            const pi = project.financials.productivityIndex;
+
+            return (
+              <TableRow
+                key={project.id}
+                className="cursor-pointer even:bg-muted/30"
+                onClick={() => router.push(`/pipeline/${project.id}`)}
+                role="row"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    router.push(`/pipeline/${project.id}`);
+                  }
+                }}
+              >
+                <TableCell className="font-medium py-2">{project.name}</TableCell>
+                <TableCell className="py-2">{labelize(project.stage)}</TableCell>
+                <TableCell className="py-2">{labelize(project.innovationType)}</TableCell>
+                <TableCell className="py-2">
+                  <StatusBadge tone={STATUS_TONE_MAP[project.status]}>
+                    {labelize(project.status)}
+                  </StatusBadge>
+                </TableCell>
+                <TableCell className="text-right py-2 tabular-nums">{project.trl}</TableCell>
+                <TableCell className="text-right py-2 tabular-nums">
+                  {calc ? calc.totalScore.toFixed(1) : '--'}
+                </TableCell>
+                <TableCell className="text-right py-2 tabular-nums">
+                  {calc ? `${calc.ps.toFixed(0)}%` : '--'}
+                </TableCell>
+                <TableCell className="text-right py-2 tabular-nums">
+                  {ecv !== null ? (
+                    <span
+                      className={`inline-flex items-center gap-1 ${ecv >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}
+                    >
+                      {ecv >= 0 ? (
+                        <TrendingUp className="h-3.5 w-3.5" aria-label="positive" />
+                      ) : (
+                        <TrendingDown className="h-3.5 w-3.5" aria-label="negative" />
+                      )}
+                      {formatCurrencyShort(ecv)}
+                    </span>
+                  ) : (
+                    '--'
+                  )}
+                </TableCell>
+                <TableCell className="text-right py-2 tabular-nums">
+                  {pi != null ? pi.toFixed(2) : '--'}
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+      </div>
+    </TooltipProvider>
+  );
+}

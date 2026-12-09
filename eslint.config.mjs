@@ -1,10 +1,11 @@
 import { defineConfig } from 'eslint/config';
 import nextVitals from 'eslint-config-next/core-web-vitals';
 import nextTs from 'eslint-config-next/typescript';
+import { MODULES } from './scripts/module-order.mjs';
 
 // House rules from AGENTS.md, enforced. eslint.config.test.ts proves each one fires.
 const NO_SLIDERS = 'No sliders for 1-10 judgments: use a discrete button group (AGENTS.md, report 13).';
-const OLD_PS = 'Deprecated Ps coefficient (1.29 / -27.61): use DEFAULT_PS_MODEL from data/constants.ts.';
+const OLD_PS = 'Deprecated Ps coefficient (1.29 / -27.61): use DEFAULT_PS_MODEL from modules/prism/model/ps-model.ts.';
 
 const bannedPackages = [
   { name: 'shepherd.js', message: 'AGPL, incompatible with MIT: use driver.js (docs/architecture/dependency-audit.md).' },
@@ -12,6 +13,61 @@ const bannedPackages = [
   { name: 'jest-axe', message: 'The project runs Vitest: use vitest-axe.' },
   { name: '@radix-ui/react-slider', message: NO_SLIDERS },
 ];
+
+// Module rules from ADR 0001 (docs/architecture/adr-0001-modular-monolith.md). A block replaces the
+// rule's options for its files, so each one repeats the banned packages.
+const restrictImports = (patterns) => ({ 'no-restricted-imports': ['error', { paths: bannedPackages, patterns }] });
+const UP = { regex: '^\\.\\./', message: 'Leave the folder with an @/ path (ADR 0001).' };
+const APP_DB = { regex: '^@/(app|db)(/|$)', message: 'A module may not import app/ or db/ (ADR 0001).' };
+const deepInto = (m) => ({
+  regex: `^@/modules/(?!${m}/)[^/]+/(model|state)/`,
+  message: "Import another module's model or state through its index.ts (ADR 0001).",
+});
+
+const moduleBlocks = MODULES.flatMap((m, i) => {
+  const later = MODULES.slice(i + 1);
+  const layer = (name) => ({ files: [`modules/${m}/${name}/**/*.{ts,tsx}`], ignores: ['**/__tests__/**'] });
+  return [
+    {
+      ...layer('model'),
+      rules: restrictImports([
+        deepInto(m),
+        UP,
+        APP_DB,
+        { regex: '^@/(composition|shared/ui|shared/components)(/|$)', message: 'A model is pure: no composition or UI imports.' },
+        { regex: '^@/modules/[^/]+/(state|ui)(/|$)', message: 'A model is pure: no state or UI imports.' },
+        ...(later.length
+          ? [{ regex: `^@/modules/(${later.join('|')})/model(/|$)`, message: `Model order: ${m} may not import a later model (ADR 0001).` }]
+          : []),
+      ]),
+    },
+    {
+      ...layer('state'),
+      rules: restrictImports([
+        deepInto(m),
+        UP,
+        APP_DB,
+        { regex: '^@/modules/[^/]+/ui(/|$)', message: 'A slice may not import UI.' },
+        {
+          regex: '^@/composition(?!/store(/index)?$|/store/dal-provider$|/data/)',
+          message: 'From composition/ a slice imports only the store type, the DAL type and getDAL (ADR 0001).',
+        },
+        { regex: '^@/composition/(store(/index)?|data/.+)$', allowTypeImports: true, message: 'A slice imports only types from the root store and the DAL.' },
+      ]),
+    },
+    {
+      ...layer('ui'),
+      rules: restrictImports([
+        deepInto(m),
+        UP,
+        APP_DB,
+        { regex: '^@/composition(?!/store(/index)?$)', message: 'From composition/ UI imports only the store hook (ADR 0001).' },
+      ]),
+    },
+    // Tests may also import any module's index and composition/.
+    { files: [`modules/${m}/**/__tests__/**/*.{ts,tsx}`], rules: restrictImports([deepInto(m)]) },
+  ];
+});
 
 const config = defineConfig([
   ...nextVitals,
@@ -33,25 +89,34 @@ const config = defineConfig([
       ],
     },
   },
+  ...moduleBlocks,
   {
-    // lib/ holds pure functions. shared-data-client is the one DAL orchestration helper.
-    files: ['lib/**/*.{ts,tsx}'],
-    ignores: ['lib/**/__tests__/**', 'lib/shared-data-client.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: bannedPackages,
-          patterns: [{ group: ['@/store', '@/store/*', '@/components/*'], message: 'lib/ is pure: no store or component imports.' }],
-        },
-      ],
-    },
+    files: ['shared/**/*.{ts,tsx}'],
+    ignores: ['**/__tests__/**'],
+    rules: restrictImports([{ regex: '^@/(?!shared/)', message: 'shared/ imports shared/ only (ADR 0001).' }]),
+  },
+  {
+    files: ['platform/**/*.{ts,tsx}'],
+    ignores: ['**/__tests__/**'],
+    rules: restrictImports([{ regex: '^@/(modules|composition|app)(/|$)', message: 'platform/ imports shared/, platform/ and db/ only (ADR 0001).' }]),
+  },
+  {
+    files: ['db/**/*.ts'],
+    ignores: ['db/seed.ts'],
+    rules: restrictImports([
+      { regex: '^@/(composition|app)(/|$)', message: 'db/ imports shared/, platform/ and module models only (ADR 0001).' },
+      { regex: '^@/modules/[^/]+/(?!model$)', message: "db/ imports a module's model through its index.ts (ADR 0001)." },
+    ]),
+  },
+  {
+    files: ['composition/**/*.{ts,tsx}'],
+    rules: restrictImports([{ regex: '^@/app(/|$)', message: 'composition/ may not import app/ (ADR 0001).' }]),
   },
   {
     // Slices save through the DAL. Two known exceptions keep per-browser values: settings-slice (UI
     // preferences) and prism-portfolio-slice (analytics inputs; whether DB mode should share them is open).
-    files: ['store/**/*.ts'],
-    ignores: ['store/__tests__/**', 'store/settings-slice.ts', 'store/prism-portfolio-slice.ts'],
+    files: ['modules/*/state/**/*.ts', 'composition/store/**/*.ts'],
+    ignores: ['**/__tests__/**', 'composition/store/settings-slice.ts', 'modules/portfolio/state/prism-portfolio-slice.ts'],
     rules: {
       'no-restricted-globals': ['error', { name: 'localStorage', message: 'Slices save through the DAL: call persist() or updateProject().' }],
       'no-restricted-properties': ['error', { object: 'window', property: 'localStorage', message: 'Slices save through the DAL: call persist() or updateProject().' }],

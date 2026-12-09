@@ -1,0 +1,259 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ProjectCanvas } from '../ProjectCanvas';
+import { useStore } from '@/composition/store';
+import type { PrismProject } from '@/modules/projects/model';
+
+const { mockFlushQueuedPrismProjectWrites } = vi.hoisted(() => ({
+  mockFlushQueuedPrismProjectWrites: vi.fn(),
+}));
+
+vi.mock('@/modules/projects/state/prism-project-write', () => ({
+  flushQueuedPrismProjectWrites: mockFlushQueuedPrismProjectWrites,
+}));
+
+const BASE_PROJECT: PrismProject = {
+  id: 'proj-canvas-1',
+  portfolioId: 'portfolio-1',
+  name: 'Canvas Buffer Test Project',
+  description: 'Used for ProjectCanvas buffering tests',
+  stage: 'development',
+  gateNumber: 3,
+  innovationType: 'adjacent',
+  status: 'active',
+  trl: 5,
+  processVariant: 'full',
+  trackType: 'commercial',
+  sponsor: 'CTO',
+  lead: 'PM One',
+  teamMembers: [],
+  stakeholders: [],
+  prismEvaluations: [],
+  financials: {
+    devCost: 0,
+    commercializationCost: 0,
+    validationCost: 0,
+    feasibilityCost: 0,
+    discountRate: 0.05,
+    cashFlows: [],
+    probabilityFeasibilitySuccess: 0.8,
+    probabilityDevelopmentSuccess: 0.7,
+    probabilityValidationSuccess: 0.6,
+    probabilityCommercialSuccess: 0.5,
+    resourcesRemaining: 100_000,
+    resourcesRemainingUnit: 'dollars',
+    pv: 0,
+    ecv: 0,
+  },
+  gateDecisions: [],
+  tags: [],
+  canvas: {
+    productDescription: 'Current product description',
+    technicalApproach: 'Existing technical approach',
+  },
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+};
+
+describe('ProjectCanvas', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    mockFlushQueuedPrismProjectWrites.mockReset();
+    useStore.setState({
+      prismProjects: [BASE_PROJECT],
+      updatePrismProject: vi.fn(),
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('keeps textarea edits local before the debounced flush runs', () => {
+    render(<ProjectCanvas projectId="proj-canvas-1" />);
+
+    const productDescription = screen.getByLabelText('Product Description');
+    fireEvent.change(productDescription, { target: { value: 'Locally edited description' } });
+
+    expect(productDescription).toHaveValue('Locally edited description');
+
+    const updatePrismProject = useStore.getState().updatePrismProject as ReturnType<typeof vi.fn>;
+    expect(updatePrismProject).not.toHaveBeenCalled();
+  });
+
+  it('flushes multiple quick canvas edits through one store update', () => {
+    render(<ProjectCanvas projectId="proj-canvas-1" />);
+
+    fireEvent.change(screen.getByLabelText('Product Description'), {
+      target: { value: 'Updated product description' },
+    });
+    fireEvent.change(screen.getByLabelText('Target Market'), {
+      target: { value: 'First market draft' },
+    });
+    fireEvent.change(screen.getByLabelText('Target Market'), {
+      target: { value: 'Final target market' },
+    });
+
+    const updatePrismProject = useStore.getState().updatePrismProject as ReturnType<typeof vi.fn>;
+    expect(updatePrismProject).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+
+    expect(updatePrismProject).toHaveBeenCalledTimes(1);
+    expect(updatePrismProject).toHaveBeenCalledWith('proj-canvas-1', {
+      canvas: {
+        productDescription: 'Updated product description',
+        targetMarket: 'Final target market',
+        valueProposition: '',
+        technicalApproach: 'Existing technical approach',
+        competitiveLandscape: '',
+      },
+    });
+  });
+
+  it('flushes pending edits on unmount and forces queued persistence out', () => {
+    const { unmount } = render(<ProjectCanvas projectId="proj-canvas-1" />);
+
+    fireEvent.change(screen.getByLabelText('Value Proposition'), {
+      target: { value: 'Compelling differentiated value' },
+    });
+
+    const updatePrismProject = useStore.getState().updatePrismProject as ReturnType<typeof vi.fn>;
+
+    unmount();
+
+    expect(updatePrismProject).toHaveBeenCalledTimes(1);
+    expect(updatePrismProject).toHaveBeenCalledWith('proj-canvas-1', {
+      canvas: {
+        productDescription: 'Current product description',
+        targetMarket: '',
+        valueProposition: 'Compelling differentiated value',
+        technicalApproach: 'Existing technical approach',
+        competitiveLandscape: '',
+      },
+    });
+    expect(mockFlushQueuedPrismProjectWrites).toHaveBeenCalledTimes(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// B-1: Stage-gated warnings + gate-specific CTA
+// ---------------------------------------------------------------------------
+
+describe('ProjectCanvas — stage-gated warnings (B-1)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    mockFlushQueuedPrismProjectWrites.mockReset();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function setProject(overrides: Partial<PrismProject> = {}) {
+    useStore.setState({
+      prismProjects: [{ ...BASE_PROJECT, ...overrides }],
+      updatePrismProject: vi.fn(),
+    });
+  }
+
+  it('renders amber "Required for Gate N" warning for missing canvas fields at current gate', () => {
+    setProject({ gateNumber: 3 });
+    render(<ProjectCanvas projectId="proj-canvas-1" />);
+
+    // Gate 3 needs targetMarket + valueProposition + technicalApproach + competitiveLandscape.
+    // Existing canvas fills productDescription + technicalApproach. So missing: targetMarket,
+    // valueProposition, competitiveLandscape.
+    const warnings = screen.getAllByText(/Required for Gate 3/);
+    expect(warnings.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('renders emerald "Complete" indicator for filled fields at current gate', () => {
+    setProject({
+      gateNumber: 3,
+      canvas: {
+        productDescription: 'P',
+        targetMarket: 'T',
+        valueProposition: 'V',
+        technicalApproach: 'TA',
+        competitiveLandscape: 'C',
+      },
+    });
+    render(<ProjectCanvas projectId="proj-canvas-1" />);
+
+    const completeIndicators = screen.getAllByText('Complete');
+    expect(completeIndicators.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('does NOT render warnings for unsupported track (technology-development)', () => {
+    setProject({ gateNumber: 3, trackType: 'technology-development' });
+    render(<ProjectCanvas projectId="proj-canvas-1" />);
+
+    expect(screen.queryByText(/Required for Gate/)).toBeNull();
+  });
+
+  it('does NOT render warnings for invalid (track, variant) combo (commercial+td)', () => {
+    setProject({ gateNumber: 3, trackType: 'commercial', processVariant: 'td' });
+    render(<ProjectCanvas projectId="proj-canvas-1" />);
+
+    expect(screen.queryByText(/Required for Gate/)).toBeNull();
+  });
+
+  it('uses gate-specific CTA copy when collapsed and incomplete', () => {
+    setProject({
+      gateNumber: 2,
+      canvas: {
+        productDescription: '',
+        targetMarket: '',
+        valueProposition: '',
+        technicalApproach: '',
+        competitiveLandscape: '',
+      },
+    });
+    render(<ProjectCanvas projectId="proj-canvas-1" />);
+
+    // Empty canvas → form starts collapsed → CTA visible at top of card
+    expect(screen.getByText(/Gate 2 needs:/)).toBeInTheDocument();
+    expect(screen.getByText(/Target market/)).toBeInTheDocument();
+    expect(screen.getByText(/Value proposition/)).toBeInTheDocument();
+  });
+
+  it('hides CTA "Gate N needs" when all required fields filled', () => {
+    setProject({
+      gateNumber: 2,
+      canvas: {
+        productDescription: '',
+        targetMarket: 'Set',
+        valueProposition: 'Set',
+        technicalApproach: '',
+        competitiveLandscape: '',
+      },
+    });
+    render(<ProjectCanvas projectId="proj-canvas-1" />);
+
+    // Required fields filled → no missing-fields CTA
+    expect(screen.queryByText(/Gate 2 needs:/)).toBeNull();
+  });
+
+  it('warning surface tracks gate advancement (Gate 2 → 3 — form open)', () => {
+    // Pre-fill productDescription so the form auto-opens (hasCanvasContent === true)
+    setProject({
+      gateNumber: 2,
+      canvas: { productDescription: 'X', targetMarket: '', valueProposition: '', technicalApproach: '', competitiveLandscape: '' },
+    });
+    const { rerender } = render(<ProjectCanvas projectId="proj-canvas-1" />);
+
+    // Gate 2 — targetMarket + valueProposition required
+    expect(screen.getAllByText(/Required for Gate 2/).length).toBe(2);
+
+    // Advance to Gate 3 — technicalApproach + competitiveLandscape also required now
+    setProject({
+      gateNumber: 3,
+      canvas: { productDescription: 'X', targetMarket: '', valueProposition: '', technicalApproach: '', competitiveLandscape: '' },
+    });
+    rerender(<ProjectCanvas projectId="proj-canvas-1" />);
+    expect(screen.getAllByText(/Required for Gate 3/).length).toBe(4);
+  });
+});

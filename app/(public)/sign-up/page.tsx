@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { SignUpForm } from '@/components/auth/SignUpForm';
+import { SignUpForm } from '@/platform/auth/ui/SignUpForm';
 
 export default function SignUpPage() {
   return (

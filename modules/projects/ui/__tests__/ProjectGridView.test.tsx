@@ -1,0 +1,340 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { axe } from 'vitest-axe';
+import 'vitest-axe/extend-expect';
+import type { PrismProject } from '@/modules/projects/model/prism-project';
+import { calculateAllFinancials } from '@/modules/financials/model';
+
+// Mock next/navigation
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({
+    push: vi.fn(),
+  }),
+}));
+
+// We need to mock the store. Build a minimal mock that returns prismProjects.
+const mockProjects: PrismProject[] = [
+  {
+    id: 'p1',
+    portfolioId: 'demo',
+    name: 'Alpha Project',
+    description: 'First test project',
+    stage: 'development' as const,
+    gateNumber: 3,
+    innovationType: 'incremental' as const,
+    status: 'active' as const,
+    trl: 5,
+    processVariant: 'full' as const,
+    trackType: 'commercial' as const,
+    sponsor: 'Sponsor A',
+    lead: 'Lead A',
+    teamMembers: [],
+    stakeholders: [],
+    prismEvaluations: [
+      {
+        id: 'e1',
+        projectId: 'p1',
+        name: 'Baseline',
+        mode: 'individual' as const,
+        raters: [],
+        raterScores: [],
+        calculations: {
+          mainScores: {},
+          totalScore: 72.5,
+          ps: 66,
+          psModel: 'lookup' as const,
+        },
+        createdAt: '2025-01-01T00:00:00Z',
+        updatedAt: '2025-01-01T00:00:00Z',
+      },
+    ],
+    financials: {
+      devCost: 600,
+      commercializationCost: 500,
+      validationCost: 700,
+      feasibilityCost: 100,
+      discountRate: 0.05,
+      cashFlows: [],
+      probabilityFeasibilitySuccess: 0.5,
+      probabilityDevelopmentSuccess: 0.625,
+      probabilityValidationSuccess: 0.8,
+      probabilityCommercialSuccess: 0.6,
+      resourcesRemaining: 500,
+      resourcesRemainingUnit: 'dollars' as const,
+      pv: 8000,
+      ecv: 1112.5,
+      productivityIndex: 2.23,
+    },
+    gateDecisions: [],
+    tags: [],
+    createdAt: '2025-01-01T00:00:00Z',
+    updatedAt: '2025-01-01T00:00:00Z',
+  },
+  {
+    id: 'p2',
+    portfolioId: 'demo',
+    name: 'Beta Project',
+    description: 'Second test project',
+    stage: 'testing' as const,
+    gateNumber: 4,
+    innovationType: 'transformational' as const,
+    status: 'killed' as const,
+    trl: 3,
+    processVariant: 'lite' as const,
+    trackType: 'commercial' as const,
+    sponsor: 'Sponsor B',
+    lead: 'Lead B',
+    teamMembers: [],
+    stakeholders: [],
+    prismEvaluations: [],
+    financials: {
+      devCost: 200,
+      commercializationCost: 100,
+      validationCost: 50,
+      feasibilityCost: 50,
+      discountRate: 0.05,
+      cashFlows: [],
+      probabilityFeasibilitySuccess: 0.5,
+      probabilityDevelopmentSuccess: 0.5,
+      probabilityValidationSuccess: 0.5,
+      probabilityCommercialSuccess: 0.5,
+      resourcesRemaining: 100,
+      resourcesRemainingUnit: 'dollars' as const,
+      pv: 1000,
+      ecv: -150,
+    },
+    gateDecisions: [],
+    tags: [],
+    createdAt: '2025-02-01T00:00:00Z',
+    updatedAt: '2025-02-01T00:00:00Z',
+  },
+];
+
+vi.mock('@/composition/store', () => ({
+  useStore: (selector: (state: Record<string, unknown>) => unknown) =>
+    selector({ prismProjects: mockProjects }),
+}));
+
+import { ProjectGridView } from '../ProjectGridView';
+
+describe('ProjectGridView', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('renders all projects in a table', () => {
+    render(
+      <ProjectGridView
+        searchQuery=""
+        stageFilter={[]}
+        innovationTypeFilter={[]}
+        statusFilter={[]}
+      />,
+    );
+
+    expect(screen.getByText('Alpha Project')).toBeInTheDocument();
+    expect(screen.getByText('Beta Project')).toBeInTheDocument();
+  });
+
+  it('renders all column headers', () => {
+    render(
+      <ProjectGridView
+        searchQuery=""
+        stageFilter={[]}
+        innovationTypeFilter={[]}
+        statusFilter={[]}
+      />,
+    );
+
+    for (const label of ['Name', 'Stage', 'Innovation Type', 'Status', 'TRL', 'PRISM Score', 'Ps', 'ECV', 'PI']) {
+      expect(screen.getByText(label)).toBeInTheDocument();
+    }
+  });
+
+  it('displays StatusBadge with icon for project status (never color-only)', () => {
+    render(
+      <ProjectGridView
+        searchQuery=""
+        stageFilter={[]}
+        innovationTypeFilter={[]}
+        statusFilter={[]}
+      />,
+    );
+
+    // Active project has a status badge with an SVG icon
+    const activeRow = screen.getByText('Alpha Project').closest('tr')!;
+    const activeBadge = within(activeRow).getByText('Active');
+    const svg = activeBadge.closest('div')?.querySelector('svg');
+    expect(svg).toBeInTheDocument();
+
+    // Killed project also has icon
+    const killedRow = screen.getByText('Beta Project').closest('tr')!;
+    const killedBadge = within(killedRow).getByText('Killed');
+    const killedSvg = killedBadge.closest('div')?.querySelector('svg');
+    expect(killedSvg).toBeInTheDocument();
+  });
+
+  it('shows PRISM score and Ps for evaluated projects, -- for unevaluated', () => {
+    render(
+      <ProjectGridView
+        searchQuery=""
+        stageFilter={[]}
+        innovationTypeFilter={[]}
+        statusFilter={[]}
+      />,
+    );
+
+    // Alpha has evaluation
+    const alphaRow = screen.getByText('Alpha Project').closest('tr')!;
+    expect(within(alphaRow).getByText('72.5')).toBeInTheDocument();
+    expect(within(alphaRow).getByText('66%')).toBeInTheDocument();
+
+    // Beta has no evaluation
+    const betaRow = screen.getByText('Beta Project').closest('tr')!;
+    const dashes = within(betaRow).getAllByText('--');
+    expect(dashes.length).toBeGreaterThanOrEqual(2); // PRISM Score and Ps
+  });
+
+  it('color-codes positive ECV green and negative ECV red (with icon)', () => {
+    render(
+      <ProjectGridView
+        searchQuery=""
+        stageFilter={[]}
+        innovationTypeFilter={[]}
+        statusFilter={[]}
+      />,
+    );
+
+    // Positive ECV — green with TrendingUp icon
+    const alphaRow = screen.getByText('Alpha Project').closest('tr')!;
+    const positiveIcon = within(alphaRow).getByLabelText('positive');
+    expect(positiveIcon).toBeInTheDocument();
+
+    // Negative ECV — red with TrendingDown icon
+    const betaRow = screen.getByText('Beta Project').closest('tr')!;
+    const negativeIcon = within(betaRow).getByLabelText('negative');
+    expect(negativeIcon).toBeInTheDocument();
+  });
+
+  it('shows -- for ECV and PI at Gate 1, with no trend icon', () => {
+    mockProjects.push({
+      ...mockProjects[0]!,
+      id: 'p-gate1',
+      name: 'Gate One Project',
+      gateNumber: 1,
+      financials: calculateAllFinancials(mockProjects[0]!.financials, 1),
+    });
+    try {
+      render(
+        <ProjectGridView
+          searchQuery=""
+          stageFilter={[]}
+          innovationTypeFilter={[]}
+          statusFilter={[]}
+        />,
+      );
+
+      const row = screen.getByText('Gate One Project').closest('tr')!;
+      expect(within(row).queryByLabelText('positive')).toBeNull();
+      expect(within(row).queryByLabelText('negative')).toBeNull();
+      expect(within(row).getAllByText('--').length).toBeGreaterThanOrEqual(2);
+    } finally {
+      mockProjects.pop();
+    }
+  });
+
+  it('filters by status', () => {
+    render(
+      <ProjectGridView
+        searchQuery=""
+        stageFilter={[]}
+        innovationTypeFilter={[]}
+        statusFilter={['killed']}
+      />,
+    );
+
+    expect(screen.queryByText('Alpha Project')).not.toBeInTheDocument();
+    expect(screen.getByText('Beta Project')).toBeInTheDocument();
+  });
+
+  it('filters by search query', () => {
+    render(
+      <ProjectGridView
+        searchQuery="Alpha"
+        stageFilter={[]}
+        innovationTypeFilter={[]}
+        statusFilter={[]}
+      />,
+    );
+
+    expect(screen.getByText('Alpha Project')).toBeInTheDocument();
+    expect(screen.queryByText('Beta Project')).not.toBeInTheDocument();
+  });
+
+  it('shows empty state when no projects match', () => {
+    render(
+      <ProjectGridView
+        searchQuery="zzz-no-match"
+        stageFilter={[]}
+        innovationTypeFilter={[]}
+        statusFilter={[]}
+      />,
+    );
+
+    expect(screen.getByText('No projects match your filters')).toBeInTheDocument();
+  });
+
+  it('does not contain any kanban-related elements', () => {
+    const { container } = render(
+      <ProjectGridView
+        searchQuery=""
+        stageFilter={[]}
+        innovationTypeFilter={[]}
+        statusFilter={[]}
+      />,
+    );
+
+    // No kanban text or kanban-related elements
+    expect(container.textContent).not.toContain('Kanban');
+    expect(container.textContent).not.toContain('kanban');
+  });
+
+  it('sorts by clicking column headers', async () => {
+    const user = userEvent.setup();
+    render(
+      <ProjectGridView
+        searchQuery=""
+        stageFilter={[]}
+        innovationTypeFilter={[]}
+        statusFilter={[]}
+      />,
+    );
+
+    // Default sort by name asc: Alpha first, Beta second
+    const rows = screen.getAllByRole('row');
+    // rows[0] is header
+    expect(within(rows[1]!).getByText('Alpha Project')).toBeInTheDocument();
+    expect(within(rows[2]!).getByText('Beta Project')).toBeInTheDocument();
+
+    // Click Name header to reverse sort
+    await user.click(screen.getByText('Name'));
+    const rowsAfter = screen.getAllByRole('row');
+    expect(within(rowsAfter[1]!).getByText('Beta Project')).toBeInTheDocument();
+    expect(within(rowsAfter[2]!).getByText('Alpha Project')).toBeInTheDocument();
+  });
+
+  it('passes vitest-axe accessibility check', async () => {
+    const { container } = render(
+      <ProjectGridView
+        searchQuery=""
+        stageFilter={[]}
+        innovationTypeFilter={[]}
+        statusFilter={[]}
+      />,
+    );
+
+    const results = await axe(container);
+    expect(results).toHaveNoViolations();
+  });
+});

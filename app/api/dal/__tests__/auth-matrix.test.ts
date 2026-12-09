@@ -3,7 +3,7 @@
  *
  * Each route/method combination is tested against every role (director,
  * evaluator, viewer) and an unauthenticated caller (anon). The expected HTTP
- * status codes are derived directly from lib/permissions.ts:
+ * status codes are derived directly from platform/auth/permissions.ts:
  *
  *   director  – all permissions
  *   evaluator – view:all, run:prism, submit:ideas, export:reports
@@ -13,7 +13,7 @@
  * Mutations check a specific permission → roles without that permission: 403.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { UserRole } from '@/lib/permissions';
+import type { UserRole } from '@/platform/auth/permissions';
 
 // ---------------------------------------------------------------------------
 // Hoist the auth mock so the mock factory can reference it.
@@ -22,7 +22,7 @@ const { mockGetAuthenticatedUser } = vi.hoisted(() => ({
   mockGetAuthenticatedUser: vi.fn(),
 }));
 
-vi.mock('@/lib/auth-session', () => ({
+vi.mock('@/platform/auth/auth-session', () => ({
   getAuthenticatedUser: mockGetAuthenticatedUser,
 }));
 
@@ -32,7 +32,7 @@ vi.mock('@/db/client', () => ({
 
 // Minimal DAL stub – every method succeeds with an empty/stub value so
 // status codes come from auth checks alone, not from DAL errors.
-vi.mock('@/lib/dal-server', () => ({
+vi.mock('@/composition/data/dal-server', () => ({
   createDrizzleDAL: vi.fn(() => ({
     projects: {
       list: vi.fn().mockResolvedValue([]),

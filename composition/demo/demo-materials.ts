@@ -1,0 +1,1101 @@
+/**
+ * Specialty-materials demo portfolio: the default sample data.
+ *
+ * A fictional specialty-polymer business (colorants, additives, engineered
+ * compounds, TPEs, recycled-content grades). Every company, product, customer,
+ * person and number here is invented. Stored PRISM results and financials are
+ * computed with the app's own calculators, so they always match the formulas.
+ */
+
+import type { IdeaModel } from '@/modules/ideas/model/idea-model';
+import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
+import type { PrismProject } from '@/modules/projects/model/prism-project';
+import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
+import type { PrismEvaluationModel, PrismRaterScores } from '@/modules/projects/model/prism-evaluation';
+import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
+import { calculateAllFinancials } from '@/modules/financials/model/financial-calculator';
+import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
+import { DEFAULT_PS_MODEL } from '@/modules/prism/model/ps-model';
+
+export const MATERIALS_PORTFOLIO_ID = 'demo-portfolio-materials';
+
+/** Criterion scores in PRISM_CRITERIA order: PA, MA, LMS, LTS, CNL, TF, EF. */
+type Scores = readonly [number, number, number, number, number, number, number];
+
+function raterScores(raterId: string, scores: Scores): PrismRaterScores {
+  return {
+    raterId,
+    criterionScores: PRISM_CRITERIA.map((criterion, i) => {
+      const score = scores[i];
+      if (score === undefined) throw new Error(`Demo data: ${raterId} has no score for ${criterion.id}`);
+      return {
+        criterionId: criterion.id,
+        subFactorScores: criterion.subFactors.map((sub) => ({ subFactorId: sub.id, score })),
+      };
+    }),
+  };
+}
+
+function evaluation(
+  projectId: string,
+  name: string,
+  scoredAt: string,
+  raters: { id: string; name: string; scores: Scores }[],
+): PrismEvaluationModel {
+  const scored: PrismEvaluationModel = {
+    id: `eval-${projectId}`,
+    projectId,
+    name,
+    mode: raters.length > 1 ? 'group' : 'individual',
+    raters: raters.map((r) => ({ id: r.id, name: r.name, type: 'human', scoredAt })),
+    raterScores: raters.map((r) => raterScores(r.id, r.scores)),
+    calculations: { mainScores: {}, totalScore: 0, ps: 0, psModel: DEFAULT_PS_MODEL.type },
+    createdAt: scoredAt,
+    updatedAt: scoredAt,
+  };
+  return { ...scored, calculations: calculateAllPrism(scored, DEFAULT_PS_MODEL) };
+}
+
+/** Financial inputs; PV, ECV and the rest are derived when the set is built. */
+function inputs(financials: Omit<ProjectFinancials, 'pv' | 'ecv'>): ProjectFinancials {
+  return { ...financials, pv: 0, ecv: null };
+}
+
+const flows = (...amounts: number[]) => amounts.map((amount, i) => ({ year: i + 1, amount }));
+
+// ---------------------------------------------------------------------------
+// Projects
+// ---------------------------------------------------------------------------
+
+const pcrColor: PrismProject = {
+  id: 'proj-pcr-color-concentrate',
+  portfolioId: MATERIALS_PORTFOLIO_ID,
+  name: 'PCR-Ready Color Concentrate',
+  description:
+    'Color concentrate that holds shade and opacity in bottles made with up to 50% post-consumer recycled HDPE, where the gray, variable base resin shifts color from lot to lot.',
+  stage: 'launch',
+  gateNumber: 5,
+  innovationType: 'incremental',
+  status: 'active',
+  trl: 9,
+  processVariant: 'lite',
+  trackType: 'commercial',
+  sponsor: 'VP Packaging Solutions',
+  lead: 'Maya Okafor',
+  teamMembers: [
+    { id: 'tm-mo', name: 'Maya Okafor', role: 'Project Leader', allocationPercent: 60 },
+    { id: 'tm-dr', name: 'Daniel Reyes', role: 'Color Lab Lead', allocationPercent: 80 },
+    { id: 'tm-gl', name: 'Grace Liu', role: 'Market Development', allocationPercent: 40 },
+  ],
+  stakeholders: [
+    { id: 'sh-hcb', name: 'Household-chemicals bottle maker', role: 'Lead Customer', influence: 'high' },
+    { id: 'sh-ops', name: 'Plant Operations', role: 'Manufacturing', influence: 'medium' },
+  ],
+  vocEvidenceNotes:
+    'Interviews with 11 bottle makers: 9 rejected lots once PCR content passed 30%. Two committed to plant trials before Gate 4.',
+  technologyNewness: 'familiar',
+  marketNewness: 'base',
+  prismEvaluations: [
+    evaluation('proj-pcr-color-concentrate', 'Gate 5 Review', '2026-10-20T10:00:00Z', [
+      { id: 'rater-mo', name: 'Maya Okafor', scores: [8, 8, 8, 7, 8, 9, 9] },
+      { id: 'rater-gl', name: 'Grace Liu', scores: [8, 7, 9, 7, 9, 9, 9] },
+    ]),
+  ],
+  financials: inputs({
+    devCost: 350000,
+    commercializationCost: 450000,
+    validationCost: 220000,
+    feasibilityCost: 60000,
+    discountRate: 0.05,
+    cashFlows: flows(900000, 1800000, 2400000, 2600000, 2600000),
+    probabilityFeasibilitySuccess: 1,
+    probabilityDevelopmentSuccess: 1,
+    probabilityValidationSuccess: 1,
+    probabilityCommercialSuccess: 0.85,
+    resourcesRemaining: 450000,
+    resourcesRemainingUnit: 'dollars',
+    plannedCostByStage: { development: 300000, testing: 200000 },
+    actualCostByStage: { development: 340000, testing: 230000 },
+  }),
+  gateDecisions: [
+    {
+      id: 'gd-pcr-g4',
+      projectId: 'proj-pcr-color-concentrate',
+      gate: 4,
+      date: '2026-07-28',
+      decision: 'go',
+      mustMeetCriteria: [
+        { criterion: 'Customer lab trials passed', met: true },
+        { criterion: 'Pilot batch in spec', met: true },
+        { criterion: 'Food-contact compliance letter issued', met: true },
+      ],
+      shouldMeetCriteria: [
+        { criterion: 'ECV exceeds hurdle', score: 8 },
+        { criterion: 'Plant trial scheduled', score: 9 },
+      ],
+      resourcesCommitted: true,
+      committedFTEs: 2,
+      committedBudget: 450000,
+      notes: 'Shade held to ΔE under 1.0 at 50% PCR after the rev B pigment package.',
+      decidedBy: 'Portfolio Review Board',
+    },
+    {
+      id: 'gd-pcr-g5',
+      projectId: 'proj-pcr-color-concentrate',
+      gate: 5,
+      date: '2026-10-20',
+      decision: 'go',
+      mustMeetCriteria: [
+        { criterion: 'Customer spec approval', met: true },
+        { criterion: 'Production scale-up validated', met: true },
+        { criterion: 'Sales and technical service trained', met: true },
+      ],
+      shouldMeetCriteria: [{ criterion: 'First orders forecast', score: 8 }],
+      resourcesCommitted: true,
+      committedFTEs: 1.5,
+      committedBudget: 450000,
+      notes: 'Launch with the bottle maker in Q1; the thermoformer plant trial runs in parallel.',
+      prismEvaluationId: 'eval-proj-pcr-color-concentrate',
+      decidedBy: 'Portfolio Review Board',
+    },
+  ],
+  tags: ['color', 'pcr', 'packaging'],
+  createdAt: '2025-03-10T09:00:00Z',
+  updatedAt: '2026-11-04T09:00:00Z',
+  stageChangedAt: '2026-10-21T09:00:00Z',
+  projectedGateDates: { '4': '2026-07-31', '5': '2026-10-15' },
+  targetLaunchDate: '2027-02-01',
+  customerQualifications: [
+    {
+      id: 'cq-pcr-1',
+      customer: 'Household-chemicals bottle maker',
+      stage: 'first-order',
+      trials: [
+        { id: 'lt-pcr-1', date: '2026-04-14', grade: 'PCR-Ready Blue', result: 'fail', note: 'Shade drift ΔE 2.1 across PCR lots' },
+        { id: 'lt-pcr-2', date: '2026-05-20', grade: 'PCR-Ready Blue rev B', result: 'pass', note: 'ΔE under 1.0 at 50% PCR' },
+      ],
+    },
+    {
+      id: 'cq-pcr-2',
+      customer: 'Personal-care packaging converter',
+      stage: 'spec-approval',
+      trials: [{ id: 'lt-pcr-3', date: '2026-07-08', grade: 'PCR-Ready White', result: 'pass' }],
+    },
+    {
+      id: 'cq-pcr-3',
+      customer: 'Food-tray thermoformer',
+      stage: 'plant-trial',
+      trials: [{ id: 'lt-pcr-4', date: '2026-11-03', grade: 'PCR-Ready Black', result: 'pending' }],
+    },
+  ],
+  mrl: 8,
+  scaleUpStage: 'first-production',
+  endMarkets: ['packaging', 'consumer'],
+  sustainability: ['recycled-content', 'design-for-recycling'],
+  okrIds: ['okr-circular'],
+};
+
+const hffrNylon: PrismProject = {
+  id: 'proj-hffr-pa6',
+  portfolioId: MATERIALS_PORTFOLIO_ID,
+  name: 'Halogen-Free Flame-Retardant PA6',
+  description:
+    'Flame-retardant nylon 6 compound without halogens, rated V-0 at 0.8 mm, for EV battery-module frames and high-voltage connectors.',
+  stage: 'testing',
+  gateNumber: 4,
+  innovationType: 'adjacent',
+  status: 'active',
+  trl: 7,
+  processVariant: 'full',
+  trackType: 'commercial',
+  sponsor: 'VP Mobility & Electrification',
+  lead: 'Tomás Herrera',
+  teamMembers: [
+    { id: 'tm-th', name: 'Tomás Herrera', role: 'Project Leader', allocationPercent: 80 },
+    { id: 'tm-ab', name: 'Aisha Bello', role: 'Compounding Engineer', allocationPercent: 100 },
+    { id: 'tm-kw', name: 'Kenji Watanabe', role: 'Applications Engineer', allocationPercent: 70 },
+  ],
+  stakeholders: [
+    { id: 'sh-bps', name: 'Tier 1 battery-pack supplier', role: 'Lead Customer', influence: 'high' },
+    { id: 'sh-reg', name: 'Regulatory Affairs', role: 'Compliance', influence: 'medium' },
+  ],
+  vocEvidenceNotes:
+    '14 interviews with battery and connector engineers: halogen-free is now a sourcing requirement at 5. Glow-wire and tracking-index tests set the spec.',
+  technologyNewness: 'new',
+  marketNewness: 'familiar',
+  prismEvaluations: [
+    evaluation('proj-hffr-pa6', 'Gate 4 Review', '2026-08-12T10:00:00Z', [
+      { id: 'rater-th', name: 'Tomás Herrera', scores: [8, 7, 7, 8, 8, 6, 7] },
+      { id: 'rater-kw', name: 'Kenji Watanabe', scores: [8, 8, 6, 8, 9, 6, 8] },
+      { id: 'rater-ab', name: 'Aisha Bello', scores: [7, 7, 7, 7, 8, 7, 7] },
+    ]),
+  ],
+  financials: inputs({
+    devCost: 1400000,
+    commercializationCost: 900000,
+    validationCost: 650000,
+    feasibilityCost: 120000,
+    discountRate: 0.05,
+    cashFlows: flows(1200000, 2800000, 3900000, 4400000, 4400000, 3800000),
+    probabilityFeasibilitySuccess: 1,
+    probabilityDevelopmentSuccess: 1,
+    probabilityValidationSuccess: 0.8,
+    probabilityCommercialSuccess: 0.7,
+    resourcesRemaining: 1550000,
+    resourcesRemainingUnit: 'dollars',
+    plannedCostByStage: { development: 1200000, testing: 500000 },
+    actualCostByStage: { development: 1350000, testing: 210000 },
+  }),
+  gateDecisions: [
+    {
+      id: 'gd-hffr-g3',
+      projectId: 'proj-hffr-pa6',
+      gate: 3,
+      date: '2025-12-10',
+      decision: 'go',
+      mustMeetCriteria: [
+        { criterion: 'Lab prototype meets target spec', met: true },
+        { criterion: 'Lead customer sampling agreed', met: true },
+        { criterion: 'Scale-up route defined', met: true },
+      ],
+      shouldMeetCriteria: [
+        { criterion: 'ECV above portfolio hurdle', score: 8 },
+        { criterion: 'MRL ≥ 4', score: 6 },
+      ],
+      resourcesCommitted: true,
+      committedFTEs: 4,
+      committedBudget: 1400000,
+      notes: 'Go to development. Glow-wire performance is the main technical risk.',
+      decidedBy: 'Portfolio Review Board',
+    },
+    {
+      id: 'gd-hffr-g4',
+      projectId: 'proj-hffr-pa6',
+      gate: 4,
+      date: '2026-08-12',
+      decision: 'go',
+      mustMeetCriteria: [
+        { criterion: 'Customer lab trials passed', met: true },
+        { criterion: 'Pilot batch in spec', met: true },
+        { criterion: 'UL 94 V-0 listing filed', met: true },
+      ],
+      shouldMeetCriteria: [
+        { criterion: 'ECV exceeds hurdle', score: 9 },
+        { criterion: 'Plant trial scheduled', score: 7 },
+      ],
+      resourcesCommitted: true,
+      committedFTEs: 3,
+      committedBudget: 1550000,
+      notes: 'Rev C passed glow-wire at 850 °C. Plant trial on the customer tool in November.',
+      prismEvaluationId: 'eval-proj-hffr-pa6',
+      decidedBy: 'Portfolio Review Board',
+    },
+  ],
+  tags: ['nylon', 'flame-retardant', 'ev'],
+  createdAt: '2025-02-03T09:00:00Z',
+  updatedAt: '2026-11-18T09:00:00Z',
+  stageChangedAt: '2026-08-13T09:00:00Z',
+  nextGateDate: '2027-03-10',
+  projectedGateDates: { '3': '2025-12-15', '4': '2026-08-01', '5': '2027-03-01' },
+  targetLaunchDate: '2027-09-15',
+  customerQualifications: [
+    {
+      id: 'cq-hffr-1',
+      customer: 'Tier 1 battery-pack supplier',
+      stage: 'plant-trial',
+      trials: [
+        { id: 'lt-hffr-1', date: '2026-05-06', grade: 'HFFR PA6 GF30', result: 'fail', note: 'Missed glow-wire at 850 °C' },
+        { id: 'lt-hffr-2', date: '2026-06-24', grade: 'HFFR PA6 GF30 rev C', result: 'pass', note: 'V-0 at 0.8 mm; glow-wire met' },
+        { id: 'lt-hffr-3', date: '2026-11-18', grade: 'HFFR PA6 GF30 rev C', result: 'pending', note: 'Molding trial on the production tool' },
+      ],
+    },
+    {
+      id: 'cq-hffr-2',
+      customer: 'Connector manufacturer',
+      stage: 'lab-trial',
+      trials: [{ id: 'lt-hffr-4', date: '2026-10-02', grade: 'HFFR PA6 unfilled', result: 'pass' }],
+    },
+  ],
+  mrl: 6,
+  scaleUpStage: 'pilot',
+  endMarkets: ['transportation', 'electrical-electronics'],
+  sustainability: ['safer-chemistry'],
+  okrIds: ['okr-electrify'],
+};
+
+const antimicrobial: PrismProject = {
+  id: 'proj-antimicrobial-mb',
+  portfolioId: MATERIALS_PORTFOLIO_ID,
+  name: 'Antimicrobial Masterbatch for Device Housings',
+  description:
+    'Antimicrobial masterbatch for polycarbonate and ABS housings of reusable medical devices, built to survive daily hospital disinfectant wipes.',
+  stage: 'development',
+  gateNumber: 3,
+  innovationType: 'adjacent',
+  status: 'active',
+  trl: 5,
+  processVariant: 'full',
+  trackType: 'commercial',
+  sponsor: 'VP Healthcare Materials',
+  lead: 'Lena Fischer',
+  teamMembers: [
+    { id: 'tm-lf', name: 'Lena Fischer', role: 'Project Leader', allocationPercent: 70 },
+    { id: 'tm-rm', name: 'Ravi Menon', role: 'Polymer Chemist', allocationPercent: 100 },
+    { id: 'tm-hk', name: 'Hannah Kowal', role: 'Regulatory Specialist', allocationPercent: 40 },
+  ],
+  stakeholders: [
+    { id: 'sh-dx', name: 'Diagnostic-device OEM', role: 'Lead Customer', influence: 'high' },
+    { id: 'sh-qr', name: 'Quality & Regulatory', role: 'Compliance', influence: 'high' },
+  ],
+  vocEvidenceNotes:
+    '9 device makers: housings crack and discolor under quaternary-ammonium wipes; 6 want a grade with biocompatibility data ready.',
+  technologyNewness: 'familiar',
+  marketNewness: 'new',
+  prismEvaluations: [
+    // Three raters split on marketing leverage (3 vs 6-7): a debate zone to settle at the gate.
+    evaluation('proj-antimicrobial-mb', 'Gate 3 Review', '2026-05-14T10:00:00Z', [
+      { id: 'rater-lf', name: 'Lena Fischer', scores: [7, 8, 6, 7, 8, 6, 7] },
+      { id: 'rater-rm', name: 'Ravi Menon', scores: [6, 7, 3, 7, 7, 5, 6] },
+      { id: 'rater-hk', name: 'Hannah Kowal', scores: [7, 8, 7, 6, 8, 6, 7] },
+    ]),
+  ],
+  financials: inputs({
+    devCost: 950000,
+    commercializationCost: 700000,
+    validationCost: 650000,
+    feasibilityCost: 110000,
+    discountRate: 0.05,
+    cashFlows: flows(600000, 1600000, 2600000, 3100000, 3100000, 2800000),
+    probabilityFeasibilitySuccess: 1,
+    probabilityDevelopmentSuccess: 0.7,
+    probabilityValidationSuccess: 0.75,
+    probabilityCommercialSuccess: 0.8,
+    resourcesRemaining: 1600000,
+    resourcesRemainingUnit: 'dollars',
+  }),
+  gateDecisions: [
+    {
+      id: 'gd-am-g2',
+      projectId: 'proj-antimicrobial-mb',
+      gate: 2,
+      date: '2025-11-20',
+      decision: 'go',
+      mustMeetCriteria: [
+        { criterion: 'Voice-of-customer with ≥8 customers', met: true },
+        { criterion: 'Freedom to operate checked', met: true },
+        { criterion: 'Target spec agreed with a lead customer', met: true },
+      ],
+      shouldMeetCriteria: [{ criterion: 'ECV positive', score: 7 }],
+      resourcesCommitted: true,
+      committedFTEs: 2,
+      committedBudget: 110000,
+      notes: 'Go to business case.',
+      decidedBy: 'Portfolio Review Board',
+    },
+    {
+      id: 'gd-am-g3',
+      projectId: 'proj-antimicrobial-mb',
+      gate: 3,
+      date: '2026-05-14',
+      decision: 'go',
+      mustMeetCriteria: [
+        { criterion: 'Lab prototype meets target spec', met: true },
+        { criterion: 'Lead customer sampling agreed', met: true },
+        { criterion: 'Scale-up route defined', met: true },
+      ],
+      shouldMeetCriteria: [
+        { criterion: 'PRISM Ps ≥ 60%', score: 6 },
+        { criterion: 'MRL ≥ 4', score: 5 },
+      ],
+      resourcesCommitted: true,
+      committedFTEs: 3,
+      committedBudget: 1600000,
+      notes: 'Go, on condition that sales names a healthcare channel lead before Gate 4.',
+      prismEvaluationId: 'eval-proj-antimicrobial-mb',
+      decidedBy: 'Portfolio Review Board',
+    },
+  ],
+  tags: ['masterbatch', 'healthcare', 'antimicrobial'],
+  createdAt: '2025-06-16T09:00:00Z',
+  updatedAt: '2026-09-09T09:00:00Z',
+  stageChangedAt: '2026-05-15T09:00:00Z',
+  nextGateDate: '2027-05-20',
+  projectedGateDates: { '2': '2025-11-30', '3': '2026-05-01', '4': '2027-05-01' },
+  targetLaunchDate: '2028-03-31',
+  customerQualifications: [
+    {
+      id: 'cq-am-1',
+      customer: 'Diagnostic-device OEM',
+      stage: 'lab-trial',
+      trials: [
+        { id: 'lt-am-1', date: '2026-09-09', grade: 'AM-PC 2%', result: 'pass', note: 'No cracking after 500 wipe cycles' },
+      ],
+    },
+    { id: 'cq-am-2', customer: 'Hospital-bed manufacturer', stage: 'sample-request', trials: [] },
+  ],
+  mrl: 4,
+  scaleUpStage: 'lab',
+  endMarkets: ['healthcare'],
+  okrIds: ['okr-healthcare'],
+};
+
+const bioTpe: PrismProject = {
+  id: 'proj-bio-tpe',
+  portfolioId: MATERIALS_PORTFOLIO_ID,
+  name: 'Bio-Based Soft-Touch TPE',
+  description:
+    'Thermoplastic elastomer with 40% bio-based carbon for overmolded grips on razors, toothbrushes and power tools, matching the feel of the current grade.',
+  stage: 'business-case',
+  gateNumber: 3,
+  innovationType: 'adjacent',
+  status: 'active',
+  trl: 4,
+  processVariant: 'full',
+  trackType: 'commercial',
+  sponsor: 'VP Consumer & Industrial',
+  lead: 'Owen Brady',
+  teamMembers: [
+    { id: 'tm-ob', name: 'Owen Brady', role: 'Project Leader', allocationPercent: 50 },
+    { id: 'tm-sm', name: 'Sofia Marino', role: 'TPE Formulator', allocationPercent: 100 },
+  ],
+  stakeholders: [{ id: 'sh-pcb', name: 'Personal-care brand owner', role: 'Target Customer', influence: 'high' }],
+  vocEvidenceNotes:
+    '7 brand owners have 2030 bio-based targets; 4 would pay a 15% premium if feel and bonding to PP match the current grade.',
+  technologyNewness: 'familiar',
+  marketNewness: 'familiar',
+  prismEvaluations: [
+    evaluation('proj-bio-tpe', 'Gate 3 Pre-Review', '2026-09-30T10:00:00Z', [
+      { id: 'rater-ob', name: 'Owen Brady', scores: [7, 6, 6, 7, 7, 6, 9] },
+    ]),
+  ],
+  financials: inputs({
+    devCost: 700000,
+    commercializationCost: 450000,
+    validationCost: 400000,
+    feasibilityCost: 90000,
+    discountRate: 0.05,
+    cashFlows: flows(400000, 1100000, 1600000, 1800000, 1800000),
+    probabilityFeasibilitySuccess: 1,
+    probabilityDevelopmentSuccess: 0.75,
+    probabilityValidationSuccess: 0.8,
+    probabilityCommercialSuccess: 0.7,
+    resourcesRemaining: 1100000,
+    resourcesRemainingUnit: 'dollars',
+  }),
+  gateDecisions: [
+    {
+      id: 'gd-tpe-g2',
+      projectId: 'proj-bio-tpe',
+      gate: 2,
+      date: '2026-04-28',
+      decision: 'go',
+      mustMeetCriteria: [
+        { criterion: 'Voice-of-customer with ≥8 customers', met: false },
+        { criterion: 'Freedom to operate checked', met: true },
+        { criterion: 'Target spec agreed with a lead customer', met: true },
+      ],
+      shouldMeetCriteria: [{ criterion: 'Raw-material supply identified', score: 6 }],
+      resourcesCommitted: true,
+      committedFTEs: 1.5,
+      committedBudget: 90000,
+      notes: 'Go with a waiver: 7 interviews, not 8. Finish VoC before Gate 3.',
+      decidedBy: 'Portfolio Review Board',
+    },
+  ],
+  tags: ['tpe', 'bio-based', 'consumer'],
+  createdAt: '2025-10-06T09:00:00Z',
+  updatedAt: '2026-11-12T09:00:00Z',
+  stageChangedAt: '2026-04-29T09:00:00Z',
+  nextGateDate: '2027-01-27',
+  projectedGateDates: { '2': '2026-04-30', '3': '2027-01-31' },
+  targetLaunchDate: '2027-12-01',
+  customerQualifications: [
+    { id: 'cq-tpe-1', customer: 'Personal-care brand owner', stage: 'sample-request', trials: [] },
+    {
+      id: 'cq-tpe-2',
+      customer: 'Power-tool brand',
+      stage: 'lab-trial',
+      trials: [
+        { id: 'lt-tpe-1', date: '2026-11-12', grade: 'BioTPE 60A', result: 'fail', note: 'Peel strength to PP 30% below spec' },
+      ],
+    },
+  ],
+  mrl: 3,
+  scaleUpStage: 'lab',
+  endMarkets: ['consumer', 'industrial'],
+  sustainability: ['bio-based'],
+  okrIds: ['okr-circular'],
+};
+
+const longGlassPp: PrismProject = {
+  id: 'proj-long-glass-pp',
+  portfolioId: MATERIALS_PORTFOLIO_ID,
+  name: 'Long-Glass PP for Metal Replacement',
+  description:
+    'Long-glass-fiber polypropylene for seat frames and battery trays, cutting part weight about 40% against stamped steel.',
+  stage: 'scoping',
+  gateNumber: 2,
+  innovationType: 'adjacent',
+  status: 'active',
+  trl: 4,
+  processVariant: 'full',
+  trackType: 'commercial',
+  sponsor: 'VP Mobility & Electrification',
+  lead: 'Ben Adeyemi',
+  teamMembers: [
+    { id: 'tm-ba', name: 'Ben Adeyemi', role: 'Project Leader', allocationPercent: 40 },
+    { id: 'tm-cd', name: 'Claire Dubois', role: 'Simulation Engineer', allocationPercent: 50 },
+  ],
+  stakeholders: [{ id: 'sh-seat', name: 'Seating supplier', role: 'Development Partner', influence: 'medium' }],
+  vocEvidenceNotes:
+    '5 Tier 1 suppliers are redesigning seat structures for EV platforms; crash performance at -30 °C is the open question.',
+  technologyNewness: 'new',
+  marketNewness: 'familiar',
+  prismEvaluations: [
+    evaluation('proj-long-glass-pp', 'Gate 2 Review', '2026-06-18T10:00:00Z', [
+      { id: 'rater-ba', name: 'Ben Adeyemi', scores: [6, 7, 5, 6, 6, 5, 6] },
+    ]),
+  ],
+  financials: inputs({
+    devCost: 1500000,
+    commercializationCost: 1100000,
+    validationCost: 900000,
+    feasibilityCost: 250000,
+    discountRate: 0.05,
+    cashFlows: flows(1500000, 3200000, 4500000, 5000000, 5000000),
+    probabilityFeasibilitySuccess: 0.6,
+    probabilityDevelopmentSuccess: 0.6,
+    probabilityValidationSuccess: 0.75,
+    probabilityCommercialSuccess: 0.5,
+    resourcesRemaining: 2650000,
+    resourcesRemainingUnit: 'dollars',
+  }),
+  gateDecisions: [],
+  tags: ['compound', 'lightweighting', 'ev'],
+  createdAt: '2026-01-12T09:00:00Z',
+  updatedAt: '2026-06-19T09:00:00Z',
+  stageChangedAt: '2026-06-19T09:00:00Z',
+  nextGateDate: '2027-02-17',
+  projectedGateDates: { '2': '2026-06-30', '3': '2027-02-15' },
+  targetLaunchDate: '2028-09-30',
+  mrl: 3,
+  scaleUpStage: 'lab',
+  endMarkets: ['transportation', 'industrial'],
+  sustainability: ['lightweighting'],
+  okrIds: ['okr-electrify'],
+};
+
+const laserMark: PrismProject = {
+  id: 'proj-laser-mark',
+  portfolioId: MATERIALS_PORTFOLIO_ID,
+  name: 'Laser-Marking Additive for Dark Polymers',
+  description:
+    'Additive that gives crisp light-on-dark laser marks on black PP and PBT for cable jackets and connector housings, replacing inkjet printing.',
+  stage: 'discovery',
+  gateNumber: 1,
+  innovationType: 'incremental',
+  status: 'active',
+  trl: 3,
+  processVariant: 'lite',
+  trackType: 'commercial',
+  sponsor: 'Chief Technology Officer',
+  lead: 'Kenji Watanabe',
+  teamMembers: [{ id: 'tm-kw', name: 'Kenji Watanabe', role: 'Project Leader', allocationPercent: 20 }],
+  stakeholders: [],
+  technologyNewness: 'base',
+  marketNewness: 'familiar',
+  prismEvaluations: [
+    evaluation('proj-laser-mark', 'Gate 1 Screen', '2026-11-05T10:00:00Z', [
+      { id: 'rater-kw', name: 'Kenji Watanabe', scores: [6, 5, 7, 5, 6, 8, 8] },
+    ]),
+  ],
+  financials: inputs({
+    devCost: 300000,
+    commercializationCost: 200000,
+    validationCost: 150000,
+    feasibilityCost: 80000,
+    discountRate: 0.05,
+    cashFlows: flows(300000, 700000, 900000, 900000),
+    probabilityFeasibilitySuccess: 0.8,
+    probabilityDevelopmentSuccess: 0.8,
+    probabilityValidationSuccess: 0.85,
+    probabilityCommercialSuccess: 0.7,
+    resourcesRemaining: 530000,
+    resourcesRemainingUnit: 'dollars',
+  }),
+  gateDecisions: [],
+  tags: ['additive', 'laser-marking'],
+  createdAt: '2026-09-21T09:00:00Z',
+  updatedAt: '2026-11-05T09:00:00Z',
+  nextGateDate: '2027-01-13',
+  targetLaunchDate: '2028-01-31',
+  mrl: 2,
+  scaleUpStage: 'lab',
+  endMarkets: ['electrical-electronics', 'industrial'],
+};
+
+const chemRecycledPe: PrismProject = {
+  id: 'proj-chem-recycled-pe',
+  portfolioId: MATERIALS_PORTFOLIO_ID,
+  name: 'Chemically Recycled PE Film Grade',
+  description:
+    'Film grade made from pyrolysis-oil feedstock under mass balance, aiming to match virgin LLDPE on gels, odor and dart impact for food-contact pouches.',
+  stage: 'development',
+  gateNumber: 3,
+  innovationType: 'transformational',
+  status: 'red-flag',
+  trl: 6,
+  processVariant: 'full',
+  trackType: 'commercial',
+  sponsor: 'VP Packaging Solutions',
+  lead: 'Priya Natarajan',
+  teamMembers: [
+    { id: 'tm-pn', name: 'Priya Natarajan', role: 'Project Leader', allocationPercent: 100 },
+    { id: 'tm-ih', name: 'Ingrid Holm', role: 'Process Engineer', allocationPercent: 100 },
+  ],
+  stakeholders: [
+    { id: 'sh-flex', name: 'Flexible-packaging converter', role: 'Lead Customer', influence: 'high' },
+    { id: 'sh-feed', name: 'Feedstock supplier', role: 'Supply Partner', influence: 'high' },
+  ],
+  vocEvidenceNotes:
+    '6 brand owners need recycled content in food-contact flexible packs by 2030; mechanical recycling cannot meet food contact, so they will pay for certified chemical recycling.',
+  technologyNewness: 'new',
+  marketNewness: 'familiar',
+  prismEvaluations: [
+    evaluation('proj-chem-recycled-pe', 'Gate 3 Review', '2026-02-24T10:00:00Z', [
+      { id: 'rater-pn', name: 'Priya Natarajan', scores: [9, 7, 5, 8, 7, 4, 8] },
+      { id: 'rater-ih', name: 'Ingrid Holm', scores: [8, 7, 6, 7, 8, 3, 8] },
+    ]),
+  ],
+  financials: inputs({
+    devCost: 2400000,
+    commercializationCost: 1500000,
+    validationCost: 1200000,
+    feasibilityCost: 300000,
+    discountRate: 0.05,
+    cashFlows: flows(1500000, 4000000, 6000000, 7000000, 7000000, 6500000),
+    probabilityFeasibilitySuccess: 1,
+    probabilityDevelopmentSuccess: 0.5,
+    probabilityValidationSuccess: 0.7,
+    probabilityCommercialSuccess: 0.6,
+    resourcesRemaining: 3600000,
+    resourcesRemainingUnit: 'dollars',
+    plannedCostByStage: { development: 1800000 },
+    actualCostByStage: { development: 2350000 },
+    budgetVarianceNote: 'Two extra pilot runs after gel and odor failures.',
+  }),
+  gateDecisions: [
+    {
+      id: 'gd-cpe-g3',
+      projectId: 'proj-chem-recycled-pe',
+      gate: 3,
+      date: '2026-02-24',
+      decision: 'go',
+      mustMeetCriteria: [
+        { criterion: 'Lab prototype meets target spec', met: true },
+        { criterion: 'Lead customer sampling agreed', met: true },
+        { criterion: 'Scale-up route defined', met: true },
+      ],
+      shouldMeetCriteria: [
+        { criterion: 'ECV above portfolio hurdle', score: 5 },
+        { criterion: 'MRL ≥ 4', score: 4 },
+      ],
+      resourcesCommitted: true,
+      committedFTEs: 4,
+      committedBudget: 3600000,
+      notes: 'Go. Strategic bet on food-contact recycled content; feedstock consistency is the risk to watch.',
+      prismEvaluationId: 'eval-proj-chem-recycled-pe',
+      decidedBy: 'Portfolio Review Board',
+    },
+  ],
+  tags: ['film', 'chemical-recycling', 'packaging'],
+  createdAt: '2025-04-07T09:00:00Z',
+  updatedAt: '2026-11-25T09:00:00Z',
+  stageChangedAt: '2026-02-25T09:00:00Z',
+  nextGateDate: '2027-03-31',
+  projectedGateDates: { '3': '2026-01-31', '4': '2026-11-30' },
+  targetLaunchDate: '2027-10-31',
+  customerQualifications: [
+    {
+      id: 'cq-cpe-1',
+      customer: 'Flexible-packaging converter',
+      stage: 'lab-trial',
+      trials: [
+        { id: 'lt-cpe-1', date: '2026-06-03', grade: 'cPE film 1.0 MI', result: 'fail', note: 'Gel count 3x spec' },
+        { id: 'lt-cpe-2', date: '2026-08-19', grade: 'cPE film rev B', result: 'fail', note: 'Odor panel failed after retort' },
+        { id: 'lt-cpe-3', date: '2026-11-25', grade: 'cPE film rev C', result: 'pending', note: 'New feedstock lot' },
+      ],
+    },
+  ],
+  mrl: 4,
+  scaleUpStage: 'pilot',
+  endMarkets: ['packaging'],
+  sustainability: ['recycled-content'],
+  okrIds: ['okr-circular'],
+};
+
+const strainPigment: PrismProject = {
+  id: 'proj-strain-pigment',
+  portfolioId: MATERIALS_PORTFOLIO_ID,
+  name: 'Strain-Indicating Pigment System',
+  description:
+    'Pigment that changes color when a molded part is overstressed, so inspectors can spot hidden damage on pipe fittings and safety equipment.',
+  stage: 'scoping',
+  gateNumber: 2,
+  innovationType: 'radical',
+  status: 'on-hold',
+  trl: 2,
+  processVariant: 'full',
+  trackType: 'commercial',
+  sponsor: 'Chief Technology Officer',
+  lead: 'Claire Dubois',
+  teamMembers: [{ id: 'tm-cd', name: 'Claire Dubois', role: 'Project Leader', allocationPercent: 30 }],
+  stakeholders: [{ id: 'sh-uni', name: 'University polymer lab', role: 'Research Partner', influence: 'high' }],
+  vocEvidenceNotes:
+    '3 pipe-fitting makers and 2 safety-equipment makers asked for a visible overload indicator; none has priced it yet.',
+  technologyNewness: 'new',
+  marketNewness: 'new',
+  prismEvaluations: [
+    evaluation('proj-strain-pigment', 'Gate 2 Review', '2026-04-08T10:00:00Z', [
+      { id: 'rater-cd', name: 'Claire Dubois', scores: [5, 4, 6, 4, 5, 3, 4] },
+    ]),
+  ],
+  financials: inputs({
+    devCost: 1600000,
+    commercializationCost: 800000,
+    validationCost: 700000,
+    feasibilityCost: 300000,
+    discountRate: 0.05,
+    cashFlows: flows(500000, 1500000, 2500000, 3000000, 3000000),
+    probabilityFeasibilitySuccess: 0.5,
+    probabilityDevelopmentSuccess: 0.4,
+    probabilityValidationSuccess: 0.6,
+    probabilityCommercialSuccess: 0.5,
+    resourcesRemaining: 2600000,
+    resourcesRemainingUnit: 'dollars',
+  }),
+  gateDecisions: [
+    {
+      id: 'gd-strain-g2',
+      projectId: 'proj-strain-pigment',
+      gate: 2,
+      date: '2026-04-08',
+      decision: 'hold',
+      mustMeetCriteria: [
+        { criterion: 'Voice-of-customer with ≥8 customers', met: false },
+        { criterion: 'Freedom to operate checked', met: false },
+        { criterion: 'Target spec agreed with a lead customer', met: false },
+      ],
+      shouldMeetCriteria: [{ criterion: 'ECV positive', score: 2 }],
+      resourcesCommitted: false,
+      notes: 'Hold until the university files its patent; no spend beyond the feasibility study.',
+      prismEvaluationId: 'eval-proj-strain-pigment',
+      decidedBy: 'Portfolio Review Board',
+    },
+  ],
+  tags: ['pigment', 'smart-materials'],
+  createdAt: '2025-11-17T09:00:00Z',
+  updatedAt: '2026-04-08T09:00:00Z',
+  mrl: 1,
+  scaleUpStage: 'lab',
+  endMarkets: ['industrial', 'building-construction'],
+};
+
+const uvStabilizer: PrismProject = {
+  id: 'proj-uv-stabilizer',
+  portfolioId: MATERIALS_PORTFOLIO_ID,
+  name: 'UV Stabilizer Package for Outdoor Furniture',
+  description:
+    'Light-stabilizer masterbatch that holds color and gloss through five years outdoors on PP chairs and tables. Launched June 2025.',
+  stage: 'post-launch',
+  gateNumber: 5,
+  innovationType: 'incremental',
+  status: 'completed',
+  trl: 9,
+  processVariant: 'lite',
+  trackType: 'commercial',
+  sponsor: 'VP Consumer & Industrial',
+  lead: 'Grace Liu',
+  teamMembers: [{ id: 'tm-gl', name: 'Grace Liu', role: 'Project Leader', allocationPercent: 20 }],
+  stakeholders: [{ id: 'sh-ofm', name: 'Outdoor-furniture maker', role: 'Anchor Customer', influence: 'high' }],
+  vocEvidenceNotes:
+    'Warranty claims for chalking and fading drove the request; 4 makers joined accelerated-weathering trials.',
+  technologyNewness: 'base',
+  marketNewness: 'base',
+  prismEvaluations: [
+    evaluation('proj-uv-stabilizer', 'Gate 3 Review (archived)', '2024-09-10T10:00:00Z', [
+      { id: 'rater-gl', name: 'Grace Liu', scores: [8, 8, 9, 8, 8, 9, 9] },
+    ]),
+  ],
+  financials: inputs({
+    devCost: 280000,
+    commercializationCost: 300000,
+    validationCost: 150000,
+    feasibilityCost: 50000,
+    discountRate: 0.05,
+    cashFlows: flows(1300000, 1900000, 2200000, 2200000, 2000000),
+    probabilityFeasibilitySuccess: 1,
+    probabilityDevelopmentSuccess: 1,
+    probabilityValidationSuccess: 1,
+    probabilityCommercialSuccess: 1,
+    resourcesRemaining: 100000,
+    resourcesRemainingUnit: 'dollars',
+    npvi: 0.06,
+  }),
+  gateDecisions: [
+    {
+      id: 'gd-uv-g5',
+      projectId: 'proj-uv-stabilizer',
+      gate: 5,
+      date: '2025-05-28',
+      decision: 'go',
+      mustMeetCriteria: [
+        { criterion: 'Customer spec approval', met: true },
+        { criterion: 'Production scale-up validated', met: true },
+        { criterion: 'Sales and technical service trained', met: true },
+      ],
+      shouldMeetCriteria: [{ criterion: 'First orders forecast', score: 9 }],
+      resourcesCommitted: true,
+      committedFTEs: 0.5,
+      committedBudget: 300000,
+      notes: 'Launch. Weathering data at 3,000 hours beat the incumbent package.',
+      decidedBy: 'Portfolio Review Board',
+    },
+  ],
+  tags: ['additive', 'uv', 'launched'],
+  createdAt: '2024-05-06T09:00:00Z',
+  updatedAt: '2026-06-30T09:00:00Z',
+  completedAt: '2026-06-30T09:00:00Z',
+  targetLaunchDate: '2025-05-01',
+  actualLaunchDate: '2025-06-02',
+  postLaunchReviewComplete: true,
+  hitRateMet: true,
+  customerQualifications: [
+    {
+      id: 'cq-uv-1',
+      customer: 'Outdoor-furniture maker',
+      stage: 'first-order',
+      trials: [{ id: 'lt-uv-1', date: '2025-01-15', grade: 'UV-5 Gray', result: 'pass' }],
+    },
+    {
+      id: 'cq-uv-2',
+      customer: 'Deck-board extruder',
+      stage: 'first-order',
+      trials: [{ id: 'lt-uv-2', date: '2025-03-20', grade: 'UV-5 Natural', result: 'pass' }],
+    },
+  ],
+  mrl: 10,
+  scaleUpStage: 'full-scale',
+  endMarkets: ['consumer', 'building-construction'],
+};
+
+const lowVocInterior: PrismProject = {
+  id: 'proj-low-voc-interior',
+  portfolioId: MATERIALS_PORTFOLIO_ID,
+  name: 'Low-Emission Interior Compound',
+  description:
+    'PP compound for door panels and consoles with low odor and fogging. Killed at the business case after the lead automaker chose an in-house grade.',
+  stage: 'business-case',
+  gateNumber: 3,
+  innovationType: 'incremental',
+  status: 'killed',
+  trl: 5,
+  processVariant: 'lite',
+  trackType: 'commercial',
+  sponsor: 'VP Mobility & Electrification',
+  lead: 'Ben Adeyemi',
+  teamMembers: [{ id: 'tm-ba', name: 'Ben Adeyemi', role: 'Project Leader', allocationPercent: 10 }],
+  stakeholders: [{ id: 'sh-oem', name: 'Automaker interior team', role: 'Lead Customer', influence: 'high' }],
+  technologyNewness: 'base',
+  marketNewness: 'familiar',
+  prismEvaluations: [
+    evaluation('proj-low-voc-interior', 'Gate 3 Review', '2026-03-18T10:00:00Z', [
+      { id: 'rater-ba', name: 'Ben Adeyemi', scores: [5, 5, 4, 6, 4, 7, 6] },
+    ]),
+  ],
+  financials: inputs({
+    devCost: 500000,
+    commercializationCost: 400000,
+    validationCost: 300000,
+    feasibilityCost: 80000,
+    discountRate: 0.05,
+    cashFlows: flows(400000, 900000, 1100000, 1100000),
+    probabilityFeasibilitySuccess: 1,
+    probabilityDevelopmentSuccess: 0.8,
+    probabilityValidationSuccess: 0.8,
+    probabilityCommercialSuccess: 0.25,
+    resourcesRemaining: 800000,
+    resourcesRemainingUnit: 'dollars',
+  }),
+  gateDecisions: [
+    {
+      id: 'gd-voc-g3',
+      projectId: 'proj-low-voc-interior',
+      gate: 3,
+      date: '2026-03-18',
+      decision: 'kill',
+      mustMeetCriteria: [
+        { criterion: 'Lab prototype meets target spec', met: true },
+        { criterion: 'Lead customer sampling agreed', met: false },
+        { criterion: 'Scale-up route defined', met: true },
+      ],
+      shouldMeetCriteria: [{ criterion: 'ECV above portfolio hurdle', score: 1 }],
+      resourcesCommitted: false,
+      notes: 'The lead automaker chose an in-house grade and Pc fell to 25%. Two FTEs move to the HFFR PA6 plant trials.',
+      prismEvaluationId: 'eval-proj-low-voc-interior',
+      decidedBy: 'Portfolio Review Board',
+    },
+  ],
+  tags: ['compound', 'automotive', 'killed'],
+  createdAt: '2025-08-11T09:00:00Z',
+  updatedAt: '2026-03-18T15:00:00Z',
+  killedAt: '2026-03-18T15:00:00Z',
+  archivedAt: '2026-03-18T15:00:00Z',
+  customerQualifications: [
+    {
+      id: 'cq-voc-1',
+      customer: 'Automaker interior team',
+      stage: 'lab-trial',
+      trials: [{ id: 'lt-voc-1', date: '2026-01-21', grade: 'LE-PP 20T', result: 'pass', note: 'Fogging and odor met spec' }],
+    },
+  ],
+  mrl: 5,
+  scaleUpStage: 'lab',
+  endMarkets: ['transportation'],
+  sustainability: ['safer-chemistry'],
+};
+
+export const MATERIALS_PROJECTS: PrismProject[] = [
+  pcrColor,
+  hffrNylon,
+  antimicrobial,
+  bioTpe,
+  longGlassPp,
+  laserMark,
+  chemRecycledPe,
+  strainPigment,
+  uvStabilizer,
+  lowVocInterior,
+].map((project) => ({ ...project, financials: calculateAllFinancials(project.financials, project.gateNumber) }));
+
+// ---------------------------------------------------------------------------
+// Ideas
+// ---------------------------------------------------------------------------
+
+export const MATERIALS_IDEAS: IdeaModel[] = [
+  {
+    id: 'idea-mat-001',
+    title: 'Recycled-Carbon-Fiber Nylon Compound',
+    description:
+      'Nylon 66 reinforced with reclaimed carbon fiber from aerospace scrap, for stiff, light drone and tool housings at a lower price than virgin carbon fiber.',
+    submittedBy: 'Applications Engineering',
+    submittedAt: '2026-09-02T09:00:00Z',
+    status: 'under-review',
+    score: 7.2,
+    reviewNotes: 'Promising. Check fiber-length consistency across scrap sources before Gate 1.',
+    reviewedAt: '2026-09-16T14:00:00Z',
+    reviewedBy: 'Innovation Team',
+    tags: ['compound', 'recycled-content'],
+    createdAt: '2026-09-02T09:00:00Z',
+    updatedAt: '2026-09-16T14:00:00Z',
+  },
+  {
+    id: 'idea-mat-002',
+    title: 'Sorter-Detectable Black Colorant',
+    description:
+      'Black colorant that near-infrared sorting lines can see, so black packaging stops going to landfill at recycling plants.',
+    submittedBy: 'Color Lab',
+    submittedAt: '2026-10-14T09:00:00Z',
+    status: 'submitted',
+    score: 6.9,
+    tags: ['color', 'design-for-recycling'],
+    createdAt: '2026-10-14T09:00:00Z',
+    updatedAt: '2026-10-14T09:00:00Z',
+  },
+  {
+    id: 'idea-mat-003',
+    title: 'Fluorine-Free Processing Aid',
+    description:
+      'Processing aid for blown film that removes melt fracture without fluoropolymers, ahead of PFAS restrictions.',
+    submittedBy: 'Technical Service',
+    submittedAt: '2026-11-20T09:00:00Z',
+    status: 'submitted',
+    tags: ['additive', 'safer-chemistry'],
+    createdAt: '2026-11-20T09:00:00Z',
+    updatedAt: '2026-11-20T09:00:00Z',
+  },
+];
+
+// ---------------------------------------------------------------------------
+// Portfolio
+// ---------------------------------------------------------------------------
+
+const MATERIALS_SETTINGS: PortfolioSettings = {
+  defaultDiscountRate: 0.05,
+  npviLookbackYears: 5,
+  psModel: DEFAULT_PS_MODEL,
+  strategicBuckets: [
+    { id: 'bucket-incremental', name: 'Incremental', targetAllocationPercent: 45, color: '#2563EB' },
+    { id: 'bucket-adjacent', name: 'Adjacent', targetAllocationPercent: 35, color: '#D97706' },
+    { id: 'bucket-transformational', name: 'Transformational', targetAllocationPercent: 15, color: '#7C3AED' },
+    { id: 'bucket-radical', name: 'Radical', targetAllocationPercent: 5, color: '#DB2777' },
+  ],
+  gateTemplates: {
+    '1': {
+      mustMeet: ['Fits a target end market', 'No restricted substances (REACH SVHC, PFAS)'],
+      shouldMeet: ['Market size adequate', 'Lab feasibility plausible', 'Sponsor named'],
+    },
+    '2': {
+      mustMeet: ['Voice-of-customer with ≥8 customers', 'Freedom to operate checked', 'Target spec agreed with a lead customer'],
+      shouldMeet: ['ECV positive', 'PRISM Ps ≥ 50%', 'Raw-material supply identified'],
+    },
+    '3': {
+      mustMeet: ['Lab prototype meets target spec', 'Lead customer sampling agreed', 'Scale-up route defined'],
+      shouldMeet: ['ECV above portfolio hurdle', 'PRISM Ps ≥ 60%', 'MRL ≥ 4'],
+    },
+    '4': {
+      mustMeet: ['Customer lab trials passed', 'Pilot batch in spec', 'Regulatory file complete (food contact, UL, ISO 10993 as needed)'],
+      shouldMeet: ['ECV exceeds hurdle', 'Plant trial scheduled', 'Margin target met'],
+    },
+    '5': {
+      mustMeet: ['Customer spec approval', 'Production scale-up validated', 'Sales and technical service trained'],
+      shouldMeet: ['First orders forecast', 'Launch budget approved'],
+    },
+  },
+  okrs: [
+    {
+      id: 'okr-circular',
+      objective: 'Grow circular-economy sales',
+      keyResults: [
+        '25% of new-product sales from recycled-content or bio-based grades by 2028',
+        'Three grades with third-party recycled-content certification',
+      ],
+    },
+    {
+      id: 'okr-electrify',
+      objective: 'Win in vehicle electrification',
+      keyResults: ['Two grades approved by Tier 1 battery-pack suppliers', 'Replace metal in three structural parts'],
+    },
+    {
+      id: 'okr-healthcare',
+      objective: 'Build a healthcare materials line',
+      keyResults: ['Two grades specified by device makers', 'ISO 10993 data on every healthcare grade'],
+    },
+    {
+      id: 'okr-speed',
+      objective: 'Qualify faster',
+      keyResults: ['Median sample-to-first-order under 9 months', 'Lab-trial pass rate above 70%'],
+    },
+  ],
+};
+
+export const MATERIALS_PORTFOLIO: Portfolio = {
+  id: MATERIALS_PORTFOLIO_ID,
+  name: 'Specialty Materials Portfolio (Demo)',
+  description:
+    'A fictional specialty-polymer portfolio: colorants, additives, engineered compounds, TPEs and recycled-content grades. Every company, product, person and number is invented.',
+  createdAt: '2026-01-01T00:00:00Z',
+  updatedAt: '2026-12-01T00:00:00Z',
+  strategicBuckets: MATERIALS_SETTINGS.strategicBuckets,
+  settings: MATERIALS_SETTINGS,
+};

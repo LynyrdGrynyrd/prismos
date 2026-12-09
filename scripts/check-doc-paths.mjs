@@ -33,6 +33,8 @@ function gitIgnores(path) {
 }
 
 const TOP_LEVEL = new Set(readdirSync(root).filter((name) => !name.startsWith('.') && name !== 'node_modules'));
+// Folders the ADR 0001 move emptied: a doc naming a path under them is stale, so they still count as roots.
+const REMOVED = new Set(['lib', 'store', 'types', 'components', 'hooks', 'data']);
 
 function candidates(markdown) {
   const found = [];
@@ -43,12 +45,12 @@ function candidates(markdown) {
 
 function asRepoPath({ text, fromDoc }, docDir) {
   if (/^[a-z]+:\/\//i.test(text) || text.startsWith('#') || text.startsWith('mailto:')) return null;
-  // Drop a trailing line number or anchor: lib/foo.ts:42, docs/x.md#section
+  // Drop a trailing line number or anchor: shared/lib/utils.ts:42, docs/x.md#section
   const path = text.replace(/#.*$/, '').replace(/:\d+(-\d+)?$/, '').replace(/\/$/, '');
   if (!path || /[\s*<>{}$|,]/.test(path)) return null; // commands, globs, placeholders, lists
   if (fromDoc) return relative(root, resolve(join(root, docDir), path));
   const first = path.split('/')[0];
-  if (!TOP_LEVEL.has(first) && !path.startsWith('./')) return null; // not a repo path
+  if (!TOP_LEVEL.has(first) && !REMOVED.has(first) && !path.startsWith('./')) return null; // not a repo path
   if (!path.includes('/') && !/\.[a-z]+$/i.test(path)) return null; // bare word, e.g. `lib`
   return path.replace(/^\.\//, '');
 }

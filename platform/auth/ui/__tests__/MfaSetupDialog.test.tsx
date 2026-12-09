@@ -1,0 +1,52 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { mockEnable, mockVerifyTotp, mockToastError, mockToastSuccess } = vi.hoisted(() => ({
+  mockEnable: vi.fn(),
+  mockVerifyTotp: vi.fn(),
+  mockToastError: vi.fn(),
+  mockToastSuccess: vi.fn(),
+}));
+
+vi.mock('@/platform/auth/auth-client', () => ({
+  authClient: { twoFactor: { enable: mockEnable, verifyTotp: mockVerifyTotp } },
+}));
+
+vi.mock('sonner', () => ({ toast: { error: mockToastError, success: mockToastSuccess } }));
+
+import { MfaSetupDialog } from '../MfaSetupDialog';
+
+describe('MfaSetupDialog', () => {
+  beforeEach(() => {
+    mockEnable.mockReset();
+    mockVerifyTotp.mockReset();
+    mockToastError.mockReset();
+    mockToastSuccess.mockReset();
+    mockEnable.mockResolvedValue({
+      data: { method: 'totp', totpURI: 'otpauth://totp/PrismOS?secret=JBSWY3DPEHPK3PXP' },
+      error: null,
+    });
+  });
+
+  // Better Auth's client resolves with { data: null, error } on a 4xx; it does not throw.
+  it('keeps two-factor off when the code is refused', async () => {
+    mockVerifyTotp.mockResolvedValue({
+      data: null,
+      error: { message: 'Invalid code', status: 401, statusText: 'UNAUTHORIZED' },
+    });
+    const user = userEvent.setup();
+    render(<MfaSetupDialog open onOpenChange={() => {}} />);
+
+    await user.click(screen.getByRole('button', { name: /generate secret/i }));
+    await user.type(await screen.findByLabelText(/verification code/i), '123456');
+    await user.click(screen.getByRole('button', { name: /verify & enable/i }));
+
+    await waitFor(() => {
+      expect(mockToastError).toHaveBeenCalledWith('Invalid code. Try again.');
+    });
+    expect(mockToastSuccess).not.toHaveBeenCalled();
+    expect(screen.queryByText(/save your backup codes/i)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/verification code/i)).toBeInTheDocument();
+  });
+});

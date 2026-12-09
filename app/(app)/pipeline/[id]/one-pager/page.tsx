@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { GateOnePager } from '@/components/pipeline/GateOnePager';
+import { GateOnePager } from '@/modules/gates/ui/GateOnePager';
 
 export const metadata: Metadata = {
   title: 'Gate One-Pager | PrismOS',

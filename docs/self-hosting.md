@@ -39,7 +39,7 @@ For localStorage mode, skip `setup` and `db:migrate`.
 `docker compose up` does not work yet:
 
 - The `deps` stage runs `npm ci --omit=dev`, but `next build` needs devDependencies (`@tailwindcss/postcss`, `typescript`).
-- `start.js` requires `lib/env-check.ts` and `db/migrate.ts`, which plain Node cannot load and the image does not contain.
+- `start.js` requires `platform/runtime/env-check.ts` and `db/migrate.ts`, which plain Node cannot load and the image does not contain.
 - `NEXT_PUBLIC_AUTH_ENABLED` is fixed when the app is built, so setting it in `docker-compose.yml` at run time does nothing.
 
 ### Node
@@ -83,7 +83,7 @@ WebAuthn/passkeys only work on secure origins. `BETTER_AUTH_URL` must be `https:
 
 ## 5. localStorage to DB Migration
 
-When DB mode is first enabled, PrismOS automatically migrates existing localStorage data to the database on the first authenticated session. This happens transparently via `lib/migrate-localstorage.ts` — no manual steps required.
+When DB mode is first enabled, PrismOS automatically migrates existing localStorage data to the database on the first authenticated session. This happens transparently via `composition/data/migrate-localstorage.ts` — no manual steps required.
 
 ---
 

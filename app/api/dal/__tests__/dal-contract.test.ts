@@ -1,0 +1,553 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { createClient } from '@libsql/client';
+import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type * as schema from '@/db/schema';
+
+const state = vi.hoisted(() => ({
+  db: null as unknown,
+}));
+
+vi.mock('@/db/client', () => ({
+  getDb: () => state.db,
+}));
+
+vi.mock('@/app/api/dal/_helpers', () => ({
+  requireAuth: vi.fn(async () => ({ userId: 'u1', role: 'director' })),
+  requireDirector: vi.fn(async () => ({
+    user: { userId: 'u1', role: 'director' },
+    error: null,
+  })),
+  requirePermission: vi.fn(async () => ({
+    user: { userId: 'u1', role: 'director' },
+    error: null,
+  })),
+}));
+
+import type { DataAccessLayer } from '@/composition/data/dal';
+import { localStorageDAL } from '@/composition/data/dal-client';
+import { createApiDAL } from '@/composition/data/dal-api';
+import { createDrizzleDAL } from '@/composition/data/dal-server';
+import * as dbSchema from '@/db/schema';
+import { DEMO_IDEAS, DEMO_PORTFOLIO, DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
+import type { PrismProject } from '@/modules/projects/model/prism-project';
+import type { IdeaModel } from '@/modules/ideas/model/idea-model';
+import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
+import type { Scenario } from '@/modules/scenarios/model/scenario';
+import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
+import type { Portfolio } from '@/modules/portfolio/model/prism-portfolio';
+import { GET as projectsGet, POST as projectsPost } from '@/app/api/dal/projects/route';
+import {
+  GET as projectGetById,
+  PATCH as projectPatchById,
+  DELETE as projectDeleteById,
+} from '@/app/api/dal/projects/[id]/route';
+import { GET as ideasGet, POST as ideasPost } from '@/app/api/dal/ideas/route';
+import {
+  PATCH as ideaPatchById,
+  DELETE as ideaDeleteById,
+} from '@/app/api/dal/ideas/[id]/route';
+import { GET as gateReviewsGet, POST as gateReviewsPost } from '@/app/api/dal/gate-reviews/route';
+import {
+  PATCH as gateReviewPatchById,
+  DELETE as gateReviewDeleteById,
+} from '@/app/api/dal/gate-reviews/[id]/route';
+import { GET as scenariosGet, POST as scenariosPost } from '@/app/api/dal/scenarios/route';
+import {
+  PATCH as scenarioPatchById,
+  DELETE as scenarioDeleteById,
+} from '@/app/api/dal/scenarios/[id]/route';
+import {
+  GET as postLaunchReviewsGet,
+  POST as postLaunchReviewsPost,
+} from '@/app/api/dal/post-launch-reviews/route';
+import {
+  PATCH as postLaunchReviewPatchById,
+  DELETE as postLaunchReviewDeleteById,
+} from '@/app/api/dal/post-launch-reviews/[id]/route';
+import { GET as portfolioGet, PUT as portfolioPut } from '@/app/api/dal/portfolio/route';
+import { GET as settingsGet, PUT as settingsPut } from '@/app/api/dal/settings/route';
+
+type Db = LibSQLDatabase<typeof schema>;
+type AdapterHarness = { dal: DataAccessLayer; cleanup?: () => void | Promise<void> };
+
+const migrationPath = path.resolve(process.cwd(), 'drizzle/0000_little_hammerhead.sql');
+const migrationSql = fs.readFileSync(migrationPath, 'utf-8');
+
+function clone<T>(value: T): T {
+  return structuredClone(value);
+}
+
+function withProjectId(project: PrismProject, id: string, name: string): PrismProject {
+  return {
+    ...clone(project),
+    id,
+    name,
+    createdAt: '2026-04-10T00:00:00.000Z',
+    updatedAt: '2026-04-10T00:00:00.000Z',
+  };
+}
+
+const projectA = withProjectId(DEMO_PROJECTS[0]!, 'contract-project-a', 'Contract Project A');
+const projectB = withProjectId(DEMO_PROJECTS[1]!, 'contract-project-b', 'Contract Project B');
+
+const ideaA: IdeaModel = {
+  ...clone(DEMO_IDEAS[0]!),
+  id: 'contract-idea-a',
+  title: 'Contract Idea A',
+  status: 'submitted',
+  submittedAt: '2026-04-10T00:00:00.000Z',
+  createdAt: '2026-04-10T00:00:00.000Z',
+  updatedAt: '2026-04-10T00:00:00.000Z',
+};
+
+const gateReviewA: GateReviewRecord = {
+  id: 'contract-gate-review-a',
+  projectId: projectA.id,
+  gateNumber: 3,
+  reviewDate: '2026-04-10T00:00:00.000Z',
+  attendees: [{ id: 'att-1', name: 'Alice', role: 'Director', signedOff: true }],
+  deliverables: [{ id: 'del-1', label: 'Business case', required: true, complete: true }],
+  decision: 'go',
+  rationale: 'Ready to proceed',
+  createdAt: '2026-04-10T00:00:00.000Z',
+  updatedAt: '2026-04-10T00:00:00.000Z',
+};
+
+const gateReviewB: GateReviewRecord = {
+  ...clone(gateReviewA),
+  id: 'contract-gate-review-b',
+  projectId: projectB.id,
+  decision: 'hold',
+  rationale: 'Need more validation',
+};
+
+const scenarioA: Scenario = {
+  id: 'contract-scenario-a',
+  name: 'Contract Scenario A',
+  includedProjectIds: [projectA.id],
+  resourceConstraint: 1000000,
+  resourceUnit: 'dollars',
+  createdAt: '2026-04-10T00:00:00.000Z',
+  updatedAt: '2026-04-10T00:00:00.000Z',
+};
+
+const postLaunchReviewA: PostLaunchReview = {
+  id: 'contract-post-launch-a',
+  projectId: projectA.id,
+  actualRevenue12m: 1_200_000,
+  projectedRevenue12m: 1_000_000,
+  actualTotalCost: 450_000,
+  projectedTotalCost: 400_000,
+  actualLaunchDate: '2026-03-01',
+  targetLaunchDate: '2026-02-15',
+  metFinancialObjectives: true,
+  lessonsLearned: 'Strong launch planning helped.',
+  lessonTags: ['launch', 'planning'],
+  reviewedBy: 'Alice Director',
+  reviewedAt: '2026-04-10T00:00:00.000Z',
+  createdAt: '2026-04-10T00:00:00.000Z',
+  updatedAt: '2026-04-10T00:00:00.000Z',
+};
+
+const postLaunchReviewB: PostLaunchReview = {
+  ...clone(postLaunchReviewA),
+  id: 'contract-post-launch-b',
+  projectId: projectB.id,
+  metFinancialObjectives: false,
+  reviewedBy: 'Bob Evaluator',
+};
+
+const portfolioA: Portfolio = {
+  ...clone(DEMO_PORTFOLIO),
+  id: 'contract-portfolio-a',
+  name: 'Contract Portfolio A',
+  description: 'Portfolio used for DAL contract tests',
+  createdAt: '2026-04-10T00:00:00.000Z',
+  updatedAt: '2026-04-10T00:00:00.000Z',
+};
+
+function normalizeProject(project: PrismProject | null) {
+  if (!project) return null;
+  return {
+    id: project.id,
+    name: project.name,
+    description: project.description,
+    status: project.status,
+    stage: project.stage,
+    processVariant: project.processVariant,
+    trackType: project.trackType,
+    trl: project.trl,
+    innovationType: project.innovationType,
+    gateNumber: project.gateNumber,
+    tags: project.tags,
+    teamMembers: project.teamMembers,
+  };
+}
+
+function normalizeIdea(idea: IdeaModel | null) {
+  if (!idea) return null;
+  return {
+    id: idea.id,
+    title: idea.title,
+    description: idea.description,
+    submittedBy: idea.submittedBy,
+    status: idea.status,
+    tags: idea.tags ?? [],
+  };
+}
+
+function normalizeGateReview(review: GateReviewRecord | null) {
+  if (!review) return null;
+  return {
+    id: review.id,
+    projectId: review.projectId,
+    gateNumber: review.gateNumber,
+    decision: review.decision,
+    rationale: review.rationale,
+    attendees: review.attendees,
+    deliverables: review.deliverables,
+  };
+}
+
+function normalizeScenario(scenario: Scenario | null) {
+  if (!scenario) return null;
+  return {
+    id: scenario.id,
+    name: scenario.name,
+    includedProjectIds: scenario.includedProjectIds,
+    resourceConstraint: scenario.resourceConstraint,
+    resourceUnit: scenario.resourceUnit,
+  };
+}
+
+function normalizePostLaunchReview(review: PostLaunchReview | null) {
+  if (!review) return null;
+  return {
+    id: review.id,
+    projectId: review.projectId,
+    metFinancialObjectives: review.metFinancialObjectives,
+    reviewedBy: review.reviewedBy,
+    lessonTags: review.lessonTags ?? [],
+    actualRevenue12m: review.actualRevenue12m,
+    projectedRevenue12m: review.projectedRevenue12m,
+  };
+}
+
+function normalizePortfolio(portfolio: Portfolio | null) {
+  if (!portfolio) return null;
+  return {
+    id: portfolio.id,
+    name: portfolio.name,
+    description: portfolio.description,
+    settings: portfolio.settings,
+    strategicBuckets: portfolio.strategicBuckets,
+  };
+}
+
+async function createInMemoryDb(): Promise<Db> {
+  const client = createClient({ url: ':memory:' });
+  const statements = migrationSql
+    .split('--> statement-breakpoint')
+    .map((statement) => statement.trim())
+    .filter(Boolean);
+
+  for (const statement of statements) {
+    await client.execute(statement);
+  }
+
+  return drizzle(client, { schema: dbSchema });
+}
+
+function routeContext(id: string) {
+  return { params: Promise.resolve({ id }) };
+}
+
+async function dispatchApiRequest(input: RequestInfo | URL, init?: RequestInit) {
+  const request =
+    input instanceof Request
+      ? input
+      : new Request(new URL(typeof input === 'string' ? input : input.toString(), 'http://localhost'), init);
+
+  const url = new URL(request.url);
+  const { pathname } = url;
+
+  if (pathname === '/api/dal/projects' && request.method === 'GET') return projectsGet(request);
+  if (pathname === '/api/dal/projects' && request.method === 'POST') return projectsPost(request);
+  if (pathname.startsWith('/api/dal/projects/') && request.method === 'GET') {
+    return projectGetById(request, routeContext(pathname.split('/').pop() ?? ''));
+  }
+  if (pathname.startsWith('/api/dal/projects/') && request.method === 'PATCH') {
+    return projectPatchById(request, routeContext(pathname.split('/').pop() ?? ''));
+  }
+  if (pathname.startsWith('/api/dal/projects/') && request.method === 'DELETE') {
+    return projectDeleteById(request, routeContext(pathname.split('/').pop() ?? ''));
+  }
+
+  if (pathname === '/api/dal/ideas' && request.method === 'GET') return ideasGet(request);
+  if (pathname === '/api/dal/ideas' && request.method === 'POST') return ideasPost(request);
+  if (pathname.startsWith('/api/dal/ideas/') && request.method === 'PATCH') {
+    return ideaPatchById(request, routeContext(pathname.split('/').pop() ?? ''));
+  }
+  if (pathname.startsWith('/api/dal/ideas/') && request.method === 'DELETE') {
+    return ideaDeleteById(request, routeContext(pathname.split('/').pop() ?? ''));
+  }
+
+  if (pathname === '/api/dal/gate-reviews' && request.method === 'GET') return gateReviewsGet(request);
+  if (pathname === '/api/dal/gate-reviews' && request.method === 'POST') return gateReviewsPost(request);
+  if (pathname.startsWith('/api/dal/gate-reviews/') && request.method === 'PATCH') {
+    return gateReviewPatchById(request, routeContext(pathname.split('/').pop() ?? ''));
+  }
+  if (pathname.startsWith('/api/dal/gate-reviews/') && request.method === 'DELETE') {
+    return gateReviewDeleteById(request, routeContext(pathname.split('/').pop() ?? ''));
+  }
+
+  if (pathname === '/api/dal/scenarios' && request.method === 'GET') return scenariosGet(request);
+  if (pathname === '/api/dal/scenarios' && request.method === 'POST') return scenariosPost(request);
+  if (pathname.startsWith('/api/dal/scenarios/') && request.method === 'PATCH') {
+    return scenarioPatchById(request, routeContext(pathname.split('/').pop() ?? ''));
+  }
+  if (pathname.startsWith('/api/dal/scenarios/') && request.method === 'DELETE') {
+    return scenarioDeleteById(request, routeContext(pathname.split('/').pop() ?? ''));
+  }
+
+  if (pathname === '/api/dal/post-launch-reviews' && request.method === 'GET') {
+    return postLaunchReviewsGet(request);
+  }
+  if (pathname === '/api/dal/post-launch-reviews' && request.method === 'POST') {
+    return postLaunchReviewsPost(request);
+  }
+  if (pathname.startsWith('/api/dal/post-launch-reviews/') && request.method === 'PATCH') {
+    return postLaunchReviewPatchById(request, routeContext(pathname.split('/').pop() ?? ''));
+  }
+  if (pathname.startsWith('/api/dal/post-launch-reviews/') && request.method === 'DELETE') {
+    return postLaunchReviewDeleteById(request, routeContext(pathname.split('/').pop() ?? ''));
+  }
+
+  if (pathname === '/api/dal/portfolio' && request.method === 'GET') return portfolioGet(request);
+  if (pathname === '/api/dal/portfolio' && request.method === 'PUT') return portfolioPut(request);
+
+  if (pathname === '/api/dal/settings' && request.method === 'GET') return settingsGet(request);
+  if (pathname === '/api/dal/settings' && request.method === 'PUT') return settingsPut(request);
+
+  throw new Error(`Unhandled DAL API request: ${request.method} ${pathname}`);
+}
+
+const adapterFactories = [
+  {
+    name: 'localStorage DAL',
+    create: async (): Promise<AdapterHarness> => {
+      window.localStorage.clear();
+      return {
+        dal: localStorageDAL,
+        cleanup: () => {
+          window.localStorage.clear();
+        },
+      };
+    },
+  },
+  {
+    name: 'Drizzle DAL',
+    create: async (): Promise<AdapterHarness> => ({
+      dal: createDrizzleDAL(await createInMemoryDb()),
+    }),
+  },
+  {
+    name: 'API DAL',
+    create: async (): Promise<AdapterHarness> => {
+      state.db = await createInMemoryDb();
+      vi.stubGlobal('fetch', vi.fn(dispatchApiRequest));
+      return {
+        dal: createApiDAL(),
+        cleanup: () => {
+          state.db = null;
+          vi.unstubAllGlobals();
+        },
+      };
+    },
+  },
+] as const;
+
+describe.each(adapterFactories)('$name contract', ({ create }) => {
+  let harness: AdapterHarness;
+
+  beforeEach(async () => {
+    harness = await create();
+  });
+
+  afterEach(async () => {
+    await harness.cleanup?.();
+  });
+
+  it('round-trips projects, including bulkCreate', async () => {
+    const { dal } = harness;
+
+    expect(await dal.projects.list()).toEqual([]);
+
+    await dal.projects.create(clone(projectA));
+    expect(normalizeProject(await dal.projects.get(projectA.id))).toEqual(normalizeProject(projectA));
+
+    await dal.projects.update(projectA.id, { name: 'Contract Project A Updated' });
+    expect((await dal.projects.get(projectA.id))?.name).toBe('Contract Project A Updated');
+
+    await dal.projects.bulkCreate([clone(projectB)]);
+    expect((await dal.projects.list()).map((project) => project.id)).toEqual([projectA.id, projectB.id]);
+
+    await dal.projects.delete(projectA.id);
+    expect(await dal.projects.get(projectA.id)).toBeNull();
+    expect((await dal.projects.list()).map((project) => project.id)).toEqual([projectB.id]);
+  });
+
+  it('round-trips ideas', async () => {
+    const { dal } = harness;
+
+    await dal.ideas.create(clone(ideaA));
+    expect(normalizeIdea(await dal.ideas.get(ideaA.id))).toEqual(normalizeIdea(ideaA));
+
+    await dal.ideas.update(ideaA.id, { status: 'under-review', reviewNotes: 'Looks promising' });
+    expect((await dal.ideas.get(ideaA.id))?.status).toBe('under-review');
+
+    await dal.ideas.delete(ideaA.id);
+    expect(await dal.ideas.get(ideaA.id)).toBeNull();
+    expect(await dal.ideas.list()).toEqual([]);
+  });
+
+  it('round-trips gate reviews, including listByProject and get', async () => {
+    const { dal } = harness;
+
+    await dal.projects.bulkCreate([clone(projectA), clone(projectB)]);
+    await dal.gateReviews.create(clone(gateReviewA));
+    await dal.gateReviews.create(clone(gateReviewB));
+
+    expect(normalizeGateReview(await dal.gateReviews.get(gateReviewA.id))).toEqual(
+      normalizeGateReview(gateReviewA),
+    );
+    expect((await dal.gateReviews.list()).map((review) => review.id)).toEqual([
+      gateReviewA.id,
+      gateReviewB.id,
+    ]);
+    expect((await dal.gateReviews.listByProject(projectA.id)).map((review) => review.id)).toEqual([
+      gateReviewA.id,
+    ]);
+
+    await dal.gateReviews.update(gateReviewA.id, { decision: 'hold' });
+    expect((await dal.gateReviews.get(gateReviewA.id))?.decision).toBe('hold');
+
+    await dal.gateReviews.delete(gateReviewA.id);
+    expect(await dal.gateReviews.get(gateReviewA.id)).toBeNull();
+  });
+
+  it('round-trips scenarios', async () => {
+    const { dal } = harness;
+
+    await dal.projects.bulkCreate([clone(projectA), clone(projectB)]);
+    await dal.scenarios.create(clone(scenarioA));
+    expect(normalizeScenario(await dal.scenarios.get(scenarioA.id))).toEqual(normalizeScenario(scenarioA));
+
+    await dal.scenarios.update(scenarioA.id, {
+      name: 'Contract Scenario A Updated',
+      includedProjectIds: [projectA.id, projectB.id],
+    });
+    const updated = await dal.scenarios.get(scenarioA.id);
+    expect(updated?.name).toBe('Contract Scenario A Updated');
+    expect(updated?.includedProjectIds).toEqual([projectA.id, projectB.id]);
+
+    await dal.scenarios.delete(scenarioA.id);
+    expect(await dal.scenarios.get(scenarioA.id)).toBeNull();
+  });
+
+  it('round-trips post-launch reviews, including listByProject and get', async () => {
+    const { dal } = harness;
+
+    await dal.projects.bulkCreate([clone(projectA), clone(projectB)]);
+    await dal.postLaunchReviews.create(clone(postLaunchReviewA));
+    await dal.postLaunchReviews.create(clone(postLaunchReviewB));
+
+    expect(normalizePostLaunchReview(await dal.postLaunchReviews.get(postLaunchReviewA.id))).toEqual(
+      normalizePostLaunchReview(postLaunchReviewA),
+    );
+    expect((await dal.postLaunchReviews.list()).map((review) => review.id)).toEqual([
+      postLaunchReviewA.id,
+      postLaunchReviewB.id,
+    ]);
+    expect(
+      (await dal.postLaunchReviews.listByProject(projectA.id)).map((review) => review.id),
+    ).toEqual([postLaunchReviewA.id]);
+
+    await dal.postLaunchReviews.update(postLaunchReviewA.id, { metFinancialObjectives: false });
+    expect((await dal.postLaunchReviews.get(postLaunchReviewA.id))?.metFinancialObjectives).toBe(
+      false,
+    );
+
+    await dal.postLaunchReviews.delete(postLaunchReviewA.id);
+    expect(await dal.postLaunchReviews.get(postLaunchReviewA.id)).toBeNull();
+  });
+
+  it('round-trips the portfolio singleton', async () => {
+    const { dal } = harness;
+
+    expect(await dal.portfolio.get()).toBeNull();
+
+    await dal.portfolio.upsert(clone(portfolioA));
+    const loaded = await dal.portfolio.get();
+
+    expect(normalizePortfolio(loaded)).toEqual(normalizePortfolio(portfolioA));
+  });
+
+  it('round-trips allowed settings values', async () => {
+    const { dal } = harness;
+
+    await dal.settings.set('prismos-migration-done', true);
+    expect(await dal.settings.get('prismos-migration-done')).toBe(true);
+  });
+});
+
+// DB mode stores selected project columns only (docs/self-hosting.md), so these
+// optional commercialization fields are a localStorage contract.
+describe('localStorage DAL commercialization fields', () => {
+  afterEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('round-trips qualifications, MRL, end markets, sustainability and OKRs', async () => {
+    window.localStorage.clear();
+    const project: PrismProject = {
+      ...clone(projectA),
+      customerQualifications: [
+        {
+          id: 'cq-1',
+          customer: 'Tier 1 film converter',
+          stage: 'plant-trial',
+          trials: [{ id: 'lt-1', date: '2026-03-02', grade: 'Grade A', result: 'pass', note: 'Met haze spec' }],
+        },
+      ],
+      mrl: 6,
+      scaleUpStage: 'first-production',
+      endMarkets: ['packaging'],
+      sustainability: ['recycled-content'],
+      okrIds: ['okr-1'],
+    };
+    const portfolio: Portfolio = {
+      ...clone(portfolioA),
+      settings: {
+        ...clone(portfolioA.settings),
+        okrs: [{ id: 'okr-1', objective: 'Grow circular revenue', keyResults: ['Two recycled-content launches'] }],
+      },
+    };
+
+    await localStorageDAL.projects.create(project);
+    await localStorageDAL.portfolio.upsert(portfolio);
+
+    expect(await localStorageDAL.projects.get(project.id)).toMatchObject({
+      customerQualifications: project.customerQualifications,
+      mrl: 6,
+      scaleUpStage: 'first-production',
+      endMarkets: ['packaging'],
+      sustainability: ['recycled-content'],
+      okrIds: ['okr-1'],
+    });
+    expect((await localStorageDAL.portfolio.get())?.settings.okrs).toEqual(portfolio.settings.okrs);
+  });
+});

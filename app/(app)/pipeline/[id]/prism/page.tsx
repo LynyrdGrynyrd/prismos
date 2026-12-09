@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { PrismScoringView } from '@/components/prism/PrismScoringView';
+import { PrismScoringView } from '@/modules/prism/ui/PrismScoringView';
 
 export const metadata: Metadata = {
   title: 'PRISM Scoring | PrismOS',

@@ -10,8 +10,8 @@
  */
 
 import { getDb, isDbMode } from './client';
-import { createDrizzleDAL } from '@/lib/dal-server';
-import { DEMO_PORTFOLIO, DEMO_PROJECTS, DEMO_IDEAS } from '@/data/demo-portfolio';
+import { createDrizzleDAL } from '@/composition/data/dal-server';
+import { DEMO_PORTFOLIO, DEMO_PROJECTS, DEMO_IDEAS } from '@/composition/demo/demo-portfolio';
 
 async function seed(): Promise<void> {
   if (!isDbMode()) {

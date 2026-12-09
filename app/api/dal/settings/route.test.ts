@@ -16,7 +16,7 @@ vi.mock('@/db/client', () => ({
   getDb: vi.fn(() => ({})),
 }));
 
-vi.mock('@/lib/dal-server', () => ({
+vi.mock('@/composition/data/dal-server', () => ({
   createDrizzleDAL: vi.fn(() => ({
     settings: {
       get: mockGet,

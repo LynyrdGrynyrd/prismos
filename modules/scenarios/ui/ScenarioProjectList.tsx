@@ -1,0 +1,162 @@
+'use client';
+
+import { useState } from 'react';
+import { optimizePortfolio } from '@/modules/scenarios/model/scenario-engine';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Checkbox } from '@/shared/ui/checkbox';
+import { Label } from '@/shared/ui/label';
+import { SlidersHorizontal, CheckSquare, Square } from 'lucide-react';
+import type { InnovationType, PrismProject } from '@/modules/projects/model';
+
+const INNOVATION_TYPE_LABELS: Record<InnovationType, string> = {
+  incremental: 'Incremental',
+  adjacent: 'Adjacent',
+  transformational: 'Transformational',
+  radical: 'Radical',
+};
+
+const INNOVATION_TYPE_ORDER: InnovationType[] = [
+  'incremental',
+  'adjacent',
+  'transformational',
+  'radical',
+];
+
+interface ScenarioProjectListProps {
+  activeProjects: PrismProject[];
+  includedIds: string[];
+  onToggle: (projectId: string) => void;
+  onSetAll: (ids: string[]) => void;
+}
+
+export function ScenarioProjectList({
+  activeProjects,
+  includedIds,
+  onToggle,
+  onSetAll,
+}: ScenarioProjectListProps) {
+  const [constraintInput, setConstraintInput] = useState('');
+  const [showOptimize, setShowOptimize] = useState(false);
+
+  const grouped = INNOVATION_TYPE_ORDER.reduce<Record<InnovationType, typeof activeProjects>>(
+    (acc, type) => {
+      acc[type] = activeProjects.filter((p) => p.innovationType === type);
+      return acc;
+    },
+    { incremental: [], adjacent: [], transformational: [], radical: [] },
+  );
+
+  const allIds = activeProjects.map((p) => p.id);
+  const includedSet = new Set(includedIds);
+
+  function handleSelectAll() {
+    onSetAll(allIds);
+  }
+
+  function handleDeselectAll() {
+    onSetAll([]);
+  }
+
+  function handleOptimize() {
+    const constraint = parseFloat(constraintInput);
+    if (isNaN(constraint) || constraint <= 0) return;
+    const optimized = optimizePortfolio(activeProjects, constraint);
+    onSetAll(optimized);
+    setShowOptimize(false);
+    setConstraintInput('');
+  }
+
+  return (
+    <Card className="border-border/60 shadow-sm h-full">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold">Projects</h2>
+          <div className="flex items-center gap-1">
+            <Button variant="ghost" size="sm" onClick={handleSelectAll} className="h-7 px-2 text-xs">
+              <CheckSquare className="h-3 w-3 mr-1" />
+              All
+            </Button>
+            <Button variant="ghost" size="sm" onClick={handleDeselectAll} className="h-7 px-2 text-xs">
+              <Square className="h-3 w-3 mr-1" />
+              None
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowOptimize((v) => !v)}
+              className="h-7 px-2 text-xs"
+              aria-expanded={showOptimize}
+              aria-controls="optimize-panel"
+            >
+              <SlidersHorizontal className="h-3 w-3 mr-1" />
+              Optimize
+            </Button>
+          </div>
+        </div>
+        {showOptimize && (
+          <div id="optimize-panel" className="flex items-center gap-2">
+            <Label htmlFor="resource-constraint" className="sr-only">
+              Resource constraint in dollars
+            </Label>
+            <Input
+              id="resource-constraint"
+              type="number"
+              min={0}
+              placeholder="Resource constraint ($)"
+              value={constraintInput}
+              onChange={(e) => setConstraintInput(e.target.value)}
+              className="h-8 text-sm"
+            />
+            <Button size="sm" onClick={handleOptimize} className="h-8 shrink-0">
+              Run
+            </Button>
+          </div>
+        )}
+      </CardHeader>
+      <CardContent className="space-y-4 overflow-y-auto max-h-[600px]">
+        {activeProjects.length === 0 && (
+          <p className="text-sm text-muted-foreground">No active projects found.</p>
+        )}
+        {INNOVATION_TYPE_ORDER.map((type) => {
+          const projects = grouped[type];
+          if (projects.length === 0) return null;
+          return (
+            <div key={type}>
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">
+                {INNOVATION_TYPE_LABELS[type]}
+              </p>
+              <div className="space-y-2">
+                {projects.map((project) => {
+                  const checked = includedSet.has(project.id);
+                  return (
+                    <div key={project.id} className="flex items-start gap-2">
+                      <Checkbox
+                        id={`project-${project.id}`}
+                        checked={checked}
+                        onCheckedChange={() => onToggle(project.id)}
+                        className="mt-0.5"
+                      />
+                      <Label
+                        htmlFor={`project-${project.id}`}
+                        className="text-sm leading-snug cursor-pointer font-normal"
+                      >
+                        {project.name}
+                        {project.financials.ecv !== null && (
+                          <span className="ml-1.5 text-xs text-muted-foreground">
+                            ${(project.financials.ecv / 1_000_000).toFixed(1)}M ECV
+                          </span>
+                        )}
+                      </Label>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </CardContent>
+    </Card>
+  );
+}

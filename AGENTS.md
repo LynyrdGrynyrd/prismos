@@ -26,7 +26,7 @@ A new test must fail without your change: break the code once and watch it go re
 
 These rules protect financial results. A mistake here is a wrong ECV shown to a user.
 
-- **ECV depends on the gate.** Call `calculateAllFinancials(financials, gateNumber)`; it dispatches through `calculateEcvForGate` (`lib/financial-calculator.ts`). There is no single "standard ECV".
+- **ECV depends on the gate.** Call `calculateAllFinancials(financials, gateNumber)`; it dispatches through `calculateEcvForGate` (`modules/financials/model/financial-calculator.ts`). There is no single "standard ECV".
 
   | Gate | ECV |
   |-|-|
@@ -39,17 +39,18 @@ These rules protect financial results. A mistake here is a wrong ECV shown to a 
   `Pt = Pd × Pv` and `Ps = Pc × Pt`. `ecv` is `number | null`, so handle the null and never show $0 for Gate 1.
 - **Pc is not Ps.** Pc (`probabilityCommercialSuccess`) is an ECV input. Ps (`probabilityOverallSuccess`) is derived. Putting PRISM's Ps where Pc belongs doubles the error in ECV.
 - **PI = ECV / `resourcesRemaining`**, the investment still to be made. Never divide by the total budget.
-- **Ps from PRISM is an approximation.** The default model is the lookup table `DEFAULT_PS_MODEL` (`data/constants.ts`). Show this disclaimer near any Ps: "Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed." The old AI-PRISM coefficients are deprecated (lint rejects them).
+- **Ps from PRISM is an approximation.** The default model is the lookup table `DEFAULT_PS_MODEL` (`modules/prism/model/ps-model.ts`). Show this disclaimer near any Ps: "Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed." The old AI-PRISM coefficients are deprecated (lint rejects them).
 - **Cite Cooper.** Every function that implements a Cooper formula carries a JSDoc `@see` naming the source paper.
-- **Robo-Picker is the regression guard.** The Gate 3 fixture ($1,112,500) in `lib/__tests__/financial-calculator.test.ts` must stay, and every ECV function needs a case that matches it.
+- **Robo-Picker is the regression guard.** The Gate 3 fixture ($1,112,500) in `modules/financials/model/__tests__/financial-calculator.test.ts` must stay, and every ECV function needs a case that matches it.
 - **Derived values are never edited by hand.** Stored PV, ECV and PI are re-derived on load and after every edit.
 
 ## Architecture rules
 
-- **One way to save.** Slices load and save only through the DAL (`lib/dal.ts`). A project changes only through `updateProject` or `editProject` (`store/prism-project-write.ts`), which apply `settleProject` (`lib/project-lifecycle.ts`). Other records go through `persist()`. Lint stops slices from touching localStorage.
-- **`lib/` is pure.** No side effects, and no imports from `store/` or `components/` (lint-enforced; `lib/shared-data-client.ts` is the one exception). Feature-local helpers live with the feature, as `components/prism/canvas-validation.ts` does.
-- **Types and schemas together.** Every interface in `types/` has a Zod schema in the same file. Parse unknown data once, at the DAL boundary, and pass typed values inward.
-- **Store.** One slice per file in `store/`. Mutate only inside Immer producers. Select with `useShallow` when a selector returns a new object or array.
+- **Modules.** The code is a modular monolith (`docs/architecture/adr-0001-modular-monolith.md`). Features live in `modules/<name>/` with `model/` (types, schemas, pure logic), `state/` (the slice) and `ui/`. `composition/` wires them (root store, DAL, providers, shell, demo data, settings page), `platform/` holds auth and runtime checks, `shared/` the design system and generic helpers, and `app/` the routes. A model imports only the models above it in `scripts/module-order.mjs`. Another module's model or state is imported through its `index.ts` (add the export there); UI files are imported by path. Lint and `npm run lint:graph` enforce the rules.
+- **One way to save.** Slices load and save only through the DAL (`composition/data/dal.ts`). A project changes only through `updateProject` or `editProject` (`modules/projects/state/prism-project-write.ts`), which apply `settleProject` (`modules/projects/model/project-lifecycle.ts`). Other records go through `persist()`. Lint stops slices from touching localStorage.
+- **Models are pure.** No side effects, and no imports from state, UI or composition (lint-enforced). Feature-local helpers live with the feature, as `modules/prism/ui/canvas-validation.ts` does.
+- **Types and schemas together.** Every interface in a module's `model/` has a Zod schema in the same file. Parse unknown data once, at the DAL boundary, and pass typed values inward.
+- **Store.** One slice per file in a module's `state/`; the root store is `composition/store/index.ts`. Mutate only inside Immer producers. Select with `useShallow` when a selector returns a new object or array.
 - **CSP.** `proxy.ts` (Next 16's name for middleware) sends a nonce CSP, which needs every page rendered per request. `app/layout.tsx` reads the nonce for that reason, so keep it.
 - **DB mode** (Drizzle + libsql, Better Auth) is experimental; `docs/self-hosting.md` lists what works. localStorage mode is the default and the one to keep working. A schema change needs a migration in `drizzle/` (`npx drizzle-kit generate`), applied with `npm run db:migrate`. When drizzle-kit rebuilds a SQLite table, its `INSERT ... SELECT` reads the new column names from the old table: check it by migrating a copy of an older database (`drizzle/0001_better_auth_1_7.sql` shows the fix). Better Auth answers 500 on the first auth request when its tables don't match.
 
@@ -65,8 +66,8 @@ These rules protect financial results. A mistake here is a wrong ECV shown to a 
 
 Urban Institute and Jonathan Schwabish practice, applied in Recharts 3.
 
-- **Frame every chart** in `ChartFrame` (`components/shared/ChartFrame.tsx`). The title states the finding and is computed from the data ("8 Active, Most in Development", not "Stage Funnel"). Units go in the subtitle or an axis title. Notes only carry method, exclusions or disclaimers. Pass `table` with the chart's numbers.
-- **Start gray, color the point.** Context marks use `--viz-context`; what the title talks about uses `--viz-emphasis`. Status marks use `--viz-warning` or `--viz-critical` and always carry a label. Innovation type uses the one ordinal ramp `INNOVATION_TYPE_COLOR` (`components/shared/chart-colors.ts`); a test fails on a per-chart color map.
+- **Frame every chart** in `ChartFrame` (`shared/components/ChartFrame.tsx`). The title states the finding and is computed from the data ("8 Active, Most in Development", not "Stage Funnel"). Units go in the subtitle or an axis title. Notes only carry method, exclusions or disclaimers. Pass `table` with the chart's numbers.
+- **Start gray, color the point.** Context marks use `--viz-context`; what the title talks about uses `--viz-emphasis`. Status marks use `--viz-warning` or `--viz-critical` and always carry a label. Innovation type uses the one ordinal ramp `INNOVATION_TYPE_COLOR` (`modules/projects/ui/chart-colors.ts`); a test fails on a per-chart color map.
 - **Tokens, not theme switches.** Colors come from the `--viz-*` tokens in `app/globals.css`, which define light and dark. Text uses text tokens (`var(--color-foreground)`, `var(--color-muted-foreground)`), never a series color; a label inside a fill uses its `-ink`.
 - **Honest scales.** Bars start at zero. One y-axis, never two. Bubble area, not radius, tracks the value. Ticks are round numbers with units.
 - **Label directly.** Name up to four series at the marks; a legend lists only the series on screen.
@@ -108,6 +109,7 @@ Bundled code must be MIT-compatible: MIT, ISC, BSD, Apache-2.0, Unlicense or CC0
 
 - Conventional commits (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`), on a feature branch off `main`.
 - When a change alters behavior, ownership or a rule here, update this file or the linked doc in the same change. `npm run lint:docs` fails when a current doc names a path that doesn't exist.
+- `git config blame.ignoreRevsFile .git-blame-ignore-revs` keeps the module move's import rewrite out of `git blame`.
 - Tracker-driven runs (Symphony and Linear): `WORKFLOW.md`, `docs/agent-harness.md`, `docs/symphony.md`. Run `npm run harness:workflow` after editing them, and `npm run harness:doctor` to check the local tools.
 
 <!-- BEGIN:nextjs-agent-rules -->

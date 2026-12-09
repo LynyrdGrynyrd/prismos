@@ -1,5 +1,5 @@
-import { ScenarioPageContent } from '@/components/scenarios/ScenarioPageContent';
-import { SectionErrorBoundary } from '@/components/shared/error-boundary';
+import { ScenarioPageContent } from '@/modules/scenarios/ui/ScenarioPageContent';
+import { SectionErrorBoundary } from '@/shared/components/error-boundary';
 
 export const metadata = {
   title: 'Scenario Sandbox — PrismOS',
