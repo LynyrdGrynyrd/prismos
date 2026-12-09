@@ -21,6 +21,7 @@
     "harness:doctor": "node scripts/harness-doctor.mjs",
     "harness:workflow": "node scripts/validate-workflow.mjs",
     "setup": "npx tsx scripts/setup.ts",
+    "db:migrate": "npx tsx db/migrate-cli.ts",
     "db:seed": "npx tsx db/seed.ts"
   },
   "dependencies": {
