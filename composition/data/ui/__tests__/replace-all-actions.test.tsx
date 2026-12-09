@@ -494,6 +494,21 @@ describe('Explore Demo Data', () => {
     expect(dismiss).not.toHaveBeenCalled();
   });
 
+  it('asks first when the only data is a scenario the dashboard has not loaded', async () => {
+    await replaceAll({ ...empty, scenarios: EVERY_OTHER_ENTITY.scenarios });
+    const state = useStore.getState();
+    await Promise.all([state.loadPrismData(), state.loadPortfolioSettings()]);
+    useStore.setState({ gateReviews: [], postLaunchReviews: [], scenarios: [] });
+    vi.mocked(replaceAll).mockClear();
+    const user = userEvent.setup();
+    renderButton();
+
+    await user.click(screen.getByRole('button', { name: 'Explore Demo Data' }));
+
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    expect(replaceAll).not.toHaveBeenCalled();
+  });
+
   it('only closes the card when a demo is already showing', async () => {
     await replaceAll({ ...empty, projects: materials.projects, ideas: materials.ideas, portfolio: materials.portfolio });
     await loadStore();

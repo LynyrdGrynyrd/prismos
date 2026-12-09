@@ -17,11 +17,6 @@ export function ExploreDemoData() {
   const dismiss = useContext(WelcomeDismissContext);
   const [request, setRequest] = useState<ReplaceAllRequest | null>(null);
   const showingDemo = useStore((s) => s.prismPortfolio !== null && findDemoSet(s.prismPortfolio.id) !== undefined);
-  const isEmpty = useStore(
-    (s) =>
-      s.prismProjects.length + s.prismIdeas.length + s.gateReviews.length + s.postLaunchReviews.length + s.scenarios.length ===
-      0,
-  );
 
   async function handleClick(): Promise<void> {
     if (showingDemo) {
@@ -29,6 +24,13 @@ export function ExploreDemoData() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
+    // These load only on the pages that show them, so load them here or they count as empty.
+    const { loadGateReviews, loadScenarios, loadPostLaunchReviews } = useStore.getState();
+    await Promise.all([loadGateReviews(), loadScenarios(), loadPostLaunchReviews()]);
+    const s = useStore.getState();
+    const isEmpty =
+      s.prismProjects.length + s.prismIdeas.length + s.gateReviews.length + s.postLaunchReviews.length + s.scenarios.length ===
+      0;
     const [demo] = (await import('@/composition/demo/demo-sets')).DEMO_SETS;
     const next: ReplaceAllRequest = {
       title: `Replace all data with ${demo.label}?`,
