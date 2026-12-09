@@ -5,8 +5,7 @@
 
 import type { PrismProject } from '@/types/prism-project';
 import type { RdMetrics } from '@/types/rd-metrics';
-
-const ACTIVE_STATUSES = new Set<PrismProject['status']>(['active', 'on-hold', 'red-flag']);
+import { isActiveProject } from '@/lib/project-lifecycle';
 
 /**
  * Kill rate: fraction of decided projects that were killed.
@@ -17,7 +16,7 @@ const ACTIVE_STATUSES = new Set<PrismProject['status']>(['active', 'on-hold', 'r
 export function calculateKillRate(projects: PrismProject[]): number {
   const killed = projects.filter(p => p.status === 'killed').length;
   const launched = projects.filter(p => p.status === 'completed').length;
-  const active = projects.filter(p => ACTIVE_STATUSES.has(p.status)).length;
+  const active = projects.filter(isActiveProject).length;
   const total = killed + launched + active;
   return total === 0 ? 0 : killed / total;
 }
@@ -122,7 +121,7 @@ export function calculateRdMetrics(
     onTimeGateRate: calculateOnTimeGateRate(projects),
     cycleTime: calculateMedianCycleTime(projects),
     rdIntensity: calculateRdIntensity(totalRdSpend, portfolioRevenue),
-    activeCount: projects.filter(p => ACTIVE_STATUSES.has(p.status)).length,
+    activeCount: projects.filter(isActiveProject).length,
     killedCount: projects.filter(p => p.status === 'killed').length,
     launchedCount: projects.filter(p => p.status === 'completed').length,
   };
