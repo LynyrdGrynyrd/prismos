@@ -1,8 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/' }));
-vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }));
 
 // Mock recharts
 vi.mock('recharts', () => {
@@ -12,8 +12,8 @@ vi.mock('recharts', () => {
       React.createElement('div', { 'data-testid': 'responsive-container' }, children),
     ScatterChart: ({ children }: { children: React.ReactNode }) =>
       React.createElement('svg', { 'data-testid': 'scatter-chart' }, children),
-    Scatter: () => null,
-    Cell: () => null,
+    Scatter: ({ children }: { children: React.ReactNode }) => React.createElement('g', null, children),
+    Cell: ({ fill }: { fill: string }) => React.createElement('circle', { 'data-testid': 'bubble', fill }),
     XAxis: () => null,
     YAxis: () => null,
     ZAxis: () => null,
@@ -23,6 +23,7 @@ vi.mock('recharts', () => {
     // Quadrant labels read the axis scales; identity x, and y flipped as in SVG.
     useXAxisScale: () => (v: number) => v,
     useYAxisScale: () => (v: number) => -v,
+    usePlotArea: () => ({ x: 10, y: 20, width: 500, height: 300 }),
   };
 });
 
@@ -66,11 +67,33 @@ function textAt(label: string) {
 }
 
 describe('PortfolioBubbleChart', () => {
-  it('counts projects by Ps, not by PRISM score', () => {
+  it('counts Pearls by Ps and ECV, not by PRISM score', () => {
     render(<PortfolioBubbleChart projects={projects as never} />);
 
-    // Alpha and Beta are plotted; only Alpha has Ps >= 50%.
-    expect(screen.getByText('2 Projects — 1 at Ps ≥ 50%')).toBeInTheDocument();
+    // Alpha and Beta are plotted; only Alpha has Ps >= 50% and positive ECV.
+    expect(screen.getByRole('heading', { name: '1 of 2 Projects Is a Pearl' })).toBeInTheDocument();
+  });
+
+  it('keeps active bubbles gray and colors flagged ones', () => {
+    const flagged = projects.map((p) => (p.id === '2' ? { ...p, status: 'red-flag' } : p));
+    render(<PortfolioBubbleChart projects={flagged as never} />);
+
+    const bubbleFills = screen.getAllByTestId('bubble').map((b) => b.getAttribute('fill'));
+    expect(bubbleFills).toEqual(['var(--viz-context)', 'var(--viz-critical)']);
+    expect(screen.getByText('Red Flag')).toBeInTheDocument();
+  });
+
+  it('lists each plotted project with its quadrant in the table', async () => {
+    const user = userEvent.setup();
+    render(<PortfolioBubbleChart projects={projects as never} />);
+
+    await user.click(screen.getByRole('button', { name: 'Table' }));
+    const rows = within(screen.getByRole('table')).getAllByRole('row').map((r) =>
+      within(r).queryAllByRole('cell').map((c) => c.textContent));
+    expect(rows.slice(1)).toEqual([
+      ['Alpha', 'Pearl', '70%', '$2K', '$500', 'Active'],
+      ['Beta', 'White Elephant', '45%', '-$100', '$300', 'Active'],
+    ]);
   });
 
   it("places Cooper's quadrants by probability (x) and reward (y)", () => {
@@ -88,6 +111,11 @@ describe('PortfolioBubbleChart', () => {
     expect(oysters.y).toBe(pearls.y);
     expect(bread.y).toBe(elephants.y);
     expect(pearls.y).toBeLessThan(bread.y);
+    // Labels sit just inside the plot's top and bottom edges (y 20 to 320),
+    // clear of the ECV 0 line, and the left pair starts at the plot's left edge.
+    expect(pearls.y).toBe(34);
+    expect(bread.y).toBe(314);
+    expect(oysters.x).toBe(18);
   });
 
   it('names the projects it leaves off and carries the Ps disclaimer', () => {
@@ -98,11 +126,17 @@ describe('PortfolioBubbleChart', () => {
   });
 
   it('lists only the statuses it plots', () => {
+    const flagged = projects.map((p) => (p.id === '2' ? { ...p, status: 'red-flag' } : p));
+    render(<PortfolioBubbleChart projects={flagged as never} />);
+
+    const legend = within(screen.getByRole('list', { name: 'Status' }));
+    expect(legend.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Active', 'Red Flag']);
+  });
+
+  it('drops the legend when every bubble has the same status', () => {
     render(<PortfolioBubbleChart projects={projects as never} />);
 
-    expect(screen.getByText('Active')).toBeInTheDocument();
-    expect(screen.queryByText('Killed')).not.toBeInTheDocument();
-    expect(screen.queryByText('Completed')).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Status' })).not.toBeInTheDocument();
   });
 
   it('renders the chart container', () => {

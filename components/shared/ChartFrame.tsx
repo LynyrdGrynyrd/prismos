@@ -28,6 +28,8 @@ interface ChartFrameProps {
   notes?: ReactNode;
   /** The chart's numbers. Adds a Table toggle that swaps the chart for this table. */
   table?: ChartTable;
+  /** Controls beside the Table toggle, such as an export button. */
+  actions?: ReactNode;
   className?: string;
   children: ReactNode;
 }
@@ -35,7 +37,7 @@ interface ChartFrameProps {
 /**
  * Title, units, notes and a table view around one chart (AGENTS.md "Charts").
  */
-export function ChartFrame({ title, subtitle, notes, table, className, children }: ChartFrameProps) {
+export function ChartFrame({ title, subtitle, notes, table, actions, className, children }: ChartFrameProps) {
   const [showTable, setShowTable] = useState(false);
   const titleId = useId();
   const notesId = useId();
@@ -53,19 +55,22 @@ export function ChartFrame({ title, subtitle, notes, table, className, children 
           </h3>
           {subtitle && <p className="text-xs text-muted-foreground">{subtitle}</p>}
         </div>
-        {table && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-pressed={showTable}
-            onClick={() => setShowTable((v) => !v)}
-            className="shrink-0 gap-1.5 aria-pressed:bg-secondary"
-          >
-            <Table2 className="h-4 w-4" aria-hidden="true" />
-            Table
-          </Button>
-        )}
+        <div className="flex shrink-0 items-center gap-1">
+          {actions}
+          {table && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-pressed={showTable}
+              onClick={() => setShowTable((v) => !v)}
+              className="gap-1.5 aria-pressed:bg-secondary"
+            >
+              <Table2 className="h-4 w-4" aria-hidden="true" />
+              Table
+            </Button>
+          )}
+        </div>
       </div>
 
       {table && showTable ? (

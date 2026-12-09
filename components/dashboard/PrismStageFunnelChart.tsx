@@ -2,10 +2,10 @@
 
 import { memo, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTheme } from 'next-themes';
 import {
   Bar,
   BarChart,
+  Cell,
   LabelList,
   ResponsiveContainer,
   XAxis,
@@ -14,6 +14,7 @@ import {
 import type { StageGateStage } from '@/types/prism-project';
 import type { PrismProject } from '@/types/prism-project';
 import { isActiveProject } from '@/lib/project-lifecycle';
+import { ChartFrame } from '@/components/shared/ChartFrame';
 
 /**
  * Stage order matching the Cooper stage-gate process (Discovery → Launch).
@@ -39,9 +40,7 @@ const STAGE_LABELS: Record<string, string> = {
   'post-launch': 'Post-Launch',
 };
 
-/** Bar fill — navy in light mode, brighter blue in dark for visibility. */
-const BAR_FILL_LIGHT = '#1e3a5f';
-const BAR_FILL_DARK = '#60a5fa'; /* blue-400 — visible on dark navy bg */
+const AND = new Intl.ListFormat('en', { type: 'conjunction' });
 
 interface PrismStageFunnelChartProps {
   filterType?: string | null;
@@ -53,9 +52,6 @@ export const PrismStageFunnelChart = memo(function PrismStageFunnelChart({
   projects,
 }: PrismStageFunnelChartProps) {
   const router = useRouter();
-  const { resolvedTheme } = useTheme();
-  const barFill = resolvedTheme === 'dark' ? BAR_FILL_DARK : BAR_FILL_LIGHT;
-  const tickColor = resolvedTheme === 'dark' ? '#94a3b8' : '#374151';
 
   const { data, headline } = useMemo(() => {
     // Count active projects (not killed/completed) per stage, optionally filtered by type
@@ -73,27 +69,37 @@ export const PrismStageFunnelChart = memo(function PrismStageFunnelChart({
       counts.set(p.stage, (counts.get(p.stage) ?? 0) + 1);
     }
 
-    const chartData = STAGE_ORDER.map((stage) => ({
-      stage,
-      label: STAGE_LABELS[stage] ?? stage,
-      count: counts.get(stage) ?? 0,
-    }));
+    // The title names the busiest stage (every one, on a tie) and only those bars
+    // leave gray, so the color points at what the title says.
+    const most = Math.max(...counts.values());
+    const chartData = STAGE_ORDER.map((stage) => {
+      const count = counts.get(stage) ?? 0;
+      return {
+        stage,
+        label: STAGE_LABELS[stage] ?? stage,
+        count,
+        busiest: count > 0 && count === most,
+      };
+    });
 
-    // Active/finding headline per Schwabish guideline 3
     const total = active.length;
-    // One entry per stage in STAGE_ORDER, so the list is never empty.
-    const heaviest = chartData.reduce((max, d) => (d.count > max.count ? d : max));
+    const busiest = chartData.filter((d) => d.busiest).map((d) => d.label);
     const hl =
       total === 0
         ? 'No Active Projects'
-        : `${total} Active — Most in ${heaviest.label}`;
+        : `${total} Active, Most in ${AND.format(busiest)}`;
 
     return { data: chartData, headline: hl };
   }, [projects, filterType]);
 
   return (
-    <div>
-      <p className="mb-3 text-sm font-semibold">{headline}</p>
+    <ChartFrame
+      title={headline}
+      table={{
+        columns: [{ label: 'Stage' }, { label: 'Projects', numeric: true }],
+        rows: data.map((d) => [d.label, d.count]),
+      }}
+    >
       <ResponsiveContainer width="100%" height={280}>
         <BarChart
           data={data}
@@ -104,27 +110,29 @@ export const PrismStageFunnelChart = memo(function PrismStageFunnelChart({
           <YAxis
             type="category"
             dataKey="label"
-            width={100}
+            width={112}
             tickLine={false}
             axisLine={false}
-            tick={{ fontSize: 12, fill: tickColor }}
+            tick={{ fontSize: 12, fill: 'var(--color-muted-foreground)' }}
           />
           <Bar
             dataKey="count"
-            fill={barFill}
             radius={[0, 4, 4, 0]}
-            minPointSize={3}
+            isAnimationActive={false}
             style={{ cursor: 'pointer' }}
             onClick={(entry) => { const s = (entry as unknown as { stage?: string })?.stage; if (s) router.push(`/pipeline?stage=${s}`); }}
           >
+            {data.map((d) => (
+              <Cell key={d.stage} fill={d.busiest ? 'var(--viz-emphasis)' : 'var(--viz-context)'} />
+            ))}
             <LabelList
               dataKey="count"
               position="right"
-              style={{ fontSize: 11 }}
+              style={{ fontSize: 12, fill: 'var(--color-foreground)' }}
             />
           </Bar>
         </BarChart>
       </ResponsiveContainer>
-    </div>
+    </ChartFrame>
   );
 });

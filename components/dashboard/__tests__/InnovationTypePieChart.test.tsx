@@ -1,8 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/' }));
-vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }));
 
 // Mock recharts
 vi.mock('recharts', () => {
@@ -30,15 +30,42 @@ const projects = [
 import { InnovationTypePieChart } from '../InnovationTypePieChart';
 
 describe('InnovationTypePieChart', () => {
-  it('renders headline with project count', () => {
+  it('titles the chart with the largest type and its count', () => {
     render(<InnovationTypePieChart projects={projects as never} />);
 
-    expect(screen.getByText('3 Projects Across 2 Types')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Incremental Leads: 2 of 3 Projects' })).toBeInTheDocument();
   });
 
-  it('renders the chart container', () => {
+  it('names a tie instead of picking one type', () => {
+    const tied = [...projects, { id: '4', status: 'active', innovationType: 'adjacent', financials: { ecv: 1 } }];
+    render(<InnovationTypePieChart projects={tied as never} />);
+
+    expect(screen.getByRole('heading', { name: 'Incremental and Adjacent Tie at 2 Projects Each' })).toBeInTheDocument();
+  });
+
+  it('lists a three-way tie as a sentence', () => {
+    const tied = [
+      ...projects.slice(0, 1),
+      { id: '3', status: 'active', innovationType: 'adjacent', financials: { ecv: 1 } },
+      { id: '4', status: 'active', innovationType: 'radical', financials: { ecv: 1 } },
+    ];
+    render(<InnovationTypePieChart projects={tied as never} />);
+
+    expect(screen.getByRole('heading', { name: 'Incremental, Adjacent, and Radical Tie at 1 Project Each' })).toBeInTheDocument();
+  });
+
+  it('shows count and share per type as a table', async () => {
+    const user = userEvent.setup();
     render(<InnovationTypePieChart projects={projects as never} />);
 
-    expect(screen.getByTestId('responsive-container')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Table' }));
+    const rows = within(screen.getByRole('table')).getAllByRole('row').map((r) => r.textContent);
+    expect(rows).toEqual(['TypeProjectsShare', 'Incremental267%', 'Adjacent133%']);
+  });
+
+  it('says so when nothing is active', () => {
+    render(<InnovationTypePieChart projects={[]} />);
+
+    expect(screen.getByRole('heading', { name: 'No Active Projects by Type' })).toBeInTheDocument();
   });
 });

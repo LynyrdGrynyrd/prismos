@@ -14,13 +14,16 @@ import {
 import { InnovationTypeSchema, type PrismProject } from '@/types/prism-project';
 import { isActiveProject } from '@/lib/project-lifecycle';
 import { INNOVATION_TYPE_COLOR } from '@/components/shared/chart-colors';
+import { ChartFrame } from '@/components/shared/ChartFrame';
+
+const AND = new Intl.ListFormat('en', { type: 'conjunction' });
 
 interface BarEntry {
   name: string;
   value: number;
+  /** Share of active projects, the one number at the bar end. */
   label: string;
   fill: string;
-  ink: string;
 }
 
 interface InnovationTypePieChartProps {
@@ -49,33 +52,44 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart({
       if (count === 0) return [];
       const name = type.charAt(0).toUpperCase() + type.slice(1);
       const pct = Math.round((count / total) * 100);
-      return [{
-        name,
-        value: count,
-        label: `${name} — ${count} (${pct}%)`,
-        ...INNOVATION_TYPE_COLOR[type],
-      }];
+      return [{ name, value: count, label: `${pct}%`, fill: INNOVATION_TYPE_COLOR[type].fill }];
     });
   }, [projects, filterType]);
 
   const totalProjects = bars.reduce((s, b) => s + b.value, 0);
+  const most = Math.max(0, ...bars.map((b) => b.value));
+  const leaders = bars.filter((b) => b.value === most).map((b) => b.name);
+  const title =
+    totalProjects === 0
+      ? 'No Active Projects by Type'
+      : leaders.length > 1
+        ? `${AND.format(leaders)} Tie at ${most} ${most === 1 ? 'Project' : 'Projects'} Each`
+        : `${leaders[0]} Leads: ${most} of ${totalProjects} Projects`;
 
   return (
-    <div>
-      <p className="mb-3 text-sm font-semibold">
-        {totalProjects === 0
-          ? 'No Active Projects by Type'
-          : `${totalProjects} Projects Across ${bars.length} Types`}
-      </p>
+    <ChartFrame
+      title={title}
+      table={{
+        columns: [{ label: 'Type' }, { label: 'Projects', numeric: true }, { label: 'Share', numeric: true }],
+        rows: bars.map((b) => [b.name, b.value, b.label]),
+      }}
+    >
       <ResponsiveContainer width="100%" height={Math.max(bars.length * 52, 120)}>
         <BarChart
           data={bars}
           layout="vertical"
-          margin={{ top: 4, right: 16, bottom: 4, left: 0 }}
+          margin={{ top: 4, right: 48, bottom: 4, left: 8 }}
           aria-label="Innovation type distribution bar chart"
         >
-          <XAxis type="number" hide />
-          <YAxis type="category" dataKey="name" hide />
+          <XAxis type="number" domain={[0, 'dataMax']} hide />
+          <YAxis
+            type="category"
+            dataKey="name"
+            width={120}
+            tickLine={false}
+            axisLine={false}
+            tick={{ fontSize: 12, fill: 'var(--color-muted-foreground)' }}
+          />
           <Bar
             dataKey="value"
             radius={[0, 4, 4, 0]}
@@ -88,22 +102,12 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart({
             ))}
             <LabelList
               dataKey="label"
-              content={({ x, y, height, value, index }) => (
-                <text
-                  x={Number(x) + 8}
-                  y={Number(y) + Number(height) / 2}
-                  dominantBaseline="central"
-                  fontSize={12}
-                  fontWeight={500}
-                  fill={bars[index ?? 0]?.ink}
-                >
-                  {value}
-                </text>
-              )}
+              position="right"
+              style={{ fontSize: 12, fill: 'var(--color-foreground)' }}
             />
           </Bar>
         </BarChart>
       </ResponsiveContainer>
-    </div>
+    </ChartFrame>
   );
 });

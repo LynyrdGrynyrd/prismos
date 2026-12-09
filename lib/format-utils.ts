@@ -17,6 +17,18 @@ export function formatCurrencyShort(amount: number): string {
   return `${sign}$${absolute.toLocaleString()}`;
 }
 
+/** Axis tick: "$6M", "-$2M", "$1.5M", "$250K". Drops a trailing ".0" so round ticks read round. */
+export function formatCurrencyTick(amount: number): string {
+  const absolute = Math.abs(amount);
+  const sign = amount < 0 ? '-' : '';
+  const [divisor, suffix] =
+    absolute >= 1_000_000_000 ? [1_000_000_000, 'B']
+    : absolute >= 1_000_000 ? [1_000_000, 'M']
+    : absolute >= 1_000 ? [1_000, 'K']
+    : [1, ''];
+  return `${sign}$${Number((absolute / divisor).toFixed(1))}${suffix}`;
+}
+
 export function formatCurrency(amount: number): string {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',

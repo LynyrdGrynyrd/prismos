@@ -2,7 +2,6 @@
 
 import { memo, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTheme } from 'next-themes';
 import { Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -16,21 +15,22 @@ import {
   XAxis,
   YAxis,
   ZAxis,
+  usePlotArea,
   useXAxisScale,
-  useYAxisScale,
 } from 'recharts';
 import { generateBubbleChartData } from '@/lib/portfolio-analytics';
-import { formatCurrencyShort, labelize } from '@/lib/format-utils';
+import { formatCurrencyShort, formatCurrencyTick, labelize } from '@/lib/format-utils';
 import { isActiveProject } from '@/lib/project-lifecycle';
 import { PS_DISCLAIMER } from '@/lib/prompt-generator';
+import { ChartFrame } from '@/components/shared/ChartFrame';
 import type { PrismProject } from '@/types/prism-project';
 
 /**
  * Portfolio risk-reward bubble chart — Recharts ScatterChart.
  *   X = Ps (%), from the latest PRISM evaluation
  *   Y = ECV ($)
- *   Bubble size = resourcesRemaining
- *   Bubble color = status
+ *   Bubble area = resourcesRemaining
+ *   Bubble color = gray, unless the status needs attention
  *   Reference lines at Ps 50% and ECV 0
  *
  * Quadrants (Cooper, Edgett & Kleinschmidt): Pearls = high Ps, high ECV;
@@ -40,21 +40,46 @@ import type { PrismProject } from '@/types/prism-project';
  * @see Cooper, R.G., Edgett, S.J., Kleinschmidt, E.J. (2001). "Portfolio Management for New Products." Basic Books, 2nd ed. (risk-reward bubble diagram)
  * @see docs/research/06-dataviz-best-practices.md — Schwabish gray-first, direct labels
  */
+
+type Quadrant = 'Pearl' | 'Oyster' | 'Bread & Butter' | 'White Elephant';
+
+/** High probability is Ps ≥ 50%; high reward is a positive ECV, the lines the chart draws. */
+function quadrantOf(ps: number, ecv: number): Quadrant {
+  if (ps >= 50) return ecv > 0 ? 'Pearl' : 'Bread & Butter';
+  return ecv > 0 ? 'Oyster' : 'White Elephant';
+}
+
+/** Gray first: only statuses that need attention take a color. */
+const STATUS_FILL: Partial<Record<PrismProject['status'], string>> = {
+  'on-hold': 'var(--viz-warning)',
+  'red-flag': 'var(--viz-critical)',
+};
+
+function statusFill(status: PrismProject['status']): string {
+  return STATUS_FILL[status] ?? 'var(--viz-context)';
+}
+
+function formatResources(amount: number, unit: PrismProject['financials']['resourcesRemainingUnit']) {
+  return unit === 'person-days' ? `${amount.toLocaleString()} person-days` : formatCurrencyShort(amount);
+}
+
 /**
- * Cooper's quadrant names, drawn inside the plot. A chart child reads the axis
- * scales through hooks (Recharts 3); the old `Customized` wrapper no longer
- * passes axis maps, so the labels never rendered.
+ * Cooper's quadrant names, just inside the plot's top and bottom edges so they
+ * clear the ECV 0 line. A chart child reads the plot through hooks (Recharts 3);
+ * the old `Customized` wrapper no longer passes axis maps. The plot area, not
+ * the Y domain hook, gives the edges: that hook returns the domain before
+ * Recharts rounds it out to nice ticks.
  */
-function QuadrantLabels({ yMin, yMax, color }: { yMin: number; yMax: number; color: string }) {
+function QuadrantLabels() {
   const xScale = useXAxisScale();
-  const yScale = useYAxisScale();
-  if (!xScale || !yScale) return null;
+  const plot = usePlotArea();
+  if (!xScale || !plot) return null;
 
   const xRight = Number(xScale(50)) + 8;
-  const xLeft = Number(xScale(2));
-  const yTop = Number(yScale(yMax * 0.95));
-  const yBottom = Number(yScale(yMin * 0.95));
-  const style = { fontSize: 11, fill: color, fontStyle: 'italic' as const };
+  const xLeft = plot.x + 8;
+  const yTop = plot.y + 14;
+  const yBottom = plot.y + plot.height - 6;
+  const style = { fontSize: 11, fill: 'var(--color-muted-foreground)', fontStyle: 'italic' as const };
 
   return (
     <g>
@@ -64,6 +89,25 @@ function QuadrantLabels({ yMin, yMax, color }: { yMin: number; yMax: number; col
       <text x={xLeft} y={yBottom} textAnchor="start" {...style}>White Elephants</text>
     </g>
   );
+}
+
+/**
+ * The chart paints with CSS variables, which an SVG drawn as an image cannot
+ * resolve. Copy each element's computed paint onto the clone before export.
+ */
+function inlinePaint(source: SVGSVGElement): SVGSVGElement {
+  const clone = source.cloneNode(true) as SVGSVGElement;
+  const from = [source, ...source.querySelectorAll('*')];
+  const to = [clone, ...clone.querySelectorAll('*')];
+  from.forEach((el, i) => {
+    const target = to[i];
+    if (!(target instanceof SVGElement)) return;
+    const computed = getComputedStyle(el);
+    target.style.fill = computed.fill;
+    target.style.stroke = computed.stroke;
+    target.style.fontFamily = computed.fontFamily;
+  });
+  return clone;
 }
 
 interface PortfolioBubbleChartProps {
@@ -76,10 +120,7 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
   projects,
 }: PortfolioBubbleChartProps) {
   const router = useRouter();
-  const { resolvedTheme } = useTheme();
   const chartRef = useRef<HTMLDivElement>(null);
-  const tickColor = resolvedTheme === 'dark' ? '#94a3b8' : '#374151';
-  const gridColor = resolvedTheme === 'dark' ? '#334155' : '#9CA3AF';
 
   const filteredProjects = useMemo(
     () =>
@@ -94,14 +135,19 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
   const handleExportPng = useCallback(() => {
     const svg = chartRef.current?.querySelector('svg');
     if (!svg) return;
-    const svgData = new XMLSerializer().serializeToString(svg);
+    const svgData = new XMLSerializer().serializeToString(inlinePaint(svg));
+    const background = getComputedStyle(document.documentElement).getPropertyValue('--color-card');
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
     const img = new Image();
     img.onload = () => {
       canvas.width = img.width;
       canvas.height = img.height;
-      ctx?.drawImage(img, 0, 0);
+      if (ctx) {
+        ctx.fillStyle = background;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+      }
       const link = document.createElement('a');
       link.download = 'prismos-portfolio-chart.png';
       link.href = canvas.toDataURL('image/png');
@@ -111,7 +157,12 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
   }, []);
 
   const bubbleData = useMemo(
-    () => generateBubbleChartData(filteredProjects),
+    () =>
+      generateBubbleChartData(filteredProjects).map((d) => ({
+        ...d,
+        fill: statusFill(d.status),
+        quadrant: quadrantOf(d.x, d.y),
+      })),
     [filteredProjects],
   );
 
@@ -128,174 +179,189 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
   const legendItems = useMemo(() => {
     const seen = new Map<string, string>();
     for (const d of bubbleData) {
-      if (!seen.has(d.status)) seen.set(d.status, d.color);
+      if (!seen.has(d.status)) seen.set(d.status, d.fill);
     }
-    return Array.from(seen, ([status, color]) => ({
-      type: labelize(status),
-      color,
-    }));
+    return Array.from(seen, ([status, fill]) => ({ label: labelize(status), fill }));
   }, [bubbleData]);
 
   const notPlotted = filteredProjects.filter(isActiveProject).length - bubbleData.length;
-
-  // Headline and Y-domain derived together to avoid three separate passes over bubbleData
-  const { headline, yMin, yMax } = useMemo(() => {
-    if (bubbleData.length === 0) {
-      return {
-        headline: 'No Active Projects to Chart',
-        yMin: -500,
-        yMax: 5000,
-      };
-    }
-
-    let minY = Infinity;
-    let maxY = -Infinity;
-    let likelyCount = 0;
-
-    for (const d of bubbleData) {
-      if (d.y < minY) minY = d.y;
-      if (d.y > maxY) maxY = d.y;
-      if (d.x >= 50) likelyCount++;
-    }
-
-    return {
-      headline: `${bubbleData.length} Projects — ${likelyCount} at Ps ≥ 50%`,
-      yMin: Math.min(minY * 1.1, -200),
-      yMax: maxY * 1.15,
-    };
-  }, [bubbleData]);
+  const pearls = bubbleData.filter((d) => d.quadrant === 'Pearl').length;
+  const title =
+    bubbleData.length === 0
+      ? 'No Scored Projects to Map'
+      : `${pearls} of ${bubbleData.length} Projects ${pearls === 1 ? 'Is a Pearl' : 'Are Pearls'}`;
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-sm font-semibold">{headline}</p>
+    <ChartFrame
+      title={title}
+      subtitle="Bubble area: resources remaining"
+      actions={
         <Button variant="ghost" size="sm" onClick={handleExportPng}>
-          <Download className="mr-1.5 h-4 w-4" />
+          <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />
           Export PNG
         </Button>
-      </div>
+      }
+      table={{
+        columns: [
+          { label: 'Project' },
+          { label: 'Quadrant' },
+          { label: 'Ps', numeric: true },
+          { label: 'ECV', numeric: true },
+          { label: 'Resources remaining', numeric: true },
+          { label: 'Status' },
+        ],
+        rows: bubbleData.map((d) => [
+          d.name,
+          d.quadrant,
+          `${d.x.toFixed(0)}%`,
+          formatCurrencyShort(d.y),
+          formatResources(d.size, d.resourcesUnit),
+          labelize(d.status),
+        ]),
+      }}
+      notes={
+        <>
+          {notPlotted > 0 &&
+            `${notPlotted} active ${notPlotted === 1 ? 'project' : 'projects'} without a PRISM score or ECV ${notPlotted === 1 ? 'is' : 'are'} not plotted. `}
+          {PS_DISCLAIMER}
+        </>
+      }
+    >
       <div ref={chartRef}>
-      <ResponsiveContainer width="100%" height={400}>
-        <ScatterChart margin={{ top: 16, right: 24, bottom: 32, left: 16 }}>
-          <XAxis
-            type="number"
-            dataKey="x"
-            name="Ps"
-            domain={[0, 100]}
-            tick={{ fontSize: 11, fill: tickColor }}
-            tickFormatter={(v: number) => `${v}%`}
-            label={{
-              value: 'Probability of success, Ps (%)',
-              position: 'insideBottom',
-              offset: -20,
-              style: { fontSize: 11, fill: tickColor },
-            }}
-          />
-          <YAxis
-            type="number"
-            dataKey="y"
-            name="ECV"
-            domain={[yMin, yMax]}
-            tick={{ fontSize: 11, fill: tickColor }}
-            tickFormatter={(v: number) => formatCurrencyShort(v)}
-            label={{
-              value: 'ECV ($)',
-              angle: -90,
-              position: 'insideLeft',
-              offset: 0,
-              style: { fontSize: 11, fill: tickColor },
-            }}
-          />
-          <ZAxis
-            type="number"
-            dataKey="size"
-            range={[60, 600]}
-            name="Resources Remaining"
-          />
-
-          {/* Reference lines */}
-          <ReferenceLine
-            x={50}
-            stroke={gridColor}
-            strokeDasharray="4 4"
-            label={{
-              value: 'Ps 50%',
-              position: 'insideTopRight',
-              style: { fontSize: 10, fill: gridColor },
-            }}
-          />
-          <ReferenceLine
-            y={0}
-            stroke={gridColor}
-            strokeDasharray="4 4"
-          />
-
-          <QuadrantLabels yMin={yMin} yMax={yMax} color={gridColor} />
-
-          <Tooltip
-            cursor={{ strokeDasharray: '3 3' }}
-            content={({ active, payload }) => {
-              if (!active || !payload?.[0]) return null;
-              const d = payload[0].payload as (typeof bubbleData)[number];
-              return (
-                <div className="rounded-md border bg-background px-3 py-2 text-xs shadow-md">
-                  <p className="font-semibold">{d.name}</p>
-                  <p>Ps: {d.x.toFixed(0)}%</p>
-                  <p>PRISM score: {d.prismScore.toFixed(1)}</p>
-                  <p>ECV: {formatCurrencyShort(d.y)}</p>
-                  <p>
-                    Resources:{' '}
-                    {d.resourcesUnit === 'person-days'
-                      ? `${d.size.toLocaleString()} person-days`
-                      : formatCurrencyShort(d.size)}
-                  </p>
-                  <p className="capitalize">Type: {d.innovationType}</p>
-                  <p className="capitalize">Stage: {d.stage.replace('-', ' ')}</p>
-                </div>
-              );
-            }}
-          />
-
-          <Scatter
-            data={bubbleData}
-            onClick={(entry) => handleClick(entry as { id?: string; name?: string })}
-            style={{ cursor: 'pointer' }}
-          >
-            {bubbleData.map((d) => (
-              <Cell key={d.id} fill={d.color} fillOpacity={0.75} />
-            ))}
-            <LabelList
-              dataKey="name"
-              position="top"
-              style={{ fontSize: 10, fontWeight: 500 }}
-              offset={8}
+        <ResponsiveContainer width="100%" height={400}>
+          <ScatterChart margin={{ top: 16, right: 24, bottom: 32, left: 16 }}>
+            <XAxis
+              type="number"
+              dataKey="x"
+              name="Ps"
+              domain={[0, 100]}
+              ticks={[0, 25, 50, 75, 100]}
+              stroke="var(--viz-axis)"
+              tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)' }}
+              tickFormatter={(v: number) => `${v}%`}
+              label={{
+                value: 'Probability of success, Ps (%)',
+                position: 'insideBottom',
+                offset: -20,
+                style: { fontSize: 11, fill: 'var(--color-muted-foreground)' },
+              }}
             />
-          </Scatter>
-        </ScatterChart>
-      </ResponsiveContainer>
+            <YAxis
+              type="number"
+              dataKey="y"
+              name="ECV"
+              domain={['auto', 'auto']}
+              stroke="var(--viz-axis)"
+              tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)' }}
+              tickFormatter={formatCurrencyTick}
+              label={{
+                value: 'ECV ($)',
+                angle: -90,
+                position: 'insideLeft',
+                offset: 0,
+                style: { fontSize: 11, fill: 'var(--color-muted-foreground)' },
+              }}
+            />
+            <ZAxis
+              type="number"
+              dataKey="size"
+              range={[60, 600]}
+              name="Resources Remaining"
+            />
+
+            <ReferenceLine
+              x={50}
+              stroke="var(--viz-axis)"
+              strokeDasharray="4 4"
+            />
+            {/* extendDomain keeps ECV 0 on the chart when every ECV is positive. */}
+            <ReferenceLine
+              y={0}
+              stroke="var(--viz-axis)"
+              strokeDasharray="4 4"
+              ifOverflow="extendDomain"
+            />
+
+            <QuadrantLabels />
+
+            <Tooltip
+              cursor={{ strokeDasharray: '3 3' }}
+              content={({ active, payload }) => {
+                if (!active || !payload?.[0]) return null;
+                const d = payload[0].payload as (typeof bubbleData)[number];
+                return (
+                  <div className="rounded-md border bg-background px-3 py-2 text-xs shadow-md">
+                    <p className="font-semibold">{d.name}</p>
+                    <p>{d.quadrant}</p>
+                    <p>Ps: {d.x.toFixed(0)}%</p>
+                    <p>PRISM score: {d.prismScore.toFixed(1)}</p>
+                    <p>ECV: {formatCurrencyShort(d.y)}</p>
+                    <p>Resources: {formatResources(d.size, d.resourcesUnit)}</p>
+                    <p>Status: {labelize(d.status)}</p>
+                    <p className="capitalize">Type: {d.innovationType}</p>
+                    <p className="capitalize">Stage: {d.stage.replace('-', ' ')}</p>
+                  </div>
+                );
+              }}
+            />
+
+            <Scatter
+              data={bubbleData}
+              onClick={(entry) => handleClick(entry as { id?: string; name?: string })}
+              style={{ cursor: 'pointer' }}
+            >
+              {bubbleData.map((d) => (
+                <Cell
+                  key={d.id}
+                  fill={d.fill}
+                  fillOpacity={0.8}
+                  stroke="var(--color-card)"
+                  strokeWidth={2}
+                />
+              ))}
+              {/* One line beside each bubble; past Ps 70% the name goes on the left
+                  so it stays inside the plot. */}
+              <LabelList
+                dataKey="name"
+                content={({ x, y, width, value, index }) => {
+                  const r = Number(width) / 2;
+                  const cx = Number(x) + r;
+                  const left = (bubbleData[index ?? 0]?.x ?? 0) > 70;
+                  return (
+                    <text
+                      x={left ? cx - r - 4 : cx + r + 4}
+                      y={Number(y) + r}
+                      textAnchor={left ? 'end' : 'start'}
+                      dominantBaseline="central"
+                      fontSize={11}
+                      fontWeight={500}
+                      fill="var(--color-foreground)"
+                    >
+                      {value}
+                    </text>
+                  );
+                }}
+              />
+            </Scatter>
+          </ScatterChart>
+        </ResponsiveContainer>
       </div>
 
-      {/* Color legend */}
-      {legendItems.length > 0 && (
-        <div className="flex flex-wrap gap-4 mt-3 text-xs">
-          {legendItems.map(({ type, color }) => (
-            <div key={type} className="flex items-center gap-1.5">
+      {/* One status needs no legend: every bubble is the same gray. */}
+      {legendItems.length > 1 && (
+        <ul className="flex flex-wrap gap-4 text-xs" aria-label="Status">
+          {legendItems.map(({ label, fill }) => (
+            <li key={label} className="flex items-center gap-1.5">
               <span
-                className="inline-block h-3 w-3 rounded-full shrink-0"
-                style={{ backgroundColor: color }}
+                className="inline-block h-3 w-3 shrink-0 rounded-full"
+                style={{ backgroundColor: fill }}
                 aria-hidden="true"
               />
-              <span>{type}</span>
-            </div>
+              {label}
+            </li>
           ))}
-          <span className="text-muted-foreground">Bubble size: resources remaining</span>
-        </div>
+        </ul>
       )}
-      <p className="mt-2 text-xs text-muted-foreground">
-        {notPlotted > 0 &&
-          `${notPlotted} active ${notPlotted === 1 ? 'project' : 'projects'} without a PRISM score or ECV ${notPlotted === 1 ? 'is' : 'are'} not plotted. `}
-        {PS_DISCLAIMER}
-      </p>
-    </div>
+    </ChartFrame>
   );
 });

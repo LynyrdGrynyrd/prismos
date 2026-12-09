@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   formatCurrencyShort,
+  formatCurrencyTick,
   formatCurrency,
   formatDate,
   formatNumberWithCommas,
@@ -25,6 +26,18 @@ describe('labelize', () => {
 
   it('handles already-capitalized input', () => {
     expect(labelize('Foo-Bar')).toBe('Foo Bar');
+  });
+});
+
+describe('formatCurrencyTick', () => {
+  it('drops a trailing .0 so round ticks read round', () => {
+    expect([6_000_000, -2_000_000, 0, 250_000, 1_000_000_000].map(formatCurrencyTick))
+      .toEqual(['$6M', '-$2M', '$0', '$250K', '$1B']);
+  });
+
+  it('keeps one decimal when the tick needs it', () => {
+    expect([1_500_000, -74_000, 1_112_500, 950].map(formatCurrencyTick))
+      .toEqual(['$1.5M', '-$74K', '$1.1M', '$950']);
   });
 });
 

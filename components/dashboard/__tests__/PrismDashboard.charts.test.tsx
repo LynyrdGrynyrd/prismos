@@ -19,18 +19,18 @@ vi.mock('next/dynamic', async () => {
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/' }));
 vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }));
 
-// Bar charts print one row per bar: its length, then its label.
+// Bar charts print one row per bar: its length, name and label.
 vi.mock('recharts', async () => {
   const React = await import('react');
   const pass = ({ children }: { children?: ReactNode }) =>
     React.createElement(React.Fragment, null, children);
   return {
     ResponsiveContainer: pass,
-    BarChart: ({ data, 'aria-label': label }: { data: { value: number; label: string }[]; 'aria-label'?: string }) =>
+    BarChart: ({ data, 'aria-label': label }: { data: { value: number; name: string; label: string }[]; 'aria-label'?: string }) =>
       React.createElement(
         'ul',
         { 'aria-label': label },
-        data.map((d) => React.createElement('li', { key: d.label }, `${d.value}|${d.label}`)),
+        data.map((d) => React.createElement('li', { key: d.label }, `${d.value}|${d.name}|${d.label}`)),
       ),
     ScatterChart: pass,
     Bar: () => null,
@@ -45,6 +45,7 @@ vi.mock('recharts', async () => {
     ZAxis: () => null,
     useXAxisScale: () => undefined,
     useYAxisScale: () => undefined,
+    usePlotArea: () => undefined,
   };
 });
 
@@ -67,8 +68,8 @@ async function innovationMixBars() {
   return within(list)
     .getAllByRole('listitem')
     .map((item) => {
-      const [value, label] = (item.textContent ?? '').split('|');
-      return { value: Number(value), label: label ?? '' };
+      const [value, name, label] = (item.textContent ?? '').split('|');
+      return { value: Number(value), name: name ?? '', label: label ?? '' };
     });
 }
 
@@ -81,7 +82,7 @@ describe('PrismDashboard Innovation Mix', () => {
     const total = bars.reduce((sum, bar) => sum + bar.value, 0);
     expect(bars.length).toBeGreaterThan(1);
     for (const bar of bars) {
-      expect(bar.label).toContain(`(${Math.round((bar.value / total) * 100)}%)`);
+      expect(bar.label).toBe(`${Math.round((bar.value / total) * 100)}%`);
     }
   });
 
@@ -92,6 +93,6 @@ describe('PrismDashboard Innovation Mix', () => {
     render(<PrismDashboard />);
 
     const bars = await innovationMixBars();
-    expect(bars.map((bar) => bar.label.split(' — ')[0])).toContain('Radical');
+    expect(bars.map((bar) => bar.name)).toContain('Radical');
   });
 });

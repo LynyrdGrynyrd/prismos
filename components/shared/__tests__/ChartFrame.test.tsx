@@ -64,6 +64,16 @@ describe('ChartFrame', () => {
     expect(screen.getByTestId('chart')).toBeInTheDocument();
   });
 
+  it('puts actions beside the table toggle', () => {
+    render(
+      <ChartFrame title="T" actions={<button type="button">Export PNG</button>} table={table}>
+        <svg />
+      </ChartFrame>,
+    );
+    expect(screen.getByRole('button', { name: 'Export PNG' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Table' })).toBeInTheDocument();
+  });
+
   it('offers no table toggle without table data', () => {
     renderFrame(false);
     expect(screen.queryByRole('button', { name: 'Table' })).not.toBeInTheDocument();
