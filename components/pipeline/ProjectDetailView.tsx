@@ -610,19 +610,29 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p
-                  className={`inline-flex items-center gap-1 text-4xl font-black ${project.financials.ecv >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}
-                >
-                  {project.financials.ecv >= 0 ? (
-                    <TrendingUp className="h-5 w-5" aria-label="positive ECV" />
-                  ) : (
-                    <TrendingDown className="h-5 w-5" aria-label="negative ECV" />
-                  )}
-                  {formatCurrencyShort(project.financials.ecv)}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Gate {project.gateNumber} formula
-                </p>
+                {/* Gate 1 is too early for ECV (CLAUDE.md); the stored 0 is a sentinel, not a value. */}
+                {project.gateNumber === 1 ? (
+                  <>
+                    <p className="text-4xl font-black text-muted-foreground">--</p>
+                    <p className="text-xs text-muted-foreground">Gate 1: scorecard only</p>
+                  </>
+                ) : (
+                  <>
+                    <p
+                      className={`inline-flex items-center gap-1 text-4xl font-black ${project.financials.ecv >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}
+                    >
+                      {project.financials.ecv >= 0 ? (
+                        <TrendingUp className="h-5 w-5" aria-label="positive ECV" />
+                      ) : (
+                        <TrendingDown className="h-5 w-5" aria-label="negative ECV" />
+                      )}
+                      {formatCurrencyShort(project.financials.ecv)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Gate {project.gateNumber} formula
+                    </p>
+                  </>
+                )}
               </CardContent>
             </Card>
           </div>

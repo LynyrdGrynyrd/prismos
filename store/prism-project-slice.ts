@@ -29,6 +29,10 @@ import {
   persistPrismProjectUpdate,
 } from './prism-project-write';
 
+function withDerivedFinancials(project: PrismProject): PrismProject {
+  return { ...project, financials: calculateAllFinancials(project.financials, project.gateNumber) };
+}
+
 // Module-level deduplication guard for loadPrismData
 let _loadPromise: Promise<void> | null = null;
 
@@ -101,11 +105,12 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
         if (!seeded) {
           await dal.settings.set(DEMO_SEEDED_SETTING, true);
           if (prismProjects.length === 0) {
-            await dal.projects.bulkCreate(DEMO_PROJECTS);
+            const demoProjects = DEMO_PROJECTS.map(withDerivedFinancials);
+            await dal.projects.bulkCreate(demoProjects);
             await Promise.all(DEMO_IDEAS.map((idea) => dal.ideas.create(idea)));
             await dal.portfolio.upsert(DEMO_PORTFOLIO);
             set({
-              prismProjects: DEMO_PROJECTS,
+              prismProjects: demoProjects,
               prismIdeas: DEMO_IDEAS,
               prismPortfolio: DEMO_PORTFOLIO,
             });
@@ -113,7 +118,8 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
           }
         }
 
-        set({ prismProjects, prismIdeas, prismPortfolio });
+        // Stored derived values (PV, ECV, PI...) can be stale; the formulas are the source of truth.
+        set({ prismProjects: prismProjects.map(withDerivedFinancials), prismIdeas, prismPortfolio });
       } catch (err) {
         console.error('[prism-project-slice] DAL load failed.', err);
         toast.error('Failed to load saved data.');
@@ -127,10 +133,7 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
   },
 
   addPrismProject: (project) => {
-    const withCalcs: PrismProject = {
-      ...project,
-      financials: calculateAllFinancials(project.financials, project.gateNumber),
-    };
+    const withCalcs = withDerivedFinancials(project);
     set(
       produce((state: PrismProjectSlice) => {
         state.prismProjects.push(withCalcs);

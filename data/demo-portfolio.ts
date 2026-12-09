@@ -237,11 +237,11 @@ export const roboCropProject: PrismProject = {
     feasibilityCost: 250000,   // $250K scoping (completed)
     discountRate: 0.05,
     cashFlows: [
-      { year: 1, amount: 800000 },
-      { year: 2, amount: 2400000 },
-      { year: 3, amount: 4200000 },
-      { year: 4, amount: 5100000 },
-      { year: 5, amount: 4800000 },
+      { year: 1, amount: 787000 },
+      { year: 2, amount: 2361000 },
+      { year: 3, amount: 4132000 },
+      { year: 4, amount: 5018000 },
+      { year: 5, amount: 4723877 },
     ],
     probabilityFeasibilitySuccess: 1.0,  // Pf — feasibility stage complete
     probabilityDevelopmentSuccess: 0.70, // Pd
@@ -450,12 +450,13 @@ export const roboPickerProject: PrismProject = {
     validationCost: 700000,             // V = $700K
     feasibilityCost: 150000,            // F (completed)
     discountRate: 0.05,
+    // Illustrative yearly flows, sized so they discount to S = $8M at 5%.
     cashFlows: [
-      { year: 1, amount: 1200000 },
-      { year: 2, amount: 2000000 },
-      { year: 3, amount: 2400000 },
-      { year: 4, amount: 1800000 },
-      { year: 5, amount: 600000 },
+      { year: 1, amount: 1375000 },
+      { year: 2, amount: 2292000 },
+      { year: 3, amount: 2750000 },
+      { year: 4, amount: 2063000 },
+      { year: 5, amount: 687630 },
     ],
     // Probabilities — Cooper (2019) exact values:
     probabilityFeasibilitySuccess: 1.0,  // Pf — complete
@@ -608,11 +609,11 @@ export const thermalShieldProject: PrismProject = {
     feasibilityCost: 60000,
     discountRate: 0.05,
     cashFlows: [
-      { year: 1, amount: 900000 },
-      { year: 2, amount: 1400000 },
-      { year: 3, amount: 1600000 },
-      { year: 4, amount: 1500000 },
-      { year: 5, amount: 1200000 },
+      { year: 1, amount: 930000 },
+      { year: 2, amount: 1446000 },
+      { year: 3, amount: 1653000 },
+      { year: 4, amount: 1549000 },
+      { year: 5, amount: 1238544 },
     ],
     probabilityFeasibilitySuccess: 1.0,
     probabilityDevelopmentSuccess: 1.0,  // Dev complete
@@ -748,12 +749,12 @@ export const novabindProject: PrismProject = {
     feasibilityCost: 320000,
     discountRate: 0.05,
     cashFlows: [
-      { year: 1, amount: 600000 },
-      { year: 2, amount: 1800000 },
-      { year: 3, amount: 3600000 },
-      { year: 4, amount: 5400000 },
-      { year: 5, amount: 6000000 },
-      { year: 6, amount: 5500000 },
+      { year: 1, amount: 562000 },
+      { year: 2, amount: 1685000 },
+      { year: 3, amount: 3371000 },
+      { year: 4, amount: 5056000 },
+      { year: 5, amount: 5618000 },
+      { year: 6, amount: 5149970 },
     ],
     probabilityFeasibilitySuccess: 0.70,  // Pf — scoping underway
     probabilityDevelopmentSuccess: 0.55,  // Pd — TRL 3, significant unknowns
@@ -874,10 +875,10 @@ export const flexsealProject: PrismProject = {
     feasibilityCost: 80000,
     discountRate: 0.05,
     cashFlows: [
-      { year: 1, amount: 400000 },
-      { year: 2, amount: 700000 },
-      { year: 3, amount: 900000 },
-      { year: 4, amount: 800000 },
+      { year: 1, amount: 423000 },
+      { year: 2, amount: 740000 },
+      { year: 3, amount: 951000 },
+      { year: 4, amount: 844086 },
     ],
     probabilityFeasibilitySuccess: 0.80,
     probabilityDevelopmentSuccess: 0.80,
@@ -979,10 +980,10 @@ export const synflowProject: PrismProject = {
     feasibilityCost: 400000,
     discountRate: 0.05,
     cashFlows: [
-      { year: 2, amount: 500000 },
-      { year: 3, amount: 1500000 },
-      { year: 4, amount: 3000000 },
-      { year: 5, amount: 4000000 },
+      { year: 2, amount: 469000 },
+      { year: 3, amount: 1408000 },
+      { year: 4, amount: 2816000 },
+      { year: 5, amount: 3754297 },
     ],
     probabilityFeasibilitySuccess: 0.40,
     probabilityDevelopmentSuccess: 0.35,
@@ -1089,12 +1090,12 @@ export const cleanburnProject: PrismProject = {
     feasibilityCost: 120000,
     discountRate: 0.05,
     cashFlows: [
-      { year: 1, amount: 1500000 },
-      { year: 2, amount: 2800000 },
-      { year: 3, amount: 3500000 },
-      { year: 4, amount: 3800000 },
-      { year: 5, amount: 3500000 },
-      { year: 6, amount: 3000000 },
+      { year: 1, amount: 1470000 },
+      { year: 2, amount: 2745000 },
+      { year: 3, amount: 3431000 },
+      { year: 4, amount: 3725000 },
+      { year: 5, amount: 3431000 },
+      { year: 6, amount: 2939543 },
     ],
     probabilityFeasibilitySuccess: 1.0,
     probabilityDevelopmentSuccess: 1.0,
@@ -1234,11 +1235,11 @@ export const quietflowProject: PrismProject = {
     feasibilityCost: 90000,
     discountRate: 0.05,
     cashFlows: [
-      { year: 1, amount: 700000 },
-      { year: 2, amount: 1400000 },
-      { year: 3, amount: 2000000 },
-      { year: 4, amount: 2200000 },
-      { year: 5, amount: 2000000 },
+      { year: 1, amount: 669000 },
+      { year: 2, amount: 1338000 },
+      { year: 3, amount: 1912000 },
+      { year: 4, amount: 2103000 },
+      { year: 5, amount: 1911169 },
     ],
     probabilityFeasibilitySuccess: 1.0,
     probabilityDevelopmentSuccess: 1.0,

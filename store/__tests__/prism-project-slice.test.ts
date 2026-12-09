@@ -15,6 +15,7 @@ import { useStore } from '../index';
 import type { PrismProject } from '@/types/prism-project';
 import type { IdeaModel } from '@/types/idea-model';
 import { DEMO_PROJECTS, DEMO_IDEAS, DEMO_PORTFOLIO } from '@/data/demo-portfolio';
+import { calculateAllFinancials } from '@/lib/financial-calculator';
 import { localStorageDAL } from '@/lib/dal-client';
 import { resetDALForTests, setDAL } from '../dal-provider';
 import { DEMO_SEEDED_SETTING } from '../prism-project-slice';
@@ -161,6 +162,35 @@ describe('prism-project-slice — demo data on first visit', () => {
     const projects = useStore.getState().prismProjects;
     expect(projects).toHaveLength(1);
     expect(projects[0].name).toBe('Test Project Alpha');
+  });
+
+  it('re-derives stored financials on load', async () => {
+    const inputs = {
+      ...ZERO_FINANCIALS,
+      devCost: 600_000,
+      commercializationCost: 500_000,
+      validationCost: 700_000,
+      probabilityDevelopmentSuccess: 0.625,
+      probabilityValidationSuccess: 0.8,
+      probabilityCommercialSuccess: 0.6,
+      cashFlows: [{ year: 1, amount: 8_400_000 }],
+    };
+    const stale = { ...BASE_PROJECT, gateNumber: 3, financials: { ...inputs, pv: 1, ecv: 999 } };
+    localStorage._store['prismos-prism-projects'] = JSON.stringify([stale]);
+
+    await useStore.getState().loadPrismData();
+
+    const loaded = useStore.getState().prismProjects[0];
+    expect(loaded.financials).toEqual(calculateAllFinancials(stale.financials, 3));
+    expect(loaded.financials.ecv).toBeCloseTo(1_112_500, 0);
+  });
+
+  it('demo data derives the published Robo-Picker ECV from its inputs', async () => {
+    await useStore.getState().loadPrismData();
+
+    const roboPicker = useStore.getState().prismProjects.find((p) => p.id === 'proj-robo-picker');
+    expect(roboPicker?.financials.pv).toBeCloseTo(8_000_000, 0);
+    expect(roboPicker?.financials.ecv).toBeCloseTo(1_112_500, 0);
   });
 
   it('falls back to empty arrays when localStorage contains invalid JSON', async () => {

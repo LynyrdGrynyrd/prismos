@@ -215,6 +215,32 @@ describe('ProjectGridView', () => {
     expect(negativeIcon).toBeInTheDocument();
   });
 
+  it('shows -- for ECV and PI at Gate 1, with no trend icon', () => {
+    mockProjects.push({
+      ...mockProjects[0],
+      id: 'p-gate1',
+      name: 'Gate One Project',
+      gateNumber: 1,
+    });
+    try {
+      render(
+        <ProjectGridView
+          searchQuery=""
+          stageFilter={[]}
+          innovationTypeFilter={[]}
+          statusFilter={[]}
+        />,
+      );
+
+      const row = screen.getByText('Gate One Project').closest('tr')!;
+      expect(within(row).queryByLabelText('positive')).toBeNull();
+      expect(within(row).queryByLabelText('negative')).toBeNull();
+      expect(within(row).getAllByText('--').length).toBeGreaterThanOrEqual(2);
+    } finally {
+      mockProjects.pop();
+    }
+  });
+
   it('filters by status', () => {
     render(
       <ProjectGridView

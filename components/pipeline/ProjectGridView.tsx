@@ -276,8 +276,10 @@ export function ProjectGridView({
         <TableBody>
           {sorted.map((project) => {
             const calc = getLatestCalculations(project);
+            // Gate 1 has no ECV (the stored 0 is a sentinel), so neither ECV nor PI is shown.
+            const hasEcv = project.gateNumber !== 1;
             const ecv = project.financials.ecv;
-            const pi = project.financials.productivityIndex;
+            const pi = hasEcv ? project.financials.productivityIndex : undefined;
 
             return (
               <TableRow
@@ -309,16 +311,20 @@ export function ProjectGridView({
                   {calc ? `${calc.ps.toFixed(0)}%` : '--'}
                 </TableCell>
                 <TableCell className="text-right py-2 tabular-nums">
-                  <span
-                    className={`inline-flex items-center gap-1 ${ecv >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}
-                  >
-                    {ecv >= 0 ? (
-                      <TrendingUp className="h-3.5 w-3.5" aria-label="positive" />
-                    ) : (
-                      <TrendingDown className="h-3.5 w-3.5" aria-label="negative" />
-                    )}
-                    {formatCurrencyShort(ecv)}
-                  </span>
+                  {hasEcv ? (
+                    <span
+                      className={`inline-flex items-center gap-1 ${ecv >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}
+                    >
+                      {ecv >= 0 ? (
+                        <TrendingUp className="h-3.5 w-3.5" aria-label="positive" />
+                      ) : (
+                        <TrendingDown className="h-3.5 w-3.5" aria-label="negative" />
+                      )}
+                      {formatCurrencyShort(ecv)}
+                    </span>
+                  ) : (
+                    '--'
+                  )}
                 </TableCell>
                 <TableCell className="text-right py-2 tabular-nums">
                   {pi != null ? pi.toFixed(2) : '--'}

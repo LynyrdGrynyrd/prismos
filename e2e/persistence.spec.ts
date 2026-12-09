@@ -75,4 +75,13 @@ test.describe('Persistence', () => {
     await expect(page.getByRole('button', { name: 'Edit project' })).toBeVisible();
     expect(await storedProject(page, 'proj-novabind')).toMatchObject({ stage: 'testing', gateNumber: 4 });
   });
+
+  test('demo ECVs come from the formulas, and Gate 1 shows none', async ({ page }) => {
+    await page.goto('/pipeline/proj-robo-picker');
+    await expect(page.getByLabel('positive ECV').locator('..')).toHaveText('$1.1M');
+
+    await page.goto('/pipeline/proj-flexseal-360');
+    await expect(page.getByText('Gate 1: scorecard only')).toBeVisible();
+    await expect(page.getByLabel(/(positive|negative) ECV/)).toHaveCount(0);
+  });
 });
