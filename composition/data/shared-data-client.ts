@@ -5,20 +5,6 @@ import type { Portfolio } from '@/modules/portfolio/model/prism-portfolio';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 import { getDAL } from '@/composition/store/dal-provider';
 
-export function makeEmptyPortfolio(settings: Portfolio['settings']): Portfolio {
-  const now = new Date().toISOString();
-
-  return {
-    id: 'portfolio-default',
-    name: 'PrismOS Portfolio',
-    description: '',
-    createdAt: now,
-    updatedAt: now,
-    strategicBuckets: settings.strategicBuckets,
-    settings,
-  };
-}
-
 /**
  * Replace every shared record (projects, ideas, the portfolio, and the gate
  * reviews, scenarios and post-launch reviews that refer to them) through the

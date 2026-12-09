@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '@/composition/store';
 import type { InnovationType, PrismProject } from '@/modules/projects/model';
-import { INNOVATION_TYPE_COLOR } from '@/shared/components/chart-colors';
+import { INNOVATION_TYPE_COLOR } from '@/modules/projects/ui/chart-colors';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 
 const DATE = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });

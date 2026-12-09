@@ -18,12 +18,7 @@ import type { PrismProject } from '@/modules/projects/model/prism-project';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model/ps-model';
-
-// ---------------------------------------------------------------------------
-// Portfolio ID constant — demo-sets.ts finds this set by it
-// ---------------------------------------------------------------------------
-
-export const DEMO_PORTFOLIO_ID = 'demo-portfolio-cooper-2025';
+import { DEMO_PORTFOLIO_ID } from '@/modules/portfolio/model/prism-portfolio';
 
 // ---------------------------------------------------------------------------
 // Helpers: sub-factor score arrays

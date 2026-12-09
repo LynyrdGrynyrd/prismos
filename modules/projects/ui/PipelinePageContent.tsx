@@ -4,7 +4,7 @@ import { useState, useCallback, useMemo } from 'react';
 import { Download, Plus, LayoutGrid, TableProperties } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { useStore } from '@/composition/store';
-import { exportProjectsToCsv } from '@/composition/data/import-export';
+import { exportProjectsToCsv } from '@/modules/projects/model/project-csv';
 import { PipelineFilterBar } from './PipelineFilterBar';
 import { ProjectGridView } from './ProjectGridView';
 import { PortfolioOnAPageView } from '@/modules/portfolio/ui/PortfolioOnAPageView';

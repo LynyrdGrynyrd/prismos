@@ -1,13 +1,12 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
 import { generatePortfolioKpis } from '@/modules/portfolio/model/portfolio-analytics';
 import { detectGridlock } from '@/modules/portfolio/model/gridlock';
 import { SectionErrorBoundary } from '@/shared/components/error-boundary';
-import { DemoDataBanner } from '@/composition/data/ui/DemoDataBanner';
 import { EmptyStateActions } from '@/modules/onboarding/ui/EmptyStateActions';
 import { PortfolioKpiCards } from './PortfolioKpiCards';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
@@ -44,7 +43,7 @@ const PortfolioBubbleChart = dynamic(
  * PrismOS portfolio dashboard — composed view with KPIs, charts, and demo banner.
  * All data flows from the Zustand store (prismProjects, prismIdeas, prismPortfolio).
  */
-export function PrismDashboard() {
+export function PrismDashboard({ banner }: { banner?: ReactNode }) {
   const {
     tourCompleted,
     prismProjects,
@@ -84,9 +83,7 @@ export function PrismDashboard() {
         </SectionErrorBoundary>
       )}
 
-      <SectionErrorBoundary fallbackLabel="Demo Banner">
-        <DemoDataBanner />
-      </SectionErrorBoundary>
+      <SectionErrorBoundary fallbackLabel="Demo Banner">{banner}</SectionErrorBoundary>
 
       {/* Filter bar */}
       <div

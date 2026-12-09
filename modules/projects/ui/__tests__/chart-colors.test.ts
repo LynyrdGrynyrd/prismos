@@ -3,11 +3,11 @@ import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Guard: innovation type colors come from `shared/components/chart-colors.ts` only.
+ * Guard: innovation type colors come from `modules/projects/ui/chart-colors.ts` only.
  * Four hand-kept maps once painted Transformational purple on one chart and green
  * on the next. A map keyed by a type name with a hex value is a new copy.
  */
-const ROOT = join(__dirname, '..', '..', '..');
+const ROOT = join(__dirname, '..', '..', '..', '..');
 const TYPE_COLOR_ENTRY = /\b(incremental|adjacent|transformational|radical)['"]?\s*:\s*['"](#|bg-)/i;
 
 function sourceFiles(dir: string): string[] {

@@ -8,13 +8,13 @@
 
 import { produce } from 'immer';
 import type { StateCreator } from 'zustand';
+import { makeEmptyPortfolio } from '@/modules/portfolio/model/prism-portfolio';
 import type { Portfolio, PortfolioSettings, StrategicBucket } from '@/modules/portfolio/model/prism-portfolio';
 import type { PsModelConfig } from '@/modules/prism/model';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model';
 import { calculateRdMetrics } from '@/modules/portfolio/model/rd-metrics';
 import type { RdMetrics } from '@/modules/portfolio/model/rd-metrics-schema';
 import type { AppStore } from '@/composition/store/index';
-import { makeEmptyPortfolio } from '@/composition/data/shared-data-client';
 import { getDAL } from '@/composition/store/dal-provider';
 import { persist } from '@/modules/projects/state';
 

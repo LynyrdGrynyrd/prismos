@@ -6,6 +6,7 @@
  *
  * Demo data is seeded once, the first time the app loads, and a settings flag
  * records that it happened. Clearing the portfolio later does not bring it back.
+ * The caller passes the data to seed (StoreProvider passes the first demo set).
  *
  * @see modules/projects/model/prism-project.ts
  * @see composition/demo/demo-sets.ts
@@ -18,7 +19,6 @@ import { calculateAllFinancials } from '@/modules/financials/model';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 import type { IdeaModel } from '@/modules/ideas/model';
 import type { Portfolio } from '@/modules/portfolio/model';
-import { DEMO_SETS } from '@/composition/demo/demo-sets';
 import type { AppStore } from '@/composition/store/index';
 import { getDAL, isDbModeEnabled } from '@/composition/store/dal-provider';
 import { cancelQueuedPrismProjectWrite, persist, updateProject } from './prism-project-write';
@@ -32,6 +32,13 @@ let _loadPromise: Promise<void> | null = null;
 
 /** Settings key recording that demo data has been seeded once. */
 export const DEMO_SEEDED_SETTING = 'prismos-demo-seeded';
+
+/** The records a first visit stores. */
+export interface FirstLoadData {
+  projects: PrismProject[];
+  ideas: IdeaModel[];
+  portfolio: Portfolio;
+}
 
 // ---------------------------------------------------------------------------
 // Slice interface
@@ -47,9 +54,9 @@ export interface PrismProjectSlice {
 
   /**
    * Load prismProjects, prismIdeas, and prismPortfolio through the DAL.
-   * Seeds the demo portfolio on the very first load only.
+   * Seeds `firstLoad` on the very first load only.
    */
-  loadPrismData: () => Promise<void>;
+  loadPrismData: (firstLoad?: FirstLoadData) => Promise<void>;
 
   /** Add a new PrismProject. Recalculates financials before storing. */
   addPrismProject: (project: PrismProject) => void;
@@ -82,7 +89,7 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
   prismIdeas: [],
   prismPortfolio: null,
 
-  loadPrismData: () => {
+  loadPrismData: (firstLoad) => {
     if (_loadPromise) return _loadPromise;
 
     _loadPromise = (async () => {
@@ -97,18 +104,17 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
           isDbModeEnabled() ? true : dal.settings.get(DEMO_SEEDED_SETTING),
         ]);
 
-        if (!seeded) {
+        if (!seeded && firstLoad) {
           await dal.settings.set(DEMO_SEEDED_SETTING, true);
           if (prismProjects.length === 0) {
-            const [demo] = DEMO_SETS;
-            const demoProjects = demo.projects.map(withDerivedFinancials);
+            const demoProjects = firstLoad.projects.map(withDerivedFinancials);
             await dal.projects.bulkCreate(demoProjects);
-            await Promise.all(demo.ideas.map((idea) => dal.ideas.create(idea)));
-            await dal.portfolio.upsert(demo.portfolio);
+            await Promise.all(firstLoad.ideas.map((idea) => dal.ideas.create(idea)));
+            await dal.portfolio.upsert(firstLoad.portfolio);
             set({
               prismProjects: demoProjects,
-              prismIdeas: demo.ideas,
-              prismPortfolio: demo.portfolio,
+              prismIdeas: firstLoad.ideas,
+              prismPortfolio: firstLoad.portfolio,
             });
             return;
           }

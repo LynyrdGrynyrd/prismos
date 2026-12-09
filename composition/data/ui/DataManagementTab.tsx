@@ -5,10 +5,12 @@ import type { ChangeEvent } from 'react';
 import { Download, Upload, FileSpreadsheet, Database, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
-import { exportToJson, importFromJson, exportProjectsToCsv } from '@/composition/data/import-export';
+import { exportToJson, importFromJson } from '@/composition/data/import-export';
+import { exportProjectsToCsv } from '@/modules/projects/model/project-csv';
 import { importProjectsFromCsv } from '@/composition/data/csv-import';
 import { DEMO_SETS, type DemoSet } from '@/composition/demo/demo-sets';
-import { makeEmptyPortfolio, replaceSharedData } from '@/composition/data/shared-data-client';
+import { replaceSharedData } from '@/composition/data/shared-data-client';
+import { makeEmptyPortfolio } from '@/modules/portfolio/model/prism-portfolio';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
 import {

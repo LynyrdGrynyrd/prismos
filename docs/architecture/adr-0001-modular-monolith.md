@@ -55,7 +55,7 @@ New modules from the roadmap (for example `strategy` for OKR management and the 
 | `shared/` | `shared/` only |
 | `platform/` | `shared/`, `platform/`, `db/` |
 | `modules/<m>/model` | `shared/`, `platform/`, its own model, and the `model/index.ts` of modules earlier in the order |
-| `modules/<m>/state` | everything a model may import, any module's `model/index.ts`, its own state, the `state/index.ts` of modules earlier in the order, `import type` of the root store type, and the data-access hooks below |
+| `modules/<m>/state` | everything a model may import, any module's `model/index.ts`, its own state, any module's `state/index.ts`, `import type` of the root store type, and the data-access hooks below |
 | `modules/<m>/ui` | `shared/`, `platform/`, any module's `model/index.ts` and `state/index.ts`, any module's `ui/` file, and the store hook from `composition/store` |
 | `composition/` | everything except `app/` |
 | `db/` | `shared/`, `platform/`, any module's `model/index.ts`; `db/seed.ts` is an entry point and imports like `app/` |
@@ -78,14 +78,14 @@ The move changes no behavior. It is file moves, import rewrites, and these fixes
 
 | Import that breaks a rule | Fix |
 |-|-|
-| `store/prism-project-slice.ts` -> `data/demo-sets.ts` | Move demo seeding into `composition/` (this also removes the demo data from every page's startup cost, performance finding PERF-2) |
-| `store/prism-portfolio-slice.ts` -> `lib/shared-data-client.ts` | Move the replace-all action into `composition/data/` |
+| `store/prism-project-slice.ts` -> `data/demo-sets.ts` | `composition/` picks the demo set: `StoreProvider` passes it to `loadPrismData`, which seeds it on the first visit. Loading it lazily, to take it out of every page's startup cost (performance finding PERF-2), is X-12 |
+| `store/prism-portfolio-slice.ts` -> `lib/shared-data-client.ts` | `makeEmptyPortfolio` moves to `modules/portfolio/model/`; the replace-all action stays in `composition/data/` |
 | `components/dashboard/DemoDataBanner.tsx` -> four data-management files | `DemoDataBanner` moves to `composition/data/ui/` |
-| `components/dashboard/PrismDashboard.tsx` -> `DemoDataBanner` | `app/(app)/dashboard/page.tsx` renders `DemoDataBanner` above `PrismDashboard` |
-| `components/pipeline/PipelinePageContent.tsx` -> `lib/import-export.ts` | Split the CSV builder into `modules/projects/model/project-csv.ts`; JSON export stays in `composition/data/` |
-| `components/ideas/create-prism-project-from-idea.ts` -> `data/demo-portfolio.ts` | Move the default it reads into `modules/portfolio/model/` |
+| `components/dashboard/PrismDashboard.tsx` -> `DemoDataBanner` | `app/(app)/dashboard/page.tsx` passes `DemoDataBanner` to `PrismDashboard`, which renders it in the same place |
+| `components/pipeline/PipelinePageContent.tsx` -> `lib/import-export.ts` | Split the CSV builder and its tests into `modules/projects/model/project-csv.ts`; JSON export stays in `composition/data/` |
+| `components/ideas/create-prism-project-from-idea.ts` -> `data/demo-portfolio.ts` | `DEMO_PORTFOLIO_ID`, the default it reads, moves into `modules/portfolio/model/` |
 | `store/prism-portfolio-slice.ts` and `PrismCalculator.tsx` -> `data/constants.ts` | `data/constants.ts` becomes `modules/prism/model/ps-model.ts` (Ps model, debate threshold); the TRL labels go to projects, the gate ECV text to financials and the NPVI benchmarks to portfolio |
-| `components/shared/chart-colors.ts` -> `types/prism-project.ts` | `INNOVATION_TYPE_COLOR` moves to `modules/projects/ui/` |
+| `components/shared/chart-colors.ts` -> `types/prism-project.ts` | `chart-colors.ts` (only `INNOVATION_TYPE_COLOR`) and its guard test move to `modules/projects/ui/` |
 | `lib/monte-carlo.ts` and `lib/financial-calculator.ts` -> `types/prism-project.ts` | `ProjectFinancials` and its schema move to `modules/financials/model/project-financials.ts`; Monte Carlo takes the financial inputs instead of a project |
 | `types/prism-project.ts` -> the evaluation and gate-decision schemas (projects -> prism, gates) | Both files move into `modules/projects/model/`; `types/gate.ts` becomes `gate-decision.ts` |
 | `types/prism-evaluation.ts` -> `PsModelTypeSchema` (projects -> portfolio) | `PsModelTypeSchema` moves into `prism-evaluation.ts` |

@@ -172,8 +172,8 @@ components/shared/__tests__/Header.test.tsx	composition/shell/__tests__/Header.t
 components/shared/__tests__/KpiCard.test.tsx	shared/components/__tests__/KpiCard.test.tsx
 components/shared/__tests__/ScoreButtonGroup.test.tsx	shared/components/__tests__/ScoreButtonGroup.test.tsx
 components/shared/__tests__/StatusBadge.test.tsx	shared/components/__tests__/StatusBadge.test.tsx
-components/shared/__tests__/chart-colors.test.ts	shared/components/__tests__/chart-colors.test.ts
-components/shared/chart-colors.ts	shared/components/chart-colors.ts
+components/shared/__tests__/chart-colors.test.ts	modules/projects/ui/__tests__/chart-colors.test.ts
+components/shared/chart-colors.ts	modules/projects/ui/chart-colors.ts
 components/shared/error-boundary.tsx	shared/components/error-boundary.tsx
 components/tour/EmptyStateActions.tsx	modules/onboarding/ui/EmptyStateActions.tsx
 components/tour/GuidedTour.tsx	modules/onboarding/ui/GuidedTour.tsx

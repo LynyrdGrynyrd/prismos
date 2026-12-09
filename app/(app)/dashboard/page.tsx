@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { DemoDataBanner } from '@/composition/data/ui/DemoDataBanner';
 import { PrismDashboard } from '@/modules/portfolio/ui/PrismDashboard';
 
 export const metadata: Metadata = {
@@ -12,7 +13,7 @@ export default function DashboardPage() {
         <h1 className="text-3xl font-bold tracking-tight">Portfolio Dashboard</h1>
       </div>
 
-      <PrismDashboard />
+      <PrismDashboard banner={<DemoDataBanner />} />
     </div>
   );
 }

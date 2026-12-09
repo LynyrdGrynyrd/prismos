@@ -1,4 +1,4 @@
-import { DEMO_PORTFOLIO_ID } from '@/composition/demo/demo-portfolio';
+import { DEMO_PORTFOLIO_ID } from '@/modules/portfolio/model';
 import type { PrismProject } from '@/modules/projects/model';
 
 interface CreatePrismProjectFromIdeaOptions {

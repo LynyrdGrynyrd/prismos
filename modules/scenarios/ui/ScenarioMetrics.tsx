@@ -16,7 +16,7 @@ import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Badge } from '@/shared/ui/badge';
 import { TrendingUp, TrendingDown, Minus, FolderOpen, Target, Zap } from 'lucide-react';
 import { InnovationTypeSchema, type PrismProject } from '@/modules/projects/model';
-import { INNOVATION_TYPE_COLOR } from '@/shared/components/chart-colors';
+import { INNOVATION_TYPE_COLOR } from '@/modules/projects/ui/chart-colors';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 import { isActiveProject } from '@/modules/projects/model';
 import { formatCurrencyShort } from '@/shared/lib/format-utils';

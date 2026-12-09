@@ -21,7 +21,6 @@ vi.mock('@/composition/store', () => ({
 }));
 
 vi.mock('@/composition/data/shared-data-client', () => ({
-  makeEmptyPortfolio: vi.fn(() => ({ id: 'empty' })),
   replaceSharedData: mockReplaceSharedData,
 }));
 

@@ -123,3 +123,21 @@ export interface Portfolio {
 }
 
 export type PortfolioInput = z.infer<typeof PortfolioSchema>;
+
+/** The portfolio record to save when none exists yet. */
+export function makeEmptyPortfolio(settings: Portfolio['settings']): Portfolio {
+  const now = new Date().toISOString();
+
+  return {
+    id: 'portfolio-default',
+    name: 'PrismOS Portfolio',
+    description: '',
+    createdAt: now,
+    updatedAt: now,
+    strategicBuckets: settings.strategicBuckets,
+    settings,
+  };
+}
+
+/** The Cooper sample portfolio's id; a project made from an idea outside any portfolio gets it. */
+export const DEMO_PORTFOLIO_ID = 'demo-portfolio-cooper-2025';

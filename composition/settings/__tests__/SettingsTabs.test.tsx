@@ -54,11 +54,13 @@ vi.mock('@/composition/store', () => {
 vi.mock('@/composition/data/import-export', () => ({
   exportToJson: vi.fn(() => '{}'),
   importFromJson: vi.fn(() => null),
+}));
+
+vi.mock('@/modules/projects/model/project-csv', () => ({
   exportProjectsToCsv: vi.fn(() => ''),
 }));
 
 vi.mock('@/composition/data/shared-data-client', () => ({
-  makeEmptyPortfolio: vi.fn(() => ({ id: 'empty', name: 'Empty', description: '', createdAt: '', updatedAt: '', strategicBuckets: [], settings: {} })),
   replaceSharedData: mockReplaceSharedData,
 }));
 

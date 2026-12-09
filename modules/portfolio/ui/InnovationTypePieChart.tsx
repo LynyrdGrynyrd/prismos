@@ -13,7 +13,7 @@ import {
 } from 'recharts';
 import { InnovationTypeSchema, type PrismProject } from '@/modules/projects/model';
 import { isActiveProject } from '@/modules/projects/model';
-import { INNOVATION_TYPE_COLOR } from '@/shared/components/chart-colors';
+import { INNOVATION_TYPE_COLOR } from '@/modules/projects/ui/chart-colors';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 
 const AND = new Intl.ListFormat('en', { type: 'conjunction' });
