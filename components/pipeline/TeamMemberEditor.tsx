@@ -1,6 +1,6 @@
 'use client';
 
-import { PrismTeamMember } from '@/types/prism-project';
+import type { PrismTeamMember } from '@/types/prism-project';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { X, UserPlus } from 'lucide-react';

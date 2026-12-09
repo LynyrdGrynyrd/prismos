@@ -16,17 +16,17 @@ interface State {
 }
 
 export class SectionErrorBoundary extends Component<Props, State> {
-  state: State = { hasError: false, resetKey: 0 };
+  override state: State = { hasError: false, resetKey: 0 };
 
   static getDerivedStateFromError() {
     return { hasError: true };
   }
 
-  componentDidCatch(error: Error) {
+  override componentDidCatch(error: Error) {
     console.error(`[SectionErrorBoundary${this.props.fallbackLabel ? `: ${this.props.fallbackLabel}` : ''}]`, error);
   }
 
-  render() {
+  override render() {
     if (this.state.hasError) {
       return (
         <Card className="border-destructive/50">
