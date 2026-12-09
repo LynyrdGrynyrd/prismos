@@ -129,9 +129,22 @@ export const projectsDAL = {
     );
   },
 
+  /** Also deletes what the DB cascades (db/schema.ts): gate reviews, post-launch reviews and scenario links. */
   delete(id: string): void {
     const existing = readArray(PROJECTS_KEY, PrismProjectSchema);
     writeArray(PROJECTS_KEY, existing.filter(p => p.id !== id));
+    writeArray(GATE_REVIEWS_KEY, readArray(GATE_REVIEWS_KEY, GateReviewRecordSchema).filter(r => r.projectId !== id));
+    writeArray(
+      POST_LAUNCH_REVIEWS_KEY,
+      readArray(POST_LAUNCH_REVIEWS_KEY, PostLaunchReviewSchema).filter(r => r.projectId !== id),
+    );
+    writeArray(
+      SCENARIOS_KEY,
+      readArray(SCENARIOS_KEY, ScenarioSchema).map(s => ({
+        ...s,
+        includedProjectIds: s.includedProjectIds.filter(projectId => projectId !== id),
+      })),
+    );
   },
 
   bulkCreate(items: ZodProject[]): void {

@@ -37,7 +37,20 @@ API routes: `app/api/dal/` (the DB-mode DAL over HTTP), `app/api/auth/[...all]/r
 
 **Replace everything** (import, Start Fresh, Clear all): `replaceSharedData` in `composition/data/shared-data-client.ts`.
 
-**DB mode** (experimental): the API DAL calls `app/api/dal/`, which uses the Drizzle DAL in `composition/data/dal-server.ts` (schema in `db/schema.ts`).
+**DB mode** (experimental): the API DAL calls `app/api/dal/`, which uses the Drizzle DAL in `composition/data/dal-server.ts` (schema in `db/schema.ts`). It maps rows only through the field maps in `composition/data/db-codec/`. A row the schema rejects is dropped and logged with its entity, id and failing paths, never values.
+
+## Adding stored data
+
+**A field** on a stored record ships in one change with its column: the schema key, a nullable column in `db/schema.ts`, its own migration (`npx drizzle-kit generate --name add_<table>_<field>`) and a codec entry in `composition/data/db-codec/`. `composition/data/db-codec/__tests__/codec-parity.test.ts` fails until the codec has it. Its frozen list of fields with no column may shrink, never grow.
+
+**An entity:**
+
+1. A Zod schema in the owning module's `model/`; the type is `z.output` of it.
+2. `DataAccessLayer` methods in `composition/data/dal.ts`: `list`, `listByProject` when it has a `projectId`, `get`, `create`, `update`, `delete`. Implement them in all three adapters; the localStorage key goes beside the others in `composition/data/dal-client.ts`.
+3. A table in `db/schema.ts` with one migration, and a codec in `composition/data/db-codec/<entity>.ts` listed in the parity test's `CODECS`.
+4. `app/api/dal/<entity>/route.ts` and `app/api/dal/<entity>/[id]/route.ts`, each checking `requirePermission` (`app/api/dal/_helpers.ts`).
+5. Contract cases in `app/api/dal/__tests__/dal-contract.test.ts`. Its coverage test fails on an entity with none.
+6. If the entity belongs to a project: `onDelete: 'cascade'` in the DB, and the localStorage `projects.delete` deletes it too.
 
 ## Modules
 

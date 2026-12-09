@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createClient } from '@libsql/client';
+import { eq } from 'drizzle-orm';
 import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -371,6 +372,14 @@ const adapterFactories = [
   },
 ] as const;
 
+/** Entities with a contract case, checked against the DataAccessLayer keys below. */
+const covered = new Set<string>();
+
+function contract(entity: keyof DataAccessLayer, name: string, run: () => Promise<void>) {
+  covered.add(entity);
+  it(name, run);
+}
+
 describe.each(adapterFactories)('$name contract', ({ create }) => {
   let harness: AdapterHarness;
 
@@ -382,7 +391,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     await harness.cleanup?.();
   });
 
-  it('round-trips projects, including bulkCreate', async () => {
+  contract('projects', 'round-trips projects, including bulkCreate', async () => {
     const { dal } = harness;
 
     expect(await dal.projects.list()).toEqual([]);
@@ -401,7 +410,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect((await dal.projects.list()).map((project) => project.id)).toEqual([projectB.id]);
   });
 
-  it('round-trips a project canvas', async () => {
+  contract('projects', 'round-trips a project canvas', async () => {
     const { dal } = harness;
     const withCanvas = { ...clone(projectA), canvas: clone(COMPLETE_CANVAS) };
 
@@ -409,7 +418,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect((await dal.projects.get(projectA.id))?.canvas).toEqual(COMPLETE_CANVAS);
   });
 
-  it('an update without an optional field clears it', async () => {
+  contract('projects', 'an update without an optional field clears it', async () => {
     const { dal } = harness;
     const withCanvas = { ...clone(projectA), canvas: clone(COMPLETE_CANVAS) };
     await dal.projects.create(withCanvas);
@@ -419,7 +428,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect((await dal.projects.get(projectA.id))?.canvas).toBeUndefined();
   });
 
-  it('round-trips ideas', async () => {
+  contract('ideas', 'round-trips ideas', async () => {
     const { dal } = harness;
 
     await dal.ideas.create(clone(ideaA));
@@ -433,7 +442,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(await dal.ideas.list()).toEqual([]);
   });
 
-  it('round-trips gate reviews, including listByProject and get', async () => {
+  contract('gateReviews', 'round-trips gate reviews, including listByProject and get', async () => {
     const { dal } = harness;
 
     await dal.projects.bulkCreate([clone(projectA), clone(projectB)]);
@@ -458,7 +467,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(await dal.gateReviews.get(gateReviewA.id)).toBeNull();
   });
 
-  it('round-trips scenarios', async () => {
+  contract('scenarios', 'round-trips scenarios', async () => {
     const { dal } = harness;
 
     await dal.projects.bulkCreate([clone(projectA), clone(projectB)]);
@@ -478,7 +487,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(await dal.scenarios.get(scenarioA.id)).toBeNull();
   });
 
-  it('round-trips post-launch reviews, including listByProject and get', async () => {
+  contract('postLaunchReviews', 'round-trips post-launch reviews, including listByProject and get', async () => {
     const { dal } = harness;
 
     await dal.projects.bulkCreate([clone(projectA), clone(projectB)]);
@@ -505,7 +514,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(await dal.postLaunchReviews.get(postLaunchReviewA.id)).toBeNull();
   });
 
-  it('round-trips a post-launch review with only its required fields', async () => {
+  contract('postLaunchReviews', 'round-trips a post-launch review with only its required fields', async () => {
     const { dal } = harness;
     const minimal: PostLaunchReview = {
       id: 'contract-post-launch-minimal',
@@ -522,7 +531,24 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(normalizePostLaunchReview(await dal.postLaunchReviews.get(minimal.id))).toEqual(normalizePostLaunchReview(minimal));
   });
 
-  it('round-trips the portfolio singleton', async () => {
+  contract('projects', 'deleting a project deletes its gate reviews, post-launch reviews and scenario links', async () => {
+    const { dal } = harness;
+
+    await dal.projects.bulkCreate([clone(projectA), clone(projectB)]);
+    await dal.gateReviews.create(clone(gateReviewA));
+    await dal.gateReviews.create(clone(gateReviewB));
+    await dal.postLaunchReviews.create(clone(postLaunchReviewA));
+    await dal.postLaunchReviews.create(clone(postLaunchReviewB));
+    await dal.scenarios.create({ ...clone(scenarioA), includedProjectIds: [projectA.id, projectB.id] });
+
+    await dal.projects.delete(projectA.id);
+
+    expect((await dal.gateReviews.list()).map((review) => review.id)).toEqual([gateReviewB.id]);
+    expect((await dal.postLaunchReviews.list()).map((review) => review.id)).toEqual([postLaunchReviewB.id]);
+    expect((await dal.scenarios.get(scenarioA.id))?.includedProjectIds).toEqual([projectB.id]);
+  });
+
+  contract('portfolio', 'round-trips the portfolio singleton', async () => {
     const { dal } = harness;
 
     expect(await dal.portfolio.get()).toBeNull();
@@ -533,11 +559,39 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(normalizePortfolio(loaded)).toEqual(normalizePortfolio(portfolioA));
   });
 
-  it('round-trips allowed settings values', async () => {
+  contract('settings', 'round-trips allowed settings values', async () => {
     const { dal } = harness;
 
     await dal.settings.set('prismos-migration-done', true);
     expect(await dal.settings.get('prismos-migration-done')).toBe(true);
+  });
+});
+
+describe('contract coverage', () => {
+  it('has a case for every DataAccessLayer entity', () => {
+    expect([...covered].sort()).toEqual(Object.keys(createApiDAL()).sort());
+  });
+});
+
+describe('Drizzle DAL invalid rows', () => {
+  it('list() drops a row the schema rejects and logs its entity, id and paths, never values', async () => {
+    const db = await createInMemoryDb();
+    const dal = createDrizzleDAL(db);
+    await dal.projects.bulkCreate([clone(projectA), clone(projectB)]);
+    await db
+      .update(dbSchema.projects)
+      .set({ stage: 'not-a-stage', financials: '{not json' })
+      .where(eq(dbSchema.projects.id, projectB.id));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    expect((await dal.projects.list()).map((project) => project.id)).toEqual([projectA.id]);
+    expect(warn).toHaveBeenCalledExactlyOnceWith('[dal-server] Dropped an invalid row.', {
+      entity: 'projects',
+      id: projectB.id,
+      paths: ['stage', 'financials'],
+    });
+    expect(JSON.stringify(warn.mock.calls)).not.toMatch(/not-a-stage|not json/);
+    warn.mockRestore();
   });
 });
 
