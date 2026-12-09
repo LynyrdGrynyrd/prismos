@@ -3,7 +3,7 @@
 import { useContext, useState } from 'react';
 import { Database } from 'lucide-react';
 import { useStore } from '@/composition/store';
-import { DEMO_SETS, findDemoSet } from '@/composition/demo/demo-sets';
+import { findDemoSet } from '@/composition/demo/demo-set-index';
 import { WelcomeDismissContext } from '@/modules/onboarding/ui/EmptyStateActions';
 import { Button } from '@/shared/ui/button';
 import { applyReplaceAll, ReplaceAllDialog, type ReplaceAllRequest } from './ReplaceAllDialog';
@@ -23,13 +23,13 @@ export function ExploreDemoData() {
       0,
   );
 
-  function handleClick(): void {
+  async function handleClick(): Promise<void> {
     if (showingDemo) {
       dismiss();
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    const [demo] = DEMO_SETS;
+    const [demo] = (await import('@/composition/demo/demo-sets')).DEMO_SETS;
     const next: ReplaceAllRequest = {
       title: `Replace all data with ${demo.label}?`,
       confirmLabel: 'Replace all data',
@@ -48,12 +48,12 @@ export function ExploreDemoData() {
       setRequest(next);
       return;
     }
-    void applyReplaceAll(next).then((applied) => applied && dismiss());
+    if (await applyReplaceAll(next)) dismiss();
   }
 
   return (
     <>
-      <Button variant="outline" className="h-auto flex-col gap-2 py-4" onClick={handleClick}>
+      <Button variant="outline" className="h-auto flex-col gap-2 py-4" onClick={() => void handleClick()}>
         <Database className="h-5 w-5 text-navy-800 dark:text-slate-300" />
         <span className="font-medium">Explore Demo Data</span>
       </Button>

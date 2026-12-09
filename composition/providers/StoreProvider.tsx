@@ -7,7 +7,7 @@ import { useStore } from '@/composition/store';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { createDAL } from '@/composition/data/dal-factory';
 import { setDAL } from '@/composition/store/dal-provider';
-import { DEMO_SETS } from '@/composition/demo/demo-sets';
+import { seedFirstVisit } from '@/composition/demo/seed';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
 function HydrationSkeleton() {
@@ -61,9 +61,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const state = useStore.getState();
         state.loadUiSettings();
 
-        // Settings are read from the portfolio record, which a first visit seeds
-        // in loadPrismData, so they load after it.
-        await state.loadPrismData(DEMO_SETS[0]);
+        // Settings are read from the portfolio record, which a first visit seeds, so they load after it.
+        await seedFirstVisit();
+        await state.loadPrismData();
         await state.loadPortfolioSettings();
 
         useStore.setState({ isHydrated: true });

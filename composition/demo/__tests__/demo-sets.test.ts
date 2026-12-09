@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEMO_SETS, findDemoSet } from '../demo-sets';
+import { DEMO_SET_INDEX, findDemoSet } from '../demo-set-index';
+import { DEMO_SETS } from '../demo-sets';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model/ps-model';
 import { calculateAllFinancials } from '@/modules/financials/model/financial-calculator';
 import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
@@ -27,9 +28,13 @@ describe('demo sets', () => {
     for (const project of projects) expect(project.portfolioId).toBe(portfolio.id);
   });
 
+  it('names the same sets, in the same order, in the index the dashboard loads', () => {
+    expect(DEMO_SET_INDEX).toEqual(DEMO_SETS.map(({ id, label, portfolio }) => ({ id, label, portfolioId: portfolio.id })));
+  });
+
   it('finds each set by its portfolio, and nothing else', () => {
-    expect(findDemoSet(materials.portfolio.id)).toBe(materials);
-    expect(findDemoSet(cooper.portfolio.id)).toBe(cooper);
+    expect(findDemoSet(materials.portfolio.id)?.label).toBe(materials.label);
+    expect(findDemoSet(cooper.portfolio.id)?.label).toBe(cooper.label);
     expect(findDemoSet('imported-portfolio')).toBeUndefined();
   });
 

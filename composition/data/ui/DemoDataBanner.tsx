@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
 import { ReplaceAllDialog, type ReplaceAllRequest } from '@/composition/data/ui/ReplaceAllDialog';
 import { makeEmptyPortfolio } from '@/modules/portfolio/model/prism-portfolio';
-import { findDemoSet } from '@/composition/demo/demo-sets';
+import { findDemoSet } from '@/composition/demo/demo-set-index';
 import { importFromJson } from '@/composition/data/import-export';
 import { importProjectsFromCsv } from '@/composition/data/csv-import';
 import { readImportFile } from '@/composition/data/read-import-file';
