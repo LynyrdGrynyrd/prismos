@@ -7,7 +7,7 @@ import {
   BookOpen,
   Calculator,
   ExternalLink,
-  Github,
+  FolderGit2,
   Scale,
   Target,
 } from 'lucide-react';
@@ -65,7 +65,7 @@ export function LandingPage() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <Github aria-hidden="true" className="mr-1.5 h-4 w-4" />
+                <FolderGit2 aria-hidden="true" className="mr-1.5 h-4 w-4" />
                 GitHub
               </a>
             </Button>
@@ -123,7 +123,7 @@ export function LandingPage() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              <Github aria-hidden="true" className="mr-2 h-4 w-4" />
+              <FolderGit2 aria-hidden="true" className="mr-2 h-4 w-4" />
               View on GitHub
               <ExternalLink aria-hidden="true" className="ml-2 h-3 w-3" />
             </a>
@@ -187,7 +187,7 @@ export function LandingPage() {
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 hover:text-foreground"
           >
-            <Github aria-hidden="true" className="h-3.5 w-3.5" />
+            <FolderGit2 aria-hidden="true" className="h-3.5 w-3.5" />
             LynyrdGrynyrd/prismos
           </a>
         </div>

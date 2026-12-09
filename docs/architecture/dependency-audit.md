@@ -15,11 +15,13 @@ This file is the canonical place to record (a) packages we considered and reject
 | Package | License | Version | Last release (verified) | Maintainer | PrismOS use | Audit notes |
 |--|--|--|--|--|--|--|
 | `yalps` | MIT | 0.6.4 | (verify on next audit) | `IanManske` | Tier 1 portfolio MILP solver — `lib/optimizer-milp.ts` | Modern TS-native rewrite of `javascript-lp-solver`. Single maintainer; flag for fork-watch if no release in 18 months. |
-| `zod` | MIT | 3.x | actively maintained | `colinhacks` | Validation throughout codebase | No concern. |
+| `zod` | MIT | 4.x | actively maintained | `colinhacks` | Validation throughout codebase | No concern. |
 | `recharts` | MIT | 3.x | actively maintained | charts community | All chart components | No concern. |
 | `driver.js` | MIT | (current) | active | `kamranahmedse` | Guided tour | **Note**: shepherd.js (the alternative) is AGPL — explicitly rejected. CLAUDE.md "Tour: driver.js (NOT shepherd.js — AGPL license conflict)". |
 | `@radix-ui/*` | MIT | various | active | Radix team | UI primitives | No concern. |
-| `next` | MIT | 15.x | active | Vercel | Framework | No concern. |
+| `next` | MIT | 16.x | active | Vercel | Framework | No concern. 2026-12-09: 15.5 -> 16.5.1. |
+| `lucide-react` | ISC | 1.x | active | Lucide | Icons | 2026-12-09: 0.468 -> 1.x. v1 removed brand icons (`Github` replaced by `FolderGit2`) and sets `aria-hidden` by default; an `aria-label` makes an icon visible to screen readers again. |
+| `sonner` | MIT | 2.x | active | `emilkowalski` | Toasts | 2026-12-09: 1.7 -> 2.0.8. The 2.0.0 release lists no breaking changes. It still injects its CSS at runtime, so the CSP keeps `style-src 'unsafe-inline'`. |
 | Better Auth + drizzle-orm | MIT | various | active | various | DAL + auth (opt-in DB mode) | No concern. |
 | @libsql/client | MIT | active | Turso | DB client (opt-in DB mode) | No concern. |
 
