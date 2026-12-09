@@ -55,14 +55,12 @@ export function PrismDashboard() {
     tourCompleted,
     prismProjects,
     prismIdeas,
-    strategicBuckets,
     gridlockThreshold,
   } = useStore(
     useShallow((state) => ({
       tourCompleted: state.tourCompleted,
       prismProjects: state.prismProjects,
       prismIdeas: state.prismIdeas,
-      strategicBuckets: state.portfolioSettings?.strategicBuckets ?? [],
       gridlockThreshold: state.gridlockThreshold,
     })),
   );
@@ -158,10 +156,7 @@ export function PrismDashboard() {
           </CardHeader>
           <CardContent>
             <SectionErrorBoundary fallbackLabel="Innovation Type Chart">
-              <InnovationTypePieChart
-                projects={filteredProjects}
-                strategicBuckets={strategicBuckets}
-              />
+              <InnovationTypePieChart projects={filteredProjects} />
             </SectionErrorBoundary>
           </CardContent>
         </Card>

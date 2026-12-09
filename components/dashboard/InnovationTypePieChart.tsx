@@ -11,9 +11,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { calculateBucketAllocation } from '@/lib/portfolio-analytics';
-import type { StrategicBucket } from '@/types/prism-portfolio';
-import type { PrismProject } from '@/types/prism-project';
+import { InnovationTypeSchema, type PrismProject } from '@/types/prism-project';
 import { isActiveProject } from '@/lib/project-lifecycle';
 
 const TYPE_COLORS: Record<string, string> = {
@@ -35,57 +33,37 @@ interface BarEntry {
 interface InnovationTypePieChartProps {
   filterType?: string | null;
   projects: PrismProject[];
-  strategicBuckets?: StrategicBucket[];
 }
 
 export const InnovationTypePieChart = memo(function InnovationTypePieChart({
   filterType,
   projects,
-  strategicBuckets,
 }: InnovationTypePieChartProps) {
   const router = useRouter();
 
+  // Bar length and label are both project counts. The bars once came from the
+  // strategic buckets, whose percentage is an ECV share and which have no
+  // Radical bucket, so labels disagreed with lengths and radical projects vanished.
   const bars = useMemo((): BarEntry[] => {
-    const buckets = strategicBuckets ?? [];
-
-    if (buckets.length === 0) {
-      const active = projects.filter(
-        (p) =>
-          isActiveProject(p) &&
-          (!filterType || p.innovationType.toLowerCase() === filterType.toLowerCase()),
-      );
-      const counts = new Map<string, number>();
-      for (const p of active) {
-        const type = p.innovationType.charAt(0).toUpperCase() + p.innovationType.slice(1);
-        counts.set(type, (counts.get(type) ?? 0) + 1);
-      }
-      const total = active.length || 1;
-      return Array.from(counts.entries()).map(([name, count]) => {
-        const pct = Math.round((count / total) * 100);
-        return {
-          name,
-          value: count,
-          label: `${name} — ${count} (${pct}%)`,
-          fill: TYPE_COLORS[name] ?? DEFAULT_COLOR,
-        };
-      });
-    }
-
-    const filteredForBuckets = filterType
-      ? projects.filter(
-          (p) => p.innovationType.toLowerCase() === filterType.toLowerCase(),
-        )
-      : projects;
-    const allocations = calculateBucketAllocation(filteredForBuckets, buckets);
-    return allocations
-      .filter((a) => a.projectCount > 0)
-      .map((a) => ({
-        name: a.bucketName,
-        value: a.projectCount,
-        label: `${a.bucketName} — ${a.projectCount} (${Math.round(a.actualPercent)}%)`,
-        fill: TYPE_COLORS[a.bucketName] ?? DEFAULT_COLOR,
-      }));
-  }, [projects, strategicBuckets, filterType]);
+    const active = projects.filter(
+      (p) =>
+        isActiveProject(p) &&
+        (!filterType || p.innovationType.toLowerCase() === filterType.toLowerCase()),
+    );
+    const total = active.length || 1;
+    return InnovationTypeSchema.options.flatMap((type) => {
+      const count = active.filter((p) => p.innovationType === type).length;
+      if (count === 0) return [];
+      const name = type.charAt(0).toUpperCase() + type.slice(1);
+      const pct = Math.round((count / total) * 100);
+      return [{
+        name,
+        value: count,
+        label: `${name} — ${count} (${pct}%)`,
+        fill: TYPE_COLORS[name] ?? DEFAULT_COLOR,
+      }];
+    });
+  }, [projects, filterType]);
 
   const totalProjects = bars.reduce((s, b) => s + b.value, 0);
 
