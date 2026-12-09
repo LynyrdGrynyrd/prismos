@@ -264,7 +264,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
   - Unit, each red today: a snapshot that fails parse leaves every key byte-identical; writeArray throwing on the third key restores all keys; Clear All removes the reviewer name; every `localStorage` key literal in the source is in PRISMOS_KEYS.
   - Component (vitest-axe): each of the 6 actions opens the dialog, and Cancel changes nothing (red for 5).
   - e2e: fresh context → Start Fresh → confirm → Explore Demo Data shows 10 projects (red: 0); a corrupt `prismos-prism-projects` shows the banner, and the raw value is unchanged after navigating (red).
-- Depends on: X-01, X-03; X-09 (size check first); G-01, S-04, S-09 (their entities); S-05 (settings rule); U-18 (strip and empty-portfolio actions).
+- Depends on: X-01, X-03; lands with X-09 (its size check runs first). It ships with the entities that exist today; G-01's fields, S-04 objectives and S-09 scorecards join the snapshot when they land (X-03 recipe). S-05 sets the settings rule; U-18 places the strip actions.
 - Effort: M
 
 ### X-09. Import limit, complete export, CSV byte-order mark and round trip
@@ -292,7 +292,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Checks:
   - Unit, each red today: a file of 4 MB + 1 byte is rejected before `text()`; a 1.1.0 envelope with every entity type round-trips to an identical store; a 1.0.0 fixture with `gateDecisions` and `okrs` imports as gate reviews and objectives; both CSV downloads start with EF BB BF; the template imports with PV = `expected_revenue` and ECV = `calculateAllFinancials` on its inputs; reordered headers, a quoted comma and `""` all import correctly.
   - e2e: csv-export.spec.ts strips the byte-order mark before parsing; a new spec imports the template, exports CSV, and checks name, stage, gate, TRL and ECV per row.
-- Depends on: X-01, X-08; G-01, S-04, S-09 (entities and converters).
+- Depends on: X-01; lands with X-08. 1.1.0 stays the only bump: keys for entities that land later (objectives, scorecards) are optional in it, defaulting to empty, and G-01 and S-04 add their converters when they land.
 - Effort: M
 
 ### X-10. Public demo runtime config: auth flag, headers, Zod jitless, auth pages
@@ -343,7 +343,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Checks:
   - Build and e2e, each red today: `find .next/standalone -path '*@img*'` is empty (3 dirs); `/_next/image?url=%2Ficon-512.png&w=640&q=75` → 400; `/robots.txt` → 200; `/methodology/nope` → 404; `og:url` is absolute; `npm start` prints no standalone warning.
   - Component (vitest-axe): global-error renders a Reload button (red: no file). Repo: `git ls-files .observer.lock` is empty; CI runs the audit step.
-- Depends on: X-01, X-10; U-35 (checklist), U-13.
+- Depends on: X-01, X-10. U-35's checklist ticks its items; U-13 refines the not-found view later.
 - Effort: M
 
 ### X-12. Startup: static headers outside the hydration gate, auth and demo code on demand
@@ -355,7 +355,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
   - prism-project-slice.ts:21 imports DEMO_SETS statically (30.7 ms of module init), used only for seeding (:103-106).
   - DemoDataBanner imports `findDemoSet`; create-prism-project-from-idea imports DEMO_PORTFOLIO_ID (demo-portfolio.ts:26). The demo sources are about 100 KB (demo-portfolio 59 KB, demo-materials 42 KB).
 - Change:
-  - StoreProvider no longer gates the tree. A `HydrationGate` (composition/providers) wraps only data-driven content. Each app page's server component renders its static page header (h1, from U-22's PageHeader) outside the gate. Detail pages, whose h1 is the project name, keep it inside.
+  - StoreProvider no longer gates the tree. A `HydrationGate` (composition/providers) wraps only data-driven content. Each app page's server component renders its static page header (its current h1, or U-22's PageHeader once that lands) outside the gate. Detail pages, whose h1 is the project name, keep it inside.
   - Sidebar renders `{AUTH_ENABLED && <UserMenu />}`, where UserMenu comes from `next/dynamic(() => import('@/platform/auth/ui/UserMenu'))`.
   - Seeding lives in `composition/demo/seed.ts`. StoreProvider calls it only on a first visit (the DAL reports no projects key). It does `await import('@/composition/demo/demo-sets')` and writes the whole set (projects, ideas, gate reviews per G-01, objectives per S-05) through `replaceAll` (X-08) without a dialog.
   - `composition/demo/demo-set-index.ts` holds only ids and names for DemoDataBanner. DEMO_PORTFOLIO_ID moves to modules/portfolio/model (ADR fix 5).
@@ -367,7 +367,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
   - Unit: with auth off and a throwing mock of `@/platform/auth/auth-client`, Sidebar renders (red).
   - e2e: a fresh context still seeds 10 demo projects.
   - Re-run the PERF-2 measurement; record before and after in the PR (not gating).
-- Depends on: X-01, X-10 (AUTH_ENABLED); U-22 (page header).
+- Depends on: X-01, X-10 (AUTH_ENABLED). U-22's PageHeader replaces the moved headers when it lands.
 - Effort: M
 
 ### X-13. Delete unused code after a zero-caller proof

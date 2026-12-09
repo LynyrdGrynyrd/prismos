@@ -261,7 +261,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Effort: M.
 
 ### P-12. Research docs: report 30, corrections to reports 14 and 19, wiki updates
-- Tier: 2
+- Tier: 1, first: the other specs cite report 30, and the research exists only outside the repo until it lands
 - Source: owner decision (research-doc updates); Cooper report N1-N36; Ps analysis; AGENTS.md research-ingest steps.
 - Today:
   - Reports 01-29 exist; report 09 is gitignored (.gitignore:33) and absent.

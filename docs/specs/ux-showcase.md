@@ -84,7 +84,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Effort: S
 
 ### U-08. Name the focusable charts
-- Tier: 2
+- Tier: 1 (U-31 depends on it)
 - Source: UI C13 (low).
 - Today: the funnel `BarChart` (components/dashboard/PrismStageFunnelChart.tsx:110) and the map `ScatterChart` (PortfolioBubbleChart.tsx:264) render a focusable `role="application"` surface with no name; the mix passes a fixed string (InnovationTypePieChart.tsx:82).
 - Change: every Recharts chart passes `aria-label` equal to its computed ChartFrame title; SVG charts from U-31 use `role="img"` with `aria-labelledby` on the title.
@@ -366,7 +366,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Data: none; reads the static demo set, not the visitor's storage.
 - UI: one public page between the landing and the app.
 - Checks: unit: the page's ECV and PI equal the formatted results of `calculateAllFinancials` (fails: no page); vitest-axe; e2e: one h1, 0 console errors, both links navigate, print preview of 2 pages or fewer; U-15's trademark scan covers it.
-- Depends on: U-16, U-18, P- (one Ps disclaimer constant; weighted strengths).
+- Depends on: U-16, P- (one Ps disclaimer constant; weighted strengths). U-18 comes after it and adds the strip's link.
 - Effort: M
 
 ### U-34. Two-minute walkthrough script
