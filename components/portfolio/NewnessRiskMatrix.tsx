@@ -61,6 +61,8 @@ const Y_LABEL_W = 70;
 const X_LABEL_H = 32;
 const MIN_R = 8;
 const MAX_R = 24;
+/** Each cell's zone label sits in this top band; bubbles stay below it. */
+const LABEL_H = 18;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -74,12 +76,12 @@ function getRadius(resourcesRemaining: number, allPoints: NewnessMatrixPoint[]):
   return Math.max(MIN_R, MAX_R * Math.sqrt(Math.max(0, resourcesRemaining) / max));
 }
 
-// Jitter overlapping bubbles within a cell so they don't fully overlap
+// Spread a crowded cell's bubbles on an ellipse, flat side up: two sit side by
+// side, three make a triangle, four a square.
 function jitter(index: number, total: number, cellW: number, cellH: number): { dx: number; dy: number } {
   if (total === 1) return { dx: 0, dy: 0 };
-  const angle = (index / total) * 2 * Math.PI;
-  const spread = Math.min(cellW, cellH) * 0.22;
-  return { dx: Math.cos(angle) * spread, dy: Math.sin(angle) * spread };
+  const angle = ((index + 0.5) / total - 0.25) * 2 * Math.PI;
+  return { dx: Math.cos(angle) * cellW * 0.25, dy: Math.sin(angle) * cellH * 0.25 };
 }
 
 // ---------------------------------------------------------------------------
@@ -171,7 +173,13 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
         ]),
       }}
     >
-      <div className="relative">
+      {/* Focusable so keyboard users can scroll the matrix when it overflows on small screens. */}
+      <div
+        className="overflow-x-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        tabIndex={0}
+        role="region"
+        aria-label="Newness risk matrix"
+      >
         <div className="flex items-start gap-2">
           {/* Y-axis title — rotated */}
           <div
@@ -226,9 +234,13 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
                       {/* Project bubbles */}
                       {cellPoints.map((point, idx) => {
                         const r = getRadius(point.resourcesRemaining, allPoints);
-                        const { dx, dy } = jitter(idx, cellPoints.length, CELL_W, CELL_H);
-                        const cx = x + CELL_W / 2 + dx;
-                        const cy = y + CELL_H / 2 + dy;
+                        const { dx, dy } = jitter(idx, cellPoints.length, CELL_W, CELL_H - LABEL_H);
+                        // Inside the cell and below its label (MAX_R fits both ways).
+                        const cx = Math.min(Math.max(x + CELL_W / 2 + dx, x + r), x + CELL_W - r);
+                        const cy = Math.min(
+                          Math.max(y + LABEL_H + (CELL_H - LABEL_H) / 2 + dy, y + LABEL_H + r),
+                          y + CELL_H - r,
+                        );
                         const isHovered = hoveredId === point.projectId;
   
                         return (
@@ -246,25 +258,9 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
                             aria-label={`${point.projectName}: ${point.label}`}
                             onMouseEnter={(e) => {
                               setHoveredId(point.projectId);
-                              const svg = (e.currentTarget as SVGCircleElement).ownerSVGElement;
-                              if (svg) {
-                                const rect = svg.getBoundingClientRect();
-                                setTooltipPos({
-                                  x: e.clientX - rect.left,
-                                  y: e.clientY - rect.top - 8,
-                                });
-                              }
+                              setTooltipPos({ x: e.clientX, y: e.clientY - 8 });
                             }}
-                            onMouseMove={(e) => {
-                              const svg = (e.currentTarget as SVGCircleElement).ownerSVGElement;
-                              if (svg) {
-                                const rect = svg.getBoundingClientRect();
-                                setTooltipPos({
-                                  x: e.clientX - rect.left,
-                                  y: e.clientY - rect.top - 8,
-                                });
-                              }
-                            }}
+                            onMouseMove={(e) => setTooltipPos({ x: e.clientX, y: e.clientY - 8 })}
                             onMouseLeave={() => { setHoveredId(null); setTooltipPos(null); }}
                           />
                         );
@@ -307,10 +303,10 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
               ))}
             </svg>
   
-            {/* Tooltip — rendered outside SVG for proper styling */}
+            {/* Tooltip in viewport coordinates, so the scroll region does not clip it. */}
             {hoveredPoint && tooltipPos && (
               <div
-                className="pointer-events-none absolute z-10 rounded border bg-popover px-2 py-1 text-xs text-popover-foreground shadow"
+                className="pointer-events-none fixed z-10 rounded border bg-popover px-2 py-1 text-xs text-popover-foreground shadow"
                 style={{ left: tooltipPos.x + 12, top: tooltipPos.y - 28 }}
                 aria-hidden="true"
               >

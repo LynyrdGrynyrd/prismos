@@ -161,6 +161,27 @@ describe('NewnessRiskMatrix', () => {
     expect(screen.queryByRole('img', { name: /^done:/ })).not.toBeInTheDocument();
   });
 
+  it('keeps crowded bubbles inside their cell and below its zone label', () => {
+    render(
+      <NewnessRiskMatrix
+        projects={['a', 'b', 'c'].map((id) => withNewness(id, 'new', 'familiar'))}
+      />,
+    );
+
+    const num = (el: Element, attr: string) => Number(el.getAttribute(attr));
+    for (const id of ['a', 'b', 'c']) {
+      const circle = screen.getByRole('img', { name: new RegExp(`^${id}:`) });
+      const cell = circle.parentElement!.querySelector('rect')!;
+      const label = circle.parentElement!.querySelector('text')!;
+      const r = num(circle, 'r');
+      expect(num(circle, 'cx') - r).toBeGreaterThanOrEqual(num(cell, 'x'));
+      expect(num(circle, 'cx') + r).toBeLessThanOrEqual(num(cell, 'x') + num(cell, 'width'));
+      expect(num(circle, 'cy') + r).toBeLessThanOrEqual(num(cell, 'y') + num(cell, 'height'));
+      // 10px type: clear the label's descenders, 4px under its baseline.
+      expect(num(circle, 'cy') - r).toBeGreaterThanOrEqual(num(label, 'y') + 4);
+    }
+  });
+
   it('sizes bubble area, not radius, by resources remaining', () => {
     const sized = (id: string, resourcesRemaining: number): PrismProject => {
       const project = withNewness(id, 'base', 'new');
