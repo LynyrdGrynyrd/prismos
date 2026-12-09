@@ -397,6 +397,33 @@ describe('replace-all actions', () => {
     await waitFor(() => expect(shared()).toEqual(before));
   });
 
+  it.each([
+    { name: 'Start Fresh', confirm: 'Start fresh' },
+    { name: 'Clear All', confirm: 'Yes, clear everything' },
+  ])('$name drops the OKRs and keeps the buckets and gate templates', async ({ name, confirm }) => {
+    const { okrs, ...configuration } = useStore.getState().portfolioSettings;
+    expect(okrs).toHaveLength(4);
+    const user = userEvent.setup({ applyAccept: false });
+
+    await ACTIONS.find((action) => action.name === name)!.open(user);
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: confirm }));
+
+    await waitFor(() => expect(useStore.getState().portfolioSettings).toEqual(configuration));
+    expect(useStore.getState().portfolioSettings).not.toHaveProperty('okrs');
+  });
+
+  it('Import CSV keeps the OKRs: the file carries only projects', async () => {
+    const before = useStore.getState().portfolioSettings;
+    expect(before.okrs).toHaveLength(4);
+    const user = userEvent.setup({ applyAccept: false });
+
+    await ACTIONS.find((action) => action.name === 'Import CSV')!.open(user);
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Replace all data' }));
+
+    await waitFor(() => expect(useStore.getState().prismProjects.map((p) => p.id)).not.toContain(PROJECT_ID));
+    expect(useStore.getState().portfolioSettings).toEqual(before);
+  });
+
   it('Clear All forgets the reviewer name', async () => {
     const user = userEvent.setup();
     render(<DataManagementTab />);

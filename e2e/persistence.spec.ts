@@ -21,6 +21,19 @@ async function storedProject(page: Page, id: string): Promise<StoredProject | un
   return (await storedProjects(page)).find((p) => p.id === id);
 }
 
+async function expectNoOkrsAfterReset(page: Page): Promise<void> {
+  await page.goto('/portfolio');
+  await expect(page.getByText('No OKRs in this portfolio.')).toBeVisible();
+  await expect(page.getByRole('figure', { name: /Have No Project Behind/ })).toHaveCount(0);
+  const settings = await page.evaluate(
+    () =>
+      (JSON.parse(localStorage.getItem('prismos-prism-portfolio') ?? '{}') as { settings: { strategicBuckets: unknown[] } })
+        .settings,
+  );
+  expect(settings).not.toHaveProperty('okrs');
+  expect(settings.strategicBuckets).toHaveLength(4);
+}
+
 test.describe('Persistence', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
@@ -53,6 +66,27 @@ test.describe('Persistence', () => {
     await page.reload();
     await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeHidden();
     expect(await storedProjects(page)).toEqual([]);
+  });
+
+  test('Start Fresh keeps the buckets and drops the demo OKRs', async ({ page }) => {
+    await page.goto('/dashboard');
+    await page.getByRole('button', { name: 'Start Fresh' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Start fresh' }).click();
+    await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeHidden();
+
+    await expectNoOkrsAfterReset(page);
+  });
+
+  test('Clear All keeps the buckets and drops the demo OKRs', async ({ page }) => {
+    await page.goto('/dashboard');
+    await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeVisible();
+    await page.goto('/settings');
+    await page.getByRole('tab', { name: 'Data Management' }).click();
+    await page.getByTestId('clear-all-btn').click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Yes, clear everything' }).click();
+    await expect(page.getByText('All portfolio data cleared')).toBeVisible();
+
+    await expectNoOkrsAfterReset(page);
   });
 
   test('Start Fresh asks first, and Explore Demo Data brings the demo back', async ({ page }) => {

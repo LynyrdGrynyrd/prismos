@@ -28,13 +28,15 @@ export function DemoDataBanner() {
   }
 
   function handleStartFresh(): void {
+    // OKRs are the demo's content, so they go; buckets and gate templates are configuration and stay.
+    const { okrs: _okrs, ...settings } = portfolioSettings;
     setRequest({
       title: 'Start fresh with an empty portfolio?',
       confirmLabel: 'Start fresh',
       snapshot: {
         projects: [],
         ideas: [],
-        portfolio: makeEmptyPortfolio(portfolioSettings),
+        portfolio: makeEmptyPortfolio(settings),
         gateReviews: [],
         postLaunchReviews: [],
         scenarios: [],

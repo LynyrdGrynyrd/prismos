@@ -154,13 +154,15 @@ export function DataManagementTab() {
   }, []);
 
   const handleClearAll = useCallback(() => {
+    // OKRs are portfolio content, so they go; buckets and gate templates are configuration and stay.
+    const { okrs: _okrs, ...settings } = portfolioSettings;
     setRequest({
       title: 'Clear all portfolio data?',
       confirmLabel: 'Yes, clear everything',
       snapshot: {
         projects: [],
         ideas: [],
-        portfolio: makeEmptyPortfolio(portfolioSettings),
+        portfolio: makeEmptyPortfolio(settings),
         gateReviews: [],
         postLaunchReviews: [],
         scenarios: [],
