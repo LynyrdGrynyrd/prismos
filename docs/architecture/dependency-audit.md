@@ -26,6 +26,7 @@ This file is the canonical place to record (a) packages we considered and reject
 | `tw-animate-css` | MIT | 1.x | active | `wombosvideo` | shadcn enter/exit animations | 2026-12-09: replaces `tailwindcss-animate`, a v3 JS plugin that v4 cannot load. |
 | `tailwind-merge` | MIT | 3.x | active | `dcastil` | `cn()` class merging | 2026-12-09: 2.x -> 3.x for v4 class names. v3 reads an arbitrary `font-[...]` as a weight, so use theme fonts (`font-display`), not literal family names. |
 | `vite` | MIT | 8.x | active | Vite team | Test runner (dev only, not bundled) | 2026-12-09: added as a direct devDependency with the move to vitest 5. `.npmrc` sets `legacy-peer-deps=true`, so npm does not install vitest's `vite` peer on its own. |
+| `@typescript/native` (alias of `typescript@7`) and `typescript` (alias of `@typescript/typescript6`) | Apache-2.0 | 7.x and 6.0.x | active | Microsoft | Type checking (dev only, not bundled) | 2026-12-09: side-by-side setup from Next's ESLint docs. `tsc` runs TypeScript 7; the `typescript` package is the TypeScript 6 API, which typescript-eslint needs (it peers `typescript <6.1.0`) and which `next build` uses for its own type check (`tsc6`). |
 | Better Auth + drizzle-orm | MIT | various | active | various | DAL + auth (opt-in DB mode) | No concern. |
 | @libsql/client | MIT | active | Turso | DB client (opt-in DB mode) | No concern. |
 
