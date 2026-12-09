@@ -64,7 +64,8 @@ export default async function RootLayout({
           {children}
           <Toaster />
         </ThemeProvider>
-        {process.env.VERCEL ? <Analytics /> : null}
+        {/* Off unless the deployer opts in, and only on Vercel, where its script is served. */}
+        {process.env.VERCEL && process.env.PRISMOS_VERCEL_ANALYTICS === 'true' ? <Analytics /> : null}
       </body>
     </html>
   );
