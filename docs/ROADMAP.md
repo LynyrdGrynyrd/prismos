@@ -6,7 +6,7 @@ Updated 2026-12-09. Nothing below is built yet. Each item's evidence, change and
 |-|-|-|
 | [Platform](specs/platform.md): module move, types from schemas, data safety, deploy, DB mode | X- | 15 |
 | [Gates](specs/gates.md): one decision model, decisions that act, Conditional Go, gate monitor | G- | 16 |
-| [PRISM and AI](specs/prism-ai.md): the 7-of-7 rule, AI jury, audit trail, prompt pack | P- | 13 |
+| [PRISM and AI](specs/prism-ai.md): the 7-of-7 rule, AI jury, audit trail, prompt pack | P- | 14 |
 | [Strategy](specs/strategy.md): objectives and key results, bucket shares, Value-Based Scorecard, AI-adoption track | S- | 12 |
 | [UX and showcase](specs/ux-showcase.md): keyboard, states, print, charts, case study, deploy checklist | U- | 35 |
 
@@ -18,7 +18,7 @@ Architecture: [ADR 0001](architecture/adr-0001-modular-monolith.md) and its [mod
 |-|-|-|
 | 0 | The module move and what must follow it before feature work. No visible change. | 6 |
 | 1 | The public showcase in localStorage mode: numbers that must be right, data safety, gate decisions that act, the three showpieces (Conditional Go, AI jury, gate monitor), keyboard and layout, and the 7E package. | 50 |
-| 2 | Suite depth: objectives and key results, scorecards, the AI-adoption track, AI audit trail and prompt pack, gate checklists. | 31 |
+| 2 | Suite depth: objectives and key results, scorecards, the AI-adoption track, AI audit trail and prompt pack, gate checklists. | 32 |
 | 3 | DB mode made deployable: columns, auth flows, hardening, Docker. | 4 |
 
 Sizes are relative (S, M, L), as each spec gives them. Every item's checks fail before its change and pass after it. A field added in tier 1 or 2 gets its DB column when it lands (X-03); columns for fields that exist today come with X-04.
@@ -144,6 +144,7 @@ The order inside each group follows the dependencies; S-05 part b lands with S-0
 | [P-06](specs/prism-ai.md) | Stage 1 prompt pack with a team review between steps | M |
 | [P-09](specs/prism-ai.md) | Ps model documentation: the 2026 gap and provenance, with no code change | S |
 | [P-11](specs/prism-ai.md) | Methodology calculator reuses the scoring controls | M |
+| [P-14](specs/prism-ai.md) | PRISM sub-factors in Cooper's wording | M |
 
 ### Gates
 
