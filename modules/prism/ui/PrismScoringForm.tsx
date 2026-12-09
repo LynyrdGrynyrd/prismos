@@ -9,6 +9,7 @@ import { cn } from '@/shared/lib/utils';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 import type { CriterionDefinition } from '@/modules/prism/model/prism-criteria';
 import type { PrismCalculations } from '@/modules/projects/model';
+import { NO_VALUE } from '@/shared/lib/format-utils';
 
 // ---------------------------------------------------------------------------
 // Props
@@ -150,7 +151,7 @@ function CriterionAccordion({
             <MicroHistogram scores={portfolioCriterionScores} currentScore={criterionScore} />
           )}
           <span className="rounded-lg bg-primary/10 px-3 py-1 text-sm font-bold tabular-nums text-primary">
-            {criterionScore === undefined ? '—' : criterionScore.toFixed(1)}
+            {criterionScore === undefined ? NO_VALUE : criterionScore.toFixed(1)}
           </span>
           <ChevronDown
             className={cn('h-4 w-4 transition-transform', isOpen && 'rotate-180')}

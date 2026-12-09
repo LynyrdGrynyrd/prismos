@@ -8,7 +8,7 @@ import {
   ClipboardList,
 } from 'lucide-react';
 import { Card, CardContent } from '@/shared/ui/card';
-import { formatCurrency } from '@/shared/lib/format-utils';
+import { formatCurrency, NO_VALUE } from '@/shared/lib/format-utils';
 import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
 
 // ---------------------------------------------------------------------------
@@ -33,9 +33,9 @@ function valueTone(value: number | undefined | null): 'success' | 'danger' | 'ne
   return value >= 0 ? 'success' : 'danger';
 }
 
-/** Format number or show N/A. */
+/** Format a number, or NO_VALUE when there is none. */
 function fmt(value: number | undefined | null, asCurrency = false): string {
-  if (value === undefined || value === null) return 'N/A';
+  if (value === undefined || value === null) return NO_VALUE;
   if (asCurrency) return formatCurrency(value);
   return value.toFixed(3);
 }

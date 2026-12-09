@@ -1,3 +1,6 @@
+/** What every empty value shows: a number not known yet, or one that does not apply. */
+export const NO_VALUE = '—';
+
 export function formatCurrencyShort(amount: number): string {
   const absolute = Math.abs(amount);
   const sign = amount < 0 ? '-' : '';

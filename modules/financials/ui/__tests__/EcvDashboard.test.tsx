@@ -61,11 +61,11 @@ describe('EcvDashboard', () => {
     expect(screen.getByText(/resources remaining/)).toBeInTheDocument();
   });
 
-  it('shows N/A for undefined metrics', () => {
+  it('shows — for undefined metrics', () => {
     const { ecvTwoFactor: _ecvTwoFactor, riskReturnRatio: _riskReturnRatio, productivityIndex: _productivityIndex, ...fin } = baseFinancials;
     render(<EcvDashboard financials={fin} gateNumber={3} />);
-    const naElements = screen.getAllByText('N/A');
-    expect(naElements.length).toBe(3);
+    expect(screen.getAllByText('—')).toHaveLength(3);
+    expect(screen.queryByText('N/A')).not.toBeInTheDocument();
   });
 
   it('uses color + icon (never color-only) for each metric card', () => {

@@ -3,7 +3,7 @@
 import { useId } from 'react';
 import { TrendingDown, TrendingUp } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
-import { formatCurrencyShort } from '@/shared/lib/format-utils';
+import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
 import { PS_DISCLAIMER, PS_PRISM_LABEL, rankCriteriaByImpact, type CriterionImpact } from '@/modules/prism/model';
 import { currentEvaluation, isPrismComplete } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
@@ -77,7 +77,7 @@ export function ProjectScoreCards({ project }: { project: PrismProject }) {
         </CardHeader>
         <CardContent>
           <p className={complete ? 'text-4xl font-black' : 'text-4xl font-black text-muted-foreground'}>
-            {complete ? `${complete.ps.toFixed(0)}%` : '—'}
+            {complete ? `${complete.ps.toFixed(0)}%` : NO_VALUE}
           </p>
           <p className="text-xs text-muted-foreground italic">
             {PS_DISCLAIMER}
@@ -93,7 +93,7 @@ export function ProjectScoreCards({ project }: { project: PrismProject }) {
         <CardContent>
           {project.financials.ecv === null ? (
             <>
-              <p className="text-4xl font-black text-muted-foreground">--</p>
+              <p className="text-4xl font-black text-muted-foreground">{NO_VALUE}</p>
               <p className="text-xs text-muted-foreground">Gate 1: scorecard only</p>
             </>
           ) : (

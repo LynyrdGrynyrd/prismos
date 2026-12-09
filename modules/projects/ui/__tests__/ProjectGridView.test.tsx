@@ -176,7 +176,7 @@ describe('ProjectGridView', () => {
     expect(killedSvg).toBeInTheDocument();
   });
 
-  it('shows PRISM score and Ps for evaluated projects, -- for unevaluated', () => {
+  it('shows PRISM score and Ps for evaluated projects, — for unevaluated', () => {
     render(
       <ProjectGridView
         searchQuery=""
@@ -193,8 +193,8 @@ describe('ProjectGridView', () => {
 
     // Beta has no evaluation
     const betaRow = screen.getByText('Beta Project').closest('tr')!;
-    const dashes = within(betaRow).getAllByText('--');
-    expect(dashes.length).toBeGreaterThanOrEqual(2); // PRISM Score and Ps
+    expect(within(betaRow).getAllByText('—').length).toBeGreaterThanOrEqual(2); // PRISM Score and Ps
+    expect(within(betaRow).queryByText('--')).not.toBeInTheDocument();
   });
 
   it('color-codes positive ECV green and negative ECV red (with icon)', () => {
@@ -218,7 +218,7 @@ describe('ProjectGridView', () => {
     expect(negativeIcon).toBeInTheDocument();
   });
 
-  it('shows -- for ECV and PI at Gate 1, with no trend icon', () => {
+  it('shows — for ECV and PI at Gate 1, with no trend icon', () => {
     mockProjects.push({
       ...mockProjects[0]!,
       id: 'p-gate1',
@@ -239,7 +239,8 @@ describe('ProjectGridView', () => {
       const row = screen.getByText('Gate One Project').closest('tr')!;
       expect(within(row).queryByLabelText('positive')).toBeNull();
       expect(within(row).queryByLabelText('negative')).toBeNull();
-      expect(within(row).getAllByText('--').length).toBeGreaterThanOrEqual(2);
+      expect(within(row).getAllByText('—').length).toBeGreaterThanOrEqual(2);
+      expect(within(row).queryByText('--')).not.toBeInTheDocument();
     } finally {
       mockProjects.pop();
     }

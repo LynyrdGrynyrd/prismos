@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import Link from 'next/link';
 import { AlertTriangle } from 'lucide-react';
 import { generatePortfolioKpis } from '@/modules/portfolio/model/portfolio-analytics';
-import { formatCurrencyShort } from '@/shared/lib/format-utils';
+import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
 import { KpiCard } from '@/shared/components/KpiCard';
 import { CITATIONS } from '@/shared/components/CitationLink';
 import { PS_DISCLAIMER, PS_PRISM_LABEL } from '@/modules/prism/model';
@@ -72,7 +72,7 @@ export function PortfolioKpiCards({ filterType, projects, ideas, kpis: precomput
       />
       <KpiCard
         title={`Average ${PS_PRISM_LABEL}`}
-        value={kpis.avgPs === null ? '—' : `${kpis.avgPs.toFixed(1)}%`}
+        value={kpis.avgPs === null ? NO_VALUE : `${kpis.avgPs.toFixed(1)}%`}
         tone="slate"
         index={2}
         citations={[{ ...CITATIONS.ps[0], note: PS_DISCLAIMER }, CITATIONS.ps[1]]}

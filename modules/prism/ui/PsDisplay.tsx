@@ -5,6 +5,7 @@ import { Card, CardContent } from '@/shared/ui/card';
 import { cn } from '@/shared/lib/utils';
 import type { PrismCalculations } from '@/modules/projects/model';
 import { PS_DISCLAIMER, PS_PRISM_LABEL } from '@/modules/prism/model';
+import { NO_VALUE } from '@/shared/lib/format-utils';
 
 // ---------------------------------------------------------------------------
 // Props
@@ -84,7 +85,7 @@ export function PsDisplay({ calculations }: PsDisplayProps) {
         </p>
 
         {tone === null ? (
-          <p className="mt-3 text-4xl font-bold text-muted-foreground">—</p>
+          <p className="mt-3 text-4xl font-bold text-muted-foreground">{NO_VALUE}</p>
         ) : (
           <div className="mt-3 flex items-center gap-3">
             <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', tone.bgColor)}>

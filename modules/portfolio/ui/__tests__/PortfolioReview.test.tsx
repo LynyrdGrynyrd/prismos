@@ -59,8 +59,16 @@ describe('PortfolioReview', () => {
       '1', 'Project high', '3', 'Red Flag', '$1.0M', '$400K', '2.50',
     ]);
     expect(within(rows[3]!).getAllByRole('cell').map((c) => c.textContent)).toEqual([
-      '4', 'Project none', '1', 'Active', 'None', '$400K', 'None',
+      '4', 'Project none', '1', 'Active', '—', '$400K', '—',
     ]);
+  });
+
+  it('sets only the number columns in tabular figures, so names keep their hyphens tight', () => {
+    render(<PortfolioReview />);
+    const [row] = within(screen.getByRole('table')).getAllByRole('row').slice(1);
+    const tabular = within(row!).getAllByRole('cell').map((c) => c.closest('.tabular-nums') !== null);
+    // #, Project, Gate, Status, ECV, Remaining, PI
+    expect(tabular).toEqual([true, false, false, false, true, true, true]);
   });
 
   it('says so when nothing is active', () => {

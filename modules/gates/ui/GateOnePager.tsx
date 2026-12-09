@@ -10,7 +10,7 @@ import { currentEvaluation, getStageLabel, isPrismComplete } from '@/modules/pro
 import { END_MARKET_LABELS } from '@/modules/projects/model';
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
-import { formatCurrencyShort, formatDate, formatResources, labelize } from '@/shared/lib/format-utils';
+import { formatCurrencyShort, formatDate, formatResources, labelize, NO_VALUE } from '@/shared/lib/format-utils';
 import { GateReviewDecisionSchema } from '@/modules/gates/model/gate-review';
 
 const SIGNED = new Intl.NumberFormat('en-US', {
@@ -69,7 +69,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
   const numbers = [
     { term: `ECV (Gate ${gate})`, value: ecv === null ? 'Not computed at Gate 1' : formatCurrencyShort(ecv) },
     { term: 'PI', value: productivityIndex === undefined ? 'Not computed' : productivityIndex.toFixed(2) },
-    { term: PS_PRISM_LABEL, value: complete ? `${complete.ps.toFixed(0)}%` : partial ? '—' : 'Not scored' },
+    { term: PS_PRISM_LABEL, value: complete ? `${complete.ps.toFixed(0)}%` : partial ? NO_VALUE : 'Not scored' },
     { term: 'PRISM score', value: complete ? `${complete.totalScore.toFixed(1)} of 100` : (partial ?? 'Not scored') },
     { term: 'Resources remaining', value: formatResources(resourcesRemaining, resourcesRemainingUnit) },
     {

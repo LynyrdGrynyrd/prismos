@@ -10,7 +10,7 @@ import { EndMarketEcvChart } from './EndMarketEcvChart';
 import { OkrCoverage } from '@/modules/strategy/ui/OkrCoverage';
 import { rankByProductivityIndex } from '@/modules/portfolio/model/portfolio-analytics';
 import { isActiveProject } from '@/modules/projects/model';
-import { formatCurrencyShort, formatDate, formatResources, labelize } from '@/shared/lib/format-utils';
+import { formatCurrencyShort, formatDate, formatResources, labelize, NO_VALUE } from '@/shared/lib/format-utils';
 
 const SECTION = 'break-inside-avoid';
 const SECTION_TITLE = 'mb-2 border-b pb-1 text-base font-semibold';
@@ -97,20 +97,20 @@ export function PortfolioReview() {
                   <th scope="col" className="py-1 text-right font-medium">PI</th>
                 </tr>
               </thead>
-              <tbody className="tabular-nums">
+              <tbody>
                 {ranked.map(({ rank, pi, project }) => (
                   <tr key={project.id} className="border-t">
-                    <td className="py-1 pr-2 text-right">{rank}</td>
+                    <td className="py-1 pr-2 text-right tabular-nums">{rank}</td>
                     <td className="py-1">{project.name}</td>
                     <td className="py-1">{project.gateNumber}</td>
                     <td className="py-1">{labelize(project.status)}</td>
-                    <td className="py-1 text-right">
-                      {project.financials.ecv === null ? 'None' : formatCurrencyShort(project.financials.ecv)}
+                    <td className="py-1 text-right tabular-nums">
+                      {project.financials.ecv === null ? NO_VALUE : formatCurrencyShort(project.financials.ecv)}
                     </td>
-                    <td className="py-1 text-right">
+                    <td className="py-1 text-right tabular-nums">
                       {formatResources(project.financials.resourcesRemaining, project.financials.resourcesRemainingUnit)}
                     </td>
-                    <td className="py-1 text-right">{pi === null ? 'None' : pi.toFixed(2)}</td>
+                    <td className="py-1 text-right tabular-nums">{pi === null ? NO_VALUE : pi.toFixed(2)}</td>
                   </tr>
                 ))}
               </tbody>

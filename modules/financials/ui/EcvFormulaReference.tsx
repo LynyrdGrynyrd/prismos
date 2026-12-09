@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Button } from '@/shared/ui/button';
 import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
 import { PS_PC_PT_LABEL } from '@/modules/financials/model';
+import { NO_VALUE } from '@/shared/lib/format-utils';
 
 // ---------------------------------------------------------------------------
 // Formula definitions by gate
@@ -46,7 +47,7 @@ const GATE_FORMULAS: GateFormula[] = [
   {
     gate: 1,
     label: 'Gate 1',
-    formula: 'N/A',
+    formula: NO_VALUE,
     description: 'Too early for ECV. Use PRISM scorecard only.',
   },
 ];

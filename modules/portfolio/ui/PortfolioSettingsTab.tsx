@@ -11,6 +11,7 @@ import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { psModelLabel } from '@/modules/prism/model';
 import { BucketTargetsCard } from '@/modules/strategy/ui/BucketTargetsCard';
+import { NO_VALUE } from '@/shared/lib/format-utils';
 
 /** One form and one Save for every portfolio setting on this tab. */
 export function PortfolioSettingsTab() {
@@ -160,7 +161,7 @@ export function PortfolioSettingsTab() {
           <div className="space-y-1.5">
             <p className="text-sm font-medium">R&amp;D intensity (specialty chemicals: 2–5%)</p>
             <p className="text-2xl font-bold tabular-nums">
-              {rdIntensity !== null ? `${(rdIntensity * 100).toFixed(1)}%` : '—'}
+              {rdIntensity !== null ? `${(rdIntensity * 100).toFixed(1)}%` : NO_VALUE}
             </p>
           </div>
         </CardContent>

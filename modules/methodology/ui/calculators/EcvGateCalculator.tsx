@@ -5,7 +5,7 @@ import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { calculateEcvForGate } from '@/modules/financials/model';
-import { formatCurrencyShort } from '@/shared/lib/format-utils';
+import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
 
 type Gate = 2 | 3 | 4 | 5;
 
@@ -254,7 +254,7 @@ export function EcvGateCalculator() {
                 : 'text-red-600 dark:text-red-400'
             }`}
           >
-            {ecv === null ? '—' : formatCurrencyShort(ecv)}
+            {ecv === null ? NO_VALUE : formatCurrencyShort(ecv)}
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={handleCopy}>

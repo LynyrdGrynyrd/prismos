@@ -13,7 +13,7 @@ import {
 import { useStore } from '@/composition/store';
 import { calculateBucketAllocation } from '@/modules/strategy/model/bucket-allocation';
 import { ChartFrame } from '@/shared/components/ChartFrame';
-import { formatResources } from '@/shared/lib/format-utils';
+import { formatResources, NO_VALUE } from '@/shared/lib/format-utils';
 import type { PrismProject } from '@/modules/projects/model';
 import type { StrategicBucket } from '@/modules/strategy/model/strategic-buckets';
 
@@ -133,7 +133,7 @@ export function StrategicBucketsChart({ projects, buckets }: StrategicBucketsCha
             { label: 'Actual', numeric: true },
             { label: 'Resources remaining', numeric: true },
           ],
-          rows: allocation.buckets.map((b) => [b.bucketName, `${b.targetPercent}%`, '—', '—']),
+          rows: allocation.buckets.map((b) => [b.bucketName, `${b.targetPercent}%`, NO_VALUE, NO_VALUE]),
         }}
       >
         {null}

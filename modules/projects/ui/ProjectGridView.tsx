@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { StatusBadge } from '@/shared/components/StatusBadge';
-import { formatCurrencyShort, labelize } from '@/shared/lib/format-utils';
+import { formatCurrencyShort, labelize, NO_VALUE } from '@/shared/lib/format-utils';
 import {
   Table,
   TableBody,
@@ -295,10 +295,10 @@ export function ProjectGridView({
                 </TableCell>
                 <TableCell className="text-right py-2 tabular-nums">{project.trl}</TableCell>
                 <TableCell className="text-right py-2 tabular-nums">
-                  {!calc ? '--' : calc.totalScore === null ? `${calc.scoredCriteria} of 7` : calc.totalScore.toFixed(1)}
+                  {!calc ? NO_VALUE : calc.totalScore === null ? `${calc.scoredCriteria} of 7` : calc.totalScore.toFixed(1)}
                 </TableCell>
                 <TableCell className="text-right py-2 tabular-nums">
-                  {!calc ? '--' : calc.ps === null ? '—' : `${calc.ps.toFixed(0)}%`}
+                  {!calc || calc.ps === null ? NO_VALUE : `${calc.ps.toFixed(0)}%`}
                 </TableCell>
                 <TableCell className="text-right py-2 tabular-nums">
                   {ecv !== null ? (
@@ -313,11 +313,11 @@ export function ProjectGridView({
                       {formatCurrencyShort(ecv)}
                     </span>
                   ) : (
-                    '--'
+                    NO_VALUE
                   )}
                 </TableCell>
                 <TableCell className="text-right py-2 tabular-nums">
-                  {pi != null ? pi.toFixed(2) : '--'}
+                  {pi != null ? pi.toFixed(2) : NO_VALUE}
                 </TableCell>
               </TableRow>
             );
