@@ -372,6 +372,14 @@ const adapterFactories = [
   },
 ] as const;
 
+/** Entities with a contract case, checked against the DataAccessLayer keys below. */
+const covered = new Set<string>();
+
+function contract(entity: keyof DataAccessLayer, name: string, run: () => Promise<void>) {
+  covered.add(entity);
+  it(name, run);
+}
+
 describe.each(adapterFactories)('$name contract', ({ create }) => {
   let harness: AdapterHarness;
 
@@ -383,7 +391,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     await harness.cleanup?.();
   });
 
-  it('round-trips projects, including bulkCreate', async () => {
+  contract('projects', 'round-trips projects, including bulkCreate', async () => {
     const { dal } = harness;
 
     expect(await dal.projects.list()).toEqual([]);
@@ -402,7 +410,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect((await dal.projects.list()).map((project) => project.id)).toEqual([projectB.id]);
   });
 
-  it('round-trips a project canvas', async () => {
+  contract('projects', 'round-trips a project canvas', async () => {
     const { dal } = harness;
     const withCanvas = { ...clone(projectA), canvas: clone(COMPLETE_CANVAS) };
 
@@ -410,7 +418,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect((await dal.projects.get(projectA.id))?.canvas).toEqual(COMPLETE_CANVAS);
   });
 
-  it('an update without an optional field clears it', async () => {
+  contract('projects', 'an update without an optional field clears it', async () => {
     const { dal } = harness;
     const withCanvas = { ...clone(projectA), canvas: clone(COMPLETE_CANVAS) };
     await dal.projects.create(withCanvas);
@@ -420,7 +428,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect((await dal.projects.get(projectA.id))?.canvas).toBeUndefined();
   });
 
-  it('round-trips ideas', async () => {
+  contract('ideas', 'round-trips ideas', async () => {
     const { dal } = harness;
 
     await dal.ideas.create(clone(ideaA));
@@ -434,7 +442,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(await dal.ideas.list()).toEqual([]);
   });
 
-  it('round-trips gate reviews, including listByProject and get', async () => {
+  contract('gateReviews', 'round-trips gate reviews, including listByProject and get', async () => {
     const { dal } = harness;
 
     await dal.projects.bulkCreate([clone(projectA), clone(projectB)]);
@@ -459,7 +467,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(await dal.gateReviews.get(gateReviewA.id)).toBeNull();
   });
 
-  it('round-trips scenarios', async () => {
+  contract('scenarios', 'round-trips scenarios', async () => {
     const { dal } = harness;
 
     await dal.projects.bulkCreate([clone(projectA), clone(projectB)]);
@@ -479,7 +487,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(await dal.scenarios.get(scenarioA.id)).toBeNull();
   });
 
-  it('round-trips post-launch reviews, including listByProject and get', async () => {
+  contract('postLaunchReviews', 'round-trips post-launch reviews, including listByProject and get', async () => {
     const { dal } = harness;
 
     await dal.projects.bulkCreate([clone(projectA), clone(projectB)]);
@@ -506,7 +514,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(await dal.postLaunchReviews.get(postLaunchReviewA.id)).toBeNull();
   });
 
-  it('round-trips a post-launch review with only its required fields', async () => {
+  contract('postLaunchReviews', 'round-trips a post-launch review with only its required fields', async () => {
     const { dal } = harness;
     const minimal: PostLaunchReview = {
       id: 'contract-post-launch-minimal',
@@ -523,7 +531,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(normalizePostLaunchReview(await dal.postLaunchReviews.get(minimal.id))).toEqual(normalizePostLaunchReview(minimal));
   });
 
-  it('deleting a project deletes its gate reviews, post-launch reviews and scenario links', async () => {
+  contract('projects', 'deleting a project deletes its gate reviews, post-launch reviews and scenario links', async () => {
     const { dal } = harness;
 
     await dal.projects.bulkCreate([clone(projectA), clone(projectB)]);
@@ -540,7 +548,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect((await dal.scenarios.get(scenarioA.id))?.includedProjectIds).toEqual([projectB.id]);
   });
 
-  it('round-trips the portfolio singleton', async () => {
+  contract('portfolio', 'round-trips the portfolio singleton', async () => {
     const { dal } = harness;
 
     expect(await dal.portfolio.get()).toBeNull();
@@ -551,11 +559,17 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(normalizePortfolio(loaded)).toEqual(normalizePortfolio(portfolioA));
   });
 
-  it('round-trips allowed settings values', async () => {
+  contract('settings', 'round-trips allowed settings values', async () => {
     const { dal } = harness;
 
     await dal.settings.set('prismos-migration-done', true);
     expect(await dal.settings.get('prismos-migration-done')).toBe(true);
+  });
+});
+
+describe('contract coverage', () => {
+  it('has a case for every DataAccessLayer entity', () => {
+    expect([...covered].sort()).toEqual(Object.keys(createApiDAL()).sort());
   });
 });
 
