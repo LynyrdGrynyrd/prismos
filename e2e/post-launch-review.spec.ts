@@ -1,9 +1,6 @@
 import { test, expect } from '@playwright/test';
 
 // CleanBurn is the canonical post-launch demo project.
-// NOTE: /pipeline/proj-cleanburn throws "Maximum update depth exceeded" in
-// GateReviewHistory due to a non-cached getSnapshot selector — known pre-existing
-// bug. Tests use the financials sub-route and the pipeline list to avoid it.
 
 const PROJECT_ID = 'proj-cleanburn';
 
@@ -17,6 +14,17 @@ async function seedAndGoto(page: import('@playwright/test').Page, url: string) {
 }
 
 test.describe('Post-launch review — CleanBurn project', () => {
+  test('CleanBurn detail page renders without page errors', async ({ page }) => {
+    // Guards the old "Maximum update depth exceeded" crash in GateReviewHistory.
+    const pageErrors: string[] = [];
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+
+    await seedAndGoto(page, `/pipeline/${PROJECT_ID}`);
+
+    await expect(page.getByRole('heading', { name: 'CleanBurn Combustion Catalyst' })).toBeVisible({ timeout: 10000 });
+    expect(pageErrors).toEqual([]);
+  });
+
   test('CleanBurn financials page loads (post-launch project)', async ({ page }) => {
     await seedAndGoto(page, `/pipeline/${PROJECT_ID}/financials`);
     // Project name visible in header
