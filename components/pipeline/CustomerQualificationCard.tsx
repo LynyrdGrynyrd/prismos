@@ -1,0 +1,356 @@
+'use client';
+
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { useShallow } from 'zustand/shallow';
+import { Check, CheckCircle2, Clock, Plus, Trash2, XCircle } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { useStore } from '@/store';
+import { formatDate, labelize } from '@/lib/format-utils';
+import { LabTrialResultSchema, QualificationStageSchema } from '@/types/prism-project';
+import type { CustomerQualification, LabTrial, LabTrialResult } from '@/types/prism-project';
+
+const CustomerFormSchema = z.object({
+  customer: z.string().trim().min(1, 'Enter a customer'),
+});
+type CustomerFormValues = z.infer<typeof CustomerFormSchema>;
+
+const TrialFormSchema = z.object({
+  date: z.iso.date('Enter a date'),
+  grade: z.string().trim().min(1, 'Enter the grade'),
+  result: LabTrialResultSchema,
+  note: z.string().trim(),
+});
+type TrialFormValues = z.infer<typeof TrialFormSchema>;
+
+const RESULT_DISPLAY: Record<LabTrialResult, { Icon: LucideIcon; className: string }> = {
+  pass: { Icon: CheckCircle2, className: 'text-emerald-700 dark:text-emerald-400' },
+  fail: { Icon: XCircle, className: 'text-red-700 dark:text-red-400' },
+  pending: { Icon: Clock, className: 'text-muted-foreground' },
+};
+
+/** Trial dates are calendar dates: read them as local midnight, not UTC, so the day doesn't shift. */
+function trialDate(date: string): string {
+  return formatDate(`${date}T00:00:00`);
+}
+
+function AddCustomerForm({ onAdd, onCancel }: { onAdd: (customer: string) => void; onCancel: () => void }) {
+  const form = useForm<CustomerFormValues>({
+    resolver: zodResolver(CustomerFormSchema),
+    defaultValues: { customer: '' },
+  });
+
+  return (
+    <Form {...form}>
+      <form
+        aria-label="Add customer"
+        className="flex flex-wrap items-start gap-2"
+        onSubmit={form.handleSubmit((values) => onAdd(values.customer))}
+      >
+        <FormField
+          control={form.control}
+          name="customer"
+          render={({ field }) => (
+            <FormItem className="min-w-48 flex-1">
+              <FormLabel className="sr-only">Customer</FormLabel>
+              <FormControl>
+                <Input {...field} placeholder="Customer" autoFocus className="h-8 text-sm" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <Button type="submit" size="sm" className="h-8">Add</Button>
+        <Button type="button" size="sm" variant="ghost" className="h-8" onClick={onCancel}>Cancel</Button>
+      </form>
+    </Form>
+  );
+}
+
+function TrialForm({
+  customer,
+  onLog,
+  onCancel,
+}: {
+  customer: string;
+  onLog: (trial: Omit<LabTrial, 'id'>) => void;
+  onCancel: () => void;
+}) {
+  const form = useForm<TrialFormValues>({
+    resolver: zodResolver(TrialFormSchema),
+    defaultValues: { date: '', grade: '', result: 'pending', note: '' },
+  });
+
+  return (
+    <Form {...form}>
+      <form
+        aria-label={`Log trial for ${customer}`}
+        className="flex flex-wrap items-end gap-3 rounded-md border p-3"
+        onSubmit={form.handleSubmit(({ note, ...trial }) => onLog(note ? { ...trial, note } : trial))}
+      >
+        <FormField
+          control={form.control}
+          name="date"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="text-xs">Date</FormLabel>
+              <FormControl>
+                <Input {...field} type="date" className="h-8 text-sm" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="grade"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="text-xs">Grade</FormLabel>
+              <FormControl>
+                <Input {...field} className="h-8 w-36 text-sm" />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="result"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel asChild className="text-xs">
+                <span>Result</span>
+              </FormLabel>
+              <div role="group" aria-label="Result" className="flex gap-1">
+                {LabTrialResultSchema.options.map((result) => (
+                  <Button
+                    key={result}
+                    type="button"
+                    size="sm"
+                    variant={field.value === result ? 'default' : 'outline'}
+                    aria-pressed={field.value === result}
+                    className="h-8"
+                    onClick={() => field.onChange(result)}
+                  >
+                    {labelize(result)}
+                  </Button>
+                ))}
+              </div>
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="note"
+          render={({ field }) => (
+            <FormItem className="min-w-48 flex-1">
+              <FormLabel className="text-xs">Note</FormLabel>
+              <FormControl>
+                <Input {...field} className="h-8 text-sm" />
+              </FormControl>
+            </FormItem>
+          )}
+        />
+        <div className="flex gap-2">
+          <Button type="submit" size="sm" className="h-8">Log trial</Button>
+          <Button type="button" size="sm" variant="ghost" className="h-8" onClick={onCancel}>Cancel</Button>
+        </div>
+      </form>
+    </Form>
+  );
+}
+
+/**
+ * Customer qualification: where each customer stands on the path from sample to
+ * first order, and the trials run for them. Every change saves at once.
+ */
+export function CustomerQualificationCard({ projectId }: { projectId: string }) {
+  const { project, updatePrismProject } = useStore(
+    useShallow((state) => ({
+      project: state.prismProjects.find((p) => p.id === projectId),
+      updatePrismProject: state.updatePrismProject,
+    })),
+  );
+  const [adding, setAdding] = useState(false);
+  const [loggingFor, setLoggingFor] = useState<string | null>(null);
+
+  if (!project) return null;
+  const qualifications = project.customerQualifications ?? [];
+
+  const save = (next: CustomerQualification[]) =>
+    updatePrismProject(projectId, { customerQualifications: next });
+  const change = (id: string, edit: (q: CustomerQualification) => CustomerQualification) =>
+    save(qualifications.map((q) => (q.id === id ? edit(q) : q)));
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+        <h2 className="font-sans text-xs font-semibold uppercase leading-none tracking-wide text-muted-foreground">
+          Customer Qualification
+        </h2>
+        {!adding && (
+          <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
+            <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
+            Add customer
+          </Button>
+        )}
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {adding && (
+          <AddCustomerForm
+            onCancel={() => setAdding(false)}
+            onAdd={(customer) => {
+              save([...qualifications, { id: crypto.randomUUID(), customer, stage: 'sample-request', trials: [] }]);
+              setAdding(false);
+            }}
+          />
+        )}
+
+        {qualifications.length === 0 && !adding && (
+          <p className="text-sm text-muted-foreground">No customers in qualification.</p>
+        )}
+
+        {qualifications.length > 0 && (
+          <ul className="flex flex-col divide-y">
+            {qualifications.map((q) => {
+              const current = QualificationStageSchema.options.indexOf(q.stage);
+              const trials = [...q.trials].sort((a, b) => b.date.localeCompare(a.date));
+              return (
+                <li key={q.id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm font-semibold">{q.customer}</h3>
+                    <div className="flex items-center gap-1">
+                      {loggingFor !== q.id && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-8"
+                          aria-label={`Log trial for ${q.customer}`}
+                          onClick={() => setLoggingFor(q.id)}
+                        >
+                          Log trial
+                        </Button>
+                      )}
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Remove ${q.customer}`}>
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Remove {q.customer}?</AlertDialogTitle>
+                            <AlertDialogDescription>Its trial log goes too.</AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => save(qualifications.filter((other) => other.id !== q.id))}>
+                              Remove
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
+                  </div>
+
+                  <ol aria-label={`${q.customer} qualification stage`} className="flex flex-wrap gap-1.5">
+                    {QualificationStageSchema.options.map((stage, i) => (
+                      <li key={stage}>
+                        <Button
+                          size="sm"
+                          variant={i === current ? 'default' : i < current ? 'secondary' : 'outline'}
+                          aria-current={i === current ? 'step' : undefined}
+                          className="h-7 rounded-full px-3 text-xs"
+                          onClick={() => change(q.id, (prev) => ({ ...prev, stage }))}
+                        >
+                          {i < current && <Check className="mr-1 h-3 w-3" aria-hidden="true" />}
+                          {labelize(stage)}
+                        </Button>
+                      </li>
+                    ))}
+                  </ol>
+
+                  {loggingFor === q.id && (
+                    <TrialForm
+                      customer={q.customer}
+                      onCancel={() => setLoggingFor(null)}
+                      onLog={(trial) => {
+                        change(q.id, (prev) => ({ ...prev, trials: [...prev.trials, { id: crypto.randomUUID(), ...trial }] }));
+                        setLoggingFor(null);
+                      }}
+                    />
+                  )}
+
+                  {trials.length > 0 && (
+                    <Table aria-label={`${q.customer} trials`} className="[&_td]:px-2 [&_td]:py-2 [&_th]:h-9 [&_th]:px-2">
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Date</TableHead>
+                          <TableHead>Grade</TableHead>
+                          <TableHead>Result</TableHead>
+                          <TableHead>Note</TableHead>
+                          <TableHead><span className="sr-only">Remove</span></TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {trials.map((trial) => {
+                          const { Icon, className } = RESULT_DISPLAY[trial.result];
+                          const date = trialDate(trial.date);
+                          return (
+                            <TableRow key={trial.id}>
+                              <TableCell className="whitespace-nowrap tabular-nums">{date}</TableCell>
+                              <TableCell>{trial.grade}</TableCell>
+                              <TableCell>
+                                <span className={`inline-flex items-center gap-1 font-medium ${className}`}>
+                                  <Icon className="h-4 w-4" aria-hidden="true" />
+                                  {labelize(trial.result)}
+                                </span>
+                              </TableCell>
+                              <TableCell className="text-muted-foreground">{trial.note}</TableCell>
+                              <TableCell className="w-10 text-right">
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-7 w-7"
+                                  aria-label={`Remove ${trial.grade} trial of ${date}`}
+                                  onClick={() =>
+                                    change(q.id, (prev) => ({ ...prev, trials: prev.trials.filter((t) => t.id !== trial.id) }))
+                                  }
+                                >
+                                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

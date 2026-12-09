@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStore } from '@/store';
 import type { PrismProject } from '@/types/prism-project';
 import { DEMO_PROJECTS } from '@/data/demo-portfolio';
@@ -38,6 +38,10 @@ vi.mock('../TeamMemberEditor', () => ({
 
 vi.mock('@/components/prism/ProjectCanvas', () => ({
   ProjectCanvas: () => <div>Project canvas</div>,
+}));
+
+vi.mock('../CustomerQualificationCard', () => ({
+  CustomerQualificationCard: ({ projectId }: { projectId: string }) => <div>Customer qualification for {projectId}</div>,
 }));
 
 import { ProjectDetailView } from '../ProjectDetailView';
@@ -130,6 +134,70 @@ describe('ProjectDetailView', () => {
     expect(patch).toMatchObject({ stage: 'business-case' });
     expect(patch).not.toHaveProperty('gateNumber');
     expect(patch).not.toHaveProperty('stageChangedAt');
+  });
+
+  describe('readiness', () => {
+    // Radix Select calls these, and jsdom lacks them.
+    beforeAll(() => {
+      Element.prototype.hasPointerCapture = () => false;
+      Element.prototype.releasePointerCapture = () => undefined;
+      Element.prototype.scrollIntoView = () => undefined;
+    });
+
+    it('shows MRL and the scale-up stage beside TRL', () => {
+      useStore.setState({ prismProjects: [{ ...BASE_PROJECT, mrl: 4, scaleUpStage: 'pilot' }] });
+      render(<ProjectDetailView projectId="proj-1" />);
+      expect(screen.getByText('TRL 5 · MRL 4')).toBeInTheDocument();
+      expect(screen.getByText('Scale-up: Pilot')).toBeInTheDocument();
+    });
+
+    it('shows TRL alone when MRL and scale-up are not set', () => {
+      render(<ProjectDetailView projectId="proj-1" />);
+      expect(screen.getByText('TRL 5')).toBeInTheDocument();
+      expect(screen.queryByText(/MRL|Scale-up/)).toBeNull();
+    });
+
+    it('saves MRL and the scale-up stage', async () => {
+      const user = userEvent.setup();
+      render(<ProjectDetailView projectId="proj-1" />);
+
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+      await user.click(screen.getByRole('combobox', { name: /^MRL/ }));
+      await user.click(screen.getByRole('option', { name: /^MRL 6/ }));
+      await user.click(screen.getByRole('combobox', { name: 'Scale-up stage' }));
+      await user.click(screen.getByRole('option', { name: 'First Production' }));
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      const updatePrismProject = useStore.getState().updatePrismProject as ReturnType<typeof vi.fn>;
+      expect(updatePrismProject).toHaveBeenCalledWith(
+        'proj-1',
+        expect.objectContaining({ trl: 5, mrl: 6, scaleUpStage: 'first-production' }),
+      );
+    });
+
+    it('clears MRL and the scale-up stage', async () => {
+      useStore.setState({ prismProjects: [{ ...BASE_PROJECT, mrl: 4, scaleUpStage: 'pilot' }] });
+      const user = userEvent.setup();
+      render(<ProjectDetailView projectId="proj-1" />);
+
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+      expect(screen.getByRole('combobox', { name: /^TRL/ })).toHaveTextContent('TRL 5');
+      await user.click(screen.getByRole('combobox', { name: /^MRL/ }));
+      await user.click(screen.getByRole('option', { name: 'Not set' }));
+      await user.click(screen.getByRole('combobox', { name: 'Scale-up stage' }));
+      await user.click(screen.getByRole('option', { name: 'Not set' }));
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      const updatePrismProject = useStore.getState().updatePrismProject as ReturnType<typeof vi.fn>;
+      const patch = updatePrismProject.mock.calls[0]![1] as Record<string, unknown>;
+      expect(patch).toHaveProperty('mrl', undefined);
+      expect(patch).toHaveProperty('scaleUpStage', undefined);
+    });
+  });
+
+  it('shows the customer qualification card for the project', () => {
+    render(<ProjectDetailView projectId="proj-1" />);
+    expect(screen.getByText('Customer qualification for proj-1')).toBeInTheDocument();
   });
 
   it('shows no ECV value or trend at Gate 1', () => {

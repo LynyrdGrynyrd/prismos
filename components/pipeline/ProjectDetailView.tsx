@@ -47,8 +47,8 @@ import { useStore } from '@/store';
 import { labelize, formatCurrencyShort } from '@/lib/format-utils';
 import { getStageLabel } from '@/lib/stage-gate-linker';
 import { nextGateNumber } from '@/lib/project-lifecycle';
-import type { PrismProjectStatus, StageGateStage, PrismTeamMember, InnovationType, ProcessVariant, TrackType } from '@/types/prism-project';
-import { StageGateStageSchema, InnovationTypeSchema, ProcessVariantSchema, TrackTypeSchema } from '@/types/prism-project';
+import type { PrismProjectStatus, StageGateStage, PrismTeamMember, InnovationType, ProcessVariant, TrackType, ScaleUpStage } from '@/types/prism-project';
+import { StageGateStageSchema, InnovationTypeSchema, ProcessVariantSchema, TrackTypeSchema, ScaleUpStageSchema } from '@/types/prism-project';
 import { ProjectCanvas } from '@/components/prism/ProjectCanvas';
 import { ProjectCharterCard } from '@/components/prism/ProjectCharterCard';
 import { getCanvasCompletionStatus } from '@/components/prism/canvas-validation';
@@ -60,6 +60,7 @@ import { PostLaunchReviewForm } from '@/components/post-launch/PostLaunchReviewF
 import { GateReviewForm } from '@/components/gates/GateReviewForm';
 import { BudgetVarianceCard } from './BudgetVarianceCard';
 import { TtmTimelineBar } from './TtmTimelineBar';
+import { CustomerQualificationCard } from './CustomerQualificationCard';
 import {
   Dialog,
   DialogContent,
@@ -88,6 +89,26 @@ const TRL_DESCRIPTIONS = [
   { level: 9, label: 'Proven in operation' },
 ];
 
+/**
+ * @see U.S. Department of Defense, Manufacturing Readiness Level (MRL) Deskbook.
+ * @see docs/research/sources/trl-dod-mrl-irl-definitions.md
+ */
+const MRL_DESCRIPTIONS = [
+  { level: 1, label: 'Basic manufacturing implications identified' },
+  { level: 2, label: 'Manufacturing concepts identified' },
+  { level: 3, label: 'Manufacturing proof of concept developed' },
+  { level: 4, label: 'Capability to produce in lab environment' },
+  { level: 5, label: 'Prototype components in production-relevant environment' },
+  { level: 6, label: 'Prototype system in production-relevant environment' },
+  { level: 7, label: 'Systems in production-representative environment' },
+  { level: 8, label: 'Pilot line demonstrated; ready for low-rate production' },
+  { level: 9, label: 'Low-rate production demonstrated' },
+  { level: 10, label: 'Full-rate production demonstrated' },
+];
+
+/** Select items need a non-empty value; this one stands for an unset optional field. */
+const NOT_SET = 'not-set';
+
 const EDIT_FIELD_CLASS =
   'bg-amber-50/20 ring-1 ring-amber-200/50 rounded-md px-3 py-2 dark:bg-amber-950/10 dark:ring-amber-800/30';
 
@@ -100,6 +121,8 @@ interface EditFormValues {
   processVariant: ProcessVariant;
   trackType: TrackType;
   trl: number;
+  mrl?: number;
+  scaleUpStage?: ScaleUpStage;
   sponsor: string;
   lead: string;
   teamMembers: PrismTeamMember[];
@@ -197,6 +220,8 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
           processVariant: project.processVariant,
           trackType: project.trackType,
           trl: project.trl,
+          mrl: project.mrl,
+          scaleUpStage: project.scaleUpStage,
           sponsor: project.sponsor,
           lead: project.lead,
           teamMembers: project.teamMembers,
@@ -217,6 +242,8 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
         processVariant: project.processVariant,
         trackType: project.trackType,
         trl: project.trl,
+        mrl: project.mrl,
+        scaleUpStage: project.scaleUpStage,
         sponsor: project.sponsor,
         lead: project.lead,
         teamMembers: project.teamMembers,
@@ -245,9 +272,11 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
     watchedInnovationType,
     watchedTrackType,
     watchedTrl,
+    watchedMrl,
+    watchedScaleUpStage,
   ] = useWatch({
     control: form.control,
-    name: ['stage', 'status', 'teamMembers', 'processVariant', 'innovationType', 'trackType', 'trl'],
+    name: ['stage', 'status', 'teamMembers', 'processVariant', 'innovationType', 'trackType', 'trl', 'mrl', 'scaleUpStage'],
   });
 
   if (!project) {
@@ -298,6 +327,8 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       processVariant: values.processVariant,
       trackType: values.trackType,
       trl: values.trl,
+      mrl: values.mrl,
+      scaleUpStage: values.scaleUpStage,
       sponsor: values.sponsor,
       lead: values.lead,
       teamMembers: values.teamMembers,
@@ -529,34 +560,88 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Technology Readiness
+              Readiness
             </CardTitle>
           </CardHeader>
           <CardContent>
             {isEditing ? (
-              <div className={EDIT_FIELD_CLASS}>
-                <Label className="text-xs text-muted-foreground mb-1 block">
-                  TRL (Technology Readiness Level, 1-9)
-                </Label>
-                <Select
-                  value={String(watchedTrl)}
-                  onValueChange={(v) => form.setValue('trl', Number(v))}
-                >
-                  <SelectTrigger className="h-8 text-sm">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {TRL_DESCRIPTIONS.map(({ level, label }) => (
-                      <SelectItem key={level} value={String(level)}>
-                        <span className="font-medium">TRL {level}</span>
-                        <span className="text-muted-foreground ml-1.5">— {label}</span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              <div className={`${EDIT_FIELD_CLASS} flex flex-col gap-2`}>
+                <div>
+                  <Label htmlFor="edit-trl" className="text-xs text-muted-foreground mb-1 block">
+                    TRL (Technology Readiness Level, 1-9)
+                  </Label>
+                  <Select
+                    value={String(watchedTrl)}
+                    onValueChange={(v) => form.setValue('trl', Number(v))}
+                  >
+                    <SelectTrigger id="edit-trl" className="h-8 text-sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {TRL_DESCRIPTIONS.map(({ level, label }) => (
+                        <SelectItem key={level} value={String(level)}>
+                          <span className="font-medium">TRL {level}</span>
+                          <span className="text-muted-foreground ml-1.5">— {label}</span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="edit-mrl" className="text-xs text-muted-foreground mb-1 block">
+                    MRL (Manufacturing Readiness Level, 1-10)
+                  </Label>
+                  <Select
+                    value={watchedMrl === undefined ? NOT_SET : String(watchedMrl)}
+                    onValueChange={(v) =>
+                      form.setValue('mrl', v === NOT_SET ? undefined : Number(v), { shouldDirty: true })
+                    }
+                  >
+                    <SelectTrigger id="edit-mrl" className="h-8 text-sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NOT_SET}>Not set</SelectItem>
+                      {MRL_DESCRIPTIONS.map(({ level, label }) => (
+                        <SelectItem key={level} value={String(level)}>
+                          <span className="font-medium">MRL {level}</span>
+                          <span className="text-muted-foreground ml-1.5">— {label}</span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="edit-scale-up" className="text-xs text-muted-foreground mb-1 block">
+                    Scale-up stage
+                  </Label>
+                  <Select
+                    value={watchedScaleUpStage ?? NOT_SET}
+                    onValueChange={(v) =>
+                      form.setValue('scaleUpStage', v === NOT_SET ? undefined : (v as ScaleUpStage), { shouldDirty: true })
+                    }
+                  >
+                    <SelectTrigger id="edit-scale-up" className="h-8 text-sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NOT_SET}>Not set</SelectItem>
+                      {ScaleUpStageSchema.options.map((stage) => (
+                        <SelectItem key={stage} value={stage}>{labelize(stage)}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             ) : (
-              <p className="text-2xl font-bold">TRL {project.trl}</p>
+              <>
+                <p className="text-2xl font-bold">
+                  {project.mrl === undefined ? `TRL ${project.trl}` : `TRL ${project.trl} · MRL ${project.mrl}`}
+                </p>
+                {project.scaleUpStage && (
+                  <p className="mt-1 text-xs text-muted-foreground">Scale-up: {labelize(project.scaleUpStage)}</p>
+                )}
+              </>
             )}
           </CardContent>
         </Card>
@@ -657,6 +742,8 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
           </CardContent>
         </Card>
       </div>
+
+      <CustomerQualificationCard projectId={project.id} />
 
       {/* Team info */}
       <Card>
