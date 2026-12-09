@@ -139,6 +139,7 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
         return false;
       }
       evaluation.raters.push(rater);
+      return true;
     }),
 
   addPrismRaterWithScores: (projectId, evaluationId, rater, raterScores) =>
@@ -155,6 +156,7 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
       }
       evaluation.raters.push(rater);
       upsertRaterScores(evaluation, raterScores);
+      return true;
     }),
 
   removePrismRater: (projectId, evaluationId, raterId) =>
@@ -193,7 +195,8 @@ function updateEvaluation(
   set: StoreApi<AppStore>['setState'],
   projectId: string,
   evaluationId: string,
-  edit: (evaluation: PrismEvaluationModel) => false | void,
+  // Return false to leave the evaluation as it was: no recalculation, no new timestamp.
+  edit: (evaluation: PrismEvaluationModel) => boolean | void,
 ): void {
   updateProject(set, projectId, (project, state) => {
     const evaluation = project.prismEvaluations.find((e) => e.id === evaluationId);
