@@ -27,9 +27,10 @@ export interface BucketAllocation {
  * be made (the PI denominator and the optimizer's basis).
  *
  * Counted: active projects that are not on hold and whose innovation type
- * matches a bucket name. Dollars and person-days are never summed: the basis
- * is dollars when any counted project uses dollars, otherwise person-days, and
- * projects in the other unit are left out and counted. Shares are always 0-100.
+ * matches a bucket name. Dollars and person-days are never summed. The basis is
+ * the unit of the projects with resources remaining: dollars if any of them uses
+ * dollars, otherwise person-days (with none left, dollars if any counted project
+ * uses dollars). Projects in the other unit are left out and counted. Shares are always 0-100.
  *
  * Splitting resources remaining is a PrismOS convention: Cooper splits
  * "resources" across buckets without naming a field.
@@ -41,7 +42,10 @@ export function calculateBucketAllocation(projects: PrismProject[], buckets: Str
   const active = projects.filter(isActiveProject);
   const notOnHold = active.filter((p) => p.status !== 'on-hold');
   const inBucket = notOnHold.filter((p) => bucketByType.has(p.innovationType.toLowerCase()));
-  const unit: ResourceUnit = inBucket.some((p) => p.financials.resourcesRemainingUnit === 'dollars')
+  const withResources = inBucket.filter((p) => p.financials.resourcesRemaining > 0);
+  const unit: ResourceUnit = (withResources.length > 0 ? withResources : inBucket).some(
+    (p) => p.financials.resourcesRemainingUnit === 'dollars',
+  )
     ? 'dollars'
     : 'person-days';
   const counted = inBucket.filter((p) => p.financials.resourcesRemainingUnit === unit);

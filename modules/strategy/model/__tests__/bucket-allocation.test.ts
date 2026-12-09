@@ -105,6 +105,21 @@ describe('calculateBucketAllocation', () => {
     expect(result.excluded.otherUnit).toBe(0);
   });
 
+  it('ignores a dollar project with nothing remaining when picking the unit', () => {
+    const result = calculateBucketAllocation(
+      [
+        makeProject('i1', { innovationType: 'incremental', resources: 30, unit: 'person-days' }),
+        makeProject('a1', { innovationType: 'adjacent', resources: 10, unit: 'person-days' }),
+        makeProject('a2', { innovationType: 'adjacent', resources: 0, unit: 'dollars' }),
+      ],
+      BUCKETS,
+    );
+
+    expect(result.unit).toBe('person-days');
+    expect(share(result, 'b1')).toBeCloseTo(75, 5);
+    expect(result.excluded.otherUnit).toBe(1);
+  });
+
   it('gives null shares when no counted project has resources remaining', () => {
     const empty = calculateBucketAllocation([], BUCKETS);
     expect(empty.buckets).toHaveLength(3);
