@@ -75,11 +75,6 @@ describe('SettingsTabs', () => {
     mockReplaceAll.mockReset();
   });
 
-  it('renders the settings page heading', () => {
-    render(<SettingsTabs />);
-    expect(screen.getByText('Settings')).toBeInTheDocument();
-  });
-
   it('renders all four tab triggers', () => {
     render(<SettingsTabs />);
     expect(screen.getByText('Portfolio')).toBeInTheDocument();

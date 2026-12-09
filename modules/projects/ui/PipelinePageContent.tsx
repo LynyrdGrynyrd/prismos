@@ -79,10 +79,7 @@ export function PipelinePageContent() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Pipeline</h1>
-        </div>
+      <div className="flex justify-end">
         <div className="flex items-center gap-2">
           <div className="flex items-center rounded-md border">
             <Button

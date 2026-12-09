@@ -1,3 +1,4 @@
+import { HydrationGate } from '@/composition/providers/HydrationGate';
 import { ScenarioPageContent } from '@/modules/scenarios/ui/ScenarioPageContent';
 import { SectionErrorBoundary } from '@/shared/components/error-boundary';
 
@@ -13,7 +14,9 @@ export default function ScenariosPage() {
         <h1 className="text-2xl font-bold tracking-tight">Scenario Sandbox</h1>
       </div>
       <SectionErrorBoundary fallbackLabel="Scenario Sandbox">
-        <ScenarioPageContent />
+        <HydrationGate>
+          <ScenarioPageContent />
+        </HydrationGate>
       </SectionErrorBoundary>
     </div>
   );

@@ -15,10 +15,6 @@ import { AboutTab } from './AboutTab';
 export function SettingsTabs() {
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-      </div>
-
       <Tabs defaultValue="portfolio">
         <TabsList className="flex h-auto w-full flex-wrap justify-start gap-2 bg-transparent p-0">
           {tabLabels.map(([value, label]) => (

@@ -4,7 +4,7 @@ Where each route lives, and how data moves. `npm run lint:docs` checks every pat
 
 ## Routes
 
-Every app page is a thin `page.tsx` that renders one component. The `(app)` layout wraps all of them in `composition/shell/AppShell.tsx` and `composition/providers/StoreProvider.tsx`.
+Every app page is a thin `page.tsx` that renders one component. The `(app)` layout wraps all of them in `composition/shell/AppShell.tsx` and `composition/providers/StoreProvider.tsx`. A page renders its static title itself, so it is in the first HTML, and wraps the data-driven component in `composition/providers/HydrationGate.tsx`, which shows a skeleton until the store has loaded. Detail pages, titled by the project's name, gate everything; methodology and MFA setup read no store and are not gated.
 
 | Route | Component |
 |-|-|
@@ -29,7 +29,7 @@ API routes: `app/api/dal/` (the DB-mode DAL over HTTP), `app/api/auth/[...all]/r
 
 ## Data flow
 
-**Load.** `StoreProvider` installs a DAL from `composition/data/dal-factory.ts`: the localStorage DAL (`composition/data/dal-client.ts`) by default, or the API DAL (`composition/data/dal-api.ts`) when `NEXT_PUBLIC_AUTH_ENABLED` is set. Then it loads the slices. The localStorage DAL parses every record with its Zod schema (in DB mode the server DAL does), and `loadPrismData` re-derives each project's financials. In localStorage mode, `StoreProvider` passes the first demo set (`composition/demo/demo-sets.ts`) to `loadPrismData`, which seeds it once, on the very first visit; DB mode is seeded only by `npm run db:seed`.
+**Load.** `StoreProvider` installs a DAL from `composition/data/dal-factory.ts`: the localStorage DAL (`composition/data/dal-client.ts`) by default, or the API DAL (`composition/data/dal-api.ts`) when `NEXT_PUBLIC_AUTH_ENABLED` is set. Then it loads the slices. The localStorage DAL parses every record with its Zod schema (in DB mode the server DAL does), and `loadPrismData` re-derives each project's financials. Before loading, `StoreProvider` calls `seedFirstVisit` (`composition/demo/seed.ts`): on a browser's very first visit it imports the first demo set and writes it through `replaceAll`. Only then do the demo records (`composition/demo/demo-sets.ts`) load; code that only names a set uses `composition/demo/demo-set-index.ts`. DB mode is seeded only by `npm run db:seed`.
 
 **Edit a project.** Component → slice action → `updateProject` in `modules/projects/state/prism-project-write.ts` → `settleProject` in `modules/projects/model/project-lifecycle.ts` (a stage change moves the gate, status dates are set, financials are re-derived, `updatedAt` is stamped) → the store updates → the save is queued. The queue writes through the DAL 750 ms after the last edit, and at once when the page hides.
 

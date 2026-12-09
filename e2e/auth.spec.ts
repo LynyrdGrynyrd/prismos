@@ -14,9 +14,6 @@ test.describe('localStorage mode (no auth)', () => {
 
   for (const route of ['/sign-in', '/sign-up', '/auth/mfa-setup']) {
     test(`${route} answers 404`, async ({ page }) => {
-      // StoreProvider renders a skeleton on the server, so notFound() in an (app) page runs only in the
-      // client payload and the status stays 200. X-12 takes the gate off the page; then this passes.
-      test.fail(route === '/auth/mfa-setup', 'status is 200 until X-12');
       const response = await page.goto(route);
       await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
       expect(response?.status()).toBe(404);

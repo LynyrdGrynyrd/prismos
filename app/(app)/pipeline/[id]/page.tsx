@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { HydrationGate } from '@/composition/providers/HydrationGate';
 import { ProjectDetailView } from '@/modules/projects/ui/project-page/ProjectDetailView';
 
 export const metadata: Metadata = {
@@ -11,5 +12,9 @@ export default async function ProjectDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  return <ProjectDetailView projectId={id} />;
+  return (
+    <HydrationGate>
+      <ProjectDetailView projectId={id} />
+    </HydrationGate>
+  );
 }

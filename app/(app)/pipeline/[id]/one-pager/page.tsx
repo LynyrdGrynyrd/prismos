@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { HydrationGate } from '@/composition/providers/HydrationGate';
 import { GateOnePager } from '@/modules/gates/ui/GateOnePager';
 
 export const metadata: Metadata = {
@@ -11,5 +12,9 @@ export default async function GateOnePagerPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  return <GateOnePager projectId={id} />;
+  return (
+    <HydrationGate>
+      <GateOnePager projectId={id} />
+    </HydrationGate>
+  );
 }
