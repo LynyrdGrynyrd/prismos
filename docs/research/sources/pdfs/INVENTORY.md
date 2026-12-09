@@ -1,7 +1,7 @@
 # PDF Primary Source Inventory
 
 > PDFs are gitignored (too large for repo). This inventory tracks what's on disk.
-> Source: /mnt/nas/home/work/NeoGraf/Keep/Ebooks/
+> Source: a local ebook library (Keep/Ebooks/).
 
 ## Cooper Papers (Stage-Gate)
 

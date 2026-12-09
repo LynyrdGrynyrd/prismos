@@ -13,9 +13,9 @@
 **Tech Stack:** Next.js 15, React 19, TypeScript, Tailwind CSS, shadcn/ui, Lucide icons, Clerk, Zustand, Immer, Zod, Recharts
 
 **Source apps (reference only — do not modify):**
-- PIC Dashboard: `C:\Users\jswanson\OneDrive - NeoGraf Solutions, LLC\01_Projects\_Consulting\__Resume\Submitted\2026-02_GAC_DirInnovation\pic-portfolio-dashboard\`
-- InnovationOS: `C:\Users\jswanson\dyad-apps\InnovationOS-Demo\`
-- AI-PRISM: `C:\Users\jswanson\dyad-apps\AI-PRISM\`
+- PIC Dashboard: `~\pic-portfolio-dashboard\`
+- InnovationOS: `~\dyad-apps\InnovationOS-Demo\`
+- AI-PRISM: `~\dyad-apps\AI-PRISM\`
 
 **Design docs:**
 - `docs/plans/2026-03-13-mega-app-design.md` — approved design
@@ -50,7 +50,7 @@ Updated: 2026-03-15
 
 **Step 1: Initialize Next.js project**
 
-Run from `C:\Users\jswanson\Projects\pic-innovationos`:
+Run from `~\Projects\pic-innovationos`:
 
 ```bash
 npx create-next-app@latest . --typescript --tailwind --eslint --app --src-dir=false --import-alias="@/*" --use-npm
@@ -86,7 +86,7 @@ npx shadcn@latest add button card badge table tabs dialog sheet tooltip select i
 
 **Step 4: Create `.env.local.example`**
 
-Create: `C:\Users\jswanson\Projects\pic-innovationos\.env.local.example`
+Create: `~\Projects\pic-innovationos\.env.local.example`
 
 ```env
 # Clerk Auth

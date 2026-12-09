@@ -27,31 +27,31 @@ That means the biggest remaining opportunities are no longer isolated route-size
 - `PrismDashboard` and `PipelinePageContent` now own their shared derived route data and pass prop-driven inputs into KPI/chart/view children instead of recomputing through repeated leaf subscriptions.
 - `SettingsTabs` has been split into a small tab shell plus feature-owned modules for portfolio settings, data management, display, and about content.
 - `IdeasPageContent` has been reduced to a smaller route shell with extracted header/filter/card components, and idea-to-project construction now lives in a shared helper instead of being duplicated between the route and review dialog.
-- The dual-model compatibility layer now spans the remaining active legacy component consumers as well: dashboard charts, impact surfaces, pipeline helpers, governance meeting prep, gate decisions, the partner drawer, and the shared filtered-projects hook all read legacy state via [store/legacy-hooks.ts](/home/john/prismos/store/legacy-hooks.ts) instead of raw `state.projects` / `state.portfolioConfig` selectors.
-- A new [store/legacy-domain-state.ts](/home/john/prismos/store/legacy-domain-state.ts) module now centralizes shared legacy project/config/idea mutations, so legacy store writes are no longer reimplemented ad hoc in `project-slice`, `portfolio-slice`, `ideas-slice`, and the final `portfolioConfig` commit path in `governance-slice`.
-- A new [store/legacy-domain-repo.ts](/home/john/prismos/store/legacy-domain-repo.ts) module now centralizes shared legacy DAL access for projects, portfolio config, and ideas, so direct repo calls are no longer scattered across the main legacy slices.
+- The dual-model compatibility layer now spans the remaining active legacy component consumers as well: dashboard charts, impact surfaces, pipeline helpers, governance meeting prep, gate decisions, the partner drawer, and the shared filtered-projects hook all read legacy state via [store/legacy-hooks.ts](/store/legacy-hooks.ts) instead of raw `state.projects` / `state.portfolioConfig` selectors.
+- A new [store/legacy-domain-state.ts](/store/legacy-domain-state.ts) module now centralizes shared legacy project/config/idea mutations, so legacy store writes are no longer reimplemented ad hoc in `project-slice`, `portfolio-slice`, `ideas-slice`, and the final `portfolioConfig` commit path in `governance-slice`.
+- A new [store/legacy-domain-repo.ts](/store/legacy-domain-repo.ts) module now centralizes shared legacy DAL access for projects, portfolio config, and ideas, so direct repo calls are no longer scattered across the main legacy slices.
 - A governance ownership pass now removes the duplicated top-level governance/report arrays from the store: governance events and generated reports now flow through `portfolioConfig` as their single legacy source of truth instead of being mirrored in both `governance-slice` and `portfolioConfig`.
-- A new [store/prism-project-write.ts](/home/john/prismos/store/prism-project-write.ts) module now centralizes the shared “touch project, save local storage, write DAL” path used by the PRISM hot-write cluster, so evaluation, financial, and post-launch project-flag sync actions no longer each reimplement the same project-persistence tail work.
+- A new [store/prism-project-write.ts](/store/prism-project-write.ts) module now centralizes the shared “touch project, save local storage, write DAL” path used by the PRISM hot-write cluster, so evaluation, financial, and post-launch project-flag sync actions no longer each reimplement the same project-persistence tail work.
 - That helper now snapshots the updated project before DAL persistence, which closes an Immer draft-leak hazard in shared PRISM write paths.
-- [store/prism-project-slice.ts](/home/john/prismos/store/prism-project-slice.ts) now routes `updatePrismProject()` through that same PRISM write boundary, so the base project-update path no longer owns a separate save/update implementation.
-- The PRISM scoring path now also batches rapid score edits: [store/prism-evaluation-slice.ts](/home/john/prismos/store/prism-evaluation-slice.ts) exposes `updatePrismRaterScoresBatch()`, [lib/prism-score-updates.ts](/home/john/prismos/lib/prism-score-updates.ts) centralizes the nested score mutation logic, and [components/prism/use-prism-scoring-session.ts](/home/john/prismos/components/prism/use-prism-scoring-session.ts) debounces score bursts into a single persisted evaluation write while keeping the scoring UI optimistic.
-- The next PRISM write-path pass now pushes that persistence boundary further: [store/prism-project-write.ts](/home/john/prismos/store/prism-project-write.ts) debounces localStorage and DAL writes behind one shared queue, so rapid PRISM project mutations can update in-memory state immediately without forcing a full storage/DAL write on every intermediate flush.
-- [components/financials/FinancialModelingView.tsx](/home/john/prismos/components/financials/FinancialModelingView.tsx) now routes the ECV financial form through a local [components/financials/use-financial-modeling-session.ts](/home/john/prismos/components/financials/use-financial-modeling-session.ts) hook, so repeated financial field and cash-flow edits collapse into one store update on flush instead of committing the whole project on every intermediate interaction.
-- [components/prism/AddAiRaterModal.tsx](/home/john/prismos/components/prism/AddAiRaterModal.tsx) now submits a scored AI rater through one [store/prism-evaluation-slice.ts](/home/john/prismos/store/prism-evaluation-slice.ts) action, so the “add AI rater” flow no longer chains separate rater and score writes for what is conceptually one evaluation update.
-- [components/prism/ProjectCanvas.tsx](/home/john/prismos/components/prism/ProjectCanvas.tsx) now keeps canvas text edits local in the form and flushes one debounced project update on idle/exit, so the project brief no longer writes through the store on every typing burst.
-- The legacy PRISM drawer scoring surface now also buffers rapid score changes locally: [components/prism/criteria-scoring.tsx](/home/john/prismos/components/prism/criteria-scoring.tsx) now reads through [components/prism/use-legacy-prism-scoring-session.ts](/home/john/prismos/components/prism/use-legacy-prism-scoring-session.ts), and [store/prism-slice.ts](/home/john/prismos/store/prism-slice.ts) exposes one batched `updateRaterScoresBatch()` path so score-button bursts no longer recalculate the active scenario on every event. (Note: `criteria-scoring.tsx` replaced its `<input type="range">` slider with `ScoreButtonGroup` in commit ad16225 to comply with CLAUDE.md "no sliders for scoring" rule.)
-- The legacy PRISM drawer financial panel now follows the same pattern: [components/prism/financials-panel.tsx](/home/john/prismos/components/prism/financials-panel.tsx) reads through [components/prism/use-legacy-prism-financial-session.ts](/home/john/prismos/components/prism/use-legacy-prism-financial-session.ts), and [store/prism-slice.ts](/home/john/prismos/store/prism-slice.ts) now exposes `replaceScenarioFinancials()` so rapid field/cash-flow edits collapse into one scenario financial update per burst.
-- [components/pipeline/ProjectDetailView.tsx](/home/john/prismos/components/pipeline/ProjectDetailView.tsx) now keeps status transitions inside the existing route-local edit draft and only commits them through the page’s save action, so the last active detail editor no longer mixes immediate status writes into an otherwise single-save workflow.
-- The authenticated shell no longer sits behind `StoreProvider`: [app/(app)/layout.tsx](/home/john/prismos/app/(app)/layout.tsx) now renders [components/shared/AppShell.tsx](/home/john/prismos/components/shared/AppShell.tsx) outside the store hydration boundary, and [components/providers/StoreProvider.tsx](/home/john/prismos/components/providers/StoreProvider.tsx) now only gates route content with a content-only fallback.
-- [components/prism/PrismScoringView.tsx](/home/john/prismos/components/prism/PrismScoringView.tsx) is now thinner as well: the scoring-session state lives in [components/prism/use-prism-scoring-session.ts](/home/john/prismos/components/prism/use-prism-scoring-session.ts), while the header and group-mode onboarding callout now live in nearby feature-owned components instead of staying embedded in one large view file.
+- [store/prism-project-slice.ts](/store/prism-project-slice.ts) now routes `updatePrismProject()` through that same PRISM write boundary, so the base project-update path no longer owns a separate save/update implementation.
+- The PRISM scoring path now also batches rapid score edits: [store/prism-evaluation-slice.ts](/store/prism-evaluation-slice.ts) exposes `updatePrismRaterScoresBatch()`, [lib/prism-score-updates.ts](/lib/prism-score-updates.ts) centralizes the nested score mutation logic, and [components/prism/use-prism-scoring-session.ts](/components/prism/use-prism-scoring-session.ts) debounces score bursts into a single persisted evaluation write while keeping the scoring UI optimistic.
+- The next PRISM write-path pass now pushes that persistence boundary further: [store/prism-project-write.ts](/store/prism-project-write.ts) debounces localStorage and DAL writes behind one shared queue, so rapid PRISM project mutations can update in-memory state immediately without forcing a full storage/DAL write on every intermediate flush.
+- [components/financials/FinancialModelingView.tsx](/components/financials/FinancialModelingView.tsx) now routes the ECV financial form through a local [components/financials/use-financial-modeling-session.ts](/components/financials/use-financial-modeling-session.ts) hook, so repeated financial field and cash-flow edits collapse into one store update on flush instead of committing the whole project on every intermediate interaction.
+- [components/prism/AddAiRaterModal.tsx](/components/prism/AddAiRaterModal.tsx) now submits a scored AI rater through one [store/prism-evaluation-slice.ts](/store/prism-evaluation-slice.ts) action, so the “add AI rater” flow no longer chains separate rater and score writes for what is conceptually one evaluation update.
+- [components/prism/ProjectCanvas.tsx](/components/prism/ProjectCanvas.tsx) now keeps canvas text edits local in the form and flushes one debounced project update on idle/exit, so the project brief no longer writes through the store on every typing burst.
+- The legacy PRISM drawer scoring surface now also buffers rapid score changes locally: [components/prism/criteria-scoring.tsx](/components/prism/criteria-scoring.tsx) now reads through [components/prism/use-legacy-prism-scoring-session.ts](/components/prism/use-legacy-prism-scoring-session.ts), and [store/prism-slice.ts](/store/prism-slice.ts) exposes one batched `updateRaterScoresBatch()` path so score-button bursts no longer recalculate the active scenario on every event. (Note: `criteria-scoring.tsx` replaced its `<input type="range">` slider with `ScoreButtonGroup` in commit ad16225 to comply with CLAUDE.md "no sliders for scoring" rule.)
+- The legacy PRISM drawer financial panel now follows the same pattern: [components/prism/financials-panel.tsx](/components/prism/financials-panel.tsx) reads through [components/prism/use-legacy-prism-financial-session.ts](/components/prism/use-legacy-prism-financial-session.ts), and [store/prism-slice.ts](/store/prism-slice.ts) now exposes `replaceScenarioFinancials()` so rapid field/cash-flow edits collapse into one scenario financial update per burst.
+- [components/pipeline/ProjectDetailView.tsx](/components/pipeline/ProjectDetailView.tsx) now keeps status transitions inside the existing route-local edit draft and only commits them through the page’s save action, so the last active detail editor no longer mixes immediate status writes into an otherwise single-save workflow.
+- The authenticated shell no longer sits behind `StoreProvider`: [app/(app)/layout.tsx](/app/(app)/layout.tsx) now renders [components/shared/AppShell.tsx](/components/shared/AppShell.tsx) outside the store hydration boundary, and [components/providers/StoreProvider.tsx](/components/providers/StoreProvider.tsx) now only gates route content with a content-only fallback.
+- [components/prism/PrismScoringView.tsx](/components/prism/PrismScoringView.tsx) is now thinner as well: the scoring-session state lives in [components/prism/use-prism-scoring-session.ts](/components/prism/use-prism-scoring-session.ts), while the header and group-mode onboarding callout now live in nearby feature-owned components instead of staying embedded in one large view file.
 
 ## Current state snapshot
 
 ### Route and provider shape
 
-- [app/layout.tsx](/home/john/prismos/app/layout.tsx) is now a clean global shell.
-- [app/(app)/layout.tsx](/home/john/prismos/app/(app)/layout.tsx) scopes the authenticated shell correctly.
-- [components/providers/StoreProvider.tsx](/home/john/prismos/components/providers/StoreProvider.tsx) now gates only authenticated route content behind one core hydration step; the shared shell itself renders outside that boundary.
+- [app/layout.tsx](/app/layout.tsx) is now a clean global shell.
+- [app/(app)/layout.tsx](/app/(app)/layout.tsx) scopes the authenticated shell correctly.
+- [components/providers/StoreProvider.tsx](/components/providers/StoreProvider.tsx) now gates only authenticated route content behind one core hydration step; the shared shell itself renders outside that boundary.
 
 ### Latest authenticated route sizes
 
@@ -78,12 +78,12 @@ The route bundle work is materially better than before, but the app still pays a
 
 **Evidence**
 
-- [components/providers/StoreProvider.tsx](/home/john/prismos/components/providers/StoreProvider.tsx) still blocks route content on a single `isHydrated` flag.
-- [app/(app)/layout.tsx](/home/john/prismos/app/(app)/layout.tsx) now renders [components/shared/AppShell.tsx](/home/john/prismos/components/shared/AppShell.tsx) outside the store boundary, so navigation chrome no longer waits on store hydration.
+- [components/providers/StoreProvider.tsx](/components/providers/StoreProvider.tsx) still blocks route content on a single `isHydrated` flag.
+- [app/(app)/layout.tsx](/app/(app)/layout.tsx) now renders [components/shared/AppShell.tsx](/components/shared/AppShell.tsx) outside the store boundary, so navigation chrome no longer waits on store hydration.
 - The first implementation pass moved feature-owned data out of global boot:
-  - [components/scenarios/ScenarioPageContent.tsx](/home/john/prismos/components/scenarios/ScenarioPageContent.tsx) now owns scenario loading
-  - [components/gates/GateReviewHistory.tsx](/home/john/prismos/components/gates/GateReviewHistory.tsx) now owns gate review loading
-  - [components/post-launch/ValueRealizationDashboard.tsx](/home/john/prismos/components/post-launch/ValueRealizationDashboard.tsx) now owns post-launch review loading
+  - [components/scenarios/ScenarioPageContent.tsx](/components/scenarios/ScenarioPageContent.tsx) now owns scenario loading
+  - [components/gates/GateReviewHistory.tsx](/components/gates/GateReviewHistory.tsx) now owns gate review loading
+  - [components/post-launch/ValueRealizationDashboard.tsx](/components/post-launch/ValueRealizationDashboard.tsx) now owns post-launch review loading
 - The provider now only waits for core startup work:
   - `loadPrismData()`
   - `loadPortfolioSettings()`
@@ -115,10 +115,10 @@ The route bundle work is materially better than before, but the app still pays a
 
 **Evidence**
 
-- [store/index.ts](/home/john/prismos/store/index.ts) combines both legacy slices and PrismOS slices into one Zustand store.
-- A first compatibility boundary now exists in [store/legacy-hooks.ts](/home/john/prismos/store/legacy-hooks.ts), which centralizes legacy `projects` / `portfolioConfig` reads for several active surfaces instead of having those components reach directly into the raw app-store shape.
+- [store/index.ts](/store/index.ts) combines both legacy slices and PrismOS slices into one Zustand store.
+- A first compatibility boundary now exists in [store/legacy-hooks.ts](/store/legacy-hooks.ts), which centralizes legacy `projects` / `portfolioConfig` reads for several active surfaces instead of having those components reach directly into the raw app-store shape.
 - The repo still includes:
-  - legacy `projects` and `portfolioConfig` state via [store/project-slice.ts](/home/john/prismos/store/project-slice.ts) and [store/portfolio-slice.ts](/home/john/prismos/store/portfolio-slice.ts)
+  - legacy `projects` and `portfolioConfig` state via [store/project-slice.ts](/store/project-slice.ts) and [store/portfolio-slice.ts](/store/portfolio-slice.ts)
   - new `prismProjects`, `prismPortfolio`, and `portfolioSettings` via PrismOS slices
 - Components still read from both worlds:
   - PrismOS surfaces use `prismProjects`
@@ -126,42 +126,42 @@ The route bundle work is materially better than before, but the app still pays a
 
 Examples:
 
-- [components/shared/HealthStrip.tsx](/home/john/prismos/components/shared/HealthStrip.tsx), [components/reports/reports-page-client.tsx](/home/john/prismos/components/reports/reports-page-client.tsx), [components/project-detail/project-detail-drawer.tsx](/home/john/prismos/components/project-detail/project-detail-drawer.tsx), [components/prism/prism-drawer.tsx](/home/john/prismos/components/prism/prism-drawer.tsx), [components/ideas/ideas-page-client.tsx](/home/john/prismos/components/ideas/ideas-page-client.tsx), and [components/funding-pipeline/opportunity-detail-drawer.tsx](/home/john/prismos/components/funding-pipeline/opportunity-detail-drawer.tsx) now consume the legacy model through that compatibility layer rather than direct `useStore((state) => state.projects ...)` or `state.portfolioConfig` selectors.
+- [components/shared/HealthStrip.tsx](/components/shared/HealthStrip.tsx), [components/reports/reports-page-client.tsx](/components/reports/reports-page-client.tsx), [components/project-detail/project-detail-drawer.tsx](/components/project-detail/project-detail-drawer.tsx), [components/prism/prism-drawer.tsx](/components/prism/prism-drawer.tsx), [components/ideas/ideas-page-client.tsx](/components/ideas/ideas-page-client.tsx), and [components/funding-pipeline/opportunity-detail-drawer.tsx](/components/funding-pipeline/opportunity-detail-drawer.tsx) now consume the legacy model through that compatibility layer rather than direct `useStore((state) => state.projects ...)` or `state.portfolioConfig` selectors.
 - The second compatibility pass extended that same boundary to:
-  - [components/reference/governance-page-client.tsx](/home/john/prismos/components/reference/governance-page-client.tsx)
-  - [components/reference/infrastructure-page-client.tsx](/home/john/prismos/components/reference/infrastructure-page-client.tsx)
-  - [components/reference/timeline-page-client.tsx](/home/john/prismos/components/reference/timeline-page-client.tsx)
-  - [components/reference/funding-page-client.tsx](/home/john/prismos/components/reference/funding-page-client.tsx)
-  - [components/governance/governance-page-client.tsx](/home/john/prismos/components/governance/governance-page-client.tsx)
-  - [components/governance/event-form.tsx](/home/john/prismos/components/governance/event-form.tsx)
-  - [components/risk/kpi-tracker.tsx](/home/john/prismos/components/risk/kpi-tracker.tsx)
-  - [components/risk/risk-table.tsx](/home/john/prismos/components/risk/risk-table.tsx)
-  - [components/risk/risk-matrix.tsx](/home/john/prismos/components/risk/risk-matrix.tsx)
+  - [components/reference/governance-page-client.tsx](/components/reference/governance-page-client.tsx)
+  - [components/reference/infrastructure-page-client.tsx](/components/reference/infrastructure-page-client.tsx)
+  - [components/reference/timeline-page-client.tsx](/components/reference/timeline-page-client.tsx)
+  - [components/reference/funding-page-client.tsx](/components/reference/funding-page-client.tsx)
+  - [components/governance/governance-page-client.tsx](/components/governance/governance-page-client.tsx)
+  - [components/governance/event-form.tsx](/components/governance/event-form.tsx)
+  - [components/risk/kpi-tracker.tsx](/components/risk/kpi-tracker.tsx)
+  - [components/risk/risk-table.tsx](/components/risk/risk-table.tsx)
+  - [components/risk/risk-matrix.tsx](/components/risk/risk-matrix.tsx)
 - A third compatibility pass now covers the remaining active component consumers:
-  - [components/impact/impact-page-client.tsx](/home/john/prismos/components/impact/impact-page-client.tsx)
-  - [components/impact/impact-entry-form.tsx](/home/john/prismos/components/impact/impact-entry-form.tsx)
-  - [components/impact/impact-ledger.tsx](/home/john/prismos/components/impact/impact-ledger.tsx)
-  - [components/pipeline/kanban-view.tsx](/home/john/prismos/components/pipeline/kanban-view.tsx)
-  - [components/pipeline/filter-bar.tsx](/home/john/prismos/components/pipeline/filter-bar.tsx)
-  - [components/governance/meeting-prep.tsx](/home/john/prismos/components/governance/meeting-prep.tsx)
-  - [components/project-detail/gate-decisions-tab.tsx](/home/john/prismos/components/project-detail/gate-decisions-tab.tsx)
-  - [components/partners/partner-detail-drawer.tsx](/home/john/prismos/components/partners/partner-detail-drawer.tsx)
+  - [components/impact/impact-page-client.tsx](/components/impact/impact-page-client.tsx)
+  - [components/impact/impact-entry-form.tsx](/components/impact/impact-entry-form.tsx)
+  - [components/impact/impact-ledger.tsx](/components/impact/impact-ledger.tsx)
+  - [components/pipeline/kanban-view.tsx](/components/pipeline/kanban-view.tsx)
+  - [components/pipeline/filter-bar.tsx](/components/pipeline/filter-bar.tsx)
+  - [components/governance/meeting-prep.tsx](/components/governance/meeting-prep.tsx)
+  - [components/project-detail/gate-decisions-tab.tsx](/components/project-detail/gate-decisions-tab.tsx)
+  - [components/partners/partner-detail-drawer.tsx](/components/partners/partner-detail-drawer.tsx)
 - The compatibility boundary now also covers the shared derived hook layer:
-  - [hooks/use-filtered-projects.ts](/home/john/prismos/hooks/use-filtered-projects.ts)
+  - [hooks/use-filtered-projects.ts](/hooks/use-filtered-projects.ts)
 - A first store-ownership pass now centralizes shared legacy writes in:
-  - [store/legacy-domain-state.ts](/home/john/prismos/store/legacy-domain-state.ts)
-  - consumed by [store/project-slice.ts](/home/john/prismos/store/project-slice.ts), [store/portfolio-slice.ts](/home/john/prismos/store/portfolio-slice.ts), [store/ideas-slice.ts](/home/john/prismos/store/ideas-slice.ts), and [store/governance-slice.ts](/home/john/prismos/store/governance-slice.ts)
+  - [store/legacy-domain-state.ts](/store/legacy-domain-state.ts)
+  - consumed by [store/project-slice.ts](/store/project-slice.ts), [store/portfolio-slice.ts](/store/portfolio-slice.ts), [store/ideas-slice.ts](/store/ideas-slice.ts), and [store/governance-slice.ts](/store/governance-slice.ts)
 - A first persistence-boundary pass now centralizes shared legacy DAL access in:
-  - [store/legacy-domain-repo.ts](/home/john/prismos/store/legacy-domain-repo.ts)
-  - consumed by [store/project-slice.ts](/home/john/prismos/store/project-slice.ts), [store/portfolio-slice.ts](/home/john/prismos/store/portfolio-slice.ts), [store/ideas-slice.ts](/home/john/prismos/store/ideas-slice.ts), and [store/governance-slice.ts](/home/john/prismos/store/governance-slice.ts)
+  - [store/legacy-domain-repo.ts](/store/legacy-domain-repo.ts)
+  - consumed by [store/project-slice.ts](/store/project-slice.ts), [store/portfolio-slice.ts](/store/portfolio-slice.ts), [store/ideas-slice.ts](/store/ideas-slice.ts), and [store/governance-slice.ts](/store/governance-slice.ts)
 - A duplicated-ownership pass now collapses governance/report state back into `portfolioConfig`:
-  - [store/governance-slice.ts](/home/john/prismos/store/governance-slice.ts) now updates `portfolioConfig` directly instead of mirroring `governanceEvents` / `generatedReports` in top-level store state
-  - [store/legacy-hooks.ts](/home/john/prismos/store/legacy-hooks.ts), [components/governance/governance-page-client.tsx](/home/john/prismos/components/governance/governance-page-client.tsx), and [components/reports/reports-page-client.tsx](/home/john/prismos/components/reports/reports-page-client.tsx) now read governance/report data from `portfolioConfig`
+  - [store/governance-slice.ts](/store/governance-slice.ts) now updates `portfolioConfig` directly instead of mirroring `governanceEvents` / `generatedReports` in top-level store state
+  - [store/legacy-hooks.ts](/store/legacy-hooks.ts), [components/governance/governance-page-client.tsx](/components/governance/governance-page-client.tsx), and [components/reports/reports-page-client.tsx](/components/reports/reports-page-client.tsx) now read governance/report data from `portfolioConfig`
 - A first PRISM write-path consolidation now centralizes the shared commit/persist tail in:
-  - [store/prism-project-write.ts](/home/john/prismos/store/prism-project-write.ts)
-  - consumed by [store/prism-evaluation-slice.ts](/home/john/prismos/store/prism-evaluation-slice.ts), [store/prism-financial-slice.ts](/home/john/prismos/store/prism-financial-slice.ts), [store/post-launch-review-slice.ts](/home/john/prismos/store/post-launch-review-slice.ts), and the main project update path in [store/prism-project-slice.ts](/home/john/prismos/store/prism-project-slice.ts)
-- [components/dashboard/PrismDashboard.tsx](/home/john/prismos/components/dashboard/PrismDashboard.tsx) uses `prismProjects`
-- [components/ideas/IdeasPageContent.tsx](/home/john/prismos/components/ideas/IdeasPageContent.tsx) uses PrismOS state
+  - [store/prism-project-write.ts](/store/prism-project-write.ts)
+  - consumed by [store/prism-evaluation-slice.ts](/store/prism-evaluation-slice.ts), [store/prism-financial-slice.ts](/store/prism-financial-slice.ts), [store/post-launch-review-slice.ts](/store/post-launch-review-slice.ts), and the main project update path in [store/prism-project-slice.ts](/store/prism-project-slice.ts)
+- [components/dashboard/PrismDashboard.tsx](/components/dashboard/PrismDashboard.tsx) uses `prismProjects`
+- [components/ideas/IdeasPageContent.tsx](/components/ideas/IdeasPageContent.tsx) uses PrismOS state
 
 **Why this matters**
 
@@ -199,12 +199,12 @@ Examples:
 
 **Evidence**
 
-- [store/prism-evaluation-slice.ts](/home/john/prismos/store/prism-evaluation-slice.ts) mutates nested evaluation state inside `prismProjects`, then persists the full updated project.
-- [store/prism-financial-slice.ts](/home/john/prismos/store/prism-financial-slice.ts) follows the same pattern for financial edits.
+- [store/prism-evaluation-slice.ts](/store/prism-evaluation-slice.ts) mutates nested evaluation state inside `prismProjects`, then persists the full updated project.
+- [store/prism-financial-slice.ts](/store/prism-financial-slice.ts) follows the same pattern for financial edits.
 - These are high-frequency interaction paths: score changes, rater changes, cash flow edits, financial updates.
 - A first mitigation now exists for scoring: rapid sub-factor edits are batched through `updatePrismRaterScoresBatch()` instead of forcing one project persistence write per click.
-- A second mitigation now exists in the shared persistence tail: [store/prism-project-write.ts](/home/john/prismos/store/prism-project-write.ts) debounces localStorage and DAL writes and flushes on page hide, so repeated PRISM edits collapse to the latest persisted project snapshot instead of writing every intermediate state.
-- A third mitigation now exists in the financial route itself: [components/financials/use-financial-modeling-session.ts](/home/john/prismos/components/financials/use-financial-modeling-session.ts) keeps ECV-form and cash-flow edits in a route-local buffer, recalculates optimistic financial outputs locally, and flushes one consolidated patch into `updateFinancials()`.
+- A second mitigation now exists in the shared persistence tail: [store/prism-project-write.ts](/store/prism-project-write.ts) debounces localStorage and DAL writes and flushes on page hide, so repeated PRISM edits collapse to the latest persisted project snapshot instead of writing every intermediate state.
+- A third mitigation now exists in the financial route itself: [components/financials/use-financial-modeling-session.ts](/components/financials/use-financial-modeling-session.ts) keeps ECV-form and cash-flow edits in a route-local buffer, recalculates optimistic financial outputs locally, and flushes one consolidated patch into `updateFinancials()`.
 - A fourth mitigation now exists for AI-rater creation: `addPrismRaterWithScores()` consolidates the modal’s “add rater + attach scores” flow into one evaluation write, closing another remaining multi-write PRISM editor path.
 - A fifth mitigation now exists for project-brief editing: `ProjectCanvas` now uses its existing local form state as the source of truth while typing and only flushes one consolidated canvas update on idle/unmount/page-hide.
 - A sixth mitigation now exists for the legacy drawer scorer: rapid `CriteriaScoring` edits now collapse into one legacy-store scenario update per burst instead of recalculating `currentEvaluation` on every score-button click.
@@ -236,10 +236,10 @@ Examples:
 
 **Evidence**
 
-- [app/(app)/dashboard/page.tsx](/home/john/prismos/app/(app)/dashboard/page.tsx) mainly wraps [components/dashboard/PrismDashboard.tsx](/home/john/prismos/components/dashboard/PrismDashboard.tsx)
-- [app/(app)/pipeline/page.tsx](/home/john/prismos/app/(app)/pipeline/page.tsx) mainly wraps [components/pipeline/PipelinePageContent.tsx](/home/john/prismos/components/pipeline/PipelinePageContent.tsx)
-- [app/(app)/ideas/page.tsx](/home/john/prismos/app/(app)/ideas/page.tsx) mainly wraps [components/ideas/IdeasPageContent.tsx](/home/john/prismos/components/ideas/IdeasPageContent.tsx)
-- [app/(app)/settings/page.tsx](/home/john/prismos/app/(app)/settings/page.tsx) mainly wraps [components/settings/SettingsTabs.tsx](/home/john/prismos/components/settings/SettingsTabs.tsx)
+- [app/(app)/dashboard/page.tsx](/app/(app)/dashboard/page.tsx) mainly wraps [components/dashboard/PrismDashboard.tsx](/components/dashboard/PrismDashboard.tsx)
+- [app/(app)/pipeline/page.tsx](/app/(app)/pipeline/page.tsx) mainly wraps [components/pipeline/PipelinePageContent.tsx](/components/pipeline/PipelinePageContent.tsx)
+- [app/(app)/ideas/page.tsx](/app/(app)/ideas/page.tsx) mainly wraps [components/ideas/IdeasPageContent.tsx](/components/ideas/IdeasPageContent.tsx)
+- [app/(app)/settings/page.tsx](/app/(app)/settings/page.tsx) mainly wraps [components/settings/SettingsTabs.tsx](/components/settings/SettingsTabs.tsx)
 
 Representative file sizes:
 
@@ -271,11 +271,11 @@ Representative file sizes:
 **Evidence**
 
 - The first implementation pass moved the dashboard to a route-owned derived model:
-  - [components/dashboard/PrismDashboard.tsx](/home/john/prismos/components/dashboard/PrismDashboard.tsx) now owns `filteredProjects`, KPI inputs, and portfolio health derivation.
-  - [components/dashboard/PortfolioKpiCards.tsx](/home/john/prismos/components/dashboard/PortfolioKpiCards.tsx), [components/dashboard/Phase2KpiCards.tsx](/home/john/prismos/components/dashboard/Phase2KpiCards.tsx), [components/dashboard/PrismStageFunnelChart.tsx](/home/john/prismos/components/dashboard/PrismStageFunnelChart.tsx), [components/dashboard/InnovationTypePieChart.tsx](/home/john/prismos/components/dashboard/InnovationTypePieChart.tsx), and [components/dashboard/PortfolioBubbleChart.tsx](/home/john/prismos/components/dashboard/PortfolioBubbleChart.tsx) are now fully prop-driven for the dashboard path instead of re-subscribing to the store behind fallback logic.
+  - [components/dashboard/PrismDashboard.tsx](/components/dashboard/PrismDashboard.tsx) now owns `filteredProjects`, KPI inputs, and portfolio health derivation.
+  - [components/dashboard/PortfolioKpiCards.tsx](/components/dashboard/PortfolioKpiCards.tsx), [components/dashboard/Phase2KpiCards.tsx](/components/dashboard/Phase2KpiCards.tsx), [components/dashboard/PrismStageFunnelChart.tsx](/components/dashboard/PrismStageFunnelChart.tsx), [components/dashboard/InnovationTypePieChart.tsx](/components/dashboard/InnovationTypePieChart.tsx), and [components/dashboard/PortfolioBubbleChart.tsx](/components/dashboard/PortfolioBubbleChart.tsx) are now fully prop-driven for the dashboard path instead of re-subscribing to the store behind fallback logic.
 - The next implementation pass applied the same route-owned pattern to the pipeline route:
-  - [components/pipeline/PipelinePageContent.tsx](/home/john/prismos/components/pipeline/PipelinePageContent.tsx) now owns filter-option derivation and the filtered project list.
-  - [components/pipeline/PipelineFilterBar.tsx](/home/john/prismos/components/pipeline/PipelineFilterBar.tsx), [components/pipeline/ProjectGridView.tsx](/home/john/prismos/components/pipeline/ProjectGridView.tsx), and [components/pipeline/PortfolioOnAPageView.tsx](/home/john/prismos/components/pipeline/PortfolioOnAPageView.tsx) now support prop-first inputs for that route path.
+  - [components/pipeline/PipelinePageContent.tsx](/components/pipeline/PipelinePageContent.tsx) now owns filter-option derivation and the filtered project list.
+  - [components/pipeline/PipelineFilterBar.tsx](/components/pipeline/PipelineFilterBar.tsx), [components/pipeline/ProjectGridView.tsx](/components/pipeline/ProjectGridView.tsx), and [components/pipeline/PortfolioOnAPageView.tsx](/components/pipeline/PortfolioOnAPageView.tsx) now support prop-first inputs for that route path.
 - Other reusable surfaces in the app still preserve mixed prop/store ownership, so the broader pattern is improved rather than fully eliminated.
 
 **Why this matters**
@@ -300,7 +300,7 @@ Representative file sizes:
 
 **Evidence**
 
-- A dead dashboard branch (`DashboardChartsSection` plus its unused legacy analytics children) existed alongside the live [components/dashboard/PrismDashboard.tsx](/home/john/prismos/components/dashboard/PrismDashboard.tsx) route path.
+- A dead dashboard branch (`DashboardChartsSection` plus its unused legacy analytics children) existed alongside the live [components/dashboard/PrismDashboard.tsx](/components/dashboard/PrismDashboard.tsx) route path.
 - That unused branch has now been removed from `components/dashboard/`.
 - The repo still contains some overlapping concepts across legacy and PrismOS flows, but the clearly unused dashboard subtree is no longer contributing to that confusion.
 
@@ -325,20 +325,20 @@ Representative file sizes:
 
 **Evidence**
 
-- [components/settings/SettingsTabs.tsx](/home/john/prismos/components/settings/SettingsTabs.tsx) is no longer the prior 800-line monolith; it now acts as a thin tab shell over:
-  - [components/settings/PortfolioSettingsTab.tsx](/home/john/prismos/components/settings/PortfolioSettingsTab.tsx)
-  - [components/settings/DataManagementTab.tsx](/home/john/prismos/components/settings/DataManagementTab.tsx)
-  - [components/settings/DisplayTab.tsx](/home/john/prismos/components/settings/DisplayTab.tsx)
-  - [components/settings/AboutTab.tsx](/home/john/prismos/components/settings/AboutTab.tsx)
-- [components/ideas/IdeasPageContent.tsx](/home/john/prismos/components/ideas/IdeasPageContent.tsx) is now a smaller route shell over:
-  - [components/ideas/IdeasPageHeader.tsx](/home/john/prismos/components/ideas/IdeasPageHeader.tsx)
-  - [components/ideas/IdeasFilterTabs.tsx](/home/john/prismos/components/ideas/IdeasFilterTabs.tsx)
-  - [components/ideas/PrismIdeaCard.tsx](/home/john/prismos/components/ideas/PrismIdeaCard.tsx)
-- [components/ideas/create-prism-project-from-idea.ts](/home/john/prismos/components/ideas/create-prism-project-from-idea.ts) now holds the shared idea-to-project builder that was previously duplicated.
-- [components/ideas/IdeaReviewDialog.tsx](/home/john/prismos/components/ideas/IdeaReviewDialog.tsx) is now thinner as well:
-  - review draft state lives in [components/ideas/useIdeaReviewDraft.ts](/home/john/prismos/components/ideas/useIdeaReviewDraft.ts)
-  - tag editing lives in [components/ideas/IdeaReviewTagEditor.tsx](/home/john/prismos/components/ideas/IdeaReviewTagEditor.tsx)
-  - decline flow UI lives in [components/ideas/IdeaDeclinePanel.tsx](/home/john/prismos/components/ideas/IdeaDeclinePanel.tsx)
+- [components/settings/SettingsTabs.tsx](/components/settings/SettingsTabs.tsx) is no longer the prior 800-line monolith; it now acts as a thin tab shell over:
+  - [components/settings/PortfolioSettingsTab.tsx](/components/settings/PortfolioSettingsTab.tsx)
+  - [components/settings/DataManagementTab.tsx](/components/settings/DataManagementTab.tsx)
+  - [components/settings/DisplayTab.tsx](/components/settings/DisplayTab.tsx)
+  - [components/settings/AboutTab.tsx](/components/settings/AboutTab.tsx)
+- [components/ideas/IdeasPageContent.tsx](/components/ideas/IdeasPageContent.tsx) is now a smaller route shell over:
+  - [components/ideas/IdeasPageHeader.tsx](/components/ideas/IdeasPageHeader.tsx)
+  - [components/ideas/IdeasFilterTabs.tsx](/components/ideas/IdeasFilterTabs.tsx)
+  - [components/ideas/PrismIdeaCard.tsx](/components/ideas/PrismIdeaCard.tsx)
+- [components/ideas/create-prism-project-from-idea.ts](/components/ideas/create-prism-project-from-idea.ts) now holds the shared idea-to-project builder that was previously duplicated.
+- [components/ideas/IdeaReviewDialog.tsx](/components/ideas/IdeaReviewDialog.tsx) is now thinner as well:
+  - review draft state lives in [components/ideas/useIdeaReviewDraft.ts](/components/ideas/useIdeaReviewDraft.ts)
+  - tag editing lives in [components/ideas/IdeaReviewTagEditor.tsx](/components/ideas/IdeaReviewTagEditor.tsx)
+  - decline flow UI lives in [components/ideas/IdeaDeclinePanel.tsx](/components/ideas/IdeaDeclinePanel.tsx)
 
 **Why this matters**
 

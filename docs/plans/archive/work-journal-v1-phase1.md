@@ -895,7 +895,7 @@ Defined all PrismOS core TypeScript interfaces and Zod schemas (Prompt 1.2 of 18
 
 ### What Was Done
 
-Forked `pic-innovationos` to `C:\Users\jswanson\dyad-apps\prismos\` as a clean scaffold for PrismOS. This is Prompt 1.1 of the 18-prompt implementation plan.
+Forked `pic-innovationos` to `~\dyad-apps\prismos\` as a clean scaffold for PrismOS. This is Prompt 1.1 of the 18-prompt implementation plan.
 
 ### What Was Removed (PIC-Specific Domains)
 

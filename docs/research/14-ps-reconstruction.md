@@ -48,8 +48,8 @@ Ps (%) = 1.29 * score - 27.61
 
 Runtime references:
 
-- [src/utils.ts](C:\Users\jswanson\dyad-apps\AI-PRISM\src\utils.ts#L4)
-- [src/components/MethodologyTab.tsx](C:\Users\jswanson\dyad-apps\AI-PRISM\src\components\MethodologyTab.tsx#L58)
+- [src/utils.ts](~\dyad-apps\AI-PRISM\src\utils.ts#L4)
+- [src/components/MethodologyTab.tsx](~\dyad-apps\AI-PRISM\src\components\MethodologyTab.tsx#L58)
 
 The newer spec already moved away from that old equation and now recommends:
 
@@ -58,7 +58,7 @@ The newer spec already moved away from that old equation and now recommends:
 
 Spec reference:
 
-- [docs/plans/spec.md](C:\Users\jswanson\dyad-apps\AI-PRISM\docs\plans\spec.md#L271)
+- [docs/plans/spec.md](~\dyad-apps\AI-PRISM\docs\plans\spec.md#L271)
 
 The reconstructed equation in this report is effectively a confirmation of that newer spec direction.
 
@@ -130,9 +130,9 @@ The published PDFs were converted to text and page images. The score/probability
 
 Supporting analysis artifacts live outside this repo here:
 
-- [reverse_engineer_prism.py](C:\Users\jswanson\Desktop\Keep\Ebooks\BobCooper\08-AI-in-NPD\_analysis\reverse_engineer_prism.py)
-- [prism_published_examples.csv](C:\Users\jswanson\Desktop\Keep\Ebooks\BobCooper\08-AI-in-NPD\_analysis\prism_published_examples.csv)
-- [model_report.md](C:\Users\jswanson\Desktop\Keep\Ebooks\BobCooper\08-AI-in-NPD\_analysis\model_report.md)
+- [reverse_engineer_prism.py](~\Desktop\Keep\Ebooks\BobCooper\08-AI-in-NPD\_analysis\reverse_engineer_prism.py)
+- [prism_published_examples.csv](~\Desktop\Keep\Ebooks\BobCooper\08-AI-in-NPD\_analysis\prism_published_examples.csv)
+- [model_report.md](~\Desktop\Keep\Ebooks\BobCooper\08-AI-in-NPD\_analysis\model_report.md)
 
 ### Step 2: Fit candidate model families
 

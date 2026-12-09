@@ -4,7 +4,7 @@ Date: 2026-04-10
 
 ## Summary
 
-This audit focused on security, correctness, architecture, performance, and tooling quality for `/home/john/prismos`.
+This audit focused on security, correctness, architecture, performance, and tooling quality for `prismos`.
 
 Baseline results:
 
@@ -19,14 +19,14 @@ The highest-risk issues are not style problems. They are authorization gaps in D
 
 ## Quick Wins Completed
 
-- Removed the accidental DB `bulkCreate` replay path from [store/prism-storage.ts](/home/john/prismos/store/prism-storage.ts).
+- Removed the accidental DB `bulkCreate` replay path from [store/prism-storage.ts](/store/prism-storage.ts).
 - Added permission-enforced DAL mutation routes for projects, ideas, gate reviews, scenarios, post-launch reviews, and portfolio writes.
 - Restricted DAL settings access to an allowlisted key instead of arbitrary key reads/writes.
-- Cleared shared PrismOS browser cache on sign-out in DB mode via [client-storage.ts](/home/john/prismos/lib/client-storage.ts) and [UserMenu.tsx](/home/john/prismos/components/auth/UserMenu.tsx).
+- Cleared shared PrismOS browser cache on sign-out in DB mode via [client-storage.ts](/lib/client-storage.ts) and [UserMenu.tsx](/components/auth/UserMenu.tsx).
 - Removed DB-mode shared-data browser persistence and fallback across the PrismOS slices; DB mode now reloads shared data from the DAL instead of `localStorage`.
-- Moved DB-mode import, demo-reset, and clear-all flows to DAL-backed replacement logic in [shared-data-client.ts](/home/john/prismos/lib/shared-data-client.ts).
+- Moved DB-mode import, demo-reset, and clear-all flows to DAL-backed replacement logic in [shared-data-client.ts](/lib/shared-data-client.ts).
 - Added regression coverage for DB-mode shared-data hydration, DB-mode data-management UI flows, and route-level authorization checks.
-- Consolidated the DAL contract in [lib/dal.ts](/home/john/prismos/lib/dal.ts), removed the duplicate interface from [lib/dal-server.ts](/home/john/prismos/lib/dal-server.ts), and aligned the local, API, and Drizzle implementations around the full `Portfolio` container shape.
+- Consolidated the DAL contract in [lib/dal.ts](/lib/dal.ts), removed the duplicate interface from [lib/dal-server.ts](/lib/dal-server.ts), and aligned the local, API, and Drizzle implementations around the full `Portfolio` container shape.
 - Tightened CSP by removing `unsafe-eval` and replacing inline script allowances with per-request nonces.
 - Replaced deprecated `next lint` with the ESLint CLI.
 - Fixed the noisy `vitest-axe` and jsdom test harness so the suite passes cleanly.
@@ -40,10 +40,10 @@ Status: fixed
 
 Evidence:
 
-- [store/prism-storage.ts](/home/john/prismos/store/prism-storage.ts#L15) writes the full project array to `localStorage` and also calls `projects.bulkCreate(projects)` whenever the DAL is initialized.
-- [store/prism-project-slice.ts](/home/john/prismos/store/prism-project-slice.ts#L246) calls `saveProjectsToStorage(state.prismProjects)` during add.
-- [store/prism-project-slice.ts](/home/john/prismos/store/prism-project-slice.ts#L260) calls `saveProjectsToStorage(state.prismProjects)` during update.
-- [store/prism-project-slice.ts](/home/john/prismos/store/prism-project-slice.ts#L291) calls `saveProjectsToStorage(state.prismProjects)` during delete.
+- [store/prism-storage.ts](/store/prism-storage.ts#L15) writes the full project array to `localStorage` and also calls `projects.bulkCreate(projects)` whenever the DAL is initialized.
+- [store/prism-project-slice.ts](/store/prism-project-slice.ts#L246) calls `saveProjectsToStorage(state.prismProjects)` during add.
+- [store/prism-project-slice.ts](/store/prism-project-slice.ts#L260) calls `saveProjectsToStorage(state.prismProjects)` during update.
+- [store/prism-project-slice.ts](/store/prism-project-slice.ts#L291) calls `saveProjectsToStorage(state.prismProjects)` during delete.
 - Those same mutations also call the specific DAL mutation (`create`, `update`, `delete`) immediately afterward.
 
 Risk:
@@ -65,11 +65,11 @@ Status: fixed
 
 Evidence:
 
-- [app/api/dal/_helpers.ts](/home/john/prismos/app/api/dal/_helpers.ts#L3) exposes both `requireAuth` and `requireDirector`.
-- [app/api/dal/projects/route.ts](/home/john/prismos/app/api/dal/projects/route.ts#L21) protects project creation with `requireAuth`, not a role/permission check.
-- [app/api/dal/projects/[id]/route.ts](/home/john/prismos/app/api/dal/projects/[id]/route.ts#L23) and [app/api/dal/projects/[id]/route.ts](/home/john/prismos/app/api/dal/projects/[id]/route.ts#L34) protect update/delete with `requireAuth`, not a role/permission check.
-- [app/api/dal/settings/route.ts](/home/john/prismos/app/api/dal/settings/route.ts#L24) allows any authenticated user to write arbitrary settings keys.
-- [lib/permissions.ts](/home/john/prismos/lib/permissions.ts#L1) defines a role/permission model that is not referenced by the app code.
+- [app/api/dal/_helpers.ts](/app/api/dal/_helpers.ts#L3) exposes both `requireAuth` and `requireDirector`.
+- [app/api/dal/projects/route.ts](/app/api/dal/projects/route.ts#L21) protects project creation with `requireAuth`, not a role/permission check.
+- [app/api/dal/projects/[id]/route.ts](/app/api/dal/projects/[id]/route.ts#L23) and [app/api/dal/projects/[id]/route.ts](/app/api/dal/projects/[id]/route.ts#L34) protect update/delete with `requireAuth`, not a role/permission check.
+- [app/api/dal/settings/route.ts](/app/api/dal/settings/route.ts#L24) allows any authenticated user to write arbitrary settings keys.
+- [lib/permissions.ts](/lib/permissions.ts#L1) defines a role/permission model that is not referenced by the app code.
 
 Risk:
 
@@ -81,7 +81,7 @@ Recommended fix:
 - Completed: enforce authorization at every DAL route based on explicit permission checks, not only “is signed in”.
 - Completed: added route-level helpers `requirePermission` and `requireDirector`.
 - Completed: locked down settings writes to an allowlist.
-- Completed: added full API authorization matrix in [app/api/dal/__tests__/auth-matrix.test.ts](/home/john/prismos/app/api/dal/__tests__/auth-matrix.test.ts) — 112 tests covering `director`, `evaluator`, `viewer`, and unauthenticated callers against every DAL route and method.
+- Completed: added full API authorization matrix in [app/api/dal/__tests__/auth-matrix.test.ts](/app/api/dal/__tests__/auth-matrix.test.ts) — 112 tests covering `director`, `evaluator`, `viewer`, and unauthenticated callers against every DAL route and method.
 
 Effort: `M`
 
@@ -91,10 +91,10 @@ Status: fixed for the current shared-data slice and UI flows
 
 Evidence:
 
-- [store/prism-storage.ts](/home/john/prismos/store/prism-storage.ts#L15) always writes shared project data to `localStorage`, even when DAL is initialized.
-- [store/prism-project-slice.ts](/home/john/prismos/store/prism-project-slice.ts#L193) falls back to `localStorage` in DB mode and also seeds/saves ideas and portfolio locally.
-- [components/providers/StoreProvider.tsx](/home/john/prismos/components/providers/StoreProvider.tsx#L58) migrates from browser storage into the DB on first boot, reinforcing the browser copy as a long-lived data source.
-- [components/auth/UserMenu.tsx](/home/john/prismos/components/auth/UserMenu.tsx#L26) signs out the Better Auth session but does not clear any persisted portfolio data.
+- [store/prism-storage.ts](/store/prism-storage.ts#L15) always writes shared project data to `localStorage`, even when DAL is initialized.
+- [store/prism-project-slice.ts](/store/prism-project-slice.ts#L193) falls back to `localStorage` in DB mode and also seeds/saves ideas and portfolio locally.
+- [components/providers/StoreProvider.tsx](/components/providers/StoreProvider.tsx#L58) migrates from browser storage into the DB on first boot, reinforcing the browser copy as a long-lived data source.
+- [components/auth/UserMenu.tsx](/components/auth/UserMenu.tsx#L26) signs out the Better Auth session but does not clear any persisted portfolio data.
 
 Risk:
 
@@ -115,9 +115,9 @@ Status: mostly fixed
 
 Evidence:
 
-- [middleware.ts](/home/john/prismos/middleware.ts#L1) now generates a per-request nonce and applies a nonce-based CSP to app routes, including public auth pages.
-- [middleware.ts](/home/john/prismos/middleware.ts#L18) now narrows stylesheet execution to `style-src 'self'` while allowing only inline style attributes via `style-src-attr 'unsafe-inline'`.
-- [next.config.ts](/home/john/prismos/next.config.ts#L8) no longer ships a static `script-src 'unsafe-inline'` policy.
+- [middleware.ts](/middleware.ts#L1) now generates a per-request nonce and applies a nonce-based CSP to app routes, including public auth pages.
+- [middleware.ts](/middleware.ts#L18) now narrows stylesheet execution to `style-src 'self'` while allowing only inline style attributes via `style-src-attr 'unsafe-inline'`.
+- [next.config.ts](/next.config.ts#L8) no longer ships a static `script-src 'unsafe-inline'` policy.
 
 Risk:
 
@@ -140,12 +140,12 @@ Status: fixed
 
 Evidence:
 
-- [lib/auth-session.ts](/home/john/prismos/lib/auth-session.ts#L1) now provides the shared verified-session lookup for DAL route helpers.
-- [lib/auth-session-middleware.ts](/home/john/prismos/lib/auth-session-middleware.ts#L1) verifies middleware sessions through the Better Auth endpoint without importing the server auth bundle into the Edge runtime.
-- [middleware.ts](/home/john/prismos/middleware.ts#L10) now verifies the Better Auth session instead of trusting raw cookie presence.
-- [app/api/dal/_helpers.ts](/home/john/prismos/app/api/dal/_helpers.ts#L1) now uses that same shared helper for DAL route auth checks.
-- [components/shared/AppShell.tsx](/home/john/prismos/components/shared/AppShell.tsx#L1) no longer wraps app routes in a client-side auth boundary.
-- [middleware.test.ts](/home/john/prismos/middleware.test.ts#L1) covers missing-session, stale-cookie, valid-session, and matcher-bypass behavior.
+- [lib/auth-session.ts](/lib/auth-session.ts#L1) now provides the shared verified-session lookup for DAL route helpers.
+- [lib/auth-session-middleware.ts](/lib/auth-session-middleware.ts#L1) verifies middleware sessions through the Better Auth endpoint without importing the server auth bundle into the Edge runtime.
+- [middleware.ts](/middleware.ts#L10) now verifies the Better Auth session instead of trusting raw cookie presence.
+- [app/api/dal/_helpers.ts](/app/api/dal/_helpers.ts#L1) now uses that same shared helper for DAL route auth checks.
+- [components/shared/AppShell.tsx](/components/shared/AppShell.tsx#L1) no longer wraps app routes in a client-side auth boundary.
+- [middleware.test.ts](/middleware.test.ts#L1) covers missing-session, stale-cookie, valid-session, and matcher-bypass behavior.
 
 Risk:
 
@@ -158,7 +158,7 @@ Recommended fix:
 - Completed: removed the client-side auth guard from the active route path.
 - Completed: added regression coverage for missing cookie, stale cookie, and valid session middleware behavior.
 - Completed: expanded route-level authorization matrix coverage (112 tests, see Finding 2).
-- Completed: added signed-out redirect regression coverage — `UserMenu` sign-out behavior and `SignInForm` callbackUrl redirect tests in [components/auth/__tests__/](/home/john/prismos/components/auth/__tests__/).
+- Completed: added signed-out redirect regression coverage — `UserMenu` sign-out behavior and `SignInForm` callbackUrl redirect tests in [components/auth/__tests__/](/components/auth/__tests__/).
 - Completed: fixed `SignInForm` to respect the `callbackUrl` search param set by middleware after successful sign-in (email and passkey paths).
 
 Effort: `M`
@@ -169,11 +169,11 @@ Status: fixed
 
 Evidence:
 
-- [lib/dal.ts](/home/john/prismos/lib/dal.ts#L14) defines the primary DAL interface.
-- [lib/dal-server.ts](/home/john/prismos/lib/dal-server.ts#L1) now imports the shared `DataAccessLayer` contract instead of redeclaring it.
-- [lib/dal-client.ts](/home/john/prismos/lib/dal-client.ts#L397) and [lib/dal-api.ts](/home/john/prismos/lib/dal-api.ts#L16) now implement the same async method surface as the server DAL.
-- The portfolio contract is now consistent across all three layers: [lib/dal.ts](/home/john/prismos/lib/dal.ts#L53), [lib/dal-api.ts](/home/john/prismos/lib/dal-api.ts#L178), and [lib/dal-server.ts](/home/john/prismos/lib/dal-server.ts#L287) all model the full shared `Portfolio` container.
-- [lib/__tests__/dal-contract.test.ts](/home/john/prismos/lib/__tests__/dal-contract.test.ts) now exercises the same behavior across localStorage, API-route-backed, and Drizzle DALs using shared fixtures and an in-memory libsql database.
+- [lib/dal.ts](/lib/dal.ts#L14) defines the primary DAL interface.
+- [lib/dal-server.ts](/lib/dal-server.ts#L1) now imports the shared `DataAccessLayer` contract instead of redeclaring it.
+- [lib/dal-client.ts](/lib/dal-client.ts#L397) and [lib/dal-api.ts](/lib/dal-api.ts#L16) now implement the same async method surface as the server DAL.
+- The portfolio contract is now consistent across all three layers: [lib/dal.ts](/lib/dal.ts#L53), [lib/dal-api.ts](/lib/dal-api.ts#L178), and [lib/dal-server.ts](/lib/dal-server.ts#L287) all model the full shared `Portfolio` container.
+- [lib/__tests__/dal-contract.test.ts](/lib/__tests__/dal-contract.test.ts) now exercises the same behavior across localStorage, API-route-backed, and Drizzle DALs using shared fixtures and an in-memory libsql database.
 
 Risk:
 
@@ -182,10 +182,10 @@ Risk:
 
 Recommended fix:
 
-- Completed: made [lib/dal.ts](/home/john/prismos/lib/dal.ts) the only DAL contract.
-- Completed: removed the inline interface from [lib/dal-server.ts](/home/john/prismos/lib/dal-server.ts).
+- Completed: made [lib/dal.ts](/lib/dal.ts) the only DAL contract.
+- Completed: removed the inline interface from [lib/dal-server.ts](/lib/dal-server.ts).
 - Completed: normalized the portfolio/settings contract so local, API, and Drizzle DALs share one exact shape.
-- Completed: added shared DAL contract tests across localStorage, API, and Drizzle adapters (21 tests in [lib/__tests__/dal-contract.test.ts](/home/john/prismos/lib/__tests__/dal-contract.test.ts)).
+- Completed: added shared DAL contract tests across localStorage, API, and Drizzle adapters (21 tests in [lib/__tests__/dal-contract.test.ts](/lib/__tests__/dal-contract.test.ts)).
 - Completed: fixed the API/Drizzle idea and review-route mismatches those contract tests surfaced (`promotedToProjectId` null normalization plus route-level support for full gate-review and post-launch-review listings).
 
 Effort: `S`
@@ -197,15 +197,15 @@ Status: mostly fixed
 Evidence:
 
 - The latest production build shows the major authenticated bundle hotspots have been cut substantially: `/portfolio` has dropped from `296 kB` to `167 kB`, `/pipeline/[id]/prism` from `345 kB` to `196 kB`, `/pipeline/[id]/financials` to `220 kB`, and `/scenarios` remains near `202 kB`.
-- [app/(app)/layout.tsx](/home/john/prismos/app/(app)/layout.tsx) now scopes `StoreProvider` and `AppShell` to authenticated app routes instead of wrapping landing and auth pages globally.
-- [components/providers/StoreProvider.tsx](/home/john/prismos/components/providers/StoreProvider.tsx#L44) no longer branches on pathname to special-case auth routes.
-- [components/shared/AppShell.tsx](/home/john/prismos/components/shared/AppShell.tsx#L1) no longer runs client-side pathname bypass logic; route-group layout decides shell vs. non-shell rendering.
-- [components/scenarios/ScenarioPageContent.tsx](/home/john/prismos/components/scenarios/ScenarioPageContent.tsx#L1) now lazy-loads `ScenarioMetrics`, keeping the heavy Recharts-based metrics panel out of the initial `/scenarios` client bundle.
-- [components/scenarios/ScenarioProjectList.tsx](/home/john/prismos/components/scenarios/ScenarioProjectList.tsx#L1) now receives `activeProjects` as props instead of subscribing to the project store separately.
-- [components/financials/FinancialModelingView.tsx](/home/john/prismos/components/financials/FinancialModelingView.tsx#L1) now lazy-loads the Fuzzy Pay-Off and Monte Carlo tabs instead of bundling those panels into the initial financials route payload.
-- [components/financials/MonteCarloTab.tsx](/home/john/prismos/components/financials/MonteCarloTab.tsx#L1) now lazy-loads `MonteCarloHistogram`, keeping the Recharts dependency out of the route until simulation results are actually rendered.
-- [components/prism/PrismScoringView.tsx](/home/john/prismos/components/prism/PrismScoringView.tsx#L1) now lazy-loads the PRISM charts, group-scoring workspace, and AI modal flows instead of shipping those secondary experiences in the initial route bundle.
-- [app/(app)/portfolio/portfolio-page-content.tsx](/home/john/prismos/app/(app)/portfolio/portfolio-page-content.tsx#L1) now centralizes the portfolio route's store reads and lazy-loads the three visualization panels instead of bundling all charting/matrix code into the initial page load.
+- [app/(app)/layout.tsx](/app/(app)/layout.tsx) now scopes `StoreProvider` and `AppShell` to authenticated app routes instead of wrapping landing and auth pages globally.
+- [components/providers/StoreProvider.tsx](/components/providers/StoreProvider.tsx#L44) no longer branches on pathname to special-case auth routes.
+- [components/shared/AppShell.tsx](/components/shared/AppShell.tsx#L1) no longer runs client-side pathname bypass logic; route-group layout decides shell vs. non-shell rendering.
+- [components/scenarios/ScenarioPageContent.tsx](/components/scenarios/ScenarioPageContent.tsx#L1) now lazy-loads `ScenarioMetrics`, keeping the heavy Recharts-based metrics panel out of the initial `/scenarios` client bundle.
+- [components/scenarios/ScenarioProjectList.tsx](/components/scenarios/ScenarioProjectList.tsx#L1) now receives `activeProjects` as props instead of subscribing to the project store separately.
+- [components/financials/FinancialModelingView.tsx](/components/financials/FinancialModelingView.tsx#L1) now lazy-loads the Fuzzy Pay-Off and Monte Carlo tabs instead of bundling those panels into the initial financials route payload.
+- [components/financials/MonteCarloTab.tsx](/components/financials/MonteCarloTab.tsx#L1) now lazy-loads `MonteCarloHistogram`, keeping the Recharts dependency out of the route until simulation results are actually rendered.
+- [components/prism/PrismScoringView.tsx](/components/prism/PrismScoringView.tsx#L1) now lazy-loads the PRISM charts, group-scoring workspace, and AI modal flows instead of shipping those secondary experiences in the initial route bundle.
+- [app/(app)/portfolio/portfolio-page-content.tsx](/app/(app)/portfolio/portfolio-page-content.tsx#L1) now centralizes the portfolio route's store reads and lazy-loads the three visualization panels instead of bundling all charting/matrix code into the initial page load.
 - The component tree contains a very large number of `'use client'` modules, including major route content and charts.
 
 Risk:
@@ -233,10 +233,10 @@ Status: mostly fixed
 
 Evidence:
 
-- [package.json](/home/john/prismos/package.json#L12) still uses deprecated `next lint`.
+- [package.json](/package.json#L12) still uses deprecated `next lint`.
 - The build warns about multiple lockfiles and an inferred workspace root outside the repo.
-- [playwright.config.ts](/home/john/prismos/playwright.config.ts#L21) requires an already running dev server, which weakens repeatability in CI.
-- [vitest.setup.ts](/home/john/prismos/vitest.setup.ts#L1) enables `vitest-axe`, but the test run emits repeated `HTMLCanvasElement.prototype.getContext` “not implemented” errors from jsdom/axe even though the suite passes.
+- [playwright.config.ts](/playwright.config.ts#L21) requires an already running dev server, which weakens repeatability in CI.
+- [vitest.setup.ts](/vitest.setup.ts#L1) enables `vitest-axe`, but the test run emits repeated `HTMLCanvasElement.prototype.getContext` “not implemented” errors from jsdom/axe even though the suite passes.
 - `npm audit` reported 11 vulnerabilities, including advisories affecting `next` and `vite` transitives.
 
 Risk:
@@ -259,7 +259,7 @@ Effort: `S`
 
 ### Quick wins
 
-1. Done: remove DAL writes from [store/prism-storage.ts](/home/john/prismos/store/prism-storage.ts).
+1. Done: remove DAL writes from [store/prism-storage.ts](/store/prism-storage.ts).
 2. Done: enforce role/permission checks on DAL mutation routes.
 3. Done: restrict settings access to an explicit allowlist.
 4. Done: clear sensitive browser-cached data on sign-out in DB mode.
@@ -287,7 +287,7 @@ Effort: `S`
 - Done: DB-mode data-management flows use DAL-backed replacement for demo load, clear-all, and start-fresh flows.
 - Done: route-level authorization coverage now exists for project mutation permissions and settings-key restrictions.
 - Done: middleware auth coverage now exists for missing cookie, stale cookie, valid session, and matcher exclusions.
-- Done: API authorization matrix: `director`, `evaluator`, `viewer`, and unauthenticated against every DAL route and method (112 tests in [app/api/dal/__tests__/auth-matrix.test.ts](/home/john/prismos/app/api/dal/__tests__/auth-matrix.test.ts)).
+- Done: API authorization matrix: `director`, `evaluator`, `viewer`, and unauthenticated against every DAL route and method (112 tests in [app/api/dal/__tests__/auth-matrix.test.ts](/app/api/dal/__tests__/auth-matrix.test.ts)).
 - Done: Sign-out regression: DB-mode sign-out clears browser-cached shared data, redirects to /sign-in, and shows a success toast.
 - Done: Auth flow regression: `SignInForm` reads `callbackUrl` from URL params after sign-in (email and passkey); `UserMenu` sign-out clears data only in DB mode.
-- Done: Contract tests: local DAL, API DAL, and Drizzle DAL satisfy the same interface shape and semantics under shared fixtures (21 tests in [lib/__tests__/dal-contract.test.ts](/home/john/prismos/lib/__tests__/dal-contract.test.ts)).
+- Done: Contract tests: local DAL, API DAL, and Drizzle DAL satisfy the same interface shape and semantics under shared fixtures (21 tests in [lib/__tests__/dal-contract.test.ts](/lib/__tests__/dal-contract.test.ts)).
