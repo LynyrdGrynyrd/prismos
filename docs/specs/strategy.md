@@ -2,6 +2,8 @@
 
 This spec creates a new module, `strategy`, and puts it third in the ADR's model order: financials, projects, **strategy**, prism, gates, qualification, ideas, scenarios, portfolio, methodology, onboarding. Its model imports only the `financials` and `projects` model indexes. Every later module can then read objectives, bucket shares and scorecard totals. The module owns four things. (1) Objectives and key results, as records of their own, with a page to manage them and links from projects to key results. (2) Strategic buckets: the target editor, and an "actual" that becomes a share of resources remaining. (3) Cooper's Value-Based Scorecard. (4) The AI-adoption track: the SPARK scorecard and the RAPID process. Paths are TARGET paths after the ADR move (`modules/<m>/model|state|ui`, `composition/`). "Today" lines cite current paths. Changes reach `projects` (two enum values, one optional field, one financial-derivation rule), `portfolio` (the page cards and the review pack), `composition` (seeding, hydrate order, replace paths, DAL wiring) and `db/` plus `drizzle/` (new tables).
 
+Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source inventory of the 2026-12-09 Cooper research, which P-12 commits as `docs/research/30-cooper-ai-era-2024-2026.md`. "UI" ids (C1, S3, K7, D2, ...), SM-, PERF- and F ids are findings in `docs/architecture/review-2026-12-09/`. Item ids: G- gates, P- PRISM and AI, S- strategy, X- platform, U- UX and showcase.
+
 ## Items
 
 ### S-01. Create the `strategy` module and move the bucket and OKR code into it
@@ -227,7 +229,7 @@ This spec creates a new module, `strategy`, and puts it third in the ADR's model
 - Source: Cooper report C4 and §1c; owner decision (Cooper features: Value-Based Scorecard, 2023 published weights, cube-root total).
 - Today: there is no VBS in the code (a search for "vbs" or "value-based" in .ts/.tsx finds nothing). The wiki page splits the items 3/4/3 instead of 2/2/6 and lists a reconstructed set of items (docs/research/wiki/vbs-scorecard.md:11, :19-45). It also says the weights are unpublished (:13) and proposes configurable S-R-W dimension weights instead of the multiplicative total (:14, :110-111).
 - Change (`strategy/model/vbs.ts`; `@see` Cooper & Sommer, IEEE EMR 51(1), 2023, Table 2):
-  - Ten items, each scored 0-10. The weights come from the 2026-12-09 Cooper research (§1c) and are marked **to verify against the 2023 paper before shipping**: the paper's PDF could not be downloaded here (the site served a bot check).
+  - Ten items, each scored 0-10. The weights are Table 2 of the 2023 paper, checked against its text on 2026-12-09.
 
     | Factor | Item | Weight |
     |-|-|-|
@@ -252,7 +254,7 @@ This spec creates a new module, `strategy`, and puts it third in the ADR's model
   - Bands: Cooper's case uses 60 as the minimum acceptable, and his Oct 2025 eco-design paper says "60 or 65 is considered acceptable". The card shows "Below 60" (warning icon), "60–65" (minus icon) or "65 or above" (check icon). The three-way split is a PrismOS convention built on those two numbers, and the card states no go or kill.
   - Reference figures beside R1 and R2: the project's gate ECV ("—" at Gate 1), and its PI with the mean PI of active projects in the same resource unit.
   - Kept apart from PRISM: the score, Ps and charts are untouched, and VBS never feeds Ps, ECV or PI.
-  - Docs: rewrite vbs-scorecard.md through the AGENTS research-ingest steps (Table 2 structure, weights, cube root), with cross-reference notes in reports 19 and 24, in the same change.
+  - Docs: P-12 step 6 rewrites vbs-scorecard.md (Table 2 structure, weights, cube root); add cross-reference notes in reports 19 and 24 in this change.
 - Data:
   - `ScorecardRecordSchema` (`strategy/model/scorecards.ts`): `{ id, projectId, kind: 'vbs-2023' | 'spark-2025', gateNumber: 1-5, raters: { id, name, role, scores: Partial<Record<ItemId, 0..10 int>>, scoredAt }[], createdAt, updatedAt }`. There is one record per project, kind and gate.
   - DAL entity `scorecards` (`list`, `listByProject`, `get`, `create`, `update`, `delete`): localStorage key `prismos-scorecards`, the server DAL, and `app/api/dal/scorecards` routes.
@@ -272,17 +274,17 @@ This spec creates a new module, `strategy`, and puts it third in the ADR's model
   - Unit: all tens give 99.97; S = 0 gives 0; S items 8 and 8, R items 5 and 5, every W item 6 gives 62.12; 9 of 10 scored gives `null`; the SD > 2.0 flag; team scores are left out of the mean.
   - Component, with vitest-axe: no `input[type=range]`; every band shows an icon and text; the PRISM total is unchanged after scoring the VBS.
   - e2e: score the VBS on a demo project, reload, and find the total kept in one record.
-- Depends on: S-01, S-10; X- (DAL, API and DB patterns; export); P- (PRISM page layout); U- (project sub-navigation, D2).
+- Depends on: S-01, S-10, P-12 (the corrected wiki page); X- (DAL, API and DB patterns; export); P- (PRISM page layout); U- (project sub-navigation, D2).
 - Effort: L
 
 ### S-10. A 0-10 range in the shared score control
 - Tier: 2
 - Source: needed by S-09 and S-11 (the VBS anchors start at 0; SPARK scores 0-10); UI review C6 (ui-ux.md:64-67).
 - Today: `ScoreButtonGroup` offers 1-10 only (components/shared/ScoreButtonGroup.tsx:7, :37, :45).
-- Change: add a `min: 0 | 1` prop, default 1, so PRISM is unchanged. At `min` 0 there are 11 buttons: `grid-cols-6` below `sm` (rows of 6 and 5, each 44 px) and `sm:grid-cols-11`, labeled "Score 0 of 10" through "Score 10 of 10". Keep `value === n` so that a 0 selects. The C6 keyboard fix covers both ranges.
+- Change: add a `min: 0 | 1` prop, default 1, so PRISM is unchanged. At `min` 0 there are 11 buttons: `grid-cols-6` below `sm` (rows of 6 and 5, each 44 px) and `sm:grid-cols-11`, labeled "Score 0 of 10" through "Score 10 of 10". Keep `value === n` so that a 0 selects. Keys follow P-10, except that at `min` 0 the digit 0 sets 0 and End sets 10. The C6 keyboard fix covers both ranges.
 - Data: none.
 - Checks: component, with vitest-axe: `min={0}` renders 11 radios, and choosing 0 calls `onChange(0)` and marks it checked. e2e at 375 px: the group does not overflow.
-- Depends on: the U- or P- item that fixes C6.
+- Depends on: P-10 (the C6 keyboard fix).
 - Effort: S
 
 ### S-11. SPARK scorecard for AI-adoption projects
