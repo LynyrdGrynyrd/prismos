@@ -522,7 +522,8 @@ export function rankCriteriaByImpact(mainScores: Record<string, number>): {
  * Orchestrator: compute all PRISM calculations from an evaluation's raters and scores.
  *
  * A criterion is scored when every one of its sub-factors has at least one human
- * score; AI raters never count toward it. `mainScores` holds scored criteria only,
+ * score; an AI score never makes it scored. Once it is, every rater's scores, AI
+ * included, are averaged into it (roadmap P-03 leaves AI out). `mainScores` holds scored criteria only,
  * and the total and Ps stay null until all 7 are scored (PrismOS rule: a partial
  * scorecard would count each missing sub-factor as 0). Group stats need 2+ human
  * raters and cover scored criteria only.
