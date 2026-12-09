@@ -28,6 +28,7 @@ vi.mock('@/app/api/dal/_helpers', () => ({
 
 import type { DataAccessLayer } from '@/composition/data/dal';
 import { localStorageDAL } from '@/composition/data/dal-client';
+import { COMPLETE_CANVAS } from '@/composition/testing/fixtures/canvas-fixtures';
 import { createApiDAL } from '@/composition/data/dal-api';
 import { createDrizzleDAL } from '@/composition/data/dal-server';
 import * as dbSchema from '@/db/schema';
@@ -398,6 +399,14 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     await dal.projects.delete(projectA.id);
     expect(await dal.projects.get(projectA.id)).toBeNull();
     expect((await dal.projects.list()).map((project) => project.id)).toEqual([projectB.id]);
+  });
+
+  it('round-trips a project canvas', async () => {
+    const { dal } = harness;
+    const withCanvas = { ...clone(projectA), canvas: clone(COMPLETE_CANVAS) };
+
+    await dal.projects.create(withCanvas);
+    expect((await dal.projects.get(projectA.id))?.canvas).toEqual(COMPLETE_CANVAS);
   });
 
   it('round-trips ideas', async () => {

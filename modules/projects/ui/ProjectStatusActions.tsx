@@ -29,7 +29,7 @@ import { RotateCcw } from 'lucide-react';
 interface ProjectStatusActionsProps {
   stage: PrismProject['stage'];
   status: PrismProject['status'];
-  killedAt?: string;
+  killedAt?: string | undefined;
   onUpdate: (patch: Partial<PrismProject>) => void;
 }
 

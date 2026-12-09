@@ -6,6 +6,7 @@ import {
   OVER_BUDGET_PROJECT,
 } from '@/composition/testing/fixtures/phase2-projects';
 import type { PrismProject } from '../prism-project';
+import { applyPatch } from '@/shared/lib/patch';
 
 function makeProject(
   id: string,
@@ -17,11 +18,10 @@ function makeProject(
     ...COMPLETED_HIT_PROJECT,
     id,
     status,
-    financials: {
-      ...COMPLETED_HIT_PROJECT.financials,
-      plannedCostByStage: planned,
-      actualCostByStage: actual,
-    },
+    financials: applyPatch(
+      { ...COMPLETED_HIT_PROJECT.financials },
+      { plannedCostByStage: planned, actualCostByStage: actual },
+    ),
   };
 }
 

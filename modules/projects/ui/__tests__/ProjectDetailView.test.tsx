@@ -5,6 +5,7 @@ import { useStore } from '@/composition/store';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 import { DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
 import { calculateAllFinancials } from '@/modules/financials/model';
+import { applyPatch } from '@/shared/lib/patch';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({
@@ -296,7 +297,7 @@ describe('ProjectDetailView', () => {
 
   it('shows "Brief incomplete" badge near Gate Reviews when canvas missing required fields at current gate', () => {
     useStore.setState({
-      prismProjects: [{ ...BASE_PROJECT, canvas: undefined }],
+      prismProjects: [applyPatch({ ...BASE_PROJECT }, { canvas: undefined })],
     });
     // Default canvas is undefined → scope='undefined-canvas' → NO badge.
     // Now set a partial canvas at Gate 3 → 4 fields missing.

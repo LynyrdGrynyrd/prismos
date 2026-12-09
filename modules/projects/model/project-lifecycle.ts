@@ -30,12 +30,16 @@ export function settleProject(edited: PrismProject, before: PrismProject, now: s
   const statusChanged = edited.status !== before.status;
   const gateNumber =
     stageChanged && edited.gateNumber === before.gateNumber ? nextGateNumber(before, edited.stage) : edited.gateNumber;
+  const { stageChangedAt, killedAt, completedAt, ...rest } = edited;
+  const nextStageChangedAt = stageChanged ? now : stageChangedAt;
+  const nextKilledAt = statusChanged ? (edited.status === 'killed' ? now : undefined) : killedAt;
+  const nextCompletedAt = statusChanged ? (edited.status === 'completed' ? now : undefined) : completedAt;
   return {
-    ...edited,
+    ...rest,
     gateNumber,
-    stageChangedAt: stageChanged ? now : edited.stageChangedAt,
-    killedAt: statusChanged ? (edited.status === 'killed' ? now : undefined) : edited.killedAt,
-    completedAt: statusChanged ? (edited.status === 'completed' ? now : undefined) : edited.completedAt,
+    ...(nextStageChangedAt === undefined ? {} : { stageChangedAt: nextStageChangedAt }),
+    ...(nextKilledAt === undefined ? {} : { killedAt: nextKilledAt }),
+    ...(nextCompletedAt === undefined ? {} : { completedAt: nextCompletedAt }),
     financials: calculateAllFinancials(edited.financials, gateNumber),
     updatedAt: now,
   };

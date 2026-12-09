@@ -12,7 +12,6 @@
 
 import { z } from 'zod';
 import { EcvSnapshotSchema } from '@/modules/financials/model';
-import type { EcvSnapshot } from '@/modules/financials/model';
 
 // ---------------------------------------------------------------------------
 // Gate decision enums
@@ -33,14 +32,10 @@ export const MustMeetCriterionSchema = z.object({
   /** Criterion label, e.g., "Market research completed", "IP freedom-to-operate confirmed". */
   criterion: z.string(),
   met: z.boolean(),
-  notes: z.string().optional(),
+  notes: z.string().exactOptional(),
 });
 
-export interface MustMeetCriterion {
-  criterion: string;
-  met: boolean;
-  notes?: string;
-}
+export type MustMeetCriterion = z.output<typeof MustMeetCriterionSchema>;
 
 // ---------------------------------------------------------------------------
 // Should-meet criteria (scored)
@@ -55,14 +50,10 @@ export const ShouldMeetCriterionSchema = z.object({
   criterion: z.string(),
   /** Score 0-10. Use discrete button input — no sliders. */
   score: z.number().min(0).max(10),
-  notes: z.string().optional(),
+  notes: z.string().exactOptional(),
 });
 
-export interface ShouldMeetCriterion {
-  criterion: string;
-  score: number;
-  notes?: string;
-}
+export type ShouldMeetCriterion = z.output<typeof ShouldMeetCriterionSchema>;
 
 // ---------------------------------------------------------------------------
 // Gate Decision
@@ -95,42 +86,20 @@ export const GateDecisionModelSchema = z.object({
    */
   resourcesCommitted: z.boolean(),
   /** Full-time equivalents committed to the next stage. Only set when resourcesCommitted === true. */
-  committedFTEs: z.number().min(0).optional(),
+  committedFTEs: z.number().min(0).exactOptional(),
   /** Budget (in portfolio currency) committed to the next stage. Only set when resourcesCommitted === true. */
-  committedBudget: z.number().min(0).optional(),
+  committedBudget: z.number().min(0).exactOptional(),
   /** Rationale / decision summary. */
   notes: z.string(),
   /** Point-in-time ECV snapshot for time-series tracking. Null at Gate 1 (too early). */
-  ecvSnapshot: EcvSnapshotSchema.optional(),
+  ecvSnapshot: EcvSnapshotSchema.exactOptional(),
   /** ID of the PRISM evaluation used at this gate, if any. */
-  prismEvaluationId: z.string().optional(),
+  prismEvaluationId: z.string().exactOptional(),
   /** Who made the decision (name or ID). */
-  decidedBy: z.string().optional(),
+  decidedBy: z.string().exactOptional(),
 });
 
-export interface GateDecisionModel {
-  id: string;
-  projectId: string;
-  /** Gate number 1-5. Determines which ECV formula and criteria templates apply. */
-  gate: number;
-  /** ISO 8601 date of the gate meeting. */
-  date: string;
-  decision: GateDecisionOutcome;
-  mustMeetCriteria: MustMeetCriterion[];
-  shouldMeetCriteria: ShouldMeetCriterion[];
-  /**
-   * "Gates with teeth": a Go decision MUST commit resources.
-   * If decision === 'go' and resourcesCommitted === false, warn the user —
-   * this is a "hollow Go" and indicates governance weakness.
-   */
-  resourcesCommitted: boolean;
-  committedFTEs?: number;
-  committedBudget?: number;
-  notes: string;
-  ecvSnapshot?: EcvSnapshot;
-  prismEvaluationId?: string;
-  decidedBy?: string;
-}
+export type GateDecisionModel = z.output<typeof GateDecisionModelSchema>;
 
 export type GateDecisionModelInput = z.infer<typeof GateDecisionModelSchema>;
 

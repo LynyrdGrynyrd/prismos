@@ -54,8 +54,10 @@ function nowMs(): number {
 type ProjectRow = typeof schema.projects.$inferSelect;
 
 function rowToProject(row: ProjectRow): PrismProject | null {
+  const { canvas: canvasText, ...columns } = row;
+  const canvas = jsonRead(canvasText);
   const raw = {
-    ...row,
+    ...columns,
     // Scalar fields that differ in schema vs type
     portfolioId: row.portfolioId ?? '',
     description: row.description ?? '',
@@ -73,8 +75,8 @@ function rowToProject(row: ProjectRow): PrismProject | null {
     prismEvaluations: jsonRead(row.prismEvaluations) ?? [],
     financials: jsonRead(row.financials) ?? {},
     gateDecisions: jsonRead(row.gateDecisions) ?? [],
-    canvas: jsonRead(row.canvas) ?? undefined,
     tags: jsonRead<string[]>(row.tags) ?? [],
+    ...(canvas === null ? {} : { canvas }),
     createdAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
     updatedAt: row.updatedAt ? new Date(row.updatedAt).toISOString() : new Date().toISOString(),
   };
