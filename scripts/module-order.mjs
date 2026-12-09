@@ -3,6 +3,7 @@
 export const MODULES = [
   'financials',
   'projects',
+  'strategy',
   'prism',
   'gates',
   'qualification',

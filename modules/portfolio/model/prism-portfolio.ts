@@ -5,38 +5,11 @@
 
 import { z } from 'zod';
 import { PsModelConfigSchema } from '@/modules/prism/model';
-
-// ---------------------------------------------------------------------------
-// Strategic Bucket
-// ---------------------------------------------------------------------------
-
-/**
- * Strategic bucket for portfolio allocation (e.g., Incremental / Adjacent / Transformational).
- * @see Cooper, R.G. (2024). "Maximizing Productivity in Product Innovation." PDMA.
- */
-export const StrategicBucketSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  /** Target allocation as a percentage of total portfolio investment (e.g., 70 = 70%) */
-  targetAllocationPercent: z.number().min(0).max(100),
-  /** Tailwind / hex color used in charts. Must meet WCAG AA on white background. */
-  color: z.string(),
-});
-
-export type StrategicBucket = z.output<typeof StrategicBucketSchema>;
+import { OkrSchema, StrategicBucketSchema } from '@/modules/strategy/model';
 
 // ---------------------------------------------------------------------------
 // Portfolio Settings
 // ---------------------------------------------------------------------------
-
-/** An objective and its key results (OKR). */
-export const OkrSchema = z.object({
-  id: z.string(),
-  objective: z.string(),
-  keyResults: z.array(z.string()),
-});
-
-export type Okr = z.output<typeof OkrSchema>;
 
 export const PortfolioSettingsSchema = z.object({
   /**

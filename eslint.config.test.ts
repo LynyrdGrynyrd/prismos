@@ -80,6 +80,11 @@ describe('module rules (ADR 0001)', () => {
     expect(await fires('@/modules/financials/model', 'modules/projects/model/example.ts')).toBe(false);
     expect(await fires('@/modules/projects/state', 'modules/prism/model/example.ts')).toBe(true);
     expect(await fires('@/shared/ui/button', 'modules/prism/model/example.ts')).toBe(true);
+    // strategy is third: after projects, before prism and portfolio.
+    expect(await fires('@/modules/prism/model', 'modules/strategy/model/example.ts')).toBe(true);
+    expect(await fires('@/modules/strategy/model', 'modules/projects/model/example.ts')).toBe(true);
+    expect(await fires('@/modules/projects/model', 'modules/strategy/model/example.ts')).toBe(false);
+    expect(await fires('@/modules/strategy/model', 'modules/portfolio/model/example.ts')).toBe(false);
   });
 
   it('keeps composition out of modules, except the store hook, the store and DAL types, and getDAL', async () => {

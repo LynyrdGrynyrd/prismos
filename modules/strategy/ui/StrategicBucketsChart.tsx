@@ -12,10 +12,10 @@ import {
   useXAxisScale,
 } from 'recharts';
 import { useStore } from '@/composition/store';
-import { calculateBucketAllocation } from '@/modules/portfolio/model/portfolio-analytics';
+import { calculateBucketAllocation } from '@/modules/strategy/model/bucket-allocation';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 import type { PrismProject } from '@/modules/projects/model';
-import type { StrategicBucket } from '@/modules/portfolio/model/prism-portfolio';
+import type { StrategicBucket } from '@/modules/strategy/model/strategic-buckets';
 
 interface ChartRow {
   name: string;

@@ -3,7 +3,7 @@ import { axe } from 'vitest-axe';
 import { describe, expect, it } from 'vitest';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import type { PrismProject } from '@/modules/projects/model';
-import type { Okr } from '@/modules/portfolio/model/prism-portfolio';
+import type { Okr } from '@/modules/strategy/model/objectives';
 import { OkrCoverage } from '../OkrCoverage';
 
 const OKRS: Okr[] = [

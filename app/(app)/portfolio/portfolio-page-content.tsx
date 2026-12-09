@@ -8,9 +8,9 @@ import { useShallow } from 'zustand/shallow';
 import { Button } from '@/shared/ui/button';
 import { Phase2KpiCards } from '@/modules/portfolio/ui/Phase2KpiCards';
 import { ValueRealizationDashboard } from '@/modules/gates/ui/ValueRealizationDashboard';
-import { OkrCoverage } from '@/modules/portfolio/ui/OkrCoverage';
+import { OkrCoverage } from '@/modules/strategy/ui/OkrCoverage';
 import { useStore } from '@/composition/store';
-import { calculateBucketAllocation } from '@/modules/portfolio/model/portfolio-analytics';
+import { calculateBucketAllocation } from '@/modules/strategy/model';
 
 function PortfolioPanelSkeleton({ heightClass }: { heightClass: string }) {
   return <div className={`${heightClass} animate-pulse rounded-md bg-muted/50`} />;
@@ -18,7 +18,7 @@ function PortfolioPanelSkeleton({ heightClass }: { heightClass: string }) {
 
 const StrategicBucketsChart = dynamic(
   () =>
-    import('@/modules/portfolio/ui/StrategicBucketsChart').then(
+    import('@/modules/strategy/ui/StrategicBucketsChart').then(
       (mod) => mod.StrategicBucketsChart,
     ),
   {
