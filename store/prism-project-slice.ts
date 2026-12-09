@@ -20,7 +20,7 @@ import type { IdeaModel } from '@/types/idea-model';
 import type { Portfolio } from '@/types/prism-portfolio';
 import { DEMO_PROJECTS, DEMO_IDEAS, DEMO_PORTFOLIO } from '@/data/demo-portfolio';
 import type { AppStore } from './index';
-import { getDAL } from './dal-provider';
+import { getDAL, isDbModeEnabled } from './dal-provider';
 import { cancelQueuedPrismProjectWrite, persist, updateProject } from './prism-project-write';
 
 function withDerivedFinancials(project: PrismProject): PrismProject {
@@ -93,7 +93,8 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
           dal.projects.list(),
           dal.ideas.list(),
           dal.portfolio.get(),
-          dal.settings.get(DEMO_SEEDED_SETTING),
+          // DB mode is a shared database: demo data goes in only through `npm run db:seed`.
+          isDbModeEnabled() ? true : dal.settings.get(DEMO_SEEDED_SETTING),
         ]);
 
         if (!seeded) {

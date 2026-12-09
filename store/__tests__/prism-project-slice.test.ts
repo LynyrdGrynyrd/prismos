@@ -121,6 +121,7 @@ describe('prism-project-slice — demo data on first visit', () => {
   afterEach(() => {
     resetDALForTests();
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
   it('seeds the demo portfolio on the first load', async () => {
@@ -152,6 +153,30 @@ describe('prism-project-slice — demo data on first visit', () => {
 
     expect(useStore.getState().prismProjects).toEqual([]);
     expect(localStorage._store['prismos-prism-projects']).toBe('[]');
+  });
+
+  describe('in DB mode', () => {
+    beforeEach(() => {
+      vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
+    });
+
+    it('loads saved projects without reading the seeded flag', async () => {
+      // The DB-mode settings route answers 403 for keys outside its allowlist, the seeded flag among them.
+      const refuse = () => Promise.reject(new Error('DAL API error 403'));
+      setDAL({ ...localStorageDAL, settings: { ...localStorageDAL.settings, get: refuse, set: refuse } });
+      localStorage._store['prismos-prism-projects'] = JSON.stringify([BASE_PROJECT]);
+
+      await useStore.getState().loadPrismData();
+
+      expect(useStore.getState().prismProjects.map((p) => p.id)).toEqual([BASE_PROJECT.id]);
+    });
+
+    it('does not seed demo data into an empty database', async () => {
+      await useStore.getState().loadPrismData();
+
+      expect(useStore.getState().prismProjects).toEqual([]);
+      expect(localStorage._store['prismos-prism-projects']).toBeUndefined();
+    });
   });
 
   it('keeps saved projects for a user who has no seeded flag yet', async () => {
