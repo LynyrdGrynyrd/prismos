@@ -28,7 +28,7 @@ function evaluation(mainScores: Record<string, number>): PrismEvaluationModel {
 function project(opts: {
   id: string;
   postLaunchReviewComplete?: boolean;
-  hitRateMet?: boolean;
+  hitRateMet?: boolean | undefined;
   paScore: number;
 }): PrismProject {
   const base = makeProject({ gate: 5 });
@@ -37,7 +37,7 @@ function project(opts: {
     id: opts.id,
     name: opts.id,
     postLaunchReviewComplete: opts.postLaunchReviewComplete ?? false,
-    hitRateMet: opts.hitRateMet,
+    ...(opts.hitRateMet === undefined ? {} : { hitRateMet: opts.hitRateMet }),
     prismEvaluations: [evaluation({ PA: opts.paScore, MA: 5, LMS: 5, LTS: 5, CNL: 5, TF: 5, EF: 5 })],
   };
 }

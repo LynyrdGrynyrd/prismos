@@ -8,6 +8,7 @@ import { describe, it, expect } from 'vitest';
 import { exportProjectsToCsv } from '../project-csv';
 import type { PrismProject } from '../prism-project';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
+import { applyPatch } from '@/shared/lib/patch';
 
 // ---------------------------------------------------------------------------
 // CSV export
@@ -72,10 +73,7 @@ describe('exportProjectsToCsv', () => {
 
   it('uses empty string when productivityIndex is undefined', () => {
     const project = makeProject({
-      financials: {
-        ...makeProject().financials,
-        productivityIndex: undefined,
-      },
+      financials: applyPatch({ ...makeProject().financials }, { productivityIndex: undefined }),
     });
     const csv = exportProjectsToCsv([project]);
     const lines = csv.split('\n');
@@ -242,7 +240,7 @@ describe('exportProjectsToCsv with no ECV (Gate 1)', () => {
   it('writes an empty ECV cell, not "null"', () => {
     const project = makeProject({
       gateNumber: 1,
-      financials: { ...makeProject().financials, ecv: null, productivityIndex: undefined },
+      financials: applyPatch({ ...makeProject().financials, ecv: null }, { productivityIndex: undefined }),
     });
     const csv = exportProjectsToCsv([project]);
     expect(csv).not.toContain('null');

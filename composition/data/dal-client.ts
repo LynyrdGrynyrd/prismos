@@ -121,11 +121,11 @@ export const projectsDAL = {
     writeArray(PROJECTS_KEY, [...existing, item]);
   },
 
-  update(id: string, patch: Partial<ZodProject>): void {
+  update(id: string, record: ZodProject): void {
     const existing = readArray(PROJECTS_KEY, PrismProjectSchema);
     writeArray(
       PROJECTS_KEY,
-      existing.map(p => (p.id === id ? { ...p, ...patch } : p)),
+      existing.map(p => (p.id === id ? record : p)),
     );
   },
 
@@ -168,11 +168,11 @@ export const ideasDAL = {
     writeArray(IDEAS_KEY, [...existing, item]);
   },
 
-  update(id: string, patch: Partial<ZodIdea>): void {
+  update(id: string, record: ZodIdea): void {
     const existing = readArray(IDEAS_KEY, IdeaModelSchema);
     writeArray(
       IDEAS_KEY,
-      existing.map(i => (i.id === id ? { ...i, ...patch } : i)),
+      existing.map(i => (i.id === id ? record : i)),
     );
   },
 
@@ -241,11 +241,11 @@ export const gateReviewsDAL = {
     writeArray(GATE_REVIEWS_KEY, [...existing, item]);
   },
 
-  update(id: string, patch: Partial<ZodGateReview>): void {
+  update(id: string, record: ZodGateReview): void {
     const existing = readArray(GATE_REVIEWS_KEY, GateReviewRecordSchema);
     writeArray(
       GATE_REVIEWS_KEY,
-      existing.map(r => (r.id === id ? { ...r, ...patch } : r)),
+      existing.map(r => (r.id === id ? record : r)),
     );
   },
 
@@ -278,11 +278,11 @@ export const scenariosDAL = {
     writeArray(SCENARIOS_KEY, [...existing, item]);
   },
 
-  update(id: string, patch: Partial<ZodScenario>): void {
+  update(id: string, record: ZodScenario): void {
     const existing = readArray(SCENARIOS_KEY, ScenarioSchema);
     writeArray(
       SCENARIOS_KEY,
-      existing.map(s => (s.id === id ? { ...s, ...patch } : s)),
+      existing.map(s => (s.id === id ? record : s)),
     );
   },
 
@@ -320,11 +320,11 @@ export const postLaunchReviewsDAL = {
     writeArray(POST_LAUNCH_REVIEWS_KEY, [...existing, item]);
   },
 
-  update(id: string, patch: Partial<ZodPostLaunchReview>): void {
+  update(id: string, record: ZodPostLaunchReview): void {
     const existing = readArray(POST_LAUNCH_REVIEWS_KEY, PostLaunchReviewSchema);
     writeArray(
       POST_LAUNCH_REVIEWS_KEY,
-      existing.map(r => (r.id === id ? { ...r, ...patch } : r)),
+      existing.map(r => (r.id === id ? record : r)),
     );
   },
 
@@ -394,8 +394,8 @@ export const localStorageDAL = {
       projectsDAL.create(project);
       return project;
     },
-    update: async (id: string, patch: Partial<ZodProject>) => {
-      projectsDAL.update(id, patch);
+    update: async (id: string, record: ZodProject) => {
+      projectsDAL.update(id, record);
     },
     delete: async (id: string) => {
       projectsDAL.delete(id);
@@ -411,8 +411,8 @@ export const localStorageDAL = {
       ideasDAL.create(idea);
       return idea;
     },
-    update: async (id: string, patch: Partial<ZodIdea>) => {
-      ideasDAL.update(id, patch);
+    update: async (id: string, record: ZodIdea) => {
+      ideasDAL.update(id, record);
     },
     delete: async (id: string) => {
       ideasDAL.delete(id);
@@ -433,8 +433,8 @@ export const localStorageDAL = {
       gateReviewsDAL.create(review);
       return review;
     },
-    update: async (id: string, patch: Partial<ZodGateReview>) => {
-      gateReviewsDAL.update(id, patch);
+    update: async (id: string, record: ZodGateReview) => {
+      gateReviewsDAL.update(id, record);
     },
     delete: async (id: string) => {
       gateReviewsDAL.delete(id);
@@ -447,8 +447,8 @@ export const localStorageDAL = {
       scenariosDAL.create(scenario);
       return scenario;
     },
-    update: async (id: string, patch: Partial<ZodScenario>) => {
-      scenariosDAL.update(id, patch);
+    update: async (id: string, record: ZodScenario) => {
+      scenariosDAL.update(id, record);
     },
     delete: async (id: string) => {
       scenariosDAL.delete(id);
@@ -462,8 +462,8 @@ export const localStorageDAL = {
       postLaunchReviewsDAL.create(review);
       return review;
     },
-    update: async (id: string, patch: Partial<ZodPostLaunchReview>) => {
-      postLaunchReviewsDAL.update(id, patch);
+    update: async (id: string, record: ZodPostLaunchReview) => {
+      postLaunchReviewsDAL.update(id, record);
     },
     delete: async (id: string) => {
       postLaunchReviewsDAL.delete(id);

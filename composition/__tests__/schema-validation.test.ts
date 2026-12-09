@@ -248,6 +248,10 @@ describe('PrismProjectSchema', () => {
     expect(PrismProjectSchema.safeParse(VALID_PROJECT).success).toBe(true);
   });
 
+  it('rejects an optional field present as undefined', () => {
+    expect(PrismProjectSchema.safeParse({ ...VALID_PROJECT, nextGateDate: undefined }).success).toBe(false);
+  });
+
   it('rejects gateNumber < 1', () => {
     expect(PrismProjectSchema.safeParse({ ...VALID_PROJECT, gateNumber: 0 }).success).toBe(false);
   });

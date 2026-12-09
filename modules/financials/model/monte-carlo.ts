@@ -160,14 +160,7 @@ export function runMonteCarloEcv(
     const sampledPd = sampleDistribution(pdDistribution);
     const sampledPv = sampleDistribution(pvDistribution);
     const sampledPf = pfDistribution ? sampleDistribution(pfDistribution) : pfFixed;
-    const sampledS = saleValueDistribution
-      ? sampleDistribution({
-          type: saleValueDistribution.type,
-          min: saleValueDistribution.min,
-          mode: saleValueDistribution.mode,
-          max: saleValueDistribution.max,
-        })
-      : pvFixed;
+    const sampledS = saleValueDistribution ? sampleDistribution(saleValueDistribution) : pvFixed;
 
     ecvSamples[i] = computeEcvIteration(
       gateNumber,

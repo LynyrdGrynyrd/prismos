@@ -61,8 +61,8 @@ export function SubmitIdeaModal({ open, onOpenChange }: SubmitIdeaModalProps) {
       submittedBy: submittedBy.trim(),
       submittedAt: now,
       status: 'submitted',
-      tags: tags.length > 0 ? tags : undefined,
-      score: scoreRaw !== '' ? Number(scoreRaw) : undefined,
+      ...(tags.length > 0 ? { tags } : {}),
+      ...(scoreRaw !== '' ? { score: Number(scoreRaw) } : {}),
       createdAt: now,
       updatedAt: now,
     };

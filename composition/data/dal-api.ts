@@ -34,11 +34,11 @@ export function createApiDAL(): DataAccessLayer {
         });
         return res.json();
       },
-      update: async (id, patch) => {
+      update: async (id, record) => {
         await apiFetch(`/api/dal/projects/${id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(patch),
+          body: JSON.stringify(record),
         });
       },
       delete: async (id) => {
@@ -75,11 +75,11 @@ export function createApiDAL(): DataAccessLayer {
         });
         return res.json();
       },
-      update: async (id, patch) => {
+      update: async (id, record) => {
         await apiFetch(`/api/dal/ideas/${id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(patch),
+          body: JSON.stringify(record),
         });
       },
       delete: async (id) => {
@@ -111,11 +111,11 @@ export function createApiDAL(): DataAccessLayer {
         });
         return res.json();
       },
-      update: async (id, patch) => {
+      update: async (id, record) => {
         await apiFetch(`/api/dal/gate-reviews/${id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(patch),
+          body: JSON.stringify(record),
         });
       },
       delete: async (id) => {
@@ -143,11 +143,11 @@ export function createApiDAL(): DataAccessLayer {
         });
         return res.json();
       },
-      update: async (id, patch) => {
+      update: async (id, record) => {
         await apiFetch(`/api/dal/scenarios/${id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(patch),
+          body: JSON.stringify(record),
         });
       },
       delete: async (id) => {
@@ -179,11 +179,11 @@ export function createApiDAL(): DataAccessLayer {
         });
         return res.json();
       },
-      update: async (id, patch) => {
+      update: async (id, record) => {
         await apiFetch(`/api/dal/post-launch-reviews/${id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(patch),
+          body: JSON.stringify(record),
         });
       },
       delete: async (id) => {

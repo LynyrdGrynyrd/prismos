@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { formatCharterHtml } from '../charter-export';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import type { PrismProject } from '../prism-project';
+import { applyPatch } from '@/shared/lib/patch';
 
 function withCharter(charter: PrismProject['charter']): PrismProject {
-  return { ...makeProject({ gate: 3 }), id: 'p1', name: 'Test Charter Project', charter };
+  return applyPatch({ ...makeProject({ gate: 3 }), id: 'p1', name: 'Test Charter Project' }, { charter });
 }
 
 describe('formatCharterHtml', () => {
@@ -72,7 +73,7 @@ describe('formatCharterHtml', () => {
   });
 
   it('omits sections gracefully when project.charter is undefined', () => {
-    const project = { ...makeProject({ gate: 3 }), id: 'p1', name: 'No Charter Yet', charter: undefined };
+    const project = applyPatch({ ...makeProject({ gate: 3 }), id: 'p1', name: 'No Charter Yet' }, { charter: undefined });
     const html = formatCharterHtml(project);
     expect(html).toContain('No Charter Yet');
     const placeholders = html.match(/Not yet documented/g) ?? [];

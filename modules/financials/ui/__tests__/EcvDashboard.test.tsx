@@ -62,12 +62,7 @@ describe('EcvDashboard', () => {
   });
 
   it('shows N/A for undefined metrics', () => {
-    const fin: ProjectFinancials = {
-      ...baseFinancials,
-      ecvTwoFactor: undefined,
-      riskReturnRatio: undefined,
-      productivityIndex: undefined,
-    };
+    const { ecvTwoFactor: _ecvTwoFactor, riskReturnRatio: _riskReturnRatio, productivityIndex: _productivityIndex, ...fin } = baseFinancials;
     render(<EcvDashboard financials={fin} gateNumber={3} />);
     const naElements = screen.getAllByText('N/A');
     expect(naElements.length).toBe(3);

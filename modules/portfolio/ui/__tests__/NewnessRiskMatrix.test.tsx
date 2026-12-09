@@ -5,19 +5,14 @@ import { useStore } from '@/composition/store';
 import { NewnessRiskMatrix } from '../NewnessRiskMatrix';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import type { PrismProject, TechnologyNewness, MarketNewness } from '@/modules/projects/model';
+import { applyPatch } from '@/shared/lib/patch';
 
 function withNewness(
   id: string,
   technologyNewness: TechnologyNewness | undefined,
   marketNewness: MarketNewness | undefined,
 ): PrismProject {
-  return {
-    ...makeProject({ gate: 3 }),
-    id,
-    name: id,
-    technologyNewness,
-    marketNewness,
-  };
+  return applyPatch({ ...makeProject({ gate: 3 }), id, name: id }, { technologyNewness, marketNewness });
 }
 
 describe('NewnessRiskMatrix', () => {

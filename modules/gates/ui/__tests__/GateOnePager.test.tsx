@@ -6,6 +6,8 @@ import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import { PRISM_CRITERIA } from '@/modules/prism/model';
 import type { PrismEvaluationModel } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model';
+import { applyPatch } from '@/shared/lib/patch';
+import type { Patch } from '@/shared/lib/patch';
 import { GateOnePager } from '../GateOnePager';
 
 const neutral = Object.fromEntries(PRISM_CRITERIA.map((c) => [c.id, 5]));
@@ -23,9 +25,9 @@ const EVALUATION: PrismEvaluationModel = {
   updatedAt: '2026-11-01T00:00:00Z',
 };
 
-function project(overrides: Partial<PrismProject> = {}): PrismProject {
+function project(overrides: Patch<PrismProject> = {}): PrismProject {
   const base = makeProject({ gate: 3, name: 'Clear Barrier Film' });
-  return {
+  return applyPatch({
     ...base,
     id: 'proj-1',
     mrl: 4,
@@ -46,8 +48,7 @@ function project(overrides: Partial<PrismProject> = {}): PrismProject {
         ],
       },
     ],
-    ...overrides,
-  };
+  }, overrides);
 }
 
 function setStore(p: PrismProject) {
@@ -95,7 +96,7 @@ describe('GateOnePager', () => {
   });
 
   it('never shows $0 for a Gate 1 project', () => {
-    setStore(project({ gateNumber: 1, financials: { ...project().financials, ecv: null, productivityIndex: undefined } }));
+    setStore(project({ gateNumber: 1, financials: applyPatch({ ...project().financials, ecv: null }, { productivityIndex: undefined }) }));
     render(<GateOnePager projectId="proj-1" />);
     expect(value('ECV (Gate 1)')).toBe('Not computed at Gate 1');
     expect(value('PI')).toBe('Not computed');

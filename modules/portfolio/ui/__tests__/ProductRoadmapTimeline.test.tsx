@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProductRoadmapTimeline } from '../ProductRoadmapTimeline';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import type { PrismProject, InnovationType } from '@/modules/projects/model';
+import { applyPatch } from '@/shared/lib/patch';
 
 function withDates(
   id: string,
@@ -12,15 +13,10 @@ function withDates(
   targetLaunchDate?: string,
   actualLaunchDate?: string,
 ): PrismProject {
-  return {
-    ...makeProject({ gate: 3 }),
-    id,
-    name: id,
-    innovationType,
-    createdAt,
-    targetLaunchDate,
-    actualLaunchDate,
-  };
+  return applyPatch(
+    { ...makeProject({ gate: 3 }), id, name: id, innovationType, createdAt },
+    { targetLaunchDate, actualLaunchDate },
+  );
 }
 
 describe('ProductRoadmapTimeline', () => {

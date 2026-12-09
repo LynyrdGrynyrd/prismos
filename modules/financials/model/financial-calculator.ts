@@ -527,15 +527,18 @@ export function calculateAllFinancials(
   const productivityIndexValue =
     ecvValue === null ? undefined : (calculateProductivityIndex(ecvValue, resourcesRemaining) ?? undefined);
 
+  // Drop the optional derived outputs first, so a stale value does not survive
+  // when this run cannot compute it (PI at Gate 1, for example).
+  const { ecvAgile: _ecvAgile, riskReturnRatio: _riskReturnRatio, productivityIndex: _productivityIndex, ...inputs } = financials;
   return {
-    ...financials,
+    ...inputs,
     pv: pvValue,
     probabilityTechnicalSuccess: pt,
     probabilityOverallSuccess: ps,
     ecv: ecvValue,
     ecvTwoFactor: ecvTwoFactorValue,
-    ecvAgile: ecvAgileValue,
-    riskReturnRatio: riskReturnRatioValue,
-    productivityIndex: productivityIndexValue,
+    ...(ecvAgileValue === undefined ? {} : { ecvAgile: ecvAgileValue }),
+    ...(riskReturnRatioValue === undefined ? {} : { riskReturnRatio: riskReturnRatioValue }),
+    ...(productivityIndexValue === undefined ? {} : { productivityIndex: productivityIndexValue }),
   };
 }

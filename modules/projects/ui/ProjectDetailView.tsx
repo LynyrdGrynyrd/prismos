@@ -124,8 +124,8 @@ interface EditFormValues {
   processVariant: ProcessVariant;
   trackType: TrackType;
   trl: number;
-  mrl?: number;
-  scaleUpStage?: ScaleUpStage;
+  mrl?: number | undefined;
+  scaleUpStage?: ScaleUpStage | undefined;
   sponsor: string;
   lead: string;
   teamMembers: PrismTeamMember[];
@@ -293,7 +293,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
           sustainability: project.sustainability ?? [],
           okrIds: project.okrIds ?? [],
         }
-      : undefined,
+      : {},
   });
 
   useEffect(() => {

@@ -35,16 +35,10 @@ export const PrismRaterSchema = z.object({
   name: z.string(),
   type: z.enum(['human', 'ai-generated']),
   /** ISO 8601 timestamp when scores were submitted. */
-  scoredAt: z.string().optional(),
+  scoredAt: z.string().exactOptional(),
 });
 
-export interface PrismRater {
-  id: string;
-  name: string;
-  type: 'human' | 'ai-generated';
-  /** ISO 8601 timestamp when scores were submitted. */
-  scoredAt?: string;
-}
+export type PrismRater = z.output<typeof PrismRaterSchema>;
 
 // ---------------------------------------------------------------------------
 // Criterion Score (per rater, per criterion)
@@ -61,16 +55,9 @@ export const CriterionScoreSchema = z.object({
   subFactorScores: z.array(SubFactorScoreSchema),
 });
 
-export interface SubFactorScore {
-  subFactorId: string;
-  /** Raw score 0-10. Use discrete button input — no sliders. */
-  score: number;
-}
+export type SubFactorScore = z.output<typeof SubFactorScoreSchema>;
 
-export interface CriterionScore {
-  criterionId: string;
-  subFactorScores: SubFactorScore[];
-}
+export type CriterionScore = z.output<typeof CriterionScoreSchema>;
 
 // ---------------------------------------------------------------------------
 // Per-rater score set
@@ -81,10 +68,7 @@ export const PrismRaterScoresSchema = z.object({
   criterionScores: z.array(CriterionScoreSchema),
 });
 
-export interface PrismRaterScores {
-  raterId: string;
-  criterionScores: CriterionScore[];
-}
+export type PrismRaterScores = z.output<typeof PrismRaterScoresSchema>;
 
 // ---------------------------------------------------------------------------
 // PRISM Calculations (derived — do NOT store manually; always compute from scores)
@@ -132,40 +116,10 @@ export const PrismCalculationsSchema = z.object({
        */
       debateZones: z.array(z.string()),
     })
-    .optional(),
+    .exactOptional(),
 });
 
-export interface PrismCalculations {
-  /** Weighted average criterion score for each criterion (0-10 scale). Key = criterionId. */
-  mainScores: Record<string, number>;
-  /**
-   * Total weighted PRISM score (0-100).
-   * Formula: sum(criterionScore_i × criterionWeight_i) where criterionScore_i = sum(subScore_j × subWeight_j) / 10
-   */
-  totalScore: number;
-  /**
-   * Ps = overall probability of success (0-100%).
-   * Derived from totalScore via the configured Ps model (lookup table default).
-   *
-   * WARNING: Ps ≠ Pc. This is the PRISM output. Do NOT pass this to ECV Pc slots.
-   * UI must display: "Ps approximation based on published validation data (Cooper, 2025).
-   *                   The exact algorithm was not disclosed."
-   */
-  ps: number;
-  /** Which Ps model was used for this calculation. */
-  psModel: PsModelType;
-  /** Group scoring stats (only present when mode === 'group' and 2+ raters scored). */
-  groupStats?: {
-    /** Per-criterion standard deviation across raters. Key = criterionId. */
-    standardDeviations: Record<string, number>;
-    /**
-     * Criterion IDs where σ > 1.5 (PrismOS convention — debate zone threshold).
-     * Cooper specifies "high standard deviation items" without a numeric threshold.
-     * 1.5 is the PrismOS default; not a Cooper specification.
-     */
-    debateZones: string[];
-  };
-}
+export type PrismCalculations = z.output<typeof PrismCalculationsSchema>;
 
 // ---------------------------------------------------------------------------
 // PRISM Evaluation (a named scoring session)
@@ -190,18 +144,7 @@ export const PrismEvaluationModelSchema = z.object({
   updatedAt: z.string(),
 });
 
-export interface PrismEvaluationModel {
-  id: string;
-  projectId: string;
-  /** Human-readable scenario name, e.g., "Gate 3 Review", "AI Run #3", "Post-Pivot Reeval". */
-  name: string;
-  mode: 'individual' | 'group';
-  raters: PrismRater[];
-  raterScores: PrismRaterScores[];
-  calculations: PrismCalculations;
-  createdAt: string;
-  updatedAt: string;
-}
+export type PrismEvaluationModel = z.output<typeof PrismEvaluationModelSchema>;
 
 export type PrismEvaluationModelInput = z.infer<typeof PrismEvaluationModelSchema>;
 
@@ -211,6 +154,6 @@ export type PrismEvaluationModelInput = z.infer<typeof PrismEvaluationModelSchem
 
 export const AiScoresJsonSchema = z.object({
   scores: z.record(z.string(), z.number().min(0).max(10)),
-  reasoning: z.record(z.string(), z.string()).optional(),
+  reasoning: z.record(z.string(), z.string()).exactOptional(),
 });
 export type AiScoresJson = z.infer<typeof AiScoresJsonSchema>;

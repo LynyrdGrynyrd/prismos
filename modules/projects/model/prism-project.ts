@@ -11,11 +11,8 @@
 
 import { z } from 'zod';
 import { PrismEvaluationModelSchema } from './prism-evaluation';
-import type { PrismEvaluationModel } from './prism-evaluation';
 import { GateDecisionModelSchema } from './gate-decision';
-import type { GateDecisionModel } from './gate-decision';
 import { ProjectFinancialsSchema } from '@/modules/financials/model';
-import type { ProjectFinancials } from '@/modules/financials/model';
 
 // ---------------------------------------------------------------------------
 // Enums
@@ -119,18 +116,10 @@ export const LabTrialSchema = z.object({
   /** The grade or formulation trialed. */
   grade: z.string(),
   result: LabTrialResultSchema,
-  note: z.string().optional(),
+  note: z.string().exactOptional(),
 });
 
-export interface LabTrial {
-  id: string;
-  /** YYYY-MM-DD. */
-  date: string;
-  /** The grade or formulation trialed. */
-  grade: string;
-  result: LabTrialResult;
-  note?: string;
-}
+export type LabTrial = z.output<typeof LabTrialSchema>;
 
 export const CustomerQualificationSchema = z.object({
   id: z.string(),
@@ -139,12 +128,7 @@ export const CustomerQualificationSchema = z.object({
   trials: z.array(LabTrialSchema),
 });
 
-export interface CustomerQualification {
-  id: string;
-  customer: string;
-  stage: QualificationStage;
-  trials: LabTrial[];
-}
+export type CustomerQualification = z.output<typeof CustomerQualificationSchema>;
 
 /** Production scale reached so far, in order. */
 export const ScaleUpStageSchema = z.enum(['lab', 'pilot', 'first-production', 'full-scale']);
@@ -185,12 +169,7 @@ export const PrismTeamMemberSchema = z.object({
   allocationPercent: z.number().min(0).max(100),
 });
 
-export interface PrismTeamMember {
-  id: string;
-  name: string;
-  role: string;
-  allocationPercent: number;
-}
+export type PrismTeamMember = z.output<typeof PrismTeamMemberSchema>;
 
 export const PrismStakeholderSchema = z.object({
   id: z.string(),
@@ -199,12 +178,7 @@ export const PrismStakeholderSchema = z.object({
   influence: z.enum(['high', 'medium', 'low']),
 });
 
-export interface PrismStakeholder {
-  id: string;
-  name: string;
-  role: string;
-  influence: 'high' | 'medium' | 'low';
-}
+export type PrismStakeholder = z.output<typeof PrismStakeholderSchema>;
 
 // ---------------------------------------------------------------------------
 // Project Financials
@@ -216,11 +190,11 @@ export interface PrismStakeholder {
 // ---------------------------------------------------------------------------
 
 export const ProjectCanvasSchema = z.object({
-  productDescription: z.string().optional(),
-  targetMarket: z.string().optional(),
-  valueProposition: z.string().optional(),
-  technicalApproach: z.string().optional(),
-  competitiveLandscape: z.string().optional(),
+  productDescription: z.string().exactOptional(),
+  targetMarket: z.string().exactOptional(),
+  valueProposition: z.string().exactOptional(),
+  technicalApproach: z.string().exactOptional(),
+  competitiveLandscape: z.string().exactOptional(),
 });
 export type ProjectCanvas = z.infer<typeof ProjectCanvasSchema>;
 
@@ -234,13 +208,13 @@ export type ProjectCanvas = z.infer<typeof ProjectCanvasSchema>;
  * business-case package. Auto-saves like Canvas; exportable as HTML.
  */
 export const ProjectCharterSchema = z.object({
-  marketProblem: z.string().optional(),
-  targetSegment: z.string().optional(),
-  proposedSolution: z.string().optional(),
-  valueProposition: z.string().optional(),
-  estimatedResources: z.string().optional(),
-  pathToMarket: z.string().optional(),
-  hseNotes: z.string().optional(),
+  marketProblem: z.string().exactOptional(),
+  targetSegment: z.string().exactOptional(),
+  proposedSolution: z.string().exactOptional(),
+  valueProposition: z.string().exactOptional(),
+  estimatedResources: z.string().exactOptional(),
+  pathToMarket: z.string().exactOptional(),
+  hseNotes: z.string().exactOptional(),
 });
 export type ProjectCharter = z.infer<typeof ProjectCharterSchema>;
 
@@ -302,11 +276,11 @@ export const PrismProjectSchema = z.object({
    * Voice-of-Customer evidence notes backing PRISM Criterion 5 (Customer Need Level) scores.
    * Optional but recommended for credibility.
    */
-  vocEvidenceNotes: z.string().optional(),
+  vocEvidenceNotes: z.string().exactOptional(),
   /** Technology newness axis for Newness/Risk Matrix classification. */
-  technologyNewness: TechnologyNewnessSchema.optional(),
+  technologyNewness: TechnologyNewnessSchema.exactOptional(),
   /** Market newness axis for Newness/Risk Matrix classification. */
-  marketNewness: MarketNewnessSchema.optional(),
+  marketNewness: MarketNewnessSchema.exactOptional(),
   /** PRISM evaluation sessions for this project. */
   prismEvaluations: z.array(PrismEvaluationModelSchema),
   financials: ProjectFinancialsSchema,
@@ -316,94 +290,42 @@ export const PrismProjectSchema = z.object({
   createdAt: z.string(), // ISO 8601
   updatedAt: z.string(),
   /** ISO 8601 timestamp when project was archived. Only set when status === 'killed' or 'completed'. */
-  archivedAt: z.string().optional(),
+  archivedAt: z.string().exactOptional(),
   /** ISO 8601 timestamp when project was killed. Only set when status === 'killed'. */
-  killedAt: z.string().optional(),
+  killedAt: z.string().exactOptional(),
   /** ISO 8601 timestamp when project was completed. Only set when status === 'completed'. */
-  completedAt: z.string().optional(),
+  completedAt: z.string().exactOptional(),
   /** ISO 8601 timestamp of the last stage change. */
-  stageChangedAt: z.string().optional(),
+  stageChangedAt: z.string().exactOptional(),
   /** ISO date string (YYYY-MM-DD) for the next gate review meeting. */
-  nextGateDate: z.string().optional(),
+  nextGateDate: z.string().exactOptional(),
   /** ISO date string (YYYY-MM-DD) for the target launch/completion date. */
-  targetLaunchDate: z.string().optional(),
+  targetLaunchDate: z.string().exactOptional(),
   /** ISO date string (YYYY-MM-DD) for the actual launch date. Set after project launches. */
-  actualLaunchDate: z.string().optional(),
+  actualLaunchDate: z.string().exactOptional(),
   /** Map of gate number (string key) to projected gate date (ISO date string). */
-  projectedGateDates: z.record(z.string(), z.string()).optional(),
+  projectedGateDates: z.record(z.string(), z.string()).exactOptional(),
   /** Whether the portfolio hit rate target was met for this project. */
-  hitRateMet: z.boolean().optional(),
+  hitRateMet: z.boolean().exactOptional(),
   /** Whether the post-launch review has been completed. */
-  postLaunchReviewComplete: z.boolean().optional(),
-  canvas: ProjectCanvasSchema.optional(),
-  charter: ProjectCharterSchema.optional(),
+  postLaunchReviewComplete: z.boolean().exactOptional(),
+  canvas: ProjectCanvasSchema.exactOptional(),
+  charter: ProjectCharterSchema.exactOptional(),
   /** Customers qualifying this product, each with its lab-trial log. */
-  customerQualifications: z.array(CustomerQualificationSchema).optional(),
+  customerQualifications: z.array(CustomerQualificationSchema).exactOptional(),
   /**
    * Manufacturing Readiness Level (1-10), the manufacturing counterpart of TRL.
    * @see U.S. Department of Defense, Manufacturing Readiness Level (MRL) Deskbook.
    */
-  mrl: z.number().int().min(1).max(10).optional(),
-  scaleUpStage: ScaleUpStageSchema.optional(),
-  endMarkets: z.array(EndMarketSchema).optional(),
-  sustainability: z.array(SustainabilityAttributeSchema).optional(),
+  mrl: z.number().int().min(1).max(10).exactOptional(),
+  scaleUpStage: ScaleUpStageSchema.exactOptional(),
+  endMarkets: z.array(EndMarketSchema).exactOptional(),
+  sustainability: z.array(SustainabilityAttributeSchema).exactOptional(),
   /** IDs of the portfolio OKRs (settings.okrs) this project serves. */
-  okrIds: z.array(z.string()).optional(),
+  okrIds: z.array(z.string()).exactOptional(),
 });
 
-export interface PrismProject {
-  id: string;
-  portfolioId: string;
-  name: string;
-  description: string;
-  stage: StageGateStage;
-  /** 1-5. Determines which ECV formula applies — always check before computing ECV. */
-  gateNumber: number;
-  innovationType: InnovationType;
-  status: PrismProjectStatus;
-  /** 1-9 Technology Readiness Level. Store as number. */
-  trl: number;
-  processVariant: ProcessVariant;
-  trackType: TrackType;
-  sponsor: string;
-  lead: string;
-  teamMembers: PrismTeamMember[];
-  stakeholders: PrismStakeholder[];
-  vocEvidenceNotes?: string;
-  technologyNewness?: TechnologyNewness;
-  marketNewness?: MarketNewness;
-  prismEvaluations: PrismEvaluationModel[];
-  financials: ProjectFinancials;
-  gateDecisions: GateDecisionModel[];
-  tags: string[];
-  createdAt: string;
-  updatedAt: string;
-  archivedAt?: string;
-  killedAt?: string;
-  completedAt?: string;
-  stageChangedAt?: string;
-  nextGateDate?: string;
-  targetLaunchDate?: string;
-  /** ISO date string (YYYY-MM-DD) for the actual launch date. */
-  actualLaunchDate?: string;
-  /** Gate number (string key) to projected gate date (ISO date string). */
-  projectedGateDates?: Record<string, string>;
-  /** Whether the portfolio hit rate target was met for this project. */
-  hitRateMet?: boolean;
-  /** Whether the post-launch review has been completed. */
-  postLaunchReviewComplete?: boolean;
-  canvas?: ProjectCanvas;
-  charter?: ProjectCharter;
-  /** Customers qualifying this product, each with its lab-trial log. */
-  customerQualifications?: CustomerQualification[];
-  /** 1-10 Manufacturing Readiness Level. */
-  mrl?: number;
-  scaleUpStage?: ScaleUpStage;
-  endMarkets?: EndMarket[];
-  sustainability?: SustainabilityAttribute[];
-  /** IDs of the portfolio OKRs (settings.okrs) this project serves. */
-  okrIds?: string[];
-}
+export type PrismProject = z.output<typeof PrismProjectSchema>;
 
 export type PrismProjectInput = z.infer<typeof PrismProjectSchema>;
 

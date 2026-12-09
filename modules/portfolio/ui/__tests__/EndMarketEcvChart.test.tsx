@@ -34,10 +34,11 @@ vi.mock('recharts', async () => {
 });
 
 import { EndMarketEcvChart } from '../EndMarketEcvChart';
+import { applyPatch } from '@/shared/lib/patch';
 
 function project(id: string, ecv: number | null, endMarkets?: EndMarket[]): PrismProject {
   const base = makeProject({ gate: 3 });
-  return { ...base, id, endMarkets, financials: { ...base.financials, ecv } };
+  return applyPatch({ ...base, id, financials: { ...base.financials, ecv } }, { endMarkets });
 }
 
 const PROJECTS = [

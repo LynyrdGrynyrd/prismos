@@ -310,6 +310,13 @@ describe('prism-project-slice — updatePrismProject', () => {
     expect(useStore.getState().prismProjects[0]!.name).toBe('Updated Name');
   });
 
+  it('removes a field the patch clears with undefined', () => {
+    useStore.getState().updatePrismProject('test-proj-1', { nextGateDate: '2027-01-15' });
+    useStore.getState().updatePrismProject('test-proj-1', { nextGateDate: undefined });
+
+    expect('nextGateDate' in useStore.getState().prismProjects[0]!).toBe(false);
+  });
+
   it('sets updatedAt to a new timestamp after update', () => {
     const original = BASE_PROJECT.updatedAt;
     useStore.getState().updatePrismProject('test-proj-1', { description: 'new desc' });

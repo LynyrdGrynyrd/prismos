@@ -525,6 +525,13 @@ describe('calculateAllFinancials', () => {
     expect(result.productivityIndex).toBeUndefined();
   });
 
+  it('drops a stale productivity index when the project moves back to Gate 1', () => {
+    const atGate3 = calculateAllFinancials(makeFinancials({ resourcesRemaining: 100_000 }), 3);
+    expect(atGate3.productivityIndex).toBeDefined();
+    const result = calculateAllFinancials(atGate3, 1);
+    expect('productivityIndex' in result).toBe(false);
+  });
+
   it('Robo-Picker Gate 3: ecv ≈ $1,112,500 via calculateAllFinancials', () => {
     const fin = makeFinancials({
       cashFlows: [], // PV from cashFlows would add to S; use pv directly via no flows

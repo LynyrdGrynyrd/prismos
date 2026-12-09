@@ -7,7 +7,7 @@ interface CreatePrismProjectFromIdeaOptions {
   description: string;
   submittedBy: string;
   tags?: string[];
-  portfolioId?: string;
+  portfolioId?: string | undefined;
   createdAt?: string;
   trl?: number;
   canvasDescription?: string;

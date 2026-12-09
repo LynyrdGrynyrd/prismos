@@ -10,10 +10,11 @@ vi.mock('../StrategicBucketsChart', () => ({ StrategicBucketsChart: () => null }
 vi.mock('../EndMarketEcvChart', () => ({ EndMarketEcvChart: () => null }));
 
 import { PortfolioReview } from '../PortfolioReview';
+import { applyPatch } from '@/shared/lib/patch';
 
 function project(id: string, status: PrismProjectStatus, ecv: number | null, pi?: number): PrismProject {
   const base = makeProject({ gate: ecv === null ? 1 : 3, name: `Project ${id}` });
-  return { ...base, id, status, financials: { ...base.financials, ecv, productivityIndex: pi, resourcesRemaining: 400_000 } };
+  return { ...base, id, status, financials: applyPatch({ ...base.financials, ecv, resourcesRemaining: 400_000 }, { productivityIndex: pi }) };
 }
 
 const PROJECTS = [

@@ -996,7 +996,6 @@ export const synflowProject: PrismProject = {
     pv: 6900000,
     // Gate 2 ECV formula (approx): heavily negative due to low probabilities and high cost
     ecv: -2980000,
-    productivityIndex: undefined,
   },
   gateDecisions: [
     {
@@ -1344,7 +1343,6 @@ export const DEMO_IDEAS: IdeaModel[] = [
     submittedBy: 'Maintenance Engineering',
     submittedAt: '2026-02-03T11:00:00Z',
     status: 'submitted',
-    score: undefined,
     tags: ['IoT', 'predictive-maintenance', 'industrial'],
     createdAt: '2026-02-03T11:00:00Z',
     updatedAt: '2026-02-03T11:00:00Z',

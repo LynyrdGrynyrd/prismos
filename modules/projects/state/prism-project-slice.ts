@@ -21,6 +21,8 @@ import type { IdeaModel } from '@/modules/ideas/model';
 import type { Portfolio } from '@/modules/portfolio/model';
 import type { AppStore } from '@/composition/store/index';
 import { getDAL, isDbModeEnabled } from '@/composition/store/dal-provider';
+import { applyPatch } from '@/shared/lib/patch';
+import type { Patch } from '@/shared/lib/patch';
 import { cancelQueuedPrismProjectWrite, persist, updateProject } from './prism-project-write';
 
 function withDerivedFinancials(project: PrismProject): PrismProject {
@@ -62,7 +64,7 @@ export interface PrismProjectSlice {
   addPrismProject: (project: PrismProject) => void;
 
   /** Update a PrismProject by ID (partial patch). Recalculates financials if any financial field changed. */
-  updatePrismProject: (id: string, patch: Partial<PrismProject>) => void;
+  updatePrismProject: (id: string, patch: Patch<PrismProject>) => void;
 
   /** Delete a PrismProject by ID. */
   deletePrismProject: (id: string) => void;
@@ -71,7 +73,7 @@ export interface PrismProjectSlice {
   addPrismIdea: (idea: IdeaModel) => void;
 
   /** Update an idea by ID. */
-  updatePrismIdea: (id: string, patch: Partial<IdeaModel>) => void;
+  updatePrismIdea: (id: string, patch: Patch<IdeaModel>) => void;
 
   /** Delete an idea by ID. */
   deletePrismIdea: (id: string) => void;
@@ -146,7 +148,7 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
 
   updatePrismProject: (id, patch) =>
     updateProject(set, id, (project) => {
-      Object.assign(project, patch);
+      applyPatch(project, patch);
     }),
 
   deletePrismProject: (id) => {
@@ -170,7 +172,7 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
   },
 
   updatePrismIdea: (id, patch) => {
-    let updatedIdea: (typeof patch & { updatedAt: string }) | undefined;
+    let updatedIdea: IdeaModel | undefined;
     set(
       produce((state: PrismProjectSlice) => {
         const idx = state.prismIdeas.findIndex((i) => i.id === id);
@@ -179,11 +181,7 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
           console.error(`[prism-project-slice] updatePrismIdea: idea ${id} not found`);
           return;
         }
-        const merged = {
-          ...existing,
-          ...patch,
-          updatedAt: new Date().toISOString(),
-        };
+        const merged = applyPatch({ ...existing, updatedAt: new Date().toISOString() }, patch);
         state.prismIdeas[idx] = merged;
         updatedIdea = merged;
       }),

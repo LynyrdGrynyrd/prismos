@@ -18,7 +18,7 @@ function renderFrame(withTable = true) {
       title="8 Active, Most in Development"
       subtitle="Projects per stage"
       notes="Killed and completed projects are not counted."
-      table={withTable ? table : undefined}
+      {...(withTable ? { table } : {})}
     >
       <svg data-testid="chart" />
     </ChartFrame>,

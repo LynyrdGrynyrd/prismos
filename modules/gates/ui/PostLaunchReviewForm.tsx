@@ -25,6 +25,10 @@ import {
   calculateCostVariance,
   calculateTimeVariance,
 } from '@/modules/gates/model/value-realization';
+import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
+import { applyPatch } from '@/shared/lib/patch';
+
+type NewPostLaunchReview = Omit<PostLaunchReview, 'id' | 'createdAt' | 'updatedAt'>;
 
 // ---------------------------------------------------------------------------
 // Form schema
@@ -174,15 +178,19 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
           .filter(Boolean)
       : undefined;
 
-    addPostLaunchReview({
+    // Required fields first; an empty optional input leaves its key out.
+    addPostLaunchReview(applyPatch<NewPostLaunchReview>({
       projectId,
+      metFinancialObjectives: values.metFinancialObjectives === 'true',
+      reviewedBy: values.reviewedBy,
+      reviewedAt: values.reviewedAt,
+    }, {
       projectedRevenue12m: parseOptionalNumber(values.projectedRevenue12m),
       actualRevenue12m: parseOptionalNumber(values.actualRevenue12m),
       projectedTotalCost: parseOptionalNumber(values.projectedTotalCost),
       actualTotalCost: parseOptionalNumber(values.actualTotalCost),
       targetLaunchDate: values.targetLaunchDate || undefined,
       actualLaunchDate: values.actualLaunchDate || undefined,
-      metFinancialObjectives: values.metFinancialObjectives === 'true',
       teamDeliveredAsPromised:
         values.teamDeliveredAsPromised === 'true'
           ? true
@@ -193,9 +201,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
       lessonsLearned: values.lessonsLearned || undefined,
       retrospectiveNotes: values.retrospectiveNotes || undefined,
       lessonTags: tags,
-      reviewedBy: values.reviewedBy,
-      reviewedAt: values.reviewedAt,
-    });
+    }));
 
     toast.success('Post-launch review submitted.');
     onOpenChange(false);

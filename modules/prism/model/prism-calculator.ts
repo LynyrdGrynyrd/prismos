@@ -562,9 +562,7 @@ export function calculateAllPrism(
     totalScore,
     ps,
     psModel: psModel.type,
-    groupStats: hasGroupStats
-      ? { standardDeviations: stdDevs, debateZones }
-      : undefined,
+    ...(hasGroupStats ? { groupStats: { standardDeviations: stdDevs, debateZones } } : {}),
   };
 }
 

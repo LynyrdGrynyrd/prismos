@@ -47,6 +47,11 @@ function nowMs(): number {
   return Date.now();
 }
 
+/** Drops keys whose value is undefined: a stored record has no undefined fields. */
+function definedOnly(raw: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(raw).filter(([, value]) => value !== undefined));
+}
+
 // ---------------------------------------------------------------------------
 // Row → domain mappers
 // ---------------------------------------------------------------------------
@@ -54,8 +59,10 @@ function nowMs(): number {
 type ProjectRow = typeof schema.projects.$inferSelect;
 
 function rowToProject(row: ProjectRow): PrismProject | null {
+  const { canvas: canvasText, ...columns } = row;
+  const canvas = jsonRead(canvasText);
   const raw = {
-    ...row,
+    ...columns,
     // Scalar fields that differ in schema vs type
     portfolioId: row.portfolioId ?? '',
     description: row.description ?? '',
@@ -73,8 +80,8 @@ function rowToProject(row: ProjectRow): PrismProject | null {
     prismEvaluations: jsonRead(row.prismEvaluations) ?? [],
     financials: jsonRead(row.financials) ?? {},
     gateDecisions: jsonRead(row.gateDecisions) ?? [],
-    canvas: jsonRead(row.canvas) ?? undefined,
     tags: jsonRead<string[]>(row.tags) ?? [],
+    ...(canvas === null ? {} : { canvas }),
     createdAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
     updatedAt: row.updatedAt ? new Date(row.updatedAt).toISOString() : new Date().toISOString(),
   };
@@ -98,7 +105,7 @@ function rowToIdea(row: IdeaRow): IdeaModel | null {
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
-  const result = IdeaModelSchema.safeParse(raw);
+  const result = IdeaModelSchema.safeParse(definedOnly(raw));
   if (!result.success) return null;
   return result.data;
 }
@@ -161,7 +168,7 @@ function rowToPostLaunchReview(row: PostLaunchRow): PostLaunchReview | null {
     createdAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
     updatedAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
   };
-  const result = PostLaunchReviewSchema.safeParse(raw);
+  const result = PostLaunchReviewSchema.safeParse(definedOnly(raw));
   if (!result.success) return null;
   return result.data;
 }
@@ -229,25 +236,25 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
           .where(eq(schema.projects.id, id));
         if (!existing[0]) return;
 
-        const now = nowMs();
-        const updates: Partial<typeof schema.projects.$inferInsert> = { updatedAt: now };
-        if (project.name !== undefined) updates.name = project.name;
-        if (project.description !== undefined) updates.description = project.description;
-        if (project.status !== undefined) updates.status = project.status;
-        if (project.stage !== undefined) updates.stage = project.stage;
-        if (project.processVariant !== undefined) updates.processVariant = project.processVariant;
-        if (project.trackType !== undefined) updates.trackType = project.trackType;
-        if (project.trl !== undefined) updates.trl = project.trl;
-        if (project.innovationType !== undefined) updates.innovationType = project.innovationType;
-        if (project.gateNumber !== undefined) updates.gateNumber = project.gateNumber;
-        if (project.financials !== undefined) updates.financials = jsonWrite(project.financials);
-        if (project.prismEvaluations !== undefined) updates.prismEvaluations = jsonWrite(project.prismEvaluations);
-        if (project.gateDecisions !== undefined) updates.gateDecisions = jsonWrite(project.gateDecisions);
-        if (project.canvas !== undefined) updates.canvas = jsonWrite(project.canvas);
-        if (project.teamMembers !== undefined) updates.team = jsonWrite(project.teamMembers);
-        if (project.tags !== undefined) updates.tags = jsonWrite(project.tags);
-
-        await db.update(schema.projects).set(updates).where(eq(schema.projects.id, id));
+        // A whole record: an absent optional field is written as null, so it clears.
+        await db.update(schema.projects).set({
+          name: project.name,
+          description: project.description,
+          status: project.status,
+          stage: project.stage,
+          processVariant: project.processVariant,
+          trackType: project.trackType,
+          trl: project.trl,
+          innovationType: project.innovationType,
+          gateNumber: project.gateNumber,
+          financials: jsonWrite(project.financials),
+          prismEvaluations: jsonWrite(project.prismEvaluations),
+          gateDecisions: jsonWrite(project.gateDecisions),
+          canvas: project.canvas ? jsonWrite(project.canvas) : null,
+          team: jsonWrite(project.teamMembers),
+          tags: jsonWrite(project.tags),
+          updatedAt: nowMs(),
+        }).where(eq(schema.projects.id, id));
       },
 
       async delete(id) {
@@ -294,15 +301,14 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
           .where(eq(schema.ideas.id, id));
         if (!existing[0]) return;
 
-        const updates: Partial<typeof schema.ideas.$inferInsert> = {};
-        if (idea.title !== undefined) updates.title = idea.title;
-        if (idea.description !== undefined) updates.description = idea.description;
-        if (idea.status !== undefined) updates.status = idea.status;
-        if (idea.submittedBy !== undefined) updates.submittedBy = idea.submittedBy;
-        if (idea.promotedToProjectId !== undefined) updates.promotedToProjectId = idea.promotedToProjectId;
-        if (idea.tags !== undefined) updates.tags = jsonWrite(idea.tags);
-
-        await db.update(schema.ideas).set(updates).where(eq(schema.ideas.id, id));
+        await db.update(schema.ideas).set({
+          title: idea.title,
+          description: idea.description,
+          status: idea.status,
+          submittedBy: idea.submittedBy,
+          promotedToProjectId: idea.promotedToProjectId ?? null,
+          tags: idea.tags ? jsonWrite(idea.tags) : null,
+        }).where(eq(schema.ideas.id, id));
       },
 
       async delete(id) {
@@ -368,7 +374,7 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
             createdAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
             updatedAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
           };
-          const result = ScenarioSchema.safeParse(raw);
+          const result = ScenarioSchema.safeParse(definedOnly(raw));
           return result.success ? result.data : raw as Scenario;
         });
       },
@@ -395,7 +401,7 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
           createdAt: rows[0].createdAt ? new Date(rows[0].createdAt).toISOString() : new Date().toISOString(),
           updatedAt: rows[0].createdAt ? new Date(rows[0].createdAt).toISOString() : new Date().toISOString(),
         };
-        const result = ScenarioSchema.safeParse(raw);
+        const result = ScenarioSchema.safeParse(definedOnly(raw));
         return result.success ? result.data : raw as Scenario;
       },
 
@@ -427,27 +433,22 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
           .where(eq(schema.scenarios.id, id));
         if (!existing[0]) return;
 
-        const updates: Partial<typeof schema.scenarios.$inferInsert> = {};
-        if (scenario.name !== undefined) updates.name = scenario.name;
-        if (scenario.resourceUnit !== undefined) updates.resourceUnit = scenario.resourceUnit ?? null;
-        if (scenario.resourceConstraint !== undefined) updates.resourceConstraint = scenario.resourceConstraint ?? null;
+        await db.update(schema.scenarios).set({
+          name: scenario.name,
+          resourceUnit: scenario.resourceUnit ?? null,
+          resourceConstraint: scenario.resourceConstraint ?? null,
+        }).where(eq(schema.scenarios.id, id));
 
-        if (Object.keys(updates).length > 0) {
-          await db.update(schema.scenarios).set(updates).where(eq(schema.scenarios.id, id));
-        }
-
-        if (scenario.includedProjectIds !== undefined) {
-          await db
-            .delete(schema.scenarioProjects)
-            .where(eq(schema.scenarioProjects.scenarioId, id));
-          if (scenario.includedProjectIds.length > 0) {
-            await db.insert(schema.scenarioProjects).values(
-              scenario.includedProjectIds.map((projectId) => ({
-                scenarioId: id,
-                projectId,
-              })),
-            );
-          }
+        await db
+          .delete(schema.scenarioProjects)
+          .where(eq(schema.scenarioProjects.scenarioId, id));
+        if (scenario.includedProjectIds.length > 0) {
+          await db.insert(schema.scenarioProjects).values(
+            scenario.includedProjectIds.map((projectId) => ({
+              scenarioId: id,
+              projectId,
+            })),
+          );
         }
       },
 
@@ -507,15 +508,14 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
           .where(eq(schema.gateReviews.id, id));
         if (!existing[0]) return;
 
-        const updates: Partial<typeof schema.gateReviews.$inferInsert> = {};
-        if (review.gateNumber !== undefined) updates.gateNumber = review.gateNumber;
-        if (review.decision !== undefined) updates.decision = review.decision;
-        if (review.rationale !== undefined) updates.rationale = review.rationale;
-        if (review.reviewDate !== undefined) updates.reviewDate = review.reviewDate;
-        if (review.attendees !== undefined) updates.attendees = jsonWrite(review.attendees);
-        if (review.deliverables !== undefined) updates.deliverables = jsonWrite(review.deliverables);
-
-        await db.update(schema.gateReviews).set(updates).where(eq(schema.gateReviews.id, id));
+        await db.update(schema.gateReviews).set({
+          gateNumber: review.gateNumber,
+          decision: review.decision,
+          rationale: review.rationale,
+          reviewDate: review.reviewDate,
+          attendees: jsonWrite(review.attendees),
+          deliverables: jsonWrite(review.deliverables),
+        }).where(eq(schema.gateReviews.id, id));
       },
 
       async delete(id) {
@@ -577,20 +577,19 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
           .where(eq(schema.postLaunchReviews.id, id));
         if (!existing[0]) return;
 
-        const updates: Partial<typeof schema.postLaunchReviews.$inferInsert> = {};
-        if (review.actualRevenue12m !== undefined) updates.actualRevenue12m = review.actualRevenue12m ?? null;
-        if (review.projectedRevenue12m !== undefined) updates.projectedRevenue12m = review.projectedRevenue12m ?? null;
-        if (review.actualTotalCost !== undefined) updates.actualCost = review.actualTotalCost ?? null;
-        if (review.projectedTotalCost !== undefined) updates.projectedCost = review.projectedTotalCost ?? null;
-        if (review.actualLaunchDate !== undefined) updates.actualTimeline = review.actualLaunchDate ?? null;
-        if (review.targetLaunchDate !== undefined) updates.projectedTimeline = review.targetLaunchDate ?? null;
-        if (review.metFinancialObjectives !== undefined) updates.metFinancialObjectives = review.metFinancialObjectives;
-        if (review.reviewedBy !== undefined) updates.reviewerName = review.reviewedBy;
-        if (review.lessonsLearned !== undefined) updates.lessonsLearned = review.lessonsLearned ?? null;
-        if (review.lessonTags !== undefined) updates.lessonTags = review.lessonTags ? jsonWrite(review.lessonTags) : null;
-        if (review.reviewedAt !== undefined) updates.reviewDate = review.reviewedAt;
-
-        await db.update(schema.postLaunchReviews).set(updates).where(eq(schema.postLaunchReviews.id, id));
+        await db.update(schema.postLaunchReviews).set({
+          actualRevenue12m: review.actualRevenue12m ?? null,
+          projectedRevenue12m: review.projectedRevenue12m ?? null,
+          actualCost: review.actualTotalCost ?? null,
+          projectedCost: review.projectedTotalCost ?? null,
+          actualTimeline: review.actualLaunchDate ?? null,
+          projectedTimeline: review.targetLaunchDate ?? null,
+          metFinancialObjectives: review.metFinancialObjectives,
+          reviewerName: review.reviewedBy,
+          lessonsLearned: review.lessonsLearned ?? null,
+          lessonTags: review.lessonTags ? jsonWrite(review.lessonTags) : null,
+          reviewDate: review.reviewedAt,
+        }).where(eq(schema.postLaunchReviews.id, id));
       },
 
       async delete(id) {

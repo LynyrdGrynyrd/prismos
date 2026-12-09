@@ -28,7 +28,7 @@ export const GateReviewRecordSchema = z.object({
   deliverables: z.array(GateDeliverableSchema).default([]),
   decision: GateReviewDecisionSchema,
   rationale: z.string().min(1),
-  minutesSummary: z.string().optional(),
+  minutesSummary: z.string().exactOptional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

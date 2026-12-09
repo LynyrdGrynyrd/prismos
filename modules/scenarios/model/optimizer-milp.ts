@@ -168,7 +168,8 @@ function lpRelaxationBound(model: Model): number | null {
       variables[id] = { ...v, [constraintKey]: 1 };
       constraints[constraintKey] = { max: 1 };
     }
-    const relaxed: Model = { ...model, variables, constraints, binaries: undefined };
+    const { binaries: _binaries, ...integerModel } = model;
+    const relaxed: Model = { ...integerModel, variables, constraints };
     const result = solve(relaxed);
     if (result.status === 'optimal') return result.result;
     return null;

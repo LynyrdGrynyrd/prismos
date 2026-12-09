@@ -30,10 +30,10 @@ export const StoredFuzzyPayoffSchema = z.object({
   npvOptimistic: z.number(),
   computedAt: z.string(),
   /** Cached ROV from calculateFuzzyPayoff(). */
-  rov: z.number().optional(),
+  rov: z.number().exactOptional(),
   /** Cached positive area fraction (UI label: "Success Factor"). Matches FuzzyPayoffResult.positiveAreaFraction. */
-  positiveAreaFraction: z.number().min(0).max(1).optional(),
+  positiveAreaFraction: z.number().min(0).max(1).exactOptional(),
   /** Cached possibilistic mean (center of gravity of the fuzzy distribution). */
-  possibilisticMean: z.number().optional(),
+  possibilisticMean: z.number().exactOptional(),
 });
 export type StoredFuzzyPayoff = z.infer<typeof StoredFuzzyPayoffSchema>;
