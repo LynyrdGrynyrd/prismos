@@ -75,7 +75,12 @@ describe('CustomerQualificationCard', () => {
 
     const added = lastPatch().customerQualifications!.at(-1)!;
     expect(lastPatch().customerQualifications).toHaveLength(3);
-    expect(added).toMatchObject({ customer: 'Film Extruder', stage: 'sample-request', trials: [] });
+    expect(added).toMatchObject({
+      customer: 'Film Extruder',
+      stage: 'sample-request',
+      trials: [],
+      stageHistory: [{ stage: 'sample-request', at: expect.any(String), skipped: false }],
+    });
     expect(added.id).toEqual(expect.any(String));
   });
 
@@ -88,8 +93,60 @@ describe('CustomerQualificationCard', () => {
 
     expect(lastPatch().customerQualifications).toEqual([
       QUALIFICATIONS[0],
-      { ...QUALIFICATIONS[1], stage: 'lab-trial' },
+      {
+        ...QUALIFICATIONS[1],
+        stage: 'lab-trial',
+        stageHistory: [
+          { stage: 'sample-request', skipped: false },
+          { stage: 'lab-trial', at: expect.any(String), skipped: false },
+        ],
+      },
     ]);
+  });
+
+  it('asks before a jump, names the steps it skips, and records them as skipped', async () => {
+    const user = userEvent.setup();
+    render(<CustomerQualificationCard projectId="proj-1" />);
+    const steps = screen.getByRole('list', { name: 'Brand Owner qualification stage' });
+
+    await user.click(within(steps).getByRole('button', { name: 'Spec Approval' }));
+    let dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByRole('heading', { name: 'Skip Lab Trial and Plant Trial?' })).toBeInTheDocument();
+    expect(await axe(dialog)).toHaveNoViolations();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(update()).not.toHaveBeenCalled();
+
+    await user.click(within(steps).getByRole('button', { name: 'Spec Approval' }));
+    dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Skip and move' }));
+
+    const moved = lastPatch().customerQualifications![1]!;
+    expect(moved.stage).toBe('spec-approval');
+    expect(moved.stageHistory?.filter((step) => step.skipped).map((step) => step.stage)).toEqual(['lab-trial', 'plant-trial']);
+  });
+
+  it('shows a skipped step with its own icon and text, and no check mark', async () => {
+    const jumped: CustomerQualification = {
+      id: 'cq-3',
+      customer: 'Film Extruder',
+      stage: 'spec-approval',
+      trials: [],
+      stageHistory: [
+        { stage: 'sample-request', at: '2026-06-01T09:00:00.000Z', skipped: false },
+        { stage: 'lab-trial', at: '2026-07-01T09:00:00.000Z', skipped: true },
+        { stage: 'plant-trial', at: '2026-07-01T09:00:00.000Z', skipped: true },
+        { stage: 'spec-approval', at: '2026-07-01T09:00:00.000Z', skipped: false },
+      ],
+    };
+    useStore.setState({ prismProjects: [project([jumped])] });
+    const { container } = render(<CustomerQualificationCard projectId="proj-1" />);
+    const steps = screen.getByRole('list', { name: 'Film Extruder qualification stage' });
+
+    const lab = within(steps).getByRole('button', { name: 'Lab Trial (skipped)' });
+    expect(lab.querySelector('.lucide-check')).toBeNull();
+    expect(lab.querySelector('.lucide-skip-forward')).not.toBeNull();
+    expect(within(steps).getByRole('button', { name: 'Sample Request' }).querySelector('.lucide-check')).not.toBeNull();
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   it('logs a trial for one customer', async () => {

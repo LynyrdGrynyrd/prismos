@@ -11,6 +11,7 @@
 import { describe, it, expect } from 'vitest';
 import { exportToJson, importFromJson } from '../import-export';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
+import type { CustomerQualification } from '@/modules/projects/model';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import type { Portfolio } from '@/modules/portfolio/model/prism-portfolio';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
@@ -249,6 +250,27 @@ describe('exportToJson / importFromJson', () => {
     expect(result!.projects[0]!.prismEvaluations).toHaveLength(1);
     expect(result!.projects[0]!.prismEvaluations[0]!.calculations.totalScore).toBe(62.3);
     expect(result!.projects[0]!.prismEvaluations[0]!.calculations.ps).toBe(54.1);
+  });
+
+  it("preserves a customer qualification's stage history", () => {
+    const at = '2026-07-01T09:00:00.000Z';
+    const customerQualifications: CustomerQualification[] = [
+      {
+        id: 'cq-1',
+        customer: 'Film Extruder',
+        stage: 'spec-approval',
+        trials: [],
+        stageHistory: [
+          { stage: 'sample-request', skipped: false },
+          { stage: 'lab-trial', at, skipped: true },
+          { stage: 'plant-trial', at, skipped: true },
+          { stage: 'spec-approval', at, skipped: false },
+        ],
+      },
+    ];
+    const json = exportToJson({ projects: [makeProject({ customerQualifications })], ideas: [], portfolio: null, ...NOTHING_ELSE });
+
+    expect(importFromJson(json)!.projects[0]!.customerQualifications).toEqual(customerQualifications);
   });
 
   it('preserves nested gateDecisions inside projects', () => {

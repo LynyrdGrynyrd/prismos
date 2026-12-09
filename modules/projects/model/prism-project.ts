@@ -121,11 +121,21 @@ export const LabTrialSchema = z.object({
 
 export type LabTrial = z.output<typeof LabTrialSchema>;
 
+/** One stage a customer reached, or passed over in a jump (`skipped`). */
+export const QualificationStepSchema = z.object({
+  stage: QualificationStageSchema,
+  /** ISO 8601. Absent for stages reached before the history was kept. */
+  at: z.string().exactOptional(),
+  skipped: z.boolean(),
+});
+
 export const CustomerQualificationSchema = z.object({
   id: z.string(),
   customer: z.string(),
   stage: QualificationStageSchema,
   trials: z.array(LabTrialSchema),
+  /** Every stage change, oldest first. Absent on records saved before it was kept. */
+  stageHistory: z.array(QualificationStepSchema).exactOptional(),
 });
 
 export type CustomerQualification = z.output<typeof CustomerQualificationSchema>;

@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from '@/shared/lib/zod';
 import { useShallow } from 'zustand/shallow';
-import { Check, CheckCircle2, Clock, Plus, Trash2, XCircle } from 'lucide-react';
+import { Check, CheckCircle2, Clock, Plus, SkipForward, Trash2, XCircle } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
@@ -25,8 +25,14 @@ import {
 } from '@/shared/ui/alert-dialog';
 import { useStore } from '@/composition/store';
 import { formatDate, labelize } from '@/shared/lib/format-utils';
-import { LabTrialResultSchema, QualificationStageSchema } from '@/modules/projects/model';
-import type { CustomerQualification, LabTrial, LabTrialResult } from '@/modules/projects/model';
+import {
+  LabTrialResultSchema,
+  QualificationStageSchema,
+  moveQualificationStage,
+  qualificationStepStatus,
+  stagesSkippedBy,
+} from '@/modules/projects/model';
+import type { CustomerQualification, LabTrial, LabTrialResult, QualificationStage } from '@/modules/projects/model';
 
 const CustomerFormSchema = z.object({
   customer: z.string().trim().min(1, 'Enter a customer'),
@@ -192,6 +198,7 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
   );
   const [adding, setAdding] = useState(false);
   const [loggingFor, setLoggingFor] = useState<string | null>(null);
+  const [jump, setJump] = useState<{ id: string; customer: string; target: QualificationStage; skipped: QualificationStage[] } | null>(null);
 
   if (!project) return null;
   const qualifications = project.customerQualifications ?? [];
@@ -200,6 +207,8 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
     updatePrismProject(projectId, { customerQualifications: next });
   const change = (id: string, edit: (q: CustomerQualification) => CustomerQualification) =>
     save(qualifications.map((q) => (q.id === id ? edit(q) : q)));
+  const move = (id: string, target: QualificationStage) =>
+    change(id, (prev) => moveQualificationStage(prev, target, new Date().toISOString()));
 
   return (
     <Card>
@@ -219,7 +228,16 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
           <AddCustomerForm
             onCancel={() => setAdding(false)}
             onAdd={(customer) => {
-              save([...qualifications, { id: crypto.randomUUID(), customer, stage: 'sample-request', trials: [] }]);
+              save([
+                ...qualifications,
+                {
+                  id: crypto.randomUUID(),
+                  customer,
+                  stage: 'sample-request',
+                  trials: [],
+                  stageHistory: [{ stage: 'sample-request', at: new Date().toISOString(), skipped: false }],
+                },
+              ]);
               setAdding(false);
             }}
           />
@@ -273,20 +291,29 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
                   </div>
 
                   <ol aria-label={`${q.customer} qualification stage`} className="flex flex-wrap gap-1.5">
-                    {QualificationStageSchema.options.map((stage, i) => (
-                      <li key={stage}>
-                        <Button
-                          size="sm"
-                          variant={i === current ? 'default' : i < current ? 'secondary' : 'outline'}
-                          aria-current={i === current ? 'step' : undefined}
-                          className="h-7 rounded-full px-3 text-xs"
-                          onClick={() => change(q.id, (prev) => ({ ...prev, stage }))}
-                        >
-                          {i < current && <Check className="mr-1 h-3 w-3" aria-hidden="true" />}
-                          {labelize(stage)}
-                        </Button>
-                      </li>
-                    ))}
+                    {QualificationStageSchema.options.map((stage, i) => {
+                      const status = i < current ? qualificationStepStatus(q, stage) : 'not-reached';
+                      return (
+                        <li key={stage}>
+                          <Button
+                            size="sm"
+                            variant={i === current ? 'default' : status === 'reached' ? 'secondary' : 'outline'}
+                            aria-current={i === current ? 'step' : undefined}
+                            className="h-7 rounded-full px-3 text-xs"
+                            onClick={() => {
+                              const skipped = stagesSkippedBy(q, stage);
+                              if (skipped.length > 0) setJump({ id: q.id, customer: q.customer, target: stage, skipped });
+                              else move(q.id, stage);
+                            }}
+                          >
+                            {status === 'reached' && <Check className="mr-1 h-3 w-3" aria-hidden="true" />}
+                            {status === 'skipped' && <SkipForward className="mr-1 h-3 w-3" aria-hidden="true" />}
+                            {labelize(stage)}
+                            {status === 'skipped' && ' (skipped)'}
+                          </Button>
+                        </li>
+                      );
+                    })}
                   </ol>
 
                   {loggingFor === q.id && (
@@ -350,6 +377,25 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
             })}
           </ul>
         )}
+
+        <AlertDialog open={jump !== null} onOpenChange={(open) => !open && setJump(null)}>
+          {jump && (
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  Skip {new Intl.ListFormat('en', { type: 'conjunction' }).format(jump.skipped.map(labelize))}?
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  {jump.customer} moves to {labelize(jump.target)}.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={() => move(jump.id, jump.target)}>Skip and move</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          )}
+        </AlertDialog>
       </CardContent>
     </Card>
   );
