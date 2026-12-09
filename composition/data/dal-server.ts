@@ -4,30 +4,24 @@
  * Never import this file in 'use client' components. DB-mode client code
  * should call Next.js API routes (app/api/dal/) which wrap this module.
  *
- * JSON columns: every TEXT column storing structured data requires
- * JSON.stringify on write and JSON.parse on read (libsql stores TEXT, not
- * native JSON). Zod safeParse is applied after JSON.parse for validation.
+ * Entity rows are read, created and updated only through the field maps in
+ * ./db-codec (JSON text for arrays and objects; Zod validates every row read).
  */
 
 import { eq } from 'drizzle-orm';
 import type { LibSQLDatabase } from 'drizzle-orm/libsql';
 import * as schema from '@/db/schema';
 import type { DataAccessLayer } from './dal';
-import type { PrismProject } from '@/modules/projects/model/prism-project';
-import { PrismProjectSchema } from '@/modules/projects/model/prism-project';
-import type { IdeaModel } from '@/modules/ideas/model/idea-model';
-import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';
-import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
-import { PortfolioSchema } from '@/modules/portfolio/model/prism-portfolio';
-import type { Scenario } from '@/modules/scenarios/model/scenario';
-import { ScenarioSchema } from '@/modules/scenarios/model/scenario';
-import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
-import { GateReviewRecordSchema } from '@/modules/gates/model/gate-review';
-import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
-import { PostLaunchReviewSchema } from '@/modules/gates/model/post-launch-review';
+import { decodeRow, encodeRecord } from './db-codec/codec';
+import { projectCodec } from './db-codec/project';
+import { ideaCodec } from './db-codec/idea';
+import { portfolioCodec } from './db-codec/portfolio';
+import { scenarioCodec } from './db-codec/scenario';
+import { gateReviewCodec } from './db-codec/gate-review';
+import { postLaunchReviewCodec } from './db-codec/post-launch-review';
 
 // ---------------------------------------------------------------------------
-// Helpers
+// Helpers (settings values; entity rows go through ./db-codec)
 // ---------------------------------------------------------------------------
 
 function jsonWrite(value: unknown): string {
@@ -43,134 +37,8 @@ function jsonRead<T>(text: string | null | undefined): T | null {
   }
 }
 
-function nowMs(): number {
-  return Date.now();
-}
-
-/** Drops keys whose value is undefined: a stored record has no undefined fields. */
-function definedOnly(raw: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(raw).filter(([, value]) => value !== undefined));
-}
-
-// ---------------------------------------------------------------------------
-// Row → domain mappers
-// ---------------------------------------------------------------------------
-
-type ProjectRow = typeof schema.projects.$inferSelect;
-
-function rowToProject(row: ProjectRow): PrismProject | null {
-  const { canvas: canvasText, ...columns } = row;
-  const canvas = jsonRead(canvasText);
-  const raw = {
-    ...columns,
-    // Scalar fields that differ in schema vs type
-    portfolioId: row.portfolioId ?? '',
-    description: row.description ?? '',
-    stage: row.stage,
-    gateNumber: row.gateNumber ?? 1,
-    innovationType: row.innovationType ?? 'incremental',
-    status: row.status,
-    trl: row.trl ?? 1,
-    processVariant: row.processVariant ?? 'full',
-    trackType: row.trackType ?? 'commercial',
-    sponsor: '',
-    lead: '',
-    teamMembers: jsonRead(row.team) ?? [],
-    stakeholders: [],
-    prismEvaluations: jsonRead(row.prismEvaluations) ?? [],
-    financials: jsonRead(row.financials) ?? {},
-    gateDecisions: jsonRead(row.gateDecisions) ?? [],
-    tags: jsonRead<string[]>(row.tags) ?? [],
-    ...(canvas === null ? {} : { canvas }),
-    createdAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
-    updatedAt: row.updatedAt ? new Date(row.updatedAt).toISOString() : new Date().toISOString(),
-  };
-
-  const result = PrismProjectSchema.safeParse(raw);
-  if (!result.success) return null;
-  return result.data;
-}
-
-type IdeaRow = typeof schema.ideas.$inferSelect;
-
-function rowToIdea(row: IdeaRow): IdeaModel | null {
-  const raw = {
-    ...row,
-    description: row.description ?? '',
-    submittedBy: row.submittedBy ?? '',
-    submittedAt: row.submittedAt ? new Date(row.submittedAt).toISOString() : new Date().toISOString(),
-    status: row.status ?? 'submitted',
-    promotedToProjectId: row.promotedToProjectId ?? undefined,
-    tags: jsonRead<string[]>(row.tags) ?? undefined,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  };
-  const result = IdeaModelSchema.safeParse(definedOnly(raw));
-  if (!result.success) return null;
-  return result.data;
-}
-
-type PortfolioRow = typeof schema.portfolios.$inferSelect;
-
-function rowToPortfolio(row: PortfolioRow): Portfolio | null {
-  const raw = {
-    id: row.id,
-    name: row.name,
-    description: row.description ?? '',
-    settings: jsonRead<PortfolioSettings>(row.settings) ?? {},
-    strategicBuckets: (jsonRead<PortfolioSettings>(row.settings) as PortfolioSettings | null)?.strategicBuckets ?? [],
-    createdAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
-    updatedAt: row.updatedAt ? new Date(row.updatedAt).toISOString() : new Date().toISOString(),
-  };
-  const result = PortfolioSchema.safeParse(raw);
-  if (!result.success) return null;
-  return result.data;
-}
-
-type GateReviewRow = typeof schema.gateReviews.$inferSelect;
-
-function rowToGateReview(row: GateReviewRow): GateReviewRecord | null {
-  const raw = {
-    id: row.id,
-    projectId: row.projectId,
-    gateNumber: row.gateNumber,
-    reviewDate: row.reviewDate ?? new Date().toISOString(),
-    decision: row.decision ?? 'hold',
-    rationale: row.rationale ?? '',
-    attendees: jsonRead(row.attendees) ?? [],
-    deliverables: jsonRead(row.deliverables) ?? [],
-    conditions: jsonRead<string[]>(row.conditions) ?? undefined,
-    createdAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
-    updatedAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
-  };
-  const result = GateReviewRecordSchema.safeParse(raw);
-  if (!result.success) return null;
-  return result.data;
-}
-
-type PostLaunchRow = typeof schema.postLaunchReviews.$inferSelect;
-
-function rowToPostLaunchReview(row: PostLaunchRow): PostLaunchReview | null {
-  const raw = {
-    id: row.id,
-    projectId: row.projectId,
-    actualRevenue12m: row.actualRevenue12m ?? undefined,
-    projectedRevenue12m: row.projectedRevenue12m ?? undefined,
-    actualTotalCost: row.actualCost ?? undefined,
-    projectedTotalCost: row.projectedCost ?? undefined,
-    actualLaunchDate: row.actualTimeline ?? undefined,
-    targetLaunchDate: row.projectedTimeline ?? undefined,
-    metFinancialObjectives: row.metFinancialObjectives ?? false,
-    lessonsLearned: row.lessonsLearned ?? undefined,
-    lessonTags: jsonRead<string[]>(row.lessonTags) ?? undefined,
-    reviewedBy: row.reviewerName ?? '',
-    reviewedAt: row.reviewDate ?? new Date().toISOString(),
-    createdAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
-    updatedAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
-  };
-  const result = PostLaunchReviewSchema.safeParse(definedOnly(raw));
-  if (!result.success) return null;
-  return result.data;
+function isPresent<T>(value: T | null): value is T {
+  return value !== null;
 }
 
 // ---------------------------------------------------------------------------
@@ -185,41 +53,16 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
     projects: {
       async list() {
         const rows = await db.select().from(schema.projects);
-        return rows.map(rowToProject).filter((p): p is PrismProject => p !== null);
+        return rows.map((row) => decodeRow(projectCodec, row)).filter(isPresent);
       },
 
       async get(id) {
-        const rows = await db
-          .select()
-          .from(schema.projects)
-          .where(eq(schema.projects.id, id));
-        if (!rows[0]) return null;
-        return rowToProject(rows[0]);
+        const rows = await db.select().from(schema.projects).where(eq(schema.projects.id, id));
+        return rows[0] ? decodeRow(projectCodec, rows[0]) : null;
       },
 
       async create(project) {
-        const now = nowMs();
-        await db.insert(schema.projects).values({
-          id: project.id,
-          portfolioId: project.portfolioId,
-          name: project.name,
-          description: project.description,
-          status: project.status,
-          stage: project.stage,
-          processVariant: project.processVariant,
-          trackType: project.trackType,
-          trl: project.trl,
-          innovationType: project.innovationType,
-          gateNumber: project.gateNumber,
-          financials: jsonWrite(project.financials),
-          prismEvaluations: jsonWrite(project.prismEvaluations),
-          gateDecisions: jsonWrite(project.gateDecisions),
-          canvas: project.canvas ? jsonWrite(project.canvas) : null,
-          team: jsonWrite(project.teamMembers),
-          tags: jsonWrite(project.tags),
-          createdAt: now,
-          updatedAt: now,
-        });
+        await db.insert(schema.projects).values(encodeRecord(projectCodec, project));
         return project;
       },
 
@@ -230,31 +73,8 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
       },
 
       async update(id, project) {
-        const existing = await db
-          .select()
-          .from(schema.projects)
-          .where(eq(schema.projects.id, id));
-        if (!existing[0]) return;
-
-        // A whole record: an absent optional field is written as null, so it clears.
-        await db.update(schema.projects).set({
-          name: project.name,
-          description: project.description,
-          status: project.status,
-          stage: project.stage,
-          processVariant: project.processVariant,
-          trackType: project.trackType,
-          trl: project.trl,
-          innovationType: project.innovationType,
-          gateNumber: project.gateNumber,
-          financials: jsonWrite(project.financials),
-          prismEvaluations: jsonWrite(project.prismEvaluations),
-          gateDecisions: jsonWrite(project.gateDecisions),
-          canvas: project.canvas ? jsonWrite(project.canvas) : null,
-          team: jsonWrite(project.teamMembers),
-          tags: jsonWrite(project.tags),
-          updatedAt: nowMs(),
-        }).where(eq(schema.projects.id, id));
+        const { id: _id, ...values } = encodeRecord(projectCodec, project);
+        await db.update(schema.projects).set(values).where(eq(schema.projects.id, id));
       },
 
       async delete(id) {
@@ -268,47 +88,22 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
     ideas: {
       async list() {
         const rows = await db.select().from(schema.ideas);
-        return rows.map(rowToIdea).filter((i): i is IdeaModel => i !== null);
+        return rows.map((row) => decodeRow(ideaCodec, row)).filter(isPresent);
       },
 
       async get(id) {
-        const rows = await db
-          .select()
-          .from(schema.ideas)
-          .where(eq(schema.ideas.id, id));
-        if (!rows[0]) return null;
-        return rowToIdea(rows[0]);
+        const rows = await db.select().from(schema.ideas).where(eq(schema.ideas.id, id));
+        return rows[0] ? decodeRow(ideaCodec, rows[0]) : null;
       },
 
       async create(idea) {
-        await db.insert(schema.ideas).values({
-          id: idea.id,
-          title: idea.title,
-          description: idea.description,
-          status: idea.status,
-          submittedBy: idea.submittedBy,
-          submittedAt: idea.submittedAt ? new Date(idea.submittedAt).getTime() : nowMs(),
-          promotedToProjectId: idea.promotedToProjectId ?? null,
-          tags: idea.tags ? jsonWrite(idea.tags) : null,
-        });
+        await db.insert(schema.ideas).values(encodeRecord(ideaCodec, idea));
         return idea;
       },
 
       async update(id, idea) {
-        const existing = await db
-          .select()
-          .from(schema.ideas)
-          .where(eq(schema.ideas.id, id));
-        if (!existing[0]) return;
-
-        await db.update(schema.ideas).set({
-          title: idea.title,
-          description: idea.description,
-          status: idea.status,
-          submittedBy: idea.submittedBy,
-          promotedToProjectId: idea.promotedToProjectId ?? null,
-          tags: idea.tags ? jsonWrite(idea.tags) : null,
-        }).where(eq(schema.ideas.id, id));
+        const { id: _id, ...values } = encodeRecord(ideaCodec, idea);
+        await db.update(schema.ideas).set(values).where(eq(schema.ideas.id, id));
       },
 
       async delete(id) {
@@ -322,33 +117,20 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
     portfolio: {
       async get() {
         const rows = await db.select().from(schema.portfolios);
-        if (!rows[0]) return null;
-        return rowToPortfolio(rows[0]);
+        return rows[0] ? decodeRow(portfolioCodec, rows[0]) : null;
       },
 
       async upsert(portfolio) {
-        const now = nowMs();
         const existing = await db
           .select()
           .from(schema.portfolios)
           .where(eq(schema.portfolios.id, portfolio.id));
-
-        const values = {
-          id: portfolio.id,
-          name: portfolio.name,
-          description: portfolio.description,
-          settings: jsonWrite(portfolio.settings),
-          createdAt: now,
-          updatedAt: now,
-        };
+        const { id: _id, ...values } = encodeRecord(portfolioCodec, portfolio);
 
         if (existing[0]) {
-          await db
-            .update(schema.portfolios)
-            .set({ ...values, createdAt: existing[0].createdAt })
-            .where(eq(schema.portfolios.id, portfolio.id));
+          await db.update(schema.portfolios).set(values).where(eq(schema.portfolios.id, portfolio.id));
         } else {
-          await db.insert(schema.portfolios).values(values);
+          await db.insert(schema.portfolios).values(encodeRecord(portfolioCodec, portfolio));
         }
       },
     },
@@ -361,59 +143,28 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
         const rows = await db.select().from(schema.scenarios);
         const junctionRows = await db.select().from(schema.scenarioProjects);
 
-        return rows.map((row): Scenario => {
-          const includedProjectIds = junctionRows
-            .filter((j) => j.scenarioId === row.id)
-            .map((j) => j.projectId);
-          const raw = {
-            id: row.id,
-            name: row.name,
-            resourceConstraint: row.resourceConstraint ?? undefined,
-            resourceUnit: (row.resourceUnit as Scenario['resourceUnit']) ?? undefined,
-            includedProjectIds,
-            createdAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
-            updatedAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
-          };
-          const result = ScenarioSchema.safeParse(definedOnly(raw));
-          return result.success ? result.data : raw as Scenario;
-        });
+        return rows
+          .map((row) =>
+            decodeRow(scenarioCodec, row, {
+              includedProjectIds: junctionRows.filter((j) => j.scenarioId === row.id).map((j) => j.projectId),
+            }),
+          )
+          .filter(isPresent);
       },
 
       async get(id) {
-        const rows = await db
-          .select()
-          .from(schema.scenarios)
-          .where(eq(schema.scenarios.id, id));
+        const rows = await db.select().from(schema.scenarios).where(eq(schema.scenarios.id, id));
         if (!rows[0]) return null;
 
         const junctionRows = await db
           .select()
           .from(schema.scenarioProjects)
           .where(eq(schema.scenarioProjects.scenarioId, id));
-
-        const includedProjectIds = junctionRows.map((j) => j.projectId);
-        const raw = {
-          id: rows[0].id,
-          name: rows[0].name,
-          resourceConstraint: rows[0].resourceConstraint ?? undefined,
-          resourceUnit: (rows[0].resourceUnit as Scenario['resourceUnit']) ?? undefined,
-          includedProjectIds,
-          createdAt: rows[0].createdAt ? new Date(rows[0].createdAt).toISOString() : new Date().toISOString(),
-          updatedAt: rows[0].createdAt ? new Date(rows[0].createdAt).toISOString() : new Date().toISOString(),
-        };
-        const result = ScenarioSchema.safeParse(definedOnly(raw));
-        return result.success ? result.data : raw as Scenario;
+        return decodeRow(scenarioCodec, rows[0], { includedProjectIds: junctionRows.map((j) => j.projectId) });
       },
 
       async create(scenario) {
-        const now = nowMs();
-        await db.insert(schema.scenarios).values({
-          id: scenario.id,
-          name: scenario.name,
-          resourceUnit: scenario.resourceUnit ?? null,
-          resourceConstraint: scenario.resourceConstraint ?? null,
-          createdAt: now,
-        });
+        await db.insert(schema.scenarios).values(encodeRecord(scenarioCodec, scenario));
 
         if (scenario.includedProjectIds.length > 0) {
           await db.insert(schema.scenarioProjects).values(
@@ -427,17 +178,11 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
       },
 
       async update(id, scenario) {
-        const existing = await db
-          .select()
-          .from(schema.scenarios)
-          .where(eq(schema.scenarios.id, id));
+        const existing = await db.select().from(schema.scenarios).where(eq(schema.scenarios.id, id));
         if (!existing[0]) return;
 
-        await db.update(schema.scenarios).set({
-          name: scenario.name,
-          resourceUnit: scenario.resourceUnit ?? null,
-          resourceConstraint: scenario.resourceConstraint ?? null,
-        }).where(eq(schema.scenarios.id, id));
+        const { id: _id, ...values } = encodeRecord(scenarioCodec, scenario);
+        await db.update(schema.scenarios).set(values).where(eq(schema.scenarios.id, id));
 
         await db
           .delete(schema.scenarioProjects)
@@ -464,7 +209,7 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
     gateReviews: {
       async list() {
         const rows = await db.select().from(schema.gateReviews);
-        return rows.map(rowToGateReview).filter((review): review is GateReviewRecord => review !== null);
+        return rows.map((row) => decodeRow(gateReviewCodec, row)).filter(isPresent);
       },
 
       async listByProject(projectId) {
@@ -472,50 +217,22 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
           .select()
           .from(schema.gateReviews)
           .where(eq(schema.gateReviews.projectId, projectId));
-        return rows.map(rowToGateReview).filter((r): r is GateReviewRecord => r !== null);
+        return rows.map((row) => decodeRow(gateReviewCodec, row)).filter(isPresent);
       },
 
       async get(id) {
-        const rows = await db
-          .select()
-          .from(schema.gateReviews)
-          .where(eq(schema.gateReviews.id, id));
-        if (!rows[0]) return null;
-        return rowToGateReview(rows[0]);
+        const rows = await db.select().from(schema.gateReviews).where(eq(schema.gateReviews.id, id));
+        return rows[0] ? decodeRow(gateReviewCodec, rows[0]) : null;
       },
 
       async create(review) {
-        const now = nowMs();
-        await db.insert(schema.gateReviews).values({
-          id: review.id,
-          projectId: review.projectId,
-          gateNumber: review.gateNumber,
-          decision: review.decision,
-          rationale: review.rationale,
-          reviewDate: review.reviewDate,
-          attendees: jsonWrite(review.attendees),
-          deliverables: jsonWrite(review.deliverables),
-          conditions: null,
-          createdAt: now,
-        });
+        await db.insert(schema.gateReviews).values(encodeRecord(gateReviewCodec, review));
         return review;
       },
 
       async update(id, review) {
-        const existing = await db
-          .select()
-          .from(schema.gateReviews)
-          .where(eq(schema.gateReviews.id, id));
-        if (!existing[0]) return;
-
-        await db.update(schema.gateReviews).set({
-          gateNumber: review.gateNumber,
-          decision: review.decision,
-          rationale: review.rationale,
-          reviewDate: review.reviewDate,
-          attendees: jsonWrite(review.attendees),
-          deliverables: jsonWrite(review.deliverables),
-        }).where(eq(schema.gateReviews.id, id));
+        const { id: _id, ...values } = encodeRecord(gateReviewCodec, review);
+        await db.update(schema.gateReviews).set(values).where(eq(schema.gateReviews.id, id));
       },
 
       async delete(id) {
@@ -529,7 +246,7 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
     postLaunchReviews: {
       async list() {
         const rows = await db.select().from(schema.postLaunchReviews);
-        return rows.map(rowToPostLaunchReview).filter((review): review is PostLaunchReview => review !== null);
+        return rows.map((row) => decodeRow(postLaunchReviewCodec, row)).filter(isPresent);
       },
 
       async listByProject(projectId) {
@@ -537,7 +254,7 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
           .select()
           .from(schema.postLaunchReviews)
           .where(eq(schema.postLaunchReviews.projectId, projectId));
-        return rows.map(rowToPostLaunchReview).filter((r): r is PostLaunchReview => r !== null);
+        return rows.map((row) => decodeRow(postLaunchReviewCodec, row)).filter(isPresent);
       },
 
       async get(id) {
@@ -545,51 +262,20 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
           .select()
           .from(schema.postLaunchReviews)
           .where(eq(schema.postLaunchReviews.id, id));
-        if (!rows[0]) return null;
-        return rowToPostLaunchReview(rows[0]);
+        return rows[0] ? decodeRow(postLaunchReviewCodec, rows[0]) : null;
       },
 
       async create(review) {
-        const now = nowMs();
-        await db.insert(schema.postLaunchReviews).values({
-          id: review.id,
-          projectId: review.projectId,
-          actualRevenue12m: review.actualRevenue12m ?? null,
-          projectedRevenue12m: review.projectedRevenue12m ?? null,
-          actualCost: review.actualTotalCost ?? null,
-          projectedCost: review.projectedTotalCost ?? null,
-          actualTimeline: review.actualLaunchDate ?? null,
-          projectedTimeline: review.targetLaunchDate ?? null,
-          metFinancialObjectives: review.metFinancialObjectives,
-          reviewerName: review.reviewedBy,
-          lessonsLearned: review.lessonsLearned ?? null,
-          lessonTags: review.lessonTags ? jsonWrite(review.lessonTags) : null,
-          reviewDate: review.reviewedAt,
-          createdAt: now,
-        });
+        await db.insert(schema.postLaunchReviews).values(encodeRecord(postLaunchReviewCodec, review));
         return review;
       },
 
       async update(id, review) {
-        const existing = await db
-          .select()
-          .from(schema.postLaunchReviews)
+        const { id: _id, ...values } = encodeRecord(postLaunchReviewCodec, review);
+        await db
+          .update(schema.postLaunchReviews)
+          .set(values)
           .where(eq(schema.postLaunchReviews.id, id));
-        if (!existing[0]) return;
-
-        await db.update(schema.postLaunchReviews).set({
-          actualRevenue12m: review.actualRevenue12m ?? null,
-          projectedRevenue12m: review.projectedRevenue12m ?? null,
-          actualCost: review.actualTotalCost ?? null,
-          projectedCost: review.projectedTotalCost ?? null,
-          actualTimeline: review.actualLaunchDate ?? null,
-          projectedTimeline: review.targetLaunchDate ?? null,
-          metFinancialObjectives: review.metFinancialObjectives,
-          reviewerName: review.reviewedBy,
-          lessonsLearned: review.lessonsLearned ?? null,
-          lessonTags: review.lessonTags ? jsonWrite(review.lessonTags) : null,
-          reviewDate: review.reviewedAt,
-        }).where(eq(schema.postLaunchReviews.id, id));
       },
 
       async delete(id) {

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createClient } from '@libsql/client';
+import { eq } from 'drizzle-orm';
 import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -555,6 +556,28 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
 
     await dal.settings.set('prismos-migration-done', true);
     expect(await dal.settings.get('prismos-migration-done')).toBe(true);
+  });
+});
+
+describe('Drizzle DAL invalid rows', () => {
+  it('list() drops a row the schema rejects and logs its entity, id and paths, never values', async () => {
+    const db = await createInMemoryDb();
+    const dal = createDrizzleDAL(db);
+    await dal.projects.bulkCreate([clone(projectA), clone(projectB)]);
+    await db
+      .update(dbSchema.projects)
+      .set({ stage: 'not-a-stage', financials: '{not json' })
+      .where(eq(dbSchema.projects.id, projectB.id));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    expect((await dal.projects.list()).map((project) => project.id)).toEqual([projectA.id]);
+    expect(warn).toHaveBeenCalledExactlyOnceWith('[dal-server] Dropped an invalid row.', {
+      entity: 'projects',
+      id: projectB.id,
+      paths: ['stage', 'financials'],
+    });
+    expect(JSON.stringify(warn.mock.calls)).not.toMatch(/not-a-stage|not json/);
+    warn.mockRestore();
   });
 });
 

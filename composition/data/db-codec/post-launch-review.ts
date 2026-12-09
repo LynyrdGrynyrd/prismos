@@ -1,0 +1,33 @@
+import type { postLaunchReviews } from '@/db/schema';
+import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
+import { PostLaunchReviewSchema } from '@/modules/gates/model/post-launch-review';
+import { type EntityCodec, nowIso } from './codec';
+
+export const postLaunchReviewCodec: EntityCodec<PostLaunchReview, typeof postLaunchReviews> = {
+  entity: 'postLaunchReviews',
+  schema: PostLaunchReviewSchema,
+  fields: {
+    id: { column: 'id', encoding: 'value' },
+    projectId: { column: 'projectId', encoding: 'value' },
+    actualRevenue12m: { column: 'actualRevenue12m', encoding: 'value' },
+    projectedRevenue12m: { column: 'projectedRevenue12m', encoding: 'value' },
+    actualTotalCost: { column: 'actualCost', encoding: 'value' },
+    projectedTotalCost: { column: 'projectedCost', encoding: 'value' },
+    actualLaunchDate: { column: 'actualTimeline', encoding: 'value' },
+    targetLaunchDate: { column: 'projectedTimeline', encoding: 'value' },
+    metFinancialObjectives: { column: 'metFinancialObjectives', encoding: 'value', ifNull: () => false },
+    lessonsLearned: { column: 'lessonsLearned', encoding: 'value' },
+    lessonTags: { column: 'lessonTags', encoding: 'json' },
+    reviewedBy: { column: 'reviewerName', encoding: 'value', ifNull: () => '' },
+    reviewedAt: { column: 'reviewDate', encoding: 'value', ifNull: nowIso },
+    createdAt: { column: 'createdAt', encoding: 'epochMs', ifNull: nowIso },
+  },
+  // X-04 adds these columns.
+  noColumn: {
+    retrospectiveNotes: null,
+    teamDeliveredAsPromised: null,
+    gateApprovedEcv: null,
+    gateApprovedAt: null,
+    updatedAt: ({ createdAt }) => createdAt,
+  },
+};
