@@ -1,6 +1,6 @@
 # PrismOS agent guide
 
-PrismOS is an open-source (MIT) portfolio tool built on Bob Cooper's published frameworks: PRISM scoring, gate-specific ECV, the stage-gate process and strategic buckets. Next.js 16 App Router, React 19, TypeScript strict, Zustand + Immer, Zod 4, Tailwind 3 with shadcn/ui, Vitest, Playwright. This file is the one guide for every agent; `CLAUDE.md` imports it.
+PrismOS is an open-source (MIT) portfolio tool built on Bob Cooper's published frameworks: PRISM scoring, gate-specific ECV, the stage-gate process and strategic buckets. Next.js 16 App Router, React 19, TypeScript strict, Zustand + Immer, Zod 4, Tailwind 4 with shadcn/ui, Vitest, Playwright. This file is the one guide for every agent; `CLAUDE.md` imports it.
 
 ## Read next
 
@@ -59,6 +59,7 @@ These rules protect financial results. A mistake here is a wrong ECV shown to a 
 - **Never color alone.** Every status needs a color and an icon. Run `vitest-axe` in component tests; WCAG AA is the floor.
 - **Charts start gray** and use color to highlight what matters, with at most 4-5 hues. Check amber (#F59E0B) contrast on light and dark backgrounds.
 - **No taglines, helper text or secondary labels.** If a screen needs them to make sense, fix the layout.
+- **Tailwind 4 `space-y`** puts `margin-bottom` on every child but the last. An inline child loses its gap, a child's own `mt-*` adds to it, its `mb-*` replaces it, and a hidden last child leaves a gap below. For new layouts use `flex`/`grid` with `gap`. Theme tokens live in `app/globals.css` (there is no `tailwind.config`).
 
 ## Code rules
 

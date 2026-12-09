@@ -414,7 +414,7 @@ function ScorePreviewTable({ scores }: { scores: Record<string, number> }) {
                       {val === n ? (
                         <span
                           aria-label={`Selected score ${n}`}
-                          className="inline-flex h-4 w-4 items-center justify-center rounded bg-[#1e3a5f] text-[10px] font-bold leading-none text-white ring-1 ring-white/40"
+                          className="inline-flex h-4 w-4 items-center justify-center rounded bg-navy-800 text-[10px] font-bold leading-none text-white ring-1 ring-white/40"
                         >
                           {n}
                         </span>

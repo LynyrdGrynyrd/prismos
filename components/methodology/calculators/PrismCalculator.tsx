@@ -81,7 +81,7 @@ export function PrismCalculator() {
     <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm space-y-6">
       {/* Summary */}
       <div className="space-y-1">
-        <p className="text-3xl font-bold text-[#1e3a5f]">
+        <p className="text-3xl font-bold text-navy-800">
           Total PRISM Score: {total.toFixed(1)} / 100
         </p>
         <p className={`text-xl font-semibold ${psColor}`}>
@@ -102,7 +102,7 @@ export function PrismCalculator() {
               value={criterion.id}
               className="border border-slate-200 rounded-md overflow-hidden"
             >
-              <AccordionTrigger className="px-4 py-3 hover:no-underline hover:bg-slate-50 [&[data-state=open]]:bg-slate-50">
+              <AccordionTrigger className="px-4 py-3 hover:no-underline hover:bg-slate-50 data-[state=open]:bg-slate-50">
                 <div className="flex items-center gap-3 w-full text-left">
                   <span className="font-semibold text-slate-900 flex-1">{criterion.name}</span>
                   <span className="text-xs text-slate-500 shrink-0">
@@ -137,8 +137,8 @@ export function PrismCalculator() {
                               className={[
                                 'w-8 h-8 text-sm rounded border font-medium transition-colors shrink-0',
                                 current === n
-                                  ? 'bg-[#1e3a5f] text-white border-[#1e3a5f]'
-                                  : 'bg-white text-slate-700 border-slate-300 hover:border-[#1e3a5f] hover:text-[#1e3a5f]',
+                                  ? 'bg-navy-800 text-white border-navy-800'
+                                  : 'bg-white text-slate-700 border-slate-300 hover:border-navy-800 hover:text-navy-800',
                               ].join(' ')}
                             >
                               {n}

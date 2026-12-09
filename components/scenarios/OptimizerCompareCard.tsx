@@ -211,7 +211,7 @@ export function OptimizerCompareCard({ projects }: Props) {
 function EmptyState({ message }: { message: string }) {
   return (
     <div className="flex items-start gap-2 rounded-md border border-dashed bg-muted/30 p-4 text-sm text-muted-foreground">
-      <Info aria-hidden className="mt-0.5 h-4 w-4 flex-shrink-0" />
+      <Info aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
       <span>{message}</span>
     </div>
   );

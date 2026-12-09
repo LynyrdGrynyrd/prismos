@@ -128,7 +128,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" aria-describedby={undefined}>
         <DialogHeader>
-          <DialogTitle className="font-['Playfair_Display'] text-[#1e3a5f] dark:text-slate-100">
+          <DialogTitle className="font-display text-navy-800 dark:text-slate-100">
             Review Idea
           </DialogTitle>
         </DialogHeader>
@@ -193,8 +193,8 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
                   variant={score === n ? 'default' : 'outline'}
                   className={
                     score === n
-                      ? 'bg-[#1e3a5f] hover:bg-[#1e3a5f]/90 text-white min-w-[2.25rem]'
-                      : 'min-w-[2.25rem]'
+                      ? 'bg-navy-800 hover:bg-navy-800/90 text-white min-w-9'
+                      : 'min-w-9'
                   }
                   onClick={() => setScore(score === n ? undefined : n)}
                   aria-pressed={score === n}
@@ -267,7 +267,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
 
           <Button
             type="button"
-            className="bg-[#1e3a5f] hover:bg-[#1e3a5f]/90 text-white"
+            className="bg-navy-800 hover:bg-navy-800/90 text-white"
             onClick={handlePromote}
           >
             Promote to Project

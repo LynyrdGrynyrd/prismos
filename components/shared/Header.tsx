@@ -82,7 +82,7 @@ export function Header() {
   const { resolvedTheme, setTheme } = useTheme();
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur-sm supports-backdrop-filter:bg-background/60">
       <SidebarTrigger />
       <Separator orientation="vertical" className="mr-1 h-4" />
       <div className="flex min-w-0 flex-1 items-center gap-3">

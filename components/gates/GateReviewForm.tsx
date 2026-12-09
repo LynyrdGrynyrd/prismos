@@ -145,7 +145,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
           role="status"
           className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
         >
-          <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 flex-shrink-0" />
+          <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
           <div>
             <p className="font-medium">Project brief incomplete for Gate {gate}.</p>
             <p className="mt-0.5 text-xs text-amber-800 dark:text-amber-300">
@@ -190,7 +190,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
                     role="radio"
                     aria-checked={isSelected}
                     onClick={() => field.onChange(value)}
-                    className={`inline-flex items-center gap-1.5 rounded-md border-2 px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    className={`inline-flex items-center gap-1.5 rounded-md border-2 px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
                       isSelected
                         ? meta.buttonClass
                         : 'border-border bg-background text-muted-foreground hover:border-muted-foreground'
@@ -391,7 +391,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
             Cancel
           </Button>
         )}
-        <Button type="submit" className="bg-[#1e3a5f] text-white hover:bg-[#1e3a5f]/90">
+        <Button type="submit" className="bg-navy-800 text-white hover:bg-navy-800/90">
           <CheckSquare className="mr-2 h-4 w-4" aria-hidden="true" />
           Record Review
         </Button>

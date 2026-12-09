@@ -265,9 +265,9 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
                   <AccordionTrigger className="py-2 text-sm hover:no-underline">
                     <div className="flex items-center gap-2 text-left">
                       {rater.type === 'human' ? (
-                        <User className="h-3.5 w-3.5 shrink-0 text-[#1e3a5f] dark:text-blue-300" aria-hidden="true" />
+                        <User className="h-3.5 w-3.5 shrink-0 text-navy-800 dark:text-blue-300" aria-hidden="true" />
                       ) : (
-                        <Bot className="h-3.5 w-3.5 shrink-0 text-[#F59E0B]" aria-hidden="true" />
+                        <Bot className="h-3.5 w-3.5 shrink-0 text-warm-amber-500" aria-hidden="true" />
                       )}
                       <span className="font-medium">{rater.name}</span>
                       <span className="ml-1 text-xs text-muted-foreground">
@@ -306,18 +306,18 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
               {/* Human */}
               <ComparisonSummaryCard
                 label="Human Consensus"
-                icon={<User className="h-4 w-4 text-[#1e3a5f] dark:text-blue-300" aria-hidden="true" />}
+                icon={<User className="h-4 w-4 text-navy-800 dark:text-blue-300" aria-hidden="true" />}
                 raterCount={humanRaters.length}
                 totalScore={humanSummary.totalScore}
                 ps={humanSummary.ps}
-                colorClass="text-[#1e3a5f] dark:text-blue-300"
-                bgClass="bg-[#1e3a5f]/10"
+                colorClass="text-navy-800 dark:text-blue-300"
+                bgClass="bg-navy-800/10"
                 enabled={humanRaters.length > 0}
               />
               {/* AI */}
               <ComparisonSummaryCard
                 label="AI Assessment"
-                icon={<Bot className="h-4 w-4 text-[#F59E0B]" aria-hidden="true" />}
+                icon={<Bot className="h-4 w-4 text-warm-amber-500" aria-hidden="true" />}
                 raterCount={aiRaters.length}
                 totalScore={aiSummary.totalScore}
                 ps={aiSummary.ps}
@@ -385,7 +385,7 @@ function RaterBadge({ rater, onRemove }: RaterBadgeProps) {
       className={cn(
         'flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium',
         isHuman
-          ? 'border-blue-200 bg-blue-50 text-[#1e3a5f] dark:border-blue-800 dark:bg-blue-950 dark:text-blue-200'
+          ? 'border-blue-200 bg-blue-50 text-navy-800 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-200'
           : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200',
       )}
     >

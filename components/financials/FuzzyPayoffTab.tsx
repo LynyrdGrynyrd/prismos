@@ -270,7 +270,7 @@ export function FuzzyPayoffTab({ projectId }: FuzzyPayoffTabProps) {
                 Negative area
               </span>
               <span className="flex items-center gap-1">
-                <span className="inline-block w-3 h-3 rounded-sm bg-[#1e3a5f] opacity-70" aria-hidden="true" />
+                <span className="inline-block w-3 h-3 rounded-sm bg-navy-800 opacity-70" aria-hidden="true" />
                 Positive area
               </span>
             </div>

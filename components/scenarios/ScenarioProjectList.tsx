@@ -96,7 +96,7 @@ export function ScenarioProjectList({
           </div>
         </div>
         {showOptimize && (
-          <div id="optimize-panel" className="mt-2 flex items-center gap-2">
+          <div id="optimize-panel" className="flex items-center gap-2">
             <Label htmlFor="resource-constraint" className="sr-only">
               Resource constraint in dollars
             </Label>

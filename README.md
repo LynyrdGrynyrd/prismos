@@ -46,7 +46,7 @@ One click. Free tier. No configuration needed.
 | Framework | Next.js 15 (App Router) |
 | Language | TypeScript 5.8+ (strict) |
 | State | Zustand 5 + Immer |
-| UI | shadcn/ui + Tailwind CSS 3 |
+| UI | shadcn/ui + Tailwind CSS 4 |
 | Charts | Recharts 3 |
 | Validation | Zod 4 |
 | Testing | Vitest + React Testing Library + vitest-axe |

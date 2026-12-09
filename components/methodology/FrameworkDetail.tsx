@@ -62,7 +62,7 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
           <h2 className="text-lg font-semibold">Why It Matters</h2>
         </div>
         <div
-          className="prose prose-slate max-w-none dark:prose-invert border-l-4 border-l-[#1e3a5f] pl-4"
+          className="prose prose-slate max-w-none dark:prose-invert border-l-4 border-l-navy-800 pl-4"
         >
           {framework.theory.split('\n\n').map((paragraph, i) => (
             <p key={i}>{paragraph}</p>
@@ -155,7 +155,7 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
                     href={`https://doi.org/${c.doi}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs text-[#1e3a5f] dark:text-amber-400 hover:underline"
+                    className="text-xs text-navy-800 dark:text-amber-400 hover:underline"
                   >
                     DOI: {c.doi}
                   </a>
@@ -165,7 +165,7 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
                     href={c.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs text-[#1e3a5f] dark:text-amber-400 hover:underline"
+                    className="text-xs text-navy-800 dark:text-amber-400 hover:underline"
                   >
                     {c.url}
                   </a>
@@ -180,7 +180,7 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
       <div className="pt-2">
         <Button
           asChild
-          className="w-full bg-[#1e3a5f] text-white hover:bg-[#16304f] dark:bg-[#1e3a5f] dark:hover:bg-[#16304f]"
+          className="w-full bg-navy-800 text-white hover:bg-[#16304f] dark:bg-navy-800 dark:hover:bg-[#16304f]"
         >
           <Link href={framework.tryItHref}>
             {framework.tryItLabel}

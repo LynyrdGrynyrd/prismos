@@ -99,7 +99,7 @@ export function PrismRecalibrationTab() {
     <div className="space-y-4">
       <Card className="border-amber-200 bg-amber-50/40 dark:border-amber-900 dark:bg-amber-950/20">
         <CardContent className="flex items-start gap-3 p-4 text-sm">
-          <Info aria-hidden className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-600" />
+          <Info aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
           <div className="space-y-1">
             <p className="font-medium">PRISM Weight Recalibration is a PrismOS-original synthesis.</p>
             <p className="text-muted-foreground">
@@ -140,7 +140,7 @@ export function PrismRecalibrationTab() {
         <CardContent className="overflow-x-auto p-0">
           {!result.hasAnySuggestion ? (
             <div className="flex items-start gap-2 p-6 text-sm text-muted-foreground">
-              <AlertCircle aria-hidden className="mt-0.5 h-4 w-4 flex-shrink-0" />
+              <AlertCircle aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
               <span>
                 No criterion has enough post-launch data yet. Complete more post-launch reviews
                 (with both high-scoring and low-scoring projects) to populate suggestions.

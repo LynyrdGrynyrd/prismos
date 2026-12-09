@@ -261,7 +261,7 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
         </div>
 
         {!open && (!hasContent || (completionStatus && !completionStatus.complete && completionStatus.scope === 'commercial-full')) && (
-          <p className="mt-1 flex items-center gap-1.5 text-xs italic text-muted-foreground">
+          <p className="flex items-center gap-1.5 text-xs italic text-muted-foreground">
             {completionStatus && !completionStatus.complete && completionStatus.scope === 'commercial-full' && (
               <AlertCircle aria-hidden className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
             )}
@@ -286,7 +286,7 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
                     render={({ field: rhfField }) => (
                       <FormItem>
                         <div className="flex items-center gap-2">
-                          <FormLabel className="font-['Playfair_Display',serif] italic text-sm text-foreground/80 tracking-normal">
+                          <FormLabel className="font-display italic text-sm text-foreground/80 tracking-normal">
                             {field.label}
                           </FormLabel>
                           {missingCanvasKeys.has(field.name) && (

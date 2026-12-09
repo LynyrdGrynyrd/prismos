@@ -82,7 +82,7 @@ export function PrismIdeaCard({
     >
       <CardHeader className="pb-2">
         <div className="flex items-start justify-between gap-2">
-          <h2 className="leading-snug font-semibold text-[#1e3a5f] dark:text-slate-100">{idea.title}</h2>
+          <h2 className="leading-snug font-semibold text-navy-800 dark:text-slate-100">{idea.title}</h2>
           <StatusBadge status={idea.status} />
         </div>
       </CardHeader>
@@ -91,7 +91,7 @@ export function PrismIdeaCard({
         <p className="line-clamp-2 text-sm text-muted-foreground">{idea.description}</p>
 
         {idea.score !== undefined && (
-          <p className="text-sm font-medium text-[#1e3a5f] dark:text-slate-100">
+          <p className="text-sm font-medium text-navy-800 dark:text-slate-100">
             Score: {idea.score.toFixed(1)}/10
           </p>
         )}
@@ -123,7 +123,7 @@ export function PrismIdeaCard({
           <Button
             size="sm"
             variant="outline"
-            className="border-[#1e3a5f] text-[#1e3a5f] dark:text-slate-100 hover:bg-[#1e3a5f]/10"
+            className="border-navy-800 text-navy-800 dark:text-slate-100 hover:bg-navy-800/10"
             onClick={(event) => {
               event.stopPropagation();
               onStartReview(idea);
@@ -137,7 +137,7 @@ export function PrismIdeaCard({
           <Button
             size="sm"
             variant="outline"
-            className="border-[#1e3a5f] text-[#1e3a5f] dark:text-slate-100 hover:bg-[#1e3a5f]/10"
+            className="border-navy-800 text-navy-800 dark:text-slate-100 hover:bg-navy-800/10"
             onClick={(event) => {
               event.stopPropagation();
               onOpenReview(idea);

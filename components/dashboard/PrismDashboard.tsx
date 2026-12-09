@@ -104,7 +104,7 @@ export function PrismDashboard() {
       >
         <button
           onClick={() => setTypeFilter(null)}
-          className={`rounded-full px-3 py-1 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+          className={`rounded-full px-3 py-1 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
             typeFilter === null
               ? 'bg-foreground text-background'
               : 'bg-muted text-muted-foreground hover:bg-muted/80'
@@ -117,7 +117,7 @@ export function PrismDashboard() {
           <button
             key={type}
             onClick={() => setTypeFilter(typeFilter === type ? null : type)}
-            className={`rounded-full px-3 py-1 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+            className={`rounded-full px-3 py-1 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
               typeFilter === type
                 ? TYPE_PILL_COLORS[type]
                 : 'bg-muted text-muted-foreground hover:bg-muted/80'

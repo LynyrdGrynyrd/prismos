@@ -36,7 +36,7 @@ function ReviewCard({ review }: { review: GateReviewRecord }) {
     <div className="relative pl-6">
       {/* Timeline dot */}
       <span
-        className="absolute left-0 top-3 h-3 w-3 rounded-full border-2 border-[#1e3a5f] bg-background"
+        className="absolute left-0 top-3 h-3 w-3 rounded-full border-2 border-navy-800 bg-background"
         aria-hidden="true"
       />
 
@@ -97,7 +97,7 @@ function ReviewCard({ review }: { review: GateReviewRecord }) {
               onClick={() => setExpanded((v) => !v)}
               aria-expanded={expanded}
               aria-label={expanded ? 'Collapse review details' : 'Expand review details'}
-              className="shrink-0 rounded p-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="shrink-0 rounded p-1 text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
               {expanded ? (
                 <ChevronUp className="h-4 w-4" aria-hidden="true" />

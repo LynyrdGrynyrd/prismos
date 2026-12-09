@@ -269,7 +269,7 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
           {legendItems.map(({ type, color }) => (
             <div key={type} className="flex items-center gap-1.5">
               <span
-                className="inline-block h-3 w-3 rounded-full flex-shrink-0"
+                className="inline-block h-3 w-3 rounded-full shrink-0"
                 style={{ backgroundColor: color }}
                 aria-hidden="true"
               />

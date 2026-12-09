@@ -40,7 +40,7 @@ export function TeamMemberEditor({ members, onChange }: TeamMemberEditorProps) {
         members.map(member => (
           <div
             key={member.id}
-            className="bg-muted/40 rounded-lg px-3 py-2 grid grid-cols-[1fr_1fr_80px_auto] gap-2 items-center mb-2"
+            className="bg-muted/40 rounded-lg px-3 py-2 grid grid-cols-[1fr_1fr_80px_auto] gap-2 items-center"
           >
             <Input
               placeholder="Name"

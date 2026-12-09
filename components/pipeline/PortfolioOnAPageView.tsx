@@ -30,7 +30,7 @@ function ProjectRow({ project }: { readonly project: PrismProject }) {
       className="cursor-pointer hover:bg-muted/50 transition-colors"
       onClick={() => router.push(`/pipeline/${project.id}`)}
     >
-      <TableCell scope="row" className="font-medium whitespace-nowrap text-[#1e3a5f] dark:text-amber-400">
+      <TableCell scope="row" className="font-medium whitespace-nowrap text-navy-800 dark:text-amber-400">
         {project.name}
       </TableCell>
       {STAGE_ORDER.map((stage, idx) => {
@@ -41,7 +41,7 @@ function ProjectRow({ project }: { readonly project: PrismProject }) {
           return (
             <TableCell
               key={stage}
-              className="bg-[#1e3a5f]/10 font-medium text-center text-xs"
+              className="bg-navy-800/10 font-medium text-center text-xs"
             >
               {project.stageChangedAt ? formatDate(project.stageChangedAt) : <span aria-label="current stage">&#x25CF;</span>}
             </TableCell>
@@ -70,7 +70,7 @@ function KilledProjectRow({ project }: { readonly project: PrismProject }) {
     <TableRow className="opacity-60">
       <TableCell scope="row" className="font-medium whitespace-nowrap">
         <span className="inline-flex items-center gap-1">
-          <XCircle className="h-3 w-3 text-destructive flex-shrink-0" aria-label="discontinued" />
+          <XCircle className="h-3 w-3 text-destructive shrink-0" aria-label="discontinued" />
           {project.name}
         </span>
       </TableCell>

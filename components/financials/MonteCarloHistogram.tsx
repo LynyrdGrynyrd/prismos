@@ -55,7 +55,7 @@ function PercentileLegend() {
         P10
       </span>
       <span className="flex items-center gap-1">
-        <span className="inline-block w-5 border-t-2 border-[#1e3a5f]" aria-hidden="true" />
+        <span className="inline-block w-5 border-t-2 border-navy-800" aria-hidden="true" />
         P50 (Median)
       </span>
       <span className="flex items-center gap-1">

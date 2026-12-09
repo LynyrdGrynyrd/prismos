@@ -40,7 +40,7 @@ export function DebateZonePanel({ humanScores, aiScores, criteriaNames }: Debate
               key={id}
               className={
                 highDisagreement
-                  ? 'border-l-4 border-l-[#e11d48] pl-3 py-1'
+                  ? 'border-l-4 border-l-warm-rose-600 pl-3 py-1'
                   : 'border-l-4 border-l-transparent pl-3 py-1'
               }
             >
@@ -48,8 +48,8 @@ export function DebateZonePanel({ humanScores, aiScores, criteriaNames }: Debate
                 <span className="text-sm font-medium w-48 shrink-0">{displayName}</span>
                 {highDisagreement && (
                   <>
-                    <AlertTriangle className="h-3.5 w-3.5 text-[#e11d48]" />
-                    <span className="text-xs text-[#e11d48]">High disagreement</span>
+                    <AlertTriangle className="h-3.5 w-3.5 text-warm-rose-600" />
+                    <span className="text-xs text-warm-rose-600">High disagreement</span>
                   </>
                 )}
               </div>
@@ -58,7 +58,7 @@ export function DebateZonePanel({ humanScores, aiScores, criteriaNames }: Debate
                   <span className="text-xs text-muted-foreground w-12 shrink-0">Human</span>
                   <div className="flex-1 bg-muted rounded-sm h-5">
                     <div
-                      className="h-5 rounded-sm bg-[#1e3a5f]"
+                      className="h-5 rounded-sm bg-navy-800"
                       style={{ width: `${(human / 10) * 100}%` }}
                     />
                   </div>
@@ -68,7 +68,7 @@ export function DebateZonePanel({ humanScores, aiScores, criteriaNames }: Debate
                   <span className="text-xs text-muted-foreground w-6 shrink-0">AI</span>
                   <div className="flex-1 bg-muted rounded-sm h-5">
                     <div
-                      className="h-5 rounded-sm bg-[#F59E0B]"
+                      className="h-5 rounded-sm bg-warm-amber-500"
                       style={{ width: `${(ai / 10) * 100}%` }}
                     />
                   </div>

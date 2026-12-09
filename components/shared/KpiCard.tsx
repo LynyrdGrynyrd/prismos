@@ -22,10 +22,10 @@ export interface KpiCardProps {
 
 const toneBorder: Record<KpiCardProps['tone'], string> = {
   indigo: 'border-l-[#6366f1]',
-  emerald: 'border-l-[#059669]',
-  amber: 'border-l-[#f59e0b]',
-  rose: 'border-l-[#e11d48]',
-  slate: 'border-l-[#94a3b8]',
+  emerald: 'border-l-warm-emerald-600',
+  amber: 'border-l-warm-amber-500',
+  rose: 'border-l-warm-rose-600',
+  slate: 'border-l-warm-slate-400',
 };
 
 export function KpiCard({ title, value, tone, hint, index = 0, citations }: KpiCardProps) {

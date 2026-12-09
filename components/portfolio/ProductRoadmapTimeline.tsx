@@ -146,7 +146,7 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
   return (
     // Focusable so keyboard users can scroll the timeline when it overflows on small screens.
     <div
-      className="overflow-x-auto rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="overflow-x-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       tabIndex={0}
       role="region"
       aria-label="Product roadmap"

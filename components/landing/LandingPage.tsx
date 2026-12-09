@@ -52,7 +52,7 @@ export function LandingPage() {
   return (
     <div className="min-h-screen bg-background">
       {/* Nav bar */}
-      <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur-sm supports-backdrop-filter:bg-background/60">
         <div className="container flex h-14 items-center justify-between">
           <div className="flex items-center gap-2">
             <Scale aria-hidden="true" className="h-6 w-6 text-accent" />
@@ -137,10 +137,10 @@ export function LandingPage() {
           {FEATURES.map((feature) => (
             <Card
               key={feature.title}
-              className="transition-all duration-200 hover:shadow-lg hover:border-[#1e3a5f]/20 hover:-translate-y-0.5"
+              className="transition-all duration-200 hover:shadow-lg hover:border-navy-800/20 hover:-translate-y-0.5"
             >
               <CardHeader className="pb-3">
-                <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-accent/10">
+                <div className="mb-3.5 flex h-10 w-10 items-center justify-center rounded-lg bg-accent/10">
                   <feature.icon aria-hidden="true" className="h-5 w-5 text-accent" />
                 </div>
                 <CardTitle className="text-lg">{feature.title}</CardTitle>
@@ -156,7 +156,7 @@ export function LandingPage() {
       </section>
 
       {/* Cooper citation section */}
-      <section className="border-t border-[#1e3a5f]/10 bg-[#1e3a5f]/[0.03]">
+      <section className="border-t border-navy-800/10 bg-navy-800/3">
         <div className="container flex flex-col items-center gap-6 py-16 text-center">
           <BookOpen aria-hidden="true" className="h-8 w-8 text-muted-foreground" />
           <div className="max-w-2xl space-y-3">

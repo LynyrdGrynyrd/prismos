@@ -22,6 +22,9 @@ This file is the canonical place to record (a) packages we considered and reject
 | `next` | MIT | 16.x | active | Vercel | Framework | No concern. 2026-12-09: 15.5 -> 16.5.1. |
 | `lucide-react` | ISC | 1.x | active | Lucide | Icons | 2026-12-09: 0.468 -> 1.x. v1 removed brand icons (`Github` replaced by `FolderGit2`) and sets `aria-hidden` by default; an `aria-label` makes an icon visible to screen readers again. |
 | `sonner` | MIT | 2.x | active | `emilkowalski` | Toasts | 2026-12-09: 1.7 -> 2.0.8. The 2.0.0 release lists no breaking changes. It still injects its CSS at runtime, so the CSP keeps `style-src 'unsafe-inline'`. |
+| `tailwindcss` + `@tailwindcss/postcss` | MIT | 4.x | active | Tailwind Labs | Styling | 2026-12-09: 3.4 -> 4.3.5. Theme moved from `tailwind.config.ts` into `app/globals.css`; `autoprefixer` removed (v4 prefixes itself). |
+| `tw-animate-css` | MIT | 1.x | active | `wombosvideo` | shadcn enter/exit animations | 2026-12-09: replaces `tailwindcss-animate`, a v3 JS plugin that v4 cannot load. |
+| `tailwind-merge` | MIT | 3.x | active | `dcastil` | `cn()` class merging | 2026-12-09: 2.x -> 3.x for v4 class names. v3 reads an arbitrary `font-[...]` as a weight, so use theme fonts (`font-display`), not literal family names. |
 | `vite` | MIT | 8.x | active | Vite team | Test runner (dev only, not bundled) | 2026-12-09: added as a direct devDependency with the move to vitest 5. `.npmrc` sets `legacy-peer-deps=true`, so npm does not install vitest's `vite` peer on its own. |
 | Better Auth + drizzle-orm | MIT | various | active | various | DAL + auth (opt-in DB mode) | No concern. |
 | @libsql/client | MIT | active | Turso | DB client (opt-in DB mode) | No concern. |

@@ -56,7 +56,7 @@ export function CitationLink({
             tabIndex={0}
             aria-label={`Show ${labelText}`}
             className={cn(
-              'inline-flex items-center gap-1 rounded text-[10px] font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              'inline-flex items-center gap-1 rounded text-[10px] font-medium text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
               inline ? 'ml-1.5' : 'mt-1',
               className,
             )}

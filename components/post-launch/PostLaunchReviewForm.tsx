@@ -469,7 +469,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="bg-[#1e3a5f] text-white hover:bg-[#1e3a5f]/90"
+              className="bg-navy-800 text-white hover:bg-navy-800/90"
             >
               <CheckCircle className="mr-2 h-4 w-4" aria-hidden="true" />
               Submit Review
