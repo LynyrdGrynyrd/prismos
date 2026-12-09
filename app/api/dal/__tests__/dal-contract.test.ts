@@ -522,6 +522,23 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(normalizePostLaunchReview(await dal.postLaunchReviews.get(minimal.id))).toEqual(normalizePostLaunchReview(minimal));
   });
 
+  it('deleting a project deletes its gate reviews, post-launch reviews and scenario links', async () => {
+    const { dal } = harness;
+
+    await dal.projects.bulkCreate([clone(projectA), clone(projectB)]);
+    await dal.gateReviews.create(clone(gateReviewA));
+    await dal.gateReviews.create(clone(gateReviewB));
+    await dal.postLaunchReviews.create(clone(postLaunchReviewA));
+    await dal.postLaunchReviews.create(clone(postLaunchReviewB));
+    await dal.scenarios.create({ ...clone(scenarioA), includedProjectIds: [projectA.id, projectB.id] });
+
+    await dal.projects.delete(projectA.id);
+
+    expect((await dal.gateReviews.list()).map((review) => review.id)).toEqual([gateReviewB.id]);
+    expect((await dal.postLaunchReviews.list()).map((review) => review.id)).toEqual([postLaunchReviewB.id]);
+    expect((await dal.scenarios.get(scenarioA.id))?.includedProjectIds).toEqual([projectB.id]);
+  });
+
   it('round-trips the portfolio singleton', async () => {
     const { dal } = harness;
 
