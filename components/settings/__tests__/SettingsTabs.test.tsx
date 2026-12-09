@@ -85,15 +85,15 @@ describe('SettingsTabs', () => {
 
   it('renders strategic bucket inputs in the default Portfolio tab', () => {
     render(<SettingsTabs />);
-    expect(screen.getByLabelText('Incremental')).toBeInTheDocument();
-    expect(screen.getByLabelText('Adjacent')).toBeInTheDocument();
-    expect(screen.getByLabelText('Transformational')).toBeInTheDocument();
+    expect(screen.getByLabelText('Incremental (%)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Adjacent (%)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Transformational (%)')).toBeInTheDocument();
   });
 
   it('renders discount rate and NPVI lookback fields', () => {
     render(<SettingsTabs />);
-    expect(screen.getByText('Default Discount Rate')).toBeInTheDocument();
-    expect(screen.getByText('NPVI Lookback Period')).toBeInTheDocument();
+    expect(screen.getByLabelText('Discount rate for new projects (%)')).toBeInTheDocument();
+    expect(screen.getByLabelText('NPVI lookback (years)')).toBeInTheDocument();
   });
 
   it('shows current Ps model type', () => {
