@@ -132,7 +132,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
       deliverables,
       decision: values.decision,
       rationale: values.rationale,
-      minutesSummary: values.minutesSummary || undefined,
+      ...(values.minutesSummary ? { minutesSummary: values.minutesSummary } : {}),
     });
     toast.success(`Gate ${gate} review recorded — decision: ${values.decision.toUpperCase()}`);
     onClose?.();

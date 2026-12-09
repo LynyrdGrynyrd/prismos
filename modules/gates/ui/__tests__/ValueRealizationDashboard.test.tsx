@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useStore } from '@/composition/store';
 import { DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
+import { applyPatch } from '@/shared/lib/patch';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import { ValueRealizationDashboard } from '../ValueRealizationDashboard';
 
@@ -28,7 +29,7 @@ describe('ValueRealizationDashboard', () => {
         // Reviewed before review records existed: flags only, no record.
         { ...cleanBurn, postLaunchReviewComplete: true, hitRateMet: true },
         { ...cleanBurn, id: 'proj-launched', name: 'Launched With Record', postLaunchReviewComplete: true, hitRateMet: false },
-        { ...cleanBurn, id: 'proj-due', name: 'Review Due', postLaunchReviewComplete: false, hitRateMet: undefined },
+        applyPatch({ ...cleanBurn, id: 'proj-due', name: 'Review Due', postLaunchReviewComplete: false }, { hitRateMet: undefined }),
       ],
     });
   });

@@ -494,6 +494,23 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(await dal.postLaunchReviews.get(postLaunchReviewA.id)).toBeNull();
   });
 
+  it('round-trips a post-launch review with only its required fields', async () => {
+    const { dal } = harness;
+    const minimal: PostLaunchReview = {
+      id: 'contract-post-launch-minimal',
+      projectId: projectA.id,
+      metFinancialObjectives: true,
+      reviewedBy: 'Alice Director',
+      reviewedAt: '2026-04-10T00:00:00.000Z',
+      createdAt: '2026-04-10T00:00:00.000Z',
+      updatedAt: '2026-04-10T00:00:00.000Z',
+    };
+
+    await dal.projects.bulkCreate([clone(projectA)]);
+    await dal.postLaunchReviews.create(clone(minimal));
+    expect(normalizePostLaunchReview(await dal.postLaunchReviews.get(minimal.id))).toEqual(normalizePostLaunchReview(minimal));
+  });
+
   it('round-trips the portfolio singleton', async () => {
     const { dal } = harness;
 

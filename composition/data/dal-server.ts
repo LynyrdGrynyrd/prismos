@@ -47,6 +47,11 @@ function nowMs(): number {
   return Date.now();
 }
 
+/** Drops keys whose value is undefined: a stored record has no undefined fields. */
+function definedOnly(raw: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(raw).filter(([, value]) => value !== undefined));
+}
+
 // ---------------------------------------------------------------------------
 // Row → domain mappers
 // ---------------------------------------------------------------------------
@@ -163,7 +168,7 @@ function rowToPostLaunchReview(row: PostLaunchRow): PostLaunchReview | null {
     createdAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
     updatedAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
   };
-  const result = PostLaunchReviewSchema.safeParse(raw);
+  const result = PostLaunchReviewSchema.safeParse(definedOnly(raw));
   if (!result.success) return null;
   return result.data;
 }

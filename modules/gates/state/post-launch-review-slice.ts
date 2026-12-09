@@ -109,9 +109,10 @@ export const createPostLaunchReviewSlice: StateCreator<AppStore, [], [], PostLau
         updated = record;
 
         // If metFinancialObjectives was updated, propagate to the parent project
-        if (patch.metFinancialObjectives !== undefined) {
+        const met = patch.metFinancialObjectives;
+        if (met !== undefined) {
           updatedProject = editProject(state, record.projectId, (project) => {
-            project.hitRateMet = patch.metFinancialObjectives;
+            project.hitRateMet = met;
           });
         }
       }),
@@ -140,7 +141,7 @@ export const createPostLaunchReviewSlice: StateCreator<AppStore, [], [], PostLau
           if (remainingForProject.length === 0) {
             updatedProject = editProject(state, review.projectId, (project) => {
               project.postLaunchReviewComplete = false;
-              project.hitRateMet = undefined;
+              delete project.hitRateMet;
             });
           }
         }

@@ -22,11 +22,8 @@ function makeLocalStorageMock() {
   };
 }
 
-const BASE_PROJECT = {
-  ...DEMO_PROJECTS[0]!,
-  postLaunchReviewComplete: false,
-  hitRateMet: undefined,
-};
+const { hitRateMet: _hitRateMet, ...DEMO_PROJECT } = DEMO_PROJECTS[0]!;
+const BASE_PROJECT = { ...DEMO_PROJECT, postLaunchReviewComplete: false };
 
 const EXISTING_REVIEW: PostLaunchReview = {
   id: 'plr-existing',
@@ -208,12 +205,9 @@ describe('post-launch-review-slice', () => {
       expect.objectContaining({
         id: BASE_PROJECT.id,
         postLaunchReviewComplete: false,
-        hitRateMet: undefined,
       }),
     );
-    expect(useStore.getState().prismProjects[0]).toMatchObject({
-      postLaunchReviewComplete: false,
-      hitRateMet: undefined,
-    });
+    expect(useStore.getState().prismProjects[0]).toMatchObject({ postLaunchReviewComplete: false });
+    expect('hitRateMet' in useStore.getState().prismProjects[0]!).toBe(false);
   });
 });
