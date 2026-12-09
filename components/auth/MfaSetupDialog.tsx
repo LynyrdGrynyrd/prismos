@@ -62,6 +62,10 @@ export function MfaSetupDialog({ open, onOpenChange }: MfaSetupDialogProps) {
     setLoading(true);
     try {
       const result = await authClient.twoFactor.verifyTotp({ code: verifyCode });
+      if (result.error) {
+        toast.error('Invalid code. Try again.');
+        return;
+      }
       const data = result?.data as { backupCodes?: unknown } | undefined;
       if (data?.backupCodes && Array.isArray(data.backupCodes)) {
         setBackupCodes(data.backupCodes as string[]);

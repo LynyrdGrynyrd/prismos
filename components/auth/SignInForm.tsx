@@ -42,10 +42,14 @@ export function SignInForm() {
   async function onSubmit(data: SignInFormData) {
     setIsLoading(true);
     try {
-      await authClient.signIn.email({
+      const { error } = await authClient.signIn.email({
         email: data.email,
         password: data.password,
       });
+      if (error) {
+        toast.error(error.message ?? 'Sign in failed. Check your credentials.');
+        return;
+      }
       const callbackUrl = searchParams.get('callbackUrl') ?? '/';
       router.push(callbackUrl);
     } catch {
@@ -57,7 +61,11 @@ export function SignInForm() {
 
   async function signInWithPasskey() {
     try {
-      await authClient.signIn.passkey();
+      const { error } = await authClient.signIn.passkey();
+      if (error) {
+        toast.error(error.message ?? 'Passkey authentication failed.');
+        return;
+      }
       const callbackUrl = searchParams.get('callbackUrl') ?? '/';
       router.push(callbackUrl);
     } catch {

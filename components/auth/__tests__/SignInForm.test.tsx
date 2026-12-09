@@ -143,6 +143,23 @@ describe('SignInForm', () => {
   });
 
   describe('failed sign-in', () => {
+    // Better Auth's client resolves with { data: null, error } on a 4xx; it does not throw.
+    it('shows the returned error and stays on the page', async () => {
+      mockSearchParamsGet.mockReturnValue(null);
+      mockSignInEmail.mockResolvedValue({
+        data: null,
+        error: { message: 'Invalid email or password', status: 401, statusText: 'UNAUTHORIZED' },
+      });
+      renderForm();
+
+      await fillAndSubmit('user@example.com', 'wrongpassword');
+
+      await waitFor(() => {
+        expect(mockToastError).toHaveBeenCalledWith('Invalid email or password');
+      });
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+
     it('shows error toast on sign-in failure', async () => {
       mockSearchParamsGet.mockReturnValue(null);
       mockSignInEmail.mockRejectedValue(new Error('Invalid credentials'));
@@ -172,6 +189,22 @@ describe('SignInForm', () => {
   });
 
   describe('passkey sign-in', () => {
+    it('shows the returned error and stays on the page', async () => {
+      mockSearchParamsGet.mockReturnValue(null);
+      mockSignInPasskey.mockResolvedValue({
+        data: null,
+        error: { message: 'Authentication cancelled', status: 400, statusText: 'BAD_REQUEST' },
+      });
+      renderForm();
+
+      await userEvent.setup().click(screen.getByRole('button', { name: /passkey/i }));
+
+      await waitFor(() => {
+        expect(mockToastError).toHaveBeenCalledWith('Authentication cancelled');
+      });
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+
     it('redirects to / by default after passkey sign-in', async () => {
       mockSearchParamsGet.mockReturnValue(null);
       mockSignInPasskey.mockResolvedValue({});

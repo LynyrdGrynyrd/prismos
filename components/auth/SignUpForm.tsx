@@ -49,15 +49,19 @@ export function SignUpForm() {
   async function onSubmit(data: SignUpFormData) {
     setIsLoading(true);
     try {
-      await authClient.signUp.email({
+      const { error } = await authClient.signUp.email({
         name: data.name,
         email: data.email,
         password: data.password,
         ...(data.inviteToken ? { inviteToken: data.inviteToken } : {}),
       });
+      if (error) {
+        toast.error(error.message ?? 'Sign up failed.');
+        return;
+      }
       router.push('/');
     } catch {
-      toast.error('Sign up failed. The invite token may be invalid or expired.');
+      toast.error('Sign up failed.');
     } finally {
       setIsLoading(false);
     }

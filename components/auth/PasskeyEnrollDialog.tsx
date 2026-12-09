@@ -63,7 +63,11 @@ export function PasskeyEnrollDialog({ open, onOpenChange }: PasskeyEnrollDialogP
   async function registerPasskey() {
     setLoading(true);
     try {
-      await authClient.passkey.addPasskey();
+      const { error } = await authClient.passkey.addPasskey();
+      if (error) {
+        toast.error(error.message ?? 'Passkey registration failed.');
+        return;
+      }
       toast.success('Passkey registered!');
       await refreshPasskeys();
     } catch {
