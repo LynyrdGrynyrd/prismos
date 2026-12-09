@@ -3,9 +3,9 @@
 import { useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { useShallow } from 'zustand/shallow';
-import { PortfolioKpiCards } from '@/components/dashboard/PortfolioKpiCards';
+import { Phase2KpiCards } from '@/components/dashboard/Phase2KpiCards';
 import { useStore } from '@/store';
-import { calculateBucketAllocation, generatePortfolioKpis } from '@/lib/portfolio-analytics';
+import { calculateBucketAllocation } from '@/lib/portfolio-analytics';
 
 function PortfolioPanelSkeleton({ heightClass }: { heightClass: string }) {
   return <div className={`${heightClass} animate-pulse rounded-md bg-muted/50`} />;
@@ -52,17 +52,13 @@ const ProductRoadmapTimeline = dynamic(
 );
 
 export function PortfolioPageContent() {
-  const { prismProjects, prismIdeas, strategicBuckets } = useStore(
+  const { prismProjects, strategicBuckets, npviLookbackYears, portfolioRevenue } = useStore(
     useShallow((state) => ({
       prismProjects: state.prismProjects,
-      prismIdeas: state.prismIdeas,
       strategicBuckets: state.portfolioSettings.strategicBuckets,
+      npviLookbackYears: state.portfolioSettings.npviLookbackYears,
+      portfolioRevenue: state.portfolioRevenue,
     })),
-  );
-
-  const kpis = useMemo(
-    () => generatePortfolioKpis(prismProjects, prismIdeas),
-    [prismProjects, prismIdeas],
   );
 
   const strategicBucketData = useMemo(
@@ -84,7 +80,12 @@ export function PortfolioPageContent() {
         </p>
       </div>
 
-      <PortfolioKpiCards kpis={kpis} />
+      <Phase2KpiCards
+        projects={prismProjects}
+        portfolioRevenue={portfolioRevenue}
+        strategicBuckets={strategicBuckets}
+        npviLookbackYears={npviLookbackYears}
+      />
 
       <div className="rounded-lg border bg-card p-4">
         <h2 className="mb-2 text-lg font-semibold">Strategic Buckets</h2>

@@ -2,7 +2,6 @@
 
 import { useMemo } from 'react';
 import { calculateRdMetrics } from '@/lib/rd-metrics';
-import { detectGridlock } from '@/lib/gridlock';
 import {
   calculatePortfolioBalance,
   calculatePortfolioNpvi,
@@ -12,7 +11,6 @@ import { calculatePortfolioTtm } from '@/lib/time-to-market';
 import { KpiCard } from '@/components/shared/KpiCard';
 import type { KpiCardProps } from '@/components/shared/KpiCard';
 import { CITATIONS } from '@/components/shared/CitationLink';
-import type { GridlockResult } from '@/lib/gridlock';
 import type { RdMetrics } from '@/types/rd-metrics';
 import type { PrismProject } from '@/types/prism-project';
 import type { StrategicBucket } from '@/types/prism-portfolio';
@@ -20,29 +18,20 @@ import type { StrategicBucket } from '@/types/prism-portfolio';
 interface Phase2KpiCardsProps {
   projects: PrismProject[];
   portfolioRevenue: number;
-  gridlockThreshold: number;
   /** Configured strategic buckets — used for the Pipeline Balance KPI. */
   strategicBuckets?: StrategicBucket[];
   /** Lookback window in years for NPVI. Defaults to portfolioSettings.npviLookbackYears via parent. */
   npviLookbackYears?: number;
-  gridlock?: GridlockResult;
   metrics?: RdMetrics;
 }
 
 export function Phase2KpiCards({
   projects,
   portfolioRevenue,
-  gridlockThreshold,
   strategicBuckets = [],
   npviLookbackYears = 5,
-  gridlock: precomputedGridlock,
   metrics: precomputedMetrics,
 }: Phase2KpiCardsProps) {
-  const gridlock = useMemo(
-    () => precomputedGridlock ?? detectGridlock(projects, gridlockThreshold),
-    [precomputedGridlock, projects, gridlockThreshold],
-  );
-
   const metrics = useMemo(
     () => precomputedMetrics ?? calculateRdMetrics(projects, portfolioRevenue, 0),
     [precomputedMetrics, projects, portfolioRevenue],
@@ -64,9 +53,6 @@ export function Phase2KpiCards({
   );
 
   const ttm = useMemo(() => calculatePortfolioTtm(projects), [projects]);
-
-  const gridlockTone: KpiCardProps['tone'] =
-    gridlock.severity === 'critical' ? 'rose' : gridlock.severity === 'warning' ? 'amber' : 'emerald';
 
   const { killRate, hitRate, onTimeGateRate } = metrics;
 
@@ -129,88 +115,80 @@ export function Phase2KpiCards({
   // Slate when no completed launches yet; otherwise emerald (informational, not a pass/fail KPI).
   const ttmTone: KpiCardProps['tone'] = ttm.medianActualDays === null ? 'slate' : 'emerald';
 
+  // A tile with no data is left out: a dash plus setup text tells the reader nothing.
+  const tiles: (KpiCardProps & { key: string })[] = [
+    {
+      key: 'kill',
+      title: 'Kill Rate',
+      value: `${(killRate * 100).toFixed(0)}%`,
+      tone: killRateTone,
+      hint: 'Cooper benchmark: 30-50% kill rate is healthy',
+      citations: CITATIONS.killRate,
+    },
+    ...(hitRate === null
+      ? []
+      : [{
+          key: 'hit',
+          title: 'Hit Rate',
+          value: `${(hitRate * 100).toFixed(0)}%`,
+          tone: hitRateTone,
+          hint: 'Projects meeting financial objectives (Cooper: >50% strong)',
+          citations: CITATIONS.hitRate,
+        }]),
+    ...(onTimeGateRate === null
+      ? []
+      : [{
+          key: 'on-time',
+          title: 'On-Time Gate Rate',
+          value: `${(onTimeGateRate * 100).toFixed(0)}%`,
+          tone: onTimeTone,
+          citations: CITATIONS.onTimeGateRate,
+        }]),
+    ...(!balance.hasBuckets
+      ? []
+      : [{
+          key: 'balance',
+          title: 'Pipeline Balance',
+          value: `${balance.scorePercent}%`,
+          tone: balanceTone,
+          citations: CITATIONS.strategicBuckets,
+        }]),
+    ...(npviPercent === null
+      ? []
+      : [{
+          key: 'npvi',
+          title: 'NPVI',
+          value: `${npviPercent.toFixed(0)}%`,
+          tone: npviTone,
+          hint: `Revenue from products launched in the last ${npviLookbackYears} years (best-in-class: 25-32%)`,
+          citations: CITATIONS.npvi,
+        }]),
+    ...(projectedNpviPercent === null
+      ? []
+      : [{
+          key: 'projected-npvi',
+          title: 'Projected NPVI',
+          value: `${projectedNpviPercent.toFixed(0)}%`,
+          tone: projectedNpviTone,
+          hint: `Active projects launching in the next ${npviLookbackYears} years (best-in-class: 25-32%)`,
+          citations: CITATIONS.projectedNpvi,
+        }]),
+    ...(ttm.medianActualDays === null
+      ? []
+      : [{
+          key: 'ttm',
+          title: 'Median TTM',
+          value: `${ttm.medianActualDays}d`,
+          tone: ttmTone,
+          citations: CITATIONS.ttm,
+        }]),
+  ];
+
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      <KpiCard
-        title="Pipeline Health"
-        value={`${gridlock.activeCount}/${gridlock.threshold}`}
-        tone={gridlockTone}
-        hint={gridlock.message}
-        index={0}
-        citations={CITATIONS.pipelineHealth}
-      />
-      <KpiCard
-        title="Kill Rate"
-        value={`${(killRate * 100).toFixed(0)}%`}
-        tone={killRateTone}
-        hint="Cooper benchmark: 30-50% kill rate is healthy"
-        index={1}
-        citations={CITATIONS.killRate}
-      />
-      <KpiCard
-        title="Hit Rate"
-        value={hitRate === null ? '—' : `${(hitRate * 100).toFixed(0)}%`}
-        tone={hitRateTone}
-        hint="Projects meeting financial objectives (Cooper: >50% strong)"
-        index={2}
-        citations={CITATIONS.hitRate}
-      />
-      <KpiCard
-        title="On-Time Gate Rate"
-        value={onTimeGateRate === null ? '—' : `${(onTimeGateRate * 100).toFixed(0)}%`}
-        tone={onTimeTone}
-        hint="Gates reached on schedule"
-        index={3}
-        citations={CITATIONS.onTimeGateRate}
-      />
-      <KpiCard
-        title="Pipeline Balance"
-        value={balance.hasBuckets ? `${balance.scorePercent}%` : '—'}
-        tone={balanceTone}
-        hint={
-          balance.hasBuckets
-            ? 'Alignment of actual ECV vs strategic-bucket targets'
-            : 'Configure strategic buckets in Settings → Portfolio'
-        }
-        index={4}
-        citations={CITATIONS.strategicBuckets}
-      />
-      <KpiCard
-        title="NPVI"
-        value={npviPercent === null ? '—' : `${npviPercent.toFixed(0)}%`}
-        tone={npviTone}
-        hint={
-          npviPercent === null
-            ? 'Set portfolio revenue in Settings → Portfolio'
-            : `% revenue from products launched in last ${npviLookbackYears} yrs (best-in-class: 25-32%)`
-        }
-        index={5}
-        citations={CITATIONS.npvi}
-      />
-      <KpiCard
-        title="Projected NPVI"
-        value={projectedNpviPercent === null ? '—' : `${projectedNpviPercent.toFixed(0)}%`}
-        tone={projectedNpviTone}
-        hint={
-          projectedNpviPercent === null
-            ? 'Set portfolio revenue + project targetLaunchDates'
-            : `Forward-looking: % from active projects launching in next ${npviLookbackYears} yrs (PrismOS extension)`
-        }
-        index={6}
-        citations={CITATIONS.projectedNpvi}
-      />
-      <KpiCard
-        title="Median TTM"
-        value={ttm.medianActualDays === null ? '—' : `${ttm.medianActualDays}d`}
-        tone={ttmTone}
-        hint={
-          ttm.medianActualDays === null
-            ? 'No completed launches yet — set actualLaunchDate to populate'
-            : `Median creation→launch across ${ttm.completedTtm.length} completed projects`
-        }
-        index={7}
-        citations={CITATIONS.ttm}
-      />
+      {tiles.map(({ key, ...tile }, index) => (
+        <KpiCard key={key} {...tile} index={index} />
+      ))}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { Card, CardContent } from '@/components/ui/card';
 import { CitationLink, type Citation } from './CitationLink';
@@ -11,8 +12,8 @@ export interface KpiCardProps {
   value: string | number;
   /** Color tone for the left-border accent. */
   tone: 'indigo' | 'emerald' | 'amber' | 'rose' | 'slate';
-  /** Optional hint text shown below the value. */
-  hint?: string;
+  /** Optional line below the value: a benchmark or a status that needs attention. */
+  hint?: ReactNode;
   /** Stagger index for card-rise animation delay. */
   index?: number;
   /** Optional citations surfaced as a 📖 affordance next to the title. */

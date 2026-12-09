@@ -5,14 +5,11 @@ import dynamic from 'next/dynamic';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/store';
 import { generatePortfolioKpis } from '@/lib/portfolio-analytics';
-import { calculateRdMetrics } from '@/lib/rd-metrics';
 import { detectGridlock } from '@/lib/gridlock';
-import { isActiveProject } from '@/lib/project-lifecycle';
 import { SectionErrorBoundary } from '@/components/shared/error-boundary';
 import { DemoDataBanner } from '@/components/dashboard/DemoDataBanner';
 import { EmptyStateActions } from '@/components/tour/EmptyStateActions';
 import { PortfolioKpiCards } from '@/components/dashboard/PortfolioKpiCards';
-import { Phase2KpiCards } from '@/components/dashboard/Phase2KpiCards';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { SectionHeader } from '@/components/shared/SectionHeader';
 
@@ -59,8 +56,6 @@ export function PrismDashboard() {
     prismProjects,
     prismIdeas,
     strategicBuckets,
-    npviLookbackYears,
-    portfolioRevenue,
     gridlockThreshold,
   } = useStore(
     useShallow((state) => ({
@@ -68,8 +63,6 @@ export function PrismDashboard() {
       prismProjects: state.prismProjects,
       prismIdeas: state.prismIdeas,
       strategicBuckets: state.portfolioSettings?.strategicBuckets ?? [],
-      npviLookbackYears: state.portfolioSettings?.npviLookbackYears ?? 5,
-      portfolioRevenue: state.portfolioRevenue,
       gridlockThreshold: state.gridlockThreshold,
     })),
   );
@@ -86,16 +79,10 @@ export function PrismDashboard() {
     () => generatePortfolioKpis(filteredProjects, prismIdeas),
     [filteredProjects, prismIdeas],
   );
-  const phase2Metrics = useMemo(
-    () => calculateRdMetrics(prismProjects, portfolioRevenue, 0),
-    [prismProjects, portfolioRevenue],
-  );
   const gridlock = useMemo(
     () => detectGridlock(prismProjects, gridlockThreshold ?? 10),
     [prismProjects, gridlockThreshold],
   );
-  const activeCount = filteredProjects.filter(isActiveProject).length;
-  const typeCount = new Set(filteredProjects.map((project) => project.innovationType).filter(Boolean)).size;
 
   return (
     <div className="space-y-6">
@@ -150,26 +137,15 @@ export function PrismDashboard() {
             projects={filteredProjects}
             ideas={prismIdeas}
             kpis={portfolioKpis}
+            gridlock={gridlock}
           />
         </div>
-      </SectionErrorBoundary>
-
-      <SectionErrorBoundary fallbackLabel="Phase 2 KPI Cards">
-        <Phase2KpiCards
-          projects={prismProjects}
-          portfolioRevenue={portfolioRevenue}
-          gridlockThreshold={gridlockThreshold}
-          strategicBuckets={strategicBuckets}
-          npviLookbackYears={npviLookbackYears}
-          gridlock={gridlock}
-          metrics={phase2Metrics}
-        />
       </SectionErrorBoundary>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="border-border/60 shadow-sm">
           <CardHeader>
-            <SectionHeader title="Stage Funnel" badge={`${activeCount} active`} />
+            <SectionHeader title="Stage Funnel" />
           </CardHeader>
           <CardContent>
             <SectionErrorBoundary fallbackLabel="Stage Funnel Chart">
@@ -180,7 +156,7 @@ export function PrismDashboard() {
 
         <Card className="border-border/60 shadow-sm">
           <CardHeader>
-            <SectionHeader title="Innovation Mix" badge={`${typeCount} types`} />
+            <SectionHeader title="Innovation Mix" />
           </CardHeader>
           <CardContent>
             <SectionErrorBoundary fallbackLabel="Innovation Type Chart">
@@ -195,7 +171,7 @@ export function PrismDashboard() {
 
       <Card id="tour-bubble-chart" className="border-border/60 shadow-sm">
         <CardHeader>
-          <SectionHeader title="Portfolio Map" badge={`${filteredProjects.length} projects`} />
+          <SectionHeader title="Portfolio Map" />
         </CardHeader>
         <CardContent>
           <SectionErrorBoundary fallbackLabel="Portfolio Bubble Chart">

@@ -38,7 +38,7 @@ describe('PortfolioKpiCards', () => {
     expect(screen.getByText('Active Projects')).toBeInTheDocument();
     expect(screen.getByText('Total Pipeline Value')).toBeInTheDocument();
     expect(screen.getByText('Average Ps')).toBeInTheDocument();
-    expect(screen.getByText('High Risk')).toBeInTheDocument();
+    expect(screen.getByText('High Risk (Ps < 40%)')).toBeInTheDocument();
     expect(screen.getByText('Pending Ideas')).toBeInTheDocument();
   });
 
@@ -60,10 +60,27 @@ describe('PortfolioKpiCards', () => {
     render(<PortfolioKpiCards projects={projects as never} ideas={ideas as never} />);
 
     // 1 high risk project (Ps=30) — find within the High Risk card
-    const highRiskTitle = screen.getByText('High Risk');
+    const highRiskTitle = screen.getByText('High Risk (Ps < 40%)');
     const card = highRiskTitle.closest('[class*="card"]');
     expect(card).toBeInTheDocument();
     // The value "1" should be present in the card
     expect(card?.textContent).toContain('1');
+  });
+
+  it('warns on the Active tile only when the portfolio is over capacity', () => {
+    const base = { activeCount: 6, threshold: 10, isGridlocked: false, severity: 'ok' as const, message: '' };
+    const { rerender } = render(
+      <PortfolioKpiCards projects={projects as never} ideas={ideas as never} gridlock={base} />,
+    );
+    expect(screen.queryByText(/over capacity/i)).not.toBeInTheDocument();
+
+    rerender(
+      <PortfolioKpiCards
+        projects={projects as never}
+        ideas={ideas as never}
+        gridlock={{ ...base, activeCount: 13, isGridlocked: true, severity: 'critical' }}
+      />,
+    );
+    expect(screen.getByText(/over capacity: 13\/10/i)).toBeInTheDocument();
   });
 });
