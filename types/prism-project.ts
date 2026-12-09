@@ -388,7 +388,7 @@ export type ProjectCharter = z.infer<typeof ProjectCharterSchema>;
  * - processVariant: gates and criteria differ per variant.
  * - trackType: TD track has different gate criteria than commercial.
  *
- * @see CLAUDE.md "Key Data Model Fields" table.
+ * @see AGENTS.md "Key fields" table.
  */
 export const PrismProjectSchema = z.object({
   id: z.string(),
@@ -400,7 +400,7 @@ export const PrismProjectSchema = z.object({
   /**
    * Current gate number (1-5).
    * This field determines which ECV formula applies — do NOT ignore.
-   * See CLAUDE.md Gate-Specific ECV table.
+   * See the gate table in AGENTS.md "Numbers that must be right".
    */
   gateNumber: z.number().int().min(1).max(5),
   innovationType: InnovationTypeSchema,

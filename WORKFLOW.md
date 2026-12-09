@@ -91,8 +91,8 @@ No description provided.
 
 Read these before editing:
 
-1. `AGENTS.md` for PrismOS agent workflow rules.
-2. `CLAUDE.md` for architecture, domain constraints, and coding standards.
+1. `AGENTS.md` for workflow, architecture, domain constraints, and coding standards (`CLAUDE.md` imports it).
+2. `GLOSSARY.md` and `docs/reference/architecture-map.md` when the issue touches unfamiliar terms or code.
 3. `docs/agent-harness.md` for validation and handoff rules.
 4. `docs/symphony.md` for the Linear/Symphony state model.
 5. Any issue-specific acceptance criteria, validation, or test plan.
@@ -106,7 +106,7 @@ Read these before editing:
 - Record the environment stamp in the workpad: `<host>:<absolute-workdir>@<short-sha>`.
 - Before code edits, record a concrete reproduction or baseline signal in the workpad.
 - Use feature-local helpers before adding shared abstractions.
-- For PRISM, ECV, Ps/Pc, scoring UI, and financial formulas, follow `CLAUDE.md` exactly.
+- For PRISM, ECV, Ps/Pc, scoring UI, and financial formulas, follow `AGENTS.md` exactly.
 
 ## Status Flow
 

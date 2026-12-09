@@ -6,15 +6,15 @@ This repo is set up for unattended or semi-attended Codex work. The harness is t
 
 Read these in order before code edits:
 
-1. `AGENTS.md` for scope, delegation, and documentation rules.
-2. `CLAUDE.md` for domain constraints and architecture.
+1. `AGENTS.md` for workflow, domain constraints and architecture (`CLAUDE.md` imports it).
+2. `GLOSSARY.md` and `docs/reference/architecture-map.md` for terms and code layout.
 3. The assigned issue and any acceptance criteria.
 4. Nearby docs for the touched area, especially `docs/architecture/`, `docs/reference/`, and `docs/research/index.md` when domain research matters.
 
 ## Required Gates
 
 - `npm run harness:workflow` validates the Symphony contract.
-- `npm run verify:fast` runs lint, typecheck, and unit tests.
+- `npm run verify:fast` runs lint, the docs path check, typecheck, and unit tests.
 - `npm run verify` adds the production build.
 - `npm run test:e2e` runs Playwright.
 - `npm run verify:full` runs all local gates.
@@ -52,5 +52,5 @@ When an issue is explicitly in `Merging`, an agent may land the PR only after hu
 - Never print or commit secrets.
 - Use environment variable names only: `LINEAR_API_KEY`, `SYMPHONY_WORKSPACE_ROOT`, deployment tokens, database URLs, and auth secrets stay outside the repo.
 - Do not broaden scope silently. File or propose a follow-up issue for out-of-scope improvements.
-- Preserve Cooper formula citations and PrismOS domain rules from `CLAUDE.md`.
+- Preserve Cooper formula citations and PrismOS domain rules from `AGENTS.md`.
 - Keep feature-local behavior local unless multiple live call sites justify a shared abstraction.

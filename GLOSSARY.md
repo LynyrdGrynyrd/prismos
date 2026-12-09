@@ -1,0 +1,55 @@
+# Glossary
+
+Terms as PrismOS uses them. Formulas are in `docs/reference/prism-formulas.md`; the code in `lib/` is the source of truth.
+
+## Process
+
+- **Stage**: where a project's work is: discovery, scoping, business-case, development, testing, launch, post-launch (`StageGateStage` in `types/prism-project.ts`).
+- **Gate**: the decision point before a stage, numbered 1 to 5. A project's `gateNumber` picks its ECV formula. A stage change moves the gate (`settleProject` in `lib/project-lifecycle.ts`); otherwise the stored gate stands.
+- **Stage-gate process**: Cooper's idea-to-launch process. "Stage-Gate" is a registered trademark, so write it lowercase in UI copy.
+- **Gate review**: a recorded decision at a gate: go, kill, hold or recycle (`types/gate-review.ts`).
+- **Recycle**: send a project back to an earlier stage.
+- **Process variant** (`processVariant`): full (5 gates), lite (3), xpress (1) or td (technology development, 4). Gate criteria differ per variant (`components/prism/canvas-validation.ts`).
+- **Track** (`trackType`): commercial or technology-development.
+- **Status**: active, on-hold, red-flag (escalated between gates), killed, completed. Killing or completing records the date, and leaving that status clears it.
+- **TRL**: Technology Readiness Level, a number from 1 to 9.
+- **Canvas / charter**: the project brief and charter, checked for completeness at each gate.
+
+## PRISM scoring
+
+- **PRISM**: Cooper's scorecard for predicting new-product success: 7 criteria and 20 sub-factors (`types/prism-criteria.ts`).
+- **Evaluation**: one scoring session on a project. It has raters, and each rater scores every sub-factor out of 10 with discrete buttons, never a slider.
+- **Debate zone**: a criterion where raters disagree (σ above 1.5, a PrismOS convention). It goes on the discussion agenda.
+- **PRISM score**: the weighted total, from 0 to 100.
+
+## Probabilities
+
+- **Ps**: probability of overall success. PRISM scoring estimates it from the PRISM score (an approximation: Cooper has not published his algorithm). The financials derive it as `Pc × Pt`.
+- **Pc**: probability of commercial success, given technical success. An input to ECV. Never put Ps where Pc belongs: that is a 2× ECV error.
+- **Pt**: probability of technical success, `Pd × Pv`.
+- **Pd, Pv, Pf**: probability that development, validation and feasibility succeed.
+
+## Value
+
+- **S / PV**: present value of the project's cash flows at the discount rate.
+- **C, V, D, F**: commercialization, validation, development and feasibility costs.
+- **ECV**: Expected Commercial Value, the risk-adjusted value of the project. The formula depends on the gate. There is none at Gate 1 (`null`).
+- **PI**: productivity index, `ECV / resourcesRemaining`. It ranks projects for funding.
+- **resourcesRemaining**: the investment still to be made, not the total budget.
+- **NPVI**: New Product Vitality Index, the share of annual sales from products launched in the last N years.
+- **Strategic buckets**: named targets for how the portfolio splits (for example 70% incremental). A project counts toward the bucket whose name matches its innovation type, and the actual share is measured in ECV.
+- **Innovation type**: incremental, adjacent, transformational or radical.
+- **Fuzzy pay-off (FPOM)**: real-option value from pessimistic, most-likely and optimistic NPVs (Collan et al., 2009).
+- **Monte Carlo ECV**: ECV simulated over probability distributions. Only summary statistics (P10, P50, P90 and others) are stored.
+
+## Portfolio
+
+- **Scenario**: a what-if selection of projects, scored against a budget. The optimizers rank by PI and skip projects without an ECV.
+- **Post-launch review**: projected versus actual results after launch. It sets the project's hit-rate flag.
+- **Demo portfolio**: 8 projects seeded on first visit (`data/demo-portfolio.ts`). Robo-Crop carries Cooper's published PRISM scores. Robo-Picker is the ECV fixture: $1,112,500 at Gate 3.
+
+## Code
+
+- **DAL**: data-access layer (`lib/dal.ts`), the only way slices load and save. localStorage mode is the default; DB mode (Drizzle and libsql) is experimental.
+- **Slice**: one Zustand store module in `store/`.
+- **Settle**: apply the rules that hold after any project edit (`settleProject`).

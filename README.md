@@ -8,7 +8,7 @@ PrismOS turns Cooper's published research — the PRISM scoring model (RTM 2025)
 
 > Try it locally with the Robo-Crop case study (from Cooper's RTM 2025 paper) pre-loaded — the math is verifiable line-by-line against the published example.
 
-![PrismOS Dashboard](docs/screenshots/dashboard.png)
+![PrismOS Dashboard](docs/screenshots/prismos-02-dashboard.png)
 
 ## Key Features
 

@@ -1,66 +1,53 @@
-# PRISM Calculation Formulas — Verified Reference
+# PRISM, Ps, ECV and PI formulas
 
-> Verified against the original AI-PRISM source app (not published — local dev reference only).
-> Status: **Zero discrepancies** between source app and InnovationOS spec.
+The code is the source of truth. Each function cites its Cooper source in JSDoc.
 
-## 7 Criteria & Weights (total = 10.0)
+- Scoring and Ps: `lib/prism-calculator.ts`
+- PV, ECV and PI: `lib/financial-calculator.ts` (`calculateAllFinancials` derives them all for a gate)
+- Criteria, weights and sub-weights: `types/prism-criteria.ts`
+- The default Ps model: `DEFAULT_PS_MODEL` in `data/constants.ts`
 
-| ID | Criterion | Weight |
-|-|-|-|
-| PA | Product Advantage | 2.8 |
-| MA | Market Attractiveness | 1.8 |
-| LMS | Leverages Marketing Strengths | 1.4 |
-| LTS | Leverages Technology Strengths | 1.4 |
-| CNL | Customer Need Level | 1.4 |
-| TF | Technical Feasibility | 0.8 |
-| EF | Environmental Factors | 0.4 |
+Terms are defined in [GLOSSARY.md](../../GLOSSARY.md).
 
-Each criterion has 2-3 sub-factors with individual sub-weights (e.g., PA = [4, 3, 3]).
+## PRISM score
 
-## Scoring
+- 7 criteria and 20 sub-factors. The criterion weights sum to 10.
+- A sub-factor's score is the mean over raters.
+- A criterion's score (0 to 10) weights its sub-factor scores by their sub-weights.
+- Total score = Σ (criterion score × criterion weight), so it runs from 0 to 100.
 
-- Sub-factor scores: **0-10** (integer or decimal)
-- Multi-rater: **Simple arithmetic mean** of all rater scores per sub-factor
-- Main score per criterion: weighted average of sub-factor scores using sub-weights
+## Ps from the PRISM score
 
-## Formulas
+Ps (%) interpolates the total score over the `DEFAULT_PS_MODEL` lookup table: 11 published observations plus a 5% floor and a 95% ceiling. Settings can switch to a linear fallback, `Ps = clamp(0, 100, 1.2255 × score − 22.56)`. The older AI-PRISM coefficients are deprecated, and lint rejects them in code. See `docs/research/14-ps-reconstruction.md`.
 
-### totalScore
-```
-totalScore = Σ(criterion.mainScore × criterion.weight)
-```
+Cooper has not published his algorithm, so the UI shows this disclaimer near every Ps: "Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed."
 
-### Ps (Probability of Success)
-```
-Ps = max(0, min(100, 1.29 × totalScore - 27.61))
-```
-Regression coefficients: slope = 1.29, intercept = 27.61
+## Present value
 
-### PV (Present Value)
-```
-PV = Σ(cashFlow[i] / (1 + rate)^year[i])
-```
-Where `rate = discountRate / 100`
+`PV = Σ amount / (1 + r)^year`. The rate `r` is a decimal (0.05 means 5%), and year 0 is the launch year. PV is the S in the ECV formulas.
 
-### ECV (Expected Commercial Value)
-```
-ECV = (Ps / 100) × PV - (developmentCost + commercializationCost)
-```
+## ECV by gate
 
-## Edge Cases
+Inputs: Pc, Pd, Pv, Pf, and the costs C (commercialization), V (validation), D (development) and F (feasibility). Derived: `Pt = Pd × Pv` and `Ps = Pc × Pt`.
 
-| Condition | Behavior |
+| Gate | ECV |
 |-|-|
-| Zero raters | Returns existing calculations unchanged |
-| No cash flows | PV = 0, ECV = -(devCost + commCost) |
-| All scores = 0 | totalScore = 0, Ps = 0, ECV = -costs |
-| Weights ≠ 10 | Console warning logged, no crash |
+| 5 | `S × Pc − C` |
+| 4 | `S × Pc × Pv − C × Pv − V` |
+| 3 | `S × Ps − C × Pt − V × Pd − D` |
+| 2 | `S × Ps × Pf − C × Pt × Pf − V × Pd × Pf − D × Pf − F` |
+| 1 | none: `null`, and the PRISM scorecard stands alone |
 
-## Source Files
+## Productivity index
 
-> **Note:** These paths refer to the original AI-PRISM source app, not to PrismOS.
-> All logic below has been ported into the PrismOS codebase.
+`PI = ECV / resourcesRemaining`, the investment still to be made (not the total budget). There is no PI at Gate 1.
 
-- Constants: `AI-PRISM/src/lib/constants.ts` (criteria, weights, sub-weights)
-- Calculations: `AI-PRISM/src/lib/utils.ts` (lines 6-55)
-- Validation: `AI-PRISM/src/lib/schemas.ts` (Zod schemas, 0-10 range)
+## Worked check: Robo-Picker at Gate 3
+
+S = $8,000,000, Pc = 0.60, Pd = 0.625, Pv = 0.80, C = $500,000, V = $700,000, D = $600,000.
+
+- Pt = 0.625 × 0.80 = 0.50, and Ps = 0.60 × 0.50 = 0.30
+- ECV = 8,000,000 × 0.30 − 500,000 × 0.50 − 700,000 × 0.625 − 600,000 = **$1,112,500**
+- PI = 1,112,500 / 1,800,000 ≈ 0.62
+
+The mandatory test fixture in `lib/__tests__/financial-calculator.test.ts` pins this result.
