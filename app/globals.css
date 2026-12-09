@@ -163,7 +163,7 @@
     --muted-foreground: 215 16% 43%;  /* darker than slate-500: AA (4.5:1) on every light surface */
     --accent: 38 92% 50%;             /* amber-500 #f59e0b */
     --accent-foreground: 213 53% 20%;
-    --destructive: 347 77% 50%;       /* rose-600 #e11d48 */
+    --destructive: 347 77% 44%;       /* #c71a3f: text and white-on-fill AA (app/__tests__/destructive-contrast.test.ts) */
     --destructive-foreground: 0 0% 100%;
     --border: 214 32% 91%;
     --input: 214 32% 91%;
@@ -221,8 +221,8 @@
     --muted-foreground: 215 20% 60%;   /* readable muted text */
     --accent: 38 92% 50%;              /* amber-500 */
     --accent-foreground: 220 30% 7%;
-    --destructive: 0 72% 55%;          /* softer red for dark bg */
-    --destructive-foreground: 0 0% 100%;
+    --destructive: 0 72% 64%;          /* #e56161: light enough for red text, so the fill takes dark ink */
+    --destructive-foreground: 220 30% 7%;
     --border: 220 20% 18%;             /* subtle but visible borders */
     --input: 220 20% 18%;
     --ring: 38 92% 50%;
