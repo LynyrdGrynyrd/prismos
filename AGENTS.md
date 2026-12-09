@@ -57,9 +57,20 @@ These rules protect financial results. A mistake here is a wrong ECV shown to a 
 
 - **No sliders** for 1-10 judgments: use a discrete button group (report 13; lint rejects `Slider` and range inputs).
 - **Never color alone.** Every status needs a color and an icon. Run `vitest-axe` in component tests; WCAG AA is the floor.
-- **Charts start gray** and use color to highlight what matters, with at most 4-5 hues. Check amber (#F59E0B) contrast on light and dark backgrounds.
 - **No taglines, helper text or secondary labels.** If a screen needs them to make sense, fix the layout.
 - **Tailwind 4 `space-y`** puts `margin-bottom` on every child but the last. An inline child loses its gap, a child's own `mt-*` adds to it, its `mb-*` replaces it, and a hidden last child leaves a gap below. For new layouts use `flex`/`grid` with `gap`. Theme tokens live in `app/globals.css` (there is no `tailwind.config`).
+
+## Charts
+
+Urban Institute and Jonathan Schwabish practice, applied in Recharts 3.
+
+- **Frame every chart** in `ChartFrame` (`components/shared/ChartFrame.tsx`). The title states the finding and is computed from the data ("8 Active, Most in Development", not "Stage Funnel"). Units go in the subtitle or an axis title. Notes only carry method, exclusions or disclaimers. Pass `table` with the chart's numbers.
+- **Start gray, color the point.** Context marks use `--viz-context`; what the title talks about uses `--viz-emphasis`. Status marks use `--viz-warning` or `--viz-critical` and always carry a label. Innovation type uses the one ordinal ramp `INNOVATION_TYPE_COLOR` (`components/shared/chart-colors.ts`); a test fails on a per-chart color map.
+- **Tokens, not theme switches.** Colors come from the `--viz-*` tokens in `app/globals.css`, which define light and dark. Text uses text tokens (`var(--color-foreground)`, `var(--color-muted-foreground)`), never a series color; a label inside a fill uses its `-ink`.
+- **Honest scales.** Bars start at zero. One y-axis, never two. Bubble area, not radius, tracks the value. Ticks are round numbers with units.
+- **Label directly.** Name up to four series at the marks; a legend lists only the series on screen.
+- **Check colors** with the dataviz validator in both themes: marks 3:1 on the card, text 4.5:1.
+- **Recharts 3:** a `ReferenceLine` at a value needs a numeric axis (a category axis drops it). `Customized` gets no scales; render a child that calls `useXAxisScale()` and `useYAxisScale()`.
 
 ## Code rules
 

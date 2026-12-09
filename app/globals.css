@@ -176,6 +176,14 @@
     --viz-transformational-ink: #ffffff;
     --viz-radical: #1a3b66;
     --viz-radical-ink: #ffffff;
+    /* Chart chrome (AGENTS.md "Charts"). Context marks start gray (3.2:1 on the card);
+       emphasis is the one highlight hue. Status marks always carry a label too. */
+    --viz-grid: #e2e8f0;
+    --viz-axis: #cbd5e1;
+    --viz-context: #8492a6;
+    --viz-emphasis: #1e3a5f;
+    --viz-warning: #d97706;
+    --viz-critical: #dc2626;
     --radius: 8px;
     --sidebar-background: 222 47% 24%;
     --sidebar-foreground: 0 0% 100%;
@@ -224,6 +232,12 @@
     --viz-transformational-ink: #0b0b0b;
     --viz-radical: #afd0fe;
     --viz-radical-ink: #0b0b0b;
+    --viz-grid: #263040;
+    --viz-axis: #475569;
+    --viz-context: #64748b;
+    --viz-emphasis: #8dadd9;
+    --viz-warning: #f59e0b;
+    --viz-critical: #ef4444;
     --sidebar-background: 220 30% 10%; /* slightly lighter than background */
     --sidebar-foreground: 213 31% 91%;
     --sidebar-primary: 38 92% 50%;     /* amber nav highlight in dark */
