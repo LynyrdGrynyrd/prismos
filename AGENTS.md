@@ -7,7 +7,7 @@ PrismOS is an open-source (MIT) portfolio tool built on Bob Cooper's published f
 - `GLOSSARY.md`: Ps vs Pc, gates vs stages, ECV, PI and the rest.
 - `docs/reference/architecture-map.md`: which component each route renders, and how data loads and saves.
 - `docs/reference/prism-formulas.md`: every formula, with the Robo-Picker worked check.
-- `docs/research/index.md`: read it first for any research question. Reports are reference material (append cross-references only); the wiki pages in `docs/research/wiki/` are kept current. To ingest new research: save the source to `docs/research/sources/`, write or update the report, add cross-references, update the wiki pages, update `index.md`, and append to `docs/research/log.md`.
+- `docs/research/index.md`: read it first for any research question. Reports are reference material (append cross-references only); the wiki pages in `docs/research/wiki/` are kept current. To ingest new research: save the source to `docs/research/sources/` (PDFs are gitignored: list them in `docs/research/sources/pdfs/INVENTORY.md`), write or update the report, add cross-references, update the wiki pages, update `index.md`, and append to `docs/research/log.md`.
 - History, not instructions: `docs/plans/` and the dated audits in `docs/architecture/`. They may name files that no longer exist.
 
 ## Verify ladder

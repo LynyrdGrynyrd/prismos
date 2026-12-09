@@ -39,8 +39,9 @@ docs/reviews/
 /data/*.db
 /data/*.db-*
 
-# Research source PDFs — too large for git, may have copyright restrictions
-# docs/research/sources/pdfs/*.pdf  # Uncomment to gitignore PDFs when repo goes public
+# Research source PDFs: too large for git, may have copyright restrictions. Earlier commits still
+# hold them; rewrite history before the repo goes public. List new ones in sources/pdfs/INVENTORY.md.
+docs/research/sources/pdfs/*.pdf
 
 .vercel
 test-results/
