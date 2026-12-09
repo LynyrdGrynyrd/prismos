@@ -996,7 +996,6 @@ export const synflowProject: PrismProject = {
     pv: 6900000,
     // Gate 2 ECV formula (approx): heavily negative due to low probabilities and high cost
     ecv: -2980000,
-    productivityIndex: undefined,
   },
   gateDecisions: [
     {

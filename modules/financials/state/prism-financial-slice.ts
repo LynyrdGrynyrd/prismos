@@ -123,7 +123,7 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
 
   clearFuzzyPayoff: (projectId) =>
     updateProject(set, projectId, (project) => {
-      project.financials.fuzzyPayoff = undefined;
+      delete project.financials.fuzzyPayoff;
     }),
 
   updateMonteCarlo: (projectId, stored) => {
@@ -139,6 +139,6 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
 
   clearMonteCarlo: (projectId) =>
     updateProject(set, projectId, (project) => {
-      project.financials.monteCarlo = undefined;
+      delete project.financials.monteCarlo;
     }),
 });

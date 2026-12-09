@@ -87,19 +87,17 @@ export function DistributionConfigForm({
   const handleMin = (v: string) => {
     const min = parseP(v);
     const max = Math.max(min, value.max);
-    const mode = value.type === 'triangular'
-      ? Math.max(min, Math.min(max, value.mode ?? pointEstimate))
-      : undefined;
-    onChange({ ...value, min, max, ...(value.type === 'triangular' ? { mode } : {}) });
+    onChange(value.type === 'triangular'
+      ? { type: 'triangular', min, max, mode: Math.max(min, Math.min(max, value.mode ?? pointEstimate)) }
+      : { type: 'uniform', min, max });
   };
 
   const handleMax = (v: string) => {
     const max = parseP(v);
     const min = Math.min(value.min, max);
-    const mode = value.type === 'triangular'
-      ? Math.max(min, Math.min(max, value.mode ?? pointEstimate))
-      : undefined;
-    onChange({ ...value, min, max, ...(value.type === 'triangular' ? { mode } : {}) });
+    onChange(value.type === 'triangular'
+      ? { type: 'triangular', min, max, mode: Math.max(min, Math.min(max, value.mode ?? pointEstimate)) }
+      : { type: 'uniform', min, max });
   };
 
   const handleMode = (v: string) => {

@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const DistributionConfigSchema = z.object({
   type: z.enum(['triangular', 'uniform']),
   min: z.number().min(0).max(1),
-  mode: z.number().min(0).max(1).optional(), // only for triangular
+  mode: z.number().min(0).max(1).exactOptional(), // only for triangular
   max: z.number().min(0).max(1),
 }).refine(d => d.min <= d.max, { message: 'min must be <= max' })
   .refine(d => d.type !== 'triangular' || (d.mode !== undefined && d.mode >= d.min && d.mode <= d.max), {
@@ -21,14 +21,14 @@ export const MonteCarloConfigSchema = z.object({
   /** Distribution for Pv (validation success probability). */
   pvDistribution: DistributionConfigSchema,
   /** Distribution for Pf (feasibility probability). Only used at Gate 2. */
-  pfDistribution: DistributionConfigSchema.optional(),
+  pfDistribution: DistributionConfigSchema.exactOptional(),
   /** Optional: distribution for sale value S (allow NPV uncertainty too). */
   saleValueDistribution: z.object({
     type: z.enum(['triangular', 'uniform']),
     min: z.number(),
-    mode: z.number().optional(),
+    mode: z.number().exactOptional(),
     max: z.number(),
-  }).optional(),
+  }).exactOptional(),
 });
 export type MonteCarloConfig = z.infer<typeof MonteCarloConfigSchema>;
 

@@ -1,8 +1,6 @@
 import { z } from 'zod';
 import { StoredFuzzyPayoffSchema } from './fuzzy-payoff-schema';
-import type { StoredFuzzyPayoff } from './fuzzy-payoff-schema';
 import { StoredMonteCarloSchema } from './monte-carlo-schema';
-import type { StoredMonteCarlo } from './monte-carlo-schema';
 
 /**
  * Financial model for a PrismOS project.
@@ -88,7 +86,7 @@ export const ProjectFinancialsSchema = z.object({
    * Computed by calculateTechProbability() in modules/financials/model/financial-calculator.ts.
    * Cached here for display and audit.
    */
-  probabilityTechnicalSuccess: z.number().min(0).max(1).optional(),
+  probabilityTechnicalSuccess: z.number().min(0).max(1).exactOptional(),
   /**
    * Ps = Pc × Pt = overall probability of success (DERIVED, not entered).
    * Computed from probabilityCommercialSuccess × probabilityTechnicalSuccess.
@@ -96,7 +94,7 @@ export const ProjectFinancialsSchema = z.object({
    * NOTE: This should match prismCalculations.ps when PRISM has been run.
    * If they diverge, the PRISM value takes precedence for display.
    */
-  probabilityOverallSuccess: z.number().min(0).max(1).optional(),
+  probabilityOverallSuccess: z.number().min(0).max(1).exactOptional(),
 
   // -------------------------------------------------------------------------
   // Resource tracking — PI uses remaining, not total
@@ -116,7 +114,7 @@ export const ProjectFinancialsSchema = z.object({
   // -------------------------------------------------------------------------
 
   /** N = planned number of sprints/iterations. Used only for agile ECV variant. */
-  plannedIterations: z.number().int().min(1).optional(),
+  plannedIterations: z.number().int().min(1).exactOptional(),
 
   // -------------------------------------------------------------------------
   // Derived outputs (computed and cached for display)
@@ -131,82 +129,29 @@ export const ProjectFinancialsSchema = z.object({
    */
   ecv: z.number().nullable(),
   /** Two-factor ECV: ECV = [(PV × Pcs - C) × Pts] - D */
-  ecvTwoFactor: z.number().optional(),
+  ecvTwoFactor: z.number().exactOptional(),
   /** Agile ECV with RM-Factor (N-iteration model). */
-  ecvAgile: z.number().optional(),
+  ecvAgile: z.number().exactOptional(),
   /** Risk-Return ratio: (P × R - C) / C */
-  riskReturnRatio: z.number().optional(),
+  riskReturnRatio: z.number().exactOptional(),
   /**
    * Productivity Index: ECV / resourcesRemaining.
    * Cooper specifies investment YET TO BE MADE, not total budget.
    * Used for portfolio ranking — highest PI projects get priority.
    */
-  productivityIndex: z.number().optional(),
+  productivityIndex: z.number().exactOptional(),
   /** NPVI contribution: % of annual sales from new products launched in last 5 years. */
-  npvi: z.number().optional(),
+  npvi: z.number().exactOptional(),
   /** Planned cost per stage (stage name → planned cost in dollars). */
-  plannedCostByStage: z.record(z.string(), z.number()).optional(),
+  plannedCostByStage: z.record(z.string(), z.number()).exactOptional(),
   /** Actual cost per stage (stage name → actual cost in dollars). */
-  actualCostByStage: z.record(z.string(), z.number()).optional(),
+  actualCostByStage: z.record(z.string(), z.number()).exactOptional(),
   /** Free-text note explaining any budget variance. */
-  budgetVarianceNote: z.string().optional(),
+  budgetVarianceNote: z.string().exactOptional(),
   /** Fuzzy payoff analysis: three-point NPV estimate (pessimistic, most-likely, optimistic). */
-  fuzzyPayoff: StoredFuzzyPayoffSchema.optional(),
+  fuzzyPayoff: StoredFuzzyPayoffSchema.exactOptional(),
   /** Monte Carlo simulation summary: config + P10/P50/P90 (no raw samples stored). */
-  monteCarlo: StoredMonteCarloSchema.optional(),
+  monteCarlo: StoredMonteCarloSchema.exactOptional(),
 });
 
-export interface ProjectFinancials {
-  devCost: number;
-  commercializationCost: number;
-  validationCost: number;
-  feasibilityCost: number;
-  discountRate: number;
-  cashFlows: { year: number; amount: number }[];
-
-  // Probability inputs
-  probabilityFeasibilitySuccess: number;
-  probabilityDevelopmentSuccess: number;
-  probabilityValidationSuccess: number;
-  /**
-   * Pc = probability of commercial success GIVEN technical success (0-1).
-   * ALIAS: Pcs = Pc.
-   * WARNING: Pc ≠ Ps. Do NOT confuse with probabilityOverallSuccess.
-   */
-  probabilityCommercialSuccess: number;
-
-  // Derived probabilities
-  /** Pt = Pd × Pv (DERIVED). */
-  probabilityTechnicalSuccess?: number;
-  /** Ps = Pc × Pt (DERIVED). WARNING: Ps ≠ Pc. */
-  probabilityOverallSuccess?: number;
-
-  // Resource tracking
-  /** Investment yet to be made. PI = ECV / resourcesRemaining. NEVER use total budget. */
-  resourcesRemaining: number;
-  resourcesRemainingUnit: 'dollars' | 'person-days';
-
-  // Agile inputs
-  plannedIterations?: number;
-
-  // Derived outputs
-  pv: number;
-  /** Null at Gate 1 (too early for ECV). */
-  ecv: number | null;
-  ecvTwoFactor?: number;
-  ecvAgile?: number;
-  riskReturnRatio?: number;
-  /** PI = ECV / resourcesRemaining. NEVER divide by total devCost. */
-  productivityIndex?: number;
-  npvi?: number;
-  /** Planned cost per stage (stage name → planned cost in dollars). */
-  plannedCostByStage?: Record<string, number>;
-  /** Actual cost per stage (stage name → actual cost in dollars). */
-  actualCostByStage?: Record<string, number>;
-  /** Free-text note explaining any budget variance. */
-  budgetVarianceNote?: string;
-  /** Fuzzy payoff analysis: three-point NPV estimate (pessimistic, most-likely, optimistic). */
-  fuzzyPayoff?: StoredFuzzyPayoff;
-  /** Monte Carlo simulation summary: config + P10/P50/P90 (no raw samples stored). */
-  monteCarlo?: StoredMonteCarlo;
-}
+export type ProjectFinancials = z.output<typeof ProjectFinancialsSchema>;

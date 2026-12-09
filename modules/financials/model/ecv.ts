@@ -91,36 +91,7 @@ export const EcvSnapshotSchema = z.object({
   }),
 });
 
-export interface EcvSnapshot {
-  gateNumber: number;
-  /** ISO 8601 date when this snapshot was taken. */
-  capturedAt: string;
-  /** ECV value using the gate-specific formula. Null if gate 1 (too early). */
-  ecv: number | null;
-  /** Formula variant used to compute this snapshot. */
-  formulaVariant: EcvFormulaVariant;
-  /** Input values at snapshot time (for audit trail). */
-  inputs: {
-    /** S = payoff (PV of cash flows). */
-    payoff: number;
-    /** Pc = probability of commercial success given technical success. NOT Ps. */
-    probabilityCommercialSuccess: number;
-    /** Pv = probability of validation success. */
-    probabilityValidationSuccess: number;
-    /** Pd = probability of development success. */
-    probabilityDevelopmentSuccess: number;
-    /** Pf = probability of feasibility success. */
-    probabilityFeasibilitySuccess: number;
-    /** C = commercialization cost. */
-    commercializationCost: number;
-    /** V = validation cost. */
-    validationCost: number;
-    /** D = development cost. */
-    devCost: number;
-    /** F = feasibility/scoping cost. */
-    feasibilityCost: number;
-  };
-}
+export type EcvSnapshot = z.output<typeof EcvSnapshotSchema>;
 
 // ---------------------------------------------------------------------------
 // Agile ECV inputs (RM-Factor)
@@ -145,12 +116,7 @@ export const AgileEcvInputsSchema = z.object({
   cost: z.number(),
 });
 
-export interface AgileEcvInputs {
-  plannedIterations: number;
-  reward: number;
-  probability: number;
-  cost: number;
-}
+export type AgileEcvInputs = z.output<typeof AgileEcvInputsSchema>;
 
 export type EcvSnapshotInput = z.infer<typeof EcvSnapshotSchema>;
 export type AgileEcvInputsInput = z.infer<typeof AgileEcvInputsSchema>;
