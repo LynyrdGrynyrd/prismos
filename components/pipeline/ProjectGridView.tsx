@@ -85,7 +85,7 @@ const COLUMN_TOOLTIPS: Record<string, string> = {
 function getLatestCalculations(project: PrismProject): PrismCalculations | null {
   const evals = project.prismEvaluations;
   if (evals.length === 0) return null;
-  return evals[evals.length - 1].calculations;
+  return evals[evals.length - 1]?.calculations ?? null;
 }
 
 function getSortValue(

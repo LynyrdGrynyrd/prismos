@@ -38,7 +38,7 @@ describe('CITATIONS ↔ lib/*.ts JSDoc drift guard', () => {
   it.each(Object.keys(CITATIONS).filter((k) => !SKIP_KEYS.has(k)))(
     'CITATIONS.%s primary source appears in some lib/*.ts JSDoc',
     (key) => {
-      const entries = (CITATIONS as Record<string, readonly { source: string }[]>)[key];
+      const entries = (CITATIONS as Record<string, readonly { source: string }[]>)[key]!;
       expect(entries.length, `${key} should have at least one citation`).toBeGreaterThan(0);
 
       // Match by the most-stable substring: author + year (e.g. "Cooper (2025)" or "IRI (2020)").

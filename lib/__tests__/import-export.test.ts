@@ -117,10 +117,10 @@ describe('exportToJson / importFromJson', () => {
 
     expect(result).not.toBeNull();
     expect(result!.projects).toHaveLength(1);
-    expect(result!.projects[0].id).toBe('proj-1');
-    expect(result!.projects[0].financials.ecv).toBe(1112500);
+    expect(result!.projects[0]!.id).toBe('proj-1');
+    expect(result!.projects[0]!.financials.ecv).toBe(1112500);
     expect(result!.ideas).toHaveLength(1);
-    expect(result!.ideas[0].id).toBe('idea-1');
+    expect(result!.ideas[0]!.id).toBe('idea-1');
     expect(result!.portfolio).not.toBeNull();
     expect(result!.portfolio!.id).toBe('portfolio-1');
   });
@@ -195,9 +195,9 @@ describe('exportToJson / importFromJson', () => {
     const json = exportToJson([project], [], null);
     const result = importFromJson(json);
 
-    expect(result!.projects[0].prismEvaluations).toHaveLength(1);
-    expect(result!.projects[0].prismEvaluations[0].calculations.totalScore).toBe(62.3);
-    expect(result!.projects[0].prismEvaluations[0].calculations.ps).toBe(54.1);
+    expect(result!.projects[0]!.prismEvaluations).toHaveLength(1);
+    expect(result!.projects[0]!.prismEvaluations[0]!.calculations.totalScore).toBe(62.3);
+    expect(result!.projects[0]!.prismEvaluations[0]!.calculations.ps).toBe(54.1);
   });
 
   it('preserves nested gateDecisions inside projects', () => {
@@ -221,9 +221,9 @@ describe('exportToJson / importFromJson', () => {
     const json = exportToJson([project], [], null);
     const result = importFromJson(json);
 
-    expect(result!.projects[0].gateDecisions).toHaveLength(1);
-    expect(result!.projects[0].gateDecisions[0].decision).toBe('go');
-    expect(result!.projects[0].gateDecisions[0].resourcesCommitted).toBe(true);
+    expect(result!.projects[0]!.gateDecisions).toHaveLength(1);
+    expect(result!.projects[0]!.gateDecisions[0]!.decision).toBe('go');
+    expect(result!.projects[0]!.gateDecisions[0]!.resourcesCommitted).toBe(true);
   });
 });
 
@@ -349,20 +349,20 @@ describe('exportProjectsToCsv', () => {
     const csv = exportProjectsToCsv([project]);
     const lines = csv.split('\n');
     // Column positions: productivityIndex is index 14 (0-based)
-    const headers = lines[0].split(',');
+    const headers = lines[0]!.split(',');
     const piIndex = headers.indexOf('productivityIndex');
     expect(piIndex).toBeGreaterThan(-1);
-    const dataRow = lines[1].split(',');
+    const dataRow = lines[1]!.split(',');
     expect(dataRow[piIndex]).toBe('');
   });
 
   it('uses empty string for latestPrismScore and latestPs when no evaluations', () => {
     const project = makeProject({ prismEvaluations: [] });
     const csv = exportProjectsToCsv([project]);
-    const headers = csv.split('\n')[0].split(',');
+    const headers = csv.split('\n')[0]!.split(',');
     const scoreIdx = headers.indexOf('latestPrismScore');
     const psIdx = headers.indexOf('latestPs');
-    const dataRow = csv.split('\n')[1].split(',');
+    const dataRow = csv.split('\n')[1]!.split(',');
     expect(dataRow[scoreIdx]).toBe('');
     expect(dataRow[psIdx]).toBe('');
   });

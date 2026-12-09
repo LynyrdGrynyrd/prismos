@@ -174,11 +174,11 @@ describe('optimizePortfolioMilpScenarioMean (A5 wrapper)', () => {
 describe('projects without an ECV (Gate 1)', () => {
   const [template] = GREEDY_COUNTEREXAMPLE_PROJECTS;
   const gateOne = {
-    ...template,
+    ...template!,
     id: 'p_gate1',
     gateNumber: 1,
     financials: {
-      ...template.financials,
+      ...template!.financials,
       ecv: null,
       resourcesRemaining: 1,
       monteCarlo: {

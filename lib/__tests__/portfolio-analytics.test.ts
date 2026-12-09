@@ -249,7 +249,7 @@ describe('rankByProductivityIndex', () => {
     ];
     const result = rankByProductivityIndex(projects);
     expect(result).toHaveLength(1);
-    expect(result[0].projectId).toBe('p3');
+    expect(result[0]!.projectId).toBe('p3');
   });
 
   it('sorts by PI descending — highest PI ranked #1', () => {
@@ -259,12 +259,12 @@ describe('rankByProductivityIndex', () => {
       makeProject('p3', { ecv: 200, resourcesRemaining: 1000 }),  // PI = 0.2
     ];
     const result = rankByProductivityIndex(projects);
-    expect(result[0].projectId).toBe('p2');
-    expect(result[0].rank).toBe(1);
-    expect(result[1].projectId).toBe('p3');
-    expect(result[1].rank).toBe(2);
-    expect(result[2].projectId).toBe('p1');
-    expect(result[2].rank).toBe(3);
+    expect(result[0]!.projectId).toBe('p2');
+    expect(result[0]!.rank).toBe(1);
+    expect(result[1]!.projectId).toBe('p3');
+    expect(result[1]!.rank).toBe(2);
+    expect(result[2]!.projectId).toBe('p1');
+    expect(result[2]!.rank).toBe(3);
   });
 
   it('null PI (resourcesRemaining=0) ranks last', () => {
@@ -273,9 +273,9 @@ describe('rankByProductivityIndex', () => {
       makeProject('p2', { ecv: 500, resourcesRemaining: 1000 }),  // PI = 0.5
     ];
     const result = rankByProductivityIndex(projects);
-    expect(result[0].projectId).toBe('p2');
-    expect(result[1].projectId).toBe('p1');
-    expect(result[1].pi).toBeNull();
+    expect(result[0]!.projectId).toBe('p2');
+    expect(result[1]!.projectId).toBe('p1');
+    expect(result[1]!.pi).toBeNull();
   });
 
   it('uses cached productivityIndex field when present', () => {
@@ -286,8 +286,8 @@ describe('rankByProductivityIndex', () => {
     ];
     const result = rankByProductivityIndex(projects);
     // p1 should rank first because cached PI=10 > p2 PI=0.5
-    expect(result[0].projectId).toBe('p1');
-    expect(result[0].pi).toBe(10);
+    expect(result[0]!.projectId).toBe('p1');
+    expect(result[0]!.pi).toBe(10);
   });
 
   it('rank field is consecutive 1..N', () => {
@@ -306,10 +306,10 @@ describe('rankByProductivityIndex', () => {
       makeProject('p2', { ecv: 200, resourcesRemaining: 0 }),
     ];
     const result = rankByProductivityIndex(projects);
-    expect(result[0].pi).toBeNull();
-    expect(result[1].pi).toBeNull();
-    expect(result[0].rank).toBe(1);
-    expect(result[1].rank).toBe(2);
+    expect(result[0]!.pi).toBeNull();
+    expect(result[1]!.pi).toBeNull();
+    expect(result[0]!.rank).toBe(1);
+    expect(result[1]!.rank).toBe(2);
   });
 });
 
@@ -549,10 +549,10 @@ describe('buildEcvTimeSeries', () => {
     const series = buildEcvTimeSeries(project);
     expect(series).toHaveLength(2);
     // sorted by gate ascending → gate 2 first
-    expect(series[0].gate).toBe(2);
-    expect(series[0].ecv).toBe(1420);
-    expect(series[1].gate).toBe(3);
-    expect(series[1].ecv).toBe(1791);
+    expect(series[0]!.gate).toBe(2);
+    expect(series[0]!.ecv).toBe(1420);
+    expect(series[1]!.gate).toBe(3);
+    expect(series[1]!.ecv).toBe(1791);
   });
 
   it('skips gate decisions where ecvSnapshot.ecv is null', () => {
@@ -573,7 +573,7 @@ describe('buildEcvTimeSeries', () => {
     const series = buildEcvTimeSeries(project);
     // Gate 1 snapshot has null ecv → skipped; Gate 2 → included
     expect(series).toHaveLength(1);
-    expect(series[0].gate).toBe(2);
+    expect(series[0]!.gate).toBe(2);
   });
 });
 
@@ -594,7 +594,7 @@ describe('generateBubbleChartData', () => {
     ];
     const result = generateBubbleChartData(projects);
     expect(result).toHaveLength(1);
-    expect(result[0].id).toBe('p3');
+    expect(result[0]!.id).toBe('p3');
   });
 
   it('includes active, on-hold, and red-flag projects', () => {
@@ -630,13 +630,13 @@ describe('generateBubbleChartData', () => {
   it('y = ECV from project financials', () => {
     const project = makeProject('p1', { ecv: 1791 });
     const result = generateBubbleChartData([project]);
-    expect(result[0].y).toBe(1791);
+    expect(result[0]!.y).toBe(1791);
   });
 
   it('size = resourcesRemaining', () => {
     const project = makeProject('p1', { ecv: 1000, resourcesRemaining: 2700 });
     const result = generateBubbleChartData([project]);
-    expect(result[0].size).toBe(2700);
+    expect(result[0]!.size).toBe(2700);
   });
 
   it('color maps known status to specific hex values', () => {
@@ -652,8 +652,8 @@ describe('generateBubbleChartData', () => {
   it('stage and innovationType fields are passed through', () => {
     const project = makeProject('p1', { innovationType: 'adjacent' });
     const result = generateBubbleChartData([project]);
-    expect(result[0].stage).toBe('development');
-    expect(result[0].innovationType).toBe('adjacent');
+    expect(result[0]!.stage).toBe('development');
+    expect(result[0]!.innovationType).toBe('adjacent');
   });
 });
 
@@ -798,7 +798,7 @@ describe('projects without an ECV (Gate 1)', () => {
   it('calculateBucketAllocation adds nothing to the bucket ECV', () => {
     const buckets = [makeBucket('inc', 'Incremental', 100)];
     const [bucket] = calculateBucketAllocation([makeProject('a', { ecv: 500 }), gateOne('g1')], buckets);
-    expect(bucket.totalEcv).toBe(500);
+    expect(bucket!.totalEcv).toBe(500);
   });
 
   it('rankByProductivityIndex gives them no PI', () => {

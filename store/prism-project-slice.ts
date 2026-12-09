@@ -166,12 +166,13 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
     set(
       produce((state: PrismProjectSlice) => {
         const idx = state.prismIdeas.findIndex((i) => i.id === id);
-        if (idx === -1) {
+        const existing = state.prismIdeas[idx];
+        if (!existing) {
           console.error(`[prism-project-slice] updatePrismIdea: idea ${id} not found`);
           return;
         }
         const merged = {
-          ...state.prismIdeas[idx],
+          ...existing,
           ...patch,
           updatedAt: new Date().toISOString(),
         };

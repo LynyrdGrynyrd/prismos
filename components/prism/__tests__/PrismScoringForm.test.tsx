@@ -49,7 +49,7 @@ describe('PrismScoringForm', () => {
     render(<PrismScoringForm {...defaultProps} />);
 
     // First criterion's sub-factors should be visible
-    const firstCriterion = PRISM_CRITERIA[0];
+    const firstCriterion = PRISM_CRITERIA[0]!;
     for (const sf of firstCriterion.subFactors) {
       expect(screen.getByText(sf.name)).toBeInTheDocument();
     }
@@ -90,15 +90,15 @@ describe('PrismScoringForm', () => {
     );
 
     // Click score 7 on the first sub-factor's radio group
-    const firstSfLabel = `${PRISM_CRITERIA[0].subFactors[0].name} score`;
+    const firstSfLabel = `${PRISM_CRITERIA[0]!.subFactors[0]!.name} score`;
     const radioGroup = screen.getByRole('radiogroup', { name: firstSfLabel });
     const button7 = within(radioGroup).getByRole('radio', { name: 'Score 7 of 10' });
 
     await user.click(button7);
 
     expect(onScoreChange).toHaveBeenCalledWith(
-      PRISM_CRITERIA[0].id,
-      PRISM_CRITERIA[0].subFactors[0].id,
+      PRISM_CRITERIA[0]!.id,
+      PRISM_CRITERIA[0]!.subFactors[0]!.id,
       7,
     );
   });
@@ -108,8 +108,8 @@ describe('PrismScoringForm', () => {
     render(<PrismScoringForm {...defaultProps} />);
 
     // Second criterion should be collapsed initially
-    const secondCriterion = PRISM_CRITERIA[1];
-    const secondSf = secondCriterion.subFactors[0];
+    const secondCriterion = PRISM_CRITERIA[1]!;
+    const secondSf = secondCriterion.subFactors[0]!;
 
     // Sub-factor should not be visible (collapsed)
     expect(screen.queryByRole('radiogroup', { name: `${secondSf.name} score` })).not.toBeInTheDocument();

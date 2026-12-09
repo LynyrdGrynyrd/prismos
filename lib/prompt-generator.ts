@@ -110,7 +110,7 @@ function getLatestEvaluation(project: PrismProject): PrismEvaluationModel | null
   if (project.prismEvaluations.length === 0) return null;
   return [...project.prismEvaluations].sort(
     (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
-  )[0];
+  )[0] ?? null;
 }
 
 // ---------------------------------------------------------------------------
@@ -562,8 +562,8 @@ Methodology: Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation
  * @see docs/research/03-stage-gate-process.md — gates with teeth 3-layer architecture.
  */
 export function generateGateReviewPrompt(project: PrismProject, gateNumber: number): string {
-  const deliverables = GATE_DELIVERABLES[gateNumber] ?? GATE_DELIVERABLES[3];
-  const keyQuestions = GATE_KEY_QUESTIONS[gateNumber] ?? GATE_KEY_QUESTIONS[3];
+  const deliverables = GATE_DELIVERABLES[gateNumber] ?? GATE_DELIVERABLES[3]!;
+  const keyQuestions = GATE_KEY_QUESTIONS[gateNumber] ?? GATE_KEY_QUESTIONS[3]!;
   const projectCtx = formatProjectContext(project);
 
   const latestEval = getLatestEvaluation(project);

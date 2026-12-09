@@ -45,7 +45,7 @@ describe('FrameworkDetail', () => {
       expect(screen.getByText(framework.name)).toBeInTheDocument();
 
       // Theory content is rendered (check first paragraph)
-      const firstParagraph = framework.theory.split('\n\n')[0];
+      const firstParagraph = framework.theory.split('\n\n')[0]!;
       // Use a substring match since theory can be long
       const matchingParagraphs = screen.getAllByText((_content, element) => {
         return element?.tagName === 'P' && (element.textContent ?? '').includes(firstParagraph.slice(0, 50));
@@ -57,7 +57,7 @@ describe('FrameworkDetail', () => {
 
       // References section is rendered with at least one citation
       expect(screen.getByText(/References/)).toBeInTheDocument();
-      expect(screen.getByText(framework.citations[0].text)).toBeInTheDocument();
+      expect(screen.getByText(framework.citations[0]!.text)).toBeInTheDocument();
 
       // "Try it" button links correctly
       const tryButton = screen.getByText(framework.tryItLabel);

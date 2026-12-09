@@ -52,7 +52,7 @@ export function PrismScoringForm({
   disabled = false,
   portfolioScores = {},
 }: PrismScoringFormProps) {
-  const [openSections, setOpenSections] = useState<string[]>([PRISM_CRITERIA[0].id]);
+  const [openSections, setOpenSections] = useState<string[]>([PRISM_CRITERIA[0]!.id]);
 
   const toggleSection = useCallback((criterionId: string) => {
     setOpenSections((current) =>

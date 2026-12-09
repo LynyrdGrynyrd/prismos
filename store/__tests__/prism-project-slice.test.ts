@@ -161,7 +161,7 @@ describe('prism-project-slice — demo data on first visit', () => {
 
     const projects = useStore.getState().prismProjects;
     expect(projects).toHaveLength(1);
-    expect(projects[0].name).toBe('Test Project Alpha');
+    expect(projects[0]!.name).toBe('Test Project Alpha');
   });
 
   it('re-derives stored financials on load', async () => {
@@ -180,7 +180,7 @@ describe('prism-project-slice — demo data on first visit', () => {
 
     await useStore.getState().loadPrismData();
 
-    const loaded = useStore.getState().prismProjects[0];
+    const loaded = useStore.getState().prismProjects[0]!;
     expect(loaded.financials).toEqual(calculateAllFinancials(stale.financials, 3));
     expect(loaded.financials.ecv).toBeCloseTo(1_112_500, 0);
   });
@@ -223,7 +223,7 @@ describe('prism-project-slice — addPrismProject', () => {
     useStore.getState().addPrismProject(BASE_PROJECT);
 
     expect(useStore.getState().prismProjects).toHaveLength(1);
-    expect(useStore.getState().prismProjects[0].name).toBe('Test Project Alpha');
+    expect(useStore.getState().prismProjects[0]!.name).toBe('Test Project Alpha');
   });
 
   it('calculates financials when adding a project', () => {
@@ -243,7 +243,7 @@ describe('prism-project-slice — addPrismProject', () => {
 
     useStore.getState().addPrismProject(projectWithCashFlows);
 
-    const stored = useStore.getState().prismProjects[0];
+    const stored = useStore.getState().prismProjects[0]!;
     // PV should be computed (not zero)
     expect(stored.financials.pv).toBeGreaterThan(0);
   });
@@ -262,7 +262,7 @@ describe('prism-project-slice — addPrismProject', () => {
 
     const saved = JSON.parse(localStorage._store['prismos-prism-projects'] ?? '[]') as PrismProject[];
     expect(saved).toHaveLength(1);
-    expect(saved[0].name).toBe('Test Project Alpha');
+    expect(saved[0]!.name).toBe('Test Project Alpha');
   });
 });
 
@@ -277,14 +277,14 @@ describe('prism-project-slice — updatePrismProject', () => {
   it('updates project name', () => {
     useStore.getState().updatePrismProject('test-proj-1', { name: 'Updated Name' });
 
-    expect(useStore.getState().prismProjects[0].name).toBe('Updated Name');
+    expect(useStore.getState().prismProjects[0]!.name).toBe('Updated Name');
   });
 
   it('sets updatedAt to a new timestamp after update', () => {
     const original = BASE_PROJECT.updatedAt;
     useStore.getState().updatePrismProject('test-proj-1', { description: 'new desc' });
 
-    expect(useStore.getState().prismProjects[0].updatedAt).not.toBe(original);
+    expect(useStore.getState().prismProjects[0]!.updatedAt).not.toBe(original);
   });
 
   it('re-runs financial calculation when financials field is patched', () => {
@@ -303,7 +303,7 @@ describe('prism-project-slice — updatePrismProject', () => {
 
     useStore.getState().updatePrismProject('test-proj-1', patch);
 
-    const updated = useStore.getState().prismProjects[0];
+    const updated = useStore.getState().prismProjects[0]!;
     expect(updated.financials.pv).toBeGreaterThan(0);
   });
 
@@ -311,13 +311,13 @@ describe('prism-project-slice — updatePrismProject', () => {
     useStore.getState().updatePrismProject('test-proj-1', { gateNumber: 5 });
 
     // ECV formula changes per gate — just ensure the calc ran (no throw)
-    expect(useStore.getState().prismProjects[0].gateNumber).toBe(5);
+    expect(useStore.getState().prismProjects[0]!.gateNumber).toBe(5);
   });
 
   it('moves the gate with a stage change and records when', () => {
     useStore.getState().updatePrismProject('test-proj-1', { stage: 'testing' });
 
-    const updated = useStore.getState().prismProjects[0];
+    const updated = useStore.getState().prismProjects[0]!;
     expect(updated.gateNumber).toBe(4);
     expect(updated.stageChangedAt).toBe(updated.updatedAt);
   });
@@ -327,7 +327,7 @@ describe('prism-project-slice — updatePrismProject', () => {
 
     useStore.getState().updatePrismProject('test-proj-1', { stage: 'business-case', name: 'Renamed' });
 
-    const updated = useStore.getState().prismProjects[0];
+    const updated = useStore.getState().prismProjects[0]!;
     expect(updated.gateNumber).toBe(2);
     expect(updated.stageChangedAt).toBeUndefined();
   });
@@ -337,7 +337,7 @@ describe('prism-project-slice — updatePrismProject', () => {
     useStore.getState().updatePrismProject('nonexistent-id', { name: 'X' });
 
     expect(useStore.getState().prismProjects).toHaveLength(1);
-    expect(useStore.getState().prismProjects[0].name).toBe('Test Project Alpha');
+    expect(useStore.getState().prismProjects[0]!.name).toBe('Test Project Alpha');
     spy.mockRestore();
   });
 });
@@ -363,7 +363,7 @@ describe('prism-project-slice — deletePrismProject', () => {
     useStore.getState().deletePrismProject('test-proj-1');
 
     expect(useStore.getState().prismProjects).toHaveLength(1);
-    expect(useStore.getState().prismProjects[0].id).toBe('proj-2');
+    expect(useStore.getState().prismProjects[0]!.id).toBe('proj-2');
   });
 
   it('is idempotent for unknown IDs (no crash)', () => {
@@ -384,7 +384,7 @@ describe('prism-project-slice — project status transitions', () => {
   it('transitions active → on-hold', () => {
     useStore.getState().updatePrismProject('test-proj-1', { status: 'on-hold' });
 
-    expect(useStore.getState().prismProjects[0].status).toBe('on-hold');
+    expect(useStore.getState().prismProjects[0]!.status).toBe('on-hold');
   });
 
   it('transitions on-hold → killed', () => {
@@ -394,19 +394,19 @@ describe('prism-project-slice — project status transitions', () => {
 
     useStore.getState().updatePrismProject('test-proj-1', { status: 'killed' });
 
-    expect(useStore.getState().prismProjects[0].status).toBe('killed');
+    expect(useStore.getState().prismProjects[0]!.status).toBe('killed');
   });
 
   it('transitions active → red-flag', () => {
     useStore.getState().updatePrismProject('test-proj-1', { status: 'red-flag' });
 
-    expect(useStore.getState().prismProjects[0].status).toBe('red-flag');
+    expect(useStore.getState().prismProjects[0]!.status).toBe('red-flag');
   });
 
   it('transitions active → completed', () => {
     useStore.getState().updatePrismProject('test-proj-1', { status: 'completed' });
 
-    expect(useStore.getState().prismProjects[0].status).toBe('completed');
+    expect(useStore.getState().prismProjects[0]!.status).toBe('completed');
   });
 });
 
@@ -425,7 +425,7 @@ describe('prism-project-slice — idea promotion', () => {
       promotedToProjectId: promotedProjectId,
     });
 
-    const idea = useStore.getState().prismIdeas[0];
+    const idea = useStore.getState().prismIdeas[0]!;
     expect(idea.status).toBe('promoted');
     expect(idea.promotedToProjectId).toBe(promotedProjectId);
   });
@@ -436,7 +436,7 @@ describe('prism-project-slice — idea promotion', () => {
       declineReason: 'Out of strategic scope',
     });
 
-    const idea = useStore.getState().prismIdeas[0];
+    const idea = useStore.getState().prismIdeas[0]!;
     expect(idea.status).toBe('declined');
     expect(idea.declineReason).toBe('Out of strategic scope');
   });
@@ -444,7 +444,7 @@ describe('prism-project-slice — idea promotion', () => {
   it('transitions idea to under-review', () => {
     useStore.getState().updatePrismIdea('test-idea-1', { status: 'under-review' });
 
-    expect(useStore.getState().prismIdeas[0].status).toBe('under-review');
+    expect(useStore.getState().prismIdeas[0]!.status).toBe('under-review');
   });
 });
 
@@ -459,7 +459,7 @@ describe('prism-project-slice — idea CRUD', () => {
     useStore.getState().addPrismIdea(BASE_IDEA);
 
     expect(useStore.getState().prismIdeas).toHaveLength(1);
-    expect(useStore.getState().prismIdeas[0].title).toBe('Bio-degradable packaging');
+    expect(useStore.getState().prismIdeas[0]!.title).toBe('Bio-degradable packaging');
   });
 
   it('updates an idea', () => {
@@ -467,7 +467,7 @@ describe('prism-project-slice — idea CRUD', () => {
 
     useStore.getState().updatePrismIdea('test-idea-1', { title: 'Updated Title' });
 
-    expect(useStore.getState().prismIdeas[0].title).toBe('Updated Title');
+    expect(useStore.getState().prismIdeas[0]!.title).toBe('Updated Title');
   });
 
   it('logs error on updatePrismIdea for missing ID', () => {

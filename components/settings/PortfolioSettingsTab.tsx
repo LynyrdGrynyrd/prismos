@@ -35,7 +35,7 @@ export function PortfolioSettingsTab() {
   const [revenue, setRevenue] = useState(String(portfolioRevenue));
   const [capacity, setCapacity] = useState(String(gridlockThreshold));
 
-  const bucketValues = savedBuckets.map((b) => parseFloat(bucketInputs[b.id]));
+  const bucketValues = savedBuckets.map((b) => parseFloat(bucketInputs[b.id] ?? ''));
   const bucketTotal = bucketValues.reduce((sum, value) => sum + (Number.isNaN(value) ? 0 : value), 0);
   const bucketTotalValid =
     bucketValues.every((value) => value >= 0 && value <= 100) && Math.abs(bucketTotal - 100) < 0.01;
@@ -73,7 +73,7 @@ export function PortfolioSettingsTab() {
     // Write only what changed, so a repeat Save is a no-op.
     if (savedBuckets.some((b, i) => b.targetAllocationPercent !== bucketValues[i])) {
       updateBucketTargets(
-        savedBuckets.map((b, i) => ({ ...b, targetAllocationPercent: bucketValues[i] })),
+        savedBuckets.map((b, i) => ({ ...b, targetAllocationPercent: bucketValues[i]! })),
       );
     }
     if (rate !== portfolioSettings.defaultDiscountRate) updateDiscountRate(rate);

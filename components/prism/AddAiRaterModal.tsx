@@ -74,9 +74,10 @@ type ParseStatus =
 function buildCriterionScores(scores: Record<string, number>): CriterionScore[] {
   return PRISM_CRITERIA.map((criterion) => ({
     criterionId: criterion.id,
-    subFactorScores: criterion.subFactors
-      .filter((sf) => scores[sf.id] !== undefined)
-      .map((sf) => ({ subFactorId: sf.id, score: scores[sf.id] })),
+    subFactorScores: criterion.subFactors.flatMap((sf) => {
+      const score = scores[sf.id];
+      return score === undefined ? [] : [{ subFactorId: sf.id, score }];
+    }),
   })).filter((cs) => cs.subFactorScores.length > 0);
 }
 
@@ -144,7 +145,7 @@ export function AddAiRaterModal({
 
   // --- Tab 2: Manual entry state ---
   const [manualScores, setManualScores] = useState<Record<string, number>>({});
-  const [openAccordions, setOpenAccordions] = useState<string[]>([PRISM_CRITERIA[0].id]);
+  const [openAccordions, setOpenAccordions] = useState<string[]>([PRISM_CRITERIA[0]!.id]);
 
   // Unified scores for live Ps computation
   const activeScores: Record<string, number> = useMemo(() => {

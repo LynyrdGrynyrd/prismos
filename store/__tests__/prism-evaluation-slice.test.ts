@@ -147,17 +147,17 @@ describe('prism-evaluation-slice — createEvaluation', () => {
     useStore.getState().createEvaluation('nonexistent-proj', BASE_EVALUATION);
 
     // Still no evaluations on any project
-    const project = useStore.getState().prismProjects[0];
+    const project = useStore.getState().prismProjects[0]!;
     expect(project.prismEvaluations).toHaveLength(0);
     spy.mockRestore();
   });
 
   it('updates project updatedAt after creating evaluation', () => {
-    const before = useStore.getState().prismProjects[0].updatedAt;
+    const before = useStore.getState().prismProjects[0]!.updatedAt;
 
     useStore.getState().createEvaluation('proj-eval-1', BASE_EVALUATION);
 
-    const after = useStore.getState().prismProjects[0].updatedAt;
+    const after = useStore.getState().prismProjects[0]!.updatedAt;
     expect(after).not.toBe(before);
   });
 });
@@ -174,7 +174,7 @@ describe('prism-evaluation-slice — deleteEvaluation', () => {
   it('removes the evaluation from the project', () => {
     useStore.getState().deleteEvaluation('proj-eval-1', 'eval-1');
 
-    const project = useStore.getState().prismProjects[0];
+    const project = useStore.getState().prismProjects[0]!;
     expect(project.prismEvaluations).toHaveLength(0);
   });
 
@@ -183,7 +183,7 @@ describe('prism-evaluation-slice — deleteEvaluation', () => {
 
     useStore.getState().deleteEvaluation('proj-eval-1', 'nonexistent-eval');
 
-    const project = useStore.getState().prismProjects[0];
+    const project = useStore.getState().prismProjects[0]!;
     expect(project.prismEvaluations).toHaveLength(1);
     spy.mockRestore();
   });
@@ -193,7 +193,7 @@ describe('prism-evaluation-slice — deleteEvaluation', () => {
 
     useStore.getState().deleteEvaluation('nonexistent-proj', 'eval-1');
 
-    const project = useStore.getState().prismProjects[0];
+    const project = useStore.getState().prismProjects[0]!;
     expect(project.prismEvaluations).toHaveLength(1);
     spy.mockRestore();
   });
@@ -213,7 +213,7 @@ describe('prism-evaluation-slice — addPrismRater', () => {
 
     const eval_ = getEvaluation();
     expect(eval_?.raters).toHaveLength(1);
-    expect(eval_?.raters[0].name).toBe('Alice');
+    expect(eval_?.raters[0]!.name).toBe('Alice');
   });
 
   it('prevents duplicate rater IDs (logs warn)', () => {
@@ -344,7 +344,7 @@ describe('prism-evaluation-slice — removePrismRater', () => {
 
     const eval_ = getEvaluation();
     expect(eval_?.raters).toHaveLength(1);
-    expect(eval_?.raters[0].id).toBe('rater-bob');
+    expect(eval_?.raters[0]!.id).toBe('rater-bob');
   });
 
   it('removes the rater score record as well', () => {
@@ -395,7 +395,7 @@ describe('prism-evaluation-slice — setRaterScores', () => {
 
     const eval_ = getEvaluation();
     expect(eval_?.raterScores).toHaveLength(1);
-    expect(eval_?.raterScores[0].raterId).toBe('rater-alice');
+    expect(eval_?.raterScores[0]!.raterId).toBe('rater-alice');
   });
 
   it('replaces an existing rater score record', () => {
@@ -418,7 +418,7 @@ describe('prism-evaluation-slice — setRaterScores', () => {
     const eval_ = getEvaluation();
     // Should still only have one record
     expect(eval_?.raterScores).toHaveLength(1);
-    expect(eval_?.raterScores[0].criterionScores[0].subFactorScores[0].score).toBe(9);
+    expect(eval_?.raterScores[0]!.criterionScores[0]!.subFactorScores[0]!.score).toBe(9);
   });
 
   it('triggers recalculation after setting scores', () => {

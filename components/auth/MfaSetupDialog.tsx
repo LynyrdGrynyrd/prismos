@@ -31,7 +31,7 @@ export function MfaSetupDialog({ open, onOpenChange }: MfaSetupDialogProps) {
   function extractSecret(uri: string): string {
     try {
       const match = uri.match(/secret=([A-Z2-7]+)/i);
-      return match ? match[1] : uri;
+      return match?.[1] ?? uri;
     } catch {
       return uri;
     }

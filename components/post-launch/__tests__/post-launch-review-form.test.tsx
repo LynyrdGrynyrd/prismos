@@ -130,10 +130,10 @@ describe('PostLaunchReviewForm', () => {
     // Revenue fieldset — get inputs by placeholder
     const projInputs = screen.getAllByPlaceholderText('0');
     // projInputs[0] = projected revenue, [1] = actual revenue
-    await user.clear(projInputs[0]);
-    await user.type(projInputs[0], '1000000');
-    await user.clear(projInputs[1]);
-    await user.type(projInputs[1], '1200000');
+    await user.clear(projInputs[0]!);
+    await user.type(projInputs[0]!, '1000000');
+    await user.clear(projInputs[1]!);
+    await user.type(projInputs[1]!, '1200000');
 
     await waitFor(() => {
       expect(screen.getByText('Revenue Variance')).toBeInTheDocument();

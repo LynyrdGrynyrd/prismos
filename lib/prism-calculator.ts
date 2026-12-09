@@ -213,8 +213,9 @@ export function calculatePs(prismScore: number, model: PsModelConfig): number {
     const sorted = [...table].sort((a, b) => a.score - b.score);
 
     // Clamp score to [min, max] of the table before interpolation
-    const minEntry = sorted[0];
-    const maxEntry = sorted[sorted.length - 1];
+    // Non-empty (checked above), so the first and last entries exist.
+    const minEntry = sorted[0]!;
+    const maxEntry = sorted[sorted.length - 1]!;
 
     if (prismScore <= minEntry.score) {
       raw = minEntry.ps;
@@ -226,15 +227,15 @@ export function calculatePs(prismScore: number, model: PsModelConfig): number {
       let hi = sorted.length - 1;
       while (hi - lo > 1) {
         const mid = Math.floor((lo + hi) / 2);
-        if (sorted[mid].score <= prismScore) {
+        if (sorted[mid]!.score <= prismScore) {
           lo = mid;
         } else {
           hi = mid;
         }
       }
       // Linear interpolation between sorted[lo] and sorted[hi]
-      const loEntry = sorted[lo];
-      const hiEntry = sorted[hi];
+      const loEntry = sorted[lo]!;
+      const hiEntry = sorted[hi]!;
       const t = (prismScore - loEntry.score) / (hiEntry.score - loEntry.score);
       raw = loEntry.ps + t * (hiEntry.ps - loEntry.ps);
     }

@@ -81,10 +81,8 @@ export const PrismStageFunnelChart = memo(function PrismStageFunnelChart({
 
     // Active/finding headline per Schwabish guideline 3
     const total = active.length;
-    const heaviest = chartData.reduce(
-      (max, d) => (d.count > max.count ? d : max),
-      chartData[0],
-    );
+    // One entry per stage in STAGE_ORDER, so the list is never empty.
+    const heaviest = chartData.reduce((max, d) => (d.count > max.count ? d : max));
     const hl =
       total === 0
         ? 'No Active Projects'

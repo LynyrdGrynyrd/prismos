@@ -209,7 +209,7 @@ describe('buildHistogram', () => {
     const bins = buildHistogram(samples);
     const nonEmpty = bins.filter(b => b.count > 0);
     expect(nonEmpty).toHaveLength(1);
-    expect(nonEmpty[0].count).toBe(100);
+    expect(nonEmpty[0]!.count).toBe(100);
   });
 
   it('known spread data → correct total bin count and sum', () => {

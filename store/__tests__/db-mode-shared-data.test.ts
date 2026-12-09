@@ -22,14 +22,14 @@ function makeLocalStorageMock() {
 const SCENARIO: Scenario = {
   id: 'sc-db',
   name: 'DB Scenario',
-  includedProjectIds: [DEMO_PROJECTS[0].id],
+  includedProjectIds: [DEMO_PROJECTS[0]!.id],
   createdAt: '2026-04-10T00:00:00.000Z',
   updatedAt: '2026-04-10T00:00:00.000Z',
 };
 
 const GATE_REVIEW: GateReviewRecord = {
   id: 'gr-db',
-  projectId: DEMO_PROJECTS[0].id,
+  projectId: DEMO_PROJECTS[0]!.id,
   gateNumber: 3,
   reviewDate: '2026-04-10T00:00:00.000Z',
   attendees: [],
@@ -42,7 +42,7 @@ const GATE_REVIEW: GateReviewRecord = {
 
 const POST_LAUNCH_REVIEW: PostLaunchReview = {
   id: 'plr-db',
-  projectId: DEMO_PROJECTS[0].id,
+  projectId: DEMO_PROJECTS[0]!.id,
   metFinancialObjectives: true,
   reviewedBy: 'Reviewer',
   reviewedAt: '2026-04-10T00:00:00.000Z',
@@ -67,16 +67,16 @@ function resetStore() {
 function makeMockDal(): DataAccessLayer {
   return {
     projects: {
-      list: vi.fn(async () => [DEMO_PROJECTS[0]]),
-      get: vi.fn(async () => DEMO_PROJECTS[0]),
+      list: vi.fn(async () => [DEMO_PROJECTS[0]!]),
+      get: vi.fn(async () => DEMO_PROJECTS[0]!),
       create: vi.fn(async (project) => project),
       update: vi.fn(async () => undefined),
       delete: vi.fn(async () => undefined),
       bulkCreate: vi.fn(async () => undefined),
     },
     ideas: {
-      list: vi.fn(async () => [DEMO_IDEAS[0]]),
-      get: vi.fn(async () => DEMO_IDEAS[0]),
+      list: vi.fn(async () => [DEMO_IDEAS[0]!]),
+      get: vi.fn(async () => DEMO_IDEAS[0]!),
       create: vi.fn(async (idea) => idea),
       update: vi.fn(async () => undefined),
       delete: vi.fn(async () => undefined),
@@ -148,8 +148,8 @@ describe('DB mode shared-data hydration', () => {
     useStore.getState().loadPostLaunchReviews();
 
     await waitFor(() => {
-      expect(useStore.getState().prismProjects[0]?.id).toBe(DEMO_PROJECTS[0].id);
-      expect(useStore.getState().prismIdeas[0]?.id).toBe(DEMO_IDEAS[0].id);
+      expect(useStore.getState().prismProjects[0]?.id).toBe(DEMO_PROJECTS[0]!.id);
+      expect(useStore.getState().prismIdeas[0]?.id).toBe(DEMO_IDEAS[0]!.id);
       expect(useStore.getState().prismPortfolio?.id).toBe(DEMO_PORTFOLIO.id);
       expect(useStore.getState().gateReviews[0]?.id).toBe(GATE_REVIEW.id);
       expect(useStore.getState().scenarios[0]?.id).toBe(SCENARIO.id);

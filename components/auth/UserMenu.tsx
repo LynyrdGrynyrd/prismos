@@ -22,7 +22,7 @@ export function UserMenu() {
   if (!session?.user) return null;
 
   const { name, email, image } = session.user;
-  const initial = name ? name[0].toUpperCase() : email ? email[0].toUpperCase() : '?';
+  const initial = name ? name.charAt(0).toUpperCase() : email ? email.charAt(0).toUpperCase() : '?';
 
   async function handleSignOut() {
     await authClient.signOut();

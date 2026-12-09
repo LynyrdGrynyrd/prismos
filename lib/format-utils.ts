@@ -50,7 +50,7 @@ export function formatNumberWithCommas(value: number | string | null | undefined
     return '';
   }
 
-  const [whole, fraction] = normalized.split('.');
+  const [whole = '', fraction] = normalized.split('.');
   const formattedWhole = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
   return fraction ? `${formattedWhole}.${fraction}` : formattedWhole;

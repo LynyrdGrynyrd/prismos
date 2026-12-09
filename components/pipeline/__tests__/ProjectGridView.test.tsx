@@ -219,11 +219,11 @@ describe('ProjectGridView', () => {
 
   it('shows -- for ECV and PI at Gate 1, with no trend icon', () => {
     mockProjects.push({
-      ...mockProjects[0],
+      ...mockProjects[0]!,
       id: 'p-gate1',
       name: 'Gate One Project',
       gateNumber: 1,
-      financials: calculateAllFinancials(mockProjects[0].financials, 1),
+      financials: calculateAllFinancials(mockProjects[0]!.financials, 1),
     });
     try {
       render(
@@ -314,14 +314,14 @@ describe('ProjectGridView', () => {
     // Default sort by name asc: Alpha first, Beta second
     const rows = screen.getAllByRole('row');
     // rows[0] is header
-    expect(within(rows[1]).getByText('Alpha Project')).toBeInTheDocument();
-    expect(within(rows[2]).getByText('Beta Project')).toBeInTheDocument();
+    expect(within(rows[1]!).getByText('Alpha Project')).toBeInTheDocument();
+    expect(within(rows[2]!).getByText('Beta Project')).toBeInTheDocument();
 
     // Click Name header to reverse sort
     await user.click(screen.getByText('Name'));
     const rowsAfter = screen.getAllByRole('row');
-    expect(within(rowsAfter[1]).getByText('Beta Project')).toBeInTheDocument();
-    expect(within(rowsAfter[2]).getByText('Alpha Project')).toBeInTheDocument();
+    expect(within(rowsAfter[1]!).getByText('Beta Project')).toBeInTheDocument();
+    expect(within(rowsAfter[2]!).getByText('Alpha Project')).toBeInTheDocument();
   });
 
   it('passes vitest-axe accessibility check', async () => {

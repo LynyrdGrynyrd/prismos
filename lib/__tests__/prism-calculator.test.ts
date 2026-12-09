@@ -59,7 +59,7 @@ function makeRaterScores(raterId: string, criterionScores: Record<string, number
       criterionId: c.id,
       subFactorScores: c.subFactors.map((sf) => ({
         subFactorId: sf.id,
-        score: criterionScores[c.id],
+        score: criterionScores[c.id]!,
       })),
     })),
   };

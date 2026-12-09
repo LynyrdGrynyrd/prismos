@@ -99,8 +99,8 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string): Pri
   const now = new Date().toISOString();
   const projects: PrismProject[] = [];
 
-  for (let i = 0; i < dataLines.length; i++) {
-    const row = parseCsvLine(dataLines[i]);
+  for (const [i, line] of dataLines.entries()) {
+    const row = parseCsvLine(line);
     const lineNum = i + 2; // 1-indexed, accounting for header
 
     const name = row[COLUMNS.name] ?? '';

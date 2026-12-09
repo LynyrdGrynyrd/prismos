@@ -102,7 +102,7 @@ function setupProject(overrides: Partial<PrismProject> = {}) {
 }
 
 function getProject(): PrismProject {
-  return useStore.getState().prismProjects[0];
+  return useStore.getState().prismProjects[0]!;
 }
 
 // ---------------------------------------------------------------------------
@@ -212,7 +212,7 @@ describe('prism-financial-slice — addProjectCashFlow', () => {
 
     useStore.getState().addProjectCashFlow('nonexistent', { year: 1, amount: 100 });
 
-    expect(useStore.getState().prismProjects[0].financials.cashFlows).toHaveLength(0);
+    expect(useStore.getState().prismProjects[0]!.financials.cashFlows).toHaveLength(0);
     spy.mockRestore();
   });
 });
@@ -327,7 +327,7 @@ describe('prism-financial-slice — setCashFlows', () => {
 
     useStore.getState().setCashFlows('nonexistent', [{ year: 1, amount: 100 }]);
 
-    expect(getProject().financials.cashFlows[0].amount).toBe(999);
+    expect(getProject().financials.cashFlows[0]!.amount).toBe(999);
     spy.mockRestore();
   });
 });

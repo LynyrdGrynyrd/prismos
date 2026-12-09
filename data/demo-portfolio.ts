@@ -46,7 +46,11 @@ function cs(
 ): { criterionId: string; subFactorScores: { subFactorId: string; score: number }[] } {
   return {
     criterionId,
-    subFactorScores: subFactorIds.map((id, i) => ({ subFactorId: id, score: scores[i] })),
+    subFactorScores: subFactorIds.map((id, i) => {
+      const score = scores[i];
+      if (score === undefined) throw new Error(`Demo data: ${criterionId} has no score for ${id}`);
+      return { subFactorId: id, score };
+    }),
   };
 }
 
@@ -126,12 +130,13 @@ function lookupPs(score: number): number {
     { score: 92, ps: 90 },
     { score: 100, ps: 95 },
   ];
-  if (score <= table[0].score) return table[0].ps;
-  if (score >= table[table.length - 1].score) return table[table.length - 1].ps;
+  // The table is a non-empty literal, so every index below exists.
+  if (score <= table[0]!.score) return table[0]!.ps;
+  if (score >= table[table.length - 1]!.score) return table[table.length - 1]!.ps;
   for (let i = 1; i < table.length; i++) {
-    if (score <= table[i].score) {
-      const lo = table[i - 1];
-      const hi = table[i];
+    if (score <= table[i]!.score) {
+      const lo = table[i - 1]!;
+      const hi = table[i]!;
       const t = (score - lo.score) / (hi.score - lo.score);
       return lo.ps + t * (hi.ps - lo.ps);
     }

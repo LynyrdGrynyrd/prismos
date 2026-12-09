@@ -23,7 +23,7 @@ function makeLocalStorageMock() {
 }
 
 const BASE_PROJECT = {
-  ...DEMO_PROJECTS[0],
+  ...DEMO_PROJECTS[0]!,
   postLaunchReviewComplete: false,
   hitRateMet: undefined,
 };
@@ -55,16 +55,16 @@ function makeMockDal() {
 
   const dal = {
     projects: {
-      list: vi.fn(async () => [DEMO_PROJECTS[0]]),
-      get: vi.fn(async () => DEMO_PROJECTS[0]),
+      list: vi.fn(async () => [DEMO_PROJECTS[0]!]),
+      get: vi.fn(async () => DEMO_PROJECTS[0]!),
       create: vi.fn(async (project) => project),
       update: projectsUpdate,
       delete: vi.fn(async () => undefined),
       bulkCreate: vi.fn(async () => undefined),
     },
     ideas: {
-      list: vi.fn(async () => [DEMO_IDEAS[0]]),
-      get: vi.fn(async () => DEMO_IDEAS[0]),
+      list: vi.fn(async () => [DEMO_IDEAS[0]!]),
+      get: vi.fn(async () => DEMO_IDEAS[0]!),
       create: vi.fn(async (idea) => idea),
       update: vi.fn(async () => undefined),
       delete: vi.fn(async () => undefined),

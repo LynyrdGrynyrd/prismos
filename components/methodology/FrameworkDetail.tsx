@@ -21,7 +21,7 @@ const CATEGORY_LABEL: Record<string, string> = {
 };
 
 function getKeyInsight(framework: MethodologyFramework): string {
-  const firstSentence = framework.theory.split(/\.\s/)[0];
+  const [firstSentence = framework.theory] = framework.theory.split(/\.\s/);
   return firstSentence.endsWith('.') ? firstSentence : `${firstSentence}.`;
 }
 

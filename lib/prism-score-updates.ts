@@ -26,13 +26,13 @@ export function applyPrismRaterScoreUpdates(
       raterScoreRecord.criterionScores.push(criterionScoreRecord);
     }
 
-    const subFactorIndex = criterionScoreRecord.subFactorScores.findIndex(
+    const subFactorRecord = criterionScoreRecord.subFactorScores.find(
       (record) => record.subFactorId === subFactorId,
     );
-    if (subFactorIndex === -1) {
-      criterionScoreRecord.subFactorScores.push({ subFactorId, score });
+    if (subFactorRecord) {
+      subFactorRecord.score = score;
     } else {
-      criterionScoreRecord.subFactorScores[subFactorIndex].score = score;
+      criterionScoreRecord.subFactorScores.push({ subFactorId, score });
     }
   }
 }

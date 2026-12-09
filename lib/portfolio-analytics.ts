@@ -406,7 +406,7 @@ export function generatePortfolioKpis(
     .map((p) => {
       if (p.prismEvaluations.length === 0) return null;
       const latest = p.prismEvaluations[p.prismEvaluations.length - 1];
-      return latest.calculations?.ps ?? null;
+      return latest?.calculations?.ps ?? null;
     })
     .filter((v): v is number => v !== null);
 

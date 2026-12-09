@@ -90,11 +90,11 @@ function withProjectId(project: PrismProject, id: string, name: string): PrismPr
   };
 }
 
-const projectA = withProjectId(DEMO_PROJECTS[0], 'contract-project-a', 'Contract Project A');
-const projectB = withProjectId(DEMO_PROJECTS[1], 'contract-project-b', 'Contract Project B');
+const projectA = withProjectId(DEMO_PROJECTS[0]!, 'contract-project-a', 'Contract Project A');
+const projectB = withProjectId(DEMO_PROJECTS[1]!, 'contract-project-b', 'Contract Project B');
 
 const ideaA: IdeaModel = {
-  ...clone(DEMO_IDEAS[0]),
+  ...clone(DEMO_IDEAS[0]!),
   id: 'contract-idea-a',
   title: 'Contract Idea A',
   status: 'submitted',

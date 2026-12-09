@@ -23,8 +23,10 @@ const GATE_FORMULAS: Record<Gate, string> = {
   2: 'ECV = S × Ps × Pf − C × Pt × Pf − V × Pd × Pf − D × Pf − F',
 };
 
+type FieldId = 'ecvg-s' | 'ecvg-pc' | 'ecvg-pv' | 'ecvg-pd' | 'ecvg-pf' | 'ecvg-c' | 'ecvg-v' | 'ecvg-d' | 'ecvg-f';
+
 interface FieldConfig {
-  id: string;
+  id: FieldId;
   label: string;
   isCurrency: boolean;
   min: number;
@@ -50,7 +52,7 @@ const FIELDS_BY_GATE: Record<Gate, FieldConfig[]> = {
   2: [FIELD_S, FIELD_PC, FIELD_PD, FIELD_PV, FIELD_PF, FIELD_C, FIELD_V, FIELD_D, FIELD_F],
 };
 
-const DEFAULTS: Record<string, string> = {
+const DEFAULTS: Record<FieldId, string> = {
   'ecvg-s':  '8000000',
   'ecvg-pc': '0.6',
   'ecvg-pv': '0.8',
@@ -107,20 +109,17 @@ function FieldRow({ field, value, onChange }: { field: FieldConfig; value: strin
 
 export function EcvGateCalculator() {
   const [gate, setGate] = useState<Gate>(3);
-  const [values, setValues] = useState<Record<string, string>>(DEFAULTS);
+  const [values, setValues] = useState<Record<FieldId, string>>(DEFAULTS);
 
-  function setValue(id: string, v: string) {
+  function setValue(id: FieldId, v: string) {
     setValues(prev => ({ ...prev, [id]: v }));
   }
 
-  const parsed = useMemo(() => {
-    const result: Record<string, number> = {};
-    for (const [k, v] of Object.entries(values)) {
-      const n = parseFloat(v);
-      result[k] = isNaN(n) ? NaN : n;
-    }
-    return result;
-  }, [values]);
+  const parsed = useMemo(
+    // parseFloat gives NaN for blank or invalid input; the memos below check for it.
+    () => Object.fromEntries(Object.entries(values).map(([id, v]) => [id, parseFloat(v)])) as Record<FieldId, number>,
+    [values],
+  );
 
   const ecv = useMemo(() => {
     const s  = parsed['ecvg-s'];

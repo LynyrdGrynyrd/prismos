@@ -43,14 +43,15 @@ export function sampleDistribution(config: DistributionConfig): number {
 export function percentile(sortedSamples: number[], p: number): number {
   const n = sortedSamples.length;
   if (n === 0) return 0;
-  if (n === 1) return sortedSamples[0];
+  if (n === 1) return sortedSamples[0]!;
 
   const h = (n - 1) * p;
   const lo = Math.floor(h);
   const hi = Math.ceil(h);
   const frac = h - lo;
 
-  return sortedSamples[lo] + frac * (sortedSamples[hi] - sortedSamples[lo]);
+  // p in [0, 1] keeps lo and hi inside the array.
+  return sortedSamples[lo]! + frac * (sortedSamples[hi]! - sortedSamples[lo]!);
 }
 
 /**
@@ -79,7 +80,7 @@ export function buildHistogram(samples: number[], binCount = 30): HistogramBin[]
     const idx = range === 0
       ? 0
       : Math.min(Math.floor((v - min) / width), binCount - 1);
-    bins[idx].count += 1;
+    bins[idx]!.count += 1;
   }
 
   return bins;
