@@ -1,6 +1,6 @@
-import { auth } from '@/lib/auth';
-import type { AuthenticatedUser } from '@/lib/auth-user';
-import { normalizeRole } from '@/lib/auth-user';
+import { auth } from './auth';
+import type { AuthenticatedUser } from './auth-user';
+import { normalizeRole } from './auth-user';
 
 export async function getAuthenticatedUser(headers: Headers): Promise<AuthenticatedUser | null> {
   if (!auth) return null;

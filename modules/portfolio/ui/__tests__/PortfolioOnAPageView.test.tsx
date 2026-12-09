@@ -1,8 +1,8 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PortfolioOnAPageView } from '../PortfolioOnAPageView';
-import { makeProject } from '@/components/prism/__tests__/fixtures/canvas-fixtures';
-import type { PrismProject, StageGateStage } from '@/types/prism-project';
+import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
+import type { PrismProject, StageGateStage } from '@/modules/projects/model';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),

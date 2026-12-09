@@ -10,62 +10,49 @@
  * - IdeaModel status transitions
  * - PRISM_CRITERIA weight sums (criterion = 10, each sub-factor group = 10)
  *
- * @see types/prism-project.ts
- * @see types/prism-evaluation.ts
- * @see types/prism-portfolio.ts
- * @see types/gate.ts
- * @see types/idea-model.ts
- * @see types/ecv.ts
- * @see types/prism-criteria.ts
+ * @see modules/projects/model/prism-project.ts
+ * @see modules/projects/model/prism-evaluation.ts
+ * @see modules/portfolio/model/prism-portfolio.ts
+ * @see modules/projects/model/gate-decision.ts
+ * @see modules/ideas/model/idea-model.ts
+ * @see modules/financials/model/ecv.ts
+ * @see modules/prism/model/prism-criteria.ts
  */
 
 import { describe, it, expect } from 'vitest';
 
 // Schemas
-import {
-  PrismProjectSchema,
-  ProjectFinancialsSchema,
-  PrismProjectStatusSchema,
-  InnovationTypeSchema,
-  ProcessVariantSchema,
-  TrackTypeSchema,
-  StageGateStageSchema,
-  PrismTeamMemberSchema,
-  PrismStakeholderSchema,
-} from '@/types/prism-project';
+import { PrismProjectSchema, PrismProjectStatusSchema, InnovationTypeSchema, ProcessVariantSchema, TrackTypeSchema, StageGateStageSchema, PrismTeamMemberSchema, PrismStakeholderSchema } from '@/modules/projects/model/prism-project';
+import { ProjectFinancialsSchema } from '@/modules/financials/model/project-financials';
 import {
   PrismEvaluationModelSchema,
   PrismRaterSchema,
   PrismCalculationsSchema,
   SubFactorScoreSchema,
-} from '@/types/prism-evaluation';
-import {
-  PortfolioSchema,
-  PortfolioSettingsSchema,
-  StrategicBucketSchema,
-  PsModelConfigSchema,
-  PsModelTypeSchema,
-} from '@/types/prism-portfolio';
+} from '@/modules/projects/model/prism-evaluation';
+import { PortfolioSchema, PortfolioSettingsSchema, StrategicBucketSchema } from '@/modules/portfolio/model/prism-portfolio';
+import { PsModelConfigSchema } from '@/modules/prism/model/ps-model';
+import { PsModelTypeSchema } from '@/modules/projects/model/prism-evaluation';
 import {
   GateDecisionModelSchema,
   GateDecisionOutcomeSchema,
   MustMeetCriterionSchema,
   ShouldMeetCriterionSchema,
-} from '@/types/gate';
+} from '@/modules/projects/model/gate-decision';
 import {
   IdeaModelSchema,
   IdeaStatusSchema,
-} from '@/types/idea-model';
+} from '@/modules/ideas/model/idea-model';
 import {
   EcvSnapshotSchema,
   EcvFormulaVariantSchema,
   AgileEcvInputsSchema,
-} from '@/types/ecv';
+} from '@/modules/financials/model/ecv';
 import {
   PRISM_CRITERIA,
   assertCriterionWeightSum,
   assertSubFactorWeightSums,
-} from '@/types/prism-criteria';
+} from '@/modules/prism/model/prism-criteria';
 
 // ---------------------------------------------------------------------------
 // Minimal valid fixtures

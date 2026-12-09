@@ -1,5 +1,5 @@
 /**
- * Unit tests for lib/prompt-generator.ts
+ * Unit tests for modules/prism/model/prompt-generator.ts
  *
  * Coverage targets:
  * - Each prompt contains the project name
@@ -21,9 +21,9 @@ import {
   copyToClipboard,
   PS_DISCLAIMER,
 } from '../prompt-generator';
-import { PRISM_CRITERIA } from '../../data/constants';
-import type { PrismProject } from '../../types/prism-project';
-import type { PrismEvaluationModel } from '../../types/prism-evaluation';
+import { PRISM_CRITERIA } from '../prism-criteria';
+import type { PrismProject } from '@/modules/projects/model';
+import type { PrismEvaluationModel } from '@/modules/projects/model';
 
 // ---------------------------------------------------------------------------
 // Fixture builders

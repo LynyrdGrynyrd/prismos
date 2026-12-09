@@ -3,23 +3,23 @@
  *
  * Financial data is stored ON PrismProject.financials. Every action goes through
  * `updateProject`, which re-derives PV, ECV and PI for the project's gate after
- * the edit (lib/project-lifecycle.ts), so no action computes anything itself.
+ * the edit (modules/projects/model/project-lifecycle.ts), so no action computes anything itself.
  *
  * CRITICAL: Pc ≠ Ps. Never pass prismCalculations.ps into probabilityCommercialSuccess.
  * The financials type has separate fields for both.
  *
  * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
- * @see lib/financial-calculator.ts
+ * @see modules/financials/model/financial-calculator.ts
  */
 
 import type { StateCreator } from 'zustand';
-import { calculateFuzzyPayoff } from '@/lib/fuzzy-payoff';
-import type { FuzzyPayoffInputs } from '@/types/fuzzy-payoff';
-import { StoredMonteCarloSchema } from '@/types/monte-carlo';
-import type { StoredMonteCarlo } from '@/types/monte-carlo';
-import type { ProjectFinancials } from '@/types/prism-project';
-import type { AppStore } from './index';
-import { updateProject } from './prism-project-write';
+import { calculateFuzzyPayoff } from '@/modules/financials/model/fuzzy-payoff';
+import type { FuzzyPayoffInputs } from '@/modules/financials/model/fuzzy-payoff-schema';
+import { StoredMonteCarloSchema } from '@/modules/financials/model/monte-carlo-schema';
+import type { StoredMonteCarlo } from '@/modules/financials/model/monte-carlo-schema';
+import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
+import type { AppStore } from '@/composition/store/index';
+import { updateProject } from '@/modules/projects/state';
 
 // ---------------------------------------------------------------------------
 // Slice interface

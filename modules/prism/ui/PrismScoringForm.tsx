@@ -2,13 +2,13 @@
 
 import { useCallback, useState } from 'react';
 import { ChevronDown, Info } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { ScoreButtonGroup } from '@/components/shared/ScoreButtonGroup';
-import { cn } from '@/lib/utils';
-import { PRISM_CRITERIA } from '@/types/prism-criteria';
-import type { CriterionDefinition } from '@/types/prism-criteria';
-import type { PrismCalculations } from '@/types/prism-evaluation';
+import { Card, CardContent } from '@/shared/ui/card';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shared/ui/tooltip';
+import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
+import { cn } from '@/shared/lib/utils';
+import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
+import type { CriterionDefinition } from '@/modules/prism/model/prism-criteria';
+import type { PrismCalculations } from '@/modules/projects/model';
 
 // ---------------------------------------------------------------------------
 // Props

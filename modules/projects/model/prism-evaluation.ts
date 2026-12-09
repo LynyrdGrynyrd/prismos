@@ -6,8 +6,25 @@
  */
 
 import { z } from 'zod';
-import { PsModelTypeSchema } from './prism-portfolio';
-import type { PsModelType } from './prism-portfolio';
+
+// ---------------------------------------------------------------------------
+// Ps model type
+// ---------------------------------------------------------------------------
+
+/**
+ * Which algorithm converts a PRISM total score (0-100) into Ps (probability of success, 0-100%).
+ *
+ * - 'lookup' (DEFAULT): piecewise linear interpolation from 11 published calibration points.
+ *   Most faithful to Cooper's published examples. See DEFAULT_PS_MODEL in modules/prism/model/ps-model.ts.
+ * - 'linear': Ps = clamp(0,100, slope × score + intercept).
+ *   OLS-fitted linear fallback: slope=1.2255, intercept=-22.56 (R²=0.9969).
+ *   NEVER use deprecated coefficients (1.29, -27.61).
+ * - 'logistic': Ps = 100 / (1 + e^(-k × (score - midpoint))).
+ *
+ * @see docs/research/14-ps-reconstruction.md for full reconstruction analysis.
+ */
+export const PsModelTypeSchema = z.enum(['linear', 'logistic', 'lookup']);
+export type PsModelType = z.infer<typeof PsModelTypeSchema>;
 
 // ---------------------------------------------------------------------------
 // Rater
@@ -149,9 +166,6 @@ export interface PrismCalculations {
     debateZones: string[];
   };
 }
-
-// Re-export PsModelType for consumers who only need prism-evaluation
-export type { PsModelType } from './prism-portfolio';
 
 // ---------------------------------------------------------------------------
 // PRISM Evaluation (a named scoring session)

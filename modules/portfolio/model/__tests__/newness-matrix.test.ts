@@ -8,8 +8,8 @@ import {
   PHASE2_FIXTURE_PROJECTS,
   COMPLETED_HIT_PROJECT,
   VERY_HIGH_RISK_PROJECT,
-} from './fixtures/phase2-projects';
-import type { PrismProject } from '@/types/prism-project';
+} from '@/composition/testing/fixtures/phase2-projects';
+import type { PrismProject } from '@/modules/projects/model';
 
 function makeProject(
   id: string,

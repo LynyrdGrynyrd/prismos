@@ -3,10 +3,10 @@
 import type { ReactNode } from 'react';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
-import { useStore } from '@/store';
-import { Skeleton } from '@/components/ui/skeleton';
-import { createDAL } from '@/lib/dal-factory';
-import { setDAL } from '@/store/dal-provider';
+import { useStore } from '@/composition/store';
+import { Skeleton } from '@/shared/ui/skeleton';
+import { createDAL } from '@/composition/data/dal-factory';
+import { setDAL } from '@/composition/store/dal-provider';
 
 function HydrationSkeleton() {
   return (
@@ -45,7 +45,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           if (!migrationDone) {
             const hasLocalData = localStorage.getItem('prismos-prism-projects');
             if (hasLocalData) {
-              const { migrateLocalStorageToDb } = await import('@/lib/migrate-localstorage');
+              const { migrateLocalStorageToDb } = await import('@/composition/data/migrate-localstorage');
               const migrated = await migrateLocalStorageToDb(dal);
               if (migrated > 0) {
                 toast.success(`Migrated ${migrated} records to database`);

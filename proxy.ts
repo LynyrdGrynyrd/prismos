@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { getAuthenticatedUserForMiddleware } from '@/lib/auth-session-middleware';
+import { getAuthenticatedUserForMiddleware } from '@/platform/auth/auth-session-middleware';
 
 const PUBLIC_AUTH_ROUTES = new Set(['/sign-in', '/sign-up']);
 

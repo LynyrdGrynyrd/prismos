@@ -2,12 +2,12 @@
 
 import { useMemo } from 'react';
 import { AlertCircle, ArrowDown, ArrowRight, ArrowUp, CheckCircle2, HelpCircle, Info, MinusCircle } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { useStore } from '@/store';
-import { calculateWeightRecalibration } from '@/lib/weight-recalibration';
-import { CitationLink } from '@/components/shared/CitationLink';
-import type { CriterionRecalibration, RecalibrationConfidence } from '@/lib/weight-recalibration';
+import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Badge } from '@/shared/ui/badge';
+import { useStore } from '@/composition/store';
+import { calculateWeightRecalibration } from '@/modules/prism/model/weight-recalibration';
+import { CitationLink } from '@/shared/components/CitationLink';
+import type { CriterionRecalibration, RecalibrationConfidence } from '@/modules/prism/model/weight-recalibration';
 
 const CONFIDENCE_LABEL: Record<RecalibrationConfidence, string> = {
   high: 'High',

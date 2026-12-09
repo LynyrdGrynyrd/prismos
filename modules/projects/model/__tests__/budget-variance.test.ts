@@ -4,8 +4,8 @@ import {
   PHASE2_FIXTURE_PROJECTS,
   COMPLETED_HIT_PROJECT,
   OVER_BUDGET_PROJECT,
-} from './fixtures/phase2-projects';
-import type { PrismProject } from '@/types/prism-project';
+} from '@/composition/testing/fixtures/phase2-projects';
+import type { PrismProject } from '../prism-project';
 
 function makeProject(
   id: string,

@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { FrameworkDetail } from '../FrameworkDetail';
-import { METHODOLOGY_FRAMEWORKS } from '@/data/methodology-frameworks';
+import { METHODOLOGY_FRAMEWORKS } from '@/modules/methodology/model/methodology-frameworks';
 
 vi.mock('katex', () => ({
   default: {
@@ -11,7 +11,7 @@ vi.mock('katex', () => ({
 
 vi.mock('katex/dist/katex.min.css', () => ({}));
 
-vi.mock('@/components/shared/MathDisplay', () => ({
+vi.mock('@/shared/components/MathDisplay', () => ({
   MathDisplay: ({ latex }: { latex: string }) => <span data-testid="math-display">{latex}</span>,
 }));
 

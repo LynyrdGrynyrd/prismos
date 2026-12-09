@@ -8,18 +8,18 @@
  * All reads are validated with Zod safeParse. Malformed JSON and schema violations
  * return null rather than throwing.
  *
- * @see types/prism-project.ts
- * @see types/idea-model.ts
- * @see types/prism-portfolio.ts
+ * @see modules/projects/model/prism-project.ts
+ * @see modules/ideas/model/idea-model.ts
+ * @see modules/portfolio/model/prism-portfolio.ts
  */
 
 import { z } from 'zod';
-import { PrismProjectSchema, QualificationStageSchema } from '@/types/prism-project';
-import type { PrismProject } from '@/types/prism-project';
-import { IdeaModelSchema } from '@/types/idea-model';
-import type { IdeaModel } from '@/types/idea-model';
-import { PortfolioSchema } from '@/types/prism-portfolio';
-import type { Portfolio } from '@/types/prism-portfolio';
+import { PrismProjectSchema, QualificationStageSchema } from '@/modules/projects/model/prism-project';
+import type { PrismProject } from '@/modules/projects/model/prism-project';
+import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';
+import type { IdeaModel } from '@/modules/ideas/model/idea-model';
+import { PortfolioSchema } from '@/modules/portfolio/model/prism-portfolio';
+import type { Portfolio } from '@/modules/portfolio/model/prism-portfolio';
 
 // ---------------------------------------------------------------------------
 // JSON export schema

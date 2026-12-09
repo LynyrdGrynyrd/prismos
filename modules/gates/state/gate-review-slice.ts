@@ -6,10 +6,10 @@
 
 import { produce } from 'immer';
 import type { StateCreator } from 'zustand';
-import type { GateReviewRecord } from '@/types/gate-review';
-import type { AppStore } from './index';
-import { getDAL } from './dal-provider';
-import { persist } from './prism-project-write';
+import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
+import type { AppStore } from '@/composition/store/index';
+import { getDAL } from '@/composition/store/dal-provider';
+import { persist } from '@/modules/projects/state';
 
 let gateReviewLoadPromise: Promise<void> | null = null;
 

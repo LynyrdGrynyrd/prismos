@@ -1,4 +1,4 @@
-import type { StageGateStage } from '@/types/prism-project';
+import type { StageGateStage } from './prism-project';
 
 const STAGE_TO_GATE: Record<StageGateStage, number> = {
   'discovery': 1, 'scoping': 2, 'business-case': 3,

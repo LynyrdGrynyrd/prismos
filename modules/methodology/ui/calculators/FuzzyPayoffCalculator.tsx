@@ -1,12 +1,12 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { calculateFuzzyPayoff } from '@/lib/fuzzy-payoff';
-import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
+import { calculateFuzzyPayoff } from '@/modules/financials/model';
+import { Label } from '@/shared/ui/label';
+import { Input } from '@/shared/ui/input';
+import { Button } from '@/shared/ui/button';
 import { Copy, Check } from 'lucide-react';
-import { FuzzyTriangleChart } from '@/components/shared/FuzzyTriangleChart';
+import { FuzzyTriangleChart } from '@/shared/components/FuzzyTriangleChart';
 
 const fmt = (n: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 2 }).format(n);

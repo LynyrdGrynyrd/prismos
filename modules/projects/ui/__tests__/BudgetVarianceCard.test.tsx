@@ -1,9 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useStore } from '@/store';
+import { useStore } from '@/composition/store';
 import { BudgetVarianceCard } from '../BudgetVarianceCard';
-import { makeProject } from '@/components/prism/__tests__/fixtures/canvas-fixtures';
-import type { PrismProject } from '@/types/prism-project';
+import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
+import type { PrismProject } from '@/modules/projects/model/prism-project';
 
 function setProject(overrides: Partial<PrismProject>) {
   useStore.setState({

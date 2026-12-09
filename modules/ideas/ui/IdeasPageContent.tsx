@@ -4,14 +4,14 @@ import { useCallback, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Lightbulb } from 'lucide-react';
 import { useShallow } from 'zustand/shallow';
-import { useStore } from '@/store';
+import { useStore } from '@/composition/store';
 import { SubmitIdeaModal } from './SubmitIdeaModal';
 import { IdeaReviewDialog } from './IdeaReviewDialog';
 import { IdeasFilterTabs } from './IdeasFilterTabs';
 import { IdeasPageHeader } from './IdeasPageHeader';
 import { PrismIdeaCard } from './PrismIdeaCard';
 import type { FilterTab } from './ideas-page-constants';
-import type { IdeaModel } from '@/types/idea-model';
+import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 
 function createIdeaCounts(prismIdeas: IdeaModel[]): Record<FilterTab, number> {
   const result: Record<FilterTab, number> = {

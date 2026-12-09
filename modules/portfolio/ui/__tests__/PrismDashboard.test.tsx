@@ -12,7 +12,7 @@ vi.mock('next/dynamic', () => ({
   },
 }));
 
-vi.mock('@/store', () => ({
+vi.mock('@/composition/store', () => ({
   useStore: (selector: (s: Record<string, unknown>) => unknown) =>
     selector({
       prismProjects: [],

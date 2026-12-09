@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { IdeaModel } from '@/types/idea-model';
+import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import { useIdeaReviewDraft } from '../useIdeaReviewDraft';
 
 const idea: IdeaModel = {

@@ -2,8 +2,8 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { makeProject } from '@/components/prism/__tests__/fixtures/canvas-fixtures';
-import type { EndMarket, PrismProject } from '@/types/prism-project';
+import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
+import type { EndMarket, PrismProject } from '@/modules/projects/model';
 
 // Each bar prints its market, ECV and fill; the x-axis prints its ticks.
 vi.mock('recharts', async () => {

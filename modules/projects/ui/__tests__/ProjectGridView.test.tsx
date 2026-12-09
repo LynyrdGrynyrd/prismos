@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
-import type { PrismProject } from '@/types/prism-project';
-import { calculateAllFinancials } from '@/lib/financial-calculator';
+import type { PrismProject } from '@/modules/projects/model/prism-project';
+import { calculateAllFinancials } from '@/modules/financials/model';
 
 // Mock next/navigation
 vi.mock('next/navigation', () => ({
@@ -111,7 +111,7 @@ const mockProjects: PrismProject[] = [
   },
 ];
 
-vi.mock('@/store', () => ({
+vi.mock('@/composition/store', () => ({
   useStore: (selector: (state: Record<string, unknown>) => unknown) =>
     selector({ prismProjects: mockProjects }),
 }));

@@ -3,14 +3,14 @@
 import { ArrowLeft } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Button } from '@/shared/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
 import { FinancialsForm } from './FinancialsForm';
 import { CashFlowTable } from './CashFlowTable';
 import { EcvDashboard } from './EcvDashboard';
 import { EcvFormulaReference } from './EcvFormulaReference';
-import { SectionErrorBoundary } from '@/components/shared/error-boundary';
+import { SectionErrorBoundary } from '@/shared/components/error-boundary';
 import { useFinancialModelingSession } from './use-financial-modeling-session';
 
 function FinancialTabSkeleton({

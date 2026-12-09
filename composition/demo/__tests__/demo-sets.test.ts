@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEMO_SETS, findDemoSet } from '@/data/demo-sets';
-import { DEFAULT_PS_MODEL } from '@/data/constants';
-import { calculateAllFinancials } from '@/lib/financial-calculator';
-import { calculateAllPrism } from '@/lib/prism-calculator';
-import { getGateForStage } from '@/lib/stage-gate-linker';
-import { IdeaModelSchema } from '@/types/idea-model';
-import { PortfolioSchema } from '@/types/prism-portfolio';
-import { PrismProjectSchema } from '@/types/prism-project';
+import { DEMO_SETS, findDemoSet } from '../demo-sets';
+import { DEFAULT_PS_MODEL } from '@/modules/prism/model/ps-model';
+import { calculateAllFinancials } from '@/modules/financials/model/financial-calculator';
+import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
+import { getGateForStage } from '@/modules/projects/model/stage-gate-linker';
+import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';
+import { PortfolioSchema } from '@/modules/portfolio/model/prism-portfolio';
+import { PrismProjectSchema } from '@/modules/projects/model/prism-project';
 
 const materials = DEMO_SETS.find((set) => set.id === 'materials')!;
 const cooper = DEMO_SETS.find((set) => set.id === 'cooper')!;

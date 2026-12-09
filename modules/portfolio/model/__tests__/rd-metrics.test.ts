@@ -10,8 +10,8 @@ import {
 import {
   PHASE2_FIXTURE_PROJECTS,
   COMPLETED_HIT_PROJECT,
-} from './fixtures/phase2-projects';
-import type { PrismProject } from '@/types/prism-project';
+} from '@/composition/testing/fixtures/phase2-projects';
+import type { PrismProject } from '@/modules/projects/model';
 
 // Minimal project factory
 function makeProject(overrides: Partial<PrismProject>): PrismProject {

@@ -1,11 +1,11 @@
 import { current, produce, type Draft } from 'immer';
 import { toast } from 'sonner';
 import type { StoreApi } from 'zustand';
-import { settleProject } from '@/lib/project-lifecycle';
-import type { PrismProject } from '@/types/prism-project';
-import type { AppStore } from './index';
-import type { DataAccessLayer } from '@/lib/dal';
-import { tryGetDAL } from './dal-provider';
+import { settleProject } from '@/modules/projects/model/project-lifecycle';
+import type { PrismProject } from '@/modules/projects/model/prism-project';
+import type { AppStore } from '@/composition/store/index';
+import type { DataAccessLayer } from '@/composition/data/dal';
+import { tryGetDAL } from '@/composition/store/dal-provider';
 
 const PRISM_PERSIST_DEBOUNCE_MS = 750;
 
@@ -42,7 +42,7 @@ export function persist(write: (dal: DataAccessLayer) => Promise<unknown>): void
 /**
  * Change one stored project from inside a slice's Immer producer: apply `edit`,
  * then settle the project (stage moves gate, financials re-derived, updatedAt
- * stamped; see lib/project-lifecycle.ts). Returns the project to save, or
+ * stamped; see modules/projects/model/project-lifecycle.ts). Returns the project to save, or
  * undefined when it is missing or the edit changed nothing.
  */
 export function editProject(

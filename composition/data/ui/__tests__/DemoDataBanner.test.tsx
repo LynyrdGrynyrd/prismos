@@ -6,7 +6,7 @@ import 'vitest-axe/extend-expect';
 const state = vi.hoisted(() => ({ portfolioId: 'demo-portfolio-cooper-2025' }));
 
 // Default mock: demo portfolio loaded
-vi.mock('@/store', () => ({
+vi.mock('@/composition/store', () => ({
   useStore: (selector: (s: Record<string, unknown>) => unknown) =>
     selector({ prismPortfolio: { id: state.portfolioId } }),
 }));

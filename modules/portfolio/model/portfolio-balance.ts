@@ -9,10 +9,10 @@
  *      from targets is a leading portfolio-health signal.
  */
 
-import type { PrismProject } from '@/types/prism-project';
-import type { StrategicBucket } from '@/types/prism-portfolio';
+import type { PrismProject } from '@/modules/projects/model';
+import type { StrategicBucket } from './prism-portfolio';
 import { calculateBucketAllocation } from './portfolio-analytics';
-import { calculateNpvi } from './financial-calculator';
+import { calculateNpvi } from '@/modules/financials/model';
 
 export interface PortfolioBalanceResult {
   /** Score from 0 (worst) to 1 (perfect alignment with target). */

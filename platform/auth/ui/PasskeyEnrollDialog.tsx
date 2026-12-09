@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { authClient } from '@/lib/auth-client';
+import { authClient } from '@/platform/auth/auth-client';
 import { toast } from 'sonner';
 import {
   Dialog,
@@ -10,8 +10,8 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+} from '@/shared/ui/dialog';
+import { Button } from '@/shared/ui/button';
 import { AlertTriangle, KeyRound, Trash2 } from 'lucide-react';
 
 interface Passkey {

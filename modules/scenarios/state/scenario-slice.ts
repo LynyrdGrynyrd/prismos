@@ -6,11 +6,11 @@
 
 import { produce } from 'immer';
 import type { StateCreator } from 'zustand';
-import type { Scenario } from '@/types/scenario';
-import type { AppStore } from './index';
-import { getDAL } from './dal-provider';
-import { isActiveProject } from '@/lib/project-lifecycle';
-import { persist } from './prism-project-write';
+import type { Scenario } from '@/modules/scenarios/model/scenario';
+import type { AppStore } from '@/composition/store/index';
+import { getDAL } from '@/composition/store/dal-provider';
+import { isActiveProject } from '@/modules/projects/model';
+import { persist } from '@/modules/projects/state';
 
 let scenarioLoadPromise: Promise<void> | null = null;
 

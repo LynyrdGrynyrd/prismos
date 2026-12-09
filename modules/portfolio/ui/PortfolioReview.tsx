@@ -3,14 +3,14 @@
 import Link from 'next/link';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { useShallow } from 'zustand/shallow';
-import { useStore } from '@/store';
-import { Button } from '@/components/ui/button';
-import { StrategicBucketsChart } from '@/components/portfolio/StrategicBucketsChart';
-import { EndMarketEcvChart } from '@/components/portfolio/EndMarketEcvChart';
-import { OkrCoverage } from '@/components/portfolio/OkrCoverage';
-import { rankByProductivityIndex } from '@/lib/portfolio-analytics';
-import { isActiveProject } from '@/lib/project-lifecycle';
-import { formatCurrencyShort, formatDate, formatResources, labelize } from '@/lib/format-utils';
+import { useStore } from '@/composition/store';
+import { Button } from '@/shared/ui/button';
+import { StrategicBucketsChart } from './StrategicBucketsChart';
+import { EndMarketEcvChart } from './EndMarketEcvChart';
+import { OkrCoverage } from './OkrCoverage';
+import { rankByProductivityIndex } from '@/modules/portfolio/model/portfolio-analytics';
+import { isActiveProject } from '@/modules/projects/model';
+import { formatCurrencyShort, formatDate, formatResources, labelize } from '@/shared/lib/format-utils';
 
 const SECTION = 'break-inside-avoid';
 const SECTION_TITLE = 'mb-2 border-b pb-1 text-base font-semibold';

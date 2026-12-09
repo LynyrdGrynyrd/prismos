@@ -13,9 +13,9 @@
  * @see Industrial Research Institute (IRI) (2020). "Industrial R&D Survey." (benchmark)
  */
 
-import type { PrismProject } from '@/types/prism-project';
-import { isActiveProject } from '@/lib/project-lifecycle';
-import { calculateNpvi } from './financial-calculator';
+import type { PrismProject } from '@/modules/projects/model';
+import { isActiveProject } from '@/modules/projects/model';
+import { calculateNpvi } from '@/modules/financials/model';
 
 /**
  * Compute projected portfolio NPVI from active (un-launched) projects.

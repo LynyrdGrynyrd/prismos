@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { calculateWeightRecalibration } from '../weight-recalibration';
-import { makeProject } from '@/components/prism/__tests__/fixtures/canvas-fixtures';
-import type { PrismProject } from '@/types/prism-project';
-import type { PrismEvaluationModel } from '@/types/prism-evaluation';
+import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
+import type { PrismProject } from '@/modules/projects/model';
+import type { PrismEvaluationModel } from '@/modules/projects/model';
 
 function evaluation(mainScores: Record<string, number>, createdAt = '2026-01-01T00:00:00.000Z'): PrismEvaluationModel {
   return {

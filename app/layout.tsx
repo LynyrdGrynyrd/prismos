@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 import { headers } from 'next/headers';
 import { Inter, Playfair_Display } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/next';
-import { ThemeProvider } from '@/components/providers/ThemeProvider';
-import { Toaster } from '@/components/ui/sonner';
+import { ThemeProvider } from '@/composition/providers/ThemeProvider';
+import { Toaster } from '@/shared/ui/sonner';
 import './globals.css';
 
 const inter = Inter({

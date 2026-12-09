@@ -9,11 +9,11 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
-import { useStore } from '@/store';
-import { StageGateStageSchema } from '@/types/prism-project';
-import type { StageGateStage, PrismProject } from '@/types/prism-project';
-import { getStageLabel } from '@/lib/stage-gate-linker';
+} from '@/shared/ui/table';
+import { useStore } from '@/composition/store';
+import { StageGateStageSchema } from '@/modules/projects/model';
+import type { StageGateStage, PrismProject } from '@/modules/projects/model';
+import { getStageLabel } from '@/modules/projects/model';
 
 const STAGE_ORDER: StageGateStage[] = StageGateStageSchema.options;
 

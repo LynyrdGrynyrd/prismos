@@ -1,10 +1,10 @@
 'use client';
 
 import { CheckCircle, MinusCircle, TrendingDown, TrendingUp } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { useProjectBudgetVariance } from '@/hooks/use-budget-variance';
-import { formatCurrencyShort } from '@/lib/format-utils';
+import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Badge } from '@/shared/ui/badge';
+import { useProjectBudgetVariance } from './use-budget-variance';
+import { formatCurrencyShort } from '@/shared/lib/format-utils';
 
 interface Props {
   projectId: string;

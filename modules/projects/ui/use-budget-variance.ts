@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { useStore } from '@/store';
-import { calculateBudgetVariance, calculatePortfolioBudgetHealth } from '@/lib/budget-variance';
+import { useStore } from '@/composition/store';
+import { calculateBudgetVariance, calculatePortfolioBudgetHealth } from '@/modules/projects/model/budget-variance';
 
 export function useProjectBudgetVariance(projectId: string) {
   const project = useStore(s => s.prismProjects.find(p => p.id === projectId));

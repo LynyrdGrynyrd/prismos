@@ -1,9 +1,9 @@
 import { render, screen, within } from '@testing-library/react';
 import { axe } from 'vitest-axe';
 import { describe, expect, it } from 'vitest';
-import { makeProject } from '@/components/prism/__tests__/fixtures/canvas-fixtures';
-import type { PrismProject } from '@/types/prism-project';
-import type { Okr } from '@/types/prism-portfolio';
+import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
+import type { PrismProject } from '@/modules/projects/model';
+import type { Okr } from '@/modules/portfolio/model/prism-portfolio';
 import { OkrCoverage } from '../OkrCoverage';
 
 const OKRS: Okr[] = [

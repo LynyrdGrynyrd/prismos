@@ -2,14 +2,14 @@
 
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
-import { useStore } from '@/store';
-import { calculateRdIntensity } from '@/lib/rd-metrics';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { psModelLabel } from './settings-constants';
+import { useStore } from '@/composition/store';
+import { calculateRdIntensity } from '@/modules/portfolio/model/rd-metrics';
+import { Badge } from '@/shared/ui/badge';
+import { Button } from '@/shared/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Input } from '@/shared/ui/input';
+import { Label } from '@/shared/ui/label';
+import { psModelLabel } from '@/modules/prism/model';
 
 /** One form and one Save for every portfolio setting on this tab. */
 export function PortfolioSettingsTab() {

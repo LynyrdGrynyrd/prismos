@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { axe } from 'vitest-axe';
 import { describe, expect, it, vi } from 'vitest';
-import type { PrismCalculations } from '@/types/prism-evaluation';
+import type { PrismCalculations } from '@/modules/projects/model';
 
 vi.mock('recharts', async () => {
   const React = await import('react');

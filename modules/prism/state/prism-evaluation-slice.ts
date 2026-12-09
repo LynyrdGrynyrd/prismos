@@ -14,11 +14,11 @@
  */
 
 import type { StateCreator, StoreApi } from 'zustand';
-import { calculateAllPrism } from '@/lib/prism-calculator';
-import { applyPrismRaterScoreUpdates, type PrismRaterScoreUpdate } from '@/lib/prism-score-updates';
-import type { PrismEvaluationModel, PrismRater, PrismRaterScores } from '@/types/prism-evaluation';
-import type { AppStore } from './index';
-import { updateProject } from './prism-project-write';
+import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
+import { applyPrismRaterScoreUpdates, type PrismRaterScoreUpdate } from '@/modules/prism/model/prism-score-updates';
+import type { PrismEvaluationModel, PrismRater, PrismRaterScores } from '@/modules/projects/model';
+import type { AppStore } from '@/composition/store/index';
+import { updateProject } from '@/modules/projects/state';
 
 // ---------------------------------------------------------------------------
 // Slice interface

@@ -3,12 +3,12 @@
 import { useRef } from 'react';
 import { Download, Info, Plus, Upload } from 'lucide-react';
 import { toast } from 'sonner';
-import { useStore } from '@/store';
-import { makeEmptyPortfolio, replaceSharedData } from '@/lib/shared-data-client';
-import { findDemoSet } from '@/data/demo-sets';
-import { importFromJson } from '@/lib/import-export';
-import { importProjectsFromCsv } from '@/lib/csv-import';
-import { Button } from '@/components/ui/button';
+import { useStore } from '@/composition/store';
+import { makeEmptyPortfolio, replaceSharedData } from '@/composition/data/shared-data-client';
+import { findDemoSet } from '@/composition/demo/demo-sets';
+import { importFromJson } from '@/composition/data/import-export';
+import { importProjectsFromCsv } from '@/composition/data/csv-import';
+import { Button } from '@/shared/ui/button';
 
 /**
  * Banner shown when the portfolio is using demo data.

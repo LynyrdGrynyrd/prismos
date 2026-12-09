@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
-import type { AuthenticatedUser } from '@/lib/auth-user';
-import { normalizeRole } from '@/lib/auth-user';
+import type { AuthenticatedUser } from './auth-user';
+import { normalizeRole } from './auth-user';
 
 interface SessionResponse {
   user?: {

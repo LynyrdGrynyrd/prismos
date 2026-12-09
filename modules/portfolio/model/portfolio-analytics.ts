@@ -3,7 +3,7 @@
  *
  * All functions are pure: no side effects, no React/Zustand/repo imports.
  * Empty arrays return zeroed results, never throw.
- * "Active" means `isActiveProject` (lib/project-lifecycle.ts): not killed or completed.
+ * "Active" means `isActiveProject` (modules/projects/model/project-lifecycle.ts): not killed or completed.
  *
  * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
  * @see Cooper, R.G., Edgett, S.J., Kleinschmidt, E.J. (2001). "Portfolio Management for New Products." Basic Books, 2nd ed.
@@ -11,10 +11,10 @@
  * are flagged inline as "PrismOS interpretation" and should not be attributed to Cooper.
  */
 
-import type { EndMarket, PrismProject } from '../types/prism-project';
-import { isActiveProject } from './project-lifecycle';
-import type { Okr, StrategicBucket } from '../types/prism-portfolio';
-import type { IdeaModel } from '../types/idea-model';
+import type { EndMarket, PrismProject } from '@/modules/projects/model';
+import { isActiveProject } from '@/modules/projects/model';
+import type { Okr, StrategicBucket } from './prism-portfolio';
+import type { IdeaModel } from '@/modules/ideas/model';
 
 // ---------------------------------------------------------------------------
 // 1. calculateBucketAllocation

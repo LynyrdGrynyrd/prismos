@@ -2,9 +2,9 @@
 
 import { memo, useState } from 'react';
 import { ChevronDown, ChevronRight, BookOpen } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import type { ProjectFinancials } from '@/types/prism-project';
+import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Button } from '@/shared/ui/button';
+import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
 
 // ---------------------------------------------------------------------------
 // Formula definitions by gate

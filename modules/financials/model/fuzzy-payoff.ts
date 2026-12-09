@@ -1,4 +1,4 @@
-import type { FuzzyPayoffInputs, FuzzyPayoffResult } from '@/types/fuzzy-payoff';
+import type { FuzzyPayoffInputs, FuzzyPayoffResult } from './fuzzy-payoff-schema';
 
 /**
  * Fuzzy Pay-Off Method calculator for real option valuation.

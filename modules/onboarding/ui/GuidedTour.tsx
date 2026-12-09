@@ -3,7 +3,7 @@
 import { useCallback } from 'react';
 import { driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
-import { useStore } from '@/store';
+import { useStore } from '@/composition/store';
 
 /**
  * Launches the PrismOS guided tour using driver.js.

@@ -1,7 +1,7 @@
 /**
  * Tier 1 portfolio optimizer — exact MILP via YALPS.
  *
- * Greedy-by-PI (`lib/scenario-engine.ts`) remains the Cooper-recommended
+ * Greedy-by-PI (`modules/scenarios/model/scenario-engine.ts`) remains the Cooper-recommended
  * default; this module is opt-in for the optimality gap and multi-constraint
  * cases (strategic buckets, mutex, prerequisites) that greedy cannot express.
  *
@@ -13,8 +13,8 @@
 // docs/architecture/dependency-audit.md.
 import { solve, type Model, type Constraint as YalpsConstraint } from 'yalps';
 
-import type { PrismProject } from '@/types/prism-project';
-import { isActiveProject } from '@/lib/project-lifecycle';
+import type { PrismProject } from '@/modules/projects/model';
+import { isActiveProject } from '@/modules/projects/model';
 import type {
   MilpDiagnostics,
   MilpResult,
@@ -241,7 +241,7 @@ export function optimizePortfolioMilp(
  * project's `financials.monteCarlo` distribution (point ECV when absent).
  *
  * Deterministic 3-shot sweep — NOT a stochastic program (that's Tier 3).
- * Bridges the per-project Monte Carlo simulator (`lib/monte-carlo.ts`) to
+ * Bridges the per-project Monte Carlo simulator (`modules/financials/model/monte-carlo.ts`) to
  * portfolio-level uncertainty.
  */
 export function optimizePortfolioMilpScenarioMean(

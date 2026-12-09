@@ -24,7 +24,7 @@ const localStorageMock = (() => {
 Object.defineProperty(global, 'localStorage', { value: localStorageMock });
 
 // Must import after localStorage mock
-import { useStore } from '@/store';
+import { useStore } from '@/composition/store';
 
 describe('SettingsSlice', () => {
   beforeEach(() => {

@@ -2,7 +2,7 @@
 
 import { ArrowLeft, Bot, Sparkles } from 'lucide-react';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/shared/ui/button';
 
 interface PrismScoringHeaderProps {
   onAddAiRater: () => void;

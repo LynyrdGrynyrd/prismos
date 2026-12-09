@@ -3,8 +3,8 @@ import { calculateProjectTtm, calculatePortfolioTtm } from '../time-to-market';
 import {
   PHASE2_FIXTURE_PROJECTS,
   COMPLETED_HIT_PROJECT,
-} from './fixtures/phase2-projects';
-import type { PrismProject } from '@/types/prism-project';
+} from '@/composition/testing/fixtures/phase2-projects';
+import type { PrismProject } from '../prism-project';
 
 function makeProject(overrides: Partial<PrismProject>): PrismProject {
   return { ...COMPLETED_HIT_PROJECT, ...overrides, id: overrides.id ?? 'test-id' };

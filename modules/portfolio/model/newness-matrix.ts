@@ -5,9 +5,9 @@
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM 68(4). — modern PrismOS-aligned bucketing.
  */
 
-import type { PrismProject, TechnologyNewness, MarketNewness } from '@/types/prism-project';
-import type { NewnessMatrixCell, RiskZone } from '@/types/newness-matrix';
-import { NEWNESS_MATRIX } from '@/types/newness-matrix';
+import type { PrismProject, TechnologyNewness, MarketNewness } from '@/modules/projects/model';
+import type { NewnessMatrixCell, RiskZone } from './newness-matrix-schema';
+import { NEWNESS_MATRIX } from './newness-matrix-schema';
 
 export interface NewnessMatrixPoint {
   projectId: string;

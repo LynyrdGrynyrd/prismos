@@ -1,11 +1,11 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { calculateEcvStandard } from '@/lib/financial-calculator';
-import { formatCurrencyShort } from '@/lib/format-utils';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Label } from '@/shared/ui/label';
+import { calculateEcvStandard } from '@/modules/financials/model';
+import { formatCurrencyShort } from '@/shared/lib/format-utils';
 
 export function EcvStandardCalculator() {
   const [pts, setPts] = useState('0.5');

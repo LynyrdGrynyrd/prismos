@@ -3,10 +3,10 @@
 import { useEffect, useMemo } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { CheckCircle, AlertTriangle, TrendingUp, TrendingDown } from 'lucide-react';
-import { useStore } from '@/store';
-import { calculatePortfolioRealization } from '@/lib/value-realization';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { useStore } from '@/composition/store';
+import { calculatePortfolioRealization } from '@/modules/gates/model/value-realization';
+import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Badge } from '@/shared/ui/badge';
 
 export function ValueRealizationDashboard() {
   const { reviews, projects, isPostLaunchReviewsHydrated, loadPostLaunchReviews } = useStore(

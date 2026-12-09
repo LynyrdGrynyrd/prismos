@@ -1,11 +1,11 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Header } from '@/components/shared/Header';
-import { AppSidebar } from '@/components/shared/Sidebar';
-import { RouteFocusManager } from '@/components/shared/RouteFocusManager';
-import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
-import { TooltipProvider } from '@/components/ui/tooltip';
+import { Header } from './Header';
+import { AppSidebar } from './Sidebar';
+import { RouteFocusManager } from './RouteFocusManager';
+import { SidebarInset, SidebarProvider } from '@/shared/ui/sidebar';
+import { TooltipProvider } from '@/shared/ui/tooltip';
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (

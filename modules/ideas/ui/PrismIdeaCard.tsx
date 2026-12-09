@@ -11,10 +11,10 @@ import {
   ThumbsDown,
   ThumbsUp,
 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
-import type { IdeaModel, IdeaStatus } from '@/types/idea-model';
+import { Badge } from '@/shared/ui/badge';
+import { Button } from '@/shared/ui/button';
+import { Card, CardContent, CardFooter, CardHeader } from '@/shared/ui/card';
+import type { IdeaModel, IdeaStatus } from '@/modules/ideas/model/idea-model';
 
 interface PrismIdeaCardProps {
   idea: IdeaModel;

@@ -4,11 +4,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import { Button } from '@/components/ui/button';
-import { SidebarTrigger } from '@/components/ui/sidebar';
-import { Separator } from '@/components/ui/separator';
-import { useStore } from '@/store';
-import { getFrameworkById } from '@/data/methodology-frameworks';
+import { Button } from '@/shared/ui/button';
+import { SidebarTrigger } from '@/shared/ui/sidebar';
+import { Separator } from '@/shared/ui/separator';
+import { useStore } from '@/composition/store';
+import { getFrameworkById } from '@/modules/methodology/model/methodology-frameworks';
 
 /** Map route segments to human-readable breadcrumb labels. */
 const BREADCRUMB_LABELS: Record<string, string> = {

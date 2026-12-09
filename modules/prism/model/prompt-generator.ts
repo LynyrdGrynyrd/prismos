@@ -10,10 +10,10 @@
  * @see docs/plans/spec.md §4 — AI integration is prompt-only for v1 (no BYOK in this release).
  */
 
-import { PRISM_CRITERIA } from '../data/constants';
-import type { PrismProject } from '../types/prism-project';
-import { isActiveProject } from './project-lifecycle';
-import type { PrismEvaluationModel } from '../types/prism-evaluation';
+import { PRISM_CRITERIA } from './prism-criteria';
+import type { PrismProject } from '@/modules/projects/model';
+import { isActiveProject } from '@/modules/projects/model';
+import type { PrismEvaluationModel } from '@/modules/projects/model';
 
 // ---------------------------------------------------------------------------
 // Ps disclaimer — required near any Ps output (CLAUDE.md mandate)

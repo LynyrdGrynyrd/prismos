@@ -4,12 +4,12 @@ import { useCallback, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { BarChart2, Loader2, Save, Trash2 } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import { useStore } from '@/store';
-import { runMonteCarloEcv } from '@/lib/monte-carlo';
-import type { DistributionConfig, MonteCarloConfig, MonteCarloResult } from '@/types/monte-carlo';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { useStore } from '@/composition/store';
+import { runMonteCarloEcv } from '@/modules/financials/model/monte-carlo';
+import type { DistributionConfig, MonteCarloConfig, MonteCarloResult } from '@/modules/financials/model/monte-carlo-schema';
+import { Button } from '@/shared/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Badge } from '@/shared/ui/badge';
 import { DistributionConfigForm } from './DistributionConfigForm';
 
 // ---------------------------------------------------------------------------

@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DataAccessLayer } from '@/lib/dal';
-import { localStorageDAL } from '@/lib/dal-client';
-import type { PrismProject } from '@/types/prism-project';
-import { resetDALForTests, setDAL } from '../dal-provider';
-import { useStore } from '../index';
+import type { DataAccessLayer } from '@/composition/data/dal';
+import { localStorageDAL } from '@/composition/data/dal-client';
+import type { PrismProject } from '@/modules/projects/model/prism-project';
+import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
+import { useStore } from '@/composition/store/index';
 import {
   flushQueuedPrismProjectWrites,
   persistPrismProjectUpdate,

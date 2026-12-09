@@ -1,14 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { optimizePortfolio } from '@/lib/scenario-engine';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
+import { optimizePortfolio } from '@/modules/scenarios/model/scenario-engine';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Checkbox } from '@/shared/ui/checkbox';
+import { Label } from '@/shared/ui/label';
 import { SlidersHorizontal, CheckSquare, Square } from 'lucide-react';
-import type { InnovationType, PrismProject } from '@/types/prism-project';
+import type { InnovationType, PrismProject } from '@/modules/projects/model';
 
 const INNOVATION_TYPE_LABELS: Record<InnovationType, string> = {
   incremental: 'Incremental',

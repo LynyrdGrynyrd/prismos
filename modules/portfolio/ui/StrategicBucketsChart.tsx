@@ -11,11 +11,11 @@ import {
   ResponsiveContainer,
   useXAxisScale,
 } from 'recharts';
-import { useStore } from '@/store';
-import { calculateBucketAllocation } from '@/lib/portfolio-analytics';
-import { ChartFrame } from '@/components/shared/ChartFrame';
-import type { PrismProject } from '@/types/prism-project';
-import type { StrategicBucket } from '@/types/prism-portfolio';
+import { useStore } from '@/composition/store';
+import { calculateBucketAllocation } from '@/modules/portfolio/model/portfolio-analytics';
+import { ChartFrame } from '@/shared/components/ChartFrame';
+import type { PrismProject } from '@/modules/projects/model';
+import type { StrategicBucket } from '@/modules/portfolio/model/prism-portfolio';
 
 interface ChartRow {
   name: string;

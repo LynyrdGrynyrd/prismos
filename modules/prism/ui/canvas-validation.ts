@@ -8,7 +8,7 @@
  * Co-located with ProjectCanvas.tsx per AGENTS.md "Locality of Behavior".
  */
 
-import type { PrismProject, ProcessVariant, ProjectCanvas, TrackType } from '@/types/prism-project';
+import type { PrismProject, ProcessVariant, ProjectCanvas, TrackType } from '@/modules/projects/model';
 
 /**
  * Verbatim quote from docs/plans/spec-v2.md:521-526:

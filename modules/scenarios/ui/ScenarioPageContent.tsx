@@ -2,23 +2,23 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import dynamic from 'next/dynamic';
-import { useStore } from '@/store';
-import { calculateScenarioResult } from '@/lib/scenario-engine';
+import { useStore } from '@/composition/store';
+import { calculateScenarioResult } from '@/modules/scenarios/model/scenario-engine';
 import { ScenarioProjectList } from './ScenarioProjectList';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Label } from '@/shared/ui/label';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
+} from '@/shared/ui/select';
 import { Save, ToggleLeft, ToggleRight } from 'lucide-react';
 import { toast } from 'sonner';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { isActiveProject } from '@/lib/project-lifecycle';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
+import { isActiveProject } from '@/modules/projects/model';
 
 const ScenarioMetrics = dynamic(
   () => import('./ScenarioMetrics').then((mod) => mod.ScenarioMetrics),

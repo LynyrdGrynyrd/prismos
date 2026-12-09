@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { StoreProvider } from '@/components/providers/StoreProvider';
-import { AppShell } from '@/components/shared/AppShell';
+import { StoreProvider } from '@/composition/providers/StoreProvider';
+import { AppShell } from '@/composition/shell/AppShell';
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (

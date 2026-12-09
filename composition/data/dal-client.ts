@@ -5,18 +5,18 @@
  * validate each record with Zod and skip invalid ones; writes throw on failure.
  */
 
-import type { PrismProject } from '@/types/prism-project';
-import { PrismProjectSchema } from '@/types/prism-project';
-import type { IdeaModel } from '@/types/idea-model';
-import { IdeaModelSchema } from '@/types/idea-model';
-import type { Portfolio, PortfolioSettings } from '@/types/prism-portfolio';
-import { PortfolioSchema, PortfolioSettingsSchema } from '@/types/prism-portfolio';
-import type { GateReviewRecord } from '@/types/gate-review';
-import { GateReviewRecordSchema } from '@/types/gate-review';
-import type { Scenario } from '@/types/scenario';
-import { ScenarioSchema } from '@/types/scenario';
-import type { PostLaunchReview } from '@/types/post-launch-review';
-import { PostLaunchReviewSchema } from '@/types/post-launch-review';
+import type { PrismProject } from '@/modules/projects/model/prism-project';
+import { PrismProjectSchema } from '@/modules/projects/model/prism-project';
+import type { IdeaModel } from '@/modules/ideas/model/idea-model';
+import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';
+import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
+import { PortfolioSchema, PortfolioSettingsSchema } from '@/modules/portfolio/model/prism-portfolio';
+import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
+import { GateReviewRecordSchema } from '@/modules/gates/model/gate-review';
+import type { Scenario } from '@/modules/scenarios/model/scenario';
+import { ScenarioSchema } from '@/modules/scenarios/model/scenario';
+import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
+import { PostLaunchReviewSchema } from '@/modules/gates/model/post-launch-review';
 import type { DataAccessLayer } from './dal';
 
 // Duck-typed schema interface avoids resolving z.ZodType from any specific Zod
@@ -383,7 +383,7 @@ export const appSettingsDAL = {
 };
 
 // ---------------------------------------------------------------------------
-// Unified DAL export (matches interface shape expected by lib/dal.ts)
+// Unified DAL export (matches interface shape expected by composition/data/dal.ts)
 // ---------------------------------------------------------------------------
 
 export const localStorageDAL = {

@@ -1,9 +1,9 @@
 'use client';
 
-import type { IdeaModel } from '@/types/idea-model';
-import type { Portfolio } from '@/types/prism-portfolio';
-import type { PrismProject } from '@/types/prism-project';
-import { getDAL } from '@/store/dal-provider';
+import type { IdeaModel } from '@/modules/ideas/model/idea-model';
+import type { Portfolio } from '@/modules/portfolio/model/prism-portfolio';
+import type { PrismProject } from '@/modules/projects/model/prism-project';
+import { getDAL } from '@/composition/store/dal-provider';
 
 export function makeEmptyPortfolio(settings: Portfolio['settings']): Portfolio {
   const now = new Date().toISOString();

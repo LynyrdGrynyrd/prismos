@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import type { MonteCarloResult } from '@/types/monte-carlo';
+import type { MonteCarloResult } from '@/modules/financials/model/monte-carlo-schema';
 
 // Each bin prints its midpoint and fill, in order.
 vi.mock('recharts', async () => {

@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import { Compass, Database, PlusCircle, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/shared/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { useGuidedTour } from './GuidedTour';
 
 /**

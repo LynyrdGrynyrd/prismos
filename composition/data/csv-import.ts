@@ -4,12 +4,12 @@
  * No external dependencies — uses a hand-rolled CSV parser to handle quoted fields.
  */
 
-import type { PrismProject } from '@/types/prism-project';
+import type { PrismProject } from '@/modules/projects/model/prism-project';
 import {
   StageGateStageSchema,
   PrismProjectStatusSchema,
   InnovationTypeSchema,
-} from '@/types/prism-project';
+} from '@/modules/projects/model/prism-project';
 
 // ---------------------------------------------------------------------------
 // CSV parser

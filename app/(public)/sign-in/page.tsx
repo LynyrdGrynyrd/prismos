@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { SignInForm } from '@/components/auth/SignInForm';
+import { SignInForm } from '@/platform/auth/ui/SignInForm';
 
 export default function SignInPage() {
   return (

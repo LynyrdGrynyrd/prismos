@@ -6,12 +6,12 @@ import {
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from '@/components/ui/accordion';
-import { Button } from '@/components/ui/button';
-import { PRISM_CRITERIA } from '@/types/prism-criteria';
-import { calculatePs } from '@/lib/prism-calculator';
-import { DEFAULT_PS_MODEL } from '@/data/constants';
-import { formatPercent } from '@/lib/format-utils';
+} from '@/shared/ui/accordion';
+import { Button } from '@/shared/ui/button';
+import { PRISM_CRITERIA } from '@/modules/prism/model';
+import { calculatePs } from '@/modules/prism/model';
+import { DEFAULT_PS_MODEL } from '@/modules/prism/model';
+import { formatPercent } from '@/shared/lib/format-utils';
 
 const DEFAULT_SCORE = 5;
 

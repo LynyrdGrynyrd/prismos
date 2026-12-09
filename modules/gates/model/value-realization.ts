@@ -1,4 +1,4 @@
-import type { PostLaunchReview } from '@/types/post-launch-review';
+import type { PostLaunchReview } from './post-launch-review';
 
 /**
  * Calculates variance between actual and projected values.

@@ -2,8 +2,8 @@
 
 import dynamic from 'next/dynamic';
 import { useEffect, useRef } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
-import { SectionHeader } from '@/components/shared/SectionHeader';
+import { Card, CardContent } from '@/shared/ui/card';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 
 const CALCULATOR_IDS = new Set([
   'prism',

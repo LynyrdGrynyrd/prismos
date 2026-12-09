@@ -1,10 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import type { PrismProject } from '@/types/prism-project';
-import { StageGateStageSchema } from '@/types/prism-project';
-import type { StageGateStage } from '@/types/prism-project';
-import { getStageLabel } from '@/lib/stage-gate-linker';
+import type { PrismProject } from '@/modules/projects/model/prism-project';
+import { StageGateStageSchema } from '@/modules/projects/model/prism-project';
+import type { StageGateStage } from '@/modules/projects/model/prism-project';
+import { getStageLabel } from '@/modules/projects/model/stage-gate-linker';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,15 +15,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
+} from '@/shared/ui/alert-dialog';
+import { Button } from '@/shared/ui/button';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
+} from '@/shared/ui/select';
 import { RotateCcw } from 'lucide-react';
 
 interface ProjectStatusActionsProps {

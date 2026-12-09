@@ -1,5 +1,5 @@
 /**
- * Unit tests for store/prism-project-slice.ts
+ * Unit tests for modules/projects/state/prism-project-slice.ts
  *
  * Coverage target: 85%+ on all mutation paths.
  *
@@ -10,15 +10,15 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { waitFor } from '@testing-library/react';
-import type { DataAccessLayer } from '@/lib/dal';
-import { useStore } from '../index';
-import type { PrismProject } from '@/types/prism-project';
-import type { IdeaModel } from '@/types/idea-model';
-import { DEMO_PORTFOLIO } from '@/data/demo-portfolio';
-import { DEMO_SETS } from '@/data/demo-sets';
-import { calculateAllFinancials } from '@/lib/financial-calculator';
-import { localStorageDAL } from '@/lib/dal-client';
-import { resetDALForTests, setDAL } from '../dal-provider';
+import type { DataAccessLayer } from '@/composition/data/dal';
+import { useStore } from '@/composition/store/index';
+import type { PrismProject } from '@/modules/projects/model/prism-project';
+import type { IdeaModel } from '@/modules/ideas/model';
+import { DEMO_PORTFOLIO } from '@/composition/demo/demo-portfolio';
+import { DEMO_SETS } from '@/composition/demo/demo-sets';
+import { calculateAllFinancials } from '@/modules/financials/model';
+import { localStorageDAL } from '@/composition/data/dal-client';
+import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
 import { DEMO_SEEDED_SETTING } from '../prism-project-slice';
 
 // ---------------------------------------------------------------------------

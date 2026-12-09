@@ -19,7 +19,7 @@ vi.mock('next/link', () => ({
   ),
 }));
 
-vi.mock('@/lib/auth-client', () => ({ authClient: { signUp: { email: mockSignUpEmail } } }));
+vi.mock('@/platform/auth/auth-client', () => ({ authClient: { signUp: { email: mockSignUpEmail } } }));
 
 vi.mock('sonner', () => ({ toast: { error: mockToastError } }));
 

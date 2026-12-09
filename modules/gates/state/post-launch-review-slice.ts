@@ -11,10 +11,10 @@
 
 import { produce } from 'immer';
 import type { StateCreator } from 'zustand';
-import type { PostLaunchReview } from '@/types/post-launch-review';
-import type { AppStore } from './index';
-import { getDAL } from './dal-provider';
-import { dalWriteError, editProject, persist, persistPrismProjectUpdate } from './prism-project-write';
+import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
+import type { AppStore } from '@/composition/store/index';
+import { getDAL } from '@/composition/store/dal-provider';
+import { dalWriteError, editProject, persist, persistPrismProjectUpdate } from '@/modules/projects/state';
 
 let postLaunchReviewLoadPromise: Promise<void> | null = null;
 

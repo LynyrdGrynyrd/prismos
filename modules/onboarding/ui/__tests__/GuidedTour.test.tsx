@@ -26,7 +26,7 @@ vi.mock('next/navigation', () => ({
 // Track completeTour calls
 const mockCompleteTour = vi.fn();
 
-vi.mock('@/store', () => ({
+vi.mock('@/composition/store', () => ({
   useStore: (selector: (s: Record<string, unknown>) => unknown) =>
     selector({
       completeTour: mockCompleteTour,

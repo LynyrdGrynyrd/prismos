@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { sampleDistribution, runMonteCarloEcv, buildHistogram, percentile } from '@/lib/monte-carlo';
-import type { DistributionConfig, MonteCarloConfig } from '@/types/monte-carlo';
-import type { ProjectFinancials } from '@/types/prism-project';
+import { sampleDistribution, runMonteCarloEcv, buildHistogram, percentile } from '../monte-carlo';
+import type { DistributionConfig, MonteCarloConfig } from '../monte-carlo-schema';
+import type { ProjectFinancials } from '../project-financials';
 
 // ---------------------------------------------------------------------------
 // Helper

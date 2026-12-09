@@ -11,15 +11,15 @@
  * - Pc = probability of commercial success given technical success (lives in ProjectFinancials)
  * Never plug PrismCalculations.ps into an ECV Pc slot — that causes a 2× ECV error.
  *
- * Architecture rule: this file must NEVER import from store/, repo/, or React.
+ * Architecture rule: this file must NEVER import state, UI or React.
  * All functions are pure and fully unit-testable without DOM setup.
  */
 
-import { PRISM_CRITERIA, assertCriterionWeightSum, assertSubFactorWeightSums } from '../types/prism-criteria';
-import type { CriterionDefinition } from '../types/prism-criteria';
-import type { PrismRater, PrismRaterScores, PrismCalculations, PrismEvaluationModel } from '../types/prism-evaluation';
-import type { PsModelConfig } from '../types/prism-portfolio';
-import { DEBATE_ZONE_THRESHOLD } from '../data/constants';
+import { PRISM_CRITERIA, assertCriterionWeightSum, assertSubFactorWeightSums } from './prism-criteria';
+import type { CriterionDefinition } from './prism-criteria';
+import type { PrismRater, PrismRaterScores, PrismCalculations, PrismEvaluationModel } from '@/modules/projects/model';
+import type { PsModelConfig } from './ps-model';
+import { DEBATE_ZONE_THRESHOLD } from './ps-model';
 
 // ---------------------------------------------------------------------------
 // Internal helper: resolve rater scores by raterId
@@ -594,7 +594,7 @@ export function assertWeightIntegrity(): void {
     const actual = PRISM_CRITERIA.reduce((acc, c) => acc + c.weight, 0);
     throw new Error(
       `PRISM weight integrity violation: criterion weights sum to ${actual.toFixed(4)}, expected 10.0. ` +
-        `Check PRISM_CRITERIA in types/prism-criteria.ts.`,
+        `Check PRISM_CRITERIA in modules/prism/model/prism-criteria.ts.`,
     );
   }
 
@@ -606,7 +606,7 @@ export function assertWeightIntegrity(): void {
         throw new Error(
           `PRISM weight integrity violation: criterion "${criterion.id}" (${criterion.name}) ` +
             `sub-factor weights sum to ${sum.toFixed(4)}, expected 10.0. ` +
-            `Check subFactors in types/prism-criteria.ts.`,
+            `Check subFactors in modules/prism/model/prism-criteria.ts.`,
         );
       }
     }

@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useStore } from '@/store';
+import { useStore } from '@/composition/store';
 import { GateReviewHistory } from '../GateReviewHistory';
-import type { GateReviewRecord } from '@/types/gate-review';
+import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 
 function review(overrides: Partial<GateReviewRecord> = {}): GateReviewRecord {
   return {

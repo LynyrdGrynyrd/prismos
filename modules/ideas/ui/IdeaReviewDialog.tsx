@@ -2,19 +2,19 @@
 
 import { toast } from 'sonner';
 import { AlertTriangle } from 'lucide-react';
-import { useStore } from '@/store';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import { useStore } from '@/composition/store';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Textarea } from '@/shared/ui/textarea';
 import {
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { createPrismProjectFromIdea } from './create-prism-project-from-idea';
-import type { IdeaModel } from '@/types/idea-model';
+} from '@/shared/ui/dialog';
+import { createPrismProjectFromIdea } from '@/modules/ideas/state/create-prism-project-from-idea';
+import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import { useIdeaReviewDraft } from './useIdeaReviewDraft';
 import { IdeaReviewTagEditor } from './IdeaReviewTagEditor';
 import { IdeaDeclinePanel } from './IdeaDeclinePanel';

@@ -2,13 +2,13 @@
 
 import Link from 'next/link';
 import { ArrowRight, BookOpen, Calculator, FlaskConical } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Badge } from '@/shared/ui/badge';
 import {
   COOPER_FRAMEWORKS,
   COMPLEMENTARY_FRAMEWORKS,
-} from '@/data/methodology-frameworks';
-import type { MethodologyFramework } from '@/data/methodology-frameworks';
+} from '@/modules/methodology/model/methodology-frameworks';
+import type { MethodologyFramework } from '@/modules/methodology/model/methodology-frameworks';
 
 const CALCULATOR_IDS = new Set(['prism', 'ecv-standard', 'ecv-gate-specific', 'productivity-index', 'npvi', 'fuzzy-payoff']);
 

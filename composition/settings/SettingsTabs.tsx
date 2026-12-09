@@ -1,11 +1,11 @@
 'use client';
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
 import { tabLabels } from './settings-constants';
-import { PortfolioSettingsTab } from './PortfolioSettingsTab';
-import { DataManagementTab } from './DataManagementTab';
+import { PortfolioSettingsTab } from '@/modules/portfolio/ui/PortfolioSettingsTab';
+import { DataManagementTab } from '@/composition/data/ui/DataManagementTab';
 import { DisplayTab } from './DisplayTab';
-import { PrismRecalibrationTab } from './PrismRecalibrationTab';
+import { PrismRecalibrationTab } from '@/modules/prism/ui/PrismRecalibrationTab';
 import { AboutTab } from './AboutTab';
 
 // ---------------------------------------------------------------------------

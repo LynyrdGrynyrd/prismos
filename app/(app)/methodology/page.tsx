@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { MethodologyHub } from '@/components/methodology/MethodologyHub';
+import { MethodologyHub } from '@/modules/methodology/ui/MethodologyHub';
 
 export const metadata: Metadata = {
   title: 'Methodology Hub | PrismOS',

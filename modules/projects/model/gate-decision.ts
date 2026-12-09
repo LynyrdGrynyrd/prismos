@@ -11,8 +11,8 @@
  */
 
 import { z } from 'zod';
-import { EcvSnapshotSchema } from './ecv';
-import type { EcvSnapshot } from './ecv';
+import { EcvSnapshotSchema } from '@/modules/financials/model';
+import type { EcvSnapshot } from '@/modules/financials/model';
 
 // ---------------------------------------------------------------------------
 // Gate decision enums
@@ -135,4 +135,4 @@ export interface GateDecisionModel {
 export type GateDecisionModelInput = z.infer<typeof GateDecisionModelSchema>;
 
 // Re-export for convenience
-export type { EcvSnapshot } from './ecv';
+export type { EcvSnapshot } from '@/modules/financials/model';

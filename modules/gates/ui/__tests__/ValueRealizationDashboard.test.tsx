@@ -1,8 +1,8 @@
 import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { useStore } from '@/store';
-import { DEMO_PROJECTS } from '@/data/demo-portfolio';
-import type { PostLaunchReview } from '@/types/post-launch-review';
+import { useStore } from '@/composition/store';
+import { DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
+import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import { ValueRealizationDashboard } from '../ValueRealizationDashboard';
 
 const cleanBurn = DEMO_PROJECTS.find((p) => p.id === 'proj-cleanburn')!;

@@ -4,6 +4,8 @@
  */
 
 import { z } from 'zod';
+import { PsModelConfigSchema } from '@/modules/prism/model';
+import type { PsModelConfig } from '@/modules/prism/model';
 
 // ---------------------------------------------------------------------------
 // Strategic Bucket
@@ -29,57 +31,6 @@ export interface StrategicBucket {
   targetAllocationPercent: number;
   /** Tailwind / hex color used in charts. Must meet WCAG AA on white background. */
   color: string;
-}
-
-// ---------------------------------------------------------------------------
-// Ps Model Configuration
-// ---------------------------------------------------------------------------
-
-/**
- * Which algorithm converts a PRISM total score (0-100) into Ps (probability of success, 0-100%).
- *
- * - 'lookup' (DEFAULT): piecewise linear interpolation from 11 published calibration points.
- *   Most faithful to Cooper's published examples. See DEFAULT_PS_MODEL in data/constants.ts.
- * - 'linear': Ps = clamp(0,100, slope × score + intercept).
- *   OLS-fitted linear fallback: slope=1.2255, intercept=-22.56 (R²=0.9969).
- *   NEVER use deprecated coefficients (1.29, -27.61).
- * - 'logistic': Ps = 100 / (1 + e^(-k × (score - midpoint))).
- *
- * @see docs/research/14-ps-reconstruction.md for full reconstruction analysis.
- */
-export const PsModelTypeSchema = z.enum(['linear', 'logistic', 'lookup']);
-export type PsModelType = z.infer<typeof PsModelTypeSchema>;
-
-export const PsModelConfigSchema = z.object({
-  type: PsModelTypeSchema,
-  /** Linear model: Ps = clamp(0,100, slope × score + intercept). OLS fallback: slope=1.2255, intercept=-22.56. */
-  linear: z
-    .object({
-      slope: z.number(),
-      intercept: z.number(),
-    })
-    .optional(),
-  /** Logistic model: Ps = 100 / (1 + exp(-k × (score - midpoint))) */
-  logistic: z
-    .object({
-      k: z.number(),
-      midpoint: z.number(),
-    })
-    .optional(),
-  /** Lookup table: piecewise linear interpolation. Must include at least 2 anchors sorted by score ascending. */
-  lookup: z
-    .array(z.object({ score: z.number(), ps: z.number() }))
-    .optional(),
-});
-
-export interface PsModelConfig {
-  type: PsModelType;
-  /** Linear model: Ps = clamp(0,100, slope × score + intercept). OLS fallback: slope=1.2255, intercept=-22.56. */
-  linear?: { slope: number; intercept: number };
-  /** Logistic model: Ps = 100 / (1 + exp(-k × (score - midpoint))) */
-  logistic?: { k: number; midpoint: number };
-  /** Lookup table: piecewise linear interpolation. Must include at least 2 anchors sorted by score ascending. */
-  lookup?: { score: number; ps: number }[];
 }
 
 // ---------------------------------------------------------------------------

@@ -5,21 +5,21 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useShallow } from 'zustand/shallow';
 import { ChevronDown, Download, FileText } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Button } from '@/shared/ui/button';
 import {
   Form,
   FormControl,
   FormField,
   FormItem,
   FormLabel,
-} from '@/components/ui/form';
-import { Textarea } from '@/components/ui/textarea';
-import { useStore } from '@/store';
-import { flushQueuedPrismProjectWrites } from '@/store/prism-project-write';
-import { ProjectCharterSchema } from '@/types/prism-project';
-import type { ProjectCharter } from '@/types/prism-project';
-import { downloadCharterHtml } from '@/lib/charter-export';
+} from '@/shared/ui/form';
+import { Textarea } from '@/shared/ui/textarea';
+import { useStore } from '@/composition/store';
+import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
+import { ProjectCharterSchema } from '@/modules/projects/model';
+import type { ProjectCharter } from '@/modules/projects/model';
+import { downloadCharterHtml } from '@/modules/projects/model';
 
 interface Props {
   projectId: string;

@@ -1,5 +1,5 @@
 /**
- * Unit tests for lib/portfolio-analytics.ts
+ * Unit tests for modules/portfolio/model/portfolio-analytics.ts
  *
  * Coverage target: 100% line coverage on all exported functions.
  *
@@ -19,9 +19,9 @@ import {
   calculateEcvByEndMarket,
   calculateOkrCoverage,
 } from '../portfolio-analytics';
-import type { PrismProject } from '../../types/prism-project';
-import type { StrategicBucket } from '../../types/prism-portfolio';
-import type { IdeaModel } from '../../types/idea-model';
+import type { PrismProject } from '@/modules/projects/model';
+import type { StrategicBucket } from '../prism-portfolio';
+import type { IdeaModel } from '@/modules/ideas/model';
 
 // ---------------------------------------------------------------------------
 // Test fixture helpers

@@ -14,7 +14,7 @@
  * @see docs/research/02-ecv-financial-models.md
  */
 
-import type { ProjectFinancials } from '../types/prism-project';
+import type { ProjectFinancials } from './project-financials';
 
 // ---------------------------------------------------------------------------
 // 1. Present Value

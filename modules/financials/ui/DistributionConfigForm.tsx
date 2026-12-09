@@ -1,10 +1,10 @@
 'use client';
 
 import { useMemo } from 'react';
-import type { DistributionConfig } from '@/types/monte-carlo';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import type { DistributionConfig } from '@/modules/financials/model/monte-carlo-schema';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Label } from '@/shared/ui/label';
 
 // ---------------------------------------------------------------------------
 // Mini distribution SVG preview (60x30)

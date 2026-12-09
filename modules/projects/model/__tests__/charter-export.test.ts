@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatCharterHtml } from '../charter-export';
-import { makeProject } from '@/components/prism/__tests__/fixtures/canvas-fixtures';
-import type { PrismProject } from '@/types/prism-project';
+import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
+import type { PrismProject } from '../prism-project';
 
 function withCharter(charter: PrismProject['charter']): PrismProject {
   return { ...makeProject({ gate: 3 }), id: 'p1', name: 'Test Charter Project', charter };

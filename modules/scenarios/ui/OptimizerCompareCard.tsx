@@ -2,23 +2,23 @@
 
 import { useMemo, useState } from 'react';
 import { AlertCircle, ArrowRight, Calculator, Info, Loader2 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Badge } from '@/shared/ui/badge';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Label } from '@/shared/ui/label';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { CitationLink } from '@/components/shared/CitationLink';
-import { calculateScenarioResult, optimizePortfolio } from '@/lib/scenario-engine';
-import { formatCurrencyShort } from '@/lib/format-utils';
-import type { PrismProject } from '@/types/prism-project';
-import type { MilpResult, OptimizationConstraint, ScenarioAlgorithm } from '@/lib/optimizer-types';
+} from '@/shared/ui/select';
+import { CitationLink } from '@/shared/components/CitationLink';
+import { calculateScenarioResult, optimizePortfolio } from '@/modules/scenarios/model/scenario-engine';
+import { formatCurrencyShort } from '@/shared/lib/format-utils';
+import type { PrismProject } from '@/modules/projects/model';
+import type { MilpResult, OptimizationConstraint, ScenarioAlgorithm } from '@/modules/scenarios/model/optimizer-types';
 
 interface Props {
   /** Active (non-killed, non-completed) projects to optimize across. */
@@ -110,7 +110,7 @@ export function OptimizerCompareCard({ projects }: Props) {
       let scenarioMean: ScenarioMean | undefined;
 
       if (algorithm === 'milp' || algorithm === 'milp-scenario-mean') {
-        const mod = await import('@/lib/optimizer-milp');
+        const mod = await import('@/modules/scenarios/model/optimizer-milp');
         // Yield a frame so React commits the loading spinner before YALPS blocks.
         await new Promise((r) => setTimeout(r, 0));
         if (algorithm === 'milp') {

@@ -1,11 +1,11 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { calculateEcvForGate } from '@/lib/financial-calculator';
-import { formatCurrencyShort } from '@/lib/format-utils';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Label } from '@/shared/ui/label';
+import { calculateEcvForGate } from '@/modules/financials/model';
+import { formatCurrencyShort } from '@/shared/lib/format-utils';
 
 type Gate = 2 | 3 | 4 | 5;
 

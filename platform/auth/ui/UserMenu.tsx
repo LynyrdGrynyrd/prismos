@@ -1,7 +1,7 @@
 'use client';
 
-import { authClient } from '@/lib/auth-client';
-import { clearSharedPrismosData } from '@/lib/client-storage';
+import { authClient } from '@/platform/auth/auth-client';
+import { clearSharedPrismosData } from '@/platform/storage/client-storage';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { LogOut, Shield } from 'lucide-react';
@@ -12,8 +12,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Button } from '@/components/ui/button';
+} from '@/shared/ui/dropdown-menu';
+import { Button } from '@/shared/ui/button';
 
 export function UserMenu() {
   const router = useRouter();

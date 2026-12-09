@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { localStorageDAL } from '@/lib/dal-client';
-import { resetDALForTests, setDAL } from '../dal-provider';
-import { useStore } from '../index';
-import type { GateReviewRecord } from '@/types/gate-review';
+import { localStorageDAL } from '@/composition/data/dal-client';
+import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
+import { useStore } from '@/composition/store/index';
+import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 
 function makeLocalStorageMock() {
   const store: Record<string, string> = {};

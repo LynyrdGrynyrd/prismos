@@ -2,12 +2,12 @@
 
 import { useState, useCallback, useMemo } from 'react';
 import { Download, Plus, LayoutGrid, TableProperties } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { useStore } from '@/store';
-import { exportProjectsToCsv } from '@/lib/import-export';
+import { Button } from '@/shared/ui/button';
+import { useStore } from '@/composition/store';
+import { exportProjectsToCsv } from '@/composition/data/import-export';
 import { PipelineFilterBar } from './PipelineFilterBar';
 import { ProjectGridView } from './ProjectGridView';
-import { PortfolioOnAPageView } from './PortfolioOnAPageView';
+import { PortfolioOnAPageView } from '@/modules/portfolio/ui/PortfolioOnAPageView';
 import { AddPrismProjectModal } from './AddPrismProjectModal';
 
 /**

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { PrismDashboard } from '@/components/dashboard/PrismDashboard';
+import { PrismDashboard } from '@/modules/portfolio/ui/PrismDashboard';
 
 export const metadata: Metadata = {
   title: 'Dashboard | PrismOS',

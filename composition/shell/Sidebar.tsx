@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { UserMenu } from '@/components/auth/UserMenu';
+import { UserMenu } from '@/platform/auth/ui/UserMenu';
 import {
   BookOpen,
   FlaskConical,
@@ -24,7 +24,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
-} from '@/components/ui/sidebar';
+} from '@/shared/ui/sidebar';
 
 type NavItem = {
   title: string;

@@ -1,6 +1,6 @@
 'use client';
 
-import type { IdeaStatus } from '@/types/idea-model';
+import type { IdeaStatus } from '@/modules/ideas/model/idea-model';
 
 export type FilterTab = 'all' | IdeaStatus;
 

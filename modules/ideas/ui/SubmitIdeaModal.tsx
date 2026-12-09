@@ -1,19 +1,19 @@
 'use client';
 
 import { useState } from 'react';
-import { useStore } from '@/store';
+import { useStore } from '@/composition/store';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
-import type { IdeaModel } from '@/types/idea-model';
+} from '@/shared/ui/dialog';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Textarea } from '@/shared/ui/textarea';
+import { Label } from '@/shared/ui/label';
+import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 
 type FieldErrors = Partial<Record<'title' | 'description' | 'submittedBy' | 'score', string>>;
 

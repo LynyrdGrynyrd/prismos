@@ -6,8 +6,8 @@ import { useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, CheckCircle2, ChevronDown, FileText } from 'lucide-react';
 import { useShallow } from 'zustand/shallow';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/shared/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import {
   Form,
   FormControl,
@@ -15,14 +15,14 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from '@/components/ui/form';
-import { Textarea } from '@/components/ui/textarea';
-import { Button } from '@/components/ui/button';
-import { useStore } from '@/store';
-import { flushQueuedPrismProjectWrites } from '@/store/prism-project-write';
-import { ProjectCanvasSchema } from '@/types/prism-project';
-import type { ProjectCanvas } from '@/types/prism-project';
-import { labelize } from '@/lib/format-utils';
+} from '@/shared/ui/form';
+import { Textarea } from '@/shared/ui/textarea';
+import { Button } from '@/shared/ui/button';
+import { useStore } from '@/composition/store';
+import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
+import { ProjectCanvasSchema } from '@/modules/projects/model';
+import type { ProjectCanvas } from '@/modules/projects/model';
+import { labelize } from '@/shared/lib/format-utils';
 import {
   FIELD_LABELS,
   getCanvasCompletionStatus,

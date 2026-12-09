@@ -8,7 +8,7 @@
  * Maps to PDMA Ch. 8 Investment Case deliverable structure.
  */
 
-import type { PrismProject, ProjectCharter } from '@/types/prism-project';
+import type { PrismProject, ProjectCharter } from './prism-project';
 
 const SECTION_TITLES: Record<keyof ProjectCharter, string> = {
   marketProblem: 'Market Problem',

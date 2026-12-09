@@ -1,8 +1,8 @@
 'use client';
 
 import { BookOpen } from 'lucide-react';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { cn } from '@/lib/utils';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shared/ui/tooltip';
+import { cn } from '@/shared/lib/utils';
 
 // AppShell mounts a single app-wide TooltipProvider so the production dashboard
 // doesn't pay per-card provider cost. The local TooltipProvider below is only
@@ -101,8 +101,8 @@ export function CitationLink({
 // ---------------------------------------------------------------------------
 // Citation library — single source of truth for UI-surfaced citations.
 //
-// Mirrors JSDoc @see tags in lib/. Updates here should match the underlying
-// lib/ source-of-truth citations from the citation-rigor audit (2026-04-25).
+// Mirrors JSDoc @see tags in modules/*/model/. Updates here should match the underlying
+// model source-of-truth citations from the citation-rigor audit (2026-04-25).
 // ---------------------------------------------------------------------------
 
 export const CITATIONS = {

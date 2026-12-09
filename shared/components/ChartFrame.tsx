@@ -2,8 +2,8 @@
 
 import { useId, useState, type ReactNode } from 'react';
 import { Table2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
+import { cn } from '@/shared/lib/utils';
+import { Button } from '@/shared/ui/button';
 import {
   Table,
   TableBody,
@@ -11,7 +11,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
+} from '@/shared/ui/table';
 
 export interface ChartTable {
   columns: ReadonlyArray<{ label: string; numeric?: boolean }>;

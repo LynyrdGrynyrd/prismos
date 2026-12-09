@@ -9,7 +9,7 @@ const { mockEnable, mockVerifyTotp, mockToastError, mockToastSuccess } = vi.hois
   mockToastSuccess: vi.fn(),
 }));
 
-vi.mock('@/lib/auth-client', () => ({
+vi.mock('@/platform/auth/auth-client', () => ({
   authClient: { twoFactor: { enable: mockEnable, verifyTotp: mockVerifyTotp } },
 }));
 

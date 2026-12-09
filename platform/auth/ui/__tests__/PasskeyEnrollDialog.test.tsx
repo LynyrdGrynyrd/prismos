@@ -8,7 +8,7 @@ const { mockAddPasskey, mockToastError, mockToastSuccess } = vi.hoisted(() => ({
   mockToastSuccess: vi.fn(),
 }));
 
-vi.mock('@/lib/auth-client', () => ({ authClient: { passkey: { addPasskey: mockAddPasskey } } }));
+vi.mock('@/platform/auth/auth-client', () => ({ authClient: { passkey: { addPasskey: mockAddPasskey } } }));
 
 vi.mock('sonner', () => ({ toast: { error: mockToastError, success: mockToastSuccess } }));
 

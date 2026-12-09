@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useStore } from '@/store';
+import { useStore } from '@/composition/store';
 import { AddPrismProjectModal } from '../AddPrismProjectModal';
 
 const REQUIRED = ['Project Name', 'Project Lead', 'Description', 'Sponsor'];

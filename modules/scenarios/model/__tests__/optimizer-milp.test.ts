@@ -13,7 +13,7 @@ import {
   MUTEX_PROJECTS,
   PREREQ_CHILD_REQUIRES_PARENT,
   PREREQ_PROJECTS,
-} from './fixtures/optimizer-projects';
+} from './optimizer-projects';
 import { OptimizationConstraintArraySchema } from '../optimizer-types';
 
 describe('optimizePortfolioMilp — happy paths', () => {

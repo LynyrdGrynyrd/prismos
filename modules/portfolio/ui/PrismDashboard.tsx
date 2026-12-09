@@ -3,22 +3,22 @@
 import { useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useShallow } from 'zustand/shallow';
-import { useStore } from '@/store';
-import { generatePortfolioKpis } from '@/lib/portfolio-analytics';
-import { detectGridlock } from '@/lib/gridlock';
-import { SectionErrorBoundary } from '@/components/shared/error-boundary';
-import { DemoDataBanner } from '@/components/dashboard/DemoDataBanner';
-import { EmptyStateActions } from '@/components/tour/EmptyStateActions';
-import { PortfolioKpiCards } from '@/components/dashboard/PortfolioKpiCards';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { SectionHeader } from '@/components/shared/SectionHeader';
+import { useStore } from '@/composition/store';
+import { generatePortfolioKpis } from '@/modules/portfolio/model/portfolio-analytics';
+import { detectGridlock } from '@/modules/portfolio/model/gridlock';
+import { SectionErrorBoundary } from '@/shared/components/error-boundary';
+import { DemoDataBanner } from '@/composition/data/ui/DemoDataBanner';
+import { EmptyStateActions } from '@/modules/onboarding/ui/EmptyStateActions';
+import { PortfolioKpiCards } from './PortfolioKpiCards';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 
 const INNOVATION_TYPES = ['Incremental', 'Adjacent', 'Transformational', 'Radical'] as const;
 type InnovationType = (typeof INNOVATION_TYPES)[number];
 
 const PrismStageFunnelChart = dynamic(
   () =>
-    import('@/components/dashboard/PrismStageFunnelChart').then(
+    import('./PrismStageFunnelChart').then(
       (m) => m.PrismStageFunnelChart,
     ),
   { ssr: false },
@@ -26,7 +26,7 @@ const PrismStageFunnelChart = dynamic(
 
 const InnovationTypePieChart = dynamic(
   () =>
-    import('@/components/dashboard/InnovationTypePieChart').then(
+    import('./InnovationTypePieChart').then(
       (m) => m.InnovationTypePieChart,
     ),
   { ssr: false },
@@ -34,7 +34,7 @@ const InnovationTypePieChart = dynamic(
 
 const PortfolioBubbleChart = dynamic(
   () =>
-    import('@/components/dashboard/PortfolioBubbleChart').then(
+    import('./PortfolioBubbleChart').then(
       (m) => m.PortfolioBubbleChart,
     ),
   { ssr: false },

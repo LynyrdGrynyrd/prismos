@@ -7,14 +7,15 @@
  * computed with the app's own calculators, so they always match the formulas.
  */
 
-import type { IdeaModel } from '../types/idea-model';
-import type { Portfolio, PortfolioSettings } from '../types/prism-portfolio';
-import type { PrismProject, ProjectFinancials } from '../types/prism-project';
-import type { PrismEvaluationModel, PrismRaterScores } from '../types/prism-evaluation';
-import { PRISM_CRITERIA } from '../types/prism-criteria';
-import { calculateAllFinancials } from '../lib/financial-calculator';
-import { calculateAllPrism } from '../lib/prism-calculator';
-import { DEFAULT_PS_MODEL } from './constants';
+import type { IdeaModel } from '@/modules/ideas/model/idea-model';
+import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
+import type { PrismProject } from '@/modules/projects/model/prism-project';
+import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
+import type { PrismEvaluationModel, PrismRaterScores } from '@/modules/projects/model/prism-evaluation';
+import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
+import { calculateAllFinancials } from '@/modules/financials/model/financial-calculator';
+import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
+import { DEFAULT_PS_MODEL } from '@/modules/prism/model/ps-model';
 
 export const MATERIALS_PORTFOLIO_ID = 'demo-portfolio-materials';
 

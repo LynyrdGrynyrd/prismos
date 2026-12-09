@@ -7,9 +7,9 @@ import {
   MinusCircle,
   ClipboardList,
 } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
-import { formatCurrency } from '@/lib/format-utils';
-import type { ProjectFinancials } from '@/types/prism-project';
+import { Card, CardContent } from '@/shared/ui/card';
+import { formatCurrency } from '@/shared/lib/format-utils';
+import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
 
 // ---------------------------------------------------------------------------
 // Helpers

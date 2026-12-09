@@ -1,6 +1,6 @@
-import { isActiveProject } from '@/lib/project-lifecycle';
-import type { PrismProject } from '@/types/prism-project';
-import type { ScenarioResult, ScenarioDelta } from '@/types/scenario';
+import { isActiveProject } from '@/modules/projects/model';
+import type { PrismProject } from '@/modules/projects/model';
+import type { ScenarioResult, ScenarioDelta } from './scenario';
 
 /**
  * Compute aggregate portfolio metrics for a subset of projects.

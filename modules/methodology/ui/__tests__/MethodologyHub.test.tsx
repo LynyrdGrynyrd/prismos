@@ -5,7 +5,7 @@ import {
   COOPER_FRAMEWORKS,
   COMPLEMENTARY_FRAMEWORKS,
   METHODOLOGY_FRAMEWORKS,
-} from '@/data/methodology-frameworks';
+} from '@/modules/methodology/model/methodology-frameworks';
 
 // Mock next/link and next/navigation for test environment
 vi.mock('next/link', () => ({

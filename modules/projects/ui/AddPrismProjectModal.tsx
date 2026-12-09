@@ -4,14 +4,14 @@ import { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/shared/ui/button';
 import {
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
+} from '@/shared/ui/dialog';
 import {
   Form,
   FormControl,
@@ -19,19 +19,19 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
+} from '@/shared/ui/form';
+import { Input } from '@/shared/ui/input';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
-import { useStore } from '@/store';
-import { labelize } from '@/lib/format-utils';
-import type { PrismProject } from '@/types/prism-project';
+} from '@/shared/ui/select';
+import { Textarea } from '@/shared/ui/textarea';
+import { useStore } from '@/composition/store';
+import { labelize } from '@/shared/lib/format-utils';
+import type { PrismProject } from '@/modules/projects/model/prism-project';
 
 const STAGES = [
   'discovery',

@@ -14,10 +14,10 @@ import {
   Tooltip,
   type BarShapeProps,
 } from 'recharts';
-import { Card, CardContent } from '@/components/ui/card';
-import { ChartFrame } from '@/components/shared/ChartFrame';
-import { rankCriteriaByImpact } from '@/lib/prism-calculator';
-import type { PrismCalculations } from '@/types/prism-evaluation';
+import { Card, CardContent } from '@/shared/ui/card';
+import { ChartFrame } from '@/shared/components/ChartFrame';
+import { rankCriteriaByImpact } from '@/modules/prism/model/prism-calculator';
+import type { PrismCalculations } from '@/modules/projects/model';
 
 const AND = new Intl.ListFormat('en', { type: 'conjunction' });
 const SIGNED = new Intl.NumberFormat('en-US', {

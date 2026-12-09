@@ -11,8 +11,8 @@
  * (projects, constraints) → result contract.
  */
 
-import type { PrismProject } from '@/types/prism-project';
-import { makeProject } from '@/components/prism/__tests__/fixtures/canvas-fixtures';
+import type { PrismProject } from '@/modules/projects/model';
+import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 
 // ---------------------------------------------------------------------------
 // Project sets
@@ -145,12 +145,12 @@ export const ALL_OVER_BUDGET_PROJECTS: PrismProject[] = [
 // Constraint scenarios — concrete OptimizationConstraint[] values
 //
 // These are typed-as-readonly arrays so tests can pass them directly to the
-// optimizer. Constraint shape is defined in lib/optimizer-types.ts (built in
+// optimizer. Constraint shape is defined in modules/scenarios/model/optimizer-types.ts (built in
 // step A2). The shape used here matches that interface exactly — if A2's
 // shape evolves, update these fixtures together.
 // ---------------------------------------------------------------------------
 
-import type { OptimizationConstraint } from '@/lib/optimizer-types';
+import type { OptimizationConstraint } from '../optimizer-types';
 
 export const BUDGET_10_ONLY: readonly OptimizationConstraint[] = [
   { version: 1, type: 'budget', max: 10 },

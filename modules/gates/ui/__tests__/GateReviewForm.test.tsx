@@ -1,9 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useStore } from '@/store';
+import { useStore } from '@/composition/store';
 import { GateReviewForm } from '../GateReviewForm';
-import { makeProject } from '@/components/prism/__tests__/fixtures/canvas-fixtures';
+import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 
 vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn() },

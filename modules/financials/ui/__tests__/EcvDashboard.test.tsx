@@ -3,7 +3,7 @@ import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
 import { describe, expect, it } from 'vitest';
 import { EcvDashboard } from '../EcvDashboard';
-import type { ProjectFinancials } from '@/types/prism-project';
+import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
 
 // ---------------------------------------------------------------------------
 // Fixtures

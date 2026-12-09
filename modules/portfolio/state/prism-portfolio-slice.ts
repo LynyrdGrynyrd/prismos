@@ -8,14 +8,15 @@
 
 import { produce } from 'immer';
 import type { StateCreator } from 'zustand';
-import type { Portfolio, PortfolioSettings, StrategicBucket, PsModelConfig } from '@/types/prism-portfolio';
-import { DEFAULT_PS_MODEL } from '@/data/constants';
-import { calculateRdMetrics } from '@/lib/rd-metrics';
-import type { RdMetrics } from '@/types/rd-metrics';
-import type { AppStore } from './index';
-import { makeEmptyPortfolio } from '@/lib/shared-data-client';
-import { getDAL } from './dal-provider';
-import { persist } from './prism-project-write';
+import type { Portfolio, PortfolioSettings, StrategicBucket } from '@/modules/portfolio/model/prism-portfolio';
+import type { PsModelConfig } from '@/modules/prism/model';
+import { DEFAULT_PS_MODEL } from '@/modules/prism/model';
+import { calculateRdMetrics } from '@/modules/portfolio/model/rd-metrics';
+import type { RdMetrics } from '@/modules/portfolio/model/rd-metrics-schema';
+import type { AppStore } from '@/composition/store/index';
+import { makeEmptyPortfolio } from '@/composition/data/shared-data-client';
+import { getDAL } from '@/composition/store/dal-provider';
+import { persist } from '@/modules/projects/state';
 
 // ---------------------------------------------------------------------------
 // localStorage keys

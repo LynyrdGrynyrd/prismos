@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { calculateProjectedPortfolioNpvi } from '../portfolio-projected-npvi';
-import { makeProject } from '@/components/prism/__tests__/fixtures/canvas-fixtures';
-import type { PrismProject } from '@/types/prism-project';
+import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
+import type { PrismProject } from '@/modules/projects/model';
 
 const REF_DATE = new Date('2026-01-01T00:00:00Z');
 

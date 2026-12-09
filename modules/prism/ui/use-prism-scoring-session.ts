@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
-import { calculateAllPrism } from '@/lib/prism-calculator';
-import { applyPrismRaterScoreUpdates, type PrismRaterScoreUpdate } from '@/lib/prism-score-updates';
-import { useStore } from '@/store';
-import { PRISM_CRITERIA } from '@/types/prism-criteria';
-import type { PrismEvaluationModel } from '@/types/prism-evaluation';
+import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
+import { applyPrismRaterScoreUpdates, type PrismRaterScoreUpdate } from '@/modules/prism/model/prism-score-updates';
+import { useStore } from '@/composition/store';
+import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
+import type { PrismEvaluationModel } from '@/modules/projects/model';
 
 const EMPTY_CALCULATIONS = {
   mainScores: Object.fromEntries(PRISM_CRITERIA.map((criterion) => [criterion.id, 0])),

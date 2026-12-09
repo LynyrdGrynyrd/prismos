@@ -1,9 +1,9 @@
 import { AlertTriangle } from 'lucide-react';
-import { calculateOkrCoverage } from '@/lib/portfolio-analytics';
-import { formatCurrencyShort } from '@/lib/format-utils';
-import { ChartFrame } from '@/components/shared/ChartFrame';
-import type { PrismProject } from '@/types/prism-project';
-import type { Okr } from '@/types/prism-portfolio';
+import { calculateOkrCoverage } from '@/modules/portfolio/model/portfolio-analytics';
+import { formatCurrencyShort } from '@/shared/lib/format-utils';
+import { ChartFrame } from '@/shared/components/ChartFrame';
+import type { PrismProject } from '@/modules/projects/model';
+import type { Okr } from '@/modules/portfolio/model/prism-portfolio';
 
 /**
  * Which OKRs have active projects behind them. Four or five rows of counts

@@ -3,12 +3,12 @@
  * Three implementations: dal-client.ts (localStorage), dal-api.ts (API proxy), dal-server.ts (Drizzle).
  */
 
-import type { PrismProject } from '@/types/prism-project';
-import type { IdeaModel } from '@/types/idea-model';
-import type { Portfolio } from '@/types/prism-portfolio';
-import type { GateReviewRecord } from '@/types/gate-review';
-import type { Scenario } from '@/types/scenario';
-import type { PostLaunchReview } from '@/types/post-launch-review';
+import type { PrismProject } from '@/modules/projects/model/prism-project';
+import type { IdeaModel } from '@/modules/ideas/model/idea-model';
+import type { Portfolio } from '@/modules/portfolio/model/prism-portfolio';
+import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
+import type { Scenario } from '@/modules/scenarios/model/scenario';
+import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 
 export interface DataAccessLayer {
   projects: {

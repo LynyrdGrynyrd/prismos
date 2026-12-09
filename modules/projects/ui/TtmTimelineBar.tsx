@@ -1,8 +1,8 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useStore } from '@/store';
-import { calculateProjectTtm } from '@/lib/time-to-market';
+import { useStore } from '@/composition/store';
+import { calculateProjectTtm } from '@/modules/projects/model/time-to-market';
 
 interface Props {
   projectId: string;

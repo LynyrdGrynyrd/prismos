@@ -5,7 +5,7 @@
  * Server-side code (API routes) must use createDrizzleDAL() directly.
  */
 
-import type { DataAccessLayer } from '@/lib/dal';
+import type { DataAccessLayer } from '@/composition/data/dal';
 
 let _dal: DataAccessLayer | null = null;
 let _initialized = false;

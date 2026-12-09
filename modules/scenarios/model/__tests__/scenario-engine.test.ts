@@ -4,7 +4,7 @@ import {
   optimizePortfolio,
   compareScenarios,
 } from '../scenario-engine';
-import type { PrismProject } from '@/types/prism-project';
+import type { PrismProject } from '@/modules/projects/model';
 
 // ---------------------------------------------------------------------------
 // Test fixture factory

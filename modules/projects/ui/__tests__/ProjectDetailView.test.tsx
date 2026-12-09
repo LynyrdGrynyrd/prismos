@@ -1,10 +1,10 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useStore } from '@/store';
-import type { PrismProject } from '@/types/prism-project';
-import { DEMO_PROJECTS } from '@/data/demo-portfolio';
-import { calculateAllFinancials } from '@/lib/financial-calculator';
+import { useStore } from '@/composition/store';
+import type { PrismProject } from '@/modules/projects/model/prism-project';
+import { DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
+import { calculateAllFinancials } from '@/modules/financials/model';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({
@@ -12,11 +12,11 @@ vi.mock('next/navigation', () => ({
   }),
 }));
 
-vi.mock('@/components/gates/GateReviewHistory', () => ({
+vi.mock('@/modules/gates/ui/GateReviewHistory', () => ({
   GateReviewHistory: () => <div>Gate review history</div>,
 }));
 
-vi.mock('@/components/gates/GateReviewForm', () => ({
+vi.mock('@/modules/gates/ui/GateReviewForm', () => ({
   GateReviewForm: () => <div>Gate review form</div>,
 }));
 
@@ -36,11 +36,11 @@ vi.mock('../TeamMemberEditor', () => ({
   ),
 }));
 
-vi.mock('@/components/prism/ProjectCanvas', () => ({
+vi.mock('@/modules/prism/ui/ProjectCanvas', () => ({
   ProjectCanvas: () => <div>Project canvas</div>,
 }));
 
-vi.mock('../CustomerQualificationCard', () => ({
+vi.mock('@/modules/qualification/ui/CustomerQualificationCard', () => ({
   CustomerQualificationCard: ({ projectId }: { projectId: string }) => <div>Customer qualification for {projectId}</div>,
 }));
 

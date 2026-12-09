@@ -1,4 +1,4 @@
-import { ChartFrame } from '@/components/shared/ChartFrame';
+import { ChartFrame } from './ChartFrame';
 
 const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 const COMPACT = new Intl.NumberFormat('en-US', {

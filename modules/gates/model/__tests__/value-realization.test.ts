@@ -5,7 +5,7 @@ import {
   calculateTimeVariance,
   calculatePortfolioRealization,
 } from '../value-realization';
-import type { PostLaunchReview } from '@/types/post-launch-review';
+import type { PostLaunchReview } from '../post-launch-review';
 
 // Minimal fixture builder
 function makeReview(overrides: Partial<PostLaunchReview> = {}): PostLaunchReview {

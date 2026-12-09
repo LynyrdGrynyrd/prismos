@@ -1,21 +1,52 @@
 /**
- * PrismOS runtime constants — DEFAULT_PS_MODEL, PRISM_CRITERIA re-export, misc.
+ * The Ps model: how a PRISM total score (0-100) converts to Ps, its default, and the debate threshold.
  *
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." Research-Technology Management.
  * @see docs/research/14-ps-reconstruction.md for full Ps model reconstruction analysis.
  */
 
-export { PRISM_CRITERIA } from '../types/prism-criteria';
-export type {
-  CriterionDefinition,
-  SubFactorDefinition,
-} from '../types/prism-criteria';
-export {
-  assertCriterionWeightSum,
-  assertSubFactorWeightSums,
-} from '../types/prism-criteria';
+import { z } from 'zod';
+import { PsModelTypeSchema } from '@/modules/projects/model';
+import type { PsModelType } from '@/modules/projects/model';
 
-import type { PsModelConfig } from '../types/prism-portfolio';
+export const PsModelConfigSchema = z.object({
+  type: PsModelTypeSchema,
+  /** Linear model: Ps = clamp(0,100, slope × score + intercept). OLS fallback: slope=1.2255, intercept=-22.56. */
+  linear: z
+    .object({
+      slope: z.number(),
+      intercept: z.number(),
+    })
+    .optional(),
+  /** Logistic model: Ps = 100 / (1 + exp(-k × (score - midpoint))) */
+  logistic: z
+    .object({
+      k: z.number(),
+      midpoint: z.number(),
+    })
+    .optional(),
+  /** Lookup table: piecewise linear interpolation. Must include at least 2 anchors sorted by score ascending. */
+  lookup: z
+    .array(z.object({ score: z.number(), ps: z.number() }))
+    .optional(),
+});
+
+export interface PsModelConfig {
+  type: PsModelType;
+  /** Linear model: Ps = clamp(0,100, slope × score + intercept). OLS fallback: slope=1.2255, intercept=-22.56. */
+  linear?: { slope: number; intercept: number };
+  /** Logistic model: Ps = 100 / (1 + exp(-k × (score - midpoint))) */
+  logistic?: { k: number; midpoint: number };
+  /** Lookup table: piecewise linear interpolation. Must include at least 2 anchors sorted by score ascending. */
+  lookup?: { score: number; ps: number }[];
+}
+
+/** Settings label for a Ps model type. */
+export function psModelLabel(type: string): string {
+  if (type === 'lookup') return 'Lookup Table (11 points + 2 anchors)';
+  if (type === 'linear') return 'Linear';
+  return 'Logistic';
+}
 
 // ---------------------------------------------------------------------------
 // DEFAULT_PS_MODEL — lookup table (recommended default)
@@ -97,58 +128,3 @@ export const DEFAULT_PS_MODEL: PsModelConfig = {
  * Cooper says "high standard deviation items" become the discussion agenda.
  */
 export const DEBATE_ZONE_THRESHOLD = 1.5;
-
-// ---------------------------------------------------------------------------
-// TRL scale labels (for display)
-// ---------------------------------------------------------------------------
-
-/**
- * Technology Readiness Level labels (1-9).
- * TRL field on PrismProject must be stored as number (1-9), not string.
- *
- * @see ISO 16290:2013. Space TRL definitions.
- * @see Cooper, R.G. (2025). Complementary frameworks for Stage-Gate process.
- */
-export const TRL_LABELS: Record<number, string> = {
-  1: 'Basic principles observed',
-  2: 'Technology concept formulated',
-  3: 'Experimental proof of concept',
-  4: 'Technology validated in lab',
-  5: 'Technology validated in relevant environment',
-  6: 'Technology demonstrated in relevant environment',
-  7: 'System prototype in operational environment',
-  8: 'System complete and qualified',
-  9: 'Actual system proven in operational environment',
-};
-
-// ---------------------------------------------------------------------------
-// Gate ECV formula descriptions (for display / audit trail)
-// ---------------------------------------------------------------------------
-
-/**
- * Human-readable description of the ECV formula for each gate.
- * Used in UI tooltips and audit trail comments.
- *
- * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
- */
-export const GATE_ECV_FORMULA_DESCRIPTIONS: Record<number, string> = {
-  1: 'Gate 1: Too early for ECV — use PRISM scorecard only',
-  2: 'Gate 2: ECV = S × Ps × Pf - C × Pt × Pf - V × Pd × Pf - D × Pf - F',
-  3: 'Gate 3: ECV = S × Ps - C × Pt - V × Pd - D',
-  4: 'Gate 4: ECV = S × Pc × Pv - C × Pv - V',
-  5: 'Gate 5: ECV = S × Pc - C',
-};
-
-// ---------------------------------------------------------------------------
-// NPVI benchmark
-// ---------------------------------------------------------------------------
-
-/**
- * Industry benchmark for New Product Vitality Index.
- * NPVI = % of annual sales from products launched in the last 5 years.
- * Best-in-class benchmark: 25-32%.
- *
- * @see Cooper, R.G. (2024). Portfolio benchmarks. PDMA.
- */
-export const NPVI_BENCHMARK_LOW = 0.25;
-export const NPVI_BENCHMARK_HIGH = 0.32;

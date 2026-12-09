@@ -1,4 +1,4 @@
-import { LandingPage } from '@/components/landing/LandingPage';
+import { LandingPage } from '@/modules/onboarding/ui/LandingPage';
 
 export default function HomePage() {
   return <LandingPage />;

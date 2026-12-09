@@ -3,13 +3,13 @@
 import { useMemo } from 'react';
 import Link from 'next/link';
 import { AlertTriangle } from 'lucide-react';
-import { generatePortfolioKpis } from '@/lib/portfolio-analytics';
-import { formatCurrencyShort } from '@/lib/format-utils';
-import { KpiCard } from '@/components/shared/KpiCard';
-import { CITATIONS } from '@/components/shared/CitationLink';
-import type { GridlockResult } from '@/lib/gridlock';
-import type { PrismProject } from '@/types/prism-project';
-import type { IdeaModel } from '@/types/idea-model';
+import { generatePortfolioKpis } from '@/modules/portfolio/model/portfolio-analytics';
+import { formatCurrencyShort } from '@/shared/lib/format-utils';
+import { KpiCard } from '@/shared/components/KpiCard';
+import { CITATIONS } from '@/shared/components/CitationLink';
+import type { GridlockResult } from '@/modules/portfolio/model/gridlock';
+import type { PrismProject } from '@/modules/projects/model';
+import type { IdeaModel } from '@/modules/ideas/model';
 
 interface PortfolioKpiCardsProps {
   filterType?: string | null;

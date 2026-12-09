@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { OptimizerCompareCard } from '../OptimizerCompareCard';
-import { GREEDY_COUNTEREXAMPLE_PROJECTS } from '@/lib/__tests__/fixtures/optimizer-projects';
+import { GREEDY_COUNTEREXAMPLE_PROJECTS } from '@/modules/scenarios/model/__tests__/optimizer-projects';
 
 describe('OptimizerCompareCard', () => {
   it('renders the Cooper-extending framing copy', () => {
@@ -26,7 +26,7 @@ describe('OptimizerCompareCard', () => {
 
   // NOTE: Radix Select option-click interaction is unreliable in jsdom (Portal
   // rendering breaks subtree assertion). MILP correctness is exhaustively
-  // covered at the unit level (lib/__tests__/optimizer-milp.test.ts, 17 tests).
+  // covered at the unit level (modules/scenarios/model/__tests__/optimizer-milp.test.ts, 17 tests).
   // Card-level UI integration tests cover the surface that doesn't depend on
   // the Radix Select interaction.
 

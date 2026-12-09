@@ -4,16 +4,16 @@ import { useMemo, useState } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { toast } from 'sonner';
 import { AlertTriangle, Plus, CheckSquare, Check, Trash2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Input } from '@/components/ui/input';
-import { Checkbox } from '@/components/ui/checkbox';
-import { useStore } from '@/store';
-import { DEFAULT_GATE_DELIVERABLES } from '@/types/gate-review';
-import type { GateReviewDecision, GateDeliverable, GateReviewAttendee } from '@/types/gate-review';
-import { FIELD_LABELS, getCanvasCompletionStatus } from '@/components/prism/canvas-validation';
+import { Button } from '@/shared/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Label } from '@/shared/ui/label';
+import { Textarea } from '@/shared/ui/textarea';
+import { Input } from '@/shared/ui/input';
+import { Checkbox } from '@/shared/ui/checkbox';
+import { useStore } from '@/composition/store';
+import { DEFAULT_GATE_DELIVERABLES } from '@/modules/gates/model/gate-review';
+import type { GateReviewDecision, GateDeliverable, GateReviewAttendee } from '@/modules/gates/model/gate-review';
+import { FIELD_LABELS, getCanvasCompletionStatus } from '@/modules/prism/ui/canvas-validation';
 import { GATE_REVIEW_DECISION_META, GATE_REVIEW_DECISION_ORDER } from './gate-review-meta';
 
 interface Props {

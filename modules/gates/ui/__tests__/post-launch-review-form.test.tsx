@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import type { PrismProject } from '@/types/prism-project';
+import type { PrismProject } from '@/modules/projects/model';
 
 // Polyfill ResizeObserver — required by Radix UI Dialog in jsdom
 global.ResizeObserver = class ResizeObserver {
@@ -19,7 +19,7 @@ const mockAddPostLaunchReview = vi.fn();
 
 let mockProject: PrismProject | undefined;
 
-vi.mock('@/store', () => ({
+vi.mock('@/composition/store', () => ({
   useStore: (selector: (s: unknown) => unknown) =>
     selector({
       prismProjects: mockProject ? [mockProject] : [],

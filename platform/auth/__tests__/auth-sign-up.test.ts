@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import type { auth as Auth } from '@/lib/auth';
+import type { auth as Auth } from '../auth';
 
 // DB mode against a throwaway SQLite file, migrated the way start.js migrates a deployment.
 const dir = mkdtempSync(path.join(tmpdir(), 'prismos-auth-'));
@@ -16,8 +16,8 @@ beforeAll(async () => {
   vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
   const { runMigrations } = await import('@/db/migrate');
   await runMigrations();
-  const mod = await import('@/lib/auth');
-  if (!mod.auth) throw new Error('lib/auth did not start in DB mode');
+  const mod = await import('../auth');
+  if (!mod.auth) throw new Error('platform/auth/auth did not start in DB mode');
   auth = mod.auth;
 });
 

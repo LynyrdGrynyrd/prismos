@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { PipelinePageContent } from '@/components/pipeline/PipelinePageContent';
+import { PipelinePageContent } from '@/modules/projects/ui/PipelinePageContent';
 
 export const metadata: Metadata = {
   title: 'Pipeline | PrismOS',

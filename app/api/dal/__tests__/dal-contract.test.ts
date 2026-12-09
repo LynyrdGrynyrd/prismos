@@ -26,18 +26,18 @@ vi.mock('@/app/api/dal/_helpers', () => ({
   })),
 }));
 
-import type { DataAccessLayer } from '@/lib/dal';
-import { localStorageDAL } from '@/lib/dal-client';
-import { createApiDAL } from '@/lib/dal-api';
-import { createDrizzleDAL } from '@/lib/dal-server';
+import type { DataAccessLayer } from '@/composition/data/dal';
+import { localStorageDAL } from '@/composition/data/dal-client';
+import { createApiDAL } from '@/composition/data/dal-api';
+import { createDrizzleDAL } from '@/composition/data/dal-server';
 import * as dbSchema from '@/db/schema';
-import { DEMO_IDEAS, DEMO_PORTFOLIO, DEMO_PROJECTS } from '@/data/demo-portfolio';
-import type { PrismProject } from '@/types/prism-project';
-import type { IdeaModel } from '@/types/idea-model';
-import type { GateReviewRecord } from '@/types/gate-review';
-import type { Scenario } from '@/types/scenario';
-import type { PostLaunchReview } from '@/types/post-launch-review';
-import type { Portfolio } from '@/types/prism-portfolio';
+import { DEMO_IDEAS, DEMO_PORTFOLIO, DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
+import type { PrismProject } from '@/modules/projects/model/prism-project';
+import type { IdeaModel } from '@/modules/ideas/model/idea-model';
+import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
+import type { Scenario } from '@/modules/scenarios/model/scenario';
+import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
+import type { Portfolio } from '@/modules/portfolio/model/prism-portfolio';
 import { GET as projectsGet, POST as projectsPost } from '@/app/api/dal/projects/route';
 import {
   GET as projectGetById,

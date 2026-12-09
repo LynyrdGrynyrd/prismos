@@ -5,7 +5,7 @@
  * (when YALPS proves slow at >200 projects, or DAL-mode wants to keep the
  * solver bundle off the client) doesn't get parked at an inconsistent URL.
  *
- * The pure-fn signature lives in `lib/optimizer-milp.ts`:
+ * The pure-fn signature lives in `modules/scenarios/model/optimizer-milp.ts`:
  *   `optimizePortfolioMilp(projects, constraints) → MilpResult`
  *
  * When this stub is implemented, the API handler should:
@@ -15,7 +15,7 @@
  *   4. Call `optimizePortfolioMilp(projects, constraints)` server-side
  *   5. Return `MilpResult` as JSON
  *
- * @see lib/optimizer-milp.ts
+ * @see modules/scenarios/model/optimizer-milp.ts
  * @see docs/plans/2026-04-26-portfolio-optimization-design.md § C1
  */
 

@@ -7,11 +7,11 @@ import { z } from 'zod';
 import { useShallow } from 'zustand/shallow';
 import { Check, CheckCircle2, Clock, Plus, Trash2, XCircle } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Button } from '@/shared/ui/button';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/shared/ui/form';
+import { Input } from '@/shared/ui/input';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,11 +22,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
-import { useStore } from '@/store';
-import { formatDate, labelize } from '@/lib/format-utils';
-import { LabTrialResultSchema, QualificationStageSchema } from '@/types/prism-project';
-import type { CustomerQualification, LabTrial, LabTrialResult } from '@/types/prism-project';
+} from '@/shared/ui/alert-dialog';
+import { useStore } from '@/composition/store';
+import { formatDate, labelize } from '@/shared/lib/format-utils';
+import { LabTrialResultSchema, QualificationStageSchema } from '@/modules/projects/model';
+import type { CustomerQualification, LabTrial, LabTrialResult } from '@/modules/projects/model';
 
 const CustomerFormSchema = z.object({
   customer: z.string().trim().min(1, 'Enter a customer'),

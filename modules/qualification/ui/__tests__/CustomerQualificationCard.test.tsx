@@ -2,9 +2,9 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useStore } from '@/store';
-import { makeProject } from '@/components/prism/__tests__/fixtures/canvas-fixtures';
-import type { CustomerQualification, PrismProject } from '@/types/prism-project';
+import { useStore } from '@/composition/store';
+import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
+import type { CustomerQualification, PrismProject } from '@/modules/projects/model';
 import { CustomerQualificationCard } from '../CustomerQualificationCard';
 
 const QUALIFICATIONS: CustomerQualification[] = [

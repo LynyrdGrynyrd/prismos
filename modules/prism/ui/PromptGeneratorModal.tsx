@@ -7,10 +7,10 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { generatePrismPrompt, copyToClipboard } from '@/lib/prompt-generator';
-import type { PrismProject } from '@/types/prism-project';
+} from '@/shared/ui/dialog';
+import { Button } from '@/shared/ui/button';
+import { generatePrismPrompt, copyToClipboard } from '@/modules/prism/model/prompt-generator';
+import type { PrismProject } from '@/modules/projects/model';
 
 // ---------------------------------------------------------------------------
 // Canvas completeness check

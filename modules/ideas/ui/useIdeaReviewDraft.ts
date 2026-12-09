@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
-import type { IdeaModel } from '@/types/idea-model';
+import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 
 const REVIEWER_KEY = 'prismos-reviewer-name';
 

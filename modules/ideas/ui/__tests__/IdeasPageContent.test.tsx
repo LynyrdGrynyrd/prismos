@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { IdeaModel } from '@/types/idea-model';
+import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 
 const { push, toastSuccess, updatePrismIdea, addPrismProject } = vi.hoisted(() => ({
   push: vi.fn(),
@@ -51,7 +51,7 @@ vi.mock('sonner', () => ({
   toast: { success: toastSuccess },
 }));
 
-vi.mock('@/store', () => ({
+vi.mock('@/composition/store', () => ({
   useStore: (selector: (state: Record<string, unknown>) => unknown) =>
     selector({
       prismIdeas,

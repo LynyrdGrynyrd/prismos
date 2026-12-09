@@ -11,16 +11,16 @@ import {
   Cell,
   LabelList,
 } from 'recharts';
-import { calculateScenarioResult, compareScenarios } from '@/lib/scenario-engine';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { calculateScenarioResult, compareScenarios } from '@/modules/scenarios/model/scenario-engine';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
+import { Badge } from '@/shared/ui/badge';
 import { TrendingUp, TrendingDown, Minus, FolderOpen, Target, Zap } from 'lucide-react';
-import { InnovationTypeSchema, type PrismProject } from '@/types/prism-project';
-import { INNOVATION_TYPE_COLOR } from '@/components/shared/chart-colors';
-import { ChartFrame } from '@/components/shared/ChartFrame';
-import { isActiveProject } from '@/lib/project-lifecycle';
-import { formatCurrencyShort } from '@/lib/format-utils';
-import type { ScenarioResult } from '@/types/scenario';
+import { InnovationTypeSchema, type PrismProject } from '@/modules/projects/model';
+import { INNOVATION_TYPE_COLOR } from '@/shared/components/chart-colors';
+import { ChartFrame } from '@/shared/components/ChartFrame';
+import { isActiveProject } from '@/modules/projects/model';
+import { formatCurrencyShort } from '@/shared/lib/format-utils';
+import type { ScenarioResult } from '@/modules/scenarios/model/scenario';
 
 
 interface KpiCardProps {

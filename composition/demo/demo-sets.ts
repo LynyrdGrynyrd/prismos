@@ -3,9 +3,9 @@
  * Management loads any of them.
  */
 
-import type { IdeaModel } from '../types/idea-model';
-import type { Portfolio } from '../types/prism-portfolio';
-import type { PrismProject } from '../types/prism-project';
+import type { IdeaModel } from '@/modules/ideas/model/idea-model';
+import type { Portfolio } from '@/modules/portfolio/model/prism-portfolio';
+import type { PrismProject } from '@/modules/projects/model/prism-project';
 import { DEMO_IDEAS, DEMO_PORTFOLIO, DEMO_PROJECTS } from './demo-portfolio';
 import { MATERIALS_IDEAS, MATERIALS_PORTFOLIO, MATERIALS_PROJECTS } from './demo-materials';
 

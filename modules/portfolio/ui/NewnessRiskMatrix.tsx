@@ -1,14 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { useStore } from '@/store';
-import { buildNewnessMatrixPoints, summarizeRiskDistribution } from '@/lib/newness-matrix';
-import type { NewnessMatrixPoint } from '@/lib/newness-matrix';
-import { isActiveProject } from '@/lib/project-lifecycle';
-import { formatResources } from '@/lib/format-utils';
-import { ChartFrame } from '@/components/shared/ChartFrame';
-import type { RiskZone } from '@/types/newness-matrix';
-import type { PrismProject, TechnologyNewness, MarketNewness } from '@/types/prism-project';
+import { useStore } from '@/composition/store';
+import { buildNewnessMatrixPoints, summarizeRiskDistribution } from '@/modules/portfolio/model/newness-matrix';
+import type { NewnessMatrixPoint } from '@/modules/portfolio/model/newness-matrix';
+import { isActiveProject } from '@/modules/projects/model';
+import { formatResources } from '@/shared/lib/format-utils';
+import { ChartFrame } from '@/shared/components/ChartFrame';
+import type { RiskZone } from '@/modules/portfolio/model/newness-matrix-schema';
+import type { PrismProject, TechnologyNewness, MarketNewness } from '@/modules/projects/model';
 
 // ---------------------------------------------------------------------------
 // Constants

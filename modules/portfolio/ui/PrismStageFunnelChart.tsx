@@ -13,10 +13,10 @@ import {
   YAxis,
   type BarShapeProps,
 } from 'recharts';
-import type { StageGateStage } from '@/types/prism-project';
-import type { PrismProject } from '@/types/prism-project';
-import { isActiveProject } from '@/lib/project-lifecycle';
-import { ChartFrame } from '@/components/shared/ChartFrame';
+import type { StageGateStage } from '@/modules/projects/model';
+import type { PrismProject } from '@/modules/projects/model';
+import { isActiveProject } from '@/modules/projects/model';
+import { ChartFrame } from '@/shared/components/ChartFrame';
 
 // A custom shape keeps zero-width bars in the series, so an empty stage still gets
 // its "0" label; Recharts drops a zero bar and its label otherwise.

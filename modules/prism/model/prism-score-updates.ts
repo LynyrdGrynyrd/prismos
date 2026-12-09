@@ -1,4 +1,4 @@
-import type { PrismEvaluationModel } from '@/types/prism-evaluation';
+import type { PrismEvaluationModel } from '@/modules/projects/model';
 
 export interface PrismRaterScoreUpdate {
   criterionId: string;

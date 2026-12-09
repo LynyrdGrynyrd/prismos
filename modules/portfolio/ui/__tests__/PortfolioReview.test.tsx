@@ -1,13 +1,13 @@
 import { render, screen, within } from '@testing-library/react';
 import { axe } from 'vitest-axe';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useStore } from '@/store';
-import { makeProject } from '@/components/prism/__tests__/fixtures/canvas-fixtures';
-import type { PrismProject, PrismProjectStatus } from '@/types/prism-project';
+import { useStore } from '@/composition/store';
+import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
+import type { PrismProject, PrismProjectStatus } from '@/modules/projects/model';
 
 // The Recharts figures have their own tests; jsdom cannot measure them.
-vi.mock('@/components/portfolio/StrategicBucketsChart', () => ({ StrategicBucketsChart: () => null }));
-vi.mock('@/components/portfolio/EndMarketEcvChart', () => ({ EndMarketEcvChart: () => null }));
+vi.mock('../StrategicBucketsChart', () => ({ StrategicBucketsChart: () => null }));
+vi.mock('../EndMarketEcvChart', () => ({ EndMarketEcvChart: () => null }));
 
 import { PortfolioReview } from '../PortfolioReview';
 

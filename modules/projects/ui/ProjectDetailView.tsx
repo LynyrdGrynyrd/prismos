@@ -17,19 +17,19 @@ import {
 } from 'lucide-react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
+import { Button } from '@/shared/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Badge } from '@/shared/ui/badge';
+import { Input } from '@/shared/ui/input';
+import { Textarea } from '@/shared/ui/textarea';
+import { Label } from '@/shared/ui/label';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
+} from '@/shared/ui/select';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -40,36 +40,37 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
-import { StatusBadge } from '@/components/shared/StatusBadge';
-import type { StatusTone } from '@/components/shared/StatusBadge';
+} from '@/shared/ui/alert-dialog';
+import { StatusBadge } from '@/shared/components/StatusBadge';
+import type { StatusTone } from '@/shared/components/StatusBadge';
 import { ProjectStatusActions } from './ProjectStatusActions';
 import { TeamMemberEditor } from './TeamMemberEditor';
-import { useStore } from '@/store';
-import { labelize, formatCurrencyShort, END_MARKET_LABELS, SUSTAINABILITY_LABELS } from '@/lib/format-utils';
-import { getStageLabel } from '@/lib/stage-gate-linker';
-import { nextGateNumber } from '@/lib/project-lifecycle';
-import type { PrismProjectStatus, StageGateStage, PrismTeamMember, InnovationType, ProcessVariant, TrackType, ScaleUpStage, EndMarket, SustainabilityAttribute } from '@/types/prism-project';
-import { StageGateStageSchema, InnovationTypeSchema, ProcessVariantSchema, TrackTypeSchema, ScaleUpStageSchema, EndMarketSchema, SustainabilityAttributeSchema } from '@/types/prism-project';
-import { ProjectCanvas } from '@/components/prism/ProjectCanvas';
-import { ProjectCharterCard } from '@/components/prism/ProjectCharterCard';
-import { getCanvasCompletionStatus } from '@/components/prism/canvas-validation';
+import { useStore } from '@/composition/store';
+import { labelize, formatCurrencyShort } from '@/shared/lib/format-utils';
+import { END_MARKET_LABELS, SUSTAINABILITY_LABELS } from '@/modules/projects/model/project-labels';
+import { getStageLabel } from '@/modules/projects/model/stage-gate-linker';
+import { nextGateNumber } from '@/modules/projects/model/project-lifecycle';
+import type { PrismProjectStatus, StageGateStage, PrismTeamMember, InnovationType, ProcessVariant, TrackType, ScaleUpStage, EndMarket, SustainabilityAttribute } from '@/modules/projects/model/prism-project';
+import { StageGateStageSchema, InnovationTypeSchema, ProcessVariantSchema, TrackTypeSchema, ScaleUpStageSchema, EndMarketSchema, SustainabilityAttributeSchema } from '@/modules/projects/model/prism-project';
+import { ProjectCanvas } from '@/modules/prism/ui/ProjectCanvas';
+import { ProjectCharterCard } from '@/modules/prism/ui/ProjectCharterCard';
+import { getCanvasCompletionStatus } from '@/modules/prism/ui/canvas-validation';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
-import { PRISM_CRITERIA } from '@/types/prism-criteria';
-import { GateReviewHistory } from '@/components/gates/GateReviewHistory';
-import { PostLaunchBanner } from '@/components/post-launch/PostLaunchBanner';
-import { PostLaunchReviewForm } from '@/components/post-launch/PostLaunchReviewForm';
-import { GateReviewForm } from '@/components/gates/GateReviewForm';
+import { PRISM_CRITERIA } from '@/modules/prism/model';
+import { GateReviewHistory } from '@/modules/gates/ui/GateReviewHistory';
+import { PostLaunchBanner } from '@/modules/gates/ui/PostLaunchBanner';
+import { PostLaunchReviewForm } from '@/modules/gates/ui/PostLaunchReviewForm';
+import { GateReviewForm } from '@/modules/gates/ui/GateReviewForm';
 import { BudgetVarianceCard } from './BudgetVarianceCard';
 import { TtmTimelineBar } from './TtmTimelineBar';
-import { CustomerQualificationCard } from './CustomerQualificationCard';
+import { CustomerQualificationCard } from '@/modules/qualification/ui/CustomerQualificationCard';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/components/ui/dialog';
+} from '@/shared/ui/dialog';
 
 const STATUS_TONE_MAP: Record<PrismProjectStatus, StatusTone> = {
   active: 'success',

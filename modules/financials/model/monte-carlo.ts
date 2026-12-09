@@ -1,5 +1,5 @@
-import type { DistributionConfig, MonteCarloConfig, MonteCarloResult, HistogramBin } from '@/types/monte-carlo';
-import type { ProjectFinancials } from '@/types/prism-project';
+import type { DistributionConfig, MonteCarloConfig, MonteCarloResult, HistogramBin } from './monte-carlo-schema';
+import type { ProjectFinancials } from './project-financials';
 
 /**
  * Samples a value from a triangular or uniform distribution using the inverse CDF method.

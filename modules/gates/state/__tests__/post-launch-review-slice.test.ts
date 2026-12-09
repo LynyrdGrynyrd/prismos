@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { waitFor } from '@testing-library/react';
-import { DEMO_IDEAS, DEMO_PORTFOLIO, DEMO_PROJECTS } from '@/data/demo-portfolio';
-import type { DataAccessLayer } from '@/lib/dal';
-import type { PostLaunchReview } from '@/types/post-launch-review';
-import { setDAL, resetDALForTests } from '../dal-provider';
-import { useStore } from '../index';
+import { DEMO_IDEAS, DEMO_PORTFOLIO, DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
+import type { DataAccessLayer } from '@/composition/data/dal';
+import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
+import { setDAL, resetDALForTests } from '@/composition/store/dal-provider';
+import { useStore } from '@/composition/store/index';
 
 function makeLocalStorageMock() {
   const store: Record<string, string> = {};

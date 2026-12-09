@@ -13,29 +13,29 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, ChevronDown, Loader2, XCircle } from 'lucide-react';
 import { useShallow } from 'zustand/shallow';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Badge } from '@/shared/ui/badge';
+import { Button } from '@/shared/ui/button';
 import {
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Textarea } from '@/components/ui/textarea';
-import { ScoreButtonGroup } from '@/components/shared/ScoreButtonGroup';
-import { cn } from '@/lib/utils';
-import { formatPercent } from '@/lib/format-utils';
-import { calculateAllPrism } from '@/lib/prism-calculator';
-import { useStore } from '@/store';
-import { PRISM_CRITERIA } from '@/types/prism-criteria';
-import type { CriterionDefinition } from '@/types/prism-criteria';
-import { AiScoresJsonSchema } from '@/types/prism-evaluation';
-import type { PrismRater, PrismRaterScores, CriterionScore } from '@/types/prism-evaluation';
-import type { PsModelConfig } from '@/types/prism-portfolio';
+} from '@/shared/ui/dialog';
+import { Input } from '@/shared/ui/input';
+import { Label } from '@/shared/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
+import { Textarea } from '@/shared/ui/textarea';
+import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
+import { cn } from '@/shared/lib/utils';
+import { formatPercent } from '@/shared/lib/format-utils';
+import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
+import { useStore } from '@/composition/store';
+import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
+import type { CriterionDefinition } from '@/modules/prism/model/prism-criteria';
+import { AiScoresJsonSchema } from '@/modules/projects/model';
+import type { PrismRater, PrismRaterScores, CriterionScore } from '@/modules/projects/model';
+import type { PsModelConfig } from '@/modules/prism/model/ps-model';
 
 // ---------------------------------------------------------------------------
 // Constants

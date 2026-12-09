@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/store', () => ({
+vi.mock('@/composition/store', () => ({
   useStore: (selector: (s: Record<string, unknown>) => unknown) =>
     selector({ portfolioSettings: { strategicBuckets: [{ id: 'b1' }] }, prismProjects: [] }),
 }));

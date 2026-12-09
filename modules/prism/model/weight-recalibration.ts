@@ -9,7 +9,7 @@
  * are PrismOS UX choices, not Cooper-published parameters.
  *
  * Surfaced in the UI as informational suggestions. NEVER auto-applied — the
- * user reviews the suggestion and decides. See `components/settings/`.
+ * user reviews the suggestion and decides. See `modules/prism/ui/PrismRecalibrationTab.tsx`.
  *
  * Algorithm (per criterion):
  *   1. Sample = projects with `postLaunchReviewComplete === true` AND
@@ -32,8 +32,8 @@
  *      - insufficient (no high or no low bucket — no suggestion at all)
  */
 
-import { PRISM_CRITERIA } from '@/types/prism-criteria';
-import type { PrismProject } from '@/types/prism-project';
+import { PRISM_CRITERIA } from './prism-criteria';
+import type { PrismProject } from '@/modules/projects/model';
 
 /** PrismOS UX choice (not Cooper-published). High-score bucket cutoff. See file header. */
 const HIGH_SCORE_THRESHOLD = 7;

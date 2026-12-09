@@ -10,7 +10,7 @@ import type {
   ProcessVariant,
   ProjectCanvas,
   TrackType,
-} from '@/types/prism-project';
+} from '@/modules/projects/model/prism-project';
 
 export const EMPTY_CANVAS: ProjectCanvas = {
   productDescription: '',

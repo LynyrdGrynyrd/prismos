@@ -1,5 +1,5 @@
 /**
- * Unit tests for store/prism-financial-slice.ts
+ * Unit tests for modules/financials/state/prism-financial-slice.ts
  *
  * Coverage target: 85%+ — all mutation paths (updateFinancials, addProjectCashFlow,
  * removeProjectCashFlow, setCashFlows).
@@ -12,9 +12,10 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { useStore } from '../index';
-import type { PrismProject, ProjectFinancials } from '@/types/prism-project';
-import { DEFAULT_PS_MODEL } from '@/data/constants';
+import { useStore } from '@/composition/store/index';
+import type { PrismProject } from '@/modules/projects/model';
+import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
+import { DEFAULT_PS_MODEL } from '@/modules/prism/model';
 
 // ---------------------------------------------------------------------------
 // Robo-Picker fixture (mandatory Cooper regression guard)

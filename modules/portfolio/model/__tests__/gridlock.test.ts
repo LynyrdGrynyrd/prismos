@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { detectGridlock } from '../gridlock';
-import { PHASE2_FIXTURE_PROJECTS, COMPLETED_HIT_PROJECT } from './fixtures/phase2-projects';
-import type { PrismProject } from '@/types/prism-project';
+import { PHASE2_FIXTURE_PROJECTS, COMPLETED_HIT_PROJECT } from '@/composition/testing/fixtures/phase2-projects';
+import type { PrismProject } from '@/modules/projects/model';
 
 function makeActive(id: string): PrismProject {
   return { ...COMPLETED_HIT_PROJECT, id, status: 'active' };

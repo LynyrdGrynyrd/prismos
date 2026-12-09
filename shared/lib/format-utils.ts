@@ -1,5 +1,3 @@
-import type { EndMarket, SustainabilityAttribute } from '../types/prism-project';
-
 export function formatCurrencyShort(amount: number): string {
   const absolute = Math.abs(amount);
   const sign = amount < 0 ? '-' : '';
@@ -113,23 +111,3 @@ export function priorityColor(priority: string): string {
     low: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
   }[priority] ?? 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
 }
-
-export const END_MARKET_LABELS: Record<EndMarket, string> = {
-  packaging: 'Packaging',
-  healthcare: 'Healthcare',
-  transportation: 'Transportation',
-  'building-construction': 'Building & Construction',
-  consumer: 'Consumer',
-  'electrical-electronics': 'Electrical & Electronics',
-  industrial: 'Industrial',
-  energy: 'Energy',
-};
-
-export const SUSTAINABILITY_LABELS: Record<SustainabilityAttribute, string> = {
-  'recycled-content': 'Recycled Content',
-  'bio-based': 'Bio-Based',
-  'design-for-recycling': 'Design for Recycling',
-  lightweighting: 'Lightweighting',
-  'energy-efficiency': 'Energy Efficiency',
-  'safer-chemistry': 'Safer Chemistry',
-};

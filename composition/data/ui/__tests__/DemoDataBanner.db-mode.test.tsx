@@ -6,7 +6,7 @@ const { mockReplaceSharedData } = vi.hoisted(() => ({
   mockReplaceSharedData: vi.fn(),
 }));
 
-vi.mock('@/store', () => ({
+vi.mock('@/composition/store', () => ({
   useStore: (selector: (s: Record<string, unknown>) => unknown) =>
     selector({
       prismPortfolio: { id: 'demo-portfolio-cooper-2025' },
@@ -20,7 +20,7 @@ vi.mock('@/store', () => ({
     }),
 }));
 
-vi.mock('@/lib/shared-data-client', () => ({
+vi.mock('@/composition/data/shared-data-client', () => ({
   makeEmptyPortfolio: vi.fn(() => ({ id: 'empty' })),
   replaceSharedData: mockReplaceSharedData,
 }));

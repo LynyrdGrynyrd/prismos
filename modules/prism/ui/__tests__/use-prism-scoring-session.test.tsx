@@ -1,9 +1,9 @@
 import { renderHook, act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePrismScoringSession } from '../use-prism-scoring-session';
-import { useStore } from '@/store';
-import type { PrismProject } from '@/types/prism-project';
-import type { PrismEvaluationModel } from '@/types/prism-evaluation';
+import { useStore } from '@/composition/store';
+import type { PrismProject } from '@/modules/projects/model';
+import type { PrismEvaluationModel } from '@/modules/projects/model';
 
 const ZERO_FINANCIALS = {
   devCost: 0,

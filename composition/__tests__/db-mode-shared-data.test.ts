@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { waitFor } from '@testing-library/react';
-import { useStore } from '../index';
-import { setDAL, resetDALForTests } from '../dal-provider';
-import { DEMO_IDEAS, DEMO_PORTFOLIO, DEMO_PROJECTS } from '@/data/demo-portfolio';
-import type { DataAccessLayer } from '@/lib/dal';
-import type { Scenario } from '@/types/scenario';
-import type { GateReviewRecord } from '@/types/gate-review';
-import type { PostLaunchReview } from '@/types/post-launch-review';
+import { useStore } from '@/composition/store/index';
+import { setDAL, resetDALForTests } from '@/composition/store/dal-provider';
+import { DEMO_IDEAS, DEMO_PORTFOLIO, DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
+import type { DataAccessLayer } from '@/composition/data/dal';
+import type { Scenario } from '@/modules/scenarios/model/scenario';
+import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
+import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 
 function makeLocalStorageMock() {
   const store: Record<string, string> = {};

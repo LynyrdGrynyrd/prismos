@@ -1,8 +1,8 @@
 import { render, screen, within } from '@testing-library/react';
 import type { ComponentType, ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { DEMO_PORTFOLIO, DEMO_PROJECTS } from '@/data/demo-portfolio';
-import type { PrismProject } from '@/types/prism-project';
+import { DEMO_PORTFOLIO, DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
+import type { PrismProject } from '@/modules/projects/model';
 
 // The dashboard loads its charts with next/dynamic; resolve them for real so the
 // test sees what the dashboard passes to each chart.
@@ -50,7 +50,7 @@ vi.mock('recharts', async () => {
 });
 
 let projects: PrismProject[] = DEMO_PROJECTS;
-vi.mock('@/store', () => ({
+vi.mock('@/composition/store', () => ({
   useStore: (selector: (s: Record<string, unknown>) => unknown) =>
     selector({
       prismProjects: projects,

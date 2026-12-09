@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import { ArrowLeft, Printer } from 'lucide-react';
-import { useStore } from '@/store';
-import { Button } from '@/components/ui/button';
-import { trialDate } from '@/components/pipeline/CustomerQualificationCard';
-import { rankCriteriaByImpact, type CriterionImpact } from '@/lib/prism-calculator';
-import { getStageLabel } from '@/lib/stage-gate-linker';
-import { END_MARKET_LABELS, formatCurrencyShort, formatDate, formatResources, labelize } from '@/lib/format-utils';
-import { GateReviewDecisionSchema } from '@/types/gate-review';
+import { useStore } from '@/composition/store';
+import { Button } from '@/shared/ui/button';
+import { trialDate } from '@/modules/qualification/ui/CustomerQualificationCard';
+import { rankCriteriaByImpact, type CriterionImpact } from '@/modules/prism/model';
+import { getStageLabel } from '@/modules/projects/model';
+import { END_MARKET_LABELS } from '@/modules/projects/model';
+import { formatCurrencyShort, formatDate, formatResources, labelize } from '@/shared/lib/format-utils';
+import { GateReviewDecisionSchema } from '@/modules/gates/model/gate-review';
 
 const SIGNED = new Intl.NumberFormat('en-US', {
   signDisplay: 'exceptZero',

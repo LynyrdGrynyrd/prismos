@@ -16,7 +16,7 @@ vi.mock('next-themes', () => ({
 }));
 
 // Mock store
-vi.mock('@/store', () => {
+vi.mock('@/composition/store', () => {
   const state = {
     prismProjects: [],
     prismIdeas: [],
@@ -51,13 +51,13 @@ vi.mock('@/store', () => {
 });
 
 // Mock import-export to avoid file system issues in tests
-vi.mock('@/lib/import-export', () => ({
+vi.mock('@/composition/data/import-export', () => ({
   exportToJson: vi.fn(() => '{}'),
   importFromJson: vi.fn(() => null),
   exportProjectsToCsv: vi.fn(() => ''),
 }));
 
-vi.mock('@/lib/shared-data-client', () => ({
+vi.mock('@/composition/data/shared-data-client', () => ({
   makeEmptyPortfolio: vi.fn(() => ({ id: 'empty', name: 'Empty', description: '', createdAt: '', updatedAt: '', strategicBuckets: [], settings: {} })),
   replaceSharedData: mockReplaceSharedData,
 }));

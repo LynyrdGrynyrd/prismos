@@ -7,24 +7,24 @@ import { z } from 'zod';
 import { toast } from 'sonner';
 import { CheckCircle, AlertTriangle, Clock } from 'lucide-react';
 import { useShallow } from 'zustand/shallow';
-import { useStore } from '@/store';
+import { useStore } from '@/composition/store';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent } from '@/components/ui/card';
+} from '@/shared/ui/dialog';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Label } from '@/shared/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group';
+import { Textarea } from '@/shared/ui/textarea';
+import { Card, CardContent } from '@/shared/ui/card';
 import {
   calculateRevenueVariance,
   calculateCostVariance,
   calculateTimeVariance,
-} from '@/lib/value-realization';
+} from '@/modules/gates/model/value-realization';
 
 // ---------------------------------------------------------------------------
 // Form schema

@@ -4,14 +4,14 @@ import {
   getCanvasCompletionStatus,
   getRequiredCanvasFields,
 } from '../canvas-validation';
-import type { ProcessVariant, TrackType } from '@/types/prism-project';
+import type { ProcessVariant, TrackType } from '@/modules/projects/model';
 import {
   COMPLETE_CANVAS,
   EMPTY_CANVAS,
   PARTIAL_CANVAS_GATE2,
   WHITESPACE_ONLY_CANVAS,
   makeProject,
-} from './fixtures/canvas-fixtures';
+} from '@/composition/testing/fixtures/canvas-fixtures';
 
 describe('CANVAS_GATE_REQUIREMENTS', () => {
   it('Gate 1 requires only project name + description', () => {

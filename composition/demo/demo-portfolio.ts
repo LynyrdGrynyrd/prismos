@@ -1,5 +1,5 @@
 /**
- * Cooper case-study sample set (the second set in data/demo-sets.ts), based on Bob Cooper's published case studies.
+ * Cooper case-study sample set (the second set in composition/demo/demo-sets.ts), based on Bob Cooper's published case studies.
  *
  * Includes the exact "Robo-Crop" evaluator scores from Cooper (2025, RTM) and the
  * "Robo-Picker" ECV fixture from Cooper (2019). All other projects are generic
@@ -14,10 +14,10 @@
  * @see Cooper, R.G. (2019). "Expected Commercial Value of New-Product Projects." bobcooper.ca.
  */
 
-import type { PrismProject } from '../types/prism-project';
-import type { IdeaModel } from '../types/idea-model';
-import type { Portfolio, PortfolioSettings } from '../types/prism-portfolio';
-import { DEFAULT_PS_MODEL } from './constants';
+import type { PrismProject } from '@/modules/projects/model/prism-project';
+import type { IdeaModel } from '@/modules/ideas/model/idea-model';
+import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
+import { DEFAULT_PS_MODEL } from '@/modules/prism/model/ps-model';
 
 // ---------------------------------------------------------------------------
 // Portfolio ID constant — demo-sets.ts finds this set by it
@@ -28,7 +28,7 @@ export const DEMO_PORTFOLIO_ID = 'demo-portfolio-cooper-2025';
 // ---------------------------------------------------------------------------
 // Helpers: sub-factor score arrays
 // ---------------------------------------------------------------------------
-// Sub-factor IDs match the PRISM_CRITERIA structure in types/prism-criteria.ts.
+// Sub-factor IDs match the PRISM_CRITERIA structure in modules/prism/model/prism-criteria.ts.
 // Each sub-factor score is 0-10 (discrete button input, no sliders).
 // To hit a target criterion-level score C, we need:
 //   criterionScore = sum(subScore_j × subWeight_j) / 10  ← criterion-level weighted mean
@@ -113,7 +113,7 @@ function computeTotal(pa: number, ma: number, lms: number, lts: number, cnl: num
  * Lookup-table Ps from total score. Mirror of the DEFAULT_PS_MODEL lookup table.
  * Linear interpolation between knots; clamped to [5, 95].
  *
- * @see DEFAULT_PS_MODEL in data/constants.ts
+ * @see DEFAULT_PS_MODEL in modules/prism/model/ps-model.ts
  * @see docs/research/14-ps-reconstruction.md
  */
 function lookupPs(score: number): number {

@@ -6,8 +6,8 @@
  * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA. §Resource Gridlock.
  */
 
-import type { PrismProject } from '@/types/prism-project';
-import { isActiveProject } from '@/lib/project-lifecycle';
+import type { PrismProject } from '@/modules/projects/model';
+import { isActiveProject } from '@/modules/projects/model';
 
 export interface GridlockResult {
   activeCount: number;

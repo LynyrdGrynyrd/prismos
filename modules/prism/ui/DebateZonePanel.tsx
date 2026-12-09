@@ -1,7 +1,7 @@
 'use client';
 
 import { AlertTriangle } from 'lucide-react';
-import { PRISM_CRITERIA } from '@/types/prism-criteria';
+import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 
 interface DebateZonePanelProps {
   humanScores: Record<string, number>;

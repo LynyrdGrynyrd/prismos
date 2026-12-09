@@ -1,4 +1,4 @@
-import type { PrismProject } from '@/types/prism-project';
+import type { PrismProject } from './prism-project';
 
 export interface TtmSummary {
   projectId: string;

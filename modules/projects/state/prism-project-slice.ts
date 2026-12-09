@@ -7,20 +7,20 @@
  * Demo data is seeded once, the first time the app loads, and a settings flag
  * records that it happened. Clearing the portfolio later does not bring it back.
  *
- * @see types/prism-project.ts
- * @see data/demo-sets.ts
+ * @see modules/projects/model/prism-project.ts
+ * @see composition/demo/demo-sets.ts
  */
 
 import { produce } from 'immer';
 import { toast } from 'sonner';
 import type { StateCreator } from 'zustand';
-import { calculateAllFinancials } from '@/lib/financial-calculator';
-import type { PrismProject } from '@/types/prism-project';
-import type { IdeaModel } from '@/types/idea-model';
-import type { Portfolio } from '@/types/prism-portfolio';
-import { DEMO_SETS } from '@/data/demo-sets';
-import type { AppStore } from './index';
-import { getDAL, isDbModeEnabled } from './dal-provider';
+import { calculateAllFinancials } from '@/modules/financials/model';
+import type { PrismProject } from '@/modules/projects/model/prism-project';
+import type { IdeaModel } from '@/modules/ideas/model';
+import type { Portfolio } from '@/modules/portfolio/model';
+import { DEMO_SETS } from '@/composition/demo/demo-sets';
+import type { AppStore } from '@/composition/store/index';
+import { getDAL, isDbModeEnabled } from '@/composition/store/dal-provider';
 import { cancelQueuedPrismProjectWrite, persist, updateProject } from './prism-project-write';
 
 function withDerivedFinancials(project: PrismProject): PrismProject {

@@ -12,19 +12,19 @@
 import { eq } from 'drizzle-orm';
 import type { LibSQLDatabase } from 'drizzle-orm/libsql';
 import * as schema from '@/db/schema';
-import type { DataAccessLayer } from '@/lib/dal';
-import type { PrismProject } from '@/types/prism-project';
-import { PrismProjectSchema } from '@/types/prism-project';
-import type { IdeaModel } from '@/types/idea-model';
-import { IdeaModelSchema } from '@/types/idea-model';
-import type { Portfolio, PortfolioSettings } from '@/types/prism-portfolio';
-import { PortfolioSchema } from '@/types/prism-portfolio';
-import type { Scenario } from '@/types/scenario';
-import { ScenarioSchema } from '@/types/scenario';
-import type { GateReviewRecord } from '@/types/gate-review';
-import { GateReviewRecordSchema } from '@/types/gate-review';
-import type { PostLaunchReview } from '@/types/post-launch-review';
-import { PostLaunchReviewSchema } from '@/types/post-launch-review';
+import type { DataAccessLayer } from './dal';
+import type { PrismProject } from '@/modules/projects/model/prism-project';
+import { PrismProjectSchema } from '@/modules/projects/model/prism-project';
+import type { IdeaModel } from '@/modules/ideas/model/idea-model';
+import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';
+import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
+import { PortfolioSchema } from '@/modules/portfolio/model/prism-portfolio';
+import type { Scenario } from '@/modules/scenarios/model/scenario';
+import { ScenarioSchema } from '@/modules/scenarios/model/scenario';
+import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
+import { GateReviewRecordSchema } from '@/modules/gates/model/gate-review';
+import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
+import { PostLaunchReviewSchema } from '@/modules/gates/model/post-launch-review';
 
 // ---------------------------------------------------------------------------
 // Helpers

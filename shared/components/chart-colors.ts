@@ -1,4 +1,4 @@
-import type { InnovationType } from '@/types/prism-project';
+import type { InnovationType } from '@/modules/projects/model/prism-project';
 
 /**
  * Innovation type colors, the one map every chart uses.

@@ -7,7 +7,7 @@
  */
 
 import { z } from 'zod';
-import { InnovationTypeSchema, type InnovationType } from '@/types/prism-project';
+import { InnovationTypeSchema, type InnovationType } from '@/modules/projects/model';
 
 export const OptimizationConstraintSchema = z.discriminatedUnion('type', [
   z.object({

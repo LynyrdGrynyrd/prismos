@@ -1,5 +1,5 @@
 /**
- * Unit tests for lib/prism-calculator.ts
+ * Unit tests for modules/prism/model/prism-calculator.ts
  *
  * Coverage target: 100% line coverage on all exported functions.
  *
@@ -21,10 +21,10 @@ import {
   calculateAllPrism,
   assertWeightIntegrity,
 } from '../prism-calculator';
-import { PRISM_CRITERIA } from '../../types/prism-criteria';
-import type { PrismRater, PrismRaterScores } from '../../types/prism-evaluation';
-import type { PsModelConfig } from '../../types/prism-portfolio';
-import { DEFAULT_PS_MODEL } from '../../data/constants';
+import { PRISM_CRITERIA } from '../prism-criteria';
+import type { PrismRater, PrismRaterScores } from '@/modules/projects/model';
+import type { PsModelConfig } from '../ps-model';
+import { DEFAULT_PS_MODEL } from '../ps-model';
 
 // ---------------------------------------------------------------------------
 // Test fixture helpers

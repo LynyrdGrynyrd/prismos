@@ -3,7 +3,7 @@
 import { memo, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Download } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/shared/ui/button';
 import {
   Cell,
   LabelList,
@@ -18,12 +18,12 @@ import {
   usePlotArea,
   useXAxisScale,
 } from 'recharts';
-import { generateBubbleChartData } from '@/lib/portfolio-analytics';
-import { formatCurrencyShort, formatCurrencyTick, formatResources, labelize } from '@/lib/format-utils';
-import { isActiveProject } from '@/lib/project-lifecycle';
-import { PS_DISCLAIMER } from '@/lib/prompt-generator';
-import { ChartFrame } from '@/components/shared/ChartFrame';
-import type { PrismProject } from '@/types/prism-project';
+import { generateBubbleChartData } from '@/modules/portfolio/model/portfolio-analytics';
+import { formatCurrencyShort, formatCurrencyTick, formatResources, labelize } from '@/shared/lib/format-utils';
+import { isActiveProject } from '@/modules/projects/model';
+import { PS_DISCLAIMER } from '@/modules/prism/model';
+import { ChartFrame } from '@/shared/components/ChartFrame';
+import type { PrismProject } from '@/modules/projects/model';
 
 /**
  * Portfolio risk-reward bubble chart — Recharts ScatterChart.

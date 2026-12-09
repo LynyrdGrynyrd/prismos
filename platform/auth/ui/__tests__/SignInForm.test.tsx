@@ -25,7 +25,7 @@ vi.mock('next/link', () => ({
   ),
 }));
 
-vi.mock('@/lib/auth-client', () => ({
+vi.mock('@/platform/auth/auth-client', () => ({
   authClient: {
     signIn: {
       email: mockSignInEmail,

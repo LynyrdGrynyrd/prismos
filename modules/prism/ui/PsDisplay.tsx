@@ -1,9 +1,9 @@
 'use client';
 
 import { CheckCircle, AlertTriangle, XCircle } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
-import type { PrismCalculations } from '@/types/prism-evaluation';
+import { Card, CardContent } from '@/shared/ui/card';
+import { cn } from '@/shared/lib/utils';
+import type { PrismCalculations } from '@/modules/projects/model';
 
 // ---------------------------------------------------------------------------
 // Props

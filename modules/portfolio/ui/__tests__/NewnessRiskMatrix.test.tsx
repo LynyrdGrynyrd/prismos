@@ -1,10 +1,10 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { useStore } from '@/store';
+import { useStore } from '@/composition/store';
 import { NewnessRiskMatrix } from '../NewnessRiskMatrix';
-import { makeProject } from '@/components/prism/__tests__/fixtures/canvas-fixtures';
-import type { PrismProject, TechnologyNewness, MarketNewness } from '@/types/prism-project';
+import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
+import type { PrismProject, TechnologyNewness, MarketNewness } from '@/modules/projects/model';
 
 function withNewness(
   id: string,

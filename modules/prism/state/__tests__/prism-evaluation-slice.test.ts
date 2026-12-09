@@ -1,5 +1,5 @@
 /**
- * Unit tests for store/prism-evaluation-slice.ts
+ * Unit tests for modules/prism/state/prism-evaluation-slice.ts
  *
  * Coverage target: 85%+ — all mutation paths.
  *
@@ -10,10 +10,10 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { useStore } from '../index';
-import type { PrismProject } from '@/types/prism-project';
-import type { PrismEvaluationModel, PrismRater, PrismRaterScores } from '@/types/prism-evaluation';
-import { DEFAULT_PS_MODEL } from '@/data/constants';
+import { useStore } from '@/composition/store/index';
+import type { PrismProject } from '@/modules/projects/model';
+import type { PrismEvaluationModel, PrismRater, PrismRaterScores } from '@/modules/projects/model';
+import { DEFAULT_PS_MODEL } from '@/modules/prism/model/ps-model';
 
 // ---------------------------------------------------------------------------
 // Fixtures

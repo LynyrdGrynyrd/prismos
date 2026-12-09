@@ -6,8 +6,8 @@ const nav = vi.hoisted(() => ({ pathname: '/' }));
 
 vi.mock('next/navigation', () => ({ usePathname: () => nav.pathname }));
 vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: 'light', setTheme: vi.fn() }) }));
-vi.mock('@/components/ui/sidebar', () => ({ SidebarTrigger: () => <button type="button">Toggle sidebar</button> }));
-vi.mock('@/store', () => {
+vi.mock('@/shared/ui/sidebar', () => ({ SidebarTrigger: () => <button type="button">Toggle sidebar</button> }));
+vi.mock('@/composition/store', () => {
   const state = { prismProjects: [{ id: 'proj-robo-picker', name: 'Robo-Picker Automated Sortation' }] };
   return { useStore: (selector: (s: typeof state) => unknown) => selector(state) };
 });

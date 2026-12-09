@@ -3,7 +3,7 @@
  * All 8 projects have every required PrismProject field populated.
  */
 
-import type { PrismProject } from '@/types/prism-project';
+import type { PrismProject } from '@/modules/projects/model/prism-project';
 
 const BASE_FINANCIALS = {
   devCost: 500_000,

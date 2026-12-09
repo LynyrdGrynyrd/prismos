@@ -1,8 +1,8 @@
 'use client';
 
-import type { PrismTeamMember } from '@/types/prism-project';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import type { PrismTeamMember } from '@/modules/projects/model/prism-project';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
 import { X, UserPlus } from 'lucide-react';
 
 interface TeamMemberEditorProps {

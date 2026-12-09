@@ -9,9 +9,3 @@ export const tabLabels = [
   ['recalibration', 'PRISM Recalibration'],
   ['about', 'About'],
 ] as const;
-
-export function psModelLabel(type: string): string {
-  if (type === 'lookup') return 'Lookup Table (11 points + 2 anchors)';
-  if (type === 'linear') return 'Linear';
-  return 'Logistic';
-}

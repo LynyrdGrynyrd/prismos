@@ -2,8 +2,8 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import { describe, expect, it, vi } from 'vitest';
-import { makeProject } from '@/components/prism/__tests__/fixtures/canvas-fixtures';
-import type { InnovationType, PrismProject } from '@/types/prism-project';
+import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
+import type { InnovationType, PrismProject } from '@/modules/projects/model';
 import { ScenarioMetrics } from '../ScenarioMetrics';
 
 // Each bar prints its name, count and fill, in order.

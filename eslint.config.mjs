@@ -4,7 +4,7 @@ import nextTs from 'eslint-config-next/typescript';
 
 // House rules from AGENTS.md, enforced. eslint.config.test.ts proves each one fires.
 const NO_SLIDERS = 'No sliders for 1-10 judgments: use a discrete button group (AGENTS.md, report 13).';
-const OLD_PS = 'Deprecated Ps coefficient (1.29 / -27.61): use DEFAULT_PS_MODEL from data/constants.ts.';
+const OLD_PS = 'Deprecated Ps coefficient (1.29 / -27.61): use DEFAULT_PS_MODEL from modules/prism/model/ps-model.ts.';
 
 const bannedPackages = [
   { name: 'shepherd.js', message: 'AGPL, incompatible with MIT: use driver.js (docs/architecture/dependency-audit.md).' },
@@ -34,15 +34,20 @@ const config = defineConfig([
     },
   },
   {
-    // lib/ holds pure functions. shared-data-client is the one DAL orchestration helper.
-    files: ['lib/**/*.{ts,tsx}'],
-    ignores: ['lib/**/__tests__/**', 'lib/shared-data-client.ts'],
+    // A module's model/ holds pure functions and schemas.
+    files: ['modules/*/model/**/*.{ts,tsx}'],
+    ignores: ['**/__tests__/**'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
           paths: bannedPackages,
-          patterns: [{ group: ['@/store', '@/store/*', '@/components/*'], message: 'lib/ is pure: no store or component imports.' }],
+          patterns: [
+            {
+              group: ['@/composition', '@/composition/*', '@/modules/*/state', '@/modules/*/state/*', '@/modules/*/ui/*', '@/shared/ui/*', '@/shared/components/*'],
+              message: 'A model is pure: no state, UI or composition imports.',
+            },
+          ],
         },
       ],
     },
@@ -50,8 +55,8 @@ const config = defineConfig([
   {
     // Slices save through the DAL. Two known exceptions keep per-browser values: settings-slice (UI
     // preferences) and prism-portfolio-slice (analytics inputs; whether DB mode should share them is open).
-    files: ['store/**/*.ts'],
-    ignores: ['store/__tests__/**', 'store/settings-slice.ts', 'store/prism-portfolio-slice.ts'],
+    files: ['modules/*/state/**/*.ts', 'composition/store/**/*.ts'],
+    ignores: ['**/__tests__/**', 'composition/store/settings-slice.ts', 'modules/portfolio/state/prism-portfolio-slice.ts'],
     rules: {
       'no-restricted-globals': ['error', { name: 'localStorage', message: 'Slices save through the DAL: call persist() or updateProject().' }],
       'no-restricted-properties': ['error', { object: 'window', property: 'localStorage', message: 'Slices save through the DAL: call persist() or updateProject().' }],

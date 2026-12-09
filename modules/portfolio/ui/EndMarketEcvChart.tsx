@@ -12,10 +12,11 @@ import {
   useXAxisScale,
   usePlotArea,
 } from 'recharts';
-import { calculateEcvByEndMarket } from '@/lib/portfolio-analytics';
-import { END_MARKET_LABELS, formatCurrencyShort, formatCurrencyTick } from '@/lib/format-utils';
-import { ChartFrame } from '@/components/shared/ChartFrame';
-import type { PrismProject } from '@/types/prism-project';
+import { calculateEcvByEndMarket } from '@/modules/portfolio/model/portfolio-analytics';
+import { END_MARKET_LABELS } from '@/modules/projects/model';
+import { formatCurrencyShort, formatCurrencyTick } from '@/shared/lib/format-utils';
+import { ChartFrame } from '@/shared/components/ChartFrame';
+import type { PrismProject } from '@/modules/projects/model';
 
 interface BarRow {
   name: string;

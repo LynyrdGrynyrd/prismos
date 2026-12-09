@@ -18,14 +18,14 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 
-vi.mock('@/lib/auth-client', () => ({
+vi.mock('@/platform/auth/auth-client', () => ({
   authClient: {
     signOut: mockSignOut,
     useSession: mockUseSession,
   },
 }));
 
-vi.mock('@/lib/client-storage', () => ({
+vi.mock('@/platform/storage/client-storage', () => ({
   clearSharedPrismosData: mockClearSharedData,
 }));
 

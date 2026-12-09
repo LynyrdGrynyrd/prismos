@@ -7,7 +7,7 @@
 import type { ReactNode } from 'react';
 import { Check, Pause, RefreshCw, X } from 'lucide-react';
 import { createElement } from 'react';
-import type { GateReviewDecision } from '@/types/gate-review';
+import type { GateReviewDecision } from '@/modules/gates/model/gate-review';
 
 export interface DecisionMeta {
   label: string;

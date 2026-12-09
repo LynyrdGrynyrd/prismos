@@ -1,5 +1,5 @@
 /**
- * Unit tests for lib/financial-calculator.ts
+ * Unit tests for modules/financials/model/financial-calculator.ts
  *
  * Coverage target: 100% line coverage on all exported functions.
  *
@@ -28,7 +28,7 @@ import {
   calculateNpvi,
   calculateAllFinancials,
 } from '../financial-calculator';
-import type { ProjectFinancials } from '../../types/prism-project';
+import type { ProjectFinancials } from '../project-financials';
 
 // ---------------------------------------------------------------------------
 // Test fixture builder for ProjectFinancials

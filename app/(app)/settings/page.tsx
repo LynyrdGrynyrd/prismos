@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { SettingsTabs } from '@/components/settings/SettingsTabs';
+import { SettingsTabs } from '@/composition/settings/SettingsTabs';
 
 export const metadata: Metadata = {
   title: 'Settings | PrismOS',

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { DEMO_PROJECTS } from '@/data/demo-portfolio';
-import { calculateAllFinancials } from '@/lib/financial-calculator';
-import { isActiveProject, nextGateNumber, settleProject } from '@/lib/project-lifecycle';
-import type { PrismProject } from '@/types/prism-project';
+import { DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
+import { calculateAllFinancials } from '@/modules/financials/model';
+import { isActiveProject, nextGateNumber, settleProject } from '../project-lifecycle';
+import type { PrismProject } from '../prism-project';
 
 const NOW = '2026-12-09T12:00:00.000Z';
 

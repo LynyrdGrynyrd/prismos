@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { FinancialsForm } from '../FinancialsForm';
-import type { ProjectFinancials } from '@/types/prism-project';
+import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
 
 // ---------------------------------------------------------------------------
 // Fixtures

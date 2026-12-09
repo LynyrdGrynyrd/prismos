@@ -1,6 +1,6 @@
-import { getAuthenticatedUser } from '@/lib/auth-session';
-import type { Permission } from '@/lib/permissions';
-import { hasPermission } from '@/lib/permissions';
+import { getAuthenticatedUser } from '@/platform/auth/auth-session';
+import type { Permission } from '@/platform/auth/permissions';
+import { hasPermission } from '@/platform/auth/permissions';
 
 export async function requireAuth(req: Request) {
   return getAuthenticatedUser(req.headers);

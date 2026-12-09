@@ -4,7 +4,7 @@ const { mockGetSession } = vi.hoisted(() => ({
   mockGetSession: vi.fn(),
 }));
 
-vi.mock('@/lib/auth', () => ({
+vi.mock('./auth', () => ({
   auth: {
     api: {
       getSession: mockGetSession,

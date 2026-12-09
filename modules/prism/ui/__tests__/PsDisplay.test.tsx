@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { PsDisplay } from '../PsDisplay';
-import { PRISM_CRITERIA } from '@/types/prism-criteria';
+import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 
 function makeCalcs(ps: number) {
   return {

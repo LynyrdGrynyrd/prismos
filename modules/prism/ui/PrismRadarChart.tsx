@@ -10,11 +10,11 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { ChevronDown } from 'lucide-react';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { ChartFrame } from '@/components/shared/ChartFrame';
-import { cn } from '@/lib/utils';
-import { PRISM_CRITERIA } from '@/types/prism-criteria';
-import type { PrismCalculations } from '@/types/prism-evaluation';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
+import { ChartFrame } from '@/shared/components/ChartFrame';
+import { cn } from '@/shared/lib/utils';
+import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
+import type { PrismCalculations } from '@/modules/projects/model';
 
 // ---------------------------------------------------------------------------
 // Short labels for radar axes

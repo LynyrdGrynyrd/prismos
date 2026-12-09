@@ -5,7 +5,7 @@ vi.mock('@/db/client', () => ({
 }));
 
 import { GET as healthGET } from './route';
-import { GET as readyGET } from '../ready/route';
+import { GET as readyGET } from '@/app/api/ready/route';
 
 describe('runtime health routes', () => {
   it('/api/health returns non-secret runtime diagnostics', async () => {

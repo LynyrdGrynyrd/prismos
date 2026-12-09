@@ -173,7 +173,7 @@
     --chart-3: 160 84% 39%;           /* emerald */
     --chart-4: 215 14% 34%;           /* slate */
     --chart-5: 347 77% 50%;           /* rose */
-    /* Innovation type: one navy ramp, light to dark (components/shared/chart-colors.ts).
+    /* Innovation type: one navy ramp, light to dark (shared/components/chart-colors.ts).
        -ink is the label color inside that fill (WCAG AA). */
     --viz-incremental: #88ade0;
     --viz-incremental-ink: #0b0b0b;

@@ -1,5 +1,5 @@
 import type { DataAccessLayer } from './dal';
-import type { Portfolio, PortfolioSettings } from '@/types/prism-portfolio';
+import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
 
 function makeMigratedPortfolio(settings: PortfolioSettings): Portfolio {
   const now = new Date().toISOString();

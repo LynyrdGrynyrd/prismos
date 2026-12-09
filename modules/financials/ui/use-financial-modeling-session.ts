@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
-import { calculateAllFinancials } from '@/lib/financial-calculator';
-import { useStore } from '@/store';
-import { flushQueuedPrismProjectWrites } from '@/store/prism-project-write';
-import type { ProjectFinancials } from '@/types/prism-project';
+import { calculateAllFinancials } from '@/modules/financials/model/financial-calculator';
+import { useStore } from '@/composition/store';
+import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
+import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
 
 const FINANCIAL_FLUSH_DEBOUNCE_MS = 400;
 

@@ -1,11 +1,11 @@
 import { render, screen, within } from '@testing-library/react';
 import { axe } from 'vitest-axe';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { useStore } from '@/store';
-import { makeProject } from '@/components/prism/__tests__/fixtures/canvas-fixtures';
-import { PRISM_CRITERIA } from '@/types/prism-criteria';
-import type { PrismEvaluationModel } from '@/types/prism-evaluation';
-import type { PrismProject } from '@/types/prism-project';
+import { useStore } from '@/composition/store';
+import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
+import { PRISM_CRITERIA } from '@/modules/prism/model';
+import type { PrismEvaluationModel } from '@/modules/projects/model';
+import type { PrismProject } from '@/modules/projects/model';
 import { GateOnePager } from '../GateOnePager';
 
 const neutral = Object.fromEntries(PRISM_CRITERIA.map((c) => [c.id, 5]));

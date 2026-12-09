@@ -31,7 +31,7 @@ const { state, toast } = vi.hoisted(() => {
   };
 });
 
-vi.mock('@/store', () => ({
+vi.mock('@/composition/store', () => ({
   useStore: (selector: (s: typeof state) => unknown) => selector(state),
 }));
 vi.mock('sonner', () => ({ toast }));

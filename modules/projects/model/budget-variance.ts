@@ -1,5 +1,5 @@
-import type { PrismProject } from '@/types/prism-project';
-import type { BudgetVarianceSummary, PortfolioBudgetHealth } from '@/types/budget-tracking';
+import type { PrismProject } from './prism-project';
+import type { BudgetVarianceSummary, PortfolioBudgetHealth } from './budget-tracking';
 
 function sumRecord(record: Record<string, number>): number {
   return Object.values(record).reduce((acc, v) => acc + v, 0);

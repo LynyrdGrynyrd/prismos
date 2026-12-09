@@ -4,13 +4,13 @@ import { useRef, useCallback } from 'react';
 import type { ChangeEvent } from 'react';
 import { Download, Upload, FileSpreadsheet, Database, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useStore } from '@/store';
-import { exportToJson, importFromJson, exportProjectsToCsv } from '@/lib/import-export';
-import { importProjectsFromCsv } from '@/lib/csv-import';
-import { DEMO_SETS, type DemoSet } from '@/data/demo-sets';
-import { makeEmptyPortfolio, replaceSharedData } from '@/lib/shared-data-client';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useStore } from '@/composition/store';
+import { exportToJson, importFromJson, exportProjectsToCsv } from '@/composition/data/import-export';
+import { importProjectsFromCsv } from '@/composition/data/csv-import';
+import { DEMO_SETS, type DemoSet } from '@/composition/demo/demo-sets';
+import { makeEmptyPortfolio, replaceSharedData } from '@/composition/data/shared-data-client';
+import { Button } from '@/shared/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,7 +21,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+} from '@/shared/ui/alert-dialog';
 
 /** Re-read everything replaceSharedData() rewrote. */
 function reloadSharedData(): void {

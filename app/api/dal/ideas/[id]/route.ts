@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createDrizzleDAL } from '@/lib/dal-server';
+import { createDrizzleDAL } from '@/composition/data/dal-server';
 import { getDb } from '@/db/client';
 import { requirePermission } from '@/app/api/dal/_helpers';
 

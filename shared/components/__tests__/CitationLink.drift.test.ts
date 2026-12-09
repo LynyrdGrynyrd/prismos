@@ -1,29 +1,33 @@
 /**
  * CITATIONS-vs-JSDoc drift guard.
  *
- * The CITATIONS library in `components/shared/CitationLink.tsx` is
- * hand-maintained alongside the JSDoc `@see` tags in `lib/*.ts`. They can
+ * The CITATIONS library in `shared/components/CitationLink.tsx` is
+ * hand-maintained alongside the JSDoc `@see` tags in `modules/<name>/model/*.ts`. They can
  * silently drift apart if a Cooper paper title gets updated in the JSDoc
  * but not the CITATIONS entry (or vice versa).
  *
  * This test asserts that for each CITATIONS key whose primary source mentions
  * a verifiable Cooper paper, that source string appears verbatim in at least
- * one lib/*.ts JSDoc @see tag — flagging drift before it ships.
+ * one modules/<name>/model/*.ts JSDoc @see tag — flagging drift before it ships.
  *
  * Skips entries explicitly tagged as PrismOS-original synthesis.
  */
 
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CITATIONS } from '../CitationLink';
 
-const LIB_DIR = join(__dirname, '..', '..', '..', 'lib');
+const MODULES_DIR = join(__dirname, '..', '..', '..', 'modules');
 
 function readAllLibJsdoc(): string {
-  const files = readdirSync(LIB_DIR, { withFileTypes: true })
-    .filter((d) => d.isFile() && d.name.endsWith('.ts'))
-    .map((d) => join(LIB_DIR, d.name));
+  const files = readdirSync(MODULES_DIR).flatMap((module) => {
+    const modelDir = join(MODULES_DIR, module, 'model');
+    if (!existsSync(modelDir)) return [];
+    return readdirSync(modelDir, { withFileTypes: true })
+      .filter((d) => d.isFile() && d.name.endsWith('.ts'))
+      .map((d) => join(modelDir, d.name));
+  });
   return files.map((f) => readFileSync(f, 'utf8')).join('\n');
 }
 
@@ -34,9 +38,9 @@ const SKIP_KEYS = new Set<string>([
   // (none currently — every CITATIONS entry has at least one verifiable source)
 ]);
 
-describe('CITATIONS ↔ lib/*.ts JSDoc drift guard', () => {
+describe('CITATIONS ↔ modules/*/model/*.ts JSDoc drift guard', () => {
   it.each(Object.keys(CITATIONS).filter((k) => !SKIP_KEYS.has(k)))(
-    'CITATIONS.%s primary source appears in some lib/*.ts JSDoc',
+    'CITATIONS.%s primary source appears in some modules/*/model/*.ts JSDoc',
     (key) => {
       const entries = (CITATIONS as Record<string, readonly { source: string }[]>)[key]!;
       expect(entries.length, `${key} should have at least one citation`).toBeGreaterThan(0);
@@ -52,7 +56,7 @@ describe('CITATIONS ↔ lib/*.ts JSDoc drift guard', () => {
       const year = authorYearMatch[2];
       expect(
         ALL_LIB_TEXT,
-        `Expected a lib/*.ts @see citation referencing year ${year} for CITATIONS.${key} ("${primarySource}")`,
+        `Expected a modules/*/model/*.ts @see citation referencing year ${year} for CITATIONS.${key} ("${primarySource}")`,
       ).toContain(year);
     },
   );

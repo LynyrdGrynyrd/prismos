@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Phase2KpiCards } from '../Phase2KpiCards';
-import { makeProject } from '@/components/prism/__tests__/fixtures/canvas-fixtures';
-import type { RdMetrics } from '@/types/rd-metrics';
+import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
+import type { RdMetrics } from '@/modules/portfolio/model/rd-metrics-schema';
 
 function metrics(overrides: Partial<RdMetrics> = {}): RdMetrics {
   return {

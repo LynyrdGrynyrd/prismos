@@ -21,26 +21,26 @@
 import { useMemo, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { Bot, Plus, User, X } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Badge } from '@/shared/ui/badge';
+import { Button } from '@/shared/ui/button';
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from '@/components/ui/accordion';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
-import { formatPercent } from '@/lib/format-utils';
+} from '@/shared/ui/accordion';
+import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { cn } from '@/shared/lib/utils';
+import { formatPercent } from '@/shared/lib/format-utils';
 import {
   calculateCriterionScore,
   calculateGroupStats,
   calculatePs,
   calculateTotalPrismScore,
-} from '@/lib/prism-calculator';
-import { useStore } from '@/store';
-import { PRISM_CRITERIA } from '@/types/prism-criteria';
-import type { PrismRater, PrismRaterScores } from '@/types/prism-evaluation';
+} from '@/modules/prism/model/prism-calculator';
+import { useStore } from '@/composition/store';
+import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
+import type { PrismRater, PrismRaterScores } from '@/modules/projects/model';
 import { AddAiRaterModal } from './AddAiRaterModal';
 import { DebateZonePanel } from './DebateZonePanel';
 

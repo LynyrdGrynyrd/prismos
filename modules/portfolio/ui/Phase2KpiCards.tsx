@@ -1,19 +1,19 @@
 'use client';
 
 import { useMemo } from 'react';
-import { calculateRdMetrics } from '@/lib/rd-metrics';
+import { calculateRdMetrics } from '@/modules/portfolio/model/rd-metrics';
 import {
   calculatePortfolioBalance,
   calculatePortfolioNpvi,
-} from '@/lib/portfolio-balance';
-import { calculateProjectedPortfolioNpvi } from '@/lib/portfolio-projected-npvi';
-import { calculatePortfolioTtm } from '@/lib/time-to-market';
-import { KpiCard } from '@/components/shared/KpiCard';
-import type { KpiCardProps } from '@/components/shared/KpiCard';
-import { CITATIONS } from '@/components/shared/CitationLink';
-import type { RdMetrics } from '@/types/rd-metrics';
-import type { PrismProject } from '@/types/prism-project';
-import type { StrategicBucket } from '@/types/prism-portfolio';
+} from '@/modules/portfolio/model/portfolio-balance';
+import { calculateProjectedPortfolioNpvi } from '@/modules/portfolio/model/portfolio-projected-npvi';
+import { calculatePortfolioTtm } from '@/modules/projects/model';
+import { KpiCard } from '@/shared/components/KpiCard';
+import type { KpiCardProps } from '@/shared/components/KpiCard';
+import { CITATIONS } from '@/shared/components/CitationLink';
+import type { RdMetrics } from '@/modules/portfolio/model/rd-metrics-schema';
+import type { PrismProject } from '@/modules/projects/model';
+import type { StrategicBucket } from '@/modules/portfolio/model/prism-portfolio';
 
 interface Phase2KpiCardsProps {
   projects: PrismProject[];

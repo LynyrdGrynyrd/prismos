@@ -1,8 +1,8 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { cn } from '@/lib/utils';
-import { Card, CardContent } from '@/components/ui/card';
+import { cn } from '@/shared/lib/utils';
+import { Card, CardContent } from '@/shared/ui/card';
 import { CitationLink, type Citation } from './CitationLink';
 
 export interface KpiCardProps {

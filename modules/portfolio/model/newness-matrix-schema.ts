@@ -1,4 +1,4 @@
-import type { TechnologyNewness, MarketNewness } from './prism-project';
+import type { TechnologyNewness, MarketNewness } from '@/modules/projects/model';
 
 export type RiskZone = 'low' | 'medium' | 'high' | 'very-high';
 

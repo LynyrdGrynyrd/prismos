@@ -3,9 +3,9 @@
  * All Cooper formulas cite source papers via @see tags.
  */
 
-import type { PrismProject } from '@/types/prism-project';
-import type { RdMetrics } from '@/types/rd-metrics';
-import { isActiveProject } from '@/lib/project-lifecycle';
+import type { PrismProject } from '@/modules/projects/model';
+import type { RdMetrics } from './rd-metrics-schema';
+import { isActiveProject } from '@/modules/projects/model';
 
 /**
  * Kill rate: fraction of decided projects that were killed.

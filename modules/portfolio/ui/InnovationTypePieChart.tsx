@@ -11,10 +11,10 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { InnovationTypeSchema, type PrismProject } from '@/types/prism-project';
-import { isActiveProject } from '@/lib/project-lifecycle';
-import { INNOVATION_TYPE_COLOR } from '@/components/shared/chart-colors';
-import { ChartFrame } from '@/components/shared/ChartFrame';
+import { InnovationTypeSchema, type PrismProject } from '@/modules/projects/model';
+import { isActiveProject } from '@/modules/projects/model';
+import { INNOVATION_TYPE_COLOR } from '@/shared/components/chart-colors';
+import { ChartFrame } from '@/shared/components/ChartFrame';
 
 const AND = new Intl.ListFormat('en', { type: 'conjunction' });
 

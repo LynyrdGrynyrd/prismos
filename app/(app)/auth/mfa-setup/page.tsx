@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { MfaSetupDialog } from '@/components/auth/MfaSetupDialog';
-import { PasskeyEnrollDialog } from '@/components/auth/PasskeyEnrollDialog';
-import { Button } from '@/components/ui/button';
+import { MfaSetupDialog } from '@/platform/auth/ui/MfaSetupDialog';
+import { PasskeyEnrollDialog } from '@/platform/auth/ui/PasskeyEnrollDialog';
+import { Button } from '@/shared/ui/button';
 import { ShieldCheck, KeyRound } from 'lucide-react';
 
 export default function MfaSetupPage() {

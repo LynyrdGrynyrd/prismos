@@ -4,7 +4,7 @@ import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
 import { describe, expect, it, vi } from 'vitest';
 import { PrismScoringForm } from '../PrismScoringForm';
-import { PRISM_CRITERIA } from '@/types/prism-criteria';
+import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 
 // ---------------------------------------------------------------------------
 // Test helpers

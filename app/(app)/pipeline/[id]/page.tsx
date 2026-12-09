@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ProjectDetailView } from '@/components/pipeline/ProjectDetailView';
+import { ProjectDetailView } from '@/modules/projects/ui/ProjectDetailView';
 
 export const metadata: Metadata = {
   title: 'Project Detail | PrismOS',

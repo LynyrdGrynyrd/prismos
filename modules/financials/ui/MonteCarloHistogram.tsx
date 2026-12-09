@@ -11,9 +11,9 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { useMemo } from 'react';
-import type { MonteCarloResult } from '@/types/monte-carlo';
-import { formatCurrencyTick } from '@/lib/format-utils';
-import { ChartFrame } from '@/components/shared/ChartFrame';
+import type { MonteCarloResult } from '@/modules/financials/model/monte-carlo-schema';
+import { formatCurrencyTick } from '@/shared/lib/format-utils';
+import { ChartFrame } from '@/shared/components/ChartFrame';
 
 // ---------------------------------------------------------------------------
 // Helpers

@@ -3,14 +3,14 @@
 import { useMemo, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { AlertTriangle, Save, Trash2 } from 'lucide-react';
-import { useStore } from '@/store';
-import { calculateFuzzyPayoff } from '@/lib/fuzzy-payoff';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
-import { FuzzyTriangleChart } from '@/components/shared/FuzzyTriangleChart';
+import { useStore } from '@/composition/store';
+import { calculateFuzzyPayoff } from '@/modules/financials/model/fuzzy-payoff';
+import { Button } from '@/shared/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Input } from '@/shared/ui/input';
+import { Label } from '@/shared/ui/label';
+import { Badge } from '@/shared/ui/badge';
+import { FuzzyTriangleChart } from '@/shared/components/FuzzyTriangleChart';
 
 // ---------------------------------------------------------------------------
 // Helpers

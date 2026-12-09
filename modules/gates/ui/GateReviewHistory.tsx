@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { Check, ChevronDown, ChevronUp, ClipboardList, Users, X } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
-import { useStore } from '@/store';
-import type { GateReviewRecord } from '@/types/gate-review';
+import { Badge } from '@/shared/ui/badge';
+import { Card, CardContent } from '@/shared/ui/card';
+import { useStore } from '@/composition/store';
+import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 import { GATE_REVIEW_DECISION_META } from './gate-review-meta';
 
 interface Props {

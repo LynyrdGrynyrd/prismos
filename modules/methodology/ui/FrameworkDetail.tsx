@@ -2,12 +2,12 @@
 
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, BookOpen, Lightbulb } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
-import type { MethodologyFramework } from '@/data/methodology-frameworks';
-import { MathDisplay } from '@/components/shared/MathDisplay';
+import { Badge } from '@/shared/ui/badge';
+import { Button } from '@/shared/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Separator } from '@/shared/ui/separator';
+import type { MethodologyFramework } from '@/modules/methodology/model/methodology-frameworks';
+import { MathDisplay } from '@/shared/components/MathDisplay';
 import { CalculatorSection } from './calculators/CalculatorSection';
 
 const CATEGORY_BADGE_CLASS: Record<string, string> = {

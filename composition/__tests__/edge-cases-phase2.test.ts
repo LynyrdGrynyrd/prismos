@@ -6,19 +6,19 @@ import {
   calculateRdIntensity,
   calculateMedianCycleTime,
   calculateRdMetrics,
-} from '../rd-metrics';
-import { calculateFuzzyPayoff } from '../fuzzy-payoff';
-import { detectGridlock } from '../gridlock';
-import { calculateBudgetVariance, calculatePortfolioBudgetHealth } from '../budget-variance';
-import { buildNewnessMatrixPoints, summarizeRiskDistribution } from '../newness-matrix';
-import { calculateProjectTtm, calculatePortfolioTtm } from '../time-to-market';
+} from '@/modules/portfolio/model/rd-metrics';
+import { calculateFuzzyPayoff } from '@/modules/financials/model/fuzzy-payoff';
+import { detectGridlock } from '@/modules/portfolio/model/gridlock';
+import { calculateBudgetVariance, calculatePortfolioBudgetHealth } from '@/modules/projects/model/budget-variance';
+import { buildNewnessMatrixPoints, summarizeRiskDistribution } from '@/modules/portfolio/model/newness-matrix';
+import { calculateProjectTtm, calculatePortfolioTtm } from '@/modules/projects/model/time-to-market';
 import {
   PHASE2_FIXTURE_PROJECTS,
   COMPLETED_HIT_PROJECT,
   KILLED_PROJECT,
   OVER_BUDGET_PROJECT,
   VERY_HIGH_RISK_PROJECT,
-} from './fixtures/phase2-projects';
+} from '@/composition/testing/fixtures/phase2-projects';
 
 describe('Empty portfolio: all functions return zeroed/null results', () => {
   it('calculateKillRate → 0', () => {

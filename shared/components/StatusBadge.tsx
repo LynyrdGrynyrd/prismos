@@ -2,8 +2,8 @@
 
 import type { ReactNode } from 'react';
 import { AlertTriangle, CheckCircle, MinusCircle, XCircle } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { Badge } from '@/components/ui/badge';
+import { cn } from '@/shared/lib/utils';
+import { Badge } from '@/shared/ui/badge';
 
 export type StatusTone = 'success' | 'warning' | 'danger' | 'neutral';
 

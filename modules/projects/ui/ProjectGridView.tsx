@@ -11,10 +11,10 @@ import {
   TrendingDown,
   Info,
 } from 'lucide-react';
-import { useStore } from '@/store';
-import { StatusBadge } from '@/components/shared/StatusBadge';
-import type { StatusTone } from '@/components/shared/StatusBadge';
-import { formatCurrencyShort, labelize } from '@/lib/format-utils';
+import { useStore } from '@/composition/store';
+import { StatusBadge } from '@/shared/components/StatusBadge';
+import type { StatusTone } from '@/shared/components/StatusBadge';
+import { formatCurrencyShort, labelize } from '@/shared/lib/format-utils';
 import {
   Table,
   TableBody,
@@ -22,15 +22,15 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
+} from '@/shared/ui/table';
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from '@/components/ui/tooltip';
-import type { PrismProject, PrismProjectStatus } from '@/types/prism-project';
-import type { PrismCalculations } from '@/types/prism-evaluation';
+} from '@/shared/ui/tooltip';
+import type { PrismProject, PrismProjectStatus } from '@/modules/projects/model/prism-project';
+import type { PrismCalculations } from '@/modules/projects/model/prism-evaluation';
 
 // ---------------------------------------------------------------------------
 // Types

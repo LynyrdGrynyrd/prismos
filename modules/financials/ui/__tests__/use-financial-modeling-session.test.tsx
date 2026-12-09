@@ -1,13 +1,13 @@
 import { renderHook, act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useStore } from '@/store';
-import type { PrismProject } from '@/types/prism-project';
+import { useStore } from '@/composition/store';
+import type { PrismProject } from '@/modules/projects/model';
 
 const { mockFlushQueuedPrismProjectWrites } = vi.hoisted(() => ({
   mockFlushQueuedPrismProjectWrites: vi.fn(),
 }));
 
-vi.mock('@/store/prism-project-write', () => ({
+vi.mock('@/modules/projects/state/prism-project-write', () => ({
   flushQueuedPrismProjectWrites: mockFlushQueuedPrismProjectWrites,
 }));
 

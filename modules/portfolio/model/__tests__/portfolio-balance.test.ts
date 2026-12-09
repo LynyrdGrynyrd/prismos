@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { calculatePortfolioBalance } from '../portfolio-balance';
-import { makeProject } from '@/components/prism/__tests__/fixtures/canvas-fixtures';
-import type { StrategicBucket } from '@/types/prism-portfolio';
-import type { PrismProject } from '@/types/prism-project';
+import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
+import type { StrategicBucket } from '../prism-portfolio';
+import type { PrismProject } from '@/modules/projects/model';
 
 const BUCKETS: StrategicBucket[] = [
   { id: 'b1', name: 'Incremental', targetAllocationPercent: 60, color: '#1e3a5f' },

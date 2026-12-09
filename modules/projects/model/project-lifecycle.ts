@@ -1,6 +1,6 @@
-import { calculateAllFinancials } from '@/lib/financial-calculator';
-import { getGateForStage } from '@/lib/stage-gate-linker';
-import type { PrismProject, StageGateStage } from '@/types/prism-project';
+import { calculateAllFinancials } from '@/modules/financials/model';
+import { getGateForStage } from './stage-gate-linker';
+import type { PrismProject, StageGateStage } from './prism-project';
 
 /**
  * The one rule for every "active" count: a project is active while it is still in the
