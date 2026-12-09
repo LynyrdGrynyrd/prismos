@@ -49,16 +49,16 @@ const PROCESS_VARIANTS = ['full', 'lite', 'xpress', 'td'] as const;
 const TRACK_TYPES = ['commercial', 'technology-development'] as const;
 
 const AddPrismProjectSchema = z.object({
-  name: z.string().min(1, 'Name is required'),
-  description: z.string().min(1, 'Description is required'),
+  name: z.string().trim().min(1, 'Name is required'),
+  description: z.string().trim().min(1, 'Description is required'),
   stage: z.enum(STAGES),
   gateNumber: z.number().int().min(1).max(5),
   innovationType: z.enum(INNOVATION_TYPES),
   processVariant: z.enum(PROCESS_VARIANTS),
   trackType: z.enum(TRACK_TYPES),
   trl: z.number().int().min(1).max(9),
-  sponsor: z.string().min(1, 'Sponsor is required'),
-  lead: z.string().min(1, 'Lead is required'),
+  sponsor: z.string().trim().min(1, 'Sponsor is required'),
+  lead: z.string().trim().min(1, 'Lead is required'),
 });
 
 type FormValues = z.infer<typeof AddPrismProjectSchema>;
@@ -125,7 +125,9 @@ export function AddPrismProjectModal({
         </DialogHeader>
 
         <Form {...form}>
+          {/* noValidate: the schema reports every missing field at once; the browser showed one at a time. */}
           <form
+            noValidate
             className="space-y-4"
             onSubmit={form.handleSubmit((values) => {
               const now = new Date().toISOString();
@@ -162,7 +164,9 @@ export function AddPrismProjectModal({
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Project Name</FormLabel>
+                    <FormLabel>
+                      Project Name <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                    </FormLabel>
                     <FormControl>
                       <Input placeholder="Project name" required {...field} />
                     </FormControl>
@@ -175,7 +179,9 @@ export function AddPrismProjectModal({
                 name="lead"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Project Lead</FormLabel>
+                    <FormLabel>
+                      Project Lead <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                    </FormLabel>
                     <FormControl>
                       <Input placeholder="Lead name" required {...field} />
                     </FormControl>
@@ -190,7 +196,9 @@ export function AddPrismProjectModal({
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Description</FormLabel>
+                  <FormLabel>
+                    Description <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                  </FormLabel>
                   <FormControl>
                     <Textarea
                       className="min-h-[96px]"
@@ -347,7 +355,9 @@ export function AddPrismProjectModal({
                 name="sponsor"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Sponsor</FormLabel>
+                    <FormLabel>
+                      Sponsor <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                    </FormLabel>
                     <FormControl>
                       <Input placeholder="Sponsor name" required {...field} />
                     </FormControl>

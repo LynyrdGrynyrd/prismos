@@ -212,7 +212,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
       {/* 3. Rationale */}
       <div className="space-y-1.5">
         <Label htmlFor="rationale">
-          Rationale <span className="text-red-500" aria-hidden="true">*</span>
+          Rationale <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
         </Label>
         <Textarea
           id="rationale"

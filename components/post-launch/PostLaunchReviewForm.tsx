@@ -328,7 +328,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
           <div className="space-y-2">
             <Label>
               Met financial objectives?{' '}
-              <span className="text-red-500" aria-hidden="true">*</span>
+              <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
             </Label>
             <Controller
               name="metFinancialObjectives"
@@ -433,7 +433,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label htmlFor="reviewedBy">
-                Reviewer Name <span className="text-red-500" aria-hidden="true">*</span>
+                Reviewer Name <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
               </Label>
               <Input
                 id="reviewedBy"
@@ -449,7 +449,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="reviewedAt">
-                Review Date <span className="text-red-500" aria-hidden="true">*</span>
+                Review Date <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
               </Label>
               <Input
                 id="reviewedAt"
