@@ -128,7 +128,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-['Playfair_Display'] text-[#1e3a5f]">
+          <DialogTitle className="font-['Playfair_Display'] text-[#1e3a5f] dark:text-slate-100">
             Review Idea
           </DialogTitle>
         </DialogHeader>

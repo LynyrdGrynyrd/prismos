@@ -79,6 +79,7 @@ export function LandingPage() {
         </div>
       </header>
 
+      <main id="main-content">
       {/* Hero */}
       <section
         className="container flex flex-col items-center gap-8 pb-16 pt-20 text-center md:pt-28 lg:pt-36"
@@ -175,6 +176,8 @@ export function LandingPage() {
       </section>
 
       {/* Footer */}
+      </main>
+
       <footer className="border-t">
         <div className="container flex flex-col items-center gap-2 py-6 text-center text-sm text-muted-foreground sm:flex-row sm:justify-between">
           <p>&copy; {new Date().getFullYear()} PrismOS Contributors</p>

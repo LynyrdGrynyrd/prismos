@@ -72,7 +72,7 @@ export function PrismScoringForm({
               Total PRISM Score
             </p>
             <p className="tabular-nums">
-              <span className="text-5xl font-black text-[#1e3a5f]">
+              <span className="text-5xl font-black text-[#1e3a5f] dark:text-slate-100">
                 {calculations.totalScore.toFixed(1)}
               </span>
               <span className="ml-1 text-lg font-normal text-muted-foreground">/ 100</span>

@@ -549,7 +549,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-5xl font-black text-[#1e3a5f]">
+                <p className="text-5xl font-black text-[#1e3a5f] dark:text-slate-100">
                   {latestEval.calculations.totalScore.toFixed(1)}
                 </p>
                 <p className="text-xs text-muted-foreground">out of 100</p>
@@ -750,14 +750,14 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       <div className="grid gap-4 md:grid-cols-2">
         <Link href={`/pipeline/${project.id}/prism`}>
           <div className="rounded-lg border-2 border-border p-4 hover:border-[#1e3a5f] transition-colors cursor-pointer">
-            <ClipboardList className="h-6 w-6 mb-2 text-[#1e3a5f]" />
+            <ClipboardList className="h-6 w-6 mb-2 text-[#1e3a5f] dark:text-slate-100" />
             <p className="font-semibold">PRISM Scoring</p>
             <p className="text-sm text-muted-foreground">Score all 7 criteria with discrete 1-10 buttons</p>
           </div>
         </Link>
         <Link href={`/pipeline/${project.id}/financials`}>
           <div className="rounded-lg border-2 border-border p-4 hover:border-[#1e3a5f] transition-colors cursor-pointer">
-            <Calculator className="h-6 w-6 mb-2 text-[#1e3a5f]" />
+            <Calculator className="h-6 w-6 mb-2 text-[#1e3a5f] dark:text-slate-100" />
             <p className="font-semibold">Financial Modeling</p>
             <p className="text-sm text-muted-foreground">ECV calculation with gate-specific formulas</p>
           </div>

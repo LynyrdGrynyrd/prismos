@@ -83,7 +83,7 @@ export function SubmitIdeaModal({ open, onOpenChange }: SubmitIdeaModalProps) {
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-['Playfair_Display'] text-[#1e3a5f]">
+          <DialogTitle className="font-['Playfair_Display'] text-[#1e3a5f] dark:text-slate-100">
             Submit an Idea
           </DialogTitle>
         </DialogHeader>

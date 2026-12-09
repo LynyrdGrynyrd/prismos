@@ -96,7 +96,7 @@ export function AppSidebar() {
             <UserMenu />
           </div>
         )}
-        <div className="space-y-1 px-2 pb-2 text-xs text-sidebar-foreground/50 group-data-[collapsible=icon]:hidden">
+        <div className="space-y-1 px-2 pb-2 text-xs text-sidebar-foreground/60 group-data-[collapsible=icon]:hidden">
           <p>
             Based on Cooper&apos;s published frameworks
           </p>

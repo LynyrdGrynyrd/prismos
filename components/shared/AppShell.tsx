@@ -11,9 +11,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <TooltipProvider>
       <SidebarProvider>
-        <div className="print:hidden">
+        <aside aria-label="Sidebar" className="print:hidden">
           <AppSidebar />
-        </div>
+        </aside>
         <SidebarInset>
           <div className="print:hidden">
             <Header />

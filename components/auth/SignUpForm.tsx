@@ -17,7 +17,6 @@ import {
   CardDescription,
   CardFooter,
   CardHeader,
-  CardTitle,
 } from '@/components/ui/card';
 
 const signUpSchema = z.object({
@@ -68,7 +67,7 @@ export function SignUpForm() {
   return (
     <Card className="w-full max-w-md">
       <CardHeader className="space-y-1">
-        <CardTitle className="text-2xl font-bold">Create an account</CardTitle>
+        <h1 className="text-2xl font-bold tracking-tight">Create an account</h1>
         <CardDescription>Enter your details to get started with PrismOS</CardDescription>
       </CardHeader>
       <CardContent>
@@ -132,7 +131,7 @@ export function SignUpForm() {
       <CardFooter className="justify-center">
         <p className="text-sm text-muted-foreground">
           Already have an account?{' '}
-          <Link href="/sign-in" className="text-primary underline-offset-4 hover:underline">
+          <Link href="/sign-in" className="text-primary underline underline-offset-4">
             Sign in
           </Link>
         </p>

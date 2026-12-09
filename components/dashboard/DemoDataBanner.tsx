@@ -143,6 +143,7 @@ export function DemoDataBanner() {
           accept=".json,.csv"
           className="sr-only"
           aria-hidden="true"
+          tabIndex={-1}
           onChange={handleImportFile}
         />
       </div>

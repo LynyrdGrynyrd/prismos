@@ -76,23 +76,13 @@ export function PrismIdeaCard({
         'flex flex-col',
         isUnderReview ? 'cursor-pointer transition-shadow hover:shadow-md' : '',
       ].join(' ')}
+      // A mouse shortcut only: the Continue Review button is the keyboard path, so the card
+      // itself is not a button (nested interactive controls confuse screen readers).
       onClick={isUnderReview ? () => onOpenReview(idea) : undefined}
-      role={isUnderReview ? 'button' : undefined}
-      tabIndex={isUnderReview ? 0 : undefined}
-      onKeyDown={
-        isUnderReview
-          ? (event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                onOpenReview(idea);
-              }
-            }
-          : undefined
-      }
-      aria-label={isUnderReview ? `Open review for ${idea.title}` : undefined}
     >
       <CardHeader className="pb-2">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="leading-snug font-semibold text-[#1e3a5f]">{idea.title}</h3>
+          <h2 className="leading-snug font-semibold text-[#1e3a5f] dark:text-slate-100">{idea.title}</h2>
           <StatusBadge status={idea.status} />
         </div>
       </CardHeader>
@@ -101,7 +91,7 @@ export function PrismIdeaCard({
         <p className="line-clamp-2 text-sm text-muted-foreground">{idea.description}</p>
 
         {idea.score !== undefined && (
-          <p className="text-sm font-medium text-[#1e3a5f]">
+          <p className="text-sm font-medium text-[#1e3a5f] dark:text-slate-100">
             Score: {idea.score.toFixed(1)}/10
           </p>
         )}
@@ -133,7 +123,7 @@ export function PrismIdeaCard({
           <Button
             size="sm"
             variant="outline"
-            className="border-[#1e3a5f] text-[#1e3a5f] hover:bg-[#1e3a5f]/10"
+            className="border-[#1e3a5f] text-[#1e3a5f] dark:text-slate-100 hover:bg-[#1e3a5f]/10"
             onClick={(event) => {
               event.stopPropagation();
               onStartReview(idea);
@@ -147,7 +137,7 @@ export function PrismIdeaCard({
           <Button
             size="sm"
             variant="outline"
-            className="border-[#1e3a5f] text-[#1e3a5f] hover:bg-[#1e3a5f]/10"
+            className="border-[#1e3a5f] text-[#1e3a5f] dark:text-slate-100 hover:bg-[#1e3a5f]/10"
             onClick={(event) => {
               event.stopPropagation();
               onOpenReview(idea);
@@ -159,7 +149,7 @@ export function PrismIdeaCard({
 
         {idea.status === 'promoted' && idea.promotedToProjectId && (
           <Button size="sm" variant="outline" asChild>
-            <Link href="/pipeline">
+            <Link href={`/pipeline/${idea.promotedToProjectId}`}>
               View Project
               <ArrowRight className="ml-1 h-3 w-3" aria-hidden="true" />
             </Link>

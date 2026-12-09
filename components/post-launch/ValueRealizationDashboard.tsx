@@ -89,7 +89,7 @@ export function ValueRealizationDashboard() {
         <KpiCard
           title="Reviews Completed"
           value={String(metrics.reviewCount)}
-          icon={<CheckCircle className="h-4 w-4 text-[#1e3a5f]" aria-hidden="true" />}
+          icon={<CheckCircle className="h-4 w-4 text-[#1e3a5f] dark:text-slate-100" aria-hidden="true" />}
           description="Post-launch reviews on record"
         />
       </div>

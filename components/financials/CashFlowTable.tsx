@@ -70,7 +70,9 @@ export const CashFlowTable = memo(function CashFlowTable({
             <TableRow>
               <TableHead className="w-24">Year</TableHead>
               <TableHead>Amount ($)</TableHead>
-              <TableHead className="w-16" />
+              <TableHead className="w-16">
+                <span className="sr-only">Remove</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

@@ -52,8 +52,9 @@ function Breadcrumbs() {
 }
 
 export function Header() {
+  // The server can't know the theme, so the toggle renders the same markup either way and
+  // CSS picks the icon. Reading the theme during render broke hydration in dark mode.
   const { resolvedTheme, setTheme } = useTheme();
-  const isDark = resolvedTheme === 'dark';
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -70,10 +71,11 @@ export function Header() {
       <Button
         variant="ghost"
         size="icon"
-        onClick={() => setTheme(isDark ? 'light' : 'dark')}
-        aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+        onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+        aria-label="Toggle dark mode"
       >
-        {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
+        <Sun className="hidden size-4 dark:block" />
+        <Moon className="size-4 dark:hidden" />
       </Button>
     </header>
   );

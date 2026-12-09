@@ -170,7 +170,7 @@ export function ScenarioMetrics({
       {result.aggregateRov !== null && (
         <Card className="border-border/60 shadow-sm">
           <CardHeader className="pb-2 pt-4 px-4">
-            <h4 className="text-sm font-semibold">FPOM Summary</h4>
+            <h2 className="text-sm font-semibold">FPOM Summary</h2>
           </CardHeader>
           <CardContent className="px-4 pb-4 flex gap-4">
             <div>
@@ -205,7 +205,7 @@ export function ScenarioMetrics({
       {innovationBarData.length > 0 && (
         <Card className="border-border/60 shadow-sm">
           <CardHeader className="pb-2 pt-4 px-4">
-            <h4 className="text-sm font-semibold">Innovation Balance</h4>
+            <h2 className="text-sm font-semibold">Innovation Balance</h2>
           </CardHeader>
           <CardContent className="px-4 pb-4">
             <p className="sr-only">

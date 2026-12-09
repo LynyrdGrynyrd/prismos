@@ -144,7 +144,13 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
   const { quarters, chartWidth, xForMs, rows, svgHeight, totalWidth } = layout;
 
   return (
-    <div className="overflow-x-auto">
+    // Focusable so keyboard users can scroll the timeline when it overflows on small screens.
+    <div
+      className="overflow-x-auto rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      tabIndex={0}
+      role="region"
+      aria-label="Product roadmap"
+    >
       <svg
         role="img"
         aria-label="Product roadmap timeline: project bars by quarter, grouped by innovation type"

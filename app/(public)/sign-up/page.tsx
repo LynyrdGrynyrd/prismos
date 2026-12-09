@@ -3,10 +3,10 @@ import { SignUpForm } from '@/components/auth/SignUpForm';
 
 export default function SignUpPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
+    <main id="main-content" className="flex min-h-screen items-center justify-center bg-background">
       <Suspense>
         <SignUpForm />
       </Suspense>
-    </div>
+    </main>
   );
 }

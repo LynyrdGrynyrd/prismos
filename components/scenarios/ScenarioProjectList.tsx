@@ -72,7 +72,7 @@ export function ScenarioProjectList({
     <Card className="border-border/60 shadow-sm h-full">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold">Projects</h3>
+          <h2 className="text-sm font-semibold">Projects</h2>
           <div className="flex items-center gap-1">
             <Button variant="ghost" size="sm" onClick={handleSelectAll} className="h-7 px-2 text-xs">
               <CheckSquare className="h-3 w-3 mr-1" />
