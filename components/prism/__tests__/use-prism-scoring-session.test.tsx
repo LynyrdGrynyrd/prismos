@@ -99,7 +99,7 @@ describe('usePrismScoringSession', () => {
       result.current.handleScoreChange('PA', 'PA1', 8);
     });
 
-    expect(result.current.scores.PA1).toBe(8);
+    expect(result.current.scores['PA1']).toBe(8);
     expect(result.current.calculations.totalScore).toBeGreaterThan(0);
   });
 

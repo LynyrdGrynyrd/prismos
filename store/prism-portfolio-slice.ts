@@ -107,8 +107,8 @@ function loadAnalyticsFromStorage(): AnalyticsState {
       typeof parsed === 'object' &&
       'portfolioRevenue' in parsed &&
       'gridlockThreshold' in parsed &&
-      typeof (parsed as Record<string, unknown>).portfolioRevenue === 'number' &&
-      typeof (parsed as Record<string, unknown>).gridlockThreshold === 'number'
+      typeof parsed.portfolioRevenue === 'number' &&
+      typeof parsed.gridlockThreshold === 'number'
     ) {
       return parsed as AnalyticsState;
     }

@@ -15,6 +15,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import type { IdeaModel } from '@/types/idea-model';
 
+type FieldErrors = Partial<Record<'title' | 'description' | 'submittedBy' | 'score', string>>;
+
 interface SubmitIdeaModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -28,10 +30,10 @@ export function SubmitIdeaModal({ open, onOpenChange }: SubmitIdeaModalProps) {
   const [submittedBy, setSubmittedBy] = useState('');
   const [tagsRaw, setTagsRaw] = useState('');
   const [scoreRaw, setScoreRaw] = useState('');
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<FieldErrors>({});
 
   function validate(): boolean {
-    const next: Record<string, string> = {};
+    const next: FieldErrors = {};
     if (!title.trim()) next.title = 'Title is required.';
     if (!description.trim()) next.description = 'Description is required.';
     if (!submittedBy.trim()) next.submittedBy = 'Submitted By is required.';

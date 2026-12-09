@@ -10,6 +10,6 @@ export async function getAuthenticatedUser(headers: Headers): Promise<Authentica
 
   return {
     userId: session.user.id,
-    role: normalizeRole((session.user as Record<string, unknown>).role),
+    role: normalizeRole((session.user as { role?: unknown }).role),
   };
 }

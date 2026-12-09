@@ -64,6 +64,7 @@ These rules protect financial results. A mistake here is a wrong ECV shown to a 
 ## Code rules
 
 - TypeScript strict. No `as any`, no `@ts-ignore`, and `@ts-expect-error` only in tests (lint-enforced).
+- A new environment variable goes in `env.d.ts` before the code reads it; TypeScript rejects undeclared `process.env.NAME`. Write `process.env.NAME`, not brackets: it is the form Next documents as inlined for `NEXT_PUBLIC_*`.
 - Smallest change that works. Reuse what exists; don't add an abstraction until two live callers need it.
 - `try`/`catch` only where you can handle or report the error. Never silence one to make it go away.
 - Fix bugs at the cause. Reproduce the bug first, then rerun the same steps after the fix.
