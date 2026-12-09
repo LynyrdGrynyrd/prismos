@@ -21,7 +21,7 @@ Portfolio optimization in PrismOS currently uses a greedy-by-PI (Productivity In
 
 ### Current Implementation: Greedy-by-PI
 
-PrismOS's `optimizePortfolio()` in `lib/scenario-engine.ts`:
+PrismOS's `optimizePortfolio()` in `modules/scenarios/model/scenario-engine.ts`:
 
 1. Filter active projects with valid ECV and positive resourcesRemaining
 2. Compute PI = ECV / resourcesRemaining
@@ -139,7 +139,7 @@ Cooper (2021) identifies three solutions:
 
 | Feature | Status | Notes |
 |---------|--------|-------|
-| Greedy-by-PI optimizer | Shipped (Phase 3) | `lib/scenario-engine.ts` |
+| Greedy-by-PI optimizer | Shipped (Phase 3) | `modules/scenarios/model/scenario-engine.ts` |
 | Scenario planning sandbox | Shipped (Phase 3) | Project checklist, live KPIs, delta badges |
 | Strategic Buckets visualization | Shipped | Target vs. actual allocation |
 | PI-based force ranking | Shipped | Portfolio view, sortable by PI |

@@ -14,7 +14,7 @@ This file is the canonical place to record (a) packages we considered and reject
 
 | Package | License | Version | Last release (verified) | Maintainer | PrismOS use | Audit notes |
 |--|--|--|--|--|--|--|
-| `yalps` | MIT | 0.6.4 | (verify on next audit) | `IanManske` | Tier 1 portfolio MILP solver — `lib/optimizer-milp.ts` | Modern TS-native rewrite of `javascript-lp-solver`. Single maintainer; flag for fork-watch if no release in 18 months. |
+| `yalps` | MIT | 0.6.4 | (verify on next audit) | `IanManske` | Tier 1 portfolio MILP solver — `modules/scenarios/model/optimizer-milp.ts` | Modern TS-native rewrite of `javascript-lp-solver`. Single maintainer; flag for fork-watch if no release in 18 months. |
 | `zod` | MIT | 4.x | actively maintained | `colinhacks` | Validation throughout codebase | No concern. |
 | `recharts` | MIT | 3.x | actively maintained | charts community | All chart components | No concern. |
 | `driver.js` | MIT | (current) | active | `kamranahmedse` | Guided tour | **Note**: shepherd.js (the alternative) is AGPL — explicitly rejected. CLAUDE.md "Tour: driver.js (NOT shepherd.js — AGPL license conflict)". |
@@ -84,7 +84,7 @@ For each package in "Rejected dependencies":
 
 Initial ledger created 2026-04-26 during the portfolio-optimization Tier 1 verification gates (G4). All `[verified]` license entries closed via `npm view <pkg> license` on the same day. The Cooper-citation rigor lessons that produced this ledger:
 
-- v0.2.0 cycle audit caught 4 fake Cooper-paper citations in `lib/portfolio-analytics.ts`. Discipline lesson: every claim — code citation OR license claim — needs verifiable provenance.
+- v0.2.0 cycle audit caught 4 fake Cooper-paper citations in `modules/portfolio/model/portfolio-analytics.ts`. Discipline lesson: every claim — code citation OR license claim — needs verifiable provenance.
 - 4-agent research dispatch for the optimizer phase had 2 of 5 npm package guesses wrong (`highs-js` doesn't exist; `javascript-lp-solver` is Unlicense not MIT). Verification beat memory.
 - This ledger institutionalizes the verification step so the lessons survive future agent sessions.
 

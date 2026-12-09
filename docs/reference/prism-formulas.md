@@ -2,10 +2,10 @@
 
 The code is the source of truth. Each function cites its Cooper source in JSDoc.
 
-- Scoring and Ps: `lib/prism-calculator.ts`
-- PV, ECV and PI: `lib/financial-calculator.ts` (`calculateAllFinancials` derives them all for a gate)
-- Criteria, weights and sub-weights: `types/prism-criteria.ts`
-- The default Ps model: `DEFAULT_PS_MODEL` in `data/constants.ts`
+- Scoring and Ps: `modules/prism/model/prism-calculator.ts`
+- PV, ECV and PI: `modules/financials/model/financial-calculator.ts` (`calculateAllFinancials` derives them all for a gate)
+- Criteria, weights and sub-weights: `modules/prism/model/prism-criteria.ts`
+- The default Ps model: `DEFAULT_PS_MODEL` in `modules/prism/model/ps-model.ts`
 
 Terms are defined in [GLOSSARY.md](../../GLOSSARY.md).
 
@@ -50,4 +50,4 @@ S = $8,000,000, Pc = 0.60, Pd = 0.625, Pv = 0.80, C = $500,000, V = $700,000, D 
 - ECV = 8,000,000 × 0.30 − 500,000 × 0.50 − 700,000 × 0.625 − 600,000 = **$1,112,500**
 - PI = 1,112,500 / 1,800,000 ≈ 0.62
 
-The mandatory test fixture in `lib/__tests__/financial-calculator.test.ts` pins this result.
+The mandatory test fixture in `modules/financials/model/__tests__/financial-calculator.test.ts` pins this result.

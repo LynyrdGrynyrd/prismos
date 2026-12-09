@@ -1,0 +1,4 @@
+# Commits that change no logic, hidden from git blame with:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# ADR 0001 module move: import rewrite
+8b2f078198777a9e3283450e0f8883cd700417f1
