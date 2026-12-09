@@ -41,45 +41,28 @@ export const IdeaModelSchema = z.object({
    * Quick numeric score (0-10) for lightweight triage before a full PRISM evaluation.
    * Not a PRISM score — just a rough idea quality signal.
    */
-  score: z.number().min(0).max(10).optional(),
+  score: z.number().min(0).max(10).exactOptional(),
   /**
    * ID of the PrismProject this idea was promoted to.
    * Only present when status === 'promoted'.
    */
-  promotedToProjectId: z.string().optional(),
+  promotedToProjectId: z.string().exactOptional(),
   /** Reason for declining the idea. Only present when status === 'declined'. */
-  declineReason: z.string().optional(),
+  declineReason: z.string().exactOptional(),
   /** Optional PRISM evaluation ID if the idea was formally PRISM-scored before promotion decision. */
-  prismEvaluationId: z.string().optional(),
+  prismEvaluationId: z.string().exactOptional(),
   /** Free-form notes from the reviewer. */
-  reviewNotes: z.string().optional(),
+  reviewNotes: z.string().exactOptional(),
   /** ISO 8601 timestamp of last status change. */
-  reviewedAt: z.string().optional(),
+  reviewedAt: z.string().exactOptional(),
   /** Name/ID of reviewer who made the promotion or decline decision. */
-  reviewedBy: z.string().optional(),
+  reviewedBy: z.string().exactOptional(),
   /** Tags for categorization. */
-  tags: z.array(z.string()).optional(),
+  tags: z.array(z.string()).exactOptional(),
   createdAt: z.string(), // ISO 8601
   updatedAt: z.string(),
 });
 
-export interface IdeaModel {
-  id: string;
-  title: string;
-  description: string;
-  submittedBy: string;
-  submittedAt: string;
-  status: IdeaStatus;
-  score?: number;
-  promotedToProjectId?: string;
-  declineReason?: string;
-  prismEvaluationId?: string;
-  reviewNotes?: string;
-  reviewedAt?: string;
-  reviewedBy?: string;
-  tags?: string[];
-  createdAt: string;
-  updatedAt: string;
-}
+export type IdeaModel = z.output<typeof IdeaModelSchema>;
 
 export type IdeaModelInput = z.infer<typeof IdeaModelSchema>;

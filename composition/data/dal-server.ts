@@ -105,7 +105,7 @@ function rowToIdea(row: IdeaRow): IdeaModel | null {
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
-  const result = IdeaModelSchema.safeParse(raw);
+  const result = IdeaModelSchema.safeParse(definedOnly(raw));
   if (!result.success) return null;
   return result.data;
 }

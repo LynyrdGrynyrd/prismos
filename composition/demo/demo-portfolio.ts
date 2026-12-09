@@ -1343,7 +1343,6 @@ export const DEMO_IDEAS: IdeaModel[] = [
     submittedBy: 'Maintenance Engineering',
     submittedAt: '2026-02-03T11:00:00Z',
     status: 'submitted',
-    score: undefined,
     tags: ['IoT', 'predictive-maintenance', 'industrial'],
     createdAt: '2026-02-03T11:00:00Z',
     updatedAt: '2026-02-03T11:00:00Z',
