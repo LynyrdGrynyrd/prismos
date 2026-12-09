@@ -141,7 +141,7 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
     );
   }
 
-  const { quarters, chartWidth, xForMs, rows, svgHeight, totalWidth } = layout;
+  const { quarters, xForMs, rows, svgHeight, totalWidth } = layout;
 
   return (
     // Focusable so keyboard users can scroll the timeline when it overflows on small screens.

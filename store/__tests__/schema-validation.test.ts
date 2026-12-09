@@ -36,9 +36,7 @@ import {
 import {
   PrismEvaluationModelSchema,
   PrismRaterSchema,
-  PrismRaterScoresSchema,
   PrismCalculationsSchema,
-  CriterionScoreSchema,
   SubFactorScoreSchema,
 } from '@/types/prism-evaluation';
 import {

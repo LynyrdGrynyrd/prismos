@@ -2,18 +2,12 @@
 
 import { memo } from 'react';
 import {
-  DollarSign,
-  TrendingUp,
-  BarChart3,
-  Gauge,
-  AlertTriangle,
   CheckCircle,
   XCircle,
   MinusCircle,
   ClipboardList,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
-import { StatusBadge } from '@/components/shared/StatusBadge';
 import { formatCurrency } from '@/lib/format-utils';
 import type { ProjectFinancials } from '@/types/prism-project';
 

@@ -9,7 +9,6 @@ import {
   COMPLETE_CANVAS,
   EMPTY_CANVAS,
   PARTIAL_CANVAS_GATE2,
-  RP_CANVAS_GATE3,
   WHITESPACE_ONLY_CANVAS,
   makeProject,
 } from './fixtures/canvas-fixtures';

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 // Mock next/dynamic to just render the component synchronously
 vi.mock('next/dynamic', () => ({
   __esModule: true,
-  default: (loader: () => Promise<{ default: React.ComponentType }>) => {
+  default: () => {
     // For testing, return a placeholder component
     const Component = () => null;
     Component.displayName = 'DynamicMock';

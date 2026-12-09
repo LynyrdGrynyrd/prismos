@@ -10,7 +10,6 @@ import {
 import {
   PHASE2_FIXTURE_PROJECTS,
   COMPLETED_HIT_PROJECT,
-  KILLED_PROJECT,
 } from './fixtures/phase2-projects';
 import type { PrismProject } from '@/types/prism-project';
 

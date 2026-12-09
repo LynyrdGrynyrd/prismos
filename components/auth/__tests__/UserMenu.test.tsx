@@ -37,7 +37,6 @@ vi.mock('lucide-react', () => ({
   Shield: () => null,
 }));
 
-import React from 'react';
 import { UserMenu } from '../UserMenu';
 
 // ---------------------------------------------------------------------------

@@ -153,7 +153,7 @@ describe('ProjectGridView', () => {
   });
 
   it('displays StatusBadge with icon for project status (never color-only)', () => {
-    const { container } = render(
+    render(
       <ProjectGridView
         searchQuery=""
         stageFilter={[]}

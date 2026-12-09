@@ -77,7 +77,7 @@ export interface PrismProjectSlice {
 // Slice creator
 // ---------------------------------------------------------------------------
 
-export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjectSlice> = (set, get) => ({
+export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjectSlice> = (set) => ({
   prismProjects: [],
   prismIdeas: [],
   prismPortfolio: null,
