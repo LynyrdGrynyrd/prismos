@@ -31,7 +31,15 @@ test.describe('Portfolio charts', () => {
     const buckets = page.getByRole('figure', { name: /Points (Over|Under) Target$|Within 5 Points of Target$/ });
     await expect(buckets).toBeVisible();
     await expect(buckets.locator('svg text', { hasText: /^Target$/ })).toHaveCount(1);
-    await expect(buckets.getByText('Actual is each bucket’s share of pipeline ECV.')).toBeVisible();
+    await expect(buckets.getByText('Share of resources remaining, dollars')).toBeVisible();
+    await expect(buckets.getByText('Excludes 1 on-hold project.')).toBeVisible();
+    await expect(buckets.getByText(/pipeline ECV/)).toHaveCount(0);
+  });
+
+  test('the review pack prints the same bucket shares, none below 0%', async ({ page }) => {
+    await page.goto('/portfolio/review');
+    await expect(page.getByRole('figure', { name: 'Incremental Is 36 Points Under Target' })).toBeVisible();
+    await expect(page.getByText('-4%')).toHaveCount(0);
   });
 });
 

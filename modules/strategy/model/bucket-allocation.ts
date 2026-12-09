@@ -2,77 +2,69 @@ import type { PrismProject } from '@/modules/projects/model';
 import { isActiveProject } from '@/modules/projects/model';
 import type { StrategicBucket } from './strategic-buckets';
 
-/**
- * Groups active projects into strategic buckets and computes actual vs. target
- * allocation percentages.
- *
- * Matching: bucket.name.toLowerCase() is compared to project.innovationType.
- * e.g. bucket "Incremental" → matches innovationType 'incremental'.
- * Projects whose innovationType does not match any bucket name are excluded
- * from allocation totals (logged nowhere — pure function).
- *
- * ECV-based allocation: actual % = bucketTotalEcv / portfolioTotalEcv.
- * When portfolioTotalEcv is 0 (or all ECVs are negative summing to 0),
- * actual % falls back to count-based allocation.
- *
- * @see Cooper, R.G. (2024). "Strategic Buckets." PDMA.
- */
-export function calculateBucketAllocation(
-  projects: PrismProject[],
-  buckets: StrategicBucket[],
-): {
+export type ResourceUnit = PrismProject['financials']['resourcesRemainingUnit'];
+
+export interface BucketShare {
   bucketId: string;
   bucketName: string;
   targetPercent: number;
-  actualPercent: number;
+  /** Share of the basis, 0-100; null when no counted project has resources remaining. */
+  actualPercent: number | null;
   projectCount: number;
-  totalEcv: number;
-}[] {
+  /** Resources remaining in the bucket, in `unit`. */
+  resources: number;
+}
+
+export interface BucketAllocation {
+  buckets: BucketShare[];
+  unit: ResourceUnit;
+  /** Active projects left out of the basis, by reason. */
+  excluded: { onHold: number; otherUnit: number; noBucket: number };
+}
+
+/**
+ * Each strategic bucket's share of resources remaining, the investment still to
+ * be made (the PI denominator and the optimizer's basis).
+ *
+ * Counted: active projects that are not on hold and whose innovation type
+ * matches a bucket name. Dollars and person-days are never summed: the basis
+ * is dollars when any counted project uses dollars, otherwise person-days, and
+ * projects in the other unit are left out and counted. Shares are always 0-100.
+ *
+ * Splitting resources remaining is a PrismOS convention: Cooper splits
+ * "resources" across buckets without naming a field.
+ *
+ * @see Cooper, R.G., Edgett, S.J. & Kleinschmidt, E.J. (2001). Portfolio Management for New Products, Ch. 3.
+ */
+export function calculateBucketAllocation(projects: PrismProject[], buckets: StrategicBucket[]): BucketAllocation {
+  const bucketByType = new Map(buckets.map((b) => [b.name.toLowerCase(), b]));
   const active = projects.filter(isActiveProject);
+  const notOnHold = active.filter((p) => p.status !== 'on-hold');
+  const inBucket = notOnHold.filter((p) => bucketByType.has(p.innovationType.toLowerCase()));
+  const unit: ResourceUnit = inBucket.some((p) => p.financials.resourcesRemainingUnit === 'dollars')
+    ? 'dollars'
+    : 'person-days';
+  const counted = inBucket.filter((p) => p.financials.resourcesRemainingUnit === unit);
+  const total = counted.reduce((sum, p) => sum + p.financials.resourcesRemaining, 0);
 
-  // Build a lookup: normalised bucket name → bucket
-  const bucketByType = new Map<string, StrategicBucket>();
-  for (const b of buckets) {
-    bucketByType.set(b.name.toLowerCase(), b);
-  }
-
-  // Accumulate per-bucket stats
-  const countMap = new Map<string, number>();
-  const ecvMap = new Map<string, number>();
-  for (const b of buckets) {
-    countMap.set(b.id, 0);
-    ecvMap.set(b.id, 0);
-  }
-
-  for (const project of active) {
-    const bucket = bucketByType.get(project.innovationType.toLowerCase());
-    if (!bucket) continue;
-    countMap.set(bucket.id, (countMap.get(bucket.id) ?? 0) + 1);
-    ecvMap.set(bucket.id, (ecvMap.get(bucket.id) ?? 0) + (project.financials.ecv ?? 0));
-  }
-
-  // Portfolio total ECV (only buckets that matched)
-  const portfolioTotalEcv = Array.from(ecvMap.values()).reduce((s, v) => s + v, 0);
-  const useCountFallback = portfolioTotalEcv === 0;
-  // Projects in a bucket, the same set the ECV total covers.
-  const totalCount = Array.from(countMap.values()).reduce((s, n) => s + n, 0);
-
-  return buckets.map((b) => {
-    const bucketEcv = ecvMap.get(b.id) ?? 0;
-    const bucketCount = countMap.get(b.id) ?? 0;
-    let actualPercent: number;
-    if (useCountFallback) {
-      actualPercent = totalCount === 0 ? 0 : (bucketCount / totalCount) * 100;
-    } else {
-      actualPercent = (bucketEcv / portfolioTotalEcv) * 100;
-    }
-    return {
-      bucketId: b.id,
-      bucketName: b.name,
-      targetPercent: b.targetAllocationPercent,
-      actualPercent,
-      projectCount: bucketCount,
-      totalEcv: bucketEcv,
-    };
-  });
+  return {
+    buckets: buckets.map((b) => {
+      const mine = counted.filter((p) => bucketByType.get(p.innovationType.toLowerCase()) === b);
+      const resources = mine.reduce((sum, p) => sum + p.financials.resourcesRemaining, 0);
+      return {
+        bucketId: b.id,
+        bucketName: b.name,
+        targetPercent: b.targetAllocationPercent,
+        actualPercent: total === 0 ? null : (resources / total) * 100,
+        projectCount: mine.length,
+        resources,
+      };
+    }),
+    unit,
+    excluded: {
+      onHold: active.length - notOnHold.length,
+      otherUnit: inBucket.length - counted.length,
+      noBucket: notOnHold.length - inBucket.length,
+    },
+  };
 }

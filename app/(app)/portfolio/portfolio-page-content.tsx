@@ -1,13 +1,11 @@
 'use client';
 
-import { useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { useShallow } from 'zustand/shallow';
 import { Phase2KpiCards } from '@/modules/portfolio/ui/Phase2KpiCards';
 import { ValueRealizationDashboard } from '@/modules/gates/ui/ValueRealizationDashboard';
 import { OkrCoverage } from '@/modules/strategy/ui/OkrCoverage';
 import { useStore } from '@/composition/store';
-import { calculateBucketAllocation } from '@/modules/strategy/model';
 
 function PortfolioPanelSkeleton({ heightClass }: { heightClass: string }) {
   return <div className={`${heightClass} animate-pulse rounded-md bg-muted/50`} />;
@@ -74,17 +72,6 @@ export function PortfolioPageContent() {
     })),
   );
 
-  const strategicBucketData = useMemo(
-    () =>
-      calculateBucketAllocation(prismProjects, strategicBuckets).map((bucket) => ({
-        name: bucket.bucketName,
-        target: bucket.targetPercent,
-        actual: Math.round(bucket.actualPercent),
-        ecv: bucket.totalEcv,
-      })),
-    [prismProjects, strategicBuckets],
-  );
-
   return (
     <div className="space-y-6">
       <Phase2KpiCards
@@ -98,7 +85,7 @@ export function PortfolioPageContent() {
 
       <div className="rounded-lg border bg-card p-4">
         <h2 className="mb-4 text-lg font-semibold">Strategic Buckets</h2>
-        <StrategicBucketsChart data={strategicBucketData} />
+        <StrategicBucketsChart />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">

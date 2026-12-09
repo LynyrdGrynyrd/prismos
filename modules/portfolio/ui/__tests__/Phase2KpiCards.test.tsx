@@ -75,6 +75,21 @@ describe('Phase2KpiCards', () => {
     expect(screen.queryByText('Pipeline Balance')).not.toBeInTheDocument();
   });
 
+  it('leaves out Pipeline Balance for an empty portfolio rather than showing a score', () => {
+    render(
+      <Phase2KpiCards
+        projects={[]}
+        portfolioRevenue={1_000_000}
+        strategicBuckets={[
+          { id: 'b1', name: 'Incremental', targetAllocationPercent: 50, color: '#000' },
+          { id: 'b2', name: 'Adjacent', targetAllocationPercent: 50, color: '#000' },
+        ]}
+        metrics={metrics()}
+      />,
+    );
+    expect(screen.queryByText('Pipeline Balance')).not.toBeInTheDocument();
+  });
+
   it('renders Pipeline Balance score percent when buckets present and aligned', () => {
     render(
       <Phase2KpiCards

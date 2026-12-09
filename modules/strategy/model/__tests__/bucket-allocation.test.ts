@@ -1,5 +1,5 @@
 /**
- * @see Cooper, R.G. (2024). "Maximizing Productivity in Product Innovation." PDMA.
+ * @see Cooper, R.G., Edgett, S.J. & Kleinschmidt, E.J. (2001). Portfolio Management for New Products, Ch. 3.
  */
 import { describe, expect, it } from 'vitest';
 import { calculateBucketAllocation } from '../bucket-allocation';
@@ -11,158 +11,147 @@ function makeProject(
   id: string,
   {
     innovationType = 'incremental',
+    resources = 100,
+    unit = 'dollars',
     ecv = 1000,
     status = 'active',
-  }: { innovationType?: PrismProject['innovationType']; ecv?: number; status?: PrismProject['status'] } = {},
+  }: {
+    innovationType?: PrismProject['innovationType'];
+    resources?: number;
+    unit?: PrismProject['financials']['resourcesRemainingUnit'];
+    ecv?: number;
+    status?: PrismProject['status'];
+  } = {},
 ): PrismProject {
   const base = baseProject({ gate: 3 });
-  return { ...base, id, innovationType, status, financials: { ...base.financials, ecv } };
+  return {
+    ...base,
+    id,
+    innovationType,
+    status,
+    financials: { ...base.financials, ecv, resourcesRemaining: resources, resourcesRemainingUnit: unit },
+  };
 }
 
 function makeBucket(id: string, name: string, targetPercent: number): StrategicBucket {
   return { id, name, targetAllocationPercent: targetPercent, color: '#000000' };
 }
 
+const BUCKETS = [
+  makeBucket('b1', 'Incremental', 70),
+  makeBucket('b2', 'Adjacent', 20),
+  makeBucket('b3', 'Transformational', 10),
+];
+
+const share = (result: ReturnType<typeof calculateBucketAllocation>, id: string) =>
+  result.buckets.find((b) => b.bucketId === id)?.actualPercent;
+
 describe('calculateBucketAllocation', () => {
-  const buckets = [
-    makeBucket('b1', 'Incremental', 70),
-    makeBucket('b2', 'Adjacent', 20),
-    makeBucket('b3', 'Transformational', 10),
-  ];
+  it('splits resources remaining, so a negative ECV leaves every share within 0-100', () => {
+    const result = calculateBucketAllocation(
+      [
+        makeProject('i1', { innovationType: 'incremental', resources: 300, ecv: 5_000 }),
+        makeProject('a1', { innovationType: 'adjacent', resources: 100, ecv: -800_000 }),
+      ],
+      BUCKETS,
+    );
 
-  // When no ECV exists yet (all Gate 1), shares fall back to counts. They must use the
-  // same denominator as the ECV shares: projects in a bucket, not every active project.
-  it('count fallback shares add up to 100% when some projects fit no bucket', () => {
-    const projects = [
-      makeProject('i1', { innovationType: 'incremental', ecv: 0 }),
-      makeProject('a1', { innovationType: 'adjacent', ecv: 0 }),
-      makeProject('r1', { innovationType: 'radical', ecv: 0 }),
-    ];
-    const result = calculateBucketAllocation(projects, buckets);
-    const total = result.reduce((sum, r) => sum + r.actualPercent, 0);
-    expect(total).toBeCloseTo(100, 5);
-    expect(result.find((r) => r.bucketName === 'Incremental')?.actualPercent).toBeCloseTo(50, 5);
+    expect(share(result, 'b1')).toBeCloseTo(75, 5);
+    expect(share(result, 'b2')).toBeCloseTo(25, 5);
+    expect(share(result, 'b3')).toBe(0);
+    expect(result.buckets.every((b) => b.actualPercent !== null && b.actualPercent >= 0 && b.actualPercent <= 100)).toBe(true);
   });
 
-  it('returns one entry per bucket even with empty project list', () => {
-    const result = calculateBucketAllocation([], buckets);
-    expect(result).toHaveLength(3);
-    expect(result.every((r) => r.projectCount === 0)).toBe(true);
-    expect(result.every((r) => r.actualPercent === 0)).toBe(true);
+  it('leaves out on-hold projects and counts them', () => {
+    const result = calculateBucketAllocation(
+      [
+        makeProject('i1', { innovationType: 'incremental', resources: 100 }),
+        makeProject('a1', { innovationType: 'adjacent', resources: 900, status: 'on-hold' }),
+      ],
+      BUCKETS,
+    );
+
+    expect(share(result, 'b1')).toBeCloseTo(100, 5);
+    expect(share(result, 'b2')).toBe(0);
+    expect(result.excluded.onHold).toBe(1);
   });
 
-  it('ECV-weighted allocation: 1 incremental ($1000 ECV) vs 1 adjacent ($1000 ECV) → 50/50', () => {
-    const projects = [
-      makeProject('p1', { innovationType: 'incremental', ecv: 1000 }),
-      makeProject('p2', { innovationType: 'adjacent', ecv: 1000 }),
-    ];
-    const result = calculateBucketAllocation(projects, buckets);
-    const inc = result.find((r) => r.bucketId === 'b1')!;
-    const adj = result.find((r) => r.bucketId === 'b2')!;
-    expect(inc.actualPercent).toBeCloseTo(50, 3);
-    expect(adj.actualPercent).toBeCloseTo(50, 3);
+  it('uses a dollar basis for a mix of units and counts the person-day projects', () => {
+    const result = calculateBucketAllocation(
+      [
+        makeProject('i1', { innovationType: 'incremental', resources: 100, unit: 'dollars' }),
+        makeProject('a1', { innovationType: 'adjacent', resources: 50, unit: 'person-days' }),
+        makeProject('a2', { innovationType: 'adjacent', resources: 70, unit: 'person-days' }),
+      ],
+      BUCKETS,
+    );
+
+    expect(result.unit).toBe('dollars');
+    expect(share(result, 'b1')).toBeCloseTo(100, 5);
+    expect(result.excluded.otherUnit).toBe(2);
   });
 
-  it('ECV-weighted allocation: incremental has 3× the ECV of adjacent → 75/25', () => {
-    const projects = [
-      makeProject('p1', { innovationType: 'incremental', ecv: 3000 }),
-      makeProject('p2', { innovationType: 'adjacent', ecv: 1000 }),
-    ];
-    const result = calculateBucketAllocation(projects, buckets);
-    const inc = result.find((r) => r.bucketId === 'b1')!;
-    const adj = result.find((r) => r.bucketId === 'b2')!;
-    expect(inc.actualPercent).toBeCloseTo(75, 3);
-    expect(adj.actualPercent).toBeCloseTo(25, 3);
+  it('uses person-days when no counted project is in dollars', () => {
+    const result = calculateBucketAllocation(
+      [
+        makeProject('i1', { innovationType: 'incremental', resources: 30, unit: 'person-days' }),
+        makeProject('a1', { innovationType: 'adjacent', resources: 10, unit: 'person-days' }),
+      ],
+      BUCKETS,
+    );
+
+    expect(result.unit).toBe('person-days');
+    expect(share(result, 'b1')).toBeCloseTo(75, 5);
+    expect(result.excluded.otherUnit).toBe(0);
   });
 
-  it('falls back to count-based allocation when all ECVs are 0', () => {
-    const projects = [
-      makeProject('p1', { innovationType: 'incremental', ecv: 0 }),
-      makeProject('p2', { innovationType: 'incremental', ecv: 0 }),
-      makeProject('p3', { innovationType: 'adjacent', ecv: 0 }),
-    ];
-    const result = calculateBucketAllocation(projects, buckets);
-    // 2 incremental out of 3 total active → 66.7%
-    const inc = result.find((r) => r.bucketId === 'b1')!;
-    const adj = result.find((r) => r.bucketId === 'b2')!;
-    expect(inc.actualPercent).toBeCloseTo(66.67, 1);
-    expect(adj.actualPercent).toBeCloseTo(33.33, 1);
+  it('gives null shares when no counted project has resources remaining', () => {
+    const empty = calculateBucketAllocation([], BUCKETS);
+    expect(empty.buckets).toHaveLength(3);
+    expect(empty.buckets.every((b) => b.actualPercent === null && b.projectCount === 0)).toBe(true);
+
+    const spent = calculateBucketAllocation([makeProject('i1', { resources: 0 })], BUCKETS);
+    expect(spent.buckets.every((b) => b.actualPercent === null)).toBe(true);
   });
 
-  it('excludes killed projects from allocation', () => {
-    const projects = [
-      makeProject('p1', { innovationType: 'incremental', ecv: 1000, status: 'killed' }),
-      makeProject('p2', { innovationType: 'adjacent', ecv: 1000 }),
-    ];
-    const result = calculateBucketAllocation(projects, buckets);
-    const inc = result.find((r) => r.bucketId === 'b1')!;
-    const adj = result.find((r) => r.bucketId === 'b2')!;
-    // Only p2 active → all allocation to adjacent
-    expect(inc.actualPercent).toBeCloseTo(0, 3);
-    expect(adj.actualPercent).toBeCloseTo(100, 3);
+  it('gives shares that sum to 100', () => {
+    const result = calculateBucketAllocation(
+      [
+        makeProject('i1', { innovationType: 'incremental', resources: 333 }),
+        makeProject('a1', { innovationType: 'adjacent', resources: 333 }),
+        makeProject('t1', { innovationType: 'transformational', resources: 334 }),
+      ],
+      BUCKETS,
+    );
+
+    const total = result.buckets.reduce((sum, b) => sum + (b.actualPercent ?? 0), 0);
+    expect(Math.abs(total - 100)).toBeLessThanOrEqual(0.01);
   });
 
-  it('excludes completed projects from allocation', () => {
-    const projects = [
-      makeProject('p1', { innovationType: 'incremental', ecv: 5000, status: 'completed' }),
-      makeProject('p2', { innovationType: 'adjacent', ecv: 1000 }),
-    ];
-    const result = calculateBucketAllocation(projects, buckets);
-    const adj = result.find((r) => r.bucketId === 'b2')!;
-    expect(adj.actualPercent).toBeCloseTo(100, 3);
+  it('leaves out killed and completed projects, and counts a type with no bucket', () => {
+    const result = calculateBucketAllocation(
+      [
+        makeProject('i1', { innovationType: 'incremental', resources: 100 }),
+        makeProject('k1', { innovationType: 'adjacent', resources: 900, status: 'killed' }),
+        makeProject('c1', { innovationType: 'adjacent', resources: 900, status: 'completed' }),
+        makeProject('r1', { innovationType: 'radical', resources: 900 }),
+      ],
+      BUCKETS,
+    );
+
+    expect(share(result, 'b1')).toBeCloseTo(100, 5);
+    expect(result.excluded).toEqual({ onHold: 0, otherUnit: 0, noBucket: 1 });
   });
 
-  it('includes on-hold and red-flag projects in active allocation', () => {
-    const projects = [
-      makeProject('p1', { innovationType: 'incremental', ecv: 1000, status: 'on-hold' }),
-      makeProject('p2', { innovationType: 'incremental', ecv: 1000, status: 'red-flag' }),
-    ];
-    const result = calculateBucketAllocation(projects, buckets);
-    const inc = result.find((r) => r.bucketId === 'b1')!;
-    expect(inc.projectCount).toBe(2);
-    expect(inc.actualPercent).toBeCloseTo(100, 3);
-  });
+  it('counts red-flag projects and reports each bucket’s resources and project count', () => {
+    const result = calculateBucketAllocation(
+      [
+        makeProject('i1', { innovationType: 'incremental', resources: 100, status: 'red-flag' }),
+        makeProject('i2', { innovationType: 'incremental', resources: 50 }),
+      ],
+      BUCKETS,
+    );
 
-  it('projects whose innovationType does not match any bucket are excluded from totals', () => {
-    // 'radical' does not match any of our 3 buckets
-    const projects = [
-      makeProject('p1', { innovationType: 'radical', ecv: 99999 }),
-      makeProject('p2', { innovationType: 'incremental', ecv: 1000 }),
-    ];
-    const result = calculateBucketAllocation(projects, buckets);
-    const inc = result.find((r) => r.bucketId === 'b1')!;
-    // radical is excluded from allocation → incremental gets 100%
-    expect(inc.actualPercent).toBeCloseTo(100, 3);
-  });
-
-  it('targetPercent values are preserved from buckets definition', () => {
-    const result = calculateBucketAllocation([], buckets);
-    expect(result.find((r) => r.bucketId === 'b1')?.targetPercent).toBe(70);
-    expect(result.find((r) => r.bucketId === 'b2')?.targetPercent).toBe(20);
-    expect(result.find((r) => r.bucketId === 'b3')?.targetPercent).toBe(10);
-  });
-
-  it('totalEcv per bucket is correctly summed', () => {
-    const projects = [
-      makeProject('p1', { innovationType: 'incremental', ecv: 500 }),
-      makeProject('p2', { innovationType: 'incremental', ecv: 300 }),
-      makeProject('p3', { innovationType: 'adjacent', ecv: 200 }),
-    ];
-    const result = calculateBucketAllocation(projects, buckets);
-    expect(result.find((r) => r.bucketId === 'b1')?.totalEcv).toBe(800);
-    expect(result.find((r) => r.bucketId === 'b2')?.totalEcv).toBe(200);
-  });
-});
-
-describe('projects without an ECV (Gate 1)', () => {
-  function gateOne(id: string): PrismProject {
-    const project = makeProject(id, { ecv: 0 });
-    return { ...project, gateNumber: 1, financials: { ...project.financials, ecv: null } };
-  }
-
-  it('calculateBucketAllocation adds nothing to the bucket ECV', () => {
-    const buckets = [makeBucket('inc', 'Incremental', 100)];
-    const [bucket] = calculateBucketAllocation([makeProject('a', { ecv: 500 }), gateOne('g1')], buckets);
-    expect(bucket!.totalEcv).toBe(500);
+    expect(result.buckets[0]).toMatchObject({ bucketName: 'Incremental', targetPercent: 70, projectCount: 2, resources: 150 });
   });
 });
