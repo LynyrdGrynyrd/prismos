@@ -109,4 +109,32 @@ describe('NewnessRiskMatrix', () => {
       screen.getByRole('img', { name: /newness risk matrix/i }),
     ).toBeInTheDocument();
   });
+
+  it('leaves killed and completed projects off the matrix', () => {
+    render(
+      <NewnessRiskMatrix
+        projects={[
+          withNewness('live-a', 'base', 'base'),
+          withNewness('live-b', 'new', 'new'),
+          { ...withNewness('killed', 'new', 'familiar'), status: 'killed' },
+          { ...withNewness('done', 'familiar', 'new'), status: 'completed' },
+        ]}
+      />,
+    );
+    expect(screen.getByRole('img', { name: /^live-a:/ })).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /^killed:/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /^done:/ })).not.toBeInTheDocument();
+  });
+
+  it('sizes bubble area, not radius, by resources remaining', () => {
+    const sized = (id: string, resourcesRemaining: number): PrismProject => {
+      const project = withNewness(id, 'base', 'new');
+      return { ...project, financials: { ...project.financials, resourcesRemaining } };
+    };
+    render(<NewnessRiskMatrix projects={[sized('big', 400_000), sized('quarter', 100_000)]} />);
+
+    const radius = (name: RegExp) => Number(screen.getByRole('img', { name }).getAttribute('r'));
+    // A quarter of the resources is a quarter of the area: half the radius.
+    expect(radius(/^quarter:/) / radius(/^big:/)).toBeCloseTo(0.5, 2);
+  });
 });

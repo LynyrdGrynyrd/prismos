@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useStore } from '@/store';
 import { buildNewnessMatrixPoints, summarizeRiskDistribution } from '@/lib/newness-matrix';
 import type { NewnessMatrixPoint } from '@/lib/newness-matrix';
+import { isActiveProject } from '@/lib/project-lifecycle';
 import type { RiskZone } from '@/types/newness-matrix';
 import type { PrismProject, TechnologyNewness, MarketNewness } from '@/types/prism-project';
 
@@ -66,14 +67,12 @@ const MAX_R = 24;
 // Helpers
 // ---------------------------------------------------------------------------
 
+// Bubble area is proportional to resources remaining, so the radius follows the
+// square root. MIN_R keeps the smallest bubbles visible and clickable.
 function getRadius(resourcesRemaining: number, allPoints: NewnessMatrixPoint[]): number {
-  const values = allPoints.map(p => p.resourcesRemaining).filter(v => v > 0);
-  if (values.length === 0) return MIN_R;
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  if (max === min) return (MIN_R + MAX_R) / 2;
-  const norm = (resourcesRemaining - min) / (max - min);
-  return MIN_R + norm * (MAX_R - MIN_R);
+  const max = Math.max(0, ...allPoints.map(p => p.resourcesRemaining));
+  if (max === 0) return MIN_R;
+  return Math.max(MIN_R, MAX_R * Math.sqrt(Math.max(0, resourcesRemaining) / max));
 }
 
 // Jitter overlapping bubbles within a cell so they don't fully overlap
@@ -94,7 +93,8 @@ interface NewnessRiskMatrixProps {
 
 export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
   const storeProjects = useStore(s => s.prismProjects);
-  const prismProjects = projects ?? storeProjects;
+  // Killed and completed projects no longer carry portfolio risk.
+  const prismProjects = (projects ?? storeProjects).filter(isActiveProject);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null);
 
