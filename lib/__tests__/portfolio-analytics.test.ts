@@ -16,6 +16,8 @@ import {
   buildEcvTimeSeries,
   generateBubbleChartData,
   generatePortfolioKpis,
+  calculateEcvByEndMarket,
+  calculateOkrCoverage,
 } from '../portfolio-analytics';
 import type { PrismProject } from '../../types/prism-project';
 import type { StrategicBucket } from '../../types/prism-portfolio';
@@ -843,5 +845,63 @@ describe('projects without an ECV (Gate 1)', () => {
   it('detectPipelineGridlock gives them no PI, so they are named first', () => {
     const result = detectPipelineGridlock([makeProject('a', { ecv: 500 }), gateOne('g1')], 1500, 'dollars');
     expect(result.killCandidates[0]).toBe('g1');
+  });
+});
+
+describe('calculateEcvByEndMarket', () => {
+  const tagged = (id: string, ecv: number | null, endMarkets: PrismProject['endMarkets'], status?: PrismProject['status']) => {
+    const project = makeProject(id, { ecv: ecv ?? 0, status });
+    return { ...project, endMarkets, financials: { ...project.financials, ecv } };
+  };
+
+  it("splits each project's ECV evenly across its end markets, largest market first", () => {
+    const { markets } = calculateEcvByEndMarket([
+      tagged('a', 6000, ['packaging', 'consumer']),
+      tagged('b', 1000, ['consumer']),
+      tagged('c', -400, ['industrial']),
+    ]);
+    expect(markets).toEqual([
+      { market: 'consumer', ecv: 4000, projectCount: 2 },
+      { market: 'packaging', ecv: 3000, projectCount: 1 },
+      { market: 'industrial', ecv: -400, projectCount: 1 },
+    ]);
+  });
+
+  it('counts the active projects it leaves out: no ECV yet, or no end market', () => {
+    const { markets, excluded } = calculateEcvByEndMarket([
+      tagged('gate1', null, ['packaging']),
+      tagged('untagged', 500, undefined),
+      tagged('empty', 500, []),
+      tagged('killed', 9000, ['healthcare'], 'killed'),
+      tagged('kept', 200, ['healthcare']),
+    ]);
+    expect(markets).toEqual([{ market: 'healthcare', ecv: 200, projectCount: 1 }]);
+    expect(excluded).toBe(3);
+  });
+});
+
+describe('calculateOkrCoverage', () => {
+  const okrs = [
+    { id: 'okr-a', objective: 'Grow circular sales', keyResults: [] },
+    { id: 'okr-b', objective: 'Qualify faster', keyResults: [] },
+  ];
+  const linked = (id: string, ecv: number | null, okrIds: string[], status?: PrismProject['status']) => {
+    const project = makeProject(id, { ecv: ecv ?? 0, status });
+    return { ...project, okrIds, financials: { ...project.financials, ecv } };
+  };
+
+  it('counts the active projects behind each OKR and sums their ECV, in settings order', () => {
+    const coverage = calculateOkrCoverage(
+      [
+        linked('p1', 3000, ['okr-a']),
+        linked('p2', null, ['okr-a', 'okr-gone']),
+        linked('p3', 9000, ['okr-b'], 'completed'),
+      ],
+      okrs,
+    );
+    expect(coverage).toEqual([
+      { okr: okrs[0], projectCount: 2, ecv: 3000 },
+      { okr: okrs[1], projectCount: 0, ecv: 0 },
+    ]);
   });
 });

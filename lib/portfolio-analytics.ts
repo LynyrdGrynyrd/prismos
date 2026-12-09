@@ -11,9 +11,9 @@
  * are flagged inline as "PrismOS interpretation" and should not be attributed to Cooper.
  */
 
-import type { PrismProject } from '../types/prism-project';
+import type { EndMarket, PrismProject } from '../types/prism-project';
 import { isActiveProject } from './project-lifecycle';
-import type { StrategicBucket } from '../types/prism-portfolio';
+import type { Okr, StrategicBucket } from '../types/prism-portfolio';
 import type { IdeaModel } from '../types/idea-model';
 
 // ---------------------------------------------------------------------------
@@ -431,4 +431,50 @@ export function generatePortfolioKpis(
   ).length;
 
   return { activeProjects, totalPipelineValue, avgPs, highRiskCount, pendingIdeas, aboveThreshold, belowThreshold };
+}
+
+/**
+ * ECV by end market for active projects. A project's ECV is split evenly
+ * across its end markets, so the markets add up to the pipeline total.
+ * `excluded` counts active projects with no ECV yet (Gate 1) or no end market.
+ */
+export function calculateEcvByEndMarket(projects: PrismProject[]): {
+  markets: { market: EndMarket; ecv: number; projectCount: number }[];
+  excluded: number;
+} {
+  const byMarket = new Map<EndMarket, { ecv: number; projectCount: number }>();
+  let excluded = 0;
+  for (const project of projects.filter(isActiveProject)) {
+    const { ecv } = project.financials;
+    const markets = project.endMarkets ?? [];
+    if (ecv === null || markets.length === 0) {
+      excluded += 1;
+      continue;
+    }
+    for (const market of markets) {
+      const entry = byMarket.get(market) ?? { ecv: 0, projectCount: 0 };
+      byMarket.set(market, { ecv: entry.ecv + ecv / markets.length, projectCount: entry.projectCount + 1 });
+    }
+  }
+  const markets = Array.from(byMarket, ([market, entry]) => ({ market, ...entry }));
+  return { markets: markets.sort((a, b) => b.ecv - a.ecv), excluded };
+}
+
+/**
+ * The active projects linked to each OKR, in settings order, and their ECV
+ * (a project with no ECV yet counts as a project and adds $0).
+ */
+export function calculateOkrCoverage(
+  projects: PrismProject[],
+  okrs: Okr[],
+): { okr: Okr; projectCount: number; ecv: number }[] {
+  const active = projects.filter(isActiveProject);
+  return okrs.map((okr) => {
+    const linked = active.filter((p) => p.okrIds?.includes(okr.id));
+    return {
+      okr,
+      projectCount: linked.length,
+      ecv: linked.reduce((sum, p) => sum + (p.financials.ecv ?? 0), 0),
+    };
+  });
 }

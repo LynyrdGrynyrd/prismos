@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { useShallow } from 'zustand/shallow';
 import { Phase2KpiCards } from '@/components/dashboard/Phase2KpiCards';
 import { ValueRealizationDashboard } from '@/components/post-launch/ValueRealizationDashboard';
+import { OkrCoverage } from '@/components/portfolio/OkrCoverage';
 import { useStore } from '@/store';
 import { calculateBucketAllocation } from '@/lib/portfolio-analytics';
 
@@ -19,6 +20,16 @@ const StrategicBucketsChart = dynamic(
     ),
   {
     loading: () => <PortfolioPanelSkeleton heightClass="h-[200px]" />,
+  },
+);
+
+const EndMarketEcvChart = dynamic(
+  () =>
+    import('@/components/portfolio/EndMarketEcvChart').then(
+      (mod) => mod.EndMarketEcvChart,
+    ),
+  {
+    loading: () => <PortfolioPanelSkeleton heightClass="h-[300px]" />,
   },
 );
 
@@ -53,10 +64,11 @@ const ProductRoadmapTimeline = dynamic(
 );
 
 export function PortfolioPageContent() {
-  const { prismProjects, strategicBuckets, npviLookbackYears, portfolioRevenue } = useStore(
+  const { prismProjects, strategicBuckets, okrs, npviLookbackYears, portfolioRevenue } = useStore(
     useShallow((state) => ({
       prismProjects: state.prismProjects,
       strategicBuckets: state.portfolioSettings.strategicBuckets,
+      okrs: state.portfolioSettings.okrs,
       npviLookbackYears: state.portfolioSettings.npviLookbackYears,
       portfolioRevenue: state.portfolioRevenue,
     })),
@@ -91,6 +103,17 @@ export function PortfolioPageContent() {
       <div className="rounded-lg border bg-card p-4">
         <h2 className="mb-4 text-lg font-semibold">Strategic Buckets</h2>
         <StrategicBucketsChart data={strategicBucketData} />
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        <div className="rounded-lg border bg-card p-4">
+          <h2 className="mb-4 text-lg font-semibold">End Markets</h2>
+          <EndMarketEcvChart projects={prismProjects} />
+        </div>
+        <div className="rounded-lg border bg-card p-4">
+          <h2 className="mb-4 text-lg font-semibold">OKR Coverage</h2>
+          <OkrCoverage projects={prismProjects} okrs={okrs ?? []} />
+        </div>
       </div>
 
       <div className="rounded-lg border bg-card p-4">
