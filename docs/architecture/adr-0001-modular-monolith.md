@@ -1,6 +1,6 @@
 # ADR 0001: Modular monolith, reached in one move
 
-- **Status:** accepted by the owner, 2026-12-09. Not yet applied; the move is the first build step in `docs/ROADMAP.md`.
+- **Status:** accepted by the owner, 2026-12-09. Amended the same day for model order A (owner decision) and for the gaps the X-01 spec found (`docs/specs/platform.md`). Not yet applied; the move is the first build step in `docs/ROADMAP.md`.
 - **File map:** [`adr-0001-module-map.tsv`](adr-0001-module-map.tsv), generated on 2026-12-09: 314 files (210 sources, 104 tests), current path to target path.
 
 ## Context
@@ -22,7 +22,8 @@ One application and one deployable, split into modules with enforced boundaries,
 ```
 app/                    Next.js routes only: each page imports from modules and composition
 composition/            wires modules together: root store, data-access wiring, providers,
-                        app shell (Header, Sidebar, AppShell), data management, demo data, settings page
+                        app shell (Header, Sidebar, AppShell), data management, demo data, settings page,
+                        test fixtures shared across modules (testing/fixtures/)
 modules/<name>/
   model/                types with their Zod schemas, and pure logic; index.ts is the public entry
   state/                the module's Zustand slice; index.ts is the public entry
@@ -34,9 +35,9 @@ db/, drizzle/           stay where they are (drizzle-kit configuration names the
 
 Modules, in model order. A model may import only the models above it in this list:
 
-1. `financials`: ECV, Monte Carlo, fuzzy pay-off, gate formulas.
-2. `projects`: the project record, lifecycle (`settleProject`), the stage-to-gate mapping, budget, time to market, pipeline UI.
-3. `prism`: criteria, evaluations, the Ps model, AI raters, prompts, recalibration.
+1. `financials`: the project's financial inputs, ECV, Monte Carlo, fuzzy pay-off, gate formulas.
+2. `projects`: the project record with the PRISM evaluation and gate-decision records it embeds, lifecycle (`settleProject`), the stage-to-gate mapping, labels, budget, time to market, pipeline UI.
+3. `prism`: criteria, scoring, the Ps model, AI raters, prompts, recalibration.
 4. `gates`: gate reviews, decisions, the one-pager, post-launch reviews, value realization.
 5. `qualification`: customer qualification and the trial log.
 6. `ideas`: idea intake and review; promotion to a project.
@@ -52,35 +53,46 @@ New modules from the roadmap (for example `strategy` for OKR management and the 
 | From | May import |
 |-|-|
 | `shared/` | `shared/` only |
-| `platform/` | `shared/`, `platform/` |
+| `platform/` | `shared/`, `platform/`, `db/` |
 | `modules/<m>/model` | `shared/`, `platform/`, its own model, and the `model/index.ts` of modules earlier in the order |
-| `modules/<m>/state` | everything a model may import, any module's `model/index.ts`, its own state, and `import type` of the root store type |
+| `modules/<m>/state` | everything a model may import, any module's `model/index.ts`, its own state, the `state/index.ts` of modules earlier in the order, `import type` of the root store type, and the data-access hooks below |
 | `modules/<m>/ui` | `shared/`, `platform/`, any module's `model/index.ts` and `state/index.ts`, any module's `ui/` file, and the store hook from `composition/store` |
 | `composition/` | everything except `app/` |
+| `db/` | `shared/`, `platform/`, any module's `model/index.ts`; `db/seed.ts` is an entry point and imports like `app/` |
 | `app/` | everything |
+| tests (`__tests__/`) | what their layer may import, any module's `index.ts`, `composition/`, and `composition/testing/fixtures/` |
 
-The store hook is the only import that points up from a module, because Zustand keeps one store. Deep imports into another module's `model/` or `state/` (anything other than its `index.ts`) are not allowed.
+Three imports point up from a module, because Zustand keeps one store and slices load and save through one data-access layer: the store hook, `getDAL` and `tryGetDAL` from `composition/store/dal-provider.ts`, and `import type` of the DAL from `composition/data/`. Deep imports into another module's `model/` or `state/` (anything other than its `index.ts`) are not allowed.
+
+Cycles count value imports only. The root store and its slices import each other's types, which is not a cycle. A module's `ui/` may import another module's `ui/`, so there is no module-level cycle check across layers; the graph check works on files.
 
 ### Enforcement
 
 - ESLint `no-restricted-imports` blocks, generated per module in `eslint.config.mjs`, the same mechanism that keeps `lib/` pure today. No new dependency.
-- A script, `scripts/check-module-graph.mjs`, checks the model order and fails on any cycle between modules. It runs in `verify:fast`.
+- A script, `scripts/check-module-graph.mjs`, fails on a model that imports a later model, on any import the table above forbids (a cross-check on lint), and on a cycle of value imports between files. It runs in `verify:fast`.
 - AGENTS.md and `docs/reference/architecture-map.md` are rewritten for the new layout in the same change.
 
 ## The move
 
-The move changes no behavior. It is file moves, import rewrites, and these twelve fixes, found by checking the target layout against the rules above:
+The move changes no behavior. It is file moves, import rewrites, and these fixes, found by checking the target layout against the rules above. The map's third column names the symbols that leave a file when it is split.
 
 | Import that breaks a rule | Fix |
 |-|-|
 | `store/prism-project-slice.ts` -> `data/demo-sets.ts` | Move demo seeding into `composition/` (this also removes the demo data from every page's startup cost, performance finding PERF-2) |
 | `store/prism-portfolio-slice.ts` -> `lib/shared-data-client.ts` | Move the replace-all action into `composition/data/` |
 | `components/dashboard/DemoDataBanner.tsx` -> four data-management files | `DemoDataBanner` moves to `composition/data/ui/` |
+| `components/dashboard/PrismDashboard.tsx` -> `DemoDataBanner` | `app/(app)/dashboard/page.tsx` renders `DemoDataBanner` above `PrismDashboard` |
 | `components/pipeline/PipelinePageContent.tsx` -> `lib/import-export.ts` | Split the CSV builder into `modules/projects/model/project-csv.ts`; JSON export stays in `composition/data/` |
 | `components/ideas/create-prism-project-from-idea.ts` -> `data/demo-portfolio.ts` | Move the default it reads into `modules/portfolio/model/` |
-| `store/prism-portfolio-slice.ts` and `PrismCalculator.tsx` -> `data/constants.ts` | Split `data/constants.ts` among prism (Ps model, debate threshold), projects (TRL labels), financials (gate ECV text) and portfolio (NPVI benchmarks) |
+| `store/prism-portfolio-slice.ts` and `PrismCalculator.tsx` -> `data/constants.ts` | `data/constants.ts` becomes `modules/prism/model/ps-model.ts` (Ps model, debate threshold); the TRL labels go to projects, the gate ECV text to financials and the NPVI benchmarks to portfolio |
 | `components/shared/chart-colors.ts` -> `types/prism-project.ts` | `INNOVATION_TYPE_COLOR` moves to `modules/projects/ui/` |
-| `lib/monte-carlo.ts` -> `types/prism-project.ts` | Monte Carlo takes the financial inputs instead of a project |
+| `lib/monte-carlo.ts` and `lib/financial-calculator.ts` -> `types/prism-project.ts` | `ProjectFinancials` and its schema move to `modules/financials/model/project-financials.ts`; Monte Carlo takes the financial inputs instead of a project |
+| `types/prism-project.ts` -> the evaluation and gate-decision schemas (projects -> prism, gates) | Both files move into `modules/projects/model/`; `types/gate.ts` becomes `gate-decision.ts` |
+| `types/prism-evaluation.ts` -> `PsModelTypeSchema` (projects -> portfolio) | `PsModelTypeSchema` moves into `prism-evaluation.ts` |
+| `lib/prism-calculator.ts` and `data/constants.ts` -> `PsModelConfig` (prism -> portfolio) | `PsModelConfig`, its schema and `psModelLabel` move to `modules/prism/model/ps-model.ts` |
+| `lib/format-utils.ts` -> `types/prism-project.ts` (shared -> projects) | `END_MARKET_LABELS` and `SUSTAINABILITY_LABELS` move to `modules/projects/model/project-labels.ts` |
+| 52 test imports across modules, mostly through two fixture files | The fixtures move to `composition/testing/fixtures/` |
+| `lib/__tests__/dal-contract.test.ts` -> `app/api` routes | The test moves to `app/api/dal/__tests__/` |
 
 ### How the move is proved
 
@@ -88,7 +100,9 @@ The move changes no behavior. It is file moves, import rewrites, and these twelv
 2. `npm run test:e2e` passes with the same count as before the move.
 3. `scripts/check-module-graph.mjs` reports 0 rule violations and 0 cycles.
 4. Before and after the move, a screenshot sweep of every route at 375, 768 and 1440 px in both themes produces identical images.
-5. `git diff --stat -M` shows renames for every file in the map, plus the twelve fixes and the rewritten imports.
+5. `git diff --stat -M` shows renames for every file in the map, plus the fixes and the rewritten imports.
+
+The X-01 spec adds four checks: the same unit test count, identical CSS, First Load JS per route within 2%, and no import left on an old path.
 
 ## Consequences
 
