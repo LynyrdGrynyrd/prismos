@@ -170,3 +170,44 @@ describe('optimizePortfolioMilpScenarioMean (A5 wrapper)', () => {
     expect(result.p90.totalEcv).toBeGreaterThanOrEqual(result.p10.totalEcv);
   });
 });
+
+describe('projects without an ECV (Gate 1)', () => {
+  const [template] = GREEDY_COUNTEREXAMPLE_PROJECTS;
+  const gateOne = {
+    ...template,
+    id: 'p_gate1',
+    gateNumber: 1,
+    financials: {
+      ...template.financials,
+      ecv: null,
+      resourcesRemaining: 1,
+      monteCarlo: {
+        config: {
+          iterations: 10_000,
+          pcDistribution: { type: 'uniform' as const, min: 0.5, max: 0.7 },
+          pdDistribution: { type: 'uniform' as const, min: 0.5, max: 0.7 },
+          pvDistribution: { type: 'uniform' as const, min: 0.5, max: 0.7 },
+        },
+        p10: 1_000,
+        p50: 1_000,
+        p90: 1_000,
+        mean: 1_000,
+        probabilityPositive: 1,
+        computedAt: '2026-12-09',
+      },
+    },
+  };
+
+  it('optimizePortfolioMilp never selects them', () => {
+    const result = optimizePortfolioMilp([...GREEDY_COUNTEREXAMPLE_PROJECTS, gateOne], BUDGET_10_ONLY);
+    expect(result.selectedProjectIds).not.toContain('p_gate1');
+    expect(result.totalEcv).toBe(12);
+  });
+
+  it('the percentile sweep ignores their Monte Carlo values too', () => {
+    const sweep = optimizePortfolioMilpScenarioMean([...GREEDY_COUNTEREXAMPLE_PROJECTS, gateOne], BUDGET_10_ONLY);
+    for (const result of [sweep.p10, sweep.p50, sweep.p90]) {
+      expect(result.selectedProjectIds).not.toContain('p_gate1');
+    }
+  });
+});

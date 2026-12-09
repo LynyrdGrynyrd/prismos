@@ -363,7 +363,7 @@ describe('prism-financial-slice — gate-specific ECV dispatch', () => {
     useStore.getState().updateFinancials('fin-proj-1', {});
     const ecvG5 = getProject().financials.ecv;
 
-    expect(ecvG3).not.toBeCloseTo(ecvG5, 0);
+    expect(ecvG3).not.toBeCloseTo(ecvG5!, 0);
   });
 
   it('Gate 5 ECV = S × Pc - C', () => {
@@ -375,11 +375,10 @@ describe('prism-financial-slice — gate-specific ECV dispatch', () => {
     expect(getProject().financials.ecv).toBeCloseTo(4_300, 0);
   });
 
-  it('Gate 1 ECV is 0 or null (too early)', () => {
+  it('Gate 1 has no ECV (too early)', () => {
     setupProject({ gateNumber: 1, financials: SHARED_FINANCIALS });
     useStore.getState().updateFinancials('fin-proj-1', {});
 
-    // Gate 1 should produce ECV = 0 per spec (too early)
-    expect(getProject().financials.ecv).toBe(0);
+    expect(getProject().financials.ecv).toBeNull();
   });
 });

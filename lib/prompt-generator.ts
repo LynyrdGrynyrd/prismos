@@ -121,7 +121,7 @@ function formatProjectContext(project: PrismProject): string {
   const latestEval = getLatestEvaluation(project);
 
   const financialBlock = [
-    `  - ECV: $${f.ecv.toLocaleString()}`,
+    f.ecv === null ? '  - ECV: N/A (Gate 1, scorecard only)' : `  - ECV: $${f.ecv.toLocaleString()}`,
     `  - Present Value (S): $${f.pv.toLocaleString()}`,
     `  - Development Cost (D): $${f.devCost.toLocaleString()}`,
     `  - Commercialization Cost (C): $${f.commercializationCost.toLocaleString()}`,
@@ -440,7 +440,7 @@ export function generatePortfolioAnalysisPrompt(projects: PrismProject[]): strin
       const latestEval = getLatestEvaluation(p);
       const prismScore = latestEval ? latestEval.calculations.totalScore.toFixed(1) : 'N/A';
       const ps = latestEval ? `${latestEval.calculations.ps.toFixed(1)}%` : 'N/A';
-      const ecv = `$${p.financials.ecv.toLocaleString()}`;
+      const ecv = p.financials.ecv === null ? 'N/A' : `$${p.financials.ecv.toLocaleString()}`;
       const pi =
         p.financials.productivityIndex !== undefined
           ? p.financials.productivityIndex.toFixed(2)
@@ -461,7 +461,7 @@ export function generatePortfolioAnalysisPrompt(projects: PrismProject[]): strin
   }, {});
 
   const activeProjects = projects.filter((p) => p.status === 'active');
-  const totalEcv = activeProjects.reduce((sum, p) => sum + p.financials.ecv, 0);
+  const totalEcv = activeProjects.reduce((sum, p) => sum + (p.financials.ecv ?? 0), 0);
 
   return `You are an NPD portfolio analyst applying Cooper's portfolio management frameworks (Strategic Buckets, Productivity Index ranking, bubble chart analysis). Your task is to evaluate the following innovation portfolio and provide strategic recommendations.
 

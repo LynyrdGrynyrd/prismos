@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
+import type { PrismProject } from '@/types/prism-project';
+import { calculateAllFinancials } from '@/lib/financial-calculator';
 
 // Mock next/navigation
 vi.mock('next/navigation', () => ({
@@ -12,7 +14,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 // We need to mock the store. Build a minimal mock that returns prismProjects.
-const mockProjects = [
+const mockProjects: PrismProject[] = [
   {
     id: 'p1',
     portfolioId: 'demo',
@@ -41,7 +43,7 @@ const mockProjects = [
           mainScores: {},
           totalScore: 72.5,
           ps: 66,
-          psModel: 'lookup-table' as const,
+          psModel: 'lookup' as const,
         },
         createdAt: '2025-01-01T00:00:00Z',
         updatedAt: '2025-01-01T00:00:00Z',
@@ -221,6 +223,7 @@ describe('ProjectGridView', () => {
       id: 'p-gate1',
       name: 'Gate One Project',
       gateNumber: 1,
+      financials: calculateAllFinancials(mockProjects[0].financials, 1),
     });
     try {
       render(

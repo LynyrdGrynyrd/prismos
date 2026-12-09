@@ -402,3 +402,20 @@ describe('PS_DISCLAIMER', () => {
     expect(PS_DISCLAIMER.toLowerCase()).toContain('not disclosed');
   });
 });
+
+describe('projects without an ECV (Gate 1)', () => {
+  const gateOne = makeProject({
+    gateNumber: 1,
+    financials: { ...makeProject().financials, ecv: null, productivityIndex: undefined },
+  });
+
+  it('generatePrismPrompt says ECV is not available', () => {
+    expect(generatePrismPrompt(gateOne)).toContain('ECV: N/A (Gate 1, scorecard only)');
+  });
+
+  it('generatePortfolioAnalysisPrompt shows N/A in the ECV column', () => {
+    const prompt = generatePortfolioAnalysisPrompt([gateOne]);
+    expect(prompt).not.toContain('null');
+    expect(prompt).toContain('| N/A |');
+  });
+});

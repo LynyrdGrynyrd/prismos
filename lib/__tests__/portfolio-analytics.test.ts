@@ -778,3 +778,36 @@ describe('generatePortfolioKpis', () => {
     expect(result.avgPs).toBeCloseTo(75, 3);
   });
 });
+
+describe('projects without an ECV (Gate 1)', () => {
+  function gateOne(id: string): PrismProject {
+    const project = makeProject(id, { ecv: 0 });
+    return { ...project, gateNumber: 1, financials: { ...project.financials, ecv: null } };
+  }
+
+  it('generateBubbleChartData leaves them off the ECV axis', () => {
+    const points = generateBubbleChartData([makeProject('a', { ecv: 500 }), gateOne('g1')]);
+    expect(points.map((p) => p.id)).toEqual(['a']);
+  });
+
+  it('generatePortfolioKpis sums only real ECVs into pipeline value', () => {
+    const kpis = generatePortfolioKpis([makeProject('a', { ecv: 500 }), gateOne('g1')], []);
+    expect(kpis.totalPipelineValue).toBe(500);
+  });
+
+  it('calculateBucketAllocation adds nothing to the bucket ECV', () => {
+    const buckets = [makeBucket('inc', 'Incremental', 100)];
+    const [bucket] = calculateBucketAllocation([makeProject('a', { ecv: 500 }), gateOne('g1')], buckets);
+    expect(bucket.totalEcv).toBe(500);
+  });
+
+  it('rankByProductivityIndex gives them no PI', () => {
+    const ranked = rankByProductivityIndex([makeProject('a', { ecv: 500 }), gateOne('g1')]);
+    expect(ranked.find((r) => r.projectId === 'g1')?.pi).toBeNull();
+  });
+
+  it('detectPipelineGridlock gives them no PI, so they are named first', () => {
+    const result = detectPipelineGridlock([makeProject('a', { ecv: 500 }), gateOne('g1')], 1500, 'dollars');
+    expect(result.killCandidates[0]).toBe('g1');
+  });
+});

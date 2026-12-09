@@ -31,15 +31,22 @@ const BUDGET_CONSTRAINT = 'budget';
 // Helpers
 // ---------------------------------------------------------------------------
 
-function fundableProjects(projects: PrismProject[]): PrismProject[] {
-  return projects.filter(
-    (p) =>
-      p.status !== 'killed' &&
-      p.status !== 'completed' &&
-      Number.isFinite(p.financials.ecv) &&
-      Number.isFinite(p.financials.resourcesRemaining) &&
-      p.financials.resourcesRemaining > 0,
+/** A project the optimizer can value: it has a finite ECV (so not Gate 1) and remaining cost. */
+type FundableProject = PrismProject & { financials: PrismProject['financials'] & { ecv: number } };
+
+function isFundable(p: PrismProject): p is FundableProject {
+  return (
+    p.status !== 'killed' &&
+    p.status !== 'completed' &&
+    p.financials.ecv !== null &&
+    Number.isFinite(p.financials.ecv) &&
+    Number.isFinite(p.financials.resourcesRemaining) &&
+    p.financials.resourcesRemaining > 0
   );
+}
+
+function fundableProjects(projects: PrismProject[]): FundableProject[] {
+  return projects.filter(isFundable);
 }
 
 function findBudgetConstraint(constraints: readonly OptimizationConstraint[]): OptimizationConstraint | undefined {
@@ -65,7 +72,7 @@ function emptyResult(status: MilpResult['status'], runtimeMs: number, bindingCon
 // Model translation
 // ---------------------------------------------------------------------------
 
-function buildModel(projects: PrismProject[], constraints: readonly OptimizationConstraint[]): Model {
+function buildModel(projects: FundableProject[], constraints: readonly OptimizationConstraint[]): Model {
   const variables: Record<string, Record<string, number>> = {};
   const yalpsConstraints: Record<string, YalpsConstraint> = {};
 
@@ -241,15 +248,15 @@ export function optimizePortfolioMilpScenarioMean(
   projects: PrismProject[],
   constraints: readonly OptimizationConstraint[],
 ): { p10: MilpResult; p50: MilpResult; p90: MilpResult } {
-  const project = (overrideEcv: (p: PrismProject) => number) =>
+  const project = (overrideEcv: (p: PrismProject) => number | null) =>
     projects.map((p) => ({
       ...p,
       financials: { ...p.financials, ecv: overrideEcv(p) },
     }));
 
-  const ecvAt = (p: PrismProject, percentile: 'p10' | 'p50' | 'p90'): number => {
+  const ecvAt = (p: PrismProject, percentile: 'p10' | 'p50' | 'p90'): number | null => {
     const mc = p.financials.monteCarlo;
-    if (!mc) return p.financials.ecv;
+    if (!mc || p.financials.ecv === null) return p.financials.ecv;
     return mc[percentile] ?? p.financials.ecv;
   };
 

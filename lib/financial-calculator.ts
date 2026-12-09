@@ -471,8 +471,8 @@ export function calculateNpvi(
  *
  * Does NOT mutate the input — returns a new object via spread.
  *
- * CRITICAL: gateNumber drives ECV formula selection. Gate 1 → ecv = 0 (sentinel;
- * callers should check gateNumber and display "N/A" rather than "0" for gate 1).
+ * CRITICAL: gateNumber drives ECV formula selection. At Gate 1, ecv is null (too early)
+ * and productivityIndex is undefined.
  *
  * @param financials  - Source ProjectFinancials (input).
  * @param gateNumber  - Current gate number (1–5).
@@ -507,9 +507,8 @@ export function calculateAllFinancials(
   const ps = pc * pt;
 
   // 3. Gate-specific ECV (primary)
-  const ecvGateResult = calculateEcvForGate(gateNumber, pvValue, pc, pd, pv, pf, c, v, d, f);
-  // Gate 1 returns null — store 0 as sentinel; UI should check gateNumber
-  const ecvValue = ecvGateResult ?? 0;
+  // Null at Gate 1: no ECV, and therefore no productivity index either.
+  const ecvValue = calculateEcvForGate(gateNumber, pvValue, pc, pd, pv, pf, c, v, d, f);
 
   // 4. Two-factor ECV (use Pt as pts, Pc as pcs)
   const ecvTwoFactorValue = calculateEcvTwoFactor(pt, pc, pvValue, d, c);
@@ -525,7 +524,8 @@ export function calculateAllFinancials(
   const riskReturnRatioValue = calculateRiskReturnRatio(ps, pvValue, totalCost) ?? undefined;
 
   // 7. Productivity Index
-  const productivityIndexValue = calculateProductivityIndex(ecvValue, resourcesRemaining) ?? undefined;
+  const productivityIndexValue =
+    ecvValue === null ? undefined : (calculateProductivityIndex(ecvValue, resourcesRemaining) ?? undefined);
 
   return {
     ...financials,

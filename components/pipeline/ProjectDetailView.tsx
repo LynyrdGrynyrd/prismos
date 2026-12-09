@@ -610,8 +610,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                {/* Gate 1 is too early for ECV (CLAUDE.md); the stored 0 is a sentinel, not a value. */}
-                {project.gateNumber === 1 ? (
+                {project.financials.ecv === null ? (
                   <>
                     <p className="text-4xl font-black text-muted-foreground">--</p>
                     <p className="text-xs text-muted-foreground">Gate 1: scorecard only</p>

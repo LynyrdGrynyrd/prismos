@@ -414,3 +414,14 @@ describe('exportProjectsToCsv', () => {
     expect(csv).toContain('"Project ""Alpha"""');
   });
 });
+
+describe('exportProjectsToCsv with no ECV (Gate 1)', () => {
+  it('writes an empty ECV cell, not "null"', () => {
+    const project = makeProject({
+      gateNumber: 1,
+      financials: { ...makeProject().financials, ecv: null, productivityIndex: undefined },
+    });
+    const csv = exportProjectsToCsv([project]);
+    expect(csv).not.toContain('null');
+  });
+});

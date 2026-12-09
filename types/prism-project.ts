@@ -257,10 +257,10 @@ export const ProjectFinancialsSchema = z.object({
   pv: z.number(),
   /**
    * Gate-specific ECV (formula varies by project.gateNumber).
-   * Use calculateEcvForGate(project.gateNumber, financials) to compute.
+   * Null at Gate 1: too early for ECV, the PRISM scorecard stands alone.
    * Never use a single "standard" ECV formula across all gates.
    */
-  ecv: z.number(),
+  ecv: z.number().nullable(),
   /** Two-factor ECV: ECV = [(PV × Pcs - C) × Pts] - D */
   ecvTwoFactor: z.number().optional(),
   /** Agile ECV with RM-Factor (N-iteration model). */
@@ -322,7 +322,8 @@ export interface ProjectFinancials {
 
   // Derived outputs
   pv: number;
-  ecv: number;
+  /** Null at Gate 1 (too early for ECV). */
+  ecv: number | null;
   ecvTwoFactor?: number;
   ecvAgile?: number;
   riskReturnRatio?: number;

@@ -112,7 +112,7 @@ function getSortValue(
       return calc?.ps ?? -Infinity;
     }
     case 'ecv':
-      return project.financials.ecv;
+      return project.financials.ecv ?? -Infinity;
     case 'pi':
       return project.financials.productivityIndex ?? -Infinity;
   }
@@ -276,10 +276,8 @@ export function ProjectGridView({
         <TableBody>
           {sorted.map((project) => {
             const calc = getLatestCalculations(project);
-            // Gate 1 has no ECV (the stored 0 is a sentinel), so neither ECV nor PI is shown.
-            const hasEcv = project.gateNumber !== 1;
             const ecv = project.financials.ecv;
-            const pi = hasEcv ? project.financials.productivityIndex : undefined;
+            const pi = project.financials.productivityIndex;
 
             return (
               <TableRow
@@ -311,7 +309,7 @@ export function ProjectGridView({
                   {calc ? `${calc.ps.toFixed(0)}%` : '--'}
                 </TableCell>
                 <TableCell className="text-right py-2 tabular-nums">
-                  {hasEcv ? (
+                  {ecv !== null ? (
                     <span
                       className={`inline-flex items-center gap-1 ${ecv >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}
                     >

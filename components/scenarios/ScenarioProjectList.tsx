@@ -143,7 +143,7 @@ export function ScenarioProjectList({
                         className="text-sm leading-snug cursor-pointer font-normal"
                       >
                         {project.name}
-                        {project.gateNumber !== 1 && (
+                        {project.financials.ecv !== null && (
                           <span className="ml-1.5 text-xs text-muted-foreground">
                             ${(project.financials.ecv / 1_000_000).toFixed(1)}M ECV
                           </span>

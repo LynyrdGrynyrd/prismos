@@ -364,3 +364,20 @@ describe('compareScenarios', () => {
     expect(delta.deltaRov).toBeCloseTo(-40_000); // 80k - 120k
   });
 });
+
+describe('projects without an ECV (Gate 1)', () => {
+  function gateOne(id: string): PrismProject {
+    const project = makeProject(id);
+    return { ...project, gateNumber: 1, financials: { ...project.financials, ecv: null } };
+  }
+
+  it('optimizePortfolio does not select them, since they have no PI', () => {
+    expect(optimizePortfolio([makeProject('a'), gateOne('g1')], 1_000_000)).toEqual(['a']);
+  });
+
+  it('calculateScenarioResult adds no ECV for them but counts their resources', () => {
+    const result = calculateScenarioResult([makeProject('a'), gateOne('g1')], ['a', 'g1']);
+    expect(result.totalEcv).toBe(200_000);
+    expect(result.totalResources).toBe(200_000);
+  });
+});

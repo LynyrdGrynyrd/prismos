@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStore } from '@/store';
 import type { PrismProject } from '@/types/prism-project';
 import { DEMO_PROJECTS } from '@/data/demo-portfolio';
+import { calculateAllFinancials } from '@/lib/financial-calculator';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({
@@ -135,7 +136,13 @@ describe('ProjectDetailView', () => {
   it('shows no ECV value or trend at Gate 1', () => {
     const roboPicker = DEMO_PROJECTS.find((p) => p.id === 'proj-robo-picker')!;
     useStore.setState({
-      prismProjects: [{ ...roboPicker, id: 'proj-1', stage: 'discovery', gateNumber: 1 }],
+      prismProjects: [{
+        ...roboPicker,
+        id: 'proj-1',
+        stage: 'discovery',
+        gateNumber: 1,
+        financials: calculateAllFinancials(roboPicker.financials, 1),
+      }],
     });
 
     render(<ProjectDetailView projectId="proj-1" />);

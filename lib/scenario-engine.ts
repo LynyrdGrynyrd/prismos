@@ -17,7 +17,7 @@ export function calculateScenarioResult(
   const includedSet = new Set(includedIds);
   const included = projects.filter((p) => includedSet.has(p.id));
 
-  const totalEcv = included.reduce((sum, p) => sum + p.financials.ecv, 0);
+  const totalEcv = included.reduce((sum, p) => sum + (p.financials.ecv ?? 0), 0);
   const totalResources = included.reduce(
     (sum, p) => sum + p.financials.resourcesRemaining,
     0,
@@ -93,18 +93,14 @@ export function optimizePortfolio(
   projects: PrismProject[],
   resourceConstraint: number,
 ): string[] {
+  // Ranked by PI, so projects without an ECV (Gate 1) are not candidates.
   const candidates = projects
-    .filter(
-      (p) =>
-        p.status === 'active' &&
-        p.financials.resourcesRemaining > 0 &&
-        isFinite(p.financials.ecv),
-    )
-    .map((p) => ({
-      id: p.id,
-      pi: p.financials.ecv / p.financials.resourcesRemaining,
-      resources: p.financials.resourcesRemaining,
-    }))
+    .flatMap((p) => {
+      const ecv = p.financials.ecv;
+      return p.status === 'active' && p.financials.resourcesRemaining > 0 && ecv !== null && Number.isFinite(ecv)
+        ? [{ id: p.id, pi: ecv / p.financials.resourcesRemaining, resources: p.financials.resourcesRemaining }]
+        : [];
+    })
     .sort((a, b) => b.pi - a.pi);
 
   const included: string[] = [];

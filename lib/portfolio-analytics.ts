@@ -78,7 +78,7 @@ export function calculateBucketAllocation(
     const bucket = bucketByType.get(project.innovationType.toLowerCase());
     if (!bucket) continue;
     countMap.set(bucket.id, (countMap.get(bucket.id) ?? 0) + 1);
-    ecvMap.set(bucket.id, (ecvMap.get(bucket.id) ?? 0) + project.financials.ecv);
+    ecvMap.set(bucket.id, (ecvMap.get(bucket.id) ?? 0) + (project.financials.ecv ?? 0));
   }
 
   // Portfolio total ECV (only buckets that matched)
@@ -133,7 +133,7 @@ export function rankByProductivityIndex(projects: PrismProject[]): {
     const pi =
       p.financials.productivityIndex != null
         ? p.financials.productivityIndex
-        : p.financials.resourcesRemaining > 0
+        : p.financials.ecv !== null && p.financials.resourcesRemaining > 0
           ? p.financials.ecv / p.financials.resourcesRemaining
           : null;
     return { projectId: p.id, projectName: p.name, pi };
@@ -204,7 +204,7 @@ export function detectPipelineGridlock(
       const pi =
         p.financials.productivityIndex != null
           ? p.financials.productivityIndex
-          : p.financials.resourcesRemaining > 0
+          : p.financials.ecv !== null && p.financials.resourcesRemaining > 0
             ? p.financials.ecv / p.financials.resourcesRemaining
             : null;
       return { id: p.id, pi, demand: p.financials.resourcesRemaining };
@@ -354,9 +354,12 @@ export function generateBubbleChartData(
     completed: '#10B981', // emerald-500 — success
   };
 
+  // Projects without an ECV (Gate 1) have no y value, so they are not plotted.
   return projects
     .filter(isActive)
-    .map((p) => {
+    .flatMap((p) => {
+      const ecv = p.financials.ecv;
+      if (ecv === null) return [];
       // Latest evaluation = last in array (assumed chronological order)
       const latestEval =
         p.prismEvaluations.length > 0
@@ -364,16 +367,16 @@ export function generateBubbleChartData(
           : null;
       const x = latestEval?.calculations?.totalScore ?? 0;
 
-      return {
+      return [{
         id: p.id,
         name: p.name,
         x,
-        y: p.financials.ecv,
+        y: ecv,
         size: p.financials.resourcesRemaining,
         color: STATUS_COLORS[p.status] ?? '#6B7280', // gray-500 fallback
         stage: p.stage,
         innovationType: p.innovationType,
-      };
+      }];
     });
 }
 
@@ -409,7 +412,7 @@ export function generatePortfolioKpis(
   const allActive = projects.filter(isActive);
 
   const activeProjects = strictlyActive.length;
-  const totalPipelineValue = allActive.reduce((s, p) => s + p.financials.ecv, 0);
+  const totalPipelineValue = allActive.reduce((s, p) => s + (p.financials.ecv ?? 0), 0);
 
   // Ps from latest PRISM evaluation (calculations.ps is 0-100)
   const psValues = allActive

@@ -192,7 +192,7 @@ export function exportProjectsToCsv(projects: PrismProject[]): string {
         project.sponsor,
         latestEval?.calculations.totalScore ?? '',
         latestEval?.calculations.ps ?? '',
-        project.financials.ecv,
+        project.financials.ecv ?? '',
         project.financials.productivityIndex ?? '',
         project.financials.resourcesRemaining,
         project.financials.resourcesRemainingUnit,

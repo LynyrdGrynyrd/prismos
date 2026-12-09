@@ -518,10 +518,11 @@ describe('calculateAllFinancials', () => {
     expect(result.probabilityOverallSuccess).toBeCloseTo(0.30, 5);
   });
 
-  it('Gate 1: ecv is 0 sentinel (calculateEcvForGate returns null → stored as 0)', () => {
-    const fin = makeFinancials({ resourcesRemaining: 0 });
+  it('Gate 1: ecv is null and there is no productivity index', () => {
+    const fin = makeFinancials({ resourcesRemaining: 100_000 });
     const result = calculateAllFinancials(fin, 1);
-    expect(result.ecv).toBe(0);
+    expect(result.ecv).toBeNull();
+    expect(result.productivityIndex).toBeUndefined();
   });
 
   it('Robo-Picker Gate 3: ecv ≈ $1,112,500 via calculateAllFinancials', () => {
@@ -638,6 +639,6 @@ describe('calculateAllFinancials', () => {
     const finLowPc  = makeFinancials({ ...baseFin, cashFlows: [{ year: 0, amount: 8000000 }], probabilityCommercialSuccess: 0.3 });
     const resultHighPc = calculateAllFinancials(finHighPc, 3);
     const resultLowPc  = calculateAllFinancials(finLowPc, 3);
-    expect(resultHighPc.ecv).not.toBeCloseTo(resultLowPc.ecv, 1);
+    expect(resultHighPc.ecv).not.toBeCloseTo(resultLowPc.ecv!, 1);
   });
 });
