@@ -59,10 +59,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const state = useStore.getState();
         state.loadUiSettings();
 
-        await Promise.all([
-          state.loadPrismData(),
-          state.loadPortfolioSettings(),
-        ]);
+        // Settings are read from the portfolio record, which a first visit seeds
+        // in loadPrismData, so they load after it.
+        await state.loadPrismData();
+        await state.loadPortfolioSettings();
 
         useStore.setState({ isHydrated: true });
       } catch (error) {
