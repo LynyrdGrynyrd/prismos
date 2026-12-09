@@ -2,6 +2,14 @@ import { calculateAllFinancials } from '@/lib/financial-calculator';
 import { getGateForStage } from '@/lib/stage-gate-linker';
 import type { PrismProject, StageGateStage } from '@/types/prism-project';
 
+/**
+ * The one rule for every "active" count: a project is active while it is still in the
+ * pipeline, so on-hold and red-flag projects count and killed or completed ones don't.
+ */
+export function isActiveProject(project: Pick<PrismProject, 'status'>): boolean {
+  return project.status !== 'killed' && project.status !== 'completed';
+}
+
 /** The gate a project is at once its stage is `stage`: the stored gate stands until the stage changes. */
 export function nextGateNumber(project: Pick<PrismProject, 'stage' | 'gateNumber'>, stage: StageGateStage): number {
   return stage === project.stage ? project.gateNumber : getGateForStage(stage);

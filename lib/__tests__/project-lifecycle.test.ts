@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEMO_PROJECTS } from '@/data/demo-portfolio';
 import { calculateAllFinancials } from '@/lib/financial-calculator';
-import { nextGateNumber, settleProject } from '@/lib/project-lifecycle';
+import { isActiveProject, nextGateNumber, settleProject } from '@/lib/project-lifecycle';
 import type { PrismProject } from '@/types/prism-project';
 
 const NOW = '2026-12-09T12:00:00.000Z';
@@ -12,6 +12,17 @@ const before: PrismProject = {
   ...roboPicker,
   financials: calculateAllFinancials(roboPicker.financials, roboPicker.gateNumber),
 };
+
+describe('isActiveProject', () => {
+  it('counts every project still in the pipeline', () => {
+    const statuses = ['active', 'on-hold', 'red-flag', 'killed', 'completed'] as const;
+    expect(statuses.filter((status) => isActiveProject({ status }))).toEqual([
+      'active',
+      'on-hold',
+      'red-flag',
+    ]);
+  });
+});
 
 describe('nextGateNumber', () => {
   it('keeps the stored gate while the stage is unchanged', () => {

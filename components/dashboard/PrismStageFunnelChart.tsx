@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import type { StageGateStage } from '@/types/prism-project';
 import type { PrismProject } from '@/types/prism-project';
+import { isActiveProject } from '@/lib/project-lifecycle';
 
 /**
  * Stage order matching the Cooper stage-gate process (Discovery → Launch).
@@ -60,8 +61,7 @@ export const PrismStageFunnelChart = memo(function PrismStageFunnelChart({
     // Count active projects (not killed/completed) per stage, optionally filtered by type
     const active = projects.filter(
       (p) =>
-        p.status !== 'killed' &&
-        p.status !== 'completed' &&
+        isActiveProject(p) &&
         (!filterType || p.innovationType.toLowerCase() === filterType.toLowerCase()),
     );
 

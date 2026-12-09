@@ -9,6 +9,7 @@ import type { StateCreator } from 'zustand';
 import type { Scenario } from '@/types/scenario';
 import type { AppStore } from './index';
 import { getDAL } from './dal-provider';
+import { isActiveProject } from '@/lib/project-lifecycle';
 import { persist } from './prism-project-write';
 
 let scenarioLoadPromise: Promise<void> | null = null;
@@ -63,7 +64,7 @@ export const createScenarioSlice: StateCreator<AppStore, [], [], ScenarioSlice> 
   createScenario: (name, includedProjectIds) => {
     const now = new Date().toISOString();
     const ids = includedProjectIds ?? get().prismProjects
-      .filter(p => p.status === 'active')
+      .filter(isActiveProject)
       .map(p => p.id);
 
     const newScenario: Scenario = {

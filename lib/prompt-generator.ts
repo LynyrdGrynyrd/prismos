@@ -12,6 +12,7 @@
 
 import { PRISM_CRITERIA } from '../data/constants';
 import type { PrismProject } from '../types/prism-project';
+import { isActiveProject } from './project-lifecycle';
 import type { PrismEvaluationModel } from '../types/prism-evaluation';
 
 // ---------------------------------------------------------------------------
@@ -460,7 +461,7 @@ export function generatePortfolioAnalysisPrompt(projects: PrismProject[]): strin
     return acc;
   }, {});
 
-  const activeProjects = projects.filter((p) => p.status === 'active');
+  const activeProjects = projects.filter(isActiveProject);
   const totalEcv = activeProjects.reduce((sum, p) => sum + (p.financials.ecv ?? 0), 0);
 
   return `You are an NPD portfolio analyst applying Cooper's portfolio management frameworks (Strategic Buckets, Productivity Index ranking, bubble chart analysis). Your task is to evaluate the following innovation portfolio and provide strategic recommendations.

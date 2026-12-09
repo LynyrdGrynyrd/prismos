@@ -3,8 +3,7 @@
  *
  * All functions are pure: no side effects, no React/Zustand/repo imports.
  * Empty arrays return zeroed results, never throw.
- * "Active" projects = status 'active' | 'on-hold' | 'red-flag' (not 'killed' or 'completed')
- * unless a specific function documents otherwise.
+ * "Active" means `isActiveProject` (lib/project-lifecycle.ts): not killed or completed.
  *
  * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
  * @see Cooper, R.G., Edgett, S.J., Kleinschmidt, E.J. (2001). "Portfolio Management for New Products." Basic Books, 2nd ed.
@@ -13,20 +12,9 @@
  */
 
 import type { PrismProject } from '../types/prism-project';
+import { isActiveProject } from './project-lifecycle';
 import type { StrategicBucket } from '../types/prism-portfolio';
 import type { IdeaModel } from '../types/idea-model';
-
-// ---------------------------------------------------------------------------
-// Internal: active project filter
-// ---------------------------------------------------------------------------
-
-/**
- * Projects with status 'killed' or 'completed' are excluded from active
- * calculations unless the calling function specifies otherwise.
- */
-function isActive(project: PrismProject): boolean {
-  return project.status !== 'killed' && project.status !== 'completed';
-}
 
 // ---------------------------------------------------------------------------
 // 1. calculateBucketAllocation
@@ -58,7 +46,7 @@ export function calculateBucketAllocation(
   projectCount: number;
   totalEcv: number;
 }[] {
-  const active = projects.filter(isActive);
+  const active = projects.filter(isActiveProject);
 
   // Build a lookup: normalised bucket name → bucket
   const bucketByType = new Map<string, StrategicBucket>();
@@ -127,7 +115,7 @@ export function rankByProductivityIndex(projects: PrismProject[]): {
   pi: number | null;
   rank: number;
 }[] {
-  const active = projects.filter(isActive);
+  const active = projects.filter(isActiveProject);
 
   const withPi = active.map((p) => {
     const pi =
@@ -179,7 +167,7 @@ export function detectPipelineGridlock(
   killCandidates: string[];
   totalDemand: number;
 } {
-  const active = projects.filter(isActive);
+  const active = projects.filter(isActiveProject);
 
   const unitMatched = active.filter(
     (p) => p.financials.resourcesRemainingUnit === resourceUnit,
@@ -356,7 +344,7 @@ export function generateBubbleChartData(
 
   // Projects without an ECV (Gate 1) have no y value, so they are not plotted.
   return projects
-    .filter(isActive)
+    .filter(isActiveProject)
     .flatMap((p) => {
       const ecv = p.financials.ecv;
       if (ecv === null) return [];
@@ -387,8 +375,8 @@ export function generateBubbleChartData(
 /**
  * Generates the top-level portfolio KPI summary card data.
  *
- *   activeProjects     — count where status is 'active'
- *   totalPipelineValue — sum of ECV across active projects (status !== killed/completed)
+ *   activeProjects     — count of active projects (isActiveProject)
+ *   totalPipelineValue — sum of ECV across active projects
  *   avgPs              — mean Ps (%) across active projects that have a PRISM evaluation
  *   highRiskCount      — active projects with Ps < 40 (i.e. < 40%) — PrismOS UX threshold, not Cooper-published
  *   pendingIdeas       — ideas with status 'submitted' or 'under-review'
@@ -408,10 +396,9 @@ export function generatePortfolioKpis(
   aboveThreshold: number;
   belowThreshold: number;
 } {
-  const strictlyActive = projects.filter((p) => p.status === 'active');
-  const allActive = projects.filter(isActive);
+  const allActive = projects.filter(isActiveProject);
 
-  const activeProjects = strictlyActive.length;
+  const activeProjects = allActive.length;
   const totalPipelineValue = allActive.reduce((s, p) => s + (p.financials.ecv ?? 0), 0);
 
   // Ps from latest PRISM evaluation (calculations.ps is 0-100)

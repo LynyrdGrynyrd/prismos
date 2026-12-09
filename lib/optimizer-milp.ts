@@ -14,6 +14,7 @@
 import { solve, type Model, type Constraint as YalpsConstraint } from 'yalps';
 
 import type { PrismProject } from '@/types/prism-project';
+import { isActiveProject } from '@/lib/project-lifecycle';
 import type {
   MilpDiagnostics,
   MilpResult,
@@ -36,8 +37,7 @@ type FundableProject = PrismProject & { financials: PrismProject['financials'] &
 
 function isFundable(p: PrismProject): p is FundableProject {
   return (
-    p.status !== 'killed' &&
-    p.status !== 'completed' &&
+    isActiveProject(p) &&
     p.financials.ecv !== null &&
     Number.isFinite(p.financials.ecv) &&
     Number.isFinite(p.financials.resourcesRemaining) &&

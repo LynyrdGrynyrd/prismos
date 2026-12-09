@@ -162,10 +162,11 @@ describe('calculateScenarioResult', () => {
       makeProject('a', { status: 'active' }),
       makeProject('b', { status: 'active' }),
       makeProject('c', { status: 'on-hold' }),
+      makeProject('d', { status: 'killed' }),
     ];
     const result = calculateScenarioResult(projects, ['a']);
-    // 'b' is active and excluded; 'c' is on-hold so not included
-    expect(result.excludedProjectIds).toEqual(['b']);
+    // On-hold counts as active (isActiveProject); killed does not
+    expect(result.excludedProjectIds).toEqual(['b', 'c']);
   });
 });
 
@@ -247,9 +248,18 @@ describe('optimizePortfolio', () => {
     expect(result).not.toContain('b');
   });
 
-  it('no active projects → empty result', () => {
+  it('takes the same candidates as the MILP optimizer: on-hold and red-flag included', () => {
     const projects = [
       makeProject('a', { status: 'on-hold' }),
+      makeProject('b', { status: 'red-flag' }),
+      makeProject('c', { status: 'killed' }),
+    ];
+    expect(optimizePortfolio(projects, 10_000_000).sort()).toEqual(['a', 'b']);
+  });
+
+  it('no active projects → empty result', () => {
+    const projects = [
+      makeProject('a', { status: 'completed' }),
       makeProject('b', { status: 'killed' }),
     ];
     expect(optimizePortfolio(projects, 1_000_000)).toHaveLength(0);

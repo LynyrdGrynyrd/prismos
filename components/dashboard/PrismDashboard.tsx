@@ -7,6 +7,7 @@ import { useStore } from '@/store';
 import { generatePortfolioKpis } from '@/lib/portfolio-analytics';
 import { calculateRdMetrics } from '@/lib/rd-metrics';
 import { detectGridlock } from '@/lib/gridlock';
+import { isActiveProject } from '@/lib/project-lifecycle';
 import { SectionErrorBoundary } from '@/components/shared/error-boundary';
 import { DemoDataBanner } from '@/components/dashboard/DemoDataBanner';
 import { EmptyStateActions } from '@/components/tour/EmptyStateActions';
@@ -93,7 +94,7 @@ export function PrismDashboard() {
     () => detectGridlock(prismProjects, gridlockThreshold ?? 10),
     [prismProjects, gridlockThreshold],
   );
-  const activeCount = filteredProjects.length;
+  const activeCount = filteredProjects.filter(isActiveProject).length;
   const typeCount = new Set(filteredProjects.map((project) => project.innovationType).filter(Boolean)).size;
 
   return (
@@ -194,7 +195,7 @@ export function PrismDashboard() {
 
       <Card id="tour-bubble-chart" className="border-border/60 shadow-sm">
         <CardHeader>
-          <SectionHeader title="Portfolio Map" badge={`${activeCount} projects`} />
+          <SectionHeader title="Portfolio Map" badge={`${filteredProjects.length} projects`} />
         </CardHeader>
         <CardContent>
           <SectionErrorBoundary fallbackLabel="Portfolio Bubble Chart">

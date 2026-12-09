@@ -14,6 +14,7 @@ import {
 import { calculateBucketAllocation } from '@/lib/portfolio-analytics';
 import type { StrategicBucket } from '@/types/prism-portfolio';
 import type { PrismProject } from '@/types/prism-project';
+import { isActiveProject } from '@/lib/project-lifecycle';
 
 const TYPE_COLORS: Record<string, string> = {
   Incremental: '#6B7280',      // gray-500
@@ -50,8 +51,7 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart({
     if (buckets.length === 0) {
       const active = projects.filter(
         (p) =>
-          p.status !== 'killed' &&
-          p.status !== 'completed' &&
+          isActiveProject(p) &&
           (!filterType || p.innovationType.toLowerCase() === filterType.toLowerCase()),
       );
       const counts = new Map<string, number>();

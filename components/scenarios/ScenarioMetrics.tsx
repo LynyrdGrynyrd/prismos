@@ -15,6 +15,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { TrendingUp, TrendingDown, Minus, FolderOpen, Target, Zap } from 'lucide-react';
 import type { PrismProject } from '@/types/prism-project';
+import { isActiveProject } from '@/lib/project-lifecycle';
 import type { ScenarioResult } from '@/types/scenario';
 
 const INNOVATION_COLORS: Record<string, string> = {
@@ -103,7 +104,7 @@ export function ScenarioMetrics({
   const totalActiveResources = useMemo(
     () =>
       allProjects
-        .filter((p) => p.status === 'active')
+        .filter(isActiveProject)
         .reduce((sum, p) => sum + p.financials.resourcesRemaining, 0),
     [allProjects],
   );

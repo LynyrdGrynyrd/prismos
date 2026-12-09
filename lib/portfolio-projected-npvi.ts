@@ -14,6 +14,7 @@
  */
 
 import type { PrismProject } from '@/types/prism-project';
+import { isActiveProject } from '@/lib/project-lifecycle';
 import { calculateNpvi } from './financial-calculator';
 
 /**
@@ -42,7 +43,7 @@ export function calculateProjectedPortfolioNpvi(
 
   const projected = projects
     .filter((p) =>
-      (p.status === 'active' || p.status === 'on-hold' || p.status === 'red-flag') &&
+      isActiveProject(p) &&
       Boolean(p.targetLaunchDate ?? p.projectedGateDates?.['5']),
     )
     .map((p) => {

@@ -1,3 +1,4 @@
+import { isActiveProject } from '@/lib/project-lifecycle';
 import type { PrismProject } from '@/types/prism-project';
 import type { ScenarioResult, ScenarioDelta } from '@/types/scenario';
 
@@ -32,7 +33,7 @@ export function calculateScenarioResult(
 
   // Excluded = all active project IDs not in includedIds
   const excludedProjectIds = projects
-    .filter((p) => p.status === 'active' && !includedSet.has(p.id))
+    .filter((p) => isActiveProject(p) && !includedSet.has(p.id))
     .map((p) => p.id);
 
   // FPOM aggregation: ROV sum + weighted success factor (weight = |ROV|)
@@ -97,7 +98,7 @@ export function optimizePortfolio(
   const candidates = projects
     .flatMap((p) => {
       const ecv = p.financials.ecv;
-      return p.status === 'active' && p.financials.resourcesRemaining > 0 && ecv !== null && Number.isFinite(ecv)
+      return isActiveProject(p) && p.financials.resourcesRemaining > 0 && ecv !== null && Number.isFinite(ecv)
         ? [{ id: p.id, pi: ecv / p.financials.resourcesRemaining, resources: p.financials.resourcesRemaining }]
         : [];
     })

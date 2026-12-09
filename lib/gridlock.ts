@@ -7,6 +7,7 @@
  */
 
 import type { PrismProject } from '@/types/prism-project';
+import { isActiveProject } from '@/lib/project-lifecycle';
 
 export interface GridlockResult {
   activeCount: number;
@@ -16,7 +17,6 @@ export interface GridlockResult {
   message: string;
 }
 
-const ACTIVE_STATUSES = new Set<PrismProject['status']>(['active', 'on-hold', 'red-flag']);
 
 /**
  * Detect pipeline gridlock by comparing active project count against a capacity threshold.
@@ -33,7 +33,7 @@ export function detectGridlock(
   threshold: number
 ): GridlockResult {
   const safeThreshold = Math.max(1, Math.floor(threshold));
-  const activeCount = projects.filter(p => ACTIVE_STATUSES.has(p.status)).length;
+  const activeCount = projects.filter(isActiveProject).length;
   const warningBound = safeThreshold * 1.25;
 
   let severity: GridlockResult['severity'];

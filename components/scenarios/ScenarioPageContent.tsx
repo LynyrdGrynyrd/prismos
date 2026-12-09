@@ -18,6 +18,7 @@ import {
 import { Save, ToggleLeft, ToggleRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { isActiveProject } from '@/lib/project-lifecycle';
 
 const ScenarioMetrics = dynamic(
   () => import('./ScenarioMetrics').then((mod) => mod.ScenarioMetrics),
@@ -75,7 +76,7 @@ export function ScenarioPageContent() {
   const [scenarioName, setScenarioName] = useState('My Scenario');
   const [activeScenarioId, setActiveScenarioId] = useState<string | null>(null);
   const [localIncludedIds, setLocalIncludedIds] = useState<string[]>(() =>
-    prismProjects.filter((p) => p.status === 'active').map((p) => p.id),
+    prismProjects.filter(isActiveProject).map((p) => p.id),
   );
   const [compareToBaseline, setCompareToBaseline] = useState(false);
 
@@ -90,7 +91,7 @@ export function ScenarioPageContent() {
     [scenarios, activeScenarioId],
   );
   const activeProjects = useMemo(
-    () => prismProjects.filter((project) => project.status === 'active'),
+    () => prismProjects.filter(isActiveProject),
     [prismProjects],
   );
 

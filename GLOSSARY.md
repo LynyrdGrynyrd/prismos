@@ -12,6 +12,7 @@ Terms as PrismOS uses them. Formulas are in `docs/reference/prism-formulas.md`; 
 - **Process variant** (`processVariant`): full (5 gates), lite (3), xpress (1) or td (technology development, 4). Gate criteria differ per variant (`components/prism/canvas-validation.ts`).
 - **Track** (`trackType`): commercial or technology-development.
 - **Status**: active, on-hold, red-flag (escalated between gates), killed, completed. Killing or completing records the date, and leaving that status clears it.
+- **Active project**: any project not killed or completed, so on-hold and red-flag count (`isActiveProject` in `lib/project-lifecycle.ts`). Every "active" count, chart and optimizer uses this one rule.
 - **TRL**: Technology Readiness Level, a number from 1 to 9.
 - **Canvas / charter**: the project brief and charter, checked for completeness at each gate.
 

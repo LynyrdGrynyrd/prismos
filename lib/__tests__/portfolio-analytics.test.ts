@@ -671,7 +671,7 @@ describe('generatePortfolioKpis', () => {
     expect(result.pendingIdeas).toBe(0);
   });
 
-  it('activeProjects = count of strictly status=active projects', () => {
+  it('activeProjects counts every project not killed or completed', () => {
     const projects = [
       makeProject('p1', { status: 'active' }),
       makeProject('p2', { status: 'active' }),
@@ -681,7 +681,7 @@ describe('generatePortfolioKpis', () => {
       makeProject('p6', { status: 'completed' }),
     ];
     const result = generatePortfolioKpis(projects, []);
-    expect(result.activeProjects).toBe(2);
+    expect(result.activeProjects).toBe(4);
   });
 
   it('totalPipelineValue = sum of ECV across all active (not killed/completed) projects', () => {
