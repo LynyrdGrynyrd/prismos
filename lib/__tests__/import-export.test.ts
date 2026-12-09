@@ -413,6 +413,98 @@ describe('exportProjectsToCsv', () => {
     const csv = exportProjectsToCsv([project]);
     expect(csv).toContain('"Project ""Alpha"""');
   });
+
+  it('still quotes a formula-guarded cell that holds a comma', () => {
+    const csv = exportProjectsToCsv([makeProject({ name: '-20C impact, cold' })]);
+    expect(csv.split('\n')[1]).toContain(`,"'-20C impact, cold",`);
+  });
+
+  it('guards cells that start with a tab or carriage return', () => {
+    const row = exportProjectsToCsv([makeProject({ name: '\tcmd', lead: '\rcmd' })]).split('\n').slice(1).join('\n');
+    expect(row).toContain(",'\tcmd,");
+    expect(row).toContain(`,"'\rcmd",`);
+  });
+});
+
+describe('exportProjectsToCsv commercialization columns', () => {
+  const header = () => exportProjectsToCsv([]).split('\n')[0]!.split(',');
+  const cells = (project: PrismProject) => {
+    const names = header();
+    const values = exportProjectsToCsv([project]).split('\n')[1]!.split(',');
+    return Object.fromEntries(names.map((n, i) => [n, values[i]]));
+  };
+
+  it('keeps the original columns first and appends the new ones', () => {
+    expect(header().slice(0, 2)).toEqual(['id', 'name']);
+    expect(header().slice(18, 20)).toEqual(['createdAt', 'updatedAt']);
+    expect(header().slice(20)).toEqual([
+      'mrl',
+      'scaleUpStage',
+      'endMarkets',
+      'sustainability',
+      'okrIds',
+      'qualificationCustomers',
+      'qualificationFurthestStage',
+      'trialsLogged',
+      'trialsPassed',
+      'nextGateDate',
+      'targetLaunchDate',
+      'actualLaunchDate',
+    ]);
+  });
+
+  it('writes raw codes, counts and ISO dates', () => {
+    const row = cells(
+      makeProject({
+        mrl: 4,
+        scaleUpStage: 'pilot',
+        endMarkets: ['packaging', 'healthcare'],
+        sustainability: ['recycled-content'],
+        okrIds: ['okr-a', 'okr-b'],
+        nextGateDate: '2027-03-10',
+        targetLaunchDate: '2027-09-15',
+        customerQualifications: [
+          {
+            id: 'q1',
+            customer: 'Acme',
+            stage: 'lab-trial',
+            trials: [
+              { id: 't1', date: '2026-10-01', grade: 'A', result: 'pass' },
+              { id: 't2', date: '2026-11-01', grade: 'B', result: 'fail' },
+            ],
+          },
+          { id: 'q2', customer: 'Beta', stage: 'plant-trial', trials: [{ id: 't3', date: '2026-11-02', grade: 'A', result: 'pass' }] },
+        ],
+      }),
+    );
+    expect(row).toMatchObject({
+      mrl: '4',
+      scaleUpStage: 'pilot',
+      endMarkets: 'packaging;healthcare',
+      sustainability: 'recycled-content',
+      okrIds: 'okr-a;okr-b',
+      qualificationCustomers: '2',
+      qualificationFurthestStage: 'plant-trial',
+      trialsLogged: '3',
+      trialsPassed: '2',
+      nextGateDate: '2027-03-10',
+      targetLaunchDate: '2027-09-15',
+      actualLaunchDate: '',
+    });
+  });
+
+  it('leaves unset fields empty and counts zero customers as 0', () => {
+    expect(cells(makeProject())).toMatchObject({
+      mrl: '',
+      scaleUpStage: '',
+      endMarkets: '',
+      okrIds: '',
+      qualificationCustomers: '0',
+      qualificationFurthestStage: '',
+      trialsLogged: '0',
+      trialsPassed: '0',
+    });
+  });
 });
 
 describe('exportProjectsToCsv with no ECV (Gate 1)', () => {
