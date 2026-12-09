@@ -219,5 +219,13 @@ export function createApiDAL(): DataAccessLayer {
         });
       },
     },
+
+    replaceAll: async (snapshot) => {
+      await apiFetch('/api/dal/replace-all', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(snapshot),
+      });
+    },
   };
 }

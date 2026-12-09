@@ -73,6 +73,7 @@ vi.mock('@/composition/data/dal-server', () => ({
       get: vi.fn().mockResolvedValue(null),
       set: vi.fn().mockResolvedValue(undefined),
     },
+    replaceAll: vi.fn().mockResolvedValue(undefined),
   })),
 }));
 
@@ -126,6 +127,8 @@ import {
   GET as settingsGET,
   PUT as settingsPUT,
 } from '@/app/api/dal/settings/route';
+import { POST as replaceAllPOST } from '@/app/api/dal/replace-all/route';
+import { DEMO_IDEAS, DEMO_PORTFOLIO, DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -416,6 +419,37 @@ const MATRIX: RouteCase[] = [
         headers: { 'Content-Type': 'application/json' },
       }),
     expected: { director: 501, evaluator: 403, viewer: 403, anon: 401 },
+  },
+
+  // ── replace-all ───────────────────────────────────────────────────────────
+  {
+    label: 'POST /replace-all  (director only)',
+    handler: replaceAllPOST,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/replace-all', {
+        method: 'POST',
+        body: json({
+          projects: DEMO_PROJECTS,
+          ideas: DEMO_IDEAS,
+          portfolio: DEMO_PORTFOLIO,
+          gateReviews: [],
+          postLaunchReviews: [],
+          scenarios: [],
+        }),
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
+  },
+  {
+    label: 'POST /replace-all  (invalid snapshot → 400)',
+    handler: replaceAllPOST,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/replace-all', {
+        method: 'POST',
+        body: json({ projects: [{ id: 42 }] }),
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    expected: { director: 400, evaluator: 403, viewer: 403, anon: 401 },
   },
 
   // ── settings ──────────────────────────────────────────────────────────────

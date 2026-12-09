@@ -614,6 +614,7 @@ describe('prism-project-slice — DB mode update persistence', () => {
         get: vi.fn(async () => undefined),
         set: vi.fn(async () => undefined),
       },
+      replaceAll: vi.fn(async () => undefined),
     } satisfies DataAccessLayer);
 
     useStore.getState().updatePrismProject('test-proj-1', { name: 'Updated Name' });

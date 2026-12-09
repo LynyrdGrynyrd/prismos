@@ -9,7 +9,8 @@
  */
 
 import { eq } from 'drizzle-orm';
-import type { LibSQLDatabase } from 'drizzle-orm/libsql';
+import type { ResultSet } from '@libsql/client';
+import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import * as schema from '@/db/schema';
 import type { DataAccessLayer } from './dal';
 import { decodeRow, encodeRecord } from './db-codec/codec';
@@ -45,7 +46,8 @@ function isPresent<T>(value: T | null): value is T {
 // Factory
 // ---------------------------------------------------------------------------
 
-export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessLayer {
+/** Takes the database or a transaction on it, so replaceAll can run the same writes in one transaction. */
+export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, typeof schema>): DataAccessLayer {
   return {
     // -----------------------------------------------------------------------
     // Projects
@@ -316,6 +318,25 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
           });
         }
       },
+    },
+
+    /** One transaction: delete every shared row, then insert the snapshot. Users, invites and settings stay. */
+    async replaceAll(snapshot) {
+      await db.transaction(async (tx) => {
+        await tx.delete(schema.postLaunchReviews);
+        await tx.delete(schema.gateReviews);
+        await tx.delete(schema.scenarios);
+        await tx.delete(schema.ideas);
+        await tx.delete(schema.projects);
+        await tx.delete(schema.portfolios);
+        const dal = createDrizzleDAL(tx);
+        await dal.portfolio.upsert(snapshot.portfolio);
+        for (const project of snapshot.projects) await dal.projects.create(project);
+        for (const idea of snapshot.ideas) await dal.ideas.create(idea);
+        for (const scenario of snapshot.scenarios) await dal.scenarios.create(scenario);
+        for (const review of snapshot.gateReviews) await dal.gateReviews.create(review);
+        for (const review of snapshot.postLaunchReviews) await dal.postLaunchReviews.create(review);
+      });
     },
   };
 }

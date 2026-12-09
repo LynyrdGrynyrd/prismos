@@ -1,0 +1,97 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { DEMO_SETS } from '@/composition/demo/demo-sets';
+import { localStorageDAL } from '@/composition/data/dal-client';
+import { setDAL } from '@/composition/store/dal-provider';
+import { PRISMOS_KEYS } from '@/platform/storage/client-storage';
+
+import { replaceAll } from '../replace-all';
+import type { ReplaceAllSnapshot } from '../replace-all-snapshot';
+
+const [first, second] = DEMO_SETS;
+if (!second) throw new Error('replaceAll tests need two demo sets');
+const snapshotOf = (demo: typeof first): ReplaceAllSnapshot => ({
+  projects: demo.projects,
+  ideas: demo.ideas,
+  portfolio: demo.portfolio,
+  gateReviews: [],
+  postLaunchReviews: [],
+  scenarios: [],
+});
+
+function storedKeys(): Record<string, string | null> {
+  return Object.fromEntries(PRISMOS_KEYS.map((key) => [key, window.localStorage.getItem(key)]));
+}
+
+describe('replaceAll (localStorage)', () => {
+  beforeEach(async () => {
+    window.localStorage.clear();
+    vi.restoreAllMocks();
+    setDAL(localStorageDAL);
+    await replaceAll(snapshotOf(first));
+    window.localStorage.setItem('prismos-reviewer-name', 'Dana');
+    window.localStorage.setItem('prismos-portfolio-analytics', '{"runs":1}');
+  });
+
+  it('changes nothing when the snapshot fails to parse', async () => {
+    const before = storedKeys();
+    const broken = { ...snapshotOf(second), projects: [{ ...second.projects[0], id: 42 }] };
+
+    // @ts-expect-error -- an invalid snapshot, as an import file could hold
+    await expect(replaceAll(broken)).rejects.toThrow();
+
+    expect(storedKeys()).toEqual(before);
+  });
+
+  it('restores every key when a write fails part-way', async () => {
+    const before = storedKeys();
+    const setItem = Storage.prototype.setItem;
+    let writes = 0;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+      writes += 1;
+      if (writes === 3) throw new DOMException('Quota exceeded', 'QuotaExceededError');
+      setItem.call(this, key, value);
+    });
+
+    await expect(replaceAll(snapshotOf(second!))).rejects.toThrow('Quota exceeded');
+
+    vi.restoreAllMocks();
+    expect(storedKeys()).toEqual(before);
+  });
+
+  it('removes the reviewer name and analytics when asked to forget this browser', async () => {
+    await replaceAll(snapshotOf(second!), { forgetBrowserData: true });
+
+    expect(window.localStorage.getItem('prismos-reviewer-name')).toBeNull();
+    expect(window.localStorage.getItem('prismos-portfolio-analytics')).toBeNull();
+    expect(await localStorageDAL.projects.list()).toHaveLength(second!.projects.length);
+  });
+});
+
+describe('PRISMOS_KEYS', () => {
+  // Literals that are not localStorage keys: a download name, entries inside the app-settings key,
+  // and a CSS class.
+  const NOT_KEYS = new Set(['prismos-export', 'prismos-migration-done', 'prismos-demo-seeded', 'prismos-tour-popover']);
+
+  function sourceFiles(dir: string): string[] {
+    return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) return entry.name === '__tests__' ? [] : sourceFiles(full);
+      return /\.(ts|tsx)$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [full] : [];
+    });
+  }
+
+  it('lists every prismos- key the source names', () => {
+    const root = path.resolve(__dirname, '../../..');
+    const literals = ['app', 'modules', 'composition', 'platform', 'shared']
+      .flatMap((dir) => sourceFiles(path.join(root, dir)))
+      .flatMap((file) => [...fs.readFileSync(file, 'utf8').matchAll(/'(prismos-[a-z0-9-]+)'/g)].map((match) => match[1]));
+    const keys: readonly string[] = PRISMOS_KEYS;
+
+    expect(literals.length).toBeGreaterThan(30);
+    expect([...new Set(literals)].filter((literal) => literal !== undefined && !NOT_KEYS.has(literal) && !keys.includes(literal))).toEqual([]);
+  });
+});

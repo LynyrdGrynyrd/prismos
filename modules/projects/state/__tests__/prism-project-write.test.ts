@@ -185,6 +185,7 @@ describe('prism-project-write', () => {
         get: vi.fn(),
         set: vi.fn(),
       },
+      replaceAll: vi.fn(),
     };
     setDAL(dal);
 

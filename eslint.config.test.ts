@@ -57,7 +57,7 @@ describe('house lint rules', () => {
     const code = "import { getDAL } from '@/composition/store/dal-provider';\nexport { getDAL };\n";
 
     expect(await ruleIds(code, 'modules/financials/model/example.ts')).toContain('no-restricted-imports');
-    expect(await ruleIds(code, 'composition/data/shared-data-client.ts')).not.toContain('no-restricted-imports');
+    expect(await ruleIds(code, 'composition/data/replace-all.ts')).not.toContain('no-restricted-imports');
   });
 
   it('keeps slices off localStorage, except the two per-browser ones', async () => {

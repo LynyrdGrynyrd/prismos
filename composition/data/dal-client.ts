@@ -18,6 +18,7 @@ import { ScenarioSchema } from '@/modules/scenarios/model/scenario';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import { PostLaunchReviewSchema } from '@/modules/gates/model/post-launch-review';
 import type { DataAccessLayer } from './dal';
+import { ReplaceAllSnapshotSchema, type ReplaceAllSnapshot } from './replace-all-snapshot';
 
 // Duck-typed schema interface avoids resolving z.ZodType from any specific Zod
 // instance (Next.js bundles its own compiled copy, causing TS2719 "two different
@@ -487,6 +488,34 @@ export const localStorageDAL = {
     set: async (key: string, value: unknown) => {
       appSettingsDAL.set(key, value);
     },
+  },
+  /** All or nothing: copy the raw keys, write, re-read every key strictly, and put the copies back on any error. */
+  replaceAll: async (snapshot: ReplaceAllSnapshot) => {
+    const keys = [PROJECTS_KEY, IDEAS_KEY, PORTFOLIO_KEY, GATE_REVIEWS_KEY, SCENARIOS_KEY, POST_LAUNCH_REVIEWS_KEY];
+    const copies = keys.map((key) => [key, window.localStorage.getItem(key)] as const);
+    const reread = (key: string): unknown => JSON.parse(window.localStorage.getItem(key) ?? 'null');
+    try {
+      writeArray(PROJECTS_KEY, snapshot.projects);
+      writeArray(IDEAS_KEY, snapshot.ideas);
+      writeObject(PORTFOLIO_KEY, snapshot.portfolio);
+      writeArray(GATE_REVIEWS_KEY, snapshot.gateReviews);
+      writeArray(SCENARIOS_KEY, snapshot.scenarios);
+      writeArray(POST_LAUNCH_REVIEWS_KEY, snapshot.postLaunchReviews);
+      ReplaceAllSnapshotSchema.parse({
+        projects: reread(PROJECTS_KEY),
+        ideas: reread(IDEAS_KEY),
+        portfolio: reread(PORTFOLIO_KEY),
+        gateReviews: reread(GATE_REVIEWS_KEY),
+        scenarios: reread(SCENARIOS_KEY),
+        postLaunchReviews: reread(POST_LAUNCH_REVIEWS_KEY),
+      });
+    } catch (error) {
+      for (const [key, value] of copies) {
+        if (value === null) window.localStorage.removeItem(key);
+        else window.localStorage.setItem(key, value);
+      }
+      throw error;
+    }
   },
 } satisfies DataAccessLayer & {
   portfolioSettings: typeof portfolioSettingsDAL;

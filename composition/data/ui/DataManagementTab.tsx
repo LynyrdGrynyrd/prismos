@@ -9,7 +9,7 @@ import { exportToJson, importFromJson } from '@/composition/data/import-export';
 import { exportProjectsToCsv } from '@/modules/projects/model/project-csv';
 import { importProjectsFromCsv } from '@/composition/data/csv-import';
 import { DEMO_SETS, type DemoSet } from '@/composition/demo/demo-sets';
-import { replaceSharedData } from '@/composition/data/shared-data-client';
+import { replaceAll } from '@/composition/data/replace-all';
 import { makeEmptyPortfolio } from '@/modules/portfolio/model/prism-portfolio';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
@@ -25,7 +25,7 @@ import {
   AlertDialogTrigger,
 } from '@/shared/ui/alert-dialog';
 
-/** Re-read everything replaceSharedData() rewrote. */
+/** Re-read everything replaceAll() rewrote. */
 function reloadSharedData(): void {
   const state = useStore.getState();
   void Promise.all([
@@ -89,10 +89,13 @@ export function DataManagementTab() {
         }
 
         try {
-          await replaceSharedData({
+          await replaceAll({
             projects: result.projects,
             ideas: result.ideas,
             portfolio: result.portfolio ?? makeEmptyPortfolio(portfolioSettings),
+            gateReviews: [],
+            postLaunchReviews: [],
+            scenarios: [],
           });
         } catch (error) {
           console.error('JSON import failed', error);
@@ -130,10 +133,13 @@ export function DataManagementTab() {
         }
 
         try {
-          await replaceSharedData({
+          await replaceAll({
             projects,
             ideas: [],
             portfolio: makeEmptyPortfolio(portfolioSettings),
+            gateReviews: [],
+            postLaunchReviews: [],
+            scenarios: [],
           });
         } catch (error) {
           console.error('CSV import failed', error);
@@ -152,10 +158,13 @@ export function DataManagementTab() {
 
   const handleLoadDemo = useCallback(async (demo: DemoSet) => {
     try {
-      await replaceSharedData({
+      await replaceAll({
         projects: demo.projects,
         ideas: demo.ideas,
         portfolio: demo.portfolio,
+        gateReviews: [],
+        postLaunchReviews: [],
+        scenarios: [],
       });
     } catch (error) {
       console.error('Demo load failed', error);
@@ -168,11 +177,17 @@ export function DataManagementTab() {
 
   const handleClearAll = useCallback(async () => {
     try {
-      await replaceSharedData({
-        projects: [],
-        ideas: [],
-        portfolio: makeEmptyPortfolio(portfolioSettings),
-      });
+      await replaceAll(
+        {
+          projects: [],
+          ideas: [],
+          portfolio: makeEmptyPortfolio(portfolioSettings),
+          gateReviews: [],
+          postLaunchReviews: [],
+          scenarios: [],
+        },
+        { forgetBrowserData: true },
+      );
     } catch (error) {
       console.error('Clear-all failed', error);
       toast.error('Failed to clear portfolio data.');

@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import { Download, Info, Plus, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
-import { replaceSharedData } from '@/composition/data/shared-data-client';
+import { replaceAll } from '@/composition/data/replace-all';
 import { makeEmptyPortfolio } from '@/modules/portfolio/model/prism-portfolio';
 import { findDemoSet } from '@/composition/demo/demo-sets';
 import { importFromJson } from '@/composition/data/import-export';
@@ -27,11 +27,17 @@ export function DemoDataBanner() {
 
   async function handleStartFresh(): Promise<void> {
     try {
-      await replaceSharedData({
-        projects: [],
-        ideas: [],
-        portfolio: makeEmptyPortfolio(portfolioSettings),
-      });
+      await replaceAll(
+        {
+          projects: [],
+          ideas: [],
+          portfolio: makeEmptyPortfolio(portfolioSettings),
+          gateReviews: [],
+          postLaunchReviews: [],
+          scenarios: [],
+        },
+        { forgetBrowserData: true },
+      );
     } catch (error) {
       console.error('Start fresh failed', error);
       toast.error('Failed to clear the demo data.');
@@ -62,10 +68,13 @@ export function DemoDataBanner() {
           return;
         }
         try {
-          await replaceSharedData({
+          await replaceAll({
             projects,
             ideas: [],
             portfolio: makeEmptyPortfolio(portfolioSettings),
+            gateReviews: [],
+            postLaunchReviews: [],
+            scenarios: [],
           });
         } catch (error) {
           console.error('CSV import failed', error);
@@ -84,10 +93,13 @@ export function DemoDataBanner() {
       }
 
       try {
-        await replaceSharedData({
+        await replaceAll({
           projects: data.projects,
           ideas: data.ideas,
           portfolio: data.portfolio ?? makeEmptyPortfolio(portfolioSettings),
+          gateReviews: [],
+          postLaunchReviews: [],
+          scenarios: [],
         });
       } catch (error) {
         console.error('JSON import failed', error);

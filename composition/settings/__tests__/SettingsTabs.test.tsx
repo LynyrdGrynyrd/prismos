@@ -2,9 +2,9 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-const { mockLoadPrismData, mockReplaceSharedData } = vi.hoisted(() => ({
+const { mockLoadPrismData, mockReplaceAll } = vi.hoisted(() => ({
   mockLoadPrismData: vi.fn(),
-  mockReplaceSharedData: vi.fn(),
+  mockReplaceAll: vi.fn(),
 }));
 
 // Mock next-themes
@@ -60,8 +60,8 @@ vi.mock('@/modules/projects/model/project-csv', () => ({
   exportProjectsToCsv: vi.fn(() => ''),
 }));
 
-vi.mock('@/composition/data/shared-data-client', () => ({
-  replaceSharedData: mockReplaceSharedData,
+vi.mock('@/composition/data/replace-all', () => ({
+  replaceAll: mockReplaceAll,
 }));
 
 import { SettingsTabs } from '../SettingsTabs';
@@ -69,7 +69,7 @@ import { SettingsTabs } from '../SettingsTabs';
 describe('SettingsTabs', () => {
   beforeEach(() => {
     mockLoadPrismData.mockReset();
-    mockReplaceSharedData.mockReset();
+    mockReplaceAll.mockReset();
   });
 
   it('renders the settings page heading', () => {
@@ -139,8 +139,8 @@ describe('SettingsTabs', () => {
     await user.click(screen.getByText('Data Management'));
     await user.click(screen.getByRole('button', { name }));
 
-    expect(mockReplaceSharedData).toHaveBeenCalledTimes(1);
-    expect(mockReplaceSharedData.mock.calls[0]?.[0]).toMatchObject({ portfolio: { id: portfolioId } });
+    expect(mockReplaceAll).toHaveBeenCalledTimes(1);
+    expect(mockReplaceAll.mock.calls[0]?.[0]).toMatchObject({ portfolio: { id: portfolioId } });
     expect(mockLoadPrismData).toHaveBeenCalled();
   });
 
@@ -152,7 +152,10 @@ describe('SettingsTabs', () => {
     await user.click(screen.getByTestId('clear-all-btn'));
     await user.click(screen.getByRole('button', { name: 'Yes, clear everything' }));
 
-    expect(mockReplaceSharedData).toHaveBeenCalledTimes(1);
+    expect(mockReplaceAll).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ projects: [], ideas: [], gateReviews: [], postLaunchReviews: [], scenarios: [] }),
+      { forgetBrowserData: true },
+    );
     expect(mockLoadPrismData).toHaveBeenCalled();
   });
 });

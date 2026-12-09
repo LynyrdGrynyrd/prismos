@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockReplaceSharedData } = vi.hoisted(() => ({
-  mockReplaceSharedData: vi.fn(),
+const { mockReplaceAll } = vi.hoisted(() => ({
+  mockReplaceAll: vi.fn(),
 }));
 
 vi.mock('@/composition/store', () => ({
@@ -20,15 +20,15 @@ vi.mock('@/composition/store', () => ({
     }),
 }));
 
-vi.mock('@/composition/data/shared-data-client', () => ({
-  replaceSharedData: mockReplaceSharedData,
+vi.mock('@/composition/data/replace-all', () => ({
+  replaceAll: mockReplaceAll,
 }));
 
 import { DemoDataBanner } from '../DemoDataBanner';
 
 describe('DemoDataBanner Start Fresh', () => {
   beforeEach(() => {
-    mockReplaceSharedData.mockReset();
+    mockReplaceAll.mockReset();
   });
 
   it('replaces shared data and reloads the page', async () => {
@@ -43,7 +43,9 @@ describe('DemoDataBanner Start Fresh', () => {
 
     await user.click(screen.getByText('Start Fresh'));
 
-    expect(mockReplaceSharedData).toHaveBeenCalledTimes(1);
+    expect(mockReplaceAll).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ projects: [] }), {
+      forgetBrowserData: true,
+    });
     expect(reload).toHaveBeenCalled();
   });
 });

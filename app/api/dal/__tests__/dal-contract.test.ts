@@ -1,9 +1,10 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { createClient } from '@libsql/client';
 import { eq } from 'drizzle-orm';
 import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as schema from '@/db/schema';
 
@@ -71,6 +72,7 @@ import {
 } from '@/app/api/dal/post-launch-reviews/[id]/route';
 import { GET as portfolioGet, PUT as portfolioPut } from '@/app/api/dal/portfolio/route';
 import { GET as settingsGet, PUT as settingsPut } from '@/app/api/dal/settings/route';
+import { POST as replaceAllPost } from '@/app/api/dal/replace-all/route';
 
 type Db = LibSQLDatabase<typeof schema>;
 type AdapterHarness = { dal: DataAccessLayer; cleanup?: () => void | Promise<void> };
@@ -249,8 +251,15 @@ function normalizePortfolio(portfolio: Portfolio | null) {
   };
 }
 
-async function createInMemoryDb(): Promise<Db> {
-  const client = createClient({ url: ':memory:' });
+const dbDir = fs.mkdtempSync(path.join(os.tmpdir(), 'prismos-dal-contract-'));
+afterAll(() => fs.rmSync(dbDir, { recursive: true, force: true }));
+
+/**
+ * A fresh file database. Not ':memory:': libsql's local client gives its connection to a
+ * transaction and opens a new one afterwards, and a new in-memory connection is empty.
+ */
+async function createTestDb(): Promise<Db> {
+  const client = createClient({ url: `file:${path.join(dbDir, `${crypto.randomUUID()}.db`)}` });
   const statements = migrationSql
     .split('--> statement-breakpoint')
     .map((statement) => statement.trim())
@@ -334,6 +343,8 @@ async function dispatchApiRequest(input: RequestInfo | URL, init?: RequestInit) 
   if (pathname === '/api/dal/settings' && request.method === 'GET') return settingsGet(request);
   if (pathname === '/api/dal/settings' && request.method === 'PUT') return settingsPut(request);
 
+  if (pathname === '/api/dal/replace-all' && request.method === 'POST') return replaceAllPost(request);
+
   throw new Error(`Unhandled DAL API request: ${request.method} ${pathname}`);
 }
 
@@ -353,13 +364,13 @@ const adapterFactories = [
   {
     name: 'Drizzle DAL',
     create: async (): Promise<AdapterHarness> => ({
-      dal: createDrizzleDAL(await createInMemoryDb()),
+      dal: createDrizzleDAL(await createTestDb()),
     }),
   },
   {
     name: 'API DAL',
     create: async (): Promise<AdapterHarness> => {
-      state.db = await createInMemoryDb();
+      state.db = await createTestDb();
       vi.stubGlobal('fetch', vi.fn(dispatchApiRequest));
       return {
         dal: createApiDAL(),
@@ -559,6 +570,32 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(normalizePortfolio(loaded)).toEqual(normalizePortfolio(portfolioA));
   });
 
+  contract('replaceAll', 'replaces every shared entity and leaves settings alone', async () => {
+    const { dal } = harness;
+    await dal.projects.create(clone(projectB));
+    await dal.postLaunchReviews.create(clone(postLaunchReviewB));
+    await dal.settings.set('prismos-migration-done', true);
+
+    await dal.replaceAll({
+      projects: [clone(projectA)],
+      ideas: [clone(ideaA)],
+      portfolio: clone(portfolioA),
+      gateReviews: [clone(gateReviewA)],
+      scenarios: [clone(scenarioA)],
+      postLaunchReviews: [clone(postLaunchReviewA)],
+    });
+
+    expect((await dal.projects.list()).map(normalizeProject)).toEqual([normalizeProject(projectA)]);
+    expect((await dal.ideas.list()).map(normalizeIdea)).toEqual([normalizeIdea(ideaA)]);
+    expect(normalizePortfolio(await dal.portfolio.get())).toEqual(normalizePortfolio(portfolioA));
+    expect((await dal.gateReviews.list()).map(normalizeGateReview)).toEqual([normalizeGateReview(gateReviewA)]);
+    expect((await dal.scenarios.list()).map(normalizeScenario)).toEqual([normalizeScenario(scenarioA)]);
+    expect((await dal.postLaunchReviews.list()).map(normalizePostLaunchReview)).toEqual([
+      normalizePostLaunchReview(postLaunchReviewA),
+    ]);
+    expect(await dal.settings.get('prismos-migration-done')).toBe(true);
+  });
+
   contract('settings', 'round-trips allowed settings values', async () => {
     const { dal } = harness;
 
@@ -575,7 +612,7 @@ describe('contract coverage', () => {
 
 describe('Drizzle DAL invalid rows', () => {
   it('list() drops a row the schema rejects and logs its entity, id and paths, never values', async () => {
-    const db = await createInMemoryDb();
+    const db = await createTestDb();
     const dal = createDrizzleDAL(db);
     await dal.projects.bulkCreate([clone(projectA), clone(projectB)]);
     await db
@@ -592,6 +629,31 @@ describe('Drizzle DAL invalid rows', () => {
     });
     expect(JSON.stringify(warn.mock.calls)).not.toMatch(/not-a-stage|not json/);
     warn.mockRestore();
+  });
+});
+
+describe('Drizzle DAL replaceAll', () => {
+  it('rolls back every delete and insert when one insert fails', async () => {
+    const dal = createDrizzleDAL(await createTestDb());
+    await dal.portfolio.upsert(clone(portfolioA));
+    await dal.projects.bulkCreate([clone(projectA), clone(projectB)]);
+    await dal.gateReviews.create(clone(gateReviewA));
+
+    await expect(
+      dal.replaceAll({
+        projects: [clone(projectB), clone(projectB)],
+        ideas: [clone(ideaA)],
+        portfolio: { ...clone(portfolioA), name: 'Replaced' },
+        gateReviews: [],
+        scenarios: [],
+        postLaunchReviews: [],
+      }),
+    ).rejects.toThrow();
+
+    expect((await dal.projects.list()).map((project) => project.id)).toEqual([projectA.id, projectB.id]);
+    expect((await dal.gateReviews.list()).map((review) => review.id)).toEqual([gateReviewA.id]);
+    expect(await dal.ideas.list()).toEqual([]);
+    expect((await dal.portfolio.get())?.name).toBe(portfolioA.name);
   });
 });
 
