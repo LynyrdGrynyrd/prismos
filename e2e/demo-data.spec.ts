@@ -14,6 +14,7 @@ test('a new browser opens on the specialty-materials demo, and Settings swaps se
   await page.goto('/settings');
   await page.getByRole('tab', { name: 'Data Management' }).click();
   await page.getByRole('button', { name: 'Load Specialty Materials' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Replace all data' }).click();
   await expect(page.getByText('Specialty Materials loaded')).toBeVisible();
   await page.goto('/pipeline');
   await expect(page.getByText('PCR-Ready Color Concentrate').first()).toBeVisible();

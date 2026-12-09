@@ -11,5 +11,6 @@ export async function loadCooperCaseStudies(page: Page): Promise<void> {
   await page.goto('/settings');
   await page.getByRole('tab', { name: 'Data Management' }).click();
   await page.getByRole('button', { name: 'Load Cooper Case Studies' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Replace all data' }).click();
   await expect(page.getByText('Cooper Case Studies loaded')).toBeVisible();
 }

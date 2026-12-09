@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useCallback } from 'react';
+import { useRef, useCallback, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { Download, Upload, FileSpreadsheet, Database, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -9,33 +9,10 @@ import { exportToJson, importFromJson } from '@/composition/data/import-export';
 import { exportProjectsToCsv } from '@/modules/projects/model/project-csv';
 import { importProjectsFromCsv } from '@/composition/data/csv-import';
 import { DEMO_SETS, type DemoSet } from '@/composition/demo/demo-sets';
-import { replaceAll } from '@/composition/data/replace-all';
+import { ReplaceAllDialog, type ReplaceAllRequest } from '@/composition/data/ui/ReplaceAllDialog';
 import { makeEmptyPortfolio } from '@/modules/portfolio/model/prism-portfolio';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/shared/ui/alert-dialog';
-
-/** Re-read everything replaceAll() rewrote. */
-function reloadSharedData(): void {
-  const state = useStore.getState();
-  void Promise.all([
-    state.loadPrismData(),
-    state.loadPortfolioSettings(),
-    state.loadGateReviews(),
-    state.loadScenarios(),
-    state.loadPostLaunchReviews(),
-  ]);
-}
 
 export function DataManagementTab() {
   const prismProjects = useStore((s) => s.prismProjects);
@@ -44,6 +21,7 @@ export function DataManagementTab() {
   const portfolioSettings = useStore((s) => s.portfolioSettings);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const csvFileInputRef = useRef<HTMLInputElement>(null);
+  const [request, setRequest] = useState<ReplaceAllRequest | null>(null);
 
   const handleExportJson = useCallback(() => {
     const json = exportToJson(prismProjects, prismIdeas, prismPortfolio);
@@ -75,7 +53,7 @@ export function DataManagementTab() {
       if (!file) return;
 
       const reader = new FileReader();
-      reader.onload = async (e) => {
+      reader.onload = (e) => {
         const text = e.target?.result;
         if (typeof text !== 'string') {
           toast.error('Failed to read file');
@@ -88,22 +66,20 @@ export function DataManagementTab() {
           return;
         }
 
-        try {
-          await replaceAll({
+        setRequest({
+          title: `Replace all data with ${file.name}?`,
+          confirmLabel: 'Replace all data',
+          snapshot: {
             projects: result.projects,
             ideas: result.ideas,
             portfolio: result.portfolio ?? makeEmptyPortfolio(portfolioSettings),
             gateReviews: [],
             postLaunchReviews: [],
             scenarios: [],
-          });
-        } catch (error) {
-          console.error('JSON import failed', error);
-          toast.error('Import failed.');
-          return;
-        }
-        reloadSharedData();
-        toast.success(`Imported ${result.projects.length} projects and ${result.ideas.length} ideas`);
+          },
+          done: 'Imported',
+          failed: 'Import failed.',
+        });
       };
       reader.readAsText(file);
 
@@ -118,7 +94,7 @@ export function DataManagementTab() {
       if (!file) return;
 
       const reader = new FileReader();
-      reader.onload = async (e) => {
+      reader.onload = (e) => {
         const text = e.target?.result;
         if (typeof text !== 'string') {
           toast.error('Failed to read file');
@@ -132,22 +108,20 @@ export function DataManagementTab() {
           return;
         }
 
-        try {
-          await replaceAll({
+        setRequest({
+          title: `Replace all data with ${file.name}?`,
+          confirmLabel: 'Replace all data',
+          snapshot: {
             projects,
             ideas: [],
             portfolio: makeEmptyPortfolio(portfolioSettings),
             gateReviews: [],
             postLaunchReviews: [],
             scenarios: [],
-          });
-        } catch (error) {
-          console.error('CSV import failed', error);
-          toast.error('Import failed.');
-          return;
-        }
-        reloadSharedData();
-        toast.success(`Imported ${projects.length} project${projects.length === 1 ? '' : 's'} from CSV`);
+          },
+          done: 'Imported from CSV',
+          failed: 'Import failed.',
+        });
       };
       reader.readAsText(file);
 
@@ -156,45 +130,39 @@ export function DataManagementTab() {
     [portfolioSettings, prismPortfolio],
   );
 
-  const handleLoadDemo = useCallback(async (demo: DemoSet) => {
-    try {
-      await replaceAll({
+  const handleLoadDemo = useCallback((demo: DemoSet) => {
+    setRequest({
+      title: `Replace all data with ${demo.label}?`,
+      confirmLabel: 'Replace all data',
+      snapshot: {
         projects: demo.projects,
         ideas: demo.ideas,
         portfolio: demo.portfolio,
         gateReviews: [],
         postLaunchReviews: [],
         scenarios: [],
-      });
-    } catch (error) {
-      console.error('Demo load failed', error);
-      toast.error('Failed to load demo data.');
-      return;
-    }
-    reloadSharedData();
-    toast.success(`${demo.label} loaded`);
+      },
+      done: `${demo.label} loaded`,
+      failed: 'Failed to load demo data.',
+    });
   }, []);
 
-  const handleClearAll = useCallback(async () => {
-    try {
-      await replaceAll(
-        {
-          projects: [],
-          ideas: [],
-          portfolio: makeEmptyPortfolio(portfolioSettings),
-          gateReviews: [],
-          postLaunchReviews: [],
-          scenarios: [],
-        },
-        { forgetBrowserData: true },
-      );
-    } catch (error) {
-      console.error('Clear-all failed', error);
-      toast.error('Failed to clear portfolio data.');
-      return;
-    }
-    reloadSharedData();
-    toast.success('All portfolio data cleared');
+  const handleClearAll = useCallback(() => {
+    setRequest({
+      title: 'Clear all portfolio data?',
+      confirmLabel: 'Yes, clear everything',
+      snapshot: {
+        projects: [],
+        ideas: [],
+        portfolio: makeEmptyPortfolio(portfolioSettings),
+        gateReviews: [],
+        postLaunchReviews: [],
+        scenarios: [],
+      },
+      options: { forgetBrowserData: true },
+      done: 'All portfolio data cleared',
+      failed: 'Failed to clear portfolio data.',
+    });
   }, [portfolioSettings]);
 
   return (
@@ -296,31 +264,14 @@ export function DataManagementTab() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="destructive" data-testid="clear-all-btn">
-                <Trash2 className="mr-2 h-4 w-4" />
-                Clear All Data
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Clear all data?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This will permanently delete all projects, ideas, and portfolio data from
-                  this browser. This action cannot be undone.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handleClearAll}>
-                  Yes, clear everything
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          <Button variant="destructive" onClick={handleClearAll} data-testid="clear-all-btn">
+            <Trash2 className="mr-2 h-4 w-4" />
+            Clear All Data
+          </Button>
         </CardContent>
       </Card>
+
+      <ReplaceAllDialog request={request} onClose={() => setRequest(null)} />
     </div>
   );
 }

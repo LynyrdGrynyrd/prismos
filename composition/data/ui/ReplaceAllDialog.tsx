@@ -1,0 +1,138 @@
+'use client';
+
+import { toast } from 'sonner';
+import { useShallow } from 'zustand/shallow';
+import { useStore } from '@/composition/store';
+import { replaceAll, type ReplaceAllOptions } from '@/composition/data/replace-all';
+import type { ReplaceAllSnapshot } from '@/composition/data/replace-all-snapshot';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/shared/ui/alert-dialog';
+
+/** One replacement, waiting for the user to confirm it. */
+export interface ReplaceAllRequest {
+  /** Names the action and its source: "Replace all data with portfolio.json?" */
+  title: string;
+  confirmLabel: string;
+  snapshot: ReplaceAllSnapshot;
+  options?: ReplaceAllOptions;
+  /** Success toast, before the counts: "Cooper Case Studies loaded". */
+  done: string;
+  failed: string;
+}
+
+const ENTITIES = [
+  { key: 'projects', label: 'Projects', one: 'project', many: 'projects' },
+  { key: 'ideas', label: 'Ideas', one: 'idea', many: 'ideas' },
+  { key: 'gateReviews', label: 'Gate reviews', one: 'gate review', many: 'gate reviews' },
+  { key: 'postLaunchReviews', label: 'Post-launch reviews', one: 'post-launch review', many: 'post-launch reviews' },
+  { key: 'scenarios', label: 'Scenarios', one: 'scenario', many: 'scenarios' },
+] as const;
+
+type Counts = Record<(typeof ENTITIES)[number]['key'], number>;
+
+/**
+ * Replaces all shared data, reloads the store from the DAL and toasts the counts. The dialog
+ * calls it on confirm; Explore Demo Data calls it directly when there is nothing to lose.
+ * Resolves false after a failure, which it has already reported.
+ */
+export async function applyReplaceAll(request: ReplaceAllRequest): Promise<boolean> {
+  try {
+    await replaceAll(request.snapshot, request.options);
+  } catch (error) {
+    console.error(request.failed, error);
+    toast.error(request.failed);
+    return false;
+  }
+  const state = useStore.getState();
+  await Promise.all([
+    state.loadPrismData(),
+    state.loadPortfolioSettings(),
+    state.loadGateReviews(),
+    state.loadScenarios(),
+    state.loadPostLaunchReviews(),
+  ]);
+  const counts = ENTITIES.filter(({ key }) => request.snapshot[key].length > 0).map(
+    ({ key, one, many }) => `${request.snapshot[key].length} ${request.snapshot[key].length === 1 ? one : many}`,
+  );
+  toast.success(counts.length > 0 ? `${request.done}: ${counts.join(', ')}` : request.done);
+  return true;
+}
+
+/** Asks before any replacement of all shared data. Cancel has the focus. */
+export function ReplaceAllDialog({
+  request,
+  onClose,
+  onApplied,
+}: {
+  request: ReplaceAllRequest | null;
+  onClose: () => void;
+  onApplied?: () => void;
+}) {
+  return (
+    <AlertDialog open={request !== null} onOpenChange={(open) => !open && onClose()}>
+      {request && (
+        <ReplaceAllDialogContent
+          request={request}
+          onConfirm={() => void applyReplaceAll(request).then((applied) => applied && onApplied?.())}
+        />
+      )}
+    </AlertDialog>
+  );
+}
+
+/** Reads the store only while the dialog is open. */
+function ReplaceAllDialogContent({ request, onConfirm }: { request: ReplaceAllRequest; onConfirm: () => void }) {
+  const current = useStore(
+    useShallow(
+      (s): Counts => ({
+        projects: s.prismProjects.length,
+        ideas: s.prismIdeas.length,
+        gateReviews: s.gateReviews.length,
+        postLaunchReviews: s.postLaunchReviews.length,
+        scenarios: s.scenarios.length,
+      }),
+    ),
+  );
+
+  return (
+    <AlertDialogContent>
+      <AlertDialogHeader>
+        <AlertDialogTitle>{request.title}</AlertDialogTitle>
+        <AlertDialogDescription asChild>
+          <table className="w-full text-left tabular-nums">
+            <thead>
+              <tr>
+                <th scope="col" className="font-medium">
+                  <span className="sr-only">Record</span>
+                </th>
+                <th scope="col" className="text-right font-medium">Removed</th>
+                <th scope="col" className="text-right font-medium">Added</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ENTITIES.map(({ key, label }) => (
+                <tr key={key}>
+                  <th scope="row" className="font-normal">{label}</th>
+                  <td className="text-right">{current[key]}</td>
+                  <td className="text-right">{request.snapshot[key].length}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </AlertDialogDescription>
+      </AlertDialogHeader>
+      <AlertDialogFooter>
+        <AlertDialogCancel>Cancel</AlertDialogCancel>
+        <AlertDialogAction onClick={onConfirm}>{request.confirmLabel}</AlertDialogAction>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  );
+}

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -20,6 +20,9 @@ vi.mock('@/composition/store', () => {
   const state = {
     prismProjects: [],
     prismIdeas: [],
+    gateReviews: [],
+    postLaunchReviews: [],
+    scenarios: [],
     prismPortfolio: null,
     portfolioSettings: {
       defaultDiscountRate: 0.05,
@@ -138,10 +141,11 @@ describe('SettingsTabs', () => {
 
     await user.click(screen.getByText('Data Management'));
     await user.click(screen.getByRole('button', { name }));
+    await user.click(screen.getByRole('button', { name: 'Replace all data' }));
 
     expect(mockReplaceAll).toHaveBeenCalledTimes(1);
     expect(mockReplaceAll.mock.calls[0]?.[0]).toMatchObject({ portfolio: { id: portfolioId } });
-    expect(mockLoadPrismData).toHaveBeenCalled();
+    await waitFor(() => expect(mockLoadPrismData).toHaveBeenCalled());
   });
 
   it('replaces shared data and reloads when clearing data', async () => {
@@ -156,6 +160,6 @@ describe('SettingsTabs', () => {
       expect.objectContaining({ projects: [], ideas: [], gateReviews: [], postLaunchReviews: [], scenarios: [] }),
       { forgetBrowserData: true },
     );
-    expect(mockLoadPrismData).toHaveBeenCalled();
+    await waitFor(() => expect(mockLoadPrismData).toHaveBeenCalled());
   });
 });

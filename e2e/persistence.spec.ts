@@ -47,11 +47,29 @@ test.describe('Persistence', () => {
   test('Start Fresh stays empty after a reload', async ({ page }) => {
     await page.goto('/dashboard');
     await page.getByRole('button', { name: 'Start Fresh' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Start fresh' }).click();
     await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeHidden();
 
     await page.reload();
     await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeHidden();
     expect(await storedProjects(page)).toEqual([]);
+  });
+
+  test('Start Fresh asks first, and Explore Demo Data brings the demo back', async ({ page }) => {
+    await page.goto('/dashboard');
+    await page.getByRole('button', { name: 'Start Fresh' }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog.getByRole('heading', { name: 'Start fresh with an empty portfolio?' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await dialog.getByRole('button', { name: 'Start fresh' }).click();
+    await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeHidden();
+    expect(await storedProjects(page)).toEqual([]);
+
+    await page.getByRole('button', { name: 'Explore Demo Data' }).click();
+
+    await expect(page.getByText('Exploring sample data: Specialty Materials.')).toBeVisible();
+    await expect(page.getByRole('alertdialog')).toBeHidden();
+    expect(await storedProjects(page)).toHaveLength(10);
   });
 
   // NovaBind is stored at the business-case stage, gate 2.

@@ -1,10 +1,10 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Download, Info, Plus, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
-import { replaceAll } from '@/composition/data/replace-all';
+import { ReplaceAllDialog, type ReplaceAllRequest } from '@/composition/data/ui/ReplaceAllDialog';
 import { makeEmptyPortfolio } from '@/modules/portfolio/model/prism-portfolio';
 import { findDemoSet } from '@/composition/demo/demo-sets';
 import { importFromJson } from '@/composition/data/import-export';
@@ -19,31 +19,29 @@ export function DemoDataBanner() {
   const prismPortfolio = useStore((s) => s.prismPortfolio);
   const portfolioSettings = useStore((s) => s.portfolioSettings);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [request, setRequest] = useState<ReplaceAllRequest | null>(null);
 
   const demo = prismPortfolio ? findDemoSet(prismPortfolio.id) : undefined;
   if (!prismPortfolio || !demo) {
     return null;
   }
 
-  async function handleStartFresh(): Promise<void> {
-    try {
-      await replaceAll(
-        {
-          projects: [],
-          ideas: [],
-          portfolio: makeEmptyPortfolio(portfolioSettings),
-          gateReviews: [],
-          postLaunchReviews: [],
-          scenarios: [],
-        },
-        { forgetBrowserData: true },
-      );
-    } catch (error) {
-      console.error('Start fresh failed', error);
-      toast.error('Failed to clear the demo data.');
-      return;
-    }
-    window.location.reload();
+  function handleStartFresh(): void {
+    setRequest({
+      title: 'Start fresh with an empty portfolio?',
+      confirmLabel: 'Start fresh',
+      snapshot: {
+        projects: [],
+        ideas: [],
+        portfolio: makeEmptyPortfolio(portfolioSettings),
+        gateReviews: [],
+        postLaunchReviews: [],
+        scenarios: [],
+      },
+      options: { forgetBrowserData: true },
+      done: 'Started fresh',
+      failed: 'Failed to clear the demo data.',
+    });
   }
 
   function handleImportFile(e: React.ChangeEvent<HTMLInputElement>): void {
@@ -53,7 +51,7 @@ export function DemoDataBanner() {
     const isCsv = file.name.toLowerCase().endsWith('.csv');
 
     const reader = new FileReader();
-    reader.onload = async (event) => {
+    reader.onload = (event) => {
       const text = event.target?.result;
       if (typeof text !== 'string') {
         toast.error('Could not read file.');
@@ -67,22 +65,20 @@ export function DemoDataBanner() {
           toast.error('No valid projects found in CSV. Check that the "name" column is filled.');
           return;
         }
-        try {
-          await replaceAll({
+        setRequest({
+          title: `Replace all data with ${file.name}?`,
+          confirmLabel: 'Replace all data',
+          snapshot: {
             projects,
             ideas: [],
             portfolio: makeEmptyPortfolio(portfolioSettings),
             gateReviews: [],
             postLaunchReviews: [],
             scenarios: [],
-          });
-        } catch (error) {
-          console.error('CSV import failed', error);
-          toast.error('Import failed.');
-          return;
-        }
-        toast.success(`Imported ${projects.length} project${projects.length === 1 ? '' : 's'} from CSV`);
-        window.location.reload();
+          },
+          done: 'Imported from CSV',
+          failed: 'Import failed.',
+        });
         return;
       }
 
@@ -92,21 +88,20 @@ export function DemoDataBanner() {
         return;
       }
 
-      try {
-        await replaceAll({
+      setRequest({
+        title: `Replace all data with ${file.name}?`,
+        confirmLabel: 'Replace all data',
+        snapshot: {
           projects: data.projects,
           ideas: data.ideas,
           portfolio: data.portfolio ?? makeEmptyPortfolio(portfolioSettings),
           gateReviews: [],
           postLaunchReviews: [],
           scenarios: [],
-        });
-      } catch (error) {
-        console.error('JSON import failed', error);
-        toast.error('Import failed.');
-        return;
-      }
-      window.location.reload();
+        },
+        done: 'Imported',
+        failed: 'Import failed.',
+      });
     };
     reader.readAsText(file);
 
@@ -161,6 +156,7 @@ export function DemoDataBanner() {
           onChange={handleImportFile}
         />
       </div>
+      <ReplaceAllDialog request={request} onClose={() => setRequest(null)} />
     </div>
   );
 }

@@ -43,7 +43,7 @@ const PortfolioBubbleChart = dynamic(
  * PrismOS portfolio dashboard — composed view with KPIs, charts, and demo banner.
  * All data flows from the Zustand store (prismProjects, prismIdeas, prismPortfolio).
  */
-export function PrismDashboard({ banner }: { banner?: ReactNode }) {
+export function PrismDashboard({ banner, exploreDemo }: { banner?: ReactNode; exploreDemo?: ReactNode }) {
   const {
     tourCompleted,
     prismProjects,
@@ -79,7 +79,7 @@ export function PrismDashboard({ banner }: { banner?: ReactNode }) {
     <div className="space-y-6">
       {!tourCompleted && (
         <SectionErrorBoundary fallbackLabel="Welcome Actions">
-          <EmptyStateActions />
+          <EmptyStateActions exploreDemo={exploreDemo} />
         </SectionErrorBoundary>
       )}
 
