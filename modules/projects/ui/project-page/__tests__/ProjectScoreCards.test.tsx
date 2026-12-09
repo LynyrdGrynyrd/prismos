@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { axe } from 'vitest-axe';
 import { describe, expect, it } from 'vitest';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
@@ -36,6 +36,40 @@ describe('ProjectScoreCards', () => {
     expect(screen.getByText('—')).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/\d%/);
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('ranks top strengths by weighted impact, not raw score', async () => {
+    const calculations: PrismCalculations = {
+      ...COMPLETE,
+      mainScores: { PA: 7, MA: 5, LMS: 5, LTS: 5, CNL: 5, TF: 9, EF: 10 },
+      totalScore: 60.8,
+    };
+    const { container } = render(<ProjectScoreCards project={makeProject({ prismEvaluations: [evaluation('eval-1', calculations)] })} />);
+
+    const strengths = within(screen.getByRole('list', { name: 'Top strengths' })).getAllByRole('listitem');
+    expect(strengths.map((row) => row.textContent)).toEqual([
+      'Product Advantage+5.6',
+      'Technical Feasibility+3.2',
+      'Environmental Factors+2.0',
+    ]);
+    expect(screen.getByText('Biggest weakness').nextElementSibling).toHaveTextContent('None');
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('names the biggest weakness with its signed impact', () => {
+    const calculations: PrismCalculations = { ...COMPLETE, mainScores: { ...COMPLETE.mainScores, TF: 3 } };
+    render(<ProjectScoreCards project={makeProject({ prismEvaluations: [evaluation('eval-1', calculations)] })} />);
+
+    const weakness = within(screen.getByRole('list', { name: 'Biggest weakness' })).getByRole('listitem');
+    expect(weakness).toHaveTextContent('Technical Feasibility-1.6');
+  });
+
+  it('shows no strengths for a partial scorecard', () => {
+    const partial: PrismCalculations = { mainScores: { PA: 9 }, scoredCriteria: 1, totalScore: null, ps: null, psModel: 'lookup' };
+    render(<ProjectScoreCards project={makeProject({ prismEvaluations: [evaluation('eval-1', partial)] })} />);
+
+    expect(screen.queryByText('Top strengths')).not.toBeInTheDocument();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
   it('shows the last evaluation, the one the scoring page edits', () => {

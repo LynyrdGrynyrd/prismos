@@ -106,4 +106,14 @@ test.describe('PRISM scoring', () => {
     await expect(page.getByText('60.0', { exact: true })).toBeVisible();
     await expect(psCard(page)).toContainText('49%');
   });
+
+  test('the project card ranks strengths by weighted impact', async ({ page }) => {
+    await page.goto('/pipeline/proj-hffr-pa6');
+    await expect(page.getByRole('list', { name: 'Top strengths' }).getByRole('listitem')).toHaveText([
+      'Product Advantage+7.5',
+      'Customer Need Level+4.7',
+      'Market Attractiveness+4.2',
+    ]);
+    await expect(page.getByText('Biggest weakness').locator('xpath=following-sibling::*[1]')).toHaveText('None');
+  });
 });

@@ -458,7 +458,9 @@ export function calculateGroupStats(
 /**
  * Impact contribution of a criterion to the total PRISM score.
  *
- * Formula: Impact = (criterionScore - 5) × criterionWeight
+ * Formula: Impact = (criterionScore - 5) × criterionWeight. PrismOS convention:
+ * Cooper's Figure 2 shows a strengths/weaknesses profile, but no source gives this
+ * formula. Impacts sum to total − 50.
  *
  * A score of 5 is the neutral midpoint on the 0-10 scale.
  * Positive impact → criterion is a strength (score > 5).
@@ -488,7 +490,9 @@ export interface CriterionImpact {
  * Every criterion's impact, highest first, with the biggest strengths (all
  * criteria tied at the top positive impact) and biggest weaknesses (tied at the
  * bottom negative impact). An unscored criterion counts as 0. Impact is rounded
- * to 2 places, so near-equal impacts tie as they read.
+ * to 2 places, so near-equal impacts tie as they read. Every strengths surface
+ * (project card, one-pager, ImpactChart) ranks with this; the impact formula is a
+ * PrismOS convention (see calculateImpact).
  *
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4). Figure 2.
  */

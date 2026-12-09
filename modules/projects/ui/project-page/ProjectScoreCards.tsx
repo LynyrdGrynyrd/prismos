@@ -1,23 +1,36 @@
 'use client';
 
+import { useId } from 'react';
 import { TrendingDown, TrendingUp } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { formatCurrencyShort } from '@/shared/lib/format-utils';
-import { PRISM_CRITERIA } from '@/modules/prism/model';
+import { rankCriteriaByImpact, type CriterionImpact } from '@/modules/prism/model';
 import { currentEvaluation, isPrismComplete } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 
+const SIGNED = new Intl.NumberFormat('en-US', {
+  signDisplay: 'exceptZero',
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+function impactRow(row: CriterionImpact) {
+  return (
+    <li key={row.id} className="flex items-center justify-between">
+      <span className="text-muted-foreground">{row.name}</span>
+      <span className="font-semibold tabular-nums">{SIGNED.format(row.impact)}</span>
+    </li>
+  );
+}
+
 /** PRISM score, Ps and ECV from the latest evaluation; nothing before the first one. */
 export function ProjectScoreCards({ project }: { project: PrismProject }) {
+  const id = useId();
   const calculations = currentEvaluation(project)?.calculations;
   if (!calculations) return null;
   const complete = isPrismComplete(calculations) ? calculations : null;
-
-  const top3Scores = complete
-    ? Object.entries(complete.mainScores)
-        .sort(([, a], [, b]) => b - a)
-        .slice(0, 3)
-    : [];
+  const impact = complete ? rankCriteriaByImpact(complete.mainScores) : null;
+  const strengths = impact ? impact.rows.filter((row) => row.impact > 0).slice(0, 3) : [];
 
   return (
     <div className="grid gap-4 md:grid-cols-3">
@@ -38,18 +51,20 @@ export function ProjectScoreCards({ project }: { project: PrismProject }) {
           ) : (
             <p className="text-2xl font-bold text-muted-foreground">{calculations.scoredCriteria} of 7 scored</p>
           )}
-          {top3Scores.length > 0 && (
-            <div className="mt-3 space-y-1">
-              <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Top Strengths</p>
-              {top3Scores.map(([key, val]) => {
-                const criterion = PRISM_CRITERIA.find(c => c.id === key);
-                return (
-                  <div key={key} className="flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">{criterion?.name ?? key}</span>
-                    <span className="font-semibold tabular-nums">{(val as number).toFixed(1)}</span>
-                  </div>
-                );
-              })}
+          {impact && (
+            <div className="mt-3 flex flex-col gap-1 text-xs">
+              <p id={`${id}-strengths`} className="text-muted-foreground">Top strengths</p>
+              {strengths.length > 0 ? (
+                <ul aria-labelledby={`${id}-strengths`} className="flex flex-col gap-1">{strengths.map(impactRow)}</ul>
+              ) : (
+                <p>None</p>
+              )}
+              <p id={`${id}-weakness`} className="mt-2 text-muted-foreground">Biggest weakness</p>
+              {impact.weaknesses.length > 0 ? (
+                <ul aria-labelledby={`${id}-weakness`} className="flex flex-col gap-1">{impact.weaknesses.map(impactRow)}</ul>
+              ) : (
+                <p>None</p>
+              )}
             </div>
           )}
         </CardContent>
