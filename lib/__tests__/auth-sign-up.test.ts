@@ -31,9 +31,9 @@ afterAll(async () => {
 const body = (email: string) => ({ name: email, email, password: 'correct-horse-battery-9' });
 
 describe('sign-up in DB mode', () => {
-  it('creates the first account', async () => {
+  it('makes the first account a director', async () => {
     const result = await auth.api.signUpEmail({ body: body('first@example.test') });
-    expect(result.user.email).toBe('first@example.test');
+    expect(result.user).toMatchObject({ email: 'first@example.test', role: 'director' });
   });
 
   it('refuses every account after the first', async () => {

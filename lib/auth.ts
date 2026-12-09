@@ -21,12 +21,14 @@ export const auth = db
         user: {
           create: {
             // Invites are not built (the invites route answers 501), so only the first account may
-            // sign up. The check is here, not in the form, because anyone can POST to the endpoint.
-            before: async () => {
+            // sign up, and it becomes the director who runs the deployment. The check is here, not
+            // in the form, because anyone can POST to the endpoint.
+            before: async (newUser) => {
               const [row] = await db.select({ n: count() }).from(user);
               if (!row || row.n > 0) {
                 throw new APIError('FORBIDDEN', { message: 'Sign-up is closed.' });
               }
+              return { data: { ...newUser, role: 'director' } };
             },
           },
         },
