@@ -1,8 +1,11 @@
 import { betterAuth } from 'better-auth';
+import { APIError } from 'better-auth/api';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { twoFactor } from 'better-auth/plugins/two-factor';
 import { passkey } from '@better-auth/passkey';
+import { count } from 'drizzle-orm';
 import { getDb } from '@/db/client';
+import { user } from '@/db/schema';
 
 const db = getDb();
 
@@ -14,6 +17,20 @@ export const auth = db
       baseURL: process.env.BETTER_AUTH_URL!,
       database: drizzleAdapter(db, { provider: 'sqlite' }),
       emailAndPassword: { enabled: true },
+      databaseHooks: {
+        user: {
+          create: {
+            // Invites are not built (the invites route answers 501), so only the first account may
+            // sign up. The check is here, not in the form, because anyone can POST to the endpoint.
+            before: async () => {
+              const [row] = await db.select({ n: count() }).from(user);
+              if (!row || row.n > 0) {
+                throw new APIError('FORBIDDEN', { message: 'Sign-up is closed.' });
+              }
+            },
+          },
+        },
+      },
       user: {
         additionalFields: {
           role: {
