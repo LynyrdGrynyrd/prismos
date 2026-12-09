@@ -7,6 +7,7 @@ import {
   XAxis,
   YAxis,
   Tooltip,
+  ReferenceLine,
   ResponsiveContainer,
   useXAxisScale,
 } from 'recharts';
@@ -30,6 +31,7 @@ interface BarRow extends ChartRow {
 
 /** Gaps this small (percentage points) count as on target. */
 const ON_TARGET = 5;
+const TICK_STEP = 25;
 
 /**
  * One bucket: the actual bar, a tick at the target, and the actual share past
@@ -127,6 +129,10 @@ export function StrategicBucketsChart({ data: providedData, projects, buckets }:
     ? `${data[worst]?.name} Is ${Math.round(Math.abs(worstGap))} Points ${worstGap > 0 ? 'Over' : 'Under'} Target`
     : `Every Bucket Is Within ${ON_TARGET} Points of Target`;
   const countBasis = data.reduce((s, d) => s + d.ecv, 0) === 0;
+  // Round 25-point ticks. A bucket whose projects sum to a negative ECV has a negative share.
+  const first = Math.floor(Math.min(0, ...data.map((d) => d.actual)) / TICK_STEP) * TICK_STEP;
+  const last = Math.ceil(Math.max(100, ...data.map((d) => Math.max(d.actual, d.target))) / TICK_STEP) * TICK_STEP;
+  const ticks = Array.from({ length: (last - first) / TICK_STEP + 1 }, (_, i) => first + i * TICK_STEP);
 
   return (
     <ChartFrame
@@ -153,11 +159,13 @@ export function StrategicBucketsChart({ data: providedData, projects, buckets }:
         <BarChart data={rows} layout="vertical" margin={{ top: 18, right: 48, bottom: 4, left: 8 }}>
           <XAxis
             type="number"
-            domain={[(min: number) => Math.min(0, min), (max: number) => Math.max(100, max)]}
+            domain={[first, last]}
+            ticks={ticks}
             tickFormatter={(v: number) => `${v}%`}
             stroke="var(--viz-axis)"
             tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)' }}
           />
+          {first < 0 && <ReferenceLine x={0} stroke="var(--viz-axis)" />}
           <YAxis
             type="category"
             dataKey="name"

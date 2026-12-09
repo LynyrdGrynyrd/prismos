@@ -13,16 +13,24 @@ vi.mock('recharts', async () => {
   const React = await import('react');
   return {
     ResponsiveContainer: ({ children }: { children: ReactNode }) => React.createElement('div', null, children),
-    BarChart: ({ data }: { data: { name: string; fill: string }[] }) =>
+    BarChart: ({ data, children }: { data: { name: string; fill: string }[]; children: ReactNode }) =>
       React.createElement(
-        'ul',
-        { 'aria-label': 'bars' },
-        data.map((d) => React.createElement('li', { key: d.name }, `${d.name}|${d.fill}`)),
+        React.Fragment,
+        null,
+        React.createElement(
+          'ul',
+          { 'aria-label': 'bars' },
+          data.map((d) => React.createElement('li', { key: d.name }, `${d.name}|${d.fill}`)),
+        ),
+        children,
       ),
     Bar: () => null,
     Rectangle: () => null,
     Tooltip: () => null,
-    XAxis: () => null,
+    // The x-axis prints its ticks.
+    XAxis: ({ ticks }: { ticks?: number[] }) =>
+      React.createElement('p', { 'data-testid': 'x-ticks' }, (ticks ?? []).join(',')),
+    ReferenceLine: ({ x }: { x: number }) => React.createElement('p', { 'data-testid': 'zero-line' }, String(x)),
     YAxis: () => null,
     useXAxisScale: () => undefined,
   };
@@ -52,6 +60,20 @@ describe('StrategicBucketsChart', () => {
       'Adjacent|var(--viz-context)',
       'Transformational|var(--viz-context)',
     ]);
+  });
+
+  it('ticks every 25 points from 0%', () => {
+    render(<StrategicBucketsChart data={rows} />);
+
+    expect(screen.getByTestId('x-ticks')).toHaveTextContent(/^0,25,50,75,100$/);
+    expect(screen.queryByTestId('zero-line')).toBeNull();
+  });
+
+  it('extends round ticks below 0% and draws the zero line for a negative share', () => {
+    render(<StrategicBucketsChart data={[...rows, { name: 'Radical', target: 5, actual: -4, ecv: -800_000 }]} />);
+
+    expect(screen.getByTestId('x-ticks')).toHaveTextContent(/^-25,0,25,50,75,100$/);
+    expect(screen.getByTestId('zero-line')).toHaveTextContent('0');
   });
 
   it('says so when every bucket is within 5 points', () => {
