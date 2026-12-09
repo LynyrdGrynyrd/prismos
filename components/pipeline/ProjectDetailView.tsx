@@ -45,7 +45,8 @@ import { ProjectStatusActions } from './ProjectStatusActions';
 import { TeamMemberEditor } from './TeamMemberEditor';
 import { useStore } from '@/store';
 import { labelize, formatCurrencyShort } from '@/lib/format-utils';
-import { getGateForStage, getStageLabel } from '@/lib/stage-gate-linker';
+import { getStageLabel } from '@/lib/stage-gate-linker';
+import { nextGateNumber } from '@/lib/project-lifecycle';
 import type { PrismProjectStatus, StageGateStage, PrismTeamMember, InnovationType, ProcessVariant, TrackType } from '@/types/prism-project';
 import { StageGateStageSchema, InnovationTypeSchema, ProcessVariantSchema, TrackTypeSchema } from '@/types/prism-project';
 import { ProjectCanvas } from '@/components/prism/ProjectCanvas';
@@ -270,8 +271,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
   const watchedTeamMembers = form.watch('teamMembers');
   const watchedStatus = form.watch('status');
   const watchedKilledAt = form.watch('killedAt');
-  // The stored gate stands until the stage changes; only a new stage implies a new gate.
-  const draftGateNumber = watchedStage === project.stage ? project.gateNumber : getGateForStage(watchedStage);
+  const draftGateNumber = nextGateNumber(project, watchedStage);
 
   function applyDraftStatusPatch(patch: Partial<Parameters<typeof updatePrismProject>[1]>) {
     if (patch.stage !== undefined) {
@@ -301,15 +301,11 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       sponsor: values.sponsor,
       lead: values.lead,
       teamMembers: values.teamMembers,
-      gateNumber: draftGateNumber,
       nextGateDate: values.nextGateDate || undefined,
       targetLaunchDate: values.targetLaunchDate || undefined,
       killedAt: values.killedAt || undefined,
       completedAt: values.completedAt || undefined,
     };
-    if (values.stage !== project.stage) {
-      (patch as Record<string, unknown>).stageChangedAt = new Date().toISOString();
-    }
     updatePrismProject(project.id, patch);
     setIsEditing(false);
     toast.success('Project updated');

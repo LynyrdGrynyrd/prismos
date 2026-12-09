@@ -1,5 +1,7 @@
-import { current, isDraft } from 'immer';
+import { current, produce, type Draft } from 'immer';
 import { toast } from 'sonner';
+import type { StoreApi } from 'zustand';
+import { settleProject } from '@/lib/project-lifecycle';
 import type { PrismProject } from '@/types/prism-project';
 import type { AppStore } from './index';
 import type { DataAccessLayer } from '@/lib/dal';
@@ -37,21 +39,46 @@ export function persist(write: (dal: DataAccessLayer) => Promise<unknown>): void
   write(dal).catch(dalWriteError);
 }
 
-export function finalizePrismProjectUpdate(
+/**
+ * Change one stored project from inside a slice's Immer producer: apply `edit`,
+ * then settle the project (stage moves gate, financials re-derived, updatedAt
+ * stamped; see lib/project-lifecycle.ts). Returns the project to save, or
+ * undefined when it is missing or the edit changed nothing.
+ */
+export function editProject(
   state: AppStore,
   projectId: string,
-  missingMessage?: string,
+  edit: (project: Draft<PrismProject>) => void,
 ): PrismProject | undefined {
-  const project = state.prismProjects.find((candidate) => candidate.id === projectId);
-  if (!project) {
-    if (missingMessage) {
-      console.error(missingMessage);
-    }
+  const index = state.prismProjects.findIndex((candidate) => candidate.id === projectId);
+  if (index === -1) {
+    console.error(`[prism-project-write] project ${projectId} not found`);
     return undefined;
   }
 
-  project.updatedAt = new Date().toISOString();
-  return snapshotValue(project);
+  const before = current(state.prismProjects[index]!);
+  // The block body drops whatever `edit` returns: Immer rejects a producer that returns a value.
+  const edited = produce(before, (draft) => { edit(draft); });
+  if (edited === before) return undefined;
+
+  const settled = settleProject(edited, before, new Date().toISOString());
+  state.prismProjects[index] = settled;
+  return settled;
+}
+
+/** Change one stored project (see `editProject`) and queue its save. */
+export function updateProject(
+  set: StoreApi<AppStore>['setState'],
+  projectId: string,
+  edit: (project: Draft<PrismProject>, state: AppStore) => void,
+): void {
+  let saved: PrismProject | undefined;
+  set(
+    produce((state: AppStore) => {
+      saved = editProject(state, projectId, (project) => edit(project, state));
+    }),
+  );
+  persistPrismProjectUpdate(projectId, saved, dalWriteError);
 }
 
 export function persistPrismProjectUpdate(
@@ -136,12 +163,4 @@ function ensureFlushListenersRegistered(): void {
   }
 
   flushListenersRegistered = true;
-}
-
-function snapshotValue<T>(value: T): T {
-  if (isDraft(value)) {
-    return current(value);
-  }
-
-  return structuredClone(value);
 }

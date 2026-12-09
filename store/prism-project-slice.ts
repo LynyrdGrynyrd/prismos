@@ -21,13 +21,7 @@ import type { Portfolio } from '@/types/prism-portfolio';
 import { DEMO_PROJECTS, DEMO_IDEAS, DEMO_PORTFOLIO } from '@/data/demo-portfolio';
 import type { AppStore } from './index';
 import { getDAL } from './dal-provider';
-import {
-  cancelQueuedPrismProjectWrite,
-  dalWriteError,
-  finalizePrismProjectUpdate,
-  persist,
-  persistPrismProjectUpdate,
-} from './prism-project-write';
+import { cancelQueuedPrismProjectWrite, persist, updateProject } from './prism-project-write';
 
 function withDerivedFinancials(project: PrismProject): PrismProject {
   return { ...project, financials: calculateAllFinancials(project.financials, project.gateNumber) };
@@ -142,32 +136,10 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
     persist((dal) => dal.projects.create(withCalcs));
   },
 
-  updatePrismProject: (id, patch) => {
-    let updatedProject: PrismProject | undefined;
-    set(
-      produce((state: AppStore) => {
-        const project = state.prismProjects.find((candidate) => candidate.id === id);
-        if (!project) {
-          console.error(`[prism-project-slice] updatePrismProject: project ${id} not found`);
-          return;
-        }
-
-        Object.assign(project, patch);
-
-        // Re-run financial calculation if any financial or gate field changed
-        if (patch.financials !== undefined || patch.gateNumber !== undefined) {
-          project.financials = calculateAllFinancials(project.financials, project.gateNumber);
-        }
-
-        updatedProject = finalizePrismProjectUpdate(
-          state,
-          id,
-          `[prism-project-slice] updatePrismProject: project ${id} not found`,
-        );
-      }),
-    );
-    persistPrismProjectUpdate(id, updatedProject, dalWriteError);
-  },
+  updatePrismProject: (id, patch) =>
+    updateProject(set, id, (project) => {
+      Object.assign(project, patch);
+    }),
 
   deletePrismProject: (id) => {
     set(

@@ -14,24 +14,9 @@ import type { StateCreator } from 'zustand';
 import type { PostLaunchReview } from '@/types/post-launch-review';
 import type { AppStore } from './index';
 import { getDAL } from './dal-provider';
-import { dalWriteError, finalizePrismProjectUpdate, persist, persistPrismProjectUpdate } from './prism-project-write';
+import { dalWriteError, editProject, persist, persistPrismProjectUpdate } from './prism-project-write';
 
 let postLaunchReviewLoadPromise: Promise<void> | null = null;
-
-function syncPostLaunchProjectState(
-  state: AppStore,
-  projectId: string,
-  mutate: (project: AppStore['prismProjects'][number]) => void,
-) {
-  const project = state.prismProjects.find((candidate) => candidate.id === projectId);
-  if (!project) {
-    console.error(`[post-launch-review-slice] project ${projectId} not found`);
-    return undefined;
-  }
-
-  mutate(project);
-  return finalizePrismProjectUpdate(state, projectId);
-}
 
 // ---------------------------------------------------------------------------
 // Slice interface
@@ -95,7 +80,7 @@ export const createPostLaunchReviewSlice: StateCreator<AppStore, [], [], PostLau
       produce((state: AppStore) => {
         state.postLaunchReviews.push(newReview);
 
-        updatedProject = syncPostLaunchProjectState(state, review.projectId, (project) => {
+        updatedProject = editProject(state, review.projectId, (project) => {
           project.postLaunchReviewComplete = true;
           project.hitRateMet = review.metFinancialObjectives;
         });
@@ -125,7 +110,7 @@ export const createPostLaunchReviewSlice: StateCreator<AppStore, [], [], PostLau
 
         // If metFinancialObjectives was updated, propagate to the parent project
         if (patch.metFinancialObjectives !== undefined) {
-          updatedProject = syncPostLaunchProjectState(state, record.projectId, (project) => {
+          updatedProject = editProject(state, record.projectId, (project) => {
             project.hitRateMet = patch.metFinancialObjectives;
           });
         }
@@ -153,7 +138,7 @@ export const createPostLaunchReviewSlice: StateCreator<AppStore, [], [], PostLau
           deletedProjectId = review.projectId;
           const remainingForProject = state.postLaunchReviews.filter((r) => r.projectId === review.projectId);
           if (remainingForProject.length === 0) {
-            updatedProject = syncPostLaunchProjectState(state, review.projectId, (project) => {
+            updatedProject = editProject(state, review.projectId, (project) => {
               project.postLaunchReviewComplete = false;
               project.hitRateMet = undefined;
             });

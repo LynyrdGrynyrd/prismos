@@ -109,12 +109,11 @@ describe('ProjectDetailView', () => {
       expect.objectContaining({
         status: 'on-hold',
         stage: 'development',
-        gateNumber: 3,
       }),
     );
   });
 
-  it('keeps the saved gate when the stage is unchanged', async () => {
+  it('shows the saved gate and leaves the gate to the store when the stage is unchanged', async () => {
     useStore.setState({
       prismProjects: [{ ...BASE_PROJECT, stage: 'business-case', gateNumber: 2 }],
     });
@@ -127,10 +126,10 @@ describe('ProjectDetailView', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     const updatePrismProject = useStore.getState().updatePrismProject as ReturnType<typeof vi.fn>;
-    expect(updatePrismProject).toHaveBeenCalledWith(
-      'proj-1',
-      expect.objectContaining({ stage: 'business-case', gateNumber: 2 }),
-    );
+    const patch = updatePrismProject.mock.calls[0]![1] as Record<string, unknown>;
+    expect(patch).toMatchObject({ stage: 'business-case' });
+    expect(patch).not.toHaveProperty('gateNumber');
+    expect(patch).not.toHaveProperty('stageChangedAt');
   });
 
   it('shows no ECV value or trend at Gate 1', () => {

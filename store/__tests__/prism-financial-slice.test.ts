@@ -352,15 +352,15 @@ describe('prism-financial-slice — gate-specific ECV dispatch', () => {
   };
 
   it('Gate 3 ECV differs from Gate 5 ECV for same inputs', () => {
-    setupProject({ gateNumber: 3, financials: SHARED_FINANCIALS });
-    useStore.getState().updateFinancials('fin-proj-1', {});
+    setupProject({ gateNumber: 3, financials: { ...SHARED_FINANCIALS, discountRate: 0.1 } });
+    useStore.getState().updateFinancials('fin-proj-1', { discountRate: 0 });
     const ecvG3 = getProject().financials.ecv;
 
     // Switch to Gate 5
     useStore.setState({
-      prismProjects: [{ ...BASE_PROJECT, gateNumber: 5, financials: SHARED_FINANCIALS }],
+      prismProjects: [{ ...BASE_PROJECT, gateNumber: 5, financials: { ...SHARED_FINANCIALS, discountRate: 0.1 } }],
     });
-    useStore.getState().updateFinancials('fin-proj-1', {});
+    useStore.getState().updateFinancials('fin-proj-1', { discountRate: 0 });
     const ecvG5 = getProject().financials.ecv;
 
     expect(ecvG3).not.toBeCloseTo(ecvG5!, 0);
@@ -369,15 +369,15 @@ describe('prism-financial-slice — gate-specific ECV dispatch', () => {
   it('Gate 5 ECV = S × Pc - C', () => {
     // S = 8000 (PV at rate 0), Pc = 0.60, C = 500
     // ECV = 8000 × 0.60 - 500 = 4800 - 500 = 4300
-    setupProject({ gateNumber: 5, financials: SHARED_FINANCIALS });
-    useStore.getState().updateFinancials('fin-proj-1', {});
+    setupProject({ gateNumber: 5, financials: { ...SHARED_FINANCIALS, discountRate: 0.1 } });
+    useStore.getState().updateFinancials('fin-proj-1', { discountRate: 0 });
 
     expect(getProject().financials.ecv).toBeCloseTo(4_300, 0);
   });
 
   it('Gate 1 has no ECV (too early)', () => {
-    setupProject({ gateNumber: 1, financials: SHARED_FINANCIALS });
-    useStore.getState().updateFinancials('fin-proj-1', {});
+    setupProject({ gateNumber: 1, financials: { ...SHARED_FINANCIALS, discountRate: 0.1 } });
+    useStore.getState().updateFinancials('fin-proj-1', { discountRate: 0 });
 
     expect(getProject().financials.ecv).toBeNull();
   });

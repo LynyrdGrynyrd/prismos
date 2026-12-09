@@ -3,11 +3,12 @@ import type { DataAccessLayer } from '@/lib/dal';
 import { localStorageDAL } from '@/lib/dal-client';
 import type { PrismProject } from '@/types/prism-project';
 import { resetDALForTests, setDAL } from '../dal-provider';
+import { useStore } from '../index';
 import {
-  finalizePrismProjectUpdate,
   flushQueuedPrismProjectWrites,
   persistPrismProjectUpdate,
   resetPrismProjectWriteQueueForTests,
+  updateProject,
 } from '../prism-project-write';
 
 function makeLocalStorageMock() {
@@ -101,13 +102,37 @@ describe('prism-project-write', () => {
     ]);
   });
 
-  it('does not write storage when a project is finalized', () => {
-    const project = makeProject('proj-1');
+  it('settles an edit in the store at once and saves it after the debounce', async () => {
+    localStorage._store['prismos-prism-projects'] = JSON.stringify([makeProject('proj-1')]);
     setDAL(localStorageDAL);
+    useStore.setState({ prismProjects: [makeProject('proj-1')] });
 
-    finalizePrismProjectUpdate({ prismProjects: [project] } as never, 'proj-1');
+    updateProject(useStore.setState, 'proj-1', (project) => {
+      project.stage = 'testing';
+    });
+
+    const edited = useStore.getState().prismProjects[0]!;
+    expect(edited).toMatchObject({ stage: 'testing', gateNumber: 4 });
+    expect(edited.updatedAt).not.toBe('2026-01-01T00:00:00.000Z');
+    expect(localStorage.setItem).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(750);
+    await Promise.resolve();
+
+    expect(JSON.parse(localStorage._store['prismos-prism-projects'])).toMatchObject([
+      { id: 'proj-1', stage: 'testing', gateNumber: 4, updatedAt: edited.updatedAt },
+    ]);
+  });
+
+  it('neither stamps nor saves an edit that changes nothing', () => {
+    setDAL(localStorageDAL);
+    const project = makeProject('proj-1');
+    useStore.setState({ prismProjects: [project] });
+
+    updateProject(useStore.setState, 'proj-1', () => {});
     vi.runAllTimers();
 
+    expect(useStore.getState().prismProjects[0]).toBe(project);
     expect(localStorage.setItem).not.toHaveBeenCalled();
   });
 

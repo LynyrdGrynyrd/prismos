@@ -1,14 +1,9 @@
 /**
- * PrismOS Financial Slice — project financial data with auto-recalculation.
+ * PrismOS Financial Slice — edits to a project's financial inputs.
  *
- * Financial data is stored ON PrismProject.financials — this slice provides
- * mutation actions that write through to the `prismProjects` array and
- * immediately recalculate all derived ECV/PI/PI values via calculateAllFinancials().
- *
- * Gate-specific ECV: calculateAllFinancials() is called with the project's
- * gateNumber — never a hardcoded gate. See CLAUDE.md "Gate-Specific ECV: Always Check gateNumber".
- *
- * Architecture rule: all math is delegated to calculateAllFinancials() — no inline formulas here.
+ * Financial data is stored ON PrismProject.financials. Every action goes through
+ * `updateProject`, which re-derives PV, ECV and PI for the project's gate after
+ * the edit (lib/project-lifecycle.ts), so no action computes anything itself.
  *
  * CRITICAL: Pc ≠ Ps. Never pass prismCalculations.ps into probabilityCommercialSuccess.
  * The financials type has separate fields for both.
@@ -17,16 +12,14 @@
  * @see lib/financial-calculator.ts
  */
 
-import { produce } from 'immer';
 import type { StateCreator } from 'zustand';
-import { calculateAllFinancials } from '@/lib/financial-calculator';
 import { calculateFuzzyPayoff } from '@/lib/fuzzy-payoff';
 import type { FuzzyPayoffInputs } from '@/types/fuzzy-payoff';
 import { StoredMonteCarloSchema } from '@/types/monte-carlo';
 import type { StoredMonteCarlo } from '@/types/monte-carlo';
 import type { ProjectFinancials } from '@/types/prism-project';
 import type { AppStore } from './index';
-import { dalWriteError, finalizePrismProjectUpdate, persistPrismProjectUpdate } from './prism-project-write';
+import { updateProject } from './prism-project-write';
 
 // ---------------------------------------------------------------------------
 // Slice interface
@@ -93,122 +86,45 @@ export interface PrismFinancialSlice {
 
 export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFinancialSlice> = (set) => ({
 
-  updateFinancials: (projectId, patch) => {
-    let updated: import('@/types/prism-project').PrismProject | undefined;
-    set(
-      produce((state: AppStore) => {
-        const project = state.prismProjects.find((p) => p.id === projectId);
-        if (!project) {
-          console.error(`[prism-financial-slice] updateFinancials: project ${projectId} not found`);
-          return;
-        }
+  updateFinancials: (projectId, patch) =>
+    updateProject(set, projectId, (project) => {
+      Object.assign(project.financials, patch);
+    }),
 
-        // Merge the patch, then recalculate all derived fields
-        const merged: ProjectFinancials = { ...project.financials, ...patch };
-        project.financials = calculateAllFinancials(merged, project.gateNumber);
-        updated = finalizePrismProjectUpdate(state, projectId);
-      }),
-    );
-    persistPrismProjectUpdate(projectId, updated, dalWriteError);
-  },
+  addProjectCashFlow: (projectId, cashFlow) =>
+    updateProject(set, projectId, (project) => {
+      project.financials.cashFlows.push(cashFlow);
+    }),
 
-  addProjectCashFlow: (projectId, cashFlow) => {
-    let updated: import('@/types/prism-project').PrismProject | undefined;
-    set(
-      produce((state: AppStore) => {
-        const project = state.prismProjects.find((p) => p.id === projectId);
-        if (!project) {
-          console.error(`[prism-financial-slice] addCashFlow: project ${projectId} not found`);
-          return;
-        }
+  removeProjectCashFlow: (projectId, year) =>
+    updateProject(set, projectId, (project) => {
+      project.financials.cashFlows = project.financials.cashFlows.filter((cf) => cf.year !== year);
+    }),
 
-        project.financials.cashFlows.push(cashFlow);
-        project.financials = calculateAllFinancials(project.financials, project.gateNumber);
-        updated = finalizePrismProjectUpdate(state, projectId);
-      }),
-    );
-    persistPrismProjectUpdate(projectId, updated, dalWriteError);
-  },
-
-  removeProjectCashFlow: (projectId, year) => {
-    let updated: import('@/types/prism-project').PrismProject | undefined;
-    set(
-      produce((state: AppStore) => {
-        const project = state.prismProjects.find((p) => p.id === projectId);
-        if (!project) {
-          console.error(`[prism-financial-slice] removeCashFlow: project ${projectId} not found`);
-          return;
-        }
-
-        project.financials.cashFlows = project.financials.cashFlows.filter(
-          (cf) => cf.year !== year,
-        );
-        project.financials = calculateAllFinancials(project.financials, project.gateNumber);
-        updated = finalizePrismProjectUpdate(state, projectId);
-      }),
-    );
-    persistPrismProjectUpdate(projectId, updated, dalWriteError);
-  },
-
-  setCashFlows: (projectId, cashFlows) => {
-    let updated: import('@/types/prism-project').PrismProject | undefined;
-    set(
-      produce((state: AppStore) => {
-        const project = state.prismProjects.find((p) => p.id === projectId);
-        if (!project) {
-          console.error(`[prism-financial-slice] setCashFlows: project ${projectId} not found`);
-          return;
-        }
-
-        project.financials.cashFlows = cashFlows;
-        project.financials = calculateAllFinancials(project.financials, project.gateNumber);
-        updated = finalizePrismProjectUpdate(state, projectId);
-      }),
-    );
-    persistPrismProjectUpdate(projectId, updated, dalWriteError);
-  },
+  setCashFlows: (projectId, cashFlows) =>
+    updateProject(set, projectId, (project) => {
+      project.financials.cashFlows = cashFlows;
+    }),
 
   updateFuzzyPayoff: (projectId, inputs) => {
-    let updated: import('@/types/prism-project').PrismProject | undefined;
-    set(
-      produce((state: AppStore) => {
-        const project = state.prismProjects.find((p) => p.id === projectId);
-        if (!project) {
-          console.error(`[prism-financial-slice] updateFuzzyPayoff: project ${projectId} not found`);
-          return;
-        }
-
-        const result = calculateFuzzyPayoff(inputs);
-        project.financials.fuzzyPayoff = {
-          npvPessimistic: inputs.npvPessimistic,
-          npvMostLikely: inputs.npvMostLikely,
-          npvOptimistic: inputs.npvOptimistic,
-          computedAt: new Date().toISOString(),
-          rov: result.rov,
-          positiveAreaFraction: result.positiveAreaFraction,
-          possibilisticMean: result.possibilisticMean,
-        };
-        project.financials = calculateAllFinancials(project.financials, project.gateNumber);
-        updated = finalizePrismProjectUpdate(state, projectId);
-      }),
-    );
-    persistPrismProjectUpdate(projectId, updated, dalWriteError);
+    const result = calculateFuzzyPayoff(inputs);
+    updateProject(set, projectId, (project) => {
+      project.financials.fuzzyPayoff = {
+        npvPessimistic: inputs.npvPessimistic,
+        npvMostLikely: inputs.npvMostLikely,
+        npvOptimistic: inputs.npvOptimistic,
+        computedAt: new Date().toISOString(),
+        rov: result.rov,
+        positiveAreaFraction: result.positiveAreaFraction,
+        possibilisticMean: result.possibilisticMean,
+      };
+    });
   },
 
-  clearFuzzyPayoff: (projectId) => {
-    let updated: import('@/types/prism-project').PrismProject | undefined;
-    set(
-      produce((state: AppStore) => {
-        const project = state.prismProjects.find((p) => p.id === projectId);
-        if (!project) return;
-
-        project.financials.fuzzyPayoff = undefined;
-        project.financials = calculateAllFinancials(project.financials, project.gateNumber);
-        updated = finalizePrismProjectUpdate(state, projectId);
-      }),
-    );
-    persistPrismProjectUpdate(projectId, updated, dalWriteError);
-  },
+  clearFuzzyPayoff: (projectId) =>
+    updateProject(set, projectId, (project) => {
+      project.financials.fuzzyPayoff = undefined;
+    }),
 
   updateMonteCarlo: (projectId, stored) => {
     const parseResult = StoredMonteCarloSchema.safeParse(stored);
@@ -216,35 +132,13 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
       console.error('[prism-financial-slice] updateMonteCarlo: invalid StoredMonteCarlo payload, ignoring.', parseResult.error.issues);
       return;
     }
-    let updated: import('@/types/prism-project').PrismProject | undefined;
-    set(
-      produce((state: AppStore) => {
-        const project = state.prismProjects.find((p) => p.id === projectId);
-        if (!project) {
-          console.error(`[prism-financial-slice] updateMonteCarlo: project ${projectId} not found`);
-          return;
-        }
-
-        project.financials.monteCarlo = parseResult.data;
-        project.financials = calculateAllFinancials(project.financials, project.gateNumber);
-        updated = finalizePrismProjectUpdate(state, projectId);
-      }),
-    );
-    persistPrismProjectUpdate(projectId, updated, dalWriteError);
+    updateProject(set, projectId, (project) => {
+      project.financials.monteCarlo = parseResult.data;
+    });
   },
 
-  clearMonteCarlo: (projectId) => {
-    let updated: import('@/types/prism-project').PrismProject | undefined;
-    set(
-      produce((state: AppStore) => {
-        const project = state.prismProjects.find((p) => p.id === projectId);
-        if (!project) return;
-
-        project.financials.monteCarlo = undefined;
-        project.financials = calculateAllFinancials(project.financials, project.gateNumber);
-        updated = finalizePrismProjectUpdate(state, projectId);
-      }),
-    );
-    persistPrismProjectUpdate(projectId, updated, dalWriteError);
-  },
+  clearMonteCarlo: (projectId) =>
+    updateProject(set, projectId, (project) => {
+      project.financials.monteCarlo = undefined;
+    }),
 });

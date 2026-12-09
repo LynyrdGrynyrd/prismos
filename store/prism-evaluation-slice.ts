@@ -2,24 +2,23 @@
  * PrismOS PRISM Evaluation Slice — evaluation sessions keyed by project ID.
  *
  * Manages PrismEvaluationModel records stored directly on PrismProject.prismEvaluations.
- * This slice does NOT maintain a separate evaluations map; instead it writes through to
- * the `prismProjects` state array and persists via the repo abstraction.
+ * This slice does NOT maintain a separate evaluations map; every action edits the
+ * project through `updateProject` (prism-project-write.ts), which saves it.
  *
- * Auto-recalculation: any action that mutates raters or scores calls calculateAllPrism()
- * from lib/prism-calculator.ts immediately — calculations are never stale in-memory.
+ * Auto-recalculation: any action that changes raters or scores recomputes the
+ * evaluation with calculateAllPrism() in `updateEvaluation`, so results are never stale.
  *
  * Architecture rule: all math is delegated to calculateAllPrism() — no inline formulas here.
  *
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." Research-Technology Management.
  */
 
-import { produce } from 'immer';
-import type { StateCreator } from 'zustand';
+import type { StateCreator, StoreApi } from 'zustand';
 import { calculateAllPrism } from '@/lib/prism-calculator';
 import { applyPrismRaterScoreUpdates, type PrismRaterScoreUpdate } from '@/lib/prism-score-updates';
 import type { PrismEvaluationModel, PrismRater, PrismRaterScores } from '@/types/prism-evaluation';
 import type { AppStore } from './index';
-import { dalWriteError, finalizePrismProjectUpdate, persistPrismProjectUpdate } from './prism-project-write';
+import { updateProject } from './prism-project-write';
 
 // ---------------------------------------------------------------------------
 // Slice interface
@@ -113,173 +112,72 @@ export interface PrismEvaluationSlice {
 
 export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEvaluationSlice> = (set) => ({
 
-  createEvaluation: (projectId, evaluation) => {
-    let updated: import('@/types/prism-project').PrismProject | undefined;
-    set(
-      produce((state: AppStore) => {
-        const project = state.prismProjects.find((p) => p.id === projectId);
-        if (!project) {
-          console.error(`[prism-evaluation-slice] createEvaluation: project ${projectId} not found`);
-          return;
-        }
+  createEvaluation: (projectId, evaluation) =>
+    updateProject(set, projectId, (project, state) => {
+      // Compute initial calculations (will be all-zero until raters score)
+      project.prismEvaluations.push({
+        ...evaluation,
+        calculations: calculateAllPrism(evaluation, state.portfolioSettings.psModel),
+      });
+    }),
 
-        // Compute initial calculations (will be all-zero until raters score)
-        const psModel = state.portfolioSettings.psModel;
-        const initialised: PrismEvaluationModel = {
-          ...evaluation,
-          calculations: calculateAllPrism(evaluation, psModel),
-        };
+  deleteEvaluation: (projectId, evaluationId) =>
+    updateProject(set, projectId, (project) => {
+      const index = project.prismEvaluations.findIndex((e) => e.id === evaluationId);
+      if (index === -1) {
+        console.warn(`[prism-evaluation-slice] deleteEvaluation: evaluation ${evaluationId} not found`);
+        return;
+      }
+      project.prismEvaluations.splice(index, 1);
+    }),
 
-        project.prismEvaluations.push(initialised);
-        updated = finalizePrismProjectUpdate(state, projectId);
-      }),
-    );
-    persistPrismProjectUpdate(projectId, updated, dalWriteError);
-  },
+  addPrismRater: (projectId, evaluationId, rater) =>
+    updateEvaluation(set, projectId, evaluationId, (evaluation) => {
+      // Prevent duplicate rater IDs
+      if (evaluation.raters.some((r) => r.id === rater.id)) {
+        console.warn(`[prism-evaluation-slice] addRater: rater ${rater.id} already exists`);
+        return false;
+      }
+      evaluation.raters.push(rater);
+    }),
 
-  deleteEvaluation: (projectId, evaluationId) => {
-    let updated: import('@/types/prism-project').PrismProject | undefined;
-    set(
-      produce((state: AppStore) => {
-        const project = state.prismProjects.find((p) => p.id === projectId);
-        if (!project) return;
+  addPrismRaterWithScores: (projectId, evaluationId, rater, raterScores) =>
+    updateEvaluation(set, projectId, evaluationId, (evaluation) => {
+      if (raterScores.raterId !== rater.id) {
+        console.error(
+          `[prism-evaluation-slice] addPrismRaterWithScores: score record ${raterScores.raterId} does not match rater ${rater.id}`,
+        );
+        return false;
+      }
+      if (evaluation.raters.some((candidate) => candidate.id === rater.id)) {
+        console.warn(`[prism-evaluation-slice] addRater: rater ${rater.id} already exists`);
+        return false;
+      }
+      evaluation.raters.push(rater);
+      upsertRaterScores(evaluation, raterScores);
+    }),
 
-        const before = project.prismEvaluations.length;
-        project.prismEvaluations = project.prismEvaluations.filter((e) => e.id !== evaluationId);
+  removePrismRater: (projectId, evaluationId, raterId) =>
+    updateEvaluation(set, projectId, evaluationId, (evaluation) => {
+      evaluation.raters = evaluation.raters.filter((r) => r.id !== raterId);
+      evaluation.raterScores = evaluation.raterScores.filter((rs) => rs.raterId !== raterId);
+    }),
 
-        if (project.prismEvaluations.length === before) {
-          console.warn(`[prism-evaluation-slice] deleteEvaluation: evaluation ${evaluationId} not found`);
-        }
+  setRaterScores: (projectId, evaluationId, raterScores) =>
+    updateEvaluation(set, projectId, evaluationId, (evaluation) => {
+      upsertRaterScores(evaluation, raterScores);
+    }),
 
-        updated = finalizePrismProjectUpdate(state, projectId);
-      }),
-    );
-    persistPrismProjectUpdate(projectId, updated, dalWriteError);
-  },
-
-  addPrismRater: (projectId, evaluationId, rater) => {
-    let updated: import('@/types/prism-project').PrismProject | undefined;
-    set(
-      produce((state: AppStore) => {
-        const evaluation = findEvaluation(state, projectId, evaluationId);
-        if (!evaluation) return;
-
-        // Prevent duplicate rater IDs
-        if (evaluation.raters.some((r) => r.id === rater.id)) {
-          console.warn(`[prism-evaluation-slice] addRater: rater ${rater.id} already exists`);
-          return;
-        }
-
-        evaluation.raters.push(rater);
-        evaluation.calculations = calculateAllPrism(evaluation, state.portfolioSettings.psModel);
-        evaluation.updatedAt = new Date().toISOString();
-
-        updated = finalizePrismProjectUpdate(state, projectId);
-      }),
-    );
-    persistPrismProjectUpdate(projectId, updated, dalWriteError);
-  },
-
-  addPrismRaterWithScores: (projectId, evaluationId, rater, raterScores) => {
-    let updated: import('@/types/prism-project').PrismProject | undefined;
-    set(
-      produce((state: AppStore) => {
-        const evaluation = findEvaluation(state, projectId, evaluationId);
-        if (!evaluation) return;
-
-        if (raterScores.raterId !== rater.id) {
-          console.error(
-            `[prism-evaluation-slice] addPrismRaterWithScores: score record ${raterScores.raterId} does not match rater ${rater.id}`,
-          );
-          return;
-        }
-
-        if (evaluation.raters.some((candidate) => candidate.id === rater.id)) {
-          console.warn(`[prism-evaluation-slice] addRater: rater ${rater.id} already exists`);
-          return;
-        }
-
-        evaluation.raters.push(rater);
-        upsertRaterScores(evaluation, raterScores);
-        evaluation.calculations = calculateAllPrism(evaluation, state.portfolioSettings.psModel);
-        evaluation.updatedAt = new Date().toISOString();
-
-        updated = finalizePrismProjectUpdate(state, projectId);
-      }),
-    );
-    persistPrismProjectUpdate(projectId, updated, dalWriteError);
-  },
-
-  removePrismRater: (projectId, evaluationId, raterId) => {
-    let updated: import('@/types/prism-project').PrismProject | undefined;
-    set(
-      produce((state: AppStore) => {
-        const evaluation = findEvaluation(state, projectId, evaluationId);
-        if (!evaluation) return;
-
-        evaluation.raters = evaluation.raters.filter((r) => r.id !== raterId);
-        evaluation.raterScores = evaluation.raterScores.filter((rs) => rs.raterId !== raterId);
-        evaluation.calculations = calculateAllPrism(evaluation, state.portfolioSettings.psModel);
-        evaluation.updatedAt = new Date().toISOString();
-
-        updated = finalizePrismProjectUpdate(state, projectId);
-      }),
-    );
-    persistPrismProjectUpdate(projectId, updated, dalWriteError);
-  },
-
-  setRaterScores: (projectId, evaluationId, raterScores) => {
-    let updated: import('@/types/prism-project').PrismProject | undefined;
-    set(
-      produce((state: AppStore) => {
-        const evaluation = findEvaluation(state, projectId, evaluationId);
-        if (!evaluation) return;
-
-        upsertRaterScores(evaluation, raterScores);
-        evaluation.calculations = calculateAllPrism(evaluation, state.portfolioSettings.psModel);
-        evaluation.updatedAt = new Date().toISOString();
-
-        updated = finalizePrismProjectUpdate(state, projectId);
-      }),
-    );
-    persistPrismProjectUpdate(projectId, updated, dalWriteError);
-  },
-
-  updatePrismRaterScore: (projectId, evaluationId, raterId, criterionId, subFactorId, score) => {
-    let updated: import('@/types/prism-project').PrismProject | undefined;
-    set(
-      produce((state: AppStore) => {
-        const evaluation = findEvaluation(state, projectId, evaluationId);
-        if (!evaluation) return;
-
-        applyPrismRaterScoreUpdates(evaluation, raterId, [{ criterionId, subFactorId, score }]);
-
-        evaluation.calculations = calculateAllPrism(evaluation, state.portfolioSettings.psModel);
-        evaluation.updatedAt = new Date().toISOString();
-
-        updated = finalizePrismProjectUpdate(state, projectId);
-      }),
-    );
-    persistPrismProjectUpdate(projectId, updated, dalWriteError);
-  },
+  updatePrismRaterScore: (projectId, evaluationId, raterId, criterionId, subFactorId, score) =>
+    updateEvaluation(set, projectId, evaluationId, (evaluation) => {
+      applyPrismRaterScoreUpdates(evaluation, raterId, [{ criterionId, subFactorId, score }]);
+    }),
 
   updatePrismRaterScoresBatch: (projectId, evaluationId, raterId, updates) => {
     if (updates.length === 0) return;
-
-    let updated: import('@/types/prism-project').PrismProject | undefined;
-    set(
-      produce((state: AppStore) => {
-        const evaluation = findEvaluation(state, projectId, evaluationId);
-        if (!evaluation) return;
-
-        applyPrismRaterScoreUpdates(evaluation, raterId, updates);
-        evaluation.calculations = calculateAllPrism(evaluation, state.portfolioSettings.psModel);
-        evaluation.updatedAt = new Date().toISOString();
-
-        updated = finalizePrismProjectUpdate(state, projectId);
-      }),
-    );
-    persistPrismProjectUpdate(projectId, updated, dalWriteError);
+    updateEvaluation(set, projectId, evaluationId, (evaluation) => {
+      applyPrismRaterScoreUpdates(evaluation, raterId, updates);
+    });
   },
 });
 
@@ -288,27 +186,25 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
 // ---------------------------------------------------------------------------
 
 /**
- * Locate a PrismEvaluationModel within prismProjects state.
- * Returns undefined (with a console.error) if not found.
+ * Edit one evaluation on a project, then recompute its PRISM results and stamp it.
+ * `edit` returns false to cancel, and then nothing changes or is saved.
  */
-function findEvaluation(
-  state: AppStore,
+function updateEvaluation(
+  set: StoreApi<AppStore>['setState'],
   projectId: string,
   evaluationId: string,
-): PrismEvaluationModel | undefined {
-  const project = state.prismProjects.find((p) => p.id === projectId);
-  if (!project) {
-    console.error(`[prism-evaluation-slice] Project ${projectId} not found`);
-    return undefined;
-  }
-
-  const evaluation = project.prismEvaluations.find((e) => e.id === evaluationId);
-  if (!evaluation) {
-    console.error(`[prism-evaluation-slice] Evaluation ${evaluationId} not found on project ${projectId}`);
-    return undefined;
-  }
-
-  return evaluation;
+  edit: (evaluation: PrismEvaluationModel) => false | void,
+): void {
+  updateProject(set, projectId, (project, state) => {
+    const evaluation = project.prismEvaluations.find((e) => e.id === evaluationId);
+    if (!evaluation) {
+      console.error(`[prism-evaluation-slice] Evaluation ${evaluationId} not found on project ${projectId}`);
+      return;
+    }
+    if (edit(evaluation) === false) return;
+    evaluation.calculations = calculateAllPrism(evaluation, state.portfolioSettings.psModel);
+    evaluation.updatedAt = new Date().toISOString();
+  });
 }
 
 function upsertRaterScores(

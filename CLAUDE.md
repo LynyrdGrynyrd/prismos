@@ -50,7 +50,7 @@ PrismOS is a Next.js 15 App Router application implementing Cooper's PRISM, ECV,
 Component → Zustand slice → persist() → DAL → (localStorage | API route → Drizzle)
 ```
 
-The data-access layer (DAL, interface in `lib/dal.ts`) is the only way PrismOS slices save or load data. Slices call `persist()` from `store/prism-project-write.ts` and never touch localStorage themselves. Implementations: `dal-client.ts` (localStorage, the default and the only code that writes the shared keys), `dal-api.ts` (API route proxy for DB mode), `dal-server.ts` (Drizzle/libsql). `StoreProvider` installs one with `setDAL()` before any load. The `@libsql/client` cannot run in the browser, so DB-mode client code calls Next.js API routes (`app/api/dal/`) which wrap the server DAL.
+The data-access layer (DAL, interface in `lib/dal.ts`) is the only way PrismOS slices save or load data. Slices call `persist()` from `store/prism-project-write.ts` and never touch localStorage themselves. A slice changes a stored project only through `updateProject` (or `editProject` inside its own producer) from the same file. Both apply `settleProject` from `lib/project-lifecycle.ts`: a stage change moves the gate, financials are re-derived, and `updatedAt` is stamped. Implementations: `dal-client.ts` (localStorage, the default and the only code that writes the shared keys), `dal-api.ts` (API route proxy for DB mode), `dal-server.ts` (Drizzle/libsql). `StoreProvider` installs one with `setDAL()` before any load. The `@libsql/client` cannot run in the browser, so DB-mode client code calls Next.js API routes (`app/api/dal/`) which wrap the server DAL.
 
 ### Zustand Slice Pattern
 

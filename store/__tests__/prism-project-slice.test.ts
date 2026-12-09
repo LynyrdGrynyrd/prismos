@@ -314,6 +314,24 @@ describe('prism-project-slice — updatePrismProject', () => {
     expect(useStore.getState().prismProjects[0].gateNumber).toBe(5);
   });
 
+  it('moves the gate with a stage change and records when', () => {
+    useStore.getState().updatePrismProject('test-proj-1', { stage: 'testing' });
+
+    const updated = useStore.getState().prismProjects[0];
+    expect(updated.gateNumber).toBe(4);
+    expect(updated.stageChangedAt).toBe(updated.updatedAt);
+  });
+
+  it('keeps the stored gate when a save repeats the current stage', () => {
+    useStore.setState({ prismProjects: [{ ...BASE_PROJECT, stage: 'business-case', gateNumber: 2 }] });
+
+    useStore.getState().updatePrismProject('test-proj-1', { stage: 'business-case', name: 'Renamed' });
+
+    const updated = useStore.getState().prismProjects[0];
+    expect(updated.gateNumber).toBe(2);
+    expect(updated.stageChangedAt).toBeUndefined();
+  });
+
   it('is a no-op for unknown project ID (logs error, no crash)', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     useStore.getState().updatePrismProject('nonexistent-id', { name: 'X' });
