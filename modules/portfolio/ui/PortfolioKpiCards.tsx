@@ -18,7 +18,7 @@ interface PortfolioKpiCardsProps {
   kpis?: {
     activeProjects: number;
     totalPipelineValue: number;
-    avgPs: number;
+    avgPs: number | null;
     highRiskCount: number;
     pendingIdeas: number;
     aboveThreshold: number;
@@ -71,7 +71,7 @@ export function PortfolioKpiCards({ filterType, projects, ideas, kpis: precomput
       />
       <KpiCard
         title="Average Ps"
-        value={`${kpis.avgPs.toFixed(1)}%`}
+        value={kpis.avgPs === null ? '—' : `${kpis.avgPs.toFixed(1)}%`}
         tone="slate"
         index={2}
         citations={CITATIONS.ps}

@@ -96,6 +96,27 @@ describe('exportProjectsToCsv', () => {
     expect(dataRow[psIdx]).toBe('');
   });
 
+  it('leaves PRISM score and Ps blank until all 7 criteria are scored', () => {
+    const project = makeProject({
+      prismEvaluations: [
+        {
+          id: 'eval-partial',
+          projectId: 'proj-1',
+          name: 'Initial Evaluation',
+          mode: 'individual',
+          raters: [],
+          raterScores: [],
+          calculations: { mainScores: { PA: 9 }, scoredCriteria: 1, totalScore: null, ps: null, psModel: 'lookup' },
+          createdAt: '2025-01-01T00:00:00.000Z',
+          updatedAt: '2025-01-01T00:00:00.000Z',
+        },
+      ],
+    });
+    const [header, dataRow] = exportProjectsToCsv([project]).split(/\r?\n/).map((line) => line.split(','));
+    expect(dataRow![header!.indexOf('latestPrismScore')]).toBe('');
+    expect(dataRow![header!.indexOf('latestPs')]).toBe('');
+  });
+
   it('picks the most recent evaluation when multiple exist', () => {
     const project = makeProject({
       prismEvaluations: [
@@ -106,7 +127,7 @@ describe('exportProjectsToCsv', () => {
           mode: 'individual',
           raters: [],
           raterScores: [],
-          calculations: { mainScores: {}, totalScore: 40.0, ps: 30.0, psModel: 'lookup' },
+          calculations: { mainScores: {}, scoredCriteria: 7, totalScore: 40.0, ps: 30.0, psModel: 'lookup' },
           createdAt: '2025-01-01T00:00:00.000Z',
           updatedAt: '2025-01-01T00:00:00.000Z',
         },
@@ -117,7 +138,7 @@ describe('exportProjectsToCsv', () => {
           mode: 'individual',
           raters: [],
           raterScores: [],
-          calculations: { mainScores: {}, totalScore: 72.5, ps: 66.0, psModel: 'lookup' },
+          calculations: { mainScores: {}, scoredCriteria: 7, totalScore: 72.5, ps: 66.0, psModel: 'lookup' },
           createdAt: '2025-06-01T00:00:00.000Z',
           updatedAt: '2025-06-01T00:00:00.000Z',
         },

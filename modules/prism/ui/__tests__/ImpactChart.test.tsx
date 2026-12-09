@@ -27,12 +27,19 @@ import { ImpactChart } from '../ImpactChart';
 
 // PA 2.8, MA 1.8, LMS 1.4, LTS 1.4, CNL 1.4, TF 0.8, EF 0.4
 function calc(mainScores: Record<string, number>): PrismCalculations {
-  return { mainScores, totalScore: 0, ps: 0, psModel: 'lookup' };
+  return { mainScores, scoredCriteria: 7, totalScore: 0, ps: 0, psModel: 'lookup' };
 }
 
 const MIXED = { PA: 8, MA: 6, LMS: 5, LTS: 5, CNL: 4, TF: 2, EF: 5 };
 
 describe('ImpactChart', () => {
+  it('plots nothing until all 7 criteria are scored, and says how many are', () => {
+    render(<ImpactChart calculations={{ mainScores: { PA: 9, MA: 7, LMS: 4, LTS: 6 }, scoredCriteria: 4, totalScore: null, ps: null, psModel: 'lookup' }} />);
+
+    expect(screen.getByRole('heading', { name: '4 of 7 Criteria Scored' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /table/i })).not.toBeInTheDocument();
+  });
+
   it('titles the chart with the biggest strength and the biggest weakness', () => {
     render(<ImpactChart calculations={calc(MIXED)} />);
     // PA (8-5)*2.8 = 8.4; TF (2-5)*0.8 = -2.4; CNL (4-5)*1.4 = -1.4

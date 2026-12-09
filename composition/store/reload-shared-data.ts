@@ -1,4 +1,5 @@
 import { useStore } from './index';
+import { rederivePrism } from './rederive-prism';
 
 /** Re-reads every shared entity from the DAL into the store, after a replace-all or a storage reset. */
 export async function reloadSharedData(): Promise<void> {
@@ -10,4 +11,5 @@ export async function reloadSharedData(): Promise<void> {
     state.loadScenarios(),
     state.loadPostLaunchReviews(),
   ]);
+  rederivePrism();
 }

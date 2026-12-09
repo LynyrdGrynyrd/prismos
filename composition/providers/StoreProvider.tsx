@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
 import { createDAL } from '@/composition/data/dal-factory';
 import { setDAL } from '@/composition/store/dal-provider';
+import { rederivePrism } from '@/composition/store/rederive-prism';
 import { seedFirstVisit } from '@/composition/demo/seed';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
@@ -43,6 +44,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         await seedFirstVisit();
         await state.loadPrismData();
         await state.loadPortfolioSettings();
+        rederivePrism();
 
         useStore.setState({ isHydrated: true });
       } catch (error) {

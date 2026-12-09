@@ -2,6 +2,7 @@
  * Flat project table as CSV: project metadata, PRISM scores and ECV, one row per project.
  */
 
+import { currentEvaluation } from './prism-evaluation';
 import { QualificationStageSchema } from './prism-project';
 import type { PrismProject } from './prism-project';
 
@@ -89,11 +90,7 @@ export function exportProjectsToCsv(projects: PrismProject[]): string {
   const rows: string[] = [csvRow(HEADERS)];
 
   for (const project of projects) {
-    // Find the most recent PRISM evaluation
-    const sortedEvals = [...project.prismEvaluations].sort(
-      (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
-    );
-    const latestEval = sortedEvals[0];
+    const latestEval = currentEvaluation(project);
     const qualifications = project.customerQualifications ?? [];
     const trials = qualifications.flatMap((q) => q.trials);
     const furthest = qualifications.reduce<string | undefined>(

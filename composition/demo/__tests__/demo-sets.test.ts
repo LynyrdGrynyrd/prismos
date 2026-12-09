@@ -38,6 +38,19 @@ describe('demo sets', () => {
     expect(findDemoSet('imported-portfolio')).toBeUndefined();
   });
 
+  it('scores all 18 demo evaluations 7 of 7, so re-deriving keeps every total and Ps', () => {
+    const evaluations = DEMO_SETS.flatMap((set) => set.projects.flatMap((p) => p.prismEvaluations));
+    expect(evaluations).toHaveLength(18);
+    for (const evaluation of evaluations) {
+      const derived = calculateAllPrism(evaluation, DEFAULT_PS_MODEL);
+      expect(derived.scoredCriteria).toBe(7);
+      expect(derived.totalScore).toBeCloseTo(evaluation.calculations.totalScore ?? NaN, 1);
+      expect(derived.ps).toBeCloseTo(evaluation.calculations.ps ?? NaN, 1);
+    }
+    const flagship = materials.projects.find((p) => p.id === 'proj-hffr-pa6')!.prismEvaluations[0]!;
+    expect(calculateAllPrism(flagship, DEFAULT_PS_MODEL)).toMatchObject({ totalScore: expect.closeTo(74.4, 1), ps: expect.closeTo(68.5, 1) });
+  });
+
   it('leaves the Robo-Picker Gate 3 fixture at $1,112,500', () => {
     const roboPicker = cooper.projects.find((p) => p.id === 'proj-robo-picker')!;
     expect(calculateAllFinancials(roboPicker.financials, roboPicker.gateNumber).ecv).toBeCloseTo(1_112_500, 0);

@@ -233,6 +233,7 @@ describe('exportToJson / importFromJson', () => {
           raterScores: [],
           calculations: {
             mainScores: { PA: 7.5 },
+            scoredCriteria: 7,
             totalScore: 62.3,
             ps: 54.1,
             psModel: 'lookup',

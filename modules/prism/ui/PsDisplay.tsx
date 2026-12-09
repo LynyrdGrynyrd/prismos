@@ -64,8 +64,7 @@ function getPsTone(ps: number): {
  */
 export function PsDisplay({ calculations }: PsDisplayProps) {
   const { ps, psModel } = calculations;
-  const tone = getPsTone(ps);
-  const { Icon, color, bgColor, label } = tone;
+  const tone = ps === null ? null : { ...getPsTone(ps), value: `${ps.toFixed(1)}%` };
 
   let modelLabel: string;
   if (psModel === 'lookup') {
@@ -83,15 +82,19 @@ export function PsDisplay({ calculations }: PsDisplayProps) {
           Probability of Success (Ps)
         </p>
 
-        <div className="mt-3 flex items-center gap-3">
-          <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', bgColor)}>
-            <Icon className={cn('h-5 w-5', color)} aria-hidden="true" />
+        {tone === null ? (
+          <p className="mt-3 text-4xl font-bold text-muted-foreground">—</p>
+        ) : (
+          <div className="mt-3 flex items-center gap-3">
+            <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', tone.bgColor)}>
+              <tone.Icon className={cn('h-5 w-5', tone.color)} aria-hidden="true" />
+            </div>
+            <p className={cn('text-4xl font-bold tabular-nums', tone.color)}>
+              {tone.value}
+            </p>
+            <span className={cn('text-sm font-medium', tone.color)}>{tone.label}</span>
           </div>
-          <p className={cn('text-4xl font-bold tabular-nums', color)}>
-            {ps.toFixed(1)}%
-          </p>
-          <span className={cn('text-sm font-medium', color)}>{label}</span>
-        </div>
+        )}
 
         <p className="mt-2 text-xs text-muted-foreground">
           {modelLabel}
@@ -104,3 +107,4 @@ export function PsDisplay({ calculations }: PsDisplayProps) {
     </Card>
   );
 }
+

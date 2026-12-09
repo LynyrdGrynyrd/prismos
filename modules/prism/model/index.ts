@@ -1,4 +1,4 @@
-export { calculatePs, rankCriteriaByImpact } from './prism-calculator';
+export { calculatePs, rankCriteriaByImpact, rederivePrismResults } from './prism-calculator';
 export type { CriterionImpact } from './prism-calculator';
 export { PRISM_CRITERIA } from './prism-criteria';
 export { PS_DISCLAIMER } from './prompt-generator';

@@ -30,7 +30,7 @@ import {
   TooltipTrigger,
 } from '@/shared/ui/tooltip';
 import type { PrismProject, PrismProjectStatus } from '@/modules/projects/model/prism-project';
-import type { PrismCalculations } from '@/modules/projects/model/prism-evaluation';
+import { currentEvaluation } from '@/modules/projects/model/prism-evaluation';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -82,16 +82,11 @@ const COLUMN_TOOLTIPS: Record<string, string> = {
   'TRL': 'Technology Readiness Level (1-9)',
 };
 
-function getLatestCalculations(project: PrismProject): PrismCalculations | null {
-  const evals = project.prismEvaluations;
-  if (evals.length === 0) return null;
-  return evals[evals.length - 1]?.calculations ?? null;
-}
-
+/** Null for a PRISM column the project has no complete evaluation for; it sorts last either way. */
 function getSortValue(
   project: PrismProject,
   field: SortField,
-): string | number {
+): string | number | null {
   switch (field) {
     case 'name':
       return project.name.toLowerCase();
@@ -103,14 +98,10 @@ function getSortValue(
       return project.status;
     case 'trl':
       return project.trl;
-    case 'prismScore': {
-      const calc = getLatestCalculations(project);
-      return calc?.totalScore ?? -Infinity;
-    }
-    case 'ps': {
-      const calc = getLatestCalculations(project);
-      return calc?.ps ?? -Infinity;
-    }
+    case 'prismScore':
+      return currentEvaluation(project)?.calculations.totalScore ?? null;
+    case 'ps':
+      return currentEvaluation(project)?.calculations.ps ?? null;
     case 'ecv':
       return project.financials.ecv ?? -Infinity;
     case 'pi':
@@ -204,6 +195,9 @@ export function ProjectGridView({
       const aVal = getSortValue(a, sortField);
       const bVal = getSortValue(b, sortField);
 
+      if (aVal === null || bVal === null) {
+        return aVal === bVal ? 0 : aVal === null ? 1 : -1;
+      }
       if (typeof aVal === 'number' && typeof bVal === 'number') {
         return sortDirection === 'asc' ? aVal - bVal : bVal - aVal;
       }
@@ -275,7 +269,7 @@ export function ProjectGridView({
           </TableHeader>
         <TableBody>
           {sorted.map((project) => {
-            const calc = getLatestCalculations(project);
+            const calc = currentEvaluation(project)?.calculations;
             const ecv = project.financials.ecv;
             const pi = project.financials.productivityIndex;
 
@@ -303,10 +297,10 @@ export function ProjectGridView({
                 </TableCell>
                 <TableCell className="text-right py-2 tabular-nums">{project.trl}</TableCell>
                 <TableCell className="text-right py-2 tabular-nums">
-                  {calc ? calc.totalScore.toFixed(1) : '--'}
+                  {!calc ? '--' : calc.totalScore === null ? `${calc.scoredCriteria} of 7` : calc.totalScore.toFixed(1)}
                 </TableCell>
                 <TableCell className="text-right py-2 tabular-nums">
-                  {calc ? `${calc.ps.toFixed(0)}%` : '--'}
+                  {!calc ? '--' : calc.ps === null ? '—' : `${calc.ps.toFixed(0)}%`}
                 </TableCell>
                 <TableCell className="text-right py-2 tabular-nums">
                   {ecv !== null ? (

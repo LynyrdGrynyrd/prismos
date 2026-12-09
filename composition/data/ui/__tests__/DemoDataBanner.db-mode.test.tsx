@@ -27,7 +27,7 @@ const { mockReplaceAll, state } = vi.hoisted(() => ({
 }));
 
 vi.mock('@/composition/store', () => ({
-  useStore: Object.assign((selector: (s: typeof state) => unknown) => selector(state), { getState: () => state }),
+  useStore: Object.assign((selector: (s: typeof state) => unknown) => selector(state), { getState: () => state, setState: vi.fn() }),
 }));
 
 vi.mock('@/composition/data/replace-all', () => ({

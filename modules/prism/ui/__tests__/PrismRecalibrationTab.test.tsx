@@ -18,6 +18,7 @@ function evaluation(mainScores: Record<string, number>): PrismEvaluationModel {
     updatedAt: '2026-01-01T00:00:00.000Z',
     calculations: {
       mainScores,
+      scoredCriteria: 7,
       totalScore: 0,
       ps: 0,
       psModel: 'lookup',

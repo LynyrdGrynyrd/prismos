@@ -1,11 +1,13 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { axe } from 'vitest-axe';
 import { PsDisplay } from '../PsDisplay';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 
 function makeCalcs(ps: number) {
   return {
     mainScores: Object.fromEntries(PRISM_CRITERIA.map((c) => [c.id, 0])),
+    scoredCriteria: 7,
     totalScore: 0,
     ps,
     psModel: 'lookup' as const,
@@ -13,6 +15,18 @@ function makeCalcs(ps: number) {
 }
 
 describe('PsDisplay', () => {
+  it('shows a dash, no percentage and no tone until all 7 criteria are scored', async () => {
+    const { container } = render(
+      <PsDisplay calculations={{ mainScores: { PA: 9 }, scoredCriteria: 1, totalScore: null, ps: null, psModel: 'lookup' }} />,
+    );
+
+    expect(screen.getByText('—')).toBeInTheDocument();
+    expect(container.textContent).not.toContain('%');
+    expect(screen.queryByText(/^(High|Moderate|Low)$/)).not.toBeInTheDocument();
+    expect(screen.getByTestId('ps-disclaimer')).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
   it('renders the Ps disclaimer text', () => {
     render(<PsDisplay calculations={makeCalcs(50)} />);
 

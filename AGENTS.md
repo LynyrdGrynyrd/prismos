@@ -42,7 +42,8 @@ These rules protect financial results. A mistake here is a wrong ECV shown to a 
 - **Ps from PRISM is an approximation.** The default model is the lookup table `DEFAULT_PS_MODEL` (`modules/prism/model/ps-model.ts`). Show this disclaimer near any Ps: "Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed." The old AI-PRISM coefficients are deprecated (lint rejects them).
 - **Cite Cooper.** Every function that implements a Cooper formula carries a JSDoc `@see` naming the source paper.
 - **Robo-Picker is the regression guard.** The Gate 3 fixture ($1,112,500) in `modules/financials/model/__tests__/financial-calculator.test.ts` must stay, and every ECV function needs a case that matches it.
-- **Derived values are never edited by hand.** Stored PV, ECV and PI are re-derived on load and after every edit.
+- **Derived values are never edited by hand.** Stored PV, ECV, PI and PRISM results are re-derived on load and after every edit.
+- **No PRISM total or Ps until 7 of 7.** `totalScore` and `ps` are null until every criterion has a human score on each sub-factor. Read them through `isPrismComplete` and `currentEvaluation` (`modules/projects/model/prism-evaluation.ts`); never show 0 or 5% for a partial scorecard.
 
 ## Architecture rules
 

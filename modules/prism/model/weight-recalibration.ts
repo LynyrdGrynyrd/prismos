@@ -33,6 +33,7 @@
  */
 
 import { PRISM_CRITERIA } from './prism-criteria';
+import { currentEvaluation, isPrismComplete } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model';
 
 /** PrismOS UX choice (not Cooper-published). High-score bucket cutoff. See file header. */
@@ -81,14 +82,6 @@ export interface RecalibrationResult {
   hasAnySuggestion: boolean;
 }
 
-function latestEvaluation(project: PrismProject) {
-  const evals = project.prismEvaluations ?? [];
-  if (evals.length === 0) return undefined;
-  return evals.reduce((latest, current) =>
-    new Date(current.createdAt).getTime() > new Date(latest.createdAt).getTime() ? current : latest,
-  );
-}
-
 function confidenceFor(highBucket: number, lowBucket: number): RecalibrationConfidence {
   if (highBucket === 0 || lowBucket === 0) return 'insufficient';
   const min = Math.min(highBucket, lowBucket);
@@ -106,19 +99,16 @@ function clampWeight(value: number): number {
  * outcomes. Returns informational data; never mutates state.
  */
 export function calculateWeightRecalibration(projects: PrismProject[]): RecalibrationResult {
-  const reviewed = projects.filter(
-    (p) =>
-      p.postLaunchReviewComplete === true &&
+  // Reviewed projects with a hit/miss outcome and a complete (7 of 7) current evaluation.
+  const reviewed = projects.flatMap((p) => {
+    const calculations = currentEvaluation(p)?.calculations;
+    return p.postLaunchReviewComplete === true &&
       typeof p.hitRateMet === 'boolean' &&
-      (p.prismEvaluations?.length ?? 0) > 0,
-  );
-
-  // Compute latest evaluation per project ONCE — was previously repeated per
-  // criterion per project (7×N date-parse + reduce passes for 7 criteria).
-  const latestByProject = new Map<string, ReturnType<typeof latestEvaluation>>();
-  for (const project of reviewed) {
-    latestByProject.set(project.id, latestEvaluation(project));
-  }
+      calculations &&
+      isPrismComplete(calculations)
+      ? [{ hitRateMet: p.hitRateMet, mainScores: calculations.mainScores }]
+      : [];
+  });
 
   const criteria: CriterionRecalibration[] = PRISM_CRITERIA.map((criterion) => {
     let highHit = 0;
@@ -127,11 +117,9 @@ export function calculateWeightRecalibration(projects: PrismProject[]): Recalibr
     let lowTotal = 0;
 
     for (const project of reviewed) {
-      const latest = latestByProject.get(project.id);
-      const rawScore = latest?.calculations.mainScores[criterion.id];
-      if (typeof rawScore !== 'number') continue;
-      const score = rawScore;
-      const hit = project.hitRateMet === true ? 1 : 0;
+      const score = project.mainScores[criterion.id];
+      if (score === undefined) continue;
+      const hit = project.hitRateMet ? 1 : 0;
 
       if (score >= HIGH_SCORE_THRESHOLD) {
         highTotal += 1;

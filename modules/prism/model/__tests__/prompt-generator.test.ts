@@ -91,6 +91,7 @@ function makeEvaluation(overrides: Partial<PrismEvaluationModel> = {}): PrismEva
         TF: 6.5,
         EF: 6.0,
       },
+      scoredCriteria: 7,
       totalScore: 72.4,
       ps: 66.0,
       psModel: 'lookup',
@@ -418,5 +419,29 @@ describe('projects without an ECV (Gate 1)', () => {
     const prompt = generatePortfolioAnalysisPrompt([gateOne]);
     expect(prompt).not.toContain('null');
     expect(prompt).toContain('| N/A |');
+  });
+});
+
+describe('a project scored on 4 of 7 criteria', () => {
+  const partial = makeProject({
+    prismEvaluations: [
+      makeEvaluation({
+        calculations: { mainScores: { PA: 7.5, MA: 6.8, LMS: 5.2, LTS: 7.0 }, scoredCriteria: 4, totalScore: null, ps: null, psModel: 'lookup' },
+      }),
+    ],
+  });
+
+  it('every prompt gives the scored count instead of a total or Ps', () => {
+    for (const prompt of [
+      generatePrismPrompt(partial),
+      generatePrismPrompt(partial, partial.prismEvaluations[0]),
+      generateGateReviewPrompt(partial, 3),
+    ]) {
+      expect(prompt).toContain('4 of 7 criteria scored, so no total score or Ps yet');
+      expect(prompt).not.toContain('null');
+    }
+    const portfolio = generatePortfolioAnalysisPrompt([partial]);
+    expect(portfolio).toContain('| 4 of 7 scored | N/A |');
+    expect(portfolio).not.toContain('null');
   });
 });

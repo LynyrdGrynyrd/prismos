@@ -17,6 +17,7 @@ import {
 import { Card, CardContent } from '@/shared/ui/card';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 import { rankCriteriaByImpact } from '@/modules/prism/model/prism-calculator';
+import { isPrismComplete } from '@/modules/projects/model';
 import type { PrismCalculations } from '@/modules/projects/model';
 
 const AND = new Intl.ListFormat('en', { type: 'conjunction' });
@@ -76,6 +77,17 @@ export const ImpactChart = memo(function ImpactChart({ calculations }: ImpactCha
       domain: [lo - (lo < 0 ? pad : 0), hi + (hi > 0 ? pad : 0)] as [number, number],
     };
   }, [calculations.mainScores]);
+
+  if (!isPrismComplete(calculations)) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col gap-3 p-4">
+          <h2 className="text-sm font-semibold">Strengths &amp; Weaknesses</h2>
+          <ChartFrame title={`${calculations.scoredCriteria} of 7 Criteria Scored`}>{null}</ChartFrame>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card>

@@ -29,7 +29,7 @@ import { Textarea } from '@/shared/ui/textarea';
 import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
 import { cn } from '@/shared/lib/utils';
 import { formatPercent } from '@/shared/lib/format-utils';
-import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
+import { calculatePs, calculateTotalPrismScore } from '@/modules/prism/model/prism-calculator';
 import { useStore } from '@/composition/store';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 import type { CriterionDefinition } from '@/modules/prism/model/prism-criteria';
@@ -90,18 +90,12 @@ function computeLivePs(
   raterId: string,
   psModel: PsModelConfig,
 ): number {
-  const mockEvaluation = {
-    id: '__preview__',
-    projectId: '__preview__',
-    name: '__preview__',
-    mode: 'individual' as const,
-    raters: [{ id: raterId, name: 'preview', type: 'ai-generated' as const }],
-    raterScores: [{ raterId, criterionScores: buildCriterionScores(scores) }],
-    calculations: { mainScores: {}, totalScore: 0, ps: 0, psModel: psModel.type },
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  };
-  return calculateAllPrism(mockEvaluation, psModel).ps;
+  // The run's own total: calculateAllPrism leaves AI raters out of the project's score.
+  const total = calculateTotalPrismScore(
+    [{ id: raterId, name: 'preview', type: 'ai-generated' }],
+    [{ raterId, criterionScores: buildCriterionScores(scores) }],
+  );
+  return calculatePs(total, psModel);
 }
 
 // ---------------------------------------------------------------------------

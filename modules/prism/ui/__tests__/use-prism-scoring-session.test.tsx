@@ -32,17 +32,10 @@ const BASE_EVALUATION: PrismEvaluationModel = {
   raters: [{ id: 'rater-1', name: 'Primary Rater', type: 'human' }],
   raterScores: [],
   calculations: {
-    mainScores: {
-      PA: 0,
-      MA: 0,
-      LMS: 0,
-      LTS: 0,
-      CNL: 0,
-      TF: 0,
-      EF: 0,
-    },
-    totalScore: 0,
-    ps: 0,
+    mainScores: {},
+    scoredCriteria: 0,
+    totalScore: null,
+    ps: null,
     psModel: 'lookup',
   },
   createdAt: '2026-01-01T00:00:00.000Z',
@@ -104,16 +97,25 @@ describe('usePrismScoringSession', () => {
     vi.useRealTimers();
   });
 
+  it('edits the same evaluation the project page shows when there are two', () => {
+    const older = { ...BASE_EVALUATION, id: 'eval-older' };
+    useStore.setState({ prismProjects: [{ ...BASE_PROJECT, prismEvaluations: [older, BASE_EVALUATION] }] });
+
+    const { result } = renderHook(() => usePrismScoringSession('proj-1'));
+
+    expect(result.current.activeEvalId).toBe('eval-1');
+  });
+
   it('writes a click to the store at once, with the recalculated score', () => {
     const { result } = renderHook(() => usePrismScoringSession('proj-1'));
 
     act(() => {
-      result.current.handleScoreChange('PA', 'PA1', 8);
+      for (const subFactorId of ['PA1', 'PA2', 'PA3']) result.current.handleScoreChange('PA', subFactorId, 8);
     });
 
     expect(storedScore('PA1')).toBe(8);
     expect(result.current.scores['PA1']).toBe(8);
-    expect(result.current.calculations.totalScore).toBeGreaterThan(0);
+    expect(result.current.calculations).toMatchObject({ scoredCriteria: 1, mainScores: { PA: 8 }, totalScore: null });
     expect(useStore.getState().prismProjects[0]?.prismEvaluations[0]?.calculations).toEqual(
       result.current.calculations,
     );

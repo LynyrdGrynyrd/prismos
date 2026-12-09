@@ -20,7 +20,7 @@ const EVALUATION: PrismEvaluationModel = {
   mode: 'individual',
   raters: [],
   raterScores: [],
-  calculations: { mainScores: { ...neutral, PA: 7, EF: 9, MA: 3 }, totalScore: 61.4, ps: 58, psModel: 'lookup' },
+  calculations: { mainScores: { ...neutral, PA: 7, EF: 9, MA: 3 }, scoredCriteria: 7, totalScore: 61.4, ps: 58, psModel: 'lookup' },
   createdAt: '2026-11-01T00:00:00Z',
   updatedAt: '2026-11-01T00:00:00Z',
 };
@@ -126,6 +126,17 @@ describe('GateOnePager', () => {
     expect(screen.getByText('No PRISM evaluation yet.')).toBeInTheDocument();
     expect(screen.getByText('No customers in qualification.')).toBeInTheDocument();
     expect(value('Ps')).toBe('Not scored');
+    expect(screen.queryByText(/^Ps approximation/)).not.toBeInTheDocument();
+  });
+
+  it('shows the scored count, and no Ps or strengths, until all 7 criteria are scored', () => {
+    const partial = { ...EVALUATION, calculations: { mainScores: { PA: 7, MA: 3, EF: 9, LMS: 5 }, scoredCriteria: 4, totalScore: null, ps: null, psModel: 'lookup' as const } };
+    setStore(project({ prismEvaluations: [partial] }));
+    render(<GateOnePager projectId="proj-1" />);
+    expect(value('PRISM score')).toBe('4 of 7 criteria scored');
+    expect(value('Ps')).toBe('—');
+    expect(screen.getByText('4 of 7 criteria scored.')).toBeInTheDocument();
+    expect(screen.queryByText('Biggest strength')).not.toBeInTheDocument();
     expect(screen.queryByText(/^Ps approximation/)).not.toBeInTheDocument();
   });
 

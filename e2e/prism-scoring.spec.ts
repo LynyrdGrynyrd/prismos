@@ -1,0 +1,109 @@
+import { test, expect, type Page } from '@playwright/test';
+
+// All-6 scorecard: the criterion weights sum to 10, so the total is 60.0 and
+// the default lookup model gives Ps 48.9%.
+
+interface StoredProject {
+  id: string;
+  name: string;
+  prismEvaluations: Array<{ calculations: { totalScore: number | null } }>;
+}
+
+async function addProject(page: Page, name: string): Promise<string> {
+  await page.goto('/pipeline');
+  await page.getByRole('button', { name: 'Add Project' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByPlaceholder('Project name').fill(name);
+  await dialog.getByPlaceholder('Lead name').fill('E2E Lead');
+  await dialog.getByPlaceholder('Sponsor name').fill('E2E Sponsor');
+  await dialog.getByPlaceholder('Project summary and objectives').fill('Scored by the PRISM e2e.');
+  await dialog.getByRole('button', { name: 'Add Project' }).click();
+  await expect(dialog).toBeHidden();
+  const project = (await storedProjects(page)).find((p) => p.name === name);
+  expect(project).toBeDefined();
+  return project!.id;
+}
+
+async function storedProjects(page: Page): Promise<StoredProject[]> {
+  return page.evaluate(
+    () => JSON.parse(localStorage.getItem('prismos-prism-projects') ?? '[]') as StoredProject[],
+  );
+}
+
+async function averagePs(page: Page): Promise<string> {
+  await page.goto('/dashboard');
+  const value = page.getByText('Average Ps').locator('xpath=following-sibling::p[1]');
+  await expect(value).toBeVisible();
+  return value.innerText();
+}
+
+function psCard(page: Page) {
+  return page
+    .getByText('Ps (Probability of Success)')
+    .locator('xpath=ancestor::div[contains(@class, "rounded-lg")][1]');
+}
+
+test.describe('PRISM scoring', () => {
+  let pageErrors: string[] = [];
+
+  test.beforeEach(async ({ page }) => {
+    pageErrors = [];
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+    await page.goto('/');
+    await page.evaluate(() => localStorage.clear());
+    // Let the first-visit seed finish before reading the dashboard.
+    await page.goto('/dashboard');
+    await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeVisible();
+  });
+
+  test.afterEach(() => {
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('a partly scored project shows no total or Ps, and leaves Average Ps alone', async ({ page }) => {
+    const before = await averagePs(page);
+    const id = await addProject(page, 'E2E Partial PRISM');
+
+    await page.goto(`/pipeline/${id}/prism`);
+    await page
+      .getByRole('radiogroup')
+      .first()
+      .getByRole('radio', { name: 'Score 7 of 10' })
+      .click();
+    await expect(page.getByText('0 of 7 scored')).toBeVisible();
+
+    await page.goto(`/pipeline/${id}`);
+    await expect(page.getByText('0 of 7 scored')).toBeVisible();
+    await expect(psCard(page)).toContainText('—');
+    await expect(psCard(page)).not.toContainText('%');
+
+    expect(await averagePs(page)).toBe(before);
+  });
+
+  test('scoring all 7 criteria shows a total and Ps that survive a reload', async ({ page }) => {
+    const id = await addProject(page, 'E2E Full PRISM');
+
+    await page.goto(`/pipeline/${id}/prism`);
+    const closed = page.getByRole('button', { name: /Weight \d+%/, expanded: false });
+    while ((await closed.count()) > 0) await closed.first().click();
+    const groups = page.getByRole('radiogroup', { name: / score$/ });
+    await expect(groups).toHaveCount(20);
+    for (const group of await groups.all()) {
+      await group.getByRole('radio', { name: 'Score 6 of 10' }).click();
+    }
+    await expect(page.getByText('60.0', { exact: true })).toBeVisible();
+    await expect(page.getByText('48.9%', { exact: true })).toBeVisible();
+
+    // The DAL debounces the save; wait for it before reloading.
+    await expect
+      .poll(async () => (await storedProjects(page)).find((p) => p.id === id)?.prismEvaluations.at(-1)?.calculations.totalScore)
+      .toBeCloseTo(60, 5);
+    await page.reload();
+    await expect(page.getByText('60.0', { exact: true })).toBeVisible();
+    await expect(page.getByText('48.9%', { exact: true })).toBeVisible();
+
+    await page.goto(`/pipeline/${id}`);
+    await expect(page.getByText('60.0', { exact: true })).toBeVisible();
+    await expect(psCard(page)).toContainText('49%');
+  });
+});

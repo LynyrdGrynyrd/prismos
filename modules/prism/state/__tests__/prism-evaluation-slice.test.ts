@@ -38,8 +38,9 @@ const ZERO_FINANCIALS = {
 
 const EMPTY_CALCULATIONS = {
   mainScores: {},
-  totalScore: 0,
-  ps: 0,
+  scoredCriteria: 0,
+  totalScore: null,
+  ps: null,
   psModel: 'lookup' as const,
 };
 
@@ -134,12 +135,10 @@ describe('prism-evaluation-slice — createEvaluation', () => {
     expect(eval_?.name).toBe('Gate 3 Review');
   });
 
-  it('initialises calculations immediately (all zeros for empty scores)', () => {
+  it('initialises calculations immediately (no total or Ps with nothing scored)', () => {
     useStore.getState().createEvaluation('proj-eval-1', BASE_EVALUATION);
 
-    const eval_ = getEvaluation();
-    expect(eval_?.calculations).toBeDefined();
-    expect(eval_?.calculations.totalScore).toBe(0);
+    expect(getEvaluation()?.calculations).toMatchObject({ scoredCriteria: 0, totalScore: null, ps: null });
   });
 
   it('logs error and does nothing for unknown projectId', () => {
@@ -295,7 +294,7 @@ describe('prism-evaluation-slice — addPrismRaterWithScores', () => {
       ],
     });
 
-    expect(getEvaluation()?.calculations.totalScore).toBeGreaterThan(0);
+    expect(getEvaluation()?.calculations).toMatchObject({ scoredCriteria: 1, mainScores: { PA: 8 }, totalScore: null });
   });
 
   it('rejects mismatched rater IDs', () => {

@@ -41,6 +41,7 @@ const mockProjects: PrismProject[] = [
         raterScores: [],
         calculations: {
           mainScores: {},
+          scoredCriteria: 7,
           totalScore: 72.5,
           ps: 66,
           psModel: 'lookup' as const,
@@ -322,6 +323,35 @@ describe('ProjectGridView', () => {
     const rowsAfter = screen.getAllByRole('row');
     expect(within(rowsAfter[1]!).getByText('Beta Project')).toBeInTheDocument();
     expect(within(rowsAfter[2]!).getByText('Alpha Project')).toBeInTheDocument();
+  });
+
+  it('shows the scored count for a partly scored project and sorts it last both ways', async () => {
+    const user = userEvent.setup();
+    const alpha = mockProjects[0]!;
+    const withPrism = (id: string, name: string, calculations: PrismProject['prismEvaluations'][number]['calculations']): PrismProject => ({
+      ...alpha,
+      id,
+      name,
+      prismEvaluations: [{ ...alpha.prismEvaluations[0]!, id: `e-${id}`, projectId: id, calculations }],
+    });
+    const projects = [
+      withPrism('partial', 'Partial Project', { mainScores: { PA: 9 }, scoredCriteria: 4, totalScore: null, ps: null, psModel: 'lookup' }),
+      alpha,
+      withPrism('low', 'Low Project', { mainScores: {}, scoredCriteria: 7, totalScore: 40, ps: 28, psModel: 'lookup' }),
+    ];
+    render(<ProjectGridView projects={projects} />);
+    const names = () => screen.getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell')[0]!.textContent);
+
+    const partialRow = screen.getByText('Partial Project').closest('tr')!;
+    expect(within(partialRow).getByText('4 of 7')).toBeInTheDocument();
+    expect(within(partialRow).getByText('—')).toBeInTheDocument();
+
+    await user.click(screen.getByText('PRISM Score'));
+    expect(names()).toEqual(['Low Project', 'Alpha Project', 'Partial Project']);
+    await user.click(screen.getByText('PRISM Score'));
+    expect(names()).toEqual(['Alpha Project', 'Low Project', 'Partial Project']);
+    await user.click(screen.getByText('Ps'));
+    expect(names()).toEqual(['Low Project', 'Alpha Project', 'Partial Project']);
   });
 
   it('passes vitest-axe accessibility check', async () => {

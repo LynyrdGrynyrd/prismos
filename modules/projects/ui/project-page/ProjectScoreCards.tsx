@@ -4,19 +4,20 @@ import { TrendingDown, TrendingUp } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { formatCurrencyShort } from '@/shared/lib/format-utils';
 import { PRISM_CRITERIA } from '@/modules/prism/model';
+import { currentEvaluation, isPrismComplete } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 
 /** PRISM score, Ps and ECV from the latest evaluation; nothing before the first one. */
 export function ProjectScoreCards({ project }: { project: PrismProject }) {
-const latestEval =
-  project.prismEvaluations.length > 0
-    ? project.prismEvaluations[project.prismEvaluations.length - 1]
-    : null;
-  if (!latestEval) return null;
+  const calculations = currentEvaluation(project)?.calculations;
+  if (!calculations) return null;
+  const complete = isPrismComplete(calculations) ? calculations : null;
 
-  const top3Scores = Object.entries(latestEval.calculations.mainScores as Record<string, number>)
-    .sort(([, a], [, b]) => b - a)
-    .slice(0, 3);
+  const top3Scores = complete
+    ? Object.entries(complete.mainScores)
+        .sort(([, a], [, b]) => b - a)
+        .slice(0, 3)
+    : [];
 
   return (
     <div className="grid gap-4 md:grid-cols-3">
@@ -27,10 +28,16 @@ const latestEval =
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-5xl font-black text-navy-800 dark:text-slate-100">
-            {latestEval.calculations.totalScore.toFixed(1)}
-          </p>
-          <p className="text-xs text-muted-foreground">out of 100</p>
+          {complete ? (
+            <>
+              <p className="text-5xl font-black text-navy-800 dark:text-slate-100">
+                {complete.totalScore.toFixed(1)}
+              </p>
+              <p className="text-xs text-muted-foreground">out of 100</p>
+            </>
+          ) : (
+            <p className="text-2xl font-bold text-muted-foreground">{calculations.scoredCriteria} of 7 scored</p>
+          )}
           {top3Scores.length > 0 && (
             <div className="mt-3 space-y-1">
               <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Top Strengths</p>
@@ -54,8 +61,8 @@ const latestEval =
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-4xl font-black">
-            {latestEval.calculations.ps.toFixed(0)}%
+          <p className={complete ? 'text-4xl font-black' : 'text-4xl font-black text-muted-foreground'}>
+            {complete ? `${complete.ps.toFixed(0)}%` : '—'}
           </p>
           <p className="text-xs text-muted-foreground italic">
             Approximation based on published validation data (Cooper, 2025)

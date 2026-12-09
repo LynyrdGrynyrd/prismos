@@ -657,25 +657,6 @@ describe('rankCriteriaByImpact', () => {
 // ---------------------------------------------------------------------------
 
 describe('calculateAllPrism', () => {
-  it('returns all zeros and no groupStats for zero-rater evaluation', () => {
-    const evaluation = {
-      id: 'eval-1',
-      projectId: 'proj-1',
-      name: 'Test',
-      mode: 'individual' as const,
-      raters: [],
-      raterScores: [],
-      calculations: { mainScores: {}, totalScore: 0, ps: 0, psModel: 'lookup' as const },
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    const result = calculateAllPrism(evaluation, DEFAULT_PS_MODEL);
-    expect(result.totalScore).toBe(0);
-    // totalScore=0 → lookup table floor ps=5 (extrapolated minimum, not zero)
-    expect(result.ps).toBeCloseTo(5, 1);
-    expect(result.groupStats).toBeUndefined();
-  });
-
   it('returns groupStats=undefined for single-rater evaluation', () => {
     const evaluation = {
       id: 'eval-2',
@@ -743,6 +724,81 @@ describe('calculateAllPrism', () => {
     for (const c of PRISM_CRITERIA) {
       expect(result.mainScores[c.id]).toBeDefined();
     }
+  });
+});
+
+describe('calculateAllPrism: no total or Ps until 7 of 7 criteria are scored', () => {
+  const PA = PRISM_CRITERIA.find((c) => c.id === 'PA')!;
+  const aiRater: PrismRater = { id: 'ai', name: 'AI', type: 'ai-generated' };
+
+  it('one sub-factor (PA1 = 9) scores no criterion, so there is no total or Ps', () => {
+    const result = calculateAllPrism(
+      {
+        raters: [makeRater('r1')],
+        raterScores: [
+          { raterId: 'r1', criterionScores: [{ criterionId: 'PA', subFactorScores: [{ subFactorId: PA.subFactors[0]!.id, score: 9 }] }] },
+        ],
+      },
+      DEFAULT_PS_MODEL,
+    );
+    expect(result).toMatchObject({ scoredCriteria: 0, totalScore: null, ps: null, mainScores: {} });
+  });
+
+  it('an empty evaluation has no total or Ps', () => {
+    const result = calculateAllPrism({ raters: [], raterScores: [] }, DEFAULT_PS_MODEL);
+    expect(result).toMatchObject({ scoredCriteria: 0, totalScore: null, ps: null, mainScores: {} });
+  });
+
+  it('keeps the score of each fully scored criterion and leaves out the rest', () => {
+    const result = calculateAllPrism(
+      { raters: [makeRater('r1')], raterScores: [makeRaterScores('r1', { PA: 9, MA: 7, LMS: 4, LTS: 6 })] },
+      DEFAULT_PS_MODEL,
+    );
+    expect(result.scoredCriteria).toBe(4);
+    expect(result.mainScores).toEqual({ PA: 9, MA: 7, LMS: 4, LTS: 6 });
+    expect(result.totalScore).toBeNull();
+    expect(result.ps).toBeNull();
+  });
+
+  it('AI scores never complete a criterion', () => {
+    const result = calculateAllPrism(
+      {
+        raters: [makeRater('r1'), aiRater],
+        raterScores: [
+          makeRaterScores('r1', { PA: 8, MA: 8, LMS: 8, LTS: 8, CNL: 8, TF: 8 }),
+          makeUniformRaterScores('ai', 4),
+        ],
+      },
+      DEFAULT_PS_MODEL,
+    );
+    expect(result.scoredCriteria).toBe(6);
+    expect(result.mainScores['EF']).toBeUndefined();
+    expect(result.totalScore).toBeNull();
+  });
+
+  it('7 of 7 gives the total and Ps', () => {
+    const result = calculateAllPrism({ raters: roboCropRaters, raterScores: roboCropRaterScores }, DEFAULT_PS_MODEL);
+    expect(result.scoredCriteria).toBe(7);
+    expect(result.totalScore).toBeCloseTo(74.0, 1);
+    expect(result.ps).toBeCloseTo(68, 1);
+  });
+
+  it('group stats need two human raters and cover scored criteria only', () => {
+    const humanAndAi = calculateAllPrism(
+      { raters: [makeRater('r1'), aiRater], raterScores: [makeUniformRaterScores('r1', 8), makeUniformRaterScores('ai', 2)] },
+      DEFAULT_PS_MODEL,
+    );
+    expect(humanAndAi.groupStats).toBeUndefined();
+
+    const twoHumans = calculateAllPrism(
+      {
+        raters: [makeRater('r1'), makeRater('r2')],
+        raterScores: [makeRaterScores('r1', { PA: 2, MA: 8 }), makeRaterScores('r2', { PA: 9, MA: 8 })],
+      },
+      DEFAULT_PS_MODEL,
+    );
+    expect(Object.keys(twoHumans.groupStats?.standardDeviations ?? {})).toEqual(['PA', 'MA']);
+    expect(twoHumans.groupStats?.debateZones).toEqual(['PA']);
   });
 });
 
