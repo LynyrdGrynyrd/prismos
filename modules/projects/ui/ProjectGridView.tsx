@@ -13,7 +13,6 @@ import {
 } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { StatusBadge } from '@/shared/components/StatusBadge';
-import type { StatusTone } from '@/shared/components/StatusBadge';
 import { formatCurrencyShort, labelize } from '@/shared/lib/format-utils';
 import {
   Table,
@@ -29,10 +28,11 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/shared/ui/tooltip';
-import type { PrismProject, PrismProjectStatus } from '@/modules/projects/model/prism-project';
+import type { PrismProject } from '@/modules/projects/model/prism-project';
 import { currentEvaluation } from '@/modules/projects/model/prism-evaluation';
 import { PS_PRISM_LABEL } from '@/modules/prism/model';
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
+import { PROJECT_STATUS_TONE } from '@/modules/projects/ui/status-tone';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -67,14 +67,6 @@ export interface ProjectGridViewProps {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-const STATUS_TONE_MAP: Record<PrismProjectStatus, StatusTone> = {
-  active: 'success',
-  'on-hold': 'neutral',
-  killed: 'danger',
-  completed: 'success',
-  'red-flag': 'warning',
-};
 
 const COLUMN_TOOLTIPS: Record<string, string> = {
   'PRISM Score': 'Weighted score from Cooper\'s 7-criterion PRISM model (0-100)',
@@ -297,7 +289,7 @@ export function ProjectGridView({
                 <TableCell className="py-2">{labelize(project.stage)}</TableCell>
                 <TableCell className="py-2">{labelize(project.innovationType)}</TableCell>
                 <TableCell className="py-2">
-                  <StatusBadge tone={STATUS_TONE_MAP[project.status]}>
+                  <StatusBadge tone={PROJECT_STATUS_TONE[project.status]}>
                     {labelize(project.status)}
                   </StatusBadge>
                 </TableCell>

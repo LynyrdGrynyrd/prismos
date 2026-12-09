@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { TrendingUp } from 'lucide-react';
 import { StatusBadge } from '../StatusBadge';
 
 describe('StatusBadge', () => {
@@ -27,6 +28,14 @@ describe('StatusBadge', () => {
   it('renders neutral badge', () => {
     render(<StatusBadge tone="neutral">Pending</StatusBadge>);
     expect(screen.getByText('Pending')).toBeInTheDocument();
+  });
+
+  it('takes an icon in place of the tone\'s and keeps the tone\'s colors', () => {
+    render(<StatusBadge tone="danger" icon={TrendingUp}>Over Budget</StatusBadge>);
+    const badge = screen.getByText('Over Budget');
+    expect(badge).toHaveClass('bg-rose-100', 'dark:bg-rose-950');
+    expect(badge.querySelectorAll('svg')).toHaveLength(1);
+    expect(badge.querySelector('svg')).toHaveClass('lucide-trending-up');
   });
 
   it('always renders an icon alongside text (never color-only)', () => {

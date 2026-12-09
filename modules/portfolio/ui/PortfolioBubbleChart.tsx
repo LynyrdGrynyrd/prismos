@@ -24,6 +24,8 @@ import { isActiveProject } from '@/modules/projects/model';
 import { PS_DISCLAIMER, PS_PRISM_LABEL } from '@/modules/prism/model';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 import type { PrismProject } from '@/modules/projects/model';
+import { PROJECT_STATUS_TONE } from '@/modules/projects/ui/status-tone';
+import type { StatusTone } from '@/shared/components/StatusBadge';
 
 /**
  * Portfolio risk-reward bubble chart — Recharts ScatterChart.
@@ -49,14 +51,14 @@ function quadrantOf(ps: number, ecv: number): Quadrant {
   return ecv > 0 ? 'Oyster' : 'White Elephant';
 }
 
-/** Gray first: only statuses that need attention take a color. */
-const STATUS_FILL: Partial<Record<PrismProject['status'], string>> = {
-  'on-hold': 'var(--viz-warning)',
-  'red-flag': 'var(--viz-critical)',
+/** Gray first: only the tones that need attention take a color, the badge's tone for the status. */
+const TONE_FILL: Partial<Record<StatusTone, string>> = {
+  warning: 'var(--viz-warning)',
+  danger: 'var(--viz-critical)',
 };
 
 function statusFill(status: PrismProject['status']): string {
-  return STATUS_FILL[status] ?? 'var(--viz-context)';
+  return TONE_FILL[PROJECT_STATUS_TONE[status]] ?? 'var(--viz-context)';
 }
 
 /** Average glyph width of 11px Inter at weight 500, to tell whether a name fits. */

@@ -121,6 +121,13 @@ describe('ProjectDetailView', () => {
     );
   });
 
+  it('shows an on-hold status in the same warning badge as the pipeline', () => {
+    useStore.setState({ prismProjects: [{ ...BASE_PROJECT, status: 'on-hold' }] });
+    render(<ProjectDetailView projectId="proj-1" />);
+
+    expect(screen.getByText('On Hold')).toHaveClass('bg-amber-100', 'dark:bg-amber-950');
+  });
+
   it('shows the saved gate and leaves the gate to the store when the stage is unchanged', async () => {
     useStore.setState({
       prismProjects: [{ ...BASE_PROJECT, stage: 'business-case', gateNumber: 2 }],

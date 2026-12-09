@@ -13,7 +13,6 @@ import {
   SelectValue,
 } from '@/shared/ui/select';
 import { StatusBadge } from '@/shared/components/StatusBadge';
-import type { StatusTone } from '@/shared/components/StatusBadge';
 import { labelize } from '@/shared/lib/format-utils';
 import { getStageLabel } from '@/modules/projects/model/stage-gate-linker';
 import { nextGateNumber } from '@/modules/projects/model/project-lifecycle';
@@ -21,16 +20,9 @@ import type { PrismProject, PrismProjectStatus, StageGateStage, InnovationType, 
 import { StageGateStageSchema, InnovationTypeSchema, ProcessVariantSchema, TrackTypeSchema, ScaleUpStageSchema } from '@/modules/projects/model/prism-project';
 import { ProjectStatusActions } from '@/modules/projects/ui/ProjectStatusActions';
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
+import { PROJECT_STATUS_TONE } from '@/modules/projects/ui/status-tone';
 import { EDIT_FIELD_CLASS } from './use-project-edit-form';
 import type { EditFormValues } from './use-project-edit-form';
-
-const STATUS_TONE_MAP: Record<PrismProjectStatus, StatusTone> = {
-  active: 'success',
-  'on-hold': 'neutral',
-  killed: 'danger',
-  completed: 'success',
-  'red-flag': 'warning',
-};
 
 const TRL_DESCRIPTIONS = [
   { level: 1, label: 'Basic principles observed' },
@@ -161,7 +153,7 @@ const draftGateNumber = nextGateNumber(project, watchedStage);
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <StatusBadge tone={STATUS_TONE_MAP[isEditing ? watchedStatus : project.status]}>
+          <StatusBadge tone={PROJECT_STATUS_TONE[isEditing ? watchedStatus : project.status]}>
             {labelize(isEditing ? watchedStatus : project.status)}
           </StatusBadge>
           {isEditing && (

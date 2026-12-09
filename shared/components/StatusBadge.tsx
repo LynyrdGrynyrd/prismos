@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { AlertTriangle, CheckCircle, MinusCircle, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle, MinusCircle, XCircle, type LucideIcon } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { Badge } from '@/shared/ui/badge';
 
@@ -10,13 +10,15 @@ export type StatusTone = 'success' | 'warning' | 'danger' | 'neutral';
 export interface StatusBadgeProps {
   /** Semantic status controlling icon + color. */
   tone: StatusTone;
+  /** Replaces the tone's icon, as the budget badges' trend arrows do. */
+  icon?: LucideIcon;
   /** Display label. */
   children: ReactNode;
   /** Additional CSS classes. */
   className?: string;
 }
 
-const config: Record<StatusTone, { Icon: typeof CheckCircle; classes: string }> = {
+const config: Record<StatusTone, { Icon: LucideIcon; classes: string }> = {
   success: {
     Icon: CheckCircle,
     classes: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
@@ -38,8 +40,9 @@ const config: Record<StatusTone, { Icon: typeof CheckCircle; classes: string }> 
 /**
  * Status badge with color + icon encoding. Never color-only per CLAUDE.md.
  */
-export function StatusBadge({ tone, children, className }: StatusBadgeProps) {
-  const { Icon, classes } = config[tone];
+export function StatusBadge({ tone, icon, children, className }: StatusBadgeProps) {
+  const { Icon: toneIcon, classes } = config[tone];
+  const Icon = icon ?? toneIcon;
 
   return (
     <Badge

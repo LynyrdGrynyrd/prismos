@@ -33,7 +33,9 @@ describe('BudgetVarianceCard', () => {
     });
     render(<BudgetVarianceCard projectId="p1" />);
 
-    expect(screen.getByText('On Budget')).toBeInTheDocument();
+    const badge = screen.getByText('On Budget');
+    expect(badge).toHaveClass('bg-emerald-100', 'dark:bg-emerald-950');
+    expect(badge.querySelector('svg')).toHaveClass('lucide-check-circle');
   });
 
   it('renders "Over Budget" badge with TrendingUp icon when actual > planned', () => {
@@ -47,8 +49,9 @@ describe('BudgetVarianceCard', () => {
     render(<BudgetVarianceCard projectId="p1" />);
 
     const badge = screen.getByText(/Over Budget/);
-    expect(badge).toBeInTheDocument();
     expect(badge.textContent).toMatch(/\+\d/);
+    expect(badge).toHaveClass('bg-rose-100', 'dark:bg-rose-950');
+    expect(badge.querySelector('svg')).toHaveClass('lucide-trending-up');
   });
 
   it('renders "Under Budget" badge when actual < planned', () => {
@@ -61,7 +64,9 @@ describe('BudgetVarianceCard', () => {
     });
     render(<BudgetVarianceCard projectId="p1" />);
 
-    expect(screen.getByText(/Under Budget/)).toBeInTheDocument();
+    const badge = screen.getByText(/Under Budget/);
+    expect(badge).toHaveClass('bg-slate-100', 'dark:bg-slate-800');
+    expect(badge.querySelector('svg')).toHaveClass('lucide-trending-down');
   });
 
   it('renders Planned / Actual / Variance dl when budget data present', () => {

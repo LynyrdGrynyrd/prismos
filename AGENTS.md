@@ -59,7 +59,7 @@ These rules protect financial results. A mistake here is a wrong ECV shown to a 
 ## UI rules
 
 - **No sliders** for 1-10 judgments: use a discrete button group (report 13; lint rejects `Slider` and range inputs).
-- **Never color alone.** Every status needs a color and an icon. Run `vitest-axe` in component tests; WCAG AA is the floor.
+- **Never color alone.** Every status needs a color and an icon. Run `vitest-axe` in component tests; WCAG AA is the floor. A project status takes its color from `PROJECT_STATUS_TONE` (`modules/projects/ui/status-tone.ts`), which the badges and the Portfolio Map share.
 - **No taglines, helper text or secondary labels.** If a screen needs them to make sense, fix the layout.
 - **Print is always light.** The `dark` variant and the dark tokens apply on screen only (`app/globals.css`). A color that must print as a background, such as an HTML bar, needs `[print-color-adjust:exact]`; screen-only controls take `print:hidden`.
 - **Tailwind 4 `space-y`** puts `margin-bottom` on every child but the last. An inline child loses its gap, a child's own `mt-*` adds to it, its `mb-*` replaces it, and a hidden last child leaves a gap below. For new layouts use `flex`/`grid` with `gap`. Theme tokens live in `app/globals.css` (there is no `tailwind.config`).

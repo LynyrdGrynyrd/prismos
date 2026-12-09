@@ -1,24 +1,8 @@
-import fs from 'node:fs';
-import path from 'node:path';
+import { test, expect } from '@playwright/test';
 
-import { test, expect, type Page } from '@playwright/test';
+import { contrastViolations } from './axe';
 
 /** Red text and red fills pass WCAG AA in the dark theme (X-14). */
-const AXE = fs.readFileSync(path.join(process.cwd(), 'node_modules/axe-core/axe.min.js'), 'utf8');
-
-async function contrastViolations(page: Page, selector: string) {
-  await page.evaluate(AXE);
-  return page.evaluate(async (context) => {
-    const { violations } = await window.axe.run(context, { runOnly: ['color-contrast'] });
-    return violations.flatMap((violation) => violation.nodes.map((node) => node.target.join(' ')));
-  }, selector);
-}
-
-declare global {
-  interface Window {
-    axe: typeof import('axe-core');
-  }
-}
 
 test.describe('Destructive colors in the dark theme', () => {
   test.beforeEach(async ({ page }) => {
