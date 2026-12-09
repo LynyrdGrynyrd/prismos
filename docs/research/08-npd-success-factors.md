@@ -235,10 +235,6 @@ For PRISM scoring of transformational projects, Cooper identifies these as the r
 - Technical leverage (builds on existing know-how vs. requires new capability)
 - Resource availability (realistic assessment of what it takes to win)
 
-### Specialty Materials Application Note
-
-The Innovation Hierarchy deck reviewed in this research (an internal document from a specialty materials company) identifies Stage-Gate as "widely accepted but lacking RACI and project leadership structure" — a gap that directly matches Cooper's finding that having a process but executing it poorly yields no benefit. The same document identifies VOC integration as a critical gap: "[The company] gathers customer insights, but lacks a formal framework for integrating this data into R&D processes." This is precisely the front-end weakness Cooper's data identifies as the highest-leverage improvement area.
-
 ---
 
 ## 6. Organizational Factors
@@ -348,12 +344,9 @@ Cooper's primary research base is dominated by product-level NPD. The Stage-Gate
 Cooper's research pre-dates widespread agile adoption in hardware/materials development. His spiral development concept (build-test-feedback-revise) is directionally consistent with agile, but the research doesn't directly compare systematic front-end VoC against lean-startup-style iterative validation. For PRISM, the question is whether rapid prototyping can substitute for structured customer visit teams at early stages. Cooper's data suggests they are complementary rather than substitutes — rapid prototyping is most effective when it resolves specific uncertainties surfaced by prior VoC work, not as a replacement for understanding unmet needs.
 
 **Q3: Applicability to specialty materials vs. consumer products**
-The majority of Cooper's project database is consumer products and industrial goods with relatively short (12–24 month) development cycles. Specialty materials projects (like those at a specialty materials company) often have 24–60 month development cycles, involve co-development with a single key customer, and face lower volumes but higher technical complexity. The directional findings (superior product, front-end rigor, cross-functional teams) should still apply, but benchmark numbers (% revenue from new products, cycle times) should be interpreted with caution.
+The majority of Cooper's project database is consumer products and industrial goods with relatively short (12–24 month) development cycles. Specialty materials projects often have 24–60 month development cycles, involve co-development with a single key customer, and face lower volumes but higher technical complexity. The directional findings (superior product, front-end rigor, cross-functional teams) should still apply, but benchmark numbers (% revenue from new products, cycle times) should be interpreted with caution.
 
-**Q4: The Innovation Hierarchy vs. PRISM scope**
-A specialty materials company's Innovation Hierarchy document (reviewed here) defines a six-level taxonomy: Framework → Methodology → Process → Tools → Governance → Platform. PRISM and PrismOS operate primarily at the Methodology, Process, and Tools levels. The Governance and Platform levels (which the company's internal assessment identifies as absent) are prerequisites for PRISM to be sustained in use — scoring individual projects well doesn't help if there's no governance structure to act on the scores or a platform to house the data. This is an implementation dependency that should be surfaced in PRISM deployment planning.
-
-**Q5: Financial metrics at early gates — Cooper vs. common practice**
+**Q4: Financial metrics at early gates — Cooper vs. common practice**
 Cooper is clear that NPV-based screening at Stage 1 is unreliable and should not be used as a primary gate criterion for early-stage or transformational projects. This conflicts with common finance department practice in many companies. PRISM's gate templates should present this conflict explicitly and provide guidance on when financial hurdles are and are not appropriate.
 
 ---
@@ -371,7 +364,6 @@ Cooper is clear that NPV-based screening at Stage 1 is unreliable and should not
 | Cooper (2012) — "Creating Bold Innovation in Mature Markets" | Five innovation vectors; portfolio shift data (11.5% NTW); transformational project scoring criteria; adjusted gate logic |
 | Cooper & Edgett (2008) — "Ideation for New Products: Best Methods" | 18-method Magic Quadrant; effectiveness rankings; internal idea capture vs. ethnography comparison |
 | Cooper (2010) — "Voice of Customer Methods: Best Source of Ideas" | Detailed VoC method protocols; ethnography (Dräger case); customer visit teams (Hilti); lead user analysis |
-| Innovation Hierarchy, a specialty materials company (internal) | Current state assessment: Stage-Gate gaps, VoC integration gap, no formal governance, no centralized platform |
 | Woods/HYPE — "The Collaborative Innovation Canvas" | Alignment-People-Process framework; stakeholder participation effects; resource commitment requirement |
 
 ---
