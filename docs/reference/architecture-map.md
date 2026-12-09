@@ -27,7 +27,7 @@ API routes: `app/api/dal/` (the DB-mode DAL over HTTP), `app/api/auth/[...all]/r
 
 ## Data flow
 
-**Load.** `StoreProvider` installs a DAL from `lib/dal-factory.ts`: the localStorage DAL (`lib/dal-client.ts`) by default, or the API DAL (`lib/dal-api.ts`) when `NEXT_PUBLIC_AUTH_ENABLED` is set. Then it loads the slices. The localStorage DAL parses every record with its Zod schema (in DB mode the server DAL does), and `loadPrismData` re-derives each project's financials. Demo data is seeded once, on the very first visit.
+**Load.** `StoreProvider` installs a DAL from `lib/dal-factory.ts`: the localStorage DAL (`lib/dal-client.ts`) by default, or the API DAL (`lib/dal-api.ts`) when `NEXT_PUBLIC_AUTH_ENABLED` is set. Then it loads the slices. The localStorage DAL parses every record with its Zod schema (in DB mode the server DAL does), and `loadPrismData` re-derives each project's financials. In localStorage mode, demo data is seeded once, on the very first visit; DB mode is seeded only by `npm run db:seed`.
 
 **Edit a project.** Component → slice action → `updateProject` in `store/prism-project-write.ts` → `settleProject` in `lib/project-lifecycle.ts` (a stage change moves the gate, status dates are set, financials are re-derived, `updatedAt` is stamped) → the store updates → the save is queued. The queue writes through the DAL 750 ms after the last edit, and at once when the page hides.
 

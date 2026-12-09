@@ -2,8 +2,15 @@
 
 PrismOS ships in two modes:
 
-- **localStorage mode** (default) — zero infrastructure, works offline, no auth
-- **DB mode** — SQLite file or Turso cloud, full auth with passkeys + TOTP
+- **localStorage mode** (default): no infrastructure, works offline, no auth. This is the supported mode.
+- **DB mode** (experimental): a SQLite file or Turso database, with sign-in, passkeys and TOTP.
+
+## DB mode status
+
+- The first account to sign up becomes the director. Every later sign-up gets "Sign-up is closed.": invites are not built yet, so a deployment has one account.
+- Two-factor setup does not work: the setup dialog does not ask for the account password, which Better Auth requires.
+- Passkeys have not been tested since the Better Auth 1.7 upgrade.
+- The Docker image does not build or start (section 2).
 
 ---
 
@@ -13,47 +20,47 @@ PrismOS ships in two modes:
 git clone https://github.com/your-org/prismos
 cd prismos
 npm install
-npm run setup       # generates .env.local + creates data/ directory
-npm run dev         # http://localhost:3000
+npm run setup                                         # writes .env.local, creates data/
+PRISMOS_DB=file:./data/prismos.db npm run db:migrate  # next dev does not migrate
+npm run dev                                           # http://localhost:3000
 ```
 
-`npm run setup` writes `.env.local` with a random `BETTER_AUTH_SECRET` and enables DB mode pointed at `data/prismos.db`. Migrations run automatically on first boot via `start.js`.
+`npm run setup` writes `.env.local` with a random `BETTER_AUTH_SECRET` and points DB mode at `data/prismos.db`. `npm run db:migrate` and `npm run db:seed` read `PRISMOS_DB` from the shell, not from `.env.local`. Run `db:migrate` again after pulling changes to `drizzle/`.
+
+For localStorage mode, skip `setup` and `db:migrate`.
 
 ---
 
-## 2. Docker Deployment
+## 2. Production
+
+### Docker (broken)
+
+`docker compose up` does not work yet:
+
+- The `deps` stage runs `npm ci --omit=dev`, but `next build` needs devDependencies (`@tailwindcss/postcss`, `typescript`).
+- `start.js` requires `lib/env-check.ts` and `db/migrate.ts`, which plain Node cannot load and the image does not contain.
+- `NEXT_PUBLIC_AUTH_ENABLED` is fixed when the app is built, so setting it in `docker-compose.yml` at run time does nothing.
+
+### Node
 
 ```bash
-cp .env.example .env
-# Edit .env — set BETTER_AUTH_SECRET and BETTER_AUTH_URL
-docker compose up -d
+npm ci
+NEXT_PUBLIC_AUTH_ENABLED=true npm run build
+cp -r public .next/standalone/ && cp -r .next/static .next/standalone/.next/
+PRISMOS_DB=file:/var/lib/prismos/prismos.db npm run db:migrate
+PORT=3000 PRISMOS_DB=file:/var/lib/prismos/prismos.db \
+  BETTER_AUTH_SECRET=<your secret> \
+  BETTER_AUTH_URL=https://prismos.example.com \
+  node .next/standalone/server.js
 ```
 
-This starts PrismOS on port 3000 behind a Caddy reverse proxy.
+The build is standalone (`next.config.ts`), so `next start` is not supported; the standalone server does not serve `public/` or `.next/static/` until they are copied in.
+
+Generate the secret once (`openssl rand -base64 32`) and keep it: a new one ends every session. Put a TLS proxy in front; `Caddyfile` is a starting point.
 
 ---
 
-## 3. Production with TLS
-
-Set your domain in `.env`:
-
-```bash
-BETTER_AUTH_URL=https://prismos.example.com
-BETTER_AUTH_SECRET=<output of: openssl rand -base64 32>
-BETTER_AUTH_URL=https://prismos.example.com
-```
-
-Pass the domain to Caddy:
-
-```bash
-DOMAIN=prismos.example.com docker compose up -d
-```
-
-Caddy automatically provisions a Let's Encrypt certificate. Point your DNS A record at the server IP before starting.
-
----
-
-## 4. Environment Variables
+## 3. Environment Variables
 
 | Variable | Required | Description |
 |-|-|-|
@@ -61,25 +68,25 @@ Caddy automatically provisions a Let's Encrypt certificate. Point your DNS A rec
 | `PRISMOS_DB_TOKEN` | Turso only | Auth token from Turso dashboard |
 | `BETTER_AUTH_SECRET` | DB mode | Random 32-byte base64 string |
 | `BETTER_AUTH_URL` | DB mode | Public URL of your deployment (no trailing slash) |
-| `NEXT_PUBLIC_AUTH_ENABLED` | DB mode | Must be `true` to show auth UI |
+| `NEXT_PUBLIC_AUTH_ENABLED` | DB mode | `true` at build time. It switches the UI to sign-in and the API data layer. |
 
-Omitting `PRISMOS_DB` entirely disables DB mode — the app runs in localStorage-only mode with no auth.
+Omitting `PRISMOS_DB` entirely disables DB mode: the app runs in localStorage-only mode with no auth.
 
 ---
 
-## 5. Passkeys Require HTTPS
+## 4. Passkeys Require HTTPS
 
 WebAuthn/passkeys only work on secure origins. `BETTER_AUTH_URL` must be `https://` in production. `http://localhost` is the only allowed non-TLS origin (for local dev).
 
 ---
 
-## 6. localStorage to DB Migration
+## 5. localStorage to DB Migration
 
 When DB mode is first enabled, PrismOS automatically migrates existing localStorage data to the database on the first authenticated session. This happens transparently via `lib/migrate-localstorage.ts` — no manual steps required.
 
 ---
 
-## 7. Turso Cloud Option
+## 6. Turso Cloud Option
 
 For a managed SQLite alternative to a self-hosted file:
 
@@ -106,12 +113,12 @@ Turso free tier: 500 databases, 9 GB storage, 1 billion row reads/month.
 
 ---
 
-## 8. Seed Demo Data
+## 7. Seed Demo Data
 
-After first boot with DB mode enabled, optionally load the Cooper case-study demo portfolio:
+DB mode starts empty. After `npm run db:migrate`, optionally load the Cooper case-study demo portfolio:
 
 ```bash
-npm run db:seed
+PRISMOS_DB=file:./data/prismos.db npm run db:seed
 ```
 
 This is idempotent — safe to run multiple times.

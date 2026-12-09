@@ -82,7 +82,7 @@ All 7 quick wins shipped as of 2026-04-25. Test coverage added in the same accur
 
 | Feature | Description | Source | Effort |
 |-|-|-|-|
-| Database + Auth (Better Auth + Drizzle) | SQLite persistence via Drizzle ORM + libsql, Better Auth (passkeys, TOTP 2FA), invite-only sign-up, DAL with API route intermediaries, Docker self-hosting with Caddy TLS. Replaces previously planned Clerk + raw Turso direction. | R15 §Roadmap #1, spec | **Shipped** |
+| Database + Auth (Better Auth + Drizzle) | SQLite persistence via Drizzle ORM + libsql, Better Auth (passkeys, TOTP 2FA), invite-only sign-up, DAL with API route intermediaries, Docker self-hosting with Caddy TLS. Replaces previously planned Clerk + raw Turso direction. | R15 §Roadmap #1, spec | **Experimental**: one account per deployment (invites not built), Docker image broken (`docs/self-hosting.md`) |
 | Resource allocation dashboard | Capacity planning: researcher FTEs × project resource demand. Pipeline gridlock becomes quantitative. Time-bucket tracking (project work / customer support / admin / exploratory) per ECP (2024) best practices. Strategic bucket targets vs. actual researcher time. | R17 §3, R19 §3.1 | L |
 | Technology roadmap view | Product Innovation Strategy view: planned projects by strategic arena on a 3–5 year timeline. PDMA calls this the #1 business-level success driver. Requires `strategicArena` and `targetLaunchDate` (both already in data model). | R15 §Q1 | M |
 | Multi-portfolio management | Corporate → Business Unit → Portfolio hierarchy. Each portfolio has its own Strategic Buckets targets, resource pools, and gate criteria. Maps to Markham's 5-level governance model (PDMA Ch. 8). | R15 §Roadmap #1 | L |

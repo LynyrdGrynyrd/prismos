@@ -51,7 +51,7 @@ These rules protect financial results. A mistake here is a wrong ECV shown to a 
 - **Types and schemas together.** Every interface in `types/` has a Zod schema in the same file. Parse unknown data once, at the DAL boundary, and pass typed values inward.
 - **Store.** One slice per file in `store/`. Mutate only inside Immer producers. Select with `useShallow` when a selector returns a new object or array.
 - **CSP.** `proxy.ts` (Next 16's name for middleware) sends a nonce CSP, which needs every page rendered per request. `app/layout.tsx` reads the nonce for that reason, so keep it.
-- **DB mode** (Drizzle + libsql, Better Auth) is experimental. localStorage mode is the default and the one to keep working.
+- **DB mode** (Drizzle + libsql, Better Auth) is experimental; `docs/self-hosting.md` lists what works. localStorage mode is the default and the one to keep working. A schema change needs a migration in `drizzle/` (`npx drizzle-kit generate`), applied with `npm run db:migrate`. When drizzle-kit rebuilds a SQLite table, its `INSERT ... SELECT` reads the new column names from the old table: check it by migrating a copy of an older database (`drizzle/0001_better_auth_1_7.sql` shows the fix). Better Auth answers 500 on the first auth request when its tables don't match.
 
 ## UI rules
 

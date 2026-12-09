@@ -94,7 +94,7 @@ DB mode (PRISMOS_DB set):
 
 ### Auth: Better Auth (replaces Clerk)
 
-Better Auth is self-hosted (no SaaS dependency), supports passkeys + TOTP 2FA, and stores sessions in the same libsql database. Sign-up is invite-only after the first user (who becomes admin/director).
+Better Auth is self-hosted (no SaaS dependency), supports passkeys + TOTP 2FA, and stores sessions in the same libsql database. The first account becomes the director (`databaseHooks` in `lib/auth.ts`). Later sign-ups are refused until invites are built.
 
 ### Why Drizzle ORM over raw @libsql/client
 
