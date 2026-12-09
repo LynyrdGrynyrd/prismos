@@ -2,12 +2,12 @@
 
 Scope: the gate decision and what it does to a project. One stored gate-decision record replaces the two in use today; the stage-to-gate mapping becomes variant-aware; Go, Conditional Go, Kill, Hold and Recycle change the project; the edit form, status actions and post-launch review stop producing states the stage-gate process does not allow; Conditional Go, the gate monitor, the supply and vulnerability check, the eco-design checklist and the MRL-lags-TRL flag are added; customer qualification records what was actually reached. Modules: gates (`modules/gates/model|state|ui`), projects lifecycle (`modules/projects/model|state|ui`) and qualification (`modules/qualification/ui`), with small reads in portfolio (`modules/portfolio/model`), financials (`modules/financials/model`) and composition (`composition/data`, `composition/demo`). Every path below under "Change" is a TARGET path from the ADR module map; "Today" cites CURRENT files. The ADR module move lands first. Thresholds that Cooper did not publish are labeled "PrismOS convention".
 
-Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source inventory of the 2026-12-09 Cooper research, which P-12 commits as `docs/research/30-cooper-ai-era-2024-2026.md`. "UI" ids (C1, S3, K7, D2, ...), SM-, PERF- and F ids are findings in `docs/architecture/review-2026-12-09/`. Item ids: G- gates, P- PRISM and AI, S- strategy, X- platform, U- UX and showcase.
+Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source inventory of the 2026-12-09 Cooper research, which P-12 commits as `docs/research/30-cooper-ai-era-2024-2026.md`. "UI" ids (C1, S3, K7, D2, ...), SM-, PERF- and F ids are findings in `docs/architecture/review-2026-12-09/`. Item ids: G- gates, P- PRISM and AI, S- strategy, X- platform, U- UX and showcase. "PLAN" ids (7A, 7C.4, Open issues, ...) name sections of the maintainer's working plan, which is not in the repo; each item restates what it needs.
 
 ## Items
 
 ### G-01. One gate-decision model, with a snapshot at every decision
-- Tier: 0
+- Tier: 1, first gates item. It follows X-08 and X-09, which carry gate reviews through replace-all and export.
 - Source: SM-17; UI K7 (flagship HFFR shows no gate reviews); pre-launch F11 (export omits gate reviews); ADR module order (projects model may not import gates model).
 - Today: two models. `GateReviewRecordSchema` (`types/gate-review.ts:22-34`, decisions `go|kill|hold|recycle` at `:19`) is what the form writes (`components/gates/GateReviewForm.tsx:127`) and lives in its own collection and DB table (`db/schema.ts:150-166`, FK cascade at `:154`). `project.gateDecisions` (`types/prism-project.ts:521`, schema `types/gate.ts:81-109`) is what the demo data and the analytics use: `calculateGateHealth` reads `p.gateDecisions` (`lib/portfolio-analytics.ts:244`) and so does `buildEcvTimeSeries` (`:294`). A review recorded in the app never reaches gate health or the ECV series, and the demo's recorded decisions never reach the review history ("No gate reviews recorded yet", `components/gates/GateReviewHistory.tsx:213`). `types/prism-project.ts:15` imports `GateDecisionModelSchema` from `./gate`, a projects-to-gates import the ADR order forbids. DB `create` writes `conditions: null` (`lib/dal-server.ts:497`), `update` skips minutes and conditions (`:503-519`), and the table has no `minutesSummary` or `updatedAt` column (`db/schema.ts:150-166`).
 - Change: `GateReviewRecord` (`modules/gates/model/gate-review.ts`) is the only decision record. It absorbs the fields of `GateDecisionModel` and gains a snapshot: `mustMeet`, `shouldMeet`, `committedFtes`, `committedBudget`, `decidedBy`, `prismEvaluationId`, `before` and `after` (`{ stage, gateNumber, status }`), `nextGateDate`, `conditions` (G-10), `supplyCheck` (G-12), `ecoCheck` (G-13) and `snapshot`. `GateSnapshot` = `EcvSnapshot` (`modules/financials/model/ecv.ts`) plus `ps` (null unless 7 of 7 criteria are scored, P- rule), `prismScore` (same rule), `pi`, `resourcesRemaining`. The snapshot is taken in the producer that records the decision, from the project after the decision's effect (G-03), so a Go at Gate G stores the Gate G ECV. `calculateGateHealth(projects, reviews)` and `buildEcvTimeSeries(reviews)` (`modules/portfolio/model/portfolio-analytics.ts`) read reviews; `conditional-go` counts as a Go; kill rate still counts kill plus recycle as today (`lib/portfolio-analytics.ts:251-253`). Then delete `gateDecisions`, `GateDecisionModel*` and `types/gate.ts` with a zero-caller proof.
@@ -18,8 +18,8 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Effort: L
 
 ### G-02. Variant-aware stage-to-gate mapping (SM-08, SM-13, SM-15)
-- Tier: 0
-- Source: SM-08 (owner decision 2026-12-09: variant-aware, demo data stays), SM-13, SM-15; PLAN.md Open issues "Stage vs gate semantics"; Cooper, Winning at New Products 5th ed. (Lite: three stages, Gate 3 scorecard, development and testing combined; XPress: two stages; TD: three stages, four gates, Gate 4 the Applications Path Gate).
+- Tier: 1, with G-01; G-03 needs it. Waits for the owner answer on gate numbering (Open question 1).
+- Source: SM-08 (owner decision 2026-12-09: variant-aware, demo data stays), SM-13, SM-15; PLAN Open issues "Stage vs gate semantics"; Cooper, Winning at New Products 5th ed. (Lite: three stages, Gate 3 scorecard, development and testing combined; XPress: two stages; TD: three stages, four gates, Gate 4 the Applications Path Gate).
 - Today: one table for every variant: discovery 1, scoping 2, business-case 3, development 3, testing 4, launch 5, post-launch 5 (`lib/stage-gate-linker.ts:3-6`). `settleProject` re-derives the gate on a stage change only when the edit left the gate equal to before (`lib/project-lifecycle.ts:31-32`), so an edit that means to keep the gate is overridden (SM-15). The Add Project modal takes stage and gate as two free fields (`components/pipeline/AddPrismProjectModal.tsx:53-54`, written at `:136`). The canvas tables number lite gates 1-3 and xpress gate 1 (`components/prism/canvas-validation.ts:67-91`, `maxGateFor` `:214-225`), which do not line up with the gate numbers the ECV formulas use.
 - Change: `modules/projects/model/stage-gate-map.ts` holds, per variant, the gates held, the gate that opens each stage, and the closing gate of each stage. Convention (Open question 1): `gateNumber` is the last gate passed, the gate that opened the current stage (discovery = 1, whose ECV is null). Gates keep full-process numbers so `calculateAllFinancials` dispatch is unchanged; the Gate N formula then covers exactly the costs still ahead. `reviewGate(project)` is derived: the closing gate of the current stage.
 
@@ -160,7 +160,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 
 ### G-14. MRL-lags-TRL flag
 - Tier: 1 (owner-approved quick fix, 2026-12-09; size S)
-- Source: owner decision 2026-12-09 (2 or more levels); PLAN.md 7C.3; research report 28 (cost-overrun risk of a TRL-MRL gap, suggests 3).
+- Source: owner decision 2026-12-09 (2 or more levels); PLAN 7C.3; research report 28 (cost-overrun risk of a TRL-MRL gap, suggests 3).
 - Today: the Readiness card prints "TRL 6 · MRL 4" with no flag (`components/pipeline/ProjectDetailView.tsx:724`).
 - Change: `mrlLagsTrl(p)` = `p.mrl` defined and `p.trl - p.mrl >= 2` (PrismOS convention, owner; `modules/projects/model/`). In the materials demo only chemically recycled PE (TRL 6, MRL 4) is flagged.
 - Data: none. `docs/research/wiki/technology-readiness-levels.md` updated.
@@ -182,7 +182,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 
 ### G-16. One-pager decision boxes once decisions act
 - Tier: 1
-- Source: PLAN.md 7C.5 ("the one-pager's decision boxes are for paper"); SM-01 follow-on.
+- Source: PLAN 7C.5 ("the one-pager's decision boxes are for paper"); SM-01 follow-on.
 - Today: the one-pager uses the stored gate (`components/pipeline/GateOnePager.tsx:56`) and shows "ECV (Gate N)" for it (`:65`); decisions are four empty boxes (`:195-205`) and "Conditions" and "Next review" are blank lines (`:207-213`).
 - Change: header and ECV use `reviewGate` (G-02), computed for display with `calculateAllFinancials(financials, reviewGate)`; HFFR's one-pager becomes "Gate 5". When a decision is recorded at the review gate (Kill, Hold, Recycle stay at it), its box is checked with icon and label and the date; otherwise all five boxes, Conditional Go included, stay blank for paper. Conditions list the open conditions (text, owner, due, status). "Next review" shows `nextGateDate`, else a blank line. Supply and eco-design sections from G-12 and G-13. Print stays light.
 - Data: none.
