@@ -308,15 +308,17 @@ export function buildEcvTimeSeries(
 // ---------------------------------------------------------------------------
 
 /**
- * Produces data points for the portfolio bubble chart.
+ * Produces data points for the portfolio risk-reward bubble chart.
  *
- *   x    = PRISM total score (0-100), from the latest evaluation session
- *   y    = ECV ($)
- *   size = resourcesRemaining (proxy for bubble radius; use sqrt in chart layer)
- *   color = innovationType (string key — chart layer maps to Tailwind/hex colors)
+ *   x     = Ps (%), probability of success from the latest PRISM evaluation
+ *   y     = ECV ($)
+ *   size  = resourcesRemaining (proxy for bubble radius; use sqrt in chart layer)
+ *   color = status
+ *   prismScore = PRISM total score (0-100), for the tooltip
  *
- * Projects with no PRISM evaluations have x = 0.
- * Only active projects are included.
+ * Only active projects that have both a PRISM evaluation and an ECV are plotted:
+ * a project without one has no position on that axis, and drawing it at 0 would
+ * place it among the White Elephants.
  *
  * @see Cooper, R.G., Edgett, S.J., Kleinschmidt, E.J. (2001). "Portfolio Management for New Products." Basic Books, 2nd ed. (Risk-Reward bubble diagram, Ch. 5)
  * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA. (current gate-specific extensions)
@@ -328,7 +330,10 @@ export function generateBubbleChartData(
   name: string;
   x: number;
   y: number;
+  prismScore: number;
   size: number;
+  resourcesUnit: PrismProject['financials']['resourcesRemainingUnit'];
+  status: PrismProject['status'];
   color: string;
   stage: string;
   innovationType: string;
@@ -342,25 +347,23 @@ export function generateBubbleChartData(
     completed: '#10B981', // emerald-500 — success
   };
 
-  // Projects without an ECV (Gate 1) have no y value, so they are not plotted.
   return projects
     .filter(isActiveProject)
     .flatMap((p) => {
       const ecv = p.financials.ecv;
-      if (ecv === null) return [];
       // Latest evaluation = last in array (assumed chronological order)
-      const latestEval =
-        p.prismEvaluations.length > 0
-          ? p.prismEvaluations[p.prismEvaluations.length - 1]
-          : null;
-      const x = latestEval?.calculations?.totalScore ?? 0;
+      const calculations = p.prismEvaluations.at(-1)?.calculations;
+      if (ecv === null || !calculations) return [];
 
       return [{
         id: p.id,
         name: p.name,
-        x,
+        x: calculations.ps,
         y: ecv,
+        prismScore: calculations.totalScore,
         size: p.financials.resourcesRemaining,
+        resourcesUnit: p.financials.resourcesRemainingUnit,
+        status: p.status,
         color: STATUS_COLORS[p.status] ?? '#6B7280', // gray-500 fallback
         stage: p.stage,
         innovationType: p.innovationType,

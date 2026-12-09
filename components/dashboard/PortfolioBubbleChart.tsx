@@ -7,7 +7,6 @@ import { Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Cell,
-  Customized,
   LabelList,
   ReferenceLine,
   ResponsiveContainer,
@@ -17,22 +16,56 @@ import {
   XAxis,
   YAxis,
   ZAxis,
+  useXAxisScale,
+  useYAxisScale,
 } from 'recharts';
 import { generateBubbleChartData } from '@/lib/portfolio-analytics';
-import { formatCurrencyShort } from '@/lib/format-utils';
+import { formatCurrencyShort, labelize } from '@/lib/format-utils';
+import { isActiveProject } from '@/lib/project-lifecycle';
+import { PS_DISCLAIMER } from '@/lib/prompt-generator';
 import type { PrismProject } from '@/types/prism-project';
 
 /**
- * Portfolio bubble chart — Recharts ScatterChart (Phase 1).
- *   X = PRISM total score (0-100)
+ * Portfolio risk-reward bubble chart — Recharts ScatterChart.
+ *   X = Ps (%), from the latest PRISM evaluation
  *   Y = ECV ($)
  *   Bubble size = resourcesRemaining
- *   Bubble color = innovationType
- *   Reference lines at Ps=50 and ECV=0
+ *   Bubble color = status
+ *   Reference lines at Ps 50% and ECV 0
  *
- * @see Cooper, R.G. (2025). "Portfolio Bubble Charts." Research-Technology Management.
+ * Quadrants (Cooper, Edgett & Kleinschmidt): Pearls = high Ps, high ECV;
+ * Oysters = low Ps, high ECV; Bread & Butter = high Ps, low ECV;
+ * White Elephants = low Ps, low ECV.
+ *
+ * @see Cooper, R.G., Edgett, S.J., Kleinschmidt, E.J. (2001). "Portfolio Management for New Products." Basic Books, 2nd ed. (risk-reward bubble diagram)
  * @see docs/research/06-dataviz-best-practices.md — Schwabish gray-first, direct labels
  */
+/**
+ * Cooper's quadrant names, drawn inside the plot. A chart child reads the axis
+ * scales through hooks (Recharts 3); the old `Customized` wrapper no longer
+ * passes axis maps, so the labels never rendered.
+ */
+function QuadrantLabels({ yMin, yMax, color }: { yMin: number; yMax: number; color: string }) {
+  const xScale = useXAxisScale();
+  const yScale = useYAxisScale();
+  if (!xScale || !yScale) return null;
+
+  const xRight = Number(xScale(50)) + 8;
+  const xLeft = Number(xScale(2));
+  const yTop = Number(yScale(yMax * 0.95));
+  const yBottom = Number(yScale(yMin * 0.95));
+  const style = { fontSize: 11, fill: color, fontStyle: 'italic' as const };
+
+  return (
+    <g>
+      <text x={xRight} y={yTop} textAnchor="start" {...style}>Pearls</text>
+      <text x={xLeft} y={yTop} textAnchor="start" {...style}>Oysters</text>
+      <text x={xRight} y={yBottom} textAnchor="start" {...style}>Bread &amp; Butter</text>
+      <text x={xLeft} y={yBottom} textAnchor="start" {...style}>White Elephants</text>
+    </g>
+  );
+}
+
 interface PortfolioBubbleChartProps {
   filterType?: string | null;
   projects: PrismProject[];
@@ -91,14 +124,19 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
     [router],
   );
 
-  // Fixed status legend — shows all statuses with their signal colors
-  const legendItems = [
-    { type: 'Active', color: '#6B7280' },
-    { type: 'On Hold', color: '#F59E0B' },
-    { type: 'Red Flag', color: '#EF4444' },
-    { type: 'Killed', color: '#9CA3AF' },
-    { type: 'Completed', color: '#10B981' },
-  ];
+  // Legend lists only the statuses on the chart, in the order they first appear.
+  const legendItems = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const d of bubbleData) {
+      if (!seen.has(d.status)) seen.set(d.status, d.color);
+    }
+    return Array.from(seen, ([status, color]) => ({
+      type: labelize(status),
+      color,
+    }));
+  }, [bubbleData]);
+
+  const notPlotted = filteredProjects.filter(isActiveProject).length - bubbleData.length;
 
   // Headline and Y-domain derived together to avoid three separate passes over bubbleData
   const { headline, yMin, yMax } = useMemo(() => {
@@ -112,16 +150,16 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
 
     let minY = Infinity;
     let maxY = -Infinity;
-    let highScoreCount = 0;
+    let likelyCount = 0;
 
     for (const d of bubbleData) {
       if (d.y < minY) minY = d.y;
       if (d.y > maxY) maxY = d.y;
-      if (d.x >= 50) highScoreCount++;
+      if (d.x >= 50) likelyCount++;
     }
 
     return {
-      headline: `${bubbleData.length} Projects — ${highScoreCount} Above Ps=50 Threshold`,
+      headline: `${bubbleData.length} Projects — ${likelyCount} at Ps ≥ 50%`,
       yMin: Math.min(minY * 1.1, -200),
       yMax: maxY * 1.15,
     };
@@ -142,11 +180,12 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
           <XAxis
             type="number"
             dataKey="x"
-            name="PRISM Score"
+            name="Ps"
             domain={[0, 100]}
             tick={{ fontSize: 11, fill: tickColor }}
+            tickFormatter={(v: number) => `${v}%`}
             label={{
-              value: 'PRISM Score (0-100)',
+              value: 'Probability of success, Ps (%)',
               position: 'insideBottom',
               offset: -20,
               style: { fontSize: 11, fill: tickColor },
@@ -180,7 +219,7 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
             stroke={gridColor}
             strokeDasharray="4 4"
             label={{
-              value: 'Ps=50',
+              value: 'Ps 50%',
               position: 'insideTopRight',
               style: { fontSize: 10, fill: gridColor },
             }}
@@ -191,40 +230,7 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
             strokeDasharray="4 4"
           />
 
-          {/* Cooper quadrant labels */}
-          <Customized
-            component={({
-              xAxisMap,
-              yAxisMap,
-            }: {
-              xAxisMap?: Record<string, { scale: (v: number) => number }>;
-              yAxisMap?: Record<string, { scale: (v: number) => number }>;
-            }) => {
-              const xScale = xAxisMap?.[0]?.scale;
-              const yScale = yAxisMap?.[0]?.scale;
-              if (!xScale || !yScale) return null;
-
-              const x50 = xScale(50);
-              const xLeft = xScale(2);
-              const yTop = yScale(yMax * 0.95);
-              const yBottom = yScale(yMin * 0.95);
-
-              const style = {
-                fontSize: 11,
-                fill: gridColor,
-                fontStyle: 'italic' as const,
-              };
-
-              return (
-                <g>
-                  <text x={x50 + 8} y={yTop} textAnchor="start" {...style}>Pearls</text>
-                  <text x={xLeft} y={yTop} textAnchor="start" {...style}>Bread &amp; Butter</text>
-                  <text x={x50 + 8} y={yBottom} textAnchor="start" {...style}>Oysters</text>
-                  <text x={xLeft} y={yBottom} textAnchor="start" {...style}>White Elephants</text>
-                </g>
-              );
-            }}
-          />
+          <QuadrantLabels yMin={yMin} yMax={yMax} color={gridColor} />
 
           <Tooltip
             cursor={{ strokeDasharray: '3 3' }}
@@ -234,9 +240,15 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
               return (
                 <div className="rounded-md border bg-background px-3 py-2 text-xs shadow-md">
                   <p className="font-semibold">{d.name}</p>
-                  <p>PRISM: {d.x.toFixed(1)}</p>
+                  <p>Ps: {d.x.toFixed(0)}%</p>
+                  <p>PRISM score: {d.prismScore.toFixed(1)}</p>
                   <p>ECV: {formatCurrencyShort(d.y)}</p>
-                  <p>Resources: {formatCurrencyShort(d.size)}</p>
+                  <p>
+                    Resources:{' '}
+                    {d.resourcesUnit === 'person-days'
+                      ? `${d.size.toLocaleString()} person-days`
+                      : formatCurrencyShort(d.size)}
+                  </p>
                   <p className="capitalize">Type: {d.innovationType}</p>
                   <p className="capitalize">Stage: {d.stage.replace('-', ' ')}</p>
                 </div>
@@ -273,12 +285,17 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
                 style={{ backgroundColor: color }}
                 aria-hidden="true"
               />
-              <span className="capitalize">{type}</span>
+              <span>{type}</span>
             </div>
           ))}
           <span className="text-muted-foreground">Bubble size: resources remaining</span>
         </div>
       )}
+      <p className="mt-2 text-xs text-muted-foreground">
+        {notPlotted > 0 &&
+          `${notPlotted} active ${notPlotted === 1 ? 'project' : 'projects'} without a PRISM score or ECV ${notPlotted === 1 ? 'is' : 'are'} not plotted. `}
+        {PS_DISCLAIMER}
+      </p>
     </div>
   );
 });

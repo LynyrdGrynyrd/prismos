@@ -582,15 +582,32 @@ describe('buildEcvTimeSeries', () => {
 // ---------------------------------------------------------------------------
 
 describe('generateBubbleChartData', () => {
+  function evaluated(id: string, ps: number, totalScore: number): PrismProject['prismEvaluations'] {
+    return [{
+      id: `eval-${id}`,
+      projectId: id,
+      name: 'Test',
+      mode: 'individual',
+      raters: [],
+      raterScores: [],
+      calculations: { mainScores: {}, totalScore, ps, psModel: 'lookup' },
+      createdAt: '2025-01-01T00:00:00Z',
+      updatedAt: '2025-01-01T00:00:00Z',
+    }];
+  }
+  function scored(id: string, overrides: Parameters<typeof makeProject>[1] = {}): PrismProject {
+    return makeProject(id, { prismEvaluations: evaluated(id, 60, 70), ...overrides });
+  }
+
   it('returns empty array for empty project list', () => {
     expect(generateBubbleChartData([])).toEqual([]);
   });
 
   it('excludes killed and completed projects', () => {
     const projects = [
-      makeProject('p1', { status: 'killed' }),
-      makeProject('p2', { status: 'completed' }),
-      makeProject('p3', { status: 'active' }),
+      scored('p1', { status: 'killed' }),
+      scored('p2', { status: 'completed' }),
+      scored('p3', { status: 'active' }),
     ];
     const result = generateBubbleChartData(projects);
     expect(result).toHaveLength(1);
@@ -599,50 +616,44 @@ describe('generateBubbleChartData', () => {
 
   it('includes active, on-hold, and red-flag projects', () => {
     const projects = [
-      makeProject('p1', { status: 'active' }),
-      makeProject('p2', { status: 'on-hold' }),
-      makeProject('p3', { status: 'red-flag' }),
+      scored('p1', { status: 'active' }),
+      scored('p2', { status: 'on-hold' }),
+      scored('p3', { status: 'red-flag' }),
     ];
     const result = generateBubbleChartData(projects);
     expect(result).toHaveLength(3);
   });
 
-  it('x = totalScore from latest PRISM evaluation; 0 when no evaluations', () => {
-    const pNoEval = makeProject('p1');
-    const pWithEval = makeProject('p2', {
-      prismEvaluations: [{
-        id: 'eval-1',
-        projectId: 'p2',
-        name: 'Test',
-        mode: 'individual',
-        raters: [],
-        raterScores: [],
-        calculations: { mainScores: {}, totalScore: 74, ps: 68, psModel: 'lookup' },
-        createdAt: '2025-01-01T00:00:00Z',
-        updatedAt: '2025-01-01T00:00:00Z',
-      }],
-    });
-    const result = generateBubbleChartData([pNoEval, pWithEval]);
-    expect(result.find((r) => r.id === 'p1')?.x).toBe(0);
-    expect(result.find((r) => r.id === 'p2')?.x).toBe(74);
+  // Cooper's risk-reward diagram plots probability of success, not the PRISM score.
+  // Robo-Picker scores 50 but its Ps is 35%.
+  it('x = Ps (%) from the latest PRISM evaluation, with the score kept for the tooltip', () => {
+    const project = makeProject('p2', { prismEvaluations: evaluated('p2', 68, 74) });
+    const [point] = generateBubbleChartData([project]);
+    expect(point?.x).toBe(68);
+    expect(point?.prismScore).toBe(74);
+  });
+
+  it('leaves projects without a PRISM evaluation off the chart instead of at Ps 0', () => {
+    const result = generateBubbleChartData([makeProject('unscored'), scored('p2')]);
+    expect(result.map((r) => r.id)).toEqual(['p2']);
   });
 
   it('y = ECV from project financials', () => {
-    const project = makeProject('p1', { ecv: 1791 });
+    const project = scored('p1', { ecv: 1791 });
     const result = generateBubbleChartData([project]);
     expect(result[0]!.y).toBe(1791);
   });
 
   it('size = resourcesRemaining', () => {
-    const project = makeProject('p1', { ecv: 1000, resourcesRemaining: 2700 });
+    const project = scored('p1', { ecv: 1000, resourcesRemaining: 2700 });
     const result = generateBubbleChartData([project]);
     expect(result[0]!.size).toBe(2700);
   });
 
   it('color maps known status to specific hex values', () => {
-    const active = makeProject('p1', { status: 'active' });
-    const onHold = makeProject('p2', { status: 'on-hold' });
-    const redFlag = makeProject('p3', { status: 'red-flag' });
+    const active = scored('p1', { status: 'active' });
+    const onHold = scored('p2', { status: 'on-hold' });
+    const redFlag = scored('p3', { status: 'red-flag' });
     const result = generateBubbleChartData([active, onHold, redFlag]);
     expect(result.find((r) => r.id === 'p1')?.color).toBe('#6B7280');
     expect(result.find((r) => r.id === 'p2')?.color).toBe('#F59E0B');
@@ -650,7 +661,7 @@ describe('generateBubbleChartData', () => {
   });
 
   it('stage and innovationType fields are passed through', () => {
-    const project = makeProject('p1', { innovationType: 'adjacent' });
+    const project = scored('p1', { innovationType: 'adjacent' });
     const result = generateBubbleChartData([project]);
     expect(result[0]!.stage).toBe('development');
     expect(result[0]!.innovationType).toBe('adjacent');
@@ -786,7 +797,16 @@ describe('projects without an ECV (Gate 1)', () => {
   }
 
   it('generateBubbleChartData leaves them off the ECV axis', () => {
-    const points = generateBubbleChartData([makeProject('a', { ecv: 500 }), gateOne('g1')]);
+    const evaluations = (id: string): PrismProject['prismEvaluations'] => [{
+      id: `eval-${id}`, projectId: id, name: 'Test', mode: 'individual', raters: [], raterScores: [],
+      calculations: { mainScores: {}, totalScore: 70, ps: 60, psModel: 'lookup' },
+      createdAt: '2025-01-01T00:00:00Z', updatedAt: '2025-01-01T00:00:00Z',
+    }];
+    const g1 = gateOne('g1');
+    const points = generateBubbleChartData([
+      makeProject('a', { ecv: 500, prismEvaluations: evaluations('a') }),
+      { ...g1, prismEvaluations: evaluations('g1') },
+    ]);
     expect(points.map((p) => p.id)).toEqual(['a']);
   });
 
