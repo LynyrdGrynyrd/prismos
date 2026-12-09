@@ -48,6 +48,23 @@ test.describe('Monte Carlo tab', () => {
     await expect(page.locator('svg.recharts-surface').first()).toBeVisible();
   });
 
+  // The x axis must be numeric: on a category axis Recharts drops any reference
+  // line whose value is not exactly a bin start, so the legend named lines the
+  // chart never drew.
+  test('histogram draws the P10, P50 and P90 lines its legend names', async ({ page }) => {
+    await goToMonteCarlo(page);
+    await page.getByRole('button', { name: /run 10,000 simulations/i }).click();
+    await expect(page.getByText('P10 (downside)', { exact: true })).toBeVisible({ timeout: 20000 });
+    // Recharts 3 draws reference-line labels in a separate layer, so count the
+    // lines and find each label in the chart. ECV here is all positive, so the
+    // zero line falls outside the axis and is not drawn.
+    const chart = page.locator('svg.recharts-surface').first();
+    await expect(chart.locator('.recharts-reference-line')).toHaveCount(3);
+    for (const label of ['P10', 'P50', 'P90']) {
+      await expect(chart.locator('text', { hasText: new RegExp(`^${label}$`) })).toHaveCount(1);
+    }
+  });
+
   test('P(ECV > 0) stat card appears after run', async ({ page }) => {
     await goToMonteCarlo(page);
     await page.getByRole('button', { name: /run 10,000 simulations/i }).click();

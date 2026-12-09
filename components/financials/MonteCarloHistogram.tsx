@@ -10,6 +10,7 @@ import {
   ResponsiveContainer,
   Legend,
 } from 'recharts';
+import { useMemo } from 'react';
 import type { MonteCarloResult } from '@/types/monte-carlo';
 
 // ---------------------------------------------------------------------------
@@ -80,6 +81,16 @@ export interface MonteCarloHistogramProps {
 
 export function MonteCarloHistogram({ result }: MonteCarloHistogramProps) {
   const { histogram, p10, p50, p90 } = result;
+  // A number axis, so the percentile lines land at their values. On a category
+  // axis Recharts drops a reference line unless it equals a bin start exactly.
+  const bins = useMemo(
+    () => histogram.map((bin) => ({ ...bin, binMid: (bin.binStart + bin.binEnd) / 2 })),
+    [histogram],
+  );
+  const domain: [number, number] = [
+    histogram[0]?.binStart ?? 0,
+    histogram.at(-1)?.binEnd ?? 0,
+  ];
 
   return (
     <div className="space-y-2">
@@ -88,14 +99,16 @@ export function MonteCarloHistogram({ result }: MonteCarloHistogramProps) {
       </p>
       <ResponsiveContainer width="100%" height={220}>
         <BarChart
-          data={histogram}
-          margin={{ top: 8, right: 16, left: 16, bottom: 0 }}
+          data={bins}
+          margin={{ top: 20, right: 16, left: 16, bottom: 0 }}
           barCategoryGap={0}
           aria-label={`ECV distribution histogram. P10: ${fmtUSD(p10)}, P50: ${fmtUSD(p50)}, P90: ${fmtUSD(p90)}`}
           role="img"
         >
           <XAxis
-            dataKey="binStart"
+            type="number"
+            dataKey="binMid"
+            domain={domain}
             tickFormatter={fmtCompact}
             tick={{ fontSize: 10 }}
             tickLine={false}
