@@ -3,7 +3,7 @@
 - **Authors**: Robert G. Cooper
 - **Date**: April 14, 2025 (Early Access)
 - **Source**: IEEE Engineering Management Review
-- **DOI**: 10.1109/EMR.2025.355977
+- **DOI**: 10.1109/EMR.2025.3559770 (checked with Crossref, 2026-12-09)
 - **URL**: https://ieeexplore.ieee.org/document/10882932/
 
 ## Summary

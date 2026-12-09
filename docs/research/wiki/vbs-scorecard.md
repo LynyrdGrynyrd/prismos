@@ -1,138 +1,104 @@
 # Value-Based Scorecard (VBS)
 
-> Synthesized from Reports 24, 19, and 01. Last updated: 2026-04-10.
+> Synthesized from Reports 30, 24, 19 and 01, and the 2023 VBS paper read in full. Last updated: 2026-12-09.
 
 ## Summary
 
-The Value-Based Scorecard (VBS) is Cooper and Sommer's 10-item portfolio prioritization tool organized into three dimensions: Strategic & Mission (S), Reward (R), and Likelihood of Winning (W). Introduced in two companion papers (IEEE EMR 2023, RTM 2023), the VBS addresses a fundamental limitation of financial-only portfolio methods: a single metric (NPV, ECV, PI) cannot capture the multidimensional nature of project value. The VBS complements PRISM -- where PRISM answers "Will this project succeed?" (probability), VBS answers "Should we invest in this project over that one?" (portfolio ranking). Two of the 10 VBS items are explicitly sustainability-focused, making VBS a key component of Cooper's Eco-Stage-Gate framework.
+The Value-Based Scorecard (VBS) is Cooper and Sommer's gate and portfolio scorecard. It rates a new-product project on three factors: strategic and mission importance (S), reward versus risk (R) and likelihood of winning (W). It has 10 items, each scored 0-10 by the gatekeepers. Each factor is the weighted sum of its items. The project score is the cube root of S × R × W, times 10, so the three factors multiply instead of adding: a zero on any factor gives the project zero.
+
+The 2023 paper publishes suggested weights. An earlier version of this page said the weights were unpublished and gave a different item list. Both were wrong (report 30).
 
 ## Key Facts
 
-- **10 items** across **3 dimensions** (S-R-W): Strategic & Mission (3 items), Reward (4 items), Likelihood of Winning (3 items)
-- **0-10 anchored scale** per item (consistent with PRISM scoring approach)
-- **Item weights not published** -- similar to PRISM's undisclosed Ps algorithm; PrismOS should use equal weights or allow user configuration
-- **S-R-W dimension weights configurable** based on company strategy priorities
-- **Designed for Gates 2-5** (not Gate 1, where data is too thin)
-- **Two explicit sustainability items**: ESG/Sustainability Policy Fit (Item 3) and Carbon Footprint/Environmental Benefit (Item 7)
-- **Complements PRISM, does not replace it**: PRISM = project-level Ps prediction; VBS = portfolio-level ranking
-- **No competitor offers VBS**: No NPD platform implements a research-based multi-dimensional portfolio scorecard with explicit ESG items
-- **Cooper introduced VBS in Eco-Stage-Gate (2025)** as the recommended gate scorecard for sustainability-integrated NPD
+- **10 items in 3 factors**: Strategy and mission (2 items), Reward versus risk (2 items), Likelihood of winning (6 items)
+- **0-10 scale per item**, with anchor phrases at 0, 5 (neutral) and 10
+- **Suggested weights are published** (2023, Table 2). Cooper calls them "just suggestions" and recommends that a business set its own, for example by paired comparison
+- **Total = 10 × ∛(S × R × W)**, out of 100. "Combining the three value factors is not a compensatory or additive model"
+- **Acceptable score**: "Usually, a score of 60 or 65 is considered acceptable to continue the project" (Eco-Stage-Gate, 2025). The 2023 worked example uses 60 as "the minimum acceptable in this business unit"
+- **A 12-item version** with sustainability items appears in Eco-Stage-Gate (2025). Its weights are not published
+- **Complements PRISM, does not replace it**: PRISM estimates a project's Ps; the VBS ranks projects for funding
 
 ## Details
 
-### The 10-Item Structure
+### The 10 items and their suggested weights (2023)
 
-#### Dimension 1: Strategic & Mission (S)
+Source: Cooper and Sommer, IEEE EMR 51(1), March 2023, Table 2. Weights add to 1 within each factor (the W weights, as printed, add to 0.999).
 
-| # | Item | Description |
-|---|------|-------------|
-| 1 | **Strategic Alignment/Fit** | Project aligns with the company's articulated innovation strategy and defined strategic arenas |
-| 2 | **Strategic Importance** | Project is critical to the company's future strategy (platform, breakthrough, or strategic necessity) |
-| 3 | **ESG/Sustainability Policy Fit** | Project meets corporate ESG goals, carbon footprint reduction targets, and sustainability commitments |
+**S. Strategy and mission: importance**
 
-#### Dimension 2: Reward (R)
+| Item | Covers | Weight |
+|-|-|-:|
+| a) Important to our business's strategy | Targets strategically important markets, product types and technologies | 0.50 |
+| b) Important to our business's mission | For example ESG, a smaller carbon footprint, a better customer experience | 0.50 |
 
-| # | Item | Description |
-|---|------|-------------|
-| 4 | **Financial Reward** | Expected financial return (NPV, ECV, IRR) relative to required investment |
-| 5 | **Market Attractiveness** | Size, growth rate, and margin potential of the target market |
-| 6 | **Customer Experience/Value** | Degree to which the project creates superior customer value and experience |
-| 7 | **Carbon Footprint/Environmental Benefit** | Environmental value creation: reduced emissions, circular design, lifecycle improvements |
+**R. Reward versus risk**
 
-#### Dimension 3: Likelihood of Winning (W)
+| Item | Covers | Weight |
+|-|-|-:|
+| a) NPV | Value to the shareholder at a risk-adjusted discount rate. 0: negative or zero; 10: very positive | 0.50 |
+| b) PI | Resource efficiency. 0: below the portfolio's average PI; 5: about average; 10: above average | 0.50 |
 
-| # | Item | Description |
-|---|------|-------------|
-| 8 | **Product/Competitive Advantage** | Unique, superior product with clear differentiation vs. competition |
-| 9 | **Leverages Core Competencies** | Project leverages the company's existing technical, marketing, and operational strengths |
-| 10 | **Technical Feasibility** | Technical gap is small, proof of concept exists, resources are available |
+**W. Likelihood of winning**
 
-### S-R-W Dimensions Explained
+| Item | Covers | Weight |
+|-|-|-:|
+| a) Unique superior product | Differentiated; unique features and benefits; product quality; customer feedback | 0.307 |
+| b) Market attractiveness | Market size, growth and need; a broad market; not intensely or price competitive | 0.234 |
+| c) Leverages our core competencies | Our development technology, marketing and operations skills and resources | 0.200 |
+| d) Value in use | Economic benefits for customers: lower price or lower cost in use | 0.136 |
+| e) Familiarity | Familiar markets, technologies and applications score higher than new ones | 0.062 |
+| f) Technical fit and feasibility | Size of the technical gap; technical complexity; R&D and engineering resources | 0.060 |
 
-- **Strategic & Mission (S)**: Does this project fit our strategy? Items 1-3 ensure projects are evaluated against corporate direction and sustainability commitments, not just financial return.
-- **Reward (R)**: What value does this project create? Items 4-7 encompass financial, market, customer, and environmental value -- a deliberately broader definition than ECV alone.
-- **Likelihood of Winning (W)**: Can we execute this successfully? Items 8-10 assess competitive position, organizational fit, and technical readiness -- overlapping significantly with PRISM criteria.
+The six W items are the ones Cooper's success research finds most predictive of new-product outcomes (2023, Table 1).
 
-### How VBS Complements PRISM
+### The project score
 
-| Aspect | PRISM | VBS |
-|--------|-------|-----|
-| **Purpose** | Predict individual project Ps | Rank/prioritize portfolio |
-| **Level** | Project-level | Portfolio-level |
-| **Output** | Probability of success (%) | Composite ranking score |
-| **Criteria** | 7 criteria, 20 sub-factors | 3 dimensions, 10 items |
-| **Sustainability** | EF criterion (weight 0.4, lowest) | Explicit ESG items (3, 7) |
-| **Financial** | None (feeds into Ps) | Financial Reward (Item 4) |
-| **When used** | Scoring at each gate | Ranking at portfolio reviews |
+```
+S = Σ (weight × item score) over the S items     (0-10)
+R = Σ (weight × item score) over the R items     (0-10)
+W = Σ (weight × item score) over the W items     (0-10)
 
-**Critical distinction**: PRISM is a prediction tool (what is the probability this project will succeed?). VBS is a prioritization tool (given limited resources, which projects should we fund?). Both are needed: PRISM informs individual gate Go/Kill decisions, while VBS informs portfolio-level resource allocation.
-
-### Overlap with PRISM Sub-Factors
-
-| VBS Item | Overlapping PRISM Criteria | Difference |
-|----------|---------------------------|------------|
-| 5 (Market Attractiveness) | MA (Market Attractiveness) | VBS = portfolio ranking; PRISM = Ps prediction |
-| 8 (Product Advantage) | PA (Product Advantage) | Same construct, different use |
-| 9 (Core Competencies) | LMS + LTS (Leverages Strengths) | VBS combines marketing + technical leverage |
-| 10 (Technical Feasibility) | TF (Technical Feasibility) | Same construct |
-| 3 (ESG Policy Fit) | EF1 (Regulatory/sustainability fit) | VBS is broader (corporate ESG policy); PRISM is project-specific |
-| 7 (Carbon Footprint) | EF2 (Macro trend alignment) | VBS is specific (environmental benefit); PRISM is general (trends) |
-
-**Items unique to VBS** (no PRISM equivalent): Strategic Alignment (1), Strategic Importance (2), Financial Reward (4), Customer Experience (6).
-
-**Items unique to PRISM** (no VBS equivalent): Customer Need Level (3 sub-factors).
-
-### Integration with Eco-Stage-Gate
-
-Cooper recommends the VBS as the gate scorecard for Eco-Stage-Gate. The two sustainability items (3 and 7) ensure that:
-- Projects meeting ESG policy goals score higher
-- Projects with environmental benefits get explicit credit
-- Sustainability is weighed against financial reward and strategic fit -- not treated as a separate "nice-to-have" checkbox
-
-### Implementation Recommendations
-
-**Data model**:
-```typescript
-interface ProjectVbsScores {
-  // Strategic & Mission
-  strategicAlignment: number;      // 0-10
-  strategicImportance: number;     // 0-10
-  esgPolicyFit: number;           // 0-10
-  // Reward
-  financialReward: number;         // 0-10
-  marketAttractiveness: number;    // 0-10
-  customerExperience: number;      // 0-10
-  carbonFootprintBenefit: number;  // 0-10
-  // Likelihood of Winning
-  productAdvantage: number;        // 0-10
-  leveragesCoreCompetencies: number; // 0-10
-  technicalFeasibility: number;    // 0-10
-  // Weights (configurable)
-  dimensionWeights: { s: number; r: number; w: number };
-}
+Project value score = 10 × ∛(S × R × W)          (0-100)
 ```
 
-**UI guidelines**:
-- Discrete 0-10 button groups (per CLAUDE.md scoring rule -- no sliders)
-- VBS composite score as axis option on bubble chart (alongside PI, ECV)
-- VBS-ranked project table for portfolio review meetings
-- S-R-W radar chart showing dimension-level scores per project
+This is the geometric mean of the three factors, times 10. High scores on two factors cannot make up for a low score on the third. Each gatekeeper scores the items, the averages are shown at the meeting, and the debate is part of the method: "the project score is not what is important here—the process that the management team goes through is what makes the difference" (Eco-Stage-Gate).
+
+### The 12-item version in Eco-Stage-Gate (2025)
+
+Table 3 of the Eco-Stage-Gate paper adds sustainability to each factor:
+
+- **Will we win?** The same six items, with green benefits, green markets and eco-skills written into them.
+- **Reward versus risk.** Economic value if successful (for example NPV), Productivity Index, and an acceptable risk level (for example the risk/reward ratio).
+- **Fit with strategy and sustainability mission.** Strategically important markets, products and technologies; alignment with the firm's sustainability strategy and mission; an eco-friendly product across its whole life cycle.
+
+The factors are computed the same way, but the item weights are not shown. PrismOS uses the 2023 weights.
+
+### How VBS complements PRISM
+
+| Aspect | PRISM | VBS |
+|-|-|-|
+| Purpose | Estimate a project's probability of success | Rank projects for funding |
+| Output | Score and Ps | Project value score out of 100 |
+| Structure | 7 criteria, 20 sub-factors, added | 3 factors, 10 items, multiplied |
+| Financials | None | NPV and PI (the R factor) |
+| Strategy | None (a scored strategic-fit criterion is under study, report 30) | The S factor |
+| Gate line | 65 | 60 or 65 |
+
+Four W items repeat PRISM constructs: unique superior product (PRISM Product Advantage), market attractiveness (Market Attractiveness), core competencies (the two Leverages criteria) and technical fit (Technical Feasibility). The S and R factors, value in use and familiarity have no PRISM counterpart.
 
 ## PrismOS Implementation Status
 
-| Feature | Status | Phase |
-|---------|--------|-------|
-| VBS scoring panel in project detail | Not started | Phase 4 |
-| VBS composite score on bubble chart | Not started | Phase 4 |
-| VBS-ranked project table | Not started | Phase 4 |
-| ESG gate checklist (Eco-Stage-Gate) | Not started | Phase 4-5 |
-| S-R-W dimension weight configuration | Not started | Phase 4 |
+| Feature | Status | Notes |
+|-|-|-|
+| VBS scorecard with the 2023 weights and cube-root total | Planned | S-09 |
+| 0-10 score buttons (VBS anchors start at 0) | Planned | S-10 |
+| 12-item sustainability version | Not planned | Weights not published |
 
 ## Sources
 
-- Report 24 -- ESG/Sustainability Scoring: Section 1 "Cooper's Value-Based Scorecard (VBS): Full Methodology" -- primary source for 10-item structure, S-R-W dimensions, PRISM comparison, and implementation recommendations
-- Report 19 -- Cooper Publications 2024-2026: VBS introduced in Cooper & Sommer (2023), confirmed as component of Eco-Stage-Gate (2025)
-- Report 01 -- PRISM Scoring Model: Section "Value-Based Scorecard (VBS)" -- early reference noting VBS criteria/weights were not fully published
-- Cooper, R.G. & Sommer, A.F. (2023). "Value-Based Strategy-Reward-Win Portfolio Management for New Products." IEEE EMR. DOI: 10.1109/EMR.2023.3261858.
-- Cooper, R.G. & Sommer, A.F. (2023). "Dynamic Portfolio Management for New Product Development." RTM, 66(3). DOI: 10.1080/08956308.2023.2183004.
-- Cooper, R.G. (2025). "Eco-Stage-Gate: Building Sustainability Into Product Innovation." IEEE EMR.
+- Cooper, R.G. & Sommer, A.F. (2023). "Value-Based Strategy-Reward-Win Portfolio Management for New Products." IEEE Engineering Management Review, 51(1): 172-182. DOI: 10.1109/EMR.2023.3260319. Author PDF: http://www.bobcooper.ca/images/files/articles/0/Value-Based_Strategy-Reward-Win_Portfolio_Management_for_New_Products__Cooper__Sommer_-_EMR_2023.pdf
+- Cooper, R.G. (2025). "Eco-Stage-Gate: Building Sustainability Into Product Innovation." IEEE Engineering Management Review, 53(5). DOI: 10.1109/EMR.2024.3493492. Author PDF: http://www.bobcooper.ca/images/files/articles/5/EcoStageGateCooperEMROct2025.pdf
+- Cooper, R.G. & Sommer, A.F. (2023). "Dynamic Portfolio Management for New Product Development." Research-Technology Management, 66(3). DOI: 10.1080/08956308.2023.2183004.
+- [Report 30: Cooper in the AI Era, 2024-2026](../30-cooper-ai-era-2024-2026.md): the correction to this page
+- [Report 24: ESG/Sustainability Scoring](../24-esg-sustainability-scoring.md): the earlier reconstruction, now superseded here
+- [Report 19: Cooper Publications 2024-2026](../19-cooper-publications-2024-2026.md)

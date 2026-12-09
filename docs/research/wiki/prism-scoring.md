@@ -1,12 +1,12 @@
 # PRISM Scoring Model
 
-> Synthesized from Reports 01, 14, 19. Last updated: 2026-04-10.
+> Synthesized from Reports 01, 14, 19, 30. Last updated: 2026-12-09.
 
 ## Summary
 
 PRISM (Product Risk and Innovation Success Model) is a seven-criterion, twenty sub-factor weighted scorecard for predicting new product success probability. Created in 2024-2025 by Dr. Robert G. Cooper (McMaster/Penn State) with Perplexity Pro as AI co-author, PRISM modernizes the 1981 NewProd regression model by reducing scoring burden from 48 to 20 variables while producing a probability-of-success percentage. AI-PRISM extends the model by having AI score projects autonomously, validated at R^2 = 96.8% cross-model agreement between Perplexity Pro and DeepSeek across 13 projects.
 
-The central implementation challenge is the undisclosed score-to-probability conversion algorithm. Cooper states the algorithm exists but has never published it. PrismOS uses a lookup table with linear interpolation derived from 16 published calibration data points, supplemented by a reconstructed linear equation as fallback.
+The central implementation challenge is the undisclosed score-to-probability conversion algorithm. Cooper states the algorithm exists but has never published it. PrismOS uses a lookup table with linear interpolation fitted to Cooper's published 2025 examples, supplemented by a reconstructed linear equation as fallback. Cooper's 2026 AI-PRISM examples sit 15-18 points higher; see [the 2026 gap](#the-2026-gap-and-the-models-provenance).
 
 ## Key Facts
 
@@ -17,8 +17,10 @@ The central implementation challenge is the undisclosed score-to-probability con
 - **AI-PRISM validation**: R^2 = 96.8% cross-model agreement (Perplexity vs. DeepSeek, 13 projects x 10 runs)
 - **AI reliability**: Standard deviations less than half those of human managers
 - **AI vs. manager agreement**: R^2 ~ 30% (weak -- Cooper interprets managers as the less reliable rater)
-- **PRISM model is stable**: No changes to criteria, weights, or sub-factors across all 2024-2026 publications
-- **No longitudinal validation** against actual commercial outcomes exists; validation is AI-vs-AI only
+- **Criteria and published weights unchanged**, but Cooper's Oct 2026 CORE paper says the weights now "differ by project type" and does not show them (report 30)
+- **2026 Ps examples are 15-18 points higher** than the 2025 conversion at the same score; the 2026 conversion is unpublished (report 30)
+- **Reliability now comes from several AI models (CORE)**, not repeated runs of one model (report 30)
+- **First outcome check**: a back-test on 20 past projects with known outcomes. At the 65 cut-off, the three-model AI consensus classified 60% correctly and management 25%. Cooper calls the 60% "probably optimistic" (report 30)
 - **Industry specificity untested**: 13 test projects from "two businesses in similar markets"
 
 ## Details
@@ -111,7 +113,7 @@ total_score = sum(criterion_score_i * criterion_weight_i)
 ```
 Ps (%) = clamp(0, 100, 1.2255 * score - 22.56)
 ```
-R^2 = 0.9969, RMSE = 0.505, max absolute error = 0.775 on 11 published data points.
+R^2 = 0.9969, RMSE = 0.505, max absolute error = 0.775 on report 14's 11 rows, three of which were duplicates. On the 18 distinct pre-2026 points, its RMSE is 0.32 (report 14 addendum).
 
 **3. Deprecated equation (DO NOT USE):**
 ```
@@ -127,6 +129,19 @@ This older equation is still in some runtime code and is measurably worse on all
 | Reconstructed linear | 0.505 | 0.447 | 0.775 | 0.9969 |
 | Deprecated linear | 0.715 | 0.589 | 1.070 | 0.9937 |
 
+These figures use report 14's original 11 rows. On the 18 distinct pre-2026 points, the lookup table's RMSE is 0.38 and its largest error 1.22 points (the 2025 run scored 66.4 at Ps 59.0).
+
+### The 2026 gap and the model's provenance
+
+`DEFAULT_PS_MODEL` reproduces Cooper's 2025 conversion: 11 AI-PRISM runs on three projects fit Ps = 1.2125 × score − 21.55 within 0.08 points. Cooper's two 2026 examples do not fit it:
+
+| Example | Score | Cooper's Ps | `DEFAULT_PS_MODEL` |
+|-|-:|-:|-:|
+| SmartFlo, May 2026 | 71.26 | 80.3% | 64.9% |
+| SmartFlo, Jun 2026 | 74.88 | 86.7% | 69.1% |
+
+The conversion changed between 2025 and 2026, and two points cannot show its new shape. PrismOS keeps the 2025 model (decision of 2026-12-09) and does not mix the two years into one curve. Ps is a relative index under either curve: neither matches the success rates in Cooper's back-test. Details: [report 14 addendum](../14-ps-reconstruction.md#addendum-2026-12-09-the-2025-line-and-the-2026-gap).
+
 ### Validation Data
 
 **Test-retest reliability** (13 projects, 10 runs each):
@@ -139,23 +154,24 @@ This older equation is still in some runtime code and is measurably worse on all
 
 **Cross-model agreement**: R^2 = 0.968 (Perplexity vs. DeepSeek), equation y = 0.9254x + 0.0796.
 
-**Sample: Robo-Crop project** (4 human evaluators):
+**Sample: Robo-Crop project** (RTM 2025, Figure 2; 4 human evaluators):
 
 | Evaluator | Total Score | Ps |
 |-----------|------------|-----|
 | TAM | 85 | 82% |
-| ROB | 71 | 65% |
-| LEC | 68 | 60% |
-| RW | 72 | 66% |
-| **Mean** | **74.0** | **68%** |
+| **Mean of 4** | **74.0** | **68%** |
+
+The figure's other three rows, ROB 71/65%, LEC 68/60% and RW 72/66%, are identical to the same raters' rows for Project XXX in the Feb 2025 kHUB post. They are listed once, in report 14's dataset, and not repeated here.
 
 ### Scoring Protocols
 
 **Human PRISM**: 6-12 evaluators score independently, then discuss divergence and re-score. Average across evaluators for final scores.
 
-**AI-PRISM**: 10 runs recommended (minimum 5). Average probabilities across runs. Report standard deviation. CV > 15% = insufficient information.
+**AI-PRISM (2026)**: one run per model. Each model estimates its own standard deviation, because repeated runs of one model "typically yield a very low SD" (Cooper, CORE paper, Oct 2026). The 2025 practice of 10 runs per model is retired.
 
-**Hybrid**: Combine human and AI scores. Present both at gate meetings; human oversight at decision remains essential.
+**AI jury (CORE)**: run several models and average the ones that broadly agree. Cooper's three-model consensus is Claude, Perplexity Pro and DeepSeek. Sharp disagreement is "a warning that the inputs, the criteria, or the question itself may be flawed", so don't force an average. Cooper gives no number for "broadly agree"; PrismOS's band is its own convention.
+
+**Team and AI**: the jury is a second opinion. It sits next to the team's score and never enters it, and the AI never votes at the gate. Where the team and the jury differ, probe the gap at the gate meeting.
 
 ### NewProd Lineage
 
@@ -163,10 +179,11 @@ PRISM descends from Cooper's NewProd (1981): 48 variables, 13 factors, multiple 
 
 ### What Is Undisclosed
 
-1. The exact Ps conversion algorithm
-2. Full Value-Based Scorecard (VBS) criteria and weights (referenced as "4-criteria scorecard")
-3. Recommended hybrid weighting between human and AI scores
-4. Whether weights are optimal across industries (tested on 2 businesses in similar markets only)
+1. The exact Ps conversion algorithm, 2025 or 2026
+2. The PRISM weights by project type (CORE paper, Oct 2026: "they differ by project type")
+3. The weights of the 12-item VBS in Eco-Stage-Gate (2025). The 2023 10-item VBS weights are published: see [vbs-scorecard.md](vbs-scorecard.md)
+4. A numeric agreement threshold for the AI jury
+5. Whether weights are optimal across industries (tested on 2 businesses in similar markets only)
 
 ## PrismOS Implementation Status
 
@@ -174,7 +191,7 @@ PRISM descends from Cooper's NewProd (1981): 48 variables, 13 factors, multiple 
 |---------|--------|-------|
 | 7 criteria, 20 sub-factors | Shipped | Constants in `modules/prism/model/ps-model.ts` |
 | Criterion and sub-factor weights | Shipped | Matches Cooper's published weights |
-| Ps lookup table | Shipped | `DEFAULT_PS_MODEL` in `modules/prism/model/ps-model.ts` |
+| Ps lookup table | Shipped | `DEFAULT_PS_MODEL` in `modules/prism/model/ps-model.ts`; Cooper's 2025 conversion |
 | Linear fallback | Shipped | Uses `1.2255 * score - 22.56` |
 | Ps disclaimer in UI | Shipped | Required on all Ps outputs |
 | Individual scoring mode | Shipped | Button groups, no sliders |
@@ -182,8 +199,14 @@ PRISM descends from Cooper's NewProd (1981): 48 variables, 13 factors, multiple 
 | AI-PRISM workflow | Shipped | Canvas, Prompt Generator, AI Rater |
 | Debate zone threshold | Shipped | sigma > 1.5 (PrismOS convention, not Cooper spec) |
 | Strengths/weaknesses chart | Shipped | Diverging bar chart per Cooper Figure 2 |
-| VBS implementation | Not built | Criteria/weights not published |
-| Source Quality Rating | Not built | Introduced in Cooper 2026 "Moneyball" paper |
+| AI jury (CORE): one vote per model, consensus, team gap | Planned | P-03 |
+| AI-PRISM output: per-factor SD, bear case, risk register | Planned | P-04 |
+| AI audit trail: model, prompt version, inputs | Planned | P-05 |
+| Stage 1 prompt pack | Planned | P-06 |
+| 65-point gate line | Planned | P-07 |
+| Ps model provenance and the 2026 gap in the app | Planned | P-09 |
+| VBS implementation | Planned | S-09, with the 2023 published weights |
+| Source Quality Rating | Not built | The tool's weights are proprietary (report 30, C11) |
 | Bayesian gate updating of Ps | Not built | Recommended for Phase 5 |
 
 ## Sources
@@ -191,3 +214,4 @@ PRISM descends from Cooper's NewProd (1981): 48 variables, 13 factors, multiple 
 - [Report 01: PRISM Scoring Model](../01-prism-scoring-model.md)
 - [Report 14: Ps Reconstruction](../14-ps-reconstruction.md)
 - [Report 19: Cooper Publications 2024-2026](../19-cooper-publications-2024-2026.md)
+- [Report 30: Cooper in the AI Era, 2024-2026](../30-cooper-ai-era-2024-2026.md)

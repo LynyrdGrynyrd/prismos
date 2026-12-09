@@ -1,69 +1,53 @@
 # Value-Based Strategy-Reward-Win Portfolio Management for New Products
 
 - **Authors**: Robert G. Cooper, Anita F. Sommer
-- **Date**: 2023
-- **Source**: IEEE Engineering Management Review (DOI: 10.1109/EMR.2023.3261858) and Research-Technology Management, 66(3), 19-31 (DOI: 10.1080/08956308.2023.2183004)
-- **URL**: https://ieeexplore.ieee.org/document/10078254
-- **Also**: https://www.tandfonline.com/doi/abs/10.1080/08956308.2023.2183004
+- **Date**: March 2023
+- **Source**: IEEE Engineering Management Review, 51(1): 172-182
+- **DOI**: 10.1109/EMR.2023.3260319
+- **URL**: http://www.bobcooper.ca/images/files/articles/0/Value-Based_Strategy-Reward-Win_Portfolio_Management_for_New_Products__Cooper__Sommer_-_EMR_2023.pdf
+- **Companion**: Cooper, R.G. & Sommer, A.F. (2023). "Dynamic Portfolio Management for New Product Development." Research-Technology Management, 66(3). DOI: 10.1080/08956308.2023.2183004.
+
+> Rewritten 2026-12-09 from the full text (author PDF). The earlier version of this summary was reconstructed from secondary sources and had the wrong item list, no weights and a wrong DOI (report 30).
 
 ## Summary
 
-Cooper and Sommer introduce the Value-Based Scorecard (VBS), a 10-item multidimensional scoring model for NPD portfolio project selection and prioritization. The VBS is built on three main value factors -- Strategy-Reward-Win (S-R-W) -- and addresses the limitation that a single financial metric (NPV, PI, ECV) cannot capture the full value dimensions that determine project selection quality.
+Cooper and Sommer argue that a single financial number such as NPV or PI cannot capture the "value of the project" once ESG goals and the customer's experience matter. They introduce the value-based scorecard (VBS): three value factors, strategic and mission importance (S), reward versus risk (R) and likelihood of winning (W), made up of 10 items. Gatekeepers score each item 0-10. The three factor scores are multiplied and the cube root taken, so a project needs all three. The paper gives suggested weights, a worked example and the charts used at gate meetings.
 
-## The 10-Item VBS Scorecard
+## Key Findings
 
-The VBS is organized into three dimensions with 10 items total:
+### The 10 items and suggested weights (Table 2)
 
-### Dimension 1: Strategic & Mission (S)
-Measures how well the project aligns with the company's strategic direction and sustainability mission.
+| Factor | Item | Weight |
+|-|-|-:|
+| S. Strategy and mission | a) Important to our business's strategy | 0.50 |
+| | b) Important to our business's mission (for example ESG, a smaller carbon footprint, a better customer experience) | 0.50 |
+| R. Reward versus risk | a) NPV at a risk-adjusted discount rate | 0.50 |
+| | b) PI, compared with the portfolio's average PI | 0.50 |
+| W. Likelihood of winning | a) Unique superior product | 0.307 |
+| | b) Market attractiveness | 0.234 |
+| | c) Leverages our core competencies | 0.200 |
+| | d) Value in use | 0.136 |
+| | e) Familiarity | 0.062 |
+| | f) Technical fit and feasibility | 0.060 |
 
-1. **Strategic Alignment/Fit** -- Project aligns with the company's articulated innovation strategy and strategic arenas
-2. **Strategic Importance** -- Project is critical to the company's future strategy (platform, breakthrough, or strategic necessity)
-3. **ESG/Sustainability Policy Fit** -- Project meets corporate ESG goals, carbon footprint reduction targets, and sustainability commitments
+- Each item has anchor phrases at 0, 5 (neutral) and 10.
+- The six W items are the ones the success research finds most predictive of new-product outcomes (Table 1).
+- "The weights are just suggestions." A business can set its own, for example by a one-time paired comparison of the items.
 
-### Dimension 2: Reward (R)
-Measures the expected value creation from the project.
+### The project score
 
-4. **Financial Reward** -- Expected financial return (NPV, ECV, IRR) relative to investment
-5. **Market Attractiveness** -- Size, growth, and margin potential of the target market
-6. **Customer Experience/Value** -- Degree to which the project creates superior customer value and experience
-7. **Carbon Footprint/Environmental Benefit** -- Environmental value creation (reduced emissions, circular design, lifecycle improvements)
+- Each factor is the weighted sum of its item scores, out of 10.
+- "The three 0–10 factors (S-R-W) are multiplied together, and then the cube root is taken." "Taking the geometric mean yields a combined factor score out of 10, which is multiplied by 10 to yield the total Project Value Score out of 100."
+- The model is not compensatory: a high score on one factor does not make up for a low score on another. A zero on any factor gives a project value of zero.
 
-### Dimension 3: Likelihood of Winning (W)
-Measures the probability of successful execution and market success.
+### Use at gates
 
-8. **Product/Competitive Advantage** -- Unique, superior product with clear differentiation vs. competition
-9. **Leverages Core Competencies** -- Project leverages the company's existing technical, marketing, and operational strengths
-10. **Technical Feasibility** -- Technical gap is small, proof of concept exists, and resources are available
-
-## Key Methodological Details
-
-- Items are scored on a 0-10 anchored scale (similar to PRISM)
-- Items within each dimension are weighted (weights not disclosed in public summaries)
-- The three S-R-W dimensions can be weighted differently based on company priorities
-- The VBS is designed for portfolio-level prioritization (ranking projects against each other)
-- It complements rather than replaces project-level Ps prediction (PRISM)
-
-## Relationship to PRISM
-
-| Aspect | PRISM | VBS |
-|--------|-------|-----|
-| Purpose | Predict individual project success probability (Ps) | Rank and prioritize portfolio of projects |
-| Level | Project-level | Portfolio-level |
-| Output | Probability of success (0-100%) | Composite score for ranking |
-| Criteria | 7 criteria, 20 sub-factors | 3 dimensions, 10 items |
-| Overlap | Product Advantage, Market Attractiveness, Technical Feasibility, Leverages Strengths | Same constructs but at portfolio decision level |
-| Unique to VBS | -- | Strategic alignment, ESG fit, customer experience, carbon footprint |
-| Unique to PRISM | Customer Need Level (CNL), Environmental Factors (EF) | -- |
+- Each gatekeeper scores the project independently. The scores are shown on a screen at the gate meeting, and items with large differences between gatekeepers are discussed.
+- X-Y plots of the factors (Figure 4) show where a project sits; the upper-right quadrants are the "potential stars".
+- Worked example: the average evaluator gives the project 67.8, "a 'Go' (60 is the minimum acceptable in this business unit)".
 
 ## Relevance to PrismOS
 
-- **New scoring model**: VBS can be implemented as a portfolio-level scoring tool alongside PRISM's project-level Ps prediction
-- **ESG integration**: Items 3 and 7 explicitly incorporate sustainability -- this is where Cooper's Eco-Stage-Gate connects to portfolio prioritization
-- **Complementary to ECV**: VBS addresses the "value dimensions ECV misses" (strategic alignment, sustainability, customer experience)
-- **Implementation**: VBS could use the same discrete 0-10 button group scoring UI as PRISM
-- **Portfolio ranking**: VBS scores can be used for the "right side" of the bubble chart (value axis) while PI/ECV serves the financial axis
-
-## Access Note
-
-Full text is paywalled behind IEEE Xplore and Taylor & Francis. The 10-item structure and S-R-W dimensions are confirmed from Cooper's LinkedIn posts, the Eco-Stage-Gate paper abstract, and the IRI/RTM publication summary. Exact item weights are not publicly available.
+- **S-09 Value-Based Scorecard**: the items, anchors, weights and cube-root total above are what S-09 implements. The R factor uses NPV and PI, which PrismOS already computes per project.
+- **S-10 score control**: the anchors start at 0, so the VBS needs 0-10 buttons where PRISM uses 1-10.
+- **Eco-Stage-Gate (2025)** has a 12-item version with sustainability items whose weights are not published; see `docs/research/wiki/vbs-scorecard.md`.

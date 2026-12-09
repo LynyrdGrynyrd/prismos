@@ -49,6 +49,31 @@
 | Cooper-2025-Using-AI-to-Predict-NP-Success.pdf | Using AI to predict new product success (variant) |
 | Cooper-2025-What-AI-Can-Do-for-NPD-KHub.pdf | What AI can do for NPD (Knowledge Hub) |
 
+## Cooper Papers Read for Report 30 (not in the local library)
+
+> Author PDFs fetched on 2026-12-09 and read for report 30. They are not in the local library; the URLs are in report 30 and in each source summary.
+
+| File | Description |
+|------|-------------|
+| 41AIPwrdStageGateSuperchargingYourIdeaLaunchProcessPDMAkHUB.pdf | N1: AI-Powered Stage-Gate (kHUB, Apr 2026) |
+| SG_Agentic_SmartFlo_Example_May_25.pdf | N2: Stage-Gate Agentic worked example, SmartFlo (May 2026) |
+| AgenticStageGateinPDICooperBremJune_52026.pdf | N3: Stage-Gate Agentic, Cooper & Brem (Jun 2026) |
+| NewProdGovTimeCompWorldwZhaokHUB2026.pdf | N5: New product governance in a time-compressed world, Cooper & Zhao (Aug 2026) |
+| Perfect_Storm_for_AI_-_Cooper_-_Aug_2026.pdf | N7: The AI perfect storm (Aug 2026) |
+| AIAdoptionParadoxISBMAug2024.pdf | N8: The AI adoption paradox (ISBM; header says Aug 2026) |
+| WhyAIProjectsFailEvenWhentheAIWorks_KnowledgeHub20.pdf | N9: Why AI projects fail, even when the AI works (kHUB, Aug 2026) |
+| GovernanceIsBackHowGatedPortfoliosAreReclaimingControlCooperJoneskHUB.pdf | N10: Governance is back, Cooper & Jones (Sep 2026) |
+| COREMakingNPDDecsionsPDMAKHUBOct2026.pdf | N12: Finding the CORE truth (kHUB, Oct 2026; Table 1 weights) |
+| SharpenNewProductInvestmentDecisionsFindingCORE.pdf | N13: Finding the CORE, long version with tables (Oct 2026) |
+| WorkFasterGovernSmarterKeynoteTalkPDMAAnnualConfinkHUBNov2026.pdf | N14: Keynote write-up, move faster, govern smarter (Nov 2026) |
+| AJudryAIJudgeskHUBNov26.pdf | N15: A jury of AI judges (kHUB, Nov 2026) |
+| AIinNPDWhatLeadersToldUs_kHUBNov17.pdf | N16: AI in NPD, the promise versus the practice, Cooper, Jones & Wise (Nov 2026) |
+| Making_Go_Kill_DecisionsAIAppsNPDTheSPARKModelEMR2025.pdf | N21: SPARK model, IEEE EMR (Oct 2025) |
+| AIRevolutionNPDBookChapterLeveragingAIBuisnessInnovation_2026.pdf | N25: book chapter, scanned (abstract only) |
+| AStrategicFrameworkAIAdoptionDepIEEE_EMREarly_Access.pdf | Driving Business Value: RAPID in full, IEEE EMR early access (Mar 2026) |
+| EcoStageGateCooperEMROct2025.pdf | Eco-Stage-Gate as published, IEEE EMR 53(5) (Oct 2025); the library copy above is filed as 2024 |
+| Value-Based_Strategy-Reward-Win_Portfolio_Management_for_New_Products__Cooper__Sommer_-_EMR_2023.pdf | VBS paper, Cooper & Sommer, IEEE EMR 51(1) (Mar 2023); same paper as the 2023 library copy below |
+
 ## Cooper Papers (Portfolio Management)
 
 | File | Description |
