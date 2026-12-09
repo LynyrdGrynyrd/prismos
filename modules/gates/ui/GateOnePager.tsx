@@ -8,6 +8,7 @@ import { trialDate } from '@/modules/qualification/ui/CustomerQualificationCard'
 import { PS_DISCLAIMER, PS_PRISM_LABEL, rankCriteriaByImpact, type CriterionImpact } from '@/modules/prism/model';
 import { currentEvaluation, getStageLabel, isPrismComplete } from '@/modules/projects/model';
 import { END_MARKET_LABELS } from '@/modules/projects/model';
+import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
 import { formatCurrencyShort, formatDate, formatResources, labelize } from '@/shared/lib/format-utils';
 import { GateReviewDecisionSchema } from '@/modules/gates/model/gate-review';
 
@@ -72,9 +73,14 @@ export function GateOnePager({ projectId }: { projectId: string }) {
     { term: 'Resources remaining', value: formatResources(resourcesRemaining, resourcesRemainingUnit) },
     {
       term: 'Readiness',
-      value: [`TRL ${project.trl}`, project.mrl !== undefined && `MRL ${project.mrl}`, project.scaleUpStage && labelize(project.scaleUpStage)]
-        .filter(Boolean)
-        .join(' · '),
+      value: (
+        <>
+          {[`TRL ${project.trl}`, project.mrl !== undefined && `MRL ${project.mrl}`, project.scaleUpStage && labelize(project.scaleUpStage)]
+            .filter(Boolean)
+            .join(' · ')}
+          <MrlLagFlag project={project} className="mt-1" />
+        </>
+      ),
     },
   ];
 

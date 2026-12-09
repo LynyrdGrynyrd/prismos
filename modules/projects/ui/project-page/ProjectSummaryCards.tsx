@@ -20,6 +20,7 @@ import { nextGateNumber } from '@/modules/projects/model/project-lifecycle';
 import type { PrismProject, PrismProjectStatus, StageGateStage, InnovationType, ProcessVariant, TrackType, ScaleUpStage } from '@/modules/projects/model/prism-project';
 import { StageGateStageSchema, InnovationTypeSchema, ProcessVariantSchema, TrackTypeSchema, ScaleUpStageSchema } from '@/modules/projects/model/prism-project';
 import { ProjectStatusActions } from '@/modules/projects/ui/ProjectStatusActions';
+import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
 import { EDIT_FIELD_CLASS } from './use-project-edit-form';
 import type { EditFormValues } from './use-project-edit-form';
 
@@ -307,6 +308,7 @@ const draftGateNumber = nextGateNumber(project, watchedStage);
               <p className="text-2xl font-bold">
                 {project.mrl === undefined ? `TRL ${project.trl}` : `TRL ${project.trl} · MRL ${project.mrl}`}
               </p>
+              <MrlLagFlag project={project} className="mt-1" />
               {project.scaleUpStage && (
                 <p className="mt-1 text-xs text-muted-foreground">Scale-up: {labelize(project.scaleUpStage)}</p>
               )}

@@ -354,6 +354,20 @@ describe('ProjectGridView', () => {
     expect(names()).toEqual(['Low Project', 'Alpha Project', 'Partial Project']);
   });
 
+  it('flags a row whose MRL lags its TRL by 2 or more, with an icon', async () => {
+    const alpha = mockProjects[0]!;
+    const projects = [
+      { ...alpha, id: 'lag', name: 'Lagging Project', trl: 6, mrl: 4 },
+      { ...alpha, id: 'close', name: 'Close Project', trl: 7, mrl: 6 },
+    ];
+    const { container } = render(<ProjectGridView projects={projects} />);
+
+    const flag = within(screen.getByText('Lagging Project').closest('tr')!).getByText('MRL lags TRL by 2');
+    expect(flag.querySelector('svg')).not.toBeNull();
+    expect(within(screen.getByText('Close Project').closest('tr')!).queryByText(/MRL lags TRL/)).toBeNull();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
   it('passes vitest-axe accessibility check', async () => {
     const { container } = render(
       <ProjectGridView

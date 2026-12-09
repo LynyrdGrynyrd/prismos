@@ -32,6 +32,7 @@ import {
 import type { PrismProject, PrismProjectStatus } from '@/modules/projects/model/prism-project';
 import { currentEvaluation } from '@/modules/projects/model/prism-evaluation';
 import { PS_PRISM_LABEL } from '@/modules/prism/model';
+import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -289,7 +290,10 @@ export function ProjectGridView({
                   }
                 }}
               >
-                <TableCell className="font-medium py-2">{project.name}</TableCell>
+                <TableCell className="font-medium py-2">
+                  {project.name}
+                  <MrlLagFlag project={project} className="mt-0.5" />
+                </TableCell>
                 <TableCell className="py-2">{labelize(project.stage)}</TableCell>
                 <TableCell className="py-2">{labelize(project.innovationType)}</TableCell>
                 <TableCell className="py-2">

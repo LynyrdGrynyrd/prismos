@@ -89,6 +89,15 @@ describe('GateOnePager', () => {
     expect(screen.getByText(/^Ps approximation based on published validation data \(Cooper, 2025\)/)).toBeInTheDocument();
   });
 
+  it('flags MRL 2 or more levels behind TRL under readiness', async () => {
+    setStore(project({ trl: 6 }));
+    const { container } = render(<GateOnePager projectId="proj-1" />);
+    const readiness = screen.getByText('Readiness', { selector: 'dt' }).nextElementSibling as HTMLElement;
+
+    expect(within(readiness).getByText('MRL lags TRL by 2').querySelector('svg')).not.toBeNull();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
   it('names the biggest strength and weakness by impact, not by raw score', () => {
     render(<GateOnePager projectId="proj-1" />);
     expect(value('Biggest strength')).toBe('Product Advantage (+5.6)');

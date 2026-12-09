@@ -87,12 +87,16 @@ The field should:
 
 | Feature | Status | Phase |
 |---------|--------|-------|
-| TRL field on Project data model | Spec'd (Report 12) | Phase 4 |
+| TRL field on Project data model | Done (`trl`, 1-9) | Phase 4 |
+| MRL field on Project data model | Done (`mrl`, 1-10, optional) | -- |
+| MRL-lags-TRL flag | Done (G-14) | -- |
 | TRL badge display with labels | Not started | Phase 4 |
 | TRL-to-Stage-Gate consistency check | Not started | Phase 4 |
 | TRL as structured input to AI-PRISM scoring | Not started | Phase 5 |
 | TRL history tracking | Not started | Phase 5 |
-| Report 28 (TRL deep dive) | Planned | -- |
+| Report 28 (TRL deep dive) | Written | -- |
+
+When `trl - mrl` is 2 or more, the Readiness card, the pipeline row and the gate one-pager show "MRL lags TRL by N" with a warning icon (`mrlLag` in `modules/projects/model/trl.ts`). The threshold of 2 is a PrismOS convention set by the owner; report 28 (§3.2) suggests 3.
 
 ## Sources
 

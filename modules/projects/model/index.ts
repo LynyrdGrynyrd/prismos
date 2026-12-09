@@ -7,3 +7,4 @@ export { END_MARKET_LABELS } from './project-labels';
 export { isActiveProject } from './project-lifecycle';
 export { getStageLabel } from './stage-gate-linker';
 export { calculatePortfolioTtm } from './time-to-market';
+export { mrlLag } from './trl';
