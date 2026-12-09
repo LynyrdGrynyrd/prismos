@@ -9,6 +9,7 @@ import { makeEmptyPortfolio } from '@/modules/portfolio/model/prism-portfolio';
 import { findDemoSet } from '@/composition/demo/demo-sets';
 import { importFromJson } from '@/composition/data/import-export';
 import { importProjectsFromCsv } from '@/composition/data/csv-import';
+import { readImportFile } from '@/composition/data/read-import-file';
 import { Button } from '@/shared/ui/button';
 
 /**
@@ -50,17 +51,15 @@ export function DemoDataBanner() {
 
     const isCsv = file.name.toLowerCase().endsWith('.csv');
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const text = event.target?.result;
-      if (typeof text !== 'string') {
-        toast.error('Could not read file.');
+    void readImportFile(file).then((read) => {
+      if ('error' in read) {
+        toast.error(read.error);
         return;
       }
 
       if (isCsv) {
         const portfolioId = prismPortfolio?.id ?? 'imported-portfolio';
-        const result = importProjectsFromCsv(text, portfolioId);
+        const result = importProjectsFromCsv(read.text, portfolioId);
         if ('error' in result) {
           toast.error(result.error);
           return;
@@ -82,7 +81,7 @@ export function DemoDataBanner() {
         return;
       }
 
-      const data = importFromJson(text);
+      const data = importFromJson(read.text);
       if (!data) {
         toast.error('Invalid PrismOS export file.');
         return;
@@ -102,8 +101,7 @@ export function DemoDataBanner() {
         done: 'Imported',
         failed: 'Import failed.',
       });
-    };
-    reader.readAsText(file);
+    });
 
     // Reset so the same file can be re-selected if needed
     e.target.value = '';

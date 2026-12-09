@@ -3,7 +3,8 @@ import path from 'node:path';
 
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { toast } from 'sonner';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
 
@@ -110,6 +111,32 @@ const ACTIONS: Action[] = [
   },
 ];
 
+const FILE_INPUTS: { name: string; input: () => HTMLInputElement }[] = [
+  {
+    name: 'Import JSON',
+    input: () => {
+      render(<DataManagementTab />);
+      return screen.getByTestId<HTMLInputElement>('import-file-input');
+    },
+  },
+  {
+    name: 'Import CSV',
+    input: () => {
+      render(<DataManagementTab />);
+      return screen.getByTestId<HTMLInputElement>('import-csv-file-input');
+    },
+  },
+  {
+    name: 'banner import',
+    input: () => {
+      const { container } = render(<DemoDataBanner />);
+      const input = container.querySelector<HTMLInputElement>('input[type="file"]');
+      if (!input) throw new Error('the banner has no file input');
+      return input;
+    },
+  },
+];
+
 describe('replace-all actions', () => {
   beforeEach(async () => {
     window.localStorage.clear();
@@ -147,6 +174,20 @@ describe('replace-all actions', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(replaceAll).not.toHaveBeenCalled();
     expect(storedKeys()).toEqual(before);
+  });
+
+  it.each(FILE_INPUTS)('$name refuses a file over 4 MB without reading it', async ({ input }) => {
+    const error = vi.spyOn(toast, 'error');
+    onTestFinished(() => error.mockRestore());
+    const big = new File(['{}'], 'big.csv', { type: 'text/csv' });
+    Object.defineProperty(big, 'size', { value: 4 * 1024 * 1024 + 1 });
+    const text = vi.spyOn(big, 'text');
+
+    await userEvent.setup({ applyAccept: false }).upload(input(), big);
+
+    await waitFor(() => expect(error).toHaveBeenCalledWith('big.csv is larger than the 4 MB import limit.'));
+    expect(text).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
   it('counts stored records that no page has loaded yet', async () => {

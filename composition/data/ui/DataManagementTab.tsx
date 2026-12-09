@@ -8,6 +8,7 @@ import { useStore } from '@/composition/store';
 import { exportToJson, importFromJson } from '@/composition/data/import-export';
 import { exportProjectsToCsv } from '@/modules/projects/model/project-csv';
 import { importProjectsFromCsv } from '@/composition/data/csv-import';
+import { readImportFile } from '@/composition/data/read-import-file';
 import { downloadCsv } from '@/shared/lib/download-csv';
 import { DEMO_SETS, type DemoSet } from '@/composition/demo/demo-sets';
 import { ReplaceAllDialog, type ReplaceAllRequest } from '@/composition/data/ui/ReplaceAllDialog';
@@ -46,15 +47,13 @@ export function DataManagementTab() {
       const file = event.target.files?.[0];
       if (!file) return;
 
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const text = e.target?.result;
-        if (typeof text !== 'string') {
-          toast.error('Failed to read file');
+      void readImportFile(file).then((read) => {
+        if ('error' in read) {
+          toast.error(read.error);
           return;
         }
 
-        const result = importFromJson(text);
+        const result = importFromJson(read.text);
         if (!result) {
           toast.error('Invalid PrismOS export file. Check the format and try again.');
           return;
@@ -74,8 +73,7 @@ export function DataManagementTab() {
           done: 'Imported',
           failed: 'Import failed.',
         });
-      };
-      reader.readAsText(file);
+      });
 
       if (fileInputRef.current) fileInputRef.current.value = '';
     },
@@ -87,16 +85,14 @@ export function DataManagementTab() {
       const file = event.target.files?.[0];
       if (!file) return;
 
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const text = e.target?.result;
-        if (typeof text !== 'string') {
-          toast.error('Failed to read file');
+      void readImportFile(file).then((read) => {
+        if ('error' in read) {
+          toast.error(read.error);
           return;
         }
 
         const portfolioId = prismPortfolio?.id ?? 'imported-portfolio';
-        const result = importProjectsFromCsv(text, portfolioId);
+        const result = importProjectsFromCsv(read.text, portfolioId);
         if ('error' in result) {
           toast.error(result.error);
           return;
@@ -116,8 +112,7 @@ export function DataManagementTab() {
           done: 'Imported from CSV',
           failed: 'Import failed.',
         });
-      };
-      reader.readAsText(file);
+      });
 
       if (csvFileInputRef.current) csvFileInputRef.current.value = '';
     },
