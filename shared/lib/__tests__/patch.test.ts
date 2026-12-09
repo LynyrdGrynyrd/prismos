@@ -1,5 +1,6 @@
 import { produce } from 'immer';
 import { applyPatch } from '../patch';
+import type { Patch } from '../patch';
 
 interface Item {
   name: string;
@@ -23,5 +24,11 @@ describe('applyPatch', () => {
     const after = produce(before, (draft) => { applyPatch(draft, { note: undefined, tags: ['y'] }); });
     expect(after).toEqual({ name: 'a', tags: ['y'] });
     expect(before).toEqual({ name: 'a', note: 'gone', tags: ['x'] });
+  });
+
+  it('rejects undefined for a required key', () => {
+    // @ts-expect-error name is required, so a patch cannot clear it
+    const patch: Patch<Item> = { name: undefined };
+    expect(patch).toBeDefined();
   });
 });
