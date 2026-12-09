@@ -3,7 +3,7 @@
 import type { IdeaModel } from '@/types/idea-model';
 import type { Portfolio } from '@/types/prism-portfolio';
 import type { PrismProject } from '@/types/prism-project';
-import { getDAL, isDbModeEnabled } from '@/store/dal-provider';
+import { getDAL } from '@/store/dal-provider';
 
 export function makeEmptyPortfolio(settings: Portfolio['settings']): Portfolio {
   const now = new Date().toISOString();
@@ -19,15 +19,16 @@ export function makeEmptyPortfolio(settings: Portfolio['settings']): Portfolio {
   };
 }
 
-export async function replaceSharedDataInCurrentMode(input: {
+/**
+ * Replace every shared record (projects, ideas, the portfolio, and the gate
+ * reviews, scenarios and post-launch reviews that refer to them) through the
+ * active DAL. Used by import, "Load demo", "Start Fresh" and "Clear all".
+ */
+export async function replaceSharedData(input: {
   projects: PrismProject[];
   ideas: IdeaModel[];
   portfolio: Portfolio;
 }): Promise<void> {
-  if (!isDbModeEnabled()) {
-    throw new Error('replaceSharedDataInCurrentMode() is only for DB mode.');
-  }
-
   const dal = getDAL();
 
   const [existingProjects, existingIdeas, existingGateReviews, existingScenarios, existingPostLaunchReviews] =

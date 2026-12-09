@@ -1,12 +1,8 @@
 /**
  * PrismOS DAL — localStorage implementation.
  *
- * Implements the DAL interface using localStorage with the exact same keys and
- * Zod safeParse-on-read patterns used by the existing Zustand slices.
- *
- * If lib/dal.ts (the interface definition) has not been created yet by the
- * parallel task, the interface is defined inline below and updated once dal.ts
- * lands. Import from '@/lib/dal' takes priority at runtime.
+ * The only code that reads or writes the shared localStorage keys. Reads
+ * validate each record with Zod and skip invalid ones; writes throw on failure.
  */
 
 import type { PrismProject } from '@/types/prism-project';
@@ -79,13 +75,11 @@ function readArray<T>(key: string, schema: SafeParseSchema<T>): T[] {
   }
 }
 
+// Writes throw (e.g. QuotaExceededError) so the caller can tell the user the
+// save failed instead of silently losing it.
 function writeArray<T>(key: string, items: T[]): void {
   if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(key, JSON.stringify(items));
-  } catch (err) {
-    console.error(`[dal-client] Failed to write "${key}".`, err);
-  }
+  window.localStorage.setItem(key, JSON.stringify(items));
 }
 
 function readObject<T>(key: string, schema: SafeParseSchema<T>): T | null {
@@ -106,11 +100,7 @@ function readObject<T>(key: string, schema: SafeParseSchema<T>): T | null {
 
 function writeObject<T>(key: string, value: T): void {
   if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(key, JSON.stringify(value));
-  } catch (err) {
-    console.error(`[dal-client] Failed to write object "${key}".`, err);
-  }
+  window.localStorage.setItem(key, JSON.stringify(value));
 }
 
 // ---------------------------------------------------------------------------
@@ -370,11 +360,7 @@ function readSettings(): SettingsStore {
 
 function writeSettings(store: SettingsStore): void {
   if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(APP_SETTINGS_KEY, JSON.stringify(store));
-  } catch (err) {
-    console.error('[dal-client] Failed to write app settings.', err);
-  }
+  window.localStorage.setItem(APP_SETTINGS_KEY, JSON.stringify(store));
 }
 
 export const appSettingsDAL = {
@@ -392,8 +378,7 @@ export const appSettingsDAL = {
   delete(key: string): void {
     const store = readSettings();
     const { [key]: _, ...rest } = store;
-    writeSettings(rest as typeof store);
-    writeSettings(store);
+    writeSettings(rest);
   },
 };
 

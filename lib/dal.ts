@@ -1,7 +1,6 @@
 /**
  * Data Access Layer interface for PrismOS.
  * Three implementations: dal-client.ts (localStorage), dal-api.ts (API proxy), dal-server.ts (Drizzle).
- * Inspired by repo/types.ts Repository pattern but independent — legacy repo is untouched.
  */
 
 import type { PrismProject } from '@/types/prism-project';
@@ -58,19 +57,4 @@ export interface DataAccessLayer {
     get(key: string): Promise<unknown>;
     set(key: string, value: unknown): Promise<void>;
   };
-}
-
-// ---------------------------------------------------------------------------
-// Singleton provider
-// ---------------------------------------------------------------------------
-
-let _dal: DataAccessLayer | null = null;
-
-export function getDAL(): DataAccessLayer {
-  if (!_dal) throw new Error('DAL not initialized. Call setDALInstance() first.');
-  return _dal;
-}
-
-export function setDALInstance(dal: DataAccessLayer): void {
-  _dal = dal;
 }

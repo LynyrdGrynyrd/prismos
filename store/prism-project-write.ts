@@ -2,14 +2,11 @@ import { current, isDraft } from 'immer';
 import { toast } from 'sonner';
 import type { PrismProject } from '@/types/prism-project';
 import type { AppStore } from './index';
-import { saveProjectsToStorage } from './prism-storage';
+import type { DataAccessLayer } from '@/lib/dal';
 import { tryGetDAL } from './dal-provider';
 
 const PRISM_PERSIST_DEBOUNCE_MS = 750;
 
-let pendingProjectsSnapshot: PrismProject[] | null = null;
-let lastFlushedProjectsSnapshot: PrismProject[] | null = null;
-let storageWriteTimer: ReturnType<typeof setTimeout> | null = null;
 let flushListenersRegistered = false;
 
 const pendingProjectUpdates = new Map<string, {
@@ -28,6 +25,18 @@ export function dalWriteError(error: unknown): void {
   toast.error('Save failed — your changes may not persist.');
 }
 
+/**
+ * The one way slices save data: hand the write to the DAL and report failures.
+ * In localStorage mode the DAL's localStorage adapter is the only writer, so a
+ * slice must never also write localStorage itself. Skips when no DAL is set
+ * (unit tests that don't exercise persistence).
+ */
+export function persist(write: (dal: DataAccessLayer) => Promise<unknown>): void {
+  const dal = tryGetDAL();
+  if (!dal) return;
+  write(dal).catch(dalWriteError);
+}
+
 export function finalizePrismProjectUpdate(
   state: AppStore,
   projectId: string,
@@ -42,7 +51,6 @@ export function finalizePrismProjectUpdate(
   }
 
   project.updatedAt = new Date().toISOString();
-  queueProjectsStorageWrite(snapshotValue(state.prismProjects));
   return snapshotValue(project);
 }
 
@@ -57,51 +65,21 @@ export function persistPrismProjectUpdate(
 }
 
 export function flushQueuedPrismProjectWrites(): void {
-  flushProjectsStorageWrite();
   flushProjectDALWrites();
 }
 
+/** Drop a queued update for a project that is being deleted. */
+export function cancelQueuedPrismProjectWrite(projectId: string): void {
+  pendingProjectUpdates.delete(projectId);
+}
+
 export function resetPrismProjectWriteQueueForTests(): void {
-  if (storageWriteTimer) {
-    clearTimeout(storageWriteTimer);
-    storageWriteTimer = null;
-  }
   if (dalWriteTimer) {
     clearTimeout(dalWriteTimer);
     dalWriteTimer = null;
   }
 
-  pendingProjectsSnapshot = null;
-  lastFlushedProjectsSnapshot = null;
   pendingProjectUpdates.clear();
-}
-
-function queueProjectsStorageWrite(projects: PrismProject[]): void {
-  if (projects === lastFlushedProjectsSnapshot) {
-    return;
-  }
-
-  pendingProjectsSnapshot = projects;
-  ensureFlushListenersRegistered();
-
-  if (storageWriteTimer) {
-    clearTimeout(storageWriteTimer);
-  }
-
-  storageWriteTimer = setTimeout(flushProjectsStorageWrite, PRISM_PERSIST_DEBOUNCE_MS);
-}
-
-function flushProjectsStorageWrite(): void {
-  if (storageWriteTimer) {
-    clearTimeout(storageWriteTimer);
-    storageWriteTimer = null;
-  }
-
-  if (!pendingProjectsSnapshot) return;
-
-  saveProjectsToStorage(pendingProjectsSnapshot);
-  lastFlushedProjectsSnapshot = pendingProjectsSnapshot;
-  pendingProjectsSnapshot = null;
 }
 
 function queueProjectDALWrite(

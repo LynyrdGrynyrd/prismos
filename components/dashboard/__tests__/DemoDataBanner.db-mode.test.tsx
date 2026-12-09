@@ -22,21 +22,17 @@ vi.mock('@/store', () => ({
 
 vi.mock('@/lib/shared-data-client', () => ({
   makeEmptyPortfolio: vi.fn(() => ({ id: 'empty' })),
-  replaceSharedDataInCurrentMode: mockReplaceSharedData,
-}));
-
-vi.mock('@/store/dal-provider', () => ({
-  isDbModeEnabled: vi.fn(() => true),
+  replaceSharedData: mockReplaceSharedData,
 }));
 
 import { DemoDataBanner } from '../DemoDataBanner';
 
-describe('DemoDataBanner in DB mode', () => {
+describe('DemoDataBanner Start Fresh', () => {
   beforeEach(() => {
     mockReplaceSharedData.mockReset();
   });
 
-  it('uses DAL-backed replacement for Start Fresh', async () => {
+  it('replaces shared data and reloads the page', async () => {
     const reload = vi.fn();
     Object.defineProperty(window, 'location', {
       configurable: true,

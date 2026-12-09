@@ -16,30 +16,39 @@ vi.mock('next-themes', () => ({
 }));
 
 // Mock store
-vi.mock('@/store', () => ({
-  useStore: (selector: (s: Record<string, unknown>) => unknown) =>
-    selector({
-      prismProjects: [],
-      prismIdeas: [],
-      prismPortfolio: null,
-      portfolioSettings: {
-        defaultDiscountRate: 0.05,
-        npviLookbackYears: 5,
-        psModel: { type: 'lookup' },
-        strategicBuckets: [
-          { id: 'b1', name: 'Incremental', targetAllocationPercent: 30, color: '#2563EB' },
-          { id: 'b2', name: 'Adjacent', targetAllocationPercent: 30, color: '#D97706' },
-          { id: 'b3', name: 'Transformational', targetAllocationPercent: 40, color: '#7C3AED' },
-        ],
-        gateTemplates: {},
-      },
-      updateBucketTargets: vi.fn(),
-      updateDiscountRate: vi.fn(),
-      updateNpviLookbackYears: vi.fn(),
-      updatePsModel: vi.fn(),
-      loadPrismData: mockLoadPrismData,
-    }),
-}));
+vi.mock('@/store', () => {
+  const state = {
+    prismProjects: [],
+    prismIdeas: [],
+    prismPortfolio: null,
+    portfolioSettings: {
+      defaultDiscountRate: 0.05,
+      npviLookbackYears: 5,
+      psModel: { type: 'lookup' },
+      strategicBuckets: [
+        { id: 'b1', name: 'Incremental', targetAllocationPercent: 30, color: '#2563EB' },
+        { id: 'b2', name: 'Adjacent', targetAllocationPercent: 30, color: '#D97706' },
+        { id: 'b3', name: 'Transformational', targetAllocationPercent: 40, color: '#7C3AED' },
+      ],
+      gateTemplates: {},
+    },
+    updateBucketTargets: vi.fn(),
+    updateDiscountRate: vi.fn(),
+    updateNpviLookbackYears: vi.fn(),
+    updatePsModel: vi.fn(),
+    loadPrismData: mockLoadPrismData,
+    loadPortfolioSettings: vi.fn(),
+    loadGateReviews: vi.fn(),
+    loadScenarios: vi.fn(),
+    loadPostLaunchReviews: vi.fn(),
+  };
+  return {
+    useStore: Object.assign(
+      (selector: (s: Record<string, unknown>) => unknown) => selector(state),
+      { getState: () => state },
+    ),
+  };
+});
 
 // Mock import-export to avoid file system issues in tests
 vi.mock('@/lib/import-export', () => ({
@@ -48,18 +57,9 @@ vi.mock('@/lib/import-export', () => ({
   exportProjectsToCsv: vi.fn(() => ''),
 }));
 
-// Mock prism-storage
-vi.mock('@/store/prism-storage', () => ({
-  saveProjectsToStorage: vi.fn(),
-}));
-
 vi.mock('@/lib/shared-data-client', () => ({
   makeEmptyPortfolio: vi.fn(() => ({ id: 'empty', name: 'Empty', description: '', createdAt: '', updatedAt: '', strategicBuckets: [], settings: {} })),
-  replaceSharedDataInCurrentMode: mockReplaceSharedData,
-}));
-
-vi.mock('@/store/dal-provider', () => ({
-  isDbModeEnabled: vi.fn(() => true),
+  replaceSharedData: mockReplaceSharedData,
 }));
 
 import { SettingsTabs } from '../SettingsTabs';
@@ -126,7 +126,7 @@ describe('SettingsTabs', () => {
     expect(screen.getByText('GitHub')).toBeInTheDocument();
   });
 
-  it('uses DAL-backed replacement when loading demo data in DB mode', async () => {
+  it('replaces shared data and reloads when loading demo data', async () => {
     const user = userEvent.setup();
     render(<SettingsTabs />);
 
@@ -137,7 +137,7 @@ describe('SettingsTabs', () => {
     expect(mockLoadPrismData).toHaveBeenCalled();
   });
 
-  it('uses DAL-backed replacement when clearing data in DB mode', async () => {
+  it('replaces shared data and reloads when clearing data', async () => {
     const user = userEvent.setup();
     render(<SettingsTabs />);
 

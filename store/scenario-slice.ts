@@ -1,66 +1,17 @@
 /**
  * PrismOS Scenario Slice — stores scenario configurations for what-if portfolio analysis.
  *
- * Persists to localStorage key `prismos-scenarios`.
- * Zod safeParse on every hydration; silent recovery to empty array on failure.
+ * Loads and saves through the DAL only (see `persist` in prism-project-write.ts).
  */
 
 import { produce } from 'immer';
-import { toast } from 'sonner';
 import type { StateCreator } from 'zustand';
-import { ScenarioSchema } from '@/types/scenario';
 import type { Scenario } from '@/types/scenario';
 import type { AppStore } from './index';
-import { tryGetDAL, isDALInitialized, isDbModeEnabled } from './dal-provider';
+import { getDAL } from './dal-provider';
+import { persist } from './prism-project-write';
 
 let scenarioLoadPromise: Promise<void> | null = null;
-
-// ---------------------------------------------------------------------------
-// localStorage key
-// ---------------------------------------------------------------------------
-
-const STORAGE_KEY = 'prismos-scenarios';
-
-// ---------------------------------------------------------------------------
-// localStorage helpers
-// ---------------------------------------------------------------------------
-
-function loadFromStorage(): Scenario[] {
-  if (isDbModeEnabled()) return [];
-  if (typeof window === 'undefined') return [];
-
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-
-    const records: Scenario[] = [];
-    for (const item of parsed) {
-      const result = ScenarioSchema.safeParse(item);
-      if (result.success) {
-        records.push(result.data);
-      } else {
-        console.warn('[scenario-slice] Skipping invalid record on hydration.', result.error.issues);
-      }
-    }
-    return records;
-  } catch (error) {
-    console.warn('[scenario-slice] Failed to read from localStorage, using empty array.', error);
-    return [];
-  }
-}
-
-function saveToStorage(records: Scenario[]): void {
-  if (isDbModeEnabled()) return;
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-  } catch (error) {
-    console.error('[scenario-slice] Failed to write to localStorage.', error);
-  }
-}
 
 // ---------------------------------------------------------------------------
 // Slice interface
@@ -71,7 +22,7 @@ export interface ScenarioSlice {
   scenarios: Scenario[];
   /** Whether scenarios have been loaded at least once for this app session. */
   isScenariosHydrated: boolean;
-  /** Load scenarios from DAL (with localStorage fallback) or localStorage. */
+  /** Load scenarios through the DAL. */
   loadScenarios: () => Promise<void>;
   /** Create a new scenario with all active projects included by default. */
   createScenario: (name: string, includedProjectIds?: string[]) => Scenario;
@@ -95,24 +46,13 @@ export const createScenarioSlice: StateCreator<AppStore, [], [], ScenarioSlice> 
     if (scenarioLoadPromise) return scenarioLoadPromise;
 
     scenarioLoadPromise = (async () => {
-      if (isDALInitialized()) {
-        const dal = tryGetDAL();
-        if (!dal) {
-          throw new Error('[scenario-slice] DAL marked initialized but unavailable.');
-        }
-
-        try {
-          const records = await dal.scenarios.list();
-          set({ scenarios: records, isScenariosHydrated: true });
-          return;
-        } catch (err) {
-          console.error('[scenario-slice] DAL load failed.', err);
-          set({ scenarios: [], isScenariosHydrated: true });
-          return;
-        }
+      try {
+        const records = await getDAL().scenarios.list();
+        set({ scenarios: records, isScenariosHydrated: true });
+      } catch (err) {
+        console.error('[scenario-slice] DAL load failed.', err);
+        set({ scenarios: [], isScenariosHydrated: true });
       }
-
-      set({ scenarios: loadFromStorage(), isScenariosHydrated: true });
     })().finally(() => {
       scenarioLoadPromise = null;
     });
@@ -137,74 +77,42 @@ export const createScenarioSlice: StateCreator<AppStore, [], [], ScenarioSlice> 
     set(
       produce((state: ScenarioSlice) => {
         state.scenarios.push(newScenario);
-        saveToStorage(state.scenarios);
       }),
     );
-
-    if (isDALInitialized()) {
-      tryGetDAL()?.scenarios.create(newScenario).catch(toast.error);
-    }
+    persist((dal) => dal.scenarios.create(newScenario));
 
     return newScenario;
   },
 
   updateScenario: (id, patch) => {
-    let updated: Scenario | undefined;
+    const existing = get().scenarios.find((s) => s.id === id);
+    if (!existing) return;
+    const updated: Scenario = { ...existing, ...patch, updatedAt: new Date().toISOString() };
 
     set(
       produce((state: ScenarioSlice) => {
-        const idx = state.scenarios.findIndex(s => s.id === id);
-        if (idx === -1) return;
-        state.scenarios[idx] = {
-          ...state.scenarios[idx]!,
-          ...patch,
-          updatedAt: new Date().toISOString(),
-        };
-        updated = state.scenarios[idx];
-        saveToStorage(state.scenarios);
+        const idx = state.scenarios.findIndex((s) => s.id === id);
+        if (idx !== -1) state.scenarios[idx] = updated;
       }),
     );
-
-    if (isDALInitialized() && updated) {
-      tryGetDAL()?.scenarios.update(id, updated).catch(toast.error);
-    }
+    persist((dal) => dal.scenarios.update(id, updated));
   },
 
   deleteScenario: (id) => {
     set(
       produce((state: ScenarioSlice) => {
-        state.scenarios = state.scenarios.filter(s => s.id !== id);
-        saveToStorage(state.scenarios);
+        state.scenarios = state.scenarios.filter((s) => s.id !== id);
       }),
     );
-
-    if (isDALInitialized()) {
-      tryGetDAL()?.scenarios.delete(id).catch(toast.error);
-    }
+    persist((dal) => dal.scenarios.delete(id));
   },
 
   toggleProjectInScenario: (scenarioId, projectId) => {
-    let updated: Scenario | undefined;
-
-    set(
-      produce((state: ScenarioSlice) => {
-        const scenario = state.scenarios.find(s => s.id === scenarioId);
-        if (!scenario) return;
-
-        const idx = scenario.includedProjectIds.indexOf(projectId);
-        if (idx === -1) {
-          scenario.includedProjectIds.push(projectId);
-        } else {
-          scenario.includedProjectIds.splice(idx, 1);
-        }
-        scenario.updatedAt = new Date().toISOString();
-        updated = scenario;
-        saveToStorage(state.scenarios);
-      }),
-    );
-
-    if (isDALInitialized() && updated) {
-      tryGetDAL()?.scenarios.update(scenarioId, updated).catch(toast.error);
-    }
+    const scenario = get().scenarios.find((s) => s.id === scenarioId);
+    if (!scenario) return;
+    const includedProjectIds = scenario.includedProjectIds.includes(projectId)
+      ? scenario.includedProjectIds.filter((id) => id !== projectId)
+      : [...scenario.includedProjectIds, projectId];
+    get().updateScenario(scenarioId, { includedProjectIds });
   },
 });

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetDALForTests } from '../dal-provider';
+import { localStorageDAL } from '@/lib/dal-client';
+import { resetDALForTests, setDAL } from '../dal-provider';
 import { useStore } from '../index';
 import type { GateReviewRecord } from '@/types/gate-review';
 
@@ -41,6 +42,7 @@ describe('gate-review-slice', () => {
     lsMock = makeLocalStorageMock();
     Object.defineProperty(window, 'localStorage', { value: lsMock, writable: true });
     resetDALForTests();
+    setDAL(localStorageDAL);
     useStore.setState({
       gateReviews: [],
       isGateReviewsHydrated: false,
@@ -48,6 +50,7 @@ describe('gate-review-slice', () => {
   });
 
   afterEach(() => {
+    resetDALForTests();
     vi.restoreAllMocks();
   });
 
@@ -63,9 +66,11 @@ describe('gate-review-slice', () => {
       expect(reviews[0]!.decision).toBe('go');
     });
 
-    it('persists to localStorage', () => {
+    it('saves the review once, through the DAL', () => {
       useStore.getState().addGateReview(makeReviewInput());
-      expect(lsMock.setItem).toHaveBeenCalledWith(STORAGE_KEY, expect.any(String));
+      const saved = JSON.parse(lsMock.getItem(STORAGE_KEY) ?? '[]') as GateReviewRecord[];
+      expect(saved).toHaveLength(1);
+      expect(saved[0]!.id).toBe(useStore.getState().gateReviews[0]!.id);
     });
 
     it('preserves attendees, deliverables, and minutesSummary', () => {
@@ -138,7 +143,7 @@ describe('gate-review-slice', () => {
       expect(useStore.getState().isGateReviewsHydrated).toBe(true);
     });
 
-    it('hydrates from localStorage when DAL is not initialized', async () => {
+    it('hydrates through the DAL', async () => {
       const seed: GateReviewRecord[] = [
         {
           id: 'gr-seed-1',

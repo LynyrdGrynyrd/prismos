@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DataAccessLayer } from '@/lib/dal';
+import { localStorageDAL } from '@/lib/dal-client';
 import type { PrismProject } from '@/types/prism-project';
 import { resetDALForTests, setDAL } from '../dal-provider';
 import {
@@ -81,32 +82,33 @@ describe('prism-project-write', () => {
     vi.useRealTimers();
   });
 
-  it('debounces repeated localStorage saves into one write', () => {
-    const firstProject = makeProject('proj-1', 'First Draft');
-    const secondProject = makeProject('proj-2', 'Second Draft');
-    const state = {
-      prismProjects: [firstProject, secondProject],
-    } as never;
+  it('writes the latest queued update through the localStorage DAL after the debounce', async () => {
+    localStorage._store['prismos-prism-projects'] = JSON.stringify([makeProject('proj-1', 'First Draft')]);
+    setDAL(localStorageDAL);
 
-    firstProject.name = 'First Draft v2';
-    finalizePrismProjectUpdate(state, 'proj-1');
-
-    secondProject.name = 'Second Draft v2';
-    finalizePrismProjectUpdate(state, 'proj-2');
-
-    expect(localStorage.setItem).not.toHaveBeenCalled();
+    persistPrismProjectUpdate('proj-1', makeProject('proj-1', 'Draft A'), vi.fn());
+    persistPrismProjectUpdate('proj-1', makeProject('proj-1', 'Draft B'), vi.fn());
 
     vi.advanceTimersByTime(749);
     expect(localStorage.setItem).not.toHaveBeenCalled();
 
     vi.advanceTimersByTime(1);
-    expect(localStorage.setItem).toHaveBeenCalledTimes(1);
+    await Promise.resolve();
 
-    const [, persisted] = localStorage.setItem.mock.calls[0];
-    expect(JSON.parse(persisted)).toMatchObject([
-      { id: 'proj-1', name: 'First Draft v2' },
-      { id: 'proj-2', name: 'Second Draft v2' },
+    expect(localStorage.setItem).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(localStorage._store['prismos-prism-projects'])).toMatchObject([
+      { id: 'proj-1', name: 'Draft B' },
     ]);
+  });
+
+  it('does not write storage when a project is finalized', () => {
+    const project = makeProject('proj-1');
+    setDAL(localStorageDAL);
+
+    finalizePrismProjectUpdate({ prismProjects: [project] } as never, 'proj-1');
+    vi.runAllTimers();
+
+    expect(localStorage.setItem).not.toHaveBeenCalled();
   });
 
   it('keeps only the latest DAL update per project within the debounce window', async () => {

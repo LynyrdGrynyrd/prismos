@@ -4,27 +4,11 @@ import { useRef } from 'react';
 import { Download, Info, Plus, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { useStore } from '@/store';
-import { makeEmptyPortfolio, replaceSharedDataInCurrentMode } from '@/lib/shared-data-client';
+import { makeEmptyPortfolio, replaceSharedData } from '@/lib/shared-data-client';
 import { isDemoData } from '@/data/demo-portfolio';
 import { importFromJson } from '@/lib/import-export';
 import { importProjectsFromCsv } from '@/lib/csv-import';
-import { saveProjectsToStorage } from '@/store/prism-storage';
-import { isDbModeEnabled } from '@/store/dal-provider';
 import { Button } from '@/components/ui/button';
-
-const PRISMOS_STORAGE_KEYS = [
-  'prismos-prism-projects',
-  'prismos-prism-ideas',
-  'prismos-prism-portfolio',
-  'prismos-portfolio-settings',
-  'prismos-ui-settings',
-] as const;
-
-function clearAllPrismosData(): void {
-  for (const key of PRISMOS_STORAGE_KEYS) {
-    localStorage.removeItem(key);
-  }
-}
 
 /**
  * Banner shown when the portfolio is using demo data.
@@ -40,20 +24,16 @@ export function DemoDataBanner() {
   }
 
   async function handleStartFresh(): Promise<void> {
-    if (isDbModeEnabled()) {
-      try {
-        await replaceSharedDataInCurrentMode({
-          projects: [],
-          ideas: [],
-          portfolio: makeEmptyPortfolio(portfolioSettings),
-        });
-      } catch (error) {
-        console.error('DB-mode start fresh failed', error);
-        toast.error('Failed to reset demo data.');
-        return;
-      }
-    } else {
-      clearAllPrismosData();
+    try {
+      await replaceSharedData({
+        projects: [],
+        ideas: [],
+        portfolio: makeEmptyPortfolio(portfolioSettings),
+      });
+    } catch (error) {
+      console.error('Start fresh failed', error);
+      toast.error('Failed to clear the demo data.');
+      return;
     }
     window.location.reload();
   }
@@ -79,21 +59,16 @@ export function DemoDataBanner() {
           toast.error('No valid projects found in CSV. Check that the "name" column is filled.');
           return;
         }
-        if (isDbModeEnabled()) {
-          try {
-            await replaceSharedDataInCurrentMode({
-              projects,
-              ideas: [],
-              portfolio: makeEmptyPortfolio(portfolioSettings),
-            });
-          } catch (error) {
-            console.error('DB-mode CSV import failed', error);
-            toast.error('Import failed.');
-            return;
-          }
-        } else {
-          clearAllPrismosData();
-          saveProjectsToStorage(projects);
+        try {
+          await replaceSharedData({
+            projects,
+            ideas: [],
+            portfolio: makeEmptyPortfolio(portfolioSettings),
+          });
+        } catch (error) {
+          console.error('CSV import failed', error);
+          toast.error('Import failed.');
+          return;
         }
         toast.success(`Imported ${projects.length} project${projects.length === 1 ? '' : 's'} from CSV`);
         window.location.reload();
@@ -106,25 +81,16 @@ export function DemoDataBanner() {
         return;
       }
 
-      if (isDbModeEnabled()) {
-        try {
-          await replaceSharedDataInCurrentMode({
-            projects: data.projects,
-            ideas: data.ideas,
-            portfolio: data.portfolio ?? makeEmptyPortfolio(portfolioSettings),
-          });
-        } catch (error) {
-          console.error('DB-mode JSON import failed', error);
-          toast.error('Import failed.');
-          return;
-        }
-      } else {
-        clearAllPrismosData();
-        localStorage.setItem('prismos-prism-projects', JSON.stringify(data.projects));
-        localStorage.setItem('prismos-prism-ideas', JSON.stringify(data.ideas));
-        if (data.portfolio) {
-          localStorage.setItem('prismos-prism-portfolio', JSON.stringify(data.portfolio));
-        }
+      try {
+        await replaceSharedData({
+          projects: data.projects,
+          ideas: data.ideas,
+          portfolio: data.portfolio ?? makeEmptyPortfolio(portfolioSettings),
+        });
+      } catch (error) {
+        console.error('JSON import failed', error);
+        toast.error('Import failed.');
+        return;
       }
       window.location.reload();
     };

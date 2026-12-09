@@ -8,9 +8,7 @@ import { useStore } from '@/store';
 import { exportToJson, importFromJson, exportProjectsToCsv } from '@/lib/import-export';
 import { importProjectsFromCsv } from '@/lib/csv-import';
 import { DEMO_PROJECTS, DEMO_IDEAS, DEMO_PORTFOLIO } from '@/data/demo-portfolio';
-import { makeEmptyPortfolio, replaceSharedDataInCurrentMode } from '@/lib/shared-data-client';
-import { saveProjectsToStorage } from '@/store/prism-storage';
-import { isDbModeEnabled } from '@/store/dal-provider';
+import { makeEmptyPortfolio, replaceSharedData } from '@/lib/shared-data-client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -25,12 +23,23 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 
+/** Re-read everything replaceSharedData() rewrote. */
+function reloadSharedData(): void {
+  const state = useStore.getState();
+  void Promise.all([
+    state.loadPrismData(),
+    state.loadPortfolioSettings(),
+    state.loadGateReviews(),
+    state.loadScenarios(),
+    state.loadPostLaunchReviews(),
+  ]);
+}
+
 export function DataManagementTab() {
   const prismProjects = useStore((s) => s.prismProjects);
   const prismIdeas = useStore((s) => s.prismIdeas);
   const prismPortfolio = useStore((s) => s.prismPortfolio);
   const portfolioSettings = useStore((s) => s.portfolioSettings);
-  const loadPrismData = useStore((s) => s.loadPrismData);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const csvFileInputRef = useRef<HTMLInputElement>(null);
 
@@ -77,38 +86,25 @@ export function DataManagementTab() {
           return;
         }
 
-        if (isDbModeEnabled()) {
-          try {
-            await replaceSharedDataInCurrentMode({
-              projects: result.projects,
-              ideas: result.ideas,
-              portfolio: result.portfolio ?? makeEmptyPortfolio(portfolioSettings),
-            });
-          } catch (error) {
-            console.error('DB-mode JSON import failed', error);
-            toast.error('Import failed.');
-            return;
-          }
-        } else {
-          saveProjectsToStorage(result.projects);
-          if (typeof window !== 'undefined') {
-            window.localStorage.setItem('prismos-prism-ideas', JSON.stringify(result.ideas));
-            if (result.portfolio) {
-              window.localStorage.setItem(
-                'prismos-prism-portfolio',
-                JSON.stringify(result.portfolio),
-              );
-            }
-          }
+        try {
+          await replaceSharedData({
+            projects: result.projects,
+            ideas: result.ideas,
+            portfolio: result.portfolio ?? makeEmptyPortfolio(portfolioSettings),
+          });
+        } catch (error) {
+          console.error('JSON import failed', error);
+          toast.error('Import failed.');
+          return;
         }
-        void loadPrismData();
+        reloadSharedData();
         toast.success(`Imported ${result.projects.length} projects and ${result.ideas.length} ideas`);
       };
       reader.readAsText(file);
 
       if (fileInputRef.current) fileInputRef.current.value = '';
     },
-    [loadPrismData, portfolioSettings],
+    [portfolioSettings],
   );
 
   const handleImportCsv = useCallback(
@@ -131,79 +127,58 @@ export function DataManagementTab() {
           return;
         }
 
-        if (isDbModeEnabled()) {
-          try {
-            await replaceSharedDataInCurrentMode({
-              projects,
-              ideas: [],
-              portfolio: makeEmptyPortfolio(portfolioSettings),
-            });
-          } catch (error) {
-            console.error('DB-mode CSV import failed', error);
-            toast.error('Import failed.');
-            return;
-          }
-        } else {
-          saveProjectsToStorage(projects);
+        try {
+          await replaceSharedData({
+            projects,
+            ideas: [],
+            portfolio: makeEmptyPortfolio(portfolioSettings),
+          });
+        } catch (error) {
+          console.error('CSV import failed', error);
+          toast.error('Import failed.');
+          return;
         }
-        void loadPrismData();
+        reloadSharedData();
         toast.success(`Imported ${projects.length} project${projects.length === 1 ? '' : 's'} from CSV`);
       };
       reader.readAsText(file);
 
       if (csvFileInputRef.current) csvFileInputRef.current.value = '';
     },
-    [loadPrismData, portfolioSettings, prismPortfolio],
+    [portfolioSettings, prismPortfolio],
   );
 
   const handleLoadDemo = useCallback(async () => {
-    if (isDbModeEnabled()) {
-      try {
-        await replaceSharedDataInCurrentMode({
-          projects: DEMO_PROJECTS,
-          ideas: DEMO_IDEAS,
-          portfolio: DEMO_PORTFOLIO,
-        });
-      } catch (error) {
-        console.error('DB-mode demo load failed', error);
-        toast.error('Failed to load demo data.');
-        return;
-      }
-    } else {
-      saveProjectsToStorage(DEMO_PROJECTS);
-      if (typeof window !== 'undefined') {
-        window.localStorage.setItem('prismos-prism-ideas', JSON.stringify(DEMO_IDEAS));
-        window.localStorage.setItem(
-          'prismos-prism-portfolio',
-          JSON.stringify(DEMO_PORTFOLIO),
-        );
-      }
+    try {
+      await replaceSharedData({
+        projects: DEMO_PROJECTS,
+        ideas: DEMO_IDEAS,
+        portfolio: DEMO_PORTFOLIO,
+      });
+    } catch (error) {
+      console.error('Demo load failed', error);
+      toast.error('Failed to load demo data.');
+      return;
     }
-    void loadPrismData();
+    reloadSharedData();
     toast.success('Demo data loaded — Cooper case studies restored');
-  }, [loadPrismData]);
+  }, []);
 
   const handleClearAll = useCallback(async () => {
-    if (isDbModeEnabled()) {
-      try {
-        await replaceSharedDataInCurrentMode({
-          projects: [],
-          ideas: [],
-          portfolio: makeEmptyPortfolio(portfolioSettings),
-        });
-      } catch (error) {
-        console.error('DB-mode clear-all failed', error);
-        toast.error('Failed to clear portfolio data.');
-        return;
-      }
-    } else if (typeof window !== 'undefined') {
-      window.localStorage.removeItem('prismos-prism-projects');
-      window.localStorage.removeItem('prismos-prism-ideas');
-      window.localStorage.removeItem('prismos-prism-portfolio');
+    try {
+      await replaceSharedData({
+        projects: [],
+        ideas: [],
+        portfolio: makeEmptyPortfolio(portfolioSettings),
+      });
+    } catch (error) {
+      console.error('Clear-all failed', error);
+      toast.error('Failed to clear portfolio data.');
+      return;
     }
-    void loadPrismData();
+    reloadSharedData();
     toast.success('All portfolio data cleared');
-  }, [loadPrismData, portfolioSettings]);
+  }, [portfolioSettings]);
 
   return (
     <div className="space-y-6">

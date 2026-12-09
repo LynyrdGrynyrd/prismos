@@ -1,31 +1,26 @@
 /**
  * PrismOS Prism Portfolio Slice — portfolio-level settings for the PrismOS data model.
  *
- * Persists to localStorage key `prismos-portfolio-settings` independently from the
- * legacy pic-innovationos portfolio config. This is the authoritative settings store
- * for all new PrismOS features (strategic buckets, Ps model, discount rate).
- *
- * Architecture note: this slice does NOT touch the repo abstraction.
- * Portfolio settings are purely local — no Turso equivalent (they are per-installation
- * configuration, not project data). Zod safeParse on every hydration.
+ * Settings are stored on the portfolio record and saved through the DAL.
+ * Revenue and gridlock threshold are per-browser analytics inputs kept in
+ * localStorage under `prismos-portfolio-analytics`.
  */
 
 import { produce } from 'immer';
-import { toast } from 'sonner';
 import type { StateCreator } from 'zustand';
-import { PortfolioSettingsSchema } from '@/types/prism-portfolio';
-import type { PortfolioSettings, StrategicBucket, PsModelConfig } from '@/types/prism-portfolio';
+import type { Portfolio, PortfolioSettings, StrategicBucket, PsModelConfig } from '@/types/prism-portfolio';
 import { DEFAULT_PS_MODEL } from '@/data/constants';
 import { calculateRdMetrics } from '@/lib/rd-metrics';
 import type { RdMetrics } from '@/types/rd-metrics';
 import type { AppStore } from './index';
-import { tryGetDAL, isDALInitialized, isDbModeEnabled } from './dal-provider';
+import { makeEmptyPortfolio } from '@/lib/shared-data-client';
+import { getDAL } from './dal-provider';
+import { persist } from './prism-project-write';
 
 // ---------------------------------------------------------------------------
 // localStorage keys
 // ---------------------------------------------------------------------------
 
-const STORAGE_KEY = 'prismos-portfolio-settings';
 const ANALYTICS_KEY = 'prismos-portfolio-analytics';
 
 // ---------------------------------------------------------------------------
@@ -96,29 +91,6 @@ const DEFAULT_SETTINGS: PortfolioSettings = {
 // localStorage helpers
 // ---------------------------------------------------------------------------
 
-function loadFromStorage(): PortfolioSettings {
-  if (isDbModeEnabled()) return DEFAULT_SETTINGS;
-  if (typeof window === 'undefined') return DEFAULT_SETTINGS;
-
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_SETTINGS;
-
-    const parsed = JSON.parse(raw);
-    const result = PortfolioSettingsSchema.safeParse(parsed);
-
-    if (result.success) {
-      return result.data;
-    }
-
-    console.warn('[prism-portfolio-slice] Validation failed on hydration, using defaults.', result.error.issues);
-    return DEFAULT_SETTINGS;
-  } catch (error) {
-    console.warn('[prism-portfolio-slice] Failed to read from localStorage, using defaults.', error);
-    return DEFAULT_SETTINGS;
-  }
-}
-
 interface AnalyticsState {
   portfolioRevenue: number;
   gridlockThreshold: number;
@@ -155,23 +127,6 @@ function saveAnalyticsToStorage(state: AnalyticsState): void {
   }
 }
 
-function saveToStorage(settings: PortfolioSettings): void {
-  if (isDbModeEnabled()) return;
-  if (typeof window === 'undefined') return;
-
-  const result = PortfolioSettingsSchema.safeParse(settings);
-  if (!result.success) {
-    console.error('[prism-portfolio-slice] Validation failed on write.', result.error.issues);
-    return;
-  }
-
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(result.data));
-  } catch (error) {
-    console.error('[prism-portfolio-slice] Failed to write to localStorage.', error);
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Slice interface
 // ---------------------------------------------------------------------------
@@ -185,7 +140,7 @@ export interface PrismPortfolioSlice {
   portfolioRevenue: number;
   /** Gridlock threshold: max active projects before gridlock warning. */
   gridlockThreshold: number;
-  /** Load portfolio settings from DAL (with localStorage fallback) or localStorage. */
+  /** Load portfolio settings from the portfolio record through the DAL. */
   loadPortfolioSettings: () => Promise<void>;
   /** Set portfolio revenue and persist to localStorage. */
   setPortfolioRevenue: (n: number) => void;
@@ -219,151 +174,97 @@ export interface PrismPortfolioSlice {
 // Slice creator
 // ---------------------------------------------------------------------------
 
-export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPortfolioSlice> = (set, get) => ({
-  portfolioSettings: DEFAULT_SETTINGS,
-  rdMetrics: null,
-  portfolioRevenue: 0,
-  gridlockThreshold: 10,
+export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPortfolioSlice> = (set, get) => {
+  /** Apply a settings change, mirror it onto the portfolio record, and save that record. */
+  function saveSettings(mutate: (settings: PortfolioSettings) => void): void {
+    set(
+      produce((state: PrismPortfolioSlice) => {
+        mutate(state.portfolioSettings);
+      }),
+    );
+    const { portfolioSettings, prismPortfolio } = get();
+    const portfolio: Portfolio = {
+      ...(prismPortfolio ?? makeEmptyPortfolio(portfolioSettings)),
+      settings: portfolioSettings,
+      strategicBuckets: portfolioSettings.strategicBuckets,
+      updatedAt: new Date().toISOString(),
+    };
+    set({ prismPortfolio: portfolio });
+    persist((dal) => dal.portfolio.upsert(portfolio));
+  }
 
-  loadPortfolioSettings: async () => {
-    if (isDALInitialized()) {
-      const dal = tryGetDAL();
-      if (!dal) {
-        throw new Error('[prism-portfolio-slice] DAL marked initialized but unavailable.');
-      }
+  return {
+    portfolioSettings: DEFAULT_SETTINGS,
+    rdMetrics: null,
+    portfolioRevenue: 0,
+    gridlockThreshold: 10,
 
+    loadPortfolioSettings: async () => {
+      const analytics = loadAnalyticsFromStorage();
       try {
-        const portfolio = await dal.portfolio.get();
-        const analytics = loadAnalyticsFromStorage();
-        if (portfolio) {
-          set({ portfolioSettings: portfolio.settings, ...analytics });
-        } else {
-          set({ portfolioSettings: DEFAULT_SETTINGS, ...analytics });
-        }
-        return;
+        const portfolio = await getDAL().portfolio.get();
+        set({ portfolioSettings: portfolio?.settings ?? DEFAULT_SETTINGS, ...analytics });
       } catch (err) {
         console.error('[prism-portfolio-slice] DAL load failed.', err);
-        const analytics = loadAnalyticsFromStorage();
         set({ portfolioSettings: DEFAULT_SETTINGS, ...analytics });
-        return;
       }
-    }
+    },
 
-    const settings = loadFromStorage();
-    const analytics = loadAnalyticsFromStorage();
-    set({ portfolioSettings: settings, ...analytics });
-  },
+    setPortfolioRevenue: (n) => {
+      set(
+        produce((state: PrismPortfolioSlice) => {
+          state.portfolioRevenue = n;
+          saveAnalyticsToStorage({ portfolioRevenue: n, gridlockThreshold: state.gridlockThreshold });
+        }),
+      );
+    },
 
-  setPortfolioRevenue: (n) => {
-    set(
-      produce((state: PrismPortfolioSlice) => {
-        state.portfolioRevenue = n;
-        saveAnalyticsToStorage({ portfolioRevenue: n, gridlockThreshold: state.gridlockThreshold });
-      }),
-    );
-  },
+    setGridlockThreshold: (n) => {
+      set(
+        produce((state: PrismPortfolioSlice) => {
+          state.gridlockThreshold = n;
+          saveAnalyticsToStorage({ portfolioRevenue: state.portfolioRevenue, gridlockThreshold: n });
+        }),
+      );
+    },
 
-  setGridlockThreshold: (n) => {
-    set(
-      produce((state: PrismPortfolioSlice) => {
-        state.gridlockThreshold = n;
-        saveAnalyticsToStorage({ portfolioRevenue: state.portfolioRevenue, gridlockThreshold: n });
-      }),
-    );
-  },
+    recomputeRdMetrics: () => {
+      const state = get();
+      const projects = state.prismProjects;
+      const totalRdSpend = projects.reduce(
+        (acc, p) => {
+          const actual = p.financials.actualCostByStage;
+          if (actual == null) return acc;
+          return acc + Object.values(actual).reduce((s, v) => s + v, 0);
+        },
+        0,
+      );
+      const metrics = calculateRdMetrics(projects, state.portfolioRevenue, totalRdSpend);
+      set({ rdMetrics: metrics });
+    },
 
-  recomputeRdMetrics: () => {
-    const state = get();
-    const projects = state.prismProjects;
-    const totalRdSpend = projects.reduce(
-      (acc, p) => {
-        const actual = p.financials.actualCostByStage;
-        if (actual == null) return acc;
-        return acc + Object.values(actual).reduce((s, v) => s + v, 0);
-      },
-      0,
-    );
-    const metrics = calculateRdMetrics(projects, state.portfolioRevenue, totalRdSpend);
-    set({ rdMetrics: metrics });
-  },
+    updateBucketTargets: (buckets) => {
+      saveSettings((settings) => {
+        settings.strategicBuckets = buckets;
+      });
+    },
 
-  updateBucketTargets: (buckets) => {
-    set(
-      produce((state: PrismPortfolioSlice) => {
-        state.portfolioSettings.strategicBuckets = buckets;
-        saveToStorage(state.portfolioSettings);
-      }),
-    );
-    if (isDALInitialized()) {
-      const currentPortfolio = get().prismPortfolio;
-      if (currentPortfolio) {
-        tryGetDAL()?.portfolio.upsert({
-          ...currentPortfolio,
-          settings: get().portfolioSettings,
-          strategicBuckets: get().portfolioSettings.strategicBuckets,
-          updatedAt: new Date().toISOString(),
-        }).catch(toast.error);
-      }
-    }
-  },
+    updateDiscountRate: (rate) => {
+      saveSettings((settings) => {
+        settings.defaultDiscountRate = rate;
+      });
+    },
 
-  updateDiscountRate: (rate) => {
-    set(
-      produce((state: PrismPortfolioSlice) => {
-        state.portfolioSettings.defaultDiscountRate = rate;
-        saveToStorage(state.portfolioSettings);
-      }),
-    );
-    if (isDALInitialized()) {
-      const currentPortfolio = get().prismPortfolio;
-      if (currentPortfolio) {
-        tryGetDAL()?.portfolio.upsert({
-          ...currentPortfolio,
-          settings: get().portfolioSettings,
-          strategicBuckets: get().portfolioSettings.strategicBuckets,
-          updatedAt: new Date().toISOString(),
-        }).catch(toast.error);
-      }
-    }
-  },
+    updatePsModel: (config) => {
+      saveSettings((settings) => {
+        settings.psModel = config;
+      });
+    },
 
-  updatePsModel: (config) => {
-    set(
-      produce((state: PrismPortfolioSlice) => {
-        state.portfolioSettings.psModel = config;
-        saveToStorage(state.portfolioSettings);
-      }),
-    );
-    if (isDALInitialized()) {
-      const currentPortfolio = get().prismPortfolio;
-      if (currentPortfolio) {
-        tryGetDAL()?.portfolio.upsert({
-          ...currentPortfolio,
-          settings: get().portfolioSettings,
-          strategicBuckets: get().portfolioSettings.strategicBuckets,
-          updatedAt: new Date().toISOString(),
-        }).catch(toast.error);
-      }
-    }
-  },
-
-  updateNpviLookbackYears: (years) => {
-    set(
-      produce((state: PrismPortfolioSlice) => {
-        state.portfolioSettings.npviLookbackYears = years;
-        saveToStorage(state.portfolioSettings);
-      }),
-    );
-    if (isDALInitialized()) {
-      const currentPortfolio = get().prismPortfolio;
-      if (currentPortfolio) {
-        tryGetDAL()?.portfolio.upsert({
-          ...currentPortfolio,
-          settings: get().portfolioSettings,
-          strategicBuckets: get().portfolioSettings.strategicBuckets,
-          updatedAt: new Date().toISOString(),
-        }).catch(toast.error);
-      }
-    }
-  },
-});
+    updateNpviLookbackYears: (years) => {
+      saveSettings((settings) => {
+        settings.npviLookbackYears = years;
+      });
+    },
+  };
+};

@@ -46,15 +46,13 @@ PrismOS is a Next.js 15 App Router application implementing Cooper's PRISM, ECV,
 
 ### Repository Abstraction
 
-The PIC fork used a repo abstraction layer. PrismOS slices bypass this and persist directly to localStorage (see note below).
-
 ```
-Component → Zustand slice → repo abstraction → (localStorage | Turso)
+Component → Zustand slice → persist() → DAL → (localStorage | API route → Drizzle)
 ```
 
-`createRepo()` checks `NEXT_PUBLIC_USE_TURSO`. Default is localStorage. No SQL strings in components or slices. See `repo/` for the interface.
+The data-access layer (DAL, interface in `lib/dal.ts`) is the only way PrismOS slices save or load data. Slices call `persist()` from `store/prism-project-write.ts` and never touch localStorage themselves. Implementations: `dal-client.ts` (localStorage, the default and the only code that writes the shared keys), `dal-api.ts` (API route proxy for DB mode), `dal-server.ts` (Drizzle/libsql). `StoreProvider` installs one with `setDAL()` before any load. The `@libsql/client` cannot run in the browser, so DB-mode client code calls Next.js API routes (`app/api/dal/`) which wrap the server DAL.
 
-**NOTE:** PrismOS slices are being migrated (Phase 4) from raw localStorage to a data-access layer (DAL) with three implementations: `dal-client.ts` (localStorage), `dal-api.ts` (API route proxy for DB mode), `dal-server.ts` (Drizzle/libsql). The legacy PIC fork repo abstraction (`repo/`) is left untouched — it still serves legacy slices via localStorage. The `@libsql/client` cannot run in the browser, so DB-mode client code calls Next.js API routes (`app/api/dal/`) which wrap the server DAL.
+The legacy PIC fork repo abstraction (`repo/`) is untouched and serves only the legacy slices.
 
 ### Zustand Slice Pattern
 

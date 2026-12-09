@@ -4,8 +4,8 @@
  * Coverage target: 85%+ on all mutation paths.
  *
  * Pattern: direct Zustand store manipulation via useStore.setState / useStore.getState.
- * localStorage is mocked via vi.stubGlobal. No repo abstraction involved here —
- * prism-project-slice reads/writes localStorage directly (not via the repo ref).
+ * localStorage is mocked via vi.stubGlobal. Persistence tests install the real
+ * localStorage DAL, the slice's only write path.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,7 +15,9 @@ import { useStore } from '../index';
 import type { PrismProject } from '@/types/prism-project';
 import type { IdeaModel } from '@/types/idea-model';
 import { DEMO_PROJECTS, DEMO_IDEAS, DEMO_PORTFOLIO } from '@/data/demo-portfolio';
+import { localStorageDAL } from '@/lib/dal-client';
 import { resetDALForTests, setDAL } from '../dal-provider';
+import { DEMO_SEEDED_SETTING } from '../prism-project-slice';
 
 // ---------------------------------------------------------------------------
 // localStorage mock
@@ -110,65 +112,64 @@ describe('prism-project-slice — demo data on first visit', () => {
   beforeEach(() => {
     localStorage = makeLocalStorageMock();
     vi.stubGlobal('localStorage', localStorage);
+    resetDALForTests();
+    setDAL(localStorageDAL);
     resetStore();
   });
 
-  it('loads DEMO_PROJECTS and DEMO_IDEAS on first visit (no localStorage key)', () => {
-    // getItem returns null → isFirstVisit() === true
-    useStore.getState().loadPrismData();
+  afterEach(() => {
+    resetDALForTests();
+    vi.restoreAllMocks();
+  });
+
+  it('seeds the demo portfolio on the first load', async () => {
+    await useStore.getState().loadPrismData();
 
     const state = useStore.getState();
-    expect(state.prismProjects.length).toBeGreaterThan(0);
-    expect(state.prismIdeas.length).toBeGreaterThan(0);
-    expect(state.prismPortfolio).not.toBeNull();
+    expect(state.prismProjects).toHaveLength(DEMO_PROJECTS.length);
+    expect(state.prismIdeas).toHaveLength(DEMO_IDEAS.length);
+    expect(state.prismPortfolio).toMatchObject({
+      id: DEMO_PORTFOLIO.id,
+      name: DEMO_PORTFOLIO.name,
+    });
   });
 
-  it('saves DEMO_PROJECTS to localStorage on first visit', () => {
-    useStore.getState().loadPrismData();
+  it('saves the seeded demo projects once, through the DAL', async () => {
+    await useStore.getState().loadPrismData();
 
-    expect(localStorage.setItem).toHaveBeenCalledWith(
-      'prismos-prism-projects',
-      expect.any(String),
-    );
+    const saved = JSON.parse(localStorage._store['prismos-prism-projects'] ?? '[]') as unknown[];
+    expect(saved).toHaveLength(DEMO_PROJECTS.length);
   });
 
-  it('loads from localStorage when key already exists', () => {
-    // Pre-populate localStorage with a single project
+  it('does not re-seed after the portfolio is cleared', async () => {
+    await useStore.getState().loadPrismData();
+    localStorage._store['prismos-prism-projects'] = '[]';
+    localStorage._store['prismos-prism-ideas'] = '[]';
+    resetStore();
+
+    await useStore.getState().loadPrismData();
+
+    expect(useStore.getState().prismProjects).toEqual([]);
+    expect(localStorage._store['prismos-prism-projects']).toBe('[]');
+  });
+
+  it('keeps saved projects for a user who has no seeded flag yet', async () => {
     localStorage._store['prismos-prism-projects'] = JSON.stringify([BASE_PROJECT]);
-    localStorage._store['prismos-prism-ideas'] = JSON.stringify([]);
-    localStorage._store['prismos-prism-portfolio'] = JSON.stringify(DEMO_PORTFOLIO);
 
-    useStore.getState().loadPrismData();
+    await useStore.getState().loadPrismData();
 
     const projects = useStore.getState().prismProjects;
     expect(projects).toHaveLength(1);
     expect(projects[0].name).toBe('Test Project Alpha');
   });
 
-  it('loads exactly DEMO_PROJECTS array on first visit', () => {
-    useStore.getState().loadPrismData();
-
-    const state = useStore.getState();
-    expect(state.prismProjects).toHaveLength(DEMO_PROJECTS.length);
-    expect(state.prismIdeas).toHaveLength(DEMO_IDEAS.length);
-  });
-
-  it('sets prismPortfolio from DEMO_PORTFOLIO on first visit', () => {
-    useStore.getState().loadPrismData();
-
-    expect(useStore.getState().prismPortfolio).toMatchObject({
-      id: DEMO_PORTFOLIO.id,
-      name: DEMO_PORTFOLIO.name,
-    });
-  });
-
-  it('falls back to empty arrays when localStorage contains invalid JSON', () => {
+  it('falls back to empty arrays when localStorage contains invalid JSON', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    localStorage._store['prismos-app-settings'] = JSON.stringify({ [DEMO_SEEDED_SETTING]: true });
     localStorage._store['prismos-prism-projects'] = 'not-valid-json{{{';
-    localStorage._store['prismos-prism-ideas'] = '[]';
 
-    useStore.getState().loadPrismData();
+    await useStore.getState().loadPrismData();
 
-    // Should not throw; just produces empty prismProjects
     expect(useStore.getState().prismProjects).toEqual([]);
   });
 });
@@ -179,7 +180,13 @@ describe('prism-project-slice — addPrismProject', () => {
   beforeEach(() => {
     localStorage = makeLocalStorageMock();
     vi.stubGlobal('localStorage', localStorage);
+    resetDALForTests();
+    setDAL(localStorageDAL);
     resetStore();
+  });
+
+  afterEach(() => {
+    resetDALForTests();
   });
 
   it('adds a project to the empty array', () => {
@@ -219,13 +226,13 @@ describe('prism-project-slice — addPrismProject', () => {
     expect(useStore.getState().prismProjects).toHaveLength(2);
   });
 
-  it('persists projects to localStorage after add', () => {
+  it('saves an added project exactly once', async () => {
     useStore.getState().addPrismProject(BASE_PROJECT);
+    await Promise.resolve();
 
-    expect(localStorage.setItem).toHaveBeenCalledWith(
-      'prismos-prism-projects',
-      expect.stringContaining('Test Project Alpha'),
-    );
+    const saved = JSON.parse(localStorage._store['prismos-prism-projects'] ?? '[]') as PrismProject[];
+    expect(saved).toHaveLength(1);
+    expect(saved[0].name).toBe('Test Project Alpha');
   });
 });
 
