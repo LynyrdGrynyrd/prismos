@@ -68,17 +68,18 @@ export function calculateTimeVariance(
  * Only reviews with both actual and projected revenue/cost values are included in averages.
  * @see Cooper, R.G. (2023). "Winning at New Products." 5th ed. — portfolio hit rate definition.
  * @param reviews - Array of PostLaunchReview records.
- * @returns avgRevenueVariance and avgCostVariance as mean fractional variances,
- *          hitRate as fraction of reviews meeting financial objectives, and reviewCount.
+ * @returns avgRevenueVariance and avgCostVariance as mean fractional variances (null when no
+ *          review has both values: no data is not "on plan"), hitRate as fraction of reviews
+ *          meeting financial objectives, and reviewCount.
  */
 export function calculatePortfolioRealization(reviews: PostLaunchReview[]): {
-  avgRevenueVariance: number;
-  avgCostVariance: number;
+  avgRevenueVariance: number | null;
+  avgCostVariance: number | null;
   hitRate: number;
   reviewCount: number;
 } {
   if (reviews.length === 0) {
-    return { avgRevenueVariance: 0, avgCostVariance: 0, hitRate: 0, reviewCount: 0 };
+    return { avgRevenueVariance: null, avgCostVariance: null, hitRate: 0, reviewCount: 0 };
   }
 
   const revenuePercents: number[] = [];
@@ -108,8 +109,8 @@ export function calculatePortfolioRealization(reviews: PostLaunchReview[]): {
     }
   }
 
-  const avg = (values: number[]): number =>
-    values.length === 0 ? 0 : values.reduce((sum, v) => sum + v, 0) / values.length;
+  const avg = (values: number[]): number | null =>
+    values.length === 0 ? null : values.reduce((sum, v) => sum + v, 0) / values.length;
 
   const metCount = reviews.filter((r) => r.metFinancialObjectives === true).length;
 

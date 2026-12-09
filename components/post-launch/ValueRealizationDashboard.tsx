@@ -48,44 +48,36 @@ export function ValueRealizationDashboard() {
     <section aria-label="Value realization dashboard" className="space-y-6">
       <h2 className="text-lg font-semibold">Value Realization</h2>
 
-      {/* KPI cards */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <KpiCard
-          title="Hit Rate"
-          value={`${(metrics.hitRate * 100).toFixed(0)}%`}
-          icon={
-            metrics.hitRate >= 0.5 ? (
-              <CheckCircle className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-            ) : (
-              <AlertTriangle className="h-4 w-4 text-amber-600" aria-hidden="true" />
-            )
-          }
-          description="Projects meeting financial objectives"
-        />
-        <KpiCard
-          title="Avg Revenue Variance"
-          value={fmtPct(metrics.avgRevenueVariance)}
-          icon={
-            metrics.avgRevenueVariance >= 0 ? (
-              <TrendingUp className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-            ) : (
-              <TrendingDown className="h-4 w-4 text-red-600" aria-hidden="true" />
-            )
-          }
-          description="Actual vs. projected revenue"
-        />
-        <KpiCard
-          title="Avg Cost Variance"
-          value={fmtPct(metrics.avgCostVariance)}
-          icon={
-            metrics.avgCostVariance <= 0 ? (
-              <CheckCircle className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-            ) : (
-              <AlertTriangle className="h-4 w-4 text-red-600" aria-hidden="true" />
-            )
-          }
-          description="Actual vs. projected cost"
-        />
+      {/* KPI cards. Hit rate is on the Portfolio performance tiles, from the project flags. */}
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        {metrics.avgRevenueVariance !== null && (
+          <KpiCard
+            title="Avg Revenue Variance"
+            value={fmtPct(metrics.avgRevenueVariance)}
+            icon={
+              metrics.avgRevenueVariance >= 0 ? (
+                <TrendingUp className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+              ) : (
+                <TrendingDown className="h-4 w-4 text-red-600" aria-hidden="true" />
+              )
+            }
+            description="Actual vs. projected revenue"
+          />
+        )}
+        {metrics.avgCostVariance !== null && (
+          <KpiCard
+            title="Avg Cost Variance"
+            value={fmtPct(metrics.avgCostVariance)}
+            icon={
+              metrics.avgCostVariance <= 0 ? (
+                <CheckCircle className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+              ) : (
+                <AlertTriangle className="h-4 w-4 text-red-600" aria-hidden="true" />
+              )
+            }
+            description="Actual vs. projected cost"
+          />
+        )}
         <KpiCard
           title="Reviews Completed"
           value={String(metrics.reviewCount)}
@@ -116,7 +108,6 @@ export function ValueRealizationDashboard() {
                     ? (actRev - projRev) / projRev
                     : null;
 
-                const metObj = review?.metFinancialObjectives;
 
                 return (
                   <tr key={project.id} className="border-b last:border-0 hover:bg-muted/30">
@@ -148,12 +139,13 @@ export function ValueRealizationDashboard() {
                       )}
                     </td>
                     <td className="px-4 py-2">
-                      {review == null ? (
+                      {/* The project flags are the record of a review; older reviews have no form data. */}
+                      {!project.postLaunchReviewComplete ? (
                         <Badge variant="outline" className="text-muted-foreground">
                           <AlertTriangle className="mr-1 h-3 w-3" aria-hidden="true" />
                           Pending Review
                         </Badge>
-                      ) : metObj === true ? (
+                      ) : project.hitRateMet === true ? (
                         <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200">
                           <CheckCircle className="mr-1 h-3 w-3" aria-hidden="true" />
                           Objectives Met

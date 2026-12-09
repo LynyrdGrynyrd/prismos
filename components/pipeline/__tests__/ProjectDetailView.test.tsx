@@ -203,4 +203,25 @@ describe('ProjectDetailView', () => {
     expect(screen.queryByText(/Brief incomplete/)).toBeNull();
     expect(screen.queryByText(/Brief complete/)).toBeNull();
   });
+
+  it('prompts for a post-launch review only while one is due', async () => {
+    useStore.setState({
+      prismProjects: [{ ...BASE_PROJECT, stage: 'post-launch', postLaunchReviewComplete: false }],
+    });
+    const { unmount } = render(<ProjectDetailView projectId="proj-1" />);
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Complete Post-Launch Review' }));
+    expect(screen.getByRole('dialog', { name: 'Post-Launch Review' })).toBeInTheDocument();
+    unmount();
+
+    for (const project of [
+      { ...BASE_PROJECT, stage: 'post-launch' as const, postLaunchReviewComplete: true },
+      { ...BASE_PROJECT, stage: 'launch' as const, postLaunchReviewComplete: false },
+    ]) {
+      useStore.setState({ prismProjects: [project] });
+      const view = render(<ProjectDetailView projectId="proj-1" />);
+      expect(screen.queryByText('Post-launch review due.')).toBeNull();
+      view.unmount();
+    }
+  });
 });

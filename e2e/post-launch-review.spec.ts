@@ -27,8 +27,7 @@ test.describe('Post-launch review — CleanBurn project', () => {
 
   test('CleanBurn financials page loads (post-launch project)', async ({ page }) => {
     await seedAndGoto(page, `/pipeline/${PROJECT_ID}/financials`);
-    // Project name visible in header
-    await expect(page.getByText('CleanBurn Combustion Catalyst')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('heading', { name: 'CleanBurn Combustion Catalyst' })).toBeVisible({ timeout: 10000 });
   });
 
   test('pipeline list shows CleanBurn with post-launch stage', async ({ page }) => {
@@ -49,24 +48,53 @@ test.describe('Post-launch review — CleanBurn project', () => {
     await expect(page.getByText(/Saved \d/)).toBeVisible({ timeout: 8000 });
   });
 
-  test('PostLaunchReviewForm dialog can be opened via PostLaunchBanner', async ({ page }) => {
-    // Modify localStorage to clear postLaunchReviewComplete so banner shows
-    await seedAndGoto(page, `/pipeline/${PROJECT_ID}/financials`);
+  test('a due post-launch review can be completed from the project page', async ({ page }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+
+    await seedAndGoto(page, `/pipeline/${PROJECT_ID}`);
+    // The demo marks CleanBurn's review done; mark it due so the banner shows.
     await page.evaluate(() => {
       const key = 'prismos-prism-projects';
-      const raw = localStorage.getItem(key);
-      if (!raw) return;
-      const projects = JSON.parse(raw) as Array<Record<string, unknown>>;
-      const updated = projects.map((p) =>
-        p['id'] === 'proj-cleanburn' ? { ...p, postLaunchReviewComplete: false } : p
+      const projects = JSON.parse(localStorage.getItem(key) ?? '[]') as Array<Record<string, unknown>>;
+      localStorage.setItem(
+        key,
+        JSON.stringify(
+          projects.map((p) => (p['id'] === 'proj-cleanburn' ? { ...p, postLaunchReviewComplete: false } : p)),
+        ),
       );
-      localStorage.setItem(key, JSON.stringify(updated));
     });
-    // Navigate to project detail — the GateReviewHistory crash means we test
-    // the banner from the pipeline list card click or check the pipeline page instead.
-    // Navigate to pipeline list to check stage label is present.
-    await page.goto('/pipeline');
+    await page.reload();
     await page.waitForLoadState('networkidle');
-    await expect(page.getByText(/post.launch/i).first()).toBeVisible({ timeout: 10000 });
+
+    await expect(page.getByText('Post-launch review due.')).toBeVisible({ timeout: 10000 });
+    await page.getByRole('button', { name: 'Complete Post-Launch Review' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Post-Launch Review' });
+    await expect(dialog).toBeVisible();
+
+    // A review without a reviewer is rejected and nothing is saved.
+    await dialog.getByLabel(/reviewer name/i).fill('');
+    await dialog.getByRole('button', { name: 'Submit Review' }).click();
+    await expect(dialog.getByText('Reviewer name is required')).toBeVisible();
+
+    await dialog.locator('#projectedRevenue12m').fill('1000000');
+    await dialog.locator('#actualRevenue12m').fill('1200000');
+    await dialog.getByLabel(/reviewer name/i).fill('E2E Reviewer');
+    await dialog.getByRole('button', { name: 'Submit Review' }).click();
+
+    await expect(dialog).toBeHidden();
+    await expect(page.getByText('Post-launch review due.')).toBeHidden();
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByRole('heading', { name: 'CleanBurn Combustion Catalyst' })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Post-launch review due.')).toBeHidden();
+
+    await page.goto('/portfolio');
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByRole('heading', { name: 'Value Realization' })).toBeVisible({ timeout: 10000 });
+    const row = page.getByRole('row', { name: /CleanBurn Combustion Catalyst/ });
+    await expect(row).toContainText('+20.0%');
+    await expect(row).toContainText('Objectives Met');
+    expect(pageErrors).toEqual([]);
   });
 });

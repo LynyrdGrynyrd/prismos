@@ -55,6 +55,8 @@ import { getCanvasCompletionStatus } from '@/components/prism/canvas-validation'
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { PRISM_CRITERIA } from '@/types/prism-criteria';
 import { GateReviewHistory } from '@/components/gates/GateReviewHistory';
+import { PostLaunchBanner } from '@/components/post-launch/PostLaunchBanner';
+import { PostLaunchReviewForm } from '@/components/post-launch/PostLaunchReviewForm';
 import { GateReviewForm } from '@/components/gates/GateReviewForm';
 import { BudgetVarianceCard } from './BudgetVarianceCard';
 import { TtmTimelineBar } from './TtmTimelineBar';
@@ -182,6 +184,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
 
   const [isEditing, setIsEditing] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [postLaunchReviewOpen, setPostLaunchReviewOpen] = useState(false);
 
   const form = useForm<EditFormValues>({
     defaultValues: project
@@ -373,6 +376,17 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
           )}
         </div>
       </div>
+
+      {project.stage === 'post-launch' && !project.postLaunchReviewComplete && (
+        <>
+          <PostLaunchBanner onOpenReview={() => setPostLaunchReviewOpen(true)} />
+          <PostLaunchReviewForm
+            projectId={projectId}
+            open={postLaunchReviewOpen}
+            onOpenChange={setPostLaunchReviewOpen}
+          />
+        </>
+      )}
 
       {/* Summary cards */}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">

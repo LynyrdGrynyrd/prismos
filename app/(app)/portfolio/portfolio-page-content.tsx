@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { useShallow } from 'zustand/shallow';
 import { Phase2KpiCards } from '@/components/dashboard/Phase2KpiCards';
+import { ValueRealizationDashboard } from '@/components/post-launch/ValueRealizationDashboard';
 import { useStore } from '@/store';
 import { calculateBucketAllocation } from '@/lib/portfolio-analytics';
 
@@ -86,6 +87,8 @@ export function PortfolioPageContent() {
         strategicBuckets={strategicBuckets}
         npviLookbackYears={npviLookbackYears}
       />
+
+      <ValueRealizationDashboard />
 
       <div className="rounded-lg border bg-card p-4">
         <h2 className="mb-2 text-lg font-semibold">Strategic Buckets</h2>

@@ -104,10 +104,10 @@ describe('calculatePortfolioRealization', () => {
     expect(hitRate).toBeCloseTo(2 / 3);
   });
 
-  it('empty reviews → all zeros, reviewCount=0', () => {
+  it('empty reviews → no averages, reviewCount=0', () => {
     const result = calculatePortfolioRealization([]);
-    expect(result.avgRevenueVariance).toBe(0);
-    expect(result.avgCostVariance).toBe(0);
+    expect(result.avgRevenueVariance).toBeNull();
+    expect(result.avgCostVariance).toBeNull();
     expect(result.hitRate).toBe(0);
     expect(result.reviewCount).toBe(0);
   });
@@ -130,6 +130,13 @@ describe('calculatePortfolioRealization', () => {
     const { avgRevenueVariance } = calculatePortfolioRealization(reviews);
     // Only r2 contributes: (1.2M - 1M) / 1M = 0.2
     expect(avgRevenueVariance).toBeCloseTo(0.2);
+  });
+
+  it('no review with both cost values → no cost average, not 0%', () => {
+    const { avgCostVariance } = calculatePortfolioRealization([
+      makeReview({ id: 'r1', actualRevenue12m: 900_000, projectedRevenue12m: 1_000_000 }),
+    ]);
+    expect(avgCostVariance).toBeNull();
   });
 
   it('single review that met objectives → hitRate=1', () => {
