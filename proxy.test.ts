@@ -25,7 +25,7 @@ describe('proxy auth protection', () => {
     expect(csp).toContain("script-src 'self' 'nonce-");
     expect(csp).toContain("style-src 'self'");
     expect(csp).toContain("style-src-attr 'unsafe-inline'");
-    expect(response.headers.get('x-nonce')).toBeTruthy();
+    expect(response.headers.get('x-nonce')).toBeNull();
     expect(mockGetAuthenticatedUser).not.toHaveBeenCalled();
   });
 
@@ -39,6 +39,15 @@ describe('proxy auth protection', () => {
     expect(forwardedCsp).toContain(`'nonce-${nonce}'`);
     expect(forwardedCsp).toContain("'strict-dynamic'");
     expect(forwardedCsp).toContain("style-src 'self' 'unsafe-inline'");
+  });
+
+  it('treats any value but "true" as auth off', async () => {
+    vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'false');
+
+    const response = await proxy(new NextRequest('http://localhost/dashboard'));
+
+    expect(response.headers.get('x-middleware-next')).toBe('1');
+    expect(mockGetAuthenticatedUser).not.toHaveBeenCalled();
   });
 
   it('redirects to sign-in when the session is missing', async () => {

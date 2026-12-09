@@ -14,7 +14,7 @@
  * RUNTIME ASSERTION: sum(sf.weight for sf in criterion.subFactors) === 10.0 for every criterion
  */
 
-import { z } from 'zod';
+import { z } from '@/shared/lib/zod';
 
 // ---------------------------------------------------------------------------
 // Sub-factor type

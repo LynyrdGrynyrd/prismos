@@ -6,7 +6,7 @@
  * version and writing a migration (forward-compat for saved scenarios).
  */
 
-import { z } from 'zod';
+import { z } from '@/shared/lib/zod';
 import { InnovationTypeSchema, type InnovationType } from '@/modules/projects/model';
 
 export const OptimizationConstraintSchema = z.discriminatedUnion('type', [

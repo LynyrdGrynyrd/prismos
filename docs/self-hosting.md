@@ -69,9 +69,9 @@ Generate the secret once (`openssl rand -base64 32`) and keep it: a new one ends
 | `PRISMOS_DB_TOKEN` | Turso only | Auth token from Turso dashboard |
 | `BETTER_AUTH_SECRET` | DB mode | Random 32-byte base64 string |
 | `BETTER_AUTH_URL` | DB mode | Public URL of your deployment (no trailing slash) |
-| `NEXT_PUBLIC_AUTH_ENABLED` | DB mode | `true` at build time. It switches the UI to sign-in and the API data layer. |
+| `NEXT_PUBLIC_AUTH_ENABLED` | DB mode | `true` at build time. It switches the UI to sign-in and the API data layer. Any other value, `false` included, leaves auth off and the auth pages answer 404. |
 
-Omitting `PRISMOS_DB` entirely disables DB mode: the app runs in localStorage-only mode with no auth.
+Omitting `PRISMOS_DB` entirely disables DB mode: the app runs in localStorage-only mode with no auth. `.env.example` ships with `PRISMOS_DB` and `NEXT_PUBLIC_AUTH_ENABLED` commented out, so a copy of it runs the localStorage demo.
 
 ---
 

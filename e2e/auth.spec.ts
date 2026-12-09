@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test';
 
+import { isAuthEnabled } from '../platform/runtime/auth-flag';
+
 test.describe('localStorage mode (no auth)', () => {
+  test.skip(isAuthEnabled(), 'runs against a build with auth off');
+
   test('dashboard loads without sign-in', async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
@@ -8,18 +12,22 @@ test.describe('localStorage mode (no auth)', () => {
     await expect(page.locator('body')).not.toContainText('Sign In');
   });
 
-  test('sign-in page renders but is not enforced', async ({ page }) => {
-    await page.goto('/sign-in');
-    await expect(page.locator('body')).toBeVisible();
-  });
-
-  test('sign-up page renders', async ({ page }) => {
-    await page.goto('/sign-up');
-    await expect(page.locator('body')).toBeVisible();
-  });
+  for (const route of ['/sign-in', '/sign-up', '/auth/mfa-setup']) {
+    test(`${route} answers 404`, async ({ page }) => {
+      // StoreProvider renders a skeleton on the server, so notFound() in an (app) page runs only in the
+      // client payload and the status stays 200. X-12 takes the gate off the page; then this passes.
+      test.fail(route === '/auth/mfa-setup', 'status is 200 until X-12');
+      const response = await page.goto(route);
+      await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+      expect(response?.status()).toBe(404);
+    });
+  }
 });
 
+// The auth pages exist only in a build with NEXT_PUBLIC_AUTH_ENABLED=true (set it for Playwright too).
 test.describe('auth UI components', () => {
+  test.skip(!isAuthEnabled(), 'needs a build with NEXT_PUBLIC_AUTH_ENABLED=true');
+
   test('sign-in form has email, password, and passkey button', async ({ page }) => {
     await page.goto('/sign-in');
     await expect(page.getByLabel(/email/i)).toBeVisible();
@@ -54,9 +62,7 @@ test.describe('auth UI components', () => {
     await page.getByRole('button', { name: /sign up|create|register/i }).first().click();
     await expect(page.locator('body')).toContainText(/email|password|name/i);
   });
-});
 
-test.describe('auth navigation', () => {
   test('sign-in page links to sign-up', async ({ page }) => {
     await page.goto('/sign-in');
     await page.getByRole('link', { name: /sign up/i }).click();
@@ -68,7 +74,9 @@ test.describe('auth navigation', () => {
     await page.getByRole('link', { name: /sign in/i }).click();
     await expect(page).toHaveURL(/sign-in/);
   });
+});
 
+test.describe('runtime endpoints', () => {
   test('health endpoint returns ok', async ({ request }) => {
     const response = await request.get('/api/health');
     expect(response.ok()).toBeTruthy();

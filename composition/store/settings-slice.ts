@@ -9,7 +9,7 @@
  */
 
 import { produce } from 'immer';
-import { z } from 'zod';
+import { z } from '@/shared/lib/zod';
 import type { StateCreator } from 'zustand';
 import type { AppStore } from './index';
 

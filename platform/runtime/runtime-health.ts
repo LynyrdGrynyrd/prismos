@@ -1,5 +1,6 @@
 import packageJson from '@/package.json';
 import { isDbMode } from '@/db/client';
+import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
 function safeGitSha() {
   const sha =
@@ -19,7 +20,7 @@ export function getRuntimeHealth(status: 'ok' | 'ready') {
     version: packageJson.version,
     gitSha: safeGitSha(),
     mode: isDbMode() ? 'db' : 'localStorage',
-    authEnabled: process.env.NEXT_PUBLIC_AUTH_ENABLED === 'true',
+    authEnabled: isAuthEnabled(),
     nodeEnv: process.env.NODE_ENV ?? 'development',
     timestamp: new Date().toISOString(),
   };

@@ -12,7 +12,7 @@
  * @see modules/portfolio/model/prism-portfolio.ts
  */
 
-import { z } from 'zod';
+import { z } from '@/shared/lib/zod';
 import { PrismProjectSchema } from '@/modules/projects/model/prism-project';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';

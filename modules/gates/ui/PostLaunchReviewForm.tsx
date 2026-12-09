@@ -3,7 +3,7 @@
 import { useEffect, useMemo } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import { z } from '@/shared/lib/zod';
 import { toast } from 'sonner';
 import { CheckCircle, AlertTriangle, Clock } from 'lucide-react';
 import { useShallow } from 'zustand/shallow';

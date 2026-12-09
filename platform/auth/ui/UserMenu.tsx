@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu';
 import { Button } from '@/shared/ui/button';
+import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
 export function UserMenu() {
   const router = useRouter();
@@ -26,7 +27,7 @@ export function UserMenu() {
 
   async function handleSignOut() {
     await authClient.signOut();
-    if (process.env.NEXT_PUBLIC_AUTH_ENABLED) {
+    if (isAuthEnabled()) {
       clearSharedPrismosData();
     }
     router.push('/sign-in');

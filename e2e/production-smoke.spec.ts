@@ -1,5 +1,11 @@
 import { test, expect } from '@playwright/test';
 
+declare global {
+  interface Window {
+    cspViolations: string[];
+  }
+}
+
 // Runs against the production server (see playwright.config.ts). Guards against
 // the Content-Security-Policy blocking every script, which leaves a page that
 // never hydrates. Dev-mode tests can't see this.
@@ -16,6 +22,12 @@ test.describe('Production smoke', () => {
       page.on('response', (res) => {
         if (res.status() >= 400) failedRequests.push(`${res.status()} ${res.url()}`);
       });
+      // A violation whose error the page catches (Zod's eval probe) logs nothing, so listen for the event.
+      await page.addInitScript(() => {
+        const reported: string[] = [];
+        window.cspViolations = reported;
+        document.addEventListener('securitypolicyviolation', (event) => reported.push(`${event.violatedDirective} ${event.blockedURI}`));
+      });
 
       await page.goto(route);
       await page.waitForLoadState('networkidle');
@@ -23,9 +35,19 @@ test.describe('Production smoke', () => {
       // The Next.js runtime defines window.next once its scripts have run.
       expect(await page.evaluate(() => 'next' in window)).toBe(true);
       expect(violations).toEqual([]);
+      expect(await page.evaluate(() => window.cspViolations)).toEqual([]);
       expect(failedRequests).toEqual([]);
     });
   }
+
+  test('responses send HSTS and leak neither the server nor the nonce', async ({ request }) => {
+    const response = await request.get('/dashboard');
+    const headers = response.headers();
+
+    expect(headers['strict-transport-security']).toBe('max-age=63072000; includeSubDomains');
+    expect(headers['x-powered-by']).toBeUndefined();
+    expect(headers['x-nonce']).toBeUndefined();
+  });
 
   test('methodology formulas render with KaTeX', async ({ page }) => {
     await page.goto('/methodology/ecv-standard');

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import { z } from '@/shared/lib/zod';
 import { useShallow } from 'zustand/shallow';
 import { Check, CheckCircle2, Clock, Plus, Trash2, XCircle } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';

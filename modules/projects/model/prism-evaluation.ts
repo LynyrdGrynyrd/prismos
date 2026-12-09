@@ -5,7 +5,7 @@
  * @see Cooper, R.G. (2025). "AI-PRISM." PDMA kHUB.
  */
 
-import { z } from 'zod';
+import { z } from '@/shared/lib/zod';
 
 // ---------------------------------------------------------------------------
 // Ps model type

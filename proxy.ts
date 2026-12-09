@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getAuthenticatedUserForMiddleware } from '@/platform/auth/auth-session-middleware';
+import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
 const PUBLIC_AUTH_ROUTES = new Set(['/sign-in', '/sign-up']);
 
@@ -35,14 +36,14 @@ function createCsp(nonce: string) {
   ].join('; ');
 }
 
-function applySecurityHeaders(response: NextResponse, csp: string, nonce: string) {
+// The nonce travels on the request only (the root layout reads it there), never on the response.
+function applySecurityHeaders(response: NextResponse, csp: string) {
   response.headers.set('Content-Security-Policy', csp);
-  response.headers.set('x-nonce', nonce);
   return response;
 }
 
 /**
- * Auth middleware — active only when NEXT_PUBLIC_AUTH_ENABLED is set.
+ * Auth middleware — active only when isAuthEnabled().
  * Verifies the Better Auth session and redirects to /sign-in if invalid.
  * Auth/DAL APIs and static assets are excluded at the matcher level.
  */
@@ -56,26 +57,18 @@ export default async function proxy(req: NextRequest) {
   requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('Content-Security-Policy', csp);
 
-  if (!process.env.NEXT_PUBLIC_AUTH_ENABLED || PUBLIC_AUTH_ROUTES.has(req.nextUrl.pathname)) {
-    return applySecurityHeaders(
-      NextResponse.next({ request: { headers: requestHeaders } }),
-      csp,
-      nonce,
-    );
+  if (!isAuthEnabled() || PUBLIC_AUTH_ROUTES.has(req.nextUrl.pathname)) {
+    return applySecurityHeaders(NextResponse.next({ request: { headers: requestHeaders } }), csp);
   }
 
   const user = await getAuthenticatedUserForMiddleware(req);
   if (!user) {
     const signInUrl = new URL('/sign-in', req.url);
     signInUrl.searchParams.set('callbackUrl', `${req.nextUrl.pathname}${req.nextUrl.search}`);
-    return applySecurityHeaders(NextResponse.redirect(signInUrl), csp, nonce);
+    return applySecurityHeaders(NextResponse.redirect(signInUrl), csp);
   }
 
-  return applySecurityHeaders(
-    NextResponse.next({ request: { headers: requestHeaders } }),
-    csp,
-    nonce,
-  );
+  return applySecurityHeaders(NextResponse.next({ request: { headers: requestHeaders } }), csp);
 }
 
 export const config = {

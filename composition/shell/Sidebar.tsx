@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { UserMenu } from '@/platform/auth/ui/UserMenu';
+import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import {
   BookOpen,
   FlaskConical,
@@ -91,7 +92,7 @@ export function AppSidebar() {
         </nav>
       </SidebarContent>
       <SidebarFooter>
-        {!!process.env.NEXT_PUBLIC_AUTH_ENABLED && (
+        {isAuthEnabled() && (
           <div className="px-2 pb-1">
             <UserMenu />
           </div>

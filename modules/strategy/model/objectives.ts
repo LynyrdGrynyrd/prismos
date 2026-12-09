@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/shared/lib/zod';
 
 /** An objective and its key results (OKR). */
 export const OkrSchema = z.object({

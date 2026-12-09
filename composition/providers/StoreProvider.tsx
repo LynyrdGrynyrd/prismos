@@ -8,6 +8,7 @@ import { Skeleton } from '@/shared/ui/skeleton';
 import { createDAL } from '@/composition/data/dal-factory';
 import { setDAL } from '@/composition/store/dal-provider';
 import { DEMO_SETS } from '@/composition/demo/demo-sets';
+import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
 function HydrationSkeleton() {
   return (
@@ -40,7 +41,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setDAL(dal);
 
         // Migration check: localStorage → DB on first DB-mode boot
-        const isDbMode = !!process.env.NEXT_PUBLIC_AUTH_ENABLED;
+        const isDbMode = isAuthEnabled();
         if (isDbMode && typeof window !== 'undefined') {
           const migrationDone = await dal.settings.get('prismos-migration-done');
           if (!migrationDone) {

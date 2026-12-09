@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/shared/lib/zod';
 
 export const DistributionConfigSchema = z.object({
   type: z.enum(['triangular', 'uniform']),

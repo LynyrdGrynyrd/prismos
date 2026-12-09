@@ -12,6 +12,7 @@ const bannedPackages = [
   { name: 'glpk.js', message: 'GPL-3.0, incompatible with MIT: use yalps (docs/architecture/dependency-audit.md).' },
   { name: 'jest-axe', message: 'The project runs Vitest: use vitest-axe.' },
   { name: '@radix-ui/react-slider', message: NO_SLIDERS },
+  { name: 'zod', message: "Import z from '@/shared/lib/zod': it turns off Zod's eval probe, which the CSP reports, before any schema is built." },
 ];
 
 // Module rules from ADR 0001 (docs/architecture/adr-0001-modular-monolith.md). A block replaces the
@@ -86,6 +87,10 @@ const config = defineConfig([
         { selector: "JSXAttribute[name.name='type'][value.value='range']", message: NO_SLIDERS },
         { selector: 'Literal[value=1.29]', message: OLD_PS },
         { selector: 'Literal[value=27.61]', message: OLD_PS },
+        {
+          selector: "MemberExpression[object.object.name='process'][object.property.name='env'][property.name='NEXT_PUBLIC_AUTH_ENABLED']",
+          message: 'Call isAuthEnabled() from platform/runtime/auth-flag.ts, so "false" cannot turn auth on.',
+        },
       ],
     },
   },
