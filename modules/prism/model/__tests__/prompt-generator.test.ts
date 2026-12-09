@@ -24,6 +24,7 @@ import {
 import { PRISM_CRITERIA } from '../prism-criteria';
 import type { PrismProject } from '@/modules/projects/model';
 import type { PrismEvaluationModel } from '@/modules/projects/model';
+import { applyPatch } from '@/shared/lib/patch';
 
 // ---------------------------------------------------------------------------
 // Fixture builders
@@ -406,7 +407,7 @@ describe('PS_DISCLAIMER', () => {
 describe('projects without an ECV (Gate 1)', () => {
   const gateOne = makeProject({
     gateNumber: 1,
-    financials: { ...makeProject().financials, ecv: null, productivityIndex: undefined },
+    financials: applyPatch({ ...makeProject().financials, ecv: null }, { productivityIndex: undefined }),
   });
 
   it('generatePrismPrompt says ECV is not available', () => {

@@ -375,7 +375,7 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
 
 interface RaterBadgeProps {
   rater: PrismRater;
-  onRemove?: () => void;
+  onRemove?: (() => void) | undefined;
 }
 
 function RaterBadge({ rater, onRemove }: RaterBadgeProps) {

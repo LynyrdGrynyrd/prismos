@@ -26,7 +26,7 @@ function evaluation(mainScores: Record<string, number>, createdAt = '2026-01-01T
 function project(opts: {
   id: string;
   postLaunchReviewComplete?: boolean;
-  hitRateMet?: boolean;
+  hitRateMet?: boolean | undefined;
   paScore?: number;
   maScore?: number;
 }): PrismProject {
@@ -36,7 +36,7 @@ function project(opts: {
     id: opts.id,
     name: opts.id,
     postLaunchReviewComplete: opts.postLaunchReviewComplete ?? false,
-    hitRateMet: opts.hitRateMet,
+    ...(opts.hitRateMet === undefined ? {} : { hitRateMet: opts.hitRateMet }),
     prismEvaluations: [
       evaluation({
         PA: opts.paScore ?? 5,

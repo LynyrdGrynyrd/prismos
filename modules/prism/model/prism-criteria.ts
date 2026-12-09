@@ -31,16 +31,7 @@ export const SubFactorDefinitionSchema = z.object({
   highGuidance: z.string(),
 });
 
-export interface SubFactorDefinition {
-  id: string;
-  name: string;
-  /** Weight within this criterion. Sum across sibling sub-factors must equal 10.0. */
-  weight: number;
-  /** Scoring guidance: what a low score (1-3) looks like. */
-  lowGuidance: string;
-  /** Scoring guidance: what a high score (8-10) looks like. */
-  highGuidance: string;
-}
+export type SubFactorDefinition = z.output<typeof SubFactorDefinitionSchema>;
 
 // ---------------------------------------------------------------------------
 // Criterion type
@@ -54,13 +45,7 @@ export const CriterionDefinitionSchema = z.object({
   subFactors: z.array(SubFactorDefinitionSchema),
 });
 
-export interface CriterionDefinition {
-  id: string;
-  name: string;
-  /** Weight in overall PRISM score. Sum across all 7 criteria must equal 10.0. */
-  weight: number;
-  subFactors: SubFactorDefinition[];
-}
+export type CriterionDefinition = z.output<typeof CriterionDefinitionSchema>;
 
 // ---------------------------------------------------------------------------
 // PRISM_CRITERIA constant — 7 criteria, 20 sub-factors

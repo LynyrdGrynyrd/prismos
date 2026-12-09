@@ -7,7 +7,6 @@
 
 import { z } from 'zod';
 import { PsModelTypeSchema } from '@/modules/projects/model';
-import type { PsModelType } from '@/modules/projects/model';
 
 export const PsModelConfigSchema = z.object({
   type: PsModelTypeSchema,
@@ -17,29 +16,21 @@ export const PsModelConfigSchema = z.object({
       slope: z.number(),
       intercept: z.number(),
     })
-    .optional(),
+    .exactOptional(),
   /** Logistic model: Ps = 100 / (1 + exp(-k × (score - midpoint))) */
   logistic: z
     .object({
       k: z.number(),
       midpoint: z.number(),
     })
-    .optional(),
+    .exactOptional(),
   /** Lookup table: piecewise linear interpolation. Must include at least 2 anchors sorted by score ascending. */
   lookup: z
     .array(z.object({ score: z.number(), ps: z.number() }))
-    .optional(),
+    .exactOptional(),
 });
 
-export interface PsModelConfig {
-  type: PsModelType;
-  /** Linear model: Ps = clamp(0,100, slope × score + intercept). OLS fallback: slope=1.2255, intercept=-22.56. */
-  linear?: { slope: number; intercept: number };
-  /** Logistic model: Ps = 100 / (1 + exp(-k × (score - midpoint))) */
-  logistic?: { k: number; midpoint: number };
-  /** Lookup table: piecewise linear interpolation. Must include at least 2 anchors sorted by score ascending. */
-  lookup?: { score: number; ps: number }[];
-}
+export type PsModelConfig = z.output<typeof PsModelConfigSchema>;
 
 /** Settings label for a Ps model type. */
 export function psModelLabel(type: string): string {
