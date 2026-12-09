@@ -3,8 +3,8 @@
 > **Status (2026-12):** Historical. The data-access layer (`lib/dal.ts`, with
 > dal-client / dal-api / dal-server) is the only persistence path; slices save
 > through `persist()` in `store/prism-project-write.ts`. The `repo/`
-> implementations, `data/seed.ts` and the Turso schema described below were
-> deleted as dead code; only `repo/types.ts` remains, for the legacy slices.
+> abstraction, the legacy PIC slices, `data/seed.ts` and the Turso schema
+> described below were deleted as dead code.
 
 ## Design Principle
 

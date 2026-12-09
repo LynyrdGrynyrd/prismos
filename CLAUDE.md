@@ -44,15 +44,13 @@ PrismOS is a Next.js 15 App Router application implementing Cooper's PRISM, ECV,
 
 ## Architecture Conventions
 
-### Repository Abstraction
+### Data Access Layer
 
 ```
 Component → Zustand slice → persist() → DAL → (localStorage | API route → Drizzle)
 ```
 
 The data-access layer (DAL, interface in `lib/dal.ts`) is the only way PrismOS slices save or load data. Slices call `persist()` from `store/prism-project-write.ts` and never touch localStorage themselves. Implementations: `dal-client.ts` (localStorage, the default and the only code that writes the shared keys), `dal-api.ts` (API route proxy for DB mode), `dal-server.ts` (Drizzle/libsql). `StoreProvider` installs one with `setDAL()` before any load. The `@libsql/client` cannot run in the browser, so DB-mode client code calls Next.js API routes (`app/api/dal/`) which wrap the server DAL.
-
-The legacy PIC fork repo abstraction (`repo/`) is untouched and serves only the legacy slices.
 
 ### Zustand Slice Pattern
 
@@ -72,7 +70,7 @@ const projects = useProjectStore(s => [...s.projects]);
 ### Pure Calculation Functions
 
 All financial formulas and scoring math live in `lib/` as pure functions:
-- No side effects, no imports of store or repo
+- No side effects, no imports of store or DAL
 - Every function that implements a Cooper formula must cite the source paper in JSDoc
 - Fully unit-testable without DOM setup
 
@@ -86,7 +84,7 @@ export const ProjectSchema = z.object({ ... });
 export type ProjectInput = z.infer<typeof ProjectSchema>;
 ```
 
-Schemas are used at repo boundaries: `safeParse` on every localStorage load and Turso read. Lazy evaluation (`z.lazy()`) for recursive types.
+Schemas are used at the DAL boundary: `safeParse` on every localStorage load and database read. Lazy evaluation (`z.lazy()`) for recursive types.
 
 ---
 
@@ -96,7 +94,6 @@ Schemas are used at repo boundaries: `safeParse` on every localStorage load and 
 types/        TypeScript interfaces + Zod schemas (co-located)
 lib/          Pure calculation functions + DAL implementations
 store/        Zustand slices + DAL provider
-repo/         Legacy PIC fork repo abstraction (read-only, do not extend)
 db/           Drizzle schema, client, migrations, seed
 components/
   auth/       Sign-in, sign-up, MFA, passkey, user menu, auth guard
