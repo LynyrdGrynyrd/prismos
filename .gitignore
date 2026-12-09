@@ -29,11 +29,15 @@ coverage
 # Worktrees
 .worktrees
 
-# Competitive intelligence — report 09 must NOT be in public repo (see CLAUDE.md)
+# Competitive intelligence — report 09 must NOT be in public repo (see AGENTS.md)
 docs/research/09-competitive-landscape.md
 
 # Review artifacts — internal only
 docs/reviews/
+
+# Local DB-mode database (npm run setup); holds user data
+/data/*.db
+/data/*.db-*
 
 # Research source PDFs — too large for git, may have copyright restrictions
 # docs/research/sources/pdfs/*.pdf  # Uncomment to gitignore PDFs when repo goes public
