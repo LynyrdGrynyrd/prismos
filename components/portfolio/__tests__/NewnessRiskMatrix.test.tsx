@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useStore } from '@/store';
 import { NewnessRiskMatrix } from '../NewnessRiskMatrix';
@@ -27,7 +28,7 @@ describe('NewnessRiskMatrix', () => {
   it('renders empty-state CTA when fewer than 2 classified projects', () => {
     render(<NewnessRiskMatrix projects={[]} />);
     expect(screen.getByText(/Set Technology Newness and Market Newness/i)).toBeInTheDocument();
-    expect(screen.queryByText('Bubble size: resources remaining')).not.toBeInTheDocument();
+    expect(screen.queryByText('Bubble area: resources remaining')).not.toBeInTheDocument();
   });
 
   it('still renders empty state with 1 classified project (needs ≥2)', () => {
@@ -51,11 +52,11 @@ describe('NewnessRiskMatrix', () => {
     expect(
       screen.getByRole('img', { name: /newness risk matrix.*3x3 grid/i }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Bubble size: resources remaining')).toBeInTheDocument();
+    expect(screen.getByText('Bubble area: resources remaining')).toBeInTheDocument();
   });
 
-  it('shows risk-distribution legend with all 4 zones', () => {
-    render(
+  it('titles the matrix with the projects in high-risk zones', () => {
+    const { unmount } = render(
       <NewnessRiskMatrix
         projects={[
           withNewness('a', 'base', 'base'),
@@ -64,13 +65,40 @@ describe('NewnessRiskMatrix', () => {
         ]}
       />,
     );
-    expect(screen.getByText(/Low Risk:/)).toBeInTheDocument();
-    expect(screen.getByText(/Medium Risk:/)).toBeInTheDocument();
-    expect(screen.getByText(/^High Risk:/)).toBeInTheDocument();
-    expect(screen.getByText(/^Very High Risk:/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '1 of 3 Projects Sits in a High-Risk Zone' })).toBeInTheDocument();
+    unmount();
+
+    render(
+      <NewnessRiskMatrix
+        projects={[
+          withNewness('a', 'base', 'base'),
+          withNewness('b', 'new', 'new'),
+          withNewness('c', 'familiar', 'new'),
+        ]}
+      />,
+    );
+    expect(screen.getByRole('heading', { name: '2 of 3 Projects Sit in High-Risk Zones' })).toBeInTheDocument();
   });
 
-  it('shows Unclassified count in legend when some projects have missing newness fields', () => {
+  it('colors only the bubbles in high-risk zones', () => {
+    render(
+      <NewnessRiskMatrix
+        projects={[
+          withNewness('low', 'base', 'base'),
+          withNewness('medium', 'familiar', 'familiar'),
+          withNewness('high', 'familiar', 'new'),
+          withNewness('very-high', 'new', 'new'),
+        ]}
+      />,
+    );
+    const fill = (name: RegExp) => screen.getByRole('img', { name }).getAttribute('fill');
+    expect(fill(/^low:/)).toBe('var(--viz-context)');
+    expect(fill(/^medium:/)).toBe('var(--viz-context)');
+    expect(fill(/^high:/)).toBe('var(--viz-emphasis)');
+    expect(fill(/^very-high:/)).toBe('var(--viz-emphasis)');
+  });
+
+  it('notes the projects it cannot place', () => {
     render(
       <NewnessRiskMatrix
         projects={[
@@ -80,10 +108,11 @@ describe('NewnessRiskMatrix', () => {
         ]}
       />,
     );
-    expect(screen.getByText(/Unclassified: 1/)).toBeInTheDocument();
+    expect(screen.getByText('1 active project without both newness ratings is not plotted.')).toBeInTheDocument();
   });
 
-  it('counts low-risk zone correctly in distribution', () => {
+  it("lists each project's zone in the table", async () => {
+    const user = userEvent.setup();
     render(
       <NewnessRiskMatrix
         projects={[
@@ -93,8 +122,14 @@ describe('NewnessRiskMatrix', () => {
         ]}
       />,
     );
-    expect(screen.getByText(/Low Risk: 2/)).toBeInTheDocument();
-    expect(screen.getByText(/Very High Risk: 1/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Table' }));
+    const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1).map((r) =>
+      within(r).getAllByRole('cell').map((c) => c.textContent));
+    expect(rows.map((r) => r.slice(0, 4))).toEqual([
+      ['lr-1', 'Base', 'Base', 'Low Risk'],
+      ['lr-2', 'Base', 'Familiar', 'Low Risk'],
+      ['hr', 'New', 'New', 'Very High Risk'],
+    ]);
   });
 
   it('falls back to store projects when no projects prop supplied', () => {

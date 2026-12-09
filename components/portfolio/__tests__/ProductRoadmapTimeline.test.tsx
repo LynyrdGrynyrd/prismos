@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProductRoadmapTimeline } from '../ProductRoadmapTimeline';
 import { makeProject } from '@/components/prism/__tests__/fixtures/canvas-fixtures';
 import type { PrismProject, InnovationType } from '@/types/prism-project';
@@ -68,19 +69,72 @@ describe('ProductRoadmapTimeline', () => {
     expect(within(svg).queryByText('Transformational')).toBeNull();
   });
 
-  it('lists only the innovation types on the roadmap in its legend', () => {
-    const { container } = render(
+  it('labels types by their group rows, with no separate legend', () => {
+    render(
       <ProductRoadmapTimeline
         projects={[withDates('trans', 'transformational', '2024-01-01T00:00:00Z', '2024-12-31')]}
       />,
     );
-    const svg = screen.getByRole('img', { name: /product roadmap timeline/i });
-    const legend = container.querySelector('svg + div');
-    expect(legend).not.toBeNull();
-    expect(svg).not.toContainElement(legend as HTMLElement);
-    expect(within(legend as HTMLElement).getByText('Transformational')).toBeInTheDocument();
-    expect(within(legend as HTMLElement).queryByText('Radical')).toBeNull();
-    expect(within(legend as HTMLElement).queryByText('Incremental')).toBeNull();
+    expect(screen.getAllByText('Transformational')).toHaveLength(1);
+    expect(screen.queryByText(/Innovation type:/)).toBeNull();
+  });
+
+  describe('title and today line', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-12-09T12:00:00Z'));
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('names the next projected launch and draws today', () => {
+      render(
+        <ProductRoadmapTimeline
+          projects={[
+            withDates('later', 'adjacent', '2025-01-01T00:00:00Z', '2027-09-30'),
+            withDates('sooner', 'incremental', '2025-01-01T00:00:00Z', '2027-02-15'),
+            withDates('done', 'incremental', '2024-01-01T00:00:00Z', '2025-06-30', '2025-06-01'),
+          ]}
+        />,
+      );
+      expect(screen.getByRole('heading', { name: "Next Launch: sooner, Q1 '27" })).toBeInTheDocument();
+      const svg = screen.getByRole('img', { name: /product roadmap timeline/i });
+      expect(within(svg).getByText('Today')).toBeInTheDocument();
+    });
+
+    it('leads with launches past their target date', () => {
+      render(
+        <ProductRoadmapTimeline
+          projects={[
+            withDates('late', 'adjacent', '2025-01-01T00:00:00Z', '2026-10-31'),
+            withDates('next', 'incremental', '2025-01-01T00:00:00Z', '2027-02-15'),
+          ]}
+        />,
+      );
+      expect(screen.getByRole('heading', { name: 'late Is Past Its Target Launch' })).toBeInTheDocument();
+    });
+
+    it('lists each project with its launch status in the table', async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      render(
+        <ProductRoadmapTimeline
+          projects={[
+            withDates('late', 'adjacent', '2025-01-01T00:00:00Z', '2026-10-31'),
+            withDates('next', 'incremental', '2025-01-01T00:00:00Z', '2027-02-15'),
+            withDates('done', 'incremental', '2024-01-01T00:00:00Z', '2025-06-30', '2025-06-01'),
+          ]}
+        />,
+      );
+      await user.click(screen.getByRole('button', { name: 'Table' }));
+      const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1).map((r) =>
+        within(r).getAllByRole('cell').map((c) => c.textContent));
+      expect(rows).toEqual([
+        ['late', 'Adjacent', 'Jan 1, 2025', 'Oct 31, 2026', 'Past target'],
+        ['next', 'Incremental', 'Jan 1, 2025', 'Feb 15, 2027', 'Projected'],
+        ['done', 'Incremental', 'Jan 1, 2024', 'Jun 1, 2025', 'Launched'],
+      ]);
+    });
   });
 
   it('renders project name (truncated to 22 chars + ellipsis when long)', () => {

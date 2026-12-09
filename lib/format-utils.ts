@@ -29,6 +29,11 @@ export function formatCurrencyTick(amount: number): string {
   return `${sign}$${Number((absolute / divisor).toFixed(1))}${suffix}`;
 }
 
+/** Resources remaining in the project's own unit: "$250K" or "120 person-days". */
+export function formatResources(amount: number, unit: 'dollars' | 'person-days'): string {
+  return unit === 'person-days' ? `${amount.toLocaleString()} person-days` : formatCurrencyShort(amount);
+}
+
 export function formatCurrency(amount: number): string {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',

@@ -19,7 +19,7 @@ import {
   useXAxisScale,
 } from 'recharts';
 import { generateBubbleChartData } from '@/lib/portfolio-analytics';
-import { formatCurrencyShort, formatCurrencyTick, labelize } from '@/lib/format-utils';
+import { formatCurrencyShort, formatCurrencyTick, formatResources, labelize } from '@/lib/format-utils';
 import { isActiveProject } from '@/lib/project-lifecycle';
 import { PS_DISCLAIMER } from '@/lib/prompt-generator';
 import { ChartFrame } from '@/components/shared/ChartFrame';
@@ -57,10 +57,6 @@ const STATUS_FILL: Partial<Record<PrismProject['status'], string>> = {
 
 function statusFill(status: PrismProject['status']): string {
   return STATUS_FILL[status] ?? 'var(--viz-context)';
-}
-
-function formatResources(amount: number, unit: PrismProject['financials']['resourcesRemainingUnit']) {
-  return unit === 'person-days' ? `${amount.toLocaleString()} person-days` : formatCurrencyShort(amount);
 }
 
 /**

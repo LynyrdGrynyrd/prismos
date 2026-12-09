@@ -1,9 +1,12 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useStore } from '@/store';
 import type { InnovationType, PrismProject } from '@/types/prism-project';
 import { INNOVATION_TYPE_COLOR } from '@/components/shared/chart-colors';
+import { ChartFrame } from '@/components/shared/ChartFrame';
+
+const DATE = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 interface Props {
   projects?: PrismProject[];
@@ -48,6 +51,8 @@ function quarterLabel(date: Date): string {
 export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
   const storeProjects = useStore((s) => s.prismProjects);
   const all = projects ?? storeProjects;
+  // Read once per mount: the title and today line need a stable "now".
+  const [now] = useState(() => Date.now());
 
   const positioned = useMemo<PositionedProject[]>(() => {
     return all
@@ -138,119 +143,150 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
 
   const { quarters, xForMs, rows, svgHeight, totalWidth } = layout;
 
+  // A projected launch whose date has passed leads the title; otherwise the next one does.
+  const projected = positioned.filter((p) => !p.isLaunched);
+  const late = projected.filter((p) => p.endMs < now);
+  const next = projected.filter((p) => p.endMs >= now).sort((a, b) => a.endMs - b.endMs)[0];
+  const title =
+    late.length === 1
+      ? `${late[0]!.project.name} Is Past Its Target Launch`
+      : late.length > 1
+        ? `${late.length} Projects Are Past Their Target Launch`
+        : next
+          ? `Next Launch: ${next.project.name}, ${quarterLabel(new Date(next.endMs))}`
+          : `${positioned.length - projected.length} Launched, None Projected`;
+  const todayInRange = now >= quarters[0]!.getTime() && now <= quarters[quarters.length - 1]!.getTime();
+  const todayX = LABEL_COL_WIDTH + xForMs(now) + PADDING_X;
+
   return (
-    // Focusable so keyboard users can scroll the timeline when it overflows on small screens.
-    <div
-      className="overflow-x-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-      tabIndex={0}
-      role="region"
-      aria-label="Product roadmap"
+    <ChartFrame
+      title={title}
+      subtitle="Solid bars: launched. Dashed bars: projected."
+      table={{
+        columns: [
+          { label: 'Project' },
+          { label: 'Type' },
+          { label: 'Start' },
+          { label: 'Launch' },
+          { label: 'Status' },
+        ],
+        rows: positioned.map((p) => [
+          p.project.name,
+          INNOVATION_LABELS[p.project.innovationType],
+          DATE.format(p.startMs),
+          DATE.format(p.endMs),
+          p.isLaunched ? 'Launched' : p.endMs < now ? 'Past target' : 'Projected',
+        ]),
+      }}
     >
-      <svg
-        role="img"
-        aria-label="Product roadmap timeline: project bars by quarter, grouped by innovation type"
-        width={totalWidth}
-        height={svgHeight}
-        className="text-xs"
+      {/* Focusable so keyboard users can scroll the timeline when it overflows on small screens. */}
+      <div
+        className="overflow-x-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        tabIndex={0}
+        role="region"
+        aria-label="Product roadmap"
       >
-        {/* Quarter header */}
-        {quarters.map((q, idx) => {
-          const x = LABEL_COL_WIDTH + idx * quarterWidth + PADDING_X;
-          return (
-            <g key={`q-${q.getTime()}`}>
+        <svg
+          role="img"
+          aria-label="Product roadmap timeline: project bars by quarter, grouped by innovation type"
+          width={totalWidth}
+          height={svgHeight}
+          className="text-xs"
+        >
+          {/* Quarter header */}
+          {quarters.map((q, idx) => {
+            const x = LABEL_COL_WIDTH + idx * quarterWidth + PADDING_X;
+            return (
+              <g key={`q-${q.getTime()}`}>
+                <line
+                  x1={x}
+                  x2={x}
+                  y1={HEADER_HEIGHT - 4}
+                  y2={svgHeight - 4}
+                  stroke="hsl(var(--border))"
+                  strokeWidth={1}
+                  strokeDasharray="2 3"
+                />
+                <text x={x + 4} y={HEADER_HEIGHT - 8} fill="currentColor" className="fill-muted-foreground">
+                  {quarterLabel(q)}
+                </text>
+              </g>
+            );
+          })}
+  
+          {todayInRange && (
+            <g>
               <line
-                x1={x}
-                x2={x}
+                x1={todayX}
+                x2={todayX}
                 y1={HEADER_HEIGHT - 4}
                 y2={svgHeight - 4}
-                stroke="hsl(var(--border))"
-                strokeWidth={1}
-                strokeDasharray="2 3"
+                stroke="var(--color-foreground)"
+                strokeWidth={1.5}
               />
-              <text x={x + 4} y={HEADER_HEIGHT - 8} fill="currentColor" className="fill-muted-foreground">
-                {quarterLabel(q)}
+              <text x={todayX + 4} y={svgHeight - 8} fontWeight={600} fill="var(--color-foreground)">
+                Today
               </text>
             </g>
-          );
-        })}
-
-        {/* Rows */}
-        {rows.map((row, idx) => {
-          if (row.kind === 'group') {
+          )}
+  
+          {/* Rows */}
+          {rows.map((row, idx) => {
+            if (row.kind === 'group') {
+              return (
+                <text
+                  key={`group-${idx}`}
+                  x={PADDING_X}
+                  y={row.y + ROW_HEIGHT / 2 + 4}
+                  fontWeight={600}
+                  fill="currentColor"
+                  className="fill-foreground"
+                >
+                  {row.label}
+                </text>
+              );
+            }
+  
+            const { project, startMs, endMs, isLaunched } = row.project;
+            const xStart = LABEL_COL_WIDTH + xForMs(startMs) + PADDING_X;
+            const xEnd = LABEL_COL_WIDTH + xForMs(endMs) + PADDING_X;
+            const barWidth = Math.max(2, xEnd - xStart);
+            const color = INNOVATION_TYPE_COLOR[project.innovationType].fill;
+  
             return (
-              <text
-                key={`group-${idx}`}
-                x={PADDING_X}
-                y={row.y + ROW_HEIGHT / 2 + 4}
-                fontWeight={600}
-                fill="currentColor"
-                className="fill-foreground"
-              >
-                {row.label}
-              </text>
+              <g key={`p-${project.id}`}>
+                <text
+                  x={PADDING_X + 12}
+                  y={row.y + ROW_HEIGHT / 2 + 4}
+                  fill="currentColor"
+                  className="fill-foreground"
+                >
+                  {project.name.length > 24 ? project.name.slice(0, 22) + '…' : project.name}
+                </text>
+                <rect
+                  x={xStart}
+                  y={row.y + 6}
+                  width={barWidth}
+                  height={ROW_HEIGHT - 12}
+                  rx={4}
+                  ry={4}
+                  fill={color}
+                  fillOpacity={isLaunched ? 1 : 0.55}
+                  stroke={color}
+                  strokeWidth={isLaunched ? 0 : 1.5}
+                  strokeDasharray={isLaunched ? undefined : '4 3'}
+                >
+                  <title>
+                    {project.name}: {new Date(startMs).toLocaleDateString()} →{' '}
+                    {new Date(endMs).toLocaleDateString()}
+                    {isLaunched ? ' (launched)' : ' (projected)'}
+                  </title>
+                </rect>
+              </g>
             );
-          }
-
-          const { project, startMs, endMs, isLaunched } = row.project;
-          const xStart = LABEL_COL_WIDTH + xForMs(startMs) + PADDING_X;
-          const xEnd = LABEL_COL_WIDTH + xForMs(endMs) + PADDING_X;
-          const barWidth = Math.max(2, xEnd - xStart);
-          const color = INNOVATION_TYPE_COLOR[project.innovationType].fill;
-
-          return (
-            <g key={`p-${project.id}`}>
-              <text
-                x={PADDING_X + 12}
-                y={row.y + ROW_HEIGHT / 2 + 4}
-                fill="currentColor"
-                className="fill-foreground"
-              >
-                {project.name.length > 24 ? project.name.slice(0, 22) + '…' : project.name}
-              </text>
-              <rect
-                x={xStart}
-                y={row.y + 6}
-                width={barWidth}
-                height={ROW_HEIGHT - 12}
-                rx={4}
-                ry={4}
-                fill={color}
-                fillOpacity={isLaunched ? 1 : 0.55}
-                stroke={color}
-                strokeWidth={isLaunched ? 0 : 1.5}
-                strokeDasharray={isLaunched ? undefined : '4 3'}
-              >
-                <title>
-                  {project.name}: {new Date(startMs).toLocaleDateString()} →{' '}
-                  {new Date(endMs).toLocaleDateString()}
-                  {isLaunched ? ' (launched)' : ' (projected)'}
-                </title>
-              </rect>
-            </g>
-          );
-        })}
-      </svg>
-
-      {/* Color+letter legend (CLAUDE.md: never encode status with color alone). */}
-      <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
-        <span className="font-medium uppercase tracking-wide">Innovation type:</span>
-        {INNOVATION_GROUPS.filter((group) => positioned.some((p) => p.project.innovationType === group)).map((group) => (
-          <span key={group} className="inline-flex items-center gap-1.5">
-            <span
-              aria-hidden
-              className="inline-flex h-3.5 w-3.5 items-center justify-center rounded text-[9px] font-bold"
-              style={{ backgroundColor: INNOVATION_TYPE_COLOR[group].fill, color: INNOVATION_TYPE_COLOR[group].ink }}
-            >
-              {INNOVATION_LABELS[group][0]}
-            </span>
-            {INNOVATION_LABELS[group]}
-          </span>
-        ))}
+          })}
+        </svg>
       </div>
-
-      <p className="mt-1 text-[11px] text-muted-foreground">
-        Solid bars: launched. Dashed bars: projected.
-      </p>
-    </div>
+    </ChartFrame>
   );
 }

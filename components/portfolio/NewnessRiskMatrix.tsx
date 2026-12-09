@@ -5,6 +5,8 @@ import { useStore } from '@/store';
 import { buildNewnessMatrixPoints, summarizeRiskDistribution } from '@/lib/newness-matrix';
 import type { NewnessMatrixPoint } from '@/lib/newness-matrix';
 import { isActiveProject } from '@/lib/project-lifecycle';
+import { formatResources } from '@/lib/format-utils';
+import { ChartFrame } from '@/components/shared/ChartFrame';
 import type { RiskZone } from '@/types/newness-matrix';
 import type { PrismProject, TechnologyNewness, MarketNewness } from '@/types/prism-project';
 
@@ -40,20 +42,17 @@ const RISK_ZONE_LABELS: Record<RiskZone, string> = {
   'very-high': 'Very High Risk',
 };
 
-// Tailwind bg at 15% opacity via inline style, text colors for label
-const RISK_ZONE_BG: Record<RiskZone, string> = {
-  low: 'rgba(34,197,94,0.15)',
-  medium: 'rgba(245,158,11,0.15)',
-  high: 'rgba(249,115,22,0.15)',
-  'very-high': 'rgba(239,68,68,0.15)',
+// Risk is ordered, so the cells take one ramp: a tint of the text color that
+// deepens with risk. Status colors stay reserved for status.
+const RISK_ZONE_SHADE: Record<RiskZone, number> = {
+  low: 0,
+  medium: 0.04,
+  high: 0.08,
+  'very-high': 0.13,
 };
 
-const RISK_ZONE_BUBBLE_COLOR: Record<RiskZone, string> = {
-  low: '#16a34a',
-  medium: '#d97706',
-  high: '#ea580c',
-  'very-high': '#dc2626',
-};
+/** The zones the title counts; only their bubbles leave gray. */
+const HIGH_RISK: ReadonlySet<RiskZone> = new Set(['high', 'very-high']);
 
 // Cell dimensions
 const CELL_W = 120;
@@ -139,188 +138,199 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
 
   const hoveredPoint = hoveredId ? allPoints.find(p => p.projectId === hoveredId) : null;
 
-  return (
-    <div className="relative">
-      {/* Distribution summary */}
-      <div className="mb-3 flex flex-wrap gap-3 text-xs text-muted-foreground">
-        {(['low', 'medium', 'high', 'very-high'] as RiskZone[]).map(zone => (
-          <span key={zone} className="flex items-center gap-1">
-            <span
-              className="inline-block h-2.5 w-2.5 rounded-sm"
-              style={{ backgroundColor: RISK_ZONE_BUBBLE_COLOR[zone] }}
-              aria-hidden="true"
-            />
-            {RISK_ZONE_LABELS[zone]}: {distribution[zone]}
-          </span>
-        ))}
-        {distribution.unclassified > 0 && (
-          <span className="flex items-center gap-1">
-            <span className="inline-block h-2.5 w-2.5 rounded-sm bg-gray-400" aria-hidden="true" />
-            Unclassified: {distribution.unclassified}
-          </span>
-        )}
-      </div>
+  const highRisk = distribution.high + distribution['very-high'];
+  const title =
+    highRisk === 0
+      ? 'No Project Sits in a High-Risk Zone'
+      : `${highRisk} of ${allPoints.length} Projects ${highRisk === 1 ? 'Sits in a High-Risk Zone' : 'Sit in High-Risk Zones'}`;
+  const unit = new Map(prismProjects.map(p => [p.id, p.financials.resourcesRemainingUnit]));
 
-      <div className="flex items-start gap-2">
-        {/* Y-axis title — rotated */}
+  return (
+    <ChartFrame
+      title={title}
+      subtitle="Bubble area: resources remaining"
+      notes={
+        distribution.unclassified > 0
+          ? `${distribution.unclassified} active ${distribution.unclassified === 1 ? 'project' : 'projects'} without both newness ratings ${distribution.unclassified === 1 ? 'is' : 'are'} not plotted.`
+          : undefined
+      }
+      table={{
+        columns: [
+          { label: 'Project' },
+          { label: 'Technology' },
+          { label: 'Market' },
+          { label: 'Risk zone' },
+          { label: 'Resources remaining', numeric: true },
+        ],
+        rows: allPoints.map(p => [
+          p.projectName,
+          TECH_LABELS[p.technologyNewness],
+          MARKET_LABELS[p.marketNewness],
+          RISK_ZONE_LABELS[p.riskZone],
+          formatResources(p.resourcesRemaining, unit.get(p.projectId) ?? 'dollars'),
+        ]),
+      }}
+    >
+      <div className="relative">
+        <div className="flex items-start gap-2">
+          {/* Y-axis title — rotated */}
+          <div
+            className="flex shrink-0 items-center justify-center text-xs font-medium text-muted-foreground"
+            style={{ width: 16, height: CELL_H * 3, writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
+            aria-hidden="true"
+          >
+            Technology Newness
+          </div>
+  
+          <div className="relative">
+            <svg
+              role="img"
+              aria-label="Newness Risk Matrix: 3x3 grid showing project risk zones by technology and market newness"
+              width={svgW}
+              height={svgH}
+              className="overflow-visible"
+              onMouseLeave={() => { setHoveredId(null); setTooltipPos(null); }}
+            >
+              {/* Grid cells */}
+              {TECH_ROWS.map((tech, rowIdx) =>
+                MARKET_COLS.map((market, colIdx) => {
+                  const zone = RISK_ZONE_CELL_MAP[tech][market];
+                  const x = Y_LABEL_W + colIdx * CELL_W;
+                  const y = rowIdx * CELL_H;
+                  const cellPoints = cellMap.get(`${tech}:${market}`) ?? [];
+  
+                  return (
+                    <g key={`${tech}:${market}`}>
+                      {/* Cell background */}
+                      <rect
+                        x={x}
+                        y={y}
+                        width={CELL_W}
+                        height={CELL_H}
+                        fill="var(--color-foreground)"
+                        fillOpacity={RISK_ZONE_SHADE[zone]}
+                        stroke="hsl(var(--border))"
+                        strokeWidth={1}
+                      />
+                      {/* Cell label, in the corner so bubbles don't cover it */}
+                      <text
+                        x={x + 6}
+                        y={y + 14}
+                        fontSize={10}
+                        fill="hsl(var(--muted-foreground))"
+                        aria-hidden="true"
+                      >
+                        {RISK_ZONE_LABELS[zone]}
+                      </text>
+  
+                      {/* Project bubbles */}
+                      {cellPoints.map((point, idx) => {
+                        const r = getRadius(point.resourcesRemaining, allPoints);
+                        const { dx, dy } = jitter(idx, cellPoints.length, CELL_W, CELL_H);
+                        const cx = x + CELL_W / 2 + dx;
+                        const cy = y + CELL_H / 2 + dy;
+                        const isHovered = hoveredId === point.projectId;
+  
+                        return (
+                          <circle
+                            key={point.projectId}
+                            cx={cx}
+                            cy={cy}
+                            r={r}
+                            fill={HIGH_RISK.has(point.riskZone) ? 'var(--viz-emphasis)' : 'var(--viz-context)'}
+                            fillOpacity={0.85}
+                            stroke={isHovered ? 'var(--color-foreground)' : 'var(--color-card)'}
+                            strokeWidth={2}
+                            style={{ cursor: 'pointer' }}
+                            role="img"
+                            aria-label={`${point.projectName}: ${point.label}`}
+                            onMouseEnter={(e) => {
+                              setHoveredId(point.projectId);
+                              const svg = (e.currentTarget as SVGCircleElement).ownerSVGElement;
+                              if (svg) {
+                                const rect = svg.getBoundingClientRect();
+                                setTooltipPos({
+                                  x: e.clientX - rect.left,
+                                  y: e.clientY - rect.top - 8,
+                                });
+                              }
+                            }}
+                            onMouseMove={(e) => {
+                              const svg = (e.currentTarget as SVGCircleElement).ownerSVGElement;
+                              if (svg) {
+                                const rect = svg.getBoundingClientRect();
+                                setTooltipPos({
+                                  x: e.clientX - rect.left,
+                                  y: e.clientY - rect.top - 8,
+                                });
+                              }
+                            }}
+                            onMouseLeave={() => { setHoveredId(null); setTooltipPos(null); }}
+                          />
+                        );
+                      })}
+                    </g>
+                  );
+                })
+              )}
+  
+              {/* Y-axis tick labels (tech newness) */}
+              {TECH_ROWS.map((tech, rowIdx) => (
+                <text
+                  key={tech}
+                  x={Y_LABEL_W - 6}
+                  y={rowIdx * CELL_H + CELL_H / 2}
+                  textAnchor="end"
+                  dominantBaseline="middle"
+                  fontSize={11}
+                  fill="hsl(var(--muted-foreground))"
+                  aria-hidden="true"
+                >
+                  {TECH_LABELS[tech]}
+                </text>
+              ))}
+  
+              {/* X-axis tick labels (market newness) */}
+              {MARKET_COLS.map((market, colIdx) => (
+                <text
+                  key={market}
+                  x={Y_LABEL_W + colIdx * CELL_W + CELL_W / 2}
+                  y={CELL_H * 3 + X_LABEL_H / 2}
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  fontSize={11}
+                  fill="hsl(var(--muted-foreground))"
+                  aria-hidden="true"
+                >
+                  {MARKET_LABELS[market]}
+                </text>
+              ))}
+            </svg>
+  
+            {/* Tooltip — rendered outside SVG for proper styling */}
+            {hoveredPoint && tooltipPos && (
+              <div
+                className="pointer-events-none absolute z-10 rounded border bg-popover px-2 py-1 text-xs text-popover-foreground shadow"
+                style={{ left: tooltipPos.x + 12, top: tooltipPos.y - 28 }}
+                aria-hidden="true"
+              >
+                <span className="font-medium">{hoveredPoint.projectName}</span>
+                <span className="ml-1 text-muted-foreground">&mdash; {hoveredPoint.label}</span>
+              </div>
+            )}
+          </div>
+        </div>
+  
+        {/* X-axis title */}
         <div
-          className="flex shrink-0 items-center justify-center text-xs font-medium text-muted-foreground"
-          style={{ width: 16, height: CELL_H * 3, writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
+          className="mt-1 text-center text-xs font-medium text-muted-foreground"
+          // Under the grid: past the rotated Y title (16px) and its gap (8px), then the tick labels.
+          style={{ marginLeft: 24 + Y_LABEL_W, width: CELL_W * 3 }}
           aria-hidden="true"
         >
-          Technology Newness
-        </div>
-
-        <div className="relative">
-          <svg
-            role="img"
-            aria-label="Newness Risk Matrix: 3x3 grid showing project risk zones by technology and market newness"
-            width={svgW}
-            height={svgH}
-            className="overflow-visible"
-            onMouseLeave={() => { setHoveredId(null); setTooltipPos(null); }}
-          >
-            {/* Grid cells */}
-            {TECH_ROWS.map((tech, rowIdx) =>
-              MARKET_COLS.map((market, colIdx) => {
-                const zone = RISK_ZONE_CELL_MAP[tech][market];
-                const x = Y_LABEL_W + colIdx * CELL_W;
-                const y = rowIdx * CELL_H;
-                const cellPoints = cellMap.get(`${tech}:${market}`) ?? [];
-
-                return (
-                  <g key={`${tech}:${market}`}>
-                    {/* Cell background */}
-                    <rect
-                      x={x}
-                      y={y}
-                      width={CELL_W}
-                      height={CELL_H}
-                      fill={RISK_ZONE_BG[zone]}
-                      stroke="hsl(var(--border))"
-                      strokeWidth={1}
-                    />
-                    {/* Cell label */}
-                    <text
-                      x={x + CELL_W / 2}
-                      y={y + CELL_H / 2}
-                      textAnchor="middle"
-                      dominantBaseline="middle"
-                      fontSize={10}
-                      fill="hsl(var(--muted-foreground))"
-                      opacity={0.7}
-                      aria-hidden="true"
-                    >
-                      {RISK_ZONE_LABELS[zone]}
-                    </text>
-
-                    {/* Project bubbles */}
-                    {cellPoints.map((point, idx) => {
-                      const r = getRadius(point.resourcesRemaining, allPoints);
-                      const { dx, dy } = jitter(idx, cellPoints.length, CELL_W, CELL_H);
-                      const cx = x + CELL_W / 2 + dx;
-                      const cy = y + CELL_H / 2 + dy;
-                      const isHovered = hoveredId === point.projectId;
-
-                      return (
-                        <circle
-                          key={point.projectId}
-                          cx={cx}
-                          cy={cy}
-                          r={r}
-                          fill={isHovered ? RISK_ZONE_BUBBLE_COLOR[point.riskZone] : '#9ca3af'}
-                          stroke={isHovered ? RISK_ZONE_BUBBLE_COLOR[point.riskZone] : '#6b7280'}
-                          strokeWidth={1.5}
-                          opacity={isHovered ? 0.9 : 0.6}
-                          style={{ cursor: 'pointer', transition: 'fill 0.15s, opacity 0.15s' }}
-                          role="img"
-                          aria-label={`${point.projectName}: ${point.label}`}
-                          onMouseEnter={(e) => {
-                            setHoveredId(point.projectId);
-                            const svg = (e.currentTarget as SVGCircleElement).ownerSVGElement;
-                            if (svg) {
-                              const rect = svg.getBoundingClientRect();
-                              setTooltipPos({
-                                x: e.clientX - rect.left,
-                                y: e.clientY - rect.top - 8,
-                              });
-                            }
-                          }}
-                          onMouseMove={(e) => {
-                            const svg = (e.currentTarget as SVGCircleElement).ownerSVGElement;
-                            if (svg) {
-                              const rect = svg.getBoundingClientRect();
-                              setTooltipPos({
-                                x: e.clientX - rect.left,
-                                y: e.clientY - rect.top - 8,
-                              });
-                            }
-                          }}
-                          onMouseLeave={() => { setHoveredId(null); setTooltipPos(null); }}
-                        />
-                      );
-                    })}
-                  </g>
-                );
-              })
-            )}
-
-            {/* Y-axis tick labels (tech newness) */}
-            {TECH_ROWS.map((tech, rowIdx) => (
-              <text
-                key={tech}
-                x={Y_LABEL_W - 6}
-                y={rowIdx * CELL_H + CELL_H / 2}
-                textAnchor="end"
-                dominantBaseline="middle"
-                fontSize={11}
-                fill="hsl(var(--muted-foreground))"
-                aria-hidden="true"
-              >
-                {TECH_LABELS[tech]}
-              </text>
-            ))}
-
-            {/* X-axis tick labels (market newness) */}
-            {MARKET_COLS.map((market, colIdx) => (
-              <text
-                key={market}
-                x={Y_LABEL_W + colIdx * CELL_W + CELL_W / 2}
-                y={CELL_H * 3 + X_LABEL_H / 2}
-                textAnchor="middle"
-                dominantBaseline="middle"
-                fontSize={11}
-                fill="hsl(var(--muted-foreground))"
-                aria-hidden="true"
-              >
-                {MARKET_LABELS[market]}
-              </text>
-            ))}
-          </svg>
-
-          {/* Tooltip — rendered outside SVG for proper styling */}
-          {hoveredPoint && tooltipPos && (
-            <div
-              className="pointer-events-none absolute z-10 rounded border bg-popover px-2 py-1 text-xs text-popover-foreground shadow"
-              style={{ left: tooltipPos.x + 12, top: tooltipPos.y - 28 }}
-              aria-hidden="true"
-            >
-              <span className="font-medium">{hoveredPoint.projectName}</span>
-              <span className="ml-1 text-muted-foreground">&mdash; {hoveredPoint.label}</span>
-            </div>
-          )}
+          Market Newness
         </div>
       </div>
-
-      {/* X-axis title */}
-      <div
-        className="mt-1 text-center text-xs font-medium text-muted-foreground"
-        style={{ paddingLeft: Y_LABEL_W + 16 }}
-        aria-hidden="true"
-      >
-        Market Newness
-      </div>
-      <p className="mt-3 text-xs text-muted-foreground">Bubble size: resources remaining</p>
-    </div>
+    </ChartFrame>
   );
 }

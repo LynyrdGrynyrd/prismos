@@ -68,6 +68,7 @@ export function PortfolioPageContent() {
         name: bucket.bucketName,
         target: bucket.targetPercent,
         actual: Math.round(bucket.actualPercent),
+        ecv: bucket.totalEcv,
       })),
     [prismProjects, strategicBuckets],
   );
