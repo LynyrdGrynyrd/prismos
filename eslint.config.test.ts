@@ -61,3 +61,42 @@ describe('house lint rules', () => {
     expect(await ruleIds(code, 'composition/store/settings-slice.ts')).toEqual([]);
   });
 });
+
+describe('module rules (ADR 0001)', () => {
+  const imports = (spec: string, typeOnly = false) => `import ${typeOnly ? 'type ' : ''}{ x } from '${spec}';\nexport { x };\n`;
+  const fires = async (spec: string, file: string, typeOnly = false) =>
+    (await ruleIds(imports(spec, typeOnly), file)).includes('no-restricted-imports');
+
+  it("reaches another module's model or state only through its index", async () => {
+    expect(await fires('@/modules/prism/model/ps-model', 'modules/portfolio/ui/example.tsx')).toBe(true);
+    expect(await fires('@/modules/projects/state/prism-project-write', 'modules/gates/state/example-slice.ts')).toBe(true);
+    expect(await fires('@/modules/prism/model', 'modules/portfolio/ui/example.tsx')).toBe(false);
+    expect(await fires('@/modules/portfolio/model/prism-portfolio', 'modules/portfolio/ui/example.tsx')).toBe(false);
+    expect(await fires('@/modules/gates/ui/GateReviewForm', 'modules/projects/ui/example.tsx')).toBe(false);
+  });
+
+  it('lets a model import only the models above it, and nothing impure', async () => {
+    expect(await fires('@/modules/portfolio/model', 'modules/financials/model/example.ts')).toBe(true);
+    expect(await fires('@/modules/financials/model', 'modules/projects/model/example.ts')).toBe(false);
+    expect(await fires('@/modules/projects/state', 'modules/prism/model/example.ts')).toBe(true);
+    expect(await fires('@/shared/ui/button', 'modules/prism/model/example.ts')).toBe(true);
+  });
+
+  it('keeps composition out of modules, except the store hook, the store and DAL types, and getDAL', async () => {
+    expect(await fires('@/composition/data/import-export', 'modules/projects/ui/example.tsx')).toBe(true);
+    expect(await fires('@/composition/store', 'modules/projects/ui/example.tsx')).toBe(false);
+    expect(await fires('@/composition/store', 'modules/projects/state/example-slice.ts')).toBe(true);
+    expect(await fires('@/composition/store', 'modules/projects/state/example-slice.ts', true)).toBe(false);
+    expect(await fires('@/composition/data/dal', 'modules/projects/state/example-slice.ts', true)).toBe(false);
+    expect(await fires('@/composition/store/dal-provider', 'modules/projects/state/example-slice.ts')).toBe(false);
+    expect(await fires('@/composition/demo/demo-sets', 'modules/projects/state/example-slice.ts')).toBe(true);
+  });
+
+  it('allows ../ only in tests, and keeps shared/ and platform/ below the modules', async () => {
+    expect(await fires('../model/example', 'modules/projects/ui/example.tsx')).toBe(true);
+    expect(await fires('../example', 'modules/projects/ui/__tests__/example.test.tsx')).toBe(false);
+    expect(await fires('@/modules/projects/model', 'shared/components/example.tsx')).toBe(true);
+    expect(await fires('@/composition/store', 'platform/auth/example.ts')).toBe(true);
+    expect(await fires('@/db/client', 'platform/auth/example.ts')).toBe(false);
+  });
+});

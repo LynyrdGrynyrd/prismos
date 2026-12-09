@@ -68,7 +68,7 @@ Cycles count value imports only. The root store and its slices import each other
 
 ### Enforcement
 
-- ESLint `no-restricted-imports` blocks, generated per module in `eslint.config.mjs`, the same mechanism that keeps `lib/` pure today. No new dependency.
+- ESLint `no-restricted-imports` blocks, generated per module and layer in `eslint.config.mjs` from the one module list in `scripts/module-order.mjs`; `eslint.config.test.ts` proves each rule fires. No new dependency.
 - A script, `scripts/check-module-graph.mjs`, fails on a model that imports a later model, on any import the table above forbids (a cross-check on lint), and on a cycle of value imports between files. It runs in `verify:fast`.
 - AGENTS.md and `docs/reference/architecture-map.md` are rewritten for the new layout in the same change.
 
