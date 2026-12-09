@@ -9,7 +9,8 @@
 import { produce } from 'immer';
 import type { StateCreator } from 'zustand';
 import { makeEmptyPortfolio } from '@/modules/portfolio/model/prism-portfolio';
-import type { Portfolio, PortfolioSettings, StrategicBucket } from '@/modules/portfolio/model/prism-portfolio';
+import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
+import type { StrategicBucket } from '@/modules/strategy/model';
 import type { PsModelConfig } from '@/modules/prism/model';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model';
 import { calculateRdMetrics } from '@/modules/portfolio/model/rd-metrics';

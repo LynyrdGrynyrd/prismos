@@ -2,7 +2,7 @@
  * Portfolio balance score — single 0-1 metric derived from how closely actual
  * strategic-bucket allocations track the configured targets.
  *
- * Wraps `calculateBucketAllocation` from portfolio-analytics.ts and collapses
+ * Wraps `calculateBucketAllocation` from bucket-allocation.ts and collapses
  * the per-bucket result into one KPI for the Phase 2 NPPM panel.
  *
  * @see Cooper, R.G. (2024). "Strategic Buckets." PDMA — bucket allocation drift
@@ -10,9 +10,8 @@
  */
 
 import type { PrismProject } from '@/modules/projects/model';
-import type { StrategicBucket } from './prism-portfolio';
-import { calculateBucketAllocation } from './portfolio-analytics';
-import { calculateNpvi } from '@/modules/financials/model';
+import type { StrategicBucket } from './strategic-buckets';
+import { calculateBucketAllocation } from './bucket-allocation';
 
 export interface PortfolioBalanceResult {
   /** Score from 0 (worst) to 1 (perfect alignment with target). */
@@ -58,42 +57,4 @@ export function calculatePortfolioBalance(
     totalDeviationPoints,
     hasBuckets: true,
   };
-}
-
-/**
- * Portfolio NPVI wrapper — derives launchedProducts from PrismProject[] and
- * delegates to calculateNpvi.
- *
- * A project counts as "launched" when status === 'completed' AND
- * actualLaunchDate is set. Annual revenue is approximated by the most recent
- * positive cashflow on the project's financials. Projects without positive
- * cashflows contribute 0 revenue but still count as launched (so they don't
- * inflate NPVI).
- *
- * @returns NPVI as decimal 0–1, or null when totalAnnualSales is 0.
- */
-export function calculatePortfolioNpvi(
-  projects: PrismProject[],
-  totalAnnualSales: number,
-  lookbackYears = 5,
-): number | null {
-  const launched = projects
-    .filter((p) => p.status === 'completed' && Boolean(p.actualLaunchDate))
-    .map((p) => {
-      // "Most recent positive cashflow" = highest year with amount > 0.
-      // cashFlows is NOT guaranteed sorted by year — scan for the max.
-      let annualRevenue = 0;
-      let maxYear = -Infinity;
-      for (const cf of p.financials.cashFlows ?? []) {
-        if (cf.amount > 0 && cf.year > maxYear) {
-          maxYear = cf.year;
-          annualRevenue = cf.amount;
-        }
-      }
-      return {
-        launchDate: p.actualLaunchDate as string,
-        annualRevenue,
-      };
-    });
-  return calculateNpvi(launched, totalAnnualSales, lookbackYears);
 }

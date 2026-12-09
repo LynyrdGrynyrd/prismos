@@ -1,4 +1,4 @@
-# current path	target path	symbols that move out of the file (generated 2026-12-09, corrected for X-01 step 1; tests in __tests__/ follow their sources)
+# current path	target path	symbols that move out of the file (generated 2026-12-09, corrected for X-01 step 1 and S-01; tests in __tests__/ follow their sources)
 components/auth/MfaSetupDialog.tsx	platform/auth/ui/MfaSetupDialog.tsx
 components/auth/PasskeyEnrollDialog.tsx	platform/auth/ui/PasskeyEnrollDialog.tsx
 components/auth/SignInForm.tsx	platform/auth/ui/SignInForm.tsx
@@ -95,16 +95,16 @@ components/pipeline/__tests__/ProjectGridView.test.tsx	modules/projects/ui/__tes
 components/pipeline/__tests__/TtmTimelineBar.test.tsx	modules/projects/ui/__tests__/TtmTimelineBar.test.tsx
 components/portfolio/EndMarketEcvChart.tsx	modules/portfolio/ui/EndMarketEcvChart.tsx
 components/portfolio/NewnessRiskMatrix.tsx	modules/portfolio/ui/NewnessRiskMatrix.tsx
-components/portfolio/OkrCoverage.tsx	modules/portfolio/ui/OkrCoverage.tsx
+components/portfolio/OkrCoverage.tsx	modules/strategy/ui/OkrCoverage.tsx
 components/portfolio/PortfolioReview.tsx	modules/portfolio/ui/PortfolioReview.tsx
 components/portfolio/ProductRoadmapTimeline.tsx	modules/portfolio/ui/ProductRoadmapTimeline.tsx
-components/portfolio/StrategicBucketsChart.tsx	modules/portfolio/ui/StrategicBucketsChart.tsx
+components/portfolio/StrategicBucketsChart.tsx	modules/strategy/ui/StrategicBucketsChart.tsx
 components/portfolio/__tests__/EndMarketEcvChart.test.tsx	modules/portfolio/ui/__tests__/EndMarketEcvChart.test.tsx
 components/portfolio/__tests__/NewnessRiskMatrix.test.tsx	modules/portfolio/ui/__tests__/NewnessRiskMatrix.test.tsx
-components/portfolio/__tests__/OkrCoverage.test.tsx	modules/portfolio/ui/__tests__/OkrCoverage.test.tsx
+components/portfolio/__tests__/OkrCoverage.test.tsx	modules/strategy/ui/__tests__/OkrCoverage.test.tsx
 components/portfolio/__tests__/PortfolioReview.test.tsx	modules/portfolio/ui/__tests__/PortfolioReview.test.tsx
 components/portfolio/__tests__/ProductRoadmapTimeline.test.tsx	modules/portfolio/ui/__tests__/ProductRoadmapTimeline.test.tsx
-components/portfolio/__tests__/StrategicBucketsChart.test.tsx	modules/portfolio/ui/__tests__/StrategicBucketsChart.test.tsx
+components/portfolio/__tests__/StrategicBucketsChart.test.tsx	modules/strategy/ui/__tests__/StrategicBucketsChart.test.tsx
 components/post-launch/PostLaunchBanner.tsx	modules/gates/ui/PostLaunchBanner.tsx
 components/post-launch/PostLaunchReviewForm.tsx	modules/gates/ui/PostLaunchReviewForm.tsx
 components/post-launch/ValueRealizationDashboard.tsx	modules/gates/ui/ValueRealizationDashboard.tsx
@@ -145,7 +145,7 @@ components/scenarios/__tests__/ScenarioMetrics.test.tsx	modules/scenarios/ui/__t
 components/settings/AboutTab.tsx	composition/settings/AboutTab.tsx
 components/settings/DataManagementTab.tsx	composition/data/ui/DataManagementTab.tsx
 components/settings/DisplayTab.tsx	composition/settings/DisplayTab.tsx
-components/settings/PortfolioSettingsTab.tsx	modules/portfolio/ui/PortfolioSettingsTab.tsx
+components/settings/PortfolioSettingsTab.tsx	modules/portfolio/ui/PortfolioSettingsTab.tsx	the Strategic Bucket Targets card -> modules/strategy/ui/BucketTargetsCard.tsx
 components/settings/PrismRecalibrationTab.tsx	modules/prism/ui/PrismRecalibrationTab.tsx
 components/settings/SettingsTabs.tsx	composition/settings/SettingsTabs.tsx
 components/settings/__tests__/PortfolioSettingsTab.test.tsx	modules/portfolio/ui/__tests__/PortfolioSettingsTab.test.tsx
@@ -224,8 +224,8 @@ lib/__tests__/import-export.test.ts	composition/data/__tests__/import-export.tes
 lib/__tests__/monte-carlo.test.ts	modules/financials/model/__tests__/monte-carlo.test.ts
 lib/__tests__/newness-matrix.test.ts	modules/portfolio/model/__tests__/newness-matrix.test.ts
 lib/__tests__/optimizer-milp.test.ts	modules/scenarios/model/__tests__/optimizer-milp.test.ts
-lib/__tests__/portfolio-analytics.test.ts	modules/portfolio/model/__tests__/portfolio-analytics.test.ts
-lib/__tests__/portfolio-balance.test.ts	modules/portfolio/model/__tests__/portfolio-balance.test.ts
+lib/__tests__/portfolio-analytics.test.ts	modules/portfolio/model/__tests__/portfolio-analytics.test.ts	the calculateBucketAllocation cases -> modules/strategy/model/__tests__/bucket-allocation.test.ts; the calculateOkrCoverage case -> modules/strategy/model/__tests__/okr-coverage.test.ts
+lib/__tests__/portfolio-balance.test.ts	modules/strategy/model/__tests__/bucket-balance.test.ts	the calculatePortfolioNpvi cases -> modules/portfolio/model/__tests__/npvi.test.ts
 lib/__tests__/portfolio-projected-npvi.test.ts	modules/portfolio/model/__tests__/portfolio-projected-npvi.test.ts
 lib/__tests__/prism-calculator.test.ts	modules/prism/model/__tests__/prism-calculator.test.ts
 lib/__tests__/project-lifecycle.test.ts	modules/projects/model/__tests__/project-lifecycle.test.ts
@@ -262,8 +262,8 @@ lib/newness-matrix.ts	modules/portfolio/model/newness-matrix.ts
 lib/optimizer-milp.ts	modules/scenarios/model/optimizer-milp.ts
 lib/optimizer-types.ts	modules/scenarios/model/optimizer-types.ts
 lib/permissions.ts	platform/auth/permissions.ts
-lib/portfolio-analytics.ts	modules/portfolio/model/portfolio-analytics.ts
-lib/portfolio-balance.ts	modules/portfolio/model/portfolio-balance.ts
+lib/portfolio-analytics.ts	modules/portfolio/model/portfolio-analytics.ts	calculateBucketAllocation -> modules/strategy/model/bucket-allocation.ts; calculateOkrCoverage -> modules/strategy/model/okr-coverage.ts
+lib/portfolio-balance.ts	modules/strategy/model/bucket-balance.ts	calculatePortfolioNpvi -> modules/portfolio/model/npvi.ts
 lib/portfolio-projected-npvi.ts	modules/portfolio/model/portfolio-projected-npvi.ts
 lib/prism-calculator.ts	modules/prism/model/prism-calculator.ts
 lib/prism-score-updates.ts	modules/prism/model/prism-score-updates.ts
@@ -309,7 +309,7 @@ types/newness-matrix.ts	modules/portfolio/model/newness-matrix-schema.ts
 types/post-launch-review.ts	modules/gates/model/post-launch-review.ts
 types/prism-criteria.ts	modules/prism/model/prism-criteria.ts
 types/prism-evaluation.ts	modules/projects/model/prism-evaluation.ts
-types/prism-portfolio.ts	modules/portfolio/model/prism-portfolio.ts	PsModelTypeSchema, PsModelType -> modules/projects/model/prism-evaluation.ts; PsModelConfigSchema, PsModelConfig -> modules/prism/model/ps-model.ts
+types/prism-portfolio.ts	modules/portfolio/model/prism-portfolio.ts	PsModelTypeSchema, PsModelType -> modules/projects/model/prism-evaluation.ts; PsModelConfigSchema, PsModelConfig -> modules/prism/model/ps-model.ts; StrategicBucketSchema, StrategicBucket -> modules/strategy/model/strategic-buckets.ts; OkrSchema, Okr -> modules/strategy/model/objectives.ts
 types/prism-project.ts	modules/projects/model/prism-project.ts	ProjectFinancialsSchema, ProjectFinancials -> modules/financials/model/project-financials.ts
 types/rd-metrics.ts	modules/portfolio/model/rd-metrics-schema.ts
 types/scenario.ts	modules/scenarios/model/scenario.ts

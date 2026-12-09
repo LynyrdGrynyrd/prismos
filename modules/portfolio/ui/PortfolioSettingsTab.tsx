@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { psModelLabel } from '@/modules/prism/model';
+import { BucketTargetsCard } from '@/modules/strategy/ui/BucketTargetsCard';
 
 /** One form and one Save for every portfolio setting on this tab. */
 export function PortfolioSettingsTab() {
@@ -85,43 +86,13 @@ export function PortfolioSettingsTab() {
 
   return (
     <form onSubmit={save} className="space-y-6" noValidate>
-      <Card>
-        <CardHeader>
-          <CardTitle>Strategic Bucket Targets</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {savedBuckets.map((bucket) => (
-            <div key={bucket.id} className="flex items-center gap-3">
-              <div
-                className="h-4 w-4 shrink-0 rounded-full"
-                style={{ backgroundColor: bucket.color }}
-                aria-hidden="true"
-              />
-              <Label htmlFor={`bucket-${bucket.id}`} className="min-w-[140px] text-sm">
-                {bucket.name} (%)
-              </Label>
-              <Input
-                id={`bucket-${bucket.id}`}
-                type="number"
-                min={0}
-                max={100}
-                step={1}
-                value={bucketInputs[bucket.id]}
-                onChange={(e) =>
-                  setBucketInputs((current) => ({ ...current, [bucket.id]: e.target.value }))
-                }
-                className="w-24"
-              />
-            </div>
-          ))}
-          <p
-            className={`text-sm font-medium ${bucketTotalValid ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}
-            aria-live="polite"
-          >
-            Total: {bucketTotal.toFixed(0)}%{bucketTotalValid ? '' : ' (must be 100%)'}
-          </p>
-        </CardContent>
-      </Card>
+      <BucketTargetsCard
+        buckets={savedBuckets}
+        inputs={bucketInputs}
+        onInputChange={(id, value) => setBucketInputs((current) => ({ ...current, [id]: value }))}
+        total={bucketTotal}
+        totalValid={bucketTotalValid}
+      />
 
       <Card>
         <CardHeader>

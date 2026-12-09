@@ -30,7 +30,8 @@ import {
   PrismCalculationsSchema,
   SubFactorScoreSchema,
 } from '@/modules/projects/model/prism-evaluation';
-import { PortfolioSchema, PortfolioSettingsSchema, StrategicBucketSchema } from '@/modules/portfolio/model/prism-portfolio';
+import { PortfolioSchema, PortfolioSettingsSchema } from '@/modules/portfolio/model/prism-portfolio';
+import { StrategicBucketSchema } from '@/modules/strategy/model';
 import { PsModelConfigSchema } from '@/modules/prism/model/ps-model';
 import { PsModelTypeSchema } from '@/modules/projects/model/prism-evaluation';
 import {

@@ -6,7 +6,7 @@ import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import type { PrismProject, PrismProjectStatus } from '@/modules/projects/model';
 
 // The Recharts figures have their own tests; jsdom cannot measure them.
-vi.mock('../StrategicBucketsChart', () => ({ StrategicBucketsChart: () => null }));
+vi.mock('@/modules/strategy/ui/StrategicBucketsChart', () => ({ StrategicBucketsChart: () => null }));
 vi.mock('../EndMarketEcvChart', () => ({ EndMarketEcvChart: () => null }));
 
 import { PortfolioReview } from '../PortfolioReview';

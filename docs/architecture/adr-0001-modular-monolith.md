@@ -37,16 +37,17 @@ Modules, in model order. A model may import only the models above it in this lis
 
 1. `financials`: the project's financial inputs, ECV, Monte Carlo, fuzzy pay-off, gate formulas.
 2. `projects`: the project record with the PRISM evaluation and gate-decision records it embeds, lifecycle (`settleProject`), the stage-to-gate mapping, labels, budget, time to market, pipeline UI.
-3. `prism`: criteria, scoring, the Ps model, AI raters, prompts, recalibration.
-4. `gates`: gate reviews, decisions, the one-pager, post-launch reviews, value realization.
-5. `qualification`: customer qualification and the trial log.
-6. `ideas`: idea intake and review; promotion to a project.
-7. `scenarios`: what-if scenarios and the optimizer.
-8. `portfolio`: analytics, buckets, OKR coverage, end markets, dashboard and review pack.
-9. `methodology`: framework content and calculators.
-10. `onboarding`: tour and landing page.
+3. `strategy`: strategic buckets and their targets, bucket allocation and balance, OKRs and their coverage.
+4. `prism`: criteria, scoring, the Ps model, AI raters, prompts, recalibration.
+5. `gates`: gate reviews, decisions, the one-pager, post-launch reviews, value realization.
+6. `qualification`: customer qualification and the trial log.
+7. `ideas`: idea intake and review; promotion to a project.
+8. `scenarios`: what-if scenarios and the optimizer.
+9. `portfolio`: analytics, end markets, NPVI, dashboard and review pack.
+10. `methodology`: framework content and calculators.
+11. `onboarding`: tour and landing page.
 
-New modules from the roadmap (for example `strategy` for OKR management and the scorecards) take a place in this order when their spec is written.
+A new module takes a place in this order when its spec is written, as `strategy` did (S-01, `docs/specs/strategy.md`).
 
 ### Dependency rules
 

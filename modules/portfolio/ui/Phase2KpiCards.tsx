@@ -2,10 +2,7 @@
 
 import { useMemo } from 'react';
 import { calculateRdMetrics } from '@/modules/portfolio/model/rd-metrics';
-import {
-  calculatePortfolioBalance,
-  calculatePortfolioNpvi,
-} from '@/modules/portfolio/model/portfolio-balance';
+import { calculatePortfolioNpvi } from '@/modules/portfolio/model/npvi';
 import { calculateProjectedPortfolioNpvi } from '@/modules/portfolio/model/portfolio-projected-npvi';
 import { calculatePortfolioTtm } from '@/modules/projects/model';
 import { KpiCard } from '@/shared/components/KpiCard';
@@ -13,7 +10,8 @@ import type { KpiCardProps } from '@/shared/components/KpiCard';
 import { CITATIONS } from '@/shared/components/CitationLink';
 import type { RdMetrics } from '@/modules/portfolio/model/rd-metrics-schema';
 import type { PrismProject } from '@/modules/projects/model';
-import type { StrategicBucket } from '@/modules/portfolio/model/prism-portfolio';
+import { calculatePortfolioBalance } from '@/modules/strategy/model';
+import type { StrategicBucket } from '@/modules/strategy/model';
 
 interface Phase2KpiCardsProps {
   projects: PrismProject[];
