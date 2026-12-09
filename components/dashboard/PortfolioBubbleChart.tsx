@@ -276,6 +276,7 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
               <span className="capitalize">{type}</span>
             </div>
           ))}
+          <span className="text-muted-foreground">Bubble size: resources remaining</span>
         </div>
       )}
     </div>

@@ -2,7 +2,7 @@
 
 import { ExternalLink, Info } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { APP_VERSION } from './settings-constants';
 
@@ -11,9 +11,6 @@ export function AboutTab() {
     <Card>
       <CardHeader>
         <CardTitle>About PrismOS</CardTitle>
-        <CardDescription>
-          Open-source innovation portfolio management.
-        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid gap-3 text-sm">

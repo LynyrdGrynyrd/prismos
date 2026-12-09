@@ -17,9 +17,6 @@ export function SettingsTabs() {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Configure portfolio parameters, manage data, and customize the display.
-        </p>
       </div>
 
       <Tabs defaultValue="portfolio" className="space-y-6">

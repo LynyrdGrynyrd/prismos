@@ -76,9 +76,6 @@ export function PortfolioPageContent() {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Portfolio</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Risk-return scatter, KPIs, and portfolio health at a glance.
-        </p>
       </div>
 
       <Phase2KpiCards
@@ -91,34 +88,22 @@ export function PortfolioPageContent() {
       <ValueRealizationDashboard />
 
       <div className="rounded-lg border bg-card p-4">
-        <h2 className="mb-2 text-lg font-semibold">Strategic Buckets</h2>
-        <p className="mb-4 text-sm text-muted-foreground">
-          Target vs. actual allocation of active projects by innovation type.
-        </p>
+        <h2 className="mb-4 text-lg font-semibold">Strategic Buckets</h2>
         <StrategicBucketsChart data={strategicBucketData} />
       </div>
 
       <div className="rounded-lg border bg-card p-4">
-        <h2 className="mb-2 text-lg font-semibold">Product Roadmap Timeline</h2>
-        <p className="mb-4 text-sm text-muted-foreground">
-          Project bars from creation → projected/actual launch, grouped by innovation type.
-        </p>
+        <h2 className="mb-4 text-lg font-semibold">Product Roadmap Timeline</h2>
         <ProductRoadmapTimeline projects={prismProjects} />
       </div>
 
       <div className="rounded-lg border bg-card p-4">
-        <h2 className="mb-2 text-lg font-semibold">Newness / Risk Matrix</h2>
-        <p className="mb-4 text-sm text-muted-foreground">
-          Portfolio risk by technology and market newness. Bubble size = resources remaining.
-        </p>
+        <h2 className="mb-4 text-lg font-semibold">Newness / Risk Matrix</h2>
         <NewnessRiskMatrix projects={prismProjects} />
       </div>
 
       <div className="rounded-lg border bg-card p-4">
-        <h2 className="mb-2 text-lg font-semibold">Risk-Return Bubble Chart</h2>
-        <p className="mb-4 text-sm text-muted-foreground">
-          X = PRISM score, Y = ECV, bubble size = resources remaining. Click a project to view details.
-        </p>
+        <h2 className="mb-4 text-lg font-semibold">Risk-Return Bubble Chart</h2>
         <PortfolioBubbleChart projects={prismProjects} />
       </div>
     </div>

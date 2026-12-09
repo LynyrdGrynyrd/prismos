@@ -185,7 +185,6 @@ export function DataManagementTab() {
       <Card>
         <CardHeader>
           <CardTitle>Export</CardTitle>
-          <CardDescription>Download your portfolio data for backup or analysis.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-3">
           <Button variant="outline" onClick={handleExportJson} data-testid="export-json-btn">
@@ -203,7 +202,7 @@ export function DataManagementTab() {
         <CardHeader>
           <CardTitle>Import</CardTitle>
           <CardDescription>
-            Load projects from a CSV file or a PrismOS JSON export. This merges or replaces current data.
+            Replaces all current data.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -247,9 +246,6 @@ export function DataManagementTab() {
               </a>
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground">
-            Fill in the CSV template in Excel or Google Sheets, then import. Use JSON for full PrismOS exports.
-          </p>
         </CardContent>
       </Card>
 
@@ -257,7 +253,7 @@ export function DataManagementTab() {
         <CardHeader>
           <CardTitle>Demo Data</CardTitle>
           <CardDescription>
-            Reload the built-in Cooper case study portfolio.
+            Replaces all current data.
           </CardDescription>
         </CardHeader>
         <CardContent>

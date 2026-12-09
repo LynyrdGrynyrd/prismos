@@ -60,7 +60,7 @@ export function PromptGeneratorModal({ open, onOpenChange, project }: PromptGene
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[640px] p-0 gap-0 overflow-hidden bg-[#0d1f35] border-slate-700">
+      <DialogContent className="max-w-[640px] p-0 gap-0 overflow-hidden bg-[#0d1f35] border-slate-700" aria-describedby={undefined}>
         <DialogHeader className="sr-only">
           <DialogTitle>AI Prompt Generator</DialogTitle>
         </DialogHeader>

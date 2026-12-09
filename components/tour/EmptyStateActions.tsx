@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Compass, Database, PlusCircle, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useGuidedTour } from './GuidedTour';
 
 /**
@@ -36,10 +36,6 @@ export function EmptyStateActions() {
       </button>
       <CardHeader className="pb-3">
         <CardTitle className="text-lg">Welcome to PrismOS</CardTitle>
-        <CardDescription>
-          Innovation portfolio management built on Bob Cooper&apos;s published frameworks.
-          Pick a starting point below.
-        </CardDescription>
       </CardHeader>
       <CardContent>
         <div className="grid gap-3 sm:grid-cols-3">
@@ -50,7 +46,6 @@ export function EmptyStateActions() {
           >
             <Compass className="h-5 w-5 text-amber-600 dark:text-amber-400" />
             <span className="font-medium">Take a Tour</span>
-            <span className="text-xs text-muted-foreground">5 steps, 2 minutes</span>
           </Button>
 
           <Button
@@ -64,7 +59,6 @@ export function EmptyStateActions() {
           >
             <Database className="h-5 w-5 text-navy-800 dark:text-slate-300" />
             <span className="font-medium">Explore Demo Data</span>
-            <span className="text-xs text-muted-foreground">Cooper case studies</span>
           </Button>
 
           <Button
@@ -74,7 +68,6 @@ export function EmptyStateActions() {
           >
             <PlusCircle className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
             <span className="font-medium">Create Your First Project</span>
-            <span className="text-xs text-muted-foreground">Start from scratch</span>
           </Button>
         </div>
       </CardContent>

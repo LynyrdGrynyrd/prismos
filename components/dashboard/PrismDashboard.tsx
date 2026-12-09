@@ -97,8 +97,11 @@ export function PrismDashboard() {
       </SectionErrorBoundary>
 
       {/* Filter bar */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-medium text-muted-foreground">Filter by type:</span>
+      <div
+        role="group"
+        aria-label="Filter by innovation type"
+        className="flex flex-wrap items-center gap-2"
+      >
         <button
           onClick={() => setTypeFilter(null)}
           className={`rounded-full px-3 py-1 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
@@ -124,11 +127,6 @@ export function PrismDashboard() {
             {type}
           </button>
         ))}
-        {typeFilter !== null && (
-          <span className="ml-1 text-xs text-muted-foreground italic">
-            Showing {typeFilter} projects only
-          </span>
-        )}
       </div>
 
       <SectionErrorBoundary fallbackLabel="KPI Cards">

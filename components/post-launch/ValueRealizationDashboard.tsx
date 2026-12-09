@@ -61,7 +61,6 @@ export function ValueRealizationDashboard() {
                 <TrendingDown className="h-4 w-4 text-red-600" aria-hidden="true" />
               )
             }
-            description="Actual vs. projected revenue"
           />
         )}
         {metrics.avgCostVariance !== null && (
@@ -75,14 +74,12 @@ export function ValueRealizationDashboard() {
                 <AlertTriangle className="h-4 w-4 text-red-600" aria-hidden="true" />
               )
             }
-            description="Actual vs. projected cost"
           />
         )}
         <KpiCard
           title="Reviews Completed"
           value={String(metrics.reviewCount)}
           icon={<CheckCircle className="h-4 w-4 text-[#1e3a5f] dark:text-slate-100" aria-hidden="true" />}
-          description="Post-launch reviews on record"
         />
       </div>
 
@@ -176,10 +173,9 @@ interface KpiCardProps {
   title: string;
   value: string;
   icon: React.ReactNode;
-  description: string;
 }
 
-function KpiCard({ title, value, icon, description }: KpiCardProps) {
+function KpiCard({ title, value, icon }: KpiCardProps) {
   return (
     <Card>
       <CardHeader className="pb-1 pt-4">
@@ -190,7 +186,6 @@ function KpiCard({ title, value, icon, description }: KpiCardProps) {
       </CardHeader>
       <CardContent className="pb-4">
         <p className="text-2xl font-bold">{value}</p>
-        <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
       </CardContent>
     </Card>
   );

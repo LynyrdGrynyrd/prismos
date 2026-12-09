@@ -27,6 +27,7 @@ describe('NewnessRiskMatrix', () => {
   it('renders empty-state CTA when fewer than 2 classified projects', () => {
     render(<NewnessRiskMatrix projects={[]} />);
     expect(screen.getByText(/Set Technology Newness and Market Newness/i)).toBeInTheDocument();
+    expect(screen.queryByText('Bubble size: resources remaining')).not.toBeInTheDocument();
   });
 
   it('still renders empty state with 1 classified project (needs ≥2)', () => {
@@ -50,6 +51,7 @@ describe('NewnessRiskMatrix', () => {
     expect(
       screen.getByRole('img', { name: /newness risk matrix.*3x3 grid/i }),
     ).toBeInTheDocument();
+    expect(screen.getByText('Bubble size: resources remaining')).toBeInTheDocument();
   });
 
   it('shows risk-distribution legend with all 4 zones', () => {

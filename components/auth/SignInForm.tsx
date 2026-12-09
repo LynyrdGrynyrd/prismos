@@ -14,7 +14,6 @@ import { Label } from '@/components/ui/label';
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
   CardHeader,
 } from '@/components/ui/card';
@@ -70,7 +69,6 @@ export function SignInForm() {
     <Card className="w-full max-w-md">
       <CardHeader className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight">Sign in</h1>
-        <CardDescription>Enter your credentials to access PrismOS</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">

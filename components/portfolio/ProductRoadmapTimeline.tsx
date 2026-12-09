@@ -254,8 +254,7 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
       </div>
 
       <p className="mt-1 text-[11px] text-muted-foreground">
-        Solid bars = launched (actualLaunchDate). Dashed bars = projected (targetLaunchDate). Grouped
-        on Y axis by innovation type since `strategicArena` is not yet on the schema.
+        Solid bars: launched. Dashed bars: projected.
       </p>
     </div>
   );

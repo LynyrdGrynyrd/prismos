@@ -3,7 +3,7 @@
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export function DisplayTab() {
   const { resolvedTheme, setTheme } = useTheme();
@@ -13,7 +13,6 @@ export function DisplayTab() {
     <Card>
       <CardHeader>
         <CardTitle>Theme</CardTitle>
-        <CardDescription>Toggle between light and dark mode.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex items-center gap-4">

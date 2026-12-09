@@ -88,9 +88,6 @@ export function PipelinePageContent() {
       <div className="flex items-start justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Pipeline</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Review and filter innovation projects across the portfolio.
-          </p>
         </div>
         <div className="flex items-center gap-2">
           <div className="flex items-center rounded-md border">

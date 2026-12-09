@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useEffect, useRef } from 'react';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { SectionHeader } from '@/components/shared/SectionHeader';
 
 const CALCULATOR_IDS = new Set([
@@ -46,14 +46,9 @@ export function CalculatorSection({ frameworkId }: { frameworkId: string }) {
 
   return (
     <div id="calculator" ref={ref}>
-      <SectionHeader title="Interactive Calculator" badge="Try it live" />
+      <SectionHeader title="Interactive Calculator" />
       <Card>
-        <CardHeader className="pb-3">
-          <p className="text-sm text-muted-foreground">
-            Enter values below to see results instantly. No project required.
-          </p>
-        </CardHeader>
-        <CardContent>
+        <CardContent className="pt-6">
           <CalculatorWidget frameworkId={frameworkId} />
         </CardContent>
       </Card>
