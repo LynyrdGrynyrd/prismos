@@ -27,12 +27,12 @@ describe('PsDisplay', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('renders the Ps disclaimer text', () => {
-    render(<PsDisplay calculations={makeCalcs(50)} />);
+  it('names the PRISM estimate and shows the exact disclaimer', async () => {
+    const { container } = render(<PsDisplay calculations={makeCalcs(50)} />);
 
-    expect(
-      screen.getByText(/Estimated Ps — conversion algorithm approximated from published validation data/),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Ps (PRISM estimate)')).toBeInTheDocument();
+    expect(screen.getByText('Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed.')).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   it('renders model indicator as "Lookup table model"', () => {

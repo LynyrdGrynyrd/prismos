@@ -25,7 +25,7 @@ Terms as PrismOS uses them. Formulas are in `docs/reference/prism-formulas.md`; 
 
 ## Probabilities
 
-- **Ps**: probability of overall success. PRISM scoring estimates it from the PRISM score (an approximation: Cooper has not published his algorithm). The financials derive it as `Pc × Pt`.
+- **Ps**: probability of overall success. PRISM scoring estimates it from the PRISM score (an approximation: Cooper has not published his algorithm). The financials derive it as `Pc × Pt`. Screens name the two "Ps (PRISM estimate)" and "Ps (Pc × Pt)".
 - **Pc**: probability of commercial success, given technical success. An input to ECV. Never put Ps where Pc belongs: that is a 2× ECV error.
 - **Pt**: probability of technical success, `Pd × Pv`.
 - **Pd, Pv, Pf**: probability that development, validation and feasibility succeed.

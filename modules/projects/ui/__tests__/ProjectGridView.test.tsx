@@ -148,7 +148,7 @@ describe('ProjectGridView', () => {
       />,
     );
 
-    for (const label of ['Name', 'Stage', 'Innovation Type', 'Status', 'TRL', 'PRISM Score', 'Ps', 'ECV', 'PI']) {
+    for (const label of ['Name', 'Stage', 'Innovation Type', 'Status', 'TRL', 'PRISM Score', 'Ps (PRISM estimate)', 'ECV', 'PI']) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
   });
@@ -350,7 +350,7 @@ describe('ProjectGridView', () => {
     expect(names()).toEqual(['Low Project', 'Alpha Project', 'Partial Project']);
     await user.click(screen.getByText('PRISM Score'));
     expect(names()).toEqual(['Alpha Project', 'Low Project', 'Partial Project']);
-    await user.click(screen.getByText('Ps'));
+    await user.click(screen.getByText('Ps (PRISM estimate)'));
     expect(names()).toEqual(['Low Project', 'Alpha Project', 'Partial Project']);
   });
 

@@ -72,6 +72,13 @@ describe('ProjectScoreCards', () => {
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
+  it('names the PRISM estimate and shows the exact disclaimer', () => {
+    render(<ProjectScoreCards project={makeProject({ prismEvaluations: [evaluation('eval-1', COMPLETE)] })} />);
+
+    expect(screen.getByText('Ps (PRISM estimate)')).toBeInTheDocument();
+    expect(screen.getByText('Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed.')).toBeInTheDocument();
+  });
+
   it('shows the last evaluation, the one the scoring page edits', () => {
     const older: PrismCalculations = { ...COMPLETE, totalScore: 40.1, ps: 30.0 };
     render(

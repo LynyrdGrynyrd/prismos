@@ -31,6 +31,7 @@ import {
 } from '@/shared/ui/tooltip';
 import type { PrismProject, PrismProjectStatus } from '@/modules/projects/model/prism-project';
 import { currentEvaluation } from '@/modules/projects/model/prism-evaluation';
+import { PS_PRISM_LABEL } from '@/modules/prism/model';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -76,7 +77,7 @@ const STATUS_TONE_MAP: Record<PrismProjectStatus, StatusTone> = {
 
 const COLUMN_TOOLTIPS: Record<string, string> = {
   'PRISM Score': 'Weighted score from Cooper\'s 7-criterion PRISM model (0-100)',
-  'Ps': 'Probability of Success — derived from PRISM score via lookup table',
+  [PS_PRISM_LABEL]: 'Probability of Success — derived from PRISM score via lookup table',
   'ECV': 'Expected Commercial Value — probability-weighted project valuation',
   'PI': 'Productivity Index — ECV divided by resources remaining',
   'TRL': 'Technology Readiness Level (1-9)',
@@ -113,14 +114,15 @@ function getSortValue(
 // Column definitions
 // ---------------------------------------------------------------------------
 
-const COLUMNS: { key: SortField; label: string; align?: 'right' }[] = [
+// `wrap` lets a long label take two lines rather than push PI off the card.
+const COLUMNS: { key: SortField; label: string; align?: 'right'; wrap?: true }[] = [
   { key: 'name', label: 'Name' },
   { key: 'stage', label: 'Stage' },
   { key: 'innovationType', label: 'Innovation Type' },
   { key: 'status', label: 'Status' },
   { key: 'trl', label: 'TRL', align: 'right' },
   { key: 'prismScore', label: 'PRISM Score', align: 'right' },
-  { key: 'ps', label: 'Ps', align: 'right' },
+  { key: 'ps', label: PS_PRISM_LABEL, align: 'right', wrap: true },
   { key: 'ecv', label: 'ECV', align: 'right' },
   { key: 'pi', label: 'PI', align: 'right' },
 ];
@@ -228,7 +230,7 @@ export function ProjectGridView({
               {COLUMNS.map((col) => (
                 <TableHead
                   key={col.key}
-                  className={`cursor-pointer select-none whitespace-nowrap border-b-2 border-border uppercase text-xs tracking-wide font-semibold ${col.align === 'right' ? 'text-right' : ''}`}
+                  className={`cursor-pointer select-none ${col.wrap ? '' : 'whitespace-nowrap'} border-b-2 border-border uppercase text-xs tracking-wide font-semibold ${col.align === 'right' ? 'text-right' : ''}`}
                   onClick={() => handleSort(col.key)}
                   role="columnheader"
                   aria-sort={

@@ -4,6 +4,7 @@ import { CheckCircle, AlertTriangle, XCircle } from 'lucide-react';
 import { Card, CardContent } from '@/shared/ui/card';
 import { cn } from '@/shared/lib/utils';
 import type { PrismCalculations } from '@/modules/projects/model';
+import { PS_DISCLAIMER, PS_PRISM_LABEL } from '@/modules/prism/model';
 
 // ---------------------------------------------------------------------------
 // Props
@@ -79,7 +80,7 @@ export function PsDisplay({ calculations }: PsDisplayProps) {
     <Card>
       <CardContent className="p-6">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Probability of Success (Ps)
+          {PS_PRISM_LABEL}
         </p>
 
         {tone === null ? (
@@ -101,7 +102,7 @@ export function PsDisplay({ calculations }: PsDisplayProps) {
         </p>
 
         <p className="mt-3 text-xs italic text-muted-foreground" data-testid="ps-disclaimer">
-          Estimated Ps — conversion algorithm approximated from published validation data (Cooper, 2025).
+          {PS_DISCLAIMER}
         </p>
       </CardContent>
     </Card>

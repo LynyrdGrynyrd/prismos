@@ -25,6 +25,7 @@ import {
   FormMessage,
 } from '@/shared/ui/form';
 import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
+import { PS_PC_PT_LABEL } from '@/modules/financials/model';
 
 // ---------------------------------------------------------------------------
 // Form schema — input fields only (no derived values)
@@ -293,7 +294,7 @@ export const FinancialsForm = memo(function FinancialsForm({
                   </div>
                   <div>
                     <Label className="text-xs text-muted-foreground">
-                      Ps = Pc x Pt (overall success)
+                      {PS_PC_PT_LABEL}
                     </Label>
                     <p className="mt-1 text-sm font-medium tabular-nums" data-testid="ps-derived-display">
                       {ps.toFixed(4)}

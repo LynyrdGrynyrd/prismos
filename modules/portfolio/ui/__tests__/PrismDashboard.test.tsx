@@ -31,7 +31,7 @@ describe('PrismDashboard', () => {
     // KPI card titles should render
     expect(screen.getByText('Active Projects')).toBeInTheDocument();
     expect(screen.getByText('Total Pipeline Value')).toBeInTheDocument();
-    expect(screen.getByText('Average Ps')).toBeInTheDocument();
+    expect(screen.getByText('Average Ps (PRISM estimate)')).toBeInTheDocument();
     expect(screen.getByText('High Risk (Ps < 40%)')).toBeInTheDocument();
     expect(screen.getByText('Pending Ideas')).toBeInTheDocument();
   });

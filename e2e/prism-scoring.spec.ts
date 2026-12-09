@@ -39,7 +39,7 @@ async function averagePs(page: Page): Promise<string> {
 
 function psCard(page: Page) {
   return page
-    .getByText('Ps (Probability of Success)')
+    .getByText('Ps (PRISM estimate)', { exact: true })
     .locator('xpath=ancestor::div[contains(@class, "rounded-lg")][1]');
 }
 
@@ -84,6 +84,8 @@ test.describe('PRISM scoring', () => {
     const id = await addProject(page, 'E2E Full PRISM');
 
     await page.goto(`/pipeline/${id}/prism`);
+    // count() does not wait: let the form render before counting closed criteria.
+    await expect(page.getByText('0 of 7 scored')).toBeVisible();
     const closed = page.getByRole('button', { name: /Weight \d+%/, expanded: false });
     while ((await closed.count()) > 0) await closed.first().click();
     const groups = page.getByRole('radiogroup', { name: / score$/ });
@@ -115,5 +117,16 @@ test.describe('PRISM scoring', () => {
       'Market Attractiveness+4.2',
     ]);
     await expect(page.getByText('Biggest weakness').locator('xpath=following-sibling::*[1]')).toHaveText('None');
+  });
+
+  test('the PRISM estimate and the ECV Ps carry different names', async ({ page }) => {
+    await page.goto('/pipeline/proj-hffr-pa6');
+    await expect(psCard(page)).toContainText(
+      'Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed.',
+    );
+
+    await page.goto('/pipeline/proj-hffr-pa6/financials');
+    await expect(page.getByText('Ps (Pc × Pt)').first()).toBeVisible();
+    await expect(page.getByText('Ps (PRISM estimate)')).toHaveCount(0);
   });
 });

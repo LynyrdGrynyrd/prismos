@@ -82,6 +82,9 @@ export function calculatePV(
  * @see docs/research/02-ecv-financial-models.md (in-repo gate formula reference)
  * @see docs/research/sources/cooper-2023-ecv-high-uncertainty.md
  */
+/** The name for the ECV's Ps = Pc × Pt, so it never reads as the PRISM estimate. */
+export const PS_PC_PT_LABEL = 'Ps (Pc × Pt)';
+
 export function calculateEcvForGate(
   gateNumber: number,
   s: number,

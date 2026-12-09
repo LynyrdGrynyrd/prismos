@@ -10,7 +10,7 @@ import {
 import { Button } from '@/shared/ui/button';
 import { PRISM_CRITERIA } from '@/modules/prism/model';
 import { calculatePs } from '@/modules/prism/model';
-import { DEFAULT_PS_MODEL } from '@/modules/prism/model';
+import { DEFAULT_PS_MODEL, PS_DISCLAIMER } from '@/modules/prism/model';
 import { formatPercent } from '@/shared/lib/format-utils';
 
 const DEFAULT_SCORE = 5;
@@ -88,7 +88,7 @@ export function PrismCalculator() {
           Ps: {formatPercent(ps)}
         </p>
         <p className="text-xs text-slate-500">
-          Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed.
+          {PS_DISCLAIMER}
         </p>
       </div>
 

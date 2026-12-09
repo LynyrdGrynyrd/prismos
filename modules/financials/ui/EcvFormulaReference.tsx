@@ -5,6 +5,7 @@ import { ChevronDown, ChevronRight, BookOpen } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Button } from '@/shared/ui/button';
 import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
+import { PS_PC_PT_LABEL } from '@/modules/financials/model';
 
 // ---------------------------------------------------------------------------
 // Formula definitions by gate
@@ -136,7 +137,7 @@ export const EcvFormulaReference = memo(function EcvFormulaReference({
                 <span><strong>Pv</strong> (validation) = {pv.toFixed(3)}</span>
                 <span><strong>Pf</strong> (feasibility) = {pf.toFixed(3)}</span>
                 <span><strong>Pt</strong> = Pd x Pv = {pt.toFixed(4)}</span>
-                <span><strong>Ps</strong> = Pc x Pt = {ps.toFixed(4)}</span>
+                <span><strong>{PS_PC_PT_LABEL}</strong> = {ps.toFixed(4)}</span>
                 <span><strong>D</strong> (dev cost) = ${financials.devCost.toLocaleString()}</span>
                 <span><strong>C</strong> (comm cost) = ${financials.commercializationCost.toLocaleString()}</span>
                 <span><strong>V</strong> (validation cost) = ${financials.validationCost.toLocaleString()}</span>

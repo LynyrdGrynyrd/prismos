@@ -7,6 +7,7 @@ import { generatePortfolioKpis } from '@/modules/portfolio/model/portfolio-analy
 import { formatCurrencyShort } from '@/shared/lib/format-utils';
 import { KpiCard } from '@/shared/components/KpiCard';
 import { CITATIONS } from '@/shared/components/CitationLink';
+import { PS_DISCLAIMER, PS_PRISM_LABEL } from '@/modules/prism/model';
 import type { GridlockResult } from '@/modules/portfolio/model/gridlock';
 import type { PrismProject } from '@/modules/projects/model';
 import type { IdeaModel } from '@/modules/ideas/model';
@@ -70,11 +71,11 @@ export function PortfolioKpiCards({ filterType, projects, ideas, kpis: precomput
         citations={CITATIONS.ecv}
       />
       <KpiCard
-        title="Average Ps"
+        title={`Average ${PS_PRISM_LABEL}`}
         value={kpis.avgPs === null ? '—' : `${kpis.avgPs.toFixed(1)}%`}
         tone="slate"
         index={2}
-        citations={CITATIONS.ps}
+        citations={[{ ...CITATIONS.ps[0], note: PS_DISCLAIMER }, CITATIONS.ps[1]]}
       />
       <KpiCard
         title="High Risk (Ps < 40%)"

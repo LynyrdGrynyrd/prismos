@@ -40,6 +40,7 @@ import {
 } from '@/modules/prism/model/prism-calculator';
 import { useStore } from '@/composition/store';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
+import { PS_DISCLAIMER } from '@/modules/prism/model';
 import type { PrismRater, PrismRaterScores } from '@/modules/projects/model';
 import { AddAiRaterModal } from './AddAiRaterModal';
 import { DebateZonePanel } from './DebateZonePanel';
@@ -334,8 +335,7 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
 
             {/* Ps disclaimer */}
             <p className="text-[10px] italic text-muted-foreground">
-              Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed.
-              Human and AI pools are evaluated separately — do NOT average the two (AI-PRISM methodology).
+              {PS_DISCLAIMER} Human and AI pools are evaluated separately — do NOT average the two (AI-PRISM methodology).
             </p>
           </CardContent>
         </Card>

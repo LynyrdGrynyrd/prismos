@@ -80,7 +80,7 @@ describe('GateOnePager', () => {
     render(<GateOnePager projectId="proj-1" />);
     expect(value('ECV (Gate 3)')).toBe('$1.2M');
     expect(value('PI')).toBe('2.40');
-    expect(value('Ps')).toBe('58%');
+    expect(value('Ps (PRISM estimate)')).toBe('58%');
     expect(value('PRISM score')).toBe('61.4 of 100');
     expect(value('Resources remaining')).toBe('$500K');
     expect(value('Readiness')).toBe('TRL 4 · MRL 4 · Pilot');
@@ -125,7 +125,7 @@ describe('GateOnePager', () => {
     expect(screen.getByText('No criteria set for Gate 4.')).toBeInTheDocument();
     expect(screen.getByText('No PRISM evaluation yet.')).toBeInTheDocument();
     expect(screen.getByText('No customers in qualification.')).toBeInTheDocument();
-    expect(value('Ps')).toBe('Not scored');
+    expect(value('Ps (PRISM estimate)')).toBe('Not scored');
     expect(screen.queryByText(/^Ps approximation/)).not.toBeInTheDocument();
   });
 
@@ -134,7 +134,7 @@ describe('GateOnePager', () => {
     setStore(project({ prismEvaluations: [partial] }));
     render(<GateOnePager projectId="proj-1" />);
     expect(value('PRISM score')).toBe('4 of 7 criteria scored');
-    expect(value('Ps')).toBe('—');
+    expect(value('Ps (PRISM estimate)')).toBe('—');
     expect(screen.getByText('4 of 7 criteria scored.')).toBeInTheDocument();
     expect(screen.queryByText('Biggest strength')).not.toBeInTheDocument();
     expect(screen.queryByText(/^Ps approximation/)).not.toBeInTheDocument();

@@ -5,7 +5,7 @@ import { ArrowLeft, Printer } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { Button } from '@/shared/ui/button';
 import { trialDate } from '@/modules/qualification/ui/CustomerQualificationCard';
-import { rankCriteriaByImpact, type CriterionImpact } from '@/modules/prism/model';
+import { PS_DISCLAIMER, PS_PRISM_LABEL, rankCriteriaByImpact, type CriterionImpact } from '@/modules/prism/model';
 import { currentEvaluation, getStageLabel, isPrismComplete } from '@/modules/projects/model';
 import { END_MARKET_LABELS } from '@/modules/projects/model';
 import { formatCurrencyShort, formatDate, formatResources, labelize } from '@/shared/lib/format-utils';
@@ -67,7 +67,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
   const numbers = [
     { term: `ECV (Gate ${gate})`, value: ecv === null ? 'Not computed at Gate 1' : formatCurrencyShort(ecv) },
     { term: 'PI', value: productivityIndex === undefined ? 'Not computed' : productivityIndex.toFixed(2) },
-    { term: 'Ps', value: complete ? `${complete.ps.toFixed(0)}%` : partial ? '—' : 'Not scored' },
+    { term: PS_PRISM_LABEL, value: complete ? `${complete.ps.toFixed(0)}%` : partial ? '—' : 'Not scored' },
     { term: 'PRISM score', value: complete ? `${complete.totalScore.toFixed(1)} of 100` : (partial ?? 'Not scored') },
     { term: 'Resources remaining', value: formatResources(resourcesRemaining, resourcesRemainingUnit) },
     {
@@ -219,7 +219,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
 
       {complete && (
         <p className="text-xs text-muted-foreground">
-          Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed.
+          {PS_DISCLAIMER}
         </p>
       )}
     </article>

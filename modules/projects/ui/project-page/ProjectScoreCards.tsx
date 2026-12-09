@@ -4,7 +4,7 @@ import { useId } from 'react';
 import { TrendingDown, TrendingUp } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { formatCurrencyShort } from '@/shared/lib/format-utils';
-import { rankCriteriaByImpact, type CriterionImpact } from '@/modules/prism/model';
+import { PS_DISCLAIMER, PS_PRISM_LABEL, rankCriteriaByImpact, type CriterionImpact } from '@/modules/prism/model';
 import { currentEvaluation, isPrismComplete } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 
@@ -72,7 +72,7 @@ export function ProjectScoreCards({ project }: { project: PrismProject }) {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Ps (Probability of Success)
+            {PS_PRISM_LABEL}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -80,7 +80,7 @@ export function ProjectScoreCards({ project }: { project: PrismProject }) {
             {complete ? `${complete.ps.toFixed(0)}%` : '—'}
           </p>
           <p className="text-xs text-muted-foreground italic">
-            Approximation based on published validation data (Cooper, 2025)
+            {PS_DISCLAIMER}
           </p>
         </CardContent>
       </Card>
