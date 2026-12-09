@@ -12,10 +12,12 @@ import {
   COMPLETED_HIT_PROJECT,
 } from '@/composition/testing/fixtures/phase2-projects';
 import type { PrismProject } from '@/modules/projects/model';
+import { applyPatch } from '@/shared/lib/patch';
+import type { Patch } from '@/shared/lib/patch';
 
 // Minimal project factory
-function makeProject(overrides: Partial<PrismProject>): PrismProject {
-  return { ...COMPLETED_HIT_PROJECT, ...overrides, id: overrides.id ?? 'test-id' };
+function makeProject(overrides: Patch<PrismProject>): PrismProject {
+  return applyPatch({ ...COMPLETED_HIT_PROJECT, id: 'test-id' }, overrides);
 }
 
 describe('calculateKillRate', () => {

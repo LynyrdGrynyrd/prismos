@@ -5,7 +5,6 @@
 
 import { z } from 'zod';
 import { PsModelConfigSchema } from '@/modules/prism/model';
-import type { PsModelConfig } from '@/modules/prism/model';
 
 // ---------------------------------------------------------------------------
 // Strategic Bucket
@@ -24,14 +23,7 @@ export const StrategicBucketSchema = z.object({
   color: z.string(),
 });
 
-export interface StrategicBucket {
-  id: string;
-  name: string;
-  /** Target allocation as a percentage of total portfolio investment (e.g., 70 = 70%) */
-  targetAllocationPercent: number;
-  /** Tailwind / hex color used in charts. Must meet WCAG AA on white background. */
-  color: string;
-}
+export type StrategicBucket = z.output<typeof StrategicBucketSchema>;
 
 // ---------------------------------------------------------------------------
 // Portfolio Settings
@@ -44,11 +36,7 @@ export const OkrSchema = z.object({
   keyResults: z.array(z.string()),
 });
 
-export interface Okr {
-  id: string;
-  objective: string;
-  keyResults: string[];
-}
+export type Okr = z.output<typeof OkrSchema>;
 
 export const PortfolioSettingsSchema = z.object({
   /**
@@ -74,29 +62,10 @@ export const PortfolioSettingsSchema = z.object({
     }),
   ),
   /** Business objectives that projects link to through `okrIds`. */
-  okrs: z.array(OkrSchema).optional(),
+  okrs: z.array(OkrSchema).exactOptional(),
 });
 
-export interface PortfolioSettings {
-  /**
-   * Risk-free discount rate for PV calculations (not WACC — Cooper specifies probabilities carry risk).
-   * Expressed as decimal: 0.05 = 5%.
-   */
-  defaultDiscountRate: number;
-  /** Number of years to look back for NPVI calculation. Default 5. */
-  npviLookbackYears: number;
-  /** Ps conversion model. Default: lookup table. */
-  psModel: PsModelConfig;
-  /** Strategic buckets for portfolio allocation. */
-  strategicBuckets: StrategicBucket[];
-  /**
-   * Per-gate must-meet and should-meet criteria templates.
-   * Key is gate number (1-5).
-   */
-  gateTemplates: Record<string, { mustMeet: string[]; shouldMeet: string[] }>;
-  /** Business objectives that projects link to through `okrIds`. */
-  okrs?: Okr[];
-}
+export type PortfolioSettings = z.output<typeof PortfolioSettingsSchema>;
 
 // ---------------------------------------------------------------------------
 // Portfolio
@@ -112,15 +81,7 @@ export const PortfolioSchema = z.object({
   settings: PortfolioSettingsSchema,
 });
 
-export interface Portfolio {
-  id: string;
-  name: string;
-  description: string;
-  createdAt: string; // ISO 8601
-  updatedAt: string;
-  strategicBuckets: StrategicBucket[];
-  settings: PortfolioSettings;
-}
+export type Portfolio = z.output<typeof PortfolioSchema>;
 
 export type PortfolioInput = z.infer<typeof PortfolioSchema>;
 

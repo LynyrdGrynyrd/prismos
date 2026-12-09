@@ -22,6 +22,7 @@ import {
 import type { PrismProject } from '@/modules/projects/model';
 import type { StrategicBucket } from '../prism-portfolio';
 import type { IdeaModel } from '@/modules/ideas/model';
+import { applyPatch } from '@/shared/lib/patch';
 
 // ---------------------------------------------------------------------------
 // Test fixture helpers
@@ -50,7 +51,7 @@ function makeFinancials(ecv = 0, resourcesRemaining = 1000, unit: 'dollars' | 'p
 function makeProject(
   id: string,
   overrides: {
-    status?: PrismProject['status'];
+    status?: PrismProject['status'] | undefined;
     innovationType?: PrismProject['innovationType'];
     ecv?: number;
     resourcesRemaining?: number;
@@ -402,7 +403,7 @@ describe('detectPipelineGridlock', () => {
 
   it('null-PI projects are killed first (most indefensible)', () => {
     // p2 has productivityIndex=undefined → null PI in gridlock ranking → kill candidate first
-    const p2 = { ...makeProject('p2', { ecv: 0, resourcesRemaining: 500 }), financials: { ...makeFinancials(0, 500, 'dollars'), productivityIndex: undefined } };
+    const p2 = { ...makeProject('p2', { ecv: 0, resourcesRemaining: 500 }), financials: applyPatch(makeFinancials(0, 500, 'dollars'), { productivityIndex: undefined }) };
     const projects = [
       makeProject('p1', { ecv: 500, resourcesRemaining: 600, pi: 0.8 }),
       p2,
@@ -851,7 +852,7 @@ describe('projects without an ECV (Gate 1)', () => {
 describe('calculateEcvByEndMarket', () => {
   const tagged = (id: string, ecv: number | null, endMarkets: PrismProject['endMarkets'], status?: PrismProject['status']) => {
     const project = makeProject(id, { ecv: ecv ?? 0, status });
-    return { ...project, endMarkets, financials: { ...project.financials, ecv } };
+    return applyPatch({ ...project, financials: { ...project.financials, ecv } }, { endMarkets });
   };
 
   it("splits each project's ECV evenly across its end markets, largest market first", () => {

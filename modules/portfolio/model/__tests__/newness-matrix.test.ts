@@ -10,13 +10,14 @@ import {
   VERY_HIGH_RISK_PROJECT,
 } from '@/composition/testing/fixtures/phase2-projects';
 import type { PrismProject } from '@/modules/projects/model';
+import { applyPatch } from '@/shared/lib/patch';
 
 function makeProject(
   id: string,
   tech: PrismProject['technologyNewness'],
   market: PrismProject['marketNewness'],
 ): PrismProject {
-  return { ...COMPLETED_HIT_PROJECT, id, technologyNewness: tech, marketNewness: market };
+  return applyPatch({ ...COMPLETED_HIT_PROJECT, id }, { technologyNewness: tech, marketNewness: market });
 }
 
 describe('classifyProjectRisk', () => {
@@ -59,23 +60,13 @@ describe('classifyProjectRisk', () => {
 
 describe('buildNewnessMatrixPoints', () => {
   it('excludes projects with undefined technologyNewness or marketNewness', () => {
-    const p: PrismProject = {
-      ...COMPLETED_HIT_PROJECT,
-      id: 'incomplete',
-      technologyNewness: undefined,
-      marketNewness: undefined,
-    };
+    const p = applyPatch({ ...COMPLETED_HIT_PROJECT, id: 'incomplete' }, { technologyNewness: undefined, marketNewness: undefined });
     const points = buildNewnessMatrixPoints([p]);
     expect(points).toHaveLength(0);
   });
 
   it('excludes project missing only one newness dimension', () => {
-    const p: PrismProject = {
-      ...COMPLETED_HIT_PROJECT,
-      id: 'half',
-      technologyNewness: 'new',
-      marketNewness: undefined,
-    };
+    const p = applyPatch({ ...COMPLETED_HIT_PROJECT, id: 'half' }, { technologyNewness: 'new', marketNewness: undefined });
     const points = buildNewnessMatrixPoints([p]);
     expect(points).toHaveLength(0);
   });
@@ -111,12 +102,7 @@ describe('summarizeRiskDistribution', () => {
   });
 
   it('projects without newness → counted as unclassified', () => {
-    const p: PrismProject = {
-      ...COMPLETED_HIT_PROJECT,
-      id: 'unc',
-      technologyNewness: undefined,
-      marketNewness: undefined,
-    };
+    const p = applyPatch({ ...COMPLETED_HIT_PROJECT, id: 'unc' }, { technologyNewness: undefined, marketNewness: undefined });
     const summary = summarizeRiskDistribution([p]);
     expect(summary.unclassified).toBe(1);
     expect(summary.low + summary.medium + summary.high + summary['very-high']).toBe(0);
