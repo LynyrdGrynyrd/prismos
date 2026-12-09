@@ -135,7 +135,7 @@ export function MfaSetupDialog({ open, onOpenChange }: MfaSetupDialogProps) {
                 </p>
               </div>
               <div className="space-y-2">
-                <label htmlFor="totp-code" className="text-sm font-medium">
+                <label htmlFor="totp-code" className="block text-sm font-medium">
                   Verification Code
                 </label>
                 <Input

@@ -174,6 +174,8 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
       {/* 2. Decision */}
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">Decision</legend>
+        {/* Above the buttons: as the last child it would leave a space-y gap below the group. */}
+        <p className="sr-only">Selected: {selectedDecision}</p>
         <Controller
           name="decision"
           control={control}
@@ -204,8 +206,6 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
             </div>
           )}
         />
-        {/* Show selected decision visually for accessibility */}
-        <p className="sr-only">Selected: {selectedDecision}</p>
       </fieldset>
 
       {/* 3. Rationale */}

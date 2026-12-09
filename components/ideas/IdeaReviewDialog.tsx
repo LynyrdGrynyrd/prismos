@@ -141,7 +141,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
 
           {/* Title */}
           <div className="space-y-1.5">
-            <label className="text-sm font-medium" htmlFor="review-title">
+            <label className="block text-sm font-medium" htmlFor="review-title">
               Title
             </label>
             <Input
@@ -154,7 +154,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
 
           {/* Description */}
           <div className="space-y-1.5">
-            <label className="text-sm font-medium" htmlFor="review-description">
+            <label className="block text-sm font-medium" htmlFor="review-description">
               Description
             </label>
             <Textarea
@@ -168,7 +168,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
 
           {/* Reviewer Name */}
           <div className="space-y-1.5">
-            <label className="text-sm font-medium" htmlFor="reviewer-name">
+            <label className="block text-sm font-medium" htmlFor="reviewer-name">
               Reviewer Name
             </label>
             <Input
@@ -181,7 +181,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
 
           {/* Score: 0-10 discrete button group */}
           <div className="space-y-1.5">
-            <label className="text-sm font-medium">
+            <label className="block text-sm font-medium">
               Score (0–10)
             </label>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Idea score 0 to 10">
@@ -207,7 +207,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
 
           {/* Reviewer Notes */}
           <div className="space-y-1.5">
-            <label className="text-sm font-medium" htmlFor="review-notes">
+            <label className="block text-sm font-medium" htmlFor="review-notes">
               Reviewer Notes
             </label>
             <Textarea

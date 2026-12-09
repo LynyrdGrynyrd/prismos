@@ -246,7 +246,7 @@ export function AddAiRaterModal({
           </div>
 
           {/* Rater name */}
-          <div className="mt-3 flex items-center gap-3">
+          <div className="flex items-center gap-3">
             <Label htmlFor="ai-rater-name" className="shrink-0 text-sm font-medium">
               Rater name
             </Label>

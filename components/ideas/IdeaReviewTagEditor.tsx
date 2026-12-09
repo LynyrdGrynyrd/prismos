@@ -22,9 +22,9 @@ export function IdeaReviewTagEditor({
 }: IdeaReviewTagEditorProps) {
   return (
     <div className="space-y-1.5">
-      <label className="text-sm font-medium">Tags</label>
+      <label className="block text-sm font-medium">Tags</label>
       {tags.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 mb-2">
+        <div className="flex flex-wrap gap-1.5">
           {tags.map((tag) => (
             <Badge
               key={tag}

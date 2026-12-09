@@ -18,7 +18,7 @@ export function IdeaDeclinePanel({
 }: IdeaDeclinePanelProps) {
   return (
     <div className="rounded-md border border-destructive/30 bg-destructive/5 p-4 space-y-3">
-      <label className="text-sm font-medium text-destructive" htmlFor="decline-reason">
+      <label className="block text-sm font-medium text-destructive" htmlFor="decline-reason">
         Reason for declining (required)
       </label>
       <Textarea
