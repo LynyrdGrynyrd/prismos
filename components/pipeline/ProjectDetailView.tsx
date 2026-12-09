@@ -270,6 +270,8 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
   const watchedTeamMembers = form.watch('teamMembers');
   const watchedStatus = form.watch('status');
   const watchedKilledAt = form.watch('killedAt');
+  // The stored gate stands until the stage changes; only a new stage implies a new gate.
+  const draftGateNumber = watchedStage === project.stage ? project.gateNumber : getGateForStage(watchedStage);
 
   function applyDraftStatusPatch(patch: Partial<Parameters<typeof updatePrismProject>[1]>) {
     if (patch.stage !== undefined) {
@@ -299,7 +301,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       sponsor: values.sponsor,
       lead: values.lead,
       teamMembers: values.teamMembers,
-      gateNumber: getGateForStage(values.stage),
+      gateNumber: draftGateNumber,
       nextGateDate: values.nextGateDate || undefined,
       targetLaunchDate: values.targetLaunchDate || undefined,
       killedAt: values.killedAt || undefined,
@@ -418,7 +420,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
                   </SelectContent>
                 </Select>
                 <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-                  <span>Gate {getGateForStage(watchedStage)} ·</span>
+                  <span>Gate {draftGateNumber} ·</span>
                   <Select
                     value={form.watch('processVariant')}
                     onValueChange={(v) => form.setValue('processVariant', v as ProcessVariant)}

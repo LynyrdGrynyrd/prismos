@@ -112,6 +112,25 @@ describe('ProjectDetailView', () => {
     );
   });
 
+  it('keeps the saved gate when the stage is unchanged', async () => {
+    useStore.setState({
+      prismProjects: [{ ...BASE_PROJECT, stage: 'business-case', gateNumber: 2 }],
+    });
+    const user = userEvent.setup();
+
+    render(<ProjectDetailView projectId="proj-1" />);
+
+    await user.click(screen.getByRole('button', { name: /edit project/i }));
+    expect(screen.getByText(/Gate 2 ·/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    const updatePrismProject = useStore.getState().updatePrismProject as ReturnType<typeof vi.fn>;
+    expect(updatePrismProject).toHaveBeenCalledWith(
+      'proj-1',
+      expect.objectContaining({ stage: 'business-case', gateNumber: 2 }),
+    );
+  });
+
   // -------------------------------------------------------------------------
   // B-1: Canvas-incomplete badge surfaces near GateReviewsSection
   // -------------------------------------------------------------------------

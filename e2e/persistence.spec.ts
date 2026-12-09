@@ -2,10 +2,21 @@ import { test, expect, type Page } from '@playwright/test';
 
 const PROJECT_NAME = 'E2E Persistence Check';
 
-async function storedProjects(page: Page): Promise<{ name: string }[]> {
+interface StoredProject {
+  id: string;
+  name: string;
+  stage: string;
+  gateNumber: number;
+}
+
+async function storedProjects(page: Page): Promise<StoredProject[]> {
   return page.evaluate(
-    () => JSON.parse(localStorage.getItem('prismos-prism-projects') ?? '[]') as { name: string }[],
+    () => JSON.parse(localStorage.getItem('prismos-prism-projects') ?? '[]') as StoredProject[],
   );
+}
+
+async function storedProject(page: Page, id: string): Promise<StoredProject | undefined> {
+  return (await storedProjects(page)).find((p) => p.id === id);
 }
 
 test.describe('Persistence', () => {
@@ -39,5 +50,29 @@ test.describe('Persistence', () => {
     await page.reload();
     await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeHidden();
     expect(await storedProjects(page)).toEqual([]);
+  });
+
+  // NovaBind is stored at the business-case stage, gate 2.
+  test('editing only the description keeps the gate', async ({ page }) => {
+    await page.goto('/pipeline/proj-novabind');
+    await page.getByRole('button', { name: 'Edit project' }).click();
+    await page.locator('#edit-description').fill('Edited description only.');
+    await page.getByRole('button', { name: 'Save' }).click();
+
+    await page.reload();
+    await expect(page.getByText('Edited description only.')).toBeVisible();
+    expect(await storedProject(page, 'proj-novabind')).toMatchObject({ stage: 'business-case', gateNumber: 2 });
+  });
+
+  test('changing the stage moves the gate to that stage', async ({ page }) => {
+    await page.goto('/pipeline/proj-novabind');
+    await page.getByRole('button', { name: 'Edit project' }).click();
+    await page.getByRole('combobox').filter({ hasText: 'Business Case' }).click();
+    await page.getByRole('option', { name: 'Testing' }).click();
+    await page.getByRole('button', { name: 'Save' }).click();
+
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Edit project' })).toBeVisible();
+    expect(await storedProject(page, 'proj-novabind')).toMatchObject({ stage: 'testing', gateNumber: 4 });
   });
 });
