@@ -17,7 +17,7 @@ import type { IdeaModel } from '@/modules/ideas/model';
 import { DEMO_PORTFOLIO } from '@/composition/demo/demo-portfolio';
 import { DEMO_SETS } from '@/composition/demo/demo-sets';
 import { calculateAllFinancials } from '@/modules/financials/model';
-import { localStorageDAL } from '@/composition/data/dal-client';
+import { localStorageDAL, resetStorageFailuresForTests } from '@/composition/data/dal-client';
 import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
 import { DEMO_SEEDED_SETTING } from '../prism-project-slice';
 
@@ -231,6 +231,7 @@ describe('prism-project-slice — demo data on first visit', () => {
     await useStore.getState().loadPrismData(DEMO_SETS[0]);
 
     expect(useStore.getState().prismProjects).toEqual([]);
+    resetStorageFailuresForTests();
   });
 });
 

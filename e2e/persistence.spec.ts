@@ -72,6 +72,33 @@ test.describe('Persistence', () => {
     expect(await storedProjects(page)).toHaveLength(10);
   });
 
+  test('a corrupt projects key shows the banner and is never saved over', async ({ page }) => {
+    const raw = '[{"id":"half a projec';
+    const storedRaw = () => page.evaluate(() => localStorage.getItem('prismos-prism-projects'));
+    const banner = page.getByRole('alert').filter({ hasText: 'Saved projects could not be read' });
+    await page.goto('/dashboard');
+    await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeVisible();
+    await page.evaluate((value) => localStorage.setItem('prismos-prism-projects', value), raw);
+
+    await page.goto('/pipeline');
+    await expect(banner).toBeVisible();
+    await page.getByRole('button', { name: 'Add Project' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByPlaceholder('Project name').fill(PROJECT_NAME);
+    await dialog.getByPlaceholder('Lead name').fill('E2E Lead');
+    await dialog.getByPlaceholder('Sponsor name').fill('E2E Sponsor');
+    await dialog.getByPlaceholder('Project summary and objectives').fill('Must not be saved over the unread value.');
+    await dialog.getByRole('button', { name: 'Add Project' }).click();
+    await expect(dialog).toBeHidden();
+    await page.getByRole('link', { name: 'Settings' }).click();
+    await expect(banner).toBeVisible();
+    expect(await storedRaw()).toBe(raw);
+
+    await banner.getByRole('button', { name: 'Reset this data' }).click();
+    await expect(banner).toBeHidden();
+    expect(await storedProjects(page)).toEqual([]);
+  });
+
   // NovaBind is stored at the business-case stage, gate 2.
   test('editing only the description keeps the gate', async ({ page }) => {
     await loadCooperCaseStudies(page);

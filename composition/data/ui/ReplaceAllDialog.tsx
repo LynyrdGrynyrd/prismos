@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { toast } from 'sonner';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
+import { reloadSharedData } from '@/composition/store/reload-shared-data';
 import { replaceAll, type ReplaceAllOptions } from '@/composition/data/replace-all';
 import type { ReplaceAllSnapshot } from '@/composition/data/replace-all-snapshot';
 import {
@@ -52,14 +53,7 @@ export async function applyReplaceAll(request: ReplaceAllRequest): Promise<boole
     toast.error(request.failed);
     return false;
   }
-  const state = useStore.getState();
-  await Promise.all([
-    state.loadPrismData(),
-    state.loadPortfolioSettings(),
-    state.loadGateReviews(),
-    state.loadScenarios(),
-    state.loadPostLaunchReviews(),
-  ]);
+  await reloadSharedData();
   const counts = ENTITIES.filter(({ key }) => request.snapshot[key].length > 0).map(
     ({ key, one, many }) => `${request.snapshot[key].length} ${request.snapshot[key].length === 1 ? one : many}`,
   );
