@@ -103,8 +103,6 @@ interface EditFormValues {
   teamMembers: PrismTeamMember[];
   nextGateDate: string;
   targetLaunchDate: string;
-  killedAt: string;
-  completedAt: string;
 }
 
 function GateReviewsSection({
@@ -201,8 +199,6 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
           teamMembers: project.teamMembers,
           nextGateDate: project.nextGateDate ?? '',
           targetLaunchDate: project.targetLaunchDate ?? '',
-          killedAt: ('killedAt' in project ? project.killedAt : undefined) ?? '',
-          completedAt: ('completedAt' in project ? project.completedAt : undefined) ?? '',
         }
       : undefined,
   });
@@ -223,8 +219,6 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
         teamMembers: project.teamMembers,
         nextGateDate: project.nextGateDate ?? '',
         targetLaunchDate: project.targetLaunchDate ?? '',
-        killedAt: ('killedAt' in project ? project.killedAt : undefined) ?? '',
-        completedAt: ('completedAt' in project ? project.completedAt : undefined) ?? '',
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -270,7 +264,6 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
   const watchedStage = form.watch('stage');
   const watchedTeamMembers = form.watch('teamMembers');
   const watchedStatus = form.watch('status');
-  const watchedKilledAt = form.watch('killedAt');
   const draftGateNumber = nextGateNumber(project, watchedStage);
 
   function applyDraftStatusPatch(patch: Partial<Parameters<typeof updatePrismProject>[1]>) {
@@ -279,12 +272,6 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
     }
     if (patch.status !== undefined) {
       form.setValue('status', patch.status as PrismProjectStatus, { shouldDirty: true });
-    }
-    if ('killedAt' in patch) {
-      form.setValue('killedAt', patch.killedAt ? String(patch.killedAt) : '', { shouldDirty: true });
-    }
-    if ('completedAt' in patch) {
-      form.setValue('completedAt', patch.completedAt ? String(patch.completedAt) : '', { shouldDirty: true });
     }
   }
 
@@ -303,8 +290,6 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       teamMembers: values.teamMembers,
       nextGateDate: values.nextGateDate || undefined,
       targetLaunchDate: values.targetLaunchDate || undefined,
-      killedAt: values.killedAt || undefined,
-      completedAt: values.completedAt || undefined,
     };
     updatePrismProject(project.id, patch);
     setIsEditing(false);
@@ -459,7 +444,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
                 <ProjectStatusActions
                   stage={watchedStage}
                   status={watchedStatus}
-                  killedAt={watchedKilledAt || undefined}
+                  killedAt={project.killedAt}
                   onUpdate={applyDraftStatusPatch}
                 />
               </div>

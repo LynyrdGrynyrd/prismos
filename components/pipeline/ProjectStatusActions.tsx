@@ -86,7 +86,7 @@ export function ProjectStatusActions({
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={() => {
-                    onUpdate({ status: 'killed', killedAt: new Date().toISOString() } as Partial<PrismProject>);
+                    onUpdate({ status: 'killed' });
                   }}
                 >
                   Discontinue
@@ -111,7 +111,7 @@ export function ProjectStatusActions({
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={() =>
-                    onUpdate({ status: 'completed', completedAt: new Date().toISOString() } as Partial<PrismProject>)
+                    onUpdate({ status: 'completed' })
                   }
                 >
                   Mark Complete
@@ -171,7 +171,7 @@ export function ProjectStatusActions({
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={() => {
-                    onUpdate({ status: 'killed', killedAt: new Date().toISOString() } as Partial<PrismProject>);
+                    onUpdate({ status: 'killed' });
                   }}
                 >
                   Discontinue
@@ -202,7 +202,7 @@ export function ProjectStatusActions({
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={() => {
-                    onUpdate({ status: 'killed', killedAt: new Date().toISOString() } as Partial<PrismProject>);
+                    onUpdate({ status: 'killed' });
                   }}
                 >
                   Discontinue
@@ -225,7 +225,7 @@ export function ProjectStatusActions({
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={() =>
-                    onUpdate({ status: 'completed', completedAt: new Date().toISOString() } as Partial<PrismProject>)
+                    onUpdate({ status: 'completed' })
                   }
                 >
                   Mark Complete
@@ -242,7 +242,7 @@ export function ProjectStatusActions({
           size="sm"
           disabled={restoreExpired}
           title={restoreExpired ? 'Restore window expired' : undefined}
-          onClick={() => onUpdate({ status: 'active', killedAt: undefined } as Partial<PrismProject>)}
+          onClick={() => onUpdate({ status: 'active' })}
         >
           Restore
         </Button>

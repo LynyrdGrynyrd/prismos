@@ -52,6 +52,30 @@ describe('settleProject', () => {
     expect(settled.gateNumber).toBe(5);
   });
 
+  it('records when a project is killed, and clears it on restore', () => {
+    const killed = settleProject({ ...before, status: 'killed' }, before, NOW);
+    expect(killed.killedAt).toBe(NOW);
+
+    const restored = settleProject({ ...killed, status: 'active' }, killed, '2026-12-10T00:00:00.000Z');
+    expect(restored.killedAt).toBeUndefined();
+  });
+
+  it('records when a project is completed, and clears it on reopen', () => {
+    const completed = settleProject({ ...before, status: 'completed' }, before, NOW);
+    expect(completed.completedAt).toBe(NOW);
+    expect(completed.killedAt).toBeUndefined();
+
+    const reopened = settleProject({ ...completed, status: 'active' }, completed, '2026-12-10T00:00:00.000Z');
+    expect(reopened.completedAt).toBeUndefined();
+  });
+
+  it('keeps status dates when the status is unchanged', () => {
+    const killed = { ...before, status: 'killed' as const, killedAt: '2026-11-01T00:00:00.000Z' };
+    const settled = settleProject({ ...killed, name: 'Renamed' }, killed, NOW);
+
+    expect(settled.killedAt).toBe('2026-11-01T00:00:00.000Z');
+  });
+
   it('re-derives financials for the resulting gate', () => {
     const settled = settleProject({ ...before, stage: 'discovery' }, before, NOW);
 
