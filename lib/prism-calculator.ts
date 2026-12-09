@@ -476,6 +476,40 @@ export function calculateImpact(criterionScore: number, criterionWeight: number)
   return (criterionScore - 5) * criterionWeight;
 }
 
+export interface CriterionImpact {
+  id: string;
+  name: string;
+  score: number;
+  weight: number;
+  impact: number;
+}
+
+/**
+ * Every criterion's impact, highest first, with the biggest strengths (all
+ * criteria tied at the top positive impact) and biggest weaknesses (tied at the
+ * bottom negative impact). An unscored criterion counts as 0. Impact is rounded
+ * to 2 places, so near-equal impacts tie as they read.
+ *
+ * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4). Figure 2.
+ */
+export function rankCriteriaByImpact(mainScores: Record<string, number>): {
+  rows: CriterionImpact[];
+  strengths: CriterionImpact[];
+  weaknesses: CriterionImpact[];
+} {
+  const rows = PRISM_CRITERIA.map((c) => {
+    const score = mainScores[c.id] ?? 0;
+    return { id: c.id, name: c.name, score, weight: c.weight, impact: Number(calculateImpact(score, c.weight).toFixed(2)) };
+  }).sort((a, b) => b.impact - a.impact);
+  const top = rows[0]?.impact ?? 0;
+  const bottom = rows.at(-1)?.impact ?? 0;
+  return {
+    rows,
+    strengths: top > 0 ? rows.filter((r) => r.impact === top) : [],
+    weaknesses: bottom < 0 ? rows.filter((r) => r.impact === bottom) : [],
+  };
+}
+
 // ---------------------------------------------------------------------------
 // 7. calculateAllPrism
 // ---------------------------------------------------------------------------

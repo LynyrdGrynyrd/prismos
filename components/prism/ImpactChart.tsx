@@ -16,8 +16,7 @@ import {
 } from 'recharts';
 import { Card, CardContent } from '@/components/ui/card';
 import { ChartFrame } from '@/components/shared/ChartFrame';
-import { calculateImpact } from '@/lib/prism-calculator';
-import { PRISM_CRITERIA } from '@/types/prism-criteria';
+import { rankCriteriaByImpact } from '@/lib/prism-calculator';
 import type { PrismCalculations } from '@/types/prism-evaluation';
 
 const AND = new Intl.ListFormat('en', { type: 'conjunction' });
@@ -44,7 +43,7 @@ export interface ImpactChartProps {
 /**
  * Strengths/weaknesses diverging bar chart — Cooper's Figure 2 concept.
  *
- * Impact = (criterion score − 5) × weight, from calculateImpact(). Bars right of
+ * Impact = (criterion score − 5) × weight, from rankCriteriaByImpact(). Bars right of
  * zero raise the PRISM score, bars left of it lower it. Sorted by impact. The
  * title names the biggest strength and weakness; only those bars carry color.
  *
@@ -52,20 +51,12 @@ export interface ImpactChartProps {
  */
 export const ImpactChart = memo(function ImpactChart({ calculations }: ImpactChartProps) {
   const { data, title, domain } = useMemo(() => {
-    const rows = PRISM_CRITERIA.map((c) => {
-      const score = calculations.mainScores[c.id] ?? 0;
-      return {
-        name: c.name,
-        score,
-        weight: c.weight,
-        impact: Number(calculateImpact(score, c.weight).toFixed(2)),
-      };
-    }).sort((a, b) => b.impact - a.impact);
-
+    const ranked = rankCriteriaByImpact(calculations.mainScores);
+    const rows = ranked.rows;
+    const strengths = ranked.strengths.map((r) => r.name);
+    const weaknesses = ranked.weaknesses.map((r) => r.name);
     const top = rows[0]?.impact ?? 0;
     const bottom = rows.at(-1)?.impact ?? 0;
-    const strengths = top > 0 ? rows.filter((r) => r.impact === top).map((r) => r.name) : [];
-    const weaknesses = bottom < 0 ? rows.filter((r) => r.impact === bottom).map((r) => r.name) : [];
     const named = new Set([...strengths, ...weaknesses]);
 
     // Room past the longest bar on each side for its value label.

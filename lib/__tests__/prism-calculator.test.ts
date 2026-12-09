@@ -17,6 +17,7 @@ import {
   calculatePs,
   calculateGroupStats,
   calculateImpact,
+  rankCriteriaByImpact,
   calculateAllPrism,
   assertWeightIntegrity,
 } from '../prism-calculator';
@@ -615,6 +616,39 @@ describe('calculateImpact', () => {
   it('returns maximum positive impact at score 10 with highest weight criterion (PA weight=2.8)', () => {
     // (10 - 5) × 2.8 = 14.0
     expect(calculateImpact(10, 2.8)).toBeCloseTo(14.0, 5);
+  });
+});
+
+describe('rankCriteriaByImpact', () => {
+  const neutral = Object.fromEntries(PRISM_CRITERIA.map((c) => [c.id, 5]));
+  const names = (rows: { id: string }[]) => rows.map((r) => r.id);
+
+  it('sorts by impact and names the biggest strength and weakness', () => {
+    // PA (8 - 5) × 2.8 = 8.4; MA (3 - 5) × 1.8 = -3.6
+    const { rows, strengths, weaknesses } = rankCriteriaByImpact({ ...neutral, PA: 8, MA: 3 });
+    expect(rows).toHaveLength(PRISM_CRITERIA.length);
+    expect(rows[0]).toMatchObject({ id: 'PA', impact: 8.4 });
+    expect(rows.at(-1)).toMatchObject({ id: 'MA', impact: -3.6 });
+    expect(names(strengths)).toEqual(['PA']);
+    expect(names(weaknesses)).toEqual(['MA']);
+  });
+
+  it('names every criterion tied at the top', () => {
+    // LMS and LTS share weight 1.4: (7 - 5) × 1.4 = 2.8 each
+    expect(names(rankCriteriaByImpact({ ...neutral, LMS: 7, LTS: 7 }).strengths)).toEqual(['LMS', 'LTS']);
+  });
+
+  it('has no strengths or weaknesses when every criterion sits at 5', () => {
+    const { strengths, weaknesses } = rankCriteriaByImpact(neutral);
+    expect(strengths).toEqual([]);
+    expect(weaknesses).toEqual([]);
+  });
+
+  it('counts an unscored criterion as 0', () => {
+    // All 0: impact = -5 × weight, lowest for PA (-14)
+    const { strengths, weaknesses } = rankCriteriaByImpact({});
+    expect(strengths).toEqual([]);
+    expect(names(weaknesses)).toEqual(['PA']);
   });
 });
 
