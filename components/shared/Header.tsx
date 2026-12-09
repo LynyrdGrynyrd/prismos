@@ -7,6 +7,8 @@ import { useTheme } from 'next-themes';
 import { Button } from '@/components/ui/button';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { Separator } from '@/components/ui/separator';
+import { useStore } from '@/store';
+import { getFrameworkById } from '@/data/methodology-frameworks';
 
 /** Map route segments to human-readable breadcrumb labels. */
 const BREADCRUMB_LABELS: Record<string, string> = {
@@ -15,12 +17,27 @@ const BREADCRUMB_LABELS: Record<string, string> = {
   portfolio: 'Portfolio',
   methodology: 'Methodology',
   settings: 'Settings',
-  projects: 'Projects',
+  ideas: 'Ideas',
+  scenarios: 'Scenarios',
+  prism: 'PRISM',
+  financials: 'Financials',
+  auth: 'Account',
+  'mfa-setup': 'Two-factor setup',
 };
+
+/** Segments that have no page of their own, so their crumb is not a link. */
+const NOT_PAGES = new Set(['auth']);
 
 function Breadcrumbs() {
   const pathname = usePathname();
   const segments = pathname.split('/').filter(Boolean);
+  const projectName = useStore((s) =>
+    segments[0] === 'pipeline' && segments[1]
+      ? s.prismProjects.find((p) => p.id === segments[1])?.name
+      : undefined,
+  );
+  const frameworkName =
+    segments[0] === 'methodology' && segments[1] ? getFrameworkById(segments[1])?.shortName : undefined;
 
   if (segments.length === 0) return null;
 
@@ -31,14 +48,22 @@ function Breadcrumbs() {
       </Link>
       {segments.map((segment, index) => {
         const href = '/' + segments.slice(0, index + 1).join('/');
-        const label = BREADCRUMB_LABELS[segment] ?? segment;
+        // The second segment of a project or framework route is an id: show its name.
+        const label =
+          (index === 1 ? (projectName ?? frameworkName) : undefined) ??
+          BREADCRUMB_LABELS[segment] ??
+          segment;
         const isLast = index === segments.length - 1;
 
         return (
           <span key={href} className="flex items-center gap-1.5">
             <span className="text-muted-foreground/50">/</span>
             {isLast ? (
-              <span className="text-foreground font-medium">{label}</span>
+              <span className="text-foreground font-medium" aria-current="page">
+                {label}
+              </span>
+            ) : NOT_PAGES.has(segment) ? (
+              <span>{label}</span>
             ) : (
               <Link href={href} className="hover:text-foreground transition-colors">
                 {label}
