@@ -173,11 +173,11 @@ This spec covers the 2026-12-09 UI review findings that no other spec owns, the 
 - Tier: 1
 - Source: UI K7 (medium).
 - Today: Halogen-Free FR PA6 (data/demo-materials.ts:197-323) embeds Gate 3 and Gate 4 decisions (:248-292), but demo sets carry only projects, ideas and a portfolio (data/demo-sets.ts:12-18) and seeding writes only those (store/prism-project-slice.ts:99-112), so the page says "No gate reviews recorded yet" (GateReviewHistory.tsx:213); it has no canvas, so it warns "Gate 4 needs: Target market, Value proposition, …" (ProjectCanvas.tsx:162; requirements in components/prism/canvas-validation.ts:37-60).
-- Change: `DemoSet` gains `gateReviews`; the materials set gets the flagship's Gate 3 and Gate 4 reviews (the embedded dates, decisions and notes; attendees from its team; that gate's `DEFAULT_GATE_DELIVERABLES` done; rationale of 20+ characters) in the one gate-decision model G- keeps; if G-'s Conditional Go lands first, Gate 4 is a Conditional Go with one met condition (plant trial on the customer tool). Every materials project at Gate 2 or later gets the canvas fields its gate and variant require (fictional text, no real company or product). First-visit seeding and Load demo write the reviews. The Robo-Picker fixture is untouched.
+- Change: G-01 converts the embedded decisions into gate reviews and ships the demo sets with them, and G-10 makes the flagship's Gate 4 a Conditional Go with an open spec-approval condition. This item adds what those leave out: attendees from the team, that gate's `DEFAULT_GATE_DELIVERABLES` done and a rationale of 20+ characters on the flagship's two reviews. Every materials project at Gate 2 or later gets the canvas fields its gate and variant require (fictional text, no real company or product). First-visit seeding and Load demo write the reviews. The Robo-Picker fixture is untouched.
 - Data: no schema change; seeded records in the gate-review store (`prismos-gate-reviews`, lib/dal-client.ts:46); they reach JSON export only once X- adds gate reviews to it (pre-launch F11); DB seed unchanged.
 - UI: two reviews and "Brief complete" on the flagship.
 - Checks: `composition/demo/__tests__/demo-sets.test.ts`: every materials project at Gate 2+ passes `getCanvasCompletionStatus` (fails) and the flagship has ≥ 2 reviews that parse with the review schema (fails); e2e demo-data: the flagship page has neither "No gate reviews recorded yet" nor "needs:" (fails).
-- Depends on: G- (single gate-decision model, SM-17; Conditional Go optional), X- (replace path and export).
+- Depends on: G-01 (one gate-decision model and the demo reviews), G-10 (Conditional Go, optional), X- (replace path and export).
 - Effort: M
 
 ### U-17. Print the dashboard without screen chrome
@@ -302,7 +302,7 @@ This spec covers the 2026-12-09 UI review findings that no other spec owns, the 
 - Effort: S
 
 ### U-28. Status colors agree; badges readable in dark
-- Tier: 2
+- Tier: 1 (U-26 depends on it)
 - Source: PLAN Open issues (7A: badge vs chart colors); UI D12 (low).
 - Today: two copies of `STATUS_TONE_MAP` (ProjectGridView.tsx:69-75, ProjectDetailView.tsx:74-80) make Active green, On hold gray and Red flag amber, while the map paints Active gray, On hold amber and Red flag red (PortfolioBubbleChart.tsx:53-60); budget badges are `bg-red-100` and `bg-blue-100` with no dark variant (BudgetVarianceCard.tsx:37, :45).
 - Change: one `PROJECT_STATUS_TONE` in `modules/projects/ui`: active neutral, on-hold warning, red-flag danger, killed neutral, completed success; the map derives its fill from it (warning to `--viz-warning`, danger to `--viz-critical`, else `--viz-context`); budget badges take StatusBadge's dark classes (over rose, under slate) and keep their trend icons.
@@ -324,7 +324,7 @@ This spec covers the 2026-12-09 UI review findings that no other spec owns, the 
 - Effort: M
 
 ### U-30. One format for empty values and numbers
-- Tier: 2
+- Tier: 1 (U-12 and U-21 depend on it)
 - Source: UI D14, P2 (low).
 - Today: empty values show "--" (ProjectGridView.tsx:306, :309, :324, :328; ProjectDetailView.tsx:790), "None" (PortfolioReview.tsx:108, :113) or "—"; ScenarioProjectList builds "$-0.8M ECV" by hand (ScenarioProjectList.tsx:146-150); `tabular-nums` on the whole review `tbody` spaces hyphens in names ("PCR- -Ready") (PortfolioReview.tsx:100).
 - Change: `NO_VALUE = '—'` in `shared/lib/format-utils.ts` for every empty value; ScenarioProjectList uses `formatCurrencyShort` ("-$0.8M"); `tabular-nums` only on the numeric cells (#, ECV, Remaining, PI).
