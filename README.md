@@ -48,7 +48,7 @@ One click. Free tier. No configuration needed.
 | State | Zustand 5 + Immer |
 | UI | shadcn/ui + Tailwind CSS 3 |
 | Charts | Recharts 3 |
-| Validation | Zod 3 |
+| Validation | Zod 4 |
 | Testing | Vitest + React Testing Library + vitest-axe |
 | Persistence (default) | localStorage (zero-infrastructure) |
 | Persistence (opt-in) | Drizzle ORM + libsql / SQLite (Phase 4) |

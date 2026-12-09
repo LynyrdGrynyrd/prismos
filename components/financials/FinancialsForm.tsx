@@ -31,20 +31,22 @@ import type { ProjectFinancials } from '@/types/prism-project';
 // ---------------------------------------------------------------------------
 
 const FinancialsFormSchema = z.object({
-  devCost: z.coerce.number().min(0, 'Must be >= 0'),
-  commercializationCost: z.coerce.number().min(0, 'Must be >= 0'),
-  validationCost: z.coerce.number().min(0, 'Must be >= 0'),
-  feasibilityCost: z.coerce.number().min(0, 'Must be >= 0'),
-  discountRate: z.coerce.number().min(0, 'Must be >= 0').max(1, 'Must be <= 1'),
-  probabilityDevelopmentSuccess: z.coerce.number().min(0).max(1, 'Must be 0-1'),
-  probabilityValidationSuccess: z.coerce.number().min(0).max(1, 'Must be 0-1'),
-  probabilityCommercialSuccess: z.coerce.number().min(0).max(1, 'Must be 0-1'),
-  probabilityFeasibilitySuccess: z.coerce.number().min(0).max(1, 'Must be 0-1'),
-  resourcesRemaining: z.coerce.number().min(0, 'Must be >= 0'),
+  devCost: z.coerce.number<string | number>().min(0, 'Must be >= 0'),
+  commercializationCost: z.coerce.number<string | number>().min(0, 'Must be >= 0'),
+  validationCost: z.coerce.number<string | number>().min(0, 'Must be >= 0'),
+  feasibilityCost: z.coerce.number<string | number>().min(0, 'Must be >= 0'),
+  discountRate: z.coerce.number<string | number>().min(0, 'Must be >= 0').max(1, 'Must be <= 1'),
+  probabilityDevelopmentSuccess: z.coerce.number<string | number>().min(0).max(1, 'Must be 0-1'),
+  probabilityValidationSuccess: z.coerce.number<string | number>().min(0).max(1, 'Must be 0-1'),
+  probabilityCommercialSuccess: z.coerce.number<string | number>().min(0).max(1, 'Must be 0-1'),
+  probabilityFeasibilitySuccess: z.coerce.number<string | number>().min(0).max(1, 'Must be 0-1'),
+  resourcesRemaining: z.coerce.number<string | number>().min(0, 'Must be >= 0'),
   resourcesRemainingUnit: z.enum(['dollars', 'person-days']),
 });
 
-type FinancialsFormValues = z.infer<typeof FinancialsFormSchema>;
+// Inputs arrive as raw form values; z.coerce turns them into numbers.
+type FinancialsFormInput = z.input<typeof FinancialsFormSchema>;
+type FinancialsFormValues = z.output<typeof FinancialsFormSchema>;
 
 // ---------------------------------------------------------------------------
 // Props
@@ -71,7 +73,7 @@ export const FinancialsForm = memo(function FinancialsForm({
   financials,
   onUpdate,
 }: FinancialsFormProps) {
-  const form = useForm<FinancialsFormValues>({
+  const form = useForm<FinancialsFormInput, unknown, FinancialsFormValues>({
     resolver: zodResolver(FinancialsFormSchema),
     defaultValues: {
       devCost: financials.devCost,

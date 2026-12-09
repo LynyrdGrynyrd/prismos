@@ -460,7 +460,7 @@ export const PrismProjectSchema = z.object({
   /** ISO date string (YYYY-MM-DD) for the actual launch date. Set after project launches. */
   actualLaunchDate: z.string().optional(),
   /** Map of gate number (string key) to projected gate date (ISO date string). */
-  projectedGateDates: z.record(z.string()).optional(),
+  projectedGateDates: z.record(z.string(), z.string()).optional(),
   /** Whether the portfolio hit rate target was met for this project. */
   hitRateMet: z.boolean().optional(),
   /** Whether the post-launch review has been completed. */

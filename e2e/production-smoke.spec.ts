@@ -27,6 +27,12 @@ test.describe('Production smoke', () => {
     });
   }
 
+  test('methodology formulas render with KaTeX', async ({ page }) => {
+    await page.goto('/methodology/ecv-standard');
+    await expect(page.locator('.katex').first()).toBeVisible();
+    await expect(page.locator('.katex-error')).toHaveCount(0);
+  });
+
   test('dashboard renders interactive content', async ({ page }) => {
     await page.goto('/dashboard');
     await expect(page.getByRole('button').first()).toBeVisible();

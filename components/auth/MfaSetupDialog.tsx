@@ -41,9 +41,11 @@ export function MfaSetupDialog({ open, onOpenChange }: MfaSetupDialogProps) {
     setLoading(true);
     try {
       const result = await authClient.twoFactor.enable({ password: '' });
-      if (result?.data?.totpURI) {
+      if (result?.data?.method === 'totp') {
         setTotpUri(result.data.totpURI);
         setStep('verify');
+      } else {
+        toast.error(result?.error?.message ?? 'Failed to enable 2FA');
       }
     } catch {
       toast.error('Failed to enable 2FA');

@@ -30,7 +30,7 @@ PrismOS is a Next.js 15 App Router application implementing Cooper's PRISM, ECV,
 | Charts | Recharts 3 (all charts) | visx deferred to Phase 3 for advanced zoom/pan |
 | URL State | nuqs | Filter state in URL for bookmark/share |
 | Tour | driver.js (NOT shepherd.js — AGPL license conflict) | Opt-in guided tour, not auto-launch |
-| Validation | Zod 3.x | NOT v4 — breaking API changes; stay on v3 |
+| Validation | Zod 4 | Moved off 3.x because 3.x has an unfixed high-severity advisory |
 | Forms | React Hook Form + @hookform/resolvers | Standard across all forms |
 | Icons | Lucide React | Only icon library |
 | Notifications | Sonner | Toast notifications |

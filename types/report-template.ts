@@ -25,7 +25,7 @@ export const GeneratedReportSchema = z.object({
   generatedAt: z.string(),
   generatedBy: z.string(),
   sections: z.array(ReportSectionSchema),
-  snapshotData: z.record(z.unknown()).optional(),
+  snapshotData: z.record(z.string(), z.unknown()).optional(),
   createdAt: z.string(),
 });
 
