@@ -1,0 +1,84 @@
+'use client';
+
+import { useState } from 'react';
+import { AlertCircle, CheckCircle2, Plus } from 'lucide-react';
+import { Button } from '@/shared/ui/button';
+import { Badge } from '@/shared/ui/badge';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/shared/ui/dialog';
+import { useStore } from '@/composition/store';
+import { getCanvasCompletionStatus } from '@/modules/prism/ui/canvas-validation';
+import { GateReviewHistory } from './GateReviewHistory';
+import { GateReviewForm } from './GateReviewForm';
+
+export function GateReviewsSection({
+  projectId,
+  gateNumber,
+}: {
+  projectId: string;
+  gateNumber: number;
+}) {
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const project = useStore((s) => s.prismProjects.find((p) => p.id === projectId));
+  const canvasStatus = project ? getCanvasCompletionStatus(project, gateNumber) : null;
+  const showCanvasIncompleteBadge =
+    canvasStatus?.scope === 'commercial-full' && !canvasStatus.complete;
+  const showCanvasCompleteBadge =
+    canvasStatus?.scope === 'commercial-full' && canvasStatus.complete;
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+            Gate Reviews
+          </h2>
+          {showCanvasIncompleteBadge && canvasStatus && (
+            <Badge
+              variant="outline"
+              role="status"
+              className="border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+            >
+              <AlertCircle aria-hidden className="mr-1 h-3 w-3" />
+              Brief incomplete ({canvasStatus.filled}/{canvasStatus.total})
+            </Badge>
+          )}
+          {showCanvasCompleteBadge && (
+            <Badge
+              variant="outline"
+              role="status"
+              className="border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+            >
+              <CheckCircle2 aria-hidden className="mr-1 h-3 w-3" />
+              Brief complete
+            </Badge>
+          )}
+        </div>
+        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+          <DialogTrigger asChild>
+            <Button size="sm" variant="outline">
+              <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
+              New Review
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Gate {gateNumber} Review</DialogTitle>
+            </DialogHeader>
+            <GateReviewForm
+              projectId={projectId}
+              gateNumber={gateNumber}
+              onClose={() => setDialogOpen(false)}
+            />
+          </DialogContent>
+        </Dialog>
+      </div>
+      <GateReviewHistory projectId={projectId} />
+    </div>
+  );
+}
