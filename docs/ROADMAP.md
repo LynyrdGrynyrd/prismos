@@ -1,119 +1,234 @@
-# PrismOS Roadmap
+# PrismOS roadmap
 
-> Consolidated from research reports 15–19. Features ordered by phase, each with effort estimate (S = 1–3 days, M = 1–2 weeks, L = 1+ month) and source report.
+Updated 2026-12-09. Nothing below is built yet. Each item's evidence, change and checks are in its spec under `docs/specs/`; this page sets the order. It replaces the phase plan for v0.1 to v2.0, kept as history in [docs/plans/roadmap-phases-v0.1-v2.0.md](plans/roadmap-phases-v0.1-v2.0.md).
 
----
+| Spec | Ids | Items |
+|-|-|-|
+| [Platform](specs/platform.md): module move, types from schemas, data safety, deploy, DB mode | X- | 15 |
+| [Gates](specs/gates.md): one decision model, decisions that act, Conditional Go, gate monitor | G- | 16 |
+| [PRISM and AI](specs/prism-ai.md): the 7-of-7 rule, AI jury, audit trail, prompt pack | P- | 13 |
+| [Strategy](specs/strategy.md): objectives and key results, bucket shares, Value-Based Scorecard, AI-adoption track | S- | 12 |
+| [UX and showcase](specs/ux-showcase.md): keyboard, states, print, charts, case study, deploy checklist | U- | 35 |
 
-## Phase 1: Cooper Demo Polish — Current (v0.1.x)
+Architecture: [ADR 0001](architecture/adr-0001-modular-monolith.md) and its [module map](architecture/adr-0001-module-map.tsv). Findings behind the specs: [the 2026-12-09 review](architecture/review-2026-12-09/README.md).
 
-### Already Shipped
+## Tiers
 
-| Feature | Description |
-|-|-|
-| PRISM scoring engine | 7 criteria, 20 sub-factors, published Cooper weights. Discrete button groups (no sliders). Per-criterion accordion. |
-| Ps lookup table | 16-point calibration from Cooper (2025). Disclaimer required in UI. Linear fallback available. |
-| Gate-specific ECV | 5 formulas dispatched by `gateNumber`. Robo-Picker fixture as regression guard. |
-| Productivity Index | ECV / resourcesRemaining (remaining investment, not total). |
-| NPVI | New Product Vitality Index — % revenue from products launched in configurable lookback window. |
-| Portfolio bubble chart | ECV vs. PI scatter, Recharts ScatterChart, bubble size = resources remaining. Gray-first, amber accent. |
-| Strategic Buckets | Target vs. actual allocation by innovation type. Configurable targets in settings. |
-| Pipeline grid view | Sortable, filterable table: Stage, Innovation Type, Status, TRL, PRISM, Ps, ECV, PI. |
-| Project detail drawer | Summary, PRISM scoring, financials, cash flow, ECV formula reference, AI prompts tab. |
-| Ideas pipeline | Separate Kanban for pre-Stage-Gate ideas. |
-| Gate health metrics (lib) | `calculateGateHealth` in lib/portfolio-analytics.ts (kill rate, avg must-meet pass rate, gates-with-teeth flag). No dedicated dashboard component — surfaced via Phase2KpiCards + GateReviewForm. |
-| Methodology Hub | 8 Cooper framework pages + 4 complementary frameworks with formulas and citations. |
-| AI-PRISM prompt generation | LLM-ready prompts (PRISM eval, portfolio analysis, gate review) for copy-paste to any AI. |
-| Guided tour | driver.js 5-step opt-in tour. EmptyStateActions on first visit. |
-| Settings | Portfolio config, data management (export/import JSON + CSV), display (dark/light), about. |
-| Demo data | Cooper case study projects pre-loaded. |
-| PWA manifest + SEO | Offline-capable, Open Graph, Twitter card, Vercel Analytics. |
+| Tier | Scope | Items |
+|-|-|-|
+| 0 | The module move and what must follow it before feature work. No visible change. | 6 |
+| 1 | The public showcase in localStorage mode: numbers that must be right, data safety, gate decisions that act, the three showpieces (Conditional Go, AI jury, gate monitor), keyboard and layout, and the 7E package. | 50 |
+| 2 | Suite depth: objectives and key results, scorecards, the AI-adoption track, AI audit trail and prompt pack, gate checklists. | 31 |
+| 3 | DB mode made deployable: columns, auth flows, hardening, Docker. | 4 |
 
-### Quick Wins (Phase 1 completion) — Complete
+Sizes are relative (S, M, L), as each spec gives them. Every item's checks fail before its change and pass after it. A field added in tier 1 or 2 gets its DB column when it lands (X-03); columns for fields that exist today come with X-04.
 
-All 7 quick wins shipped as of 2026-04-25. Test coverage added in the same accuracy pass.
+## Tier 0: foundation
 
-| # | Feature | Status | Component(s) |
+In this order, with no feature work in between.
+
+| Id | Item | Size |
+|-|-|-|
+| [X-01](specs/platform.md) | Module move (ADR 0001) | L |
+| [X-02](specs/platform.md) | Types derived from Zod schemas; exactOptionalPropertyTypes on | L |
+| [X-03](specs/platform.md) | DAL entity recipe, DB codec and a column ratchet | M |
+| [U-19](specs/ux-showcase.md) | Split ProjectDetailView.tsx before feature work | M |
+| [P-13](specs/prism-ai.md) | Remove the pending-score buffer (PERF-4, PRISM half) | S |
+| [S-01](specs/strategy.md) | Create the `strategy` module and move the bucket and OKR code into it | M |
+
+## Tier 1: showcase
+
+Waves run in order; inside a wave, the order shown respects each item's dependencies.
+
+### Wave 1: research, data safety and numbers that must be right
+
+| Id | Item | Size |
+|-|-|-|
+| [P-12](specs/prism-ai.md) | Research docs: report 30, corrections to reports 14 and 19, wiki updates | M |
+| [X-14](specs/platform.md) | Darker destructive token | S |
+| [X-10](specs/platform.md) | Public demo runtime config: auth flag, headers, Zod jitless, auth pages | M |
+| [X-09](specs/platform.md) | Import limit, complete export, CSV byte-order mark and round trip | M |
+| [X-08](specs/platform.md) | One replace-all path with confirm and rollback | M |
+| [X-12](specs/platform.md) | Startup: static headers outside the hydration gate, auth and demo code on demand | M |
+| [P-02](specs/prism-ai.md) | No PRISM score or Ps until 7 of 7 criteria are scored | L |
+| [P-01](specs/prism-ai.md) | Weighted-impact strengths on every surface | S |
+| [P-08](specs/prism-ai.md) | One Ps disclaimer and two named Ps | S |
+| [S-02](specs/strategy.md) | Strategic bucket "actual" becomes the share of resources remaining | M |
+| [S-05](specs/strategy.md) | Objectives cleared on Start Fresh and Clear All (part a) | S |
+| [G-14](specs/gates.md) | MRL-lags-TRL flag | S |
+| [G-15](specs/gates.md) | Customer qualification: check marks only for steps reached (SM-11) | S |
+| [U-20](specs/ux-showcase.md) | Project sub-navigation | M |
+| [U-28](specs/ux-showcase.md) | Status colors agree; badges readable in dark | S |
+| [U-30](specs/ux-showcase.md) | One format for empty values and numbers | S |
+
+### Wave 2: gate decisions act
+
+| Id | Item | Size |
+|-|-|-|
+| [G-02](specs/gates.md) | Variant-aware stage-to-gate mapping (SM-08, SM-13, SM-15) | M |
+| [G-01](specs/gates.md) | One gate-decision model, with a snapshot at every decision | L |
+| [G-03](specs/gates.md) | Gate decisions act on the project (SM-01) | L |
+| [G-04](specs/gates.md) | Guard stage moves (SM-02, SM-03) | M |
+| [G-05](specs/gates.md) | Mark Complete at launch only, and a restore window that holds (SM-04, SM-09) | S |
+| [G-06](specs/gates.md) | Post-launch review writes the launch date and can close the project (SM-05, SM-10, SM-16) | M |
+
+### Wave 3: showpieces
+
+| Id | Item | Size |
+|-|-|-|
+| [G-10](specs/gates.md) | Conditional Go | M |
+| [G-16](specs/gates.md) | One-pager decision boxes once decisions act | M |
+| [P-03](specs/prism-ai.md) | AI jury (CORE): one vote per model, consensus of the agreeing models, team-vs-AI gap | L |
+| [P-07](specs/prism-ai.md) | 65-point gate line and one cut-off in the prompt | S |
+| [G-11](specs/gates.md) | Gate monitor | L |
+
+### Wave 4: keyboard, layout and charts
+
+| Id | Item | Size |
+|-|-|-|
+| [P-10](specs/prism-ai.md) | Scoring buttons: one tab stop, arrow keys, readable anchors | M |
+| [U-01](specs/ux-showcase.md) | Visible sidebar focus in the light theme | S |
+| [U-02](specs/ux-showcase.md) | Sort the pipeline table by keyboard | S |
+| [U-03](specs/ux-showcase.md) | Add Project: focus comes back, the new project opens | S |
+| [U-04](specs/ux-showcase.md) | Edit mode: focus where the user works, one render to open | S |
+| [U-05](specs/ux-showcase.md) | Name every control in edit mode | S |
+| [U-06](specs/ux-showcase.md) | Gate review errors readable in dark | S |
+| [U-08](specs/ux-showcase.md) | Name the focusable charts | S |
+| [U-10](specs/ux-showcase.md) | Reflow at 320, 375 and 768 px | M |
+| [U-12](specs/ux-showcase.md) | Empty portfolio states say so | M |
+| [U-21](specs/ux-showcase.md) | KPI cards: one card, aligned values, status with an icon | M |
+| [U-31](specs/ux-showcase.md) | Small charts without Recharts | L |
+| [U-26](specs/ux-showcase.md) | Portfolio Map: one name, status you can read, labels that don't collide, clicks that land | M |
+| [U-32](specs/ux-showcase.md) | Monte Carlo: instant tab, one render per run | M |
+
+### Wave 5: package and deploy (7E)
+
+| Id | Item | Size |
+|-|-|-|
+| [U-15](specs/ux-showcase.md) | Copy: trademark, framework count, score range | S |
+| [U-16](specs/ux-showcase.md) | The flagship demo project shows its gate history and a complete brief | M |
+| [U-33](specs/ux-showcase.md) | Case-study page | M |
+| [U-18](specs/ux-showcase.md) | One slim first-visit strip on the dashboard | M |
+| [U-17](specs/ux-showcase.md) | Print the dashboard without screen chrome | S |
+| [U-14](specs/ux-showcase.md) | The guided tour describes the screens that exist | S |
+| [U-34](specs/ux-showcase.md) | Two-minute walkthrough script | S |
+| [X-11](specs/platform.md) | Public demo build and hosting: errors, images, licences, indexing, hygiene, start | M |
+| [U-35](specs/ux-showcase.md) | Deploy-ready localStorage build checklist | S |
+
+Deploy follows wave 5, with the owner's sign-off.
+
+## Tier 2: suite depth
+
+The order inside each group follows the dependencies; S-05 part b lands with S-04.
+
+### Strategy
+
+| Id | Item | Size |
+|-|-|-|
+| [S-04](specs/strategy.md) | Objectives and key results become their own records | L |
+| [S-06](specs/strategy.md) | Strategy page: create, edit and delete objectives and key results; bucket targets | L |
+| [S-07](specs/strategy.md) | Link projects to key results | M |
+| [S-08](specs/strategy.md) | OKR coverage and end-market cards on /portfolio and in the review pack | M |
+| [S-03](specs/strategy.md) | Remove the bucket color field and the settings swatch | S |
+| [S-10](specs/strategy.md) | A 0-10 range in the shared score control | S |
+| [S-09](specs/strategy.md) | Value-Based Scorecard (Cooper and Sommer, 2023) | L |
+| [S-12](specs/strategy.md) | AI-adoption track: RAPID as a track and a process variant | L |
+| [S-11](specs/strategy.md) | SPARK scorecard for AI-adoption projects | M |
+
+### PRISM and AI
+
+| Id | Item | Size |
+|-|-|-|
+| [P-05](specs/prism-ai.md) | AI audit trail: model, prompt version, input snapshot; the AI never votes | M |
+| [P-04](specs/prism-ai.md) | AI-PRISM-style output: factor SDs, bear case, risk register, next steps | M |
+| [P-06](specs/prism-ai.md) | Stage 1 prompt pack with a team review between steps | M |
+| [P-09](specs/prism-ai.md) | Ps model documentation: the 2026 gap and provenance, with no code change | S |
+| [P-11](specs/prism-ai.md) | Methodology calculator reuses the scoring controls | M |
+
+### Gates
+
+| Id | Item | Size |
+|-|-|-|
+| [G-07](specs/gates.md) | Deleting a project cleans its reviews and idea link (SM-07, SM-12) | S |
+| [G-08](specs/gates.md) | On-time gate rate per gate (SM-14) | S |
+| [G-09](specs/gates.md) | Monte Carlo summary goes stale after a gate move (SM-06) | S |
+| [G-12](specs/gates.md) | Supply and vulnerability gate check (C5) | M |
+| [G-13](specs/gates.md) | Eco-design gate checklist and LCA status (C6) | M |
+
+### UX
+
+| Id | Item | Size |
+|-|-|-|
+| [U-22](specs/ux-showcase.md) | One section title and one page header | M |
+| [U-13](specs/ux-showcase.md) | One not-found view; no raw id while loading | S |
+| [U-23](specs/ux-showcase.md) | Cut copy that explains the system | S |
+| [U-07](specs/ux-showcase.md) | Input borders and the selected Settings tab | S |
+| [U-09](specs/ux-showcase.md) | Touch targets | S |
+| [U-11](specs/ux-showcase.md) | Text-only zoom to 200% | S |
+| [U-24](specs/ux-showcase.md) | Money inputs show formatted amounts | S |
+| [U-25](specs/ux-showcase.md) | ECV Two-Factor stays in Methodology | S |
+| [U-27](specs/ux-showcase.md) | Portfolio page: bucket labels and the roadmap on phones | S |
+| [U-29](specs/ux-showcase.md) | One brand mark; amber as accent in dark | M |
+
+### Platform
+
+| Id | Item | Size |
+|-|-|-|
+| [X-13](specs/platform.md) | Delete unused code after a zero-caller proof | S |
+| [X-15](specs/platform.md) | Hygiene: Vitest config, Node engines, calendar dates | S |
+
+## Tier 3: DB mode
+
+| Id | Item | Size |
+|-|-|-|
+| [X-04](specs/platform.md) | DB mode: columns for the 39 existing fields | L |
+| [X-05](specs/platform.md) | Auth flows: MFA enable, TOTP sign-in, sign-up, invites | L |
+| [X-06](specs/platform.md) | DB-mode hardening: first account, write bodies, redirect, rate limit, auth URL | M |
+| [X-07](specs/platform.md) | A working Docker image, health check and backups | M |
+
+## Wrong numbers the app shows today
+
+Found while writing the specs and reproduced on the demo data. Tier 1 fixes each one.
+
+| What a user sees | Cause | Fixed by |
+|-|-|-|
+| An AI rater changes the project's own PRISM score and Ps: one human at 8 plus one AI at 4 turns 80.0 and 75.1% into 60.0 and 48.9%. | `calculateAllPrism` averages every rater. | P-03 |
+| One scored sub-factor stores a PRISM total of 10.08 and Ps of 11%. | Missing sub-factors count as 0. | P-02 |
+| A project imported from CSV loses its expected revenue: the template's Gate 3 project shows ECV −$2.6M. | Import stores no cash flows, and PV is re-derived from them as 0. | X-09 |
+| The Radical bucket shows a −4% share, and the bucket title reads "Adjacent Is 26 Points Over Target". | Shares are computed from ECV, which can be negative. | S-02 |
+| A gate review recorded in the app never reaches gate health or the ECV series, and the flagship shows "No gate reviews recorded yet". | Two gate-decision models. | G-01 |
+| Recording a Kill leaves the project active at its stage. | A decision is stored but changes nothing. | G-03 |
+
+## Owner decisions on the specs' questions
+
+The owner accepted every default on 2026-12-09.
+
+| # | Question | Decision | Item |
 |-|-|-|-|
-| 1 | Pipeline gridlock alert | **Shipped** — `Phase2KpiCards` "Pipeline Health" card, threshold-aware tone (ok/warning/critical) | `components/dashboard/Phase2KpiCards.tsx`, `lib/gridlock.ts` |
-| 2 | Kill rate metric | **Shipped** — KPI card with Cooper benchmark hint (30-50% healthy) | `components/dashboard/Phase2KpiCards.tsx`, `lib/rd-metrics.ts` (`calculateKillRate`) |
-| 3 | Hit rate metric | **Shipped** — KPI card; em-dash when no post-launch reviews | `components/dashboard/Phase2KpiCards.tsx`, `lib/rd-metrics.ts` (`calculateHitRate`), `lib/value-realization.ts` |
-| 4 | Portfolio-on-a-Page table | **Shipped** — Pipeline-page view: projects as rows, stages as columns, killed projects under "Discontinued" sub-header | `components/pipeline/PortfolioOnAPageView.tsx` |
-| 5 | Fuzzy Pay-Off calculator | **Shipped** — Methodology Hub "Try it" calculator (pessimistic/most-likely/optimistic NPV → ROV) | `components/methodology/calculators/FuzzyPayoffCalculator.tsx` |
-| 6 | Stage-gated canvas fields | **Shipped 2026-04-25 (B-1 + B-1.5)** — all 4 variants supported (Full / Lite / XPress / TD). Per-field warnings on `ProjectCanvas`, pre-decision banner on `GateReviewForm`, ambient badge on `ProjectDetailView`. Variant gate tables are PrismOS interpretations of Cooper's compression scheme (not Cooper-published per-variant tables). | `components/prism/canvas-validation.ts`, `components/prism/ProjectCanvas.tsx` |
-| 7 | On-time gate rate | **Shipped** — KPI card; em-dash when insufficient gate-date data; tone bands (>60% emerald, 40-60% amber, <40% rose) | `components/dashboard/Phase2KpiCards.tsx`, `lib/rd-metrics.ts` (`calculateOnTimeGateRate`) |
+| 1 | Model order: the project record embeds a PRISM evaluation and a gate decision. | Move those record schemas into `projects`; ADR order unchanged. | X-01 |
+| 2 | Gate numbering: does `gateNumber` mean the last gate passed? | Yes. Lite holds Gates 1, 3 and 5, XPress Gates 1 and 3. Stored demo gates stay. | G-02, G-03 |
+| 3 | May five small charts leave Recharts for plain SVG, changing the AGENTS.md chart rule? | Yes: funnel, innovation mix, scenario bars, Portfolio Map, Monte Carlo histogram. | U-31, U-32 |
+| 4 | Does a post-launch review complete the project? | Only a Final review. | G-06 |
+| 5 | Demo additions: two Conditional Go conditions and plan values on one gate snapshot. | Yes; no stage or gate changes. | G-10, G-11 |
+| 6 | Ship the flagship with a sample three-model AI jury? | Yes, named "Sample run (model)". | P-03 |
+| 7 | AI jury thresholds: agreement band 5 points, team gap flag 10 points. | Yes, as named PrismOS conventions. | P-03 |
+| 8 | Do on-hold projects count in a bucket's resource share? | No; the chart note counts them. | S-02 |
+| 9 | Add the R4 point (66.4, 59.0) to `DEFAULT_PS_MODEL`? | No. | P-09 |
+| 10 | Where objectives live. | A Strategy page in the sidebar, with bucket targets moved there. | S-06 |
+| 11 | Add an AI-adoption project to the default demo? | Yes. | S-12 |
+| 12 | Take ECV Two-Factor off the project financials? | Yes; it stays in Methodology. | U-25 |
+| 13 | One brand mark, and a light-navy primary in dark mode? | Yes; amber stays the accent. | U-29 |
+| 14 | CSV import of an exported CSV. | Refuse it and point to Import JSON. | X-09 |
+| 15 | Catch-up DB migrations for the 39 existing fields. | One per field, generated in one PR. | X-04 |
 
----
+## Decided (2026-12-09)
 
-## Phase 2: Portfolio Analytics (v0.2.x)
-
-> **Status (2026-04-25): Phase 2 — Complete.** All 7 batches shipped (B-1, B-1.5, B-2, B-3, B-4, B-5, B-6, B-7). Released as **v0.2.0**. See `CHANGELOG.md` + `RELEASE_NOTES.md`.
-
-| Feature | Description | Source | Effort |
-|-|-|-|-|
-| Time-to-market tracker | **Shipped (B-3, 2026-04-25)** — `lib/time-to-market.ts` + `TtmTimelineBar` (per-project, in `ProjectDetailView`) + Median TTM KPI on dashboard. Slippage callouts (early/late vs target). | R17 §1 | M |
-| Newness / Risk Matrix | **Shipped (B-3, 2026-04-25)** — `lib/newness-matrix.ts` + `components/portfolio/NewnessRiskMatrix.tsx` on the Portfolio page. 3×3 SVG grid, bubble size = resourcesRemaining, distribution legend. | R15 §Q1, §Medium #1 | M |
-| Budget variance tracking | **Shipped** — `actualCostByStage` vs `plannedCostByStage` per stage. `BudgetVarianceCard` with color+icon variance badge in `ProjectDetailView`. Lib: `lib/budget-variance.ts`. | R17 §1 | S |
-| R&D Intensity metric | R&D spend / revenue as a portfolio-level KPI. Benchmarkable against industry peers. Requires portfolio-level revenue input in settings. | R17 §1 | S |
-| Stage-gated canvas fields | **Shipped 2026-04-25 (B-1 + B-1.5)** — all 4 variants. See Phase 1 quick win #6. | R18 §4 | M |
-| Gate review formal workflow | **Shipped (B-4, 2026-04-25)** — `GateReviewForm` + `GateReviewHistory`. Go/Kill/Hold/Recycle decisions, default per-gate deliverables checklist, attendees with per-person sign-off, rationale (min 20 chars), meeting minutes. History shows newest-first timeline with deliverables-progress + sign-off badges. **Deferred to B-4.5**: overdue-review detection (needs `scheduledDate` field — schema migration). | R15 §Q4 | M |
-| NPPM KPI dashboard panel | **Partially shipped (B-2, 2026-04-25)** — `Phase2KpiCards` now includes Pipeline Health, Kill Rate, Hit Rate, On-Time Gate Rate, Pipeline Balance, NPVI. **Deferred**: resource fit score (needs Phase 4 FTE infra) and trend sparklines (needs historical metric snapshots). | R15 §Medium #4 | M |
-| Product roadmap timeline | **Shipped (B-5, 2026-04-25)** — `components/portfolio/ProductRoadmapTimeline.tsx` SVG Gantt on Portfolio page. Bars: createdAt → actual/target launch, color-coded by innovationType (used as proxy until `strategicArena` exists). Quarter headers + tooltips. | R15 §Medium #2 | M |
-| Project Charter template | **Shipped (B-5, 2026-04-25)** — `ProjectCharterCard` on ProjectDetailView with 7 PDMA sections, debounced auto-save, "Download HTML" export via `lib/charter-export.ts` (XSS-safe). | R15 §Medium #3 | M |
-| RDP / NPM conversion metrics | McKinsey: RDP = new product sales / R&D spend. NPM = gross margin % / new product sales %. Both require portfolio-level financial inputs. | R17 §1 | S |
-
----
-
-> **Note:** Phases 4-5 are directional vision items. Detailed specifications and implementation prompts will be written when each phase begins. The feature lists below are aspirational, not committed.
-
-## Phase 3: Valuation Models (v0.3.x) — Shipped
-
-| Feature | Description | Source | Status |
-|-|-|-|-|
-| Fuzzy Pay-Off as full project valuation | FPOM tab in financial modeling view. Triangle viz, ROV, success factor, possibilistic mean, uncertainty flags. Persisted on `ProjectFinancials.fuzzyPayoff`. | R16 §4 | **Shipped** |
-| Scenario planning / portfolio optimizer | `/scenarios` page. Project checklist, greedy-by-PI optimizer with fill pass, live KPI cards, innovation balance chart, delta badges, saved scenarios. | R19 §3.2 | **Shipped** |
-| Monte Carlo simulation for ECV uncertainty | MC tab with triangular/uniform distribution config per probability, 10K-iteration simulation, Recharts histogram with P10/P50/P90, summary stats. Stored as `ProjectFinancials.monteCarlo`. | R16 §3 | **Shipped** |
-| Value realization tracking (post-launch) | Post-launch review form (projected vs actual revenue/cost/timeline), variance cards, lessons learned, team accountability. Portfolio dashboard with hit rate, avg variances. Cross-slice project flag propagation. | R15 §Q4 #5 | **Shipped** |
-| Cross-project synergy matrix | Tag projects as "builds on" / "shares IP with" another project. Adjacency matrix heatmap or force-directed graph. | R15 §Medium #5 | Deferred to Phase 4 |
-| BCG product portfolio grid | Post-launch products plotted on market growth rate × relative market share. Stars, Cash Cows, Question Marks, Dogs. | R15 §Medium #6 | Deferred to Phase 4 |
-
----
-
-## Phase 4: Enterprise Features (v1.0)
-
-| Feature | Description | Source | Effort |
-|-|-|-|-|
-| Database + Auth (Better Auth + Drizzle) | SQLite persistence via Drizzle ORM + libsql, Better Auth (passkeys, TOTP 2FA), invite-only sign-up, DAL with API route intermediaries, Docker self-hosting with Caddy TLS. Replaces previously planned Clerk + raw Turso direction. | R15 §Roadmap #1, spec | **Experimental**: one account per deployment (invites not built), Docker image broken (`docs/self-hosting.md`) |
-| Resource allocation dashboard | Capacity planning: researcher FTEs × project resource demand. Pipeline gridlock becomes quantitative. Time-bucket tracking (project work / customer support / admin / exploratory) per ECP (2024) best practices. Strategic bucket targets vs. actual researcher time. | R17 §3, R19 §3.1 | L |
-| Technology roadmap view | Product Innovation Strategy view: planned projects by strategic arena on a 3–5 year timeline. PDMA calls this the #1 business-level success driver. Requires `strategicArena` and `targetLaunchDate` (both already in data model). | R15 §Q1 | M |
-| Multi-portfolio management | Corporate → Business Unit → Portfolio hierarchy. Each portfolio has its own Strategic Buckets targets, resource pools, and gate criteria. Maps to Markham's 5-level governance model (PDMA Ch. 8). | R15 §Roadmap #1 | L |
-| Real-time collaborative gate reviews | Multiple reviewers score simultaneously. Live aggregate PRISM score. Facilitator controls scoring reveal (blind scoring before reveal to avoid anchoring). WebSockets or polling. | R15 §Roadmap — | L |
-| API for external integrations | REST or GraphQL API for project data. Enables Jira, Salesforce, SAP connectors. Webhook for gate decisions. Required for enterprise adoption — Planview/Accolade win on integration depth. | R19 §3.4 | L |
-| Investment decision flowchart | Separate investment decisions from gate decisions (PDMA Ch. 8 §8.2.3). Projects pass gates (team-level) AND receive investment authorizations (board-level). Two parallel tracks, different approvers, Investment Case document template per decision. | R15 §Roadmap #3 | L |
-
----
-
-## Phase 5: Platform (v2.0)
-
-> **Update 2026-04-26:** Portfolio Optimization Tier 1 (MILP via YALPS) shipped as v0.3.0 — see `docs/plans/2026-04-26-portfolio-optimization-design.md`. Cooper-extending framing locked: greedy-by-PI remains the practitioner default; MILP is opt-in for budget + bucket + mutex + prerequisite cases.
->
-> **Update 2026-04-26 (v0.4.0):** Projected NPVI shipped as a new dashboard KPI — forward-looking companion to the Cooper-published historical NPVI metric. `[PrismOS-original]` extension; uses `targetLaunchDate` (or fallback `projectedGateDates['5']`) per active project. Daily-dashboard relevance won over the alternative Tier 2 NSGA-II Pareto path, which had higher novelty but uncertain daily-use payoff per the round-4 critique pre-mortem.
->
-> **Tier 2 (NSGA-II Pareto)** plan is frozen at v5 (`docs/plans/2026-04-26-portfolio-optimization-tier2-design.md`) but **de-prioritized** until usage signal warrants the investment. Tier 3 (stochastic SAA+CVaR) remains deferred indefinitely.
-
-| Feature | Description | Source | Effort |
-|-|-|-|-|
-| Plugin system for custom scoring models | Replace default PRISM criteria/weights with organization-specific models. Plugin API: `registerScoringModel(id, criteria[], weights[])`. Enables domain-specific variants (pharma, hardware, software) without forking. | R19 §3 — | L |
-| External idea submission portal | Public-facing URL for submitting ideas. Campaign management (open/close windows). Voting, commenting, sponsor assignment. First-stage triage before Ideas Pipeline. Addresses gap vs. Brightidea/HYPE. | R19 §3.3 | L |
-| Trend scanning / foresight radar integration | Monitor external signals (patents, publications, startup funding, competitor moves). Flag portfolio drift against market trends. Most defensible long-term differentiator for ITONICS — the only competitor with a real foresight module. PrismOS version: API integrations with Google Patents, PubMed, Crunchbase, and a configurable signal watchlist. | R19 §3.5 | L |
-| Enterprise SSO, audit logs, compliance | SAML/OIDC SSO for enterprise IdP (Okta, Azure AD). Immutable audit log for all gate decisions, score changes, and financial edits. ISO 56002 alignment documentation. Prerequisite for regulated industries (pharma, aerospace, defense). | R19 §3 — | L |
-| Three-portfolio model (PDMA formal separation) | Formal separation of Innovation Portfolio (ideas), NPD Portfolio (active projects), and Product Portfolio (launched). Promotion workflow: Idea → Concept → Project → Product. Implements PDMA Ch. 7 §7.2.2 taxonomy. | R15 §Roadmap #4 | L |
-
----
-
-## Notes
-
-- Effort key: **S** = 1–3 days, **M** = 1–2 weeks, **L** = 1+ month
-- Source key: R15 = `15-pdma-handbook-insights.md`, R16 = `16-fuzzy-payoff-analysis.md`, R17 = `17-rd-metrics-iso56000.md`, R18 = `18-project-canvas-tools.md`, R19 = `19-competitive-landscape-2026.md`
-- Phases 1–2 constitute the v0.x demo and open-source launch series
-- Phase 4 uses Better Auth + Drizzle/libsql (replacing previously planned Clerk + Turso)
-- Phase 5 is a platform play — deferred until there is an active user community to validate demand
+- The module move happens in one go before any feature work; types then come from the Zod schemas, with `exactOptionalPropertyTypes` on.
+- DB mode keeps per-field columns.
+- `DEFAULT_PS_MODEL` stays as it is; P-09 documents the gap to Cooper's 2026 examples.
+- Strengths rank by weighted impact everywhere. No PRISM score or Ps shows until all 7 criteria are scored.
+- A strategic bucket's actual is its share of resources remaining.
+- Stage-to-gate mapping depends on the process variant; the demo data stays.
+- Objectives and key results get full management, with targets and progress.
+- Cooper features in scope: Conditional Go, the gate monitor, the Value-Based Scorecard, the supply and vulnerability check, the AI jury, AI-PRISM-style output, the AI audit trail, the Stage 1 prompt pack, research-doc updates, the eco-design checklist, the 65-point line and the AI-adoption track.
+- Quick fixes: a CSV byte-order mark, a confirm before any import that replaces data, the MRL-lags-TRL flag and a darker destructive token.
