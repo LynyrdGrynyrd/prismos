@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStore } from '@/store';
@@ -192,6 +192,77 @@ describe('ProjectDetailView', () => {
       const patch = updatePrismProject.mock.calls[0]![1] as Record<string, unknown>;
       expect(patch).toHaveProperty('mrl', undefined);
       expect(patch).toHaveProperty('scaleUpStage', undefined);
+    });
+  });
+
+  describe('markets and goals', () => {
+    const OKRS = [
+      { id: 'okr-a', objective: 'Grow circular sales', keyResults: [] },
+      { id: 'okr-b', objective: 'Qualify faster', keyResults: [] },
+    ];
+    const TAGGED: PrismProject = {
+      ...BASE_PROJECT,
+      endMarkets: ['packaging', 'electrical-electronics'],
+      sustainability: ['recycled-content'],
+      okrIds: ['okr-a'],
+    };
+    const withOkrs = (okrs: typeof OKRS) =>
+      useStore.setState((state) => ({ portfolioSettings: { ...state.portfolioSettings, okrs } }));
+    const savedPatch = () =>
+      (useStore.getState().updatePrismProject as ReturnType<typeof vi.fn>).mock.calls[0]![1] as Partial<PrismProject>;
+
+    beforeEach(() => {
+      useStore.setState({ prismProjects: [TAGGED] });
+      withOkrs(OKRS);
+    });
+
+    it('shows end markets, sustainability attributes and linked OKRs', () => {
+      render(<ProjectDetailView projectId="proj-1" />);
+      expect(screen.getByText('Packaging · Electrical & Electronics')).toBeInTheDocument();
+      expect(screen.getByText('Recycled Content')).toBeInTheDocument();
+      expect(screen.getByText('Grow circular sales')).toBeInTheDocument();
+    });
+
+    it('saves toggled tags in list order', async () => {
+      const user = userEvent.setup();
+      render(<ProjectDetailView projectId="proj-1" />);
+
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+      const markets = screen.getByRole('group', { name: 'End markets' });
+      expect(within(markets).getByRole('button', { name: 'Packaging' })).toHaveAttribute('aria-pressed', 'true');
+      await user.click(within(markets).getByRole('button', { name: 'Healthcare' }));
+      await user.click(within(markets).getByRole('button', { name: 'Packaging' }));
+      await user.click(within(screen.getByRole('group', { name: 'Sustainability' })).getByRole('button', { name: 'Bio-Based' }));
+      await user.click(within(screen.getByRole('group', { name: 'OKRs' })).getByRole('button', { name: 'Qualify faster' }));
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(savedPatch()).toMatchObject({
+        endMarkets: ['healthcare', 'electrical-electronics'],
+        sustainability: ['recycled-content', 'bio-based'],
+        okrIds: ['okr-a', 'okr-b'],
+      });
+    });
+
+    it('saves an emptied list as not set', async () => {
+      const user = userEvent.setup();
+      render(<ProjectDetailView projectId="proj-1" />);
+
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+      await user.click(within(screen.getByRole('group', { name: 'Sustainability' })).getByRole('button', { name: 'Recycled Content' }));
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(savedPatch()).toHaveProperty('sustainability', undefined);
+      expect(savedPatch()).toHaveProperty('endMarkets', ['packaging', 'electrical-electronics']);
+    });
+
+    it('leaves OKRs out when the portfolio has none', async () => {
+      withOkrs([]);
+      const user = userEvent.setup();
+      render(<ProjectDetailView projectId="proj-1" />);
+      expect(screen.queryByText('OKRs')).toBeNull();
+
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+      expect(screen.queryByRole('group', { name: 'OKRs' })).toBeNull();
     });
   });
 

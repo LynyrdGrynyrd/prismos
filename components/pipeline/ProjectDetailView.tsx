@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useId } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   Calculator,
+  Check,
   ClipboardList,
   Info,
   Pencil,
@@ -44,11 +45,11 @@ import type { StatusTone } from '@/components/shared/StatusBadge';
 import { ProjectStatusActions } from './ProjectStatusActions';
 import { TeamMemberEditor } from './TeamMemberEditor';
 import { useStore } from '@/store';
-import { labelize, formatCurrencyShort } from '@/lib/format-utils';
+import { labelize, formatCurrencyShort, END_MARKET_LABELS, SUSTAINABILITY_LABELS } from '@/lib/format-utils';
 import { getStageLabel } from '@/lib/stage-gate-linker';
 import { nextGateNumber } from '@/lib/project-lifecycle';
-import type { PrismProjectStatus, StageGateStage, PrismTeamMember, InnovationType, ProcessVariant, TrackType, ScaleUpStage } from '@/types/prism-project';
-import { StageGateStageSchema, InnovationTypeSchema, ProcessVariantSchema, TrackTypeSchema, ScaleUpStageSchema } from '@/types/prism-project';
+import type { PrismProjectStatus, StageGateStage, PrismTeamMember, InnovationType, ProcessVariant, TrackType, ScaleUpStage, EndMarket, SustainabilityAttribute } from '@/types/prism-project';
+import { StageGateStageSchema, InnovationTypeSchema, ProcessVariantSchema, TrackTypeSchema, ScaleUpStageSchema, EndMarketSchema, SustainabilityAttributeSchema } from '@/types/prism-project';
 import { ProjectCanvas } from '@/components/prism/ProjectCanvas';
 import { ProjectCharterCard } from '@/components/prism/ProjectCharterCard';
 import { getCanvasCompletionStatus } from '@/components/prism/canvas-validation';
@@ -128,7 +129,65 @@ interface EditFormValues {
   teamMembers: PrismTeamMember[];
   nextGateDate: string;
   targetLaunchDate: string;
+  endMarkets: EndMarket[];
+  sustainability: SustainabilityAttribute[];
+  okrIds: string[];
 }
+
+/**
+ * One row of tags as toggle buttons. Keeps the options' order, and keeps
+ * selected values that are not among the options (an OKR since removed).
+ */
+function TagToggles<T extends string>({
+  label,
+  options,
+  selected,
+  onChange,
+}: {
+  label: string;
+  options: { value: T; label: string }[];
+  selected: T[];
+  onChange: (next: T[]) => void;
+}) {
+  const labelId = useId();
+  const rank = (value: T) => options.findIndex((o) => o.value === value);
+  return (
+    <div role="group" aria-labelledby={labelId}>
+      <p id={labelId} className="mb-1 text-xs text-muted-foreground">{label}</p>
+      <div className="flex flex-wrap gap-1.5">
+        {options.map((option) => {
+          const on = selected.includes(option.value);
+          return (
+            <Button
+              key={option.value}
+              type="button"
+              size="sm"
+              variant={on ? 'default' : 'outline'}
+              aria-pressed={on}
+              className="h-7 rounded-full px-3 text-xs"
+              onClick={() =>
+                onChange(
+                  (on ? selected.filter((v) => v !== option.value) : [...selected, option.value]).sort(
+                    (a, b) => rank(a) - rank(b),
+                  ),
+                )
+              }
+            >
+              {on && <Check className="mr-1 h-3 w-3" aria-hidden="true" />}
+              {option.label}
+            </Button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+const END_MARKET_OPTIONS = EndMarketSchema.options.map((value) => ({ value, label: END_MARKET_LABELS[value] }));
+const SUSTAINABILITY_OPTIONS = SustainabilityAttributeSchema.options.map((value) => ({
+  value,
+  label: SUSTAINABILITY_LABELS[value],
+}));
 
 function GateReviewsSection({
   projectId,
@@ -204,6 +263,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
   );
   const updatePrismProject = useStore((state) => state.updatePrismProject);
   const deletePrismProject = useStore((state) => state.deletePrismProject);
+  const okrs = useStore((state) => state.portfolioSettings.okrs) ?? [];
 
   const [isEditing, setIsEditing] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
@@ -227,6 +287,9 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
           teamMembers: project.teamMembers,
           nextGateDate: project.nextGateDate ?? '',
           targetLaunchDate: project.targetLaunchDate ?? '',
+          endMarkets: project.endMarkets ?? [],
+          sustainability: project.sustainability ?? [],
+          okrIds: project.okrIds ?? [],
         }
       : undefined,
   });
@@ -249,6 +312,9 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
         teamMembers: project.teamMembers,
         nextGateDate: project.nextGateDate ?? '',
         targetLaunchDate: project.targetLaunchDate ?? '',
+        endMarkets: project.endMarkets ?? [],
+        sustainability: project.sustainability ?? [],
+        okrIds: project.okrIds ?? [],
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -274,9 +340,15 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
     watchedTrl,
     watchedMrl,
     watchedScaleUpStage,
+    watchedEndMarkets,
+    watchedSustainability,
+    watchedOkrIds,
   ] = useWatch({
     control: form.control,
-    name: ['stage', 'status', 'teamMembers', 'processVariant', 'innovationType', 'trackType', 'trl', 'mrl', 'scaleUpStage'],
+    name: [
+      'stage', 'status', 'teamMembers', 'processVariant', 'innovationType', 'trackType',
+      'trl', 'mrl', 'scaleUpStage', 'endMarkets', 'sustainability', 'okrIds',
+    ],
   });
 
   if (!project) {
@@ -334,6 +406,10 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       teamMembers: values.teamMembers,
       nextGateDate: values.nextGateDate || undefined,
       targetLaunchDate: values.targetLaunchDate || undefined,
+      // An emptied list saves as not set, like the dates.
+      endMarkets: values.endMarkets.length > 0 ? values.endMarkets : undefined,
+      sustainability: values.sustainability.length > 0 ? values.sustainability : undefined,
+      okrIds: values.okrIds.length > 0 ? values.okrIds : undefined,
     };
     updatePrismProject(project.id, patch);
     setIsEditing(false);
@@ -844,6 +920,58 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
                   : <span className="text-muted-foreground">Not set</span>}
               </div>
             </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Markets & Goals */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Markets &amp; Goals
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {isEditing ? (
+            <div className={EDIT_FIELD_CLASS + ' flex flex-col gap-3'}>
+              <TagToggles
+                label="End markets"
+                options={END_MARKET_OPTIONS}
+                selected={watchedEndMarkets}
+                onChange={(next) => form.setValue('endMarkets', next, { shouldDirty: true })}
+              />
+              <TagToggles
+                label="Sustainability"
+                options={SUSTAINABILITY_OPTIONS}
+                selected={watchedSustainability}
+                onChange={(next) => form.setValue('sustainability', next, { shouldDirty: true })}
+              />
+              {okrs.length > 0 && (
+                <TagToggles
+                  label="OKRs"
+                  options={okrs.map((okr) => ({ value: okr.id, label: okr.objective }))}
+                  selected={watchedOkrIds}
+                  onChange={(next) => form.setValue('okrIds', next, { shouldDirty: true })}
+                />
+              )}
+            </div>
+          ) : (
+            <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
+              {[
+                { term: 'End markets', values: (project.endMarkets ?? []).map((m) => END_MARKET_LABELS[m]) },
+                { term: 'Sustainability', values: (project.sustainability ?? []).map((a) => SUSTAINABILITY_LABELS[a]) },
+                ...(okrs.length > 0
+                  ? [{ term: 'OKRs', values: okrs.filter((okr) => project.okrIds?.includes(okr.id)).map((okr) => okr.objective) }]
+                  : []),
+              ].map(({ term, values }) => (
+                <div key={term} className="contents">
+                  <dt className="font-medium">{term}</dt>
+                  <dd>
+                    {values.length > 0 ? values.join(' · ') : <span className="text-muted-foreground">Not set</span>}
+                  </dd>
+                </div>
+              ))}
+            </dl>
           )}
         </CardContent>
       </Card>
