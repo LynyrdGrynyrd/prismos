@@ -1,9 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useShallow } from 'zustand/shallow';
-import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
-import { applyPrismRaterScoreUpdates, type PrismRaterScoreUpdate } from '@/modules/prism/model/prism-score-updates';
 import { useStore } from '@/composition/store';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 import type { PrismEvaluationModel } from '@/modules/projects/model';
@@ -16,11 +14,10 @@ const EMPTY_CALCULATIONS = {
 };
 
 export function usePrismScoringSession(projectId: string) {
-  const { prismProjects, createEvaluation, psModel, updatePrismRaterScoresBatch } = useStore(
+  const { prismProjects, createEvaluation, updatePrismRaterScoresBatch } = useStore(
     useShallow((state) => ({
       prismProjects: state.prismProjects,
       createEvaluation: state.createEvaluation,
-      psModel: state.portfolioSettings.psModel,
       updatePrismRaterScoresBatch: state.updatePrismRaterScoresBatch,
     })),
   );
@@ -61,22 +58,6 @@ export function usePrismScoringSession(projectId: string) {
   );
 
   const raterId = evaluation?.raters[0]?.id ?? null;
-  const [pendingScores, setPendingScores] = useState<Record<string, PrismRaterScoreUpdate>>({});
-  const pendingScoresRef = useRef(pendingScores);
-  const activeEvalIdRef = useRef(activeEvalId);
-  const raterIdRef = useRef(raterId);
-
-  useEffect(() => {
-    pendingScoresRef.current = pendingScores;
-  }, [pendingScores]);
-
-  useEffect(() => {
-    activeEvalIdRef.current = activeEvalId;
-  }, [activeEvalId]);
-
-  useEffect(() => {
-    raterIdRef.current = raterId;
-  }, [raterId]);
 
   const scores: Record<string, number | null> = useMemo(() => {
     if (!evaluation || !raterId) return {};
@@ -89,21 +70,10 @@ export function usePrismScoringSession(projectId: string) {
         }
       }
     }
-    for (const pending of Object.values(pendingScores)) {
-      flatScores[pending.subFactorId] = pending.score;
-    }
     return flatScores;
-  }, [evaluation, pendingScores, raterId]);
+  }, [evaluation, raterId]);
 
-  const calculations = useMemo(() => {
-    if (!evaluation || !raterId || Object.keys(pendingScores).length === 0) {
-      return evaluation?.calculations ?? EMPTY_CALCULATIONS;
-    }
-
-    const optimisticEvaluation = structuredClone(evaluation);
-    applyPrismRaterScoreUpdates(optimisticEvaluation, raterId, Object.values(pendingScores));
-    return calculateAllPrism(optimisticEvaluation, psModel);
-  }, [evaluation, pendingScores, psModel, raterId]);
+  const calculations = evaluation?.calculations ?? EMPTY_CALCULATIONS;
 
   const portfolioScores: Record<string, number[]> = useMemo(() => {
     const result: Record<string, number[]> = {};
@@ -119,46 +89,14 @@ export function usePrismScoringSession(projectId: string) {
     return result;
   }, [prismProjects, projectId]);
 
+  // The store write is synchronous (it recalculates the evaluation); the DAL queue debounces the save.
   const handleScoreChange = useCallback(
     (criterionId: string, subFactorId: string, score: number) => {
       if (!activeEvalId || !raterId) return;
-      setPendingScores((current) => ({
-        ...current,
-        [subFactorId]: { criterionId, subFactorId, score },
-      }));
+      updatePrismRaterScoresBatch(projectId, activeEvalId, raterId, [{ criterionId, subFactorId, score }]);
     },
-    [activeEvalId, raterId],
+    [activeEvalId, projectId, raterId, updatePrismRaterScoresBatch],
   );
-
-  useEffect(() => {
-    if (!activeEvalId || !raterId) return;
-
-    const updates = Object.values(pendingScores);
-    if (updates.length === 0) return;
-
-    const timeoutId = window.setTimeout(() => {
-      updatePrismRaterScoresBatch(projectId, activeEvalId, raterId, updates);
-      setPendingScores((current) => {
-        const next = { ...current };
-        for (const update of updates) {
-          delete next[update.subFactorId];
-        }
-        return next;
-      });
-    }, 250);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [activeEvalId, pendingScores, projectId, raterId, updatePrismRaterScoresBatch]);
-
-  useEffect(() => {
-    return () => {
-      const finalEvalId = activeEvalIdRef.current;
-      const finalRaterId = raterIdRef.current;
-      const updates = Object.values(pendingScoresRef.current);
-      if (!finalEvalId || !finalRaterId || updates.length === 0) return;
-      updatePrismRaterScoresBatch(projectId, finalEvalId, finalRaterId, updates);
-    };
-  }, [projectId, updatePrismRaterScoresBatch]);
 
   return {
     activeEvalId,

@@ -1,7 +1,9 @@
-import { renderHook, act } from '@testing-library/react';
+import { Profiler } from 'react';
+import { render, renderHook, act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePrismScoringSession } from '../use-prism-scoring-session';
 import { useStore } from '@/composition/store';
+import { resetPrismProjectWriteQueueForTests } from '@/modules/projects/state';
 import type { PrismProject } from '@/modules/projects/model';
 import type { PrismEvaluationModel } from '@/modules/projects/model';
 
@@ -71,9 +73,19 @@ const BASE_PROJECT: PrismProject = {
   updatedAt: '2026-01-01T00:00:00.000Z',
 };
 
+/** The stored score of one sub-factor for rater-1, read from the store. */
+function storedScore(subFactorId: string): number | null | undefined {
+  const evaluation = useStore.getState().prismProjects[0]?.prismEvaluations[0];
+  const raterScores = evaluation?.raterScores.find((record) => record.raterId === 'rater-1');
+  return raterScores?.criterionScores
+    .flatMap((criterion) => criterion.subFactorScores)
+    .find((subFactor) => subFactor.subFactorId === subFactorId)?.score;
+}
+
 describe('usePrismScoringSession', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    resetPrismProjectWriteQueueForTests();
     useStore.setState({
       prismProjects: [BASE_PROJECT],
       portfolioSettings: {
@@ -84,26 +96,55 @@ describe('usePrismScoringSession', () => {
         gateTemplates: {},
       },
       createEvaluation: vi.fn(),
-      updatePrismRaterScoresBatch: vi.fn(),
     });
   });
 
   afterEach(() => {
+    resetPrismProjectWriteQueueForTests();
     vi.useRealTimers();
   });
 
-  it('reflects optimistic score changes before the batched store write flushes', () => {
+  it('writes a click to the store at once, with the recalculated score', () => {
     const { result } = renderHook(() => usePrismScoringSession('proj-1'));
 
     act(() => {
       result.current.handleScoreChange('PA', 'PA1', 8);
     });
 
+    expect(storedScore('PA1')).toBe(8);
     expect(result.current.scores['PA1']).toBe(8);
     expect(result.current.calculations.totalScore).toBeGreaterThan(0);
+    expect(useStore.getState().prismProjects[0]?.prismEvaluations[0]?.calculations).toEqual(
+      result.current.calculations,
+    );
   });
 
-  it('flushes multiple quick edits through one batched store action', () => {
+  it('commits once per click', () => {
+    const commits: string[] = [];
+    let session: ReturnType<typeof usePrismScoringSession> | undefined;
+    function Probe() {
+      session = usePrismScoringSession('proj-1');
+      return null;
+    }
+    render(
+      <Profiler id="scoring" onRender={(_id, phase) => commits.push(phase)}>
+        <Probe />
+      </Profiler>,
+    );
+    commits.length = 0;
+
+    act(() => {
+      session?.handleScoreChange('PA', 'PA1', 8);
+    });
+    // Past the 250 ms buffer this hook used to hold, short of the 750 ms DAL save.
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+
+    expect(commits).toEqual(['update']);
+  });
+
+  it('keeps the last click on a sub-factor', () => {
     const { result } = renderHook(() => usePrismScoringSession('proj-1'));
 
     act(() => {
@@ -112,17 +153,8 @@ describe('usePrismScoringSession', () => {
       result.current.handleScoreChange('MA', 'MA1', 7);
     });
 
-    const batchUpdate = useStore.getState().updatePrismRaterScoresBatch as ReturnType<typeof vi.fn>;
-    expect(batchUpdate).not.toHaveBeenCalled();
-
-    act(() => {
-      vi.advanceTimersByTime(250);
-    });
-
-    expect(batchUpdate).toHaveBeenCalledTimes(1);
-    expect(batchUpdate).toHaveBeenCalledWith('proj-1', 'eval-1', 'rater-1', [
-      { criterionId: 'PA', subFactorId: 'PA1', score: 9 },
-      { criterionId: 'MA', subFactorId: 'MA1', score: 7 },
-    ]);
+    expect(storedScore('PA1')).toBe(9);
+    expect(storedScore('MA1')).toBe(7);
+    expect(result.current.scores).toMatchObject({ PA1: 9, MA1: 7 });
   });
 });
