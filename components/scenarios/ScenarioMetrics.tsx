@@ -16,6 +16,7 @@ import { Badge } from '@/components/ui/badge';
 import { TrendingUp, TrendingDown, Minus, FolderOpen, Target, Zap } from 'lucide-react';
 import type { PrismProject } from '@/types/prism-project';
 import { isActiveProject } from '@/lib/project-lifecycle';
+import { formatCurrencyShort } from '@/lib/format-utils';
 import type { ScenarioResult } from '@/types/scenario';
 
 const INNOVATION_COLORS: Record<string, string> = {
@@ -114,10 +115,7 @@ export function ScenarioMetrics({
       ? ((result.totalResources / totalActiveResources) * 100).toFixed(0)
       : '0';
 
-  const ecvDisplay =
-    result.totalEcv >= 1_000_000
-      ? `$${(result.totalEcv / 1_000_000).toFixed(1)}M`
-      : `$${(result.totalEcv / 1_000).toFixed(0)}K`;
+  const ecvDisplay = formatCurrencyShort(result.totalEcv);
 
   const piDisplay = result.portfolioPi !== null ? result.portfolioPi.toFixed(2) : '—';
 
