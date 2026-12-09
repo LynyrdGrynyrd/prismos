@@ -11,9 +11,10 @@ export function getDbClient(): Client | null {
   const dbUrl = process.env.PRISMOS_DB;
   if (!dbUrl || dbUrl === 'localStorage') return null;
 
+  const authToken = process.env.PRISMOS_DB_TOKEN;
   _client = createClient({
     url: dbUrl,
-    authToken: process.env.PRISMOS_DB_TOKEN,
+    ...(authToken === undefined ? {} : { authToken }),
   });
 
   // SQLite PRAGMAs for correctness and performance

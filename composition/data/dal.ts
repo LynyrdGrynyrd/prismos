@@ -15,7 +15,7 @@ export interface DataAccessLayer {
     list(): Promise<PrismProject[]>;
     get(id: string): Promise<PrismProject | null>;
     create(project: PrismProject): Promise<PrismProject>;
-    update(id: string, project: Partial<PrismProject>): Promise<void>;
+    update(id: string, project: PrismProject): Promise<void>;
     delete(id: string): Promise<void>;
     bulkCreate(projects: PrismProject[]): Promise<void>;
   };
@@ -23,7 +23,7 @@ export interface DataAccessLayer {
     list(): Promise<IdeaModel[]>;
     get(id: string): Promise<IdeaModel | null>;
     create(idea: IdeaModel): Promise<IdeaModel>;
-    update(id: string, idea: Partial<IdeaModel>): Promise<void>;
+    update(id: string, idea: IdeaModel): Promise<void>;
     delete(id: string): Promise<void>;
   };
   gateReviews: {
@@ -31,14 +31,14 @@ export interface DataAccessLayer {
     listByProject(projectId: string): Promise<GateReviewRecord[]>;
     get(id: string): Promise<GateReviewRecord | null>;
     create(review: GateReviewRecord): Promise<GateReviewRecord>;
-    update(id: string, review: Partial<GateReviewRecord>): Promise<void>;
+    update(id: string, review: GateReviewRecord): Promise<void>;
     delete(id: string): Promise<void>;
   };
   scenarios: {
     list(): Promise<Scenario[]>;
     get(id: string): Promise<Scenario | null>;
     create(scenario: Scenario): Promise<Scenario>;
-    update(id: string, scenario: Partial<Scenario>): Promise<void>;
+    update(id: string, scenario: Scenario): Promise<void>;
     delete(id: string): Promise<void>;
   };
   postLaunchReviews: {
@@ -46,7 +46,7 @@ export interface DataAccessLayer {
     listByProject(projectId: string): Promise<PostLaunchReview[]>;
     get(id: string): Promise<PostLaunchReview | null>;
     create(review: PostLaunchReview): Promise<PostLaunchReview>;
-    update(id: string, review: Partial<PostLaunchReview>): Promise<void>;
+    update(id: string, review: PostLaunchReview): Promise<void>;
     delete(id: string): Promise<void>;
   };
   portfolio: {

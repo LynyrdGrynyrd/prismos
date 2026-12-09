@@ -390,7 +390,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     await dal.projects.create(clone(projectA));
     expect(normalizeProject(await dal.projects.get(projectA.id))).toEqual(normalizeProject(projectA));
 
-    await dal.projects.update(projectA.id, { name: 'Contract Project A Updated' });
+    await dal.projects.update(projectA.id, { ...clone(projectA), name: 'Contract Project A Updated' });
     expect((await dal.projects.get(projectA.id))?.name).toBe('Contract Project A Updated');
 
     await dal.projects.bulkCreate([clone(projectB)]);
@@ -409,13 +409,23 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect((await dal.projects.get(projectA.id))?.canvas).toEqual(COMPLETE_CANVAS);
   });
 
+  it('an update without an optional field clears it', async () => {
+    const { dal } = harness;
+    const withCanvas = { ...clone(projectA), canvas: clone(COMPLETE_CANVAS) };
+    await dal.projects.create(withCanvas);
+
+    const { canvas: _canvas, ...withoutCanvas } = withCanvas;
+    await dal.projects.update(projectA.id, withoutCanvas);
+    expect((await dal.projects.get(projectA.id))?.canvas).toBeUndefined();
+  });
+
   it('round-trips ideas', async () => {
     const { dal } = harness;
 
     await dal.ideas.create(clone(ideaA));
     expect(normalizeIdea(await dal.ideas.get(ideaA.id))).toEqual(normalizeIdea(ideaA));
 
-    await dal.ideas.update(ideaA.id, { status: 'under-review', reviewNotes: 'Looks promising' });
+    await dal.ideas.update(ideaA.id, { ...clone(ideaA), status: 'under-review', reviewNotes: 'Looks promising' });
     expect((await dal.ideas.get(ideaA.id))?.status).toBe('under-review');
 
     await dal.ideas.delete(ideaA.id);
@@ -441,7 +451,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
       gateReviewA.id,
     ]);
 
-    await dal.gateReviews.update(gateReviewA.id, { decision: 'hold' });
+    await dal.gateReviews.update(gateReviewA.id, { ...clone(gateReviewA), decision: 'hold' });
     expect((await dal.gateReviews.get(gateReviewA.id))?.decision).toBe('hold');
 
     await dal.gateReviews.delete(gateReviewA.id);
@@ -456,6 +466,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(normalizeScenario(await dal.scenarios.get(scenarioA.id))).toEqual(normalizeScenario(scenarioA));
 
     await dal.scenarios.update(scenarioA.id, {
+      ...clone(scenarioA),
       name: 'Contract Scenario A Updated',
       includedProjectIds: [projectA.id, projectB.id],
     });
@@ -485,7 +496,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
       (await dal.postLaunchReviews.listByProject(projectA.id)).map((review) => review.id),
     ).toEqual([postLaunchReviewA.id]);
 
-    await dal.postLaunchReviews.update(postLaunchReviewA.id, { metFinancialObjectives: false });
+    await dal.postLaunchReviews.update(postLaunchReviewA.id, { ...clone(postLaunchReviewA), metFinancialObjectives: false });
     expect((await dal.postLaunchReviews.get(postLaunchReviewA.id))?.metFinancialObjectives).toBe(
       false,
     );
