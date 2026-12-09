@@ -37,6 +37,11 @@ function warn(message) {
   warnings.push(message);
 }
 
+// A command that cannot start (e.g. not installed) has `error` set and no output.
+function failureText(result, fallback) {
+  return result.error?.message ?? ((result.stderr || result.stdout || '').trim() || fallback);
+}
+
 function requireCommand(command) {
   const result = shell(`command -v ${command}`);
   if (result.status === 0) {
@@ -92,7 +97,7 @@ function checkCodexSchema() {
   if (result.status === 0) {
     pass('Codex app-server schema', 'generated successfully');
   } else {
-    fail('Codex app-server schema', result.stderr.trim() || result.stdout.trim() || 'schema generation failed');
+    fail('Codex app-server schema', failureText(result, 'schema generation failed'));
   }
 }
 
@@ -101,7 +106,7 @@ function checkPlaywright() {
   if (version.status === 0) {
     pass('Playwright CLI', version.stdout.trim());
   } else {
-    fail('Playwright CLI', version.stderr.trim() || 'npx playwright --version failed');
+    fail('Playwright CLI', failureText(version, 'npx playwright --version failed'));
     return;
   }
 
