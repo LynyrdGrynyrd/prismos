@@ -1,22 +1,30 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
 
-const DEMO_ID = 'demo-portfolio-cooper-2025';
+const state = vi.hoisted(() => ({ portfolioId: 'demo-portfolio-cooper-2025' }));
 
 // Default mock: demo portfolio loaded
 vi.mock('@/store', () => ({
   useStore: (selector: (s: Record<string, unknown>) => unknown) =>
-    selector({ prismPortfolio: { id: DEMO_ID } }),
+    selector({ prismPortfolio: { id: state.portfolioId } }),
 }));
 
 import { DemoDataBanner } from '../DemoDataBanner';
 
 describe('DemoDataBanner', () => {
-  it('shows the demo data message when using demo portfolio', () => {
+  beforeEach(() => {
+    state.portfolioId = 'demo-portfolio-cooper-2025';
+  });
+
+  it.each([
+    ['demo-portfolio-materials', 'Exploring sample data: Specialty Materials.'],
+    ['demo-portfolio-cooper-2025', 'Exploring sample data: Cooper Case Studies.'],
+  ])('names the sample set for %s', (portfolioId, message) => {
+    state.portfolioId = portfolioId;
     render(<DemoDataBanner />);
-    expect(screen.getByText(/sample data/i)).toBeInTheDocument();
+    expect(screen.getByText(message)).toBeInTheDocument();
   });
 
   it('shows Start Fresh and Import CSV or JSON buttons', () => {

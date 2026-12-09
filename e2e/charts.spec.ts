@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 
+import { loadCooperCaseStudies } from './demo-data';
+
 // Charts follow AGENTS.md "Charts": a title that states the finding and a table
 // with the same numbers. Recharts renders only in a browser, so check it here.
 test.describe('Dashboard charts', () => {
@@ -34,6 +36,10 @@ test.describe('Portfolio charts', () => {
 });
 
 test.describe('Project charts', () => {
+  test.beforeEach(async ({ page }) => {
+    await loadCooperCaseStudies(page);
+  });
+
   test('PRISM impact labels every criterion, and the radar opens from the keyboard', async ({ page }) => {
     await page.goto('/pipeline/proj-robo-picker/prism');
     const impact = page.getByRole('figure', { name: /Biggest (Strength|Weakness)|Neutral at 5/ });
@@ -91,6 +97,7 @@ test.describe('Charts on narrow screens', () => {
   ];
   for (const { route, width, radar } of CASES) {
     test(`${route} at ${width}px`, async ({ page }) => {
+      if (route.includes('proj-robo-picker')) await loadCooperCaseStudies(page);
       await page.setViewportSize({ width, height: 900 });
       await page.goto(route);
       if (radar) await page.getByRole('button', { name: 'Criteria Radar' }).click();

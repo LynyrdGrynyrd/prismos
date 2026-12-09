@@ -1,5 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
+import { loadCooperCaseStudies } from './demo-data';
+
 const PROJECT_NAME = 'E2E Persistence Check';
 
 interface StoredProject {
@@ -54,6 +56,7 @@ test.describe('Persistence', () => {
 
   // NovaBind is stored at the business-case stage, gate 2.
   test('editing only the description keeps the gate', async ({ page }) => {
+    await loadCooperCaseStudies(page);
     await page.goto('/pipeline/proj-novabind');
     await page.getByRole('button', { name: 'Edit project' }).click();
     await page.locator('#edit-description').fill('Edited description only.');
@@ -65,6 +68,7 @@ test.describe('Persistence', () => {
   });
 
   test('changing the stage moves the gate to that stage', async ({ page }) => {
+    await loadCooperCaseStudies(page);
     await page.goto('/pipeline/proj-novabind');
     await page.getByRole('button', { name: 'Edit project' }).click();
     await page.getByRole('combobox').filter({ hasText: 'Business Case' }).click();
@@ -77,6 +81,7 @@ test.describe('Persistence', () => {
   });
 
   test('demo ECVs come from the formulas, and Gate 1 shows none', async ({ page }) => {
+    await loadCooperCaseStudies(page);
     await page.goto('/pipeline/proj-robo-picker');
     await expect(page.getByLabel('positive ECV').locator('..')).toHaveText('$1.1M');
 

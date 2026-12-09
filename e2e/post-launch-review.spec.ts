@@ -1,14 +1,13 @@
 import { test, expect } from '@playwright/test';
 
-// CleanBurn is the canonical post-launch demo project.
+import { loadCooperCaseStudies } from './demo-data';
+
+// CleanBurn is the canonical post-launch project in the Cooper demo set.
 
 const PROJECT_ID = 'proj-cleanburn';
 
 async function seedAndGoto(page: import('@playwright/test').Page, url: string) {
-  await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
-  await page.goto('/');
-  await page.waitForLoadState('networkidle');
+  await loadCooperCaseStudies(page);
   await page.goto(url);
   await page.waitForLoadState('networkidle');
 }

@@ -14,7 +14,8 @@ import type { DataAccessLayer } from '@/lib/dal';
 import { useStore } from '../index';
 import type { PrismProject } from '@/types/prism-project';
 import type { IdeaModel } from '@/types/idea-model';
-import { DEMO_PROJECTS, DEMO_IDEAS, DEMO_PORTFOLIO } from '@/data/demo-portfolio';
+import { DEMO_PORTFOLIO } from '@/data/demo-portfolio';
+import { DEMO_SETS } from '@/data/demo-sets';
 import { calculateAllFinancials } from '@/lib/financial-calculator';
 import { localStorageDAL } from '@/lib/dal-client';
 import { resetDALForTests, setDAL } from '../dal-provider';
@@ -124,23 +125,21 @@ describe('prism-project-slice — demo data on first visit', () => {
     vi.unstubAllEnvs();
   });
 
-  it('seeds the demo portfolio on the first load', async () => {
+  it('seeds the first demo set on the first load', async () => {
     await useStore.getState().loadPrismData();
 
+    const [demo] = DEMO_SETS;
     const state = useStore.getState();
-    expect(state.prismProjects).toHaveLength(DEMO_PROJECTS.length);
-    expect(state.prismIdeas).toHaveLength(DEMO_IDEAS.length);
-    expect(state.prismPortfolio).toMatchObject({
-      id: DEMO_PORTFOLIO.id,
-      name: DEMO_PORTFOLIO.name,
-    });
+    expect(state.prismProjects.map((p) => p.id)).toEqual(demo.projects.map((p) => p.id));
+    expect(state.prismIdeas).toHaveLength(demo.ideas.length);
+    expect(state.prismPortfolio).toMatchObject({ id: demo.portfolio.id, name: demo.portfolio.name });
   });
 
   it('saves the seeded demo projects once, through the DAL', async () => {
     await useStore.getState().loadPrismData();
 
     const saved = JSON.parse(localStorage._store['prismos-prism-projects'] ?? '[]') as unknown[];
-    expect(saved).toHaveLength(DEMO_PROJECTS.length);
+    expect(saved).toHaveLength(DEMO_SETS[0].projects.length);
   });
 
   it('does not re-seed after the portfolio is cleared', async () => {
@@ -210,7 +209,13 @@ describe('prism-project-slice — demo data on first visit', () => {
     expect(loaded.financials.ecv).toBeCloseTo(1_112_500, 0);
   });
 
-  it('demo data derives the published Robo-Picker ECV from its inputs', async () => {
+  it('loading derives the published Robo-Picker ECV from its inputs, not stored values', async () => {
+    const stale = DEMO_SETS[1]!.projects.find((p) => p.id === 'proj-robo-picker')!;
+    localStorage._store['prismos-app-settings'] = JSON.stringify({ [DEMO_SEEDED_SETTING]: true });
+    localStorage._store['prismos-prism-projects'] = JSON.stringify([
+      { ...stale, financials: { ...stale.financials, pv: 0, ecv: 0 } },
+    ]);
+
     await useStore.getState().loadPrismData();
 
     const roboPicker = useStore.getState().prismProjects.find((p) => p.id === 'proj-robo-picker');

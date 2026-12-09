@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { useStore } from '@/store';
 import { exportToJson, importFromJson, exportProjectsToCsv } from '@/lib/import-export';
 import { importProjectsFromCsv } from '@/lib/csv-import';
-import { DEMO_PROJECTS, DEMO_IDEAS, DEMO_PORTFOLIO } from '@/data/demo-portfolio';
+import { DEMO_SETS, type DemoSet } from '@/data/demo-sets';
 import { makeEmptyPortfolio, replaceSharedData } from '@/lib/shared-data-client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -148,12 +148,12 @@ export function DataManagementTab() {
     [portfolioSettings, prismPortfolio],
   );
 
-  const handleLoadDemo = useCallback(async () => {
+  const handleLoadDemo = useCallback(async (demo: DemoSet) => {
     try {
       await replaceSharedData({
-        projects: DEMO_PROJECTS,
-        ideas: DEMO_IDEAS,
-        portfolio: DEMO_PORTFOLIO,
+        projects: demo.projects,
+        ideas: demo.ideas,
+        portfolio: demo.portfolio,
       });
     } catch (error) {
       console.error('Demo load failed', error);
@@ -161,7 +161,7 @@ export function DataManagementTab() {
       return;
     }
     reloadSharedData();
-    toast.success('Demo data loaded — Cooper case studies restored');
+    toast.success(`${demo.label} loaded`);
   }, []);
 
   const handleClearAll = useCallback(async () => {
@@ -256,11 +256,18 @@ export function DataManagementTab() {
             Replaces all current data.
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <Button variant="outline" onClick={handleLoadDemo} data-testid="load-demo-btn">
-            <Database className="mr-2 h-4 w-4" />
-            Load Demo Data
-          </Button>
+        <CardContent className="flex flex-wrap gap-3">
+          {DEMO_SETS.map((demo) => (
+            <Button
+              key={demo.id}
+              variant="outline"
+              onClick={() => handleLoadDemo(demo)}
+              data-testid={`load-demo-${demo.id}`}
+            >
+              <Database className="mr-2 h-4 w-4" />
+              Load {demo.label}
+            </Button>
+          ))}
         </CardContent>
       </Card>
 

@@ -1,5 +1,5 @@
 /**
- * PrismOS demo portfolio — pre-loaded sample data based on Bob Cooper's published case studies.
+ * Cooper case-study sample set (the second set in data/demo-sets.ts), based on Bob Cooper's published case studies.
  *
  * Includes the exact "Robo-Crop" evaluator scores from Cooper (2025, RTM) and the
  * "Robo-Picker" ECV fixture from Cooper (2019). All other projects are generic
@@ -20,7 +20,7 @@ import type { Portfolio, PortfolioSettings } from '../types/prism-portfolio';
 import { DEFAULT_PS_MODEL } from './constants';
 
 // ---------------------------------------------------------------------------
-// Portfolio ID constant — used by isDemoData()
+// Portfolio ID constant — demo-sets.ts finds this set by it
 // ---------------------------------------------------------------------------
 
 export const DEMO_PORTFOLIO_ID = 'demo-portfolio-cooper-2025';
@@ -1435,15 +1435,3 @@ export const DEMO_PORTFOLIO: Portfolio = {
   strategicBuckets: DEMO_PORTFOLIO_SETTINGS.strategicBuckets,
   settings: DEMO_PORTFOLIO_SETTINGS,
 };
-
-// ---------------------------------------------------------------------------
-// isDemoData() — check if current portfolio ID matches demo data
-// ---------------------------------------------------------------------------
-
-/**
- * Returns true if the given portfolio ID matches the demo portfolio.
- * Used to display the "Exploring with sample data" banner.
- */
-export function isDemoData(portfolioId: string): boolean {
-  return portfolioId === DEMO_PORTFOLIO_ID;
-}

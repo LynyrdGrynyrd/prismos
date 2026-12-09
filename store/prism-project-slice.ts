@@ -8,7 +8,7 @@
  * records that it happened. Clearing the portfolio later does not bring it back.
  *
  * @see types/prism-project.ts
- * @see data/demo-portfolio.ts
+ * @see data/demo-sets.ts
  */
 
 import { produce } from 'immer';
@@ -18,7 +18,7 @@ import { calculateAllFinancials } from '@/lib/financial-calculator';
 import type { PrismProject } from '@/types/prism-project';
 import type { IdeaModel } from '@/types/idea-model';
 import type { Portfolio } from '@/types/prism-portfolio';
-import { DEMO_PROJECTS, DEMO_IDEAS, DEMO_PORTFOLIO } from '@/data/demo-portfolio';
+import { DEMO_SETS } from '@/data/demo-sets';
 import type { AppStore } from './index';
 import { getDAL, isDbModeEnabled } from './dal-provider';
 import { cancelQueuedPrismProjectWrite, persist, updateProject } from './prism-project-write';
@@ -100,14 +100,15 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
         if (!seeded) {
           await dal.settings.set(DEMO_SEEDED_SETTING, true);
           if (prismProjects.length === 0) {
-            const demoProjects = DEMO_PROJECTS.map(withDerivedFinancials);
+            const [demo] = DEMO_SETS;
+            const demoProjects = demo.projects.map(withDerivedFinancials);
             await dal.projects.bulkCreate(demoProjects);
-            await Promise.all(DEMO_IDEAS.map((idea) => dal.ideas.create(idea)));
-            await dal.portfolio.upsert(DEMO_PORTFOLIO);
+            await Promise.all(demo.ideas.map((idea) => dal.ideas.create(idea)));
+            await dal.portfolio.upsert(demo.portfolio);
             set({
               prismProjects: demoProjects,
-              prismIdeas: DEMO_IDEAS,
-              prismPortfolio: DEMO_PORTFOLIO,
+              prismIdeas: demo.ideas,
+              prismPortfolio: demo.portfolio,
             });
             return;
           }

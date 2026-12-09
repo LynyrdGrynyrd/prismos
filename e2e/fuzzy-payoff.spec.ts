@@ -1,19 +1,13 @@
 import { test, expect } from '@playwright/test';
 
-// Uses demo project proj-robo-picker (Gate 3, active) which has financials seeded.
+import { loadCooperCaseStudies } from './demo-data';
+
+// Uses the Cooper demo project proj-robo-picker (Gate 3, active).
 const PROJECT_ID = 'proj-robo-picker';
 const FINANCIALS_URL = `/pipeline/${PROJECT_ID}/financials`;
 
-/**
- * Navigate to home first so demo data seeds into localStorage, then go to financials.
- * Clearing localStorage before the home visit ensures a fresh seed each test.
- */
 async function goToFinancials(page: import('@playwright/test').Page) {
-  await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
-  // Visit home again so the store seeds demo data
-  await page.goto('/');
-  await page.waitForLoadState('networkidle');
+  await loadCooperCaseStudies(page);
   await page.goto(FINANCIALS_URL);
   // Wait for the tab list to appear — Radix Tabs renders a role="tablist"
   await page.waitForSelector('[role="tablist"]', { timeout: 15000 });

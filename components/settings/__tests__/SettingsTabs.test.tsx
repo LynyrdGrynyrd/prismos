@@ -110,7 +110,8 @@ describe('SettingsTabs', () => {
     expect(screen.getByTestId('export-json-btn')).toBeInTheDocument();
     expect(screen.getByTestId('export-csv-btn')).toBeInTheDocument();
     expect(screen.getByTestId('import-json-btn')).toBeInTheDocument();
-    expect(screen.getByTestId('load-demo-btn')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Load Specialty Materials' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Load Cooper Case Studies' })).toBeInTheDocument();
     expect(screen.getByTestId('clear-all-btn')).toBeInTheDocument();
   });
 
@@ -126,14 +127,18 @@ describe('SettingsTabs', () => {
     expect(screen.getByText('GitHub')).toBeInTheDocument();
   });
 
-  it('replaces shared data and reloads when loading demo data', async () => {
+  it.each([
+    ['Load Specialty Materials', 'demo-portfolio-materials'],
+    ['Load Cooper Case Studies', 'demo-portfolio-cooper-2025'],
+  ])('%s replaces shared data with that set and reloads', async (name, portfolioId) => {
     const user = userEvent.setup();
     render(<SettingsTabs />);
 
     await user.click(screen.getByText('Data Management'));
-    await user.click(screen.getByTestId('load-demo-btn'));
+    await user.click(screen.getByRole('button', { name }));
 
     expect(mockReplaceSharedData).toHaveBeenCalledTimes(1);
+    expect(mockReplaceSharedData.mock.calls[0]?.[0]).toMatchObject({ portfolio: { id: portfolioId } });
     expect(mockLoadPrismData).toHaveBeenCalled();
   });
 

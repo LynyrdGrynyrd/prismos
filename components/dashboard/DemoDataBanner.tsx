@@ -5,7 +5,7 @@ import { Download, Info, Plus, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { useStore } from '@/store';
 import { makeEmptyPortfolio, replaceSharedData } from '@/lib/shared-data-client';
-import { isDemoData } from '@/data/demo-portfolio';
+import { findDemoSet } from '@/data/demo-sets';
 import { importFromJson } from '@/lib/import-export';
 import { importProjectsFromCsv } from '@/lib/csv-import';
 import { Button } from '@/components/ui/button';
@@ -19,7 +19,8 @@ export function DemoDataBanner() {
   const portfolioSettings = useStore((s) => s.portfolioSettings);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  if (!prismPortfolio || !isDemoData(prismPortfolio.id)) {
+  const demo = prismPortfolio ? findDemoSet(prismPortfolio.id) : undefined;
+  if (!prismPortfolio || !demo) {
     return null;
   }
 
@@ -107,7 +108,7 @@ export function DemoDataBanner() {
     >
       <Info className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
       <span className="text-amber-800 dark:text-amber-200">
-        Exploring with sample data from Cooper&apos;s published case studies.
+        Exploring sample data: {demo.label}.
       </span>
       <div className="flex flex-wrap gap-2 ml-auto">
         <Button

@@ -1,13 +1,12 @@
 import { test, expect } from '@playwright/test';
 
+import { loadCooperCaseStudies } from './demo-data';
+
 const PROJECT_ID = 'proj-robo-picker';
 const FINANCIALS_URL = `/pipeline/${PROJECT_ID}/financials`;
 
 async function goToMonteCarlo(page: import('@playwright/test').Page) {
-  await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
-  await page.goto('/');
-  await page.waitForLoadState('networkidle');
+  await loadCooperCaseStudies(page);
   await page.goto(FINANCIALS_URL);
   await page.waitForSelector('[role="tablist"]', { timeout: 15000 });
   await page.getByRole('tab', { name: /monte carlo/i }).click();
