@@ -2,7 +2,10 @@
 
 import { useMemo } from 'react';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
+import { Printer } from 'lucide-react';
 import { useShallow } from 'zustand/shallow';
+import { Button } from '@/components/ui/button';
 import { Phase2KpiCards } from '@/components/dashboard/Phase2KpiCards';
 import { ValueRealizationDashboard } from '@/components/post-launch/ValueRealizationDashboard';
 import { OkrCoverage } from '@/components/portfolio/OkrCoverage';
@@ -87,8 +90,14 @@ export function PortfolioPageContent() {
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-3xl font-bold tracking-tight">Portfolio</h1>
+        <Button asChild variant="outline" size="sm">
+          <Link href="/portfolio/review">
+            <Printer className="mr-1 h-4 w-4" aria-hidden="true" />
+            Review pack
+          </Link>
+        </Button>
       </div>
 
       <Phase2KpiCards

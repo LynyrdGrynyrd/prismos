@@ -46,7 +46,7 @@ export function OkrCoverage({ projects, okrs }: { projects: PrismProject[]; okrs
               <span className="flex items-center gap-2">
                 <span
                   aria-hidden="true"
-                  className="h-3 rounded-r-sm"
+                  className="h-3 rounded-r-sm [print-color-adjust:exact]"
                   style={{ width: `${(projectCount / most) * 60}%`, background: 'var(--viz-context)' }}
                 />
                 <span className="whitespace-nowrap text-sm tabular-nums">

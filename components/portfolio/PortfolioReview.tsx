@@ -1,0 +1,150 @@
+'use client';
+
+import Link from 'next/link';
+import { ArrowLeft, Printer } from 'lucide-react';
+import { useShallow } from 'zustand/shallow';
+import { useStore } from '@/store';
+import { Button } from '@/components/ui/button';
+import { StrategicBucketsChart } from '@/components/portfolio/StrategicBucketsChart';
+import { EndMarketEcvChart } from '@/components/portfolio/EndMarketEcvChart';
+import { OkrCoverage } from '@/components/portfolio/OkrCoverage';
+import { rankByProductivityIndex } from '@/lib/portfolio-analytics';
+import { isActiveProject } from '@/lib/project-lifecycle';
+import { formatCurrencyShort, formatDate, formatResources, labelize } from '@/lib/format-utils';
+
+const SECTION = 'break-inside-avoid';
+const SECTION_TITLE = 'mb-2 border-b pb-1 text-base font-semibold';
+
+/**
+ * The portfolio review pack: active projects ranked by productivity index
+ * (Cooper's rule: fund from the top until resources run out), then the bucket,
+ * end-market and OKR figures. Sized as a letter page on screen too, so the
+ * charts measure at print width.
+ *
+ * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
+ */
+export function PortfolioReview() {
+  const { projects, portfolioName, okrs } = useStore(
+    useShallow((s) => ({
+      projects: s.prismProjects,
+      portfolioName: s.prismPortfolio?.name,
+      okrs: s.portfolioSettings.okrs,
+    })),
+  );
+
+  const active = projects.filter(isActiveProject);
+  const byId = new Map(projects.map((p) => [p.id, p]));
+  const ranked = rankByProductivityIndex(projects).flatMap((r) => {
+    const project = byId.get(r.projectId);
+    return project ? [{ ...r, project }] : [];
+  });
+  const numbers = [
+    { term: 'Active projects', value: String(active.length) },
+    {
+      term: 'Pipeline ECV',
+      value: formatCurrencyShort(active.reduce((sum, p) => sum + (p.financials.ecv ?? 0), 0)),
+    },
+    { term: 'Red flags', value: String(active.filter((p) => p.status === 'red-flag').length) },
+    { term: 'On hold', value: String(active.filter((p) => p.status === 'on-hold').length) },
+  ];
+
+  return (
+    <article className="mx-auto flex max-w-[7.5in] flex-col gap-6 text-sm">
+      <div className="flex items-center justify-between gap-2 print:hidden">
+        <Button asChild variant="ghost" size="sm" className="-ml-2">
+          <Link href="/portfolio">
+            <ArrowLeft className="mr-1 h-4 w-4" aria-hidden="true" />
+            Portfolio
+          </Link>
+        </Button>
+        <Button size="sm" onClick={() => window.print()}>
+          <Printer className="mr-1 h-4 w-4" aria-hidden="true" />
+          Print
+        </Button>
+      </div>
+
+      <header>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {[portfolioName, formatDate(new Date().toISOString())].filter(Boolean).join(' · ')}
+        </p>
+        <h1 className="text-2xl font-bold">Portfolio Review</h1>
+      </header>
+
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+        {numbers.map(({ term, value }) => (
+          <div key={term}>
+            <dt className="text-xs text-muted-foreground">{term}</dt>
+            <dd className="text-lg font-semibold tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <section aria-labelledby="review-ranking" className={SECTION}>
+        <h2 id="review-ranking" className={SECTION_TITLE}>
+          Ranked by Productivity Index
+        </h2>
+        {ranked.length > 0 ? (
+          <>
+            <table className="w-full text-left">
+              <thead className="text-xs text-muted-foreground">
+                <tr>
+                  <th scope="col" className="py-1 pr-2 text-right font-medium">#</th>
+                  <th scope="col" className="py-1 font-medium">Project</th>
+                  <th scope="col" className="py-1 font-medium">Gate</th>
+                  <th scope="col" className="py-1 font-medium">Status</th>
+                  <th scope="col" className="py-1 text-right font-medium">ECV</th>
+                  <th scope="col" className="py-1 text-right font-medium">Remaining</th>
+                  <th scope="col" className="py-1 text-right font-medium">PI</th>
+                </tr>
+              </thead>
+              <tbody className="tabular-nums">
+                {ranked.map(({ rank, pi, project }) => (
+                  <tr key={project.id} className="border-t">
+                    <td className="py-1 pr-2 text-right">{rank}</td>
+                    <td className="py-1">{project.name}</td>
+                    <td className="py-1">{project.gateNumber}</td>
+                    <td className="py-1">{labelize(project.status)}</td>
+                    <td className="py-1 text-right">
+                      {project.financials.ecv === null ? 'None' : formatCurrencyShort(project.financials.ecv)}
+                    </td>
+                    <td className="py-1 text-right">
+                      {formatResources(project.financials.resourcesRemaining, project.financials.resourcesRemainingUnit)}
+                    </td>
+                    <td className="py-1 text-right">{pi === null ? 'None' : pi.toFixed(2)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-2 text-xs text-muted-foreground">
+              PI is ECV ÷ resources remaining. Projects without a PI (no ECV yet, or nothing left to spend) are listed
+              last.
+            </p>
+          </>
+        ) : (
+          <p>No active projects.</p>
+        )}
+      </section>
+
+      <section aria-labelledby="review-buckets" className={SECTION}>
+        <h2 id="review-buckets" className={SECTION_TITLE}>
+          Strategic Buckets
+        </h2>
+        <StrategicBucketsChart />
+      </section>
+
+      <section aria-labelledby="review-markets" className={SECTION}>
+        <h2 id="review-markets" className={SECTION_TITLE}>
+          End Markets
+        </h2>
+        <EndMarketEcvChart projects={projects} />
+      </section>
+
+      <section aria-labelledby="review-okrs" className={SECTION}>
+        <h2 id="review-okrs" className={SECTION_TITLE}>
+          OKR Coverage
+        </h2>
+        <OkrCoverage projects={projects} okrs={okrs ?? []} />
+      </section>
+    </article>
+  );
+}

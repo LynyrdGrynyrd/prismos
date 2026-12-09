@@ -11,6 +11,7 @@ import {
   Info,
   Pencil,
   Plus,
+  Printer,
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
@@ -424,8 +425,8 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       </div>
 
       {/* Header */}
-      <div className="flex items-start justify-between">
-        <div className="flex-1">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="min-w-64 flex-1">
           <Button
             variant="ghost"
             size="sm"
@@ -462,7 +463,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
             </>
           )}
         </div>
-        <div className="flex items-center gap-2 ml-4 mt-8">
+        <div className="flex items-center gap-2 sm:mt-8">
           {isEditing ? (
             <>
               <Button
@@ -481,15 +482,23 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
               </Button>
             </>
           ) : (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setIsEditing(true)}
-              aria-label="Edit project"
-            >
-              <Pencil className="h-4 w-4 mr-1" />
-              Edit
-            </Button>
+            <>
+              <Button asChild variant="ghost" size="sm">
+                <Link href={`/pipeline/${project.id}/one-pager`}>
+                  <Printer className="h-4 w-4 mr-1" aria-hidden="true" />
+                  One-pager
+                </Link>
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsEditing(true)}
+                aria-label="Edit project"
+              >
+                <Pencil className="h-4 w-4 mr-1" />
+                Edit
+              </Button>
+            </>
           )}
         </div>
       </div>

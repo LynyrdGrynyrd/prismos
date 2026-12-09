@@ -48,7 +48,7 @@ const RESULT_DISPLAY: Record<LabTrialResult, { Icon: LucideIcon; className: stri
 };
 
 /** Trial dates are calendar dates: read them as local midnight, not UTC, so the day doesn't shift. */
-function trialDate(date: string): string {
+export function trialDate(date: string): string {
   return formatDate(`${date}T00:00:00`);
 }
 

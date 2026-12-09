@@ -21,6 +21,8 @@ const BREADCRUMB_LABELS: Record<string, string> = {
   scenarios: 'Scenarios',
   prism: 'PRISM',
   financials: 'Financials',
+  'one-pager': 'Gate One-Pager',
+  review: 'Review',
   auth: 'Account',
   'mfa-setup': 'Two-factor setup',
 };

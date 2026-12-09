@@ -14,7 +14,9 @@ Every app page is a thin `page.tsx` that renders one component. The `(app)` layo
 | `/pipeline/[id]` | `components/pipeline/ProjectDetailView.tsx` |
 | `/pipeline/[id]/prism` | `components/prism/PrismScoringView.tsx` |
 | `/pipeline/[id]/financials` | `components/financials/FinancialModelingView.tsx` |
-| `/portfolio` | defined inline in `app/(app)/portfolio/page.tsx` |
+| `/pipeline/[id]/one-pager` | `components/pipeline/GateOnePager.tsx` (print view) |
+| `/portfolio` | `app/(app)/portfolio/portfolio-page-content.tsx` |
+| `/portfolio/review` | `components/portfolio/PortfolioReview.tsx` (print view) |
 | `/ideas` | `components/ideas/IdeasPageContent.tsx` |
 | `/scenarios` | `components/scenarios/ScenarioPageContent.tsx` |
 | `/methodology` | `components/methodology/MethodologyHub.tsx` |
