@@ -46,6 +46,18 @@ describe('importProjectsFromCsv', () => {
     expect(calculateAllFinancials(project!.financials, project!.gateNumber).pv).toBe(5_000_000);
   });
 
+  it('keeps a quote inside an unquoted cell, as hand-edited files have it, without swallowing the rows after it', () => {
+    const [header = '', alpha = '', beta = ''] = TEMPLATE.split(/\r?\n/);
+    const names = header.split(',');
+    const values = alpha.split(',');
+    values[names.indexOf('description')] = '5" pipe';
+
+    const projects = projectsOf([header, values.join(','), beta].join('\n'));
+
+    expect(projects.map((p) => p.name)).toEqual(['Example Project Alpha', 'Example Project Beta']);
+    expect(projects[0]).toMatchObject({ description: '5" pipe', stage: 'discovery', trl: 3 });
+  });
+
   it("strips a byte-order mark and the export's formula guard", () => {
     const guarded = TEMPLATE.replace('Example Project Alpha', "'@Acme Alpha");
 

@@ -28,7 +28,7 @@ function parseCsv(text: string): string[][] {
         cell += '"';
         i++;
       } else quoted = false;
-    } else if (char === '"') quoted = true;
+    } else if (char === '"' && cell === '') quoted = true; // only a cell's first character opens a quoted cell
     else if (char === ',') {
       row.push(cell);
       cell = '';
