@@ -1,7 +1,8 @@
 /**
  * PrismOS Drizzle ORM schema — SQLite (libsql/Turso).
  *
- * Better Auth tables use exact column names expected by the Better Auth adapter.
+ * Better Auth tables match Better Auth 1.7 with the passkey and two-factor plugins; it checks them
+ * on the first auth request and refuses to run on a mismatch.
  * PrismOS entity tables mirror the Zod schemas in types/ with JSON columns for
  * nested objects/arrays.
  */
@@ -14,67 +15,82 @@ import { sqliteTable, text, integer, real, primaryKey } from 'drizzle-orm/sqlite
 
 export const user = sqliteTable('user', {
   id: text('id').primaryKey(),
+  name: text('name').notNull(),
   email: text('email').unique().notNull(),
-  name: text('name'),
-  emailVerified: integer('emailVerified', { mode: 'boolean' }),
+  emailVerified: integer('emailVerified', { mode: 'boolean' }).notNull().default(false),
   image: text('image'),
   role: text('role').default('viewer'),
-  createdAt: integer('createdAt'),
-  updatedAt: integer('updatedAt'),
+  twoFactorEnabled: integer('twoFactorEnabled', { mode: 'boolean' }).default(false),
+  createdAt: integer('createdAt', { mode: 'timestamp_ms' }).notNull(),
+  updatedAt: integer('updatedAt', { mode: 'timestamp_ms' }).notNull(),
 });
 
 export const session = sqliteTable('session', {
   id: text('id').primaryKey(),
   userId: text('userId')
     .notNull()
-    .references(() => user.id),
+    .references(() => user.id, { onDelete: 'cascade' }),
   token: text('token').unique().notNull(),
-  expiresAt: integer('expiresAt').notNull(),
+  expiresAt: integer('expiresAt', { mode: 'timestamp_ms' }).notNull(),
   ipAddress: text('ipAddress'),
   userAgent: text('userAgent'),
+  createdAt: integer('createdAt', { mode: 'timestamp_ms' }).notNull(),
+  updatedAt: integer('updatedAt', { mode: 'timestamp_ms' }).notNull(),
 });
 
 export const account = sqliteTable('account', {
   id: text('id').primaryKey(),
   userId: text('userId')
     .notNull()
-    .references(() => user.id),
+    .references(() => user.id, { onDelete: 'cascade' }),
+  accountId: text('accountId').notNull(),
   providerId: text('providerId').notNull(),
-  providerAccountId: text('providerAccountId').notNull(),
   accessToken: text('accessToken'),
   refreshToken: text('refreshToken'),
-  expiresAt: integer('expiresAt'),
+  idToken: text('idToken'),
+  accessTokenExpiresAt: integer('accessTokenExpiresAt', { mode: 'timestamp_ms' }),
+  refreshTokenExpiresAt: integer('refreshTokenExpiresAt', { mode: 'timestamp_ms' }),
+  scope: text('scope'),
+  password: text('password'),
+  createdAt: integer('createdAt', { mode: 'timestamp_ms' }).notNull(),
+  updatedAt: integer('updatedAt', { mode: 'timestamp_ms' }).notNull(),
 });
 
 export const verification = sqliteTable('verification', {
   id: text('id').primaryKey(),
   identifier: text('identifier').notNull(),
   value: text('value').notNull(),
-  expiresAt: integer('expiresAt').notNull(),
+  expiresAt: integer('expiresAt', { mode: 'timestamp_ms' }).notNull(),
+  createdAt: integer('createdAt', { mode: 'timestamp_ms' }).notNull(),
+  updatedAt: integer('updatedAt', { mode: 'timestamp_ms' }).notNull(),
 });
 
 export const passkey = sqliteTable('passkey', {
   id: text('id').primaryKey(),
   userId: text('userId')
     .notNull()
-    .references(() => user.id),
+    .references(() => user.id, { onDelete: 'cascade' }),
   name: text('name'),
   publicKey: text('publicKey').notNull(),
-  credentialId: text('credentialId').unique().notNull(),
+  credentialID: text('credentialID').unique().notNull(),
   counter: integer('counter').notNull().default(0),
-  deviceType: text('deviceType'),
-  backedUp: integer('backedUp', { mode: 'boolean' }),
+  deviceType: text('deviceType').notNull(),
+  backedUp: integer('backedUp', { mode: 'boolean' }).notNull(),
   transports: text('transports'),
-  createdAt: integer('createdAt'),
+  aaguid: text('aaguid'),
+  createdAt: integer('createdAt', { mode: 'timestamp_ms' }),
 });
 
 export const twoFactor = sqliteTable('twoFactor', {
   id: text('id').primaryKey(),
   userId: text('userId')
     .notNull()
-    .references(() => user.id),
+    .references(() => user.id, { onDelete: 'cascade' }),
   secret: text('secret').notNull(),
   backupCodes: text('backupCodes').notNull(),
+  verified: integer('verified', { mode: 'boolean' }).default(true),
+  failedVerificationCount: integer('failedVerificationCount').default(0),
+  lockedUntil: integer('lockedUntil', { mode: 'timestamp_ms' }),
 });
 
 // ---------------------------------------------------------------------------
