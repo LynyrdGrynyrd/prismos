@@ -109,6 +109,15 @@ function assertWritable(...keys: string[]): void {
   if (blocked) throw new Error(`"${blocked}" could not be read, so it is not saved over. Download or reset it first.`);
 }
 
+let persistRequested = false;
+
+/** Asks the browser once, after the first save, not to evict this site's storage (pre-launch F12). */
+function requestPersistentStorage(): void {
+  if (persistRequested || !('storage' in navigator) || navigator.storage === undefined) return;
+  persistRequested = true;
+  navigator.storage.persist().catch((err: unknown) => console.warn('[dal-client] storage.persist() failed.', err));
+}
+
 function readRaw(key: string): string | null {
   try {
     return window.localStorage.getItem(key);
@@ -154,6 +163,7 @@ function writeArray<T>(key: string, items: T[]): void {
   if (typeof window === 'undefined') return;
   assertWritable(key);
   window.localStorage.setItem(key, JSON.stringify(items));
+  requestPersistentStorage();
 }
 
 function readObject<T>(key: string, schema: SafeParseSchema<T>): T | null {
@@ -179,6 +189,7 @@ function writeObject<T>(key: string, value: T): void {
   if (typeof window === 'undefined') return;
   assertWritable(key);
   window.localStorage.setItem(key, JSON.stringify(value));
+  requestPersistentStorage();
 }
 
 // ---------------------------------------------------------------------------
