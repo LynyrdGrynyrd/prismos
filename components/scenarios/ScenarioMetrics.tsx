@@ -9,6 +9,7 @@ import {
   Tooltip,
   ResponsiveContainer,
   Cell,
+  LabelList,
 } from 'recharts';
 import { calculateScenarioResult, compareScenarios } from '@/lib/scenario-engine';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -16,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { TrendingUp, TrendingDown, Minus, FolderOpen, Target, Zap } from 'lucide-react';
 import { InnovationTypeSchema, type PrismProject } from '@/types/prism-project';
 import { INNOVATION_TYPE_COLOR } from '@/components/shared/chart-colors';
+import { ChartFrame } from '@/components/shared/ChartFrame';
 import { isActiveProject } from '@/lib/project-lifecycle';
 import { formatCurrencyShort } from '@/lib/format-utils';
 import type { ScenarioResult } from '@/types/scenario';
@@ -60,6 +62,8 @@ function KpiCard({ label, value, icon, delta, deltaPositive }: KpiCardProps) {
     </Card>
   );
 }
+
+const AND = new Intl.ListFormat('en', { type: 'conjunction' });
 
 /** Returns true/false/null for delta direction (null = no change). */
 function deltaDirection(delta: number): boolean | null {
@@ -117,8 +121,15 @@ export function ScenarioMetrics({
   // Fixed type order, so bars keep their place as projects move in and out.
   const innovationBarData = InnovationTypeSchema.options.flatMap((type) => {
     const count = result.innovationBalance[type] ?? 0;
-    return count > 0 ? [{ type, count, fill: INNOVATION_TYPE_COLOR[type].fill }] : [];
+    const name = type.charAt(0).toUpperCase() + type.slice(1);
+    return count > 0 ? [{ name, count, fill: INNOVATION_TYPE_COLOR[type].fill }] : [];
   });
+  const mostOfType = Math.max(0, ...innovationBarData.map((d) => d.count));
+  const leadingTypes = innovationBarData.filter((d) => d.count === mostOfType).map((d) => d.name);
+  const balanceTitle =
+    leadingTypes.length > 1
+      ? `${AND.format(leadingTypes)} Tie at ${mostOfType} ${mostOfType === 1 ? 'Project' : 'Projects'} Each`
+      : `${leadingTypes[0]} Leads: ${mostOfType} of ${result.projectCount} Projects`;
 
   return (
     <div className="space-y-4">
@@ -202,38 +213,46 @@ export function ScenarioMetrics({
             <h2 className="text-sm font-semibold">Innovation Balance</h2>
           </CardHeader>
           <CardContent className="px-4 pb-4">
-            <p className="sr-only">
-              Innovation balance by type: {innovationBarData.map((d) => `${d.type}: ${d.count}`).join(', ')}.
-            </p>
-            <ResponsiveContainer width="100%" height={120}>
-              <BarChart
-                data={innovationBarData}
-                layout="vertical"
-                margin={{ top: 0, right: 16, bottom: 0, left: 80 }}
-                aria-label="Innovation balance bar chart"
-                role="img"
-              >
-                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
-                <YAxis
-                  type="category"
-                  dataKey="type"
-                  tick={{ fontSize: 11 }}
-                  tickFormatter={(v: string) =>
-                    v.charAt(0).toUpperCase() + v.slice(1)
-                  }
-                  width={76}
-                />
-                <Tooltip
-                  formatter={(value) => [value, 'Projects']}
-                  contentStyle={{ fontSize: 12 }}
-                />
-                <Bar dataKey="count" radius={[0, 4, 4, 0]}>
-                  {innovationBarData.map((entry) => (
-                    <Cell key={entry.type} fill={entry.fill} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            <ChartFrame
+              title={balanceTitle}
+              table={{
+                columns: [{ label: 'Type' }, { label: 'Projects', numeric: true }, { label: 'Share', numeric: true }],
+                rows: innovationBarData.map((d) => [
+                  d.name,
+                  d.count,
+                  `${Math.round((d.count / result.projectCount) * 100)}%`,
+                ]),
+              }}
+            >
+              <ResponsiveContainer width="100%" height={Math.max(innovationBarData.length * 40, 80)}>
+                <BarChart data={innovationBarData} layout="vertical" margin={{ top: 0, right: 32, bottom: 0, left: 8 }}>
+                  <XAxis type="number" domain={[0, 'dataMax']} hide />
+                  <YAxis
+                    type="category"
+                    dataKey="name"
+                    width={120}
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fontSize: 12, fill: 'var(--color-muted-foreground)' }}
+                  />
+                  <Tooltip
+                    formatter={(value) => [value, 'Projects']}
+                    cursor={{ fill: 'var(--color-muted)' }}
+                    contentStyle={{ fontSize: 12 }}
+                  />
+                  <Bar dataKey="count" radius={[0, 4, 4, 0]} isAnimationActive={false}>
+                    {innovationBarData.map((entry) => (
+                      <Cell key={entry.name} fill={entry.fill} />
+                    ))}
+                    <LabelList
+                      dataKey="count"
+                      position="right"
+                      style={{ fontSize: 12, fill: 'var(--color-foreground)' }}
+                    />
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartFrame>
           </CardContent>
         </Card>
       )}
