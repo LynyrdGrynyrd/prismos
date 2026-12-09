@@ -21,15 +21,15 @@ vi.mock('@/modules/gates/ui/GateReviewForm', () => ({
   GateReviewForm: () => <div>Gate review form</div>,
 }));
 
-vi.mock('../BudgetVarianceCard', () => ({
+vi.mock('@/modules/projects/ui/BudgetVarianceCard', () => ({
   BudgetVarianceCard: () => <div>Budget variance</div>,
 }));
 
-vi.mock('../TtmTimelineBar', () => ({
+vi.mock('@/modules/projects/ui/TtmTimelineBar', () => ({
   TtmTimelineBar: () => <div>TTM timeline</div>,
 }));
 
-vi.mock('../TeamMemberEditor', () => ({
+vi.mock('@/modules/projects/ui/TeamMemberEditor', () => ({
   TeamMemberEditor: ({ onChange, members }: { onChange: (members: PrismProject['teamMembers']) => void; members: PrismProject['teamMembers'] }) => (
     <button type="button" onClick={() => onChange(members)}>
       Team member editor
