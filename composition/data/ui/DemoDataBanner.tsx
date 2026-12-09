@@ -60,16 +60,16 @@ export function DemoDataBanner() {
 
       if (isCsv) {
         const portfolioId = prismPortfolio?.id ?? 'imported-portfolio';
-        const projects = importProjectsFromCsv(text, portfolioId);
-        if (projects.length === 0) {
-          toast.error('No valid projects found in CSV. Check that the "name" column is filled.');
+        const result = importProjectsFromCsv(text, portfolioId);
+        if ('error' in result) {
+          toast.error(result.error);
           return;
         }
         setRequest({
           title: `Replace all data with ${file.name}?`,
           confirmLabel: 'Replace all data',
           snapshot: {
-            projects,
+            projects: result.projects,
             ideas: [],
             portfolio: makeEmptyPortfolio(portfolioSettings),
             gateReviews: [],

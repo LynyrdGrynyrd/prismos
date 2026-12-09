@@ -8,6 +8,7 @@ import { useStore } from '@/composition/store';
 import { exportToJson, importFromJson } from '@/composition/data/import-export';
 import { exportProjectsToCsv } from '@/modules/projects/model/project-csv';
 import { importProjectsFromCsv } from '@/composition/data/csv-import';
+import { downloadCsv } from '@/shared/lib/download-csv';
 import { DEMO_SETS, type DemoSet } from '@/composition/demo/demo-sets';
 import { ReplaceAllDialog, type ReplaceAllRequest } from '@/composition/data/ui/ReplaceAllDialog';
 import { makeEmptyPortfolio } from '@/modules/portfolio/model/prism-portfolio';
@@ -36,14 +37,7 @@ export function DataManagementTab() {
   }, [prismProjects, prismIdeas, prismPortfolio]);
 
   const handleExportCsv = useCallback(() => {
-    const csv = exportProjectsToCsv(prismProjects);
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `prismos-projects-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadCsv(`prismos-projects-${new Date().toISOString().slice(0, 10)}.csv`, exportProjectsToCsv(prismProjects));
     toast.success('Projects exported as CSV');
   }, [prismProjects]);
 
@@ -102,9 +96,9 @@ export function DataManagementTab() {
         }
 
         const portfolioId = prismPortfolio?.id ?? 'imported-portfolio';
-        const projects = importProjectsFromCsv(text, portfolioId);
-        if (projects.length === 0) {
-          toast.error('No valid projects found in CSV. Check that the "name" column is filled.');
+        const result = importProjectsFromCsv(text, portfolioId);
+        if ('error' in result) {
+          toast.error(result.error);
           return;
         }
 
@@ -112,7 +106,7 @@ export function DataManagementTab() {
           title: `Replace all data with ${file.name}?`,
           confirmLabel: 'Replace all data',
           snapshot: {
-            projects,
+            projects: result.projects,
             ideas: [],
             portfolio: makeEmptyPortfolio(portfolioSettings),
             gateReviews: [],
