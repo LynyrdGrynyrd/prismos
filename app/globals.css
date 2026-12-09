@@ -166,6 +166,16 @@
     --chart-3: 160 84% 39%;           /* emerald */
     --chart-4: 215 14% 34%;           /* slate */
     --chart-5: 347 77% 50%;           /* rose */
+    /* Innovation type: one navy ramp, light to dark (components/shared/chart-colors.ts).
+       -ink is the label color inside that fill (WCAG AA). */
+    --viz-incremental: #88ade0;
+    --viz-incremental-ink: #0b0b0b;
+    --viz-adjacent: #6185b6;
+    --viz-adjacent-ink: #0b0b0b;
+    --viz-transformational: #3d5f8d;
+    --viz-transformational-ink: #ffffff;
+    --viz-radical: #1a3b66;
+    --viz-radical-ink: #ffffff;
     --radius: 8px;
     --sidebar-background: 222 47% 24%;
     --sidebar-foreground: 0 0% 100%;
@@ -205,6 +215,15 @@
     --chart-3: 160 84% 50%;            /* brighter emerald */
     --chart-4: 215 18% 58%;            /* lighter slate */
     --chart-5: 347 77% 60%;            /* brighter rose */
+    /* Innovation type ramp for the dark card: dim to bright */
+    --viz-incremental: #4c6a93;
+    --viz-incremental-ink: #ffffff;
+    --viz-adjacent: #6c8bb6;
+    --viz-adjacent-ink: #0b0b0b;
+    --viz-transformational: #8dadd9;
+    --viz-transformational-ink: #0b0b0b;
+    --viz-radical: #afd0fe;
+    --viz-radical-ink: #0b0b0b;
     --sidebar-background: 220 30% 10%; /* slightly lighter than background */
     --sidebar-foreground: 213 31% 91%;
     --sidebar-primary: 38 92% 50%;     /* amber nav highlight in dark */

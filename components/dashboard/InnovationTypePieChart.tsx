@@ -13,21 +13,14 @@ import {
 } from 'recharts';
 import { InnovationTypeSchema, type PrismProject } from '@/types/prism-project';
 import { isActiveProject } from '@/lib/project-lifecycle';
-
-const TYPE_COLORS: Record<string, string> = {
-  Incremental: '#6B7280',      // gray-500
-  Adjacent: '#D97706',         // amber-600
-  Transformational: '#7C3AED', // violet-600
-  Radical: '#DC2626',          // red-600
-};
-
-const DEFAULT_COLOR = '#94A3B8'; // slate-400
+import { INNOVATION_TYPE_COLOR } from '@/components/shared/chart-colors';
 
 interface BarEntry {
   name: string;
   value: number;
   label: string;
   fill: string;
+  ink: string;
 }
 
 interface InnovationTypePieChartProps {
@@ -60,7 +53,7 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart({
         name,
         value: count,
         label: `${name} — ${count} (${pct}%)`,
-        fill: TYPE_COLORS[name] ?? DEFAULT_COLOR,
+        ...INNOVATION_TYPE_COLOR[type],
       }];
     });
   }, [projects, filterType]);
@@ -95,8 +88,18 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart({
             ))}
             <LabelList
               dataKey="label"
-              position="insideLeft"
-              style={{ fill: '#ffffff', fontSize: 12, fontWeight: 500 }}
+              content={({ x, y, height, value, index }) => (
+                <text
+                  x={Number(x) + 8}
+                  y={Number(y) + Number(height) / 2}
+                  dominantBaseline="central"
+                  fontSize={12}
+                  fontWeight={500}
+                  fill={bars[index ?? 0]?.ink}
+                >
+                  {value}
+                </text>
+              )}
             />
           </Bar>
         </BarChart>

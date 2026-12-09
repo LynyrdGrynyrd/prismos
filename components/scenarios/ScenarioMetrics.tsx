@@ -14,17 +14,12 @@ import { calculateScenarioResult, compareScenarios } from '@/lib/scenario-engine
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { TrendingUp, TrendingDown, Minus, FolderOpen, Target, Zap } from 'lucide-react';
-import type { PrismProject } from '@/types/prism-project';
+import { InnovationTypeSchema, type PrismProject } from '@/types/prism-project';
+import { INNOVATION_TYPE_COLOR } from '@/components/shared/chart-colors';
 import { isActiveProject } from '@/lib/project-lifecycle';
 import { formatCurrencyShort } from '@/lib/format-utils';
 import type { ScenarioResult } from '@/types/scenario';
 
-const INNOVATION_COLORS: Record<string, string> = {
-  incremental: '#6B7280',
-  adjacent: '#F59E0B',
-  transformational: '#7C3AED',
-  radical: '#059669',
-};
 
 interface KpiCardProps {
   label: string;
@@ -119,11 +114,11 @@ export function ScenarioMetrics({
 
   const piDisplay = result.portfolioPi !== null ? result.portfolioPi.toFixed(2) : '—';
 
-  const innovationBarData = Object.entries(result.innovationBalance).map(([type, count]) => ({
-    type,
-    count,
-    fill: INNOVATION_COLORS[type] ?? '#9CA3AF',
-  }));
+  // Fixed type order, so bars keep their place as projects move in and out.
+  const innovationBarData = InnovationTypeSchema.options.flatMap((type) => {
+    const count = result.innovationBalance[type] ?? 0;
+    return count > 0 ? [{ type, count, fill: INNOVATION_TYPE_COLOR[type].fill }] : [];
+  });
 
   return (
     <div className="space-y-4">

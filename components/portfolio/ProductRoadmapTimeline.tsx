@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { useStore } from '@/store';
 import type { InnovationType, PrismProject } from '@/types/prism-project';
+import { INNOVATION_TYPE_COLOR } from '@/components/shared/chart-colors';
 
 interface Props {
   projects?: PrismProject[];
@@ -29,12 +30,6 @@ const INNOVATION_LABELS: Record<InnovationType, string> = {
   adjacent: 'Adjacent',
   transformational: 'Transformational',
   radical: 'Radical',
-};
-const INNOVATION_BAR_COLOR: Record<InnovationType, string> = {
-  incremental: '#1e3a5f',
-  adjacent: '#f59e0b',
-  transformational: '#059669',
-  radical: '#a21caf',
 };
 
 function quarterStart(date: Date): Date {
@@ -200,7 +195,7 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
           const xStart = LABEL_COL_WIDTH + xForMs(startMs) + PADDING_X;
           const xEnd = LABEL_COL_WIDTH + xForMs(endMs) + PADDING_X;
           const barWidth = Math.max(2, xEnd - xStart);
-          const color = INNOVATION_BAR_COLOR[project.innovationType];
+          const color = INNOVATION_TYPE_COLOR[project.innovationType].fill;
 
           return (
             <g key={`p-${project.id}`}>
@@ -239,12 +234,12 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
       {/* Color+letter legend (CLAUDE.md: never encode status with color alone). */}
       <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
         <span className="font-medium uppercase tracking-wide">Innovation type:</span>
-        {INNOVATION_GROUPS.map((group) => (
+        {INNOVATION_GROUPS.filter((group) => positioned.some((p) => p.project.innovationType === group)).map((group) => (
           <span key={group} className="inline-flex items-center gap-1.5">
             <span
               aria-hidden
-              className="inline-flex h-3.5 w-3.5 items-center justify-center rounded text-[9px] font-bold text-white"
-              style={{ backgroundColor: INNOVATION_BAR_COLOR[group] }}
+              className="inline-flex h-3.5 w-3.5 items-center justify-center rounded text-[9px] font-bold"
+              style={{ backgroundColor: INNOVATION_TYPE_COLOR[group].fill, color: INNOVATION_TYPE_COLOR[group].ink }}
             >
               {INNOVATION_LABELS[group][0]}
             </span>

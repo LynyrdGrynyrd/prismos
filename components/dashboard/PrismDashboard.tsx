@@ -13,7 +13,7 @@ import { PortfolioKpiCards } from '@/components/dashboard/PortfolioKpiCards';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { SectionHeader } from '@/components/shared/SectionHeader';
 
-const INNOVATION_TYPES = ['Incremental', 'Adjacent', 'Transformational'] as const;
+const INNOVATION_TYPES = ['Incremental', 'Adjacent', 'Transformational', 'Radical'] as const;
 type InnovationType = (typeof INNOVATION_TYPES)[number];
 
 const PrismStageFunnelChart = dynamic(
@@ -39,12 +39,6 @@ const PortfolioBubbleChart = dynamic(
     ),
   { ssr: false },
 );
-
-const TYPE_PILL_COLORS: Record<InnovationType, string> = {
-  Incremental: 'bg-gray-500 text-white',
-  Adjacent: 'bg-amber-600 text-white',
-  Transformational: 'bg-violet-600 text-white',
-};
 
 /**
  * PrismOS portfolio dashboard — composed view with KPIs, charts, and demo banner.
@@ -111,13 +105,15 @@ export function PrismDashboard() {
         >
           All
         </button>
-        {INNOVATION_TYPES.map((type) => (
+        {INNOVATION_TYPES.filter((type) =>
+          prismProjects.some((project) => project.innovationType === type.toLowerCase()),
+        ).map((type) => (
           <button
             key={type}
             onClick={() => setTypeFilter(typeFilter === type ? null : type)}
             className={`rounded-full px-3 py-1 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
               typeFilter === type
-                ? TYPE_PILL_COLORS[type]
+                ? 'bg-foreground text-background'
                 : 'bg-muted text-muted-foreground hover:bg-muted/80'
             }`}
             aria-pressed={typeFilter === type}

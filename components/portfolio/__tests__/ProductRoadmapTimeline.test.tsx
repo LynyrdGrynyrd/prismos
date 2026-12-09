@@ -68,6 +68,21 @@ describe('ProductRoadmapTimeline', () => {
     expect(within(svg).queryByText('Transformational')).toBeNull();
   });
 
+  it('lists only the innovation types on the roadmap in its legend', () => {
+    const { container } = render(
+      <ProductRoadmapTimeline
+        projects={[withDates('trans', 'transformational', '2024-01-01T00:00:00Z', '2024-12-31')]}
+      />,
+    );
+    const svg = screen.getByRole('img', { name: /product roadmap timeline/i });
+    const legend = container.querySelector('svg + div');
+    expect(legend).not.toBeNull();
+    expect(svg).not.toContainElement(legend as HTMLElement);
+    expect(within(legend as HTMLElement).getByText('Transformational')).toBeInTheDocument();
+    expect(within(legend as HTMLElement).queryByText('Radical')).toBeNull();
+    expect(within(legend as HTMLElement).queryByText('Incremental')).toBeNull();
+  });
+
   it('renders project name (truncated to 22 chars + ellipsis when long)', () => {
     render(
       <ProductRoadmapTimeline
