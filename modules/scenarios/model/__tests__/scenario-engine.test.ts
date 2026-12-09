@@ -58,7 +58,7 @@ function makeProject(
       resourcesRemainingUnit: 'dollars',
       pv: 500_000,
       ecv,
-      fuzzyPayoff: overrides?.fuzzyPayoff,
+      ...(overrides?.fuzzyPayoff ? { fuzzyPayoff: overrides.fuzzyPayoff } : {}),
     },
   };
 }

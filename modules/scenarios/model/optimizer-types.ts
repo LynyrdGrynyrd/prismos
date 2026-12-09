@@ -21,9 +21,9 @@ export const OptimizationConstraintSchema = z.discriminatedUnion('type', [
     type: z.literal('strategicBucket'),
     innovationType: InnovationTypeSchema,
     /** Minimum fraction of total budget that must go to projects of this innovation type. */
-    minFraction: z.number().min(0).max(1).optional(),
+    minFraction: z.number().min(0).max(1).exactOptional(),
     /** Maximum fraction allowed. */
-    maxFraction: z.number().min(0).max(1).optional(),
+    maxFraction: z.number().min(0).max(1).exactOptional(),
   }),
   z.object({
     version: z.literal(1),

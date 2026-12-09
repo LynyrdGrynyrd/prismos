@@ -44,8 +44,8 @@ type RunState =
       kind: 'done';
       algorithm: ScenarioAlgorithm;
       greedy: GreedyTotals;
-      milp?: MilpResult;
-      scenarioMean?: ScenarioMean;
+      milp?: MilpResult | undefined;
+      scenarioMean?: ScenarioMean | undefined;
     };
 
 const ALGORITHM_LABELS: Record<ScenarioAlgorithm, string> = {
@@ -221,7 +221,7 @@ interface CompareGridProps {
   algorithm: ScenarioAlgorithm;
   greedy: GreedyTotals;
   milp: MilpResult | undefined;
-  scenarioMean?: ScenarioMean;
+  scenarioMean?: ScenarioMean | undefined;
   projectsById: Map<string, PrismProject>;
 }
 

@@ -375,7 +375,7 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
             createdAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
             updatedAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
           };
-          const result = ScenarioSchema.safeParse(raw);
+          const result = ScenarioSchema.safeParse(definedOnly(raw));
           return result.success ? result.data : raw as Scenario;
         });
       },
@@ -402,7 +402,7 @@ export function createDrizzleDAL(db: LibSQLDatabase<typeof schema>): DataAccessL
           createdAt: rows[0].createdAt ? new Date(rows[0].createdAt).toISOString() : new Date().toISOString(),
           updatedAt: rows[0].createdAt ? new Date(rows[0].createdAt).toISOString() : new Date().toISOString(),
         };
-        const result = ScenarioSchema.safeParse(raw);
+        const result = ScenarioSchema.safeParse(definedOnly(raw));
         return result.success ? result.data : raw as Scenario;
       },
 
