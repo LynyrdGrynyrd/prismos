@@ -199,11 +199,11 @@ Found while writing the specs and reproduced on the demo data. Tier 1 fixes each
 | A gate review recorded in the app never reaches gate health or the ECV series, and the flagship shows "No gate reviews recorded yet". | Two gate-decision models. | G-01 |
 | Recording a Kill leaves the project active at its stage. | A decision is stored but changes nothing. | G-03 |
 
-## Decisions waiting on the owner
+## Owner decisions on the specs' questions
 
-Each item ships with its default unless the owner chooses otherwise.
+The owner accepted every default on 2026-12-09.
 
-| # | Question | Default | Blocks |
+| # | Question | Decision | Item |
 |-|-|-|-|
 | 1 | Model order: the project record embeds a PRISM evaluation and a gate decision. | Move those record schemas into `projects`; ADR order unchanged. | X-01 |
 | 2 | Gate numbering: does `gateNumber` mean the last gate passed? | Yes. Lite holds Gates 1, 3 and 5, XPress Gates 1 and 3. Stored demo gates stay. | G-02, G-03 |
