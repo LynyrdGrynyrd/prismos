@@ -22,12 +22,15 @@ test.describe('Print views', () => {
     await expect(page.getByRole('heading', { name: 'Gate 4 Criteria' })).toBeVisible();
     const print = page.getByRole('button', { name: 'Print' });
     const sidebar = page.getByRole('complementary', { name: 'Sidebar' });
+    const projectNav = page.getByRole('navigation', { name: 'Project' });
     await expect(print).toBeVisible();
     await expect(sidebar).toBeVisible();
+    await expect(projectNav).toBeVisible();
 
     await page.emulateMedia({ media: 'print' });
     await expect(print).toBeHidden();
     await expect(sidebar).toBeHidden();
+    await expect(projectNav).toBeHidden();
     await expectDarkInk(page);
   });
 

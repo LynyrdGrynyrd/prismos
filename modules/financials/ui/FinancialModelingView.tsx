@@ -12,6 +12,7 @@ import { EcvDashboard } from './EcvDashboard';
 import { EcvFormulaReference } from './EcvFormulaReference';
 import { SectionErrorBoundary } from '@/shared/components/error-boundary';
 import { useFinancialModelingSession } from './use-financial-modeling-session';
+import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
 
 function FinancialTabSkeleton({
   title,
@@ -96,26 +97,12 @@ export function FinancialModelingView({ projectId }: FinancialModelingViewProps)
     );
   }
 
-  const { gateNumber, name } = project;
+  const { gateNumber } = project;
   if (!financials) return null;
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-center gap-3">
-        <Link href={`/pipeline/${projectId}/prism`}>
-          <Button variant="ghost" size="sm">
-            <ArrowLeft className="mr-1 h-4 w-4" />
-            Back to PRISM
-          </Button>
-        </Link>
-        <div>
-          <h1 className="text-xl font-bold">{name}</h1>
-          <p className="text-sm text-muted-foreground">
-            Financial Modeling — Gate {gateNumber}
-          </p>
-        </div>
-      </div>
+      <ProjectHeader project={project} current="financials" />
 
       {/* Tabbed layout */}
       <Tabs defaultValue="ecv">

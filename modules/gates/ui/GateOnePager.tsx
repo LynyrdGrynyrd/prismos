@@ -9,6 +9,7 @@ import { PS_DISCLAIMER, PS_PRISM_LABEL, rankCriteriaByImpact, type CriterionImpa
 import { currentEvaluation, getStageLabel, isPrismComplete } from '@/modules/projects/model';
 import { END_MARKET_LABELS } from '@/modules/projects/model';
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
+import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
 import { formatCurrencyShort, formatDate, formatResources, labelize } from '@/shared/lib/format-utils';
 import { GateReviewDecisionSchema } from '@/modules/gates/model/gate-review';
 
@@ -85,25 +86,24 @@ export function GateOnePager({ projectId }: { projectId: string }) {
   ];
 
   return (
-    <article className="mx-auto flex max-w-[7.5in] flex-col gap-5 text-sm">
-      <div className="flex items-center justify-between gap-2 print:hidden">
-        <Button asChild variant="ghost" size="sm" className="-ml-2">
-          <Link href={`/pipeline/${project.id}`}>
-            <ArrowLeft className="mr-1 h-4 w-4" aria-hidden="true" />
-            Project
-          </Link>
-        </Button>
+    <>
+    <ProjectHeader
+      project={project}
+      current="one-pager"
+      actions={
         <Button size="sm" onClick={() => window.print()}>
           <Printer className="mr-1 h-4 w-4" aria-hidden="true" />
           Print
         </Button>
-      </div>
+      }
+    />
+    <article className="mx-auto mt-6 flex max-w-[7.5in] flex-col gap-5 text-sm print:mt-0">
 
       <header>
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Gate {gate} Review · {getStageLabel(project.stage)} · {formatDate(new Date().toISOString())}
         </p>
-        <h1 className="text-2xl font-bold">{project.name}</h1>
+        <p className="text-2xl font-bold">{project.name}</p>
       </header>
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
@@ -229,5 +229,6 @@ export function GateOnePager({ projectId }: { projectId: string }) {
         </p>
       )}
     </article>
+    </>
   );
 }
