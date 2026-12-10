@@ -22,7 +22,7 @@ const LEGACY_DECISION = {
   committedFTEs: 3,
   notes: 'Go to development.',
 };
-const REVIEW_ID = `gr-legacy-${projectA.id}-3-2025-12-10`;
+const REVIEW_ID = `gr-legacy-${projectA.id}-gd-a-g3`;
 
 /** Projects as a browser stored them before G-01: A with one decision, B with none. */
 function storeLegacyProjects(decisions: unknown[] = [LEGACY_DECISION]): void {

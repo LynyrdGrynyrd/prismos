@@ -41,14 +41,17 @@ export const LegacyProjectDecisionsSchema = z.object({
 export type LegacyProjectDecisions = z.output<typeof LegacyProjectDecisionsSchema>;
 
 /**
- * The review a legacy decision becomes. The id is derived from the project, gate and date, so
- * converting the same decision twice gives the same review. Empty notes become the decision's
- * name ("Go"), since a review needs a rationale; the snapshot has no Ps, PI or PRISM score,
- * which the legacy record did not keep.
+ * The review a legacy decision becomes. The id is derived from the project and the decision's
+ * own id, so converting the same decision twice gives the same review. The decision's date is
+ * the review's creation time; a date that cannot be read becomes the epoch, so the review never
+ * counts as the latest. Empty notes become the decision's name ("Go"), since a review needs a
+ * rationale; the snapshot has no Ps, PI or PRISM score, which the legacy record did not keep.
  */
 export function fromLegacyGateDecision(projectId: string, d: LegacyGateDecision): GateReviewRecord {
+  const decidedAt = Date.parse(d.date);
+  const createdAt = new Date(Number.isNaN(decidedAt) ? 0 : decidedAt).toISOString();
   return {
-    id: `gr-legacy-${projectId}-${d.gate}-${d.date}`,
+    id: `gr-legacy-${projectId}-${d.id}`,
     projectId,
     gateNumber: d.gate,
     reviewDate: d.date,
@@ -66,8 +69,8 @@ export function fromLegacyGateDecision(projectId: string, d: LegacyGateDecision)
     ...(d.ecvSnapshot !== undefined && {
       snapshot: { ...d.ecvSnapshot, ps: null, prismScore: null, pi: null, resourcesRemaining: null },
     }),
-    createdAt: d.date,
-    updatedAt: d.date,
+    createdAt,
+    updatedAt: createdAt,
   };
 }
 

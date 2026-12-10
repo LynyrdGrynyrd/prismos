@@ -95,6 +95,7 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
           project.id,
           (p) => {
             Object.assign(p, after);
+            if (input.decision === 'go' && input.nextGateDate !== undefined) p.nextGateDate = input.nextGateDate;
           },
           { viaGateDecision: true },
         );

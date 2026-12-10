@@ -38,7 +38,7 @@ export interface PostLaunchReviewSlice {
   addPostLaunchReview: (review: Omit<PostLaunchReview, 'id' | 'createdAt' | 'updatedAt'>) => void;
   /** Partially update an existing review by id. The review type, which acted on the project, stays. */
   updatePostLaunchReview: (id: string, patch: Partial<Omit<PostLaunchReview, 'id' | 'createdAt' | 'reviewType'>>) => void;
-  /** Delete a review by id. */
+  /** Delete a review by id. Deleting the project's last Final review reopens it. */
   deletePostLaunchReview: (id: string) => void;
 }
 
@@ -138,14 +138,18 @@ export const createPostLaunchReviewSlice: StateCreator<AppStore, [], [], PostLau
         const review = state.postLaunchReviews.find((r) => r.id === id);
         state.postLaunchReviews = state.postLaunchReviews.filter((r) => r.id !== id);
 
-        // If this was the only review for the project, reset the flags
+        // The last review resets the flags; the last Final review reopens the project it completed.
         if (review) {
           deletedProjectId = review.projectId;
           const remainingForProject = state.postLaunchReviews.filter((r) => r.projectId === review.projectId);
-          if (remainingForProject.length === 0) {
+          const reopen = review.reviewType === 'final' && !remainingForProject.some((r) => r.reviewType === 'final');
+          if (remainingForProject.length === 0 || reopen) {
             updatedProject = editProject(state, review.projectId, (project) => {
-              project.postLaunchReviewComplete = false;
-              delete project.hitRateMet;
+              if (remainingForProject.length === 0) {
+                project.postLaunchReviewComplete = false;
+                delete project.hitRateMet;
+              }
+              if (reopen && project.status === 'completed') project.status = 'active';
             });
           }
         }

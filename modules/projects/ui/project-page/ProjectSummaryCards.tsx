@@ -15,8 +15,8 @@ import {
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { labelize } from '@/shared/lib/format-utils';
 import { getStageLabel } from '@/modules/projects/model/stage-gate-linker';
-import { nextGateNumber } from '@/modules/projects/model/project-lifecycle';
-import { allowedStageMoves, closingGate } from '@/modules/projects/model/stage-gate-map';
+import { isActiveProject, nextGateNumber } from '@/modules/projects/model/project-lifecycle';
+import { allowedStageMoves, closingGate, stagesFor } from '@/modules/projects/model/stage-gate-map';
 import type { PrismProject, PrismProjectStatus, StageGateStage, InnovationType, ProcessVariant, TrackType, ScaleUpStage } from '@/modules/projects/model/prism-project';
 import { InnovationTypeSchema, ProcessVariantSchema, TrackTypeSchema, ScaleUpStageSchema } from '@/modules/projects/model/prism-project';
 import { ProjectStatusActions } from '@/modules/projects/ui/ProjectStatusActions';
@@ -81,7 +81,7 @@ export function ProjectSummaryCards({
     name: ['stage', 'status', 'processVariant', 'innovationType', 'trackType', 'trl', 'mrl', 'scaleUpStage'],
   });
 
-const nextGate = closingGate(project.processVariant, project.stage);
+const nextGate = isActiveProject(project) ? closingGate(project.processVariant, project.stage) : null;
 const draftGateNumber = nextGateNumber(project, watchedStage, watchedProcessVariant);
 
   function applyDraftStatusPatch(patch: Partial<PrismProject>) {
@@ -127,7 +127,7 @@ const draftGateNumber = nextGateNumber(project, watchedStage, watchedProcessVari
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {ProcessVariantSchema.options.map((v) => (
+                    {ProcessVariantSchema.options.filter((v) => stagesFor(v).includes(watchedStage)).map((v) => (
                       <SelectItem key={v} value={v}>{labelize(v)}</SelectItem>
                     ))}
                   </SelectContent>

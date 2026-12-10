@@ -8,7 +8,10 @@ import { openOlderDatabase, type OlderDatabase } from './older-database';
 
 const MIGRATION = '0002_gate_decisions_to_reviews';
 
-/** Decisions as a project stored them before G-01: one full, one bare with blank notes. */
+/**
+ * Decisions as a project stored them before G-01: one full, one bare with blank notes, a second one at
+ * that gate and date, and one whose date no clock can read. Their ids sort in this order.
+ */
 const LEGACY = [
   {
     id: 'gd-a-g3',
@@ -53,6 +56,28 @@ const LEGACY = [
     resourcesCommitted: false,
     notes: ' ',
   },
+  {
+    id: 'gd-a-g4-again',
+    projectId: 'proj-a',
+    gate: 4,
+    date: '2026-02-01',
+    decision: 'go',
+    mustMeetCriteria: [],
+    shouldMeetCriteria: [],
+    resourcesCommitted: true,
+    notes: 'Recycled work accepted.',
+  },
+  {
+    id: 'gd-a-tbd',
+    projectId: 'proj-a',
+    gate: 5,
+    date: 'TBD',
+    decision: 'hold',
+    mustMeetCriteria: [],
+    shouldMeetCriteria: [],
+    resourcesCommitted: false,
+    notes: 'Waiting on the launch plan.',
+  },
 ];
 
 let older: OlderDatabase;
@@ -87,13 +112,18 @@ describe(`migration ${MIGRATION} (G-01)`, () => {
       .select()
       .from(dbSchema.gateReviews)
       .where(eq(dbSchema.gateReviews.projectId, 'proj-a'))
-      .orderBy(asc(dbSchema.gateReviews.gateNumber));
+      .orderBy(asc(dbSchema.gateReviews.id));
     const decoded = rows.map((row) => decodeRow(gateReviewCodec, row));
     const expected = LEGACY.map((d) => fromLegacyGateDecision('proj-a', LegacyGateDecisionSchema.parse(d)));
     // The DB keeps createdAt and updatedAt as epoch milliseconds: compare them as instants.
     const instant = (review: (typeof expected)[number] | null) =>
       review && { ...review, createdAt: Date.parse(review.createdAt), updatedAt: Date.parse(review.updatedAt) };
     expect(decoded.map(instant)).toEqual(expected.map(instant));
+  });
+
+  it('dates a decision with an unreadable date at the epoch, before every review recorded since', async () => {
+    const { rows } = await client.execute("SELECT createdAt, updatedAt FROM gateReviews WHERE id = 'gr-legacy-proj-a-gd-a-tbd'");
+    expect(rows[0]).toMatchObject({ createdAt: 0, updatedAt: 0 });
   });
 
   it('gives a review saved before the column its creation time as updatedAt', async () => {

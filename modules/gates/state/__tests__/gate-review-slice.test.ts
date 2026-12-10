@@ -114,6 +114,12 @@ describe('gate-review-slice', () => {
       expect(project().financials.ecv).toBe(atGate4.ecv);
     });
 
+    it('Go sets the project\'s next gate date to the one agreed', () => {
+      useStore.setState({ prismProjects: [{ ...PROJECT, nextGateDate: '2026-06-01' }] });
+      useStore.getState().recordGateDecision(makeReviewInput({ nextGateDate: '2027-03-01' }));
+      expect(project().nextGateDate).toBe('2027-03-01');
+    });
+
     it('Kill marks the project killed and dates it', () => {
       useStore.getState().recordGateDecision(makeReviewInput({ decision: 'kill' }));
       expect(project()).toMatchObject({ stage: 'development', gateNumber: 3, status: 'killed' });
@@ -185,6 +191,18 @@ describe('gate-review-slice', () => {
       expect(useStore.getState().gateReviews).toEqual([]);
       expect(project()).toMatchObject({ stage: 'development', gateNumber: 3, status: 'active' });
       expect(JSON.parse(lsMock.getItem(STORAGE_KEY) ?? '[]')).toEqual([]);
+    });
+
+    it('restores the gate the project held, even one the map would not give its stage', () => {
+      // Saved before G-02: business-case at Gate 3 (the map gives business-case Gate 2).
+      useStore.setState({ prismProjects: [{ ...PROJECT, stage: 'business-case', gateNumber: 3 }] });
+      const review = useStore.getState().recordGateDecision(makeReviewInput())!;
+      expect(project()).toMatchObject({ stage: 'development', gateNumber: 3 });
+
+      useStore.getState().deleteGateReview(review.id);
+
+      expect(project()).toMatchObject({ stage: 'business-case', gateNumber: 3 });
+      expect(project().financials.ecv).toBe(calculateAllFinancials(PROJECT.financials, 3).ecv);
     });
 
     it('refuses any review but the latest', () => {

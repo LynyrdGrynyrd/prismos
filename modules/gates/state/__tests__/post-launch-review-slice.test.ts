@@ -231,6 +231,25 @@ describe('post-launch-review-slice', () => {
     });
   });
 
+  it('reopens the project when its last Final review is deleted (G-06)', async () => {
+    const { dal, spies } = makeMockDal();
+    setDAL(dal);
+    const final: PostLaunchReview = { ...EXISTING_REVIEW, id: 'plr-final', reviewType: 'final' };
+    useStore.setState({
+      prismProjects: [
+        { ...BASE_PROJECT, stage: 'post-launch', status: 'completed', completedAt: '2027-02-01T00:00:00.000Z', postLaunchReviewComplete: true },
+      ],
+      postLaunchReviews: [{ ...EXISTING_REVIEW }, final],
+    });
+
+    useStore.getState().deletePostLaunchReview(final.id);
+
+    await waitFor(() => expect(spies.projectsUpdate).toHaveBeenCalledTimes(1));
+    const saved = useStore.getState().prismProjects[0]!;
+    expect(saved).toMatchObject({ status: 'active', postLaunchReviewComplete: true });
+    expect(saved).not.toHaveProperty('completedAt');
+  });
+
   it('persists parent prism project flag resets when deleting the last review in DB mode', async () => {
     const { dal, spies } = makeMockDal();
     setDAL(dal);

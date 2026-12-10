@@ -170,6 +170,26 @@ describe('ProjectDetailView', () => {
       expect(await axe(container)).toHaveNoViolations();
     });
 
+    it('offers HFFR, in testing, only the process variants that have a testing stage', async () => {
+      const hffr = demo('proj-hffr-pa6');
+      useStore.setState({ prismProjects: [hffr] });
+      const user = userEvent.setup();
+      render(<ProjectDetailView projectId={hffr.id} />);
+
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+      await user.click(screen.getByRole('combobox', { name: 'Process variant' }));
+
+      expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Full', 'Lite', 'Xpress']);
+    });
+
+    it('shows no next gate for a killed project', () => {
+      const lowVoc = demo('proj-low-voc-interior');
+      useStore.setState({ prismProjects: [lowVoc] });
+      render(<ProjectDetailView projectId={lowVoc.id} />);
+
+      expect(screen.getByText(/^Gate \d.* process$/).textContent).not.toMatch(/Next: Gate/);
+    });
+
     it('locks the stage of a killed project', async () => {
       const lowVoc = demo('proj-low-voc-interior');
       useStore.setState({ prismProjects: [lowVoc] });
@@ -244,6 +264,17 @@ describe('ProjectDetailView', () => {
         postLaunchReviews: [review('initial')],
       });
       render(<ProjectDetailView projectId={atPostLaunch.id} />);
+      expect(banner()).toBeInTheDocument();
+    });
+
+    it('asks nothing while the project form is open, so its Save cannot undo the review', async () => {
+      useStore.setState({ prismProjects: [atPostLaunch], postLaunchReviews: [] });
+      const user = userEvent.setup();
+      render(<ProjectDetailView projectId={atPostLaunch.id} />);
+
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+      expect(banner()).toBeNull();
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
       expect(banner()).toBeInTheDocument();
     });
 

@@ -297,7 +297,7 @@ describe('exportToJson / importFromJson', () => {
     expect(result.projects[0]).not.toHaveProperty('gateDecisions');
     expect(result.gateReviews).toHaveLength(1);
     expect(result.gateReviews[0]).toMatchObject({
-      id: 'gr-legacy-proj-1-3-2025-01-05',
+      id: 'gr-legacy-proj-1-gate-1',
       projectId: 'proj-1',
       gateNumber: 3,
       decision: 'go',

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { GateReviewRecordSchema } from '../gate-review';
-import { fromLegacyGateDecision, LegacyGateDecisionSchema, type LegacyGateDecision } from '../legacy-gate-decision';
+import {
+  fromLegacyGateDecision,
+  LegacyGateDecisionSchema,
+  reviewsFromLegacyProjects,
+  type LegacyGateDecision,
+} from '../legacy-gate-decision';
 
 const FULL: LegacyGateDecision = {
   id: 'gd-x-g3',
@@ -39,7 +44,7 @@ describe('fromLegacyGateDecision (G-01)', () => {
   it('maps every field of a legacy decision onto a valid review', () => {
     const review = fromLegacyGateDecision('proj-x', FULL);
     expect(review).toEqual({
-      id: 'gr-legacy-proj-x-3-2025-08-15',
+      id: 'gr-legacy-proj-x-gd-x-g3',
       projectId: 'proj-x',
       gateNumber: 3,
       reviewDate: '2025-08-15',
@@ -55,8 +60,8 @@ describe('fromLegacyGateDecision (G-01)', () => {
       decidedBy: 'Portfolio Review Board',
       prismEvaluationId: 'eval-x',
       snapshot: { ...FULL.ecvSnapshot, ps: null, prismScore: null, pi: null, resourcesRemaining: null },
-      createdAt: '2025-08-15',
-      updatedAt: '2025-08-15',
+      createdAt: '2025-08-15T00:00:00.000Z',
+      updatedAt: '2025-08-15T00:00:00.000Z',
     });
     expect(GateReviewRecordSchema.parse(review)).toEqual(review);
   });
@@ -75,5 +80,16 @@ describe('fromLegacyGateDecision (G-01)', () => {
 
   it('gives the same review, id included, each time it converts the same decision', () => {
     expect(fromLegacyGateDecision('proj-x', FULL)).toEqual(fromLegacyGateDecision('proj-x', FULL));
+  });
+
+  it('keeps two decisions at the same gate and date apart', () => {
+    const again: LegacyGateDecision = { ...FULL, id: 'gd-x-g3-again', decision: 'hold', notes: 'Second look.' };
+    const reviews = reviewsFromLegacyProjects([{ id: 'proj-x', gateDecisions: [FULL, again] }], []);
+    expect(reviews.map((review) => review.decision)).toEqual(['go', 'hold']);
+  });
+
+  it('dates a decision with an unreadable date before every review, so a later review stays the latest', () => {
+    const review = fromLegacyGateDecision('proj-x', { ...FULL, date: 'TBD' });
+    expect(review).toMatchObject({ reviewDate: 'TBD', createdAt: '1970-01-01T00:00:00.000Z', updatedAt: '1970-01-01T00:00:00.000Z' });
   });
 });

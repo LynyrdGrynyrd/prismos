@@ -143,16 +143,30 @@ describe('prism-project-write', () => {
     expect(error).toHaveBeenCalledWith(expect.stringContaining('development to launch'));
   });
 
-  it('lets a gate decision move the stage across a gate', () => {
+  it('lets a gate decision move the stage across a gate, at the gate it sets', () => {
     useStore.setState({ prismProjects: [makeProject('proj-1')] });
 
     useStore.setState(
       produce((state: AppStore) => {
-        editProject(state, 'proj-1', (draft) => { draft.stage = 'testing'; }, { viaGateDecision: true });
+        editProject(state, 'proj-1', (draft) => { draft.stage = 'testing'; draft.gateNumber = 4; }, { viaGateDecision: true });
       }),
     );
 
     expect(useStore.getState().prismProjects[0]).toMatchObject({ stage: 'testing', gateNumber: 4 });
+  });
+
+  it('refuses a process variant that has no stage for the project', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    useStore.setState({ prismProjects: [{ ...makeProject('proj-1'), stage: 'testing', gateNumber: 4 }] });
+
+    useStore.setState(
+      produce((state: AppStore) => {
+        editProject(state, 'proj-1', (draft) => { draft.processVariant = 'td'; });
+      }),
+    );
+
+    expect(useStore.getState().prismProjects[0]).toMatchObject({ processVariant: 'full', stage: 'testing' });
+    expect(error).toHaveBeenCalled();
   });
 
   it('neither stamps nor saves an edit that changes nothing', () => {

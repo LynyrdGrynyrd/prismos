@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { useStore } from '@/composition/store';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
+import { makeProject as makeCanvasProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import type { PrismProject } from '@/modules/projects/model';
 import { GateReviewsSection } from '../GateReviewsSection';
 
@@ -30,6 +31,12 @@ describe('GateReviewsSection', () => {
   it.each(['killed', 'completed'] as const)('hides New Review on a %s project', (status) => {
     show(makeProject({ status }));
     expect(newReview()).toBeNull();
+  });
+
+  it('checks the brief against the gate under review, not the one already passed', () => {
+    // In business-case after Gate 2, with the brief filled only as far as Gate 2 asks.
+    show(makeCanvasProject({ gate: 2, canvasCompleteness: 'partial' }));
+    expect(screen.getByRole('status')).toHaveTextContent(/Brief incomplete/);
   });
 
   it('hides New Review where no gate closes the stage', () => {

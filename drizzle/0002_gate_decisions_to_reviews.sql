@@ -15,14 +15,15 @@ ALTER TABLE `gateReviews` ADD `updatedAt` integer;--> statement-breakpoint
 UPDATE `gateReviews` SET `updatedAt` = `createdAt` WHERE `updatedAt` IS NULL;--> statement-breakpoint
 -- G-01: each legacy project gate decision becomes a gate review, mapped as fromLegacyGateDecision
 -- (modules/gates/model/legacy-gate-decision.ts) maps it. Two copies of one decision (same id) add one
--- review; unreadable JSON or a decision missing a required value stops the migration instead of being dropped.
+-- review; a date strftime cannot read dates the review at the epoch, so it never counts as the latest;
+-- unreadable JSON or a decision missing a required value stops the migration instead of being dropped.
 INSERT INTO `gateReviews` (
   `id`, `projectId`, `gateNumber`, `decision`, `rationale`, `reviewDate`, `attendees`, `deliverables`,
   `mustMeet`, `shouldMeet`, `resourcesCommitted`, `committedFtes`, `committedBudget`, `decidedBy`,
   `prismEvaluationId`, `snapshot`, `createdAt`, `updatedAt`
 )
 SELECT
-  'gr-legacy-' || p.`id` || '-' || json_extract(d.value, '$.gate') || '-' || json_extract(d.value, '$.date'),
+  'gr-legacy-' || p.`id` || '-' || json_extract(d.value, '$.id'),
   p.`id`,
   json_extract(d.value, '$.gate'),
   json_extract(d.value, '$.decision'),
@@ -45,8 +46,8 @@ SELECT
     json_extract(d.value, '$.ecvSnapshot'),
     '$.ps', json('null'), '$.prismScore', json('null'), '$.pi', json('null'), '$.resourcesRemaining', json('null')
   ) END,
-  CAST(strftime('%s', json_extract(d.value, '$.date')) AS INTEGER) * 1000,
-  CAST(strftime('%s', json_extract(d.value, '$.date')) AS INTEGER) * 1000
+  coalesce(CAST(strftime('%s', json_extract(d.value, '$.date')) AS INTEGER) * 1000, 0),
+  coalesce(CAST(strftime('%s', json_extract(d.value, '$.date')) AS INTEGER) * 1000, 0)
 FROM `projects` p, json_each(p.`gateDecisions`) d
 WHERE true
 ON CONFLICT (`id`) DO NOTHING;--> statement-breakpoint

@@ -30,7 +30,7 @@ export function GateReviewsSection({
   const [dialogOpen, setDialogOpen] = useState(false);
   const project = useStore((s) => s.prismProjects.find((p) => p.id === projectId));
   const gate = project ? reviewGate(project) : null;
-  const canvasStatus = project ? getCanvasCompletionStatus(project, gateNumber) : null;
+  const canvasStatus = project ? getCanvasCompletionStatus(project, gate ?? gateNumber) : null;
   const showCanvasIncompleteBadge =
     canvasStatus?.scope === 'commercial-full' && !canvasStatus.complete;
   const showCanvasCompleteBadge =

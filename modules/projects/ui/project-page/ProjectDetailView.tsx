@@ -140,7 +140,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
         project.description && <p className="text-sm text-muted-foreground">{project.description}</p>
       )}
 
-      {project.stage === 'post-launch' && isActiveProject(project) && !finalReviewDone && (
+      {!isEditing && project.stage === 'post-launch' && isActiveProject(project) && !finalReviewDone && (
         <>
           <PostLaunchBanner onOpenReview={() => setPostLaunchReviewOpen(true)} />
           <PostLaunchReviewForm
