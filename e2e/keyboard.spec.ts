@@ -38,10 +38,12 @@ test.describe('Keyboard', () => {
     const link = page.locator('[data-sidebar="menu-button"]', { hasText: 'Dashboard' });
     await tabTo(page, () => link.evaluate((el) => el === document.activeElement));
 
-    const ring = await link.evaluate((el) => getComputedStyle(el).boxShadow);
+    // box-shadow lists every Tailwind shadow layer; the ring is the one with a spread.
+    const shadow = await link.evaluate((el) => getComputedStyle(el).boxShadow);
+    const ring = shadow.match(/(rgba?\([^)]*\)) 0px 0px 0px [1-9][\d.]*px/)?.[1];
     const sidebar = await page.locator('[data-sidebar="sidebar"]').evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(ring).not.toBe('none');
-    expect(contrast(rgb(ring), rgb(sidebar))).toBeGreaterThanOrEqual(3);
+    expect(ring).toBeDefined();
+    expect(contrast(rgb(ring ?? ''), rgb(sidebar))).toBeGreaterThanOrEqual(3);
   });
 
   test('sorts the pipeline from the keyboard (U-02)', async ({ page }) => {
@@ -86,9 +88,10 @@ test.describe('Keyboard', () => {
     await page.goto('/pipeline/proj-hffr-pa6/prism');
     const total = page.getByText('Total PRISM Score').locator('..');
     await expect(total).toContainText('/ 100');
-    const before = await total.innerText();
+    const before = (await total.textContent()) ?? '';
 
-    await page.getByRole('button', { name: /Weight \d+%/ }).first().click();
+    // The first criterion opens with the page.
+    await expect(page.getByRole('button', { name: /Weight \d+%/ }).first()).toHaveAttribute('aria-expanded', 'true');
     const groups = page.getByRole('toolbar', { name: / score$/ });
     await groups.nth(0).locator('[tabindex="0"]').focus();
     await page.keyboard.press('Tab');
