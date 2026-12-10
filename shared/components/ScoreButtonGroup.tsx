@@ -23,7 +23,8 @@ const SCORES = Array.from({ length: 10 }, (_, i) => i + 1);
  * Desktop: 10 buttons in a single row.
  * Mobile: two rows of 5 to maintain 44px touch targets.
  *
- * A toolbar with one tab stop, on the score or else on 1. The arrows wrap and Home and End jump
+ * A toolbar with one tab stop: on the button last focused while focus is inside, otherwise on
+ * the score or else on 1. The arrows wrap and Home and End jump
  * to 1 and 10; they move focus only, so stepping never changes a score. Enter or Space sets
  * the focused score, a digit sets its score and 0 sets 10.
  */
@@ -38,6 +39,8 @@ export function ScoreButtonGroup({
   const tabStop = focused ?? value ?? 1;
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, n: number) => {
+    // Browser shortcuts (Ctrl+2, Alt+Left) are not scoring keys.
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
     const digit = /^[0-9]$/.test(event.key) ? Number(event.key) || 10 : null;
     const target =
       event.key === 'ArrowRight' ? (n % 10) + 1
@@ -55,6 +58,9 @@ export function ScoreButtonGroup({
     <div
       role="toolbar"
       aria-label={label}
+      onBlur={(event) => {
+        if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) setFocused(null);
+      }}
       className="grid grid-cols-5 gap-1.5 sm:grid-cols-10"
     >
       {SCORES.map((n) => {

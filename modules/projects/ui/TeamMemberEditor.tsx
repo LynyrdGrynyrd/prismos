@@ -37,20 +37,20 @@ export function TeamMemberEditor({ members, onChange }: TeamMemberEditorProps) {
       {members.length === 0 ? (
         <p className="text-sm text-muted-foreground">No team members added yet</p>
       ) : (
-        members.map(member => (
+        members.map((member, index) => (
           <div
             key={member.id}
             className="bg-muted/40 rounded-lg px-3 py-2 grid grid-cols-[1fr_1fr_80px_auto] gap-2 items-center"
           >
             <Input
-              aria-label="Name"
+              aria-label={`Team member ${index + 1} name`}
               placeholder="Name"
               value={member.name}
               onChange={e => updateMember(member.id, 'name', e.target.value)}
               className="h-8 text-sm border-0 bg-white/50"
             />
             <Input
-              aria-label="Role"
+              aria-label={`Team member ${index + 1} role`}
               placeholder="Role"
               value={member.role}
               onChange={e => updateMember(member.id, 'role', e.target.value)}
@@ -60,7 +60,7 @@ export function TeamMemberEditor({ members, onChange }: TeamMemberEditorProps) {
               type="number"
               min="0"
               max="100"
-              aria-label="Allocation (%)"
+              aria-label={`Team member ${index + 1} allocation (%)`}
               placeholder="%"
               value={member.allocationPercent}
               onChange={e => updateMember(member.id, 'allocationPercent', e.target.value)}
@@ -71,7 +71,7 @@ export function TeamMemberEditor({ members, onChange }: TeamMemberEditorProps) {
               size="icon"
               onClick={() => removeMember(member.id)}
               className="h-8 w-8"
-              aria-label={`Remove ${member.name || 'team member'}`}
+              aria-label={`Remove ${member.name || `team member ${index + 1}`}`}
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </Button>

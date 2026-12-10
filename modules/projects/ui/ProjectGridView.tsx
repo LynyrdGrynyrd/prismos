@@ -224,8 +224,10 @@ export function ProjectGridView({
               {COLUMNS.map((col) => (
                 <TableHead
                   key={col.key}
-                  className={`select-none ${col.wrap ? '' : 'whitespace-nowrap'} border-b-2 border-border uppercase text-xs tracking-wide font-semibold ${col.align === 'right' ? 'text-right' : ''}`}
+                  className={`relative select-none ${col.wrap ? '' : 'whitespace-nowrap'} border-b-2 border-border uppercase text-xs tracking-wide font-semibold ${col.align === 'right' ? 'text-right' : ''}`}
                   role="columnheader"
+                  // Named by its label alone: from content, the info button's name would join it.
+                  aria-label={col.label}
                   aria-sort={
                     sortField === col.key
                       ? sortDirection === 'asc'
@@ -238,7 +240,8 @@ export function ProjectGridView({
                     <button
                       type="button"
                       onClick={() => handleSort(col.key)}
-                      className="inline-flex items-center gap-1 rounded-sm uppercase tracking-wide focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      // The ::before layer stretches the click target over the whole header cell.
+                      className="inline-flex items-center gap-1 rounded-sm uppercase tracking-wide before:absolute before:inset-0 before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {col.label}
                       {sortField === col.key ? (
@@ -257,7 +260,7 @@ export function ProjectGridView({
                           <button
                             type="button"
                             aria-label={`About ${col.label}`}
-                            className="rounded-sm p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            className="relative z-10 rounded-sm p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
                             <Info className="h-3 w-3 opacity-60" aria-hidden="true" />
                           </button>

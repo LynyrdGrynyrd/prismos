@@ -61,6 +61,22 @@ test.describe('Keyboard', () => {
     expect(await rows.allInnerTexts()).not.toEqual(before);
   });
 
+  test('each header is named by its label, and a click anywhere in it sorts (U-02)', async ({ page }) => {
+    await page.goto('/pipeline');
+    // Chromium names a header from all its content: the info button's name was added to it.
+    const header = page.getByRole('columnheader', { name: 'PRISM Score', exact: true });
+    await expect(header).toHaveCount(1);
+
+    // Stage is not the default sort; its empty right edge is well clear of the label.
+    const stage = page.getByRole('columnheader', { name: 'Stage', exact: true });
+    await expect(stage).toHaveAttribute('aria-sort', 'none');
+    const box = await stage.boundingBox();
+    expect(box).not.toBeNull();
+    if (!box) return;
+    await page.mouse.click(box.x + box.width - 4, box.y + box.height / 2);
+    await expect(stage).toHaveAttribute('aria-sort', 'ascending');
+  });
+
   test('adds a project from the keyboard and lands on it (U-03)', async ({ page }) => {
     await page.goto('/pipeline');
     const open = page.getByRole('button', { name: 'Add Project' });

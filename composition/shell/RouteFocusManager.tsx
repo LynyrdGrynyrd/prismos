@@ -12,8 +12,9 @@ export function RouteFocusManager() {
     if (h1) {
       // Focusable until it loses focus: the browser blurs an element the moment it stops being focusable.
       h1.setAttribute('tabindex', '-1');
-      h1.addEventListener('blur', () => h1.removeAttribute('tabindex'), { once: true });
       h1.focus();
+      if (document.activeElement === h1) h1.addEventListener('blur', () => h1.removeAttribute('tabindex'), { once: true });
+      else h1.removeAttribute('tabindex');
     }
   }, [pathname]);
 

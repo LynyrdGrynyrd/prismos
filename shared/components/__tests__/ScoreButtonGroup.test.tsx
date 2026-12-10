@@ -94,6 +94,37 @@ describe('ScoreButtonGroup', () => {
     expect(score(10)).toHaveFocus();
   });
 
+  it('leaves browser shortcuts alone: a digit or an arrow with Ctrl, Alt or Meta does nothing (P-10)', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<ScoreButtonGroup value={3} onChange={onChange} label="Test score" />);
+
+    await user.tab();
+    await user.keyboard('{Control>}2{/Control}{Alt>}{ArrowLeft}{/Alt}{Meta>}5{/Meta}');
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(score(3)).toHaveFocus();
+  });
+
+  it('puts the tab stop back on the score once focus leaves the group (P-10)', async () => {
+    const user = userEvent.setup();
+    const group = (value: number) => (
+      <>
+        <ScoreButtonGroup value={value} onChange={vi.fn()} label="Test score" />
+        <button type="button">After</button>
+      </>
+    );
+    const { rerender } = render(group(3));
+
+    await user.tab();
+    await user.keyboard('{ArrowRight}{ArrowRight}');
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+    rerender(group(7));
+
+    expect(screen.getAllByRole('button', { name: /^Score/ }).filter((b) => b.tabIndex === 0)).toEqual([score(7)]);
+  });
+
   it('passes vitest-axe WCAG AA audit', async () => {
     const { container } = render(<ScoreButtonGroup value={5} onChange={vi.fn()} label="Accessibility test" />);
     expect(await axe(container)).toHaveNoViolations();
