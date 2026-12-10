@@ -43,7 +43,8 @@ test.describe('Scenarios page', () => {
   test('Optimize with a resource constraint runs and closes panel', async ({ page }) => {
     await page.getByRole('button', { name: /optimize/i }).click();
     await page.locator('#resource-constraint').fill('5000000');
-    await page.getByRole('button', { name: /^run$/i }).click();
+    // The optimizer card below has its own Run button once its chunk loads.
+    await page.locator('#optimize-panel').getByRole('button', { name: /^run$/i }).click();
     await expect(page.locator('#resource-constraint')).not.toBeVisible({ timeout: 5000 });
   });
 
