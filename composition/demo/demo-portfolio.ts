@@ -1483,7 +1483,7 @@ export const DEMO_PORTFOLIO: Portfolio = {
   id: DEMO_PORTFOLIO_ID,
   name: 'Cooper Innovation Portfolio — Demo',
   description:
-    'Pre-loaded sample portfolio based on Bob Cooper\'s published NPD case studies (PRISM, ECV, Stage-Gate). Includes exact Robo-Crop evaluator scores from Cooper (2025, RTM) and the Robo-Picker ECV fixture from Cooper (2019). Use this data to explore all portfolio tools, then replace with your own projects.',
+    'Pre-loaded sample portfolio based on Bob Cooper\'s published NPD case studies (PRISM, ECV, the stage-gate process). Includes exact Robo-Crop evaluator scores from Cooper (2025, RTM) and the Robo-Picker ECV fixture from Cooper (2019). Use this data to explore all portfolio tools, then replace with your own projects.',
   createdAt: '2025-01-01T00:00:00Z',
   updatedAt: '2026-03-24T00:00:00Z',
   strategicBuckets: DEMO_PORTFOLIO_SETTINGS.strategicBuckets,

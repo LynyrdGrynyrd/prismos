@@ -12,6 +12,7 @@ import {
   Target,
 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
+import { METHODOLOGY_FRAMEWORKS } from '@/modules/methodology/model';
 import {
   Card,
   CardContent,
@@ -44,7 +45,7 @@ const FEATURES = [
   {
     icon: BookOpen,
     title: 'Methodology Hub',
-    description: 'Interactive reference for 12 innovation frameworks',
+    description: `Interactive reference for ${METHODOLOGY_FRAMEWORKS.length} innovation frameworks`,
   },
 ] as const;
 
@@ -103,8 +104,8 @@ export function LandingPage() {
             Open-source innovation portfolio management
           </p>
           <p className="max-w-2xl text-base text-muted-foreground">
-            Built on Dr. Robert G. Cooper&apos;s PRISM, ECV, and Stage-Gate
-            frameworks
+            Built on Dr. Robert G. Cooper&apos;s PRISM, ECV and stage-gate
+            process
           </p>
         </div>
 

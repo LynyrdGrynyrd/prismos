@@ -65,7 +65,7 @@ const cooperFrameworks: MethodologyFramework[] = [
       '7-criterion weighted scorecard predicting new-product success probability.',
     theory: `PRISM is a seven-criterion, twenty sub-question weighted scorecard for predicting new product success probability. Created by Dr. Robert G. Cooper with AI as co-author, it modernizes Cooper's original NewProd system (1981) — reducing the scoring burden from 48 variables to 20 sub-questions while producing a calibrated probability-of-success percentage.
 
-Product Advantage is the single highest-weighted factor (weight 2.8 out of 10.0), consistent with Cooper's finding from NewProd that product superiority drives 5x higher success rates. The model scores each criterion 0-10, applies weights, and converts the total weighted score (0-100) to a probability of success (Ps) via a calibrated lookup model.`,
+Product Advantage is the single highest-weighted factor (weight 2.8 out of 10.0), consistent with Cooper's finding from NewProd that product superiority drives 5x higher success rates. The model scores each criterion 1-10, applies weights, and converts the total weighted score (0-100) to a probability of success (Ps) via a calibrated lookup model.`,
     formula: {
       main: '\\text{Total Score} = \\sum_{i=1}^{7} (C_i \\times W_i) \\;\\to\\; P_s \\text{ via calibrated lookup}',
       variables: [
@@ -423,14 +423,14 @@ Ulwick's opportunity score formula quantifies unmet needs by combining importanc
   },
   {
     id: 'lean-startup',
-    name: 'Lean Startup: Build-Measure-Learn in Agile-Stage-Gate',
+    name: 'Lean Startup: Build-Measure-Learn in the agile–stage-gate hybrid',
     shortName: 'Lean Startup',
     category: 'complementary',
     description:
-      'Build-Measure-Learn loops that map to Agile-Stage-Gate sprint iterations.',
+      "Build-Measure-Learn loops that map to the sprints of Cooper's agile–stage-gate hybrid.",
     theory: `The Lean Startup methodology, introduced by Eric Ries, applies scientific experimentation to product development through rapid Build-Measure-Learn iterations. Rather than spending months building a full product before testing market assumptions, Lean Startup advocates building a Minimum Viable Product (MVP), measuring real customer behavior, and learning whether to persevere or pivot.
 
-Cooper recognized the value of this approach and integrated it into his Agile-Stage-Gate model, where Build-Measure-Learn loops operate within each stage of the gate process. Sprints within Stage 3 (Development) and Stage 4 (Testing) use Lean principles — short cycles, validated learning, and pivot-or-persevere decisions. This reduces the risk of building a technically successful product that nobody wants.`,
+Cooper recognized the value of this approach and integrated it into his agile–stage-gate hybrid, where Build-Measure-Learn loops operate within each stage of the gate process. Sprints within Stage 3 (Development) and Stage 4 (Testing) use Lean principles — short cycles, validated learning, and pivot-or-persevere decisions. This reduces the risk of building a technically successful product that nobody wants.`,
     formula: {
       main: '\\text{Build} \\to \\text{Measure} \\to \\text{Learn} \\to (\\text{Persevere} \\;|\\; \\text{Pivot})',
       variables: [

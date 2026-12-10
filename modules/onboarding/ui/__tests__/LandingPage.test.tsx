@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { METHODOLOGY_FRAMEWORKS } from '@/modules/methodology/model';
 import { LandingPage } from '../LandingPage';
 
 // Mock next/navigation (required by any component using Link)
@@ -22,6 +23,11 @@ describe('LandingPage', () => {
     expect(
       screen.getByText(/built on dr\. robert g\. cooper/i),
     ).toBeInTheDocument();
+  });
+
+  it('counts the methodology frameworks from the list itself (U-15)', () => {
+    render(<LandingPage />);
+    expect(screen.getByText(`Interactive reference for ${METHODOLOGY_FRAMEWORKS.length} innovation frameworks`)).toBeInTheDocument();
   });
 
   it('shows the no-signup subtext', () => {
