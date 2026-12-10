@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
+import { toast } from 'sonner';
 import { z } from '@/shared/lib/zod';
 import { openingGate } from '@/modules/projects/model/stage-gate-map';
 import { Button } from '@/shared/ui/button';
@@ -12,6 +14,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from '@/shared/ui/dialog';
 import {
   Form,
@@ -81,13 +84,17 @@ function defaultFinancials(): PrismProject['financials'] {
   };
 }
 
+/** `trigger` opens the dialog as Radix's own trigger, so closing it gives focus back there. */
 export function AddPrismProjectModal({
   open,
   onOpenChange,
+  trigger,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  trigger: ReactNode;
 }) {
+  const router = useRouter();
   const addPrismProject = useStore((s) => s.addPrismProject);
   const prismPortfolio = useStore((s) => s.prismPortfolio);
 
@@ -114,6 +121,7 @@ export function AddPrismProjectModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>New Project</DialogTitle>
@@ -150,6 +158,8 @@ export function AddPrismProjectModal({
               };
               addPrismProject(project);
               onOpenChange(false);
+              toast.success('Project added');
+              router.push(`/pipeline/${project.id}`);
             })}
           >
             <div className="grid gap-4 md:grid-cols-2">

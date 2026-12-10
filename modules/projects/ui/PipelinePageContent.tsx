@@ -109,10 +109,16 @@ export function PipelinePageContent() {
             <Download className="mr-2 h-4 w-4" />
             Export CSV
           </Button>
-          <Button onClick={() => setAddModalOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" />
-            Add Project
-          </Button>
+          <AddPrismProjectModal
+            open={addModalOpen}
+            onOpenChange={setAddModalOpen}
+            trigger={
+              <Button>
+                <Plus className="mr-2 h-4 w-4" />
+                Add Project
+              </Button>
+            }
+          />
         </div>
       </div>
 
@@ -138,8 +144,6 @@ export function PipelinePageContent() {
           <PortfolioOnAPageView projects={filteredProjects} />
         )}
       </div>
-
-      <AddPrismProjectModal open={addModalOpen} onOpenChange={setAddModalOpen} />
     </div>
   );
 }
