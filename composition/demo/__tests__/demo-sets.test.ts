@@ -95,6 +95,12 @@ describe('demo sets', () => {
 });
 
 describe('specialty-materials demo', () => {
+  it("asks Gate 3 for Cooper's 65-point PRISM score, as the default does (P-07)", () => {
+    const gate3 = materials.portfolio.settings.gateTemplates['3'];
+    expect(gate3?.shouldMeet).toContain('PRISM score ≥ 65');
+    expect(gate3?.shouldMeet.some((criterion) => criterion.includes('Ps'))).toBe(false);
+  });
+
   const { projects, portfolio } = materials;
   const active = projects.filter((p) => p.status !== 'killed' && p.status !== 'completed');
 
