@@ -1,12 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { axe } from 'vitest-axe';
 import { DEFAULT_PS_MODEL, PS_DISCLAIMER, PS_PRISM_LABEL } from '@/modules/prism/model';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 
 const store = vi.hoisted(() => ({
   prismProjects: [] as unknown[],
   portfolioSettings: { psModel: undefined as unknown },
-  addPrismRaterWithScores: () => {},
+  addPrismRaterWithScores: vi.fn(),
 }));
 vi.mock('@/composition/store', () => ({
   useStore: (selector: (state: typeof store) => unknown) => selector(store),
@@ -35,5 +36,45 @@ describe('AddAiRaterModal live Ps', () => {
     await paste(Object.fromEntries(subFactorIds.map((id) => [id, 8])));
     expect(screen.getByText(`${PS_PRISM_LABEL} 75.1%`)).toBeInTheDocument();
     expect(screen.getByText(PS_DISCLAIMER)).toBeInTheDocument();
+  });
+});
+
+describe('AddAiRaterModal model (P-03)', () => {
+  const full = Object.fromEntries(subFactorIds.map((id) => [id, 7]));
+
+  it('keeps Add AI Rater disabled until the run names its model', async () => {
+    await paste(full);
+    const add = screen.getByRole('button', { name: 'Add AI Rater' });
+    expect(add).toBeDisabled();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Model' }), { target: { value: '   ' } });
+    expect(add).toBeDisabled();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Model' }), { target: { value: 'Claude' } });
+    expect(add).toBeEnabled();
+  });
+
+  it("saves the model and names the run after it, counting the model's earlier runs", async () => {
+    store.prismProjects = [
+      {
+        id: 'p1',
+        prismEvaluations: [
+          { id: 'e1', raters: [{ id: 'old', name: 'Claude run 1', type: 'ai-generated', model: 'Claude' }] },
+        ],
+      },
+    ];
+    await paste(full);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Model' }), { target: { value: 'claude' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add AI Rater' }));
+    expect(store.addPrismRaterWithScores).toHaveBeenCalledWith(
+      'p1',
+      'e1',
+      expect.objectContaining({ type: 'ai-generated', model: 'claude', name: 'claude run 2' }),
+      expect.anything(),
+    );
+    store.prismProjects = [];
+  });
+
+  it('has no axe violations with the model field', async () => {
+    await paste(full);
+    expect(await axe(document.body)).toHaveNoViolations();
   });
 });

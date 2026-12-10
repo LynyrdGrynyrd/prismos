@@ -2,7 +2,8 @@ import { render, screen, within } from '@testing-library/react';
 import { axe } from 'vitest-axe';
 import { describe, expect, it } from 'vitest';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
-import type { PrismCalculations, PrismEvaluationModel } from '@/modules/projects/model';
+import { DEFAULT_PS_MODEL, PRISM_CRITERIA } from '@/modules/prism/model';
+import type { PrismCalculations, PrismEvaluationModel, PrismRater } from '@/modules/projects/model';
 import { ProjectScoreCards } from '../ProjectScoreCards';
 
 function evaluation(id: string, calculations: PrismCalculations): PrismEvaluationModel {
@@ -30,7 +31,7 @@ const COMPLETE: PrismCalculations = {
 describe('ProjectScoreCards', () => {
   it('shows the scored count and no Ps until all 7 criteria are scored', async () => {
     const partial: PrismCalculations = { mainScores: { PA: 8, MA: 7, LMS: 6, LTS: 6 }, scoredCriteria: 4, totalScore: null, ps: null, psModel: 'lookup' };
-    const { container } = render(<ProjectScoreCards project={makeProject({ prismEvaluations: [evaluation('eval-1', partial)] })} />);
+    const { container } = render(<ProjectScoreCards psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [evaluation('eval-1', partial)] })} />);
 
     expect(screen.getByText('4 of 7 scored')).toBeInTheDocument();
     expect(screen.getByText('—')).toBeInTheDocument();
@@ -44,7 +45,7 @@ describe('ProjectScoreCards', () => {
       mainScores: { PA: 7, MA: 5, LMS: 5, LTS: 5, CNL: 5, TF: 9, EF: 10 },
       totalScore: 60.8,
     };
-    const { container } = render(<ProjectScoreCards project={makeProject({ prismEvaluations: [evaluation('eval-1', calculations)] })} />);
+    const { container } = render(<ProjectScoreCards psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [evaluation('eval-1', calculations)] })} />);
 
     const strengths = within(screen.getByRole('list', { name: 'Top strengths' })).getAllByRole('listitem');
     expect(strengths.map((row) => row.textContent)).toEqual([
@@ -58,7 +59,7 @@ describe('ProjectScoreCards', () => {
 
   it('names the biggest weakness with its signed impact', () => {
     const calculations: PrismCalculations = { ...COMPLETE, mainScores: { ...COMPLETE.mainScores, TF: 3 } };
-    render(<ProjectScoreCards project={makeProject({ prismEvaluations: [evaluation('eval-1', calculations)] })} />);
+    render(<ProjectScoreCards psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [evaluation('eval-1', calculations)] })} />);
 
     const weakness = within(screen.getByRole('list', { name: 'Biggest weakness' })).getByRole('listitem');
     expect(weakness).toHaveTextContent('Technical Feasibility-1.6');
@@ -66,14 +67,14 @@ describe('ProjectScoreCards', () => {
 
   it('shows no strengths for a partial scorecard', () => {
     const partial: PrismCalculations = { mainScores: { PA: 9 }, scoredCriteria: 1, totalScore: null, ps: null, psModel: 'lookup' };
-    render(<ProjectScoreCards project={makeProject({ prismEvaluations: [evaluation('eval-1', partial)] })} />);
+    render(<ProjectScoreCards psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [evaluation('eval-1', partial)] })} />);
 
     expect(screen.queryByText('Top strengths')).not.toBeInTheDocument();
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
   it('names the PRISM estimate and shows the exact disclaimer', () => {
-    render(<ProjectScoreCards project={makeProject({ prismEvaluations: [evaluation('eval-1', COMPLETE)] })} />);
+    render(<ProjectScoreCards psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [evaluation('eval-1', COMPLETE)] })} />);
 
     expect(screen.getByText('Ps (PRISM estimate)')).toBeInTheDocument();
     expect(screen.getByText('Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed.')).toBeInTheDocument();
@@ -83,11 +84,43 @@ describe('ProjectScoreCards', () => {
     const older: PrismCalculations = { ...COMPLETE, totalScore: 40.1, ps: 30.0 };
     render(
       <ProjectScoreCards
+        psModel={DEFAULT_PS_MODEL}
         project={makeProject({ prismEvaluations: [evaluation('eval-older', older), evaluation('eval-1', COMPLETE)] })}
       />,
     );
 
     expect(screen.getByText('68.6')).toBeInTheDocument();
     expect(screen.getByText('61%')).toBeInTheDocument();
+  });
+
+  it("shows the AI jury's consensus under the team's score, never in place of it (P-03)", () => {
+    const team: PrismRater = { id: 'team', name: 'Team', type: 'human' };
+    const run = (id: string, model: string): PrismRater => ({ id, name: `${model} run 1`, type: 'ai-generated', model });
+    const uniform = (raterId: string, score: number) => ({
+      raterId,
+      criterionScores: PRISM_CRITERIA.map((c) => ({ criterionId: c.id, subFactorScores: c.subFactors.map((sf) => ({ subFactorId: sf.id, score })) })),
+    });
+    const scored = (models: [PrismRater, number][]) => {
+      const raters = [team, ...models.map(([r]) => r)];
+      const raterScores = [uniform('team', 8), ...models.map(([r, score]) => uniform(r.id, score))];
+      const teamScores = Object.fromEntries(PRISM_CRITERIA.map((c) => [c.id, 8]));
+      return { ...evaluation('eval-1', { ...COMPLETE, mainScores: teamScores, totalScore: 80, ps: 74.2 }), raters, raterScores };
+    };
+
+    const { rerender } = render(
+      <ProjectScoreCards psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [scored([[run('c', 'Claude'), 6], [run('g', 'Gemini'), 6]])] })} />,
+    );
+    expect(screen.getByText('80.0')).toBeInTheDocument();
+    expect(screen.getByText('AI consensus').parentElement).toHaveTextContent('AI consensus60.0');
+
+    rerender(
+      <ProjectScoreCards psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [scored([[run('c', 'Claude'), 5], [run('g', 'Gemini'), 7]])] })} />,
+    );
+    const row = screen.getByText('AI consensus').parentElement!;
+    expect(row).toHaveTextContent('No consensus');
+    expect(within(row).getByRole('img', { name: 'Warning' })).toBeInTheDocument();
+
+    rerender(<ProjectScoreCards psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [scored([[run('c', 'Claude'), 6]])] })} />);
+    expect(screen.queryByText('AI consensus')).not.toBeInTheDocument();
   });
 });

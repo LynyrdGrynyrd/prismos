@@ -1,83 +1,58 @@
 'use client';
 
 import { AlertTriangle } from 'lucide-react';
+import type { JuryCriterionGap } from '@/modules/prism/model/ai-jury';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 
-interface DebateZonePanelProps {
-  humanScores: Record<string, number>;
-  aiScores: Record<string, number>;
-  criteriaNames: Record<string, string>;
-}
+const CRITERION_NAMES: Record<string, string> = Object.fromEntries(PRISM_CRITERIA.map((c) => [c.id, c.name]));
 
-const DIVERGENCE_THRESHOLD = 1.5;
+const SIGNED = new Intl.NumberFormat('en-US', { signDisplay: 'exceptZero', minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-export function DebateZonePanel({ humanScores, aiScores, criteriaNames }: DebateZonePanelProps) {
-  const hasHuman = Object.keys(humanScores).length > 0;
-  const hasAi = Object.keys(aiScores).length > 0;
-
-  if (!hasHuman || !hasAi) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        Add an AI rater to see human vs AI comparison
-      </p>
-    );
-  }
-
+/** Each criterion the team scored, against the AI jury's consensus (P-03). */
+export function DebateZonePanel({ gaps }: { gaps: JuryCriterionGap[] }) {
   return (
-    <div className="space-y-3">
-      <div className="space-y-2">
-        {PRISM_CRITERIA.map((criterion) => {
-          const id = criterion.id;
-          const displayName = criteriaNames[id] ?? criterion.name;
-          const human = humanScores[id] ?? 0;
-          const ai = aiScores[id] ?? 0;
-          const delta = human - ai;
-          const sigma = Math.abs(delta);
-          const highDisagreement = sigma > DIVERGENCE_THRESHOLD;
-
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
+        {gaps.map(({ criterionId, team, consensus, gap, flagged }) => {
+          const name = CRITERION_NAMES[criterionId] ?? criterionId;
           return (
             <div
-              key={id}
+              key={criterionId}
+              role="group"
+              aria-label={name}
               className={
-                highDisagreement
+                flagged
                   ? 'border-l-4 border-l-warm-rose-600 pl-3 py-1'
                   : 'border-l-4 border-l-transparent pl-3 py-1'
               }
             >
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-sm font-medium w-48 shrink-0">{displayName}</span>
-                {highDisagreement && (
+                <span className="text-sm font-medium w-48 shrink-0">{name}</span>
+                {flagged && (
                   <>
-                    <AlertTriangle className="h-3.5 w-3.5 text-warm-rose-600" />
+                    <AlertTriangle className="h-3.5 w-3.5 text-warm-rose-600" aria-hidden="true" />
                     <span className="text-xs text-warm-rose-600">High disagreement</span>
                   </>
                 )}
               </div>
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-1 flex-1">
-                  <span className="text-xs text-muted-foreground w-12 shrink-0">Human</span>
+                  <span className="text-xs text-muted-foreground w-12 shrink-0">Team</span>
                   <div className="flex-1 bg-muted rounded-sm h-5">
-                    <div
-                      className="h-5 rounded-sm bg-navy-800"
-                      style={{ width: `${(human / 10) * 100}%` }}
-                    />
+                    <div className="h-5 rounded-sm bg-navy-800" style={{ width: `${(team / 10) * 100}%` }} />
                   </div>
-                  <span className="text-xs w-6 text-right">{human}</span>
+                  <span className="text-xs w-8 text-right tabular-nums">{team.toFixed(1)}</span>
                 </div>
                 <div className="flex items-center gap-1 flex-1">
-                  <span className="text-xs text-muted-foreground w-6 shrink-0">AI</span>
+                  <span className="text-xs text-muted-foreground w-20 shrink-0">AI consensus</span>
                   <div className="flex-1 bg-muted rounded-sm h-5">
-                    <div
-                      className="h-5 rounded-sm bg-warm-amber-500"
-                      style={{ width: `${(ai / 10) * 100}%` }}
-                    />
+                    <div className="h-5 rounded-sm bg-warm-amber-500" style={{ width: `${(consensus / 10) * 100}%` }} />
                   </div>
-                  <span className="text-xs w-6 text-right">{ai}</span>
+                  <span className="text-xs w-8 text-right tabular-nums">{consensus.toFixed(1)}</span>
                 </div>
-                <div className="text-xs text-muted-foreground w-24 shrink-0 text-right">
-                  <span>delta: {delta > 0 ? '+' : ''}{delta.toFixed(1)}</span>
-                  <span className="ml-2">sigma: {sigma.toFixed(1)}</span>
-                </div>
+                <span className="text-xs text-muted-foreground w-16 shrink-0 text-right tabular-nums">
+                  Gap {SIGNED.format(gap)}
+                </span>
               </div>
             </div>
           );

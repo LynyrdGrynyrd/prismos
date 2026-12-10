@@ -28,6 +28,15 @@ export const JURY_AGREEMENT_BAND = 5;
  */
 export const JURY_GAP_FLAG = 10;
 
+/**
+ * The five models in Cooper's CORE study, offered as suggestions when a run names its
+ * model; any name is accepted.
+ *
+ * @see Cooper, R.G. (2026). "Finding the CORE: How an AI Meta-Construct Sharpens
+ *      New-Product Investment Decisions." Product Development Institute.
+ */
+export const CORE_STUDY_MODELS = ['Claude', 'Gemini', 'Perplexity Pro', 'DeepSeek', 'ChatGPT'] as const;
+
 /** One model's vote: its latest run scored 7 of 7. */
 export interface JuryVote {
   raterId: string;

@@ -27,9 +27,9 @@ export function GroupModeCallout() {
     >
       <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       <p className="flex-1">
-        <strong>Group Mode</strong> enables multi-rater PRISM evaluation. Add AI raters by pasting AI-generated
-        JSON scores, then compare Human and AI assessments side-by-side. High-disagreement criteria
-        (sigma &gt; 1.5) surface as Debate Zone items for facilitated discussion.
+        <strong>Group Mode</strong> enables multi-rater PRISM evaluation. The score comes from team raters only.
+        Add AI raters by pasting AI-generated JSON scores: the AI jury compares the models&apos; consensus with
+        the team. Criteria 1.5 points or more apart surface for facilitated discussion.
       </p>
       <button
         type="button"

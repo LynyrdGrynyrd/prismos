@@ -1,10 +1,17 @@
 'use client';
 
 import { useId } from 'react';
-import { TrendingDown, TrendingUp } from 'lucide-react';
+import { AlertTriangle, TrendingDown, TrendingUp } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
-import { PS_DISCLAIMER, PS_PRISM_LABEL, rankCriteriaByImpact, type CriterionImpact } from '@/modules/prism/model';
+import {
+  calculateAiJury,
+  PS_DISCLAIMER,
+  PS_PRISM_LABEL,
+  rankCriteriaByImpact,
+  type CriterionImpact,
+  type PsModelConfig,
+} from '@/modules/prism/model';
 import { currentEvaluation, isPrismComplete } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 
@@ -24,10 +31,12 @@ function impactRow(row: CriterionImpact) {
 }
 
 /** PRISM score, Ps and ECV from the latest evaluation; nothing before the first one. */
-export function ProjectScoreCards({ project }: { project: PrismProject }) {
+export function ProjectScoreCards({ project, psModel }: { project: PrismProject; psModel: PsModelConfig }) {
   const id = useId();
-  const calculations = currentEvaluation(project)?.calculations;
-  if (!calculations) return null;
+  const evaluation = currentEvaluation(project);
+  if (!evaluation) return null;
+  const { calculations } = evaluation;
+  const jury = calculateAiJury(evaluation, psModel);
   const complete = isPrismComplete(calculations) ? calculations : null;
   const impact = complete ? rankCriteriaByImpact(complete.mainScores) : null;
   const strengths = impact ? impact.rows.filter((row) => row.impact > 0).slice(0, 3) : [];
@@ -50,6 +59,19 @@ export function ProjectScoreCards({ project }: { project: PrismProject }) {
             </>
           ) : (
             <p className="text-2xl font-bold text-muted-foreground">{calculations.scoredCriteria} of 7 scored</p>
+          )}
+          {jury.median !== null && (
+            <p className="mt-2 flex items-center justify-between text-xs">
+              <span className="text-muted-foreground">AI consensus</span>
+              {jury.consensus === null ? (
+                <span className="inline-flex items-center gap-1">
+                  <AlertTriangle role="img" aria-label="Warning" className="h-3.5 w-3.5 text-[var(--viz-warning)]" />
+                  No consensus
+                </span>
+              ) : (
+                <span className="font-semibold tabular-nums">{jury.consensus.toFixed(1)}</span>
+              )}
+            </p>
           )}
           {impact && (
             <div className="mt-3 flex flex-col gap-1 text-xs">

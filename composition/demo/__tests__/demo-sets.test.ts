@@ -5,6 +5,7 @@ import { DEMO_SETS } from '../demo-sets';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model/ps-model';
 import { calculateAllFinancials } from '@/modules/financials/model/financial-calculator';
 import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
+import { calculateAiJury } from '@/modules/prism/model/ai-jury';
 import { openingGate } from '@/modules/projects/model/stage-gate-map';
 import { calculateBucketAllocation, calculatePortfolioBalance } from '@/modules/strategy/model';
 import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';
@@ -50,6 +51,25 @@ describe('demo sets', () => {
     }
     const flagship = materials.projects.find((p) => p.id === 'proj-hffr-pa6')!.prismEvaluations[0]!;
     expect(calculateAllPrism(flagship, DEFAULT_PS_MODEL)).toMatchObject({ totalScore: expect.closeTo(74.4, 1), ps: expect.closeTo(68.5, 1) });
+  });
+
+  it('gives the flagship a sample AI jury of 3 models that leaves its team score alone (P-03)', () => {
+    const flagship = materials.projects.find((p) => p.id === 'proj-hffr-pa6')!.prismEvaluations[0]!;
+    const runs = flagship.raters.filter((r) => r.type === 'ai-generated');
+    expect(runs.map((r) => [r.name, r.model])).toEqual([
+      ['Sample run (Claude)', 'Claude'],
+      ['Sample run (Perplexity Pro)', 'Perplexity Pro'],
+      ['Sample run (DeepSeek)', 'DeepSeek'],
+    ]);
+    const jury = calculateAiJury(flagship, DEFAULT_PS_MODEL);
+    expect(jury.votes.map((v) => [v.model, Number(v.total.toFixed(1)), v.inBand])).toEqual([
+      ['Claude', 64.8, true],
+      ['Perplexity Pro', 68, true],
+      ['DeepSeek', 74.8, false],
+    ]);
+    expect(jury.consensus).toBeCloseTo(66.4, 1);
+    expect(jury.gap).toBeCloseTo(8, 1);
+    expect(flagship.calculations).toMatchObject({ totalScore: expect.closeTo(74.4, 1), ps: expect.closeTo(68.5, 1) });
   });
 
   it('splits the materials buckets by resources remaining: Incremental 8.5%, Pipeline Balance 59%', () => {

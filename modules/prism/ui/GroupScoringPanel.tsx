@@ -1,21 +1,14 @@
 'use client';
 
 /**
- * GroupScoringPanel — multi-rater PRISM evaluation with Human vs AI comparison.
+ * GroupScoringPanel: the raters, how far the team's raters agree, and the AI jury (P-03).
  *
- * Shows:
- *  - Rater badges bar (human + AI raters, + Add AI Rater)
- *  - Consensus Quality header with rater count badge
- *  - Per-rater accordion (criterion scores per rater)
- *  - Side-by-side Human vs AI comparison (NOT averaged per Cooper's guidance)
- *  - DebateZonePanel for high-disagreement criteria
- *
- * Human consensus = average of human-type raters ONLY.
- * AI assessment   = average of ai-generated raters ONLY.
- * These pools are NEVER merged (Cooper, 2025 — AI-PRISM methodology).
+ * The team's score comes from human raters only (`calculateAllPrism`). AI runs vote in the
+ * AI jury, one vote per model; its consensus is compared with the team, never averaged in.
  *
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4).
- * @see Cooper, R.G. (2024/2025). "AI-PRISM." PDMA kHUB.
+ * @see Cooper, R.G. (2026). "Finding the CORE Truth: How a Consensus of AI Models Sharpens
+ *      New-Product Investment Decisions." PDMA kHUB.
  */
 
 import { useMemo, useState } from 'react';
@@ -32,17 +25,17 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { cn } from '@/shared/lib/utils';
 import { formatPercent } from '@/shared/lib/format-utils';
+import { calculateAiJury } from '@/modules/prism/model/ai-jury';
 import {
   calculateCriterionScore,
-  calculateGroupStats,
   calculatePs,
   calculateTotalPrismScore,
 } from '@/modules/prism/model/prism-calculator';
 import { useStore } from '@/composition/store';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
-import { PS_DISCLAIMER } from '@/modules/prism/model';
-import type { PrismRater, PrismRaterScores } from '@/modules/projects/model';
+import type { PrismRater } from '@/modules/projects/model';
 import { AddAiRaterModal } from './AddAiRaterModal';
+import { AiJuryCard } from './AiJuryCard';
 import { DebateZonePanel } from './DebateZonePanel';
 
 // ---------------------------------------------------------------------------
@@ -53,45 +46,6 @@ export interface GroupScoringPanelProps {
   projectId: string;
   evaluationId: string;
 }
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-/**
- * Compute per-criterion weighted scores for a subset of raters.
- * Returns a Record<criterionId, averageScore>.
- */
-function computePoolScores(
-  raters: PrismRater[],
-  raterScores: PrismRaterScores[],
-): Record<string, number> {
-  if (raters.length === 0) return {};
-  const result: Record<string, number> = {};
-  for (const criterion of PRISM_CRITERIA) {
-    result[criterion.id] = calculateCriterionScore(raters, raterScores, criterion.id);
-  }
-  return result;
-}
-
-/**
- * Compute total PRISM score and Ps for a subset of raters using the given psModel.
- */
-function computePoolSummary(
-  raters: PrismRater[],
-  raterScores: PrismRaterScores[],
-  psModel: Parameters<typeof calculatePs>[1],
-): { totalScore: number; ps: number } {
-  if (raters.length === 0) return { totalScore: 0, ps: 0 };
-  const totalScore = calculateTotalPrismScore(raters, raterScores);
-  const ps = calculatePs(totalScore, psModel);
-  return { totalScore, ps };
-}
-
-/** Criterion names lookup from PRISM_CRITERIA */
-const CRITERION_NAMES: Record<string, string> = Object.fromEntries(
-  PRISM_CRITERIA.map((c) => [c.id, c.name]),
-);
 
 // ---------------------------------------------------------------------------
 // Component
@@ -117,36 +71,8 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
 
   const raters = useMemo(() => evaluation?.raters ?? [], [evaluation]);
   const raterScores = useMemo(() => evaluation?.raterScores ?? [], [evaluation]);
-
-  // Split rater pools
-  const humanRaters = useMemo(() => raters.filter((r) => r.type === 'human'), [raters]);
-  const aiRaters = useMemo(() => raters.filter((r) => r.type === 'ai-generated'), [raters]);
-
-  // Per-pool criterion scores (for DebateZonePanel and comparison)
-  const humanScores = useMemo(
-    () => computePoolScores(humanRaters, raterScores),
-    [humanRaters, raterScores],
-  );
-  const aiScores = useMemo(
-    () => computePoolScores(aiRaters, raterScores),
-    [aiRaters, raterScores],
-  );
-
-  // Per-pool Ps summaries
-  const humanSummary = useMemo(
-    () => computePoolSummary(humanRaters, raterScores, psModel),
-    [humanRaters, raterScores, psModel],
-  );
-  const aiSummary = useMemo(
-    () => computePoolSummary(aiRaters, raterScores, psModel),
-    [aiRaters, raterScores, psModel],
-  );
-
-  // Group stats across ALL raters (for debate zones in the consensus section)
-  const groupStats = useMemo(
-    () => calculateGroupStats(raters, raterScores),
-    [raters, raterScores],
-  );
+  const teamRaterCount = raters.filter((r) => r.type === 'human').length;
+  const jury = useMemo(() => (evaluation ? calculateAiJury(evaluation, psModel) : null), [evaluation, psModel]);
 
   // Per-rater criterion scores for accordion display
   const perRaterCriterionScores = useMemo(() => {
@@ -161,11 +87,12 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
     });
   }, [raters, raterScores, psModel]);
 
-  if (!evaluation) {
+  if (!evaluation || !jury) {
     return (
       <p className="text-sm text-muted-foreground p-4">Evaluation not found.</p>
     );
   }
+  const { groupStats } = evaluation.calculations;
 
   return (
     <div className="space-y-6">
@@ -202,19 +129,17 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
               Consensus Quality
             </CardTitle>
             <Badge variant="secondary" className="text-xs">
-              n={raters.length} rater{raters.length !== 1 ? 's' : ''}
+              n={teamRaterCount} team rater{teamRaterCount !== 1 ? 's' : ''}
             </Badge>
           </div>
         </CardHeader>
         <CardContent>
-          {raters.length < 2 ? (
-            <p className="text-sm text-muted-foreground">
-              Add an AI rater to see inter-rater agreement statistics.
-            </p>
+          {groupStats === undefined ? (
+            <p className="text-sm text-muted-foreground">Needs 2 team raters</p>
           ) : (
             <div className="space-y-1.5">
-              {PRISM_CRITERIA.map((criterion) => {
-                const sigma = groupStats.stdDevs[criterion.id] ?? 0;
+              {PRISM_CRITERIA.filter((criterion) => criterion.id in groupStats.standardDeviations).map((criterion) => {
+                const sigma = groupStats.standardDeviations[criterion.id] ?? 0;
                 const isDebate = groupStats.debateZones.includes(criterion.id);
                 return (
                   <div key={criterion.id} className="flex items-center gap-3 text-xs">
@@ -293,69 +218,20 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
         </Card>
       )}
 
-      {/* Side-by-Side Human vs AI Comparison */}
-      {(humanRaters.length > 0 || aiRaters.length > 0) && (
+      <AiJuryCard projectId={projectId} evaluationId={evaluationId} evaluation={evaluation} psModel={psModel} />
+
+      {jury.criterionGaps.length > 0 && (
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              Human vs AI Comparison
+              Team vs AI Consensus
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
-            {/* Summary row */}
-            <div className="grid grid-cols-2 gap-4">
-              {/* Human */}
-              <ComparisonSummaryCard
-                label="Human Consensus"
-                icon={<User className="h-4 w-4 text-navy-800 dark:text-blue-300" aria-hidden="true" />}
-                raterCount={humanRaters.length}
-                totalScore={humanSummary.totalScore}
-                ps={humanSummary.ps}
-                colorClass="text-navy-800 dark:text-blue-300"
-                bgClass="bg-navy-800/10"
-                enabled={humanRaters.length > 0}
-              />
-              {/* AI */}
-              <ComparisonSummaryCard
-                label="AI Assessment"
-                icon={<Bot className="h-4 w-4 text-warm-amber-500" aria-hidden="true" />}
-                raterCount={aiRaters.length}
-                totalScore={aiSummary.totalScore}
-                ps={aiSummary.ps}
-                colorClass="text-amber-600 dark:text-amber-400"
-                bgClass="bg-amber-100 dark:bg-amber-950/50"
-                enabled={aiRaters.length > 0}
-              />
-            </div>
-
-            {/* Criterion-level deltas */}
-            {humanRaters.length > 0 && aiRaters.length > 0 && (
-              <DeltaTable humanScores={humanScores} aiScores={aiScores} />
-            )}
-
-            {/* Ps disclaimer */}
-            <p className="text-[10px] italic text-muted-foreground">
-              {PS_DISCLAIMER} Human and AI pools are evaluated separately — do NOT average the two (AI-PRISM methodology).
-            </p>
+          <CardContent>
+            <DebateZonePanel gaps={jury.criterionGaps} />
           </CardContent>
         </Card>
       )}
-
-      {/* Debate Zone Panel */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            Debate Zone
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <DebateZonePanel
-            humanScores={humanScores}
-            aiScores={aiScores}
-            criteriaNames={CRITERION_NAMES}
-          />
-        </CardContent>
-      </Card>
 
       {addAiOpen ? (
         <AddAiRaterModal
@@ -405,113 +281,6 @@ function RaterBadge({ rater, onRemove }: RaterBadgeProps) {
           <X className="h-2.5 w-2.5" aria-hidden="true" />
         </button>
       )}
-    </div>
-  );
-}
-
-interface ComparisonSummaryCardProps {
-  label: string;
-  icon: React.ReactNode;
-  raterCount: number;
-  totalScore: number;
-  ps: number;
-  colorClass: string;
-  bgClass: string;
-  enabled: boolean;
-}
-
-function ComparisonSummaryCard({
-  label,
-  icon,
-  raterCount,
-  totalScore,
-  ps,
-  colorClass,
-  bgClass,
-  enabled,
-}: ComparisonSummaryCardProps) {
-  return (
-    <div className={cn('rounded-lg border p-3', enabled ? bgClass : 'bg-muted/30 opacity-50')}>
-      <div className="mb-1.5 flex items-center gap-1.5">
-        {icon}
-        <span className="text-xs font-semibold">{label}</span>
-      </div>
-      {enabled ? (
-        <>
-          <p className={cn('text-2xl font-bold tabular-nums', colorClass)}>
-            {formatPercent(ps)}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Total {totalScore.toFixed(1)} &bull; {raterCount} rater{raterCount !== 1 ? 's' : ''}
-          </p>
-        </>
-      ) : (
-        <p className="text-xs text-muted-foreground">No raters yet</p>
-      )}
-    </div>
-  );
-}
-
-interface DeltaTableProps {
-  humanScores: Record<string, number>;
-  aiScores: Record<string, number>;
-}
-
-const DELTA_HIGHLIGHT_THRESHOLD = 1.5;
-
-function DeltaTable({ humanScores, aiScores }: DeltaTableProps) {
-  return (
-    <div className="space-y-1">
-      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-        Criterion Deltas (Human - AI)
-      </p>
-      <div className="overflow-hidden rounded-md border text-xs">
-        <table className="w-full">
-          <thead>
-            <tr className="border-b bg-muted/50">
-              <th className="px-3 py-1.5 text-left font-semibold">Criterion</th>
-              <th className="px-3 py-1.5 text-right font-semibold">Human</th>
-              <th className="px-3 py-1.5 text-right font-semibold">AI</th>
-              <th className="px-3 py-1.5 text-right font-semibold">|Δ|</th>
-            </tr>
-          </thead>
-          <tbody>
-            {PRISM_CRITERIA.map((criterion) => {
-              const human = humanScores[criterion.id] ?? 0;
-              const ai = aiScores[criterion.id] ?? 0;
-              const delta = human - ai;
-              const absDelta = Math.abs(delta);
-              const highlight = absDelta > DELTA_HIGHLIGHT_THRESHOLD;
-              return (
-                <tr
-                  key={criterion.id}
-                  className={cn(
-                    'border-b last:border-b-0',
-                    highlight && 'bg-rose-50 dark:bg-rose-950/30',
-                  )}
-                >
-                  <td className="px-3 py-1.5">
-                    <span className="font-semibold">{criterion.id}</span>
-                    <span className="ml-1.5 text-muted-foreground hidden sm:inline">{criterion.name}</span>
-                  </td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{human.toFixed(1)}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{ai.toFixed(1)}</td>
-                  <td
-                    className={cn(
-                      'px-3 py-1.5 text-right tabular-nums font-semibold',
-                      highlight
-                        ? 'text-rose-600 dark:text-rose-400'
-                        : 'text-muted-foreground',
-                    )}
-                  >
-                    {delta > 0 ? '+' : ''}{delta.toFixed(1)}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
     </div>
   );
 }
