@@ -199,7 +199,7 @@
     --sidebar-accent: 222 47% 30%;
     --sidebar-accent-foreground: 0 0% 100%;
     --sidebar-border: 214 32% 91%;
-    --sidebar-ring: 213 53% 25%;
+    --sidebar-ring: 38 92% 50%;        /* amber focus ring, as in dark: 3:1+ on the sidebar (app/__tests__/sidebar-ring-contrast.test.ts) */
   }
 
   @media screen {
