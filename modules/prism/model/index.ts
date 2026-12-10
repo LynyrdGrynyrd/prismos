@@ -1,5 +1,5 @@
 export { calculateAiJury } from './ai-jury';
-export { calculatePs, rankCriteriaByImpact, rederivePrismResults } from './prism-calculator';
+export { calculateAllPrism, calculatePs, rankCriteriaByImpact, rederivePrismResults } from './prism-calculator';
 export type { CriterionImpact } from './prism-calculator';
 export { PRISM_CRITERIA, PRISM_GATE_CUTOFF } from './prism-criteria';
 export { PS_DISCLAIMER, PS_PRISM_LABEL } from './prompt-generator';

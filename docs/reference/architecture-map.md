@@ -9,6 +9,7 @@ Every app page is a thin `page.tsx` that renders one component. The `(app)` layo
 | Route | Component |
 |-|-|
 | `/` | `modules/onboarding/ui/LandingPage.tsx` |
+| `/case-study` | `modules/onboarding/ui/CaseStudy.tsx`, given the flagship from the static sample data (`composition/demo/demo-materials.ts`), not the store; every number computed at render |
 | `/dashboard` | `modules/portfolio/ui/PrismDashboard.tsx` |
 | `/pipeline` | `modules/projects/ui/PipelinePageContent.tsx`; `?stage=`, `?type=` and `?status=` (the dashboard chart links) seed its filters, and Clear filters drops them |
 | `/pipeline/[id]` | `modules/projects/ui/project-page/ProjectDetailView.tsx` |

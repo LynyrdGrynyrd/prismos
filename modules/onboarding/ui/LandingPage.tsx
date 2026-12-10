@@ -121,6 +121,9 @@ export function LandingPage() {
             </Link>
           </Button>
           <Button variant="outline" size="lg" asChild>
+            <Link href="/case-study">Case Study</Link>
+          </Button>
+          <Button variant="outline" size="lg" asChild>
             <a
               href={GITHUB_URL}
               target="_blank"

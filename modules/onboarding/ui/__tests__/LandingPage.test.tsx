@@ -50,6 +50,11 @@ describe('LandingPage', () => {
     expect(heroCta).toBeDefined();
   });
 
+  it('links the hero to the case study (U-33)', () => {
+    render(<LandingPage />);
+    expect(screen.getByRole('link', { name: 'Case Study' })).toHaveAttribute('href', '/case-study');
+  });
+
   it('has View on GitHub CTA linking to the repository', () => {
     render(<LandingPage />);
 
