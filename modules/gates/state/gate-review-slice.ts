@@ -4,12 +4,25 @@
  * Loads and saves through the DAL only (see `persist` in prism-project-write.ts).
  */
 
-import { produce } from 'immer';
+import { current, produce } from 'immer';
 import type { StateCreator } from 'zustand';
-import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
+import { decisionOutcome, gateSnapshot, reviewGate } from '@/modules/gates/model/decision-outcome';
+import type { GateProjectState, GateReviewRecord } from '@/modules/gates/model/gate-review';
+import type { PrismProject, StageGateStage } from '@/modules/projects/model';
 import type { AppStore } from '@/composition/store/index';
 import { getDAL } from '@/composition/store/dal-provider';
-import { persist } from '@/modules/projects/state';
+import { dalWriteError, editProject, persist, persistPrismProjectUpdate } from '@/modules/projects/state';
+
+/** A decision as the form gives it; the slice adds the gate, the project states and the snapshot. */
+export type GateDecisionInput = Omit<
+  GateReviewRecord,
+  'id' | 'gateNumber' | 'before' | 'after' | 'snapshot' | 'createdAt' | 'updatedAt'
+> & {
+  /** Recycle only: the stage to go back to (the current one when absent). */
+  returnStage?: StageGateStage;
+};
+
+const stateOf = ({ stage, gateNumber, status }: PrismProject): GateProjectState => ({ stage, gateNumber, status });
 
 let gateReviewLoadPromise: Promise<void> | null = null;
 
@@ -24,12 +37,20 @@ export interface GateReviewSlice {
   isGateReviewsHydrated: boolean;
   /** Load gate reviews through the DAL. */
   loadGateReviews: () => Promise<void>;
-  /** Add a new gate review record. Generates id and timestamps. */
-  addGateReview: (record: Omit<GateReviewRecord, 'id' | 'createdAt' | 'updatedAt'>) => void;
-  /** Partially update an existing gate review by id. */
-  updateGateReview: (id: string, patch: Partial<Omit<GateReviewRecord, 'id' | 'createdAt'>>) => void;
-  /** Delete a gate review by id. */
-  deleteGateReview: (id: string) => void;
+  /**
+   * Records a decision at the project's review gate and applies its effect (G-03): one producer
+   * pushes the review, moves the project through `editProject`, and stores where the project
+   * stood before and after, with a snapshot taken after. Returns the review, or undefined when
+   * the project takes no review (killed, completed, or no gate closes its stage).
+   */
+  recordGateDecision: (input: GateDecisionInput) => GateReviewRecord | undefined;
+  /** Update a review's notes. Decision, gate, date and the recorded project states are fixed once saved. */
+  updateGateReview: (
+    id: string,
+    patch: Partial<Omit<GateReviewRecord, 'id' | 'projectId' | 'gateNumber' | 'decision' | 'reviewDate' | 'before' | 'after' | 'snapshot' | 'createdAt' | 'updatedAt'>>,
+  ) => void;
+  /** Delete a project's latest review and put the project back where it stood before it. Refuses any other review. */
+  deleteGateReview: (id: string) => boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -58,21 +79,41 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
     return gateReviewLoadPromise;
   },
 
-  addGateReview: (record) => {
-    const now = new Date().toISOString();
-    const newRecord: GateReviewRecord = {
-      ...record,
-      id: `gr-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      createdAt: now,
-      updatedAt: now,
-    };
-
+  recordGateDecision: ({ returnStage, ...input }) => {
+    let recorded: GateReviewRecord | undefined;
+    let savedProject: PrismProject | undefined;
     set(
-      produce((state: GateReviewSlice) => {
-        state.gateReviews.push(newRecord);
+      produce((state: AppStore) => {
+        const draft = state.prismProjects.find((p) => p.id === input.projectId);
+        if (!draft) return;
+        const project = current(draft);
+        const gate = reviewGate(project);
+        if (gate === null) return;
+        const after = decisionOutcome(project, input.decision, returnStage);
+        savedProject = editProject(state, project.id, (p) => {
+          Object.assign(p, after);
+        });
+        const settled = savedProject ?? project;
+        const now = new Date().toISOString();
+        recorded = {
+          ...input,
+          id: `gr-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          gateNumber: gate,
+          before: stateOf(project),
+          after: stateOf(settled),
+          snapshot: gateSnapshot(settled, now),
+          createdAt: now,
+          updatedAt: now,
+        };
+        state.gateReviews.push(recorded);
       }),
     );
-    persist((dal) => dal.gateReviews.create(newRecord));
+    if (recorded) {
+      const review = recorded;
+      persist((dal) => dal.gateReviews.create(review));
+    }
+    if (savedProject) persistPrismProjectUpdate(savedProject.id, savedProject, dalWriteError);
+    return recorded;
   },
 
   updateGateReview: (id, patch) => {
@@ -90,11 +131,27 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
   },
 
   deleteGateReview: (id) => {
+    const review = get().gateReviews.find((r) => r.id === id);
+    if (!review) return false;
+    const latest = get()
+      .gateReviews.filter((r) => r.projectId === review.projectId)
+      .reduce((a, b) => (b.createdAt >= a.createdAt ? b : a));
+    if (latest.id !== id) return false;
+
+    const { before } = review;
+    let savedProject: PrismProject | undefined;
     set(
-      produce((state: GateReviewSlice) => {
+      produce((state: AppStore) => {
         state.gateReviews = state.gateReviews.filter((r) => r.id !== id);
+        if (before) {
+          savedProject = editProject(state, review.projectId, (p) => {
+            Object.assign(p, before);
+          });
+        }
       }),
     );
     persist((dal) => dal.gateReviews.delete(id));
+    if (savedProject) persistPrismProjectUpdate(savedProject.id, savedProject, dalWriteError);
+    return true;
   },
 });

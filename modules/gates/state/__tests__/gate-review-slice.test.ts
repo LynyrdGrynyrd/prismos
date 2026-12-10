@@ -3,6 +3,11 @@ import { localStorageDAL } from '@/composition/data/dal-client';
 import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
 import { useStore } from '@/composition/store/index';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
+import type { GateDecisionInput } from '@/modules/gates/state/gate-review-slice';
+import { makeProject } from '@/composition/testing/fixtures/minimal-project';
+import { calculateAllFinancials } from '@/modules/financials/model';
+import type { PrismProject } from '@/modules/projects/model';
+import { flushQueuedPrismProjectWrites, resetPrismProjectWriteQueueForTests } from '@/modules/projects/state';
 
 function makeLocalStorageMock() {
   const store: Record<string, string> = {};
@@ -22,20 +27,25 @@ function makeLocalStorageMock() {
 
 const STORAGE_KEY = 'prismos-gate-reviews';
 
-function makeReviewInput(overrides: Partial<Omit<GateReviewRecord, 'id' | 'createdAt' | 'updatedAt'>> = {}) {
+const PROJECTS_KEY = 'prismos-prism-projects';
+/** Full process, in development: its next review is Gate 4. */
+const PROJECT = makeProject({ id: 'p-test', stage: 'development', gateNumber: 3 });
+
+function makeReviewInput(overrides: Partial<GateDecisionInput> = {}): GateDecisionInput {
   return {
     projectId: 'p-test',
-    gateNumber: 3,
     reviewDate: '2026-04-25',
     attendees: [],
     deliverables: [],
     mustMeet: [],
     shouldMeet: [],
-    decision: 'go' as const,
+    decision: 'go',
     rationale: 'Solid business case, on plan, resourced.',
     ...overrides,
   };
 }
+
+const project = (): PrismProject => useStore.getState().prismProjects.find((p) => p.id === 'p-test')!;
 
 describe('gate-review-slice', () => {
   let lsMock: ReturnType<typeof makeLocalStorageMock>;
@@ -43,40 +53,43 @@ describe('gate-review-slice', () => {
   beforeEach(() => {
     lsMock = makeLocalStorageMock();
     Object.defineProperty(window, 'localStorage', { value: lsMock, writable: true });
+    lsMock.setItem(PROJECTS_KEY, JSON.stringify([PROJECT]));
     resetDALForTests();
     setDAL(localStorageDAL);
     useStore.setState({
+      prismProjects: [PROJECT],
       gateReviews: [],
       isGateReviewsHydrated: false,
     });
   });
 
   afterEach(() => {
+    resetPrismProjectWriteQueueForTests();
     resetDALForTests();
     vi.restoreAllMocks();
   });
 
-  describe('addGateReview', () => {
-    it('appends a new review with generated id + timestamps', () => {
-      useStore.getState().addGateReview(makeReviewInput());
+  describe('recordGateDecision', () => {
+    it('appends a review at the gate that closes the stage, with id and timestamps', () => {
+      const recorded = useStore.getState().recordGateDecision(makeReviewInput());
 
       const reviews = useStore.getState().gateReviews;
-      expect(reviews).toHaveLength(1);
+      expect(reviews).toEqual([recorded]);
       expect(reviews[0]!.id).toMatch(/^gr-/);
+      expect(reviews[0]!.gateNumber).toBe(4);
       expect(reviews[0]!.createdAt).toBeTruthy();
       expect(reviews[0]!.updatedAt).toBeTruthy();
-      expect(reviews[0]!.decision).toBe('go');
     });
 
     it('saves the review once, through the DAL', () => {
-      useStore.getState().addGateReview(makeReviewInput());
+      useStore.getState().recordGateDecision(makeReviewInput());
       const saved = JSON.parse(lsMock.getItem(STORAGE_KEY) ?? '[]') as GateReviewRecord[];
       expect(saved).toHaveLength(1);
       expect(saved[0]!.id).toBe(useStore.getState().gateReviews[0]!.id);
     });
 
     it('preserves attendees, deliverables, and minutesSummary', () => {
-      useStore.getState().addGateReview(
+      useStore.getState().recordGateDecision(
         makeReviewInput({
           attendees: [{ id: 'a1', name: 'Alex', role: 'Sponsor', signedOff: true }],
           deliverables: [{ id: 'd1', label: 'VoC', required: true, complete: true }],
@@ -88,11 +101,54 @@ describe('gate-review-slice', () => {
       expect(r.deliverables).toHaveLength(1);
       expect(r.minutesSummary).toBe('Discussed risk mitigations.');
     });
+
+    it('Go opens the next stage and records before, after and the snapshot at the new gate', () => {
+      const review = useStore.getState().recordGateDecision(makeReviewInput({ nextGateDate: '2027-03-01' }))!;
+
+      expect(project()).toMatchObject({ stage: 'testing', gateNumber: 4, status: 'active' });
+      expect(review.before).toEqual({ stage: 'development', gateNumber: 3, status: 'active' });
+      expect(review.after).toEqual({ stage: 'testing', gateNumber: 4, status: 'active' });
+      expect(review.nextGateDate).toBe('2027-03-01');
+      const atGate4 = calculateAllFinancials(PROJECT.financials, 4);
+      expect(review.snapshot).toMatchObject({ gateNumber: 4, ecv: atGate4.ecv, resourcesRemaining: atGate4.resourcesRemaining });
+      expect(project().financials.ecv).toBe(atGate4.ecv);
+    });
+
+    it('Kill marks the project killed and dates it', () => {
+      useStore.getState().recordGateDecision(makeReviewInput({ decision: 'kill' }));
+      expect(project()).toMatchObject({ stage: 'development', gateNumber: 3, status: 'killed' });
+      expect(project().killedAt).toBeTruthy();
+    });
+
+    it('Recycle returns to the chosen stage at its opening gate', () => {
+      useStore.getState().recordGateDecision({ ...makeReviewInput({ decision: 'recycle' }), returnStage: 'scoping' });
+      expect(project()).toMatchObject({ stage: 'scoping', gateNumber: 1, status: 'active' });
+    });
+
+    it('saves the moved project through the DAL', () => {
+      useStore.getState().recordGateDecision(makeReviewInput());
+      flushQueuedPrismProjectWrites();
+      const saved = JSON.parse(lsMock.getItem(PROJECTS_KEY) ?? '[]') as PrismProject[];
+      expect(saved[0]).toMatchObject({ stage: 'testing', gateNumber: 4 });
+    });
+
+    it.each(['killed', 'completed'] as const)('refuses a review on a %s project', (status) => {
+      useStore.setState({ prismProjects: [{ ...PROJECT, status }] });
+      expect(useStore.getState().recordGateDecision(makeReviewInput())).toBeUndefined();
+      expect(useStore.getState().gateReviews).toEqual([]);
+      expect(project().status).toBe(status);
+    });
+
+    it('refuses a review where no gate closes the stage', () => {
+      useStore.setState({ prismProjects: [{ ...PROJECT, stage: 'launch', gateNumber: 5 }] });
+      expect(useStore.getState().recordGateDecision(makeReviewInput())).toBeUndefined();
+      expect(useStore.getState().gateReviews).toEqual([]);
+    });
   });
 
   describe('updateGateReview', () => {
     it('patches a review and bumps updatedAt', () => {
-      useStore.getState().addGateReview(makeReviewInput());
+      useStore.getState().recordGateDecision(makeReviewInput());
       const id = useStore.getState().gateReviews[0]!.id;
       const originalUpdatedAt = useStore.getState().gateReviews[0]!.updatedAt;
 
@@ -100,10 +156,10 @@ describe('gate-review-slice', () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date(Date.now() + 1000));
 
-      useStore.getState().updateGateReview(id, { decision: 'kill', rationale: 'Risk profile shifted significantly.' });
+      useStore.getState().updateGateReview(id, { rationale: 'Risk profile shifted significantly.' });
 
       const updated = useStore.getState().gateReviews[0]!;
-      expect(updated.decision).toBe('kill');
+      expect(updated.decision).toBe('go');
       expect(updated.rationale).toBe('Risk profile shifted significantly.');
       expect(updated.updatedAt).not.toBe(originalUpdatedAt);
 
@@ -111,30 +167,37 @@ describe('gate-review-slice', () => {
     });
 
     it('is a no-op when id does not exist', () => {
-      useStore.getState().addGateReview(makeReviewInput());
+      useStore.getState().recordGateDecision(makeReviewInput());
       const before = useStore.getState().gateReviews.length;
 
-      useStore.getState().updateGateReview('does-not-exist', { decision: 'kill' });
+      useStore.getState().updateGateReview('does-not-exist', { rationale: 'Nothing to patch here at all.' });
 
       expect(useStore.getState().gateReviews).toHaveLength(before);
     });
   });
 
   describe('deleteGateReview', () => {
-    it('removes the matching review and persists', () => {
-      useStore.getState().addGateReview(makeReviewInput({ projectId: 'a' }));
-      useStore.getState().addGateReview(makeReviewInput({ projectId: 'b' }));
+    it('deletes the latest review and puts the project back where it stood', () => {
+      const review = useStore.getState().recordGateDecision(makeReviewInput())!;
 
-      const target = useStore.getState().gateReviews.find((r) => r.projectId === 'a')!;
-      useStore.getState().deleteGateReview(target.id);
+      expect(useStore.getState().deleteGateReview(review.id)).toBe(true);
 
-      const remaining = useStore.getState().gateReviews;
-      expect(remaining).toHaveLength(1);
-      expect(remaining[0]!.projectId).toBe('b');
+      expect(useStore.getState().gateReviews).toEqual([]);
+      expect(project()).toMatchObject({ stage: 'development', gateNumber: 3, status: 'active' });
+      expect(JSON.parse(lsMock.getItem(STORAGE_KEY) ?? '[]')).toEqual([]);
     });
 
-    it('is a no-op when id does not exist (does not throw)', () => {
-      expect(() => useStore.getState().deleteGateReview('nope')).not.toThrow();
+    it('refuses any review but the latest', () => {
+      const hold = useStore.getState().recordGateDecision(makeReviewInput({ decision: 'hold' }))!;
+      useStore.getState().recordGateDecision(makeReviewInput());
+
+      expect(useStore.getState().deleteGateReview(hold.id)).toBe(false);
+      expect(useStore.getState().gateReviews).toHaveLength(2);
+      expect(project().stage).toBe('testing');
+    });
+
+    it('returns false when id does not exist', () => {
+      expect(useStore.getState().deleteGateReview('nope')).toBe(false);
     });
   });
 

@@ -275,7 +275,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       <ProjectTagsCard project={project} isEditing={isEditing} form={form} />
 
       {/* Gate Reviews */}
-      <GateReviewsSection projectId={project.id} gateNumber={project.gateNumber} />
+      <GateReviewsSection projectId={project.id} gateNumber={project.gateNumber} disabled={isEditing} />
 
       {/* Project Canvas */}
       <ProjectCanvas projectId={project.id} />
