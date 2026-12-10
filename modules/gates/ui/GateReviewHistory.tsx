@@ -18,13 +18,13 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/shared/ui/alert-dialog';
-import { labelize } from '@/shared/lib/format-utils';
+import { formatDate, labelize, todayIso } from '@/shared/lib/format-utils';
 import { useStore } from '@/composition/store';
 import { conditionStatus, linkedCustomer, projectConditions } from '@/modules/gates/model/gate-conditions';
 import { byRecorded, type GateProjectState, type GateReviewRecord } from '@/modules/gates/model/gate-review';
 import { getStageLabel, type PrismProject } from '@/modules/projects/model';
 import { GATE_REVIEW_DECISION_META } from './gate-review-meta';
-import { ConditionStatusLabel, ConditionText, todayIso } from './GateConditions';
+import { ConditionStatusLabel, ConditionText } from './GateConditions';
 
 interface Props {
   projectId: string;
@@ -132,11 +132,7 @@ function ReviewCard({
 }) {
   const [expanded, setExpanded] = useState(false);
   const meta = GATE_REVIEW_DECISION_META[review.decision];
-  const dateStr = new Date(review.reviewDate).toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
+  const dateStr = formatDate(review.reviewDate);
   const rationaleExcerpt =
     review.rationale.length > 120
       ? review.rationale.slice(0, 120) + '...'

@@ -9,10 +9,10 @@ import type { GateSnapshot } from '@/modules/gates/model/gate-review';
 import { PRISM_GATE_CUTOFF, PS_DISCLAIMER, PS_PRISM_LABEL } from '@/modules/prism/model';
 import type { PrismProject } from '@/modules/projects/model';
 import { SectionHeader } from '@/shared/components/SectionHeader';
-import { formatCurrencyShort, formatDate, NO_VALUE } from '@/shared/lib/format-utils';
+import { formatCurrencyShort, formatDate, NO_VALUE, todayIso } from '@/shared/lib/format-utils';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
-import { todayIso, useGateReviews } from './GateConditions';
+import { useGateReviews } from './GateConditions';
 
 const SIGNAL_ICON: Record<GateSignal['kind'], { Icon: LucideIcon; color: string }> = {
   'ecv-negative': { Icon: TrendingDown, color: 'var(--viz-warning)' },

@@ -435,6 +435,18 @@ describe('ProjectDetailView', () => {
     });
   });
 
+  it('shows the key dates on their own day west of UTC', () => {
+    vi.stubEnv('TZ', 'America/New_York');
+    try {
+      useStore.setState({ prismProjects: [{ ...BASE_PROJECT, nextGateDate: '2027-03-10', targetLaunchDate: '2027-06-01' }] });
+      render(<ProjectDetailView projectId="proj-1" />);
+      expect(screen.getByText('Next Gate Review:').parentElement).toHaveTextContent('Mar 10, 2027');
+      expect(screen.getByText('Target Launch:').parentElement).toHaveTextContent('Jun 1, 2027');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('shows the customer qualification card for the project', () => {
     render(<ProjectDetailView projectId="proj-1" />);
     expect(screen.getByText('Customer qualification for proj-1')).toBeInTheDocument();

@@ -9,6 +9,7 @@ import {
   stageColor,
   labelize,
   priorityColor,
+  todayIso,
 } from '../format-utils';
 
 describe('labelize', () => {
@@ -82,6 +83,20 @@ describe('formatCurrency', () => {
 
   it('formats zero', () => {
     expect(formatCurrency(0)).toBe('$0');
+  });
+});
+
+describe('todayIso', () => {
+  it("takes today in the user's time zone: 8:30pm on Dec 10 in New York is still Dec 10", () => {
+    vi.stubEnv('TZ', 'America/New_York');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-11T01:30:00Z'));
+    try {
+      expect(todayIso()).toBe('2026-12-10');
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    }
   });
 });
 

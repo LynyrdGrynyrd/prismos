@@ -12,13 +12,7 @@ import {
 } from '@/modules/gates/model/gate-conditions';
 import type { GateCondition, GateReviewRecord } from '@/modules/gates/model/gate-review';
 import { isActiveProject, type PrismProject } from '@/modules/projects/model';
-import { formatDate, labelize } from '@/shared/lib/format-utils';
-
-/** Today in the user's time zone, as YYYY-MM-DD: a condition is overdue once its due date is before it. */
-export function todayIso(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-}
+import { formatDate, labelize, todayIso } from '@/shared/lib/format-utils';
 
 const STATUS: Record<ConditionStatus, { label: string; Icon: LucideIcon; iconClass: string }> = {
   met: { label: 'Met', Icon: Check, iconClass: 'text-emerald-600 dark:text-emerald-400' },

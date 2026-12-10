@@ -26,6 +26,7 @@ import {
   calculateTimeVariance,
 } from '@/modules/gates/model/value-realization';
 import { approvedBaseline, type PostLaunchReview } from '@/modules/gates/model/post-launch-review';
+import { todayIso } from '@/shared/lib/format-utils';
 import { applyPatch } from '@/shared/lib/patch';
 
 type NewPostLaunchReview = Omit<PostLaunchReview, 'id' | 'createdAt' | 'updatedAt'>;
@@ -58,10 +59,6 @@ function parseOptionalNumber(value: string | undefined): number | undefined {
   if (!value || value.trim() === '') return undefined;
   const n = parseFloat(value);
   return isNaN(n) ? undefined : n;
-}
-
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
 }
 
 const REVIEWER_KEY = 'prismos-reviewer-name';

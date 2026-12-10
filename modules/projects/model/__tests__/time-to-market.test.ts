@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { calculateProjectTtm, calculatePortfolioTtm } from '../time-to-market';
 import {
   PHASE2_FIXTURE_PROJECTS,
@@ -104,6 +104,19 @@ describe('calculateProjectTtm', () => {
 });
 
 describe('calculatePortfolioTtm', () => {
+  it("counts a launch due today as upcoming until the user's day ends", () => {
+    vi.stubEnv('TZ', 'America/New_York');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-11T01:30:00Z'));
+    try {
+      const dueToday = makeProject({ id: 'due', targetLaunchDate: '2026-12-10', actualLaunchDate: undefined });
+      expect(calculatePortfolioTtm([dueToday]).upcomingLaunches.map((p) => p.id)).toEqual(['due']);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('empty portfolio → medianActualDays=null, empty arrays', () => {
     const result = calculatePortfolioTtm([]);
     expect(result.medianActualDays).toBeNull();

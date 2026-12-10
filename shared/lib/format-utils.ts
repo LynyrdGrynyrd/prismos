@@ -45,6 +45,12 @@ export function formatCurrency(amount: number): string {
   }).format(amount);
 }
 
+/** Today in the user's time zone, as YYYY-MM-DD, the form date-only fields are stored in. */
+export function todayIso(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
 export function formatDate(iso: string): string {
   // A date-only string parses as UTC midnight, which is the day before west of UTC: read it as local.
   const timestamp = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00:00` : iso);
