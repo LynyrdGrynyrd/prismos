@@ -17,7 +17,7 @@ import { z } from '@/shared/lib/zod';
 import { GateReviewRecordSchema } from '@/modules/gates/model/gate-review';
 import { LegacyProjectDecisionsSchema, reviewsFromLegacyProjects } from '@/modules/gates/model/legacy-gate-decision';
 import { PostLaunchReviewSchema } from '@/modules/gates/model/post-launch-review';
-import { PrismProjectSchema } from '@/modules/projects/model/prism-project';
+import { StoredPrismProjectSchema } from '@/modules/projects/model/prism-project';
 import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';
 import { PortfolioSchema } from '@/modules/portfolio/model/prism-portfolio';
 import { ScenarioSchema } from '@/modules/scenarios/model/scenario';
@@ -37,7 +37,7 @@ const ExportEnvelopeSchema = z.object({
   _version: z.string(),
   /** ISO 8601 timestamp when the export was created. */
   exportedAt: z.string(),
-  projects: z.array(PrismProjectSchema),
+  projects: z.array(StoredPrismProjectSchema),
   ideas: z.array(IdeaModelSchema),
   portfolio: PortfolioSchema.nullable(),
   gateReviews: z.array(GateReviewRecordSchema).default([]),

@@ -720,7 +720,6 @@ const lowVocInterior: PrismProject = {
   createdAt: '2025-08-11T09:00:00Z',
   updatedAt: '2026-03-18T15:00:00Z',
   killedAt: '2026-03-18T15:00:00Z',
-  archivedAt: '2026-03-18T15:00:00Z',
   customerQualifications: [
     {
       id: 'cq-voc-1',

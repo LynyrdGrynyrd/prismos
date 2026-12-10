@@ -17,7 +17,7 @@ const CODECS = [projectCodec, ideaCodec, portfolioCodec, gateReviewCodec, postLa
 const NO_COLUMN_YET: Readonly<Record<string, readonly string[]>> = {
   projects: [
     'sponsor', 'lead', 'stakeholders', 'vocEvidenceNotes', 'technologyNewness', 'marketNewness',
-    'archivedAt', 'killedAt', 'completedAt', 'stageChangedAt', 'nextGateDate', 'targetLaunchDate',
+    'killedAt', 'completedAt', 'stageChangedAt', 'nextGateDate', 'targetLaunchDate',
     'actualLaunchDate', 'projectedGateDates', 'hitRateMet', 'postLaunchReviewComplete', 'charter',
     'customerQualifications', 'mrl', 'scaleUpStage', 'endMarkets', 'sustainability', 'okrIds',
   ],

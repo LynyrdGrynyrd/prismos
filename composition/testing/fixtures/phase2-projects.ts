@@ -211,7 +211,6 @@ export const COMPLETED_HIT_PROJECT: PrismProject = {
   tags: ['lubricant', 'industrial'],
   createdAt: '2022-03-01T09:00:00Z',
   updatedAt: '2024-12-01T10:00:00Z',
-  archivedAt: '2024-11-15T12:00:00Z',
   completedAt: '2024-11-15T12:00:00Z',
   targetLaunchDate: '2024-10-01',
   actualLaunchDate: '2024-11-01',
@@ -251,7 +250,6 @@ export const KILLED_PROJECT: PrismProject = {
   tags: ['cnt', 'emi'],
   createdAt: '2024-01-10T09:00:00Z',
   updatedAt: '2024-08-20T10:00:00Z',
-  archivedAt: '2024-08-20T10:00:00Z',
   killedAt: '2024-08-20T10:00:00Z',
 };
 

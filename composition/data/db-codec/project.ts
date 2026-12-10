@@ -34,7 +34,6 @@ export const projectCodec: EntityCodec<PrismProject, typeof projects> = {
     vocEvidenceNotes: null,
     technologyNewness: null,
     marketNewness: null,
-    archivedAt: null,
     killedAt: null,
     completedAt: null,
     stageChangedAt: null,

@@ -294,12 +294,6 @@ describe('PrismProjectSchema', () => {
     ).toBe(true);
   });
 
-  it('accepts optional archivedAt', () => {
-    expect(
-      PrismProjectSchema.safeParse({ ...VALID_PROJECT, archivedAt: '2026-06-01T00:00:00.000Z' }).success,
-    ).toBe(true);
-  });
-
   const COMMERCIAL_FIELDS = {
     customerQualifications: [
       {

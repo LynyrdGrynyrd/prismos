@@ -181,6 +181,34 @@ describe('ProjectDetailView', () => {
       expect(screen.getByRole('combobox', { name: 'Stage' })).toBeDisabled();
     });
 
+    it('offers Mark Complete at launch, not before', async () => {
+      const hffr = demo('proj-hffr-pa6');
+      const pcrColor = demo('proj-pcr-color-concentrate');
+      useStore.setState({ prismProjects: [hffr, pcrColor] });
+      const user = userEvent.setup();
+      const { container, unmount } = render(<ProjectDetailView projectId={hffr.id} />);
+
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+      expect(screen.queryByRole('button', { name: 'Mark Complete' })).toBeNull();
+      expect(await axe(container)).toHaveNoViolations();
+      unmount();
+
+      render(<ProjectDetailView projectId={pcrColor.id} />);
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+      expect(screen.getByRole('button', { name: 'Mark Complete' })).toBeInTheDocument();
+    });
+
+    it('closes the restore window of SynFlow, killed in 2025', async () => {
+      const synflow = DEMO_PROJECTS.find((p) => p.id === 'proj-synflow-valve')!;
+      useStore.setState({ prismProjects: [synflow] });
+      const user = userEvent.setup();
+      render(<ProjectDetailView projectId={synflow.id} />);
+
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+
+      expect(screen.getByRole('button', { name: 'Restore' })).toBeDisabled();
+    });
+
     it('leaves recycling to a recorded gate review', async () => {
       const user = userEvent.setup();
       render(<ProjectDetailView projectId="proj-1" />);

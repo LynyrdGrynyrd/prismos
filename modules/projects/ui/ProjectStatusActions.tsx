@@ -17,12 +17,14 @@ import { Button } from '@/shared/ui/button';
 
 interface ProjectStatusActionsProps {
   status: PrismProject['status'];
+  stage: PrismProject['stage'];
   killedAt?: string | undefined;
   onUpdate: (patch: Partial<PrismProject>) => void;
 }
 
 export function ProjectStatusActions({
   status,
+  stage,
   killedAt,
   onUpdate,
 }: ProjectStatusActionsProps) {
@@ -31,6 +33,7 @@ export function ProjectStatusActions({
   const restoreExpired = killedAt
     ? mountedAt - new Date(killedAt).getTime() > 30 * 24 * 60 * 60 * 1000
     : false;
+  const launched = stage === 'launch' || stage === 'post-launch';
 
   return (
     <div className="flex flex-wrap gap-2">
@@ -68,31 +71,31 @@ export function ProjectStatusActions({
             </AlertDialogContent>
           </AlertDialog>
 
-          {/* Mark Complete */}
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="outline" size="sm">Mark Complete</Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Mark project as complete?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This marks the project as successfully completed. You can reopen it if needed.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() =>
-                    onUpdate({ status: 'completed' })
-                  }
-                >
-                  Mark Complete
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-
+          {launched && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" size="sm">Mark Complete</Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Mark project as complete?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This marks the project as successfully completed. You can reopen it if needed.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() =>
+                      onUpdate({ status: 'completed' })
+                    }
+                  >
+                    Mark Complete
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
         </>
       )}
 
@@ -155,29 +158,31 @@ export function ProjectStatusActions({
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="outline" size="sm">Mark Complete</Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Mark project as complete?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This marks the project as successfully completed. You can reopen it if needed.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() =>
-                    onUpdate({ status: 'completed' })
-                  }
-                >
-                  Mark Complete
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          {launched && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" size="sm">Mark Complete</Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Mark project as complete?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This marks the project as successfully completed. You can reopen it if needed.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() =>
+                      onUpdate({ status: 'completed' })
+                    }
+                  >
+                    Mark Complete
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
         </>
       )}
 

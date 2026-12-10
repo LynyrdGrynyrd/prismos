@@ -161,6 +161,7 @@ const draftGateNumber = nextGateNumber(project, watchedStage, watchedProcessVari
             <div className="mt-2">
               <ProjectStatusActions
                 status={watchedStatus}
+                stage={watchedStage}
                 killedAt={project.killedAt}
                 onUpdate={applyDraftStatusPatch}
               />

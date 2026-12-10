@@ -9,7 +9,7 @@
  */
 
 import type { PrismProject } from '@/modules/projects/model/prism-project';
-import { PrismProjectSchema } from '@/modules/projects/model/prism-project';
+import { StoredPrismProjectSchema } from '@/modules/projects/model/prism-project';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';
 import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
@@ -228,7 +228,7 @@ export function upgradeLegacyGateDecisions(): void {
     const parsed = LegacyProjectDecisionsSchema.safeParse(item);
     if (!parsed.success) {
       console.warn(`[dal-client] Gate decisions in "${PROJECTS_KEY}" could not be read.`, parsed.error.issues);
-      recordFailure(PROJECTS_KEY, raw, readArray(PROJECTS_KEY, PrismProjectSchema));
+      recordFailure(PROJECTS_KEY, raw, readArray(PROJECTS_KEY, StoredPrismProjectSchema));
       return;
     }
     legacy.push(parsed.data);
@@ -237,7 +237,7 @@ export function upgradeLegacyGateDecisions(): void {
 
   const reviews = readArray(GATE_REVIEWS_KEY, GateReviewRecordSchema);
   if (failures.has(GATE_REVIEWS_KEY)) {
-    recordFailure(PROJECTS_KEY, raw, readArray(PROJECTS_KEY, PrismProjectSchema));
+    recordFailure(PROJECTS_KEY, raw, readArray(PROJECTS_KEY, StoredPrismProjectSchema));
     return;
   }
   writeArray(GATE_REVIEWS_KEY, [...reviews, ...reviewsFromLegacyProjects(legacy, reviews)]);
@@ -253,7 +253,7 @@ export function upgradeLegacyGateDecisions(): void {
 
 function readProjects(): ZodProject[] {
   upgradeLegacyGateDecisions();
-  return readArray(PROJECTS_KEY, PrismProjectSchema);
+  return readArray(PROJECTS_KEY, StoredPrismProjectSchema);
 }
 
 function readGateReviews(): ZodGateReview[] {

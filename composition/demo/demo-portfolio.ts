@@ -778,7 +778,7 @@ export const synflowProject: PrismProject = {
   tags: ['IoT', 'valves', 'killed', 'tech-dev'],
   createdAt: '2025-07-01T08:00:00Z',
   updatedAt: '2025-09-08T12:00:00Z',
-  archivedAt: '2025-09-08T12:00:00Z',
+  killedAt: '2025-09-08T12:00:00Z',
 };
 
 // ---------------------------------------------------------------------------

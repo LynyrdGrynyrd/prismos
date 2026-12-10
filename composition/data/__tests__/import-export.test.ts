@@ -310,6 +310,23 @@ describe('exportToJson / importFromJson', () => {
     expect(importFromJson(JSON.stringify(envelope))!.gateReviews).toHaveLength(1);
   });
 
+  it('takes a killed project\'s kill date from archivedAt (before G-05), and drops archivedAt', () => {
+    const projects = [
+      makeProject({ id: 'killed-legacy', status: 'killed' }),
+      makeProject({ id: 'killed-dated', status: 'killed', killedAt: '2025-03-01T00:00:00Z' }),
+      makeProject({ id: 'completed-legacy', status: 'completed' }),
+    ];
+    const envelope = JSON.parse(exportToJson({ projects, ideas: [], portfolio: null, ...NOTHING_ELSE }));
+    for (const project of envelope.projects) project.archivedAt = '2025-02-01T00:00:00Z';
+
+    const [killedLegacy, killedDated, completedLegacy] = importFromJson(JSON.stringify(envelope))!.projects;
+
+    expect(killedLegacy).toMatchObject({ killedAt: '2025-02-01T00:00:00Z' });
+    expect(killedDated).toMatchObject({ killedAt: '2025-03-01T00:00:00Z' });
+    expect(completedLegacy).not.toHaveProperty('killedAt');
+    for (const project of [killedLegacy, killedDated, completedLegacy]) expect(project).not.toHaveProperty('archivedAt');
+  });
+
   it('rejects a file whose saved gate decisions do not parse', () => {
     const envelope = JSON.parse(exportToJson({ projects: [makeProject()], ideas: [], portfolio: null, ...NOTHING_ELSE }));
     envelope.projects[0].gateDecisions = [{ id: 'bad', gate: 9 }];
