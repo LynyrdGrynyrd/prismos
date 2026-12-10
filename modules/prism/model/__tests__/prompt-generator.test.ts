@@ -21,6 +21,7 @@ import {
   copyToClipboard,
   PS_DISCLAIMER,
 } from '../prompt-generator';
+import { PRISM_GATE_CUTOFF } from '../prism-criteria';
 import { PRISM_CRITERIA } from '../prism-criteria';
 import type { PrismProject } from '@/modules/projects/model';
 import type { PrismEvaluationModel } from '@/modules/projects/model';
@@ -404,6 +405,39 @@ describe('PS_DISCLAIMER', () => {
   });
 });
 
+describe('the AI scores on its own (P-03) against one cut-off (P-07)', () => {
+  const scored = makeProject({
+    prismEvaluations: [makeEvaluation()],
+    financials: { ...makeProject().financials, probabilityTechnicalSuccess: 0.8 },
+  });
+  const prompt = generatePrismPrompt(scored);
+
+  it("sends none of the team's judgments: no PRISM total, Ps, Pc or Pt", () => {
+    for (const line of ['PRISM Total Score', 'Ps (overall success probability)', 'Pc (', 'Pt (', 'Current PRISM Score']) {
+      expect(prompt).not.toContain(line);
+    }
+    expect(prompt).toContain('1,112,500');
+  });
+
+  it('asks for neither a total nor Ps: PrismOS computes them from the sub-factor scores', () => {
+    expect(prompt).not.toContain('**Total PRISM Score:**');
+    expect(prompt).not.toContain('**Ps (Overall Success Probability):**');
+  });
+
+  it("states Cooper's 65-point cut-off once, with no score bands", () => {
+    expect(PRISM_GATE_CUTOFF).toBe(65);
+    expect(prompt).toContain('65 out of 100');
+    for (const band of ['75–100', '60–74', '45–59', '<45']) expect(prompt).not.toContain(band);
+  });
+
+  it('still gives the gate review prompt the PRISM total, Pc and Pt, and asks Gate 3 about 65', () => {
+    const gateReview = generateGateReviewPrompt(scored, 3);
+    for (const line of ['PRISM Total Score', 'Pc (', 'Pt (']) expect(gateReview).toContain(line);
+    expect(gateReview).toContain('Is the PRISM score at or above 65?');
+    expect(gateReview).not.toContain('Ps ≥ 60%');
+  });
+});
+
 describe('projects without an ECV (Gate 1)', () => {
   const gateOne = makeProject({
     gateNumber: 1,
@@ -432,7 +466,6 @@ describe('a project scored on 4 of 7 criteria', () => {
 
   it('every prompt gives the scored count instead of a total or Ps', () => {
     for (const prompt of [
-      generatePrismPrompt(partial),
       generatePrismPrompt(partial, partial.prismEvaluations[0]),
       generateGateReviewPrompt(partial, 3),
     ]) {

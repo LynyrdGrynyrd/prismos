@@ -19,6 +19,10 @@ export interface PsDisplayProps {
 // Ps tone — color + icon, never color alone (WCAG AA)
 // ---------------------------------------------------------------------------
 
+/**
+ * Ps bands: 60% and up High, 40% and up Moderate, else Low. PrismOS convention on the Ps
+ * scale, not Cooper's; his gate cut-off is on the PRISM score (`PRISM_GATE_CUTOFF`, 65).
+ */
 function getPsTone(ps: number): {
   color: string;
   bgColor: string;

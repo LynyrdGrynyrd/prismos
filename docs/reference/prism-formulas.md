@@ -36,6 +36,8 @@ Cooper has not published his algorithm, so the UI shows this disclaimer near eve
 
 The 5- and 10-point thresholds are PrismOS conventions; Cooper gives no numbers.
 
+Gate meetings typically cut off at a PRISM score of 65 (`PRISM_GATE_CUTOFF`, CORE 2026). The AI scoring prompt states that once, asks for neither a total nor Ps, and sends none of the team's judgments (PRISM score, Ps, Pc, Pt). The Ps colour bands (60 and 40, and 50 in the portfolio breakdown) are PrismOS conventions on the Ps scale.
+
 ## Present value
 
 `PV = Σ amount / (1 + r)^year`. The rate `r` is a decimal (0.05 means 5%), and year 0 is the launch year. PV is the S in the ECV formulas.
