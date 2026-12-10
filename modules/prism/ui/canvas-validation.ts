@@ -65,27 +65,29 @@ export const CANVAS_GATE_REQUIREMENTS: Readonly<Record<1 | 2 | 3 | 4 | 5, readon
 // ---------------------------------------------------------------------------
 
 /**
- * Stage-Gate Lite (3 gates, compressed). PrismOS interpretation:
- * G1 = idea screen, G2 = combined scoping+business case, G3 = combined dev+launch.
+ * Lite (gates 1, 3, 5, numbered as in the full process; `modules/projects/model/stage-gate-map.ts`).
+ * PrismOS interpretation: G1 = idea screen, G3 = combined scoping+business case,
+ * G5 = combined development+testing.
  */
 const LITE_GATE_1: RequiredField[] = GATE_1_FIELDS;
-const LITE_GATE_2: RequiredField[] = [
+const LITE_GATE_3: RequiredField[] = [
   ...LITE_GATE_1,
   { source: 'canvas', key: 'targetMarket' },
   { source: 'canvas', key: 'valueProposition' },
   { source: 'canvas', key: 'technicalApproach' },
 ];
-const LITE_GATE_3: RequiredField[] = [
-  ...LITE_GATE_2,
+const LITE_GATE_5: RequiredField[] = [
+  ...LITE_GATE_3,
   { source: 'canvas', key: 'competitiveLandscape' },
   { source: 'canvas', key: 'productDescription' },
 ];
 
 /**
- * Stage-Gate XPress (1 gate, minimal overhead). Single decision gate
- * needs the bare minimum to make a go/no-go call on a small modification.
+ * XPress (gates 1 and 3, minimal overhead). G1 is the idea screen of every
+ * commercial variant; G3, the one decision gate on a small modification, needs
+ * the bare minimum for a go/no-go call.
  */
-const XPRESS_GATE_1: RequiredField[] = [
+const XPRESS_GATE_3: RequiredField[] = [
   ...GATE_1_FIELDS,
   { source: 'canvas', key: 'valueProposition' },
 ];
@@ -116,20 +118,21 @@ const TD_GATE_4: RequiredField[] = [
 type VariantTable = Readonly<Record<number, readonly RequiredField[]>>;
 
 /**
- * (track, variant) → gate-number → required fields.
+ * (track, variant) → gate-number → required fields. Keys are the gates the
+ * variant holds (`gatesFor` in `modules/projects/model/stage-gate-map.ts`); a
+ * gate the variant does not hold reads the highest held gate below it.
  *
- * Lookup logic:
- * - commercial + full → CANVAS_GATE_REQUIREMENTS (5 gates)
- * - commercial + lite → 3 gates; gate 4-5 fall back to gate 3 requirements
- * - commercial + xpress → 1 gate; gate 2-5 fall back to gate 1 requirements
- * - technology-development + td → 4 gates (TD1-TD4); gate 5 falls back to gate 4
- * - any other combo → throws (caller should check before use)
+ * - commercial + full → CANVAS_GATE_REQUIREMENTS (gates 1-5)
+ * - commercial + lite → gates 1, 3, 5
+ * - commercial + xpress → gates 1, 3
+ * - technology-development + td → gates 1-4 (TD1-TD4)
+ * - any other combo → absent (`scopeFor` reports it unsupported)
  */
 const VARIANT_REQUIREMENTS: Readonly<Record<TrackType, Partial<Record<ProcessVariant, VariantTable>>>> = {
   commercial: {
     full: CANVAS_GATE_REQUIREMENTS,
-    lite: { 1: LITE_GATE_1, 2: LITE_GATE_2, 3: LITE_GATE_3 },
-    xpress: { 1: XPRESS_GATE_1 },
+    lite: { 1: LITE_GATE_1, 3: LITE_GATE_3, 5: LITE_GATE_5 },
+    xpress: { 1: GATE_1_FIELDS, 3: XPRESS_GATE_3 },
   },
   'technology-development': {
     td: { 1: TD_GATE_1, 2: TD_GATE_2, 3: TD_GATE_3, 4: TD_GATE_4 },
@@ -211,21 +214,11 @@ function scopeFor(trackType: TrackType, variant: ProcessVariant): CanvasCompleti
   return null;
 }
 
-function maxGateFor(variant: ProcessVariant): number {
-  switch (variant) {
-    case 'full':
-      return 5;
-    case 'td':
-      return 4;
-    case 'lite':
-      return 3;
-    case 'xpress':
-      return 1;
-  }
-}
-
-function clampGate(gateNumber: number, variant: ProcessVariant): number {
-  return Math.max(1, Math.min(maxGateFor(variant), Math.round(gateNumber)));
+/** The requirements of the highest gate the table holds at or below `gateNumber` (rounded; below 1 reads as 1). */
+function requirementsAt(table: VariantTable, gateNumber: number): readonly RequiredField[] {
+  const gate = Math.max(1, Math.round(gateNumber));
+  const held = Object.keys(table).map(Number).filter((key) => key <= gate);
+  return table[Math.max(...held)] ?? [];
 }
 
 function isFilled(value: string | undefined | null): boolean {
@@ -271,9 +264,7 @@ export function getCanvasCompletionStatus(
     return EMPTY_STATUS;
   }
 
-  const variantTable = VARIANT_REQUIREMENTS[project.trackType][project.processVariant]!;
-  const clamped = clampGate(gateNumber, project.processVariant);
-  const required = variantTable[clamped] ?? [];
+  const required = requirementsAt(VARIANT_REQUIREMENTS[project.trackType][project.processVariant]!, gateNumber);
 
   const missing: RequiredField[] = [];
   let filled = 0;
@@ -306,6 +297,5 @@ export function getRequiredCanvasFields(
 ): readonly RequiredField[] {
   const table = VARIANT_REQUIREMENTS[trackType][variant];
   if (!table) return [];
-  const clamped = clampGate(gateNumber, variant);
-  return table[clamped] ?? [];
+  return requirementsAt(table, gateNumber);
 }

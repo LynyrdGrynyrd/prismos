@@ -102,11 +102,11 @@ Bundled code must be MIT-compatible: MIT, ISC, BSD, Apache-2.0, Unlicense or CC0
 
 | Field | Meaning | Common mistake |
 |-|-|-|
-| `gateNumber` | Current gate, 1-5; picks the ECV formula | Using the stage instead |
+| `gateNumber` | Last gate passed, the one that opened the current stage (`modules/projects/model/stage-gate-map.ts`); 1-5, picks the ECV formula | Reading it as the next gate, or using the stage instead |
 | `probabilityCommercialSuccess` | Pc | Confusing it with Ps |
 | `probabilityOverallSuccess` | Ps = Pc × Pt, derived | Setting it directly |
 | `resourcesRemaining` | Investment still to be made | Using the total budget |
-| `processVariant` | full, lite, xpress or td | Omitting it: gate criteria differ |
+| `processVariant` | full (gates 1-5), lite (1, 3, 5), xpress (1, 3) or td (1-4) | Omitting it: gates and criteria differ |
 | `trackType` | commercial or technology-development | Forgetting TD gates differ |
 | `trl` | Technology Readiness Level, 1-9 | Storing it as a string |
 

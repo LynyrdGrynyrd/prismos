@@ -16,6 +16,7 @@ import { StatusBadge } from '@/shared/components/StatusBadge';
 import { labelize } from '@/shared/lib/format-utils';
 import { getStageLabel } from '@/modules/projects/model/stage-gate-linker';
 import { nextGateNumber } from '@/modules/projects/model/project-lifecycle';
+import { closingGate } from '@/modules/projects/model/stage-gate-map';
 import type { PrismProject, PrismProjectStatus, StageGateStage, InnovationType, ProcessVariant, TrackType, ScaleUpStage } from '@/modules/projects/model/prism-project';
 import { StageGateStageSchema, InnovationTypeSchema, ProcessVariantSchema, TrackTypeSchema, ScaleUpStageSchema } from '@/modules/projects/model/prism-project';
 import { ProjectStatusActions } from '@/modules/projects/ui/ProjectStatusActions';
@@ -80,7 +81,8 @@ export function ProjectSummaryCards({
     name: ['stage', 'status', 'processVariant', 'innovationType', 'trackType', 'trl', 'mrl', 'scaleUpStage'],
   });
 
-const draftGateNumber = nextGateNumber(project, watchedStage);
+const nextGate = closingGate(project.processVariant, project.stage);
+const draftGateNumber = nextGateNumber(project, watchedStage, watchedProcessVariant);
 
   function applyDraftStatusPatch(patch: Partial<PrismProject>) {
   if (patch.stage !== undefined) {
@@ -139,7 +141,8 @@ const draftGateNumber = nextGateNumber(project, watchedStage);
             <>
               <Badge variant="secondary">{labelize(project.stage)}</Badge>
               <p className="mt-1 text-xs text-muted-foreground">
-                Gate {project.gateNumber} &middot; {labelize(project.processVariant)} process
+                Gate {project.gateNumber}
+                {nextGate !== null && <> &middot; Next: Gate {nextGate}</>} &middot; {labelize(project.processVariant)} process
               </p>
             </>
           )}

@@ -1,13 +1,20 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStore } from '@/composition/store';
 import { AddPrismProjectModal } from '../AddPrismProjectModal';
 
 const REQUIRED = ['Project Name', 'Project Lead', 'Description', 'Sponsor'];
 
 describe('AddPrismProjectModal', () => {
+  // Radix Select calls these, and jsdom lacks them.
+  beforeAll(() => {
+    Element.prototype.hasPointerCapture = () => false;
+    Element.prototype.releasePointerCapture = () => undefined;
+    Element.prototype.scrollIntoView = () => undefined;
+  });
+
   beforeEach(() => {
     useStore.setState({ prismProjects: [], prismPortfolio: null });
   });
@@ -59,5 +66,23 @@ describe('AddPrismProjectModal', () => {
 
     expect(useStore.getState().prismProjects.map((p) => p.name)).toEqual(['Test Project']);
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('asks for no gate and stores the one that opens the stage in its variant (SM-13)', async () => {
+    const user = userEvent.setup();
+    render(<AddPrismProjectModal open onOpenChange={vi.fn()} />);
+    expect(screen.queryByRole('spinbutton', { name: /gate/i })).toBeNull();
+
+    await user.click(screen.getByRole('combobox', { name: 'Process Variant' }));
+    await user.click(screen.getByRole('option', { name: 'Lite' }));
+    await user.click(screen.getByRole('combobox', { name: 'Stage' }));
+    await user.click(screen.getByRole('option', { name: 'Development' }));
+    for (const [label, value] of [['Project Name', 'Lite'], ['Project Lead', 'Lead'], ['Description', 'Summary'], ['Sponsor', 'Sponsor']] as const) {
+      await user.type(screen.getByRole('textbox', { name: label }), value);
+    }
+    await user.click(screen.getByRole('button', { name: 'Add Project' }));
+
+    expect(useStore.getState().prismProjects[0]).toMatchObject({ processVariant: 'lite', stage: 'development', gateNumber: 3 });
+    expect(await axe(document.body)).toHaveNoViolations();
   });
 });

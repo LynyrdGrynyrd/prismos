@@ -56,3 +56,7 @@ Report 30: Cooper in the AI Era, 2024-2026. Inventories 36 Cooper sources (N1-N3
 ## [2026-12-09] edit | Report 08: internal-document passages removed
 
 The owner removed the passages drawn from a company's internal document before the repo goes public: the Specialty Materials Application Note (section 5), open question Q4 (the Innovation Hierarchy vs. PRISM scope; Q5 is now Q4), its Sources Consulted row, and a reference to that company in Q3. Cooper's findings in the report are unchanged.
+
+## [2026-12-10] edit | Report 03 Q4 answered; stage-gate wiki note
+
+G-02 settled how compressed variants number their gates: gates keep full-process numbers, so each uses the full ECV formula of that number (Lite 1, 3, 5; XPress 1, 3; TD 1-4). Report 03 gets the answer appended under Q4. The stage-gate-process wiki page notes the PrismOS gate sets under Scalable Variants; the Cooper variant table there is unchanged.

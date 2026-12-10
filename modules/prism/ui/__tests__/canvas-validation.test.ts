@@ -84,7 +84,7 @@ describe('getCanvasCompletionStatus — variant/track scope', () => {
   });
 });
 
-describe('getCanvasCompletionStatus — Lite variant (3 gates, compressed)', () => {
+describe('getCanvasCompletionStatus — Lite variant (gates 1, 3, 5)', () => {
   it('Gate 1 requires only project name + description (same as Full G1)', () => {
     const project = makeProject({ processVariant: 'lite', gate: 1, canvasCompleteness: 'empty' });
     const result = getCanvasCompletionStatus(project, 1);
@@ -92,43 +92,48 @@ describe('getCanvasCompletionStatus — Lite variant (3 gates, compressed)', () 
     expect(result.total).toBe(2);
   });
 
-  it('Gate 2 requires the combined Scoping+BC fields (target market + value prop + technical approach)', () => {
-    const project = makeProject({ processVariant: 'lite', gate: 2, canvasCompleteness: 'empty' });
-    const result = getCanvasCompletionStatus(project, 2);
+  it('Gate 3 requires the combined Scoping+BC fields (target market + value prop + technical approach)', () => {
+    const project = makeProject({ processVariant: 'lite', gate: 3, canvasCompleteness: 'empty' });
+    const result = getCanvasCompletionStatus(project, 3);
     expect(result.total).toBe(5);
     expect(result.missing.map((f) => f.key)).toEqual(
       expect.arrayContaining(['targetMarket', 'valueProposition', 'technicalApproach']),
     );
   });
 
-  it('Gate 3 requires all 7 fields', () => {
-    const project = makeProject({ processVariant: 'lite', gate: 3, canvasCompleteness: 'complete' });
-    const result = getCanvasCompletionStatus(project, 3);
+  it('Gate 5 requires all 7 fields', () => {
+    const project = makeProject({ processVariant: 'lite', gate: 5, canvasCompleteness: 'complete' });
+    const result = getCanvasCompletionStatus(project, 5);
     expect(result.total).toBe(7);
     expect(result.complete).toBe(true);
   });
 
-  it('clamps gate=4 to gate=3 (Lite has only 3 gates)', () => {
-    const project = makeProject({ processVariant: 'lite', gate: 3, canvasCompleteness: 'complete' });
-    const clamped = getCanvasCompletionStatus(project, 4);
-    const exact = getCanvasCompletionStatus(project, 3);
-    expect(clamped.total).toBe(exact.total);
+  it('a gate Lite does not hold reads the highest held gate below it', () => {
+    const project = makeProject({ processVariant: 'lite', canvasCompleteness: 'empty' });
+    expect(getCanvasCompletionStatus(project, 2).total).toBe(2);
+    expect(getCanvasCompletionStatus(project, 4).total).toBe(5);
   });
 });
 
-describe('getCanvasCompletionStatus — XPress variant (1 gate, minimal)', () => {
-  it('single gate needs name + description + value proposition', () => {
+describe('getCanvasCompletionStatus — XPress variant (gates 1, 3)', () => {
+  it('Gate 1 requires only project name + description (same as Full G1)', () => {
     const project = makeProject({ processVariant: 'xpress', gate: 1, canvasCompleteness: 'empty' });
     const result = getCanvasCompletionStatus(project, 1);
+    expect(result.complete).toBe(true);
+    expect(result.total).toBe(2);
+  });
+
+  it('Gate 3 needs name + description + value proposition', () => {
+    const project = makeProject({ processVariant: 'xpress', gate: 3, canvasCompleteness: 'empty' });
+    const result = getCanvasCompletionStatus(project, 3);
     expect(result.total).toBe(3);
     expect(result.missing.map((f) => f.key)).toContain('valueProposition');
   });
 
-  it('any gateNumber > 1 clamps to gate 1 (XPress has only 1 gate)', () => {
+  it('gates above 3 read Gate 3, and Gate 2 reads Gate 1', () => {
     const project = makeProject({ processVariant: 'xpress', canvasCompleteness: 'empty' });
-    const g3 = getCanvasCompletionStatus(project, 3);
-    const g1 = getCanvasCompletionStatus(project, 1);
-    expect(g3.total).toBe(g1.total);
+    expect(getCanvasCompletionStatus(project, 5).total).toBe(3);
+    expect(getCanvasCompletionStatus(project, 2).total).toBe(2);
   });
 });
 
@@ -169,7 +174,7 @@ describe('getCanvasCompletionStatus — TD variant (4 gates, technology-first)',
     expect(result.complete).toBe(true);
   });
 
-  it('clamps gate=5 to gate=4 (TD has only 4 gates)', () => {
+  it('Gate 5 reads Gate 4 (TD holds gates 1-4)', () => {
     const project = makeProject({
       trackType: 'technology-development',
       processVariant: 'td',

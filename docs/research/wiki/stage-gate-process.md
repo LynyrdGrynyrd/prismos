@@ -73,6 +73,8 @@ The absence of real kill decisions is the primary cause of pipeline gridlock. Th
 
 **Assignment rule**: Genuine new products -> Full. Significant modifications -> Lite. Minor modifications -> XPress.
 
+**In PrismOS**: variant gates keep full-process numbers so each picks the ECV formula of that number: Lite holds gates 1, 3, 5; XPress holds gates 1, 3 (the idea screen and one decision gate); TD holds gates 1-4 (`modules/projects/model/stage-gate-map.ts`).
+
 ### Technology Development (TD) Track
 
 ```

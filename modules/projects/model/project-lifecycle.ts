@@ -1,6 +1,6 @@
 import { calculateAllFinancials } from '@/modules/financials/model';
-import { getGateForStage } from './stage-gate-linker';
-import type { PrismProject, StageGateStage } from './prism-project';
+import { openingGate } from './stage-gate-map';
+import type { PrismProject, ProcessVariant, StageGateStage } from './prism-project';
 
 /**
  * The one rule for every "active" count: a project is active while it is still in the
@@ -10,26 +10,39 @@ export function isActiveProject(project: Pick<PrismProject, 'status'>): boolean 
   return project.status !== 'killed' && project.status !== 'completed';
 }
 
-/** The gate a project is at once its stage is `stage`: the stored gate stands until the stage changes. */
-export function nextGateNumber(project: Pick<PrismProject, 'stage' | 'gateNumber'>, stage: StageGateStage): number {
-  return stage === project.stage ? project.gateNumber : getGateForStage(stage);
+/**
+ * The gate a project is at once its stage and process variant are these: the stored gate
+ * stands until either changes, then it is the gate that opens the stage in the variant.
+ */
+export function nextGateNumber(
+  project: Pick<PrismProject, 'stage' | 'gateNumber' | 'processVariant'>,
+  stage: StageGateStage,
+  variant: ProcessVariant = project.processVariant,
+): number {
+  return stage === project.stage && variant === project.processVariant ? project.gateNumber : openingGate(variant, stage);
 }
 
 /**
  * What holds after any edit to a project, whoever made it:
- * - a stage change moves the gate to that stage's gate (unless the edit set the gate too)
- *   and records when the stage changed;
+ * - a stage or process-variant change moves the gate to the one that opens the stage in that
+ *   variant (stage-gate-map.ts), unless `gateEdited` says the edit set the gate on purpose; a
+ *   stage change also records when;
  * - a status change into `killed` or `completed` records when, and a change out of
  *   one clears that date, so a restored or reopened project carries no stale date;
  * - financials are re-derived for the resulting gate, so stored PV, ECV and PI always
  *   match their inputs;
  * - `updatedAt` is `now`.
  */
-export function settleProject(edited: PrismProject, before: PrismProject, now: string): PrismProject {
+export function settleProject(
+  edited: PrismProject,
+  before: PrismProject,
+  now: string,
+  { gateEdited = false }: { gateEdited?: boolean } = {},
+): PrismProject {
   const stageChanged = edited.stage !== before.stage;
   const statusChanged = edited.status !== before.status;
-  const gateNumber =
-    stageChanged && edited.gateNumber === before.gateNumber ? nextGateNumber(before, edited.stage) : edited.gateNumber;
+  const moved = stageChanged || edited.processVariant !== before.processVariant;
+  const gateNumber = moved && !gateEdited ? openingGate(edited.processVariant, edited.stage) : edited.gateNumber;
   const { stageChangedAt, killedAt, completedAt, ...rest } = edited;
   const nextStageChangedAt = stageChanged ? now : stageChangedAt;
   const nextKilledAt = statusChanged ? (edited.status === 'killed' ? now : undefined) : killedAt;

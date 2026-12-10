@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from '@/shared/lib/zod';
+import { openingGate } from '@/modules/projects/model/stage-gate-map';
 import { Button } from '@/shared/ui/button';
 import {
   Dialog,
@@ -51,7 +52,6 @@ const AddPrismProjectSchema = z.object({
   name: z.string().trim().min(1, 'Name is required'),
   description: z.string().trim().min(1, 'Description is required'),
   stage: z.enum(STAGES),
-  gateNumber: z.number().int().min(1).max(5),
   innovationType: z.enum(INNOVATION_TYPES),
   processVariant: z.enum(PROCESS_VARIANTS),
   trackType: z.enum(TRACK_TYPES),
@@ -97,7 +97,6 @@ export function AddPrismProjectModal({
       name: '',
       description: '',
       stage: 'discovery',
-      gateNumber: 1,
       innovationType: 'incremental',
       processVariant: 'full',
       trackType: 'commercial',
@@ -133,7 +132,7 @@ export function AddPrismProjectModal({
                 name: values.name,
                 description: values.description,
                 stage: values.stage,
-                gateNumber: values.gateNumber,
+                gateNumber: openingGate(values.processVariant, values.stage),
                 innovationType: values.innovationType,
                 status: 'active',
                 trl: values.trl,
@@ -283,26 +282,7 @@ export function AddPrismProjectModal({
               />
             </div>
 
-            <div className="grid gap-4 md:grid-cols-4">
-              <FormField
-                control={form.control}
-                name="gateNumber"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Gate Number</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        min={1}
-                        max={5}
-                        value={field.value}
-                        onChange={(e) => field.onChange(Number(e.target.value))}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+            <div className="grid gap-4 md:grid-cols-3">
               <FormField
                 control={form.control}
                 name="trl"

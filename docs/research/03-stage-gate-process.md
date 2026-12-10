@@ -162,6 +162,8 @@ Industry data shows that gate processes kill far too few projects. The PDMA esti
 
 **Q4: Stage-Gate Lite gate criteria.** Lite's compressed 3-gate structure merges some stages. Clarify which ECV formula applies at each Lite gate, since the standard gate-specific formulas assume the Full 5-stage structure. For Lite, Gate 2 (mid-process) likely maps to Full's Gate 3 formula.
 
+*Answered in PrismOS (2026-12-10):* variant gates keep their full-process numbers, so each gate uses the full formula of the same number. Lite holds gates 1, 3 and 5; XPress holds gates 1 and 3; TD holds gates 1 to 4. These sets are PrismOS readings of Cooper's variants. See `modules/projects/model/stage-gate-map.ts` and G-02 in `docs/specs/gates.md`.
+
 ---
 
 ## Sources Consulted

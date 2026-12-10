@@ -327,7 +327,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Change:
   - Enums: `trackType` gains `'ai-adoption'` and `processVariant` gains `'rapid'`. A schema refine makes `ai-adoption` true exactly when `rapid` is. The track decides the scorecard and the ECV policy, and the variant decides the gates.
   - In Add Project and edit, choosing "AI adoption" sets the variant to RAPID and disables the variant select. Innovation type, TRL/MRL, end markets and sustainability are hidden; their stored defaults stay.
-  - The RAPID row for G-'s variant-aware mapping lives in `modules/projects/model/stage-gate-linker.ts`. Stored stage values are reused with RAPID labels, so the stage enum and the DB column do not change:
+  - The RAPID row for G-'s variant-aware mapping lives in `modules/projects/model/stage-gate-map.ts`. Stored stage values are reused with RAPID labels, so the stage enum and the DB column do not change:
 
     | stored stage | RAPID label | gate before it |
     |-|-|-|

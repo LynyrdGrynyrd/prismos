@@ -1,0 +1,81 @@
+import type { ProcessVariant, StageGateStage } from './prism-project';
+
+/** Every stage, in process order. */
+export const STAGES: readonly StageGateStage[] = [
+  'discovery',
+  'scoping',
+  'business-case',
+  'development',
+  'testing',
+  'launch',
+  'post-launch',
+];
+
+interface VariantMap {
+  /** The gates the variant holds, in full-process numbers so the ECV dispatch is unchanged. */
+  gates: readonly number[];
+  /** The stages the variant offers. TD stops at development: its Gate 4 hands the project on. */
+  stages: readonly StageGateStage[];
+  /** `gateNumber` in each stage: the last gate passed, the one that opened it (discovery: 1). */
+  opening: Partial<Record<StageGateStage, number>>;
+  /** The gate that closes each stage; a stage without one moves on without a gate. */
+  closing: Partial<Record<StageGateStage, number>>;
+}
+
+/**
+ * The stage-to-gate map per process variant. Full is Cooper's five gates. Cooper names Lite's
+ * Gate 3; the Lite set {1, 3, 5}, the XPress set {1, 3} and the TD stage fit are PrismOS
+ * readings (docs/specs/gates.md, G-02).
+ *
+ * @see Cooper, R.G. (2017). Winning at New Products, 5th ed. (Lite, XPress and the technology-development process).
+ */
+const MAP: Record<ProcessVariant, VariantMap> = {
+  full: {
+    gates: [1, 2, 3, 4, 5],
+    stages: STAGES,
+    opening: { discovery: 1, scoping: 1, 'business-case': 2, development: 3, testing: 4, launch: 5, 'post-launch': 5 },
+    closing: { discovery: 1, scoping: 2, 'business-case': 3, development: 4, testing: 5 },
+  },
+  lite: {
+    gates: [1, 3, 5],
+    stages: STAGES,
+    opening: { discovery: 1, scoping: 1, 'business-case': 1, development: 3, testing: 3, launch: 5, 'post-launch': 5 },
+    closing: { discovery: 1, 'business-case': 3, testing: 5 },
+  },
+  xpress: {
+    gates: [1, 3],
+    stages: STAGES,
+    opening: { discovery: 1, scoping: 1, 'business-case': 1, development: 3, testing: 3, launch: 3, 'post-launch': 3 },
+    closing: { discovery: 1, 'business-case': 3 },
+  },
+  td: {
+    gates: [1, 2, 3, 4],
+    stages: ['discovery', 'scoping', 'business-case', 'development'],
+    opening: { discovery: 1, scoping: 1, 'business-case': 2, development: 3 },
+    closing: { discovery: 1, scoping: 2, 'business-case': 3, development: 4 },
+  },
+};
+
+/** The gates a variant holds. */
+export function gatesFor(variant: ProcessVariant): readonly number[] {
+  return MAP[variant].gates;
+}
+
+/** The stages a variant offers. */
+export function stagesFor(variant: ProcessVariant): readonly StageGateStage[] {
+  return MAP[variant].stages;
+}
+
+/**
+ * The gate a project is at in `stage`: the last gate passed. A stage the variant does not
+ * offer (TD past development) takes the variant's last gate.
+ */
+export function openingGate(variant: ProcessVariant, stage: StageGateStage): number {
+  const { opening, gates } = MAP[variant];
+  return opening[stage] ?? gates[gates.length - 1]!;
+}
+
+/** The gate that closes `stage`, the project's next review; null when the stage moves on without one. */
+export function closingGate(variant: ProcessVariant, stage: StageGateStage): number | null {
+  return MAP[variant].closing[stage] ?? null;
+}
