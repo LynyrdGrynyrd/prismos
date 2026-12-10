@@ -129,13 +129,32 @@ test.describe('Chart clicks', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name ?? '');
   });
 
-  test('the Development bar lists only development projects', async ({ page }) => {
+  test('a funnel bar lists the active projects it counted, not the killed one beside them', async ({ page }) => {
+    await page.goto('/pipeline?stage=business-case');
+    await expect(page.locator('tbody tr').first()).toBeVisible();
+    expect(await column(page, 'Status')).toContain('Killed');
+
     await page.goto('/dashboard');
     const funnel = page.getByRole('figure', { name: /^\d+ Active, Most in / });
-    await funnel.locator('.recharts-bar-rectangle').nth(3).click();
-    await expect(page).toHaveURL(/\/pipeline\?stage=development$/);
+    await expect(funnel.locator('.recharts-bar-rectangle').first()).toBeVisible();
+    const i = (await funnel.locator('.recharts-yAxis-tick-labels text').allTextContents()).indexOf('Business Case');
+    const counted = Number((await funnel.locator('.recharts-label-list text').allTextContents())[i]);
+    await funnel.locator('.recharts-bar-rectangle').nth(i).click();
+    await expect(page).toHaveURL(/\/pipeline\?stage=business-case&/);
+    await expect(page.locator('tbody tr')).toHaveCount(counted);
+    expect(new Set(await column(page, 'Stage'))).toEqual(new Set(['Business Case']));
+    expect(await column(page, 'Status')).not.toContain('Killed');
+  });
+
+  test('the sidebar Pipeline link drops a filter a chart link seeded', async ({ page }) => {
+    await page.goto('/pipeline');
     await expect(page.locator('tbody tr').first()).toBeVisible();
-    expect(new Set(await column(page, 'Stage'))).toEqual(new Set(['Development']));
+    const all = await page.locator('tbody tr').count();
+    await page.goto('/pipeline?stage=development');
+    await expect(page.locator('tbody tr')).not.toHaveCount(all);
+    await page.getByRole('navigation').getByRole('link', { name: 'Pipeline', exact: true }).click();
+    await expect(page).toHaveURL(/\/pipeline$/);
+    await expect(page.locator('tbody tr')).toHaveCount(all);
   });
 
   test("the bar carries the dashboard's type chip", async ({ page }) => {
@@ -150,20 +169,21 @@ test.describe('Chart clicks', () => {
     const busiest = counts.indexOf(Math.max(...counts));
     const stage = (await funnel.locator('.recharts-yAxis-tick-labels text').allTextContents())[busiest] ?? '';
     await bars.nth(busiest).click();
-    await expect(page).toHaveURL(/\/pipeline\?stage=[a-z-]+&type=incremental$/);
-    await expect(page.locator('tbody tr').first()).toBeVisible();
+    await expect(page).toHaveURL(/\/pipeline\?stage=[a-z-]+&type=incremental&/);
+    await expect(page.locator('tbody tr')).toHaveCount(Math.max(...counts));
     expect(new Set(await column(page, 'Stage'))).toEqual(new Set([stage]));
     expect(new Set(await column(page, 'Innovation Type'))).toEqual(new Set(['Incremental']));
   });
 
-  test('an Innovation Mix bar lists only that type', async ({ page }) => {
+  test('the leading Innovation Mix bar lists the active projects it counted', async ({ page }) => {
     await page.goto('/dashboard');
-    const mix = page.getByRole('figure', { name: / Leads: \d+ of \d+ Projects$| Tie at \d+ Projects? Each$/ });
+    const mix = page.getByRole('figure', { name: / Leads: \d+ of \d+ Projects$/ });
     await expect(mix.locator('.recharts-bar-rectangle').first()).toBeVisible();
-    const type = (await mix.locator('.recharts-yAxis-tick-labels text').allTextContents())[0] ?? '';
-    await mix.locator('.recharts-bar-rectangle').first().click();
-    await expect(page).toHaveURL(new RegExp(`/pipeline\\?type=${type.toLowerCase()}$`));
-    await expect(page.locator('tbody tr').first()).toBeVisible();
+    const [, type = '', counted = ''] = (await mix.locator('h3').textContent())?.match(/^(.+) Leads: (\d+) of/) ?? [];
+    const i = (await mix.locator('.recharts-yAxis-tick-labels text').allTextContents()).indexOf(type);
+    await mix.locator('.recharts-bar-rectangle').nth(i).click();
+    await expect(page).toHaveURL(new RegExp(`/pipeline\\?type=${type.toLowerCase()}&`));
+    await expect(page.locator('tbody tr')).toHaveCount(Number(counted));
     expect(new Set(await column(page, 'Innovation Type'))).toEqual(new Set([type]));
   });
 

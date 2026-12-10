@@ -10,7 +10,7 @@ import { PipelineFilterBar } from './PipelineFilterBar';
 import { ProjectGridView } from './ProjectGridView';
 import { PortfolioOnAPageView } from '@/modules/portfolio/ui/PortfolioOnAPageView';
 import { AddPrismProjectModal } from './AddPrismProjectModal';
-import type { InnovationType, StageGateStage } from '@/modules/projects/model';
+import type { InnovationType, PrismProjectStatus, StageGateStage } from '@/modules/projects/model';
 
 /**
  * Pipeline page client component — grid view only for Phase 1.
@@ -19,14 +19,16 @@ import type { InnovationType, StageGateStage } from '@/modules/projects/model';
 export function PipelinePageContent({
   initialStage,
   initialType,
+  initialStatuses = [],
 }: {
   initialStage?: StageGateStage;
   initialType?: InnovationType;
+  initialStatuses?: PrismProjectStatus[];
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [stageFilter, setStageFilter] = useState<string[]>(initialStage ? [initialStage] : []);
   const [innovationTypeFilter, setInnovationTypeFilter] = useState<string[]>(initialType ? [initialType] : []);
-  const [statusFilter, setStatusFilter] = useState<string[]>([]);
+  const [statusFilter, setStatusFilter] = useState<string[]>(initialStatuses);
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'page'>('grid');
   const prismProjects = useStore((s) => s.prismProjects);

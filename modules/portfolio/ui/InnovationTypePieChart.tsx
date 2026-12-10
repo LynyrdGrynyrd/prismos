@@ -12,7 +12,7 @@ import {
   YAxis,
 } from 'recharts';
 import { InnovationTypeSchema, type InnovationType, type PrismProject } from '@/modules/projects/model';
-import { isActiveProject } from '@/modules/projects/model';
+import { ACTIVE_PROJECT_STATUSES, isActiveProject } from '@/modules/projects/model';
 import { INNOVATION_TYPE_COLOR } from '@/modules/projects/ui/chart-colors';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 
@@ -100,7 +100,14 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart({
             radius={[0, 4, 4, 0]}
             isAnimationActive={false}
             style={{ cursor: 'pointer' }}
-            onClick={(entry) => { const { type } = entry as unknown as Partial<BarEntry>; if (type) router.push(`/pipeline?type=${type}`); }}
+            onClick={(entry) => {
+              const { type } = entry as unknown as Partial<BarEntry>;
+              if (!type) return;
+              // The active statuses go along, so the pipeline lists what the bar counted.
+              const query = new URLSearchParams({ type });
+              for (const status of ACTIVE_PROJECT_STATUSES) query.append('status', status);
+              router.push(`/pipeline?${query}`);
+            }}
           >
             {bars.map((b) => (
               <Cell key={b.name} fill={b.fill} />

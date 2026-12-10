@@ -75,7 +75,7 @@ function MarketBar({ y, height, payload }: { y: number; height: number; payload:
 export function EndMarketEcvChart({ projects }: { projects: PrismProject[] }) {
   const { markets, excluded } = calculateEcvByEndMarket(projects);
   if (markets.length === 0) {
-    return <p className="text-sm text-muted-foreground">No active project has both an end market and an ECV.</p>;
+    return <ChartFrame title="No Active Project Has Both an End Market and an ECV">{null}</ChartFrame>;
   }
 
   const total = markets.reduce((sum, m) => sum + m.ecv, 0);

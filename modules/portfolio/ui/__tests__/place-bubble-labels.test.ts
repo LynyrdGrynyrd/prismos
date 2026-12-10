@@ -16,6 +16,26 @@ function overlap(a: Box, b: Box) {
 }
 
 describe('placeBubbleLabels', () => {
+  // A status bubble is labeled before bigger plain ones, and falls back to its status alone.
+  it('keeps a status label on a crowded strip, before a bigger plain bubble', () => {
+    const strip: Box = { left: 0, top: 0, right: 200, bottom: 30 };
+    const labels = placeBubbleLabels(
+      [
+        { id: 'plain', cx: 100, cy: 15, r: 10, text: 'PPPPPPPPPP' },
+        { id: 'flagged', cx: 190, cy: 15, r: 3, text: 'Beta', status: 'Red Flag' },
+      ],
+      strip,
+      [],
+    );
+    expect(labels.find((l) => l.id === 'flagged')?.text).toBe('Red Flag');
+    expect(labels.find((l) => l.id === 'plain')?.anchor).toBe('end');
+  });
+
+  it('names the bubble beside its status when there is room', () => {
+    const [label] = placeBubbleLabels([{ id: 'b', cx: 100, cy: 100, r: 5, text: 'Beta', status: 'On Hold' }], plot, []);
+    expect(label?.text).toBe('Beta · On Hold');
+  });
+
   it('puts a lone label right of its bubble', () => {
     const [label] = placeBubbleLabels([{ id: 'a', cx: 100, cy: 100, r: 10, text: 'Alpha' }], plot, []);
     expect(label).toEqual({ id: 'a', text: 'Alpha', x: 114, y: 100, anchor: 'start' });

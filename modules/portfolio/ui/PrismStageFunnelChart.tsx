@@ -15,7 +15,7 @@ import {
 } from 'recharts';
 import type { StageGateStage } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model';
-import { isActiveProject } from '@/modules/projects/model';
+import { ACTIVE_PROJECT_STATUSES, isActiveProject } from '@/modules/projects/model';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 
 // A custom shape keeps zero-width bars in the series, so an empty stage still gets
@@ -133,8 +133,11 @@ export const PrismStageFunnelChart = memo(function PrismStageFunnelChart({
             style={{ cursor: 'pointer' }}
             onClick={(entry) => {
               const s = (entry as unknown as { stage?: string })?.stage;
-              // A type filter on the chart goes along, so the pipeline lists what the bar counted.
-              if (s) router.push(`/pipeline?stage=${s}${filterType ? `&type=${filterType.toLowerCase()}` : ''}`);
+              if (!s) return;
+              // The type chip and the active statuses go along, so the pipeline lists what the bar counted.
+              const query = new URLSearchParams({ stage: s, ...(filterType && { type: filterType.toLowerCase() }) });
+              for (const status of ACTIVE_PROJECT_STATUSES) query.append('status', status);
+              router.push(`/pipeline?${query}`);
             }}
           >
             {data.map((d) => (

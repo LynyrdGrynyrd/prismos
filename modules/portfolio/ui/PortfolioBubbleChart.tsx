@@ -100,13 +100,13 @@ function QuadrantLabels() {
 }
 
 /** Bubble names where `placeBubbleLabels` finds room, drawn above the bubbles. */
-function BubbleLabels({ bubbles }: { bubbles: ReadonlyArray<{ id: string; x: number; y: number; r: number; label: string }> }) {
+function BubbleLabels({ bubbles }: { bubbles: ReadonlyArray<{ id: string; x: number; y: number; r: number; name: string; flag: string | null }> }) {
   const xScale = useXAxisScale();
   const yScale = useYAxisScale();
   const plot = usePlotArea();
   if (!xScale || !yScale || !plot) return null;
   const labels = placeBubbleLabels(
-    bubbles.map((b) => ({ id: b.id, cx: Number(xScale(b.x)), cy: Number(yScale(b.y)), r: b.r, text: b.label })),
+    bubbles.map((b) => ({ id: b.id, cx: Number(xScale(b.x)), cy: Number(yScale(b.y)), r: b.r, text: b.name, ...(b.flag && { status: b.flag }) })),
     { left: plot.x, top: plot.y, right: plot.x + plot.width, bottom: plot.y + plot.height },
     quadrantNames(xScale, plot).map(({ text, x, y }) => ({ left: x, right: x + text.length * LABEL_CHAR_PX, top: y - 11, bottom: y + 3 })),
   );
@@ -195,7 +195,7 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
       return {
         ...d,
         fill: toneFill ?? 'var(--viz-context)',
-        label: toneFill ? `${d.name} · ${labelize(d.status)}` : d.name,
+        flag: toneFill ? labelize(d.status) : null,
         r: Math.sqrt((MIN_AREA + (MAX_AREA - MIN_AREA) * (maxSize > 0 ? d.size / maxSize : 0)) / Math.PI),
         quadrant: quadrantOf(d.x, d.y),
       };
