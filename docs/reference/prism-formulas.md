@@ -24,6 +24,18 @@ Ps (%) interpolates the total score over the `DEFAULT_PS_MODEL` lookup table: 11
 
 Cooper has not published his algorithm, so the UI shows this disclaimer near every Ps: "Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed."
 
+## AI jury
+
+`calculateAiJury` (`modules/prism/model/ai-jury.ts`), after Cooper's CORE papers (2026):
+
+- One vote per model: the model's latest run scored on every sub-factor. Earlier runs are superseded; runs without a model or not fully scored have no vote.
+- With 2 or more models, a model agrees when its total is less than `JURY_AGREEMENT_BAND` (5) points from the median model total.
+- Consensus = mean total of the agreeing models, only when 2 or more agree; its Ps comes from the same Ps model. Otherwise there is no consensus.
+- Spread = sample SD of the voting models' totals (Cooper's across-model SD).
+- Gap = team total − consensus, flagged at 10 points or more (`JURY_GAP_FLAG`); per criterion, team score − agreeing models' mean, flagged at 1.5.
+
+The 5- and 10-point thresholds are PrismOS conventions; Cooper gives no numbers.
+
 ## Present value
 
 `PV = Σ amount / (1 + r)^year`. The rate `r` is a decimal (0.05 means 5%), and year 0 is the launch year. PV is the S in the ECV formulas.
