@@ -280,3 +280,14 @@ export function assertSubFactorWeightSums(criteria: readonly CriterionDefinition
     return Math.abs(sum - 10.0) < 0.001;
   });
 }
+
+/**
+ * The PRISM total (out of 100) that gate meetings typically use as the cut-off. Charts
+ * with a total-score axis draw it; the AI scoring prompt states it once, with no
+ * score-to-decision bands.
+ *
+ * @see Cooper, R.G. (2026). "Finding the CORE: How an AI Meta-Construct Sharpens
+ *      New-Product Investment Decisions." Product Development Institute: "the
+ *      65-out-of-100 cut-off typically used at the gate meetings".
+ */
+export const PRISM_GATE_CUTOFF = 65;

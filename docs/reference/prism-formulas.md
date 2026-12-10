@@ -15,7 +15,7 @@ Terms are defined in [GLOSSARY.md](../../GLOSSARY.md).
 - A sub-factor's score is the mean over raters.
 - A criterion's score (0 to 10) weights its sub-factor scores by their sub-weights.
 - Total score = Σ (criterion score × criterion weight), so it runs from 0 to 100.
-- A criterion is scored when every one of its sub-factors has at least one human score; AI raters never count toward it. The total and Ps are null until all 7 criteria are scored, and screens show "4 of 7 scored" instead. A partial total would count each missing sub-factor as 0 (PrismOS rule). `isPrismComplete` and `currentEvaluation` (the last evaluation, the one the scoring page edits) in `modules/projects/model/prism-evaluation.ts` are how every reader checks.
+- The project's scores, total, Ps and group stats come from human raters only. An AI rater is a second opinion, compared with the team in the AI jury, and never changes them (Cooper, CORE, 2026). A criterion is scored when every one of its sub-factors has at least one human score. The total and Ps are null until all 7 criteria are scored, and screens show "4 of 7 scored" instead. A partial total would count each missing sub-factor as 0 (PrismOS rule). `isPrismComplete` and `currentEvaluation` (the last evaluation, the one the scoring page edits) in `modules/projects/model/prism-evaluation.ts` are how every reader checks.
 - Strengths and weaknesses rank criteria by impact = (criterion score − 5) × criterion weight, so the impacts sum to total − 50. This is a PrismOS convention: Cooper's Figure 2 shows a strengths profile, but no source gives the formula. `rankCriteriaByImpact` feeds the project card (top 3 with impact > 0, then the biggest weakness), the one-pager and ImpactChart.
 
 ## Ps from the PRISM score
@@ -23,6 +23,20 @@ Terms are defined in [GLOSSARY.md](../../GLOSSARY.md).
 Ps (%) interpolates the total score over the `DEFAULT_PS_MODEL` lookup table: 11 published observations plus a 5% floor and a 95% ceiling. Settings can switch to a linear fallback, `Ps = clamp(0, 100, 1.2255 × score − 22.56)`. The older AI-PRISM coefficients are deprecated, and lint rejects them in code. See `docs/research/14-ps-reconstruction.md`.
 
 Cooper has not published his algorithm, so the UI shows this disclaimer near every Ps: "Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed."
+
+## AI jury
+
+`calculateAiJury` (`modules/prism/model/ai-jury.ts`), after Cooper's CORE papers (2026):
+
+- One vote per model: the model's latest run scored on every sub-factor. Earlier runs are superseded; runs without a model or not fully scored have no vote.
+- With 2 or more models, a model agrees when its total is less than `JURY_AGREEMENT_BAND` (5) points from the median model total.
+- Consensus = mean total of the agreeing models, only when 2 or more agree; its Ps comes from the same Ps model. Otherwise there is no consensus.
+- Spread = sample SD of the voting models' totals (Cooper's across-model SD).
+- Gap = team total − consensus, flagged at 10 points or more (`JURY_GAP_FLAG`); per criterion, team score − agreeing models' mean, flagged above 1.5, as debate zones are.
+
+The 5- and 10-point thresholds are PrismOS conventions; Cooper gives no numbers.
+
+Gate meetings typically cut off at a PRISM score of 65 (`PRISM_GATE_CUTOFF`, CORE 2026). The AI scoring prompt states that once, asks for neither a total nor Ps, and sends none of the team's judgments (PRISM score, Ps, Pc, Pt). The Ps colour bands (60 and 40, and 50 in the portfolio breakdown) are PrismOS conventions on the Ps scale.
 
 ## Present value
 

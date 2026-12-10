@@ -474,6 +474,13 @@ describe('PrismRaterSchema', () => {
   it('rejects unknown rater type', () => {
     expect(PrismRaterSchema.safeParse({ ...valid, type: 'llm' }).success).toBe(false);
   });
+
+  it("keeps an AI run's model, trimmed, and rejects a blank one (P-03)", () => {
+    const ai = { ...valid, type: 'ai-generated' };
+    expect(PrismRaterSchema.parse({ ...ai, model: '  Claude ' }).model).toBe('Claude');
+    expect(PrismRaterSchema.safeParse({ ...ai, model: '   ' }).success).toBe(false);
+    expect(PrismRaterSchema.parse(ai)).not.toHaveProperty('model');
+  });
 });
 
 describe('SubFactorScoreSchema', () => {

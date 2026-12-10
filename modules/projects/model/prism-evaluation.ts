@@ -34,6 +34,8 @@ export const PrismRaterSchema = z.object({
   id: z.string(),
   name: z.string(),
   type: z.enum(['human', 'ai-generated']),
+  /** The AI model that made an 'ai-generated' run, e.g. "Claude". Runs saved before P-03 have none. */
+  model: z.string().trim().min(1).max(80).exactOptional(),
   /** ISO 8601 timestamp when scores were submitted. */
   scoredAt: z.string().exactOptional(),
 });

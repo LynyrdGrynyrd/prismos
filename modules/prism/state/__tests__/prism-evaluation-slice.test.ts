@@ -585,3 +585,39 @@ describe('prism-evaluation-slice — updatePrismRaterScoresBatch', () => {
     expect(eval_?.calculations.ps).toBeGreaterThan(0);
   });
 });
+
+// ---------------------------------------------------------------------------
+// setPrismRaterModel (P-03)
+// ---------------------------------------------------------------------------
+
+describe('prism-evaluation-slice — setPrismRaterModel', () => {
+  const OLD_AI: PrismRater = { id: 'rater-ai', name: 'AI Run #1', type: 'ai-generated' };
+
+  beforeEach(() => {
+    setupProjectInStore(false);
+    useStore.setState({
+      prismProjects: [{ ...BASE_PROJECT, prismEvaluations: [{ ...BASE_EVALUATION, raters: [RATER_ALICE, OLD_AI], raterScores: [] }] }],
+    });
+  });
+
+  it('records the model of an AI run saved without one, trimmed', () => {
+    useStore.getState().setPrismRaterModel('proj-eval-1', 'eval-1', 'rater-ai', '  Gemini ');
+    expect(getEvaluation()?.raters.find((r) => r.id === 'rater-ai')?.model).toBe('Gemini');
+  });
+
+  it('gives a human rater no model, and refuses a blank one', () => {
+    const spy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    useStore.getState().setPrismRaterModel('proj-eval-1', 'eval-1', 'rater-alice', 'Claude');
+    useStore.getState().setPrismRaterModel('proj-eval-1', 'eval-1', 'rater-ai', '   ');
+    expect(getEvaluation()?.raters.every((r) => r.model === undefined)).toBe(true);
+    spy.mockRestore();
+  });
+
+  it('refuses a model longer than the 80 characters a stored rater may hold', () => {
+    const spy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    useStore.getState().setPrismRaterModel('proj-eval-1', 'eval-1', 'rater-ai', 'x'.repeat(81));
+    expect(spy).toHaveBeenCalledOnce();
+    expect(getEvaluation()?.raters.find((r) => r.id === 'rater-ai')?.model).toBeUndefined();
+    spy.mockRestore();
+  });
+});

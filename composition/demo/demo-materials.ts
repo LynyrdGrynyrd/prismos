@@ -42,10 +42,14 @@ function evaluation(
   name: string,
   scoredAt: string,
   raters: { id: string; name: string; scores: Scores }[],
+  aiRuns: { id: string; model: string; scores: Scores }[] = [],
 ): PrismEvaluationModel {
   const scored = {
-    raters: raters.map((r) => ({ id: r.id, name: r.name, type: 'human' as const, scoredAt })),
-    raterScores: raters.map((r) => raterScores(r.id, r.scores)),
+    raters: [
+      ...raters.map((r) => ({ id: r.id, name: r.name, type: 'human' as const, scoredAt })),
+      ...aiRuns.map((r) => ({ id: r.id, name: `Sample run (${r.model})`, type: 'ai-generated' as const, model: r.model, scoredAt })),
+    ],
+    raterScores: [...raters, ...aiRuns].map((r) => raterScores(r.id, r.scores)),
   };
   return {
     id: `eval-${projectId}`,
@@ -189,6 +193,10 @@ const hffrNylon: PrismProject = {
       { id: 'rater-th', name: 'Tomás Herrera', scores: [8, 7, 7, 8, 8, 6, 7] },
       { id: 'rater-kw', name: 'Kenji Watanabe', scores: [8, 8, 6, 8, 9, 6, 8] },
       { id: 'rater-ab', name: 'Aisha Bello', scores: [7, 7, 7, 7, 8, 7, 7] },
+    ], [
+      { id: 'ai-hffr-claude', model: 'Claude', scores: [7, 6, 6, 7, 7, 5, 6] },
+      { id: 'ai-hffr-perplexity', model: 'Perplexity Pro', scores: [7, 7, 6, 7, 8, 5, 6] },
+      { id: 'ai-hffr-deepseek', model: 'DeepSeek', scores: [8, 7, 7, 8, 8, 6, 7] },
     ]),
   ],
   financials: inputs({

@@ -521,29 +521,30 @@ export function rankCriteriaByImpact(mainScores: Record<string, number>): {
 /**
  * Orchestrator: compute all PRISM calculations from an evaluation's raters and scores.
  *
- * A criterion is scored when every one of its sub-factors has at least one human
- * score; an AI score never makes it scored. Once it is, every rater's scores, AI
- * included, are averaged into it (roadmap P-03 leaves AI out). `mainScores` holds scored criteria only,
- * and the total and Ps stay null until all 7 are scored (PrismOS rule: a partial
- * scorecard would count each missing sub-factor as 0). Group stats need 2+ human
- * raters and cover scored criteria only.
+ * Human raters only: an AI rater is a second opinion, compared with the team in the
+ * AI jury (`ai-jury.ts`), and never changes the project's scores, total, Ps or group
+ * stats. A criterion is scored when every one of its sub-factors has a human score.
+ * `mainScores` holds scored criteria only, and the total and Ps stay null until all 7
+ * are scored (PrismOS rule: a partial scorecard would count each missing sub-factor
+ * as 0). Group stats need 2+ human raters and cover scored criteria only.
  *
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4).
  * @see Cooper, R.G. (2024). "AI-PRISM." PDMA kHUB.
+ * @see Cooper, R.G. (2026). "Finding the CORE Truth: How a Consensus of AI Models Sharpens
+ *      New-Product Investment Decisions." PDMA kHUB: "Treat AI scores as a second opinion,
+ *      not a verdict. Keep human judgment and accountability in the gate decision."
  */
 export function calculateAllPrism(
   evaluation: Pick<PrismEvaluationModel, 'raters' | 'raterScores'>,
   psModel: PsModelConfig,
 ): PrismCalculations {
-  const { raters, raterScores } = evaluation;
-
-  const humanIds = new Set(raters.filter((r) => r.type === 'human').map((r) => r.id));
+  const raters = evaluation.raters.filter((r) => r.type === 'human');
+  const humanIds = new Set(raters.map((r) => r.id));
+  const raterScores = evaluation.raterScores.filter((rs) => humanIds.has(rs.raterId));
   const humanScored = new Set(
-    raterScores
-      .filter((rs) => humanIds.has(rs.raterId))
-      .flatMap((rs) =>
-        rs.criterionScores.flatMap((cs) => cs.subFactorScores.map((sf) => `${cs.criterionId}/${sf.subFactorId}`)),
-      ),
+    raterScores.flatMap((rs) =>
+      rs.criterionScores.flatMap((cs) => cs.subFactorScores.map((sf) => `${cs.criterionId}/${sf.subFactorId}`)),
+    ),
   );
   const scored = PRISM_CRITERIA.filter((c) => c.subFactors.every((sf) => humanScored.has(`${c.id}/${sf.id}`)));
 

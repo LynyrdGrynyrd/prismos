@@ -10,7 +10,7 @@
  * @see docs/plans/spec.md §4 — AI integration is prompt-only for v1 (no BYOK in this release).
  */
 
-import { PRISM_CRITERIA } from './prism-criteria';
+import { PRISM_CRITERIA, PRISM_GATE_CUTOFF } from './prism-criteria';
 import type { PrismProject } from '@/modules/projects/model';
 import { currentEvaluation, isActiveProject, isPrismComplete } from '@/modules/projects/model';
 import type { PrismEvaluationModel } from '@/modules/projects/model';
@@ -87,7 +87,7 @@ const GATE_KEY_QUESTIONS: Record<number, string[]> = {
     'Does the product concept deliver clear product advantage?',
     'Are technical risks resolved to an acceptable level?',
     'Is the launch plan realistic and resourced?',
-    'Does PRISM scoring indicate Ps ≥ 60%?',
+    `Is the PRISM score at or above ${PRISM_GATE_CUTOFF}?`,
   ],
   4: [
     'Does the developed product meet the product definition from Gate 3?',
@@ -109,7 +109,12 @@ const GATE_KEY_QUESTIONS: Record<number, string[]> = {
 // Helper: format project context block
 // ---------------------------------------------------------------------------
 
-function formatProjectContext(project: PrismProject): string {
+/**
+ * The project as a prompt sees it. For AI scoring (`forAiScoring`) it leaves out the
+ * team's own judgments, Pc, Pt and the PRISM score and Ps, so the AI scores on its own
+ * and the AI jury compares two independent views (roadmap P-03).
+ */
+function formatProjectContext(project: PrismProject, { forAiScoring = false } = {}): string {
   const f = project.financials;
   const latestEval = currentEvaluation(project);
 
@@ -122,8 +127,8 @@ function formatProjectContext(project: PrismProject): string {
     f.productivityIndex !== undefined
       ? `  - Productivity Index (PI): ${f.productivityIndex.toFixed(2)}`
       : null,
-    `  - Pc (commercial success probability): ${(f.probabilityCommercialSuccess * 100).toFixed(1)}%`,
-    f.probabilityTechnicalSuccess !== undefined
+    forAiScoring ? null : `  - Pc (commercial success probability): ${(f.probabilityCommercialSuccess * 100).toFixed(1)}%`,
+    !forAiScoring && f.probabilityTechnicalSuccess !== undefined
       ? `  - Pt (technical success probability): ${(f.probabilityTechnicalSuccess * 100).toFixed(1)}%`
       : null,
   ]
@@ -184,10 +189,7 @@ ${canvasBlock ? `\nProject Canvas\n--------------\n${canvasBlock}` : ''}
 Financial Model
 ---------------
 ${financialBlock}
-
-Current PRISM Score
--------------------
-${prismBlock}
+${forAiScoring ? '' : `\nCurrent PRISM Score\n-------------------\n${prismBlock}`}
 `.trim();
 }
 
@@ -275,7 +277,7 @@ export function generatePrismPrompt(
   evaluation?: PrismEvaluationModel
 ): string {
   const criteriaRef = formatPrismCriteriaReference();
-  const projectCtx = formatProjectContext(project);
+  const projectCtx = formatProjectContext(project, { forAiScoring: true });
   const existingSection = evaluation ? `\n${formatExistingEvaluation(evaluation)}\n` : '';
 
   return `You are an NPD portfolio analyst and product innovation expert applying Cooper's PRISM framework (Product Risk and Innovation Success Model, Cooper 2025). Your task is to independently score the following new-product project on all 7 PRISM criteria.
@@ -345,13 +347,7 @@ Key uncertainties: [any]
 
 ### Summary
 
-**Total PRISM Score:** [Compute: sum of (criterionScore × weight) for all 7 criteria, result is 0–100]
-**Ps (Overall Success Probability):** [Estimate based on score — see interpretation table]
-**Score Interpretation:**
-- 75–100: Strong project — high success probability (Go if resources available)
-- 60–74: Moderate — borderline pass (Go with conditions)
-- 45–59: Below par — significant weaknesses (Recycle or Hold)
-- <45: Poor — likely kill candidate (Kill unless strategic exception)
+Do not compute a total score or Ps: PrismOS computes both from your sub-factor scores. For reference, Cooper reports ${PRISM_GATE_CUTOFF} out of 100 as the cut-off typically used at gate meetings.
 
 **Key Strengths:**
 - [Bullet list of 2–4 strongest aspects of the project]

@@ -34,6 +34,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
     state.prismProjects.find((p) => p.id === projectId),
   );
   const updatePrismProject = useStore((state) => state.updatePrismProject);
+  const psModel = useStore((state) => state.portfolioSettings.psModel);
   const finalReviewDone = useStore((state) =>
     state.postLaunchReviews.some((review) => review.projectId === projectId && review.reviewType === 'final'),
   );
@@ -154,7 +155,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       <ProjectSummaryCards project={project} isEditing={isEditing} form={form} />
 
       {/* PRISM & Financial summary */}
-      <ProjectScoreCards project={project} />
+      <ProjectScoreCards project={project} psModel={psModel} />
 
       {/* Budget & TTM */}
       <div className="grid gap-4 md:grid-cols-2">

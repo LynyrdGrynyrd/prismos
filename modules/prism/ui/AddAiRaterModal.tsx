@@ -30,6 +30,7 @@ import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
 import { cn } from '@/shared/lib/utils';
 import { formatPercent } from '@/shared/lib/format-utils';
 import { calculatePs, calculateTotalPrismScore } from '@/modules/prism/model/prism-calculator';
+import { CORE_STUDY_MODELS } from '@/modules/prism/model/ai-jury';
 import { PS_DISCLAIMER, PS_PRISM_LABEL } from '@/modules/prism/model';
 import { useStore } from '@/composition/store';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
@@ -93,7 +94,7 @@ function computeLivePs(
 ): number | null {
   // No Ps until 7 of 7: a missing sub-factor would count as 0.
   if (!ALL_SUB_FACTOR_IDS.every((id) => scores[id] !== undefined)) return null;
-  // The run's own total: calculateAllPrism scores only criteria a human has scored, so it gives an AI run alone no Ps.
+  // The run's own total: calculateAllPrism reads human raters only, so it gives an AI run no score.
   const total = calculateTotalPrismScore(
     [{ id: raterId, name: 'preview', type: 'ai-generated' }],
     [{ raterId, criterionScores: buildCriterionScores(scores) }],
@@ -121,16 +122,19 @@ export function AddAiRaterModal({
     })),
   );
 
-  // Derive existing AI raters count for default name
-  const aiRaterCount = useMemo(() => {
-    const project = prismProjects.find((p) => p.id === projectId);
-    const evaluation = project?.prismEvaluations.find((e) => e.id === evaluationId);
-    if (!evaluation) return 0;
-    return evaluation.raters.filter((r) => r.type === 'ai-generated').length;
-  }, [prismProjects, projectId, evaluationId]);
+  const raters = useMemo(
+    () =>
+      prismProjects.find((p) => p.id === projectId)?.prismEvaluations.find((e) => e.id === evaluationId)?.raters ?? [],
+    [prismProjects, projectId, evaluationId],
+  );
 
-  // Rater name
-  const [raterName, setRaterName] = useState(`AI Run #${aiRaterCount + 1}`);
+  // The model is required: the AI jury gives each model one vote.
+  const [model, setModel] = useState('');
+  const modelName = model.trim();
+  const defaultName = modelName
+    ? `${modelName} run ${raters.filter((r) => r.model?.toLowerCase() === modelName.toLowerCase()).length + 1}`
+    : '';
+  const [raterName, setRaterName] = useState('');
 
   // Active tab
   const [activeTab, setActiveTab] = useState<'paste' | 'manual'>('paste');
@@ -185,10 +189,11 @@ export function AddAiRaterModal({
 
   // Can save?
   const canSave = useMemo(() => {
+    if (modelName === '') return false;
     if (activeTab === 'paste') return parseStatus.kind === 'success';
     // Manual: require at least one score
     return Object.keys(manualScores).length > 0;
-  }, [activeTab, parseStatus, manualScores]);
+  }, [modelName, activeTab, parseStatus, manualScores]);
 
   // Save handler
   const handleSave = useCallback(() => {
@@ -200,8 +205,9 @@ export function AddAiRaterModal({
     const raterId = `ai-rater-${Date.now()}`;
     const rater: PrismRater = {
       id: raterId,
-      name: raterName.trim() || `AI Run #${aiRaterCount + 1}`,
+      name: raterName.trim() || defaultName,
       type: 'ai-generated',
+      model: modelName,
       scoredAt: new Date().toISOString(),
     };
     const raterScores: PrismRaterScores = {
@@ -216,7 +222,8 @@ export function AddAiRaterModal({
     parseStatus,
     manualScores,
     raterName,
-    aiRaterCount,
+    defaultName,
+    modelName,
     projectId,
     evaluationId,
     addPrismRaterWithScores,
@@ -241,9 +248,26 @@ export function AddAiRaterModal({
           </div>
           {livePs !== null && <p className="text-xs italic text-muted-foreground">{PS_DISCLAIMER}</p>}
 
-          {/* Rater name */}
-          <div className="flex items-center gap-3">
-            <Label htmlFor="ai-rater-name" className="shrink-0 text-sm font-medium">
+          <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2">
+            <Label htmlFor="ai-rater-model" className="text-sm font-medium">
+              Model
+            </Label>
+            <Input
+              id="ai-rater-model"
+              list="ai-rater-models"
+              value={model}
+              onChange={(e) => setModel(e.target.value)}
+              className="h-8 text-sm"
+              maxLength={80}
+              required
+              aria-required="true"
+            />
+            <datalist id="ai-rater-models">
+              {CORE_STUDY_MODELS.map((m) => (
+                <option key={m} value={m} />
+              ))}
+            </datalist>
+            <Label htmlFor="ai-rater-name" className="text-sm font-medium">
               Rater name
             </Label>
             <Input
@@ -251,7 +275,7 @@ export function AddAiRaterModal({
               value={raterName}
               onChange={(e) => setRaterName(e.target.value)}
               className="h-8 text-sm"
-              placeholder={`AI Run #${aiRaterCount + 1}`}
+              placeholder={defaultName}
             />
           </div>
         </DialogHeader>

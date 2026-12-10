@@ -1,0 +1,304 @@
+'use client';
+
+import { memo, useId, useMemo, useState, type FormEvent } from 'react';
+import { AlertTriangle } from 'lucide-react';
+import {
+  Cell,
+  LabelList,
+  ReferenceLine,
+  ResponsiveContainer,
+  Scatter,
+  ScatterChart,
+  Tooltip,
+  XAxis,
+  YAxis,
+  ZAxis,
+} from 'recharts';
+import { ChartFrame } from '@/shared/components/ChartFrame';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
+import { formatPercent, NO_VALUE } from '@/shared/lib/format-utils';
+import { useStore } from '@/composition/store';
+import { PS_DISCLAIMER, PS_PRISM_LABEL } from '@/modules/prism/model';
+import { calculateAiJury, CORE_STUDY_MODELS, JURY_AGREEMENT_BAND, JURY_GAP_FLAG, type AiJury } from '@/modules/prism/model/ai-jury';
+import { calculatePs, calculateTotalPrismScore } from '@/modules/prism/model/prism-calculator';
+import { PRISM_GATE_CUTOFF } from '@/modules/prism/model/prism-criteria';
+import type { PsModelConfig } from '@/modules/prism/model/ps-model';
+import type { PrismEvaluationModel, PrismRater } from '@/modules/projects/model';
+
+export interface AiJuryCardProps {
+  projectId: string;
+  evaluationId: string;
+  evaluation: Pick<PrismEvaluationModel, 'raters' | 'raterScores' | 'calculations'>;
+  psModel: PsModelConfig;
+}
+
+const SIGNED = new Intl.NumberFormat('en-US', { signDisplay: 'exceptZero', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/** The finding: the consensus against the team, or why there is none. */
+function juryTitle(jury: AiJury, teamTotal: number | null, scoredCriteria: number): string {
+  if (jury.votes.length === 0) {
+    const runs = jury.noModel.length + jury.incomplete.length;
+    return runs === 0 ? 'No AI Runs Yet' : `${runs} AI Run${runs === 1 ? '' : 's'}, None in the Jury Yet`;
+  }
+  if (jury.votes.length === 1) return '1 Model So Far: A Jury Needs 2';
+  if (jury.consensus === null) {
+    const totals = jury.votes.map((v) => v.total);
+    return `No AI Consensus: Models ${Math.round(Math.max(...totals) - Math.min(...totals))} Points Apart`;
+  }
+  const consensus = jury.consensus.toFixed(1);
+  if (jury.gap === null || teamTotal === null) return `AI Consensus ${consensus}; Team ${scoredCriteria} of 7 Scored`;
+  const gap = Math.abs(jury.gap).toFixed(1);
+  if (gap === '0.0') return `AI Consensus ${consensus}, Level with the Team`;
+  return `AI Consensus ${consensus}, ${gap} ${jury.gap > 0 ? 'Below' : 'Above'} the Team`;
+}
+
+const warningIcon = <AlertTriangle role="img" aria-label="Warning" className="h-3.5 w-3.5 shrink-0 text-[var(--viz-warning)]" />;
+
+/**
+ * The AI jury (P-03): one vote per model, the consensus of the models that agree, and the
+ * team's gap from it, on a total-score axis with Cooper's 65-point gate cut-off (P-07).
+ * AI runs never enter the team's score.
+ *
+ * @see Cooper, R.G. (2026). "Finding the CORE: How an AI Meta-Construct Sharpens
+ *      New-Product Investment Decisions." Product Development Institute.
+ */
+export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, evaluation, psModel }: AiJuryCardProps) {
+  const setPrismRaterModel = useStore((s) => s.setPrismRaterModel);
+  const modelsListId = useId();
+  const jury = useMemo(() => calculateAiJury(evaluation, psModel), [evaluation, psModel]);
+  const { totalScore: teamTotal, ps: teamPs, scoredCriteria } = evaluation.calculations;
+  const title = juryTitle(jury, teamTotal, scoredCriteria);
+
+  const ratersById = new Map(evaluation.raters.map((r) => [r.id, r]));
+  const runTotal = (rater: PrismRater) => calculateTotalPrismScore([rater], evaluation.raterScores);
+
+  // Rows are keyed by rater, so a model named "Team" keeps its own row.
+  const points = [
+    ...jury.votes.map((v) => ({
+      key: `vote:${v.raterId}`,
+      label: v.model,
+      x: v.total,
+      fill: v.inBand ? 'var(--viz-context)' : 'var(--viz-warning)',
+      text: v.inBand ? v.total.toFixed(1) : `${v.total.toFixed(1)} Outside band`,
+    })),
+    ...(teamTotal === null ? [] : [{ key: 'team', label: 'Team', x: teamTotal, fill: 'var(--viz-emphasis)', text: teamTotal.toFixed(1) }]),
+  ];
+  const labels = new Map(points.map((p) => [p.key, p.label]));
+  const values = [...points.map((p) => p.x), PRISM_GATE_CUTOFF];
+  const lo = Math.max(0, Math.floor((Math.min(...values) - 5) / 10) * 10);
+  const hi = Math.min(100, Math.ceil((Math.max(...values) + 5) / 10) * 10);
+  const ticks = Array.from({ length: (hi - lo) / 10 + 1 }, (_, i) => lo + i * 10);
+
+  return (
+    <ChartFrame
+      title={title}
+      subtitle="PRISM total score, out of 100"
+      notes={`One vote per model: its latest run scored on every sub-factor. A model agrees when it is less than ${JURY_AGREEMENT_BAND} points from the median model, and a team gap of ${JURY_GAP_FLAG} points or more is flagged (PrismOS conventions). The line at ${PRISM_GATE_CUTOFF} is the gate cut-off Cooper reports. ${PS_DISCLAIMER}`}
+      {...(jury.votes.length >= 2 && {
+        table: {
+          columns: [{ label: 'Rater' }, { label: 'Total', numeric: true }],
+          rows: points.map((p) => [p.label, p.x.toFixed(1)]),
+        },
+      })}
+    >
+      {jury.votes.length >= 2 && (
+        <ResponsiveContainer width="100%" height={points.length * 36 + 48}>
+          <ScatterChart margin={{ left: 0, right: 24, top: 36, bottom: 4 }}>
+            <XAxis
+              type="number"
+              dataKey="x"
+              domain={[lo, hi]}
+              ticks={ticks}
+              tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)' }}
+              stroke="var(--viz-axis)"
+            />
+            <YAxis
+              type="category"
+              dataKey="key"
+              tickFormatter={(key: string) => labels.get(key) ?? key}
+              width={110}
+              axisLine={false}
+              tickLine={false}
+              tick={{ fontSize: 12, fill: 'var(--color-foreground)' }}
+            />
+            <ZAxis range={[90, 90]} />
+            <Tooltip
+              cursor={false}
+              content={({ active, payload }) => {
+                const point = payload?.[0]?.payload as (typeof points)[number] | undefined;
+                if (!active || !point) return null;
+                return (
+                  <div className="rounded-md border bg-background px-3 py-2 text-xs shadow-md">
+                    {point.label}: {point.x.toFixed(1)}
+                  </div>
+                );
+              }}
+            />
+            {/* The two line labels sit at different heights, so they never overlap. */}
+            <ReferenceLine
+              x={PRISM_GATE_CUTOFF}
+              stroke="var(--viz-axis)"
+              strokeDasharray="4 3"
+              label={{ value: `Cut-off ${PRISM_GATE_CUTOFF}`, position: 'top', offset: 20, fontSize: 11, fill: 'var(--color-muted-foreground)' }}
+            />
+            {jury.consensus !== null && (
+              <ReferenceLine
+                x={jury.consensus}
+                stroke="var(--viz-emphasis)"
+                label={{ value: `Consensus ${jury.consensus.toFixed(1)}`, position: 'top', offset: 5, fontSize: 11, fill: 'var(--color-foreground)' }}
+              />
+            )}
+            <Scatter data={points} isAnimationActive={false}>
+              {points.map((p) => (
+                <Cell key={p.key} fill={p.fill} />
+              ))}
+              <LabelList dataKey="text" position="right" fontSize={11} fill="var(--color-foreground)" />
+            </Scatter>
+          </ScatterChart>
+        </ResponsiveContainer>
+      )}
+
+      <datalist id={modelsListId}>
+        {CORE_STUDY_MODELS.map((m) => (
+          <option key={m} value={m} />
+        ))}
+      </datalist>
+      <Table className="text-xs">
+        <TableHeader>
+          <TableRow>
+            <TableHead>Rater</TableHead>
+            <TableHead className="text-right">Total</TableHead>
+            <TableHead className="text-right">{PS_PRISM_LABEL}</TableHead>
+            <TableHead>In band</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {jury.votes.map((v) => (
+            <TableRow key={v.raterId}>
+              <TableCell className="font-medium">{v.model}</TableCell>
+              <TableCell className="text-right tabular-nums">{v.total.toFixed(1)}</TableCell>
+              <TableCell className="text-right tabular-nums">{formatPercent(v.ps)}</TableCell>
+              <TableCell>
+                {jury.median === null ? NO_VALUE : v.inBand ? 'Yes' : (
+                  <span className="flex items-center gap-1">
+                    {warningIcon}
+                    <span>Outside band</span>
+                  </span>
+                )}
+              </TableCell>
+            </TableRow>
+          ))}
+          {jury.superseded.map((id) => {
+            const rater = ratersById.get(id)!;
+            const total = runTotal(rater);
+            return (
+              <TableRow key={id} className="text-muted-foreground">
+                <TableCell>{rater.name}</TableCell>
+                <TableCell className="text-right tabular-nums">{total.toFixed(1)}</TableCell>
+                <TableCell className="text-right tabular-nums">{formatPercent(calculatePs(total, psModel))}</TableCell>
+                <TableCell>Superseded</TableCell>
+              </TableRow>
+            );
+          })}
+          {jury.incomplete.map((id) => (
+            <TableRow key={id} className="text-muted-foreground">
+              <TableCell>{ratersById.get(id)!.name}</TableCell>
+              <TableCell className="text-right">{NO_VALUE}</TableCell>
+              <TableCell className="text-right">{NO_VALUE}</TableCell>
+              <TableCell>Not in jury: not every sub-factor scored</TableCell>
+            </TableRow>
+          ))}
+          {jury.noModel.map((id) => {
+            const rater = ratersById.get(id)!;
+            return (
+              <TableRow key={id} className="text-muted-foreground">
+                <TableCell>{rater.name}</TableCell>
+                <TableCell className="text-right">{NO_VALUE}</TableCell>
+                <TableCell className="text-right">{NO_VALUE}</TableCell>
+                <TableCell>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span>Not in jury: model not recorded</span>
+                    <SetModelForm
+                      raterName={rater.name}
+                      listId={modelsListId}
+                      onSet={(model) => setPrismRaterModel(projectId, evaluationId, id, model)}
+                    />
+                  </div>
+                </TableCell>
+              </TableRow>
+            );
+          })}
+          <TableRow className="border-t-2">
+            <TableCell className="font-medium">Consensus</TableCell>
+            <TableCell className="text-right tabular-nums">
+              {jury.consensus !== null ? jury.consensus.toFixed(1) : jury.median === null ? NO_VALUE : (
+                <span className="inline-flex items-center gap-1">
+                  {warningIcon}
+                  <span>No consensus</span>
+                </span>
+              )}
+            </TableCell>
+            <TableCell className="text-right tabular-nums">
+              {jury.consensusPs === null ? NO_VALUE : formatPercent(jury.consensusPs)}
+            </TableCell>
+            <TableCell>{NO_VALUE}</TableCell>
+          </TableRow>
+          <TableRow>
+            <TableCell className="font-medium">Spread (SD)</TableCell>
+            <TableCell className="text-right tabular-nums">{jury.spread === null ? NO_VALUE : jury.spread.toFixed(1)}</TableCell>
+            <TableCell className="text-right">{NO_VALUE}</TableCell>
+            <TableCell>{NO_VALUE}</TableCell>
+          </TableRow>
+          <TableRow>
+            <TableCell className="font-medium">Team</TableCell>
+            <TableCell className="text-right tabular-nums">
+              {teamTotal === null ? `${scoredCriteria} of 7 scored` : teamTotal.toFixed(1)}
+            </TableCell>
+            <TableCell className="text-right tabular-nums">{teamPs === null ? NO_VALUE : formatPercent(teamPs)}</TableCell>
+            <TableCell>{NO_VALUE}</TableCell>
+          </TableRow>
+          <TableRow>
+            <TableCell className="font-medium">Gap (team − consensus)</TableCell>
+            <TableCell className="text-right tabular-nums">{jury.gap === null ? NO_VALUE : SIGNED.format(jury.gap)}</TableCell>
+            <TableCell className="text-right">{NO_VALUE}</TableCell>
+            <TableCell>
+              {jury.gapFlagged ? (
+                <span className="flex items-center gap-1">
+                  {warningIcon}
+                  <span>Probe the gap</span>
+                </span>
+              ) : (
+                NO_VALUE
+              )}
+            </TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+    </ChartFrame>
+  );
+});
+
+function SetModelForm({ raterName, listId, onSet }: { raterName: string; listId: string; onSet: (model: string) => void }) {
+  const [model, setModel] = useState('');
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (model.trim() !== '') onSet(model.trim());
+  };
+  return (
+    <form onSubmit={submit} className="flex items-center gap-1.5">
+      <Input
+        aria-label={`Model for ${raterName}`}
+        list={listId}
+        value={model}
+        maxLength={80}
+        onChange={(e) => setModel(e.target.value)}
+        className="h-7 w-36 text-xs"
+      />
+      <Button type="submit" size="sm" variant="outline" className="h-7 text-xs" disabled={model.trim() === ''}>
+        Set model
+      </Button>
+    </form>
+  );
+}

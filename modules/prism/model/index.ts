@@ -1,3 +1,4 @@
+export { calculateAiJury } from './ai-jury';
 export { calculatePs, rankCriteriaByImpact, rederivePrismResults } from './prism-calculator';
 export type { CriterionImpact } from './prism-calculator';
 export { PRISM_CRITERIA } from './prism-criteria';

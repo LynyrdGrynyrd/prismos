@@ -22,6 +22,7 @@ Terms as PrismOS uses them. Formulas are in `docs/reference/prism-formulas.md`; 
 - **Evaluation**: one scoring session on a project. It has raters, and each rater scores every sub-factor out of 10 with discrete buttons, never a slider.
 - **Debate zone**: a criterion where raters disagree (σ above 1.5, a PrismOS convention). It goes on the discussion agenda.
 - **PRISM score**: the weighted total, from 0 to 100.
+- **AI jury**: AI-PRISM runs from several models, one vote per model, compared with the team and never averaged into its score. The **consensus** is the mean of 2 or more models less than 5 points from the median model (Cooper's CORE, 2026); when they disagree there is none.
 
 ## Probabilities
 

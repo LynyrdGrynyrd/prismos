@@ -327,7 +327,7 @@ export function generatePortfolioKpis(
   // High risk: Ps < 40 (%)
   const highRiskCount = psValues.filter((ps) => ps < 40).length;
 
-  // Threshold breakdown: Ps >= 50% = above, < 50% = below
+  // Threshold breakdown: Ps >= 50% = above, < 50% = below (PrismOS convention, Ps scale, not Cooper's)
   const aboveThreshold = psValues.filter((ps) => ps >= 50).length;
   const belowThreshold = psValues.filter((ps) => ps < 50).length;
 

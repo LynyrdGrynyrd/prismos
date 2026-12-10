@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { PRISM_CRITERIA } from '../modules/prism/model/prism-criteria';
 
 // All-6 scorecard: the criterion weights sum to 10, so the total is 60.0 and
 // the default lookup model gives Ps 48.9%.
@@ -6,7 +7,7 @@ import { test, expect, type Page } from '@playwright/test';
 interface StoredProject {
   id: string;
   name: string;
-  prismEvaluations: Array<{ calculations: { totalScore: number | null } }>;
+  prismEvaluations: Array<{ raters: unknown[]; calculations: { totalScore: number | null } }>;
 }
 
 async function addProject(page: Page, name: string): Promise<string> {
@@ -35,6 +36,22 @@ async function averagePs(page: Page): Promise<string> {
   const value = page.getByText('Average Ps').locator('xpath=following-sibling::p[1]');
   await expect(value).toBeVisible();
   return value.innerText();
+}
+
+/** An AI-PRISM answer scoring every sub-factor the same. */
+function aiAnswer(score: number): string {
+  const ids = PRISM_CRITERIA.flatMap((c) => c.subFactors.map((sf) => sf.id));
+  return JSON.stringify({ scores: Object.fromEntries(ids.map((id) => [id, score])) });
+}
+
+async function addAiRun(page: Page, model: string, score: number) {
+  await page.getByRole('tabpanel', { name: 'Group' }).getByRole('button', { name: 'Add AI Rater' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Paste AI JSON response').fill(aiAnswer(score));
+  await expect(dialog.getByRole('button', { name: 'Add AI Rater' })).toBeDisabled();
+  await dialog.getByLabel('Model').fill(model);
+  await dialog.getByRole('button', { name: 'Add AI Rater' }).click();
+  await expect(dialog).toBeHidden();
 }
 
 function psCard(page: Page) {
@@ -128,5 +145,32 @@ test.describe('PRISM scoring', () => {
     await page.goto('/pipeline/proj-hffr-pa6/financials');
     await expect(page.getByText('Ps (Pc × Pt)').first()).toBeVisible();
     await expect(page.getByText('Ps (PRISM estimate)')).toHaveCount(0);
+  });
+
+  test("the AI jury's consensus sits beside the team's score and never moves it (P-03)", async ({ page }) => {
+    await page.goto('/pipeline/proj-hffr-pa6/prism');
+    await page.getByRole('tab', { name: 'Group' }).click();
+    await expect(page.getByRole('heading', { name: 'AI Consensus 66.4, 8.0 Below the Team' })).toBeVisible();
+
+    // A new Claude run replaces the sample one; Gemini joins. 60, 68.0, 74.8 and 60 give
+    // a median of 64: DeepSeek is out of band and the other three average 62.7.
+    await addAiRun(page, 'Claude', 6);
+    await addAiRun(page, 'Gemini', 6);
+    await expect(page.getByRole('heading', { name: 'AI Consensus 62.7, 11.7 Below the Team' })).toBeVisible();
+    await expect(page.getByRole('row', { name: /^Sample run \(Claude\)/ })).toContainText('Superseded');
+    await expect(page.getByRole('row', { name: /^Gap/ })).toContainText('Probe the gap');
+
+    // 3 team raters, 3 sample runs and the 2 new ones, saved before the reload.
+    await expect
+      .poll(async () => (await storedProjects(page)).find((p) => p.id === 'proj-hffr-pa6')?.prismEvaluations.at(-1)?.raters.length)
+      .toBe(8);
+    await page.reload();
+    await page.getByRole('tab', { name: 'Group' }).click();
+    await expect(page.getByRole('heading', { name: 'AI Consensus 62.7, 11.7 Below the Team' })).toBeVisible();
+
+    await page.goto('/pipeline/proj-hffr-pa6');
+    await expect(page.getByText('74.4', { exact: true })).toBeVisible();
+    await expect(page.getByText('AI consensus', { exact: true }).locator('xpath=..')).toContainText('62.7');
+    await expect(psCard(page)).toContainText('69%');
   });
 });

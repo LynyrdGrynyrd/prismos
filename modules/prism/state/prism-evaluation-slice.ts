@@ -16,7 +16,7 @@
 import type { StateCreator, StoreApi } from 'zustand';
 import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
 import { applyPrismRaterScoreUpdates, type PrismRaterScoreUpdate } from '@/modules/prism/model/prism-score-updates';
-import type { PrismEvaluationModel, PrismRater, PrismRaterScores } from '@/modules/projects/model';
+import { PrismRaterSchema, type PrismEvaluationModel, type PrismRater, type PrismRaterScores } from '@/modules/projects/model';
 import type { AppStore } from '@/composition/store/index';
 import { updateProject } from '@/modules/projects/state';
 
@@ -61,6 +61,12 @@ export interface PrismEvaluationSlice {
    * Triggers recalculation — removing a rater changes group stats and potentially totalScore.
    */
   removePrismRater: (projectId: string, evaluationId: string, raterId: string) => void;
+
+  /**
+   * Record the model of an AI run saved before runs named one (P-03), so it can vote in
+   * the AI jury. Human raters have no model; a blank model is refused.
+   */
+  setPrismRaterModel: (projectId: string, evaluationId: string, raterId: string, model: string) => void;
 
   /**
    * Set or overwrite the full score set for a rater in an evaluation session.
@@ -163,6 +169,18 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
     updateEvaluation(set, projectId, evaluationId, (evaluation) => {
       evaluation.raters = evaluation.raters.filter((r) => r.id !== raterId);
       evaluation.raterScores = evaluation.raterScores.filter((rs) => rs.raterId !== raterId);
+    }),
+
+  setPrismRaterModel: (projectId, evaluationId, raterId, model) =>
+    updateEvaluation(set, projectId, evaluationId, (evaluation) => {
+      const rater = evaluation.raters.find((r) => r.id === raterId);
+      const parsed = PrismRaterSchema.shape.model.safeParse(model);
+      if (rater?.type !== 'ai-generated' || parsed.data === undefined) {
+        console.warn(`[prism-evaluation-slice] setPrismRaterModel: no AI run ${raterId}, or a model that is blank or over 80 characters`);
+        return false;
+      }
+      rater.model = parsed.data;
+      return true;
     }),
 
   setRaterScores: (projectId, evaluationId, raterScores) =>
