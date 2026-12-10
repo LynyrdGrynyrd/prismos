@@ -1458,11 +1458,11 @@ const DEMO_PORTFOLIO_SETTINGS: PortfolioSettings = {
     },
     '2': {
       mustMeet: ['Business case completed', 'VoC research conducted (≥10 customers)', 'IP freedom-to-operate confirmed'],
-      shouldMeet: ['ECV positive', 'PRISM Ps ≥ 60%', 'Resource plan realistic'],
+      shouldMeet: ['ECV positive', 'PRISM score ≥ 65', 'Resource plan realistic'],
     },
     '3': {
       mustMeet: ['Development plan approved', 'Prototype meets spec', 'Launch plan defined'],
-      shouldMeet: ['ECV above portfolio hurdle', 'PRISM Ps ≥ 65%', 'Key technical risk mitigated'],
+      shouldMeet: ['ECV above portfolio hurdle', 'PRISM score ≥ 65', 'Key technical risk mitigated'],
     },
     '4': {
       mustMeet: ['Beta testing complete', 'Manufacturing process validated', 'Launch supply chain ready'],

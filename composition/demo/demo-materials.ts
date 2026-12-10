@@ -1113,7 +1113,7 @@ const MATERIALS_SETTINGS: PortfolioSettings = {
     },
     '2': {
       mustMeet: ['Voice-of-customer with ≥8 customers', 'Freedom to operate checked', 'Target spec agreed with a lead customer'],
-      shouldMeet: ['ECV positive', 'PRISM Ps ≥ 50%', 'Raw-material supply identified'],
+      shouldMeet: ['ECV positive', 'PRISM score ≥ 65', 'Raw-material supply identified'],
     },
     '3': {
       mustMeet: ['Lab prototype meets target spec', 'Lead customer sampling agreed', 'Scale-up route defined'],

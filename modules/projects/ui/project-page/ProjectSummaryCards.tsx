@@ -123,7 +123,7 @@ const draftGateNumber = nextGateNumber(project, watchedStage, watchedProcessVari
                   value={watchedProcessVariant}
                   onValueChange={(v) => form.setValue('processVariant', v as ProcessVariant)}
                 >
-                  <SelectTrigger aria-label="Process variant" className="h-6 text-xs inline-flex w-auto border-0 bg-transparent px-0 focus:ring-0">
+                  <SelectTrigger aria-label="Process variant" className="h-6 text-xs inline-flex w-auto border-0 bg-transparent px-0">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -197,7 +197,7 @@ const draftGateNumber = nextGateNumber(project, watchedStage, watchedProcessVari
                   value={watchedTrackType}
                   onValueChange={(v) => form.setValue('trackType', v as TrackType)}
                 >
-                  <SelectTrigger aria-label="Track type" className="h-6 text-xs inline-flex w-auto border-0 bg-transparent px-0 focus:ring-0">
+                  <SelectTrigger aria-label="Track type" className="h-6 text-xs inline-flex w-auto border-0 bg-transparent px-0">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

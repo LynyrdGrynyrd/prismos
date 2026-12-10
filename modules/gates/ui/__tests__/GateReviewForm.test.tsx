@@ -99,6 +99,18 @@ describe('GateReviewForm decision', () => {
     expect(useStore.getState().gateReviews).toEqual([]);
   });
 
+  it('shows its errors in the destructive token, readable in dark (U-06)', async () => {
+    render(<GateReviewForm projectId="p1" gateNumber={3} />);
+    await submit();
+
+    const alerts = await screen.findAllByRole('alert');
+    expect(alerts.length).toBeGreaterThan(1);
+    for (const alert of alerts) {
+      expect(alert).toHaveClass('text-destructive');
+      expect(alert).not.toHaveClass('text-red-600');
+    }
+  });
+
   it('announces the decision the reviewer picks', async () => {
     render(<GateReviewForm projectId="p1" gateNumber={3} />);
 

@@ -24,4 +24,14 @@ test.describe('Destructive colors in the dark theme', () => {
     await expect(dialog.locator('p.text-destructive').first()).toBeVisible();
     expect(await contrastViolations(page, '[role="dialog"]')).toEqual([]);
   });
+
+  test('the gate review form with errors (U-06)', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/pipeline/proj-bio-tpe');
+    await page.getByRole('main').getByRole('button', { name: 'New Review' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Record Review' }).click();
+    await expect(dialog.getByRole('alert').first()).toBeVisible();
+    expect(await contrastViolations(page, '[role="dialog"]')).toEqual([]);
+  });
 });

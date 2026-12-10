@@ -41,10 +41,9 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
     state.postLaunchReviews.some((review) => review.projectId === projectId && review.reviewType === 'final'),
   );
 
-  const [isEditing, setIsEditing] = useState(false);
   const [postLaunchReviewOpen, setPostLaunchReviewOpen] = useState(false);
 
-  const form = useProjectEditForm(project, isEditing);
+  const { form, isEditing, startEditing, stopEditing, editButtonRef } = useProjectEditForm(project);
   const watchedTeamMembers = useWatch({ control: form.control, name: 'teamMembers' });
 
   if (!project) {
@@ -86,7 +85,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       okrIds: values.okrIds.length > 0 ? values.okrIds : undefined,
     };
     updatePrismProject(project.id, patch);
-    setIsEditing(false);
+    stopEditing();
     toast.success('Project updated');
   });
 
@@ -106,12 +105,12 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
               <Button size="sm" className="bg-navy-800 text-white hover:bg-navy-800/90" onClick={onSave}>
                 Save
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => setIsEditing(false)}>
+              <Button variant="ghost" size="sm" onClick={stopEditing}>
                 Cancel
               </Button>
             </>
           ) : (
-            <Button variant="ghost" size="sm" onClick={() => setIsEditing(true)} aria-label="Edit project">
+            <Button ref={editButtonRef} variant="ghost" size="sm" onClick={startEditing} aria-label="Edit project">
               <Pencil className="h-4 w-4 mr-1" />
               Edit
             </Button>
@@ -126,7 +125,9 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
           </Label>
           <Input
             id="edit-name"
-            className="text-2xl font-bold h-auto py-1 border-0 bg-transparent px-0 focus-visible:ring-0"
+            // Editing just started here, so the caret goes to the first field.
+            autoFocus
+            className="text-2xl font-bold h-auto py-1 border-0 bg-transparent px-0"
             {...form.register('name')}
           />
           <Label htmlFor="edit-description" className="text-xs text-muted-foreground mt-2 mb-1 block">
@@ -134,7 +135,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
           </Label>
           <Textarea
             id="edit-description"
-            className="text-sm border-0 bg-transparent px-0 focus-visible:ring-0 resize-none"
+            className="text-sm border-0 bg-transparent px-0 resize-none"
             rows={2}
             {...form.register('description')}
           />

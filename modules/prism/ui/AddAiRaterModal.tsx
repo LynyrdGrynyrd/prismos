@@ -27,6 +27,7 @@ import { Label } from '@/shared/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
 import { Textarea } from '@/shared/ui/textarea';
 import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
+import { ScoreAnchors } from '@/shared/components/ScoreAnchors';
 import { cn } from '@/shared/lib/utils';
 import { formatPercent } from '@/shared/lib/format-utils';
 import { calculatePs, calculateTotalPrismScore } from '@/modules/prism/model/prism-calculator';
@@ -516,10 +517,7 @@ function ManualCriterionAccordion({
                 onChange={(score) => onScoreChange(sf.id, score)}
                 label={`${sf.name} score`}
               />
-              <div className="flex justify-between text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                <span>{sf.lowGuidance}</span>
-                <span>{sf.highGuidance}</span>
-              </div>
+              <ScoreAnchors low={sf.lowGuidance} high={sf.highGuidance} />
             </div>
           ))}
         </div>

@@ -224,9 +224,10 @@ export function ProjectGridView({
               {COLUMNS.map((col) => (
                 <TableHead
                   key={col.key}
-                  className={`cursor-pointer select-none ${col.wrap ? '' : 'whitespace-nowrap'} border-b-2 border-border uppercase text-xs tracking-wide font-semibold ${col.align === 'right' ? 'text-right' : ''}`}
-                  onClick={() => handleSort(col.key)}
+                  className={`relative select-none ${col.wrap ? '' : 'whitespace-nowrap'} border-b-2 border-border uppercase text-xs tracking-wide font-semibold ${col.align === 'right' ? 'text-right' : ''}`}
                   role="columnheader"
+                  // Named by its label alone: from content, the info button's name would join it.
+                  aria-label={col.label}
                   aria-sort={
                     sortField === col.key
                       ? sortDirection === 'asc'
@@ -236,27 +237,36 @@ export function ProjectGridView({
                   }
                 >
                   <span className="inline-flex items-center gap-1">
-                    {COLUMN_TOOLTIPS[col.label] ? (
+                    <button
+                      type="button"
+                      onClick={() => handleSort(col.key)}
+                      // The ::before layer stretches the click target over the whole header cell.
+                      className="inline-flex items-center gap-1 rounded-sm uppercase tracking-wide before:absolute before:inset-0 before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {col.label}
+                      {sortField === col.key ? (
+                        sortDirection === 'asc' ? (
+                          <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                        ) : (
+                          <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                        )
+                      ) : (
+                        <ArrowUpDown className="h-3.5 w-3.5 opacity-40" aria-hidden="true" />
+                      )}
+                    </button>
+                    {COLUMN_TOOLTIPS[col.label] && (
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <span className="inline-flex items-center gap-1 cursor-help">
-                            {col.label}
-                            <Info className="h-3 w-3 opacity-60" />
-                          </span>
+                          <button
+                            type="button"
+                            aria-label={`About ${col.label}`}
+                            className="relative z-10 rounded-sm p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            <Info className="h-3 w-3 opacity-60" aria-hidden="true" />
+                          </button>
                         </TooltipTrigger>
                         <TooltipContent>{COLUMN_TOOLTIPS[col.label]}</TooltipContent>
                       </Tooltip>
-                    ) : (
-                      col.label
-                    )}
-                    {sortField === col.key ? (
-                      sortDirection === 'asc' ? (
-                        <ArrowUp className="h-3.5 w-3.5" />
-                      ) : (
-                        <ArrowDown className="h-3.5 w-3.5" />
-                      )
-                    ) : (
-                      <ArrowUpDown className="h-3.5 w-3.5 opacity-40" />
                     )}
                   </span>
                 </TableHead>

@@ -88,6 +88,15 @@ describe('demo sets', () => {
     expect(calculatePortfolioBalance(materials.projects, materials.portfolio.settings.strategicBuckets)?.scorePercent).toBe(59);
   });
 
+  it.each([materials, cooper].flatMap((set) => (['2', '3'] as const).map((gate) => [set.id, gate, set] as const)))(
+    "%s asks Gate %s for Cooper's 65-point PRISM score, as the defaults do (P-07)",
+    (_id, gate, set) => {
+      const shouldMeet = set.portfolio.settings.gateTemplates[gate]?.shouldMeet ?? [];
+      expect(shouldMeet).toContain('PRISM score ≥ 65');
+      expect(shouldMeet.some((criterion) => criterion.includes('Ps'))).toBe(false);
+    },
+  );
+
   it('leaves the Robo-Picker Gate 3 fixture at $1,112,500', () => {
     const roboPicker = cooper.projects.find((p) => p.id === 'proj-robo-picker')!;
     expect(calculateAllFinancials(roboPicker.financials, roboPicker.gateNumber).ecv).toBeCloseTo(1_112_500, 0);
@@ -95,11 +104,6 @@ describe('demo sets', () => {
 });
 
 describe('specialty-materials demo', () => {
-  it("asks Gate 3 for Cooper's 65-point PRISM score, as the default does (P-07)", () => {
-    const gate3 = materials.portfolio.settings.gateTemplates['3'];
-    expect(gate3?.shouldMeet).toContain('PRISM score ≥ 65');
-    expect(gate3?.shouldMeet.some((criterion) => criterion.includes('Ps'))).toBe(false);
-  });
 
   const { projects, portfolio } = materials;
   const active = projects.filter((p) => p.status !== 'killed' && p.status !== 'completed');

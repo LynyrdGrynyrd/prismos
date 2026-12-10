@@ -284,7 +284,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
           {...register('reviewDate', { required: 'Date is required' })}
         />
         {errors.reviewDate && (
-          <p className="text-xs text-red-600">{errors.reviewDate.message}</p>
+          <p className="text-xs text-destructive">{errors.reviewDate.message}</p>
         )}
       </div>
 
@@ -324,7 +324,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
           )}
         />
         {errors.decision && (
-          <p className="text-xs text-red-600" role="alert">
+          <p className="text-xs text-destructive" role="alert">
             {errors.decision.message}
           </p>
         )}
@@ -342,7 +342,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
             })}
           />
           {errors.nextGateDate && (
-            <p className="text-xs text-red-600" role="alert">
+            <p className="text-xs text-destructive" role="alert">
               {errors.nextGateDate.message}
             </p>
           )}
@@ -394,7 +394,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
             ))}
           </ul>
           {errors.root?.['carried'] && (
-            <p className="text-xs text-red-600" role="alert">
+            <p className="text-xs text-destructive" role="alert">
               {errors.root['carried'].message}
             </p>
           )}
@@ -483,7 +483,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
             </ul>
           )}
           {errors.root?.['conditions'] && (
-            <p className="text-xs text-red-600" role="alert">
+            <p className="text-xs text-destructive" role="alert">
               {errors.root['conditions'].message}
             </p>
           )}
@@ -530,7 +530,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
           aria-describedby={errors.rationale ? 'rationale-error' : undefined}
         />
         {errors.rationale && (
-          <p id="rationale-error" className="text-xs text-red-600" role="alert">
+          <p id="rationale-error" className="text-xs text-destructive" role="alert">
             {errors.rationale.message}
           </p>
         )}

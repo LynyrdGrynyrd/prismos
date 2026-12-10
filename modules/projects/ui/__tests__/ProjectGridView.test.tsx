@@ -385,6 +385,26 @@ describe('ProjectGridView', () => {
     expect(screen.getAllByText(/condition/)).toHaveLength(1);
   });
 
+  it('sorts from the keyboard: each header holds a button, and its info is a button of its own (U-02)', async () => {
+    const user = userEvent.setup();
+    render(
+      <ProjectGridView
+        searchQuery=""
+        stageFilter={[]}
+        innovationTypeFilter={[]}
+        statusFilter={[]}
+      />,
+    );
+
+    const sort = screen.getByRole('button', { name: 'PRISM Score' });
+    sort.focus();
+    await user.keyboard('{Enter}');
+
+    expect(screen.getByRole('columnheader', { name: /PRISM Score/ })).toHaveAttribute('aria-sort', 'ascending');
+    expect(screen.getByRole('button', { name: 'About PRISM Score' })).toBeInTheDocument();
+    expect(sort).not.toContainElement(screen.getByRole('button', { name: 'About PRISM Score' }));
+  });
+
   it('passes vitest-axe accessibility check', async () => {
     const { container } = render(
       <ProjectGridView
