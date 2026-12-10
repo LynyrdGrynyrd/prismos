@@ -13,12 +13,15 @@ import { Checkbox } from '@/shared/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
 import { useStore } from '@/composition/store';
 import { recycleStages } from '@/modules/gates/model/decision-outcome';
-import { DEFAULT_GATE_DELIVERABLES } from '@/modules/gates/model/gate-review';
-import type { GateReviewDecision, GateDeliverable, GateReviewAttendee } from '@/modules/gates/model/gate-review';
-import { gatesFor, getStageLabel } from '@/modules/projects/model';
+import { conditionStatus, linkedCustomer, projectConditions } from '@/modules/gates/model/gate-conditions';
+import { DEFAULT_GATE_DELIVERABLES, isGoDecision } from '@/modules/gates/model/gate-review';
+import type { GateCondition, GateReviewDecision, GateDeliverable, GateReviewAttendee } from '@/modules/gates/model/gate-review';
+import { gatesFor, getStageLabel, QualificationStageSchema, qualificationStepStatus } from '@/modules/projects/model';
 import type { StageGateStage } from '@/modules/projects/model';
+import { labelize } from '@/shared/lib/format-utils';
 import { FIELD_LABELS, getCanvasCompletionStatus } from '@/modules/prism/ui/canvas-validation';
 import { GATE_REVIEW_DECISION_META, GATE_REVIEW_DECISION_ORDER } from './gate-review-meta';
+import { ConditionStatusLabel, ConditionText } from './GateConditions';
 
 interface Props {
   projectId: string;
@@ -39,6 +42,9 @@ function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+/** The "Met when" choice for a condition no customer stage meets. */
+const MARKED_MET = 'marked-met';
+
 function buildInitialDeliverables(gateNumber: number): GateDeliverable[] {
   const gate = gateNumber as 1 | 2 | 3 | 4 | 5;
   const labels = DEFAULT_GATE_DELIVERABLES[gate] ?? [];
@@ -52,7 +58,9 @@ function buildInitialDeliverables(gateNumber: number): GateDeliverable[] {
 
 export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
   const recordGateDecision = useStore((s) => s.recordGateDecision);
+  const markGateConditionMet = useStore((s) => s.markGateConditionMet);
   const project = useStore((s) => s.prismProjects.find((p) => p.id === projectId));
+  const allReviews = useStore((s) => s.gateReviews);
 
   const gate = Math.max(1, Math.min(5, gateNumber)) as 1 | 2 | 3 | 4 | 5;
 
@@ -69,11 +77,20 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
   const [attendees, setAttendees] = useState<GateReviewAttendee[]>([]);
   const [attendeeName, setAttendeeName] = useState('');
   const [attendeeRole, setAttendeeRole] = useState('');
+  // A Conditional Go's conditions, and the one being written (restating keeps an earlier condition's id).
+  const [conditions, setConditions] = useState<GateCondition[]>([]);
+  const [conditionText, setConditionText] = useState('');
+  const [conditionOwner, setConditionOwner] = useState('');
+  const [conditionDue, setConditionDue] = useState('');
+  const [conditionLink, setConditionLink] = useState(MARKED_MET);
+  const [restatingId, setRestatingId] = useState<string | null>(null);
 
   const {
     register,
     control,
     handleSubmit,
+    setError,
+    clearErrors,
     formState: { errors, isSubmitSuccessful },
   } = useForm<FormValues>({
     // No decision is preselected: the reviewer picks one.
@@ -87,9 +104,74 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
   });
 
   const selectedDecision = useWatch({ control, name: 'decision' });
+  // useWatch types the decision as set; it is undefined until the reviewer picks one.
+  const passesGate = selectedDecision !== undefined && isGoDecision(selectedDecision);
+  const isConditional = selectedDecision === 'conditional-go';
   // A Go agrees the date of the next gate, when the process has one.
-  const asksNextGateDate =
-    selectedDecision === 'go' && !!project && gatesFor(project.processVariant).some((g) => g > gate);
+  const asksNextGateDate = passesGate && !!project && gatesFor(project.processVariant).some((g) => g > gate);
+
+  // Conditions set at earlier gates and open when the form opened: a Go has each marked met or
+  // restated (G-10). They stay listed once met, so no row moves under a double-click.
+  const today = todayIso();
+  const [carriedIds] = useState(
+    () =>
+      new Set(
+        project
+          ? projectConditions(allReviews, projectId)
+              .filter(({ condition }) => conditionStatus(condition, project, today) !== 'met')
+              .map(({ condition }) => condition.id)
+          : [],
+      ),
+  );
+  const carried = projectConditions(allReviews, projectId)
+    .filter(({ condition }) => carriedIds.has(condition.id))
+    .map((entry) => ({ ...entry, status: project ? conditionStatus(entry.condition, project, today) : ('open' as const) }));
+  const restated = (id: string) => isConditional && conditions.some((c) => c.id === id);
+
+  // A condition can wait on a customer reaching a qualification stage it has not reached yet.
+  const linkOptions = (project?.customerQualifications ?? []).flatMap((q) =>
+    QualificationStageSchema.options
+      .filter((stage) => qualificationStepStatus(q, stage) !== 'reached')
+      .map((stage) => ({
+        value: `${q.id}|${stage}`,
+        label: `${q.customer} reaches ${labelize(stage)}`,
+        link: { customerQualificationId: q.id, stage },
+      })),
+  );
+
+  const addCondition = () => {
+    const text = conditionText.trim();
+    const owner = conditionOwner.trim();
+    if (!text || !owner || !conditionDue) return;
+    const link = linkOptions.find((o) => o.value === conditionLink)?.link;
+    setConditions((prev) => [
+      ...prev,
+      {
+        id: restatingId ?? `cond-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        text,
+        owner,
+        dueDate: conditionDue,
+        ...(link ? { qualificationLink: link } : {}),
+      },
+    ]);
+    setConditionText('');
+    setConditionOwner('');
+    setConditionDue('');
+    setConditionLink(MARKED_MET);
+    setRestatingId(null);
+    // A condition answers "add at least one"; a restated one may settle the open conditions.
+    clearErrors('root.conditions');
+    clearErrors('root.carried');
+  };
+
+  const restate = (condition: GateCondition) => {
+    const link = condition.qualificationLink;
+    setConditionText(condition.text);
+    setConditionOwner(condition.owner);
+    setConditionDue('');
+    setConditionLink(link ? `${link.customerQualificationId}|${link.stage}` : MARKED_MET);
+    setRestatingId(condition.id);
+  };
 
   const toggleDeliverable = (id: string) => {
     setDeliverables((prev) =>
@@ -135,6 +217,15 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
   };
 
   const onSubmit = handleSubmit((values) => {
+    const conditional = values.decision === 'conditional-go';
+    if (conditional && conditions.length === 0) {
+      setError('root.conditions', { message: 'Add at least one condition' });
+      return;
+    }
+    if (isGoDecision(values.decision) && carried.some(({ condition, status }) => status !== 'met' && !restated(condition.id))) {
+      setError('root.carried', { message: 'Mark each open condition met, or restate it under a Conditional Go' });
+      return;
+    }
     const review = recordGateDecision({
       projectId,
       reviewDate: values.reviewDate,
@@ -147,6 +238,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
       ...(values.minutesSummary ? { minutesSummary: values.minutesSummary } : {}),
       ...(asksNextGateDate ? { nextGateDate: values.nextGateDate } : {}),
       ...(values.decision === 'recycle' ? { returnStage: values.returnStage } : {}),
+      ...(conditional ? { conditions } : {}),
     });
     if (!review?.after) {
       toast.error('This project takes no gate review now.');
@@ -248,7 +340,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
             type="date"
             className="w-44"
             {...register('nextGateDate', {
-              validate: (value, { decision }) => decision !== 'go' || value !== '' || 'Next gate date is required',
+              validate: (value, { decision }) => !isGoDecision(decision) || value !== '' || 'Next gate date is required',
             })}
           />
           {errors.nextGateDate && (
@@ -257,6 +349,147 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
             </p>
           )}
         </div>
+      )}
+
+      {passesGate && project && carried.length > 0 && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-sm font-medium">Open Conditions</legend>
+          <ul aria-label="Open conditions" className="flex flex-col gap-1.5">
+            {carried.map(({ condition, review, status }) => (
+              <li key={condition.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                <ConditionStatusLabel status={status} />
+                <ConditionText condition={condition} project={project} />
+                {status === 'met' ? null : restated(condition.id) ? (
+                  <span className="text-xs font-medium text-muted-foreground">Restated</span>
+                ) : (
+                  <>
+                    {!linkedCustomer(condition, project) && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-6 px-2 text-xs"
+                        aria-label={`Mark met: ${condition.text}`}
+                        onClick={() => {
+                          markGateConditionMet(review.id, condition.id);
+                          clearErrors('root.carried');
+                        }}
+                      >
+                        Mark met
+                      </Button>
+                    )}
+                    {isConditional && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-6 px-2 text-xs"
+                        aria-label={`Restate: ${condition.text}`}
+                        onClick={() => restate(condition)}
+                      >
+                        Restate
+                      </Button>
+                    )}
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+          {errors.root?.['carried'] && (
+            <p className="text-xs text-red-600" role="alert">
+              {errors.root['carried'].message}
+            </p>
+          )}
+        </fieldset>
+      )}
+
+      {isConditional && project && (
+        <fieldset className="flex flex-col gap-3">
+          <legend className="mb-2 text-sm font-medium">Conditions</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <div className="flex flex-col gap-1 sm:col-span-2">
+              <Label htmlFor="condition-text" className="text-xs">Condition</Label>
+              <Input
+                id="condition-text"
+                value={conditionText}
+                onChange={(e) => setConditionText(e.target.value)}
+                className="h-8 text-sm"
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="condition-owner" className="text-xs">Owner</Label>
+              <Input
+                id="condition-owner"
+                value={conditionOwner}
+                onChange={(e) => setConditionOwner(e.target.value)}
+                className="h-8 text-sm"
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="condition-due" className="text-xs">Due date</Label>
+              <Input
+                id="condition-due"
+                type="date"
+                value={conditionDue}
+                onChange={(e) => setConditionDue(e.target.value)}
+                className="h-8 text-sm"
+              />
+            </div>
+            {linkOptions.length > 0 && (
+              <div className="flex flex-col gap-1 sm:col-span-2">
+                <Label htmlFor="condition-link" className="text-xs">Met when</Label>
+                <Select value={conditionLink} onValueChange={setConditionLink}>
+                  <SelectTrigger id="condition-link" className="h-8 text-sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={MARKED_MET}>Marked met</SelectItem>
+                    {linkOptions.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="self-start"
+            onClick={addCondition}
+            disabled={!conditionText.trim() || !conditionOwner.trim() || !conditionDue}
+          >
+            <Plus className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+            Add condition
+          </Button>
+          {/* Below the button: a new row pushes nothing under the pointer of a double-click. */}
+          {conditions.length > 0 && (
+            <ul aria-label="Conditions" className="flex flex-col gap-1.5">
+              {conditions.map((condition) => (
+                <li key={condition.id} className="flex items-center gap-2 text-sm">
+                  <ConditionText condition={condition} project={project} />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setConditions((prev) => prev.filter((c) => c.id !== condition.id))}
+                    aria-label={`Remove condition: ${condition.text}`}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {errors.root?.['conditions'] && (
+            <p className="text-xs text-red-600" role="alert">
+              {errors.root['conditions'].message}
+            </p>
+          )}
+        </fieldset>
       )}
 
       {selectedDecision === 'recycle' && project && (

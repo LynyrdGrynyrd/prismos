@@ -838,7 +838,16 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
     projectId: 'proj-hffr-pa6',
     gateNumber: 4,
     reviewDate: '2026-08-12',
-    decision: 'go',
+    decision: 'conditional-go',
+    conditions: [
+      {
+        id: 'cond-hffr-spec',
+        text: 'Spec approval at Tier 1 battery-pack supplier',
+        owner: 'Tomás Herrera',
+        dueDate: '2027-02-15',
+        qualificationLink: { customerQualificationId: 'cq-hffr-1', stage: 'spec-approval' },
+      },
+    ],
     attendees: [],
     deliverables: [],
     mustMeet: [
@@ -934,7 +943,16 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
     projectId: 'proj-chem-recycled-pe',
     gateNumber: 3,
     reviewDate: '2026-02-24',
-    decision: 'go',
+    decision: 'conditional-go',
+    conditions: [
+      {
+        id: 'cond-cpe-plant',
+        text: 'Plant trial at flexible-packaging converter',
+        owner: 'Priya Natarajan',
+        dueDate: '2026-09-30',
+        qualificationLink: { customerQualificationId: 'cq-cpe-1', stage: 'plant-trial' },
+      },
+    ],
     attendees: [],
     deliverables: [],
     mustMeet: [
@@ -949,7 +967,7 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
     resourcesCommitted: true,
     committedFtes: 4,
     committedBudget: 3600000,
-    rationale: 'Go. Strategic bet on food-contact recycled content; feedstock consistency is the risk to watch.',
+    rationale: 'Strategic bet on food-contact recycled content, on condition of a plant trial at the converter; feedstock consistency is the risk to watch.',
     prismEvaluationId: 'eval-proj-chem-recycled-pe',
     decidedBy: 'Portfolio Review Board',
     createdAt: '2026-02-24',

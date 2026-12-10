@@ -7,7 +7,7 @@
 import { current, produce } from 'immer';
 import type { StateCreator } from 'zustand';
 import { decisionOutcome, gateSnapshot, reviewGate } from '@/modules/gates/model/decision-outcome';
-import type { GateProjectState, GateReviewRecord } from '@/modules/gates/model/gate-review';
+import { isGoDecision, type GateProjectState, type GateReviewRecord } from '@/modules/gates/model/gate-review';
 import type { PrismProject, StageGateStage } from '@/modules/projects/model';
 import type { AppStore } from '@/composition/store/index';
 import { getDAL } from '@/composition/store/dal-provider';
@@ -56,6 +56,8 @@ export interface GateReviewSlice {
   ) => void;
   /** Delete a project's latest review and put the project back where it stood before it. Refuses any other review. */
   deleteGateReview: (id: string) => boolean;
+  /** Dates a Conditional Go condition met, in the review that holds it now (G-10). */
+  markGateConditionMet: (reviewId: string, conditionId: string) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -100,7 +102,7 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
           project.id,
           (p) => {
             Object.assign(p, after);
-            if (input.decision === 'go' && input.nextGateDate !== undefined) p.nextGateDate = input.nextGateDate;
+            if (isGoDecision(input.decision) && input.nextGateDate !== undefined) p.nextGateDate = input.nextGateDate;
           },
           { viaGateDecision: true },
         );
@@ -173,5 +175,14 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
     persist((dal) => dal.gateReviews.delete(id));
     if (savedProject) persistPrismProjectUpdate(savedProject.id, savedProject, dalWriteError);
     return true;
+  },
+
+  markGateConditionMet: (reviewId, conditionId) => {
+    const conditions = get().gateReviews.find((r) => r.id === reviewId)?.conditions;
+    if (!conditions) return;
+    const metAt = new Date().toISOString();
+    get().updateGateReview(reviewId, {
+      conditions: conditions.map((c) => (c.id === conditionId ? { ...c, metAt } : c)),
+    });
   },
 });

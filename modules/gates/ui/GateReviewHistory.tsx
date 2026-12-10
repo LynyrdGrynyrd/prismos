@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { toast } from 'sonner';
-import { Check, ChevronDown, ChevronUp, ClipboardList, Users, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, ClipboardList, CornerDownRight, Users, X } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent } from '@/shared/ui/card';
@@ -20,9 +20,11 @@ import {
 } from '@/shared/ui/alert-dialog';
 import { labelize } from '@/shared/lib/format-utils';
 import { useStore } from '@/composition/store';
+import { conditionStatus, linkedCustomer, projectConditions } from '@/modules/gates/model/gate-conditions';
 import type { GateProjectState, GateReviewRecord } from '@/modules/gates/model/gate-review';
-import { getStageLabel } from '@/modules/projects/model';
+import { getStageLabel, type PrismProject } from '@/modules/projects/model';
 import { GATE_REVIEW_DECISION_META } from './gate-review-meta';
+import { ConditionStatusLabel, ConditionText, todayIso } from './GateConditions';
 
 interface Props {
   projectId: string;
@@ -69,7 +71,65 @@ function UndoDecision({ review, before, disabled }: { review: GateReviewRecord; 
   );
 }
 
-function ReviewCard({ review, latest, disabled }: { review: GateReviewRecord; latest: boolean; disabled: boolean }) {
+/** A review's conditions: each with its status, or the later gate that restated it; Mark met where no customer stage meets it. */
+function ReviewConditions({
+  review,
+  project,
+  homes,
+}: {
+  review: GateReviewRecord;
+  project: Pick<PrismProject, 'customerQualifications'>;
+  homes: ReadonlyMap<string, GateReviewRecord>;
+}) {
+  const markGateConditionMet = useStore((s) => s.markGateConditionMet);
+  const today = todayIso();
+  return (
+    <ul aria-label="Conditions" className="mt-2 flex flex-col gap-1.5">
+      {review.conditions?.map((condition) => {
+        const home = homes.get(condition.id);
+        const status = conditionStatus(condition, project, today);
+        return (
+          <li key={condition.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+            {home && home.id !== review.id ? (
+              <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium">
+                <CornerDownRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                Restated at Gate {home.gateNumber}
+              </span>
+            ) : (
+              <ConditionStatusLabel status={status} />
+            )}
+            <ConditionText condition={condition} project={project} />
+            {home?.id === review.id && status !== 'met' && !linkedCustomer(condition, project) && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-6 px-2 text-xs"
+                aria-label={`Mark met: ${condition.text}`}
+                onClick={() => markGateConditionMet(review.id, condition.id)}
+              >
+                Mark met
+              </Button>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function ReviewCard({
+  review,
+  latest,
+  disabled,
+  project,
+  homes,
+}: {
+  review: GateReviewRecord;
+  latest: boolean;
+  disabled: boolean;
+  project: Pick<PrismProject, 'customerQualifications'>;
+  homes: ReadonlyMap<string, GateReviewRecord>;
+}) {
   const [expanded, setExpanded] = useState(false);
   const meta = GATE_REVIEW_DECISION_META[review.decision];
   const dateStr = new Date(review.reviewDate).toLocaleDateString(undefined, {
@@ -146,6 +206,9 @@ function ReviewCard({ review, latest, disabled }: { review: GateReviewRecord; la
               <p className="text-sm text-muted-foreground">
                 {expanded ? review.rationale : rationaleExcerpt}
               </p>
+              {review.conditions && review.conditions.length > 0 && (
+                <ReviewConditions review={review} project={project} homes={homes} />
+              )}
             </div>
 
             {latest && review.before && <UndoDecision review={review} before={review.before} disabled={disabled} />}
@@ -253,6 +316,12 @@ export function GateReviewHistory({ projectId, disabled = false }: Props) {
         .sort((a, b) => new Date(b.reviewDate).getTime() - new Date(a.reviewDate).getTime()),
     [allReviews, projectId],
   );
+  const project = useStore((s) => s.prismProjects.find((p) => p.id === projectId)) ?? {};
+  // Each condition lives in the latest review holding it.
+  const homes = useMemo(
+    () => new Map(projectConditions(allReviews, projectId).map(({ condition, review }) => [condition.id, review])),
+    [allReviews, projectId],
+  );
   // The latest by when it was recorded, as deleteGateReview decides it.
   const latestId = reviews.reduce<GateReviewRecord | undefined>((a, b) => (!a || b.createdAt >= a.createdAt ? b : a), undefined)?.id;
 
@@ -284,7 +353,7 @@ export function GateReviewHistory({ projectId, disabled = false }: Props) {
       <div className="space-y-0" aria-label="Gate review history" role="list">
         {reviews.map((review) => (
           <div key={review.id} role="listitem">
-            <ReviewCard review={review} latest={review.id === latestId} disabled={disabled} />
+            <ReviewCard review={review} latest={review.id === latestId} disabled={disabled} project={project} homes={homes} />
           </div>
         ))}
       </div>

@@ -21,8 +21,8 @@ export function recycleStages(project: PrismProject): readonly StageGateStage[] 
 }
 
 /**
- * Where a decision at the project's review gate leaves it (G-03). Go opens the next stage at that
- * gate; with no next stage (technology development's Gate 4 hands the work on) the project is
+ * Where a decision at the project's review gate leaves it (G-03). Go, with or without conditions
+ * (G-10), opens the next stage at that gate; with no next stage (technology development's Gate 4 hands the work on) the project is
  * complete. Kill and Hold keep stage and gate. Recycle goes back to `returnStage` (the current
  * stage by default) at its opening gate. Go and Recycle make the project active again.
  *
@@ -36,7 +36,8 @@ export function decisionOutcome(
 ): GateProjectState {
   const { stage, gateNumber, processVariant } = project;
   switch (decision) {
-    case 'go': {
+    case 'go':
+    case 'conditional-go': {
       const stages = stagesFor(processVariant);
       const gate = closingGate(processVariant, stage) ?? gateNumber;
       const next = stages[stages.indexOf(stage) + 1];

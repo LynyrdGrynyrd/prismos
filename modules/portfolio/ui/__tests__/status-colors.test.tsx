@@ -6,7 +6,12 @@ import { labelize } from '@/shared/lib/format-utils';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/' }));
 
-const store = vi.hoisted(() => ({ prismProjects: [] as unknown[] }));
+const store = vi.hoisted(() => ({
+  prismProjects: [] as unknown[],
+  gateReviews: [] as unknown[],
+  isGateReviewsHydrated: true,
+  loadGateReviews: () => Promise.resolve(),
+}));
 vi.mock('@/composition/store', () => ({
   useStore: (selector: (state: typeof store) => unknown) => selector(store),
 }));

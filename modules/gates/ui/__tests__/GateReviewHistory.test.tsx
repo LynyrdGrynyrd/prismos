@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { MATERIALS_GATE_REVIEWS } from '@/composition/demo/demo-materials';
 import { useStore } from '@/composition/store';
+import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import { GateReviewHistory } from '../GateReviewHistory';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 
@@ -197,6 +198,61 @@ describe('GateReviewHistory', () => {
     expect(screen.getByText(/Glow-wire performance is the main technical risk/)).toBeInTheDocument();
     expect(screen.getByText(/Rev C passed glow-wire/)).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  describe('Conditions', () => {
+    const plantTrial = {
+      id: 'c1', text: 'Plant trial at the converter', owner: 'Priya', dueDate: '2026-09-30',
+      qualificationLink: { customerQualificationId: 'cq-1', stage: 'plant-trial' as const },
+    };
+    const contract = { id: 'c2', text: 'Feedstock contract signed', owner: 'Ingrid', dueDate: '2027-01-31' };
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-12-10T12:00:00Z'));
+      useStore.setState({
+        prismProjects: [makeProject({ id: 'p1', customerQualifications: [{ id: 'cq-1', customer: 'Converter', stage: 'lab-trial', trials: [] }] })],
+      });
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('lists each condition with its status in words, and what meets a linked one', async () => {
+      setReviews([review({ decision: 'conditional-go', conditions: [plantTrial, contract, { ...contract, id: 'c3', text: 'Odor panel passed', metAt: '2026-11-02T09:00:00.000Z' }] })]);
+      const { container } = render(<GateReviewHistory projectId="p1" />);
+
+      const list = screen.getByRole('list', { name: 'Conditions' });
+      const items = within(list).getAllByRole('listitem');
+      expect(items.map((item) => item.textContent)).toEqual([
+        expect.stringMatching(/Overdue.*Plant trial at the converter.*Priya.*Met when Converter reaches Plant Trial/),
+        expect.stringMatching(/Open.*Feedstock contract signed.*Ingrid/),
+        expect.stringMatching(/Met.*Odor panel passed/),
+      ]);
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    it('offers Mark met on an open condition that no customer stage meets', () => {
+      const markGateConditionMet = vi.fn();
+      setReviews([review({ id: 'g3', decision: 'conditional-go', conditions: [plantTrial, contract] })]);
+      useStore.setState({ markGateConditionMet });
+      render(<GateReviewHistory projectId="p1" />);
+
+      expect(screen.getAllByRole('button', { name: /^Mark met/ })).toHaveLength(1);
+      fireEvent.click(screen.getByRole('button', { name: 'Mark met: Feedstock contract signed' }));
+      expect(markGateConditionMet).toHaveBeenCalledExactlyOnceWith('g3', 'c2');
+    });
+
+    it('shows a condition restated at a later gate as carried there, with no Mark met', () => {
+      setReviews([
+        review({ id: 'g3', decision: 'conditional-go', conditions: [contract] }),
+        review({ id: 'g4', gateNumber: 4, reviewDate: '2026-11-01', createdAt: '2026-11-01T00:00:00.000Z', decision: 'conditional-go', conditions: [{ ...contract, dueDate: '2027-03-31' }] }),
+      ]);
+      render(<GateReviewHistory projectId="p1" />);
+
+      const gate3 = screen.getAllByRole('listitem').find((item) => item.textContent?.startsWith('Gate 3'))!;
+      expect(within(gate3).getByRole('list', { name: 'Conditions' })).toHaveTextContent('Restated at Gate 4');
+      expect(within(gate3).queryByRole('button', { name: /^Mark met/ })).toBeNull();
+      expect(screen.getAllByRole('button', { name: /^Mark met/ })).toHaveLength(1);
+    });
   });
 
   describe('Undo decision', () => {

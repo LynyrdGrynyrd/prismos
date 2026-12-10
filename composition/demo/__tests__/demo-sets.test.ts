@@ -11,6 +11,8 @@ import { calculateBucketAllocation, calculatePortfolioBalance } from '@/modules/
 import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';
 import { PortfolioSchema } from '@/modules/portfolio/model/prism-portfolio';
 import { PrismProjectSchema } from '@/modules/projects/model/prism-project';
+import { GateReviewRecordSchema } from '@/modules/gates/model/gate-review';
+import { conditionStatus } from '@/modules/gates/model/gate-conditions';
 
 const materials = DEMO_SETS.find((set) => set.id === 'materials')!;
 const cooper = DEMO_SETS.find((set) => set.id === 'cooper')!;
@@ -20,8 +22,9 @@ describe('demo sets', () => {
     expect(DEMO_SETS.map((set) => set.id)).toEqual(['materials', 'cooper']);
   });
 
-  it.each(DEMO_SETS)('$label parses as stored data', ({ projects, ideas, portfolio }) => {
+  it.each(DEMO_SETS)('$label parses as stored data', ({ projects, ideas, portfolio, gateReviews }) => {
     for (const project of projects) expect(PrismProjectSchema.safeParse(project).error).toBeUndefined();
+    for (const review of gateReviews) expect(GateReviewRecordSchema.safeParse(review).error).toBeUndefined();
     for (const idea of ideas) expect(IdeaModelSchema.safeParse(idea).error).toBeUndefined();
     expect(PortfolioSchema.safeParse(portfolio).error).toBeUndefined();
   });
@@ -93,6 +96,23 @@ describe('demo sets', () => {
 describe('specialty-materials demo', () => {
   const { projects, portfolio } = materials;
   const active = projects.filter((p) => p.status !== 'killed' && p.status !== 'completed');
+
+  it('carries two Conditional Gos, each waiting on a customer stage: HFFR open, chemically recycled PE overdue', () => {
+    const conditional = materials.gateReviews.filter((r) => r.decision === 'conditional-go');
+    expect(conditional.map((r) => [r.projectId, r.gateNumber])).toEqual([
+      ['proj-hffr-pa6', 4],
+      ['proj-chem-recycled-pe', 3],
+    ]);
+    const status = conditional.map((review) => {
+      const project = projects.find((p) => p.id === review.projectId)!;
+      const [condition] = review.conditions!;
+      return [condition!.qualificationLink, condition!.dueDate, conditionStatus(condition!, project, '2026-12-10')];
+    });
+    expect(status).toEqual([
+      [{ customerQualificationId: 'cq-hffr-1', stage: 'spec-approval' }, '2027-02-15', 'open'],
+      [{ customerQualificationId: 'cq-cpe-1', stage: 'plant-trial' }, '2026-09-30', 'overdue'],
+    ]);
+  });
 
   it('stores the numbers the formulas give', () => {
     for (const project of projects) {

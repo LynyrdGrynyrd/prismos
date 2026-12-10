@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEMO_GATE_REVIEWS, DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
+import { MATERIALS_GATE_REVIEWS } from '@/composition/demo/demo-materials';
 import { decodeRow, encodeRecord } from '../codec';
 import { gateReviewCodec } from '../gate-review';
 import { ideaCodec } from '../idea';
@@ -70,14 +71,14 @@ it('reads back every mapped field of each demo project (epoch-ms dates as the sa
   }
 });
 
-it('reads back every field of each demo gate review (epoch-ms dates as the same instant)', () => {
+it('reads back every field of each demo gate review, conditions included (epoch-ms dates as the same instant)', () => {
   const instant = (review: Record<string, unknown>) => ({
     ...review,
     createdAt: Date.parse(String(review['createdAt'])),
     updatedAt: Date.parse(String(review['updatedAt'])),
   });
 
-  for (const review of DEMO_GATE_REVIEWS) {
+  for (const review of [...DEMO_GATE_REVIEWS, ...MATERIALS_GATE_REVIEWS]) {
     const decoded = decodeRow(gateReviewCodec, encodeRecord(gateReviewCodec, review));
     expect(decoded).not.toBeNull();
     expect(instant(decoded ?? {})).toEqual(instant(review));

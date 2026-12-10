@@ -315,6 +315,11 @@ describe('calculateGateHealth', () => {
     expect(result.killRate).toBeCloseTo(0.5, 5);
   });
 
+  it('counts a Conditional Go as a Go', () => {
+    const result = calculateGateHealth([review('g1', 'conditional-go'), review('g2', 'kill')]);
+    expect(result.killRate).toBeCloseTo(0.5, 5);
+  });
+
   it('gatesWithTeeth = true when killRate > 0.20', () => {
     const result = calculateGateHealth([review('g1', 'kill'), review('g2', 'go'), review('g3', 'go'), review('g4', 'go')]);
     // killRate = 1/4 = 0.25 > 0.20 → gatesWithTeeth

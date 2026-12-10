@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { toast } from 'sonner';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { useStore } from '@/composition/store';
 import { resetPrismProjectWriteQueueForTests } from '@/modules/projects/state';
@@ -132,6 +132,153 @@ describe('GateReviewForm decision', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Recycle' }));
 
     expect(screen.getByRole('combobox', { name: 'Return to stage' })).toHaveTextContent('Business Case');
+  });
+
+  it('lists Conditional Go among the decisions', () => {
+    render(<GateReviewForm projectId="p1" gateNumber={3} />);
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Go', 'Conditional Go', 'Kill', 'Hold', 'Recycle']);
+  });
+
+  describe('Conditional Go', () => {
+    // Radix Select calls these, and jsdom lacks them.
+    beforeAll(() => {
+      Element.prototype.hasPointerCapture = () => false;
+      Element.prototype.releasePointerCapture = () => undefined;
+      Element.prototype.scrollIntoView = () => undefined;
+    });
+    const converter = { id: 'cq-1', customer: 'Converter', stage: 'lab-trial' as const, trials: [] };
+    beforeEach(() => {
+      useStore.setState({ prismProjects: [{ ...makeProject({ gate: 2 }), id: 'p1', customerQualifications: [converter] }] });
+    });
+
+    const pickConditionalGo = async () => {
+      await userEvent.click(screen.getByRole('radio', { name: 'Conditional Go' }));
+      await fillRationale();
+      await userEvent.type(screen.getByLabelText('Next gate date'), '2027-03-01');
+    };
+    const addCondition = async (text: string, owner: string, due: string) => {
+      await userEvent.type(screen.getByLabelText('Condition'), text);
+      await userEvent.type(screen.getByLabelText('Owner'), owner);
+      await userEvent.type(screen.getByLabelText('Due date'), due);
+      await userEvent.click(screen.getByRole('button', { name: 'Add condition' }));
+    };
+
+    it('needs at least one condition', async () => {
+      const { container } = render(<GateReviewForm projectId="p1" gateNumber={3} />);
+      await pickConditionalGo();
+      expect(screen.getByRole('button', { name: 'Add condition' })).toBeDisabled();
+      await submit();
+
+      expect(await screen.findByText('Add at least one condition')).toBeInTheDocument();
+      expect(useStore.getState().gateReviews).toEqual([]);
+      expect(await axe(container)).toHaveNoViolations();
+
+      await addCondition('Feedstock contract signed', 'Ingrid', '2027-01-31');
+      expect(screen.queryByText('Add at least one condition')).toBeNull();
+    });
+
+    it('lists added conditions after the Add button, so a new row moves nothing under the pointer', async () => {
+      render(<GateReviewForm projectId="p1" gateNumber={3} />);
+      await pickConditionalGo();
+      await addCondition('Feedstock contract signed', 'Ingrid', '2027-01-31');
+      const add = screen.getByRole('button', { name: 'Add condition' });
+      const list = screen.getByRole('list', { name: 'Conditions' });
+      expect(add.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('records the conditions and moves the project as a Go', async () => {
+      render(<GateReviewForm projectId="p1" gateNumber={3} />);
+      await pickConditionalGo();
+      await addCondition('Feedstock contract signed', 'Ingrid', '2027-01-31');
+      expect(screen.getByRole('list', { name: 'Conditions' })).toHaveTextContent('Feedstock contract signed');
+      await submit();
+
+      const [review] = useStore.getState().gateReviews;
+      expect(review).toMatchObject({
+        decision: 'conditional-go',
+        nextGateDate: '2027-03-01',
+        conditions: [{ text: 'Feedstock contract signed', owner: 'Ingrid', dueDate: '2027-01-31' }],
+      });
+      expect(review!.conditions![0]).not.toHaveProperty('qualificationLink');
+      expect(useStore.getState().prismProjects[0]).toMatchObject({ stage: 'development', gateNumber: 3 });
+      expect(toast.success).toHaveBeenCalledWith('Gate 3: Conditional Go. Now in Development.');
+    });
+
+    it('links a condition to a customer reaching a stage', async () => {
+      render(<GateReviewForm projectId="p1" gateNumber={3} />);
+      await pickConditionalGo();
+      await userEvent.click(screen.getByRole('combobox', { name: 'Met when' }));
+      expect(screen.queryByRole('option', { name: 'Converter reaches Lab Trial' })).toBeNull();
+      await userEvent.click(screen.getByRole('option', { name: 'Converter reaches Plant Trial' }));
+      await addCondition('Plant trial at the converter', 'Priya', '2027-01-31');
+      await submit();
+
+      expect(useStore.getState().gateReviews[0]!.conditions![0]).toMatchObject({
+        qualificationLink: { customerQualificationId: 'cq-1', stage: 'plant-trial' },
+      });
+    });
+  });
+
+  describe('open conditions from an earlier gate', () => {
+    const earlier = {
+      id: 'g2', projectId: 'p1', gateNumber: 2, reviewDate: '2026-01-10', attendees: [], deliverables: [],
+      decision: 'conditional-go' as const, rationale: 'Go, on a condition.', mustMeet: [], shouldMeet: [],
+      conditions: [{ id: 'c1', text: 'Feedstock contract signed', owner: 'Ingrid', dueDate: '2026-06-30' }],
+      createdAt: '2026-01-10T10:00:00.000Z', updatedAt: '2026-01-10T10:00:00.000Z',
+    };
+    beforeEach(() => useStore.setState({ gateReviews: [earlier] }));
+
+    it('block a Go until each is marked met', async () => {
+      render(<GateReviewForm projectId="p1" gateNumber={3} />);
+      await userEvent.click(screen.getByRole('radio', { name: 'Go' }));
+      await fillRationale();
+      await userEvent.type(screen.getByLabelText('Next gate date'), '2027-03-01');
+      expect(screen.getByRole('list', { name: 'Open conditions' })).toHaveTextContent(/Overdue.*Feedstock contract signed/);
+      expect(screen.queryByRole('button', { name: /^Restate/ })).toBeNull();
+      await submit();
+      expect(await screen.findByText('Mark each open condition met, or restate it under a Conditional Go')).toBeInTheDocument();
+      expect(useStore.getState().gateReviews).toHaveLength(1);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Mark met: Feedstock contract signed' }));
+      expect(useStore.getState().gateReviews[0]!.conditions![0]).toHaveProperty('metAt');
+      expect(screen.queryByText('Mark each open condition met, or restate it under a Conditional Go')).toBeNull();
+      await submit();
+
+      expect(useStore.getState().gateReviews).toHaveLength(2);
+    });
+
+    it('stay listed once marked met, showing Met, so no row moves under a double click', async () => {
+      useStore.setState({
+        gateReviews: [{ ...earlier, conditions: [...earlier.conditions, { id: 'c2', text: 'Odor panel sign-off', owner: 'Ingrid', dueDate: '2026-07-31' }] }],
+      });
+      render(<GateReviewForm projectId="p1" gateNumber={3} />);
+      await userEvent.click(screen.getByRole('radio', { name: 'Go' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Mark met: Feedstock contract signed' }));
+
+      const rows = within(screen.getByRole('list', { name: 'Open conditions' })).getAllByRole('listitem');
+      expect(rows.map((row) => row.textContent)).toEqual([
+        expect.stringMatching(/^Met.*Feedstock contract signed/),
+        expect.stringMatching(/^Overdue.*Odor panel sign-off.*Mark met/),
+      ]);
+      expect(screen.queryByRole('button', { name: 'Mark met: Feedstock contract signed' })).toBeNull();
+    });
+
+    it('carry over under a Conditional Go when restated with a new due date', async () => {
+      render(<GateReviewForm projectId="p1" gateNumber={3} />);
+      await userEvent.click(screen.getByRole('radio', { name: 'Conditional Go' }));
+      await fillRationale();
+      await userEvent.type(screen.getByLabelText('Next gate date'), '2027-03-01');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Restate: Feedstock contract signed' }));
+      expect(screen.getByLabelText('Condition')).toHaveValue('Feedstock contract signed');
+      expect(screen.getByLabelText('Owner')).toHaveValue('Ingrid');
+      await userEvent.type(screen.getByLabelText('Due date'), '2027-01-31');
+      await userEvent.click(screen.getByRole('button', { name: 'Add condition' }));
+      await submit();
+
+      const recorded = useStore.getState().gateReviews[1]!;
+      expect(recorded.conditions).toEqual([{ id: 'c1', text: 'Feedstock contract signed', owner: 'Ingrid', dueDate: '2027-01-31' }]);
+    });
   });
 
   it('records one decision when Record Review is clicked twice', async () => {

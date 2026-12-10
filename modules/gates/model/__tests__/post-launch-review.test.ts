@@ -60,6 +60,11 @@ describe('approvedBaseline', () => {
     expect(approvedBaseline(reviews)).toEqual({ ecv: 2_000_000, gate: 4 });
   });
 
+  it('takes the ECV a Conditional Go approved', () => {
+    const reviews = [review('g2', 2, 'go', '2025-03-01', 900_000), review('g3', 3, 'conditional-go', '2025-09-01', 1_500_000)];
+    expect(approvedBaseline(reviews)).toEqual({ ecv: 1_500_000, gate: 3 });
+  });
+
   it('gives nothing without a Go that carries an ECV', () => {
     expect(approvedBaseline([])).toBeNull();
     expect(approvedBaseline([review('g1', 1, 'go', '2025-01-01', null), review('g3', 3, 'kill', '2025-06-01', 100)])).toBeNull();

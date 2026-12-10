@@ -120,6 +120,15 @@ describe('gate-review-slice', () => {
       expect(project().nextGateDate).toBe('2027-03-01');
     });
 
+    it('Conditional Go moves the project as a Go, keeps its conditions and sets the next gate date', () => {
+      const conditions = [{ id: 'c1', text: 'Plant trial at the converter', owner: 'Priya', dueDate: '2027-01-31' }];
+      const review = useStore.getState().recordGateDecision(
+        makeReviewInput({ decision: 'conditional-go', conditions, nextGateDate: '2027-03-01' }),
+      )!;
+      expect(project()).toMatchObject({ stage: 'testing', gateNumber: 4, status: 'active', nextGateDate: '2027-03-01' });
+      expect(review.conditions).toEqual(conditions);
+    });
+
     it('Kill marks the project killed and dates it', () => {
       useStore.getState().recordGateDecision(makeReviewInput({ decision: 'kill' }));
       expect(project()).toMatchObject({ stage: 'development', gateNumber: 3, status: 'killed' });
@@ -179,6 +188,24 @@ describe('gate-review-slice', () => {
       useStore.getState().updateGateReview('does-not-exist', { rationale: 'Nothing to patch here at all.' });
 
       expect(useStore.getState().gateReviews).toHaveLength(before);
+    });
+  });
+
+  describe('markGateConditionMet', () => {
+    it('dates the condition met in the review that holds it, and saves the review', () => {
+      const conditions = [
+        { id: 'c1', text: 'Plant trial at the converter', owner: 'Priya', dueDate: '2027-01-31' },
+        { id: 'c2', text: 'Feedstock contract signed', owner: 'Ingrid', dueDate: '2027-01-31' },
+      ];
+      const review = useStore.getState().recordGateDecision(makeReviewInput({ decision: 'conditional-go', conditions }))!;
+
+      useStore.getState().markGateConditionMet(review.id, 'c2');
+
+      const [c1, c2] = useStore.getState().gateReviews[0]!.conditions!;
+      expect(c1).not.toHaveProperty('metAt');
+      expect(c2!.metAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+      const [saved] = JSON.parse(lsMock.getItem(STORAGE_KEY) ?? '[]') as GateReviewRecord[];
+      expect(saved!.conditions![1]!.metAt).toBe(c2!.metAt);
     });
   });
 

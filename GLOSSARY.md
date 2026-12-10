@@ -7,8 +7,9 @@ Terms as PrismOS uses them. Formulas are in `docs/reference/prism-formulas.md`; 
 - **Stage**: where a project's work is: discovery, scoping, business-case, development, testing, launch, post-launch (`StageGateStage` in `modules/projects/model/prism-project.ts`).
 - **Gate**: the decision point before a stage, numbered 1 to 5 as in the full process. A project's `gateNumber` is the last gate passed, the one that opened its current stage (discovery is Gate 1), and picks its ECV formula. Each variant's gates and stage-to-gate map live in `modules/projects/model/stage-gate-map.ts`. A stage or variant change moves the gate (`settleProject` in `modules/projects/model/project-lifecycle.ts`); otherwise the stored gate stands.
 - **Stage-gate process**: Cooper's idea-to-launch process. "Stage-Gate" is a registered trademark, so write it lowercase in UI copy.
-- **Gate review**: a recorded decision at the gate that closes the project's stage: go, kill, hold or recycle (`modules/gates/model/gate-review.ts`). The decision moves the project (`modules/gates/model/decision-outcome.ts`).
+- **Gate review**: a recorded decision at the gate that closes the project's stage: go, conditional go, kill, hold or recycle (`modules/gates/model/gate-review.ts`). The decision moves the project (`modules/gates/model/decision-outcome.ts`).
 - **Recycle**: send a project back to an earlier stage.
+- **Conditional Go**: a Go subject to conditions, each with an owner and a due date (`modules/gates/model/gate-conditions.ts`). The next Go needs each open condition met or restated.
 - **Process variant** (`processVariant`): full (gates 1-5), lite (3: gates 1, 3, 5), xpress (2: gates 1, 3) or td (technology development, 4: gates 1-4). Gate criteria differ per variant (`modules/prism/ui/canvas-validation.ts`).
 - **Track** (`trackType`): commercial or technology-development.
 - **Status**: active, on-hold, red-flag (escalated between gates), killed, completed. Killing or completing records the date, and leaving that status clears it.
