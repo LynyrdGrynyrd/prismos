@@ -1,4 +1,4 @@
-import type { ProcessVariant, StageGateStage } from './prism-project';
+import type { PrismProject, ProcessVariant, StageGateStage } from './prism-project';
 
 /** Every stage, in process order. */
 export const STAGES: readonly StageGateStage[] = [
@@ -78,4 +78,17 @@ export function openingGate(variant: ProcessVariant, stage: StageGateStage): num
 /** The gate that closes `stage`, the project's next review; null when the stage moves on without one. */
 export function closingGate(variant: ProcessVariant, stage: StageGateStage): number | null {
   return MAP[variant].closing[stage] ?? null;
+}
+
+/**
+ * The stages an edit may move a project to: its own, then forward through stages no gate closes.
+ * Crossing a gate takes a recorded Go, and going back takes a Recycle (G-04).
+ */
+export function allowedStageMoves({ processVariant, stage }: Pick<PrismProject, 'processVariant' | 'stage'>): StageGateStage[] {
+  const stages = stagesFor(processVariant);
+  const moves = [stage];
+  for (let i = stages.indexOf(stage); i !== -1 && i < stages.length - 1 && closingGate(processVariant, stages[i]!) === null; i++) {
+    moves.push(stages[i + 1]!);
+  }
+  return moves;
 }

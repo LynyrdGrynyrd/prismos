@@ -2,6 +2,7 @@ import { current, produce, type Draft } from 'immer';
 import { toast } from 'sonner';
 import type { StoreApi } from 'zustand';
 import { settleProject } from '@/modules/projects/model/project-lifecycle';
+import { allowedStageMoves } from '@/modules/projects/model/stage-gate-map';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 import type { AppStore } from '@/composition/store/index';
 import type { DataAccessLayer } from '@/composition/data/dal';
@@ -43,12 +44,14 @@ export function persist(write: (dal: DataAccessLayer) => Promise<unknown>): void
  * Change one stored project from inside a slice's Immer producer: apply `edit`,
  * then settle the project (stage moves gate, financials re-derived, updatedAt
  * stamped; see modules/projects/model/project-lifecycle.ts). Returns the project to save, or
- * undefined when it is missing or the edit changed nothing.
+ * undefined when it is missing, the edit changed nothing, or it moves the stage where only a
+ * gate decision may (`allowedStageMoves`, G-04); a recorded decision passes `viaGateDecision`.
  */
 export function editProject(
   state: AppStore,
   projectId: string,
   edit: (project: Draft<PrismProject>) => void,
+  { viaGateDecision = false }: { viaGateDecision?: boolean } = {},
 ): PrismProject | undefined {
   const index = state.prismProjects.findIndex((candidate) => candidate.id === projectId);
   if (index === -1) {
@@ -60,6 +63,11 @@ export function editProject(
   // The block body drops whatever `edit` returns: Immer rejects a producer that returns a value.
   const edited = produce(before, (draft) => { edit(draft); });
   if (edited === before) return undefined;
+  if (!viaGateDecision && !allowedStageMoves(before).includes(edited.stage)) {
+    console.error(`[prism-project-write] project ${projectId}: moving from ${before.stage} to ${edited.stage} takes a gate decision`);
+    toast.error('Moving to that stage takes a gate decision.');
+    return undefined;
+  }
 
   const settled = settleProject(edited, before, new Date().toISOString());
   state.prismProjects[index] = settled;

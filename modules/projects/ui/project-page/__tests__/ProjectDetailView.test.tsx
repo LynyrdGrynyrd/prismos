@@ -146,6 +146,51 @@ describe('ProjectDetailView', () => {
     expect(patch).not.toHaveProperty('stageChangedAt');
   });
 
+  describe('stage moves', () => {
+    // Radix Select calls these, and jsdom lacks them.
+    beforeAll(() => {
+      Element.prototype.hasPointerCapture = () => false;
+      Element.prototype.releasePointerCapture = () => undefined;
+      Element.prototype.scrollIntoView = () => undefined;
+    });
+
+    const demo = (id: string) => DEMO_SETS[0].projects.find((p) => p.id === id)!;
+
+    it('offers HFFR, in testing before Gate 5, no stage but its own', async () => {
+      const hffr = demo('proj-hffr-pa6');
+      useStore.setState({ prismProjects: [hffr] });
+      const user = userEvent.setup();
+      const { container } = render(<ProjectDetailView projectId={hffr.id} />);
+
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+      await user.click(screen.getByRole('combobox', { name: 'Stage' }));
+
+      expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Testing']);
+      await user.keyboard('{Escape}');
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    it('locks the stage of a killed project', async () => {
+      const lowVoc = demo('proj-low-voc-interior');
+      useStore.setState({ prismProjects: [lowVoc] });
+      const user = userEvent.setup();
+      render(<ProjectDetailView projectId={lowVoc.id} />);
+
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+
+      expect(screen.getByRole('combobox', { name: 'Stage' })).toBeDisabled();
+    });
+
+    it('leaves recycling to a recorded gate review', async () => {
+      const user = userEvent.setup();
+      render(<ProjectDetailView projectId="proj-1" />);
+
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+
+      expect(screen.queryByText('Recycle to...')).toBeNull();
+    });
+  });
+
   describe('readiness', () => {
     // Radix Select calls these, and jsdom lacks them.
     beforeAll(() => {

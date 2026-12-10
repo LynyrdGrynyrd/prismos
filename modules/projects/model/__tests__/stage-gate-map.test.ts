@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ProcessVariant } from '../prism-project';
-import { closingGate, gatesFor, openingGate, STAGES, stagesFor } from '../stage-gate-map';
+import { allowedStageMoves, closingGate, gatesFor, openingGate, STAGES, stagesFor } from '../stage-gate-map';
 
 /** docs/specs/gates.md, G-02: gateNumber by stage, in STAGES order. */
 const OPENING: Record<ProcessVariant, number[]> = {
@@ -57,5 +57,39 @@ describe('stage-gate map', () => {
         if (closing !== null) expect(gatesFor(variant)).toContain(closing);
       }
     }
+  });
+});
+
+describe('allowedStageMoves', () => {
+  it('stays put where a gate closes the stage', () => {
+    expect(allowedStageMoves({ processVariant: 'full', stage: 'development' })).toEqual(['development']);
+    expect(allowedStageMoves({ processVariant: 'full', stage: 'testing' })).toEqual(['testing']);
+    expect(allowedStageMoves({ processVariant: 'td', stage: 'development' })).toEqual(['development']);
+  });
+
+  it('moves forward through stages no gate closes', () => {
+    expect(allowedStageMoves({ processVariant: 'full', stage: 'launch' })).toEqual(['launch', 'post-launch']);
+    expect(allowedStageMoves({ processVariant: 'lite', stage: 'scoping' })).toEqual(['scoping', 'business-case']);
+    expect(allowedStageMoves({ processVariant: 'lite', stage: 'development' })).toEqual(['development', 'testing']);
+    expect(allowedStageMoves({ processVariant: 'xpress', stage: 'development' })).toEqual([
+      'development',
+      'testing',
+      'launch',
+      'post-launch',
+    ]);
+  });
+
+  it('never moves back: that is a Recycle decision', () => {
+    for (const variant of VARIANTS) {
+      for (const stage of stagesFor(variant)) {
+        const moves = allowedStageMoves({ processVariant: variant, stage });
+        expect(moves[0]).toBe(stage);
+        for (const move of moves) expect(STAGES.indexOf(move)).toBeGreaterThanOrEqual(STAGES.indexOf(stage));
+      }
+    }
+  });
+
+  it('keeps a stage the variant does not offer', () => {
+    expect(allowedStageMoves({ processVariant: 'td', stage: 'testing' })).toEqual(['testing']);
   });
 });

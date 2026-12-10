@@ -90,9 +90,14 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
         const gate = reviewGate(project);
         if (gate === null) return;
         const after = decisionOutcome(project, input.decision, returnStage);
-        savedProject = editProject(state, project.id, (p) => {
-          Object.assign(p, after);
-        });
+        savedProject = editProject(
+          state,
+          project.id,
+          (p) => {
+            Object.assign(p, after);
+          },
+          { viaGateDecision: true },
+        );
         const settled = savedProject ?? project;
         const now = new Date().toISOString();
         recorded = {
@@ -144,9 +149,14 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
       produce((state: AppStore) => {
         state.gateReviews = state.gateReviews.filter((r) => r.id !== id);
         if (before) {
-          savedProject = editProject(state, review.projectId, (p) => {
-            Object.assign(p, before);
-          });
+          savedProject = editProject(
+            state,
+            review.projectId,
+            (p) => {
+              Object.assign(p, before);
+            },
+            { viaGateDecision: true },
+          );
         }
       }),
     );

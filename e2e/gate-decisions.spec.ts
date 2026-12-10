@@ -32,4 +32,23 @@ test.describe('Gate decisions', () => {
     const row = page.getByRole('row').filter({ hasText: HFFR });
     await expect(row.getByText('Killed', { exact: true })).toBeVisible();
   });
+
+  test('a Recycle sends HFFR back to development and stays in its review history', async ({ page }) => {
+    await page.goto('/pipeline/proj-hffr-pa6');
+    await page.getByRole('button', { name: 'New Review' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Gate 5 Review' });
+    await dialog.getByRole('radio', { name: 'Recycle' }).click();
+    await dialog.getByRole('combobox', { name: 'Return to stage' }).click();
+    await page.getByRole('option', { name: 'Development' }).click();
+    await dialog.getByLabel(/Rationale/).fill('Plant trial showed weld-line cracking; rework the formulation.');
+    await dialog.getByRole('button', { name: 'Record Review' }).click();
+    await expect(page.getByText('Gate 5: Recycle. Back to Development.')).toBeVisible();
+
+    await page.reload();
+    const main = page.getByRole('main');
+    await expect(main.getByText('Development', { exact: true }).first()).toBeVisible();
+    await expect(main.getByText(/weld-line cracking/)).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'New Review' })).toBeEnabled();
+  });
 });

@@ -2,9 +2,6 @@
 
 import { useState } from 'react';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
-import { StageGateStageSchema } from '@/modules/projects/model/prism-project';
-import type { StageGateStage } from '@/modules/projects/model/prism-project';
-import { getStageLabel } from '@/modules/projects/model/stage-gate-linker';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,48 +14,23 @@ import {
   AlertDialogTrigger,
 } from '@/shared/ui/alert-dialog';
 import { Button } from '@/shared/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/shared/ui/select';
-import { RotateCcw } from 'lucide-react';
 
 interface ProjectStatusActionsProps {
-  stage: PrismProject['stage'];
   status: PrismProject['status'];
   killedAt?: string | undefined;
   onUpdate: (patch: Partial<PrismProject>) => void;
 }
 
 export function ProjectStatusActions({
-  stage,
   status,
   killedAt,
   onUpdate,
 }: ProjectStatusActionsProps) {
-  const [recycleStage, setRecycleStage] = useState<StageGateStage | ''>('');
-  const [recycleOpen, setRecycleOpen] = useState(false);
   const [mountedAt] = useState(() => Date.now());
 
-  const allStages = StageGateStageSchema.options;
-  const currentIdx = allStages.indexOf(stage);
-  const earlierStages = allStages.slice(0, currentIdx);
   const restoreExpired = killedAt
     ? mountedAt - new Date(killedAt).getTime() > 30 * 24 * 60 * 60 * 1000
     : false;
-
-  function handleRecycle() {
-    if (!recycleStage) return;
-    onUpdate({
-      stage: recycleStage,
-      status: 'active',
-    });
-    setRecycleOpen(false);
-    setRecycleStage('');
-  }
 
   return (
     <div className="flex flex-wrap gap-2">
@@ -121,34 +93,6 @@ export function ProjectStatusActions({
             </AlertDialogContent>
           </AlertDialog>
 
-          {/* Recycle */}
-          {earlierStages.length > 0 && (
-            <div className="flex items-center gap-2">
-              <Select
-                open={recycleOpen}
-                onOpenChange={setRecycleOpen}
-                value={recycleStage}
-                onValueChange={(v) => setRecycleStage(v as StageGateStage)}
-              >
-                <SelectTrigger className="h-8 w-auto gap-1 text-xs px-3 rounded-full border">
-                  <RotateCcw className="h-3 w-3" />
-                  <SelectValue placeholder="Recycle to..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {earlierStages.map((s) => (
-                    <SelectItem key={s} value={s}>
-                      {getStageLabel(s)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {recycleStage && (
-                <Button size="sm" onClick={handleRecycle}>
-                  Confirm Recycle
-                </Button>
-              )}
-            </div>
-          )}
         </>
       )}
 
