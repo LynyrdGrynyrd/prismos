@@ -83,9 +83,9 @@ test.describe('PRISM scoring', () => {
 
     await page.goto(`/pipeline/${id}/prism`);
     await page
-      .getByRole('radiogroup')
+      .getByRole('toolbar', { name: / score$/ })
       .first()
-      .getByRole('radio', { name: 'Score 7 of 10' })
+      .getByRole('button', { name: 'Score 7 of 10' })
       .click();
     await expect(page.getByText('0 of 7 scored')).toBeVisible();
 
@@ -105,10 +105,10 @@ test.describe('PRISM scoring', () => {
     await expect(page.getByText('0 of 7 scored')).toBeVisible();
     const closed = page.getByRole('button', { name: /Weight \d+%/, expanded: false });
     while ((await closed.count()) > 0) await closed.first().click();
-    const groups = page.getByRole('radiogroup', { name: / score$/ });
+    const groups = page.getByRole('toolbar', { name: / score$/ });
     await expect(groups).toHaveCount(20);
     for (const group of await groups.all()) {
-      await group.getByRole('radio', { name: 'Score 6 of 10' }).click();
+      await group.getByRole('button', { name: 'Score 6 of 10' }).click();
     }
     await expect(page.getByText('60.0', { exact: true })).toBeVisible();
     await expect(page.getByText('48.9%', { exact: true })).toBeVisible();

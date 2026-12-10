@@ -65,17 +65,25 @@ describe('PrismScoringForm', () => {
       expect(screen.getByText(sf.name)).toBeInTheDocument();
     }
 
-    // Should have radio groups (ScoreButtonGroup renders role="radiogroup")
-    const radioGroups = screen.getAllByRole('radiogroup');
-    expect(radioGroups.length).toBeGreaterThanOrEqual(firstCriterion.subFactors.length);
+    // One score toolbar per sub-factor
+    expect(screen.getAllByRole('toolbar', { name: / score$/ })).toHaveLength(firstCriterion.subFactors.length);
   });
 
-  it('uses ScoreButtonGroup (radio buttons), NOT sliders', () => {
+  it('shows each sub-factor\'s anchors in sentence case, with no tooltip repeating them (P-10)', async () => {
+    const { container } = render(<PrismScoringForm {...defaultProps} />);
+    const sf = PRISM_CRITERIA[0]!.subFactors[0]!;
+
+    expect(screen.getByText(sf.lowGuidance)).not.toHaveClass('uppercase');
+    expect(screen.getByText(sf.highGuidance)).toHaveClass('text-right');
+    expect(screen.getAllByText(sf.highGuidance)).toHaveLength(1);
+    expect(container.querySelectorAll('[data-state]')).toHaveLength(0);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('uses ScoreButtonGroup (score buttons), NOT sliders', () => {
     render(<PrismScoringForm {...defaultProps} />);
 
-    // Verify radio buttons exist (ScoreButtonGroup)
-    const radios = screen.getAllByRole('radio');
-    expect(radios.length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: /^Score \d+ of 10$/ }).length).toBeGreaterThan(0);
 
     // Verify NO sliders exist
     const sliders = screen.queryAllByRole('slider');
@@ -100,10 +108,10 @@ describe('PrismScoringForm', () => {
       />,
     );
 
-    // Click score 7 on the first sub-factor's radio group
+    // Click score 7 on the first sub-factor's toolbar
     const firstSfLabel = `${PRISM_CRITERIA[0]!.subFactors[0]!.name} score`;
-    const radioGroup = screen.getByRole('radiogroup', { name: firstSfLabel });
-    const button7 = within(radioGroup).getByRole('radio', { name: 'Score 7 of 10' });
+    const toolbar = screen.getByRole('toolbar', { name: firstSfLabel });
+    const button7 = within(toolbar).getByRole('button', { name: 'Score 7 of 10' });
 
     await user.click(button7);
 
@@ -123,14 +131,14 @@ describe('PrismScoringForm', () => {
     const secondSf = secondCriterion.subFactors[0]!;
 
     // Sub-factor should not be visible (collapsed)
-    expect(screen.queryByRole('radiogroup', { name: `${secondSf.name} score` })).not.toBeInTheDocument();
+    expect(screen.queryByRole('toolbar', { name: `${secondSf.name} score` })).not.toBeInTheDocument();
 
     // Click the header to expand
     const header = screen.getByText(secondCriterion.name);
     await user.click(header);
 
     // Now sub-factor should be visible
-    expect(screen.getByRole('radiogroup', { name: `${secondSf.name} score` })).toBeInTheDocument();
+    expect(screen.getByRole('toolbar', { name: `${secondSf.name} score` })).toBeInTheDocument();
   });
 
   it('displays criterion weights as percentages', () => {

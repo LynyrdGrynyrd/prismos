@@ -1,0 +1,102 @@
+import { test, expect, type Page } from '@playwright/test';
+
+/** Keyboard paths through the showcase (Wave 4: P-10, U-01, U-02, U-03). */
+
+type Rgb = [number, number, number];
+
+function rgb(css: string): Rgb {
+  const [r, g, b] = (css.match(/\d+(\.\d+)?/g) ?? []).map(Number);
+  return [r ?? 0, g ?? 0, b ?? 0];
+}
+
+function contrast(a: Rgb, b: Rgb): number {
+  const luminance = (c: Rgb) => {
+    const [r, g, bl] = c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)) as Rgb;
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** Presses Tab until `target` has focus, at most `limit` times. */
+async function tabTo(page: Page, isTarget: () => Promise<boolean>, limit = 25) {
+  for (let i = 0; i < limit; i++) {
+    if (await isTarget()) return;
+    await page.keyboard.press('Tab');
+  }
+  expect(await isTarget()).toBe(true);
+}
+
+test.describe('Keyboard', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('theme', 'light'));
+  });
+
+  test('a sidebar link shows its focus ring on the sidebar in the light theme (U-01)', async ({ page }) => {
+    await page.goto('/dashboard');
+    await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeVisible();
+    const link = page.locator('[data-sidebar="menu-button"]', { hasText: 'Dashboard' });
+    await tabTo(page, () => link.evaluate((el) => el === document.activeElement));
+
+    const ring = await link.evaluate((el) => getComputedStyle(el).boxShadow);
+    const sidebar = await page.locator('[data-sidebar="sidebar"]').evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(ring).not.toBe('none');
+    expect(contrast(rgb(ring), rgb(sidebar))).toBeGreaterThanOrEqual(3);
+  });
+
+  test('sorts the pipeline from the keyboard (U-02)', async ({ page }) => {
+    await page.goto('/pipeline');
+    const rows = page.getByRole('table').getByRole('row');
+    await expect(rows.nth(1)).toBeVisible();
+    const before = await rows.allInnerTexts();
+
+    await page.getByPlaceholder('Search projects...').focus();
+    await tabTo(page, () => page.evaluate(() => document.activeElement?.closest('th') !== null));
+    const header = page.locator('th', { has: page.locator(':focus') });
+    await page.keyboard.press('Enter');
+
+    await expect(header).not.toHaveAttribute('aria-sort', 'none');
+    expect(await rows.allInnerTexts()).not.toEqual(before);
+  });
+
+  test('adds a project from the keyboard and lands on it (U-03)', async ({ page }) => {
+    await page.goto('/pipeline');
+    const open = page.getByRole('button', { name: 'Add Project' });
+    await open.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(open).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await dialog.getByPlaceholder('Project name').fill('Keyboard project');
+    await dialog.getByPlaceholder('Lead name').fill('E2E Lead');
+    await dialog.getByPlaceholder('Sponsor name').fill('E2E Sponsor');
+    await dialog.getByPlaceholder('Project summary and objectives').fill('Added from the keyboard.');
+    await dialog.getByRole('button', { name: 'Add Project' }).focus();
+    await page.keyboard.press('Enter');
+
+    await expect(page).toHaveURL(/\/pipeline\/[0-9a-f-]{36}$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Keyboard project' })).toBeFocused();
+  });
+
+  test('scores with one tab stop per sub-factor and the arrow keys (P-10)', async ({ page }) => {
+    await page.goto('/pipeline/proj-hffr-pa6/prism');
+    const total = page.getByText('Total PRISM Score').locator('..');
+    await expect(total).toContainText('/ 100');
+    const before = await total.innerText();
+
+    await page.getByRole('button', { name: /Weight \d+%/ }).first().click();
+    const groups = page.getByRole('toolbar', { name: / score$/ });
+    await groups.nth(0).locator('[tabindex="0"]').focus();
+    await page.keyboard.press('Tab');
+    await expect(groups.nth(1).locator(':focus')).toHaveCount(1);
+
+    await page.keyboard.press('ArrowRight');
+    await expect(total).toHaveText(before);
+    await page.keyboard.press('Enter');
+    await expect(total).not.toHaveText(before);
+  });
+});

@@ -1,10 +1,10 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { ChevronDown, Info } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { Card, CardContent } from '@/shared/ui/card';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shared/ui/tooltip';
 import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
+import { ScoreAnchors } from '@/shared/components/ScoreAnchors';
 import { cn } from '@/shared/lib/utils';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 import type { CriterionDefinition } from '@/modules/prism/model/prism-criteria';
@@ -213,24 +213,7 @@ function SubFactorInput({
     <div className="space-y-2 rounded-lg border p-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <p className="text-sm font-medium">{name}</p>
-            <TooltipProvider delayDuration={200}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Info className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                </TooltipTrigger>
-                <TooltipContent side="top" className="max-w-xs text-xs">
-                  <p>
-                    <span className="font-semibold">Low (1-3):</span> {lowGuidance}
-                  </p>
-                  <p className="mt-1">
-                    <span className="font-semibold">High (8-10):</span> {highGuidance}
-                  </p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          </div>
+          <p className="text-sm font-medium">{name}</p>
           <p className="text-xs text-muted-foreground">
             Sub-weight: {weight.toFixed(1)}
           </p>
@@ -244,10 +227,7 @@ function SubFactorInput({
         disabled={disabled}
       />
 
-      <div className="flex justify-between text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-        <span>{lowGuidance}</span>
-        <span>{highGuidance}</span>
-      </div>
+      <ScoreAnchors low={lowGuidance} high={highGuidance} />
     </div>
   );
 }
