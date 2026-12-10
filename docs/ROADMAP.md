@@ -1,6 +1,6 @@
 # PrismOS roadmap
 
-Updated 2026-12-09. Nothing below is built yet. Each item's evidence, change and checks are in its spec under `docs/specs/`; this page sets the order. The specs cite files at their paths before the module move (X-01); `docs/architecture/adr-0001-module-map.tsv` maps each to its new path. It replaces the phase plan for v0.1 to v2.0, kept as history in [docs/plans/roadmap-phases-v0.1-v2.0.md](plans/roadmap-phases-v0.1-v2.0.md).
+Updated 2026-12-10. Tier 0 and wave 1 are built and merged; the rest is not built yet. Each item's evidence, change and checks are in its spec under `docs/specs/`; this page sets the order. The specs cite files at their paths before the module move (X-01); `docs/architecture/adr-0001-module-map.tsv` maps each to its new path. It replaces the phase plan for v0.1 to v2.0, kept as history in [docs/plans/roadmap-phases-v0.1-v2.0.md](plans/roadmap-phases-v0.1-v2.0.md).
 
 | Spec | Ids | Items |
 |-|-|-|
@@ -17,15 +17,14 @@ Architecture: [ADR 0001](architecture/adr-0001-modular-monolith.md) and its [mod
 | Tier | Scope | Items |
 |-|-|-|
 | 0 | The module move and what must follow it before feature work. No visible change. | 6 |
-| 1 | The public showcase in localStorage mode: numbers that must be right, data safety, gate decisions that act, the three showpieces (Conditional Go, AI jury, gate monitor), keyboard and layout, and the 7E package. | 50 |
-| 2 | Suite depth: objectives and key results, scorecards, the AI-adoption track, AI audit trail and prompt pack, gate checklists. | 32 |
-| 3 | DB mode made deployable: columns, auth flows, hardening, Docker. | 4 |
+| 1 | The public showcase in localStorage mode: numbers that must be right, data safety, gate decisions that act, the three showpieces (Conditional Go, AI jury, gate monitor), keyboard and layout, and the 7E package. | 47 |
+| 2 and 3 | The backlog, unordered: objectives and key results, scorecards, the AI-adoption track, AI audit trail and prompt pack, gate checklists, chart and UX polish, and DB mode made deployable. | 39 |
 
-Sizes are relative (S, M, L), as each spec gives them. Every item's checks fail before its change and pass after it. A field added in tier 1 or 2 gets its DB column when it lands (X-03); columns for fields that exist today come with X-04.
+The owner cut the roadmap on 2026-12-10: G-07 moved into wave 2; G-16, U-21, U-31 and U-32 moved to the backlog; tiers 2 and 3 became one unordered backlog. Each wave merges through its own pull request, after a code review, before the next starts; a long wave may ship as more than one. Sizes are relative (S, M, L), as each spec gives them. Every item's checks fail before its change and pass after it. A field added in tier 1 or 2 gets its DB column when it lands (X-03); columns for fields that exist today come with X-04.
 
-## Tier 0: foundation
+## Tier 0: foundation (done)
 
-In this order, with no feature work in between.
+Built in this order, with no feature work in between, and merged into `main`.
 
 | Id | Item | Size |
 |-|-|-|
@@ -40,7 +39,9 @@ In this order, with no feature work in between.
 
 Waves run in order; inside a wave, the order shown respects each item's dependencies.
 
-### Wave 1: research, data safety and numbers that must be right
+### Wave 1: research, data safety and numbers that must be right (done)
+
+Merged into `main` with pull request #1, with five fixes from its code review.
 
 | Id | Item | Size |
 |-|-|-|
@@ -67,6 +68,7 @@ Waves run in order; inside a wave, the order shown respects each item's dependen
 |-|-|-|
 | [G-02](specs/gates.md) | Variant-aware stage-to-gate mapping (SM-08, SM-13, SM-15) | M |
 | [G-01](specs/gates.md) | One gate-decision model, with a snapshot at every decision | L |
+| [G-07](specs/gates.md) | Deleting a project cleans its reviews and idea link (SM-07, SM-12) | S |
 | [G-03](specs/gates.md) | Gate decisions act on the project (SM-01) | L |
 | [G-04](specs/gates.md) | Guard stage moves (SM-02, SM-03) | M |
 | [G-05](specs/gates.md) | Mark Complete at launch only, and a restore window that holds (SM-04, SM-09) | S |
@@ -77,7 +79,6 @@ Waves run in order; inside a wave, the order shown respects each item's dependen
 | Id | Item | Size |
 |-|-|-|
 | [G-10](specs/gates.md) | Conditional Go | M |
-| [G-16](specs/gates.md) | One-pager decision boxes once decisions act | M |
 | [P-03](specs/prism-ai.md) | AI jury (CORE): one vote per model, consensus of the agreeing models, team-vs-AI gap | L |
 | [P-07](specs/prism-ai.md) | 65-point gate line and one cut-off in the prompt | S |
 | [G-11](specs/gates.md) | Gate monitor | L |
@@ -96,10 +97,7 @@ Waves run in order; inside a wave, the order shown respects each item's dependen
 | [U-08](specs/ux-showcase.md) | Name the focusable charts | S |
 | [U-10](specs/ux-showcase.md) | Reflow at 320, 375 and 768 px | M |
 | [U-12](specs/ux-showcase.md) | Empty portfolio states say so | M |
-| [U-21](specs/ux-showcase.md) | KPI cards: one card, aligned values, status with an icon | M |
-| [U-31](specs/ux-showcase.md) | Small charts without Recharts | L |
 | [U-26](specs/ux-showcase.md) | Portfolio Map: one name, status you can read, labels that don't collide, clicks that land | M |
-| [U-32](specs/ux-showcase.md) | Monte Carlo: instant tab, one render per run | M |
 
 ### Wave 5: package and deploy (7E)
 
@@ -117,9 +115,9 @@ Waves run in order; inside a wave, the order shown respects each item's dependen
 
 Deploy follows wave 5, with the owner's sign-off.
 
-## Tier 2: suite depth
+## Backlog: tiers 2 and 3
 
-The order inside each group follows the dependencies; S-05 part b lands with S-04.
+Picked from after the public demo ships, in no set order. An item still waits for what it depends on (its spec says what); S-05 part b lands with S-04. X-04 to X-07 make DB mode deployable (tier 3).
 
 ### Strategy
 
@@ -150,11 +148,11 @@ The order inside each group follows the dependencies; S-05 part b lands with S-0
 
 | Id | Item | Size |
 |-|-|-|
-| [G-07](specs/gates.md) | Deleting a project cleans its reviews and idea link (SM-07, SM-12) | S |
 | [G-08](specs/gates.md) | On-time gate rate per gate (SM-14) | S |
 | [G-09](specs/gates.md) | Monte Carlo summary goes stale after a gate move (SM-06) | S |
 | [G-12](specs/gates.md) | Supply and vulnerability gate check (C5) | M |
 | [G-13](specs/gates.md) | Eco-design gate checklist and LCA status (C6) | M |
+| [G-16](specs/gates.md) | One-pager decision boxes once decisions act | M |
 
 ### UX
 
@@ -170,33 +168,31 @@ The order inside each group follows the dependencies; S-05 part b lands with S-0
 | [U-25](specs/ux-showcase.md) | ECV Two-Factor stays in Methodology | S |
 | [U-27](specs/ux-showcase.md) | Portfolio page: bucket labels and the roadmap on phones | S |
 | [U-29](specs/ux-showcase.md) | One brand mark; amber as accent in dark | M |
+| [U-21](specs/ux-showcase.md) | KPI cards: one card, aligned values, status with an icon | M |
+| [U-31](specs/ux-showcase.md) | Small charts without Recharts | L |
+| [U-32](specs/ux-showcase.md) | Monte Carlo: instant tab, one render per run | M |
 
-### Platform
+### Platform and DB mode
 
 | Id | Item | Size |
 |-|-|-|
 | [X-13](specs/platform.md) | Delete unused code after a zero-caller proof | S |
 | [X-15](specs/platform.md) | Hygiene: Vitest config, Node engines, calendar dates | S |
-
-## Tier 3: DB mode
-
-| Id | Item | Size |
-|-|-|-|
 | [X-04](specs/platform.md) | DB mode: columns for the 39 existing fields | L |
 | [X-05](specs/platform.md) | Auth flows: MFA enable, TOTP sign-in, sign-up, invites | L |
 | [X-06](specs/platform.md) | DB-mode hardening: first account, write bodies, redirect, rate limit, auth URL | M |
 | [X-07](specs/platform.md) | A working Docker image, health check and backups | M |
 
-## Wrong numbers the app shows today
+## Wrong numbers the app showed
 
-Found while writing the specs and reproduced on the demo data. Tier 1 fixes each one.
+Found while writing the specs and reproduced on the demo data. Tier 1 fixes each one; wave 1 fixed three.
 
 | What a user sees | Cause | Fixed by |
 |-|-|-|
 | An AI rater changes the project's own PRISM score and Ps: one human at 8 plus one AI at 4 turns 80.0 and 75.1% into 60.0 and 48.9%. | `calculateAllPrism` averages every rater. | P-03 |
-| One scored sub-factor stores a PRISM total of 10.08 and Ps of 11%. | Missing sub-factors count as 0. | P-02 |
-| A project imported from CSV loses its expected revenue: the template's Gate 3 project shows ECV −$2.6M. | Import stores no cash flows, and PV is re-derived from them as 0. | X-09 |
-| The Radical bucket shows a −4% share, and the bucket title reads "Adjacent Is 26 Points Over Target". | Shares are computed from ECV, which can be negative. | S-02 |
+| One scored sub-factor stores a PRISM total of 10.08 and Ps of 11%. | Missing sub-factors count as 0. | P-02 (done) |
+| A project imported from CSV loses its expected revenue: the template's Gate 3 project shows ECV −$2.6M. | Import stores no cash flows, and PV is re-derived from them as 0. | X-09 (done) |
+| The Radical bucket shows a −4% share, and the bucket title reads "Adjacent Is 26 Points Over Target". | Shares are computed from ECV, which can be negative. | S-02 (done) |
 | A gate review recorded in the app never reaches gate health or the ECV series, and the flagship shows "No gate reviews recorded yet". | Two gate-decision models. | G-01 |
 | Recording a Kill leaves the project active at its stage. | A decision is stored but changes nothing. | G-03 |
 

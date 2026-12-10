@@ -82,7 +82,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Effort: M
 
 ### G-07. Deleting a project cleans its reviews and idea link (SM-07, SM-12)
-- Tier: 2
+- Tier: 1 (owner decision 2026-12-10: wave 2, after G-01)
 - Source: SM-07, SM-12.
 - Today: `deletePrismProject` removes the project only (`store/prism-project-slice.ts:146-155`). In localStorage its gate and post-launch reviews stay (DB cascades them, `db/schema.ts:154`, `:195`). The promoting idea keeps `promotedToProjectId`, and its card links to the deleted project (`components/ideas/PrismIdeaCard.tsx:150-152`).
 - Change: `deletePrismProject` (`composition/` orchestration, since ideas sit after projects in the module order) also removes the project's gate and post-launch reviews and clears `promotedToProjectId` on linked ideas (status stays promoted, without the link). Promotion refuses an idea already promoted to a live project (`components/ideas/IdeaReviewDialog.tsx:72`).
@@ -181,7 +181,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Effort: S
 
 ### G-16. One-pager decision boxes once decisions act
-- Tier: 1
+- Tier: 2 (owner decision 2026-12-10: the backlog)
 - Source: PLAN 7C.5 ("the one-pager's decision boxes are for paper"); SM-01 follow-on.
 - Today: the one-pager uses the stored gate (`components/pipeline/GateOnePager.tsx:56`) and shows "ECV (Gate N)" for it (`:65`); decisions are four empty boxes (`:195-205`) and "Conditions" and "Next review" are blank lines (`:207-213`).
 - Change: header and ECV use `reviewGate` (G-02), computed for display with `calculateAllFinancials(financials, reviewGate)`; HFFR's one-pager becomes "Gate 5". When a decision is recorded at the review gate (Kill, Hold, Recycle stay at it), its box is checked with icon and label and the date; otherwise all five boxes, Conditional Go included, stay blank for paper. Conditions list the open conditions (text, owner, due, status). "Next review" shows `nextGateDate`, else a blank line. Supply and eco-design sections from G-12 and G-13. Print stays light.

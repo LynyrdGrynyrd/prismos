@@ -227,7 +227,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Effort: M
 
 ### U-21. KPI cards: one card, aligned values, status with an icon
-- Tier: 1
+- Tier: 2 (owner decision 2026-12-10: the backlog)
 - Source: UI D4 (medium), D5 (low); PLAN Open issues (4d: KPI status by color only).
 - Today: the citation icon sits inline in the label (components/shared/KpiCard.tsx:42-48), so "Total Pipeline Value" wraps and its value drops about 16 px; only Pending Ideas is a link and it is shorter (PortfolioKpiCards.tsx:85-92); status is a colored left border only (KpiCard.tsx:23-29; tones from Phase2KpiCards.tsx:60-115); Kill Rate's tone bands (below 15 or above 60, :60-61), hint (30-50% healthy, :124) and citation note ("20% threshold = PrismOS UX choice", CitationLink.tsx:155-160) disagree; Scenarios has its own card (ScenarioMetrics.tsx:34-62).
 - Change: KpiCard label row is `flex items-start gap-1` with the citation `shrink-0`, the label clamped to two lines with a two-line minimum height so values align; card and link wrapper `h-full`; value `text-3xl xl:text-4xl`; a status icon from the tone beside the value (emerald CheckCircle, amber AlertTriangle, rose XCircle, slate none) with `sr-only` status text; Scenarios uses KpiCard (its delta becomes the hint with a trend icon). Kill Rate: one band drives tone, icon and hint, labeled "PrismOS convention" unless `docs/research/` confirms it as Cooper's published figure.
@@ -337,7 +337,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Effort: S
 
 ### U-31. Small charts without Recharts
-- Tier: 1
+- Tier: 2 (owner decision 2026-12-10: the backlog)
 - Source: PERF-1 (high); owner question 1 (changes the AGENTS.md "Charts" rule).
 - Today: /dashboard is ready at 1473 ms and at 681 ms with its three chart chunks blocked; /scenarios at 1174 ms and 679 ms without its one chart of 4 bars or fewer (performance.md M5, M6); the cost is library evaluation (159-177 ms), a ~300 ms reveal delay behind `dynamic(…, { ssr: false })` (PrismDashboard.tsx:19-41) and a mount that measures every tick label (60.5 ms); the category axes set no `interval` (PrismStageFunnelChart.tsx:116-122, InnovationTypePieChart.tsx:85-91, ScenarioMetrics.tsx:230-237); AGENTS.md "Charts" says "applied in Recharts 3".
 - Change: step 1, whatever the answer: `interval={0}` on those three axes. Step 2, if approved: the scenario bars, the dashboard funnel, the innovation mix, the Portfolio Map and the Monte Carlo histogram (U-32) become plain SVG/HTML inside their components with no `dynamic()`, following OkrCoverage.tsx and NewnessRiskMatrix.tsx; a linear scale, round ticks and a text-width estimate go to `shared/components/charts/` once two charts use them; each keeps ChartFrame (computed title, table, notes), `--viz-*` tokens, direct labels, bars from zero and bubble area tracking value; bars and bubbles become links. Recharts stays for impact, radar, buckets, end markets and fuzzy triangles. AGENTS.md "Charts" gains: "Bar lists, the Portfolio Map and histograms are plain SVG/HTML; other charts use Recharts 3." No new dependency.
@@ -348,7 +348,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Effort: L
 
 ### U-32. Monte Carlo: instant tab, one render per run
-- Tier: 1
+- Tier: 2 (owner decision 2026-12-10: the backlog)
 - Source: PERF-3 (medium), PERF-4 Monte Carlo half (low).
 - Today: MonteCarloTab is a `dynamic()` import (FinancialModelingView.tsx:47-57) whose 4 KiB chunk arrives at 30 ms while the skeleton stays to about 339 ms; the histogram is a second `dynamic()` (MonteCarloTab.tsx:38-43) fetched on the first run (done 580 ms vs 172 ms on the second); every run renders twice: `setRunning(true)`, then a `setTimeout` that simulates and sets the result (:95-112).
 - Change: import MonteCarloTab statically; `handleRun` simulates in the click handler and sets the result once (`running` and the `setTimeout` go; the run takes 22-27 ms); with question 1 approved the 30-bin histogram is SVG inside MonteCarloTab from the bins it already computes and the second `dynamic()` goes, otherwise the Recharts histogram is imported statically.
