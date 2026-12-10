@@ -5,7 +5,8 @@ import { useStore } from '@/composition/store';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import { PipelinePageContent } from '../PipelinePageContent';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => router }));
 
 const PROJECTS = [
   makeProject({ id: 'a', name: 'Alpha', stage: 'development', innovationType: 'incremental' }),
@@ -20,6 +21,8 @@ function rowNames() {
 describe('PipelinePageContent', () => {
   beforeEach(() => {
     useStore.setState({ prismProjects: [] });
+    router.replace.mockReset();
+    window.history.replaceState(null, '', '/pipeline');
   });
 
   it('says an empty portfolio is empty and offers one Add Project button (U-12)', async () => {
@@ -46,6 +49,38 @@ describe('PipelinePageContent', () => {
 
     expect(screen.getByText('No projects match your filters')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(rowNames()).toHaveLength(3);
+  });
+
+  it("drops a chart link's query when Clear filters is pressed", async () => {
+    useStore.setState({ prismProjects: PROJECTS });
+    window.history.replaceState(null, '', '/pipeline?stage=launch');
+    render(<PipelinePageContent initialStage="launch" />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(router.replace).toHaveBeenCalledWith('/pipeline', { scroll: false });
+  });
+
+  it('leaves the URL alone when Clear filters has no query to drop', async () => {
+    useStore.setState({ prismProjects: PROJECTS });
+    render(<PipelinePageContent initialStage="launch" />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('re-seeds the filters from a new link and keeps the Page view', async () => {
+    useStore.setState({ prismProjects: PROJECTS });
+    const { rerender } = render(<PipelinePageContent initialStage="scoping" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Portfolio on a Page view' }));
+
+    rerender(<PipelinePageContent initialStage="development" />);
+    const pageView = screen.getByRole('button', { name: 'Portfolio on a Page view' });
+    expect(pageView).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'Grid view' }));
+    expect(rowNames()).toEqual([expect.stringContaining('Alpha'), expect.stringContaining('Beta')]);
+
+    rerender(<PipelinePageContent />);
     expect(rowNames()).toHaveLength(3);
   });
 });

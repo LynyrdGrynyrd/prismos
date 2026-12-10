@@ -30,6 +30,16 @@ export function PipelinePageContent({
   const [stageFilter, setStageFilter] = useState<string[]>(initialStage ? [initialStage] : []);
   const [innovationTypeFilter, setInnovationTypeFilter] = useState<string[]>(initialType ? [initialType] : []);
   const [statusFilter, setStatusFilter] = useState<string[]>(initialStatuses);
+  // A new link (a chart bar, the sidebar, Clear filters) seeds the filters afresh; the view stays.
+  const seeds = JSON.stringify([initialStage, initialType, initialStatuses]);
+  const [seededFrom, setSeededFrom] = useState(seeds);
+  if (seeds !== seededFrom) {
+    setSeededFrom(seeds);
+    setSearchQuery('');
+    setStageFilter(initialStage ? [initialStage] : []);
+    setInnovationTypeFilter(initialType ? [initialType] : []);
+    setStatusFilter(initialStatuses);
+  }
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'page'>('grid');
   const prismProjects = useStore((s) => s.prismProjects);

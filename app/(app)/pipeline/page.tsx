@@ -22,9 +22,7 @@ export default async function PipelinePage({
     <div className="flex flex-col gap-4">
       <h1 className="text-3xl font-bold tracking-tight">Pipeline</h1>
       <HydrationGate>
-        {/* A new link starts the filters afresh: the key remounts the page when the query changes. */}
         <PipelinePageContent
-          key={JSON.stringify([stage, type, status])}
           {...(initialStage.success && { initialStage: initialStage.data })}
           {...(initialType.success && { initialType: initialType.data })}
           {...(initialStatuses.success && { initialStatuses: initialStatuses.data })}
