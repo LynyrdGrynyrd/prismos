@@ -1,8 +1,9 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import type { PrismProject } from '@/modules/projects/model';
+import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 
 // Polyfill ResizeObserver — required by Radix UI Dialog in jsdom
 global.ResizeObserver = class ResizeObserver {
@@ -18,11 +19,13 @@ global.ResizeObserver = class ResizeObserver {
 const mockAddPostLaunchReview = vi.fn();
 
 let mockProject: PrismProject | undefined;
+let mockGateReviews: GateReviewRecord[] = [];
 
 vi.mock('@/composition/store', () => ({
   useStore: (selector: (s: unknown) => unknown) =>
     selector({
       prismProjects: mockProject ? [mockProject] : [],
+      gateReviews: mockGateReviews,
       addPostLaunchReview: mockAddPostLaunchReview,
     }),
 }));
@@ -55,7 +58,6 @@ const BASE_PROJECT: PrismProject = {
   teamMembers: [],
   stakeholders: [],
   prismEvaluations: [],
-  gateDecisions: [],
   tags: [],
   createdAt: new Date().toISOString(),
   updatedAt: new Date().toISOString(),
@@ -79,6 +81,42 @@ const BASE_PROJECT: PrismProject = {
   },
 };
 
+const GATE_3_GO: GateReviewRecord = {
+  id: 'gr-g3',
+  projectId: 'proj-pl',
+  gateNumber: 3,
+  reviewDate: '2025-09-01',
+  attendees: [],
+  deliverables: [],
+  decision: 'go',
+  rationale: 'Investment Case approved',
+  mustMeet: [],
+  shouldMeet: [],
+  snapshot: {
+    gateNumber: 3,
+    capturedAt: '2025-09-01T12:00:00Z',
+    ecv: 1_500_000,
+    formulaVariant: 'gate-specific',
+    inputs: {
+      payoff: 4_000_000,
+      probabilityCommercialSuccess: 0.6,
+      probabilityValidationSuccess: 0.8,
+      probabilityDevelopmentSuccess: 0.7,
+      probabilityFeasibilitySuccess: 0.8,
+      commercializationCost: 300,
+      validationCost: 200,
+      devCost: 500,
+      feasibilityCost: 100,
+    },
+    ps: null,
+    prismScore: null,
+    pi: null,
+    resourcesRemaining: null,
+  },
+  createdAt: '2025-09-01T12:00:00Z',
+  updatedAt: '2025-09-01T12:00:00Z',
+};
+
 function renderForm(open = true) {
   return render(
     <PostLaunchReviewForm
@@ -97,6 +135,7 @@ describe('PostLaunchReviewForm', () => {
   beforeEach(() => {
     mockAddPostLaunchReview.mockReset();
     mockProject = { ...BASE_PROJECT };
+    mockGateReviews = [];
   });
 
   it('renders side-by-side projected and actual revenue inputs', () => {
@@ -149,6 +188,9 @@ describe('PostLaunchReviewForm', () => {
     const reviewerInput = screen.getByLabelText(/Reviewer Name/);
     await user.clear(reviewerInput);
     await user.type(reviewerInput, 'Jane Reviewer');
+    await user.click(screen.getByRole('radio', { name: 'Final' }));
+    await user.click(within(screen.getByRole('radiogroup', { name: /met financial objectives/i })).getByRole('radio', { name: 'Yes' }));
+    await user.type(screen.getByLabelText('Actual', { selector: '#actualLaunchDate' }), '2026-02-03');
 
     await user.click(screen.getByRole('button', { name: /submit review/i }));
 
@@ -159,10 +201,77 @@ describe('PostLaunchReviewForm', () => {
     expect(mockAddPostLaunchReview).toHaveBeenCalledWith(
       expect.objectContaining({
         projectId: 'proj-pl',
+        reviewType: 'final',
         reviewedBy: 'Jane Reviewer',
         metFinancialObjectives: true,
+        actualLaunchDate: '2026-02-03',
       }),
     );
+  });
+
+  it('chooses no review type and no Met answer, and will not submit until both are chosen', async () => {
+    const user = userEvent.setup();
+    const { baseElement } = renderForm();
+    await user.type(screen.getByLabelText(/Reviewer Name/), 'Jane Reviewer');
+
+    for (const radio of screen.getAllByRole('radio')) expect(radio).not.toBeChecked();
+    await user.click(screen.getByRole('button', { name: /submit review/i }));
+
+    expect(await screen.findByText('Choose a review type')).toBeInTheDocument();
+    expect(screen.getByText('Choose yes or no')).toBeInTheDocument();
+    expect(mockAddPostLaunchReview).not.toHaveBeenCalled();
+    expect(await axe(baseElement)).toHaveNoViolations();
+  });
+
+  it('starts the gate-approved ECV at the Gate 3 Go, not today\'s ECV', async () => {
+    mockGateReviews = [GATE_3_GO];
+    const user = userEvent.setup();
+    renderForm();
+
+    expect(screen.getByLabelText(/Gate-Approved ECV/)).toHaveValue(1_500_000);
+    await user.type(screen.getByLabelText(/Reviewer Name/), 'Jane Reviewer');
+    await user.click(screen.getByRole('radio', { name: 'Initial' }));
+    await user.click(within(screen.getByRole('radiogroup', { name: /met financial objectives/i })).getByRole('radio', { name: 'No' }));
+    await user.click(screen.getByRole('button', { name: /submit review/i }));
+
+    await waitFor(() => expect(mockAddPostLaunchReview).toHaveBeenCalledOnce());
+    expect(mockAddPostLaunchReview).toHaveBeenCalledWith(
+      expect.objectContaining({ reviewType: 'initial', metFinancialObjectives: false, gateApprovedEcv: 1_500_000, gateApprovedAt: 3 }),
+    );
+  });
+
+  it('leaves the gate-approved ECV empty without a Go', () => {
+    renderForm();
+    expect(screen.getByLabelText(/Gate-Approved ECV/)).toHaveValue(null);
+  });
+
+  it('starts a new review when opened again after a submit', async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderForm();
+    await user.type(screen.getByLabelText(/Reviewer Name/), 'Jane Reviewer');
+    await user.click(screen.getByRole('radio', { name: 'Initial' }));
+    await user.click(within(screen.getByRole('radiogroup', { name: /met financial objectives/i })).getByRole('radio', { name: 'Yes' }));
+    await user.click(screen.getByRole('button', { name: /submit review/i }));
+    await waitFor(() => expect(mockAddPostLaunchReview).toHaveBeenCalledOnce());
+
+    rerender(<PostLaunchReviewForm projectId="proj-pl" open={false} onOpenChange={vi.fn()} />);
+    rerender(<PostLaunchReviewForm projectId="proj-pl" open onOpenChange={vi.fn()} />);
+
+    expect(screen.getByRole('button', { name: /submit review/i })).toBeEnabled();
+    expect(screen.getByRole('radio', { name: 'Initial' })).not.toBeChecked();
+  });
+
+  it('records one review when Submit is clicked twice', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.type(screen.getByLabelText(/Reviewer Name/), 'Jane Reviewer');
+    await user.click(screen.getByRole('radio', { name: 'Initial' }));
+    await user.click(within(screen.getByRole('radiogroup', { name: /met financial objectives/i })).getByRole('radio', { name: 'Yes' }));
+
+    await user.dblClick(screen.getByRole('button', { name: /submit review/i }));
+
+    await waitFor(() => expect(mockAddPostLaunchReview).toHaveBeenCalled());
+    expect(mockAddPostLaunchReview).toHaveBeenCalledOnce();
   });
 
   it('does not submit when reviewedBy is empty', async () => {

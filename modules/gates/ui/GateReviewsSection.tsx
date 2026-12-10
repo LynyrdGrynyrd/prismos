@@ -12,6 +12,7 @@ import {
   DialogTrigger,
 } from '@/shared/ui/dialog';
 import { useStore } from '@/composition/store';
+import { reviewGate } from '@/modules/gates/model/decision-outcome';
 import { getCanvasCompletionStatus } from '@/modules/prism/ui/canvas-validation';
 import { GateReviewHistory } from './GateReviewHistory';
 import { GateReviewForm } from './GateReviewForm';
@@ -19,13 +20,17 @@ import { GateReviewForm } from './GateReviewForm';
 export function GateReviewsSection({
   projectId,
   gateNumber,
+  disabled = false,
 }: {
   projectId: string;
   gateNumber: number;
+  /** While the project form is in edit mode: its save would overwrite a decision's effect. */
+  disabled?: boolean;
 }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const project = useStore((s) => s.prismProjects.find((p) => p.id === projectId));
-  const canvasStatus = project ? getCanvasCompletionStatus(project, gateNumber) : null;
+  const gate = project ? reviewGate(project) : null;
+  const canvasStatus = project ? getCanvasCompletionStatus(project, gate ?? gateNumber) : null;
   const showCanvasIncompleteBadge =
     canvasStatus?.scope === 'commercial-full' && !canvasStatus.complete;
   const showCanvasCompleteBadge =
@@ -59,24 +64,22 @@ export function GateReviewsSection({
             </Badge>
           )}
         </div>
-        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogTrigger asChild>
-            <Button size="sm" variant="outline">
-              <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
-              New Review
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-            <DialogHeader>
-              <DialogTitle>Gate {gateNumber} Review</DialogTitle>
-            </DialogHeader>
-            <GateReviewForm
-              projectId={projectId}
-              gateNumber={gateNumber}
-              onClose={() => setDialogOpen(false)}
-            />
-          </DialogContent>
-        </Dialog>
+        {gate !== null && (
+          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+            <DialogTrigger asChild>
+              <Button size="sm" variant="outline" disabled={disabled}>
+                <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
+                New Review
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+              <DialogHeader>
+                <DialogTitle>Gate {gate} Review</DialogTitle>
+              </DialogHeader>
+              <GateReviewForm projectId={projectId} gateNumber={gate} onClose={() => setDialogOpen(false)} />
+            </DialogContent>
+          </Dialog>
+        )}
       </div>
       <GateReviewHistory projectId={projectId} />
     </div>

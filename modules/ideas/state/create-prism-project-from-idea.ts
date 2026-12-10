@@ -41,7 +41,6 @@ export function createPrismProjectFromIdea({
     teamMembers: [],
     stakeholders: [],
     prismEvaluations: [],
-    gateDecisions: [],
     tags: tags ?? [],
     financials: {
       devCost: 0,

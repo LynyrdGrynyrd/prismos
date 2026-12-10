@@ -11,7 +11,6 @@
 
 import { z } from '@/shared/lib/zod';
 import { PrismEvaluationModelSchema } from './prism-evaluation';
-import { GateDecisionModelSchema } from './gate-decision';
 import { ProjectFinancialsSchema } from '@/modules/financials/model';
 
 // ---------------------------------------------------------------------------
@@ -294,13 +293,10 @@ export const PrismProjectSchema = z.object({
   /** PRISM evaluation sessions for this project. */
   prismEvaluations: z.array(PrismEvaluationModelSchema),
   financials: ProjectFinancialsSchema,
-  gateDecisions: z.array(GateDecisionModelSchema),
   /** Free-form tags for filtering. */
   tags: z.array(z.string()),
   createdAt: z.string(), // ISO 8601
   updatedAt: z.string(),
-  /** ISO 8601 timestamp when project was archived. Only set when status === 'killed' or 'completed'. */
-  archivedAt: z.string().exactOptional(),
   /** ISO 8601 timestamp when project was killed. Only set when status === 'killed'. */
   killedAt: z.string().exactOptional(),
   /** ISO 8601 timestamp when project was completed. Only set when status === 'completed'. */
@@ -337,8 +333,19 @@ export const PrismProjectSchema = z.object({
 
 export type PrismProject = z.output<typeof PrismProjectSchema>;
 
+/**
+ * A project as the data boundary reads it (localStorage load, JSON import). Before G-05 some
+ * records kept their kill date only in `archivedAt`: a killed project with no `killedAt` takes
+ * it from there, and `archivedAt` is dropped.
+ */
+export const StoredPrismProjectSchema = PrismProjectSchema.extend({ archivedAt: z.string().exactOptional() }).transform(
+  ({ archivedAt, ...project }): PrismProject =>
+    project.status === 'killed' && project.killedAt === undefined && archivedAt !== undefined
+      ? { ...project, killedAt: archivedAt }
+      : project,
+);
+
 export type PrismProjectInput = z.infer<typeof PrismProjectSchema>;
 
-// Re-export evaluation and gate model types for convenience
+// Re-export evaluation types for convenience
 export type { PrismEvaluationModel } from './prism-evaluation';
-export type { GateDecisionModel } from './gate-decision';

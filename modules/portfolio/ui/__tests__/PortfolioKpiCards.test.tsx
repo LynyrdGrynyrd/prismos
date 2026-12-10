@@ -11,7 +11,6 @@ const projects = [
     innovationType: 'incremental',
     financials: { ecv: 500000, resourcesRemaining: 100000, resourcesRemainingUnit: 'dollars' },
     prismEvaluations: [{ calculations: { ps: 72, totalScore: 75 } }],
-    gateDecisions: [],
   },
   {
     id: '2',
@@ -21,7 +20,6 @@ const projects = [
     innovationType: 'transformational',
     financials: { ecv: 100000, resourcesRemaining: 200000, resourcesRemainingUnit: 'dollars' },
     prismEvaluations: [{ calculations: { ps: 30, totalScore: 45 } }],
-    gateDecisions: [],
   },
 ];
 

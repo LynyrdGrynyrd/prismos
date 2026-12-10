@@ -5,7 +5,7 @@ import { DEMO_SETS } from '../demo-sets';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model/ps-model';
 import { calculateAllFinancials } from '@/modules/financials/model/financial-calculator';
 import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
-import { getGateForStage } from '@/modules/projects/model/stage-gate-linker';
+import { openingGate } from '@/modules/projects/model/stage-gate-map';
 import { calculateBucketAllocation, calculatePortfolioBalance } from '@/modules/strategy/model';
 import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';
 import { PortfolioSchema } from '@/modules/portfolio/model/prism-portfolio';
@@ -83,8 +83,20 @@ describe('specialty-materials demo', () => {
     }
   });
 
-  it('puts each project at the gate its stage implies', () => {
-    for (const project of projects) expect(project.gateNumber, project.id).toBe(getGateForStage(project.stage));
+  /** Stored before the per-variant map (G-02); the owner kept stored demo gates as they are. */
+  const GATES_BEFORE_THE_MAP = new Set([
+    'proj-bio-tpe',
+    'proj-long-glass-pp',
+    'proj-strain-pigment',
+    'proj-low-voc-interior',
+    'proj-thermal-shield',
+  ]);
+
+  it('puts each project at the gate that opens its stage in its variant', () => {
+    for (const project of projects) {
+      if (GATES_BEFORE_THE_MAP.has(project.id)) continue;
+      expect(project.gateNumber, project.id).toBe(openingGate(project.processVariant, project.stage));
+    }
   });
 
   it('covers every stage, status and innovation type the charts show', () => {

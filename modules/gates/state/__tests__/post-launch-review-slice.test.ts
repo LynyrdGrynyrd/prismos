@@ -28,6 +28,7 @@ const BASE_PROJECT = { ...DEMO_PROJECT, postLaunchReviewComplete: false };
 const EXISTING_REVIEW: PostLaunchReview = {
   id: 'plr-existing',
   projectId: BASE_PROJECT.id,
+  reviewType: 'initial',
   metFinancialObjectives: true,
   reviewedBy: 'Reviewer',
   reviewedAt: '2026-04-10T00:00:00.000Z',
@@ -131,6 +132,7 @@ describe('post-launch-review-slice', () => {
 
     useStore.getState().addPostLaunchReview({
       projectId: BASE_PROJECT.id,
+      reviewType: 'initial',
       metFinancialObjectives: true,
       reviewedBy: 'Jane Reviewer',
       reviewedAt: '2026-04-11T00:00:00.000Z',
@@ -153,6 +155,49 @@ describe('post-launch-review-slice', () => {
       postLaunchReviewComplete: true,
       hitRateMet: true,
     });
+  });
+
+  it('writes the launch date to the project; an Initial review leaves it open (G-06)', async () => {
+    const { dal, spies } = makeMockDal();
+    setDAL(dal);
+    const project = { ...BASE_PROJECT, stage: 'post-launch' as const, status: 'active' as const };
+    useStore.setState({ prismProjects: [project] });
+
+    useStore.getState().addPostLaunchReview({
+      projectId: project.id,
+      reviewType: 'initial',
+      metFinancialObjectives: false,
+      actualLaunchDate: '2026-02-03',
+      reviewedBy: 'Jane Reviewer',
+      reviewedAt: '2026-08-01',
+    });
+
+    await waitFor(() => expect(spies.projectsUpdate).toHaveBeenCalledTimes(1));
+    const saved = useStore.getState().prismProjects[0]!;
+    expect(saved).toMatchObject({ actualLaunchDate: '2026-02-03', status: 'active', hitRateMet: false });
+    expect(saved).not.toHaveProperty('completedAt');
+    expect(spies.projectsUpdate).toHaveBeenCalledWith(project.id, expect.objectContaining({ actualLaunchDate: '2026-02-03' }));
+  });
+
+  it('completes the project on a Final review, and records when (G-06)', async () => {
+    const { dal, spies } = makeMockDal();
+    setDAL(dal);
+    const project = { ...BASE_PROJECT, stage: 'post-launch' as const, status: 'active' as const };
+    useStore.setState({ prismProjects: [project] });
+
+    useStore.getState().addPostLaunchReview({
+      projectId: project.id,
+      reviewType: 'final',
+      metFinancialObjectives: true,
+      reviewedBy: 'Jane Reviewer',
+      reviewedAt: '2027-02-01',
+    });
+
+    await waitFor(() => expect(spies.projectsUpdate).toHaveBeenCalledTimes(1));
+    const saved = useStore.getState().prismProjects[0]!;
+    expect(saved.status).toBe('completed');
+    expect(saved.completedAt).toEqual(expect.any(String));
+    expect(useStore.getState().postLaunchReviews[0]).toMatchObject({ reviewType: 'final' });
   });
 
   it('persists parent prism project hit-rate changes when updating a review in DB mode', async () => {
@@ -184,6 +229,25 @@ describe('post-launch-review-slice', () => {
       postLaunchReviewComplete: true,
       hitRateMet: false,
     });
+  });
+
+  it('reopens the project when its last Final review is deleted (G-06)', async () => {
+    const { dal, spies } = makeMockDal();
+    setDAL(dal);
+    const final: PostLaunchReview = { ...EXISTING_REVIEW, id: 'plr-final', reviewType: 'final' };
+    useStore.setState({
+      prismProjects: [
+        { ...BASE_PROJECT, stage: 'post-launch', status: 'completed', completedAt: '2027-02-01T00:00:00.000Z', postLaunchReviewComplete: true },
+      ],
+      postLaunchReviews: [{ ...EXISTING_REVIEW }, final],
+    });
+
+    useStore.getState().deletePostLaunchReview(final.id);
+
+    await waitFor(() => expect(spies.projectsUpdate).toHaveBeenCalledTimes(1));
+    const saved = useStore.getState().prismProjects[0]!;
+    expect(saved).toMatchObject({ status: 'active', postLaunchReviewComplete: true });
+    expect(saved).not.toHaveProperty('completedAt');
   });
 
   it('persists parent prism project flag resets when deleting the last review in DB mode', async () => {

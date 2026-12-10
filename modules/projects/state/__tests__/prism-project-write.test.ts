@@ -1,10 +1,13 @@
+import { produce } from 'immer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AppStore } from '@/composition/store/index';
 import type { DataAccessLayer } from '@/composition/data/dal';
 import { localStorageDAL } from '@/composition/data/dal-client';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
 import { useStore } from '@/composition/store/index';
 import {
+  editProject,
   flushQueuedPrismProjectWrites,
   persistPrismProjectUpdate,
   resetPrismProjectWriteQueueForTests,
@@ -58,7 +61,6 @@ function makeProject(id: string, name = `Project ${id}`): PrismProject {
     stakeholders: [],
     prismEvaluations: [],
     financials: ZERO_FINANCIALS,
-    gateDecisions: [],
     tags: [],
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
@@ -108,11 +110,11 @@ describe('prism-project-write', () => {
     useStore.setState({ prismProjects: [makeProject('proj-1')] });
 
     updateProject(useStore.setState, 'proj-1', (project) => {
-      project.stage = 'testing';
+      project.name = 'Renamed';
     });
 
     const edited = useStore.getState().prismProjects[0]!;
-    expect(edited).toMatchObject({ stage: 'testing', gateNumber: 4 });
+    expect(edited).toMatchObject({ name: 'Renamed' });
     expect(edited.updatedAt).not.toBe('2026-01-01T00:00:00.000Z');
     expect(localStorage.setItem).not.toHaveBeenCalled();
 
@@ -120,8 +122,51 @@ describe('prism-project-write', () => {
     await Promise.resolve();
 
     expect(JSON.parse(localStorage._store['prismos-prism-projects'])).toMatchObject([
-      { id: 'proj-1', stage: 'testing', gateNumber: 4, updatedAt: edited.updatedAt },
+      { id: 'proj-1', name: 'Renamed', updatedAt: edited.updatedAt },
     ]);
+  });
+
+  it('refuses a stage move across a gate that no gate decision made', () => {
+    setDAL(localStorageDAL);
+    const project = makeProject('proj-1');
+    useStore.setState({ prismProjects: [project] });
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    updateProject(useStore.setState, 'proj-1', (draft) => {
+      draft.stage = 'launch';
+      draft.name = 'Renamed';
+    });
+    vi.runAllTimers();
+
+    expect(useStore.getState().prismProjects[0]).toBe(project);
+    expect(localStorage.setItem).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('development to launch'));
+  });
+
+  it('lets a gate decision move the stage across a gate, at the gate it sets', () => {
+    useStore.setState({ prismProjects: [makeProject('proj-1')] });
+
+    useStore.setState(
+      produce((state: AppStore) => {
+        editProject(state, 'proj-1', (draft) => { draft.stage = 'testing'; draft.gateNumber = 4; }, { viaGateDecision: true });
+      }),
+    );
+
+    expect(useStore.getState().prismProjects[0]).toMatchObject({ stage: 'testing', gateNumber: 4 });
+  });
+
+  it('refuses a process variant that has no stage for the project', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    useStore.setState({ prismProjects: [{ ...makeProject('proj-1'), stage: 'testing', gateNumber: 4 }] });
+
+    useStore.setState(
+      produce((state: AppStore) => {
+        editProject(state, 'proj-1', (draft) => { draft.processVariant = 'td'; });
+      }),
+    );
+
+    expect(useStore.getState().prismProjects[0]).toMatchObject({ processVariant: 'full', stage: 'testing' });
+    expect(error).toHaveBeenCalled();
   });
 
   it('neither stamps nor saves an edit that changes nothing', () => {

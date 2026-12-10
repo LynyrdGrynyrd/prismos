@@ -10,9 +10,13 @@ import { Label } from '@/shared/ui/label';
 import { Textarea } from '@/shared/ui/textarea';
 import { Input } from '@/shared/ui/input';
 import { Checkbox } from '@/shared/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
 import { useStore } from '@/composition/store';
+import { recycleStages } from '@/modules/gates/model/decision-outcome';
 import { DEFAULT_GATE_DELIVERABLES } from '@/modules/gates/model/gate-review';
 import type { GateReviewDecision, GateDeliverable, GateReviewAttendee } from '@/modules/gates/model/gate-review';
+import { gatesFor, getStageLabel } from '@/modules/projects/model';
+import type { StageGateStage } from '@/modules/projects/model';
 import { FIELD_LABELS, getCanvasCompletionStatus } from '@/modules/prism/ui/canvas-validation';
 import { GATE_REVIEW_DECISION_META, GATE_REVIEW_DECISION_ORDER } from './gate-review-meta';
 
@@ -27,6 +31,8 @@ interface FormValues {
   decision: GateReviewDecision;
   rationale: string;
   minutesSummary: string;
+  nextGateDate: string;
+  returnStage: StageGateStage;
 }
 
 function todayIso(): string {
@@ -45,7 +51,7 @@ function buildInitialDeliverables(gateNumber: number): GateDeliverable[] {
 }
 
 export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
-  const addGateReview = useStore((s) => s.addGateReview);
+  const recordGateDecision = useStore((s) => s.recordGateDecision);
   const project = useStore((s) => s.prismProjects.find((p) => p.id === projectId));
 
   const gate = Math.max(1, Math.min(5, gateNumber)) as 1 | 2 | 3 | 4 | 5;
@@ -68,17 +74,22 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
     register,
     control,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitSuccessful },
   } = useForm<FormValues>({
+    // No decision is preselected: the reviewer picks one.
     defaultValues: {
       reviewDate: todayIso(),
-      decision: 'go',
       rationale: '',
       minutesSummary: '',
+      nextGateDate: '',
+      ...(project ? { returnStage: project.stage } : {}),
     },
   });
 
   const selectedDecision = useWatch({ control, name: 'decision' });
+  // A Go agrees the date of the next gate, when the process has one.
+  const asksNextGateDate =
+    selectedDecision === 'go' && !!project && gatesFor(project.processVariant).some((g) => g > gate);
 
   const toggleDeliverable = (id: string) => {
     setDeliverables((prev) =>
@@ -124,17 +135,33 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
   };
 
   const onSubmit = handleSubmit((values) => {
-    addGateReview({
+    const review = recordGateDecision({
       projectId,
-      gateNumber: gate,
       reviewDate: values.reviewDate,
       attendees,
       deliverables,
+      mustMeet: [],
+      shouldMeet: [],
       decision: values.decision,
       rationale: values.rationale,
       ...(values.minutesSummary ? { minutesSummary: values.minutesSummary } : {}),
+      ...(asksNextGateDate ? { nextGateDate: values.nextGateDate } : {}),
+      ...(values.decision === 'recycle' ? { returnStage: values.returnStage } : {}),
     });
-    toast.success(`Gate ${gate} review recorded — decision: ${values.decision.toUpperCase()}`);
+    if (!review?.after) {
+      toast.error('This project takes no gate review now.');
+    } else {
+      const { status, stage } = review.after;
+      const effect =
+        status === 'killed'
+          ? 'Project killed.'
+          : status === 'on-hold'
+            ? 'Project on hold.'
+            : status === 'completed'
+              ? 'Project complete.'
+              : `${values.decision === 'recycle' ? 'Back to' : 'Now in'} ${getStageLabel(stage)}.`;
+      toast.success(`Gate ${review.gateNumber}: ${GATE_REVIEW_DECISION_META[values.decision].label}. ${effect}`);
+    }
     onClose?.();
   });
 
@@ -175,11 +202,11 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">Decision</legend>
         {/* Above the buttons: as the last child it would leave a space-y gap below the group. */}
-        <p className="sr-only">Selected: {selectedDecision}</p>
+        {selectedDecision && <p className="sr-only">Selected: {selectedDecision}</p>}
         <Controller
           name="decision"
           control={control}
-          rules={{ required: true }}
+          rules={{ required: 'Choose a decision' }}
           render={({ field }) => (
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Gate decision">
               {GATE_REVIEW_DECISION_ORDER.map((value) => {
@@ -206,7 +233,55 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
             </div>
           )}
         />
+        {errors.decision && (
+          <p className="text-xs text-red-600" role="alert">
+            {errors.decision.message}
+          </p>
+        )}
       </fieldset>
+
+      {asksNextGateDate && (
+        <div className="space-y-1.5">
+          <Label htmlFor="next-gate-date">Next gate date</Label>
+          <Input
+            id="next-gate-date"
+            type="date"
+            className="w-44"
+            {...register('nextGateDate', {
+              validate: (value, { decision }) => decision !== 'go' || value !== '' || 'Next gate date is required',
+            })}
+          />
+          {errors.nextGateDate && (
+            <p className="text-xs text-red-600" role="alert">
+              {errors.nextGateDate.message}
+            </p>
+          )}
+        </div>
+      )}
+
+      {selectedDecision === 'recycle' && project && (
+        <div className="space-y-1.5">
+          <Label htmlFor="return-stage">Return to stage</Label>
+          <Controller
+            name="returnStage"
+            control={control}
+            render={({ field }) => (
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger id="return-stage" className="w-56">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {recycleStages(project).map((stage) => (
+                    <SelectItem key={stage} value={stage}>
+                      {getStageLabel(stage)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
+        </div>
+      )}
 
       {/* 3. Rationale */}
       <div className="space-y-1.5">
@@ -391,7 +466,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
             Cancel
           </Button>
         )}
-        <Button type="submit" className="bg-navy-800 text-white hover:bg-navy-800/90">
+        <Button type="submit" disabled={isSubmitSuccessful} className="bg-navy-800 text-white hover:bg-navy-800/90">
           <CheckSquare className="mr-2 h-4 w-4" aria-hidden="true" />
           Record Review
         </Button>

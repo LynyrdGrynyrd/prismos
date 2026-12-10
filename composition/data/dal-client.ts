@@ -9,17 +9,22 @@
  */
 
 import type { PrismProject } from '@/modules/projects/model/prism-project';
-import { PrismProjectSchema } from '@/modules/projects/model/prism-project';
+import { StoredPrismProjectSchema } from '@/modules/projects/model/prism-project';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';
 import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
 import { PortfolioSchema, PortfolioSettingsSchema } from '@/modules/portfolio/model/prism-portfolio';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 import { GateReviewRecordSchema } from '@/modules/gates/model/gate-review';
+import {
+  LegacyProjectDecisionsSchema,
+  reviewsFromLegacyProjects,
+  type LegacyProjectDecisions,
+} from '@/modules/gates/model/legacy-gate-decision';
 import type { Scenario } from '@/modules/scenarios/model/scenario';
 import { ScenarioSchema } from '@/modules/scenarios/model/scenario';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
-import { PostLaunchReviewSchema } from '@/modules/gates/model/post-launch-review';
+import { StoredPostLaunchReviewSchema, withReviewType } from '@/modules/gates/model/post-launch-review';
 import type { DataAccessLayer } from './dal';
 import { ReplaceAllSnapshotSchema, type ReplaceAllSnapshot } from './replace-all-snapshot';
 
@@ -193,25 +198,110 @@ function writeObject<T>(key: string, value: T): void {
 }
 
 // ---------------------------------------------------------------------------
+// Legacy gate decisions (G-01)
+// ---------------------------------------------------------------------------
+
+/**
+ * A project saved before G-01 carries its gate decisions in `gateDecisions`. Before projects or
+ * gate reviews are read, those decisions become gate reviews and the key is dropped, so a project
+ * write (which keeps only schema keys) cannot lose them. Review ids are derived from the decision,
+ * so a review already stored is not added twice. Decisions that cannot be read, or reviews that
+ * cannot be written yet, block the projects key like any unreadable data.
+ */
+export function upgradeLegacyGateDecisions(): void {
+  if (typeof window === 'undefined' || failures.has(PROJECTS_KEY)) return;
+  const raw = readRaw(PROJECTS_KEY);
+  if (!raw?.includes('"gateDecisions"')) return;
+  let items: unknown;
+  try {
+    items = JSON.parse(raw);
+  } catch {
+    return; // readArray records the unreadable key.
+  }
+  if (!Array.isArray(items)) return;
+  const carriesDecisions = (item: unknown): item is Record<string, unknown> =>
+    typeof item === 'object' && item !== null && 'gateDecisions' in item;
+
+  const legacy: LegacyProjectDecisions[] = [];
+  for (const item of items) {
+    if (!carriesDecisions(item)) continue;
+    const parsed = LegacyProjectDecisionsSchema.safeParse(item);
+    if (!parsed.success) {
+      console.warn(`[dal-client] Gate decisions in "${PROJECTS_KEY}" could not be read.`, parsed.error.issues);
+      recordFailure(PROJECTS_KEY, raw, readArray(PROJECTS_KEY, StoredPrismProjectSchema));
+      return;
+    }
+    legacy.push(parsed.data);
+  }
+  if (legacy.length === 0) return;
+
+  const reviews = readArray(GATE_REVIEWS_KEY, GateReviewRecordSchema);
+  if (failures.has(GATE_REVIEWS_KEY)) {
+    recordFailure(PROJECTS_KEY, raw, readArray(PROJECTS_KEY, StoredPrismProjectSchema));
+    return;
+  }
+  writeArray(GATE_REVIEWS_KEY, [...reviews, ...reviewsFromLegacyProjects(legacy, reviews)]);
+  writeArray(
+    PROJECTS_KEY,
+    items.map((item: unknown) => {
+      if (!carriesDecisions(item)) return item;
+      const { gateDecisions: _moved, ...project } = item;
+      return project;
+    }),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Legacy post-launch reviews (G-06)
+// ---------------------------------------------------------------------------
+
+/**
+ * A post-launch review saved before G-06 has no `reviewType`; `withReviewType` reads it from the
+ * project's status. The first read stores the answer, so reopening the project later does not
+ * change it. Without every project the answer is a guess, so the key is then kept from being
+ * saved over, like any unreadable data.
+ */
+function readPostLaunchReviews(): ZodPostLaunchReview[] {
+  const stored = readArray(POST_LAUNCH_REVIEWS_KEY, StoredPostLaunchReviewSchema);
+  const legacy = stored.some((review) => review.reviewType === undefined);
+  const completed = new Set(legacy ? readProjects().filter((p) => p.status === 'completed').map((p) => p.id) : []);
+  const reviews = stored.map((review) => withReviewType(review, completed));
+  if (!legacy || failures.has(POST_LAUNCH_REVIEWS_KEY)) return reviews;
+  if (failures.has(PROJECTS_KEY)) recordFailure(POST_LAUNCH_REVIEWS_KEY, readRaw(POST_LAUNCH_REVIEWS_KEY) ?? '', reviews);
+  else writeArray(POST_LAUNCH_REVIEWS_KEY, reviews);
+  return reviews;
+}
+
+function readProjects(): ZodProject[] {
+  upgradeLegacyGateDecisions();
+  return readArray(PROJECTS_KEY, StoredPrismProjectSchema);
+}
+
+function readGateReviews(): ZodGateReview[] {
+  upgradeLegacyGateDecisions();
+  return readArray(GATE_REVIEWS_KEY, GateReviewRecordSchema);
+}
+
+// ---------------------------------------------------------------------------
 // Projects
 // ---------------------------------------------------------------------------
 
 export const projectsDAL = {
   list(): ZodProject[] {
-    return readArray(PROJECTS_KEY, PrismProjectSchema);
+    return readProjects();
   },
 
   get(id: string): ZodProject | null {
-    return readArray(PROJECTS_KEY, PrismProjectSchema).find((project) => project.id === id) ?? null;
+    return readProjects().find((project) => project.id === id) ?? null;
   },
 
   create(item: ZodProject): void {
-    const existing = readArray(PROJECTS_KEY, PrismProjectSchema);
+    const existing = readProjects();
     writeArray(PROJECTS_KEY, [...existing, item]);
   },
 
   update(id: string, record: ZodProject): void {
-    const existing = readArray(PROJECTS_KEY, PrismProjectSchema);
+    const existing = readProjects();
     writeArray(
       PROJECTS_KEY,
       existing.map(p => (p.id === id ? record : p)),
@@ -221,9 +311,9 @@ export const projectsDAL = {
   /** Also deletes what the DB cascades (db/schema.ts): gate reviews, post-launch reviews and scenario links. */
   delete(id: string): void {
     // Read all four first, so a key that cannot be read stops the delete before anything is written.
-    const projects = readArray(PROJECTS_KEY, PrismProjectSchema);
-    const gateReviews = readArray(GATE_REVIEWS_KEY, GateReviewRecordSchema);
-    const postLaunchReviews = readArray(POST_LAUNCH_REVIEWS_KEY, PostLaunchReviewSchema);
+    const projects = readProjects();
+    const gateReviews = readGateReviews();
+    const postLaunchReviews = readPostLaunchReviews();
     const scenarios = readArray(SCENARIOS_KEY, ScenarioSchema);
     assertWritable(PROJECTS_KEY, GATE_REVIEWS_KEY, POST_LAUNCH_REVIEWS_KEY, SCENARIOS_KEY);
     writeArray(PROJECTS_KEY, projects.filter(p => p.id !== id));
@@ -239,7 +329,7 @@ export const projectsDAL = {
   },
 
   bulkCreate(items: ZodProject[]): void {
-    const existing = readArray(PROJECTS_KEY, PrismProjectSchema);
+    const existing = readProjects();
     writeArray(PROJECTS_KEY, [...existing, ...items]);
   },
 
@@ -329,24 +419,24 @@ export const portfolioSettingsDAL = {
 
 export const gateReviewsDAL = {
   list(): ZodGateReview[] {
-    return readArray(GATE_REVIEWS_KEY, GateReviewRecordSchema);
+    return readGateReviews();
   },
 
   listByProject(projectId: string): ZodGateReview[] {
-    return readArray(GATE_REVIEWS_KEY, GateReviewRecordSchema).filter((review) => review.projectId === projectId);
+    return readGateReviews().filter((review) => review.projectId === projectId);
   },
 
   get(id: string): ZodGateReview | null {
-    return readArray(GATE_REVIEWS_KEY, GateReviewRecordSchema).find((review) => review.id === id) ?? null;
+    return readGateReviews().find((review) => review.id === id) ?? null;
   },
 
   create(item: ZodGateReview): void {
-    const existing = readArray(GATE_REVIEWS_KEY, GateReviewRecordSchema);
+    const existing = readGateReviews();
     writeArray(GATE_REVIEWS_KEY, [...existing, item]);
   },
 
   update(id: string, record: ZodGateReview): void {
-    const existing = readArray(GATE_REVIEWS_KEY, GateReviewRecordSchema);
+    const existing = readGateReviews();
     writeArray(
       GATE_REVIEWS_KEY,
       existing.map(r => (r.id === id ? record : r)),
@@ -354,12 +444,12 @@ export const gateReviewsDAL = {
   },
 
   delete(id: string): void {
-    const existing = readArray(GATE_REVIEWS_KEY, GateReviewRecordSchema);
+    const existing = readGateReviews();
     writeArray(GATE_REVIEWS_KEY, existing.filter(r => r.id !== id));
   },
 
   bulkCreate(items: ZodGateReview[]): void {
-    const existing = readArray(GATE_REVIEWS_KEY, GateReviewRecordSchema);
+    const existing = readGateReviews();
     writeArray(GATE_REVIEWS_KEY, [...existing, ...items]);
   },
 };
@@ -407,25 +497,25 @@ export const scenariosDAL = {
 
 export const postLaunchReviewsDAL = {
   list(): ZodPostLaunchReview[] {
-    return readArray(POST_LAUNCH_REVIEWS_KEY, PostLaunchReviewSchema);
+    return readPostLaunchReviews();
   },
 
   listByProject(projectId: string): ZodPostLaunchReview[] {
-    return readArray(POST_LAUNCH_REVIEWS_KEY, PostLaunchReviewSchema)
+    return readPostLaunchReviews()
       .filter((review) => review.projectId === projectId);
   },
 
   get(id: string): ZodPostLaunchReview | null {
-    return readArray(POST_LAUNCH_REVIEWS_KEY, PostLaunchReviewSchema).find((review) => review.id === id) ?? null;
+    return readPostLaunchReviews().find((review) => review.id === id) ?? null;
   },
 
   create(item: ZodPostLaunchReview): void {
-    const existing = readArray(POST_LAUNCH_REVIEWS_KEY, PostLaunchReviewSchema);
+    const existing = readPostLaunchReviews();
     writeArray(POST_LAUNCH_REVIEWS_KEY, [...existing, item]);
   },
 
   update(id: string, record: ZodPostLaunchReview): void {
-    const existing = readArray(POST_LAUNCH_REVIEWS_KEY, PostLaunchReviewSchema);
+    const existing = readPostLaunchReviews();
     writeArray(
       POST_LAUNCH_REVIEWS_KEY,
       existing.map(r => (r.id === id ? record : r)),
@@ -433,12 +523,12 @@ export const postLaunchReviewsDAL = {
   },
 
   delete(id: string): void {
-    const existing = readArray(POST_LAUNCH_REVIEWS_KEY, PostLaunchReviewSchema);
+    const existing = readPostLaunchReviews();
     writeArray(POST_LAUNCH_REVIEWS_KEY, existing.filter(r => r.id !== id));
   },
 
   bulkCreate(items: ZodPostLaunchReview[]): void {
-    const existing = readArray(POST_LAUNCH_REVIEWS_KEY, PostLaunchReviewSchema);
+    const existing = readPostLaunchReviews();
     writeArray(POST_LAUNCH_REVIEWS_KEY, [...existing, ...items]);
   },
 };

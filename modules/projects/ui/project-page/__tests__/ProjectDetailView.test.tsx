@@ -83,7 +83,6 @@ const BASE_PROJECT: PrismProject = {
     pv: 0,
     ecv: 0,
   },
-  gateDecisions: [],
   tags: [],
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
@@ -94,7 +93,7 @@ describe('ProjectDetailView', () => {
     useStore.setState({
       prismProjects: [BASE_PROJECT],
       updatePrismProject: vi.fn(),
-      deletePrismProject: vi.fn(),
+      deleteProject: vi.fn(),
     });
   });
 
@@ -145,6 +144,152 @@ describe('ProjectDetailView', () => {
     expect(patch).toMatchObject({ stage: 'business-case' });
     expect(patch).not.toHaveProperty('gateNumber');
     expect(patch).not.toHaveProperty('stageChangedAt');
+  });
+
+  describe('stage moves', () => {
+    // Radix Select calls these, and jsdom lacks them.
+    beforeAll(() => {
+      Element.prototype.hasPointerCapture = () => false;
+      Element.prototype.releasePointerCapture = () => undefined;
+      Element.prototype.scrollIntoView = () => undefined;
+    });
+
+    const demo = (id: string) => DEMO_SETS[0].projects.find((p) => p.id === id)!;
+
+    it('offers HFFR, in testing before Gate 5, no stage but its own', async () => {
+      const hffr = demo('proj-hffr-pa6');
+      useStore.setState({ prismProjects: [hffr] });
+      const user = userEvent.setup();
+      const { container } = render(<ProjectDetailView projectId={hffr.id} />);
+
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+      await user.click(screen.getByRole('combobox', { name: 'Stage' }));
+
+      expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Testing']);
+      await user.keyboard('{Escape}');
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    it('offers HFFR, in testing, only the process variants that have a testing stage', async () => {
+      const hffr = demo('proj-hffr-pa6');
+      useStore.setState({ prismProjects: [hffr] });
+      const user = userEvent.setup();
+      render(<ProjectDetailView projectId={hffr.id} />);
+
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+      await user.click(screen.getByRole('combobox', { name: 'Process variant' }));
+
+      expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Full', 'Lite', 'Xpress']);
+    });
+
+    it('shows no next gate for a killed project', () => {
+      const lowVoc = demo('proj-low-voc-interior');
+      useStore.setState({ prismProjects: [lowVoc] });
+      render(<ProjectDetailView projectId={lowVoc.id} />);
+
+      expect(screen.getByText(/^Gate \d.* process$/).textContent).not.toMatch(/Next: Gate/);
+    });
+
+    it('locks the stage of a killed project', async () => {
+      const lowVoc = demo('proj-low-voc-interior');
+      useStore.setState({ prismProjects: [lowVoc] });
+      const user = userEvent.setup();
+      render(<ProjectDetailView projectId={lowVoc.id} />);
+
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+
+      expect(screen.getByRole('combobox', { name: 'Stage' })).toBeDisabled();
+    });
+
+    it('offers Mark Complete at launch, not before', async () => {
+      const hffr = demo('proj-hffr-pa6');
+      const pcrColor = demo('proj-pcr-color-concentrate');
+      useStore.setState({ prismProjects: [hffr, pcrColor] });
+      const user = userEvent.setup();
+      const { container, unmount } = render(<ProjectDetailView projectId={hffr.id} />);
+
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+      expect(screen.queryByRole('button', { name: 'Mark Complete' })).toBeNull();
+      expect(await axe(container)).toHaveNoViolations();
+      unmount();
+
+      render(<ProjectDetailView projectId={pcrColor.id} />);
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+      expect(screen.getByRole('button', { name: 'Mark Complete' })).toBeInTheDocument();
+    });
+
+    it('closes the restore window of SynFlow, killed in 2025', async () => {
+      const synflow = DEMO_PROJECTS.find((p) => p.id === 'proj-synflow-valve')!;
+      useStore.setState({ prismProjects: [synflow] });
+      const user = userEvent.setup();
+      render(<ProjectDetailView projectId={synflow.id} />);
+
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+
+      expect(screen.getByRole('button', { name: 'Restore' })).toBeDisabled();
+    });
+
+    it('leaves recycling to a recorded gate review', async () => {
+      const user = userEvent.setup();
+      render(<ProjectDetailView projectId="proj-1" />);
+
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+
+      expect(screen.queryByText('Recycle to...')).toBeNull();
+    });
+  });
+
+  describe('post-launch review banner', () => {
+    const atPostLaunch: PrismProject = { ...BASE_PROJECT, stage: 'post-launch', gateNumber: 5 };
+    const review = (reviewType: 'initial' | 'final') => ({
+      id: `plr-${reviewType}`,
+      projectId: atPostLaunch.id,
+      reviewType,
+      metFinancialObjectives: true,
+      reviewedBy: 'R',
+      reviewedAt: '2026-08-01',
+      createdAt: '2026-08-01T00:00:00Z',
+      updatedAt: '2026-08-01T00:00:00Z',
+    });
+    const banner = () => screen.queryByText('Post-launch review due.');
+
+    it('asks an active project at post-launch for its Final review, even after an Initial one', () => {
+      useStore.setState({ prismProjects: [atPostLaunch], postLaunchReviews: [] });
+      const { unmount } = render(<ProjectDetailView projectId={atPostLaunch.id} />);
+      expect(banner()).toBeInTheDocument();
+      unmount();
+
+      useStore.setState({
+        prismProjects: [{ ...atPostLaunch, postLaunchReviewComplete: true }],
+        postLaunchReviews: [review('initial')],
+      });
+      render(<ProjectDetailView projectId={atPostLaunch.id} />);
+      expect(banner()).toBeInTheDocument();
+    });
+
+    it('asks nothing while the project form is open, so its Save cannot undo the review', async () => {
+      useStore.setState({ prismProjects: [atPostLaunch], postLaunchReviews: [] });
+      const user = userEvent.setup();
+      render(<ProjectDetailView projectId={atPostLaunch.id} />);
+
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+      expect(banner()).toBeNull();
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(banner()).toBeInTheDocument();
+    });
+
+    it('asks nothing once the Final review is in, or of a killed or completed project', () => {
+      for (const [project, reviews] of [
+        [{ ...atPostLaunch, postLaunchReviewComplete: true }, [review('final')]],
+        [{ ...atPostLaunch, status: 'killed' }, []],
+        [{ ...atPostLaunch, status: 'completed' }, []],
+      ] as const) {
+        useStore.setState({ prismProjects: [project], postLaunchReviews: [...reviews] });
+        const { unmount } = render(<ProjectDetailView projectId={project.id} />);
+        expect(banner()).toBeNull();
+        unmount();
+      }
+    });
   });
 
   describe('readiness', () => {
@@ -375,14 +520,8 @@ describe('ProjectDetailView', () => {
     expect(screen.getByRole('dialog', { name: 'Post-Launch Review' })).toBeInTheDocument();
     unmount();
 
-    for (const project of [
-      { ...BASE_PROJECT, stage: 'post-launch' as const, postLaunchReviewComplete: true },
-      { ...BASE_PROJECT, stage: 'launch' as const, postLaunchReviewComplete: false },
-    ]) {
-      useStore.setState({ prismProjects: [project] });
-      const view = render(<ProjectDetailView projectId="proj-1" />);
-      expect(screen.queryByText('Post-launch review due.')).toBeNull();
-      view.unmount();
-    }
+    useStore.setState({ prismProjects: [{ ...BASE_PROJECT, stage: 'launch', postLaunchReviewComplete: false }] });
+    render(<ProjectDetailView projectId="proj-1" />);
+    expect(screen.queryByText('Post-launch review due.')).toBeNull();
   });
 });

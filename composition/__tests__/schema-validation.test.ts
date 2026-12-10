@@ -34,12 +34,8 @@ import { PortfolioSchema, PortfolioSettingsSchema } from '@/modules/portfolio/mo
 import { StrategicBucketSchema } from '@/modules/strategy/model';
 import { PsModelConfigSchema } from '@/modules/prism/model/ps-model';
 import { PsModelTypeSchema } from '@/modules/projects/model/prism-evaluation';
-import {
-  GateDecisionModelSchema,
-  GateDecisionOutcomeSchema,
-  MustMeetCriterionSchema,
-  ShouldMeetCriterionSchema,
-} from '@/modules/projects/model/gate-decision';
+import { GateReviewDecisionSchema, MustMeetCriterionSchema, ShouldMeetCriterionSchema } from '@/modules/gates/model/gate-review';
+import { LegacyGateDecisionSchema } from '@/modules/gates/model/legacy-gate-decision';
 import {
   IdeaModelSchema,
   IdeaStatusSchema,
@@ -113,7 +109,6 @@ const VALID_PROJECT: object = {
   stakeholders: [],
   prismEvaluations: [VALID_EVALUATION],
   financials: VALID_FINANCIALS,
-  gateDecisions: [],
   tags: ['robotics', 'agriculture'],
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
@@ -296,12 +291,6 @@ describe('PrismProjectSchema', () => {
   it('accepts optional vocEvidenceNotes', () => {
     expect(
       PrismProjectSchema.safeParse({ ...VALID_PROJECT, vocEvidenceNotes: '10 customer interviews' }).success,
-    ).toBe(true);
-  });
-
-  it('accepts optional archivedAt', () => {
-    expect(
-      PrismProjectSchema.safeParse({ ...VALID_PROJECT, archivedAt: '2026-06-01T00:00:00.000Z' }).success,
     ).toBe(true);
   });
 
@@ -528,10 +517,10 @@ describe('PrismCalculationsSchema', () => {
 });
 
 // ---------------------------------------------------------------------------
-// GateDecisionModelSchema — "gates with teeth"
+// LegacyGateDecisionSchema — the pre-G-01 decision the data boundary still reads
 // ---------------------------------------------------------------------------
 
-describe('GateDecisionModelSchema', () => {
+describe('LegacyGateDecisionSchema', () => {
   const validGate = {
     id: 'gate-1',
     projectId: 'proj-1',
@@ -547,39 +536,39 @@ describe('GateDecisionModelSchema', () => {
   };
 
   it('accepts a valid gate decision', () => {
-    expect(GateDecisionModelSchema.safeParse(validGate).success).toBe(true);
+    expect(LegacyGateDecisionSchema.safeParse(validGate).success).toBe(true);
   });
 
   it('accepts resourcesCommitted: false (hollow Go — schema allows it, UI warns)', () => {
     expect(
-      GateDecisionModelSchema.safeParse({ ...validGate, resourcesCommitted: false }).success,
+      LegacyGateDecisionSchema.safeParse({ ...validGate, resourcesCommitted: false }).success,
     ).toBe(true);
   });
 
   it('rejects gate < 1', () => {
-    expect(GateDecisionModelSchema.safeParse({ ...validGate, gate: 0 }).success).toBe(false);
+    expect(LegacyGateDecisionSchema.safeParse({ ...validGate, gate: 0 }).success).toBe(false);
   });
 
   it('rejects gate > 5', () => {
-    expect(GateDecisionModelSchema.safeParse({ ...validGate, gate: 6 }).success).toBe(false);
+    expect(LegacyGateDecisionSchema.safeParse({ ...validGate, gate: 6 }).success).toBe(false);
   });
 
   it('rejects non-integer gate', () => {
-    expect(GateDecisionModelSchema.safeParse({ ...validGate, gate: 2.5 }).success).toBe(false);
+    expect(LegacyGateDecisionSchema.safeParse({ ...validGate, gate: 2.5 }).success).toBe(false);
   });
 
   it.each(['go', 'kill', 'hold', 'recycle'])('accepts decision %s', (d) => {
-    expect(GateDecisionModelSchema.safeParse({ ...validGate, decision: d }).success).toBe(true);
+    expect(LegacyGateDecisionSchema.safeParse({ ...validGate, decision: d }).success).toBe(true);
   });
 
   it('rejects invalid decision', () => {
-    expect(GateDecisionModelSchema.safeParse({ ...validGate, decision: 'pass' }).success).toBe(false);
+    expect(LegacyGateDecisionSchema.safeParse({ ...validGate, decision: 'pass' }).success).toBe(false);
   });
 });
 
-describe('GateDecisionOutcomeSchema', () => {
+describe('GateReviewDecisionSchema', () => {
   it.each(['go', 'kill', 'hold', 'recycle'])('accepts %s', (d) => {
-    expect(GateDecisionOutcomeSchema.safeParse(d).success).toBe(true);
+    expect(GateReviewDecisionSchema.safeParse(d).success).toBe(true);
   });
 });
 

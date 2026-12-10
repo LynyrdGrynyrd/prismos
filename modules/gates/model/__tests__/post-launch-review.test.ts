@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import type { GateReviewRecord } from '../gate-review';
+import { approvedBaseline, withReviewType, type StoredPostLaunchReview } from '../post-launch-review';
+
+function review(id: string, gateNumber: number, decision: GateReviewRecord['decision'], reviewDate: string, ecv: number | null): GateReviewRecord {
+  return {
+    id,
+    projectId: 'p',
+    gateNumber,
+    reviewDate,
+    attendees: [],
+    deliverables: [],
+    decision,
+    rationale: decision,
+    mustMeet: [],
+    shouldMeet: [],
+    snapshot: {
+      gateNumber,
+      capturedAt: `${reviewDate}T12:00:00Z`,
+      ecv,
+      formulaVariant: 'gate-specific',
+      inputs: {
+        payoff: 1,
+        probabilityCommercialSuccess: 1,
+        probabilityValidationSuccess: 1,
+        probabilityDevelopmentSuccess: 1,
+        probabilityFeasibilitySuccess: 1,
+        commercializationCost: 0,
+        validationCost: 0,
+        devCost: 0,
+        feasibilityCost: 0,
+      },
+      ps: null,
+      prismScore: null,
+      pi: null,
+      resourcesRemaining: null,
+    },
+    createdAt: `${reviewDate}T12:00:00Z`,
+    updatedAt: `${reviewDate}T12:00:00Z`,
+  };
+}
+
+describe('approvedBaseline', () => {
+  it('takes the ECV the Gate 3 Go approved, over a later Go', () => {
+    const reviews = [
+      review('g4', 4, 'go', '2026-03-01', 2_000_000),
+      review('g3', 3, 'go', '2025-09-01', 1_500_000),
+      review('g2', 2, 'go', '2025-03-01', 900_000),
+    ];
+    expect(approvedBaseline(reviews)).toEqual({ ecv: 1_500_000, gate: 3 });
+  });
+
+  it('takes the latest Go when there is no Gate 3 Go', () => {
+    const reviews = [
+      review('g3-recycle', 3, 'recycle', '2025-10-01', 1_200_000),
+      review('g2', 2, 'go', '2025-03-01', 900_000),
+      review('g4', 4, 'go', '2026-03-01', 2_000_000),
+      review('g5-hold', 5, 'hold', '2026-06-01', 2_400_000),
+    ];
+    expect(approvedBaseline(reviews)).toEqual({ ecv: 2_000_000, gate: 4 });
+  });
+
+  it('gives nothing without a Go that carries an ECV', () => {
+    expect(approvedBaseline([])).toBeNull();
+    expect(approvedBaseline([review('g1', 1, 'go', '2025-01-01', null), review('g3', 3, 'kill', '2025-06-01', 100)])).toBeNull();
+  });
+});
+
+describe('withReviewType', () => {
+  const legacy: StoredPostLaunchReview = {
+    id: 'plr-1',
+    projectId: 'done',
+    metFinancialObjectives: true,
+    reviewedBy: 'R',
+    reviewedAt: '2025-06-01',
+    createdAt: '2025-06-01T00:00:00Z',
+    updatedAt: '2025-06-01T00:00:00Z',
+  };
+
+  it('reads a review saved before G-06 as Final when its project is completed, else Initial', () => {
+    expect(withReviewType(legacy, new Set(['done']))).toMatchObject({ reviewType: 'final' });
+    expect(withReviewType({ ...legacy, projectId: 'open' }, new Set(['done']))).toMatchObject({ reviewType: 'initial' });
+  });
+
+  it('keeps a stored review type', () => {
+    expect(withReviewType({ ...legacy, reviewType: 'initial' }, new Set(['done']))).toMatchObject({ reviewType: 'initial' });
+  });
+});

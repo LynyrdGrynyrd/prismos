@@ -71,6 +71,13 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
 
   function handlePromote() {
     if (!validateFields()) return;
+    const { prismIdeas, prismProjects } = useStore.getState();
+    const linkedId = prismIdeas.find((i) => i.id === idea.id)?.promotedToProjectId;
+    if (prismProjects.some((p) => p.id === linkedId)) {
+      toast.error('This idea is already a project');
+      onOpenChange(false);
+      return;
+    }
 
     const now = new Date().toISOString();
     const projectId = crypto.randomUUID();

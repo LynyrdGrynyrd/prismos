@@ -45,7 +45,6 @@ const BASE_PROJECT: PrismProject = {
     pv: 0,
     ecv: 0,
   },
-  gateDecisions: [],
   tags: [],
   canvas: {
     productDescription: 'Current product description',

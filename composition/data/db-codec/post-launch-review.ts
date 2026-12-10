@@ -9,6 +9,7 @@ export const postLaunchReviewCodec: EntityCodec<PostLaunchReview, typeof postLau
   fields: {
     id: { column: 'id', encoding: 'value' },
     projectId: { column: 'projectId', encoding: 'value' },
+    reviewType: { column: 'reviewType', encoding: 'value' },
     actualRevenue12m: { column: 'actualRevenue12m', encoding: 'value' },
     projectedRevenue12m: { column: 'projectedRevenue12m', encoding: 'value' },
     actualTotalCost: { column: 'actualCost', encoding: 'value' },

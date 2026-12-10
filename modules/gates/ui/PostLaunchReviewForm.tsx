@@ -25,7 +25,7 @@ import {
   calculateCostVariance,
   calculateTimeVariance,
 } from '@/modules/gates/model/value-realization';
-import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
+import { approvedBaseline, type PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import { applyPatch } from '@/shared/lib/patch';
 
 type NewPostLaunchReview = Omit<PostLaunchReview, 'id' | 'createdAt' | 'updatedAt'>;
@@ -41,7 +41,8 @@ const PostLaunchReviewFormSchema = z.object({
   actualTotalCost: z.string().optional(),
   targetLaunchDate: z.string().optional(),
   actualLaunchDate: z.string().optional(),
-  metFinancialObjectives: z.enum(['true', 'false']),
+  reviewType: z.enum(['initial', 'final'], { error: 'Choose a review type' }),
+  metFinancialObjectives: z.enum(['true', 'false'], { error: 'Choose yes or no' }),
   teamDeliveredAsPromised: z.enum(['true', 'false', '']).optional(),
   gateApprovedEcv: z.string().optional(),
   lessonsLearned: z.string().optional(),
@@ -80,12 +81,18 @@ interface Props {
 // ---------------------------------------------------------------------------
 
 export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
-  const { project, addPostLaunchReview } = useStore(
+  const { project, gateReviews, addPostLaunchReview } = useStore(
     useShallow((s) => ({
       project: s.prismProjects.find((p) => p.id === projectId),
+      gateReviews: s.gateReviews,
       addPostLaunchReview: s.addPostLaunchReview,
     })),
   );
+  const baseline = useMemo(
+    () => approvedBaseline(gateReviews.filter((review) => review.projectId === projectId)),
+    [gateReviews, projectId],
+  );
+  const baselineEcv = baseline === null ? '' : String(baseline.ecv);
 
   const savedReviewer =
     typeof window !== 'undefined'
@@ -97,7 +104,8 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
     control,
     handleSubmit,
     reset,
-    formState: { errors, isSubmitting },
+    resetField,
+    formState: { errors, isSubmitting, isSubmitSuccessful },
   } = useForm<FormValues>({
     resolver: zodResolver(PostLaunchReviewFormSchema),
     defaultValues: {
@@ -107,9 +115,8 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
       actualTotalCost: '',
       targetLaunchDate: '',
       actualLaunchDate: '',
-      metFinancialObjectives: 'true',
       teamDeliveredAsPromised: '',
-      gateApprovedEcv: project?.financials?.ecv != null ? String(project.financials.ecv) : '',
+      gateApprovedEcv: baselineEcv,
       lessonsLearned: '',
       retrospectiveNotes: '',
       lessonTagsRaw: '',
@@ -118,15 +125,15 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
     },
   });
 
-  // Sync ECV pre-population when project loads
+  // Gate reviews can load after the form mounts.
   useEffect(() => {
-    if (project?.financials?.ecv != null) {
-      reset((prev) => ({
-        ...prev,
-        gateApprovedEcv: String(project.financials.ecv),
-      }));
-    }
-  }, [project?.financials?.ecv, reset]);
+    resetField('gateApprovedEcv', { defaultValue: baselineEcv });
+  }, [baselineEcv, resetField]);
+
+  // Each opening starts a new review.
+  useEffect(() => {
+    if (open) reset();
+  }, [open, reset]);
 
   const watched = useWatch({
     control,
@@ -178,9 +185,11 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
           .filter(Boolean)
       : undefined;
 
+    const gateApprovedEcv = parseOptionalNumber(values.gateApprovedEcv);
     // Required fields first; an empty optional input leaves its key out.
     addPostLaunchReview(applyPatch<NewPostLaunchReview>({
       projectId,
+      reviewType: values.reviewType,
       metFinancialObjectives: values.metFinancialObjectives === 'true',
       reviewedBy: values.reviewedBy,
       reviewedAt: values.reviewedAt,
@@ -197,13 +206,14 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
           : values.teamDeliveredAsPromised === 'false'
           ? false
           : undefined,
-      gateApprovedEcv: parseOptionalNumber(values.gateApprovedEcv),
+      gateApprovedEcv,
+      gateApprovedAt: baseline !== null && gateApprovedEcv === baseline.ecv ? baseline.gate : undefined,
       lessonsLearned: values.lessonsLearned || undefined,
       retrospectiveNotes: values.retrospectiveNotes || undefined,
       lessonTags: tags,
     }));
 
-    toast.success('Post-launch review submitted.');
+    toast.success(values.reviewType === 'final' ? 'Post-launch review submitted. Project complete.' : 'Post-launch review submitted.');
     onOpenChange(false);
   });
 
@@ -218,6 +228,39 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
         </DialogHeader>
 
         <form onSubmit={onSubmit} className="space-y-6 pt-2" aria-label="Post-launch review form">
+
+          {/* Review type */}
+          <div className="space-y-2">
+            <Label>
+              Review type <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+            </Label>
+            <Controller
+              name="reviewType"
+              control={control}
+              render={({ field }) => (
+                <RadioGroup
+                  value={field.value ?? ''}
+                  onValueChange={field.onChange}
+                  className="flex gap-4"
+                  aria-label="Review type"
+                >
+                  <div className="flex items-center gap-2">
+                    <RadioGroupItem value="initial" id="reviewType-initial" />
+                    <Label htmlFor="reviewType-initial">Initial</Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <RadioGroupItem value="final" id="reviewType-final" />
+                    <Label htmlFor="reviewType-final">Final</Label>
+                  </div>
+                </RadioGroup>
+              )}
+            />
+            {errors.reviewType && (
+              <p className="text-xs text-red-600" role="alert">
+                {errors.reviewType.message}
+              </p>
+            )}
+          </div>
 
           {/* Revenue */}
           <fieldset className="space-y-2">
@@ -343,7 +386,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
               control={control}
               render={({ field }) => (
                 <RadioGroup
-                  value={field.value}
+                  value={field.value ?? ''}
                   onValueChange={field.onChange}
                   className="flex gap-4"
                   aria-label="Met financial objectives"
@@ -474,7 +517,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
             </Button>
             <Button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || isSubmitSuccessful}
               className="bg-navy-800 text-white hover:bg-navy-800/90"
             >
               <CheckCircle className="mr-2 h-4 w-4" aria-hidden="true" />

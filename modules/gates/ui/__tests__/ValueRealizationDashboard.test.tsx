@@ -11,6 +11,7 @@ const cleanBurn = DEMO_PROJECTS.find((p) => p.id === 'proj-cleanburn')!;
 const review: PostLaunchReview = {
   id: 'plr-1',
   projectId: 'proj-launched',
+  reviewType: 'final',
   projectedRevenue12m: 1_000_000,
   actualRevenue12m: 800_000,
   metFinancialObjectives: false,

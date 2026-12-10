@@ -26,11 +26,12 @@ describe('isActiveProject', () => {
 
 describe('nextGateNumber', () => {
   it('keeps the stored gate while the stage is unchanged', () => {
-    expect(nextGateNumber({ stage: 'business-case', gateNumber: 2 }, 'business-case')).toBe(2);
+    expect(nextGateNumber({ stage: 'business-case', gateNumber: 2, processVariant: 'full' }, 'business-case')).toBe(2);
   });
 
-  it("gives the new stage's gate when the stage changes", () => {
-    expect(nextGateNumber({ stage: 'business-case', gateNumber: 2 }, 'testing')).toBe(4);
+  it("gives the gate that opens the new stage in the project's variant", () => {
+    expect(nextGateNumber({ stage: 'business-case', gateNumber: 2, processVariant: 'full' }, 'testing')).toBe(4);
+    expect(nextGateNumber({ stage: 'business-case', gateNumber: 1, processVariant: 'lite' }, 'testing')).toBe(3);
   });
 });
 
@@ -57,10 +58,21 @@ describe('settleProject', () => {
     expect(settled.stageChangedAt).toBe(NOW);
   });
 
-  it('keeps a gate the edit set together with the stage', () => {
-    const settled = settleProject({ ...before, stage: 'testing', gateNumber: 5 }, before, NOW);
+  it('keeps a gate the edit set on purpose, even one equal to before (SM-15)', () => {
+    expect(settleProject({ ...before, stage: 'testing', gateNumber: 5 }, before, NOW, { gateEdited: true }).gateNumber).toBe(5);
+    expect(settleProject({ ...before, stage: 'testing' }, before, NOW, { gateEdited: true }).gateNumber).toBe(3);
+  });
 
-    expect(settled.gateNumber).toBe(5);
+  it('re-derives the gate from the map when the edit did not set it', () => {
+    expect(settleProject({ ...before, stage: 'testing', gateNumber: 5 }, before, NOW).gateNumber).toBe(4);
+  });
+
+  it('moves the gate when the process variant changes (SM-08)', () => {
+    const lite = { ...before, processVariant: 'lite' as const, stage: 'business-case' as const, gateNumber: 1 };
+    const settled = settleProject({ ...lite, processVariant: 'full' }, lite, NOW);
+
+    expect(settled.gateNumber).toBe(2);
+    expect(settled.stageChangedAt).toBe(lite.stageChangedAt);
   });
 
   it('records when a project is killed, and clears it on restore', () => {
@@ -78,6 +90,18 @@ describe('settleProject', () => {
 
     const reopened = settleProject({ ...completed, status: 'active' }, completed, '2026-12-10T00:00:00.000Z');
     expect(reopened.completedAt).toBeUndefined();
+  });
+
+  it('clears the post-launch review flags when the stage leaves post-launch (G-06)', () => {
+    const reviewed: PrismProject = { ...before, stage: 'post-launch', postLaunchReviewComplete: true, hitRateMet: true };
+
+    expect(settleProject({ ...reviewed, name: 'Renamed' }, reviewed, NOW)).toMatchObject({
+      postLaunchReviewComplete: true,
+      hitRateMet: true,
+    });
+    const moved = settleProject({ ...reviewed, stage: 'launch' }, reviewed, NOW);
+    expect(moved).not.toHaveProperty('postLaunchReviewComplete');
+    expect(moved).not.toHaveProperty('hitRateMet');
   });
 
   it('keeps status dates when the status is unchanged', () => {

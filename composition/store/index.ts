@@ -17,6 +17,12 @@ export type AppStore = PrismPortfolioSlice &
   ScenarioSlice &
   PostLaunchReviewSlice & {
     isHydrated: boolean;
+    /**
+     * Deletes a project and everything that points at it. The DAL's delete already removes the
+     * stored gate reviews, post-launch reviews and scenario links (DB mode cascades them); this
+     * drops them from the store too. Ideas promoted to the project stay promoted, without the link.
+     */
+    deleteProject: (id: string) => void;
   };
 
 export const useStore = create<AppStore>()((...args) => ({
@@ -29,4 +35,21 @@ export const useStore = create<AppStore>()((...args) => ({
   ...createScenarioSlice(...args),
   ...createPostLaunchReviewSlice(...args),
   isHydrated: false,
+  deleteProject: (id) => {
+    const [set, get] = args;
+    const { deletePrismProject, updatePrismIdea, prismIdeas } = get();
+    deletePrismProject(id);
+    set((state) => ({
+      gateReviews: state.gateReviews.filter((r) => r.projectId !== id),
+      postLaunchReviews: state.postLaunchReviews.filter((r) => r.projectId !== id),
+      scenarios: state.scenarios.map((s) =>
+        s.includedProjectIds.includes(id)
+          ? { ...s, includedProjectIds: s.includedProjectIds.filter((projectId) => projectId !== id) }
+          : s,
+      ),
+    }));
+    for (const idea of prismIdeas) {
+      if (idea.promotedToProjectId === id) updatePrismIdea(idea.id, { promotedToProjectId: undefined });
+    }
+  },
 }));

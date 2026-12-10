@@ -74,7 +74,6 @@ const BASE_PROJECT: PrismProject = {
   stakeholders: [],
   prismEvaluations: [],
   financials: ZERO_FINANCIALS,
-  gateDecisions: [],
   tags: [],
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
@@ -303,11 +302,13 @@ describe('prism-project-slice — updatePrismProject', () => {
     expect(useStore.getState().prismProjects[0]!.gateNumber).toBe(5);
   });
 
-  it('moves the gate with a stage change and records when', () => {
-    useStore.getState().updatePrismProject('test-proj-1', { stage: 'testing' });
+  it('records when a stage move that crosses no gate happens', () => {
+    useStore.setState({ prismProjects: [{ ...BASE_PROJECT, stage: 'launch', gateNumber: 5 }] });
+
+    useStore.getState().updatePrismProject('test-proj-1', { stage: 'post-launch' });
 
     const updated = useStore.getState().prismProjects[0]!;
-    expect(updated.gateNumber).toBe(4);
+    expect(updated).toMatchObject({ stage: 'post-launch', gateNumber: 5 });
     expect(updated.stageChangedAt).toBe(updated.updatedAt);
   });
 

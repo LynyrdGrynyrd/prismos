@@ -15,8 +15,13 @@
 
 import { z } from '@/shared/lib/zod';
 import { GateReviewRecordSchema } from '@/modules/gates/model/gate-review';
-import { PostLaunchReviewSchema } from '@/modules/gates/model/post-launch-review';
-import { PrismProjectSchema } from '@/modules/projects/model/prism-project';
+import { LegacyProjectDecisionsSchema, reviewsFromLegacyProjects } from '@/modules/gates/model/legacy-gate-decision';
+import {
+  StoredPostLaunchReviewSchema,
+  withReviewType,
+  type PostLaunchReview,
+} from '@/modules/gates/model/post-launch-review';
+import { StoredPrismProjectSchema } from '@/modules/projects/model/prism-project';
 import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';
 import { PortfolioSchema } from '@/modules/portfolio/model/prism-portfolio';
 import { ScenarioSchema } from '@/modules/scenarios/model/scenario';
@@ -36,11 +41,11 @@ const ExportEnvelopeSchema = z.object({
   _version: z.string(),
   /** ISO 8601 timestamp when the export was created. */
   exportedAt: z.string(),
-  projects: z.array(PrismProjectSchema),
+  projects: z.array(StoredPrismProjectSchema),
   ideas: z.array(IdeaModelSchema),
   portfolio: PortfolioSchema.nullable(),
   gateReviews: z.array(GateReviewRecordSchema).default([]),
-  postLaunchReviews: z.array(PostLaunchReviewSchema).default([]),
+  postLaunchReviews: z.array(StoredPostLaunchReviewSchema).default([]),
   scenarios: z.array(ScenarioSchema).default([]),
   /** Revenue and gridlock threshold, kept per browser by the portfolio slice. */
   analytics: z.object({ portfolioRevenue: z.number(), gridlockThreshold: z.number() }).exactOptional(),
@@ -49,7 +54,9 @@ const ExportEnvelopeSchema = z.object({
 type ExportEnvelope = z.output<typeof ExportEnvelopeSchema>;
 
 /** What an import yields: every part of the envelope but its header. */
-export type ImportedData = Omit<ExportEnvelope, '_type' | '_version' | 'exportedAt'>;
+export type ImportedData = Omit<ExportEnvelope, '_type' | '_version' | 'exportedAt' | 'postLaunchReviews'> & {
+  postLaunchReviews: PostLaunchReview[];
+};
 
 const EXPORT_VERSION = '1.1.0';
 
@@ -59,8 +66,8 @@ const EXPORT_VERSION = '1.1.0';
 
 /**
  * Serialise the full portfolio state to a JSON string. Every part is required, so
- * an export cannot leave one out. PRISM evaluations and legacy gate decisions are
- * embedded inside each `PrismProject`.
+ * an export cannot leave one out. PRISM evaluations are embedded inside each
+ * `PrismProject`; gate decisions are the `gateReviews`.
  */
 export function exportToJson(data: ImportedData & Required<Pick<ImportedData, 'analytics'>>): string {
   const envelope: ExportEnvelope = {
@@ -77,7 +84,10 @@ export function exportToJson(data: ImportedData & Required<Pick<ImportedData, 'a
 // ---------------------------------------------------------------------------
 
 /**
- * Parse and validate a PrismOS JSON export string (1.1.0 or 1.0.0).
+ * Parse and validate a PrismOS JSON export string (1.1.0 or 1.0.0). A file saved
+ * before G-01 keeps gate decisions inside its projects (`gateDecisions`); they come
+ * back as gate reviews. A post-launch review saved before G-06 gets its review type
+ * (`withReviewType`).
  *
  * Returns the validated payload or `null` if the input is malformed JSON,
  * fails Zod validation, or is not a recognised PrismOS export envelope.
@@ -93,10 +103,16 @@ export function importFromJson(json: string): ImportedData | null {
   }
 
   const result = ExportEnvelopeSchema.safeParse(parsed);
-  if (!result.success) {
+  const legacy = z.object({ projects: z.array(LegacyProjectDecisionsSchema) }).safeParse(parsed);
+  if (!result.success || !legacy.success) {
     return null;
   }
 
   const { _type, _version, exportedAt, ...data } = result.data;
-  return data;
+  const completed = new Set(data.projects.filter((p) => p.status === 'completed').map((p) => p.id));
+  return {
+    ...data,
+    gateReviews: [...data.gateReviews, ...reviewsFromLegacyProjects(legacy.data.projects, data.gateReviews)],
+    postLaunchReviews: data.postLaunchReviews.map((review) => withReviewType(review, completed)),
+  };
 }

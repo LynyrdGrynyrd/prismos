@@ -15,9 +15,10 @@ import {
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { labelize } from '@/shared/lib/format-utils';
 import { getStageLabel } from '@/modules/projects/model/stage-gate-linker';
-import { nextGateNumber } from '@/modules/projects/model/project-lifecycle';
+import { isActiveProject, nextGateNumber } from '@/modules/projects/model/project-lifecycle';
+import { allowedStageMoves, closingGate, stagesFor } from '@/modules/projects/model/stage-gate-map';
 import type { PrismProject, PrismProjectStatus, StageGateStage, InnovationType, ProcessVariant, TrackType, ScaleUpStage } from '@/modules/projects/model/prism-project';
-import { StageGateStageSchema, InnovationTypeSchema, ProcessVariantSchema, TrackTypeSchema, ScaleUpStageSchema } from '@/modules/projects/model/prism-project';
+import { InnovationTypeSchema, ProcessVariantSchema, TrackTypeSchema, ScaleUpStageSchema } from '@/modules/projects/model/prism-project';
 import { ProjectStatusActions } from '@/modules/projects/ui/ProjectStatusActions';
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
 import { PROJECT_STATUS_TONE } from '@/modules/projects/ui/status-tone';
@@ -80,12 +81,10 @@ export function ProjectSummaryCards({
     name: ['stage', 'status', 'processVariant', 'innovationType', 'trackType', 'trl', 'mrl', 'scaleUpStage'],
   });
 
-const draftGateNumber = nextGateNumber(project, watchedStage);
+const nextGate = isActiveProject(project) ? closingGate(project.processVariant, project.stage) : null;
+const draftGateNumber = nextGateNumber(project, watchedStage, watchedProcessVariant);
 
   function applyDraftStatusPatch(patch: Partial<PrismProject>) {
-  if (patch.stage !== undefined) {
-    form.setValue('stage', patch.stage as StageGateStage, { shouldDirty: true });
-  }
   if (patch.status !== undefined) {
     form.setValue('status', patch.status as PrismProjectStatus, { shouldDirty: true });
   }
@@ -105,12 +104,13 @@ const draftGateNumber = nextGateNumber(project, watchedStage);
               <Select
                 value={watchedStage}
                 onValueChange={(v) => form.setValue('stage', v as StageGateStage)}
+                disabled={watchedStatus === 'killed' || watchedStatus === 'completed'}
               >
-                <SelectTrigger className="h-8 text-sm">
+                <SelectTrigger className="h-8 text-sm" aria-label="Stage">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {StageGateStageSchema.options.map((s) => (
+                  {allowedStageMoves(project).map((s) => (
                     <SelectItem key={s} value={s}>
                       {getStageLabel(s)}
                     </SelectItem>
@@ -123,11 +123,11 @@ const draftGateNumber = nextGateNumber(project, watchedStage);
                   value={watchedProcessVariant}
                   onValueChange={(v) => form.setValue('processVariant', v as ProcessVariant)}
                 >
-                  <SelectTrigger className="h-6 text-xs inline-flex w-auto border-0 bg-transparent px-0 focus:ring-0">
+                  <SelectTrigger aria-label="Process variant" className="h-6 text-xs inline-flex w-auto border-0 bg-transparent px-0 focus:ring-0">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {ProcessVariantSchema.options.map((v) => (
+                    {ProcessVariantSchema.options.filter((v) => stagesFor(v).includes(watchedStage)).map((v) => (
                       <SelectItem key={v} value={v}>{labelize(v)}</SelectItem>
                     ))}
                   </SelectContent>
@@ -139,7 +139,8 @@ const draftGateNumber = nextGateNumber(project, watchedStage);
             <>
               <Badge variant="secondary">{labelize(project.stage)}</Badge>
               <p className="mt-1 text-xs text-muted-foreground">
-                Gate {project.gateNumber} &middot; {labelize(project.processVariant)} process
+                Gate {project.gateNumber}
+                {nextGate !== null && <> &middot; Next: Gate {nextGate}</>} &middot; {labelize(project.processVariant)} process
               </p>
             </>
           )}
@@ -159,8 +160,8 @@ const draftGateNumber = nextGateNumber(project, watchedStage);
           {isEditing && (
             <div className="mt-2">
               <ProjectStatusActions
-                stage={watchedStage}
                 status={watchedStatus}
+                stage={watchedStage}
                 killedAt={project.killedAt}
                 onUpdate={applyDraftStatusPatch}
               />
@@ -182,7 +183,7 @@ const draftGateNumber = nextGateNumber(project, watchedStage);
                 value={watchedInnovationType}
                 onValueChange={(v) => form.setValue('innovationType', v as InnovationType)}
               >
-                <SelectTrigger className="h-8 text-sm">
+                <SelectTrigger aria-label="Innovation type" className="h-8 text-sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -196,7 +197,7 @@ const draftGateNumber = nextGateNumber(project, watchedStage);
                   value={watchedTrackType}
                   onValueChange={(v) => form.setValue('trackType', v as TrackType)}
                 >
-                  <SelectTrigger className="h-6 text-xs inline-flex w-auto border-0 bg-transparent px-0 focus:ring-0">
+                  <SelectTrigger aria-label="Track type" className="h-6 text-xs inline-flex w-auto border-0 bg-transparent px-0 focus:ring-0">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

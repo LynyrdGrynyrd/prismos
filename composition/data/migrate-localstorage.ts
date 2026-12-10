@@ -1,4 +1,5 @@
 import type { DataAccessLayer } from './dal';
+import { postLaunchReviewsDAL, upgradeLegacyGateDecisions } from './dal-client';
 import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
 
 function makeMigratedPortfolio(settings: PortfolioSettings): Portfolio {
@@ -22,6 +23,8 @@ function makeMigratedPortfolio(settings: PortfolioSettings): Portfolio {
  */
 export async function migrateLocalStorageToDb(dal: DataAccessLayer): Promise<number> {
   let count = 0;
+  // Legacy project gate decisions become gate reviews first, so they migrate with the reviews.
+  upgradeLegacyGateDecisions();
 
   // Projects
   const projectsRaw = localStorage.getItem('prismos-prism-projects');
@@ -97,19 +100,13 @@ export async function migrateLocalStorageToDb(dal: DataAccessLayer): Promise<num
     } catch { /* skip */ }
   }
 
-  // Post-launch reviews
-  const plrRaw = localStorage.getItem('prismos-post-launch-reviews');
-  if (plrRaw) {
-    try {
-      const reviews: unknown = JSON.parse(plrRaw);
-      if (Array.isArray(reviews)) {
-        for (const r of reviews) {
-          await dal.postLaunchReviews.create(r);
-          count++;
-        }
-      }
-    } catch { /* skip */ }
-  }
+  // Post-launch reviews, read as the localStorage DAL reads them, so one saved before G-06 gets its type.
+  try {
+    for (const r of postLaunchReviewsDAL.list()) {
+      await dal.postLaunchReviews.create(r);
+      count++;
+    }
+  } catch { /* skip */ }
 
   // Does NOT migrate prismos-ui-settings — those stay in localStorage (device-local)
 

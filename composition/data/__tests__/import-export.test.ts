@@ -77,6 +77,8 @@ const gateReview: GateReviewRecord = {
   reviewDate: '2026-04-10T00:00:00.000Z',
   attendees: [{ id: 'att-1', name: 'Alice', role: 'Director', signedOff: true }],
   deliverables: [{ id: 'del-1', label: 'Business case', required: true, complete: true }],
+  mustMeet: [],
+  shouldMeet: [],
   decision: 'go',
   rationale: 'Ready to proceed',
   createdAt: '2026-04-10T00:00:00.000Z',
@@ -86,6 +88,7 @@ const gateReview: GateReviewRecord = {
 const postLaunchReview: PostLaunchReview = {
   id: 'plr-1',
   projectId: 'proj-1',
+  reviewType: 'final',
   actualRevenue12m: 1_200_000,
   projectedRevenue12m: 1_000_000,
   actualTotalCost: 450_000,
@@ -273,30 +276,78 @@ describe('exportToJson / importFromJson', () => {
     expect(importFromJson(json)!.projects[0]!.customerQualifications).toEqual(customerQualifications);
   });
 
-  it('preserves nested gateDecisions inside projects', () => {
-    const project = makeProject({
-      gateDecisions: [
-        {
-          id: 'gate-1',
-          projectId: 'proj-1',
-          gate: 3,
-          date: '2025-01-05',
-          decision: 'go',
-          mustMeetCriteria: [{ criterion: 'Market research done', met: true }],
-          shouldMeetCriteria: [{ criterion: 'Business case', score: 8 }],
-          resourcesCommitted: true,
-          committedFTEs: 2,
-          committedBudget: 500000,
-          notes: 'Strong gate review',
-        },
-      ],
-    });
-    const json = exportToJson({ projects: [project], ideas: [], portfolio: null, ...NOTHING_ELSE });
-    const result = importFromJson(json);
+  it('turns gate decisions saved inside projects (before G-01) into gate reviews, once', () => {
+    const legacyDecision = {
+      id: 'gate-1',
+      projectId: 'proj-1',
+      gate: 3,
+      date: '2025-01-05',
+      decision: 'go',
+      mustMeetCriteria: [{ criterion: 'Market research done', met: true }],
+      shouldMeetCriteria: [{ criterion: 'Business case', score: 8 }],
+      resourcesCommitted: true,
+      committedFTEs: 2,
+      committedBudget: 500000,
+      notes: 'Strong gate review',
+    };
+    const envelope = JSON.parse(exportToJson({ projects: [makeProject()], ideas: [], portfolio: null, ...NOTHING_ELSE }));
+    envelope.projects[0].gateDecisions = [legacyDecision];
+    const result = importFromJson(JSON.stringify(envelope))!;
 
-    expect(result!.projects[0]!.gateDecisions).toHaveLength(1);
-    expect(result!.projects[0]!.gateDecisions[0]!.decision).toBe('go');
-    expect(result!.projects[0]!.gateDecisions[0]!.resourcesCommitted).toBe(true);
+    expect(result.projects[0]).not.toHaveProperty('gateDecisions');
+    expect(result.gateReviews).toHaveLength(1);
+    expect(result.gateReviews[0]).toMatchObject({
+      id: 'gr-legacy-proj-1-gate-1',
+      projectId: 'proj-1',
+      gateNumber: 3,
+      decision: 'go',
+      rationale: 'Strong gate review',
+      resourcesCommitted: true,
+      committedFtes: 2,
+    });
+
+    // A file that already holds the converted review does not get it twice.
+    envelope.gateReviews = result.gateReviews;
+    expect(importFromJson(JSON.stringify(envelope))!.gateReviews).toHaveLength(1);
+  });
+
+  it('takes a killed project\'s kill date from archivedAt (before G-05), and drops archivedAt', () => {
+    const projects = [
+      makeProject({ id: 'killed-legacy', status: 'killed' }),
+      makeProject({ id: 'killed-dated', status: 'killed', killedAt: '2025-03-01T00:00:00Z' }),
+      makeProject({ id: 'completed-legacy', status: 'completed' }),
+    ];
+    const envelope = JSON.parse(exportToJson({ projects, ideas: [], portfolio: null, ...NOTHING_ELSE }));
+    for (const project of envelope.projects) project.archivedAt = '2025-02-01T00:00:00Z';
+
+    const [killedLegacy, killedDated, completedLegacy] = importFromJson(JSON.stringify(envelope))!.projects;
+
+    expect(killedLegacy).toMatchObject({ killedAt: '2025-02-01T00:00:00Z' });
+    expect(killedDated).toMatchObject({ killedAt: '2025-03-01T00:00:00Z' });
+    expect(completedLegacy).not.toHaveProperty('killedAt');
+    for (const project of [killedLegacy, killedDated, completedLegacy]) expect(project).not.toHaveProperty('archivedAt');
+  });
+
+  it('reads a post-launch review saved before G-06 as Final when its project is completed, else Initial', () => {
+    const projects = [makeProject({ id: 'done', status: 'completed' }), makeProject({ id: 'open' })];
+    const envelope = JSON.parse(exportToJson({ projects, ideas: [], portfolio: null, ...NOTHING_ELSE }));
+    envelope.postLaunchReviews = ['done', 'open'].map((projectId) => ({
+      id: `plr-${projectId}`,
+      projectId,
+      metFinancialObjectives: true,
+      reviewedBy: 'R',
+      reviewedAt: '2025-06-01',
+      createdAt: '2025-06-01T00:00:00Z',
+      updatedAt: '2025-06-01T00:00:00Z',
+    }));
+
+    expect(importFromJson(JSON.stringify(envelope))!.postLaunchReviews.map((r) => r.reviewType)).toEqual(['final', 'initial']);
+  });
+
+  it('rejects a file whose saved gate decisions do not parse', () => {
+    const envelope = JSON.parse(exportToJson({ projects: [makeProject()], ideas: [], portfolio: null, ...NOTHING_ELSE }));
+    envelope.projects[0].gateDecisions = [{ id: 'bad', gate: 9 }];
+    expect(importFromJson(JSON.stringify(envelope))).toBeNull();
   });
 });
 

@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { axe } from 'vitest-axe';
+import { MATERIALS_GATE_REVIEWS } from '@/composition/demo/demo-materials';
 import { useStore } from '@/composition/store';
 import { GateReviewHistory } from '../GateReviewHistory';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
@@ -12,6 +14,8 @@ function review(overrides: Partial<GateReviewRecord> = {}): GateReviewRecord {
     reviewDate: '2026-04-15',
     attendees: [],
     deliverables: [],
+    mustMeet: [],
+    shouldMeet: [],
     decision: 'go',
     rationale: 'Solid go decision after review.',
     createdAt: '2026-04-15T00:00:00.000Z',
@@ -182,5 +186,16 @@ describe('GateReviewHistory', () => {
     render(<GateReviewHistory projectId="p1" />);
     expect(screen.queryByText(/deliverables/)).toBeNull();
     expect(screen.queryByText(/signed/)).toBeNull();
+  });
+
+  it("lists the HFFR nylon project's Gate 3 and Gate 4 decisions from the demo", async () => {
+    setReviews(MATERIALS_GATE_REVIEWS);
+    const { container } = render(<GateReviewHistory projectId="proj-hffr-pa6" />);
+
+    expect(screen.getByText('Gate 3')).toBeInTheDocument();
+    expect(screen.getByText('Gate 4')).toBeInTheDocument();
+    expect(screen.getByText(/Glow-wire performance is the main technical risk/)).toBeInTheDocument();
+    expect(screen.getByText(/Rev C passed glow-wire/)).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
   });
 });
