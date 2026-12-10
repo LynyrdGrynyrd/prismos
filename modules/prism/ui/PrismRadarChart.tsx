@@ -84,7 +84,7 @@ export const PrismRadarChart = memo(function PrismRadarChart({
     >
       <ResponsiveContainer width="100%" height={300}>
         {/* Side margins keep the axis names inside the frame on a phone. */}
-        <RadarChart data={rows} outerRadius="70%" margin={{ top: 8, right: 40, bottom: 8, left: 40 }}>
+        <RadarChart data={rows} outerRadius="70%" margin={{ top: 8, right: 40, bottom: 8, left: 40 }} aria-label={title}>
           <PolarGrid stroke="var(--viz-grid)" />
           <PolarAngleAxis dataKey="criterion" tick={{ fontSize: 11, fill: 'var(--color-foreground)' }} />
           <PolarRadiusAxis

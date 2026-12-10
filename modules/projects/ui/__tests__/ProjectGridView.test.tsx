@@ -294,6 +294,15 @@ describe('ProjectGridView', () => {
     );
 
     expect(screen.getByText('No projects match your filters')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+  });
+
+  it('offers Clear filters in the empty state when the page can clear them (U-12)', async () => {
+    const onClearFilters = vi.fn();
+    render(<ProjectGridView searchQuery="zzz-no-match" onClearFilters={onClearFilters} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(onClearFilters).toHaveBeenCalledOnce();
   });
 
   it('does not contain any kanban-related elements', () => {

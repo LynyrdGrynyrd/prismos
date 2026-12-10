@@ -11,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { InnovationTypeSchema, type PrismProject } from '@/modules/projects/model';
+import { InnovationTypeSchema, type InnovationType, type PrismProject } from '@/modules/projects/model';
 import { isActiveProject } from '@/modules/projects/model';
 import { INNOVATION_TYPE_COLOR } from '@/modules/projects/ui/chart-colors';
 import { ChartFrame } from '@/shared/components/ChartFrame';
@@ -19,6 +19,7 @@ import { ChartFrame } from '@/shared/components/ChartFrame';
 const AND = new Intl.ListFormat('en', { type: 'conjunction' });
 
 interface BarEntry {
+  type: InnovationType;
   name: string;
   value: number;
   /** Share of active projects, the one number at the bar end. */
@@ -53,7 +54,7 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart({
       if (count === 0) return [];
       const name = type.charAt(0).toUpperCase() + type.slice(1);
       const pct = Math.round((count / total) * 100);
-      return [{ name, value: count, label: `${pct}%`, fill: INNOVATION_TYPE_COLOR[type].fill }];
+      return [{ type, name, value: count, label: `${pct}%`, fill: INNOVATION_TYPE_COLOR[type].fill }];
     });
   }, [projects, filterType]);
 
@@ -66,6 +67,9 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart({
       : leaders.length > 1
         ? `${AND.format(leaders)} Tie at ${most} ${most === 1 ? 'Project' : 'Projects'} Each`
         : `${leaders[0]} Leads: ${most} of ${totalProjects} Projects`;
+
+  // Nothing to plot: the title says so, with no empty axes or table.
+  if (totalProjects === 0) return <ChartFrame title={title}>{null}</ChartFrame>;
 
   return (
     <ChartFrame
@@ -80,7 +84,7 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart({
           data={bars}
           layout="vertical"
           margin={{ top: 4, right: 48, bottom: 4, left: 8 }}
-          aria-label="Innovation type distribution bar chart"
+          aria-label={title}
         >
           <XAxis type="number" domain={[0, 'dataMax']} hide />
           <YAxis
@@ -96,7 +100,7 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart({
             radius={[0, 4, 4, 0]}
             isAnimationActive={false}
             style={{ cursor: 'pointer' }}
-            onClick={(entry) => { if (entry?.name) router.push(`/pipeline?type=${entry.name}`); }}
+            onClick={(entry) => { const { type } = entry as unknown as Partial<BarEntry>; if (type) router.push(`/pipeline?type=${type}`); }}
           >
             {bars.map((b) => (
               <Cell key={b.name} fill={b.fill} />

@@ -114,15 +114,18 @@ export function Phase2KpiCards({
   const ttmTone: KpiCardProps['tone'] = ttm.medianActualDays === null ? 'slate' : 'emerald';
 
   // A tile with no data is left out: a dash plus setup text tells the reader nothing.
+  // With no project killed, launched or active, there is no kill rate to show.
   const tiles: (KpiCardProps & { key: string })[] = [
-    {
-      key: 'kill',
-      title: 'Kill Rate',
-      value: `${(killRate * 100).toFixed(0)}%`,
-      tone: killRateTone,
-      hint: 'Cooper benchmark: 30-50% kill rate is healthy',
-      citations: CITATIONS.killRate,
-    },
+    ...(metrics.activeCount + metrics.killedCount + metrics.launchedCount === 0
+      ? []
+      : [{
+          key: 'kill',
+          title: 'Kill Rate',
+          value: `${(killRate * 100).toFixed(0)}%`,
+          tone: killRateTone,
+          hint: 'Cooper benchmark: 30-50% kill rate is healthy',
+          citations: CITATIONS.killRate,
+        }]),
     ...(hitRate === null
       ? []
       : [{

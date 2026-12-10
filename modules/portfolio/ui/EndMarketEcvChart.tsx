@@ -117,7 +117,7 @@ export function EndMarketEcvChart({ projects }: { projects: PrismProject[] }) {
       }}
     >
       <ResponsiveContainer width="100%" height={Math.max(rows.length * 36 + 40, 120)}>
-        <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 56, bottom: 4, left: 8 }}>
+        <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 56, bottom: 4, left: 8 }} aria-label={title}>
           <XAxis
             type="number"
             domain={[first, last]}

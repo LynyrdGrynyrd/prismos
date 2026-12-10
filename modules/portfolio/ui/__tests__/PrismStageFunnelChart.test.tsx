@@ -11,10 +11,11 @@ vi.mock('recharts', () => {
   return {
     ResponsiveContainer: ({ children }: { children: ReactNode }) =>
       React.createElement('div', { 'data-testid': 'responsive-container' }, children),
-    BarChart: ({ children, data }: { children: ReactNode; data: { label: string }[] }) =>
+    // Recharts draws the surface as a focusable role="application" element.
+    BarChart: ({ children, data, 'aria-label': label }: { children: ReactNode; data: { label: string }[]; 'aria-label'?: string }) =>
       React.createElement(
         'div',
-        null,
+        { role: 'application', 'aria-label': label },
         React.createElement('ul', { 'aria-label': 'bars' },
           data.map((d) => React.createElement('li', { key: d.label }, d.label))),
         children,
@@ -51,6 +52,20 @@ describe('PrismStageFunnelChart', () => {
 
     // 3 active (killed excluded), most in Discovery
     expect(screen.getByRole('heading', { name: '3 Active, Most in Discovery' })).toBeInTheDocument();
+  });
+
+  it('names the chart surface after its title (U-08)', () => {
+    render(<PrismStageFunnelChart projects={projects as never} />);
+
+    expect(screen.getByRole('application', { name: '3 Active, Most in Discovery' })).toBeInTheDocument();
+  });
+
+  it('shows only its title when no project is active (U-12)', () => {
+    render(<PrismStageFunnelChart projects={[projects[3]] as never} />);
+
+    expect(screen.getByRole('heading', { name: 'No Active Projects' })).toBeInTheDocument();
+    expect(screen.queryByRole('application')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Table' })).not.toBeInTheDocument();
   });
 
   it('names every stage tied for the most projects', () => {

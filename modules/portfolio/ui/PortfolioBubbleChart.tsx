@@ -5,8 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Download } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import {
-  Cell,
-  LabelList,
+  DefaultZIndexes,
   ReferenceLine,
   ResponsiveContainer,
   Scatter,
@@ -14,9 +13,12 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-  ZAxis,
+  ZIndexLayer,
   usePlotArea,
   useXAxisScale,
+  useYAxisScale,
+  type PlotArea,
+  type ScaleFunction,
 } from 'recharts';
 import { generateBubbleChartData } from '@/modules/portfolio/model/portfolio-analytics';
 import { formatCurrencyShort, formatCurrencyTick, formatResources, labelize } from '@/shared/lib/format-utils';
@@ -25,7 +27,8 @@ import { PS_DISCLAIMER, PS_PRISM_LABEL } from '@/modules/prism/model';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 import type { PrismProject } from '@/modules/projects/model';
 import { PROJECT_STATUS_TONE } from '@/modules/projects/ui/status-tone';
-import type { StatusTone } from '@/shared/components/StatusBadge';
+import { StatusBadge, type StatusTone } from '@/shared/components/StatusBadge';
+import { LABEL_CHAR_PX, placeBubbleLabels } from './place-bubble-labels';
 
 /**
  * Portfolio risk-reward bubble chart — Recharts ScatterChart.
@@ -57,71 +60,64 @@ const TONE_FILL: Partial<Record<StatusTone, string>> = {
   danger: 'var(--viz-critical)',
 };
 
-function statusFill(status: PrismProject['status']): string {
-  return TONE_FILL[PROJECT_STATUS_TONE[status]] ?? 'var(--viz-context)';
-}
-
-/** Average glyph width of 11px Inter at weight 500, to tell whether a name fits. */
-const NAME_CHAR_PX = 6.3;
+/** Bubble area runs from 60 to 600 px² as resources remaining run from 0 to the largest. */
+const MIN_AREA = 60;
+const MAX_AREA = 600;
 
 /**
- * One line beside a bubble: right of it if the name fits in the plot, else left,
- * else cut to the wider side with an ellipsis (the table and the hover title keep
- * the full name). Needs the plot area, so it renders inside the chart.
- */
-function BubbleName({ x, y, width, name }: { x: number; y: number; width: number; name: string }) {
-  const plot = usePlotArea();
-  const r = width / 2;
-  const cx = x + r;
-  const rightRoom = plot ? plot.x + plot.width - (cx + r + 4) : Number.POSITIVE_INFINITY;
-  const leftRoom = plot ? cx - r - 4 - plot.x : 0;
-  const needed = name.length * NAME_CHAR_PX;
-  const left = needed > rightRoom && leftRoom > rightRoom;
-  const room = left ? leftRoom : rightRoom;
-  const fits = Math.floor(room / NAME_CHAR_PX);
-  const text = needed <= room ? name : fits >= 6 ? `${name.slice(0, fits - 1).trimEnd()}…` : null;
-  if (!text) return null;
-  return (
-    <text
-      x={left ? cx - r - 4 : cx + r + 4}
-      y={y + r}
-      textAnchor={left ? 'end' : 'start'}
-      dominantBaseline="central"
-      fontSize={11}
-      fontWeight={500}
-      fill="var(--color-foreground)"
-    >
-      {text !== name && <title>{name}</title>}
-      {text}
-    </text>
-  );
-}
-
-/**
- * Cooper's quadrant names, just inside the plot's top and bottom edges so they
- * clear the ECV 0 line. A chart child reads the plot through hooks (Recharts 3);
- * the old `Customized` wrapper no longer passes axis maps. The plot area, not
+ * Cooper's quadrant names (left-aligned, y is the baseline), just inside the
+ * plot's top and bottom edges so they clear the ECV 0 line. The plot area, not
  * the Y domain hook, gives the edges: that hook returns the domain before
  * Recharts rounds it out to nice ticks.
  */
-function QuadrantLabels() {
-  const xScale = useXAxisScale();
-  const plot = usePlotArea();
-  if (!xScale || !plot) return null;
-
+function quadrantNames(xScale: ScaleFunction, plot: PlotArea) {
   const xRight = Number(xScale(50)) + 8;
   const xLeft = plot.x + 8;
   const yTop = plot.y + 14;
   const yBottom = plot.y + plot.height - 6;
-  const style = { fontSize: 11, fill: 'var(--color-muted-foreground)', fontStyle: 'italic' as const };
+  return [
+    { text: 'Pearls', x: xRight, y: yTop },
+    { text: 'Oysters', x: xLeft, y: yTop },
+    { text: 'Bread & Butter', x: xRight, y: yBottom },
+    { text: 'White Elephants', x: xLeft, y: yBottom },
+  ];
+}
 
+/** A chart child reads the plot through hooks (Recharts 3); `Customized` no longer passes axis maps. */
+function QuadrantLabels() {
+  const xScale = useXAxisScale();
+  const plot = usePlotArea();
+  if (!xScale || !plot) return null;
   return (
     <g>
-      <text x={xRight} y={yTop} textAnchor="start" {...style}>Pearls</text>
-      <text x={xLeft} y={yTop} textAnchor="start" {...style}>Oysters</text>
-      <text x={xRight} y={yBottom} textAnchor="start" {...style}>Bread &amp; Butter</text>
-      <text x={xLeft} y={yBottom} textAnchor="start" {...style}>White Elephants</text>
+      {quadrantNames(xScale, plot).map(({ text, x, y }) => (
+        <text key={text} x={x} y={y} textAnchor="start" fontSize={11} fontStyle="italic" fill="var(--color-muted-foreground)">
+          {text}
+        </text>
+      ))}
     </g>
+  );
+}
+
+/** Bubble names where `placeBubbleLabels` finds room, drawn above the bubbles. */
+function BubbleLabels({ bubbles }: { bubbles: ReadonlyArray<{ id: string; x: number; y: number; r: number; label: string }> }) {
+  const xScale = useXAxisScale();
+  const yScale = useYAxisScale();
+  const plot = usePlotArea();
+  if (!xScale || !yScale || !plot) return null;
+  const labels = placeBubbleLabels(
+    bubbles.map((b) => ({ id: b.id, cx: Number(xScale(b.x)), cy: Number(yScale(b.y)), r: b.r, text: b.label })),
+    { left: plot.x, top: plot.y, right: plot.x + plot.width, bottom: plot.y + plot.height },
+    quadrantNames(xScale, plot).map(({ text, x, y }) => ({ left: x, right: x + text.length * LABEL_CHAR_PX, top: y - 11, bottom: y + 3 })),
+  );
+  return (
+    <ZIndexLayer zIndex={DefaultZIndexes.label}>
+      {labels.map(({ id, text, x, y, anchor }) => (
+        <text key={id} x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontSize={11} fontWeight={500} fill="var(--color-foreground)">
+          {text}
+        </text>
+      ))}
+    </ZIndexLayer>
   );
 }
 
@@ -190,32 +186,36 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
     img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
   }, []);
 
-  const bubbleData = useMemo(
-    () =>
-      generateBubbleChartData(filteredProjects).map((d) => ({
+  const bubbleData = useMemo(() => {
+    const points = generateBubbleChartData(filteredProjects);
+    const maxSize = Math.max(0, ...points.map((d) => d.size));
+    return points.map((d) => {
+      // A colored bubble names its status too, so color is never the only cue.
+      const toneFill = TONE_FILL[PROJECT_STATUS_TONE[d.status]];
+      return {
         ...d,
-        fill: statusFill(d.status),
+        fill: toneFill ?? 'var(--viz-context)',
+        label: toneFill ? `${d.name} · ${labelize(d.status)}` : d.name,
+        r: Math.sqrt((MIN_AREA + (MAX_AREA - MIN_AREA) * (maxSize > 0 ? d.size / maxSize : 0)) / Math.PI),
         quadrant: quadrantOf(d.x, d.y),
-      })),
-    [filteredProjects],
-  );
+      };
+    });
+  }, [filteredProjects]);
 
   const handleClick = useCallback(
-    (data: { id?: string; name?: string }) => {
-      if (data?.id) {
-        router.push(`/pipeline?project=${data.id}`);
-      }
+    (data: { id?: string }) => {
+      if (data?.id) router.push(`/pipeline/${data.id}`);
     },
     [router],
   );
 
   // Legend lists only the statuses on the chart, in the order they first appear.
   const legendItems = useMemo(() => {
-    const seen = new Map<string, string>();
+    const seen = new Map<PrismProject['status'], string>();
     for (const d of bubbleData) {
       if (!seen.has(d.status)) seen.set(d.status, d.fill);
     }
-    return Array.from(seen, ([status, fill]) => ({ label: labelize(status), fill }));
+    return Array.from(seen, ([status, fill]) => ({ status, fill }));
   }, [bubbleData]);
 
   const notPlotted = filteredProjects.filter(isActiveProject).length - bubbleData.length;
@@ -224,6 +224,16 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
     bubbleData.length === 0
       ? 'No Scored Projects to Map'
       : `${pearls} of ${bubbleData.length} Projects ${pearls === 1 ? 'Is a Pearl' : 'Are Pearls'}`;
+  const notes = (
+    <>
+      {notPlotted > 0 &&
+        `${notPlotted} active ${notPlotted === 1 ? 'project' : 'projects'} without a PRISM score or ECV ${notPlotted === 1 ? 'is' : 'are'} not plotted. `}
+      {PS_DISCLAIMER}
+    </>
+  );
+
+  // Nothing to plot: the title and notes say why, with no empty axes, table or export.
+  if (bubbleData.length === 0) return <ChartFrame title={title} notes={notes}>{null}</ChartFrame>;
 
   return (
     <ChartFrame
@@ -253,17 +263,11 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
           labelize(d.status),
         ]),
       }}
-      notes={
-        <>
-          {notPlotted > 0 &&
-            `${notPlotted} active ${notPlotted === 1 ? 'project' : 'projects'} without a PRISM score or ECV ${notPlotted === 1 ? 'is' : 'are'} not plotted. `}
-          {PS_DISCLAIMER}
-        </>
-      }
+      notes={notes}
     >
       <div ref={chartRef}>
         <ResponsiveContainer width="100%" height={400}>
-          <ScatterChart margin={{ top: 16, right: 24, bottom: 32, left: 16 }}>
+          <ScatterChart margin={{ top: 16, right: 24, bottom: 32, left: 16 }} aria-label={title}>
             <XAxis
               type="number"
               dataKey="x"
@@ -296,13 +300,6 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
                 style: { fontSize: 11, fill: 'var(--color-muted-foreground)' },
               }}
             />
-            <ZAxis
-              type="number"
-              dataKey="size"
-              range={[60, 600]}
-              name="Resources Remaining"
-            />
-
             <ReferenceLine
               x={50}
               stroke="var(--viz-axis)"
@@ -339,29 +336,18 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
               }}
             />
 
-            {/* No entry animation: labels and the PNG export appear with the bubbles. */}
+            {/* No entry animation: labels and the PNG export appear with the bubbles. Each
+                bubble draws its own radius, so the labels know where every bubble is. */}
             <Scatter
               data={bubbleData}
               isAnimationActive={false}
-              onClick={(entry) => handleClick(entry as { id?: string; name?: string })}
+              onClick={(entry) => handleClick(entry as { id?: string })}
               style={{ cursor: 'pointer' }}
-            >
-              {bubbleData.map((d) => (
-                <Cell
-                  key={d.id}
-                  fill={d.fill}
-                  fillOpacity={0.8}
-                  stroke="var(--color-card)"
-                  strokeWidth={2}
-                />
-              ))}
-              <LabelList
-                dataKey="name"
-                content={({ x, y, width, value }) => (
-                  <BubbleName x={Number(x)} y={Number(y)} width={Number(width)} name={String(value)} />
-                )}
-              />
-            </Scatter>
+              shape={({ cx, cy, payload }: { cx: number | undefined; cy: number | undefined; payload?: (typeof bubbleData)[number] }) => (
+                <circle cx={cx} cy={cy} r={payload?.r} fill={payload?.fill} fillOpacity={0.8} stroke="var(--color-card)" strokeWidth={2} />
+              )}
+            />
+            <BubbleLabels bubbles={bubbleData} />
           </ScatterChart>
         </ResponsiveContainer>
       </div>
@@ -369,14 +355,14 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
       {/* One status needs no legend: every bubble is the same gray. */}
       {legendItems.length > 1 && (
         <ul className="flex flex-wrap gap-4 text-xs" aria-label="Status">
-          {legendItems.map(({ label, fill }) => (
-            <li key={label} className="flex items-center gap-1.5">
+          {legendItems.map(({ status, fill }) => (
+            <li key={status} className="flex items-center gap-1.5">
               <span
                 className="inline-block h-3 w-3 shrink-0 rounded-full"
                 style={{ backgroundColor: fill }}
                 aria-hidden="true"
               />
-              {label}
+              <StatusBadge tone={PROJECT_STATUS_TONE[status]}>{labelize(status)}</StatusBadge>
             </li>
           ))}
         </ul>

@@ -181,7 +181,7 @@ export function StrategicBucketsChart({ projects, buckets }: StrategicBucketsCha
       }}
     >
       <ResponsiveContainer width="100%" height={Math.max(rows.length * 48 + 40, 140)}>
-        <BarChart data={rows} layout="vertical" margin={{ top: 18, right: 48, bottom: 4, left: 8 }}>
+        <BarChart data={rows} layout="vertical" margin={{ top: 18, right: 48, bottom: 4, left: 8 }} aria-label={title}>
           <XAxis
             type="number"
             domain={[0, 100]}

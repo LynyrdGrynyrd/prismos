@@ -142,7 +142,7 @@ export function PrismScoringView({ projectId }: PrismScoringViewProps) {
       {/* Mode tabs */}
       <Tabs value={mode} onValueChange={(v) => setMode(v as 'individual' | 'group')}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <TabsList>
+          <TabsList aria-label="Scoring mode">
             <TabsTrigger value="individual">Individual</TabsTrigger>
             <TabsTrigger value="group">Group</TabsTrigger>
           </TabsList>

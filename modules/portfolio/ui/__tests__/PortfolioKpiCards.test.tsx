@@ -30,6 +30,14 @@ const ideas = [
 ];
 
 describe('PortfolioKpiCards', () => {
+  it('shows a dash for Average Ps when no project has one (U-12)', () => {
+    render(<PortfolioKpiCards projects={[]} ideas={[]} />);
+
+    const tile = screen.getByText('Average Ps (PRISM estimate)').closest('[class*="card"]') as HTMLElement;
+    expect(within(tile).getByText('—')).toBeInTheDocument();
+    expect(screen.queryByText('0.0%')).not.toBeInTheDocument();
+  });
+
   it('cites the exact Ps disclaimer on the Average Ps tile', async () => {
     render(<PortfolioKpiCards projects={projects as never} ideas={ideas as never} />);
 

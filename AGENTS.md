@@ -70,7 +70,7 @@ These rules protect financial results. A mistake here is a wrong ECV shown to a 
 
 Urban Institute and Jonathan Schwabish practice, applied in Recharts 3.
 
-- **Frame every chart** in `ChartFrame` (`shared/components/ChartFrame.tsx`). The title states the finding and is computed from the data ("8 Active, Most in Development", not "Stage Funnel"). Units go in the subtitle or an axis title. Notes only carry method, exclusions or disclaimers. Pass `table` with the chart's numbers.
+- **Frame every chart** in `ChartFrame` (`shared/components/ChartFrame.tsx`). The title states the finding and is computed from the data ("8 Active, Most in Development", not "Stage Funnel"). Units go in the subtitle or an axis title. Notes only carry method, exclusions or disclaimers. Pass `table` with the chart's numbers. Pass the title as the Recharts root's `aria-label` too: Recharts makes the chart a Tab stop. With nothing to plot, render the frame with its title (and notes) only: no empty axes, table or export.
 - **Start gray, color the point.** Context marks use `--viz-context`; what the title talks about uses `--viz-emphasis`. Status marks use `--viz-warning` or `--viz-critical` and always carry a label. Innovation type uses the one ordinal ramp `INNOVATION_TYPE_COLOR` (`modules/projects/ui/chart-colors.ts`); a test fails on a per-chart color map.
 - **Tokens, not theme switches.** Colors come from the `--viz-*` tokens in `app/globals.css`, which define light and dark. Text uses text tokens (`var(--color-foreground)`, `var(--color-muted-foreground)`), never a series color; a label inside a fill uses its `-ink`.
 - **Honest scales.** Bars start at zero. One y-axis, never two. Bubble area, not radius, tracks the value. Ticks are round numbers with units.

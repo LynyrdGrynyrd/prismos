@@ -67,7 +67,8 @@ vi.mock('@/composition/store', () => ({
 import { PrismDashboard } from '../PrismDashboard';
 
 async function innovationMixBars() {
-  const list = await screen.findByRole('list', { name: 'Innovation type distribution bar chart' });
+  // The mix's chart is named after its title ("Incremental Leads: 9 of 14 Projects").
+  const list = await screen.findByRole('list', { name: / Leads: \d+ of \d+ Projects$| Tie at \d+ Projects? Each$/ });
   return within(list)
     .getAllByRole('listitem')
     .map((item) => {

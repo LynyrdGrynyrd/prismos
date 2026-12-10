@@ -108,7 +108,7 @@ export const ImpactChart = memo(function ImpactChart({ calculations }: ImpactCha
           }}
         >
           <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={data} layout="vertical" margin={{ left: 0, right: 8, top: 4, bottom: 4 }}>
+            <BarChart data={data} layout="vertical" margin={{ left: 0, right: 8, top: 4, bottom: 4 }} aria-label={title}>
               <XAxis type="number" domain={domain} hide />
               <YAxis
                 type="category"

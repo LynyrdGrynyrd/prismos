@@ -106,7 +106,7 @@ export function FinancialModelingView({ projectId }: FinancialModelingViewProps)
 
       {/* Tabbed layout */}
       <Tabs defaultValue="ecv">
-        <TabsList>
+        <TabsList aria-label="Financial model">
           <TabsTrigger value="ecv">ECV Analysis</TabsTrigger>
           <TabsTrigger value="fuzzy">Fuzzy Pay-Off</TabsTrigger>
           <TabsTrigger value="montecarlo">Monte Carlo</TabsTrigger>
