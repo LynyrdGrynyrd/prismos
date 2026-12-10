@@ -12,14 +12,16 @@ vi.mock('recharts', () => {
       React.createElement('div', { 'data-testid': 'responsive-container' }, children),
     ScatterChart: ({ children }: { children: React.ReactNode }) =>
       React.createElement('svg', { 'data-testid': 'scatter-chart' }, children),
-    Scatter: ({ children }: { children: React.ReactNode }) => React.createElement('g', null, children),
-    Cell: ({ fill }: { fill: string }) => React.createElement('circle', { 'data-testid': 'bubble', fill }),
+    // Each point draws through the chart's own shape, at the scales below.
+    Scatter: ({ data, shape }: { data: { x: number; y: number }[]; shape: (p: object) => React.ReactNode }) =>
+      React.createElement('g', null, data.map((d, i) =>
+        React.createElement(React.Fragment, { key: i }, shape({ cx: d.x, cy: -d.y, payload: d })))),
     XAxis: () => null,
     YAxis: () => null,
-    ZAxis: () => null,
     Tooltip: () => null,
     ReferenceLine: () => null,
-    LabelList: () => null,
+    ZIndexLayer: ({ children }: { children: React.ReactNode }) => React.createElement('g', null, children),
+    DefaultZIndexes: { label: 2000 },
     // Quadrant labels read the axis scales; identity x, and y flipped as in SVG.
     useXAxisScale: () => (v: number) => v,
     useYAxisScale: () => (v: number) => -v,
@@ -78,9 +80,26 @@ describe('PortfolioBubbleChart', () => {
     const flagged = projects.map((p) => (p.id === '2' ? { ...p, status: 'red-flag' } : p));
     render(<PortfolioBubbleChart projects={flagged as never} />);
 
-    const bubbleFills = screen.getAllByTestId('bubble').map((b) => b.getAttribute('fill'));
+    const bubbleFills = [...screen.getByTestId('scatter-chart').querySelectorAll('circle')].map((b) => b.getAttribute('fill'));
     expect(bubbleFills).toEqual(['var(--viz-context)', 'var(--viz-critical)']);
     expect(screen.getByText('Red Flag')).toBeInTheDocument();
+  });
+
+  it('names the status beside an on-hold or red-flag bubble, not beside an active one', () => {
+    const held = projects.map((p) => (p.id === '2' ? { ...p, status: 'on-hold' } : p));
+    render(<PortfolioBubbleChart projects={held as never} />);
+
+    // Beta sits at (45, 100) in the mocked plot (10..510 by 20..320), room to its right.
+    expect(screen.getByText('Beta · On Hold')).toBeInTheDocument();
+    expect(screen.queryByText(/Alpha ·/)).not.toBeInTheDocument();
+  });
+
+  it('shows each legend status as a badge with its icon', () => {
+    const flagged = projects.map((p) => (p.id === '2' ? { ...p, status: 'red-flag' } : p));
+    render(<PortfolioBubbleChart projects={flagged as never} />);
+
+    const items = within(screen.getByRole('list', { name: 'Status' })).getAllByRole('listitem');
+    for (const item of items) expect(item.querySelector('svg.lucide')).not.toBeNull();
   });
 
   it('lists each plotted project with its quadrant in the table', async () => {
@@ -137,6 +156,15 @@ describe('PortfolioBubbleChart', () => {
     render(<PortfolioBubbleChart projects={projects as never} />);
 
     expect(screen.queryByRole('list', { name: 'Status' })).not.toBeInTheDocument();
+  });
+
+  it('shows only its title and notes when nothing can be plotted (U-12)', () => {
+    render(<PortfolioBubbleChart projects={[projects[3]] as never} />);
+
+    expect(screen.getByRole('heading', { name: 'No Scored Projects to Map' })).toBeInTheDocument();
+    expect(screen.getByText(/1 active project without a PRISM score or ECV is not plotted/)).toBeInTheDocument();
+    expect(document.querySelector('svg')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^(Table|Export PNG)$/ })).not.toBeInTheDocument();
   });
 
   it('renders the chart container', () => {

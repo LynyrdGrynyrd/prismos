@@ -19,6 +19,12 @@ function metrics(overrides: Partial<RdMetrics> = {}): RdMetrics {
 }
 
 describe('Phase2KpiCards', () => {
+  it('leaves Kill Rate out when there is no project to count (U-12)', () => {
+    render(<Phase2KpiCards projects={[]} portfolioRevenue={1_000_000} metrics={metrics({ killRate: 0, activeCount: 0 })} />);
+
+    expect(screen.queryByText('Kill Rate')).not.toBeInTheDocument();
+  });
+
   it('renders every performance KPI that has data', () => {
     render(
       <Phase2KpiCards

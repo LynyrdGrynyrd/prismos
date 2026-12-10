@@ -15,7 +15,7 @@ import {
 } from 'recharts';
 import type { StageGateStage } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model';
-import { isActiveProject } from '@/modules/projects/model';
+import { ACTIVE_PROJECT_STATUSES, isActiveProject } from '@/modules/projects/model';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 
 // A custom shape keeps zero-width bars in the series, so an empty stage still gets
@@ -98,6 +98,9 @@ export const PrismStageFunnelChart = memo(function PrismStageFunnelChart({
     return { data: chartData, headline: hl };
   }, [projects, filterType]);
 
+  // Nothing to plot: the title says so, with no empty bars or table.
+  if (data.every((d) => d.count === 0)) return <ChartFrame title={headline}>{null}</ChartFrame>;
+
   return (
     <ChartFrame
       title={headline}
@@ -111,6 +114,7 @@ export const PrismStageFunnelChart = memo(function PrismStageFunnelChart({
           data={data}
           layout="vertical"
           margin={{ top: 4, right: 40, bottom: 4, left: 8 }}
+          aria-label={headline}
         >
           <XAxis type="number" allowDecimals={false} hide />
           <YAxis
@@ -127,7 +131,14 @@ export const PrismStageFunnelChart = memo(function PrismStageFunnelChart({
             shape={stageBar}
             isAnimationActive={false}
             style={{ cursor: 'pointer' }}
-            onClick={(entry) => { const s = (entry as unknown as { stage?: string })?.stage; if (s) router.push(`/pipeline?stage=${s}`); }}
+            onClick={(entry) => {
+              const s = (entry as unknown as { stage?: string })?.stage;
+              if (!s) return;
+              // The type chip and the active statuses go along, so the pipeline lists what the bar counted.
+              const query = new URLSearchParams({ stage: s, ...(filterType && { type: filterType.toLowerCase() }) });
+              for (const status of ACTIVE_PROJECT_STATUSES) query.append('status', status);
+              router.push(`/pipeline?${query}`);
+            }}
           >
             {data.map((d) => (
               <Cell key={d.stage} fill={d.busiest ? 'var(--viz-emphasis)' : 'var(--viz-context)'} />

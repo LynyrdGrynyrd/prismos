@@ -142,11 +142,11 @@ export function PrismScoringView({ projectId }: PrismScoringViewProps) {
       {/* Mode tabs */}
       <Tabs value={mode} onValueChange={(v) => setMode(v as 'individual' | 'group')}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <TabsList>
+          <TabsList aria-label="Scoring mode">
             <TabsTrigger value="individual">Individual</TabsTrigger>
             <TabsTrigger value="group">Group</TabsTrigger>
           </TabsList>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => setAddAiOpen(true)} className="font-normal">
               <Bot className="mr-2 h-4 w-4" />
               Add AI Rater
@@ -162,7 +162,7 @@ export function PrismScoringView({ projectId }: PrismScoringViewProps) {
 
         {/* Individual tab */}
         <TabsContent value="individual" className="mt-4">
-          <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.2fr_1fr]">
             <PrismScoringForm
               calculations={calculations}
               scores={scores}

@@ -1,5 +1,6 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
+import { unnamedTabStops } from './axe';
 import { loadCooperCaseStudies } from './demo-data';
 
 // Charts follow AGENTS.md "Charts": a title that states the finding and a table
@@ -81,6 +82,121 @@ test.describe('Project charts', () => {
     const step = (values[1] ?? 0) - (values[0] ?? 0);
     expect([1, 2, 5]).toContain(Math.round(step / 10 ** Math.floor(Math.log10(step))));
     for (const v of values) expect(Math.abs(v / step - Math.round(v / step))).toBeLessThan(1e-9);
+  });
+});
+
+// U-08: Recharts makes each chart a Tab stop (role "application"); it reads as its title.
+test.describe('Chart names', () => {
+  for (const route of ['/dashboard', '/portfolio', '/scenarios', '/pipeline/proj-hffr-pa6/prism', '/pipeline/proj-hffr-pa6/financials']) {
+    test(`every Tab stop on ${route} has a name, and each chart reads as its title`, async ({ page }) => {
+      await page.goto(route);
+      if (route.endsWith('/prism')) await page.getByRole('button', { name: 'Criteria Radar' }).click();
+      if (route.endsWith('/financials')) {
+        await page.getByRole('tab', { name: 'Monte Carlo' }).click();
+        await page.getByRole('button', { name: 'Run 10,000 Simulations' }).click();
+      }
+      const surfaces = page.locator('figure svg.recharts-surface');
+      await expect(surfaces.first()).toBeVisible();
+      await page.waitForLoadState('networkidle');
+
+      expect(await unnamedTabStops(page)).toEqual([]);
+      const pairs = await surfaces.evaluateAll((svgs) =>
+        svgs.map((svg) => [svg.getAttribute('aria-label'), svg.closest('figure')?.querySelector('h3')?.textContent]),
+      );
+      expect(pairs.length).toBeGreaterThan(0);
+      for (const [label, title] of pairs) expect(label).toBe(title);
+    });
+  }
+});
+
+// U-26: a chart click lands where it points.
+test.describe('Chart clicks', () => {
+  /** The text in one column of every /pipeline row. */
+  async function column(page: Page, header: string) {
+    const headers = await page.getByRole('columnheader').allTextContents();
+    const i = headers.indexOf(header);
+    expect(i, header).toBeGreaterThanOrEqual(0);
+    return page.locator('tbody tr').evaluateAll((rows, n) => rows.map((r) => r.children[n]?.textContent?.trim()), i);
+  }
+
+  test('a Portfolio Map bubble opens its project', async ({ page }) => {
+    await page.goto('/dashboard');
+    const bubble = page.locator('#tour-bubble-chart .recharts-scatter-symbol').first();
+    await bubble.hover();
+    const name = await page.locator('.recharts-tooltip-wrapper p.font-semibold').textContent();
+    await bubble.click();
+    await expect(page).toHaveURL(/\/pipeline\/[^/?]+$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name ?? '');
+  });
+
+  test('a funnel bar lists the active projects it counted, not the killed one beside them', async ({ page }) => {
+    await page.goto('/pipeline?stage=business-case');
+    await expect(page.locator('tbody tr').first()).toBeVisible();
+    expect(await column(page, 'Status')).toContain('Killed');
+
+    await page.goto('/dashboard');
+    const funnel = page.getByRole('figure', { name: /^\d+ Active, Most in / });
+    await expect(funnel.locator('.recharts-bar-rectangle').first()).toBeVisible();
+    const i = (await funnel.locator('.recharts-yAxis-tick-labels text').allTextContents()).indexOf('Business Case');
+    const counted = Number((await funnel.locator('.recharts-label-list text').allTextContents())[i]);
+    await funnel.locator('.recharts-bar-rectangle').nth(i).click();
+    await expect(page).toHaveURL(/\/pipeline\?stage=business-case&/);
+    await expect(page.locator('tbody tr')).toHaveCount(counted);
+    expect(new Set(await column(page, 'Stage'))).toEqual(new Set(['Business Case']));
+    expect(await column(page, 'Status')).not.toContain('Killed');
+  });
+
+  test('the sidebar Pipeline link drops a filter a chart link seeded', async ({ page }) => {
+    await page.goto('/pipeline');
+    await expect(page.locator('tbody tr').first()).toBeVisible();
+    const all = await page.locator('tbody tr').count();
+    await page.goto('/pipeline?stage=development');
+    await expect(page.locator('tbody tr')).not.toHaveCount(all);
+    await page.getByRole('navigation').getByRole('link', { name: 'Pipeline', exact: true }).click();
+    await expect(page).toHaveURL(/\/pipeline$/);
+    await expect(page.locator('tbody tr')).toHaveCount(all);
+  });
+
+  test("the bar carries the dashboard's type chip", async ({ page }) => {
+    await page.goto('/dashboard');
+    const chip = page.getByRole('group', { name: 'Filter by innovation type' }).getByRole('button', { name: 'Incremental' });
+    await chip.click();
+    await expect(chip).toHaveAttribute('aria-pressed', 'true');
+    const funnel = page.getByRole('figure', { name: /^\d+ Active, Most in / });
+    const bars = funnel.locator('.recharts-bar-rectangle');
+    await expect(bars.first()).toBeVisible();
+    const counts = (await funnel.locator('.recharts-label-list text').allTextContents()).map(Number);
+    const busiest = counts.indexOf(Math.max(...counts));
+    const stage = (await funnel.locator('.recharts-yAxis-tick-labels text').allTextContents())[busiest] ?? '';
+    await bars.nth(busiest).click();
+    await expect(page).toHaveURL(/\/pipeline\?stage=[a-z-]+&type=incremental&/);
+    await expect(page.locator('tbody tr')).toHaveCount(Math.max(...counts));
+    expect(new Set(await column(page, 'Stage'))).toEqual(new Set([stage]));
+    expect(new Set(await column(page, 'Innovation Type'))).toEqual(new Set(['Incremental']));
+  });
+
+  test('the leading Innovation Mix bar lists the active projects it counted', async ({ page }) => {
+    await page.goto('/dashboard');
+    const mix = page.getByRole('figure', { name: / Leads: \d+ of \d+ Projects$/ });
+    await expect(mix.locator('.recharts-bar-rectangle').first()).toBeVisible();
+    const [, type = '', counted = ''] = (await mix.locator('h3').textContent())?.match(/^(.+) Leads: (\d+) of/) ?? [];
+    const i = (await mix.locator('.recharts-yAxis-tick-labels text').allTextContents()).indexOf(type);
+    await mix.locator('.recharts-bar-rectangle').nth(i).click();
+    await expect(page).toHaveURL(new RegExp(`/pipeline\\?type=${type.toLowerCase()}&`));
+    await expect(page.locator('tbody tr')).toHaveCount(Number(counted));
+    expect(new Set(await column(page, 'Innovation Type'))).toEqual(new Set([type]));
+  });
+
+  test('a stage the pipeline does not know is ignored', async ({ page }) => {
+    await page.goto('/pipeline?stage=nonsense&type=incremental');
+    await expect(page.locator('tbody tr').first()).toBeVisible();
+    expect(new Set(await column(page, 'Innovation Type'))).toEqual(new Set(['Incremental']));
+  });
+
+  test('the map has one name on the dashboard and on /portfolio', async ({ page }) => {
+    await page.goto('/portfolio');
+    await expect(page.getByRole('heading', { name: 'Portfolio Map' })).toBeVisible();
+    await expect(page.getByText('Risk-Return Bubble Chart')).toHaveCount(0);
   });
 });
 

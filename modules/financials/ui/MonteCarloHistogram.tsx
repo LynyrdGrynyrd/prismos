@@ -113,7 +113,7 @@ export function MonteCarloHistogram({ result }: MonteCarloHistogramProps) {
           data={bins}
           margin={{ top: 20, right: 16, left: 16, bottom: 0 }}
           barCategoryGap={1}
-          aria-label={`ECV distribution histogram. P10: ${fmtUSD(p10)}, P50: ${fmtUSD(p50)}, P90: ${fmtUSD(p90)}`}
+          aria-label={title}
           role="img"
         >
           <XAxis

@@ -85,36 +85,39 @@ export function PortfolioReview() {
         </h2>
         {ranked.length > 0 ? (
           <>
-            <table className="w-full text-left">
-              <thead className="text-xs text-muted-foreground">
-                <tr>
-                  <th scope="col" className="py-1 pr-2 text-right font-medium">#</th>
-                  <th scope="col" className="py-1 font-medium">Project</th>
-                  <th scope="col" className="py-1 font-medium">Gate</th>
-                  <th scope="col" className="py-1 font-medium">Status</th>
-                  <th scope="col" className="py-1 text-right font-medium">ECV</th>
-                  <th scope="col" className="py-1 text-right font-medium">Remaining</th>
-                  <th scope="col" className="py-1 text-right font-medium">PI</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ranked.map(({ rank, pi, project }) => (
-                  <tr key={project.id} className="border-t">
-                    <td className="py-1 pr-2 text-right tabular-nums">{rank}</td>
-                    <td className="py-1">{project.name}</td>
-                    <td className="py-1">{project.gateNumber}</td>
-                    <td className="py-1">{labelize(project.status)}</td>
-                    <td className="py-1 text-right tabular-nums">
-                      {project.financials.ecv === null ? NO_VALUE : formatCurrencyShort(project.financials.ecv)}
-                    </td>
-                    <td className="py-1 text-right tabular-nums">
-                      {formatResources(project.financials.resourcesRemaining, project.financials.resourcesRemainingUnit)}
-                    </td>
-                    <td className="py-1 text-right tabular-nums">{pi === null ? NO_VALUE : pi.toFixed(2)}</td>
+            {/* On a phone the table scrolls in its own region; focusable so the keyboard can scroll it. */}
+            <div role="region" aria-label="Ranking table" tabIndex={0} className="overflow-x-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring print:overflow-visible">
+              <table className="w-full text-left">
+                <thead className="text-xs text-muted-foreground">
+                  <tr>
+                    <th scope="col" className="py-1 pr-2 text-right font-medium">#</th>
+                    <th scope="col" className="py-1 font-medium">Project</th>
+                    <th scope="col" className="py-1 font-medium">Gate</th>
+                    <th scope="col" className="py-1 font-medium">Status</th>
+                    <th scope="col" className="py-1 text-right font-medium">ECV</th>
+                    <th scope="col" className="py-1 text-right font-medium">Remaining</th>
+                    <th scope="col" className="py-1 text-right font-medium">PI</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {ranked.map(({ rank, pi, project }) => (
+                    <tr key={project.id} className="border-t">
+                      <td className="py-1 pr-2 text-right tabular-nums">{rank}</td>
+                      <td className="py-1">{project.name}</td>
+                      <td className="py-1">{project.gateNumber}</td>
+                      <td className="py-1">{labelize(project.status)}</td>
+                      <td className="py-1 text-right tabular-nums">
+                        {project.financials.ecv === null ? NO_VALUE : formatCurrencyShort(project.financials.ecv)}
+                      </td>
+                      <td className="py-1 text-right tabular-nums">
+                        {formatResources(project.financials.resourcesRemaining, project.financials.resourcesRemainingUnit)}
+                      </td>
+                      <td className="py-1 text-right tabular-nums">{pi === null ? NO_VALUE : pi.toFixed(2)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <p className="mt-2 text-xs text-muted-foreground">
               PI is ECV ÷ resources remaining. Projects without a PI (no ECV yet, or nothing left to spend) are listed
               last.

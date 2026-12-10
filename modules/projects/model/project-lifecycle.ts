@@ -1,6 +1,6 @@
 import { calculateAllFinancials } from '@/modules/financials/model';
 import { openingGate } from './stage-gate-map';
-import type { PrismProject, ProcessVariant, StageGateStage } from './prism-project';
+import { PrismProjectStatusSchema, type PrismProject, type ProcessVariant, type StageGateStage } from './prism-project';
 
 /**
  * The one rule for every "active" count: a project is active while it is still in the
@@ -9,6 +9,9 @@ import type { PrismProject, ProcessVariant, StageGateStage } from './prism-proje
 export function isActiveProject(project: Pick<PrismProject, 'status'>): boolean {
   return project.status !== 'killed' && project.status !== 'completed';
 }
+
+/** The statuses `isActiveProject` counts, for a link to the projects an active count names. */
+export const ACTIVE_PROJECT_STATUSES = PrismProjectStatusSchema.options.filter((status) => isActiveProject({ status }));
 
 /**
  * The gate a project is at once its stage and process variant are these: the stored gate

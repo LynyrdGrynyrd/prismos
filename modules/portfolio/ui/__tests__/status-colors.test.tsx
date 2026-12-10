@@ -20,15 +20,17 @@ vi.mock('recharts', () => {
   const React = require('react');
   return {
     ResponsiveContainer: ({ children }: { children: React.ReactNode }) => React.createElement('div', null, children),
-    ScatterChart: ({ children }: { children: React.ReactNode }) => React.createElement('svg', null, children),
-    Scatter: ({ children }: { children: React.ReactNode }) => React.createElement('g', null, children),
-    Cell: ({ fill }: { fill: string }) => React.createElement('circle', { 'data-testid': 'bubble', fill }),
+    ScatterChart: ({ children }: { children: React.ReactNode }) => React.createElement('svg', { 'data-testid': 'scatter-chart' }, children),
+    // Each point draws through the chart's own shape.
+    Scatter: ({ data, shape }: { data: { x: number; y: number }[]; shape: (p: object) => React.ReactNode }) =>
+      React.createElement('g', null, data.map((d, i) =>
+        React.createElement(React.Fragment, { key: i }, shape({ cx: d.x, cy: -d.y, payload: d })))),
     XAxis: () => null,
     YAxis: () => null,
-    ZAxis: () => null,
     Tooltip: () => null,
     ReferenceLine: () => null,
-    LabelList: () => null,
+    ZIndexLayer: ({ children }: { children: React.ReactNode }) => React.createElement('g', null, children),
+    DefaultZIndexes: { label: 2000 },
     useXAxisScale: () => (v: number) => v,
     useYAxisScale: () => (v: number) => -v,
     usePlotArea: () => ({ x: 10, y: 20, width: 500, height: 300 }),
@@ -80,7 +82,7 @@ function gridBadgeTier(status: PrismProjectStatus): string | undefined {
 
 function mapTier(status: PrismProjectStatus): string | undefined {
   const { unmount } = render(<PortfolioBubbleChart projects={[scored(status)]} />);
-  const fill = screen.getByTestId('bubble').getAttribute('fill') ?? '';
+  const fill = screen.getByTestId('scatter-chart').querySelector('circle')?.getAttribute('fill') ?? '';
   unmount();
   return FILL_TIER[fill];
 }

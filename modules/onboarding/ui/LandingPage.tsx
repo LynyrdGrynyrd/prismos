@@ -60,19 +60,21 @@ export function LandingPage() {
           </div>
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="sm" asChild>
+              {/* Icon only on a phone, so Launch App keeps its room. */}
               <a
                 href={GITHUB_URL}
                 target="_blank"
                 rel="noopener noreferrer"
+                aria-label="GitHub"
               >
-                <FolderGit2 aria-hidden="true" className="mr-1.5 h-4 w-4" />
-                GitHub
+                <FolderGit2 aria-hidden="true" className="h-4 w-4 sm:mr-1.5" />
+                <span className="hidden sm:inline">GitHub</span>
               </a>
             </Button>
             <Button size="sm" asChild>
               <Link href="/dashboard">
                 Launch App
-                <ArrowRight aria-hidden="true" className="ml-1.5 h-4 w-4" />
+                <ArrowRight aria-hidden="true" className="ml-1.5 hidden h-4 w-4 sm:inline" />
               </Link>
             </Button>
           </div>

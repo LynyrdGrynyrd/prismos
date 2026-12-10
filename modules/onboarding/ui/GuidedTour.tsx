@@ -59,7 +59,7 @@ export function useGuidedTour() {
         {
           element: '#tour-bubble-chart',
           popover: {
-            title: 'Risk-Return Bubble Chart',
+            title: 'Portfolio Map',
             description:
               'Each bubble is a project plotted by PRISM score (x-axis) vs. ECV (y-axis). Bubble size reflects resources remaining. Hover for details, or click to open the project.',
             side: 'top',

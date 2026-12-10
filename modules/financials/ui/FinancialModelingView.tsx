@@ -106,7 +106,8 @@ export function FinancialModelingView({ projectId }: FinancialModelingViewProps)
 
       {/* Tabbed layout */}
       <Tabs defaultValue="ecv">
-        <TabsList>
+        {/* On a phone the tabs scroll sideways; each tab is focusable, so the keyboard reaches them all. */}
+        <TabsList aria-label="Financial model" className="max-w-full justify-start overflow-x-auto">
           <TabsTrigger value="ecv">ECV Analysis</TabsTrigger>
           <TabsTrigger value="fuzzy">Fuzzy Pay-Off</TabsTrigger>
           <TabsTrigger value="montecarlo">Monte Carlo</TabsTrigger>
@@ -114,7 +115,7 @@ export function FinancialModelingView({ projectId }: FinancialModelingViewProps)
 
         {/* ECV Analysis tab */}
         <TabsContent value="ecv" className="mt-6">
-          <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.1fr_0.9fr]">
             <div className="space-y-6">
               <FinancialsForm
                 financials={financials}

@@ -225,7 +225,7 @@ export function ScenarioMetrics({
               }}
             >
               <ResponsiveContainer width="100%" height={Math.max(innovationBarData.length * 40, 80)}>
-                <BarChart data={innovationBarData} layout="vertical" margin={{ top: 0, right: 32, bottom: 0, left: 8 }}>
+                <BarChart data={innovationBarData} layout="vertical" margin={{ top: 0, right: 32, bottom: 0, left: 8 }} aria-label={balanceTitle}>
                   <XAxis type="number" domain={[0, 'dataMax']} hide />
                   <YAxis
                     type="category"

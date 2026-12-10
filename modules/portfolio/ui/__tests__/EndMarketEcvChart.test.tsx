@@ -92,8 +92,10 @@ describe('EndMarketEcvChart', () => {
     expect(rows).toEqual(['End marketProjectsECV', 'Consumer2$4.0M', 'Packaging1$3.0M', 'Electrical & Electronics1$2.0M']);
   });
 
-  it('says so when no active project has both an end market and an ECV', () => {
+  it('shows only its title when no active project has both an end market and an ECV', () => {
     render(<EndMarketEcvChart projects={[project('gate1', null, ['energy'])]} />);
-    expect(screen.getByText('No active project has both an end market and an ECV.')).toBeInTheDocument();
+    expect(screen.getByRole('figure', { name: 'No Active Project Has Both an End Market and an ECV' })).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(document.querySelector('svg.recharts-surface')).toBeNull();
   });
 });

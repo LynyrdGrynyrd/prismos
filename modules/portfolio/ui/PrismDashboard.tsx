@@ -143,7 +143,7 @@ export function PrismDashboard({ banner, exploreDemo }: { banner?: ReactNode; ex
           </CardHeader>
           <CardContent>
             <SectionErrorBoundary fallbackLabel="Stage Funnel Chart">
-              <PrismStageFunnelChart projects={filteredProjects} />
+              <PrismStageFunnelChart projects={filteredProjects} filterType={typeFilter} />
             </SectionErrorBoundary>
           </CardContent>
         </Card>

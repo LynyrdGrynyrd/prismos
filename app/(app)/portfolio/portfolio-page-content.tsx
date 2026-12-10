@@ -110,7 +110,7 @@ export function PortfolioPageContent() {
       </div>
 
       <div className="rounded-lg border bg-card p-4">
-        <h2 className="mb-4 text-lg font-semibold">Risk-Return Bubble Chart</h2>
+        <h2 className="mb-4 text-lg font-semibold">Portfolio Map</h2>
         <PortfolioBubbleChart projects={prismProjects} />
       </div>
     </div>

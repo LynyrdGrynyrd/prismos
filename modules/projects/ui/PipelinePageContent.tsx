@@ -10,16 +10,25 @@ import { PipelineFilterBar } from './PipelineFilterBar';
 import { ProjectGridView } from './ProjectGridView';
 import { PortfolioOnAPageView } from '@/modules/portfolio/ui/PortfolioOnAPageView';
 import { AddPrismProjectModal } from './AddPrismProjectModal';
+import type { InnovationType, PrismProjectStatus, StageGateStage } from '@/modules/projects/model';
 
 /**
  * Pipeline page client component — grid view only for Phase 1.
  * No kanban view (Phase 2).
  */
-export function PipelinePageContent() {
+export function PipelinePageContent({
+  initialStage,
+  initialType,
+  initialStatuses = [],
+}: {
+  initialStage?: StageGateStage;
+  initialType?: InnovationType;
+  initialStatuses?: PrismProjectStatus[];
+}) {
   const [searchQuery, setSearchQuery] = useState('');
-  const [stageFilter, setStageFilter] = useState<string[]>([]);
-  const [innovationTypeFilter, setInnovationTypeFilter] = useState<string[]>([]);
-  const [statusFilter, setStatusFilter] = useState<string[]>([]);
+  const [stageFilter, setStageFilter] = useState<string[]>(initialStage ? [initialStage] : []);
+  const [innovationTypeFilter, setInnovationTypeFilter] = useState<string[]>(initialType ? [initialType] : []);
+  const [statusFilter, setStatusFilter] = useState<string[]>(initialStatuses);
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'page'>('grid');
   const prismProjects = useStore((s) => s.prismProjects);
@@ -76,6 +85,25 @@ export function PipelinePageContent() {
       return true;
     });
   }, [prismProjects, searchQuery, stageFilter, innovationTypeFilter, statusFilter]);
+
+  // An empty portfolio offers its one next step; filters and views have nothing to show.
+  if (prismProjects.length === 0) {
+    return (
+      <div id="tour-pipeline-grid" className="flex flex-col items-center gap-3 py-12 text-center">
+        <p className="text-sm font-medium">No projects yet</p>
+        <AddPrismProjectModal
+          open={addModalOpen}
+          onOpenChange={setAddModalOpen}
+          trigger={
+            <Button>
+              <Plus className="mr-2 h-4 w-4" />
+              Add Project
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -139,7 +167,7 @@ export function PipelinePageContent() {
 
       <div id="tour-pipeline-grid">
         {viewMode === 'grid' ? (
-          <ProjectGridView projects={filteredProjects} />
+          <ProjectGridView projects={filteredProjects} onClearFilters={handleClearFilters} />
         ) : (
           <PortfolioOnAPageView projects={filteredProjects} />
         )}

@@ -105,7 +105,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
     >
       {jury.votes.length >= 2 && (
         <ResponsiveContainer width="100%" height={points.length * 36 + 48}>
-          <ScatterChart margin={{ left: 0, right: 24, top: 36, bottom: 4 }}>
+          <ScatterChart margin={{ left: 0, right: 24, top: 36, bottom: 4 }} aria-label={title}>
             <XAxis
               type="number"
               dataKey="x"

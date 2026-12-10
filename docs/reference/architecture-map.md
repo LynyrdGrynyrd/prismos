@@ -10,7 +10,7 @@ Every app page is a thin `page.tsx` that renders one component. The `(app)` layo
 |-|-|
 | `/` | `modules/onboarding/ui/LandingPage.tsx` |
 | `/dashboard` | `modules/portfolio/ui/PrismDashboard.tsx` |
-| `/pipeline` | `modules/projects/ui/PipelinePageContent.tsx` |
+| `/pipeline` | `modules/projects/ui/PipelinePageContent.tsx`; `?stage=`, `?type=` and `?status=` (the dashboard chart links) seed its filters |
 | `/pipeline/[id]` | `modules/projects/ui/project-page/ProjectDetailView.tsx` |
 | `/pipeline/[id]/prism` | `modules/prism/ui/PrismScoringView.tsx` |
 | `/pipeline/[id]/financials` | `modules/financials/ui/FinancialModelingView.tsx` |
