@@ -119,6 +119,16 @@ test.describe('Chart clicks', () => {
     return page.locator('tbody tr').evaluateAll((rows, n) => rows.map((r) => r.children[n]?.textContent?.trim()), i);
   }
 
+  /** Opens /pipeline from the dashboard's Development bar, found by its label. */
+  async function openDevelopmentBar(page: Page) {
+    await page.goto('/dashboard');
+    const funnel = page.getByRole('figure', { name: /^\d+ Active, Most in / });
+    await expect(funnel.locator('.recharts-bar-rectangle').first()).toBeVisible();
+    const i = (await funnel.locator('.recharts-yAxis-tick-labels text').allTextContents()).indexOf('Development');
+    await funnel.locator('.recharts-bar-rectangle').nth(i).click();
+    await expect(page).toHaveURL(/\/pipeline\?stage=development&/);
+  }
+
   test('a Portfolio Map bubble opens its project', async ({ page }) => {
     await page.goto('/dashboard');
     const bubble = page.locator('#tour-bubble-chart .recharts-scatter-symbol').first();
@@ -185,6 +195,36 @@ test.describe('Chart clicks', () => {
     await expect(page).toHaveURL(new RegExp(`/pipeline\\?type=${type.toLowerCase()}&`));
     await expect(page.locator('tbody tr')).toHaveCount(Number(counted));
     expect(new Set(await column(page, 'Innovation Type'))).toEqual(new Set([type]));
+  });
+
+  test('Clear filters drops a seeded query, so a refresh or Back and Forward show every project', async ({ page }) => {
+    await page.goto('/pipeline');
+    await expect(page.locator('tbody tr').first()).toBeVisible();
+    const all = await page.locator('tbody tr').count();
+    // Arrive by a chart click, as a user does: Next keeps that page in the history entry.
+    await openDevelopmentBar(page);
+    await expect(page.locator('tbody tr')).not.toHaveCount(all);
+    await page.getByRole('button', { name: /^Clear \(\d+\)$/ }).click();
+    await expect(page.locator('tbody tr')).toHaveCount(all);
+    await expect(page).toHaveURL(/\/pipeline$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await page.goForward();
+    await expect(page).toHaveURL(/\/pipeline$/);
+    await expect(page.locator('tbody tr')).toHaveCount(all);
+    await page.reload();
+    await expect(page.locator('tbody tr')).toHaveCount(all);
+  });
+
+  test('Clear filters after a chart link keeps the Page view', async ({ page }) => {
+    await openDevelopmentBar(page);
+    const pageView = page.getByRole('button', { name: 'Portfolio on a Page view' });
+    await pageView.click();
+    await expect(pageView).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: /^Clear \(\d+\)$/ }).click();
+    await expect(page).toHaveURL(/\/pipeline$/);
+    await expect(page.getByRole('button', { name: /^Clear \(\d+\)$/ })).toHaveCount(0);
+    await expect(pageView).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('a stage the pipeline does not know is ignored', async ({ page }) => {

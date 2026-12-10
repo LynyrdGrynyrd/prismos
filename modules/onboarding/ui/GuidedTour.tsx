@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import { driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
 import { useStore } from '@/composition/store';
+import { PS_PRISM_LABEL } from '@/modules/prism/model';
 
 /**
  * Launches the PrismOS guided tour using driver.js.
@@ -51,7 +52,7 @@ export function useGuidedTour() {
           popover: {
             title: 'Portfolio KPIs',
             description:
-              'Your portfolio health at a glance — active projects, total ECV, average PRISM score, and pipeline kill rate. These update in real-time as you score projects and record gate decisions.',
+              `Active projects, total pipeline value, average ${PS_PRISM_LABEL}, high-risk projects (Ps under 40%) and pending ideas. They update as you score projects and record gate decisions.`,
             side: 'bottom',
             align: 'center',
           },
@@ -61,7 +62,7 @@ export function useGuidedTour() {
           popover: {
             title: 'Portfolio Map',
             description:
-              'Each bubble is a project plotted by PRISM score (x-axis) vs. ECV (y-axis). Bubble size reflects resources remaining. Hover for details, or click to open the project.',
+              `Each bubble is a project: ${PS_PRISM_LABEL} across, ECV up, and resources remaining as its area. Hover for details, or click to open the project.`,
             side: 'top',
             align: 'center',
           },

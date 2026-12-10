@@ -144,7 +144,6 @@ export function ProjectCharterCard({ projectId }: Props) {
               size="sm"
               className="h-7 px-2 text-xs"
               onClick={handleDownload}
-              aria-label="Download charter as HTML"
             >
               <Download className="mr-1 h-3 w-3" aria-hidden="true" />
               Download HTML

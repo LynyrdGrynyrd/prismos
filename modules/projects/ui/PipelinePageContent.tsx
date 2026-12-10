@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { Download, Plus, LayoutGrid, TableProperties } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { useStore } from '@/composition/store';
@@ -29,9 +30,20 @@ export function PipelinePageContent({
   const [stageFilter, setStageFilter] = useState<string[]>(initialStage ? [initialStage] : []);
   const [innovationTypeFilter, setInnovationTypeFilter] = useState<string[]>(initialType ? [initialType] : []);
   const [statusFilter, setStatusFilter] = useState<string[]>(initialStatuses);
+  // A new link (a chart bar, the sidebar, Clear filters) seeds the filters afresh; the view stays.
+  const seeds = JSON.stringify([initialStage, initialType, initialStatuses]);
+  const [seededFrom, setSeededFrom] = useState(seeds);
+  if (seeds !== seededFrom) {
+    setSeededFrom(seeds);
+    setSearchQuery('');
+    setStageFilter(initialStage ? [initialStage] : []);
+    setInnovationTypeFilter(initialType ? [initialType] : []);
+    setStatusFilter(initialStatuses);
+  }
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'page'>('grid');
   const prismProjects = useStore((s) => s.prismProjects);
+  const router = useRouter();
 
   const handleExportCsv = useCallback(() => {
     downloadCsv('prismos-pipeline.csv', exportProjectsToCsv(prismProjects));
@@ -42,7 +54,10 @@ export function PipelinePageContent({
     setStageFilter([]);
     setInnovationTypeFilter([]);
     setStatusFilter([]);
-  }, []);
+    // A chart link's query seeded the filters; drop it too, so a refresh doesn't bring them back.
+    // router.replace, not history.replaceState: Next would restore the seeded page on Forward.
+    if (window.location.search) router.replace('/pipeline', { scroll: false });
+  }, [router]);
 
   const filterOptions = useMemo(() => {
     const stages = Array.from(new Set(prismProjects.map((project) => project.stage))).sort();
