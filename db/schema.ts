@@ -119,6 +119,8 @@ export const projects = sqliteTable('projects', {
   team: text('team'),
   /** JSON: string[] */
   tags: text('tags'),
+  /** YYYY-MM-DD, a gate review requested between gates (G-11) */
+  gateReviewRequestedAt: text('gateReviewRequestedAt'),
   createdAt: integer('createdAt'),
   updatedAt: integer('updatedAt'),
 });

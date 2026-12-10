@@ -17,6 +17,7 @@ import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 import { calculateAllFinancials } from '@/modules/financials/model/financial-calculator';
 import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model/ps-model';
+import { gateSnapshot } from '@/modules/gates/model/decision-outcome';
 
 export const MATERIALS_PORTFOLIO_ID = 'demo-portfolio-materials';
 
@@ -970,6 +971,14 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
     rationale: 'Strategic bet on food-contact recycled content, on condition of a plant trial at the converter; feedstock consistency is the risk to watch.',
     prismEvaluationId: 'eval-proj-chem-recycled-pe',
     decidedBy: 'Portfolio Review Board',
+    // The plan agreed at Gate 3 (G-11): Pd was 0.7 before the gel and odor failures cut it to 0.5.
+    snapshot: gateSnapshot(
+      {
+        ...chemRecycledPe,
+        financials: calculateAllFinancials({ ...chemRecycledPe.financials, probabilityDevelopmentSuccess: 0.7 }, 3),
+      },
+      '2026-02-24T10:00:00.000Z',
+    ),
     createdAt: '2026-02-24',
     updatedAt: '2026-02-24',
   },

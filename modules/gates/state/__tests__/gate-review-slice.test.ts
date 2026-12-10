@@ -106,8 +106,8 @@ describe('gate-review-slice', () => {
       const review = useStore.getState().recordGateDecision(makeReviewInput({ nextGateDate: '2027-03-01' }))!;
 
       expect(project()).toMatchObject({ stage: 'testing', gateNumber: 4, status: 'active' });
-      expect(review.before).toEqual({ stage: 'development', gateNumber: 3, status: 'active', nextGateDate: null });
-      expect(review.after).toEqual({ stage: 'testing', gateNumber: 4, status: 'active', nextGateDate: '2027-03-01' });
+      expect(review.before).toEqual({ stage: 'development', gateNumber: 3, status: 'active', nextGateDate: null, gateReviewRequestedAt: null });
+      expect(review.after).toEqual({ stage: 'testing', gateNumber: 4, status: 'active', nextGateDate: '2027-03-01', gateReviewRequestedAt: null });
       expect(review.nextGateDate).toBe('2027-03-01');
       const atGate4 = calculateAllFinancials(PROJECT.financials, 4);
       expect(review.snapshot).toMatchObject({ gateNumber: 4, ecv: atGate4.ecv, resourcesRemaining: atGate4.resourcesRemaining });
@@ -127,6 +127,14 @@ describe('gate-review-slice', () => {
       )!;
       expect(project()).toMatchObject({ stage: 'testing', gateNumber: 4, status: 'active', nextGateDate: '2027-03-01' });
       expect(review.conditions).toEqual(conditions);
+    });
+
+    it.each(['go', 'hold'] as const)('a %s clears a requested gate review (G-11)', (decision) => {
+      useStore.setState({ prismProjects: [{ ...PROJECT, gateReviewRequestedAt: '2026-12-01' }] });
+      const review = useStore.getState().recordGateDecision(makeReviewInput({ decision }))!;
+      expect('gateReviewRequestedAt' in project()).toBe(false);
+      expect(review.before?.gateReviewRequestedAt).toBe('2026-12-01');
+      expect(review.after?.gateReviewRequestedAt).toBeNull();
     });
 
     it('Kill marks the project killed and dates it', () => {
@@ -248,6 +256,15 @@ describe('gate-review-slice', () => {
       useStore.getState().deleteGateReview(go.id);
 
       expect('nextGateDate' in project()).toBe(false);
+    });
+
+    it('puts back a gate review request the decision cleared', () => {
+      useStore.setState({ prismProjects: [{ ...PROJECT, gateReviewRequestedAt: '2026-12-01' }] });
+      const hold = useStore.getState().recordGateDecision(makeReviewInput({ decision: 'hold' }))!;
+
+      useStore.getState().deleteGateReview(hold.id);
+
+      expect(project().gateReviewRequestedAt).toBe('2026-12-01');
     });
 
     it('refuses any review but the latest', () => {

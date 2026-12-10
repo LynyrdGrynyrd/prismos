@@ -311,6 +311,12 @@ describe('exportToJson / importFromJson', () => {
     expect(importFromJson(JSON.stringify(envelope))!.gateReviews).toHaveLength(1);
   });
 
+  it('keeps a requested gate review (G-11)', () => {
+    const projects = [makeProject({ gateReviewRequestedAt: '2026-12-10' })];
+    const json = exportToJson({ projects, ideas: [], portfolio: null, ...NOTHING_ELSE });
+    expect(importFromJson(json)!.projects[0]?.gateReviewRequestedAt).toBe('2026-12-10');
+  });
+
   it('takes a killed project\'s kill date from archivedAt (before G-05), and drops archivedAt', () => {
     const projects = [
       makeProject({ id: 'killed-legacy', status: 'killed' }),

@@ -39,6 +39,12 @@ describe('GateReviewsSection', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/Brief incomplete/);
   });
 
+  it('shows a requested gate review with its date (G-11)', async () => {
+    const { container } = show(makeProject({ gateReviewRequestedAt: '2026-12-08' }));
+    expect(screen.getByText('Review requested Dec 8, 2026')).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
   it('hides New Review where no gate closes the stage', () => {
     show(makeProject({ stage: 'launch', gateNumber: 5 }));
     expect(newReview()).toBeNull();

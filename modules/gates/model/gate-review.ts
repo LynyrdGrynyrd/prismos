@@ -86,6 +86,8 @@ export const GateProjectStateSchema = z.object({
   status: PrismProjectStatusSchema,
   /** The next gate date it held, null for none; absent in reviews recorded before Undo (wave 3B). */
   nextGateDate: z.string().nullable().exactOptional(),
+  /** Its requested gate review, null for none (G-11); absent in reviews recorded before the gate monitor. */
+  gateReviewRequestedAt: z.string().nullable().exactOptional(),
 });
 export type GateProjectState = z.output<typeof GateProjectStateSchema>;
 

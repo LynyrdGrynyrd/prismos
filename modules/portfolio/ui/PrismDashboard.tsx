@@ -9,6 +9,7 @@ import { detectGridlock } from '@/modules/portfolio/model/gridlock';
 import { SectionErrorBoundary } from '@/shared/components/error-boundary';
 import { EmptyStateActions } from '@/modules/onboarding/ui/EmptyStateActions';
 import { PortfolioKpiCards } from './PortfolioKpiCards';
+import { GateMonitorCard } from '@/modules/gates/ui/GateMonitor';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 
@@ -129,6 +130,10 @@ export function PrismDashboard({ banner, exploreDemo }: { banner?: ReactNode; ex
             gridlock={gridlock}
           />
         </div>
+      </SectionErrorBoundary>
+
+      <SectionErrorBoundary fallbackLabel="Gate Monitor">
+        <GateMonitorCard projects={filteredProjects} />
       </SectionErrorBoundary>
 
       <div className="grid gap-6 lg:grid-cols-2">

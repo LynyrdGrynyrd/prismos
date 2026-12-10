@@ -1,0 +1,132 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { axe } from 'vitest-axe';
+import { useStore } from '@/composition/store';
+import { makeProject } from '@/composition/testing/fixtures/minimal-project';
+import { gateSnapshot } from '@/modules/gates/model/decision-outcome';
+import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
+import { PS_DISCLAIMER } from '@/modules/prism/model';
+import type { PrismProject } from '@/modules/projects/model';
+import { GateMonitorCard, GateMonitorPanel } from '../GateMonitor';
+
+/** Gate 3, in development: Gate 4 was due Nov 30. */
+const late = makeProject({ id: 'cpe', name: 'Chemically Recycled PE', projectedGateDates: { '4': '2026-11-30' } });
+const quiet = makeProject({ id: 'quiet', name: 'Quiet Project' });
+
+/** The Go that opened development, its plan ECV $2.0M against $1.1M now. */
+function planReview(project: PrismProject, overrides: Partial<GateReviewRecord['snapshot']> = {}): GateReviewRecord {
+  return {
+    id: 'g3', projectId: project.id, gateNumber: 3, reviewDate: '2026-02-24', attendees: [], deliverables: [],
+    decision: 'go', rationale: 'Resourced against the plan.', mustMeet: [], shouldMeet: [],
+    snapshot: { ...gateSnapshot(project, '2026-02-24T10:00:00.000Z'), ecv: 2000000, ...overrides },
+    createdAt: '2026-02-24T10:00:00.000Z', updatedAt: '2026-02-24T10:00:00.000Z',
+  };
+}
+
+const updatePrismProject = vi.fn();
+
+function setStore(projects: PrismProject[], reviews: GateReviewRecord[] = []) {
+  useStore.setState({
+    prismProjects: projects,
+    gateReviews: reviews,
+    isGateReviewsHydrated: true,
+    loadGateReviews: vi.fn(),
+    updatePrismProject,
+  });
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-10T12:00:00Z'));
+  updatePrismProject.mockClear();
+});
+afterEach(() => vi.useRealTimers());
+
+describe('GateMonitorCard (G-11)', () => {
+  it('titles itself from the flagged projects and lists each with its signals, in text and icon', async () => {
+    setStore([quiet, late]);
+    const { container } = render(<GateMonitorCard projects={[quiet, late]} />);
+
+    expect(screen.getByRole('heading', { name: '1 project needs a gate review' })).toBeInTheDocument();
+    const rows = within(screen.getByRole('list', { name: 'Projects to review' })).getAllByRole('listitem');
+    expect(rows[0]).toHaveTextContent('Chemically Recycled PE');
+    expect(screen.getByRole('link', { name: 'Chemically Recycled PE' })).toHaveAttribute('href', '/pipeline/cpe');
+    const signal = screen.getByText('Gate 4 date passed');
+    expect(signal.querySelector('svg')).not.toBeNull();
+    expect(screen.queryByText('Quiet Project')).toBeNull();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('requests a gate review for a flagged project, dated today', async () => {
+    setStore([late]);
+    render(<GateMonitorCard projects={[late]} />);
+
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole('button', { name: 'Request gate review' }));
+
+    expect(updatePrismProject).toHaveBeenCalledWith('cpe', { gateReviewRequestedAt: '2026-12-10' });
+  });
+
+  it('shows a request already made instead of the button', () => {
+    const requested = { ...late, gateReviewRequestedAt: '2026-12-08' };
+    setStore([requested]);
+    render(<GateMonitorCard projects={[requested]} />);
+
+    expect(screen.getByText('Review requested Dec 8, 2026')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Request gate review' })).toBeNull();
+  });
+
+  it('says so when no project needs a review', () => {
+    setStore([quiet]);
+    render(<GateMonitorCard projects={[quiet]} />);
+    expect(screen.getByRole('heading', { name: 'No project needs a gate review' })).toBeInTheDocument();
+    expect(screen.queryByRole('list')).toBeNull();
+  });
+
+  it('puts the Ps disclaimer under a Ps signal', () => {
+    const scored = makeProject({
+      id: 'ps',
+      name: 'Ps Drop',
+      prismEvaluations: [{
+        id: 'e', projectId: 'ps', name: 'Gate 3', mode: 'individual', raters: [], raterScores: [],
+        calculations: { mainScores: {}, scoredCriteria: 7, totalScore: 70, ps: 60, psModel: 'lookup' },
+        createdAt: '2026-02-24T10:00:00.000Z', updatedAt: '2026-02-24T10:00:00.000Z',
+      }],
+    });
+    setStore([scored], [planReview(scored, { ecv: 1112500, ps: 0.75 })]);
+    render(<GateMonitorCard projects={[scored]} />);
+
+    expect(screen.getByText('Ps down 15 points from plan')).toBeInTheDocument();
+    expect(screen.getByText(PS_DISCLAIMER)).toBeInTheDocument();
+  });
+});
+
+describe('GateMonitorPanel (G-11)', () => {
+  it('compares the plan agreed at the gate with now, and lists the signals', async () => {
+    setStore([late], [planReview(late)]);
+    const { container } = render(<GateMonitorPanel project={late} />);
+
+    const ecv = screen.getByRole('row', { name: /^ECV/ });
+    expect(within(ecv).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['$2.0M', '$1.1M', '-44%']);
+    expect(screen.getByRole('columnheader', { name: 'Gate 3 plan' })).toBeInTheDocument();
+    expect(within(screen.getByRole('list', { name: 'Signals' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'ECV down 44% from plan',
+      'Gate 4 date passed',
+    ]);
+    expect(screen.getByRole('button', { name: 'Request gate review' })).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('shows nothing with no plan, no signal and no request', () => {
+    setStore([quiet]);
+    const { container } = render(<GateMonitorPanel project={quiet} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('shows nothing for a killed project', () => {
+    const killed = { ...late, status: 'killed' as const };
+    setStore([killed], [planReview(killed)]);
+    const { container } = render(<GateMonitorPanel project={killed} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});

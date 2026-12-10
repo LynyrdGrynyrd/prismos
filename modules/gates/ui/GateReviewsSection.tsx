@@ -16,6 +16,7 @@ import { reviewGate } from '@/modules/gates/model/decision-outcome';
 import { getCanvasCompletionStatus } from '@/modules/prism/ui/canvas-validation';
 import { GateReviewHistory } from './GateReviewHistory';
 import { GateReviewForm } from './GateReviewForm';
+import { ReviewRequested } from './GateMonitor';
 
 export function GateReviewsSection({
   projectId,
@@ -53,6 +54,7 @@ export function GateReviewsSection({
               Brief incomplete ({canvasStatus.filled}/{canvasStatus.total})
             </Badge>
           )}
+          {project?.gateReviewRequestedAt !== undefined && <ReviewRequested date={project.gateReviewRequestedAt} />}
           {showCanvasCompleteBadge && (
             <Badge
               variant="outline"

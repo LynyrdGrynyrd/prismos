@@ -305,6 +305,8 @@ export const PrismProjectSchema = z.object({
   stageChangedAt: z.string().exactOptional(),
   /** ISO date string (YYYY-MM-DD) for the next gate review meeting. */
   nextGateDate: z.string().exactOptional(),
+  /** YYYY-MM-DD, when a gate review was requested between gates (G-11); the next recorded decision clears it. */
+  gateReviewRequestedAt: z.iso.date().exactOptional(),
   /** ISO date string (YYYY-MM-DD) for the target launch/completion date. */
   targetLaunchDate: z.string().exactOptional(),
   /** ISO date string (YYYY-MM-DD) for the actual launch date. Set after project launches. */

@@ -10,6 +10,7 @@ Terms as PrismOS uses them. Formulas are in `docs/reference/prism-formulas.md`; 
 - **Gate review**: a recorded decision at the gate that closes the project's stage: go, conditional go, kill, hold or recycle (`modules/gates/model/gate-review.ts`). The decision moves the project (`modules/gates/model/decision-outcome.ts`).
 - **Recycle**: send a project back to an earlier stage.
 - **Conditional Go**: a Go subject to conditions, each with an owner and a due date (`modules/gates/model/gate-conditions.ts`). The next Go needs each open condition met or restated.
+- **Gate monitor**: signals between gates that advise a gate review, such as ECV drifting from the plan agreed at the last Go, or a gate date passed (`modules/gates/model/gate-monitor.ts`). They decide nothing.
 - **Process variant** (`processVariant`): full (gates 1-5), lite (3: gates 1, 3, 5), xpress (2: gates 1, 3) or td (technology development, 4: gates 1-4). Gate criteria differ per variant (`modules/prism/ui/canvas-validation.ts`).
 - **Track** (`trackType`): commercial or technology-development.
 - **Status**: active, on-hold, red-flag (escalated between gates), killed, completed. Killing or completing records the date, and leaving that status clears it.

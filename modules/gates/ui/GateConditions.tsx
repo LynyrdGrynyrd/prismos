@@ -10,7 +10,7 @@ import {
   projectConditions,
   type ConditionStatus,
 } from '@/modules/gates/model/gate-conditions';
-import type { GateCondition } from '@/modules/gates/model/gate-review';
+import type { GateCondition, GateReviewRecord } from '@/modules/gates/model/gate-review';
 import { isActiveProject, type PrismProject } from '@/modules/projects/model';
 import { formatDate, labelize } from '@/shared/lib/format-utils';
 
@@ -55,14 +55,20 @@ export function ConditionText({
   );
 }
 
-/** "1 condition overdue", or "2 conditions open" when none is overdue, for a project still running. */
-export function ConditionsBadge({ project, className = '' }: { project: PrismProject; className?: string }) {
+/** Every gate review, loading them first if no screen has yet. */
+export function useGateReviews(): { reviews: GateReviewRecord[]; hydrated: boolean } {
   const { reviews, hydrated, loadGateReviews } = useStore(
     useShallow((s) => ({ reviews: s.gateReviews, hydrated: s.isGateReviewsHydrated, loadGateReviews: s.loadGateReviews })),
   );
   useEffect(() => {
     if (!hydrated) void loadGateReviews();
   }, [hydrated, loadGateReviews]);
+  return { reviews, hydrated };
+}
+
+/** "1 condition overdue", or "2 conditions open" when none is overdue, for a project still running. */
+export function ConditionsBadge({ project, className = '' }: { project: PrismProject; className?: string }) {
+  const { reviews } = useGateReviews();
 
   if (!isActiveProject(project)) return null;
   const today = todayIso();
