@@ -17,9 +17,8 @@ import type { IdeaModel } from '@/modules/ideas/model';
 import { DEMO_PORTFOLIO } from '@/composition/demo/demo-portfolio';
 import { DEMO_SETS } from '@/composition/demo/demo-sets';
 import { calculateAllFinancials } from '@/modules/financials/model';
-import { localStorageDAL } from '@/composition/data/dal-client';
+import { localStorageDAL, resetStorageFailuresForTests } from '@/composition/data/dal-client';
 import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
-import { DEMO_SEEDED_SETTING } from '../prism-project-slice';
 
 // ---------------------------------------------------------------------------
 // localStorage mock
@@ -125,35 +124,6 @@ describe('prism-project-slice — demo data on first visit', () => {
     vi.unstubAllEnvs();
   });
 
-  it('seeds the first demo set on the first load', async () => {
-    await useStore.getState().loadPrismData(DEMO_SETS[0]);
-
-    const [demo] = DEMO_SETS;
-    const state = useStore.getState();
-    expect(state.prismProjects.map((p) => p.id)).toEqual(demo.projects.map((p) => p.id));
-    expect(state.prismIdeas).toHaveLength(demo.ideas.length);
-    expect(state.prismPortfolio).toMatchObject({ id: demo.portfolio.id, name: demo.portfolio.name });
-  });
-
-  it('saves the seeded demo projects once, through the DAL', async () => {
-    await useStore.getState().loadPrismData(DEMO_SETS[0]);
-
-    const saved = JSON.parse(localStorage._store['prismos-prism-projects'] ?? '[]') as unknown[];
-    expect(saved).toHaveLength(DEMO_SETS[0].projects.length);
-  });
-
-  it('does not re-seed after the portfolio is cleared', async () => {
-    await useStore.getState().loadPrismData(DEMO_SETS[0]);
-    localStorage._store['prismos-prism-projects'] = '[]';
-    localStorage._store['prismos-prism-ideas'] = '[]';
-    resetStore();
-
-    await useStore.getState().loadPrismData(DEMO_SETS[0]);
-
-    expect(useStore.getState().prismProjects).toEqual([]);
-    expect(localStorage._store['prismos-prism-projects']).toBe('[]');
-  });
-
   describe('in DB mode', () => {
     beforeEach(() => {
       vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
@@ -165,27 +135,10 @@ describe('prism-project-slice — demo data on first visit', () => {
       setDAL({ ...localStorageDAL, settings: { ...localStorageDAL.settings, get: refuse, set: refuse } });
       localStorage._store['prismos-prism-projects'] = JSON.stringify([BASE_PROJECT]);
 
-      await useStore.getState().loadPrismData(DEMO_SETS[0]);
+      await useStore.getState().loadPrismData();
 
       expect(useStore.getState().prismProjects.map((p) => p.id)).toEqual([BASE_PROJECT.id]);
     });
-
-    it('does not seed demo data into an empty database', async () => {
-      await useStore.getState().loadPrismData(DEMO_SETS[0]);
-
-      expect(useStore.getState().prismProjects).toEqual([]);
-      expect(localStorage._store['prismos-prism-projects']).toBeUndefined();
-    });
-  });
-
-  it('keeps saved projects for a user who has no seeded flag yet', async () => {
-    localStorage._store['prismos-prism-projects'] = JSON.stringify([BASE_PROJECT]);
-
-    await useStore.getState().loadPrismData(DEMO_SETS[0]);
-
-    const projects = useStore.getState().prismProjects;
-    expect(projects).toHaveLength(1);
-    expect(projects[0]!.name).toBe('Test Project Alpha');
   });
 
   it('re-derives stored financials on load', async () => {
@@ -202,7 +155,7 @@ describe('prism-project-slice — demo data on first visit', () => {
     const stale = { ...BASE_PROJECT, gateNumber: 3, financials: { ...inputs, pv: 1, ecv: 999 } };
     localStorage._store['prismos-prism-projects'] = JSON.stringify([stale]);
 
-    await useStore.getState().loadPrismData(DEMO_SETS[0]);
+    await useStore.getState().loadPrismData();
 
     const loaded = useStore.getState().prismProjects[0]!;
     expect(loaded.financials).toEqual(calculateAllFinancials(stale.financials, 3));
@@ -211,12 +164,11 @@ describe('prism-project-slice — demo data on first visit', () => {
 
   it('loading derives the published Robo-Picker ECV from its inputs, not stored values', async () => {
     const stale = DEMO_SETS[1]!.projects.find((p) => p.id === 'proj-robo-picker')!;
-    localStorage._store['prismos-app-settings'] = JSON.stringify({ [DEMO_SEEDED_SETTING]: true });
     localStorage._store['prismos-prism-projects'] = JSON.stringify([
       { ...stale, financials: { ...stale.financials, pv: 0, ecv: 0 } },
     ]);
 
-    await useStore.getState().loadPrismData(DEMO_SETS[0]);
+    await useStore.getState().loadPrismData();
 
     const roboPicker = useStore.getState().prismProjects.find((p) => p.id === 'proj-robo-picker');
     expect(roboPicker?.financials.pv).toBeCloseTo(8_000_000, 0);
@@ -225,12 +177,12 @@ describe('prism-project-slice — demo data on first visit', () => {
 
   it('falls back to empty arrays when localStorage contains invalid JSON', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    localStorage._store['prismos-app-settings'] = JSON.stringify({ [DEMO_SEEDED_SETTING]: true });
     localStorage._store['prismos-prism-projects'] = 'not-valid-json{{{';
 
-    await useStore.getState().loadPrismData(DEMO_SETS[0]);
+    await useStore.getState().loadPrismData();
 
     expect(useStore.getState().prismProjects).toEqual([]);
+    resetStorageFailuresForTests();
   });
 });
 
@@ -614,6 +566,7 @@ describe('prism-project-slice — DB mode update persistence', () => {
         get: vi.fn(async () => undefined),
         set: vi.fn(async () => undefined),
       },
+      replaceAll: vi.fn(async () => undefined),
     } satisfies DataAccessLayer);
 
     useStore.getState().updatePrismProject('test-proj-1', { name: 'Updated Name' });

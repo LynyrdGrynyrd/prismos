@@ -1,0 +1,63 @@
+import type { ReactNode } from 'react';
+import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
+import { Button } from '@/shared/ui/button';
+import type { PrismProject } from '@/modules/projects/model';
+
+const PAGES = [
+  { key: 'overview', label: 'Overview', path: '' },
+  { key: 'prism', label: 'PRISM', path: '/prism' },
+  { key: 'financials', label: 'Financials', path: '/financials' },
+  { key: 'one-pager', label: 'One-pager', path: '/one-pager' },
+] as const;
+
+export type ProjectPage = (typeof PAGES)[number]['key'];
+
+/**
+ * The header over every project page: the way back to the pipeline, the project name and
+ * links to the project's four pages, with the page's actions at the right. Screen only.
+ */
+export function ProjectHeader({
+  project,
+  current,
+  actions,
+}: {
+  project: Pick<PrismProject, 'id' | 'name'>;
+  current: ProjectPage;
+  actions?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-2 print:hidden">
+      <Button asChild variant="ghost" size="sm" className="-ml-2 self-start">
+        <Link href="/pipeline">
+          <ArrowLeft className="mr-1 h-4 w-4" aria-hidden="true" />
+          Pipeline
+        </Link>
+      </Button>
+      <h1 className="text-3xl font-bold tracking-tight">{project.name}</h1>
+      {/* min-h is a small button (36px), its pb-1.5 and the 1px border: the tabs sit at one height with or without actions */}
+      <div className="flex min-h-[43px] flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b">
+        <nav aria-label="Project">
+          <ul className="flex gap-5">
+            {PAGES.map((page) => (
+              <li key={page.key}>
+                <Link
+                  href={`/pipeline/${project.id}${page.path}`}
+                  aria-current={page.key === current ? 'page' : undefined}
+                  className={`-mb-px inline-block border-b-2 pb-2 text-sm ${
+                    page.key === current
+                      ? 'border-foreground font-semibold text-foreground'
+                      : 'border-transparent text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {page.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        {actions && <div className="flex items-center gap-2 pb-1.5">{actions}</div>}
+      </div>
+    </div>
+  );
+}

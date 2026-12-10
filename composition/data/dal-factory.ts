@@ -1,7 +1,7 @@
 /**
  * Client-side DAL factory.
  *
- * Returns the API-proxy DAL when NEXT_PUBLIC_AUTH_ENABLED is set (DB mode),
+ * Returns the API-proxy DAL when isAuthEnabled() (DB mode),
  * otherwise returns the localStorage DAL.
  *
  * Must only be called in browser context. Server code should use
@@ -11,13 +11,14 @@
 import type { DataAccessLayer } from './dal';
 import { createApiDAL } from './dal-api';
 import { localStorageDAL } from './dal-client';
+import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
 export function createDAL(): DataAccessLayer {
   if (typeof window === 'undefined') {
     throw new Error('createDAL() is client-only. Use createDrizzleDAL() on the server.');
   }
 
-  if (process.env.NEXT_PUBLIC_AUTH_ENABLED) {
+  if (isAuthEnabled()) {
     return createApiDAL();
   }
 

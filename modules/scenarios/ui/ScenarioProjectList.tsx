@@ -9,6 +9,7 @@ import { Checkbox } from '@/shared/ui/checkbox';
 import { Label } from '@/shared/ui/label';
 import { SlidersHorizontal, CheckSquare, Square } from 'lucide-react';
 import type { InnovationType, PrismProject } from '@/modules/projects/model';
+import { formatCurrencyShort } from '@/shared/lib/format-utils';
 
 const INNOVATION_TYPE_LABELS: Record<InnovationType, string> = {
   incremental: 'Incremental',
@@ -145,7 +146,7 @@ export function ScenarioProjectList({
                         {project.name}
                         {project.financials.ecv !== null && (
                           <span className="ml-1.5 text-xs text-muted-foreground">
-                            ${(project.financials.ecv / 1_000_000).toFixed(1)}M ECV
+                            {formatCurrencyShort(project.financials.ecv)} ECV
                           </span>
                         )}
                       </Label>

@@ -1,14 +1,15 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Download, Info, Plus, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
-import { replaceSharedData } from '@/composition/data/shared-data-client';
+import { ReplaceAllDialog, type ReplaceAllRequest } from '@/composition/data/ui/ReplaceAllDialog';
 import { makeEmptyPortfolio } from '@/modules/portfolio/model/prism-portfolio';
-import { findDemoSet } from '@/composition/demo/demo-sets';
+import { findDemoSet } from '@/composition/demo/demo-set-index';
 import { importFromJson } from '@/composition/data/import-export';
 import { importProjectsFromCsv } from '@/composition/data/csv-import';
+import { readImportFile } from '@/composition/data/read-import-file';
 import { Button } from '@/shared/ui/button';
 
 /**
@@ -19,25 +20,31 @@ export function DemoDataBanner() {
   const prismPortfolio = useStore((s) => s.prismPortfolio);
   const portfolioSettings = useStore((s) => s.portfolioSettings);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [request, setRequest] = useState<ReplaceAllRequest | null>(null);
 
   const demo = prismPortfolio ? findDemoSet(prismPortfolio.id) : undefined;
   if (!prismPortfolio || !demo) {
     return null;
   }
 
-  async function handleStartFresh(): Promise<void> {
-    try {
-      await replaceSharedData({
+  function handleStartFresh(): void {
+    // OKRs are the demo's content, so they go; buckets and gate templates are configuration and stay.
+    const { okrs: _okrs, ...settings } = portfolioSettings;
+    setRequest({
+      title: 'Start fresh with an empty portfolio?',
+      confirmLabel: 'Start fresh',
+      snapshot: {
         projects: [],
         ideas: [],
-        portfolio: makeEmptyPortfolio(portfolioSettings),
-      });
-    } catch (error) {
-      console.error('Start fresh failed', error);
-      toast.error('Failed to clear the demo data.');
-      return;
-    }
-    window.location.reload();
+        portfolio: makeEmptyPortfolio(settings),
+        gateReviews: [],
+        postLaunchReviews: [],
+        scenarios: [],
+      },
+      options: { forgetBrowserData: true },
+      done: 'Started fresh',
+      failed: 'Failed to clear the demo data.',
+    });
   }
 
   function handleImportFile(e: React.ChangeEvent<HTMLInputElement>): void {
@@ -46,57 +53,58 @@ export function DemoDataBanner() {
 
     const isCsv = file.name.toLowerCase().endsWith('.csv');
 
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      const text = event.target?.result;
-      if (typeof text !== 'string') {
-        toast.error('Could not read file.');
+    void readImportFile(file).then((read) => {
+      if ('error' in read) {
+        toast.error(read.error);
         return;
       }
 
       if (isCsv) {
         const portfolioId = prismPortfolio?.id ?? 'imported-portfolio';
-        const projects = importProjectsFromCsv(text, portfolioId);
-        if (projects.length === 0) {
-          toast.error('No valid projects found in CSV. Check that the "name" column is filled.');
+        const result = importProjectsFromCsv(read.text, portfolioId);
+        if ('error' in result) {
+          toast.error(result.error);
           return;
         }
-        try {
-          await replaceSharedData({
-            projects,
+        setRequest({
+          title: `Replace all data with ${file.name}?`,
+          confirmLabel: 'Replace all data',
+          snapshot: {
+            projects: result.projects,
             ideas: [],
             portfolio: makeEmptyPortfolio(portfolioSettings),
-          });
-        } catch (error) {
-          console.error('CSV import failed', error);
-          toast.error('Import failed.');
-          return;
-        }
-        toast.success(`Imported ${projects.length} project${projects.length === 1 ? '' : 's'} from CSV`);
-        window.location.reload();
+            gateReviews: [],
+            postLaunchReviews: [],
+            scenarios: [],
+          },
+          done: 'Imported from CSV',
+          failed: 'Import failed.',
+        });
         return;
       }
 
-      const data = importFromJson(text);
+      const data = importFromJson(read.text);
       if (!data) {
         toast.error('Invalid PrismOS export file.');
         return;
       }
 
-      try {
-        await replaceSharedData({
+      setRequest({
+        title: `Replace all data with ${file.name}?`,
+        confirmLabel: 'Replace all data',
+        snapshot: {
           projects: data.projects,
           ideas: data.ideas,
           portfolio: data.portfolio ?? makeEmptyPortfolio(portfolioSettings),
-        });
-      } catch (error) {
-        console.error('JSON import failed', error);
-        toast.error('Import failed.');
-        return;
-      }
-      window.location.reload();
-    };
-    reader.readAsText(file);
+          gateReviews: data.gateReviews,
+          postLaunchReviews: data.postLaunchReviews,
+          scenarios: data.scenarios,
+        },
+        ...(data.analytics && { analytics: data.analytics }),
+        done: 'Imported',
+        failed: 'Import failed.',
+      });
+    });
 
     // Reset so the same file can be re-selected if needed
     e.target.value = '';
@@ -149,6 +157,7 @@ export function DemoDataBanner() {
           onChange={handleImportFile}
         />
       </div>
+      <ReplaceAllDialog request={request} onClose={() => setRequest(null)} />
     </div>
   );
 }

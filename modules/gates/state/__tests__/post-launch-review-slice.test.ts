@@ -97,6 +97,7 @@ function makeMockDal() {
       get: vi.fn(async () => undefined),
       set: vi.fn(async () => undefined),
     },
+    replaceAll: vi.fn(async () => undefined),
   } satisfies DataAccessLayer;
 
   return {

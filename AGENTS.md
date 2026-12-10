@@ -39,10 +39,11 @@ These rules protect financial results. A mistake here is a wrong ECV shown to a 
   `Pt = Pd × Pv` and `Ps = Pc × Pt`. `ecv` is `number | null`, so handle the null and never show $0 for Gate 1.
 - **Pc is not Ps.** Pc (`probabilityCommercialSuccess`) is an ECV input. Ps (`probabilityOverallSuccess`) is derived. Putting PRISM's Ps where Pc belongs doubles the error in ECV.
 - **PI = ECV / `resourcesRemaining`**, the investment still to be made. Never divide by the total budget.
-- **Ps from PRISM is an approximation.** The default model is the lookup table `DEFAULT_PS_MODEL` (`modules/prism/model/ps-model.ts`). Show this disclaimer near any Ps: "Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed." The old AI-PRISM coefficients are deprecated (lint rejects them).
+- **Ps from PRISM is an approximation.** The default model is the lookup table `DEFAULT_PS_MODEL` (`modules/prism/model/ps-model.ts`). Show this disclaimer near any Ps: "Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed." Render it as `PS_DISCLAIMER` (`modules/prism/model/prompt-generator.ts`); a test fails on a hand-typed copy in a component. Name the PRISM Ps `PS_PRISM_LABEL` ("Ps (PRISM estimate)") and the ECV's Ps `PS_PC_PT_LABEL` ("Ps (Pc × Pt)", `modules/financials/model/financial-calculator.ts`). The old AI-PRISM coefficients are deprecated (lint rejects them).
 - **Cite Cooper.** Every function that implements a Cooper formula carries a JSDoc `@see` naming the source paper.
 - **Robo-Picker is the regression guard.** The Gate 3 fixture ($1,112,500) in `modules/financials/model/__tests__/financial-calculator.test.ts` must stay, and every ECV function needs a case that matches it.
-- **Derived values are never edited by hand.** Stored PV, ECV and PI are re-derived on load and after every edit.
+- **Derived values are never edited by hand.** Stored PV, ECV, PI and PRISM results are re-derived on load and after every edit.
+- **No PRISM total or Ps until 7 of 7.** `totalScore` and `ps` are null until every criterion has a human score on each sub-factor. Read them through `isPrismComplete` and `currentEvaluation` (`modules/projects/model/prism-evaluation.ts`); never show 0 or 5% for a partial scorecard.
 
 ## Architecture rules
 
@@ -58,7 +59,8 @@ These rules protect financial results. A mistake here is a wrong ECV shown to a 
 ## UI rules
 
 - **No sliders** for 1-10 judgments: use a discrete button group (report 13; lint rejects `Slider` and range inputs).
-- **Never color alone.** Every status needs a color and an icon. Run `vitest-axe` in component tests; WCAG AA is the floor.
+- **Never color alone.** Every status needs a color and an icon. Run `vitest-axe` in component tests; WCAG AA is the floor. A project status takes its color from `PROJECT_STATUS_TONE` (`modules/projects/ui/status-tone.ts`), which the badges and the Portfolio Map share.
+- **Empty values.** On screen, a value that is missing or does not apply shows `NO_VALUE` ("—", `shared/lib/format-utils.ts`), not "--", "N/A" or "None". "None" answers only an empty list, such as no weakness.
 - **No taglines, helper text or secondary labels.** If a screen needs them to make sense, fix the layout.
 - **Print is always light.** The `dark` variant and the dark tokens apply on screen only (`app/globals.css`). A color that must print as a background, such as an HTML bar, needs `[print-color-adjust:exact]`; screen-only controls take `print:hidden`.
 - **Tailwind 4 `space-y`** puts `margin-bottom` on every child but the last. An inline child loses its gap, a child's own `mt-*` adds to it, its `mb-*` replaces it, and a hidden last child leaves a gap below. For new layouts use `flex`/`grid` with `gap`. Theme tokens live in `app/globals.css` (there is no `tailwind.config`).
@@ -79,6 +81,8 @@ Urban Institute and Jonathan Schwabish practice, applied in Recharts 3.
 
 - TypeScript strict. No `as any`, no `@ts-ignore`, and `@ts-expect-error` only in tests (lint-enforced).
 - `npm run typecheck` runs TypeScript 7 (`@typescript/native`). The `typescript` package is an alias for the TypeScript 6 API, which typescript-eslint and `next build` still need; don't replace it with `typescript@7`.
+- Auth is on only when `isAuthEnabled()` (`platform/runtime/auth-flag.ts`) says so: `NEXT_PUBLIC_AUTH_ENABLED` must be exactly `true`. Lint stops any other read of the variable.
+- Import `z` from `@/shared/lib/zod`, never from `zod`: it sets `jitless` so Zod's eval probe never trips the CSP (lint-enforced).
 - A new environment variable goes in `env.d.ts` before the code reads it; TypeScript rejects undeclared `process.env.NAME`. Write `process.env.NAME`, not brackets: it is the form Next documents as inlined for `NEXT_PUBLIC_*`.
 - Smallest change that works. Reuse what exists; don't add an abstraction until two live callers need it.
 - `try`/`catch` only where you can handle or report the error. Never silence one to make it go away.

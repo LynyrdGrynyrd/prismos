@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/shared/lib/zod';
 export const BudgetVarianceSummarySchema = z.object({
   projectId: z.string(),
   totalPlanned: z.number().nullable(),

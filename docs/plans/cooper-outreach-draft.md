@@ -20,7 +20,7 @@ One thing I couldn't resolve: your papers note that Perplexity created the score
 Is the conversion function something you're willing to share, or can you tell me if my approximation is in the right ballpark?
 
 John Swanson
-R&D Director, NeoGraf Solutions
+[TITLE], [ORGANIZATION]
 
 ---
 
@@ -44,7 +44,7 @@ PrismOS is aimed at mid-market R&D teams who need Cooper-framework portfolio man
 Happy to share the source or walk through the math in whatever format works for you.
 
 John Swanson
-R&D Director, NeoGraf Solutions
+[TITLE], [ORGANIZATION]
 [LinkedIn] | [DEMO_URL] | GitHub: [REPO_URL]
 
 ---

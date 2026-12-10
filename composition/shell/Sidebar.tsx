@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { UserMenu } from '@/platform/auth/ui/UserMenu';
+import dynamic from 'next/dynamic';
+import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import {
   BookOpen,
   FlaskConical,
@@ -41,6 +42,9 @@ const navItems: NavItem[] = [
   { title: 'Methodology', href: '/methodology', icon: BookOpen },
   { title: 'Settings', href: '/settings', icon: Settings },
 ];
+
+// Its auth client sets up plugins when imported, so it loads only when auth is on and it renders.
+const UserMenu = dynamic(() => import('@/platform/auth/ui/UserMenu').then((mod) => mod.UserMenu), { ssr: false });
 
 export function AppSidebar() {
   const pathname = usePathname();
@@ -91,7 +95,7 @@ export function AppSidebar() {
         </nav>
       </SidebarContent>
       <SidebarFooter>
-        {!!process.env.NEXT_PUBLIC_AUTH_ENABLED && (
+        {isAuthEnabled() && (
           <div className="px-2 pb-1">
             <UserMenu />
           </div>

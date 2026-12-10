@@ -1,8 +1,9 @@
 'use client';
 
-import { CheckCircle, MinusCircle, TrendingDown, TrendingUp } from 'lucide-react';
+import { MinusCircle, TrendingDown, TrendingUp } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Badge } from '@/shared/ui/badge';
+import { StatusBadge } from '@/shared/components/StatusBadge';
 import { useProjectBudgetVariance } from './use-budget-variance';
 import { formatCurrencyShort } from '@/shared/lib/format-utils';
 
@@ -23,29 +24,22 @@ export function BudgetVarianceCard({ projectId }: Props) {
       );
     }
     if (variance.status === 'on-budget') {
-      return (
-        <Badge className="gap-1 bg-green-100 text-green-800 hover:bg-green-100">
-          <CheckCircle className="h-3 w-3" aria-hidden="true" />
-          On Budget
-        </Badge>
-      );
+      return <StatusBadge tone="success">On Budget</StatusBadge>;
     }
     if (variance.status === 'over-budget') {
       const pct = variance.variancePercent != null ? `+${variance.variancePercent.toFixed(1)}%` : '';
       return (
-        <Badge className="gap-1 bg-red-100 text-red-800 hover:bg-red-100">
-          <TrendingUp className="h-3 w-3" aria-hidden="true" />
+        <StatusBadge tone="danger" icon={TrendingUp}>
           Over Budget {pct}
-        </Badge>
+        </StatusBadge>
       );
     }
     // under-budget
     const pct = variance.variancePercent != null ? `${variance.variancePercent.toFixed(1)}%` : '';
     return (
-      <Badge className="gap-1 bg-blue-100 text-blue-800 hover:bg-blue-100">
-        <TrendingDown className="h-3 w-3" aria-hidden="true" />
+      <StatusBadge tone="neutral" icon={TrendingDown}>
         Under Budget {pct}
-      </Badge>
+      </StatusBadge>
     );
   }
 

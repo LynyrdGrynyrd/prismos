@@ -8,6 +8,7 @@ import { useStore } from '@/composition/store';
 import { calculateWeightRecalibration } from '@/modules/prism/model/weight-recalibration';
 import { CitationLink } from '@/shared/components/CitationLink';
 import type { CriterionRecalibration, RecalibrationConfidence } from '@/modules/prism/model/weight-recalibration';
+import { NO_VALUE } from '@/shared/lib/format-utils';
 
 const CONFIDENCE_LABEL: Record<RecalibrationConfidence, string> = {
   high: 'High',
@@ -52,7 +53,7 @@ function CriterionRow({ row }: { row: CriterionRecalibration }) {
       <td className="py-2 pr-3 text-right align-top tabular-nums">{currentWeight.toFixed(2)}</td>
       <td className="py-2 pr-3 align-top">
         {suggestedWeight === null ? (
-          <span className="text-xs text-muted-foreground">—</span>
+          <span className="text-xs text-muted-foreground">{NO_VALUE}</span>
         ) : (
           <div className="flex items-center justify-end gap-1.5">
             <DirectionIcon delta={suggestedWeight - currentWeight} />
@@ -62,7 +63,7 @@ function CriterionRow({ row }: { row: CriterionRecalibration }) {
       </td>
       <td className="py-2 pr-3 text-right align-top tabular-nums">
         {predictiveAccuracy === null ? (
-          <span className="text-xs text-muted-foreground">—</span>
+          <span className="text-xs text-muted-foreground">{NO_VALUE}</span>
         ) : (
           <span className={predictiveAccuracy < 0 ? 'text-rose-600' : 'text-foreground'}>
             {predictiveAccuracy >= 0 ? '+' : ''}

@@ -12,7 +12,7 @@ import { makeEmptyPortfolio } from '@/modules/portfolio/model/prism-portfolio';
 import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
 import type { StrategicBucket } from '@/modules/strategy/model';
 import type { PsModelConfig } from '@/modules/prism/model';
-import { DEFAULT_PS_MODEL } from '@/modules/prism/model';
+import { DEFAULT_PS_MODEL, rederivePrismResults } from '@/modules/prism/model';
 import { calculateRdMetrics } from '@/modules/portfolio/model/rd-metrics';
 import type { RdMetrics } from '@/modules/portfolio/model/rd-metrics-schema';
 import type { AppStore } from '@/composition/store/index';
@@ -162,7 +162,7 @@ export interface PrismPortfolioSlice {
   updateDiscountRate: (rate: number) => void;
   /**
    * Update the Ps conversion model config.
-   * Stored in portfolioSettings.psModel. Applied on next calculateAllPrism call.
+   * Stored in portfolioSettings.psModel; every PRISM result in the store is re-derived with it.
    */
   updatePsModel: (config: PsModelConfig) => void;
   /**
@@ -261,6 +261,8 @@ export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPort
       saveSettings((settings) => {
         settings.psModel = config;
       });
+      // Stored Ps came from the old model; the next edit of each project saves the new results.
+      set({ prismProjects: rederivePrismResults(get().prismProjects, config) });
     },
 
     updateNpviLookbackYears: (years) => {

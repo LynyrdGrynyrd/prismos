@@ -20,7 +20,7 @@ const EVALUATION: PrismEvaluationModel = {
   mode: 'individual',
   raters: [],
   raterScores: [],
-  calculations: { mainScores: { ...neutral, PA: 7, EF: 9, MA: 3 }, totalScore: 61.4, ps: 58, psModel: 'lookup' },
+  calculations: { mainScores: { ...neutral, PA: 7, EF: 9, MA: 3 }, scoredCriteria: 7, totalScore: 61.4, ps: 58, psModel: 'lookup' },
   createdAt: '2026-11-01T00:00:00Z',
   updatedAt: '2026-11-01T00:00:00Z',
 };
@@ -80,13 +80,22 @@ describe('GateOnePager', () => {
     render(<GateOnePager projectId="proj-1" />);
     expect(value('ECV (Gate 3)')).toBe('$1.2M');
     expect(value('PI')).toBe('2.40');
-    expect(value('Ps')).toBe('58%');
+    expect(value('Ps (PRISM estimate)')).toBe('58%');
     expect(value('PRISM score')).toBe('61.4 of 100');
     expect(value('Resources remaining')).toBe('$500K');
     expect(value('Readiness')).toBe('TRL 4 · MRL 4 · Pilot');
     expect(value('End markets')).toBe('Packaging');
     expect(value('OKRs')).toBe('Grow circular sales');
     expect(screen.getByText(/^Ps approximation based on published validation data \(Cooper, 2025\)/)).toBeInTheDocument();
+  });
+
+  it('flags MRL 2 or more levels behind TRL under readiness', async () => {
+    setStore(project({ trl: 6 }));
+    const { container } = render(<GateOnePager projectId="proj-1" />);
+    const readiness = screen.getByText('Readiness', { selector: 'dt' }).nextElementSibling as HTMLElement;
+
+    expect(within(readiness).getByText('MRL lags TRL by 2').querySelector('svg')).not.toBeNull();
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   it('names the biggest strength and weakness by impact, not by raw score', () => {
@@ -125,7 +134,18 @@ describe('GateOnePager', () => {
     expect(screen.getByText('No criteria set for Gate 4.')).toBeInTheDocument();
     expect(screen.getByText('No PRISM evaluation yet.')).toBeInTheDocument();
     expect(screen.getByText('No customers in qualification.')).toBeInTheDocument();
-    expect(value('Ps')).toBe('Not scored');
+    expect(value('Ps (PRISM estimate)')).toBe('Not scored');
+    expect(screen.queryByText(/^Ps approximation/)).not.toBeInTheDocument();
+  });
+
+  it('shows the scored count, and no Ps or strengths, until all 7 criteria are scored', () => {
+    const partial = { ...EVALUATION, calculations: { mainScores: { PA: 7, MA: 3, EF: 9, LMS: 5 }, scoredCriteria: 4, totalScore: null, ps: null, psModel: 'lookup' as const } };
+    setStore(project({ prismEvaluations: [partial] }));
+    render(<GateOnePager projectId="proj-1" />);
+    expect(value('PRISM score')).toBe('4 of 7 criteria scored');
+    expect(value('Ps (PRISM estimate)')).toBe('—');
+    expect(screen.getByText('4 of 7 criteria scored.')).toBeInTheDocument();
+    expect(screen.queryByText('Biggest strength')).not.toBeInTheDocument();
     expect(screen.queryByText(/^Ps approximation/)).not.toBeInTheDocument();
   });
 

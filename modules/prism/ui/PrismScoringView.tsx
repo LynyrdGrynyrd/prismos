@@ -3,15 +3,15 @@
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Bot, Sparkles } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
 import { PrismScoringForm } from './PrismScoringForm';
 import { PsDisplay } from './PsDisplay';
 import { usePrismScoringSession } from './use-prism-scoring-session';
-import { PrismScoringHeader } from './PrismScoringHeader';
 import { GroupModeCallout } from './GroupModeCallout';
+import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
 
 function PrismPanelSkeleton({
   title,
@@ -120,11 +120,7 @@ export function PrismScoringView({ projectId }: PrismScoringViewProps) {
 
   return (
     <div className="space-y-6">
-      <PrismScoringHeader
-        projectName={project.name}
-        onAddAiRater={() => setAddAiOpen(true)}
-        onGeneratePrompt={() => setPromptModalOpen(true)}
-      />
+      <ProjectHeader project={project} current="prism" />
 
       {promptModalOpen ? (
         <PromptGeneratorModal
@@ -145,10 +141,22 @@ export function PrismScoringView({ projectId }: PrismScoringViewProps) {
 
       {/* Mode tabs */}
       <Tabs value={mode} onValueChange={(v) => setMode(v as 'individual' | 'group')}>
-        <TabsList>
-          <TabsTrigger value="individual">Individual</TabsTrigger>
-          <TabsTrigger value="group">Group</TabsTrigger>
-        </TabsList>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <TabsList>
+            <TabsTrigger value="individual">Individual</TabsTrigger>
+            <TabsTrigger value="group">Group</TabsTrigger>
+          </TabsList>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => setAddAiOpen(true)} className="font-normal">
+              <Bot className="mr-2 h-4 w-4" />
+              Add AI Rater
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setPromptModalOpen(true)} className="font-normal">
+              <Sparkles className="mr-2 h-4 w-4" />
+              Generate AI Prompt
+            </Button>
+          </div>
+        </div>
 
         {mode === 'group' ? <GroupModeCallout /> : null}
 

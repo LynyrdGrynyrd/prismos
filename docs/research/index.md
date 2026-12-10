@@ -9,8 +9,9 @@
 - [05 — AI in NPD](05-ai-in-npd.md) — AI-PRISM validation, RAPID adoption process, cross-model reliability
 - [07 — Innovation Frameworks](07-innovation-frameworks.md) — ISO 56000, McKinsey Eight Essentials, ITONICS comparison
 - [08 — NPD Success Factors](08-npd-success-factors.md) — Cooper's empirical success drivers ranked by effect size, 12:1 productivity ratio
-- [14 — Ps Reconstruction](14-ps-reconstruction.md) — Reverse-engineering Cooper's Ps algorithm from 16 published data points
-- [19 — Cooper Publications 2024-2026](19-cooper-publications-2024-2026.md) — 14 papers inventory: AI-PRISM, VBS, Eco-Stage-Gate, Stage-Gate Agentic
+- [14 — Ps Reconstruction](14-ps-reconstruction.md) — Reverse-engineering Cooper's Ps algorithm from published data points; 2026-12-09 addendum on the 2025 line and the 2026 gap
+- [19 — Cooper Publications 2024-2026](19-cooper-publications-2024-2026.md) — 14 papers inventory: AI-PRISM, VBS, Eco-Stage-Gate, Stage-Gate Agentic; corrected 2026-12-09 by report 30
+- [30 — Cooper in the AI Era, 2024-2026](30-cooper-ai-era-2024-2026.md) — 36 Cooper sources: CORE jury of AI models, AI-PRISM 2026 Ps examples, project-type weights, SPARK, RAPID, dynamic gates; corrections to reports 14 and 19
 
 ## Financial Valuation
 
@@ -72,7 +73,7 @@
 
 ## Entity Wiki Pages
 
-- [wiki/prism-scoring.md](wiki/prism-scoring.md) — Synthesized PRISM reference (Reports 01, 14, 19)
+- [wiki/prism-scoring.md](wiki/prism-scoring.md) — Synthesized PRISM reference (Reports 01, 14, 19, 30)
 - [wiki/ecv-formulas.md](wiki/ecv-formulas.md) — Complete ECV + FPOM formula reference (Reports 02, 16)
 - [wiki/stage-gate-process.md](wiki/stage-gate-process.md) — Stage-Gate framework reference (Reports 03, 15, 19)
 - [wiki/portfolio-optimization.md](wiki/portfolio-optimization.md) — Optimization approaches & roadmap (Reports 04, 21)
@@ -81,9 +82,9 @@
 - [wiki/auth-security.md](wiki/auth-security.md) — Auth stack & hardening priorities (Report 20)
 - [wiki/technology-readiness-levels.md](wiki/technology-readiness-levels.md) — TRL 1–9 definitions, stage-gate mapping, PRISM integration (Reports 12, 28)
 - [wiki/data-flywheel.md](wiki/data-flywheel.md) — Data flywheel architecture for continuous ML improvement (Report 26)
-- [wiki/vbs-scorecard.md](wiki/vbs-scorecard.md) — Value-Based Scorecard structure and ESG integration (Reports 19, 24)
+- [wiki/vbs-scorecard.md](wiki/vbs-scorecard.md) — Value-Based Scorecard: 2023 items, published weights, cube-root total, ESG integration (Reports 01, 19, 24, 30)
 - [wiki/resource-allocation.md](wiki/resource-allocation.md) — FTE capacity planning, PLR, time-bucket tracking, dashboard KPIs (Report 25)
 
 ## Source Materials
 
-- [sources/](sources/) — 82 individual source summaries backing the reports above
+- [sources/](sources/) — 102 individual source summaries backing the reports above

@@ -297,6 +297,27 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Depends on: ADR-0001 move.
 - Effort: S.
 
+### P-14. PRISM sub-factors in Cooper's wording
+- Tier: 2 (owner decision 2026-12-09: a roadmap item, built in a later wave)
+- Source: P-12 finding (CORE kHUB Table 1, report 30); docs/research/wiki/prism-scoring.md, "Complete Sub-Factor Reference"; owner check-in 2026-12-09.
+- Today:
+  - modules/prism/model/prism-criteria.ts carries Cooper's criterion and sub-factor weights, but none of the 20 sub-factor names is Cooper's text.
+  - In four criteria the weight sits on a different idea. LMS1-3 are "Distribution & sales force fit", "Brand & reputation leverage" and "Customer relationship leverage"; Cooper's are "Fit with current distribution channels" (4.0), "Leverages marketing strengths & competencies" and "Compatibility with current marketing strategies". LTS1 "Technology & expertise fit" (4.0) is Cooper's "Compatibility with existing manufacturing facilities" (4.0); LTS2 "Manufacturing/ops synergy" is "Fit with current engineering and R&D resources". CNL2 "Customer willingness to pay" and CNL3 "Urgency of need" are "Clarity of need in the market" and "Size of customer base with this need". EF1 "Regulatory/sustainability fit" and EF2 "Macro trend alignment" are "Minimal potential regulatory hurdles" and "Time and costs for approvals expected to be low".
+  - Product Advantage, Market Attractiveness and Technical Feasibility differ in words, not meaning.
+- Change:
+  - Rename the 20 sub-factors to Cooper's wording and rewrite their `lowGuidance` and `highGuidance` to match; ids and weights stay. The scoring form, the methodology PRISM calculator, the AI-rater modal and the AI prompt (modules/prism/model/prompt-generator.ts) all read PRISM_CRITERIA, so they follow.
+  - Re-score the demo evaluations on the sub-factors whose meaning moved (LMS, LTS, CNL, EF), with a note per project in the demo file saying why each score is what it is.
+  - Stored evaluations keep their numbers. Each PrismEvaluation gains `criteriaVersion` (exactOptional; absent means the wording before this change); an evaluation without it shows "Earlier wording" beside its date on the scoring page, and new evaluations store version 2.
+- Data: `criteriaVersion` on PrismEvaluation (X-03 recipe: codec, DB column, contract test).
+- UI: Cooper's sub-factor names wherever sub-factors are scored or listed; an "Earlier wording" marker on older evaluations.
+- Checks:
+  - Unit: the 20 names equal Cooper's wording, copied from the wiki into the test (fails today for all 20).
+  - Unit: weights unchanged (the existing weight tests and the Robo-Picker ECV fixture still pass).
+  - Unit: an evaluation without `criteriaVersion` shows "Earlier wording"; a new one stores 2 (fails today).
+  - The demo totals that P-02's check pins (flagship 74.4 and 68.5) change only if its re-scored sub-factors move; update those fixtures in the same change and record the new numbers.
+- Depends on: P-02 (done), P-03 (the jury prompt uses the names).
+- Effort: M.
+
 ## Open questions for the owner
 1. Add the R4 knot (66.4, 59.0) to DEFAULT_PS_MODEL? It is an observed 2025 point the table misses by 1.22. **Default: no.** This keeps your no-change decision; report 14's addendum records the option.
 2. Ship the flagship (proj-hffr-pa6) with a sample 3-model jury (Claude, Perplexity Pro, DeepSeek, the trio CORE averages, N13), so a first-time visitor sees P-03 without pasting? **Default: yes.** Raters are named "Sample run (<model>)". No demo score changes, since AI raters no longer count.

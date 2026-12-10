@@ -4,34 +4,14 @@ import type { ReactNode } from 'react';
 import { useEffect } from 'react';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
-import { Skeleton } from '@/shared/ui/skeleton';
 import { createDAL } from '@/composition/data/dal-factory';
 import { setDAL } from '@/composition/store/dal-provider';
-import { DEMO_SETS } from '@/composition/demo/demo-sets';
+import { rederivePrism } from '@/composition/store/rederive-prism';
+import { seedFirstVisit } from '@/composition/demo/seed';
+import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
-function HydrationSkeleton() {
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-8 w-32" />
-      </div>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-28 rounded-lg" />
-        ))}
-      </div>
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Skeleton className="lg:col-span-2 h-64 rounded-lg" />
-        <Skeleton className="h-64 rounded-lg" />
-      </div>
-    </div>
-  );
-}
-
+/** Installs the DAL and loads the store. It renders its children at once; HydrationGate holds back data-driven content. */
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const isHydrated = useStore((s) => s.isHydrated);
-
   useEffect(() => {
     async function init() {
       try {
@@ -40,7 +20,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setDAL(dal);
 
         // Migration check: localStorage → DB on first DB-mode boot
-        const isDbMode = !!process.env.NEXT_PUBLIC_AUTH_ENABLED;
+        const isDbMode = isAuthEnabled();
         if (isDbMode && typeof window !== 'undefined') {
           const migrationDone = await dal.settings.get('prismos-migration-done');
           if (!migrationDone) {
@@ -60,10 +40,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const state = useStore.getState();
         state.loadUiSettings();
 
-        // Settings are read from the portfolio record, which a first visit seeds
-        // in loadPrismData, so they load after it.
-        await state.loadPrismData(DEMO_SETS[0]);
+        // Settings are read from the portfolio record, which a first visit seeds, so they load after it.
+        await seedFirstVisit();
+        await state.loadPrismData();
         await state.loadPortfolioSettings();
+        rederivePrism();
 
         useStore.setState({ isHydrated: true });
       } catch (error) {
@@ -75,9 +56,5 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     init();
   }, []);
 
-  if (!isHydrated) {
-    return <HydrationSkeleton />;
-  }
-
-  return <>{children}</>;
+  return children;
 }

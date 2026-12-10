@@ -38,8 +38,9 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart({
   const router = useRouter();
 
   // Bar length and label are both project counts. The bars once came from the
-  // strategic buckets, whose percentage is an ECV share and which have no
-  // Radical bucket, so labels disagreed with lengths and radical projects vanished.
+  // strategic buckets, whose percentage is a share of money, not of projects, and
+  // which may have no Radical bucket, so labels disagreed with lengths and radical
+  // projects vanished.
   const bars = useMemo((): BarEntry[] => {
     const active = projects.filter(
       (p) =>

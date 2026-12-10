@@ -15,6 +15,8 @@ Terms are defined in [GLOSSARY.md](../../GLOSSARY.md).
 - A sub-factor's score is the mean over raters.
 - A criterion's score (0 to 10) weights its sub-factor scores by their sub-weights.
 - Total score = Σ (criterion score × criterion weight), so it runs from 0 to 100.
+- A criterion is scored when every one of its sub-factors has at least one human score; AI raters never count toward it. The total and Ps are null until all 7 criteria are scored, and screens show "4 of 7 scored" instead. A partial total would count each missing sub-factor as 0 (PrismOS rule). `isPrismComplete` and `currentEvaluation` (the last evaluation, the one the scoring page edits) in `modules/projects/model/prism-evaluation.ts` are how every reader checks.
+- Strengths and weaknesses rank criteria by impact = (criterion score − 5) × criterion weight, so the impacts sum to total − 50. This is a PrismOS convention: Cooper's Figure 2 shows a strengths profile, but no source gives the formula. `rankCriteriaByImpact` feeds the project card (top 3 with impact > 0, then the biggest weakness), the one-pager and ImpactChart.
 
 ## Ps from the PRISM score
 

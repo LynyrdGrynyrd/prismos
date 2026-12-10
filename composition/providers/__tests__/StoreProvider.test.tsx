@@ -1,0 +1,65 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { useStore } from '@/composition/store';
+import { resetDALForTests } from '@/composition/store/dal-provider';
+import { makeProject } from '@/composition/testing/fixtures/minimal-project';
+
+import { StoreProvider } from '../StoreProvider';
+
+// The demo data is about 100 KB of modules; a returning visitor must not load it.
+vi.mock('@/composition/demo/demo-sets', () => {
+  throw new Error('the demo data was loaded');
+});
+
+describe('StoreProvider', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    resetDALForTests();
+    useStore.setState({ isHydrated: false, prismProjects: [] });
+  });
+
+  it('hydrates a returning visitor without loading the demo data', async () => {
+    window.localStorage.setItem('prismos-app-settings', JSON.stringify({ 'prismos-demo-seeded': true }));
+    window.localStorage.setItem('prismos-prism-projects', JSON.stringify([makeProject()]));
+    const error = vi.spyOn(console, 'error');
+
+    render(
+      <StoreProvider>
+        <p>Loaded</p>
+      </StoreProvider>,
+    );
+
+    await waitFor(() => expect(useStore.getState().isHydrated).toBe(true));
+    expect(screen.getByText('Loaded')).toBeInTheDocument();
+    expect(useStore.getState().prismProjects.map((p) => p.id)).toEqual(['proj-1']);
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  it('re-derives stored PRISM results before the pages show them', async () => {
+    window.localStorage.setItem('prismos-app-settings', JSON.stringify({ 'prismos-demo-seeded': true }));
+    const stalePartial = {
+      id: 'eval-1',
+      projectId: 'proj-1',
+      name: 'Initial Evaluation',
+      mode: 'individual',
+      raters: [{ id: 'r1', name: 'Primary Rater', type: 'human' }],
+      raterScores: [{ raterId: 'r1', criterionScores: [{ criterionId: 'PA', subFactorScores: [{ subFactorId: 'PA1', score: 9 }] }] }],
+      // Stored before the 7-of-7 rule, without scoredCriteria.
+      calculations: { mainScores: { PA: 3.6 }, totalScore: 10.08, ps: 11.05, psModel: 'lookup' },
+      createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    };
+    window.localStorage.setItem('prismos-prism-projects', JSON.stringify([{ ...makeProject(), prismEvaluations: [stalePartial] }]));
+
+    render(<StoreProvider>{null}</StoreProvider>);
+
+    await waitFor(() => expect(useStore.getState().isHydrated).toBe(true));
+    expect(useStore.getState().prismProjects[0]?.prismEvaluations[0]?.calculations).toMatchObject({
+      scoredCriteria: 0,
+      totalScore: null,
+      ps: null,
+    });
+  });
+});

@@ -215,6 +215,7 @@ export const roboCropProject: PrismProject = {
       raterScores: [roboCropTamScores, roboCropRobScores, roboCropLecScores, roboCropRwScores],
       calculations: {
         mainScores: { PA: 8.0, MA: 8.5, LMS: 4.5, LTS: 7.0, CNL: 8.0, TF: 7.0, EF: 8.5 },
+        scoredCriteria: 7,
         totalScore: roboCropMeanTotal,
         ps: roboCropMeanPs,
         psModel: 'lookup',
@@ -435,6 +436,7 @@ export const roboPickerProject: PrismProject = {
           PA: roboPicker_pa, MA: roboPicker_ma, LMS: roboPicker_lms,
           LTS: roboPicker_lts, CNL: roboPicker_cnl, TF: roboPicker_tf, EF: roboPicker_ef,
         },
+        scoredCriteria: 7,
         totalScore: roboPickerTotal,
         ps: roboPickerPs,
         psModel: 'lookup',
@@ -594,6 +596,7 @@ export const thermalShieldProject: PrismProject = {
       raterScores: [buildRaterScores('rater-ev-th', thermal_pa, thermal_ma, thermal_lms, thermal_lts, thermal_cnl, thermal_tf, thermal_ef)],
       calculations: {
         mainScores: { PA: thermal_pa, MA: thermal_ma, LMS: thermal_lms, LTS: thermal_lts, CNL: thermal_cnl, TF: thermal_tf, EF: thermal_ef },
+        scoredCriteria: 7,
         totalScore: thermalTotal,
         ps: thermalPs,
         psModel: 'lookup',
@@ -686,9 +689,10 @@ const NOVABIND_EVAL_ID = 'eval-novabind-g2';
 
 const nova_pa = 8, nova_ma = 8, nova_lms = 4, nova_lts = 6;
 const nova_cnl = 8, nova_tf = 4, nova_ef = 5;
-const novaTotal = computeTotal(nova_pa, nova_ma, nova_lms, nova_lts, nova_cnl, nova_tf, nova_ef);
+// The evaluation's total is the two raters' mean (mainScores below), not Priya's alone (67.2).
+const novaTotal = computeTotal(7.5, 7.5, 3.5, 5.5, 7.5, 3.5, 5.0);
 const novaPs = lookupPs(novaTotal);
-// total = 8×2.8+8×1.8+4×1.4+6×1.4+8×1.4+4×0.8+5×0.4 = 22.4+14.4+5.6+8.4+11.2+3.2+2.0 = 67.2 ≈ 67 → Ps≈58.8%
+// total = 7.5×2.8+7.5×1.8+3.5×1.4+5.5×1.4+7.5×1.4+3.5×0.8+5×0.4 = 21+13.5+4.9+7.7+10.5+2.8+2.0 = 62.4 → Ps≈52.2%
 
 export const novabindProject: PrismProject = {
   id: NOVABIND_ID,
@@ -730,6 +734,7 @@ export const novabindProject: PrismProject = {
       ],
       calculations: {
         mainScores: { PA: 7.5, MA: 7.5, LMS: 3.5, LTS: 5.5, CNL: 7.5, TF: 3.5, EF: 5.0 },
+        scoredCriteria: 7,
         totalScore: novaTotal,
         ps: novaPs,
         psModel: 'lookup',
@@ -860,6 +865,7 @@ export const flexsealProject: PrismProject = {
       raterScores: [buildRaterScores('rater-df-fs', flex_pa, flex_ma, flex_lms, flex_lts, flex_cnl, flex_tf, flex_ef)],
       calculations: {
         mainScores: { PA: flex_pa, MA: flex_ma, LMS: flex_lms, LTS: flex_lts, CNL: flex_cnl, TF: flex_tf, EF: flex_ef },
+        scoredCriteria: 7,
         totalScore: flexTotal,
         ps: flexPs,
         psModel: 'lookup',
@@ -965,6 +971,7 @@ export const synflowProject: PrismProject = {
       raterScores: [buildRaterScores('rater-kp-sf', syn_pa, syn_ma, syn_lms, syn_lts, syn_cnl, syn_tf, syn_ef)],
       calculations: {
         mainScores: { PA: syn_pa, MA: syn_ma, LMS: syn_lms, LTS: syn_lts, CNL: syn_cnl, TF: syn_tf, EF: syn_ef },
+        scoredCriteria: 7,
         totalScore: synTotal,
         ps: synPs,
         psModel: 'lookup',
@@ -1074,6 +1081,7 @@ export const cleanburnProject: PrismProject = {
       raterScores: [buildRaterScores('rater-fah-cb', cb_pa, cb_ma, cb_lms, cb_lts, cb_cnl, cb_tf, cb_ef)],
       calculations: {
         mainScores: { PA: cb_pa, MA: cb_ma, LMS: cb_lms, LTS: cb_lts, CNL: cb_cnl, TF: cb_tf, EF: cb_ef },
+        scoredCriteria: 7,
         totalScore: cbTotal,
         ps: cbPs,
         psModel: 'lookup',
@@ -1219,6 +1227,7 @@ export const quietflowProject: PrismProject = {
       raterScores: [buildRaterScores('rater-nb-qf', qf_pa, qf_ma, qf_lms, qf_lts, qf_cnl, qf_tf, qf_ef)],
       calculations: {
         mainScores: { PA: qf_pa, MA: qf_ma, LMS: qf_lms, LTS: qf_lts, CNL: qf_cnl, TF: qf_tf, EF: qf_ef },
+        scoredCriteria: 7,
         totalScore: qfTotal,
         ps: qfPs,
         psModel: 'lookup',

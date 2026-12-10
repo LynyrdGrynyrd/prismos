@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 import { cn } from '@/shared/lib/utils';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
+import { isPrismComplete } from '@/modules/projects/model';
 import type { PrismCalculations } from '@/modules/projects/model';
 
 // ---------------------------------------------------------------------------
@@ -72,7 +73,7 @@ export const PrismRadarChart = memo(function PrismRadarChart({
   };
   const title = lo === hi ? `Every Criterion Scores ${hi.toFixed(1)}` : `Scores Range From ${at(lo)} to ${at(hi)}`;
 
-  const chart = (
+  const chart = isPrismComplete(calculations) ? (
     <ChartFrame
       title={title}
       subtitle="Criterion score, 0 to 10"
@@ -103,6 +104,8 @@ export const PrismRadarChart = memo(function PrismRadarChart({
         </RadarChart>
       </ResponsiveContainer>
     </ChartFrame>
+  ) : (
+    <ChartFrame title={`${calculations.scoredCriteria} of 7 Criteria Scored`}>{null}</ChartFrame>
   );
 
   if (!collapsible) {

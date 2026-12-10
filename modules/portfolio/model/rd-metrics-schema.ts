@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/shared/lib/zod';
 export const RdMetricsSchema = z.object({
   killRate: z.number().min(0).max(1),
   hitRate: z.number().min(0).max(1).nullable(),

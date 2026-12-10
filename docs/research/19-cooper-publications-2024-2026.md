@@ -311,10 +311,25 @@ Detailed individual source summaries saved to `docs/research/sources/`:
 
 ---
 
+## Corrections (2026-12-09)
+
+This report covered sources up to 10 April 2026. Later sources and a re-check of the earlier ones change the points below. [Report 30](30-cooper-ai-era-2024-2026.md) has the sources and the details.
+
+- **New Ps data points exist.** Cooper's 2026 AI-PRISM examples convert a score of 71.26 to Ps 80.3% (May 2026) and 74.88 to 86.7% (June 2026). That is 15-18 points above his 2025 conversion, which PrismOS's `DEFAULT_PS_MODEL` follows. The algorithm is still not published. See the [report 14 addendum](14-ps-reconstruction.md#addendum-2026-12-09-the-2025-line-and-the-2026-gap).
+- **The PRISM weights now differ by project type.** Cooper's October 2026 CORE paper says the factors are "weighted (weights not shown; they differ by project type)". The criteria and the published weight set are unchanged.
+- **AI reliability now comes from several models.** The CORE paper replaces repeated runs of one model with a comparison across models and averages the ones that agree.
+- **The VBS weights are published.** The 2023 paper gives suggested weights and a cube-root total; see [vbs-scorecard.md](wiki/vbs-scorecard.md). Only the 12-item Eco-Stage-Gate version's weights are unpublished.
+- **Free copies.** From Intuition to Insight, Eco-Stage-Gate, the 2024 RTM AI paper, the 2024 IMM paper, the SMEs paper, Overcoming Roadblocks and Driving Business Value all have free author PDFs on bobcooper.ca.
+- **Dates and venues.** "Stage-Gate Agentic: The Coming Revolution" was posted on kHUB on 10 Dec 2025. "Stage-Gate Is Not Waterfall" is in the Product Development Institute library (28 Jun 2024), not IEEE EMR. "Moneyball for New Product Development" is not on Cooper's article list as of 9 Dec 2026, so its acceptance at IEEE EMR is unconfirmed.
+- **DOIs.** From Intuition to Insight is 10.1109/EMR.2025.3559770. The SMEs paper is "The Adoption and Impact of AI by SMEs for New Product Development", IEEE EMR, doi 10.1109/EMR.2024.3478479. Eco-Stage-Gate is IEEE EMR 53(5), October 2025, doi 10.1109/EMR.2024.3493492. The VBS paper is Cooper and Sommer, IEEE EMR 51(1), March 2023, doi 10.1109/EMR.2023.3260319.
+- **Adoption figures.** The 2026 estimates are about 39% of businesses using AI for at least one NPD application, at about 14% average usage per application (PDMA keynote write-up, Nov 2026).
+
+---
+
 ## Related Reports
 
-- [PRISM Scoring Model](01-prism-scoring-model.md) — PRISM model confirmed stable across all 2024-2026 publications; no weight or sub-criteria changes
-- [Ps Reconstruction](14-ps-reconstruction.md) — no new calibration data; Ps algorithm remains undisclosed
+- [PRISM Scoring Model](01-prism-scoring-model.md) — PRISM model confirmed stable across all 2024-2026 publications; no weight or sub-criteria changes (true to April 2026; see Corrections)
+- [Ps Reconstruction](14-ps-reconstruction.md) — no new calibration data; Ps algorithm remains undisclosed (true to April 2026; see Corrections)
 - [AI in NPD](05-ai-in-npd.md) — RAPID process, AI-PRISM validation, and AI adoption statistics documented here extend that report
 - [Stage-Gate Process](03-stage-gate-process.md) — 5th Generation Stage-Gate, Eco-Stage-Gate, and Stage-Gate Agentic updates
 - [ECV Financial Models](02-ecv-financial-models.md) — ECV formulas confirmed unchanged; simplified ECV in "Moneyball" paper
@@ -323,3 +338,4 @@ Detailed individual source summaries saved to `docs/research/sources/`:
 - [PDMA Handbook Insights](15-pdma-handbook-insights.md) — Cooper's PDMA kHUB articles extend PDMA Handbook content
 - [NPD Success Factors](08-npd-success-factors.md) — success factor findings confirmed stable in recent publications
 - [ISO 56000 Updates](22-iso56000-updates-2024-2026.md) — Eco-Stage-Gate aligns with ISO 56000:2025 sustainability concepts
+- [Cooper in the AI Era, 2024-2026](30-cooper-ai-era-2024-2026.md) — 36 later or missed sources, CORE, the 2026 Ps examples and these corrections

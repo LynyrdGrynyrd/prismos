@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { HydrationGate } from '@/composition/providers/HydrationGate';
 import { PortfolioReview } from '@/modules/portfolio/ui/PortfolioReview';
 
 export const metadata: Metadata = {
@@ -6,5 +7,9 @@ export const metadata: Metadata = {
 };
 
 export default function PortfolioReviewPage() {
-  return <PortfolioReview />;
+  return (
+    <HydrationGate>
+      <PortfolioReview />
+    </HydrationGate>
+  );
 }

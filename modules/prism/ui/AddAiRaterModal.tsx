@@ -29,7 +29,8 @@ import { Textarea } from '@/shared/ui/textarea';
 import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
 import { cn } from '@/shared/lib/utils';
 import { formatPercent } from '@/shared/lib/format-utils';
-import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
+import { calculatePs, calculateTotalPrismScore } from '@/modules/prism/model/prism-calculator';
+import { PS_DISCLAIMER, PS_PRISM_LABEL } from '@/modules/prism/model';
 import { useStore } from '@/composition/store';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 import type { CriterionDefinition } from '@/modules/prism/model/prism-criteria';
@@ -89,19 +90,15 @@ function computeLivePs(
   scores: Record<string, number>,
   raterId: string,
   psModel: PsModelConfig,
-): number {
-  const mockEvaluation = {
-    id: '__preview__',
-    projectId: '__preview__',
-    name: '__preview__',
-    mode: 'individual' as const,
-    raters: [{ id: raterId, name: 'preview', type: 'ai-generated' as const }],
-    raterScores: [{ raterId, criterionScores: buildCriterionScores(scores) }],
-    calculations: { mainScores: {}, totalScore: 0, ps: 0, psModel: psModel.type },
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  };
-  return calculateAllPrism(mockEvaluation, psModel).ps;
+): number | null {
+  // No Ps until 7 of 7: a missing sub-factor would count as 0.
+  if (!ALL_SUB_FACTOR_IDS.every((id) => scores[id] !== undefined)) return null;
+  // The run's own total: calculateAllPrism scores only criteria a human has scored, so it gives an AI run alone no Ps.
+  const total = calculateTotalPrismScore(
+    [{ id: raterId, name: 'preview', type: 'ai-generated' }],
+    [{ raterId, criterionScores: buildCriterionScores(scores) }],
+  );
+  return calculatePs(total, psModel);
 }
 
 // ---------------------------------------------------------------------------
@@ -161,10 +158,7 @@ export function AddAiRaterModal({
   // Live Ps
   const previewRaterId = '__ai-rater-preview__';
   const livePs = useMemo(
-    () =>
-      Object.keys(activeScores).length > 0
-        ? computeLivePs(activeScores, previewRaterId, portfolioSettings.psModel)
-        : null,
+    () => computeLivePs(activeScores, previewRaterId, portfolioSettings.psModel),
     [activeScores, portfolioSettings.psModel],
   );
 
@@ -234,17 +228,18 @@ export function AddAiRaterModal({
       <DialogContent className="flex max-h-[90vh] w-full max-w-2xl flex-col gap-0 overflow-hidden p-0">
         {/* Header */}
         <DialogHeader className="border-b px-6 py-4">
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center justify-between gap-4 pr-6">
             <DialogTitle className="text-lg font-semibold">Add AI Rater</DialogTitle>
             {livePs !== null && (
               <Badge
                 variant="secondary"
                 className="shrink-0 bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300"
               >
-                Ps {formatPercent(livePs)}
+                {PS_PRISM_LABEL} {formatPercent(livePs)}
               </Badge>
             )}
           </div>
+          {livePs !== null && <p className="text-xs italic text-muted-foreground">{PS_DISCLAIMER}</p>}
 
           {/* Rater name */}
           <div className="flex items-center gap-3">

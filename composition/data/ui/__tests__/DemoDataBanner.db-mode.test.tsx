@@ -1,37 +1,47 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockReplaceSharedData } = vi.hoisted(() => ({
-  mockReplaceSharedData: vi.fn(),
+const { mockReplaceAll, state } = vi.hoisted(() => ({
+  mockReplaceAll: vi.fn(),
+  state: {
+    prismPortfolio: { id: 'demo-portfolio-cooper-2025' },
+    portfolioSettings: {
+      defaultDiscountRate: 0.05,
+      npviLookbackYears: 5,
+      psModel: { type: 'lookup' },
+      strategicBuckets: [],
+      gateTemplates: {},
+    },
+    prismProjects: [],
+    prismIdeas: [],
+    gateReviews: [],
+    postLaunchReviews: [],
+    scenarios: [],
+    loadPrismData: vi.fn(),
+    loadPortfolioSettings: vi.fn(),
+    loadGateReviews: vi.fn(),
+    loadScenarios: vi.fn(),
+    loadPostLaunchReviews: vi.fn(),
+  },
 }));
 
 vi.mock('@/composition/store', () => ({
-  useStore: (selector: (s: Record<string, unknown>) => unknown) =>
-    selector({
-      prismPortfolio: { id: 'demo-portfolio-cooper-2025' },
-      portfolioSettings: {
-        defaultDiscountRate: 0.05,
-        npviLookbackYears: 5,
-        psModel: { type: 'lookup' },
-        strategicBuckets: [],
-        gateTemplates: {},
-      },
-    }),
+  useStore: Object.assign((selector: (s: typeof state) => unknown) => selector(state), { getState: () => state, setState: vi.fn() }),
 }));
 
-vi.mock('@/composition/data/shared-data-client', () => ({
-  replaceSharedData: mockReplaceSharedData,
+vi.mock('@/composition/data/replace-all', () => ({
+  replaceAll: mockReplaceAll,
 }));
 
 import { DemoDataBanner } from '../DemoDataBanner';
 
 describe('DemoDataBanner Start Fresh', () => {
   beforeEach(() => {
-    mockReplaceSharedData.mockReset();
+    mockReplaceAll.mockReset();
   });
 
-  it('replaces shared data and reloads the page', async () => {
+  it('replaces shared data after the confirm and reloads the store, not the page', async () => {
     const reload = vi.fn();
     Object.defineProperty(window, 'location', {
       configurable: true,
@@ -42,8 +52,13 @@ describe('DemoDataBanner Start Fresh', () => {
     render(<DemoDataBanner />);
 
     await user.click(screen.getByText('Start Fresh'));
+    expect(mockReplaceAll).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Start fresh' }));
 
-    expect(mockReplaceSharedData).toHaveBeenCalledTimes(1);
-    expect(reload).toHaveBeenCalled();
+    expect(mockReplaceAll).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ projects: [] }), {
+      forgetBrowserData: true,
+    });
+    await waitFor(() => expect(state.loadPrismData).toHaveBeenCalled());
+    expect(reload).not.toHaveBeenCalled();
   });
 });

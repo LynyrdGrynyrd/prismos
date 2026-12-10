@@ -1,6 +1,6 @@
-export { calculatePs, rankCriteriaByImpact } from './prism-calculator';
+export { calculatePs, rankCriteriaByImpact, rederivePrismResults } from './prism-calculator';
 export type { CriterionImpact } from './prism-calculator';
 export { PRISM_CRITERIA } from './prism-criteria';
-export { PS_DISCLAIMER } from './prompt-generator';
+export { PS_DISCLAIMER, PS_PRISM_LABEL } from './prompt-generator';
 export { DEFAULT_PS_MODEL, PsModelConfigSchema, psModelLabel } from './ps-model';
 export type { PsModelConfig } from './ps-model';

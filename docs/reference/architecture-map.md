@@ -4,7 +4,7 @@ Where each route lives, and how data moves. `npm run lint:docs` checks every pat
 
 ## Routes
 
-Every app page is a thin `page.tsx` that renders one component. The `(app)` layout wraps all of them in `composition/shell/AppShell.tsx` and `composition/providers/StoreProvider.tsx`.
+Every app page is a thin `page.tsx` that renders one component. The `(app)` layout wraps all of them in `composition/shell/AppShell.tsx` and `composition/providers/StoreProvider.tsx`. A page renders its static title itself, so it is in the first HTML, and wraps the data-driven component in `composition/providers/HydrationGate.tsx`, which shows a skeleton until the store has loaded. Detail pages, titled by the project's name, gate everything; methodology and MFA setup read no store and are not gated.
 
 | Route | Component |
 |-|-|
@@ -25,17 +25,25 @@ Every app page is a thin `page.tsx` that renders one component. The `(app)` layo
 | `/sign-in`, `/sign-up` | `platform/auth/ui/SignInForm.tsx`, `platform/auth/ui/SignUpForm.tsx` (DB mode) |
 | `/auth/mfa-setup` | `platform/auth/ui/MfaSetupDialog.tsx`, `platform/auth/ui/PasskeyEnrollDialog.tsx` (DB mode) |
 
+The four `/pipeline/[id]` views each open with `modules/projects/ui/ProjectHeader.tsx`: the Pipeline link, the project name as the h1, the Project nav (Overview, PRISM, Financials, One-pager) and that page's actions. It is screen only; each view still handles an unknown id itself.
+
 API routes: `app/api/dal/` (the DB-mode DAL over HTTP), `app/api/auth/[...all]/route.ts` (Better Auth), and `app/api/health/route.ts` and `app/api/ready/route.ts` (probes). `proxy.ts` sets the nonce CSP and, in DB mode, gates pages behind sign-in.
 
 ## Data flow
 
-**Load.** `StoreProvider` installs a DAL from `composition/data/dal-factory.ts`: the localStorage DAL (`composition/data/dal-client.ts`) by default, or the API DAL (`composition/data/dal-api.ts`) when `NEXT_PUBLIC_AUTH_ENABLED` is set. Then it loads the slices. The localStorage DAL parses every record with its Zod schema (in DB mode the server DAL does), and `loadPrismData` re-derives each project's financials. In localStorage mode, `StoreProvider` passes the first demo set (`composition/demo/demo-sets.ts`) to `loadPrismData`, which seeds it once, on the very first visit; DB mode is seeded only by `npm run db:seed`.
+**Load.** `StoreProvider` installs a DAL from `composition/data/dal-factory.ts`: the localStorage DAL (`composition/data/dal-client.ts`) by default, or the API DAL (`composition/data/dal-api.ts`) when `NEXT_PUBLIC_AUTH_ENABLED` is set. Then it loads the slices. The localStorage DAL parses every record with its Zod schema (in DB mode the server DAL does), and `loadPrismData` re-derives each project's financials. Once the projects and portfolio settings are in, `rederivePrism` (`composition/store/rederive-prism.ts`) re-derives every PRISM result with the current Ps model; `reloadSharedData` does the same after an import or a reset, and `updatePsModel` after a Ps model change. Those results stay in the store until the next edit of a project saves them. Before loading, `StoreProvider` calls `seedFirstVisit` (`composition/demo/seed.ts`): on a browser's very first visit it imports the first demo set and writes it through `replaceAll`. Only then do the demo records (`composition/demo/demo-sets.ts`) load; code that only names a set uses `composition/demo/demo-set-index.ts`. DB mode is seeded only by `npm run db:seed`.
 
 **Edit a project.** Component → slice action → `updateProject` in `modules/projects/state/prism-project-write.ts` → `settleProject` in `modules/projects/model/project-lifecycle.ts` (a stage change moves the gate, status dates are set, financials are re-derived, `updatedAt` is stamped) → the store updates → the save is queued. The queue writes through the DAL 750 ms after the last edit, and at once when the page hides.
 
 **Save anything else** (ideas, gate reviews, scenarios, post-launch reviews, portfolio): the slice calls `persist()` from `modules/projects/state/prism-project-write.ts`, which hands the write to the DAL and reports a failure with a toast.
 
-**Replace everything** (import, Start Fresh, Clear all): `replaceSharedData` in `composition/data/shared-data-client.ts`.
+**Replace everything** (import, demo load, Start Fresh, Clear all): `replaceAll` in `composition/data/replace-all.ts`. It parses the snapshot (`composition/data/replace-all-snapshot.ts`) before anything is written, then calls the DAL's `replaceAll`. The localStorage DAL copies the raw keys, writes, re-reads every key strictly and puts the copies back on any error. DB mode posts to `app/api/dal/replace-all/route.ts` (director only), which runs every delete and insert in one transaction. Settings stay, except that Start Fresh and Clear all drop the OKRs (portfolio content, where buckets and gate templates are configuration); `forgetBrowserData` also removes the reviewer name and analytics (Start Fresh, Clear all). Every `prismos-*` key is listed once in `platform/storage/client-storage.ts`. Import files are read by `readImportFile` (`composition/data/read-import-file.ts`), which refuses one over 4 MB before reading it. Every caller opens `ReplaceAllDialog` (`composition/data/ui/ReplaceAllDialog.tsx`) first; on confirm, `applyReplaceAll` reloads the store from the DAL (no page reload) and toasts the counts. The welcome card's Explore Demo Data button is a composition slot (`composition/data/ui/ExploreDemoData.tsx`): it loads the first demo set at once when the store is empty, and asks first otherwise.
+
+**Export JSON** (`composition/data/import-export.ts`, envelope 1.1.0) holds projects, ideas, the portfolio with its settings, gate reviews, post-launch reviews, scenarios and this browser's analytics (revenue, gridlock threshold). Export first loads any of the lazily loaded entities not loaded yet. Import reads 1.1.0 and 1.0.0, whose newer parts come in empty and whose missing analytics leave this browser's as they are; `applyReplaceAll` sets imported analytics through the portfolio slice after the replace.
+
+**CSV.** Import (`composition/data/csv-import.ts`) reads the template's 19 columns (`public/prismos-import-template.csv`) by header, in any order, parsed per RFC 4180. It refuses an export CSV (it has `id` and `ecv`), since JSON is the restore path, and turns `expected_revenue` into a year-0 cash flow so the PV derived on load equals it. Both CSV downloads go through `downloadCsv` (`shared/lib/download-csv.ts`), which adds a UTF-8 byte-order mark so Excel reads accented names.
+
+**A key that cannot be read** (localStorage mode): the DAL records it (`getStorageFailures` in `composition/data/dal-client.ts`) and every write to it throws, so the unread value is never saved over. `StorageErrorBanner` (`composition/data/ui/StorageErrorBanner.tsx`, in `AppShell` on every page) offers "Download raw data" and "Reset this data", which keeps the records that parsed and unblocks the key. A test that stores unreadable data calls `resetStorageFailuresForTests()` afterwards. After its first save, the localStorage DAL asks the browser once to keep the site's storage (`navigator.storage.persist()`).
 
 **DB mode** (experimental): the API DAL calls `app/api/dal/`, which uses the Drizzle DAL in `composition/data/dal-server.ts` (schema in `db/schema.ts`). It maps rows only through the field maps in `composition/data/db-codec/`. A row the schema rejects is dropped and logged with its entity, id and failing paths, never values.
 
@@ -51,6 +59,7 @@ API routes: `app/api/dal/` (the DB-mode DAL over HTTP), `app/api/auth/[...all]/r
 4. `app/api/dal/<entity>/route.ts` and `app/api/dal/<entity>/[id]/route.ts`, each checking `requirePermission` (`app/api/dal/_helpers.ts`).
 5. Contract cases in `app/api/dal/__tests__/dal-contract.test.ts`. Its coverage test fails on an entity with none.
 6. If the entity belongs to a project: `onDelete: 'cascade'` in the DB, and the localStorage `projects.delete` deletes it too.
+7. It joins `ReplaceAllSnapshotSchema` (`composition/data/replace-all-snapshot.ts`) and the export envelope (`composition/data/import-export.ts`), where its key defaults to empty so older exports still import.
 
 ## Modules
 

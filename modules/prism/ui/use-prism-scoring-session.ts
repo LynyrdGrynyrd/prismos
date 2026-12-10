@@ -3,14 +3,15 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
-import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
-import type { PrismEvaluationModel } from '@/modules/projects/model';
+import { currentEvaluation, isPrismComplete } from '@/modules/projects/model';
+import type { PrismCalculations, PrismEvaluationModel } from '@/modules/projects/model';
 
-const EMPTY_CALCULATIONS = {
-  mainScores: Object.fromEntries(PRISM_CRITERIA.map((criterion) => [criterion.id, 0])),
-  totalScore: 0,
-  ps: 0,
-  psModel: 'lookup' as const,
+const EMPTY_CALCULATIONS: PrismCalculations = {
+  mainScores: {},
+  scoredCriteria: 0,
+  totalScore: null,
+  ps: null,
+  psModel: 'lookup',
 };
 
 export function usePrismScoringSession(projectId: string) {
@@ -27,7 +28,7 @@ export function usePrismScoringSession(projectId: string) {
     [prismProjects, projectId],
   );
 
-  const activeEvalId = project?.prismEvaluations[0]?.id ?? null;
+  const activeEvalId = (project && currentEvaluation(project)?.id) ?? null;
 
   useEffect(() => {
     if (!project) return;
@@ -79,8 +80,8 @@ export function usePrismScoringSession(projectId: string) {
     const result: Record<string, number[]> = {};
     for (const projectCandidate of prismProjects) {
       if (projectCandidate.id === projectId) continue;
-      const latest = projectCandidate.prismEvaluations[projectCandidate.prismEvaluations.length - 1];
-      if (!latest) continue;
+      const latest = currentEvaluation(projectCandidate);
+      if (!latest || !isPrismComplete(latest.calculations)) continue;
       for (const [criterionId, score] of Object.entries(latest.calculations.mainScores)) {
         if (!result[criterionId]) result[criterionId] = [];
         result[criterionId].push(score);

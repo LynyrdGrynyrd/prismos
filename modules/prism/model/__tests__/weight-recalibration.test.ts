@@ -16,6 +16,7 @@ function evaluation(mainScores: Record<string, number>, createdAt = '2026-01-01T
     updatedAt: createdAt,
     calculations: {
       mainScores,
+      scoredCriteria: 7,
       totalScore: 0,
       ps: 0,
       psModel: 'lookup',

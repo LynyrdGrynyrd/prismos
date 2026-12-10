@@ -49,9 +49,9 @@ describe('FinancialsForm', () => {
     expect(ptDisplay.textContent).toBe('0.5600');
   });
 
-  it('shows derived Ps = Pc x Pt as read-only', () => {
+  it('shows derived Ps (Pc × Pt) as read-only', () => {
     render(<FinancialsForm financials={baseFinancials} onUpdate={vi.fn()} />);
-    expect(screen.getByText(/Ps = Pc x Pt/)).toBeInTheDocument();
+    expect(screen.getByText('Ps (Pc × Pt)')).toBeInTheDocument();
     const psDisplay = screen.getByTestId('ps-derived-display');
     // Ps = 0.6 * 0.56 = 0.336
     expect(psDisplay.textContent).toBe('0.3360');

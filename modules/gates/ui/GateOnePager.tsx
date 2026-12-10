@@ -5,10 +5,12 @@ import { ArrowLeft, Printer } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { Button } from '@/shared/ui/button';
 import { trialDate } from '@/modules/qualification/ui/CustomerQualificationCard';
-import { rankCriteriaByImpact, type CriterionImpact } from '@/modules/prism/model';
-import { getStageLabel } from '@/modules/projects/model';
+import { PS_DISCLAIMER, PS_PRISM_LABEL, rankCriteriaByImpact, type CriterionImpact } from '@/modules/prism/model';
+import { currentEvaluation, getStageLabel, isPrismComplete } from '@/modules/projects/model';
 import { END_MARKET_LABELS } from '@/modules/projects/model';
-import { formatCurrencyShort, formatDate, formatResources, labelize } from '@/shared/lib/format-utils';
+import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
+import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
+import { formatCurrencyShort, formatDate, formatResources, labelize, NO_VALUE } from '@/shared/lib/format-utils';
 import { GateReviewDecisionSchema } from '@/modules/gates/model/gate-review';
 
 const SIGNED = new Intl.NumberFormat('en-US', {
@@ -55,8 +57,10 @@ export function GateOnePager({ projectId }: { projectId: string }) {
   }
 
   const gate = project.gateNumber;
-  const latest = project.prismEvaluations.at(-1);
-  const impact = latest ? rankCriteriaByImpact(latest.calculations.mainScores) : null;
+  const prism = currentEvaluation(project)?.calculations;
+  const complete = prism && isPrismComplete(prism) ? prism : null;
+  const impact = complete ? rankCriteriaByImpact(complete.mainScores) : null;
+  const partial = prism && !complete ? `${prism.scoredCriteria} of 7 criteria scored` : null;
   const criteria = gateTemplates[String(gate)];
   const { ecv, productivityIndex, resourcesRemaining, resourcesRemainingUnit } = project.financials;
   const okrs = (storedOkrs ?? []).filter((okr) => project.okrIds?.includes(okr.id));
@@ -65,37 +69,41 @@ export function GateOnePager({ projectId }: { projectId: string }) {
   const numbers = [
     { term: `ECV (Gate ${gate})`, value: ecv === null ? 'Not computed at Gate 1' : formatCurrencyShort(ecv) },
     { term: 'PI', value: productivityIndex === undefined ? 'Not computed' : productivityIndex.toFixed(2) },
-    { term: 'Ps', value: latest ? `${latest.calculations.ps.toFixed(0)}%` : 'Not scored' },
-    { term: 'PRISM score', value: latest ? `${latest.calculations.totalScore.toFixed(1)} of 100` : 'Not scored' },
+    { term: PS_PRISM_LABEL, value: complete ? `${complete.ps.toFixed(0)}%` : partial ? NO_VALUE : 'Not scored' },
+    { term: 'PRISM score', value: complete ? `${complete.totalScore.toFixed(1)} of 100` : (partial ?? 'Not scored') },
     { term: 'Resources remaining', value: formatResources(resourcesRemaining, resourcesRemainingUnit) },
     {
       term: 'Readiness',
-      value: [`TRL ${project.trl}`, project.mrl !== undefined && `MRL ${project.mrl}`, project.scaleUpStage && labelize(project.scaleUpStage)]
-        .filter(Boolean)
-        .join(' · '),
+      value: (
+        <>
+          {[`TRL ${project.trl}`, project.mrl !== undefined && `MRL ${project.mrl}`, project.scaleUpStage && labelize(project.scaleUpStage)]
+            .filter(Boolean)
+            .join(' · ')}
+          <MrlLagFlag project={project} className="mt-1" />
+        </>
+      ),
     },
   ];
 
   return (
-    <article className="mx-auto flex max-w-[7.5in] flex-col gap-5 text-sm">
-      <div className="flex items-center justify-between gap-2 print:hidden">
-        <Button asChild variant="ghost" size="sm" className="-ml-2">
-          <Link href={`/pipeline/${project.id}`}>
-            <ArrowLeft className="mr-1 h-4 w-4" aria-hidden="true" />
-            Project
-          </Link>
-        </Button>
+    <>
+    <ProjectHeader
+      project={project}
+      current="one-pager"
+      actions={
         <Button size="sm" onClick={() => window.print()}>
           <Printer className="mr-1 h-4 w-4" aria-hidden="true" />
           Print
         </Button>
-      </div>
+      }
+    />
+    <article className="mx-auto mt-6 flex max-w-[7.5in] flex-col gap-5 text-sm print:mt-0">
 
       <header>
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Gate {gate} Review · {getStageLabel(project.stage)} · {formatDate(new Date().toISOString())}
         </p>
-        <h1 className="text-2xl font-bold">{project.name}</h1>
+        <p className="text-2xl font-bold">{project.name}</p>
       </header>
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
@@ -126,7 +134,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
             <dd>{impact.weaknesses.length > 0 ? naming(impact.weaknesses) : 'None'}</dd>
           </dl>
         ) : (
-          <p>No PRISM evaluation yet.</p>
+          <p>{partial ? `${partial}.` : 'No PRISM evaluation yet.'}</p>
         )}
       </section>
 
@@ -215,11 +223,12 @@ export function GateOnePager({ projectId }: { projectId: string }) {
         </dl>
       </section>
 
-      {latest && (
+      {complete && (
         <p className="text-xs text-muted-foreground">
-          Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed.
+          {PS_DISCLAIMER}
         </p>
       )}
     </article>
+    </>
   );
 }

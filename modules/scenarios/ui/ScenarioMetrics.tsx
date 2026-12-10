@@ -19,7 +19,7 @@ import { InnovationTypeSchema, type PrismProject } from '@/modules/projects/mode
 import { INNOVATION_TYPE_COLOR } from '@/modules/projects/ui/chart-colors';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 import { isActiveProject } from '@/modules/projects/model';
-import { formatCurrencyShort } from '@/shared/lib/format-utils';
+import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
 import type { ScenarioResult } from '@/modules/scenarios/model/scenario';
 
 
@@ -116,7 +116,7 @@ export function ScenarioMetrics({
 
   const ecvDisplay = formatCurrencyShort(result.totalEcv);
 
-  const piDisplay = result.portfolioPi !== null ? result.portfolioPi.toFixed(2) : '—';
+  const piDisplay = result.portfolioPi !== null ? result.portfolioPi.toFixed(2) : NO_VALUE;
 
   // Fixed type order, so bars keep their place as projects move in and out.
   const innovationBarData = InnovationTypeSchema.options.flatMap((type) => {

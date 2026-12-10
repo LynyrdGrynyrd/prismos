@@ -6,7 +6,7 @@
 > **Date**: 2026-03-24
 > **Author**: John Swanson
 > **Status**: Planning — not yet in development
-> **Project folder**: `C:\Users\jswanson\dyad-apps\prismos` (fork pic-innovationos; move docs from AI-PRISM)
+> **Project folder**: `~\dyad-apps\prismos` (fork pic-innovationos; move docs from AI-PRISM)
 
 ---
 

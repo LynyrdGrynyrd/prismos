@@ -5,7 +5,7 @@ import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { Badge } from '@/shared/ui/badge';
-import { formatPercent } from '@/shared/lib/format-utils';
+import { formatPercent, NO_VALUE } from '@/shared/lib/format-utils';
 import { TrendingUp } from 'lucide-react';
 
 export function NpviCalculator() {
@@ -111,7 +111,7 @@ export function NpviCalculator() {
               New Product Vitality Index
             </p>
             <p className="mt-1 text-3xl font-bold tabular-nums text-blue-600 dark:text-blue-400">
-              {npvi !== null ? formatPercent(npvi * 100) : '—'}
+              {npvi !== null ? formatPercent(npvi * 100) : NO_VALUE}
             </p>
           </div>
           <Button variant="outline" size="sm" onClick={handleCopy}>

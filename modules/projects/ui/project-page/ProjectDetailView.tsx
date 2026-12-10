@@ -1,16 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {
-  ArrowLeft,
-  Calculator,
-  ClipboardList,
-  Info,
-  Pencil,
-  Printer,
-} from 'lucide-react';
+import { ArrowLeft, Info, Pencil } from 'lucide-react';
 import { useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Button } from '@/shared/ui/button';
@@ -28,6 +20,7 @@ import { CustomerQualificationCard } from '@/modules/qualification/ui/CustomerQu
 import { BudgetVarianceCard } from '@/modules/projects/ui/BudgetVarianceCard';
 import { TtmTimelineBar } from '@/modules/projects/ui/TtmTimelineBar';
 import { TeamMemberEditor } from '@/modules/projects/ui/TeamMemberEditor';
+import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
 import { ProjectSummaryCards } from './ProjectSummaryCards';
 import { ProjectScoreCards } from './ProjectScoreCards';
 import { ProjectTagsCard } from './ProjectTagsCard';
@@ -97,84 +90,51 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
         {isEditing ? 'Editing project' : 'Viewing project'}
       </div>
 
-      {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div className="min-w-64 flex-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="mb-2 -ml-2"
-            onClick={() => router.push('/pipeline')}
-          >
-            <ArrowLeft className="mr-1 h-4 w-4" />
-            Pipeline
-          </Button>
-          {isEditing ? (
-            <div className={EDIT_FIELD_CLASS}>
-              <Label htmlFor="edit-name" className="text-xs text-muted-foreground mb-1 block">
-                Project Name
-              </Label>
-              <Input
-                id="edit-name"
-                className="text-2xl font-bold h-auto py-1 border-0 bg-transparent px-0 focus-visible:ring-0"
-                {...form.register('name')}
-              />
-              <Label htmlFor="edit-description" className="text-xs text-muted-foreground mt-2 mb-1 block">
-                Description
-              </Label>
-              <Textarea
-                id="edit-description"
-                className="text-sm border-0 bg-transparent px-0 focus-visible:ring-0 resize-none"
-                rows={2}
-                {...form.register('description')}
-              />
-            </div>
-          ) : (
+      <ProjectHeader
+        project={project}
+        current="overview"
+        actions={
+          isEditing ? (
             <>
-              <h1 className="text-3xl font-bold tracking-tight">{project.name}</h1>
-              <p className="mt-1 text-sm text-muted-foreground">{project.description}</p>
-            </>
-          )}
-        </div>
-        <div className="flex items-center gap-2 sm:mt-8">
-          {isEditing ? (
-            <>
-              <Button
-                size="sm"
-                className="bg-navy-800 text-white hover:bg-navy-800/90"
-                onClick={onSave}
-              >
+              <Button size="sm" className="bg-navy-800 text-white hover:bg-navy-800/90" onClick={onSave}>
                 Save
               </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setIsEditing(false)}
-              >
+              <Button variant="ghost" size="sm" onClick={() => setIsEditing(false)}>
                 Cancel
               </Button>
             </>
           ) : (
-            <>
-              <Button asChild variant="ghost" size="sm">
-                <Link href={`/pipeline/${project.id}/one-pager`}>
-                  <Printer className="h-4 w-4 mr-1" aria-hidden="true" />
-                  One-pager
-                </Link>
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setIsEditing(true)}
-                aria-label="Edit project"
-              >
-                <Pencil className="h-4 w-4 mr-1" />
-                Edit
-              </Button>
-            </>
-          )}
+            <Button variant="ghost" size="sm" onClick={() => setIsEditing(true)} aria-label="Edit project">
+              <Pencil className="h-4 w-4 mr-1" />
+              Edit
+            </Button>
+          )
+        }
+      />
+
+      {isEditing ? (
+        <div className={EDIT_FIELD_CLASS}>
+          <Label htmlFor="edit-name" className="text-xs text-muted-foreground mb-1 block">
+            Project Name
+          </Label>
+          <Input
+            id="edit-name"
+            className="text-2xl font-bold h-auto py-1 border-0 bg-transparent px-0 focus-visible:ring-0"
+            {...form.register('name')}
+          />
+          <Label htmlFor="edit-description" className="text-xs text-muted-foreground mt-2 mb-1 block">
+            Description
+          </Label>
+          <Textarea
+            id="edit-description"
+            className="text-sm border-0 bg-transparent px-0 focus-visible:ring-0 resize-none"
+            rows={2}
+            {...form.register('description')}
+          />
         </div>
-      </div>
+      ) : (
+        project.description && <p className="text-sm text-muted-foreground">{project.description}</p>
+      )}
 
       {project.stage === 'post-launch' && !project.postLaunchReviewComplete && (
         <>
@@ -322,24 +282,6 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
 
       {/* Project Charter (PDMA Investment Case) */}
       <ProjectCharterCard projectId={project.id} />
-
-      {/* Navigation links */}
-      <div className="grid gap-4 md:grid-cols-2">
-        <Link href={`/pipeline/${project.id}/prism`}>
-          <div className="rounded-lg border-2 border-border p-4 hover:border-navy-800 transition-colors cursor-pointer">
-            <ClipboardList className="h-6 w-6 mb-2 text-navy-800 dark:text-slate-100" />
-            <p className="font-semibold">PRISM Scoring</p>
-            <p className="text-sm text-muted-foreground">Score all 7 criteria with discrete 1-10 buttons</p>
-          </div>
-        </Link>
-        <Link href={`/pipeline/${project.id}/financials`}>
-          <div className="rounded-lg border-2 border-border p-4 hover:border-navy-800 transition-colors cursor-pointer">
-            <Calculator className="h-6 w-6 mb-2 text-navy-800 dark:text-slate-100" />
-            <p className="font-semibold">Financial Modeling</p>
-            <p className="text-sm text-muted-foreground">ECV calculation with gate-specific formulas</p>
-          </div>
-        </Link>
-      </div>
 
       {/* Destructive zone — edit mode only */}
       {isEditing && <ProjectDangerZone project={project} />}

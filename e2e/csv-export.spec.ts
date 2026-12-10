@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { test, expect } from '@playwright/test';
 
 /** RFC 4180 rows: quoted cells may hold commas, doubled quotes and line breaks. */
@@ -35,7 +36,9 @@ test('the pipeline exports one tidy row per project, with raw numbers and ISO da
   const download = await downloading;
   expect(download.suggestedFilename()).toBe('prismos-pipeline.csv');
 
-  const [header, ...rows] = parseCsv(await readFile((await download.path())!, 'utf8'));
+  const bytes = await readFile((await download.path())!);
+  expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+  const [header, ...rows] = parseCsv(bytes.subarray(3).toString('utf8'));
   expect(rows).toHaveLength(10);
   expect(rows.every((row) => row.length === header!.length)).toBe(true);
   const project = (id: string) => Object.fromEntries(header!.map((name, i) => [name, rows.find((r) => r[0] === id)![i]]));
@@ -52,4 +55,30 @@ test('the pipeline exports one tidy row per project, with raw numbers and ISO da
   const laser = project('proj-laser-mark');
   expect(laser['gateNumber']).toBe('1');
   expect(laser['ecv']).toBe('');
+});
+
+test('the import template comes back out of the pipeline export with its stage, gate, TRL and ECV', async ({ page }) => {
+  // Let the first-visit seed finish, or it could land on top of the import.
+  await page.goto('/dashboard');
+  await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeVisible();
+  await page.goto('/settings');
+  await page.getByRole('tab', { name: 'Data Management' }).click();
+  await page.getByTestId('import-csv-file-input').setInputFiles(path.resolve('public/prismos-import-template.csv'));
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Replace all data' }).click();
+  await expect(page.getByText('Imported from CSV: 2 projects')).toBeVisible();
+
+  await page.goto('/pipeline');
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export CSV' }).click();
+  const text = await readFile((await (await downloading).path())!, 'utf8');
+  const [header, ...rows] = parseCsv(text.replace(/^\uFEFF/, ''));
+  expect(rows).toHaveLength(2);
+  const project = (name: string) =>
+    Object.fromEntries(header!.map((column, i) => [column, rows.find((r) => r[1] === name)![i]]));
+
+  expect(project('Example Project Alpha')).toMatchObject({ stage: 'discovery', gateNumber: '1', trl: '3', ecv: '' });
+  const beta = project('Example Project Beta');
+  expect(beta).toMatchObject({ stage: 'business-case', gateNumber: '3', trl: '5' });
+  // Gate 3: S × Ps − C × Pt − V × Pd − D, with S = expected_revenue as PV.
+  expect(Number(beta['ecv'])).toBeCloseTo(-920_000, 0);
 });

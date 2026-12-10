@@ -78,8 +78,8 @@ export function Phase2KpiCards({
           ? 'amber'
           : 'rose';
 
-  // Cooper bands: <50 amber/rose; 50-80 amber; >80 emerald
-  const balanceTone: KpiCardProps['tone'] = !balance.hasBuckets
+  // PrismOS convention, not Cooper's: 80+ emerald, 50-79 amber, below 50 rose.
+  const balanceTone: KpiCardProps['tone'] = balance === null
     ? 'slate'
     : balance.scorePercent >= 80
       ? 'emerald'
@@ -142,7 +142,7 @@ export function Phase2KpiCards({
           tone: onTimeTone,
           citations: CITATIONS.onTimeGateRate,
         }]),
-    ...(!balance.hasBuckets
+    ...(balance === null
       ? []
       : [{
           key: 'balance',

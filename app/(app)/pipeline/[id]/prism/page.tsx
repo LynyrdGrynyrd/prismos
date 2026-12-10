@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { HydrationGate } from '@/composition/providers/HydrationGate';
 import { PrismScoringView } from '@/modules/prism/ui/PrismScoringView';
 
 export const metadata: Metadata = {
@@ -11,5 +12,9 @@ export default async function PrismScoringPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  return <PrismScoringView projectId={id} />;
+  return (
+    <HydrationGate>
+      <PrismScoringView projectId={id} />
+    </HydrationGate>
+  );
 }

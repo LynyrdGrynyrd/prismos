@@ -13,9 +13,9 @@
 **Tech Stack:** Next.js 15, React 19, TypeScript, Tailwind CSS, shadcn/ui, Lucide icons, Zustand + Immer, Zod, Recharts, @tanstack/react-table
 
 **Source apps (reference for UI patterns — do not copy directly):**
-- InnovationOS: `C:\Users\jswanson\dyad-apps\InnovationOS-Demo\`
-- AI-PRISM: `C:\Users\jswanson\dyad-apps\AI-PRISM\`
-- PRISM-ECV: `C:\Users\jswanson\dyad-apps\PRISM-ECV Project Valuation Tool\`
+- InnovationOS: `~\dyad-apps\InnovationOS-Demo\`
+- AI-PRISM: `~\dyad-apps\AI-PRISM\`
+- PRISM-ECV: `~\dyad-apps\PRISM-ECV Project Valuation Tool\`
 
 **Design docs:**
 - `docs/architecture/data-model.md` — unified schema

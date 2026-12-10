@@ -41,6 +41,7 @@ const mockProjects: PrismProject[] = [
         raterScores: [],
         calculations: {
           mainScores: {},
+          scoredCriteria: 7,
           totalScore: 72.5,
           ps: 66,
           psModel: 'lookup' as const,
@@ -147,7 +148,7 @@ describe('ProjectGridView', () => {
       />,
     );
 
-    for (const label of ['Name', 'Stage', 'Innovation Type', 'Status', 'TRL', 'PRISM Score', 'Ps', 'ECV', 'PI']) {
+    for (const label of ['Name', 'Stage', 'Innovation Type', 'Status', 'TRL', 'PRISM Score', 'Ps (PRISM estimate)', 'ECV', 'PI']) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
   });
@@ -175,7 +176,7 @@ describe('ProjectGridView', () => {
     expect(killedSvg).toBeInTheDocument();
   });
 
-  it('shows PRISM score and Ps for evaluated projects, -- for unevaluated', () => {
+  it('shows PRISM score and Ps for evaluated projects, — for unevaluated', () => {
     render(
       <ProjectGridView
         searchQuery=""
@@ -192,8 +193,8 @@ describe('ProjectGridView', () => {
 
     // Beta has no evaluation
     const betaRow = screen.getByText('Beta Project').closest('tr')!;
-    const dashes = within(betaRow).getAllByText('--');
-    expect(dashes.length).toBeGreaterThanOrEqual(2); // PRISM Score and Ps
+    expect(within(betaRow).getAllByText('—').length).toBeGreaterThanOrEqual(2); // PRISM Score and Ps
+    expect(within(betaRow).queryByText('--')).not.toBeInTheDocument();
   });
 
   it('color-codes positive ECV green and negative ECV red (with icon)', () => {
@@ -217,7 +218,7 @@ describe('ProjectGridView', () => {
     expect(negativeIcon).toBeInTheDocument();
   });
 
-  it('shows -- for ECV and PI at Gate 1, with no trend icon', () => {
+  it('shows — for ECV and PI at Gate 1, with no trend icon', () => {
     mockProjects.push({
       ...mockProjects[0]!,
       id: 'p-gate1',
@@ -238,7 +239,8 @@ describe('ProjectGridView', () => {
       const row = screen.getByText('Gate One Project').closest('tr')!;
       expect(within(row).queryByLabelText('positive')).toBeNull();
       expect(within(row).queryByLabelText('negative')).toBeNull();
-      expect(within(row).getAllByText('--').length).toBeGreaterThanOrEqual(2);
+      expect(within(row).getAllByText('—').length).toBeGreaterThanOrEqual(2);
+      expect(within(row).queryByText('--')).not.toBeInTheDocument();
     } finally {
       mockProjects.pop();
     }
@@ -322,6 +324,49 @@ describe('ProjectGridView', () => {
     const rowsAfter = screen.getAllByRole('row');
     expect(within(rowsAfter[1]!).getByText('Beta Project')).toBeInTheDocument();
     expect(within(rowsAfter[2]!).getByText('Alpha Project')).toBeInTheDocument();
+  });
+
+  it('shows the scored count for a partly scored project and sorts it last both ways', async () => {
+    const user = userEvent.setup();
+    const alpha = mockProjects[0]!;
+    const withPrism = (id: string, name: string, calculations: PrismProject['prismEvaluations'][number]['calculations']): PrismProject => ({
+      ...alpha,
+      id,
+      name,
+      prismEvaluations: [{ ...alpha.prismEvaluations[0]!, id: `e-${id}`, projectId: id, calculations }],
+    });
+    const projects = [
+      withPrism('partial', 'Partial Project', { mainScores: { PA: 9 }, scoredCriteria: 4, totalScore: null, ps: null, psModel: 'lookup' }),
+      alpha,
+      withPrism('low', 'Low Project', { mainScores: {}, scoredCriteria: 7, totalScore: 40, ps: 28, psModel: 'lookup' }),
+    ];
+    render(<ProjectGridView projects={projects} />);
+    const names = () => screen.getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell')[0]!.textContent);
+
+    const partialRow = screen.getByText('Partial Project').closest('tr')!;
+    expect(within(partialRow).getByText('4 of 7')).toBeInTheDocument();
+    expect(within(partialRow).getByText('—')).toBeInTheDocument();
+
+    await user.click(screen.getByText('PRISM Score'));
+    expect(names()).toEqual(['Low Project', 'Alpha Project', 'Partial Project']);
+    await user.click(screen.getByText('PRISM Score'));
+    expect(names()).toEqual(['Alpha Project', 'Low Project', 'Partial Project']);
+    await user.click(screen.getByText('Ps (PRISM estimate)'));
+    expect(names()).toEqual(['Low Project', 'Alpha Project', 'Partial Project']);
+  });
+
+  it('flags a row whose MRL lags its TRL by 2 or more, with an icon', async () => {
+    const alpha = mockProjects[0]!;
+    const projects = [
+      { ...alpha, id: 'lag', name: 'Lagging Project', trl: 6, mrl: 4 },
+      { ...alpha, id: 'close', name: 'Close Project', trl: 7, mrl: 6 },
+    ];
+    const { container } = render(<ProjectGridView projects={projects} />);
+
+    const flag = within(screen.getByText('Lagging Project').closest('tr')!).getByText('MRL lags TRL by 2');
+    expect(flag.querySelector('svg')).not.toBeNull();
+    expect(within(screen.getByText('Close Project').closest('tr')!).queryByText(/MRL lags TRL/)).toBeNull();
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   it('passes vitest-axe accessibility check', async () => {

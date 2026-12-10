@@ -4,12 +4,9 @@
  * Persistence goes through the DAL only (see `persist` in prism-project-write.ts).
  * In localStorage mode the DAL's localStorage adapter is the single writer.
  *
- * Demo data is seeded once, the first time the app loads, and a settings flag
- * records that it happened. Clearing the portfolio later does not bring it back.
- * The caller passes the data to seed (StoreProvider passes the first demo set).
+ * A first visit's demo data is seeded before the first load, by composition/demo/seed.ts.
  *
  * @see modules/projects/model/prism-project.ts
- * @see composition/demo/demo-sets.ts
  */
 
 import { produce } from 'immer';
@@ -20,7 +17,7 @@ import type { PrismProject } from '@/modules/projects/model/prism-project';
 import type { IdeaModel } from '@/modules/ideas/model';
 import type { Portfolio } from '@/modules/portfolio/model';
 import type { AppStore } from '@/composition/store/index';
-import { getDAL, isDbModeEnabled } from '@/composition/store/dal-provider';
+import { getDAL } from '@/composition/store/dal-provider';
 import { applyPatch } from '@/shared/lib/patch';
 import type { Patch } from '@/shared/lib/patch';
 import { cancelQueuedPrismProjectWrite, persist, updateProject } from './prism-project-write';
@@ -31,16 +28,6 @@ function withDerivedFinancials(project: PrismProject): PrismProject {
 
 // Module-level deduplication guard for loadPrismData
 let _loadPromise: Promise<void> | null = null;
-
-/** Settings key recording that demo data has been seeded once. */
-export const DEMO_SEEDED_SETTING = 'prismos-demo-seeded';
-
-/** The records a first visit stores. */
-export interface FirstLoadData {
-  projects: PrismProject[];
-  ideas: IdeaModel[];
-  portfolio: Portfolio;
-}
 
 // ---------------------------------------------------------------------------
 // Slice interface
@@ -54,11 +41,8 @@ export interface PrismProjectSlice {
   /** Active portfolio container (settings live in portfolioSettings slice). */
   prismPortfolio: Portfolio | null;
 
-  /**
-   * Load prismProjects, prismIdeas, and prismPortfolio through the DAL.
-   * Seeds `firstLoad` on the very first load only.
-   */
-  loadPrismData: (firstLoad?: FirstLoadData) => Promise<void>;
+  /** Load prismProjects, prismIdeas, and prismPortfolio through the DAL. */
+  loadPrismData: () => Promise<void>;
 
   /** Add a new PrismProject. Recalculates financials before storing. */
   addPrismProject: (project: PrismProject) => void;
@@ -91,36 +75,18 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
   prismIdeas: [],
   prismPortfolio: null,
 
-  loadPrismData: (firstLoad) => {
+  loadPrismData: () => {
     if (_loadPromise) return _loadPromise;
 
     _loadPromise = (async () => {
       const dal = getDAL();
 
       try {
-        const [prismProjects, prismIdeas, prismPortfolio, seeded] = await Promise.all([
+        const [prismProjects, prismIdeas, prismPortfolio] = await Promise.all([
           dal.projects.list(),
           dal.ideas.list(),
           dal.portfolio.get(),
-          // DB mode is a shared database: demo data goes in only through `npm run db:seed`.
-          isDbModeEnabled() ? true : dal.settings.get(DEMO_SEEDED_SETTING),
         ]);
-
-        if (!seeded && firstLoad) {
-          await dal.settings.set(DEMO_SEEDED_SETTING, true);
-          if (prismProjects.length === 0) {
-            const demoProjects = firstLoad.projects.map(withDerivedFinancials);
-            await dal.projects.bulkCreate(demoProjects);
-            await Promise.all(firstLoad.ideas.map((idea) => dal.ideas.create(idea)));
-            await dal.portfolio.upsert(firstLoad.portfolio);
-            set({
-              prismProjects: demoProjects,
-              prismIdeas: firstLoad.ideas,
-              prismPortfolio: firstLoad.portfolio,
-            });
-            return;
-          }
-        }
 
         // Stored derived values (PV, ECV, PI...) can be stale; the formulas are the source of truth.
         set({ prismProjects: prismProjects.map(withDerivedFinancials), prismIdeas, prismPortfolio });

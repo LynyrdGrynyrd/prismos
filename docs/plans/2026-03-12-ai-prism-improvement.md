@@ -28,7 +28,7 @@ These are isolated changes with no API surface changes. Zero risk of regression.
 **Step 1: Remove the dependency**
 
 ```bash
-cd C:/Users/jswanson/dyad-apps/AI-PRISM
+cd ~/dyad-apps/AI-PRISM
 npm uninstall next-themes
 ```
 

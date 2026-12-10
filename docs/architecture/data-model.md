@@ -29,7 +29,7 @@ interface Project {
   priority: PriorityLevel;      // High | Medium | Low
   status: ProjectStatus;        // Active | Paused | Pivoted | Closed (ADR-018)
   sector: string;               // mobility | industrial-materials | energy | healthcare | environmental | defense
-  productLine?: string;         // optional — for NeoGraf-style categorization
+  productLine?: string;         // optional — for product-line categorization
 
   // Funding (from PIC)
   fundingSource?: string;       // Phase 1: single source

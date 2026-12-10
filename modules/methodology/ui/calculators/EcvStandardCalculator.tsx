@@ -5,7 +5,7 @@ import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { calculateEcvStandard } from '@/modules/financials/model';
-import { formatCurrencyShort } from '@/shared/lib/format-utils';
+import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
 
 export function EcvStandardCalculator() {
   const [pts, setPts] = useState('0.5');
@@ -134,7 +134,7 @@ export function EcvStandardCalculator() {
                 : 'text-red-600 dark:text-red-400'
             }`}
           >
-            {ecv === null ? '—' : formatCurrencyShort(ecv)}
+            {ecv === null ? NO_VALUE : formatCurrencyShort(ecv)}
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={handleCopy}>

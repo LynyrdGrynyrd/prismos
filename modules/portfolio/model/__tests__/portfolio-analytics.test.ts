@@ -465,7 +465,7 @@ describe('generateBubbleChartData', () => {
       mode: 'individual',
       raters: [],
       raterScores: [],
-      calculations: { mainScores: {}, totalScore, ps, psModel: 'lookup' },
+      calculations: { mainScores: {}, scoredCriteria: 7, totalScore, ps, psModel: 'lookup' },
       createdAt: '2025-01-01T00:00:00Z',
       updatedAt: '2025-01-01T00:00:00Z',
     }];
@@ -487,6 +487,16 @@ describe('generateBubbleChartData', () => {
     const result = generateBubbleChartData(projects);
     expect(result).toHaveLength(1);
     expect(result[0]!.id).toBe('p3');
+  });
+
+  it('leaves out a project whose PRISM evaluation is not 7 of 7', () => {
+    const partial = makeProject('p2', {
+      prismEvaluations: [{
+        ...evaluated('p2', 0, 0)[0]!,
+        calculations: { mainScores: { PA: 9 }, scoredCriteria: 1, totalScore: null, ps: null, psModel: 'lookup' },
+      }],
+    });
+    expect(generateBubbleChartData([scored('p1'), partial]).map((d) => d.id)).toEqual(['p1']);
   });
 
   it('includes active, on-hold, and red-flag projects', () => {
@@ -548,11 +558,11 @@ describe('generateBubbleChartData', () => {
 // ---------------------------------------------------------------------------
 
 describe('generatePortfolioKpis', () => {
-  it('returns all zeros for empty projects and ideas', () => {
+  it('returns zeros and no average Ps for empty projects and ideas', () => {
     const result = generatePortfolioKpis([], []);
     expect(result.activeProjects).toBe(0);
     expect(result.totalPipelineValue).toBe(0);
-    expect(result.avgPs).toBe(0);
+    expect(result.avgPs).toBeNull();
     expect(result.highRiskCount).toBe(0);
     expect(result.pendingIdeas).toBe(0);
   });
@@ -589,7 +599,7 @@ describe('generatePortfolioKpis', () => {
       mode: 'individual' as const,
       raters: [],
       raterScores: [],
-      calculations: { mainScores: {}, totalScore: 74, ps, psModel: 'lookup' as const },
+      calculations: { mainScores: {}, scoredCriteria: 7, totalScore: 74, ps, psModel: 'lookup' as const },
       createdAt: '2025-01-01T00:00:00Z',
       updatedAt: '2025-01-01T00:00:00Z',
     });
@@ -601,10 +611,28 @@ describe('generatePortfolioKpis', () => {
     expect(result.avgPs).toBeCloseTo(70, 3);
   });
 
-  it('avgPs = 0 when no projects have PRISM evaluations', () => {
+  it('avgPs is null when no projects have PRISM evaluations', () => {
     const projects = [makeProject('p1'), makeProject('p2')];
     const result = generatePortfolioKpis(projects, []);
-    expect(result.avgPs).toBe(0);
+    expect(result.avgPs).toBeNull();
+  });
+
+  it('leaves a partly scored project out of average Ps and the risk counts', () => {
+    const partial = makeProject('p1', {
+      prismEvaluations: [{
+        id: 'eval-p1',
+        projectId: 'p1',
+        name: 'Initial Evaluation',
+        mode: 'individual',
+        raters: [],
+        raterScores: [],
+        calculations: { mainScores: { PA: 9 }, scoredCriteria: 1, totalScore: null, ps: null, psModel: 'lookup' },
+        createdAt: '2025-01-01T00:00:00Z',
+        updatedAt: '2025-01-01T00:00:00Z',
+      }],
+    });
+    const result = generatePortfolioKpis([partial], []);
+    expect(result).toMatchObject({ avgPs: null, highRiskCount: 0, aboveThreshold: 0, belowThreshold: 0 });
   });
 
   it('highRiskCount = active projects with Ps < 40', () => {
@@ -615,7 +643,7 @@ describe('generatePortfolioKpis', () => {
       mode: 'individual' as const,
       raters: [],
       raterScores: [],
-      calculations: { mainScores: {}, totalScore: 50, ps, psModel: 'lookup' as const },
+      calculations: { mainScores: {}, scoredCriteria: 7, totalScore: 50, ps, psModel: 'lookup' as const },
       createdAt: '2025-01-01T00:00:00Z',
       updatedAt: '2025-01-01T00:00:00Z',
     });
@@ -649,7 +677,7 @@ describe('generatePortfolioKpis', () => {
       mode: 'individual' as const,
       raters: [],
       raterScores: [],
-      calculations: { mainScores: {}, totalScore: 74, ps, psModel: 'lookup' as const },
+      calculations: { mainScores: {}, scoredCriteria: 7, totalScore: 74, ps, psModel: 'lookup' as const },
       createdAt: '2025-01-01T00:00:00Z',
       updatedAt: '2025-01-01T00:00:00Z',
     });
@@ -674,7 +702,7 @@ describe('projects without an ECV (Gate 1)', () => {
   it('generateBubbleChartData leaves them off the ECV axis', () => {
     const evaluations = (id: string): PrismProject['prismEvaluations'] => [{
       id: `eval-${id}`, projectId: id, name: 'Test', mode: 'individual', raters: [], raterScores: [],
-      calculations: { mainScores: {}, totalScore: 70, ps: 60, psModel: 'lookup' },
+      calculations: { mainScores: {}, scoredCriteria: 7, totalScore: 70, ps: 60, psModel: 'lookup' },
       createdAt: '2025-01-01T00:00:00Z', updatedAt: '2025-01-01T00:00:00Z',
     }];
     const g1 = gateOne('g1');

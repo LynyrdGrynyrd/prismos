@@ -7,22 +7,22 @@ import {
   XAxis,
   YAxis,
   Tooltip,
-  ReferenceLine,
   ResponsiveContainer,
   useXAxisScale,
 } from 'recharts';
 import { useStore } from '@/composition/store';
 import { calculateBucketAllocation } from '@/modules/strategy/model/bucket-allocation';
 import { ChartFrame } from '@/shared/components/ChartFrame';
+import { formatResources, NO_VALUE } from '@/shared/lib/format-utils';
 import type { PrismProject } from '@/modules/projects/model';
 import type { StrategicBucket } from '@/modules/strategy/model/strategic-buckets';
 
 interface ChartRow {
   name: string;
   target: number;
+  /** Rounded share of resources remaining. */
   actual: number;
-  /** Pipeline ECV in the bucket; when every bucket's is 0, actual is a count share. */
-  ecv: number;
+  resources: number;
 }
 
 interface BarRow extends ChartRow {
@@ -31,7 +31,12 @@ interface BarRow extends ChartRow {
 
 /** Gaps this small (percentage points) count as on target. */
 const ON_TARGET = 5;
-const TICK_STEP = 25;
+const TICKS = [0, 25, 50, 75, 100];
+
+/** "1 on-hold project" or "2 on-hold projects". */
+function count(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
 
 /**
  * One bucket: the actual bar, a tick at the target, and the actual share past
@@ -88,12 +93,11 @@ function BucketMark({
 }
 
 interface StrategicBucketsChartProps {
-  data?: ChartRow[];
   projects?: PrismProject[];
   buckets?: StrategicBucket[];
 }
 
-export function StrategicBucketsChart({ data: providedData, projects, buckets }: StrategicBucketsChartProps) {
+export function StrategicBucketsChart({ projects, buckets }: StrategicBucketsChartProps) {
   const storeBuckets = useStore((s) => s.portfolioSettings.strategicBuckets);
   const storeProjects = useStore((s) => s.prismProjects);
   const resolvedBuckets = buckets ?? storeBuckets;
@@ -107,14 +111,42 @@ export function StrategicBucketsChart({ data: providedData, projects, buckets }:
     );
   }
 
-  const data: ChartRow[] =
-    providedData ??
-    calculateBucketAllocation(resolvedProjects, resolvedBuckets).map((bucket) => ({
-      name: bucket.bucketName,
-      target: bucket.targetPercent,
-      actual: Math.round(bucket.actualPercent),
-      ecv: bucket.totalEcv,
-    }));
+  const allocation = calculateBucketAllocation(resolvedProjects, resolvedBuckets);
+  const { unit, excluded } = allocation;
+  const notes = [
+    excluded.onHold > 0 && `Excludes ${count(excluded.onHold, 'on-hold project', 'on-hold projects')}.`,
+    excluded.otherUnit > 0 &&
+      `Excludes ${count(excluded.otherUnit, 'project', 'projects')} counted in ${unit === 'dollars' ? 'person-days' : 'dollars'}.`,
+    excluded.noBucket > 0 &&
+      `Excludes ${count(excluded.noBucket, 'project whose innovation type has', 'projects whose innovation type has')} no bucket.`,
+  ].filter(Boolean).join(' ') || undefined;
+
+  if (allocation.buckets.some((b) => b.actualPercent === null)) {
+    return (
+      <ChartFrame
+        title="No Active Project Has Resources Remaining"
+        notes={notes}
+        table={{
+          columns: [
+            { label: 'Bucket' },
+            { label: 'Target', numeric: true },
+            { label: 'Actual', numeric: true },
+            { label: 'Resources remaining', numeric: true },
+          ],
+          rows: allocation.buckets.map((b) => [b.bucketName, `${b.targetPercent}%`, NO_VALUE, NO_VALUE]),
+        }}
+      >
+        {null}
+      </ChartFrame>
+    );
+  }
+
+  const data: ChartRow[] = allocation.buckets.map((bucket) => ({
+    name: bucket.bucketName,
+    target: bucket.targetPercent,
+    actual: Math.round(bucket.actualPercent ?? 0),
+    resources: bucket.resources,
+  }));
 
   // The title names the bucket furthest from its target, and only that bar leaves gray.
   const gaps = data.map((d) => d.actual - d.target);
@@ -128,30 +160,23 @@ export function StrategicBucketsChart({ data: providedData, projects, buckets }:
   const title = offTarget
     ? `${data[worst]?.name} Is ${Math.round(Math.abs(worstGap))} Points ${worstGap > 0 ? 'Over' : 'Under'} Target`
     : `Every Bucket Is Within ${ON_TARGET} Points of Target`;
-  const countBasis = data.reduce((s, d) => s + d.ecv, 0) === 0;
-  // Round 25-point ticks. A bucket whose projects sum to a negative ECV has a negative share.
-  const first = Math.floor(Math.min(0, ...data.map((d) => d.actual)) / TICK_STEP) * TICK_STEP;
-  const last = Math.ceil(Math.max(100, ...data.map((d) => Math.max(d.actual, d.target))) / TICK_STEP) * TICK_STEP;
-  const ticks = Array.from({ length: (last - first) / TICK_STEP + 1 }, (_, i) => first + i * TICK_STEP);
 
   return (
     <ChartFrame
       title={title}
-      notes={
-        countBasis
-          ? 'Actual is each bucket’s share of active projects: pipeline ECV totals $0.'
-          : 'Actual is each bucket’s share of pipeline ECV.'
-      }
+      subtitle={`Share of resources remaining, ${unit}`}
+      notes={notes}
       table={{
         columns: [
           { label: 'Bucket' },
           { label: 'Target', numeric: true },
           { label: 'Actual', numeric: true },
           { label: 'Gap (points)', numeric: true },
+          { label: 'Resources remaining', numeric: true },
         ],
         rows: data.map((d, i) => {
           const gap = Math.round(gaps[i] ?? 0);
-          return [d.name, `${d.target}%`, `${d.actual}%`, gap > 0 ? `+${gap}` : `${gap}`];
+          return [d.name, `${d.target}%`, `${d.actual}%`, gap > 0 ? `+${gap}` : `${gap}`, formatResources(d.resources, unit)];
         }),
       }}
     >
@@ -159,13 +184,12 @@ export function StrategicBucketsChart({ data: providedData, projects, buckets }:
         <BarChart data={rows} layout="vertical" margin={{ top: 18, right: 48, bottom: 4, left: 8 }}>
           <XAxis
             type="number"
-            domain={[first, last]}
-            ticks={ticks}
+            domain={[0, 100]}
+            ticks={TICKS}
             tickFormatter={(v: number) => `${v}%`}
             stroke="var(--viz-axis)"
             tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)' }}
           />
-          {first < 0 && <ReferenceLine x={0} stroke="var(--viz-axis)" />}
           <YAxis
             type="category"
             dataKey="name"
@@ -184,6 +208,7 @@ export function StrategicBucketsChart({ data: providedData, projects, buckets }:
                   <p className="font-semibold">{row.name}</p>
                   <p>Target: {row.target}%</p>
                   <p>Actual: {row.actual}%</p>
+                  <p>Resources remaining: {formatResources(row.resources, unit)}</p>
                 </div>
               );
             }}

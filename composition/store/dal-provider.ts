@@ -6,6 +6,7 @@
  */
 
 import type { DataAccessLayer } from '@/composition/data/dal';
+import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
 let _dal: DataAccessLayer | null = null;
 let _initialized = false;
@@ -34,7 +35,7 @@ export function isDALInitialized(): boolean {
 }
 
 export function isDbModeEnabled(): boolean {
-  return !!process.env.NEXT_PUBLIC_AUTH_ENABLED;
+  return isAuthEnabled();
 }
 
 export function resetDALForTests(): void {

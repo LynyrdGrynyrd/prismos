@@ -21,6 +21,19 @@ async function storedProject(page: Page, id: string): Promise<StoredProject | un
   return (await storedProjects(page)).find((p) => p.id === id);
 }
 
+async function expectNoOkrsAfterReset(page: Page): Promise<void> {
+  await page.goto('/portfolio');
+  await expect(page.getByText('No OKRs in this portfolio.')).toBeVisible();
+  await expect(page.getByRole('figure', { name: /Have No Project Behind/ })).toHaveCount(0);
+  const settings = await page.evaluate(
+    () =>
+      (JSON.parse(localStorage.getItem('prismos-prism-portfolio') ?? '{}') as { settings: { strategicBuckets: unknown[] } })
+        .settings,
+  );
+  expect(settings).not.toHaveProperty('okrs');
+  expect(settings.strategicBuckets).toHaveLength(4);
+}
+
 test.describe('Persistence', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
@@ -47,10 +60,76 @@ test.describe('Persistence', () => {
   test('Start Fresh stays empty after a reload', async ({ page }) => {
     await page.goto('/dashboard');
     await page.getByRole('button', { name: 'Start Fresh' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Start fresh' }).click();
     await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeHidden();
 
     await page.reload();
     await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeHidden();
+    expect(await storedProjects(page)).toEqual([]);
+  });
+
+  test('Start Fresh keeps the buckets and drops the demo OKRs', async ({ page }) => {
+    await page.goto('/dashboard');
+    await page.getByRole('button', { name: 'Start Fresh' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Start fresh' }).click();
+    await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeHidden();
+
+    await expectNoOkrsAfterReset(page);
+  });
+
+  test('Clear All keeps the buckets and drops the demo OKRs', async ({ page }) => {
+    await page.goto('/dashboard');
+    await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeVisible();
+    await page.goto('/settings');
+    await page.getByRole('tab', { name: 'Data Management' }).click();
+    await page.getByTestId('clear-all-btn').click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Yes, clear everything' }).click();
+    await expect(page.getByText('All portfolio data cleared')).toBeVisible();
+
+    await expectNoOkrsAfterReset(page);
+  });
+
+  test('Start Fresh asks first, and Explore Demo Data brings the demo back', async ({ page }) => {
+    await page.goto('/dashboard');
+    await page.getByRole('button', { name: 'Start Fresh' }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog.getByRole('heading', { name: 'Start fresh with an empty portfolio?' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await dialog.getByRole('button', { name: 'Start fresh' }).click();
+    await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeHidden();
+    expect(await storedProjects(page)).toEqual([]);
+
+    await page.getByRole('button', { name: 'Explore Demo Data' }).click();
+
+    await expect(page.getByText('Exploring sample data: Specialty Materials.')).toBeVisible();
+    await expect(page.getByRole('alertdialog')).toBeHidden();
+    expect(await storedProjects(page)).toHaveLength(10);
+  });
+
+  test('a corrupt projects key shows the banner and is never saved over', async ({ page }) => {
+    const raw = '[{"id":"half a projec';
+    const storedRaw = () => page.evaluate(() => localStorage.getItem('prismos-prism-projects'));
+    const banner = page.getByRole('alert').filter({ hasText: 'Saved projects could not be read' });
+    await page.goto('/dashboard');
+    await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeVisible();
+    await page.evaluate((value) => localStorage.setItem('prismos-prism-projects', value), raw);
+
+    await page.goto('/pipeline');
+    await expect(banner).toBeVisible();
+    await page.getByRole('button', { name: 'Add Project' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByPlaceholder('Project name').fill(PROJECT_NAME);
+    await dialog.getByPlaceholder('Lead name').fill('E2E Lead');
+    await dialog.getByPlaceholder('Sponsor name').fill('E2E Sponsor');
+    await dialog.getByPlaceholder('Project summary and objectives').fill('Must not be saved over the unread value.');
+    await dialog.getByRole('button', { name: 'Add Project' }).click();
+    await expect(dialog).toBeHidden();
+    await page.getByRole('link', { name: 'Settings' }).click();
+    await expect(banner).toBeVisible();
+    expect(await storedRaw()).toBe(raw);
+
+    await banner.getByRole('button', { name: 'Reset this data' }).click();
+    await expect(banner).toBeHidden();
     expect(await storedProjects(page)).toEqual([]);
   });
 

@@ -10,7 +10,7 @@
  * @see Cooper, R.G. (2024). "Maximizing Productivity in Product Innovation." PDMA.
  */
 
-import { z } from 'zod';
+import { z } from '@/shared/lib/zod';
 import { EcvSnapshotSchema } from '@/modules/financials/model';
 
 // ---------------------------------------------------------------------------

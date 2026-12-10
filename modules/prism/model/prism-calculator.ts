@@ -17,7 +17,7 @@
 
 import { PRISM_CRITERIA, assertCriterionWeightSum, assertSubFactorWeightSums } from './prism-criteria';
 import type { CriterionDefinition } from './prism-criteria';
-import type { PrismRater, PrismRaterScores, PrismCalculations, PrismEvaluationModel } from '@/modules/projects/model';
+import type { PrismRater, PrismRaterScores, PrismCalculations, PrismEvaluationModel, PrismProject } from '@/modules/projects/model';
 import type { PsModelConfig } from './ps-model';
 import { DEBATE_ZONE_THRESHOLD } from './ps-model';
 
@@ -458,7 +458,9 @@ export function calculateGroupStats(
 /**
  * Impact contribution of a criterion to the total PRISM score.
  *
- * Formula: Impact = (criterionScore - 5) × criterionWeight
+ * Formula: Impact = (criterionScore - 5) × criterionWeight. PrismOS convention:
+ * Cooper's Figure 2 shows a strengths/weaknesses profile, but no source gives this
+ * formula. Impacts sum to total − 50.
  *
  * A score of 5 is the neutral midpoint on the 0-10 scale.
  * Positive impact → criterion is a strength (score > 5).
@@ -488,7 +490,9 @@ export interface CriterionImpact {
  * Every criterion's impact, highest first, with the biggest strengths (all
  * criteria tied at the top positive impact) and biggest weaknesses (tied at the
  * bottom negative impact). An unscored criterion counts as 0. Impact is rounded
- * to 2 places, so near-equal impacts tie as they read.
+ * to 2 places, so near-equal impacts tie as they read. Every strengths surface
+ * (project card, one-pager, ImpactChart) ranks with this; the impact formula is a
+ * PrismOS convention (see calculateImpact).
  *
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4). Figure 2.
  */
@@ -515,55 +519,72 @@ export function rankCriteriaByImpact(mainScores: Record<string, number>): {
 // ---------------------------------------------------------------------------
 
 /**
- * Orchestrator: compute all PRISM calculations from an evaluation model.
+ * Orchestrator: compute all PRISM calculations from an evaluation's raters and scores.
  *
- * Calls calculateCriterionScore for each criterion, calculateTotalPrismScore,
- * calculatePs, and calculateGroupStats. Assembles the full PrismCalculations
- * object that is stored on PrismEvaluationModel.calculations.
- *
- * Group stats are always computed but are only meaningful when the evaluation
- * has 2+ raters. The caller (store slice or UI) decides whether to display them
- * based on evaluation.mode and rater count.
- *
- * Edge cases:
- * - Zero raters → all scores 0, ps derived from score 0, no debate zones.
- * - Single rater → scores populated, all stdDevs 0, no debate zones.
+ * A criterion is scored when every one of its sub-factors has at least one human
+ * score; an AI score never makes it scored. Once it is, every rater's scores, AI
+ * included, are averaged into it (roadmap P-03 leaves AI out). `mainScores` holds scored criteria only,
+ * and the total and Ps stay null until all 7 are scored (PrismOS rule: a partial
+ * scorecard would count each missing sub-factor as 0). Group stats need 2+ human
+ * raters and cover scored criteria only.
  *
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4).
  * @see Cooper, R.G. (2024). "AI-PRISM." PDMA kHUB.
  */
 export function calculateAllPrism(
-  evaluation: PrismEvaluationModel,
+  evaluation: Pick<PrismEvaluationModel, 'raters' | 'raterScores'>,
   psModel: PsModelConfig,
 ): PrismCalculations {
   const { raters, raterScores } = evaluation;
 
-  // Per-criterion scores (0-10)
-  const mainScores: Record<string, number> = {};
-  for (const criterion of PRISM_CRITERIA) {
-    mainScores[criterion.id] = calculateCriterionScore(raters, raterScores, criterion.id);
+  const humanIds = new Set(raters.filter((r) => r.type === 'human').map((r) => r.id));
+  const humanScored = new Set(
+    raterScores
+      .filter((rs) => humanIds.has(rs.raterId))
+      .flatMap((rs) =>
+        rs.criterionScores.flatMap((cs) => cs.subFactorScores.map((sf) => `${cs.criterionId}/${sf.subFactorId}`)),
+      ),
+  );
+  const scored = PRISM_CRITERIA.filter((c) => c.subFactors.every((sf) => humanScored.has(`${c.id}/${sf.id}`)));
+
+  const mainScores = Object.fromEntries(scored.map((c) => [c.id, calculateCriterionScore(raters, raterScores, c.id)]));
+  const totalScore = scored.length === PRISM_CRITERIA.length ? calculateTotalPrismScore(raters, raterScores) : null;
+  const ps = totalScore === null ? null : calculatePs(totalScore, psModel);
+
+  let groupStats: PrismCalculations['groupStats'];
+  if (humanIds.size >= 2) {
+    const { stdDevs, debateZones } = calculateGroupStats(raters, raterScores);
+    groupStats = {
+      standardDeviations: Object.fromEntries(scored.map((c) => [c.id, stdDevs[c.id] ?? 0])),
+      debateZones: debateZones.filter((id) => id in mainScores),
+    };
   }
-
-  // Total PRISM score (0-100)
-  const totalScore = calculateTotalPrismScore(raters, raterScores);
-
-  // Ps conversion
-  const ps = calculatePs(totalScore, psModel);
-
-  // Group statistics
-  const { stdDevs, debateZones } = calculateGroupStats(raters, raterScores);
-
-  // Only include groupStats if there are multiple raters (still computed above
-  // to avoid branching, but only attached to the result when meaningful)
-  const hasGroupStats = raters.length >= 2;
 
   return {
     mainScores,
+    scoredCriteria: scored.length,
     totalScore,
     ps,
     psModel: psModel.type,
-    ...(hasGroupStats ? { groupStats: { standardDeviations: stdDevs, debateZones } } : {}),
+    ...(groupStats && { groupStats }),
   };
+}
+
+/**
+ * The projects with every PRISM evaluation's results re-derived under `psModel`.
+ * Stored results go stale when the scoring rule or the Ps model changes, so they
+ * are re-derived after a load, an import and a Ps model change.
+ *
+ * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4).
+ */
+export function rederivePrismResults(projects: PrismProject[], psModel: PsModelConfig): PrismProject[] {
+  return projects.map((project) => ({
+    ...project,
+    prismEvaluations: project.prismEvaluations.map((evaluation) => ({
+      ...evaluation,
+      calculations: calculateAllPrism(evaluation, psModel),
+    })),
+  }));
 }
 
 // ---------------------------------------------------------------------------

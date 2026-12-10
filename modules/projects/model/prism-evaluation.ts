@@ -5,7 +5,7 @@
  * @see Cooper, R.G. (2025). "AI-PRISM." PDMA kHUB.
  */
 
-import { z } from 'zod';
+import { z } from '@/shared/lib/zod';
 
 // ---------------------------------------------------------------------------
 // Ps model type
@@ -87,21 +87,24 @@ export type PrismRaterScores = z.output<typeof PrismRaterScoresSchema>;
  */
 export const PrismCalculationsSchema = z.object({
   /** Weighted average criterion score for each criterion (0-10 scale). Key = criterionId. */
+  /** Scored criteria only. Key = criterionId. */
   mainScores: z.record(z.string(), z.number()),
+  /** Criteria (0-7) whose every sub-factor has at least one human score. */
+  scoredCriteria: z.number().int().min(0).max(7).default(0),
   /**
-   * Total weighted PRISM score (0-100).
+   * Total weighted PRISM score (0-100); null until all 7 criteria are scored.
    * Formula: sum(criterionScore_i × criterionWeight_i) where criterionScore_i = sum(subScore_j × subWeight_j) / 10
    */
-  totalScore: z.number().min(0).max(100),
+  totalScore: z.number().min(0).max(100).nullable(),
   /**
-   * Ps = overall probability of success (0-100%).
+   * Ps = overall probability of success (0-100%); null until all 7 criteria are scored.
    * Derived from totalScore via the configured Ps model (lookup table default).
    *
    * WARNING: Ps ≠ Pc. This is the PRISM output. Do NOT pass this to ECV Pc slots.
    * UI must display: "Ps approximation based on published validation data (Cooper, 2025).
    *                   The exact algorithm was not disclosed."
    */
-  ps: z.number().min(0).max(100),
+  ps: z.number().min(0).max(100).nullable(),
   /** Which Ps model was used for this calculation. */
   psModel: PsModelTypeSchema,
   /** Group scoring stats (only present when mode === 'group' and 2+ raters scored). */
@@ -120,6 +123,14 @@ export const PrismCalculationsSchema = z.object({
 });
 
 export type PrismCalculations = z.output<typeof PrismCalculationsSchema>;
+
+/** A result with all 7 criteria scored, so the total and Ps are numbers. */
+export type CompletePrismCalculations = PrismCalculations & { totalScore: number; ps: number };
+
+/** True when all 7 criteria are scored; only then do the total and Ps exist. */
+export function isPrismComplete(calculations: PrismCalculations): calculations is CompletePrismCalculations {
+  return calculations.totalScore !== null && calculations.ps !== null;
+}
 
 // ---------------------------------------------------------------------------
 // PRISM Evaluation (a named scoring session)
@@ -147,6 +158,11 @@ export const PrismEvaluationModelSchema = z.object({
 export type PrismEvaluationModel = z.output<typeof PrismEvaluationModelSchema>;
 
 export type PrismEvaluationModelInput = z.infer<typeof PrismEvaluationModelSchema>;
+
+/** The evaluation every screen shows and the scoring page edits: the last one added. */
+export function currentEvaluation(project: { prismEvaluations: PrismEvaluationModel[] }): PrismEvaluationModel | undefined {
+  return project.prismEvaluations.at(-1);
+}
 
 // ---------------------------------------------------------------------------
 // AI Scores JSON (for parsing pasted AI output)

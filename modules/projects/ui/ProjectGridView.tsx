@@ -13,8 +13,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { StatusBadge } from '@/shared/components/StatusBadge';
-import type { StatusTone } from '@/shared/components/StatusBadge';
-import { formatCurrencyShort, labelize } from '@/shared/lib/format-utils';
+import { formatCurrencyShort, labelize, NO_VALUE } from '@/shared/lib/format-utils';
 import {
   Table,
   TableBody,
@@ -29,8 +28,11 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/shared/ui/tooltip';
-import type { PrismProject, PrismProjectStatus } from '@/modules/projects/model/prism-project';
-import type { PrismCalculations } from '@/modules/projects/model/prism-evaluation';
+import type { PrismProject } from '@/modules/projects/model/prism-project';
+import { currentEvaluation } from '@/modules/projects/model/prism-evaluation';
+import { PS_PRISM_LABEL } from '@/modules/prism/model';
+import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
+import { PROJECT_STATUS_TONE } from '@/modules/projects/ui/status-tone';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -66,32 +68,19 @@ export interface ProjectGridViewProps {
 // Helpers
 // ---------------------------------------------------------------------------
 
-const STATUS_TONE_MAP: Record<PrismProjectStatus, StatusTone> = {
-  active: 'success',
-  'on-hold': 'neutral',
-  killed: 'danger',
-  completed: 'success',
-  'red-flag': 'warning',
-};
-
 const COLUMN_TOOLTIPS: Record<string, string> = {
   'PRISM Score': 'Weighted score from Cooper\'s 7-criterion PRISM model (0-100)',
-  'Ps': 'Probability of Success — derived from PRISM score via lookup table',
+  [PS_PRISM_LABEL]: 'Probability of Success — derived from PRISM score via lookup table',
   'ECV': 'Expected Commercial Value — probability-weighted project valuation',
   'PI': 'Productivity Index — ECV divided by resources remaining',
   'TRL': 'Technology Readiness Level (1-9)',
 };
 
-function getLatestCalculations(project: PrismProject): PrismCalculations | null {
-  const evals = project.prismEvaluations;
-  if (evals.length === 0) return null;
-  return evals[evals.length - 1]?.calculations ?? null;
-}
-
+/** Null for a PRISM column the project has no complete evaluation for; it sorts last either way. */
 function getSortValue(
   project: PrismProject,
   field: SortField,
-): string | number {
+): string | number | null {
   switch (field) {
     case 'name':
       return project.name.toLowerCase();
@@ -103,14 +92,10 @@ function getSortValue(
       return project.status;
     case 'trl':
       return project.trl;
-    case 'prismScore': {
-      const calc = getLatestCalculations(project);
-      return calc?.totalScore ?? -Infinity;
-    }
-    case 'ps': {
-      const calc = getLatestCalculations(project);
-      return calc?.ps ?? -Infinity;
-    }
+    case 'prismScore':
+      return currentEvaluation(project)?.calculations.totalScore ?? null;
+    case 'ps':
+      return currentEvaluation(project)?.calculations.ps ?? null;
     case 'ecv':
       return project.financials.ecv ?? -Infinity;
     case 'pi':
@@ -122,14 +107,15 @@ function getSortValue(
 // Column definitions
 // ---------------------------------------------------------------------------
 
-const COLUMNS: { key: SortField; label: string; align?: 'right' }[] = [
+// `wrap` lets a long label take two lines rather than push PI off the card.
+const COLUMNS: { key: SortField; label: string; align?: 'right'; wrap?: true }[] = [
   { key: 'name', label: 'Name' },
   { key: 'stage', label: 'Stage' },
   { key: 'innovationType', label: 'Innovation Type' },
   { key: 'status', label: 'Status' },
   { key: 'trl', label: 'TRL', align: 'right' },
   { key: 'prismScore', label: 'PRISM Score', align: 'right' },
-  { key: 'ps', label: 'Ps', align: 'right' },
+  { key: 'ps', label: PS_PRISM_LABEL, align: 'right', wrap: true },
   { key: 'ecv', label: 'ECV', align: 'right' },
   { key: 'pi', label: 'PI', align: 'right' },
 ];
@@ -204,6 +190,9 @@ export function ProjectGridView({
       const aVal = getSortValue(a, sortField);
       const bVal = getSortValue(b, sortField);
 
+      if (aVal === null || bVal === null) {
+        return aVal === bVal ? 0 : aVal === null ? 1 : -1;
+      }
       if (typeof aVal === 'number' && typeof bVal === 'number') {
         return sortDirection === 'asc' ? aVal - bVal : bVal - aVal;
       }
@@ -234,7 +223,7 @@ export function ProjectGridView({
               {COLUMNS.map((col) => (
                 <TableHead
                   key={col.key}
-                  className={`cursor-pointer select-none whitespace-nowrap border-b-2 border-border uppercase text-xs tracking-wide font-semibold ${col.align === 'right' ? 'text-right' : ''}`}
+                  className={`cursor-pointer select-none ${col.wrap ? '' : 'whitespace-nowrap'} border-b-2 border-border uppercase text-xs tracking-wide font-semibold ${col.align === 'right' ? 'text-right' : ''}`}
                   onClick={() => handleSort(col.key)}
                   role="columnheader"
                   aria-sort={
@@ -275,7 +264,7 @@ export function ProjectGridView({
           </TableHeader>
         <TableBody>
           {sorted.map((project) => {
-            const calc = getLatestCalculations(project);
+            const calc = currentEvaluation(project)?.calculations;
             const ecv = project.financials.ecv;
             const pi = project.financials.productivityIndex;
 
@@ -293,20 +282,23 @@ export function ProjectGridView({
                   }
                 }}
               >
-                <TableCell className="font-medium py-2">{project.name}</TableCell>
+                <TableCell className="font-medium py-2">
+                  {project.name}
+                  <MrlLagFlag project={project} className="mt-0.5" />
+                </TableCell>
                 <TableCell className="py-2">{labelize(project.stage)}</TableCell>
                 <TableCell className="py-2">{labelize(project.innovationType)}</TableCell>
                 <TableCell className="py-2">
-                  <StatusBadge tone={STATUS_TONE_MAP[project.status]}>
+                  <StatusBadge tone={PROJECT_STATUS_TONE[project.status]}>
                     {labelize(project.status)}
                   </StatusBadge>
                 </TableCell>
                 <TableCell className="text-right py-2 tabular-nums">{project.trl}</TableCell>
                 <TableCell className="text-right py-2 tabular-nums">
-                  {calc ? calc.totalScore.toFixed(1) : '--'}
+                  {!calc ? NO_VALUE : calc.totalScore === null ? `${calc.scoredCriteria} of 7` : calc.totalScore.toFixed(1)}
                 </TableCell>
                 <TableCell className="text-right py-2 tabular-nums">
-                  {calc ? `${calc.ps.toFixed(0)}%` : '--'}
+                  {!calc || calc.ps === null ? NO_VALUE : `${calc.ps.toFixed(0)}%`}
                 </TableCell>
                 <TableCell className="text-right py-2 tabular-nums">
                   {ecv !== null ? (
@@ -321,11 +313,11 @@ export function ProjectGridView({
                       {formatCurrencyShort(ecv)}
                     </span>
                   ) : (
-                    '--'
+                    NO_VALUE
                   )}
                 </TableCell>
                 <TableCell className="text-right py-2 tabular-nums">
-                  {pi != null ? pi.toFixed(2) : '--'}
+                  {pi != null ? pi.toFixed(2) : NO_VALUE}
                 </TableCell>
               </TableRow>
             );

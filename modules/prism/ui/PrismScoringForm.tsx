@@ -9,6 +9,7 @@ import { cn } from '@/shared/lib/utils';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 import type { CriterionDefinition } from '@/modules/prism/model/prism-criteria';
 import type { PrismCalculations } from '@/modules/projects/model';
+import { NO_VALUE } from '@/shared/lib/format-utils';
 
 // ---------------------------------------------------------------------------
 // Props
@@ -71,12 +72,18 @@ export function PrismScoringForm({
             <p className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
               Total PRISM Score
             </p>
-            <p className="tabular-nums">
-              <span className="text-5xl font-black text-navy-800 dark:text-slate-100">
-                {calculations.totalScore.toFixed(1)}
-              </span>
-              <span className="ml-1 text-lg font-normal text-muted-foreground">/ 100</span>
-            </p>
+            {calculations.totalScore === null ? (
+              <p className="text-lg font-semibold tabular-nums text-muted-foreground">
+                {calculations.scoredCriteria} of 7 scored
+              </p>
+            ) : (
+              <p className="tabular-nums">
+                <span className="text-5xl font-black text-navy-800 dark:text-slate-100">
+                  {calculations.totalScore.toFixed(1)}
+                </span>
+                <span className="ml-1 text-lg font-normal text-muted-foreground">/ 100</span>
+              </p>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -87,7 +94,7 @@ export function PrismScoringForm({
           key={criterion.id}
           criterion={criterion}
           isOpen={openSections.includes(criterion.id)}
-          criterionScore={calculations.mainScores[criterion.id] ?? 0}
+          criterionScore={calculations.mainScores[criterion.id]}
           scores={scores}
           onToggle={toggleSection}
           onScoreChange={onScoreChange}
@@ -106,7 +113,8 @@ export function PrismScoringForm({
 interface CriterionAccordionProps {
   criterion: CriterionDefinition;
   isOpen: boolean;
-  criterionScore: number;
+  /** Undefined until every sub-factor has a human score. */
+  criterionScore: number | undefined;
   scores: Record<string, number | null>;
   onToggle: (criterionId: string) => void;
   onScoreChange: (criterionId: string, subFactorId: string, score: number) => void;
@@ -143,7 +151,7 @@ function CriterionAccordion({
             <MicroHistogram scores={portfolioCriterionScores} currentScore={criterionScore} />
           )}
           <span className="rounded-lg bg-primary/10 px-3 py-1 text-sm font-bold tabular-nums text-primary">
-            {criterionScore.toFixed(1)}
+            {criterionScore === undefined ? NO_VALUE : criterionScore.toFixed(1)}
           </span>
           <ChevronDown
             className={cn('h-4 w-4 transition-transform', isOpen && 'rotate-180')}
@@ -255,10 +263,10 @@ function SubFactorInput({
  *
  * Dark Horse anti-anchoring principle: show the distribution, not just the mean.
  */
-function MicroHistogram({ scores, currentScore }: { scores: number[]; currentScore: number }) {
+function MicroHistogram({ scores, currentScore }: { scores: number[]; currentScore: number | undefined }) {
   const bins = Array.from({ length: 10 }, (_, i) => scores.filter((s) => Math.round(s) === i + 1).length);
   const max = Math.max(...bins, 1);
-  const current = Math.round(currentScore) - 1;
+  const current = currentScore === undefined ? -1 : Math.round(currentScore) - 1;
   const label = `Other projects: ${bins
     .flatMap((count, i) => (count > 0 ? [`${count} at ${i + 1}`] : []))
     .join(', ')}`;

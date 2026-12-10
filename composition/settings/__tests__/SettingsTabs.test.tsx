@@ -1,10 +1,10 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-const { mockLoadPrismData, mockReplaceSharedData } = vi.hoisted(() => ({
+const { mockLoadPrismData, mockReplaceAll } = vi.hoisted(() => ({
   mockLoadPrismData: vi.fn(),
-  mockReplaceSharedData: vi.fn(),
+  mockReplaceAll: vi.fn(),
 }));
 
 // Mock next-themes
@@ -20,6 +20,9 @@ vi.mock('@/composition/store', () => {
   const state = {
     prismProjects: [],
     prismIdeas: [],
+    gateReviews: [],
+    postLaunchReviews: [],
+    scenarios: [],
     prismPortfolio: null,
     portfolioSettings: {
       defaultDiscountRate: 0.05,
@@ -45,7 +48,7 @@ vi.mock('@/composition/store', () => {
   return {
     useStore: Object.assign(
       (selector: (s: Record<string, unknown>) => unknown) => selector(state),
-      { getState: () => state },
+      { getState: () => state, setState: vi.fn() },
     ),
   };
 });
@@ -60,8 +63,8 @@ vi.mock('@/modules/projects/model/project-csv', () => ({
   exportProjectsToCsv: vi.fn(() => ''),
 }));
 
-vi.mock('@/composition/data/shared-data-client', () => ({
-  replaceSharedData: mockReplaceSharedData,
+vi.mock('@/composition/data/replace-all', () => ({
+  replaceAll: mockReplaceAll,
 }));
 
 import { SettingsTabs } from '../SettingsTabs';
@@ -69,12 +72,7 @@ import { SettingsTabs } from '../SettingsTabs';
 describe('SettingsTabs', () => {
   beforeEach(() => {
     mockLoadPrismData.mockReset();
-    mockReplaceSharedData.mockReset();
-  });
-
-  it('renders the settings page heading', () => {
-    render(<SettingsTabs />);
-    expect(screen.getByText('Settings')).toBeInTheDocument();
+    mockReplaceAll.mockReset();
   });
 
   it('renders all four tab triggers', () => {
@@ -138,10 +136,11 @@ describe('SettingsTabs', () => {
 
     await user.click(screen.getByText('Data Management'));
     await user.click(screen.getByRole('button', { name }));
+    await user.click(screen.getByRole('button', { name: 'Replace all data' }));
 
-    expect(mockReplaceSharedData).toHaveBeenCalledTimes(1);
-    expect(mockReplaceSharedData.mock.calls[0]?.[0]).toMatchObject({ portfolio: { id: portfolioId } });
-    expect(mockLoadPrismData).toHaveBeenCalled();
+    expect(mockReplaceAll).toHaveBeenCalledTimes(1);
+    expect(mockReplaceAll.mock.calls[0]?.[0]).toMatchObject({ portfolio: { id: portfolioId } });
+    await waitFor(() => expect(mockLoadPrismData).toHaveBeenCalled());
   });
 
   it('replaces shared data and reloads when clearing data', async () => {
@@ -152,7 +151,10 @@ describe('SettingsTabs', () => {
     await user.click(screen.getByTestId('clear-all-btn'));
     await user.click(screen.getByRole('button', { name: 'Yes, clear everything' }));
 
-    expect(mockReplaceSharedData).toHaveBeenCalledTimes(1);
-    expect(mockLoadPrismData).toHaveBeenCalled();
+    expect(mockReplaceAll).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ projects: [], ideas: [], gateReviews: [], postLaunchReviews: [], scenarios: [] }),
+      { forgetBrowserData: true },
+    );
+    await waitFor(() => expect(mockLoadPrismData).toHaveBeenCalled());
   });
 });

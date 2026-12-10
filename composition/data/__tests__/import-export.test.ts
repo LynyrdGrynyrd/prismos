@@ -11,8 +11,12 @@
 import { describe, it, expect } from 'vitest';
 import { exportToJson, importFromJson } from '../import-export';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
+import type { CustomerQualification } from '@/modules/projects/model';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import type { Portfolio } from '@/modules/portfolio/model/prism-portfolio';
+import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
+import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
+import type { Scenario } from '@/modules/scenarios/model/scenario';
 
 // ---------------------------------------------------------------------------
 // Minimal fixture builders
@@ -58,6 +62,97 @@ function makePortfolio(overrides: Partial<Portfolio> = {}): Portfolio {
   };
 }
 
+/** The 1.1.0 parts these older cases don't exercise. */
+const NOTHING_ELSE = {
+  gateReviews: [],
+  postLaunchReviews: [],
+  scenarios: [],
+  analytics: { portfolioRevenue: 0, gridlockThreshold: 10 },
+};
+
+const gateReview: GateReviewRecord = {
+  id: 'gr-1',
+  projectId: 'proj-1',
+  gateNumber: 3,
+  reviewDate: '2026-04-10T00:00:00.000Z',
+  attendees: [{ id: 'att-1', name: 'Alice', role: 'Director', signedOff: true }],
+  deliverables: [{ id: 'del-1', label: 'Business case', required: true, complete: true }],
+  decision: 'go',
+  rationale: 'Ready to proceed',
+  createdAt: '2026-04-10T00:00:00.000Z',
+  updatedAt: '2026-04-10T00:00:00.000Z',
+};
+
+const postLaunchReview: PostLaunchReview = {
+  id: 'plr-1',
+  projectId: 'proj-1',
+  actualRevenue12m: 1_200_000,
+  projectedRevenue12m: 1_000_000,
+  actualTotalCost: 450_000,
+  projectedTotalCost: 400_000,
+  actualLaunchDate: '2026-03-01',
+  targetLaunchDate: '2026-02-15',
+  metFinancialObjectives: true,
+  lessonsLearned: 'Strong launch planning helped.',
+  lessonTags: ['launch'],
+  reviewedBy: 'Alice',
+  reviewedAt: '2026-04-10T00:00:00.000Z',
+  createdAt: '2026-04-10T00:00:00.000Z',
+  updatedAt: '2026-04-10T00:00:00.000Z',
+};
+
+const scenario: Scenario = {
+  id: 'scenario-1',
+  name: 'Budget cut',
+  includedProjectIds: ['proj-1'],
+  resourceConstraint: 1_000_000,
+  resourceUnit: 'dollars',
+  createdAt: '2026-04-10T00:00:00.000Z',
+  updatedAt: '2026-04-10T00:00:00.000Z',
+};
+
+describe('envelope 1.1.0', () => {
+  it('exports every part and imports it back unchanged', () => {
+    const data = {
+      projects: [makeProject()],
+      ideas: [makeIdea()],
+      portfolio: makePortfolio(),
+      gateReviews: [gateReview],
+      postLaunchReviews: [postLaunchReview],
+      scenarios: [scenario],
+      analytics: { portfolioRevenue: 250_000_000, gridlockThreshold: 12 },
+    };
+
+    const json = exportToJson(data);
+
+    expect(JSON.parse(json)).toMatchObject({ _type: 'prismos-export', _version: '1.1.0' });
+    expect(importFromJson(json)).toEqual(data);
+  });
+
+  it('imports a 1.0.0 file with the newer parts empty and no analytics', () => {
+    const json = JSON.stringify({
+      _type: 'prismos-export',
+      _version: '1.0.0',
+      exportedAt: '2026-01-01T00:00:00.000Z',
+      projects: [makeProject()],
+      ideas: [makeIdea()],
+      portfolio: null,
+    });
+
+    const result = importFromJson(json);
+
+    expect(result).toEqual({
+      projects: [makeProject()],
+      ideas: [makeIdea()],
+      portfolio: null,
+      gateReviews: [],
+      postLaunchReviews: [],
+      scenarios: [],
+    });
+    expect(result).not.toHaveProperty('analytics');
+  });
+});
+
 // ---------------------------------------------------------------------------
 // JSON roundtrip
 // ---------------------------------------------------------------------------
@@ -68,7 +163,7 @@ describe('exportToJson / importFromJson', () => {
     const ideas = [makeIdea()];
     const portfolio = makePortfolio();
 
-    const json = exportToJson(projects, ideas, portfolio);
+    const json = exportToJson({ projects, ideas, portfolio, ...NOTHING_ELSE });
     const result = importFromJson(json);
 
     expect(result).not.toBeNull();
@@ -82,7 +177,7 @@ describe('exportToJson / importFromJson', () => {
   });
 
   it('roundtrips with null portfolio', () => {
-    const json = exportToJson([], [], null);
+    const json = exportToJson({ projects: [], ideas: [], portfolio: null, ...NOTHING_ELSE });
     const result = importFromJson(json);
 
     expect(result).not.toBeNull();
@@ -93,7 +188,7 @@ describe('exportToJson / importFromJson', () => {
 
   it('roundtrips with empty arrays and real portfolio', () => {
     const portfolio = makePortfolio();
-    const json = exportToJson([], [], portfolio);
+    const json = exportToJson({ projects: [], ideas: [], portfolio, ...NOTHING_ELSE });
     const result = importFromJson(json);
 
     expect(result).not.toBeNull();
@@ -108,19 +203,19 @@ describe('exportToJson / importFromJson', () => {
       makeProject({ id: 'proj-2', name: 'Beta' }),
       makeProject({ id: 'proj-3', name: 'Gamma' }),
     ];
-    const json = exportToJson(projects, [], null);
+    const json = exportToJson({ projects, ideas: [], portfolio: null, ...NOTHING_ELSE });
     const result = importFromJson(json);
 
     expect(result!.projects.map((p) => p.name)).toEqual(['Alpha', 'Beta', 'Gamma']);
   });
 
   it('produces valid JSON string', () => {
-    const json = exportToJson([makeProject()], [makeIdea()], makePortfolio());
+    const json = exportToJson({ projects: [makeProject()], ideas: [makeIdea()], portfolio: makePortfolio(), ...NOTHING_ELSE });
     expect(() => JSON.parse(json)).not.toThrow();
   });
 
   it('output envelope contains _type and _version fields', () => {
-    const json = exportToJson([], [], null);
+    const json = exportToJson({ projects: [], ideas: [], portfolio: null, ...NOTHING_ELSE });
     const parsed = JSON.parse(json);
     expect(parsed._type).toBe('prismos-export');
     expect(typeof parsed._version).toBe('string');
@@ -139,6 +234,7 @@ describe('exportToJson / importFromJson', () => {
           raterScores: [],
           calculations: {
             mainScores: { PA: 7.5 },
+            scoredCriteria: 7,
             totalScore: 62.3,
             ps: 54.1,
             psModel: 'lookup',
@@ -148,12 +244,33 @@ describe('exportToJson / importFromJson', () => {
         },
       ],
     });
-    const json = exportToJson([project], [], null);
+    const json = exportToJson({ projects: [project], ideas: [], portfolio: null, ...NOTHING_ELSE });
     const result = importFromJson(json);
 
     expect(result!.projects[0]!.prismEvaluations).toHaveLength(1);
     expect(result!.projects[0]!.prismEvaluations[0]!.calculations.totalScore).toBe(62.3);
     expect(result!.projects[0]!.prismEvaluations[0]!.calculations.ps).toBe(54.1);
+  });
+
+  it("preserves a customer qualification's stage history", () => {
+    const at = '2026-07-01T09:00:00.000Z';
+    const customerQualifications: CustomerQualification[] = [
+      {
+        id: 'cq-1',
+        customer: 'Film Extruder',
+        stage: 'spec-approval',
+        trials: [],
+        stageHistory: [
+          { stage: 'sample-request', skipped: false },
+          { stage: 'lab-trial', at, skipped: true },
+          { stage: 'plant-trial', at, skipped: true },
+          { stage: 'spec-approval', at, skipped: false },
+        ],
+      },
+    ];
+    const json = exportToJson({ projects: [makeProject({ customerQualifications })], ideas: [], portfolio: null, ...NOTHING_ELSE });
+
+    expect(importFromJson(json)!.projects[0]!.customerQualifications).toEqual(customerQualifications);
   });
 
   it('preserves nested gateDecisions inside projects', () => {
@@ -174,7 +291,7 @@ describe('exportToJson / importFromJson', () => {
         },
       ],
     });
-    const json = exportToJson([project], [], null);
+    const json = exportToJson({ projects: [project], ideas: [], portfolio: null, ...NOTHING_ELSE });
     const result = importFromJson(json);
 
     expect(result!.projects[0]!.gateDecisions).toHaveLength(1);
@@ -214,7 +331,7 @@ describe('importFromJson — malformed input', () => {
   });
 
   it('returns null when projects array contains an invalid project', () => {
-    const json = exportToJson([makeProject()], [], null);
+    const json = exportToJson({ projects: [makeProject()], ideas: [], portfolio: null, ...NOTHING_ELSE });
     // Corrupt the JSON by removing a required field
     const parsed = JSON.parse(json);
     delete parsed.projects[0].gateNumber;

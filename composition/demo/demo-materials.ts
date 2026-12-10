@@ -42,18 +42,20 @@ function evaluation(
   scoredAt: string,
   raters: { id: string; name: string; scores: Scores }[],
 ): PrismEvaluationModel {
-  const scored: PrismEvaluationModel = {
+  const scored = {
+    raters: raters.map((r) => ({ id: r.id, name: r.name, type: 'human' as const, scoredAt })),
+    raterScores: raters.map((r) => raterScores(r.id, r.scores)),
+  };
+  return {
     id: `eval-${projectId}`,
     projectId,
     name,
     mode: raters.length > 1 ? 'group' : 'individual',
-    raters: raters.map((r) => ({ id: r.id, name: r.name, type: 'human', scoredAt })),
-    raterScores: raters.map((r) => raterScores(r.id, r.scores)),
-    calculations: { mainScores: {}, totalScore: 0, ps: 0, psModel: DEFAULT_PS_MODEL.type },
+    ...scored,
+    calculations: calculateAllPrism(scored, DEFAULT_PS_MODEL),
     createdAt: scoredAt,
     updatedAt: scoredAt,
   };
-  return { ...scored, calculations: calculateAllPrism(scored, DEFAULT_PS_MODEL) };
 }
 
 /** Financial inputs; PV, ECV and the rest are derived when the set is built. */

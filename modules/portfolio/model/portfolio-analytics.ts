@@ -12,7 +12,7 @@
  */
 
 import type { EndMarket, PrismProject } from '@/modules/projects/model';
-import { isActiveProject } from '@/modules/projects/model';
+import { currentEvaluation, isActiveProject, isPrismComplete } from '@/modules/projects/model';
 import type { IdeaModel } from '@/modules/ideas/model';
 
 // ---------------------------------------------------------------------------
@@ -237,7 +237,7 @@ export function buildEcvTimeSeries(
  *   color = status
  *   prismScore = PRISM total score (0-100), for the tooltip
  *
- * Only active projects that have both a PRISM evaluation and an ECV are plotted:
+ * Only active projects that have both a complete (7 of 7) PRISM evaluation and an ECV are plotted:
  * a project without one has no position on that axis, and drawing it at 0 would
  * place it among the White Elephants.
  *
@@ -272,9 +272,8 @@ export function generateBubbleChartData(
     .filter(isActiveProject)
     .flatMap((p) => {
       const ecv = p.financials.ecv;
-      // Latest evaluation = last in array (assumed chronological order)
-      const calculations = p.prismEvaluations.at(-1)?.calculations;
-      if (ecv === null || !calculations) return [];
+      const calculations = currentEvaluation(p)?.calculations;
+      if (ecv === null || !calculations || !isPrismComplete(calculations)) return [];
 
       return [{
         id: p.id,
@@ -301,8 +300,8 @@ export function generateBubbleChartData(
  *
  *   activeProjects     — count of active projects (isActiveProject)
  *   totalPipelineValue — sum of ECV across active projects
- *   avgPs              — mean Ps (%) across active projects that have a PRISM evaluation
- *   highRiskCount      — active projects with Ps < 40 (i.e. < 40%) — PrismOS UX threshold, not Cooper-published
+ *   avgPs              — mean Ps (%) across active projects with a complete (7 of 7) PRISM evaluation; null when none
+ *   highRiskCount      — of those, Ps < 40 (i.e. < 40%) — PrismOS UX threshold, not Cooper-published
  *   pendingIdeas       — ideas with status 'submitted' or 'under-review'
  *
  * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA. (constituent metrics)
@@ -314,7 +313,7 @@ export function generatePortfolioKpis(
 ): {
   activeProjects: number;
   totalPipelineValue: number;
-  avgPs: number;
+  avgPs: number | null;
   highRiskCount: number;
   pendingIdeas: number;
   aboveThreshold: number;
@@ -325,18 +324,14 @@ export function generatePortfolioKpis(
   const activeProjects = allActive.length;
   const totalPipelineValue = allActive.reduce((s, p) => s + (p.financials.ecv ?? 0), 0);
 
-  // Ps from latest PRISM evaluation (calculations.ps is 0-100)
+  // Ps (0-100) from each complete current evaluation; null means not 7 of 7.
   const psValues = allActive
-    .map((p) => {
-      if (p.prismEvaluations.length === 0) return null;
-      const latest = p.prismEvaluations[p.prismEvaluations.length - 1];
-      return latest?.calculations?.ps ?? null;
-    })
+    .map((p) => currentEvaluation(p)?.calculations.ps ?? null)
     .filter((v): v is number => v !== null);
 
   const avgPs =
     psValues.length === 0
-      ? 0
+      ? null
       : psValues.reduce((s, v) => s + v, 0) / psValues.length;
 
   // High risk: Ps < 40 (%)

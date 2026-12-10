@@ -7,6 +7,7 @@ import { useStore } from '@/composition/store';
 import { calculatePortfolioRealization } from '@/modules/gates/model/value-realization';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Badge } from '@/shared/ui/badge';
+import { NO_VALUE } from '@/shared/lib/format-utils';
 
 export function ValueRealizationDashboard() {
   const { reviews, projects, isPostLaunchReviewsHydrated, loadPostLaunchReviews } = useStore(
@@ -110,10 +111,10 @@ export function ValueRealizationDashboard() {
                   <tr key={project.id} className="border-b last:border-0 hover:bg-muted/30">
                     <td className="px-4 py-2 font-medium">{project.name}</td>
                     <td className="px-4 py-2 text-right">
-                      {projRev != null ? `$${projRev.toLocaleString()}` : '—'}
+                      {projRev != null ? `$${projRev.toLocaleString()}` : NO_VALUE}
                     </td>
                     <td className="px-4 py-2 text-right">
-                      {actRev != null ? `$${actRev.toLocaleString()}` : '—'}
+                      {actRev != null ? `$${actRev.toLocaleString()}` : NO_VALUE}
                     </td>
                     <td className="px-4 py-2 text-right">
                       {variancePct != null ? (
@@ -132,7 +133,7 @@ export function ValueRealizationDashboard() {
                           {fmtPct(variancePct)}
                         </span>
                       ) : (
-                        '—'
+                        NO_VALUE
                       )}
                     </td>
                     <td className="px-4 py-2">

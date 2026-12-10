@@ -3,6 +3,9 @@
  *
  * The only code that reads or writes the shared localStorage keys. Reads
  * validate each record with Zod and skip invalid ones; writes throw on failure.
+ * A key that holds anything unreadable is recorded as a storage failure, and
+ * writes to it throw until resetStoredData(key), so the raw value is never
+ * overwritten before the user has had the chance to download it.
  */
 
 import type { PrismProject } from '@/modules/projects/model/prism-project';
@@ -18,6 +21,7 @@ import { ScenarioSchema } from '@/modules/scenarios/model/scenario';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import { PostLaunchReviewSchema } from '@/modules/gates/model/post-launch-review';
 import type { DataAccessLayer } from './dal';
+import { ReplaceAllSnapshotSchema, type ReplaceAllSnapshot } from './replace-all-snapshot';
 
 // Duck-typed schema interface avoids resolving z.ZodType from any specific Zod
 // instance (Next.js bundles its own compiled copy, causing TS2719 "two different
@@ -52,55 +56,140 @@ const APP_SETTINGS_KEY = 'prismos-app-settings';
 // Generic helpers
 // ---------------------------------------------------------------------------
 
-function readArray<T>(key: string, schema: SafeParseSchema<T>): T[] {
-  if (typeof window === 'undefined') return [];
+/** A stored value that did not parse. Writes to its key throw until resetStoredData(key). */
+export interface StorageFailure {
+  key: string;
+  raw: string;
+}
+
+/** What parsed, kept for resetStoredData: the readable records, or null for an object. */
+const failures = new Map<string, { raw: string; readable: unknown }>();
+let failureList: readonly StorageFailure[] = [];
+const failureListeners = new Set<() => void>();
+
+function publishFailures(): void {
+  failureList = [...failures].map(([key, { raw }]) => ({ key, raw }));
+  for (const listener of failureListeners) listener();
+}
+
+function recordFailure(key: string, raw: string, readable: unknown): void {
+  if (failures.get(key)?.raw === raw) return;
+  failures.set(key, { raw, readable });
+  publishFailures();
+}
+
+/** The keys that could not be read, as one array that changes only when they do (useSyncExternalStore). */
+export function getStorageFailures(): readonly StorageFailure[] {
+  return failureList;
+}
+
+export function subscribeStorageFailures(listener: () => void): () => void {
+  failureListeners.add(listener);
+  return () => failureListeners.delete(listener);
+}
+
+/** Keeps the records that parsed, drops the rest (an unreadable object is removed), and unblocks the key. */
+export function resetStoredData(key: string): void {
+  const failure = failures.get(key);
+  if (!failure) return;
+  if (failure.readable === null) window.localStorage.removeItem(key);
+  else window.localStorage.setItem(key, JSON.stringify(failure.readable));
+  failures.delete(key);
+  publishFailures();
+}
+
+/** Forgets every recorded failure without writing. Call it after a test that stores unreadable data. */
+export function resetStorageFailuresForTests(): void {
+  failures.clear();
+  publishFailures();
+}
+
+function assertWritable(...keys: string[]): void {
+  const blocked = keys.find((key) => failures.has(key));
+  if (blocked) throw new Error(`"${blocked}" could not be read, so it is not saved over. Download or reset it first.`);
+}
+
+let persistRequested = false;
+
+/** Asks the browser once, after the first save, not to evict this site's storage (pre-launch F12). */
+function requestPersistentStorage(): void {
+  if (persistRequested || !('storage' in navigator) || navigator.storage === undefined) return;
+  persistRequested = true;
+  navigator.storage.persist().catch((err: unknown) => console.warn('[dal-client] storage.persist() failed.', err));
+}
+
+function readRaw(key: string): string | null {
   try {
-    const raw = window.localStorage.getItem(key);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    const results: T[] = [];
-    for (const item of parsed) {
-      const r = schema.safeParse(item);
-      if (r.success) {
-        results.push(r.data);
-      } else {
-        console.warn(`[dal-client] Skipping invalid item in "${key}".`, r.error.issues);
-      }
-    }
-    return results;
+    return window.localStorage.getItem(key);
   } catch (err) {
     console.warn(`[dal-client] Failed to read "${key}".`, err);
-    return [];
+    return null;
   }
 }
 
-// Writes throw (e.g. QuotaExceededError) so the caller can tell the user the
-// save failed instead of silently losing it.
+function readArray<T>(key: string, schema: SafeParseSchema<T>): T[] {
+  if (typeof window === 'undefined') return [];
+  const raw = readRaw(key);
+  if (!raw) return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    console.warn(`[dal-client] "${key}" is not JSON.`, err);
+    recordFailure(key, raw, []);
+    return [];
+  }
+  if (!Array.isArray(parsed)) {
+    console.warn(`[dal-client] "${key}" is not a list.`);
+    recordFailure(key, raw, []);
+    return [];
+  }
+  const results: T[] = [];
+  for (const item of parsed) {
+    const r = schema.safeParse(item);
+    if (r.success) {
+      results.push(r.data);
+    } else {
+      console.warn(`[dal-client] Skipping invalid item in "${key}".`, r.error.issues);
+    }
+  }
+  if (results.length < parsed.length) recordFailure(key, raw, results);
+  return results;
+}
+
+// Writes throw (e.g. QuotaExceededError, or a key that could not be read) so the
+// caller can tell the user the save failed instead of silently losing it.
 function writeArray<T>(key: string, items: T[]): void {
   if (typeof window === 'undefined') return;
+  assertWritable(key);
   window.localStorage.setItem(key, JSON.stringify(items));
+  requestPersistentStorage();
 }
 
 function readObject<T>(key: string, schema: SafeParseSchema<T>): T | null {
   if (typeof window === 'undefined') return null;
+  const raw = readRaw(key);
+  if (!raw) return null;
+  let parsed: unknown;
   try {
-    const raw = window.localStorage.getItem(key);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as unknown;
-    const r = schema.safeParse(parsed);
-    if (r.success) return r.data;
-    console.warn(`[dal-client] Invalid object in "${key}".`, r.error.issues);
-    return null;
+    parsed = JSON.parse(raw);
   } catch (err) {
-    console.warn(`[dal-client] Failed to read object "${key}".`, err);
+    console.warn(`[dal-client] "${key}" is not JSON.`, err);
+    recordFailure(key, raw, null);
     return null;
   }
+  const r = schema.safeParse(parsed);
+  if (r.success) return r.data;
+  console.warn(`[dal-client] Invalid object in "${key}".`, r.error.issues);
+  recordFailure(key, raw, null);
+  return null;
 }
 
 function writeObject<T>(key: string, value: T): void {
   if (typeof window === 'undefined') return;
+  assertWritable(key);
   window.localStorage.setItem(key, JSON.stringify(value));
+  requestPersistentStorage();
 }
 
 // ---------------------------------------------------------------------------
@@ -131,16 +220,18 @@ export const projectsDAL = {
 
   /** Also deletes what the DB cascades (db/schema.ts): gate reviews, post-launch reviews and scenario links. */
   delete(id: string): void {
-    const existing = readArray(PROJECTS_KEY, PrismProjectSchema);
-    writeArray(PROJECTS_KEY, existing.filter(p => p.id !== id));
-    writeArray(GATE_REVIEWS_KEY, readArray(GATE_REVIEWS_KEY, GateReviewRecordSchema).filter(r => r.projectId !== id));
-    writeArray(
-      POST_LAUNCH_REVIEWS_KEY,
-      readArray(POST_LAUNCH_REVIEWS_KEY, PostLaunchReviewSchema).filter(r => r.projectId !== id),
-    );
+    // Read all four first, so a key that cannot be read stops the delete before anything is written.
+    const projects = readArray(PROJECTS_KEY, PrismProjectSchema);
+    const gateReviews = readArray(GATE_REVIEWS_KEY, GateReviewRecordSchema);
+    const postLaunchReviews = readArray(POST_LAUNCH_REVIEWS_KEY, PostLaunchReviewSchema);
+    const scenarios = readArray(SCENARIOS_KEY, ScenarioSchema);
+    assertWritable(PROJECTS_KEY, GATE_REVIEWS_KEY, POST_LAUNCH_REVIEWS_KEY, SCENARIOS_KEY);
+    writeArray(PROJECTS_KEY, projects.filter(p => p.id !== id));
+    writeArray(GATE_REVIEWS_KEY, gateReviews.filter(r => r.projectId !== id));
+    writeArray(POST_LAUNCH_REVIEWS_KEY, postLaunchReviews.filter(r => r.projectId !== id));
     writeArray(
       SCENARIOS_KEY,
-      readArray(SCENARIOS_KEY, ScenarioSchema).map(s => ({
+      scenarios.map(s => ({
         ...s,
         includedProjectIds: s.includedProjectIds.filter(projectId => projectId !== id),
       })),
@@ -487,6 +578,34 @@ export const localStorageDAL = {
     set: async (key: string, value: unknown) => {
       appSettingsDAL.set(key, value);
     },
+  },
+  /** All or nothing: copy the raw keys, write, re-read every key strictly, and put the copies back on any error. */
+  replaceAll: async (snapshot: ReplaceAllSnapshot) => {
+    const keys = [PROJECTS_KEY, IDEAS_KEY, PORTFOLIO_KEY, GATE_REVIEWS_KEY, SCENARIOS_KEY, POST_LAUNCH_REVIEWS_KEY];
+    const copies = keys.map((key) => [key, window.localStorage.getItem(key)] as const);
+    const reread = (key: string): unknown => JSON.parse(window.localStorage.getItem(key) ?? 'null');
+    try {
+      writeArray(PROJECTS_KEY, snapshot.projects);
+      writeArray(IDEAS_KEY, snapshot.ideas);
+      writeObject(PORTFOLIO_KEY, snapshot.portfolio);
+      writeArray(GATE_REVIEWS_KEY, snapshot.gateReviews);
+      writeArray(SCENARIOS_KEY, snapshot.scenarios);
+      writeArray(POST_LAUNCH_REVIEWS_KEY, snapshot.postLaunchReviews);
+      ReplaceAllSnapshotSchema.parse({
+        projects: reread(PROJECTS_KEY),
+        ideas: reread(IDEAS_KEY),
+        portfolio: reread(PORTFOLIO_KEY),
+        gateReviews: reread(GATE_REVIEWS_KEY),
+        scenarios: reread(SCENARIOS_KEY),
+        postLaunchReviews: reread(POST_LAUNCH_REVIEWS_KEY),
+      });
+    } catch (error) {
+      for (const [key, value] of copies) {
+        if (value === null) window.localStorage.removeItem(key);
+        else window.localStorage.setItem(key, value);
+      }
+      throw error;
+    }
   },
 } satisfies DataAccessLayer & {
   portfolioSettings: typeof portfolioSettingsDAL;

@@ -4,6 +4,7 @@ import { ExternalLink, Info } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Separator } from '@/shared/ui/separator';
+import { PS_DISCLAIMER } from '@/modules/prism/model';
 import { APP_VERSION } from './settings-constants';
 
 export function AboutTab() {
@@ -56,8 +57,7 @@ export function AboutTab() {
         <div className="mt-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs dark:border-amber-800 dark:bg-amber-950">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
           <p className="text-amber-800 dark:text-amber-200">
-            Ps approximation based on published validation data (Cooper, 2025).
-            The exact algorithm was not disclosed.
+            {PS_DISCLAIMER}
           </p>
         </div>
       </CardContent>

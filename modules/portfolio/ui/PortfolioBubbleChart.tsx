@@ -21,9 +21,11 @@ import {
 import { generateBubbleChartData } from '@/modules/portfolio/model/portfolio-analytics';
 import { formatCurrencyShort, formatCurrencyTick, formatResources, labelize } from '@/shared/lib/format-utils';
 import { isActiveProject } from '@/modules/projects/model';
-import { PS_DISCLAIMER } from '@/modules/prism/model';
+import { PS_DISCLAIMER, PS_PRISM_LABEL } from '@/modules/prism/model';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 import type { PrismProject } from '@/modules/projects/model';
+import { PROJECT_STATUS_TONE } from '@/modules/projects/ui/status-tone';
+import type { StatusTone } from '@/shared/components/StatusBadge';
 
 /**
  * Portfolio risk-reward bubble chart — Recharts ScatterChart.
@@ -49,14 +51,14 @@ function quadrantOf(ps: number, ecv: number): Quadrant {
   return ecv > 0 ? 'Oyster' : 'White Elephant';
 }
 
-/** Gray first: only statuses that need attention take a color. */
-const STATUS_FILL: Partial<Record<PrismProject['status'], string>> = {
-  'on-hold': 'var(--viz-warning)',
-  'red-flag': 'var(--viz-critical)',
+/** Gray first: only the tones that need attention take a color, the badge's tone for the status. */
+const TONE_FILL: Partial<Record<StatusTone, string>> = {
+  warning: 'var(--viz-warning)',
+  danger: 'var(--viz-critical)',
 };
 
 function statusFill(status: PrismProject['status']): string {
-  return STATUS_FILL[status] ?? 'var(--viz-context)';
+  return TONE_FILL[PROJECT_STATUS_TONE[status]] ?? 'var(--viz-context)';
 }
 
 /** Average glyph width of 11px Inter at weight 500, to tell whether a name fits. */
@@ -237,7 +239,7 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
         columns: [
           { label: 'Project' },
           { label: 'Quadrant' },
-          { label: 'Ps', numeric: true },
+          { label: PS_PRISM_LABEL, numeric: true },
           { label: 'ECV', numeric: true },
           { label: 'Resources remaining', numeric: true },
           { label: 'Status' },
@@ -265,14 +267,14 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
             <XAxis
               type="number"
               dataKey="x"
-              name="Ps"
+              name={PS_PRISM_LABEL}
               domain={[0, 100]}
               ticks={[0, 25, 50, 75, 100]}
               stroke="var(--viz-axis)"
               tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)' }}
               tickFormatter={(v: number) => `${v}%`}
               label={{
-                value: 'Probability of success, Ps (%)',
+                value: `${PS_PRISM_LABEL}, %`,
                 position: 'insideBottom',
                 offset: -20,
                 style: { fontSize: 11, fill: 'var(--color-muted-foreground)' },
@@ -325,7 +327,7 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
                   <div className="rounded-md border bg-background px-3 py-2 text-xs shadow-md">
                     <p className="font-semibold">{d.name}</p>
                     <p>{d.quadrant}</p>
-                    <p>Ps: {d.x.toFixed(0)}%</p>
+                    <p>{PS_PRISM_LABEL}: {d.x.toFixed(0)}%</p>
                     <p>PRISM score: {d.prismScore.toFixed(1)}</p>
                     <p>ECV: {formatCurrencyShort(d.y)}</p>
                     <p>Resources: {formatResources(d.size, d.resourcesUnit)}</p>

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { PortfolioKpiCards } from '../PortfolioKpiCards';
 
@@ -32,12 +32,22 @@ const ideas = [
 ];
 
 describe('PortfolioKpiCards', () => {
+  it('cites the exact Ps disclaimer on the Average Ps tile', async () => {
+    render(<PortfolioKpiCards projects={projects as never} ideas={ideas as never} />);
+
+    const tile = screen.getByText('Average Ps (PRISM estimate)');
+    fireEvent.focus(within(tile).getByRole('button'));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed.',
+    );
+  });
+
   it('renders all 5 KPI card titles', () => {
     render(<PortfolioKpiCards projects={projects as never} ideas={ideas as never} />);
 
     expect(screen.getByText('Active Projects')).toBeInTheDocument();
     expect(screen.getByText('Total Pipeline Value')).toBeInTheDocument();
-    expect(screen.getByText('Average Ps')).toBeInTheDocument();
+    expect(screen.getByText('Average Ps (PRISM estimate)')).toBeInTheDocument();
     expect(screen.getByText('High Risk (Ps < 40%)')).toBeInTheDocument();
     expect(screen.getByText('Pending Ideas')).toBeInTheDocument();
   });
@@ -74,7 +84,7 @@ describe('PortfolioKpiCards', () => {
     const { rerender } = render(
       <PortfolioKpiCards projects={projects as never} ideas={ideas as never} gridlock={base} />,
     );
-    for (const title of ['Active Projects', 'Total Pipeline Value', 'Average Ps', 'High Risk (Ps < 40%)', 'Pending Ideas']) {
+    for (const title of ['Active Projects', 'Total Pipeline Value', 'Average Ps (PRISM estimate)', 'High Risk (Ps < 40%)', 'Pending Ideas']) {
       expect(accent(title)).toBe('border-l-warm-slate-400');
     }
 

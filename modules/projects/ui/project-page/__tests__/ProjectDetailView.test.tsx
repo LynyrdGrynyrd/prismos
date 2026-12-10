@@ -1,9 +1,12 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { axe } from 'vitest-axe';
+import 'vitest-axe/extend-expect';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStore } from '@/composition/store';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 import { DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
+import { DEMO_SETS } from '@/composition/demo/demo-sets';
 import { calculateAllFinancials } from '@/modules/financials/model';
 import { applyPatch } from '@/shared/lib/patch';
 
@@ -118,6 +121,13 @@ describe('ProjectDetailView', () => {
     );
   });
 
+  it('shows an on-hold status in the same warning badge as the pipeline', () => {
+    useStore.setState({ prismProjects: [{ ...BASE_PROJECT, status: 'on-hold' }] });
+    render(<ProjectDetailView projectId="proj-1" />);
+
+    expect(screen.getByText('On Hold')).toHaveClass('bg-amber-100', 'dark:bg-amber-950');
+  });
+
   it('shows the saved gate and leaves the gate to the store when the stage is unchanged', async () => {
     useStore.setState({
       prismProjects: [{ ...BASE_PROJECT, stage: 'business-case', gateNumber: 2 }],
@@ -150,6 +160,17 @@ describe('ProjectDetailView', () => {
       render(<ProjectDetailView projectId="proj-1" />);
       expect(screen.getByText('TRL 5 · MRL 4')).toBeInTheDocument();
       expect(screen.getByText('Scale-up: Pilot')).toBeInTheDocument();
+      expect(screen.queryByText(/MRL lags TRL/)).toBeNull();
+    });
+
+    it('flags chemically recycled PE, whose MRL lags its TRL by 2', async () => {
+      const chemPe = DEMO_SETS[0].projects.find((p) => p.id === 'proj-chem-recycled-pe')!;
+      useStore.setState({ prismProjects: [chemPe] });
+      const { container } = render(<ProjectDetailView projectId={chemPe.id} />);
+
+      expect(screen.getByText('TRL 6 · MRL 4')).toBeInTheDocument();
+      expect(screen.getByText('MRL lags TRL by 2').querySelector('svg')).not.toBeNull();
+      expect(await axe(container)).toHaveNoViolations();
     });
 
     it('shows TRL alone when MRL and scale-up are not set', () => {

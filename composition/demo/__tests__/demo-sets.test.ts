@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEMO_SETS, findDemoSet } from '../demo-sets';
+import { DEMO_SET_INDEX, findDemoSet } from '../demo-set-index';
+import { DEMO_SETS } from '../demo-sets';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model/ps-model';
 import { calculateAllFinancials } from '@/modules/financials/model/financial-calculator';
 import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
 import { getGateForStage } from '@/modules/projects/model/stage-gate-linker';
+import { calculateBucketAllocation, calculatePortfolioBalance } from '@/modules/strategy/model';
 import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';
 import { PortfolioSchema } from '@/modules/portfolio/model/prism-portfolio';
 import { PrismProjectSchema } from '@/modules/projects/model/prism-project';
@@ -27,10 +29,39 @@ describe('demo sets', () => {
     for (const project of projects) expect(project.portfolioId).toBe(portfolio.id);
   });
 
+  it('names the same sets, in the same order, in the index the dashboard loads', () => {
+    expect(DEMO_SET_INDEX).toEqual(DEMO_SETS.map(({ id, label, portfolio }) => ({ id, label, portfolioId: portfolio.id })));
+  });
+
   it('finds each set by its portfolio, and nothing else', () => {
-    expect(findDemoSet(materials.portfolio.id)).toBe(materials);
-    expect(findDemoSet(cooper.portfolio.id)).toBe(cooper);
+    expect(findDemoSet(materials.portfolio.id)?.label).toBe(materials.label);
+    expect(findDemoSet(cooper.portfolio.id)?.label).toBe(cooper.label);
     expect(findDemoSet('imported-portfolio')).toBeUndefined();
+  });
+
+  it('scores all 18 demo evaluations 7 of 7, so re-deriving keeps every total and Ps', () => {
+    const evaluations = DEMO_SETS.flatMap((set) => set.projects.flatMap((p) => p.prismEvaluations));
+    expect(evaluations).toHaveLength(18);
+    for (const evaluation of evaluations) {
+      const derived = calculateAllPrism(evaluation, DEFAULT_PS_MODEL);
+      expect(derived.scoredCriteria).toBe(7);
+      expect(derived.totalScore).toBeCloseTo(evaluation.calculations.totalScore ?? NaN, 1);
+      expect(derived.ps).toBeCloseTo(evaluation.calculations.ps ?? NaN, 1);
+    }
+    const flagship = materials.projects.find((p) => p.id === 'proj-hffr-pa6')!.prismEvaluations[0]!;
+    expect(calculateAllPrism(flagship, DEFAULT_PS_MODEL)).toMatchObject({ totalScore: expect.closeTo(74.4, 1), ps: expect.closeTo(68.5, 1) });
+  });
+
+  it('splits the materials buckets by resources remaining: Incremental 8.5%, Pipeline Balance 59%', () => {
+    const { buckets, excluded } = calculateBucketAllocation(materials.projects, materials.portfolio.settings.strategicBuckets);
+    expect(buckets.map((b) => [b.bucketName, Number(b.actualPercent?.toFixed(1))])).toEqual([
+      ['Incremental', 8.5],
+      ['Adjacent', 60.1],
+      ['Transformational', 31.4],
+      ['Radical', 0],
+    ]);
+    expect(excluded).toEqual({ onHold: 1, otherUnit: 0, noBucket: 0 });
+    expect(calculatePortfolioBalance(materials.projects, materials.portfolio.settings.strategicBuckets)?.scorePercent).toBe(59);
   });
 
   it('leaves the Robo-Picker Gate 3 fixture at $1,112,500', () => {

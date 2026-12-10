@@ -3,7 +3,7 @@
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." Research-Technology Management.
  */
 
-import { z } from 'zod';
+import { z } from '@/shared/lib/zod';
 import { PsModelConfigSchema } from '@/modules/prism/model';
 import { OkrSchema, StrategicBucketSchema } from '@/modules/strategy/model';
 

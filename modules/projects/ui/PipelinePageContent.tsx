@@ -5,6 +5,7 @@ import { Download, Plus, LayoutGrid, TableProperties } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { useStore } from '@/composition/store';
 import { exportProjectsToCsv } from '@/modules/projects/model/project-csv';
+import { downloadCsv } from '@/shared/lib/download-csv';
 import { PipelineFilterBar } from './PipelineFilterBar';
 import { ProjectGridView } from './ProjectGridView';
 import { PortfolioOnAPageView } from '@/modules/portfolio/ui/PortfolioOnAPageView';
@@ -24,14 +25,7 @@ export function PipelinePageContent() {
   const prismProjects = useStore((s) => s.prismProjects);
 
   const handleExportCsv = useCallback(() => {
-    const csv = exportProjectsToCsv(prismProjects);
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'prismos-pipeline.csv';
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadCsv('prismos-pipeline.csv', exportProjectsToCsv(prismProjects));
   }, [prismProjects]);
 
   const handleClearFilters = useCallback(() => {
@@ -85,10 +79,7 @@ export function PipelinePageContent() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Pipeline</h1>
-        </div>
+      <div className="flex justify-end">
         <div className="flex items-center gap-2">
           <div className="flex items-center rounded-md border">
             <Button

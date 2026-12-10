@@ -20,12 +20,19 @@ vi.mock('recharts', async () => {
 import { PrismRadarChart } from '../PrismRadarChart';
 
 function calc(mainScores: Record<string, number>): PrismCalculations {
-  return { mainScores, totalScore: 0, ps: 0, psModel: 'lookup' };
+  return { mainScores, scoredCriteria: 7, totalScore: 0, ps: 0, psModel: 'lookup' };
 }
 
 const MIXED = { PA: 8, MA: 6, LMS: 5, LTS: 5, CNL: 4, TF: 2, EF: 5.25 };
 
 describe('PrismRadarChart', () => {
+  it('plots nothing until all 7 criteria are scored, and says how many are', () => {
+    render(<PrismRadarChart calculations={{ mainScores: { PA: 9, MA: 7, LMS: 4, LTS: 6 }, scoredCriteria: 4, totalScore: null, ps: null, psModel: 'lookup' }} collapsible={false} />);
+
+    expect(screen.getByRole('heading', { name: '4 of 7 Criteria Scored' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /table/i })).not.toBeInTheDocument();
+  });
+
   it('opens from the keyboard and states the score range in the title', async () => {
     const user = userEvent.setup();
     render(<PrismRadarChart calculations={calc(MIXED)} />);

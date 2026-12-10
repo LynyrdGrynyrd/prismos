@@ -25,7 +25,7 @@ Terms as PrismOS uses them. Formulas are in `docs/reference/prism-formulas.md`; 
 
 ## Probabilities
 
-- **Ps**: probability of overall success. PRISM scoring estimates it from the PRISM score (an approximation: Cooper has not published his algorithm). The financials derive it as `Pc × Pt`.
+- **Ps**: probability of overall success. PRISM scoring estimates it from the PRISM score (an approximation: Cooper has not published his algorithm). The financials derive it as `Pc × Pt`. Screens name the two "Ps (PRISM estimate)" and "Ps (Pc × Pt)".
 - **Pc**: probability of commercial success, given technical success. An input to ECV. Never put Ps where Pc belongs: that is a 2× ECV error.
 - **Pt**: probability of technical success, `Pd × Pv`.
 - **Pd, Pv, Pf**: probability that development, validation and feasibility succeed.
@@ -38,7 +38,7 @@ Terms as PrismOS uses them. Formulas are in `docs/reference/prism-formulas.md`; 
 - **PI**: productivity index, `ECV / resourcesRemaining`. It ranks projects for funding.
 - **resourcesRemaining**: the investment still to be made, not the total budget.
 - **NPVI**: New Product Vitality Index, the share of annual sales from products launched in the last N years.
-- **Strategic buckets**: named targets for how the portfolio splits (for example 70% incremental). A project counts toward the bucket whose name matches its innovation type, and the actual share is measured in ECV.
+- **Strategic buckets**: named targets for how the portfolio splits (for example 70% incremental). A project counts toward the bucket whose name matches its innovation type, and the actual share is its share of resources remaining (dollars or person-days, never summed). On-hold projects are left out.
 - **Innovation type**: incremental, adjacent, transformational or radical.
 - **Fuzzy pay-off (FPOM)**: real-option value from pessimistic, most-likely and optimistic NPVs (Collan et al., 2009).
 - **Monte Carlo ECV**: ECV simulated over probability distributions. Only summary statistics (P10, P50, P90 and others) are stored.

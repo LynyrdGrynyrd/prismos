@@ -107,10 +107,8 @@ export function CitationLink({
 
 export const CITATIONS = {
   ps: [
-    {
-      source: 'Cooper (2025) "Predicting New-Product Success" RTM 68(4) Fig. 2',
-      note: 'Lookup table approximation — exact algorithm not published',
-    },
+    // The Average Ps tile adds PS_DISCLAIMER as this entry's note: shared/ can't import the prism model.
+    { source: 'Cooper (2025) "Predicting New-Product Success" RTM 68(4) Fig. 2' },
     { source: 'docs/research/14-ps-reconstruction.md', note: 'Full Ps model derivation' },
   ],
   ecv: [
@@ -143,6 +141,7 @@ export const CITATIONS = {
   strategicBuckets: [
     {
       source: 'Cooper, Edgett & Kleinschmidt (2001) "Portfolio Management for New Products" Ch. 3, Basic Books, 2nd ed.',
+      note: 'Shares of resources remaining; the balance score and its 50/80 bands are a PrismOS convention',
     },
   ],
   prism: [

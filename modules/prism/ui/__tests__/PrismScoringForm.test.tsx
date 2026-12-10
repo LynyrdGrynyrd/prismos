@@ -13,6 +13,7 @@ import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 function emptyCalculations() {
   return {
     mainScores: Object.fromEntries(PRISM_CRITERIA.map((c) => [c.id, 0])),
+    scoredCriteria: 7,
     totalScore: 0,
     ps: 0,
     psModel: 'lookup' as const,
@@ -43,6 +44,16 @@ describe('PrismScoringForm', () => {
     expect(screen.getByText('Total PRISM Score')).toBeInTheDocument();
     // Total score "0.0" appears alongside the "/ 100" span
     expect(screen.getByText('/ 100')).toBeInTheDocument();
+  });
+
+  it('shows the scored count, and a dash for each unscored criterion, until 7 of 7', async () => {
+    const { container } = render(<PrismScoringForm {...defaultProps} calculations={{ mainScores: { PA: 9, MA: 7, LMS: 4, LTS: 6 }, scoredCriteria: 4, totalScore: null, ps: null, psModel: 'lookup' }} />);
+
+    expect(screen.getByText('4 of 7 scored')).toBeInTheDocument();
+    expect(screen.queryByText('/ 100')).not.toBeInTheDocument();
+    expect(screen.getByText('9.0')).toBeInTheDocument();
+    expect(screen.getAllByText('—')).toHaveLength(3);
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   it('first criterion is expanded by default with ScoreButtonGroup', () => {

@@ -1,16 +1,11 @@
 'use client';
 
-import { useMemo } from 'react';
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
-import { Printer } from 'lucide-react';
 import { useShallow } from 'zustand/shallow';
-import { Button } from '@/shared/ui/button';
 import { Phase2KpiCards } from '@/modules/portfolio/ui/Phase2KpiCards';
 import { ValueRealizationDashboard } from '@/modules/gates/ui/ValueRealizationDashboard';
 import { OkrCoverage } from '@/modules/strategy/ui/OkrCoverage';
 import { useStore } from '@/composition/store';
-import { calculateBucketAllocation } from '@/modules/strategy/model';
 
 function PortfolioPanelSkeleton({ heightClass }: { heightClass: string }) {
   return <div className={`${heightClass} animate-pulse rounded-md bg-muted/50`} />;
@@ -77,29 +72,8 @@ export function PortfolioPageContent() {
     })),
   );
 
-  const strategicBucketData = useMemo(
-    () =>
-      calculateBucketAllocation(prismProjects, strategicBuckets).map((bucket) => ({
-        name: bucket.bucketName,
-        target: bucket.targetPercent,
-        actual: Math.round(bucket.actualPercent),
-        ecv: bucket.totalEcv,
-      })),
-    [prismProjects, strategicBuckets],
-  );
-
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-3xl font-bold tracking-tight">Portfolio</h1>
-        <Button asChild variant="outline" size="sm">
-          <Link href="/portfolio/review">
-            <Printer className="mr-1 h-4 w-4" aria-hidden="true" />
-            Review pack
-          </Link>
-        </Button>
-      </div>
-
       <Phase2KpiCards
         projects={prismProjects}
         portfolioRevenue={portfolioRevenue}
@@ -111,7 +85,7 @@ export function PortfolioPageContent() {
 
       <div className="rounded-lg border bg-card p-4">
         <h2 className="mb-4 text-lg font-semibold">Strategic Buckets</h2>
-        <StrategicBucketsChart data={strategicBucketData} />
+        <StrategicBucketsChart />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">

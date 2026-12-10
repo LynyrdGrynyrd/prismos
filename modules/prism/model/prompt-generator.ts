@@ -12,7 +12,7 @@
 
 import { PRISM_CRITERIA } from './prism-criteria';
 import type { PrismProject } from '@/modules/projects/model';
-import { isActiveProject } from '@/modules/projects/model';
+import { currentEvaluation, isActiveProject, isPrismComplete } from '@/modules/projects/model';
 import type { PrismEvaluationModel } from '@/modules/projects/model';
 
 // ---------------------------------------------------------------------------
@@ -21,6 +21,9 @@ import type { PrismEvaluationModel } from '@/modules/projects/model';
 
 export const PS_DISCLAIMER =
   'Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed.';
+
+/** The name for Ps read off a PRISM score, so it never reads as the ECV's Ps (Pc × Pt). */
+export const PS_PRISM_LABEL = 'Ps (PRISM estimate)';
 
 // ---------------------------------------------------------------------------
 // Gate deliverables reference
@@ -103,23 +106,12 @@ const GATE_KEY_QUESTIONS: Record<number, string[]> = {
 };
 
 // ---------------------------------------------------------------------------
-// Helper: find the most recent PRISM evaluation for a project
-// ---------------------------------------------------------------------------
-
-function getLatestEvaluation(project: PrismProject): PrismEvaluationModel | null {
-  if (project.prismEvaluations.length === 0) return null;
-  return [...project.prismEvaluations].sort(
-    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
-  )[0] ?? null;
-}
-
-// ---------------------------------------------------------------------------
 // Helper: format project context block
 // ---------------------------------------------------------------------------
 
 function formatProjectContext(project: PrismProject): string {
   const f = project.financials;
-  const latestEval = getLatestEvaluation(project);
+  const latestEval = currentEvaluation(project);
 
   const financialBlock = [
     f.ecv === null ? '  - ECV: N/A (Gate 1, scorecard only)' : `  - ECV: $${f.ecv.toLocaleString()}`,
@@ -138,11 +130,13 @@ function formatProjectContext(project: PrismProject): string {
     .filter(Boolean)
     .join('\n');
 
+  const latestCalc = latestEval?.calculations;
   const prismBlock =
-    latestEval !== null
+    latestEval && latestCalc
       ? [
-          `  - PRISM Total Score: ${latestEval.calculations.totalScore.toFixed(1)} / 100`,
-          `  - Ps (overall success probability): ${latestEval.calculations.ps.toFixed(1)}%`,
+          isPrismComplete(latestCalc)
+            ? `  - PRISM Total Score: ${latestCalc.totalScore.toFixed(1)} / 100\n  - Ps (overall success probability): ${latestCalc.ps.toFixed(1)}%`
+            : `  - PRISM: ${latestCalc.scoredCriteria} of 7 criteria scored, so no total score or Ps yet`,
           `  - Evaluation name: "${latestEval.name}"`,
           `  - Scored: ${latestEval.updatedAt.slice(0, 10)}`,
         ].join('\n')
@@ -236,8 +230,12 @@ function formatExistingEvaluation(evaluation: PrismEvaluationModel): string {
   const lines: string[] = [
     `EXISTING EVALUATION FOR COMPARISON: "${evaluation.name}"`,
     '='.repeat(60),
-    `Total Score: ${evaluation.calculations.totalScore.toFixed(1)} / 100`,
-    `Ps: ${evaluation.calculations.ps.toFixed(1)}% (${PS_DISCLAIMER})`,
+    ...(isPrismComplete(evaluation.calculations)
+      ? [
+          `Total Score: ${evaluation.calculations.totalScore.toFixed(1)} / 100`,
+          `Ps: ${evaluation.calculations.ps.toFixed(1)}% (${PS_DISCLAIMER})`,
+        ]
+      : [`${evaluation.calculations.scoredCriteria} of 7 criteria scored, so no total score or Ps yet`]),
     '',
     'Per-Criterion Scores (0–10):',
   ];
@@ -438,9 +436,9 @@ After your narrative response above, please also return your evaluation as JSON 
 export function generatePortfolioAnalysisPrompt(projects: PrismProject[]): string {
   const projectRows = projects
     .map((p) => {
-      const latestEval = getLatestEvaluation(p);
-      const prismScore = latestEval ? latestEval.calculations.totalScore.toFixed(1) : 'N/A';
-      const ps = latestEval ? `${latestEval.calculations.ps.toFixed(1)}%` : 'N/A';
+      const calc = currentEvaluation(p)?.calculations;
+      const prismScore = !calc ? 'N/A' : calc.totalScore === null ? `${calc.scoredCriteria} of 7 scored` : calc.totalScore.toFixed(1);
+      const ps = calc?.ps == null ? 'N/A' : `${calc.ps.toFixed(1)}%`;
       const ecv = p.financials.ecv === null ? 'N/A' : `$${p.financials.ecv.toLocaleString()}`;
       const pi =
         p.financials.productivityIndex !== undefined
@@ -566,16 +564,17 @@ export function generateGateReviewPrompt(project: PrismProject, gateNumber: numb
   const keyQuestions = GATE_KEY_QUESTIONS[gateNumber] ?? GATE_KEY_QUESTIONS[3]!;
   const projectCtx = formatProjectContext(project);
 
-  const latestEval = getLatestEvaluation(project);
+  const latestEval = currentEvaluation(project);
+  const latestCalc = latestEval?.calculations;
 
-  const prismScoreSection = latestEval
+  const prismScoreSection = latestEval && latestCalc
     ? `
 PRISM EVALUATION ON FILE
 ========================
 Evaluation: "${latestEval.name}"
-Total PRISM Score: ${latestEval.calculations.totalScore.toFixed(1)} / 100
-Ps: ${latestEval.calculations.ps.toFixed(1)}%
-${PS_DISCLAIMER}
+${isPrismComplete(latestCalc) ? `Total PRISM Score: ${latestCalc.totalScore.toFixed(1)} / 100
+Ps: ${latestCalc.ps.toFixed(1)}%
+${PS_DISCLAIMER}` : `${latestCalc.scoredCriteria} of 7 criteria scored, so no total score or Ps yet`}
 
 Per-Criterion Scores:
 ${PRISM_CRITERIA.map((c) => {

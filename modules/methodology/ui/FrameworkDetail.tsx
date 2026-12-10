@@ -9,6 +9,7 @@ import { Separator } from '@/shared/ui/separator';
 import type { MethodologyFramework } from '@/modules/methodology/model/methodology-frameworks';
 import { MathDisplay } from '@/shared/components/MathDisplay';
 import { CalculatorSection } from './calculators/CalculatorSection';
+import { NO_VALUE } from '@/shared/lib/format-utils';
 
 const CATEGORY_BADGE_CLASS: Record<string, string> = {
   cooper: 'border-navy-800/30 text-navy-800 dark:border-slate-400 dark:text-slate-300',
@@ -112,7 +113,7 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
                       </td>
                       <td className="py-2 pr-4 text-muted-foreground">{v.description}</td>
                       <td className="py-2 text-right text-xs text-muted-foreground">
-                        {v.unit ?? '—'}
+                        {v.unit ?? NO_VALUE}
                       </td>
                     </tr>
                   ))}

@@ -108,7 +108,7 @@ ISO 56000 is a vocabulary/fundamentals standard (not a metrics standard per se �
 
 ### 3. Time Buckets for R&D — What They Are and Should PrismOS Support Them?
 
-**Source**: Edgewater Capital Partners (ECP 2024) — best practices for industrial R&D in high-performance materials businesses (directly relevant to specialty materials R&D like NeoGraf).
+**Source**: Edgewater Capital Partners (ECP 2024) — best practices for industrial R&D in high-performance materials businesses (directly relevant to specialty materials R&D).
 
 **What time buckets are**: A structured allocation of researcher/team time across defined activity categories, tracked at 15–30 minute granularity. ECP's recommended bucket structure and target percentages for a materials R&D scientist:
 

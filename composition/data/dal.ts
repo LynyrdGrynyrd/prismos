@@ -9,6 +9,7 @@ import type { Portfolio } from '@/modules/portfolio/model/prism-portfolio';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 import type { Scenario } from '@/modules/scenarios/model/scenario';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
+import type { ReplaceAllSnapshot } from './replace-all-snapshot';
 
 export interface DataAccessLayer {
   projects: {
@@ -57,4 +58,6 @@ export interface DataAccessLayer {
     get(key: string): Promise<unknown>;
     set(key: string, value: unknown): Promise<void>;
   };
+  /** Replace every shared entity, all or nothing. Call it through composition/data/replace-all.ts. */
+  replaceAll(snapshot: ReplaceAllSnapshot): Promise<void>;
 }

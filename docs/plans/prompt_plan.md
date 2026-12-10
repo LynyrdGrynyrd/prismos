@@ -18,7 +18,7 @@ We are building PrismOS, an open-source innovation portfolio management platform
 
 CONTEXT: Read the full spec at `docs/plans/spec.md`. Read the work journal at `docs/plans/work_journal.md`.
 
-TASK: Fork the `pic-innovationos` project (at C:\Users\jswanson\Projects\pic-innovationos) into a new repository called `prismos` (at C:\Users\jswanson\dyad-apps\prismos).
+TASK: Fork the `pic-innovationos` project (at ~\Projects\pic-innovationos) into a new repository called `prismos` (at ~\dyad-apps\prismos).
 
 Steps:
 1. Copy the pic-innovationos project to the new location
@@ -449,7 +449,7 @@ FINAL STEP: Update `docs/plans/work_journal.md` with repo changes, SQL schema de
 ### Prompt 4.2 — AI Prompt Generation
 
 ```
-CONTEXT: Read `docs/plans/spec.md` section on AI integration (prompt-only). Read `docs/plans/work_journal.md`. Read the existing AI prompt generation in the original AI-PRISM app at `C:\Users\jswanson\dyad-apps\AI-PRISM\src\` (look for prompt-related components).
+CONTEXT: Read `docs/plans/spec.md` section on AI integration (prompt-only). Read `docs/plans/work_journal.md`. Read the existing AI prompt generation in the original AI-PRISM app at `~\dyad-apps\AI-PRISM\src\` (look for prompt-related components).
 
 TASK: Implement the structured AI prompt generation system.
 
@@ -561,7 +561,7 @@ FINAL STEP: Update `docs/plans/work_journal.md` with components built, any desig
 ### Prompt 5.3 — PRISM Scoring View
 
 ```
-CONTEXT: Read `docs/plans/spec.md` sections 5.1 (PRISM) and 6 (UI/UX). Read `docs/plans/work_journal.md`. Reference the original AI-PRISM app at `C:\Users\jswanson\dyad-apps\AI-PRISM\src\` for radar chart pattern (but NOT sliders — use discrete 1-10 button groups per spec).
+CONTEXT: Read `docs/plans/spec.md` sections 5.1 (PRISM) and 6 (UI/UX). Read `docs/plans/work_journal.md`. Reference the original AI-PRISM app at `~\dyad-apps\AI-PRISM\src\` for radar chart pattern (but NOT sliders — use discrete 1-10 button groups per spec).
 
 TASK: Build the PRISM scoring interface at `/app/projects/[id]` (scoring tab).
 
@@ -812,7 +812,7 @@ FINAL STEP: Update `docs/plans/work_journal.md` with deployment URL, final statu
 Original prompt (retained for reference):
 
 ```
-CONTEXT: Read `docs/plans/spec.md` Appendix C (Math Verification Checklist). Read `docs/plans/work_journal.md`. Read Cooper's PRISM paper at `C:\Users\jswanson\Desktop\Keep\Ebooks\BobCooper\08-AI-in-NPD\Cooper-2024-AIPRISM.pdf`.
+CONTEXT: Read `docs/plans/spec.md` Appendix C (Math Verification Checklist). Read `docs/plans/work_journal.md`. Read Cooper's PRISM paper at `~\Desktop\Keep\Ebooks\BobCooper\08-AI-in-NPD\Cooper-2024-AIPRISM.pdf`.
 
 TASK: Verify the Ps linear regression coefficients against Cooper's published data.
 

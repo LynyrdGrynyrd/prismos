@@ -1,17 +1,21 @@
 'use client';
 
-import { useState } from 'react';
-import { Compass, Database, PlusCircle, X } from 'lucide-react';
+import { createContext, useState, type ReactNode } from 'react';
+import { Compass, PlusCircle, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { useGuidedTour } from './GuidedTour';
 
+/** Closes the welcome card. Composition's Explore Demo Data button calls it. */
+export const WelcomeDismissContext = createContext<() => void>(() => {});
+
 /**
  * First-visit empty-state quick actions shown on the dashboard when tourCompleted=false.
- * Offers three paths: Take a Tour, Explore Demo Data, Create Your First Project.
+ * Offers three paths: Take a Tour, Explore Demo Data (a composition slot, since loading
+ * data is composition's job), Create Your First Project.
  */
-export function EmptyStateActions() {
+export function EmptyStateActions({ exploreDemo }: { exploreDemo?: ReactNode }) {
   const { startTour } = useGuidedTour();
   const router = useRouter();
   const [dismissed, setDismissed] = useState(() =>
@@ -48,18 +52,7 @@ export function EmptyStateActions() {
             <span className="font-medium">Take a Tour</span>
           </Button>
 
-          <Button
-            variant="outline"
-            className="h-auto flex-col gap-2 py-4"
-            onClick={() => {
-              // Demo data is loaded by default on first visit — just scroll down
-              handleDismiss();
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-          >
-            <Database className="h-5 w-5 text-navy-800 dark:text-slate-300" />
-            <span className="font-medium">Explore Demo Data</span>
-          </Button>
+          <WelcomeDismissContext.Provider value={handleDismiss}>{exploreDemo}</WelcomeDismissContext.Provider>
 
           <Button
             variant="outline"

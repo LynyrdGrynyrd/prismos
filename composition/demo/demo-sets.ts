@@ -1,6 +1,7 @@
 /**
  * The sample data sets. The first one seeds a new browser; Settings > Data
- * Management loads any of them.
+ * Management loads any of them. Load this module on demand: demo-set-index.ts
+ * names the sets without their records.
  */
 
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
@@ -33,8 +34,3 @@ export const DEMO_SETS: readonly [DemoSet, ...DemoSet[]] = [
     portfolio: DEMO_PORTFOLIO,
   },
 ];
-
-/** The sample set this portfolio came from, if any (the sample-data banner names it). */
-export function findDemoSet(portfolioId: string): DemoSet | undefined {
-  return DEMO_SETS.find((set) => set.portfolio.id === portfolioId);
-}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useCallback } from 'react';
+import { useRef, useCallback, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { Download, Upload, FileSpreadsheet, Database, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -8,45 +8,41 @@ import { useStore } from '@/composition/store';
 import { exportToJson, importFromJson } from '@/composition/data/import-export';
 import { exportProjectsToCsv } from '@/modules/projects/model/project-csv';
 import { importProjectsFromCsv } from '@/composition/data/csv-import';
+import { readImportFile } from '@/composition/data/read-import-file';
+import { downloadCsv } from '@/shared/lib/download-csv';
 import { DEMO_SETS, type DemoSet } from '@/composition/demo/demo-sets';
-import { replaceSharedData } from '@/composition/data/shared-data-client';
+import { ReplaceAllDialog, type ReplaceAllRequest } from '@/composition/data/ui/ReplaceAllDialog';
 import { makeEmptyPortfolio } from '@/modules/portfolio/model/prism-portfolio';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/shared/ui/alert-dialog';
-
-/** Re-read everything replaceSharedData() rewrote. */
-function reloadSharedData(): void {
-  const state = useStore.getState();
-  void Promise.all([
-    state.loadPrismData(),
-    state.loadPortfolioSettings(),
-    state.loadGateReviews(),
-    state.loadScenarios(),
-    state.loadPostLaunchReviews(),
-  ]);
-}
 
 export function DataManagementTab() {
   const prismProjects = useStore((s) => s.prismProjects);
-  const prismIdeas = useStore((s) => s.prismIdeas);
   const prismPortfolio = useStore((s) => s.prismPortfolio);
   const portfolioSettings = useStore((s) => s.portfolioSettings);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const csvFileInputRef = useRef<HTMLInputElement>(null);
+  const [request, setRequest] = useState<ReplaceAllRequest | null>(null);
 
-  const handleExportJson = useCallback(() => {
-    const json = exportToJson(prismProjects, prismIdeas, prismPortfolio);
+  const handleExportJson = useCallback(async () => {
+    // These load only on the pages that show them. Reloading one that is already loaded could
+    // overwrite an edit still being saved, so only the unloaded ones load.
+    const loading = useStore.getState();
+    await Promise.all([
+      loading.isGateReviewsHydrated || loading.loadGateReviews(),
+      loading.isPostLaunchReviewsHydrated || loading.loadPostLaunchReviews(),
+      loading.isScenariosHydrated || loading.loadScenarios(),
+    ]);
+    const state = useStore.getState();
+    const json = exportToJson({
+      projects: state.prismProjects,
+      ideas: state.prismIdeas,
+      portfolio: state.prismPortfolio,
+      gateReviews: state.gateReviews,
+      postLaunchReviews: state.postLaunchReviews,
+      scenarios: state.scenarios,
+      analytics: { portfolioRevenue: state.portfolioRevenue, gridlockThreshold: state.gridlockThreshold },
+    });
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -55,17 +51,10 @@ export function DataManagementTab() {
     a.click();
     URL.revokeObjectURL(url);
     toast.success('Portfolio exported as JSON');
-  }, [prismProjects, prismIdeas, prismPortfolio]);
+  }, []);
 
   const handleExportCsv = useCallback(() => {
-    const csv = exportProjectsToCsv(prismProjects);
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `prismos-projects-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadCsv(`prismos-projects-${new Date().toISOString().slice(0, 10)}.csv`, exportProjectsToCsv(prismProjects));
     toast.success('Projects exported as CSV');
   }, [prismProjects]);
 
@@ -74,35 +63,34 @@ export function DataManagementTab() {
       const file = event.target.files?.[0];
       if (!file) return;
 
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        const text = e.target?.result;
-        if (typeof text !== 'string') {
-          toast.error('Failed to read file');
+      void readImportFile(file).then((read) => {
+        if ('error' in read) {
+          toast.error(read.error);
           return;
         }
 
-        const result = importFromJson(text);
+        const result = importFromJson(read.text);
         if (!result) {
           toast.error('Invalid PrismOS export file. Check the format and try again.');
           return;
         }
 
-        try {
-          await replaceSharedData({
+        setRequest({
+          title: `Replace all data with ${file.name}?`,
+          confirmLabel: 'Replace all data',
+          snapshot: {
             projects: result.projects,
             ideas: result.ideas,
             portfolio: result.portfolio ?? makeEmptyPortfolio(portfolioSettings),
-          });
-        } catch (error) {
-          console.error('JSON import failed', error);
-          toast.error('Import failed.');
-          return;
-        }
-        reloadSharedData();
-        toast.success(`Imported ${result.projects.length} projects and ${result.ideas.length} ideas`);
-      };
-      reader.readAsText(file);
+            gateReviews: result.gateReviews,
+            postLaunchReviews: result.postLaunchReviews,
+            scenarios: result.scenarios,
+          },
+          ...(result.analytics && { analytics: result.analytics }),
+          done: 'Imported',
+          failed: 'Import failed.',
+        });
+      });
 
       if (fileInputRef.current) fileInputRef.current.value = '';
     },
@@ -114,72 +102,75 @@ export function DataManagementTab() {
       const file = event.target.files?.[0];
       if (!file) return;
 
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        const text = e.target?.result;
-        if (typeof text !== 'string') {
-          toast.error('Failed to read file');
+      void readImportFile(file).then((read) => {
+        if ('error' in read) {
+          toast.error(read.error);
           return;
         }
 
         const portfolioId = prismPortfolio?.id ?? 'imported-portfolio';
-        const projects = importProjectsFromCsv(text, portfolioId);
-        if (projects.length === 0) {
-          toast.error('No valid projects found in CSV. Check that the "name" column is filled.');
+        const result = importProjectsFromCsv(read.text, portfolioId);
+        if ('error' in result) {
+          toast.error(result.error);
           return;
         }
 
-        try {
-          await replaceSharedData({
-            projects,
+        setRequest({
+          title: `Replace all data with ${file.name}?`,
+          confirmLabel: 'Replace all data',
+          snapshot: {
+            projects: result.projects,
             ideas: [],
             portfolio: makeEmptyPortfolio(portfolioSettings),
-          });
-        } catch (error) {
-          console.error('CSV import failed', error);
-          toast.error('Import failed.');
-          return;
-        }
-        reloadSharedData();
-        toast.success(`Imported ${projects.length} project${projects.length === 1 ? '' : 's'} from CSV`);
-      };
-      reader.readAsText(file);
+            gateReviews: [],
+            postLaunchReviews: [],
+            scenarios: [],
+          },
+          done: 'Imported from CSV',
+          failed: 'Import failed.',
+        });
+      });
 
       if (csvFileInputRef.current) csvFileInputRef.current.value = '';
     },
     [portfolioSettings, prismPortfolio],
   );
 
-  const handleLoadDemo = useCallback(async (demo: DemoSet) => {
-    try {
-      await replaceSharedData({
+  const handleLoadDemo = useCallback((demo: DemoSet) => {
+    setRequest({
+      title: `Replace all data with ${demo.label}?`,
+      confirmLabel: 'Replace all data',
+      snapshot: {
         projects: demo.projects,
         ideas: demo.ideas,
         portfolio: demo.portfolio,
-      });
-    } catch (error) {
-      console.error('Demo load failed', error);
-      toast.error('Failed to load demo data.');
-      return;
-    }
-    reloadSharedData();
-    toast.success(`${demo.label} loaded`);
+        gateReviews: [],
+        postLaunchReviews: [],
+        scenarios: [],
+      },
+      done: `${demo.label} loaded`,
+      failed: 'Failed to load demo data.',
+    });
   }, []);
 
-  const handleClearAll = useCallback(async () => {
-    try {
-      await replaceSharedData({
+  const handleClearAll = useCallback(() => {
+    // OKRs are portfolio content, so they go; buckets and gate templates are configuration and stay.
+    const { okrs: _okrs, ...settings } = portfolioSettings;
+    setRequest({
+      title: 'Clear all portfolio data?',
+      confirmLabel: 'Yes, clear everything',
+      snapshot: {
         projects: [],
         ideas: [],
-        portfolio: makeEmptyPortfolio(portfolioSettings),
-      });
-    } catch (error) {
-      console.error('Clear-all failed', error);
-      toast.error('Failed to clear portfolio data.');
-      return;
-    }
-    reloadSharedData();
-    toast.success('All portfolio data cleared');
+        portfolio: makeEmptyPortfolio(settings),
+        gateReviews: [],
+        postLaunchReviews: [],
+        scenarios: [],
+      },
+      options: { forgetBrowserData: true },
+      done: 'All portfolio data cleared',
+      failed: 'Failed to clear portfolio data.',
+    });
   }, [portfolioSettings]);
 
   return (
@@ -189,7 +180,7 @@ export function DataManagementTab() {
           <CardTitle>Export</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-3">
-          <Button variant="outline" onClick={handleExportJson} data-testid="export-json-btn">
+          <Button variant="outline" onClick={() => void handleExportJson()} data-testid="export-json-btn">
             <Download className="mr-2 h-4 w-4" />
             Export JSON
           </Button>
@@ -281,31 +272,14 @@ export function DataManagementTab() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="destructive" data-testid="clear-all-btn">
-                <Trash2 className="mr-2 h-4 w-4" />
-                Clear All Data
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Clear all data?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This will permanently delete all projects, ideas, and portfolio data from
-                  this browser. This action cannot be undone.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handleClearAll}>
-                  Yes, clear everything
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          <Button variant="destructive" onClick={handleClearAll} data-testid="clear-all-btn">
+            <Trash2 className="mr-2 h-4 w-4" />
+            Clear All Data
+          </Button>
         </CardContent>
       </Card>
+
+      <ReplaceAllDialog request={request} onClose={() => setRequest(null)} />
     </div>
   );
 }

@@ -27,7 +27,7 @@
  * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
  */
 
-import { z } from 'zod';
+import { z } from '@/shared/lib/zod';
 
 // ---------------------------------------------------------------------------
 // ECV Formula Variant Enum
