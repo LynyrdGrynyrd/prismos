@@ -146,17 +146,30 @@ test.describe('Persistence', () => {
     expect(await storedProject(page, 'proj-novabind')).toMatchObject({ stage: 'business-case', gateNumber: 2 });
   });
 
-  test('changing the stage moves the gate to that stage', async ({ page }) => {
+  test('the stage crosses a gate only through a Go, which moves the gate with it', async ({ page }) => {
     await loadCooperCaseStudies(page);
     await page.goto('/pipeline/proj-novabind');
     await page.getByRole('button', { name: 'Edit project' }).click();
     await page.getByRole('combobox').filter({ hasText: 'Business Case' }).click();
-    await page.getByRole('option', { name: 'Testing' }).click();
-    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('option')).toHaveText(['Business Case']);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Cancel' }).click();
+
+    await page.getByRole('button', { name: 'New Review' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Gate 3 Review' });
+    await dialog.getByRole('radio', { name: 'Go', exact: true }).click();
+    await dialog.getByLabel('Next gate date').fill('2027-03-01');
+    await dialog.getByLabel(/Rationale/).fill('Business case approved.');
+    await dialog.getByRole('button', { name: 'Record Review' }).click();
+    await expect(page.getByText('Gate 3: Go. Now in Development.')).toBeVisible();
 
     await page.reload();
     await expect(page.getByRole('button', { name: 'Edit project' })).toBeVisible();
-    expect(await storedProject(page, 'proj-novabind')).toMatchObject({ stage: 'testing', gateNumber: 4 });
+    expect(await storedProject(page, 'proj-novabind')).toMatchObject({
+      stage: 'development',
+      gateNumber: 3,
+      nextGateDate: '2027-03-01',
+    });
   });
 
   test('demo ECVs come from the formulas, and Gate 1 shows none', async ({ page }) => {
