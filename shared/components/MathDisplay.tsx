@@ -11,9 +11,13 @@ export function MathDisplay({ latex }: { latex: string }) {
       return latex;
     }
   }, [latex]);
+  // A long formula scrolls in its own region instead of widening the page; focusable so the keyboard can scroll it.
   return (
     <div
-      className="text-center py-3"
+      role="region"
+      aria-label="Formula"
+      tabIndex={0}
+      className="overflow-x-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring py-3 text-center"
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );

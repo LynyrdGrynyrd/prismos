@@ -222,7 +222,7 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
   return (
     <Card className="bg-[#fafaf8] dark:bg-slate-900/50 border shadow-sm">
       <CardHeader className="pb-2">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <FileText className="h-4 w-4 text-muted-foreground" />
             <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
