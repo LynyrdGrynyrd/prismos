@@ -783,6 +783,28 @@ describe('calculateAllPrism: no total or Ps until 7 of 7 criteria are scored', (
     expect(result.ps).toBeCloseTo(68, 1);
   });
 
+  it('an AI rater never moves the total, Ps or criterion scores (P-03)', () => {
+    const result = calculateAllPrism(
+      { raters: [makeRater('r1'), aiRater], raterScores: [makeUniformRaterScores('r1', 8), makeUniformRaterScores('ai', 4)] },
+      DEFAULT_PS_MODEL,
+    );
+    expect(result.totalScore).toBeCloseTo(80.0, 1);
+    expect(result.ps).toBeCloseTo(75.1, 1);
+    expect(result.mainScores['PA']).toBe(8);
+  });
+
+  it('group stats leave AI raters out (P-03)', () => {
+    const result = calculateAllPrism(
+      {
+        raters: [makeRater('r1'), makeRater('r2'), aiRater],
+        raterScores: [makeUniformRaterScores('r1', 8), makeUniformRaterScores('r2', 8), makeUniformRaterScores('ai', 1)],
+      },
+      DEFAULT_PS_MODEL,
+    );
+    expect(Object.values(result.groupStats?.standardDeviations ?? {})).toEqual(PRISM_CRITERIA.map(() => 0));
+    expect(result.groupStats?.debateZones).toEqual([]);
+  });
+
   it('group stats need two human raters and cover scored criteria only', () => {
     const humanAndAi = calculateAllPrism(
       { raters: [makeRater('r1'), aiRater], raterScores: [makeUniformRaterScores('r1', 8), makeUniformRaterScores('ai', 2)] },
