@@ -198,4 +198,61 @@ describe('GateReviewHistory', () => {
     expect(screen.getByText(/Rev C passed glow-wire/)).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
+
+  describe('Undo decision', () => {
+    const before = { stage: 'development', gateNumber: 3, status: 'active' } as const;
+    const after = { stage: 'testing', gateNumber: 4, status: 'active' } as const;
+
+    function renderUndo(reviews: GateReviewRecord[], disabled = false) {
+      const deleteGateReview = vi.fn(() => true);
+      setReviews(reviews);
+      useStore.setState({ deleteGateReview });
+      const view = render(<GateReviewHistory projectId="p1" disabled={disabled} />);
+      return { deleteGateReview, ...view };
+    }
+
+    it('offers Undo on the latest decision only, and only when it recorded where the project stood', () => {
+      renderUndo([
+        review({ id: 'older', gateNumber: 3, before, after, createdAt: '2026-04-01T00:00:00.000Z' }),
+        review({ id: 'latest', gateNumber: 4, before: after, after, createdAt: '2026-05-01T00:00:00.000Z' }),
+      ]);
+      expect(screen.getAllByRole('button', { name: 'Undo decision' })).toHaveLength(1);
+      const latest = screen.getAllByRole('listitem').find((item) => item.textContent?.includes('Gate 4'))!;
+      expect(within(latest).getByRole('button', { name: 'Undo decision' })).toBeInTheDocument();
+    });
+
+    it('offers no Undo for a decision recorded before PrismOS kept the project state', () => {
+      renderUndo([review({ id: 'legacy' })]);
+      expect(screen.queryByRole('button', { name: 'Undo decision' })).not.toBeInTheDocument();
+    });
+
+    it('asks first, says where the project goes back to, and undoes only on confirm', async () => {
+      const { deleteGateReview, baseElement } = renderUndo([review({ id: 'go-3', before, after })]);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Undo decision' }));
+      const dialog = screen.getByRole('alertdialog', { name: 'Undo the Gate 3 Go?' });
+      expect(dialog).toHaveTextContent('Deletes this review and returns the project to Development at Gate 3.');
+      expect(await axe(baseElement)).toHaveNoViolations();
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+      expect(deleteGateReview).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Undo decision' }));
+      fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Undo decision' }));
+      expect(deleteGateReview).toHaveBeenCalledExactlyOnceWith('go-3');
+    });
+
+    it('says the status goes back when the decision changed it', () => {
+      renderUndo([review({ id: 'kill-3', decision: 'kill', before, after: { ...before, status: 'killed' } })]);
+      fireEvent.click(screen.getByRole('button', { name: 'Undo decision' }));
+      expect(screen.getByRole('alertdialog', { name: 'Undo the Gate 3 Kill?' })).toHaveTextContent(
+        'returns the project to Development at Gate 3. Its status goes back to Active.',
+      );
+    });
+
+    it('is disabled while the project form is being edited', () => {
+      renderUndo([review({ before, after })], true);
+      expect(screen.getByRole('button', { name: 'Undo decision' })).toBeDisabled();
+    });
+  });
 });

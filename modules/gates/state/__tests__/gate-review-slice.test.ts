@@ -106,8 +106,8 @@ describe('gate-review-slice', () => {
       const review = useStore.getState().recordGateDecision(makeReviewInput({ nextGateDate: '2027-03-01' }))!;
 
       expect(project()).toMatchObject({ stage: 'testing', gateNumber: 4, status: 'active' });
-      expect(review.before).toEqual({ stage: 'development', gateNumber: 3, status: 'active' });
-      expect(review.after).toEqual({ stage: 'testing', gateNumber: 4, status: 'active' });
+      expect(review.before).toEqual({ stage: 'development', gateNumber: 3, status: 'active', nextGateDate: null });
+      expect(review.after).toEqual({ stage: 'testing', gateNumber: 4, status: 'active', nextGateDate: '2027-03-01' });
       expect(review.nextGateDate).toBe('2027-03-01');
       const atGate4 = calculateAllFinancials(PROJECT.financials, 4);
       expect(review.snapshot).toMatchObject({ gateNumber: 4, ecv: atGate4.ecv, resourcesRemaining: atGate4.resourcesRemaining });
@@ -203,6 +203,24 @@ describe('gate-review-slice', () => {
 
       expect(project()).toMatchObject({ stage: 'business-case', gateNumber: 3 });
       expect(project().financials.ecv).toBe(calculateAllFinancials(PROJECT.financials, 3).ecv);
+    });
+
+    it('puts back the next gate date the project had before a Go set a new one', () => {
+      useStore.setState({ prismProjects: [{ ...PROJECT, nextGateDate: '2026-12-01' }] });
+      const go = useStore.getState().recordGateDecision(makeReviewInput({ nextGateDate: '2027-03-01' }))!;
+      expect(project().nextGateDate).toBe('2027-03-01');
+
+      useStore.getState().deleteGateReview(go.id);
+
+      expect(project()).toMatchObject({ stage: 'development', gateNumber: 3, nextGateDate: '2026-12-01' });
+    });
+
+    it('clears a next gate date the project did not have before the Go', () => {
+      const go = useStore.getState().recordGateDecision(makeReviewInput({ nextGateDate: '2027-03-01' }))!;
+
+      useStore.getState().deleteGateReview(go.id);
+
+      expect('nextGateDate' in project()).toBe(false);
     });
 
     it('refuses any review but the latest', () => {

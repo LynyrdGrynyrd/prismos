@@ -51,4 +51,28 @@ test.describe('Gate decisions', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'New Review' })).toBeEnabled();
   });
+
+  test('undoing a Go returns HFFR to testing at Gate 4, after a reload', async ({ page }) => {
+    await page.goto('/pipeline/proj-hffr-pa6');
+    await page.getByRole('button', { name: 'New Review' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Gate 5 Review' });
+    await dialog.getByRole('radio', { name: 'Go' }).click();
+    await dialog.getByLabel(/Rationale/).fill('Recorded against the wrong project.');
+    await dialog.getByRole('button', { name: 'Record Review' }).click();
+    await expect(page.getByText('Gate 5: Go. Now in Launch.')).toBeVisible();
+
+    const main = page.getByRole('main');
+    await main.getByRole('button', { name: 'Undo decision' }).click();
+    const confirm = page.getByRole('alertdialog', { name: 'Undo the Gate 5 Go?' });
+    await expect(confirm).toContainText('returns the project to Testing at Gate 4.');
+    await confirm.getByRole('button', { name: 'Undo decision' }).click();
+    await expect(page.getByText('Gate 5 Go undone.')).toBeVisible();
+
+    await page.reload();
+    await expect(main.getByText('Testing', { exact: true }).first()).toBeVisible();
+    await expect(main.getByText(/Recorded against the wrong project/)).toHaveCount(0);
+    // The seeded Gate 4 review is now the latest, and it kept no state to return to.
+    await expect(main.getByRole('button', { name: 'Undo decision' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'New Review' })).toBeEnabled();
+  });
 });

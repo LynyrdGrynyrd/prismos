@@ -81,7 +81,7 @@ export function GateReviewsSection({
           </Dialog>
         )}
       </div>
-      <GateReviewHistory projectId={projectId} />
+      <GateReviewHistory projectId={projectId} disabled={disabled} />
     </div>
   );
 }

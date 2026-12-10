@@ -22,7 +22,12 @@ export type GateDecisionInput = Omit<
   returnStage?: StageGateStage;
 };
 
-const stateOf = ({ stage, gateNumber, status }: PrismProject): GateProjectState => ({ stage, gateNumber, status });
+const stateOf = ({ stage, gateNumber, status, nextGateDate }: PrismProject): GateProjectState => ({
+  stage,
+  gateNumber,
+  status,
+  nextGateDate: nextGateDate ?? null,
+});
 
 let gateReviewLoadPromise: Promise<void> | null = null;
 
@@ -154,7 +159,11 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
             state,
             review.projectId,
             (p) => {
-              Object.assign(p, before);
+              const { nextGateDate, ...where } = before;
+              Object.assign(p, where);
+              // Reviews recorded before Undo did not keep the date: leave it.
+              if (nextGateDate === null) delete p.nextGateDate;
+              else if (nextGateDate !== undefined) p.nextGateDate = nextGateDate;
             },
             { viaGateDecision: true },
           );
