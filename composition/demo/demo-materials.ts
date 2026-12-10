@@ -81,6 +81,13 @@ const pcrColor: PrismProject = {
   name: 'PCR-Ready Color Concentrate',
   description:
     'Color concentrate that holds shade and opacity in bottles made with up to 50% post-consumer recycled HDPE, where the gray, variable base resin shifts color from lot to lot.',
+  canvas: {
+    productDescription: 'Color concentrate let down at 2-4% in HDPE blow molding, with a pigment and dispersant package tuned for 30-50% PCR base resin.',
+    targetMarket: 'Bottle makers for household chemicals and personal care moving to 30-50% recycled HDPE.',
+    valueProposition: 'Holds shade to ΔE under 1.0 across PCR lots, so bottle makers stop rejecting lots as recycled content rises.',
+    technicalApproach: 'Rev B pigment package with a higher-opacity white and a dispersant that wets the gray PCR base; shade checked against a panel of PCR lots.',
+    competitiveLandscape: 'Standard concentrates drift once PCR passes 30%; adding more pigment raises cost and still misses shade.',
+  },
   stage: 'launch',
   gateNumber: 5,
   innovationType: 'incremental',
@@ -167,6 +174,13 @@ const hffrNylon: PrismProject = {
   name: 'Halogen-Free Flame-Retardant PA6',
   description:
     'Flame-retardant nylon 6 compound without halogens, rated V-0 at 0.8 mm, for EV battery-module frames and high-voltage connectors.',
+  canvas: {
+    productDescription: 'Halogen-free flame-retardant PA6 compound, UL 94 V-0 at 0.8 mm and glow-wire 850 °C, for battery-module frames and high-voltage connectors.',
+    targetMarket: 'EV battery-pack and high-voltage connector makers whose sourcing rules now require halogen-free materials.',
+    valueProposition: 'V-0 at thin walls without halogens, keeping the tracking index connectors need and the strength of the current PA6 grade.',
+    technicalApproach: 'Phosphinate and synergist package in PA6 on the twin-screw line; Rev C passed glow-wire at 850 °C.',
+    competitiveLandscape: 'Brominated PA6 grades meet the flame spec but fail the new sourcing rules; halogen-free PA66 grades cost more and need redesigned parts.',
+  },
   stage: 'testing',
   gateNumber: 4,
   innovationType: 'adjacent',
@@ -254,6 +268,12 @@ const antimicrobial: PrismProject = {
   name: 'Antimicrobial Masterbatch for Device Housings',
   description:
     'Antimicrobial masterbatch for polycarbonate and ABS housings of reusable medical devices, built to survive daily hospital disinfectant wipes.',
+  canvas: {
+    targetMarket: 'Makers of reusable medical devices with PC and ABS housings wiped with disinfectant every day.',
+    valueProposition: 'Housings keep their antimicrobial effect and resist cracking and yellowing under daily quaternary-ammonium wipes, with biocompatibility data ready.',
+    technicalApproach: 'Silver-ion additive in a chemical-resistant carrier; wipe-and-stress tests on molded housings over 1,000 cycles.',
+    competitiveLandscape: 'Antimicrobial masterbatches exist, but none pairs the additive with disinfectant resistance, so device makers switch resins to stop cracking.',
+  },
   stage: 'development',
   gateNumber: 3,
   innovationType: 'adjacent',
@@ -328,6 +348,12 @@ const bioTpe: PrismProject = {
   name: 'Bio-Based Soft-Touch TPE',
   description:
     'Thermoplastic elastomer with 40% bio-based carbon for overmolded grips on razors, toothbrushes and power tools, matching the feel of the current grade.',
+  canvas: {
+    targetMarket: 'Brand owners of razors, toothbrushes and power tools with 2030 bio-based targets.',
+    valueProposition: '40% bio-based carbon in overmolded grips with the same feel and bond to PP as the current grade.',
+    technicalApproach: 'Styrenic TPE with bio-based oil and filler, tuned for hardness and PP adhesion; bond tested on customer tools.',
+    competitiveLandscape: 'Bio-based TPEs on the market trade feel or PP bonding for bio content, which has kept brand owners on fossil grades.',
+  },
   stage: 'business-case',
   gateNumber: 3,
   innovationType: 'adjacent',
@@ -396,6 +422,10 @@ const longGlassPp: PrismProject = {
   name: 'Long-Glass PP for Metal Replacement',
   description:
     'Long-glass-fiber polypropylene for seat frames and battery trays, cutting part weight about 40% against stamped steel.',
+  canvas: {
+    targetMarket: 'Tier 1 seating and battery-tray suppliers redesigning structures for EV platforms.',
+    valueProposition: 'About 40% lighter than stamped-steel seat frames and battery trays, with several steel parts molded as one.',
+  },
   stage: 'scoping',
   gateNumber: 2,
   innovationType: 'adjacent',
@@ -501,6 +531,12 @@ const chemRecycledPe: PrismProject = {
   name: 'Chemically Recycled PE Film Grade',
   description:
     'Film grade made from pyrolysis-oil feedstock under mass balance, aiming to match virgin LLDPE on gels, odor and dart impact for food-contact pouches.',
+  canvas: {
+    targetMarket: 'Brand owners and converters of food-contact flexible pouches that need recycled content by 2030.',
+    valueProposition: 'Certified recycled content for food-contact film that runs like virgin LLDPE on gels, odor and dart impact.',
+    technicalApproach: 'Pyrolysis-oil feedstock polymerized under mass balance; gels and odor checked on a blown-film line against virgin LLDPE.',
+    competitiveLandscape: 'Mechanically recycled PE cannot meet food contact; other certified grades are short on supply and priced well above virgin.',
+  },
   stage: 'development',
   gateNumber: 3,
   innovationType: 'transformational',
@@ -577,6 +613,10 @@ const strainPigment: PrismProject = {
   name: 'Strain-Indicating Pigment System',
   description:
     'Pigment that changes color when a molded part is overstressed, so inspectors can spot hidden damage on pipe fittings and safety equipment.',
+  canvas: {
+    targetMarket: 'Makers of pipe fittings and safety equipment that need to show hidden overload damage.',
+    valueProposition: 'Parts change color where they were overstressed, so inspectors find hidden damage without tools.',
+  },
   stage: 'scoping',
   gateNumber: 2,
   innovationType: 'radical',
@@ -625,6 +665,13 @@ const uvStabilizer: PrismProject = {
   name: 'UV Stabilizer Package for Outdoor Furniture',
   description:
     'Light-stabilizer masterbatch that holds color and gloss through five years outdoors on PP chairs and tables. Launched June 2025.',
+  canvas: {
+    productDescription: 'Light-stabilizer masterbatch for PP outdoor furniture, let down at 2%, holding color and gloss for five years outdoors.',
+    targetMarket: 'Makers of PP outdoor chairs and tables facing warranty claims for chalking and fading.',
+    valueProposition: 'Five years of color and gloss outdoors, cutting warranty claims for chalking and fading.',
+    technicalApproach: 'HALS and UV-absorber blend in a PP carrier, proven in accelerated weathering with 4 makers before launch.',
+    competitiveLandscape: 'General-purpose UV packages hold color for two or three seasons; makers had raised loadings to make up for it.',
+  },
   stage: 'post-launch',
   gateNumber: 5,
   innovationType: 'incremental',
@@ -693,6 +740,11 @@ const lowVocInterior: PrismProject = {
   name: 'Low-Emission Interior Compound',
   description:
     'PP compound for door panels and consoles with low odor and fogging. Killed at the business case after the lead automaker chose an in-house grade.',
+  canvas: {
+    targetMarket: 'Automaker interior teams specifying low-odor, low-fogging compounds for door panels and consoles.',
+    valueProposition: 'Meets interior odor and fogging limits without a separate degassing step after compounding.',
+    technicalApproach: 'PP compound with low-emission stabilizers and vacuum venting on the compounding line, tested to the lead automaker\'s odor and fogging specs.',
+  },
   stage: 'business-case',
   gateNumber: 3,
   innovationType: 'incremental',
@@ -815,8 +867,17 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
     gateNumber: 3,
     reviewDate: '2025-12-10',
     decision: 'go',
-    attendees: [],
-    deliverables: [],
+    attendees: [
+      { id: 'att-hffr-g3-th', name: 'Tomás Herrera', role: 'Project Leader', signedOff: true },
+      { id: 'att-hffr-g3-ab', name: 'Aisha Bello', role: 'Compounding Engineer', signedOff: true },
+      { id: 'att-hffr-g3-kw', name: 'Kenji Watanabe', role: 'Applications Engineer', signedOff: true },
+    ],
+    deliverables: [
+      { id: 'del-hffr-g3-0', label: 'Full business case', required: true, complete: true },
+      { id: 'del-hffr-g3-1', label: 'Project charter', required: true, complete: true },
+      { id: 'del-hffr-g3-2', label: 'Resource plan', required: true, complete: true },
+      { id: 'del-hffr-g3-3', label: 'Risk assessment', required: true, complete: true },
+    ],
     mustMeet: [
       { criterion: 'Lab prototype meets target spec', met: true },
       { criterion: 'Lead customer sampling agreed', met: true },
@@ -849,8 +910,16 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
         qualificationLink: { customerQualificationId: 'cq-hffr-1', stage: 'spec-approval' },
       },
     ],
-    attendees: [],
-    deliverables: [],
+    attendees: [
+      { id: 'att-hffr-g4-th', name: 'Tomás Herrera', role: 'Project Leader', signedOff: true },
+      { id: 'att-hffr-g4-ab', name: 'Aisha Bello', role: 'Compounding Engineer', signedOff: true },
+      { id: 'att-hffr-g4-kw', name: 'Kenji Watanabe', role: 'Applications Engineer', signedOff: true },
+    ],
+    deliverables: [
+      { id: 'del-hffr-g4-0', label: 'Validated prototype', required: true, complete: true },
+      { id: 'del-hffr-g4-1', label: 'Market launch plan', required: true, complete: true },
+      { id: 'del-hffr-g4-2', label: 'Updated financial projections', required: true, complete: true },
+    ],
     mustMeet: [
       { criterion: 'Customer lab trials passed', met: true },
       { criterion: 'Pilot batch in spec', met: true },
