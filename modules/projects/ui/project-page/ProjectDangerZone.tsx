@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { toast } from 'sonner';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
@@ -23,7 +22,7 @@ import type { PrismProject } from '@/modules/projects/model/prism-project';
 /** Delete the project, after typing its name. Shown in edit mode only. */
 export function ProjectDangerZone({ project }: { project: PrismProject }) {
   const router = useRouter();
-const deletePrismProject = useStore((state) => state.deletePrismProject);
+  const deleteProject = useStore((state) => state.deleteProject);
 const [deleteConfirmText, setDeleteConfirmText] = useState('');
 
   return (
@@ -61,14 +60,9 @@ const [deleteConfirmText, setDeleteConfirmText] = useState('');
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               disabled={deleteConfirmText.trim() !== project.name.trim()}
-              onClick={async () => {
-                try {
-                  deletePrismProject(project.id);
-                  toast.success('Project deleted');
-                  router.push('/pipeline');
-                } catch {
-                  toast.error('Failed to delete project');
-                }
+              onClick={() => {
+                deleteProject(project.id);
+                router.push('/pipeline');
               }}
             >
               Delete Project

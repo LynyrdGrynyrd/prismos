@@ -93,7 +93,7 @@ describe('ProjectDetailView', () => {
     useStore.setState({
       prismProjects: [BASE_PROJECT],
       updatePrismProject: vi.fn(),
-      deletePrismProject: vi.fn(),
+      deleteProject: vi.fn(),
     });
   });
 
