@@ -175,7 +175,6 @@ export function importProjectsFromCsv(
       stakeholders: [],
       vocEvidenceNotes: '',
       prismEvaluations: [],
-      gateDecisions: [],
       tags: [],
       financials: {
         devCost: num(cell('development_cost'), 0),

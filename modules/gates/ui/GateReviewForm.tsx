@@ -130,6 +130,8 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
       reviewDate: values.reviewDate,
       attendees,
       deliverables,
+      mustMeet: [],
+      shouldMeet: [],
       decision: values.decision,
       rationale: values.rationale,
       ...(values.minutesSummary ? { minutesSummary: values.minutesSummary } : {}),

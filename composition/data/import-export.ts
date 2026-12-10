@@ -15,6 +15,7 @@
 
 import { z } from '@/shared/lib/zod';
 import { GateReviewRecordSchema } from '@/modules/gates/model/gate-review';
+import { LegacyProjectDecisionsSchema, reviewsFromLegacyProjects } from '@/modules/gates/model/legacy-gate-decision';
 import { PostLaunchReviewSchema } from '@/modules/gates/model/post-launch-review';
 import { PrismProjectSchema } from '@/modules/projects/model/prism-project';
 import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';
@@ -59,8 +60,8 @@ const EXPORT_VERSION = '1.1.0';
 
 /**
  * Serialise the full portfolio state to a JSON string. Every part is required, so
- * an export cannot leave one out. PRISM evaluations and legacy gate decisions are
- * embedded inside each `PrismProject`.
+ * an export cannot leave one out. PRISM evaluations are embedded inside each
+ * `PrismProject`; gate decisions are the `gateReviews`.
  */
 export function exportToJson(data: ImportedData & Required<Pick<ImportedData, 'analytics'>>): string {
   const envelope: ExportEnvelope = {
@@ -77,7 +78,9 @@ export function exportToJson(data: ImportedData & Required<Pick<ImportedData, 'a
 // ---------------------------------------------------------------------------
 
 /**
- * Parse and validate a PrismOS JSON export string (1.1.0 or 1.0.0).
+ * Parse and validate a PrismOS JSON export string (1.1.0 or 1.0.0). A file saved
+ * before G-01 keeps gate decisions inside its projects (`gateDecisions`); they come
+ * back as gate reviews.
  *
  * Returns the validated payload or `null` if the input is malformed JSON,
  * fails Zod validation, or is not a recognised PrismOS export envelope.
@@ -93,10 +96,11 @@ export function importFromJson(json: string): ImportedData | null {
   }
 
   const result = ExportEnvelopeSchema.safeParse(parsed);
-  if (!result.success) {
+  const legacy = z.object({ projects: z.array(LegacyProjectDecisionsSchema) }).safeParse(parsed);
+  if (!result.success || !legacy.success) {
     return null;
   }
 
   const { _type, _version, exportedAt, ...data } = result.data;
-  return data;
+  return { ...data, gateReviews: [...data.gateReviews, ...reviewsFromLegacyProjects(legacy.data.projects, data.gateReviews)] };
 }

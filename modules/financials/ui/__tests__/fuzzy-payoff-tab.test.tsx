@@ -45,7 +45,6 @@ const BASE_PROJECT: PrismProject = {
   teamMembers: [],
   stakeholders: [],
   prismEvaluations: [],
-  gateDecisions: [],
   tags: [],
   createdAt: new Date().toISOString(),
   updatedAt: new Date().toISOString(),

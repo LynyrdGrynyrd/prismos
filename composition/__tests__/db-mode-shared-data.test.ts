@@ -34,6 +34,8 @@ const GATE_REVIEW: GateReviewRecord = {
   reviewDate: '2026-04-10T00:00:00.000Z',
   attendees: [],
   deliverables: [],
+  mustMeet: [],
+  shouldMeet: [],
   decision: 'go',
   rationale: 'ready',
   createdAt: '2026-04-10T00:00:00.000Z',

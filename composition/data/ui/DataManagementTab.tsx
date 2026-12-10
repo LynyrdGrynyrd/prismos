@@ -144,7 +144,7 @@ export function DataManagementTab() {
         projects: demo.projects,
         ideas: demo.ideas,
         portfolio: demo.portfolio,
-        gateReviews: [],
+        gateReviews: demo.gateReviews,
         postLaunchReviews: [],
         scenarios: [],
       },

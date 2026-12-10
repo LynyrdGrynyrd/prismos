@@ -1,4 +1,5 @@
 import type { DataAccessLayer } from './dal';
+import { upgradeLegacyGateDecisions } from './dal-client';
 import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
 
 function makeMigratedPortfolio(settings: PortfolioSettings): Portfolio {
@@ -22,6 +23,8 @@ function makeMigratedPortfolio(settings: PortfolioSettings): Portfolio {
  */
 export async function migrateLocalStorageToDb(dal: DataAccessLayer): Promise<number> {
   let count = 0;
+  // Legacy project gate decisions become gate reviews first, so they migrate with the reviews.
+  upgradeLegacyGateDecisions();
 
   // Projects
   const projectsRaw = localStorage.getItem('prismos-prism-projects');

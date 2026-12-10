@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
+import { DEMO_GATE_REVIEWS, DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
 import { decodeRow, encodeRecord } from '../codec';
 import { gateReviewCodec } from '../gate-review';
 import { ideaCodec } from '../idea';
@@ -25,7 +25,6 @@ const NO_COLUMN_YET: Readonly<Record<string, readonly string[]>> = {
     'score', 'declineReason', 'prismEvaluationId', 'reviewNotes', 'reviewedAt', 'reviewedBy',
     'createdAt', 'updatedAt',
   ],
-  gateReviews: ['minutesSummary', 'updatedAt'],
   postLaunchReviews: [
     'retrospectiveNotes', 'teamDeliveredAsPromised', 'gateApprovedEcv', 'gateApprovedAt', 'updatedAt',
   ],
@@ -68,5 +67,19 @@ it('reads back every mapped field of each demo project (epoch-ms dates as the sa
     const decoded = decodeRow(projectCodec, encodeRecord(projectCodec, project));
     expect(decoded).not.toBeNull();
     expect(pick(decoded ?? {})).toEqual(pick(project));
+  }
+});
+
+it('reads back every field of each demo gate review (epoch-ms dates as the same instant)', () => {
+  const instant = (review: Record<string, unknown>) => ({
+    ...review,
+    createdAt: Date.parse(String(review['createdAt'])),
+    updatedAt: Date.parse(String(review['updatedAt'])),
+  });
+
+  for (const review of DEMO_GATE_REVIEWS) {
+    const decoded = decodeRow(gateReviewCodec, encodeRecord(gateReviewCodec, review));
+    expect(decoded).not.toBeNull();
+    expect(instant(decoded ?? {})).toEqual(instant(review));
   }
 });

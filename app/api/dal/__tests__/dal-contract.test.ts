@@ -4,6 +4,7 @@ import path from 'node:path';
 import { createClient } from '@libsql/client';
 import { eq } from 'drizzle-orm';
 import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql';
+import { migrate } from 'drizzle-orm/libsql/migrator';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as schema from '@/db/schema';
@@ -77,9 +78,6 @@ import { POST as replaceAllPost } from '@/app/api/dal/replace-all/route';
 type Db = LibSQLDatabase<typeof schema>;
 type AdapterHarness = { dal: DataAccessLayer; cleanup?: () => void | Promise<void> };
 
-const migrationPath = path.resolve(process.cwd(), 'drizzle/0000_little_hammerhead.sql');
-const migrationSql = fs.readFileSync(migrationPath, 'utf-8');
-
 function clone<T>(value: T): T {
   return structuredClone(value);
 }
@@ -116,6 +114,38 @@ const gateReviewA: GateReviewRecord = {
   deliverables: [{ id: 'del-1', label: 'Business case', required: true, complete: true }],
   decision: 'go',
   rationale: 'Ready to proceed',
+  minutesSummary: 'Board agreed',
+  mustMeet: [{ criterion: 'Business case complete', met: true, notes: 'signed' }],
+  shouldMeet: [{ criterion: 'ECV positive', score: 8 }],
+  resourcesCommitted: true,
+  committedFtes: 2.5,
+  committedBudget: 500_000,
+  decidedBy: 'Portfolio Review Board',
+  prismEvaluationId: 'eval-a',
+  before: { stage: 'business-case', gateNumber: 2, status: 'active' },
+  after: { stage: 'development', gateNumber: 3, status: 'active' },
+  nextGateDate: '2026-09-01',
+  snapshot: {
+    gateNumber: 3,
+    capturedAt: '2026-04-10T00:00:00.000Z',
+    ecv: 1_112_500,
+    formulaVariant: 'gate-specific',
+    inputs: {
+      payoff: 5_000_000,
+      probabilityCommercialSuccess: 0.5,
+      probabilityValidationSuccess: 0.9,
+      probabilityDevelopmentSuccess: 0.8,
+      probabilityFeasibilitySuccess: 1,
+      commercializationCost: 500_000,
+      validationCost: 200_000,
+      devCost: 300_000,
+      feasibilityCost: 0,
+    },
+    ps: 0.36,
+    prismScore: 68,
+    pi: 1.2,
+    resourcesRemaining: 900_000,
+  },
   createdAt: '2026-04-10T00:00:00.000Z',
   updatedAt: '2026-04-10T00:00:00.000Z',
 };
@@ -203,17 +233,11 @@ function normalizeIdea(idea: IdeaModel | null) {
   };
 }
 
+/** Every field but the timestamps, which each adapter may write itself. */
 function normalizeGateReview(review: GateReviewRecord | null) {
   if (!review) return null;
-  return {
-    id: review.id,
-    projectId: review.projectId,
-    gateNumber: review.gateNumber,
-    decision: review.decision,
-    rationale: review.rationale,
-    attendees: review.attendees,
-    deliverables: review.deliverables,
-  };
+  const { createdAt: _createdAt, updatedAt: _updatedAt, ...fields } = review;
+  return fields;
 }
 
 function normalizeScenario(scenario: Scenario | null) {
@@ -260,16 +284,9 @@ afterAll(() => fs.rmSync(dbDir, { recursive: true, force: true }));
  */
 async function createTestDb(): Promise<Db> {
   const client = createClient({ url: `file:${path.join(dbDir, `${crypto.randomUUID()}.db`)}` });
-  const statements = migrationSql
-    .split('--> statement-breakpoint')
-    .map((statement) => statement.trim())
-    .filter(Boolean);
-
-  for (const statement of statements) {
-    await client.execute(statement);
-  }
-
-  return drizzle(client, { schema: dbSchema });
+  const db = drizzle(client, { schema: dbSchema });
+  await migrate(db, { migrationsFolder: path.resolve(process.cwd(), 'drizzle') });
+  return db;
 }
 
 function routeContext(id: string) {

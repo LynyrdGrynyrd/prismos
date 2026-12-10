@@ -65,7 +65,6 @@ function makeProject(overrides: Partial<PrismProject> = {}): PrismProject {
       ecv: 1112500,
       productivityIndex: 1.1125,
     },
-    gateDecisions: [],
     tags: ['hardware', 'robotics'],
     createdAt: '2025-01-01T00:00:00.000Z',
     updatedAt: '2025-01-15T00:00:00.000Z',

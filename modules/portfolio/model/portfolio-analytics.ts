@@ -14,6 +14,7 @@
 import type { EndMarket, PrismProject } from '@/modules/projects/model';
 import { currentEvaluation, isActiveProject, isPrismComplete } from '@/modules/projects/model';
 import type { IdeaModel } from '@/modules/ideas/model';
+import type { GateReviewRecord } from '@/modules/gates/model';
 
 // ---------------------------------------------------------------------------
 // 2. rankByProductivityIndex
@@ -141,7 +142,7 @@ export function detectPipelineGridlock(
 // ---------------------------------------------------------------------------
 
 /**
- * Computes gate health metrics across ALL gate decisions in ALL projects.
+ * Computes gate health metrics across every recorded gate review.
  *
  * - killRate: proportion of decisions that resulted in 'kill' or 'recycle'
  * - avgMustMeetPassRate: mean pass rate of must-meet criteria across all decisions
@@ -150,36 +151,31 @@ export function detectPipelineGridlock(
  *   describes the principle, but the 20% numeric threshold is a PrismOS UX choice
  *   not a published Cooper number.
  *
- * Projects with no gate decisions do not contribute to any metric.
  *
  * @see Cooper, R.G. & Edgett, S.J. (2012). "Best Practices in the Idea-to-Launch Process." Stage-Gate International / PDMA.
  * @see docs/research/03-stage-gate-process.md §"Kill Rates and Portfolio Health"
  */
-export function calculateGateHealth(projects: PrismProject[]): {
+export function calculateGateHealth(reviews: readonly GateReviewRecord[]): {
   totalGates: number;
   killRate: number;
   avgMustMeetPassRate: number;
   gatesWithTeeth: boolean;
 } {
-  const allDecisions = projects.flatMap((p) => p.gateDecisions);
-  const totalGates = allDecisions.length;
+  const totalGates = reviews.length;
 
   if (totalGates === 0) {
     return { totalGates: 0, killRate: 0, avgMustMeetPassRate: 0, gatesWithTeeth: false };
   }
 
-  const killCount = allDecisions.filter(
+  const killCount = reviews.filter(
     (d) => d.decision === 'kill' || d.decision === 'recycle',
   ).length;
   const killRate = killCount / totalGates;
 
   // Must-meet pass rate per decision: (number of criteria met) / (total criteria)
-  const passRates = allDecisions
-    .filter((d) => d.mustMeetCriteria.length > 0)
-    .map((d) => {
-      const metCount = d.mustMeetCriteria.filter((c) => c.met).length;
-      return metCount / d.mustMeetCriteria.length;
-    });
+  const passRates = reviews
+    .filter((r) => r.mustMeet.length > 0)
+    .map((r) => r.mustMeet.filter((c) => c.met).length / r.mustMeet.length);
   const avgMustMeetPassRate =
     passRates.length === 0
       ? 0
@@ -196,11 +192,11 @@ export function calculateGateHealth(projects: PrismProject[]): {
 // ---------------------------------------------------------------------------
 
 /**
- * Extracts ECV snapshots from gate decisions for a single project, returning
- * a chronological time series suitable for charting.
+ * Extracts the ECV snapshots from one project's gate reviews, returning a
+ * chronological time series suitable for charting.
  *
- * Only gate decisions that have an ecvSnapshot with a non-null ECV value are
- * included. Results are sorted by gate number ascending (earliest gate first).
+ * Only reviews with a snapshot whose ECV is not null are included. Results are
+ * sorted by gate number ascending (earliest gate first).
  *
  * Note: PrismOS visualization concept. Cooper has not published a "Dynamic ECV"
  * paper; the underlying ECV-per-gate snapshot pattern is implied by the
@@ -209,18 +205,12 @@ export function calculateGateHealth(projects: PrismProject[]): {
  * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA. (gate-specific ECV)
  */
 export function buildEcvTimeSeries(
-  project: PrismProject,
+  reviews: readonly GateReviewRecord[],
 ): { gate: number; date: string; ecv: number }[] {
-  return project.gateDecisions
-    .filter(
-      (d): d is typeof d & { ecvSnapshot: NonNullable<typeof d.ecvSnapshot> } =>
-        d.ecvSnapshot != null && d.ecvSnapshot.ecv != null,
+  return reviews
+    .flatMap(({ snapshot }) =>
+      snapshot?.ecv == null ? [] : [{ gate: snapshot.gateNumber, date: snapshot.capturedAt, ecv: snapshot.ecv }],
     )
-    .map((d) => ({
-      gate: d.ecvSnapshot.gateNumber,
-      date: d.ecvSnapshot.capturedAt,
-      ecv: d.ecvSnapshot.ecv as number,
-    }))
     .sort((a, b) => a.gate - b.gate);
 }
 

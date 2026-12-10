@@ -72,7 +72,6 @@ function makeProject(gateNumber: number = 3): PrismProject {
     teamMembers: [],
     stakeholders: [],
     prismEvaluations: [],
-    gateDecisions: [],
     tags: [],
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),

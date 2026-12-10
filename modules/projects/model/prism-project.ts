@@ -11,7 +11,6 @@
 
 import { z } from '@/shared/lib/zod';
 import { PrismEvaluationModelSchema } from './prism-evaluation';
-import { GateDecisionModelSchema } from './gate-decision';
 import { ProjectFinancialsSchema } from '@/modules/financials/model';
 
 // ---------------------------------------------------------------------------
@@ -294,7 +293,6 @@ export const PrismProjectSchema = z.object({
   /** PRISM evaluation sessions for this project. */
   prismEvaluations: z.array(PrismEvaluationModelSchema),
   financials: ProjectFinancialsSchema,
-  gateDecisions: z.array(GateDecisionModelSchema),
   /** Free-form tags for filtering. */
   tags: z.array(z.string()),
   createdAt: z.string(), // ISO 8601
@@ -339,6 +337,5 @@ export type PrismProject = z.output<typeof PrismProjectSchema>;
 
 export type PrismProjectInput = z.infer<typeof PrismProjectSchema>;
 
-// Re-export evaluation and gate model types for convenience
+// Re-export evaluation types for convenience
 export type { PrismEvaluationModel } from './prism-evaluation';
-export type { GateDecisionModel } from './gate-decision';

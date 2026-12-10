@@ -55,6 +55,8 @@ const EVERY_OTHER_ENTITY = {
       reviewDate: STAMP,
       attendees: [{ id: 'att-1', name: 'Alice', role: 'Director', signedOff: true }],
       deliverables: [],
+      mustMeet: [],
+      shouldMeet: [],
       decision: 'go' as const,
       rationale: 'Ready',
       createdAt: STAMP,
@@ -265,6 +267,8 @@ describe('replace-all actions', () => {
           reviewDate: '2026-04-10T00:00:00.000Z',
           attendees: [],
           deliverables: [],
+          mustMeet: [],
+          shouldMeet: [],
           decision: 'go',
           rationale: 'Ready',
           createdAt: '2026-04-10T00:00:00.000Z',
@@ -281,7 +285,7 @@ describe('replace-all actions', () => {
     await user.click(screen.getByRole('button', { name: 'Load Cooper Case Studies' }));
 
     const dialog = await screen.findByRole('alertdialog');
-    await waitFor(() => expect(within(dialog).getByRole('row', { name: /^Gate reviews/ })).toHaveTextContent(/^Gate reviews\s*1\s*0$/));
+    await waitFor(() => expect(within(dialog).getByRole('row', { name: /^Gate reviews/ })).toHaveTextContent(/^Gate reviews\s*1\s*10$/));
   });
 
   it('confirming reloads the store from the DAL without reloading the page', async () => {

@@ -113,8 +113,6 @@ export const projects = sqliteTable('projects', {
   financials: text('financials'),
   /** JSON: PrismEvaluationModel[] */
   prismEvaluations: text('prismEvaluations'),
-  /** JSON: GateDecisionModel[] */
-  gateDecisions: text('gateDecisions'),
   /** JSON: ProjectCanvas */
   canvas: text('canvas'),
   /** JSON: TeamMember[] */
@@ -162,7 +160,25 @@ export const gateReviews = sqliteTable('gateReviews', {
   deliverables: text('deliverables'),
   /** JSON: string[] — must-meet / should-meet conditions */
   conditions: text('conditions'),
+  minutesSummary: text('minutesSummary'),
+  /** JSON: MustMeetCriterion[] */
+  mustMeet: text('mustMeet'),
+  /** JSON: ShouldMeetCriterion[] */
+  shouldMeet: text('shouldMeet'),
+  resourcesCommitted: integer('resourcesCommitted', { mode: 'boolean' }),
+  committedFtes: real('committedFtes'),
+  committedBudget: real('committedBudget'),
+  decidedBy: text('decidedBy'),
+  prismEvaluationId: text('prismEvaluationId'),
+  /** JSON: GateProjectState, the project just before the decision */
+  beforeState: text('beforeState'),
+  /** JSON: GateProjectState, the project just after it */
+  afterState: text('afterState'),
+  nextGateDate: text('nextGateDate'),
+  /** JSON: GateSnapshot */
+  snapshot: text('snapshot'),
   createdAt: integer('createdAt'),
+  updatedAt: integer('updatedAt'),
 });
 
 export const scenarios = sqliteTable('scenarios', {

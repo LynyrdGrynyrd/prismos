@@ -50,7 +50,6 @@ const BASE_PROJECT: PrismProject = {
   stakeholders: [],
   prismEvaluations: [],
   financials: ZERO_FINANCIALS,
-  gateDecisions: [],
   tags: [],
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',

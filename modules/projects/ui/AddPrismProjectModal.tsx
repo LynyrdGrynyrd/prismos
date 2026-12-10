@@ -144,7 +144,6 @@ export function AddPrismProjectModal({
                 stakeholders: [],
                 prismEvaluations: [],
                 financials: defaultFinancials(),
-                gateDecisions: [],
                 tags: [],
                 createdAt: now,
                 updatedAt: now,

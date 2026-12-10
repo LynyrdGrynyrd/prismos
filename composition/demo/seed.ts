@@ -32,7 +32,7 @@ export async function seedFirstVisit(): Promise<void> {
     projects: demo.projects,
     ideas: demo.ideas,
     portfolio: demo.portfolio,
-    gateReviews: [],
+    gateReviews: demo.gateReviews,
     postLaunchReviews: [],
     scenarios: [],
   });

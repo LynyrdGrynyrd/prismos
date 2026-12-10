@@ -1,7 +1,7 @@
 /**
  * PrismOS demo data seeder.
  *
- * Inserts the Cooper case-study demo portfolio, projects, and ideas into the
+ * Inserts the Cooper case-study demo portfolio, projects, gate reviews and ideas into the
  * configured libsql/SQLite database via the Drizzle DAL. Idempotent — skips
  * insertion if demo portfolio already exists.
  *
@@ -11,7 +11,7 @@
 
 import { getDb, isDbMode } from './client';
 import { createDrizzleDAL } from '@/composition/data/dal-server';
-import { DEMO_PORTFOLIO, DEMO_PROJECTS, DEMO_IDEAS } from '@/composition/demo/demo-portfolio';
+import { DEMO_GATE_REVIEWS, DEMO_PORTFOLIO, DEMO_PROJECTS, DEMO_IDEAS } from '@/composition/demo/demo-portfolio';
 
 async function seed(): Promise<void> {
   if (!isDbMode()) {
@@ -43,6 +43,12 @@ async function seed(): Promise<void> {
     await dal.projects.create(project);
     console.log(`  project: ${project.name}`);
   }
+
+  console.log('Seeding demo gate reviews...');
+  for (const review of DEMO_GATE_REVIEWS) {
+    await dal.gateReviews.create(review);
+  }
+  console.log(`  gate reviews: ${DEMO_GATE_REVIEWS.length}`);
 
   console.log('Seeding demo ideas...');
   for (const idea of DEMO_IDEAS) {

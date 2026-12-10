@@ -20,7 +20,6 @@ export const projectCodec: EntityCodec<PrismProject, typeof projects> = {
     gateNumber: { column: 'gateNumber', encoding: 'value', ifNull: () => 1 },
     financials: { column: 'financials', encoding: 'json', ifNull: () => ({}) },
     prismEvaluations: { column: 'prismEvaluations', encoding: 'json', ifNull: () => [] },
-    gateDecisions: { column: 'gateDecisions', encoding: 'json', ifNull: () => [] },
     canvas: { column: 'canvas', encoding: 'json' },
     teamMembers: { column: 'team', encoding: 'json', ifNull: () => [] },
     tags: { column: 'tags', encoding: 'json', ifNull: () => [] },

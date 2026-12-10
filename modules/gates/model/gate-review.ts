@@ -1,4 +1,6 @@
 import { z } from '@/shared/lib/zod';
+import { EcvSnapshotSchema } from '@/modules/financials/model';
+import { PrismProjectStatusSchema, StageGateStageSchema } from '@/modules/projects/model';
 
 export const GateReviewAttendeeSchema = z.object({
   id: z.string(),
@@ -19,6 +21,51 @@ export type GateDeliverable = z.infer<typeof GateDeliverableSchema>;
 export const GateReviewDecisionSchema = z.enum(['go', 'kill', 'hold', 'recycle']);
 export type GateReviewDecision = z.infer<typeof GateReviewDecisionSchema>;
 
+/** A binary must-meet criterion: all must be met for a Go. */
+export const MustMeetCriterionSchema = z.object({
+  criterion: z.string(),
+  met: z.boolean(),
+  notes: z.string().exactOptional(),
+});
+export type MustMeetCriterion = z.output<typeof MustMeetCriterionSchema>;
+
+/** A should-meet criterion scored 0-10; a low total raises a flag but no single score kills. */
+export const ShouldMeetCriterionSchema = z.object({
+  criterion: z.string(),
+  score: z.number().min(0).max(10),
+  notes: z.string().exactOptional(),
+});
+export type ShouldMeetCriterion = z.output<typeof ShouldMeetCriterionSchema>;
+
+/**
+ * The project's numbers when the decision was recorded: the ECV at the review gate with its
+ * inputs, plus Ps and the PRISM score (null unless all 7 criteria are scored), PI and the
+ * resources still to be spent.
+ *
+ * @see Cooper, R.G. (2024). "Maximizing Productivity in Product Innovation." PDMA.
+ */
+export const GateSnapshotSchema = EcvSnapshotSchema.extend({
+  ps: z.number().min(0).max(1).nullable(),
+  prismScore: z.number().nullable(),
+  pi: z.number().nullable(),
+  resourcesRemaining: z.number().nullable(),
+});
+export type GateSnapshot = z.output<typeof GateSnapshotSchema>;
+
+/** Where the project stood just before or just after a decision. */
+export const GateProjectStateSchema = z.object({
+  stage: StageGateStageSchema,
+  gateNumber: z.number().int().min(1).max(5),
+  status: PrismProjectStatusSchema,
+});
+export type GateProjectState = z.output<typeof GateProjectStateSchema>;
+
+/**
+ * A recorded gate decision, the only one PrismOS keeps (G-01). "Gates with teeth": a Go should
+ * commit resources (`resourcesCommitted`, with FTEs and budget).
+ *
+ * @see Cooper, R.G. (2024). "Maximizing Productivity in Product Innovation." PDMA.
+ */
 export const GateReviewRecordSchema = z.object({
   id: z.string(),
   projectId: z.string(),
@@ -29,10 +76,22 @@ export const GateReviewRecordSchema = z.object({
   decision: GateReviewDecisionSchema,
   rationale: z.string().min(1),
   minutesSummary: z.string().exactOptional(),
+  mustMeet: z.array(MustMeetCriterionSchema).default([]),
+  shouldMeet: z.array(ShouldMeetCriterionSchema).default([]),
+  resourcesCommitted: z.boolean().exactOptional(),
+  committedFtes: z.number().min(0).exactOptional(),
+  committedBudget: z.number().min(0).exactOptional(),
+  decidedBy: z.string().exactOptional(),
+  prismEvaluationId: z.string().exactOptional(),
+  before: GateProjectStateSchema.exactOptional(),
+  after: GateProjectStateSchema.exactOptional(),
+  /** ISO date agreed for the next gate. */
+  nextGateDate: z.string().exactOptional(),
+  snapshot: GateSnapshotSchema.exactOptional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
-export type GateReviewRecord = z.infer<typeof GateReviewRecordSchema>;
+export type GateReviewRecord = z.output<typeof GateReviewRecordSchema>;
 
 export const DEFAULT_GATE_DELIVERABLES: Record<1|2|3|4|5, string[]> = {
   1: ['Preliminary market assessment', 'Preliminary technical assessment'],
