@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
@@ -32,12 +32,17 @@ vi.mock('@/modules/projects/ui/TtmTimelineBar', () => ({
   TtmTimelineBar: () => <div>TTM timeline</div>,
 }));
 
+// Counts its renders: it renders whenever the edit view does.
+const teamEditor = vi.hoisted(() => ({ renders: 0 }));
 vi.mock('@/modules/projects/ui/TeamMemberEditor', () => ({
-  TeamMemberEditor: ({ onChange, members }: { onChange: (members: PrismProject['teamMembers']) => void; members: PrismProject['teamMembers'] }) => (
-    <button type="button" onClick={() => onChange(members)}>
-      Team member editor
-    </button>
-  ),
+  TeamMemberEditor: ({ onChange, members }: { onChange: (members: PrismProject['teamMembers']) => void; members: PrismProject['teamMembers'] }) => {
+    teamEditor.renders += 1;
+    return (
+      <button type="button" onClick={() => onChange(members)}>
+        Team member editor
+      </button>
+    );
+  },
 }));
 
 vi.mock('@/modules/prism/ui/ProjectCanvas', () => ({
@@ -118,6 +123,35 @@ describe('ProjectDetailView', () => {
         stage: 'development',
       }),
     );
+  });
+
+  describe('edit mode focus (U-04)', () => {
+    it('puts the caret in the project name when editing starts', async () => {
+      render(<ProjectDetailView projectId="proj-1" />);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Edit project' }));
+
+      expect(screen.getByLabelText('Project Name')).toHaveFocus();
+      expect(screen.getByLabelText('Project Name')).toHaveValue('Drafted Project');
+    });
+
+    it.each(['Cancel', 'Save'])('gives focus back to Edit on %s', async (action) => {
+      render(<ProjectDetailView projectId="proj-1" />);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Edit project' }));
+      await userEvent.click(screen.getByRole('button', { name: action }));
+
+      expect(screen.getByRole('button', { name: 'Edit project' })).toHaveFocus();
+    });
+
+    it('opens the edit view in one render', () => {
+      render(<ProjectDetailView projectId="proj-1" />);
+      teamEditor.renders = 0;
+
+      fireEvent.click(screen.getByRole('button', { name: 'Edit project' }));
+
+      expect(teamEditor.renders).toBe(1);
+    });
   });
 
   it('shows an on-hold status in the same warning badge as the pipeline', () => {
