@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
@@ -314,7 +314,9 @@ describe('ProjectDetailView', () => {
       const { container } = render(<ProjectDetailView projectId={chemPe.id} />);
 
       expect(screen.getByText('TRL 6 · MRL 4')).toBeInTheDocument();
-      expect(screen.getByText('MRL lags TRL by 2').querySelector('svg')).not.toBeNull();
+      // On the Readiness card, and as a signal in the gate monitor once the reviews load (G-11).
+      await waitFor(() => expect(screen.getAllByText('MRL lags TRL by 2')).toHaveLength(2));
+      for (const flag of screen.getAllByText('MRL lags TRL by 2')) expect(flag.querySelector('svg')).not.toBeNull();
       expect(await axe(container)).toHaveNoViolations();
     });
 

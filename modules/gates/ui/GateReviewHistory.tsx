@@ -2,18 +2,134 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
-import { Check, ChevronDown, ChevronUp, ClipboardList, Users, X } from 'lucide-react';
+import { toast } from 'sonner';
+import { Check, ChevronDown, ChevronUp, ClipboardList, CornerDownRight, Users, X } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
+import { Button } from '@/shared/ui/button';
 import { Card, CardContent } from '@/shared/ui/card';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/shared/ui/alert-dialog';
+import { labelize } from '@/shared/lib/format-utils';
 import { useStore } from '@/composition/store';
-import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
+import { conditionStatus, linkedCustomer, projectConditions } from '@/modules/gates/model/gate-conditions';
+import { byRecorded, type GateProjectState, type GateReviewRecord } from '@/modules/gates/model/gate-review';
+import { getStageLabel, type PrismProject } from '@/modules/projects/model';
 import { GATE_REVIEW_DECISION_META } from './gate-review-meta';
+import { ConditionStatusLabel, ConditionText, todayIso } from './GateConditions';
 
 interface Props {
   projectId: string;
+  /** While the project form is in edit mode: its save would overwrite an undo's effect. */
+  disabled?: boolean;
 }
 
-function ReviewCard({ review }: { review: GateReviewRecord }) {
+/** Undo the latest decision, after a confirm: the review goes and the project returns to `before`. */
+function UndoDecision({ review, before, disabled }: { review: GateReviewRecord; before: GateProjectState; disabled: boolean }) {
+  const deleteGateReview = useStore((s) => s.deleteGateReview);
+  const label = GATE_REVIEW_DECISION_META[review.decision].label;
+  const statusChange =
+    review.after && review.after.status !== before.status ? ` Its status goes back to ${labelize(before.status)}.` : '';
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button size="sm" variant="outline" className="h-7 shrink-0 text-xs" disabled={disabled}>
+          Undo decision
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            Undo the Gate {review.gateNumber} {label}?
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            Deletes this review and returns the project to {getStageLabel(before.stage)} at Gate {before.gateNumber}.
+            {statusChange}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={() => {
+              if (deleteGateReview(review.id)) toast.success(`Gate ${review.gateNumber} ${label} undone.`);
+              else toast.error('Only the latest decision can be undone.');
+            }}
+          >
+            Undo decision
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+/** A review's conditions: each with its status, or the later gate that restated it; Mark met where no customer stage meets it. */
+function ReviewConditions({
+  review,
+  project,
+  homes,
+}: {
+  review: GateReviewRecord;
+  project: Pick<PrismProject, 'customerQualifications'>;
+  homes: ReadonlyMap<string, GateReviewRecord>;
+}) {
+  const markGateConditionMet = useStore((s) => s.markGateConditionMet);
+  const today = todayIso();
+  return (
+    <ul aria-label="Conditions" className="mt-2 flex flex-col gap-1.5">
+      {review.conditions?.map((condition) => {
+        const home = homes.get(condition.id);
+        const status = conditionStatus(condition, project, today);
+        return (
+          <li key={condition.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+            {home && home.id !== review.id ? (
+              <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium">
+                <CornerDownRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                Restated at Gate {home.gateNumber}
+              </span>
+            ) : (
+              <ConditionStatusLabel status={status} />
+            )}
+            <ConditionText condition={condition} project={project} />
+            {home?.id === review.id && status !== 'met' && !linkedCustomer(condition, project) && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-6 px-2 text-xs"
+                aria-label={`Mark met: ${condition.text}`}
+                onClick={() => markGateConditionMet(review.id, condition.id)}
+              >
+                Mark met
+              </Button>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function ReviewCard({
+  review,
+  latest,
+  disabled,
+  project,
+  homes,
+}: {
+  review: GateReviewRecord;
+  latest: boolean;
+  disabled: boolean;
+  project: Pick<PrismProject, 'customerQualifications'>;
+  homes: ReadonlyMap<string, GateReviewRecord>;
+}) {
   const [expanded, setExpanded] = useState(false);
   const meta = GATE_REVIEW_DECISION_META[review.decision];
   const dateStr = new Date(review.reviewDate).toLocaleDateString(undefined, {
@@ -90,8 +206,12 @@ function ReviewCard({ review }: { review: GateReviewRecord }) {
               <p className="text-sm text-muted-foreground">
                 {expanded ? review.rationale : rationaleExcerpt}
               </p>
+              {review.conditions && review.conditions.length > 0 && (
+                <ReviewConditions review={review} project={project} homes={homes} />
+              )}
             </div>
 
+            {latest && review.before && <UndoDecision review={review} before={review.before} disabled={disabled} />}
             <button
               type="button"
               onClick={() => setExpanded((v) => !v)}
@@ -173,7 +293,7 @@ function ReviewCard({ review }: { review: GateReviewRecord }) {
   );
 }
 
-export function GateReviewHistory({ projectId }: Props) {
+export function GateReviewHistory({ projectId, disabled = false }: Props) {
   const { allReviews, isGateReviewsHydrated, loadGateReviews } = useStore(
     useShallow((s) => ({
       allReviews: s.gateReviews,
@@ -196,6 +316,14 @@ export function GateReviewHistory({ projectId }: Props) {
         .sort((a, b) => new Date(b.reviewDate).getTime() - new Date(a.reviewDate).getTime()),
     [allReviews, projectId],
   );
+  const project = useStore((s) => s.prismProjects.find((p) => p.id === projectId)) ?? {};
+  // Each condition lives in the latest review holding it.
+  const homes = useMemo(
+    () => new Map(projectConditions(allReviews, projectId).map(({ condition, review }) => [condition.id, review])),
+    [allReviews, projectId],
+  );
+  // The latest by when it was recorded, from the store's order, as deleteGateReview decides it.
+  const latestId = allReviews.filter((r) => r.projectId === projectId).toSorted(byRecorded).at(-1)?.id;
 
   if (!isGateReviewsHydrated) {
     return (
@@ -225,7 +353,7 @@ export function GateReviewHistory({ projectId }: Props) {
       <div className="space-y-0" aria-label="Gate review history" role="list">
         {reviews.map((review) => (
           <div key={review.id} role="listitem">
-            <ReviewCard review={review} />
+            <ReviewCard review={review} latest={review.id === latestId} disabled={disabled} project={project} homes={homes} />
           </div>
         ))}
       </div>

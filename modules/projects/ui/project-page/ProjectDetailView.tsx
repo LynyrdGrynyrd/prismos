@@ -14,6 +14,7 @@ import { useStore } from '@/composition/store';
 import { ProjectCanvas } from '@/modules/prism/ui/ProjectCanvas';
 import { ProjectCharterCard } from '@/modules/prism/ui/ProjectCharterCard';
 import { GateReviewsSection } from '@/modules/gates/ui/GateReviewsSection';
+import { GateMonitorPanel } from '@/modules/gates/ui/GateMonitor';
 import { PostLaunchBanner } from '@/modules/gates/ui/PostLaunchBanner';
 import { PostLaunchReviewForm } from '@/modules/gates/ui/PostLaunchReviewForm';
 import { CustomerQualificationCard } from '@/modules/qualification/ui/CustomerQualificationCard';
@@ -153,6 +154,8 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       )}
 
       <ProjectSummaryCards project={project} isEditing={isEditing} form={form} />
+
+      <GateMonitorPanel project={project} />
 
       {/* PRISM & Financial summary */}
       <ProjectScoreCards project={project} psModel={psModel} />

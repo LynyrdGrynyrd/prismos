@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 const HFFR = 'Halogen-Free Flame-Retardant PA6';
+const CHEM_PE = 'Chemically Recycled PE Film Grade';
 
 test.describe('Gate decisions', () => {
   test.beforeEach(async ({ page }) => {
@@ -49,6 +50,56 @@ test.describe('Gate decisions', () => {
     await expect(main.getByText('Development', { exact: true }).first()).toBeVisible();
     await expect(main.getByText(/weld-line cracking/)).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'New Review' })).toBeEnabled();
+  });
+
+  test("chemically recycled PE's Gate 3 condition stays overdue until the converter reaches plant trial", async ({ page }) => {
+    await page.goto('/pipeline');
+    const row = page.getByRole('row').filter({ hasText: CHEM_PE });
+    await expect(row.getByText('1 condition overdue')).toBeVisible();
+
+    await page.goto('/pipeline/proj-chem-recycled-pe');
+    const conditions = page.getByRole('main').getByRole('list', { name: 'Conditions' });
+    await expect(conditions).toContainText('Overdue');
+    await expect(conditions).toContainText('Met when Flexible-packaging converter reaches Plant Trial');
+    await expect(conditions.getByRole('button', { name: /^Mark met/ })).toHaveCount(0);
+
+    const stages = page.getByRole('list', { name: 'Flexible-packaging converter qualification stage' });
+    await stages.getByRole('button', { name: 'Plant Trial' }).click();
+    await expect(conditions.getByText('Met', { exact: true })).toBeVisible();
+
+    await page.reload();
+    await expect(conditions.getByText('Met', { exact: true })).toBeVisible();
+    await page.goto('/pipeline');
+    await expect(row).toBeVisible();
+    await expect(row.getByText(/condition/)).toHaveCount(0);
+  });
+
+  test('undoing a Go returns HFFR to testing at Gate 4, after a reload', async ({ page }) => {
+    await page.goto('/pipeline/proj-hffr-pa6');
+    // Meets HFFR's Gate 4 condition, so a plain Go at Gate 5 carries nothing open.
+    const stages = page.getByRole('list', { name: 'Tier 1 battery-pack supplier qualification stage' });
+    await stages.getByRole('button', { name: 'Spec Approval' }).click();
+    await expect(stages.locator('[aria-current="step"]')).toHaveText('Spec Approval');
+    await page.getByRole('button', { name: 'New Review' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Gate 5 Review' });
+    await dialog.getByRole('radio', { name: 'Go', exact: true }).click();
+    await dialog.getByLabel(/Rationale/).fill('Recorded against the wrong project.');
+    await dialog.getByRole('button', { name: 'Record Review' }).click();
+    await expect(page.getByText('Gate 5: Go. Now in Launch.')).toBeVisible();
+
+    const main = page.getByRole('main');
+    await main.getByRole('button', { name: 'Undo decision' }).click();
+    const confirm = page.getByRole('alertdialog', { name: 'Undo the Gate 5 Go?' });
+    await expect(confirm).toContainText('returns the project to Testing at Gate 4.');
+    await confirm.getByRole('button', { name: 'Undo decision' }).click();
+    await expect(page.getByText('Gate 5 Go undone.')).toBeVisible();
+
+    await page.reload();
+    await expect(main.getByText('Testing', { exact: true }).first()).toBeVisible();
+    await expect(main.getByText(/Recorded against the wrong project/)).toHaveCount(0);
+    // The seeded Gate 4 review is now the latest, and it kept no state to return to.
+    await expect(main.getByRole('button', { name: 'Undo decision' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'New Review' })).toBeEnabled();
   });
 });

@@ -1,6 +1,6 @@
 import { z } from '@/shared/lib/zod';
 import { EcvSnapshotSchema } from '@/modules/financials/model';
-import { PrismProjectStatusSchema, StageGateStageSchema } from '@/modules/projects/model';
+import { PrismProjectStatusSchema, QualificationStageSchema, StageGateStageSchema } from '@/modules/projects/model';
 
 export const GateReviewAttendeeSchema = z.object({
   id: z.string(),
@@ -18,8 +18,43 @@ export const GateDeliverableSchema = z.object({
 });
 export type GateDeliverable = z.infer<typeof GateDeliverableSchema>;
 
-export const GateReviewDecisionSchema = z.enum(['go', 'kill', 'hold', 'recycle']);
+export const GateReviewDecisionSchema = z.enum(['go', 'conditional-go', 'kill', 'hold', 'recycle']);
 export type GateReviewDecision = z.infer<typeof GateReviewDecisionSchema>;
+
+/**
+ * Reviews in the order they were recorded. Sorts are stable, so two recorded at the same instant
+ * keep the store's order, which is the order they were recorded in: sort the store's list, not a view.
+ */
+export function byRecorded(a: Pick<GateReviewRecord, 'createdAt'>, b: Pick<GateReviewRecord, 'createdAt'>): number {
+  return a.createdAt.localeCompare(b.createdAt);
+}
+
+/** Go and Conditional Go pass the gate alike; a Conditional Go adds conditions to meet by a date (G-10). */
+export function isGoDecision(decision: GateReviewDecision): boolean {
+  return decision === 'go' || decision === 'conditional-go';
+}
+
+/**
+ * A condition of a Conditional Go, to be met by its due date (G-10). A linked condition is met when
+ * the customer reaches the stage (G-15), derived, never stored; any other is met when marked met.
+ * Restated at a later gate, a condition keeps its id: the latest review holding it is where it lives.
+ *
+ * @see Cooper, R.G. (2017). Winning at New Products, 5th ed. (a Go "subject to a condition being met
+ *   within a specified time frame"; the gatekeepers make sure it is met).
+ */
+export const GateConditionSchema = z.object({
+  id: z.string(),
+  text: z.string().min(1),
+  owner: z.string().min(1),
+  /** YYYY-MM-DD. */
+  dueDate: z.iso.date(),
+  /** ISO 8601, when it was marked met. */
+  metAt: z.string().exactOptional(),
+  qualificationLink: z
+    .object({ customerQualificationId: z.string(), stage: QualificationStageSchema })
+    .exactOptional(),
+});
+export type GateCondition = z.output<typeof GateConditionSchema>;
 
 /** A binary must-meet criterion: all must be met for a Go. */
 export const MustMeetCriterionSchema = z.object({
@@ -57,6 +92,10 @@ export const GateProjectStateSchema = z.object({
   stage: StageGateStageSchema,
   gateNumber: z.number().int().min(1).max(5),
   status: PrismProjectStatusSchema,
+  /** The next gate date it held, null for none; absent in reviews recorded before Undo (wave 3B). */
+  nextGateDate: z.string().nullable().exactOptional(),
+  /** Its requested gate review, null for none (G-11); absent in reviews recorded before the gate monitor. */
+  gateReviewRequestedAt: z.string().nullable().exactOptional(),
 });
 export type GateProjectState = z.output<typeof GateProjectStateSchema>;
 
@@ -87,9 +126,14 @@ export const GateReviewRecordSchema = z.object({
   after: GateProjectStateSchema.exactOptional(),
   /** ISO date agreed for the next gate. */
   nextGateDate: z.string().exactOptional(),
+  /** A Conditional Go's conditions (G-10). */
+  conditions: z.array(GateConditionSchema).exactOptional(),
   snapshot: GateSnapshotSchema.exactOptional(),
   createdAt: z.string(),
   updatedAt: z.string(),
+}).refine((review) => review.decision !== 'conditional-go' || (review.conditions?.length ?? 0) > 0, {
+  message: 'A Conditional Go needs at least one condition',
+  path: ['conditions'],
 });
 export type GateReviewRecord = z.output<typeof GateReviewRecordSchema>;
 

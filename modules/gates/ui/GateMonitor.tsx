@@ -1,0 +1,216 @@
+'use client';
+
+import Link from 'next/link';
+import { useMemo } from 'react';
+import { AlertTriangle, CalendarX, CirclePause, Flag, TrendingDown, type LucideIcon } from 'lucide-react';
+import { useStore } from '@/composition/store';
+import { monitorProject, type GateSignal } from '@/modules/gates/model/gate-monitor';
+import type { GateSnapshot } from '@/modules/gates/model/gate-review';
+import { PRISM_GATE_CUTOFF, PS_DISCLAIMER, PS_PRISM_LABEL } from '@/modules/prism/model';
+import type { PrismProject } from '@/modules/projects/model';
+import { SectionHeader } from '@/shared/components/SectionHeader';
+import { formatCurrencyShort, formatDate, NO_VALUE } from '@/shared/lib/format-utils';
+import { Button } from '@/shared/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { todayIso, useGateReviews } from './GateConditions';
+
+const SIGNAL_ICON: Record<GateSignal['kind'], { Icon: LucideIcon; color: string }> = {
+  'ecv-negative': { Icon: TrendingDown, color: 'var(--viz-warning)' },
+  'ecv-drop': { Icon: TrendingDown, color: 'var(--viz-warning)' },
+  'pi-drop': { Icon: TrendingDown, color: 'var(--viz-warning)' },
+  'ps-drop': { Icon: TrendingDown, color: 'var(--viz-warning)' },
+  'score-below': { Icon: TrendingDown, color: 'var(--viz-warning)' },
+  'next-gate-date-passed': { Icon: CalendarX, color: 'var(--viz-warning)' },
+  'gate-date-passed': { Icon: CalendarX, color: 'var(--viz-warning)' },
+  'conditions-overdue': { Icon: AlertTriangle, color: 'var(--viz-critical)' },
+  'hold-age': { Icon: CirclePause, color: 'var(--viz-warning)' },
+  'mrl-lag': { Icon: AlertTriangle, color: 'var(--viz-warning)' },
+};
+
+function signalText(signal: GateSignal): string {
+  switch (signal.kind) {
+    case 'ecv-negative':
+      return 'ECV turned negative';
+    case 'ecv-drop':
+      return `ECV down ${Math.round(-signal.change * 100)}% from plan`;
+    case 'pi-drop':
+      return `PI down ${Math.round(-signal.change * 100)}% from plan`;
+    case 'ps-drop':
+      return `${PS_PRISM_LABEL} down ${Math.round(-signal.change * 100)} points from plan`;
+    case 'score-below':
+      return `PRISM score ${signal.score.toFixed(1)}, below ${PRISM_GATE_CUTOFF}`;
+    case 'next-gate-date-passed':
+      return 'Next gate review date passed';
+    case 'gate-date-passed':
+      return `Gate ${signal.gate} date passed`;
+    case 'conditions-overdue':
+      return `${signal.count} ${signal.count === 1 ? 'condition' : 'conditions'} overdue`;
+    case 'hold-age':
+      return `On hold since ${formatDate(signal.since)}`;
+    case 'mrl-lag':
+      return `MRL lags TRL by ${signal.lag}`;
+  }
+}
+
+function SignalList({ signals, label }: { signals: GateSignal[]; label: string }) {
+  return (
+    <ul aria-label={label} className="flex flex-col gap-1">
+      {signals.map((signal) => {
+        const { Icon, color } = SIGNAL_ICON[signal.kind];
+        return (
+          <li key={signal.kind} className="flex items-center gap-1.5 text-sm">
+            <Icon className="h-3.5 w-3.5 shrink-0" style={{ color }} aria-hidden="true" />
+            {signalText(signal)}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** "Review requested" with its date: a gate review asked for between gates (G-11). */
+export function ReviewRequested({ date }: { date: string }) {
+  return (
+    <span role="status" className="inline-flex shrink-0 items-center gap-1 text-xs font-medium">
+      <Flag className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      Review requested {formatDate(date)}
+    </span>
+  );
+}
+
+/** Asks for a gate review, dated today; the next recorded decision clears the request. */
+function RequestGateReview({ project }: { project: PrismProject }) {
+  const updatePrismProject = useStore((s) => s.updatePrismProject);
+  if (project.gateReviewRequestedAt !== undefined) return <ReviewRequested date={project.gateReviewRequestedAt} />;
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      className="shrink-0"
+      onClick={() => updatePrismProject(project.id, { gateReviewRequestedAt: todayIso() })}
+    >
+      Request gate review
+    </Button>
+  );
+}
+
+/** Dashboard card: the projects whose signals advise a gate review, most signals first. */
+export function GateMonitorCard({ projects }: { projects: PrismProject[] }) {
+  const { reviews, hydrated } = useGateReviews();
+  const flagged = useMemo(() => {
+    const today = todayIso();
+    return projects
+      .flatMap((project) => {
+        const signals = monitorProject(project, reviews, today)?.signals ?? [];
+        return signals.length > 0 ? [{ project, signals }] : [];
+      })
+      .toSorted((a, b) => b.signals.length - a.signals.length);
+  }, [projects, reviews]);
+  if (!hydrated) return null;
+
+  const count = flagged.length;
+  const title =
+    count === 0 ? 'No project needs a gate review' : `${count} ${count === 1 ? 'project needs' : 'projects need'} a gate review`;
+  return (
+    <Card className="border-border/60 shadow-sm">
+      <CardHeader>
+        <SectionHeader title={title} />
+      </CardHeader>
+      {count > 0 && (
+        <CardContent>
+          <ul aria-label="Projects to review" className="divide-y divide-border">
+            {flagged.map(({ project, signals }) => (
+              <li
+                key={project.id}
+                className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between"
+              >
+                <div className="flex min-w-0 flex-col gap-1">
+                  <Link href={`/pipeline/${project.id}`} className="font-medium hover:underline">
+                    {project.name}
+                  </Link>
+                  <SignalList signals={signals} label={`Signals for ${project.name}`} />
+                </div>
+                <RequestGateReview project={project} />
+              </li>
+            ))}
+          </ul>
+          {flagged.some(({ signals }) => signals.some((s) => s.kind === 'ps-drop')) && (
+            <p className="mt-3 text-xs italic text-muted-foreground">{PS_DISCLAIMER}</p>
+          )}
+        </CardContent>
+      )}
+    </Card>
+  );
+}
+
+/** "-44%" of a positive plan; nothing to compare against otherwise. */
+function percentChange(plan: number | null, now: number | null): string {
+  if (plan === null || now === null || plan <= 0) return NO_VALUE;
+  const change = Math.round(((now - plan) / plan) * 100);
+  return `${change > 0 ? '+' : ''}${change}%`;
+}
+
+/** "-2.5" in the metric's own points. */
+function pointChange(plan: number | null, now: number | null, scale: number): string {
+  if (plan === null || now === null) return NO_VALUE;
+  const change = (now - plan) * scale;
+  return `${change > 0 ? '+' : ''}${change.toFixed(1)}`;
+}
+
+function PlanTable({ plan, now }: { plan: GateSnapshot; now: GateSnapshot }) {
+  const show = (value: number | null, format: (v: number) => string) => (value === null ? NO_VALUE : format(value));
+  const percent = (v: number) => `${(v * 100).toFixed(1)}%`;
+  const rows = [
+    ['ECV', show(plan.ecv, formatCurrencyShort), show(now.ecv, formatCurrencyShort), percentChange(plan.ecv, now.ecv)],
+    ['PI', show(plan.pi, (v) => v.toFixed(2)), show(now.pi, (v) => v.toFixed(2)), percentChange(plan.pi, now.pi)],
+    [PS_PRISM_LABEL, show(plan.ps, percent), show(now.ps, percent), pointChange(plan.ps, now.ps, 100)],
+    ['PRISM score', show(plan.prismScore, (v) => v.toFixed(1)), show(now.prismScore, (v) => v.toFixed(1)), pointChange(plan.prismScore, now.prismScore, 1)],
+  ];
+  return (
+    <div className="flex flex-col gap-2">
+      <table className="w-full text-sm tabular-nums">
+        <thead>
+          <tr className="text-left text-xs text-muted-foreground">
+            <th scope="col" className="pb-1 font-medium">Metric</th>
+            <th scope="col" className="pb-1 text-right font-medium">Gate {plan.gateNumber} plan</th>
+            <th scope="col" className="pb-1 text-right font-medium">Now</th>
+            <th scope="col" className="pb-1 text-right font-medium">Change</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([metric, planned, current, change]) => (
+            <tr key={metric}>
+              <th scope="row" className="py-0.5 text-left font-medium">{metric}</th>
+              <td className="py-0.5 text-right">{planned}</td>
+              <td className="py-0.5 text-right">{current}</td>
+              <td className="py-0.5 text-right">{change}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {(plan.ps !== null || now.ps !== null) && <p className="text-xs italic text-muted-foreground">{PS_DISCLAIMER}</p>}
+    </div>
+  );
+}
+
+/** Project page: the plan agreed at the last Go against now, the signals, and the request. */
+export function GateMonitorPanel({ project }: { project: PrismProject }) {
+  const { reviews, hydrated } = useGateReviews();
+  const reading = useMemo(() => monitorProject(project, reviews, todayIso()), [project, reviews]);
+  const requested = project.gateReviewRequestedAt !== undefined;
+  if (!hydrated || !reading || (!reading.plan && reading.signals.length === 0 && !requested)) return null;
+
+  const { plan, now, signals } = reading;
+  return (
+    <Card>
+      <CardHeader className="flex-row items-center justify-between gap-2 pb-2">
+        <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Gate Monitor</CardTitle>
+        {(signals.length > 0 || requested) && <RequestGateReview project={project} />}
+      </CardHeader>
+      <CardContent className="grid gap-4 md:grid-cols-2">
+        {plan && <PlanTable plan={plan.snapshot} now={now} />}
+        {signals.length > 0 && <SignalList signals={signals} label="Signals" />}
+      </CardContent>
+    </Card>
+  );
+}

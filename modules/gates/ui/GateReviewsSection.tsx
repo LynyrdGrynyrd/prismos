@@ -16,6 +16,7 @@ import { reviewGate } from '@/modules/gates/model/decision-outcome';
 import { getCanvasCompletionStatus } from '@/modules/prism/ui/canvas-validation';
 import { GateReviewHistory } from './GateReviewHistory';
 import { GateReviewForm } from './GateReviewForm';
+import { ReviewRequested } from './GateMonitor';
 
 export function GateReviewsSection({
   projectId,
@@ -29,6 +30,8 @@ export function GateReviewsSection({
 }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const project = useStore((s) => s.prismProjects.find((p) => p.id === projectId));
+  // The form takes the open conditions to carry when it opens, so it waits for the reviews.
+  const reviewsLoaded = useStore((s) => s.isGateReviewsHydrated);
   const gate = project ? reviewGate(project) : null;
   const canvasStatus = project ? getCanvasCompletionStatus(project, gate ?? gateNumber) : null;
   const showCanvasIncompleteBadge =
@@ -53,6 +56,7 @@ export function GateReviewsSection({
               Brief incomplete ({canvasStatus.filled}/{canvasStatus.total})
             </Badge>
           )}
+          {project?.gateReviewRequestedAt !== undefined && <ReviewRequested date={project.gateReviewRequestedAt} />}
           {showCanvasCompleteBadge && (
             <Badge
               variant="outline"
@@ -67,7 +71,7 @@ export function GateReviewsSection({
         {gate !== null && (
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger asChild>
-              <Button size="sm" variant="outline" disabled={disabled}>
+              <Button size="sm" variant="outline" disabled={disabled || !reviewsLoaded}>
                 <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
                 New Review
               </Button>
@@ -81,7 +85,7 @@ export function GateReviewsSection({
           </Dialog>
         )}
       </div>
-      <GateReviewHistory projectId={projectId} />
+      <GateReviewHistory projectId={projectId} disabled={disabled} />
     </div>
   );
 }

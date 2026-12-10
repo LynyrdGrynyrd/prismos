@@ -36,7 +36,7 @@ Cooper has not published his algorithm, so the UI shows this disclaimer near eve
 
 The 5- and 10-point thresholds are PrismOS conventions; Cooper gives no numbers.
 
-Gate meetings typically cut off at a PRISM score of 65 (`PRISM_GATE_CUTOFF`, CORE 2026). The AI scoring prompt states that once, asks for neither a total nor Ps, and sends none of the team's judgments (PRISM score, Ps, Pc, Pt). The Ps colour bands (60 and 40, and 50 in the portfolio breakdown) are PrismOS conventions on the Ps scale.
+Gate meetings typically cut off at a PRISM score of 65 (`PRISM_GATE_CUTOFF`, CORE 2026). The AI scoring prompt states that once, asks for neither a total nor Ps, and sends none of the team's judgments (PRISM score, Ps, Pc, Pt, or the ECV and PI built from them). The default Gate 3 should-meet criterion for a new portfolio is "PRISM score ≥ 65". The Ps colour bands (60 and 40, and 50 in the portfolio breakdown) are PrismOS conventions on the Ps scale.
 
 ## Present value
 

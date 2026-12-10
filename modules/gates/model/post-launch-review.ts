@@ -1,5 +1,5 @@
 import { z } from '@/shared/lib/zod';
-import type { GateReviewRecord } from './gate-review';
+import { isGoDecision, type GateReviewRecord } from './gate-review';
 
 /**
  * Many firms hold an early post-launch review and a final one, twelve to eighteen months after
@@ -75,7 +75,7 @@ export function withReviewType(
 export function approvedBaseline(reviews: readonly GateReviewRecord[]): { ecv: number; gate: number } | null {
   const approvals = reviews
     .flatMap((review) =>
-      review.decision === 'go' && review.snapshot?.ecv != null
+      isGoDecision(review.decision) && review.snapshot?.ecv != null
         ? [{ ecv: review.snapshot.ecv, gate: review.gateNumber, date: review.reviewDate }]
         : [],
     )

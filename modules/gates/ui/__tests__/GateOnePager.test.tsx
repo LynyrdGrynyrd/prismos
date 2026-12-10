@@ -119,13 +119,13 @@ describe('GateOnePager', () => {
     expect(within(row).getByText('Nov 2, 2026 · CB-2 · Pass')).toBeInTheDocument();
   });
 
-  it('prints the gate’s criteria and the four decisions with boxes to tick', () => {
+  it('prints the gate’s criteria and the five decisions with boxes to tick', () => {
     render(<GateOnePager projectId="proj-1" />);
     expect(screen.getByRole('heading', { name: 'Gate 3 Criteria' })).toBeInTheDocument();
     expect(screen.getByText('Customer need confirmed')).toBeInTheDocument();
     expect(screen.getByText('Margin target met')).toBeInTheDocument();
     const decision = screen.getByRole('heading', { name: 'Decision' }).parentElement!;
-    expect(within(decision).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Go', 'Kill', 'Hold', 'Recycle']);
+    expect(within(decision).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Go', 'Conditional Go', 'Kill', 'Hold', 'Recycle']);
   });
 
   it('says so when a gate has no criteria or the project has no scorecard', () => {

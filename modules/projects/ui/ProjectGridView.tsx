@@ -32,6 +32,7 @@ import type { PrismProject } from '@/modules/projects/model/prism-project';
 import { currentEvaluation } from '@/modules/projects/model/prism-evaluation';
 import { PS_PRISM_LABEL } from '@/modules/prism/model';
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
+import { ConditionsBadge } from '@/modules/gates/ui/GateConditions';
 import { PROJECT_STATUS_TONE } from '@/modules/projects/ui/status-tone';
 
 // ---------------------------------------------------------------------------
@@ -285,6 +286,7 @@ export function ProjectGridView({
                 <TableCell className="font-medium py-2">
                   {project.name}
                   <MrlLagFlag project={project} className="mt-0.5" />
+                  <ConditionsBadge project={project} className="mt-0.5" />
                 </TableCell>
                 <TableCell className="py-2">{labelize(project.stage)}</TableCell>
                 <TableCell className="py-2">{labelize(project.innovationType)}</TableCell>

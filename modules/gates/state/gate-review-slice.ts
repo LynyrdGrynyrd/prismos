@@ -7,7 +7,7 @@
 import { current, produce } from 'immer';
 import type { StateCreator } from 'zustand';
 import { decisionOutcome, gateSnapshot, reviewGate } from '@/modules/gates/model/decision-outcome';
-import type { GateProjectState, GateReviewRecord } from '@/modules/gates/model/gate-review';
+import { byRecorded, isGoDecision, type GateProjectState, type GateReviewRecord } from '@/modules/gates/model/gate-review';
 import type { PrismProject, StageGateStage } from '@/modules/projects/model';
 import type { AppStore } from '@/composition/store/index';
 import { getDAL } from '@/composition/store/dal-provider';
@@ -22,7 +22,13 @@ export type GateDecisionInput = Omit<
   returnStage?: StageGateStage;
 };
 
-const stateOf = ({ stage, gateNumber, status }: PrismProject): GateProjectState => ({ stage, gateNumber, status });
+const stateOf = ({ stage, gateNumber, status, nextGateDate, gateReviewRequestedAt }: PrismProject): GateProjectState => ({
+  stage,
+  gateNumber,
+  status,
+  nextGateDate: nextGateDate ?? null,
+  gateReviewRequestedAt: gateReviewRequestedAt ?? null,
+});
 
 let gateReviewLoadPromise: Promise<void> | null = null;
 
@@ -51,6 +57,8 @@ export interface GateReviewSlice {
   ) => void;
   /** Delete a project's latest review and put the project back where it stood before it. Refuses any other review. */
   deleteGateReview: (id: string) => boolean;
+  /** Dates a Conditional Go condition met, in the review that holds it now (G-10). */
+  markGateConditionMet: (reviewId: string, conditionId: string) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -95,7 +103,9 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
           project.id,
           (p) => {
             Object.assign(p, after);
-            if (input.decision === 'go' && input.nextGateDate !== undefined) p.nextGateDate = input.nextGateDate;
+            if (isGoDecision(input.decision) && input.nextGateDate !== undefined) p.nextGateDate = input.nextGateDate;
+            // The decision answers a requested review (G-11).
+            delete p.gateReviewRequestedAt;
           },
           { viaGateDecision: true },
         );
@@ -141,8 +151,9 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
     if (!review) return false;
     const latest = get()
       .gateReviews.filter((r) => r.projectId === review.projectId)
-      .reduce((a, b) => (b.createdAt >= a.createdAt ? b : a));
-    if (latest.id !== id) return false;
+      .toSorted(byRecorded)
+      .at(-1);
+    if (latest?.id !== id) return false;
 
     const { before } = review;
     let savedProject: PrismProject | undefined;
@@ -154,7 +165,12 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
             state,
             review.projectId,
             (p) => {
-              Object.assign(p, before);
+              const { nextGateDate, gateReviewRequestedAt, ...where } = before;
+              Object.assign(p, where);
+              // Reviews recorded before Undo did not keep the date: leave it.
+              if (nextGateDate === null) delete p.nextGateDate;
+              else if (nextGateDate !== undefined) p.nextGateDate = nextGateDate;
+              if (gateReviewRequestedAt) p.gateReviewRequestedAt = gateReviewRequestedAt;
             },
             { viaGateDecision: true },
           );
@@ -164,5 +180,14 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
     persist((dal) => dal.gateReviews.delete(id));
     if (savedProject) persistPrismProjectUpdate(savedProject.id, savedProject, dalWriteError);
     return true;
+  },
+
+  markGateConditionMet: (reviewId, conditionId) => {
+    const conditions = get().gateReviews.find((r) => r.id === reviewId)?.conditions;
+    if (!conditions) return;
+    const metAt = new Date().toISOString();
+    get().updateGateReview(reviewId, {
+      conditions: conditions.map((c) => (c.id === conditionId ? { ...c, metAt } : c)),
+    });
   },
 });

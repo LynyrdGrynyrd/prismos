@@ -23,6 +23,7 @@ export const projectCodec: EntityCodec<PrismProject, typeof projects> = {
     canvas: { column: 'canvas', encoding: 'json' },
     teamMembers: { column: 'team', encoding: 'json', ifNull: () => [] },
     tags: { column: 'tags', encoding: 'json', ifNull: () => [] },
+    gateReviewRequestedAt: { column: 'gateReviewRequestedAt', encoding: 'value' },
     createdAt: { column: 'createdAt', encoding: 'epochMs', ifNull: nowIso },
     updatedAt: { column: 'updatedAt', encoding: 'epochMs', ifNull: nowIso },
   },

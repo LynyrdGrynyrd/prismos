@@ -106,8 +106,8 @@ describe('gate-review-slice', () => {
       const review = useStore.getState().recordGateDecision(makeReviewInput({ nextGateDate: '2027-03-01' }))!;
 
       expect(project()).toMatchObject({ stage: 'testing', gateNumber: 4, status: 'active' });
-      expect(review.before).toEqual({ stage: 'development', gateNumber: 3, status: 'active' });
-      expect(review.after).toEqual({ stage: 'testing', gateNumber: 4, status: 'active' });
+      expect(review.before).toEqual({ stage: 'development', gateNumber: 3, status: 'active', nextGateDate: null, gateReviewRequestedAt: null });
+      expect(review.after).toEqual({ stage: 'testing', gateNumber: 4, status: 'active', nextGateDate: '2027-03-01', gateReviewRequestedAt: null });
       expect(review.nextGateDate).toBe('2027-03-01');
       const atGate4 = calculateAllFinancials(PROJECT.financials, 4);
       expect(review.snapshot).toMatchObject({ gateNumber: 4, ecv: atGate4.ecv, resourcesRemaining: atGate4.resourcesRemaining });
@@ -118,6 +118,23 @@ describe('gate-review-slice', () => {
       useStore.setState({ prismProjects: [{ ...PROJECT, nextGateDate: '2026-06-01' }] });
       useStore.getState().recordGateDecision(makeReviewInput({ nextGateDate: '2027-03-01' }));
       expect(project().nextGateDate).toBe('2027-03-01');
+    });
+
+    it('Conditional Go moves the project as a Go, keeps its conditions and sets the next gate date', () => {
+      const conditions = [{ id: 'c1', text: 'Plant trial at the converter', owner: 'Priya', dueDate: '2027-01-31' }];
+      const review = useStore.getState().recordGateDecision(
+        makeReviewInput({ decision: 'conditional-go', conditions, nextGateDate: '2027-03-01' }),
+      )!;
+      expect(project()).toMatchObject({ stage: 'testing', gateNumber: 4, status: 'active', nextGateDate: '2027-03-01' });
+      expect(review.conditions).toEqual(conditions);
+    });
+
+    it.each(['go', 'hold'] as const)('a %s clears a requested gate review (G-11)', (decision) => {
+      useStore.setState({ prismProjects: [{ ...PROJECT, gateReviewRequestedAt: '2026-12-01' }] });
+      const review = useStore.getState().recordGateDecision(makeReviewInput({ decision }))!;
+      expect('gateReviewRequestedAt' in project()).toBe(false);
+      expect(review.before?.gateReviewRequestedAt).toBe('2026-12-01');
+      expect(review.after?.gateReviewRequestedAt).toBeNull();
     });
 
     it('Kill marks the project killed and dates it', () => {
@@ -182,6 +199,24 @@ describe('gate-review-slice', () => {
     });
   });
 
+  describe('markGateConditionMet', () => {
+    it('dates the condition met in the review that holds it, and saves the review', () => {
+      const conditions = [
+        { id: 'c1', text: 'Plant trial at the converter', owner: 'Priya', dueDate: '2027-01-31' },
+        { id: 'c2', text: 'Feedstock contract signed', owner: 'Ingrid', dueDate: '2027-01-31' },
+      ];
+      const review = useStore.getState().recordGateDecision(makeReviewInput({ decision: 'conditional-go', conditions }))!;
+
+      useStore.getState().markGateConditionMet(review.id, 'c2');
+
+      const [c1, c2] = useStore.getState().gateReviews[0]!.conditions!;
+      expect(c1).not.toHaveProperty('metAt');
+      expect(c2!.metAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+      const [saved] = JSON.parse(lsMock.getItem(STORAGE_KEY) ?? '[]') as GateReviewRecord[];
+      expect(saved!.conditions![1]!.metAt).toBe(c2!.metAt);
+    });
+  });
+
   describe('deleteGateReview', () => {
     it('deletes the latest review and puts the project back where it stood', () => {
       const review = useStore.getState().recordGateDecision(makeReviewInput())!;
@@ -203,6 +238,45 @@ describe('gate-review-slice', () => {
 
       expect(project()).toMatchObject({ stage: 'business-case', gateNumber: 3 });
       expect(project().financials.ecv).toBe(calculateAllFinancials(PROJECT.financials, 3).ecv);
+    });
+
+    it('puts back the next gate date the project had before a Go set a new one', () => {
+      useStore.setState({ prismProjects: [{ ...PROJECT, nextGateDate: '2026-12-01' }] });
+      const go = useStore.getState().recordGateDecision(makeReviewInput({ nextGateDate: '2027-03-01' }))!;
+      expect(project().nextGateDate).toBe('2027-03-01');
+
+      useStore.getState().deleteGateReview(go.id);
+
+      expect(project()).toMatchObject({ stage: 'development', gateNumber: 3, nextGateDate: '2026-12-01' });
+    });
+
+    it('clears a next gate date the project did not have before the Go', () => {
+      const go = useStore.getState().recordGateDecision(makeReviewInput({ nextGateDate: '2027-03-01' }))!;
+
+      useStore.getState().deleteGateReview(go.id);
+
+      expect('nextGateDate' in project()).toBe(false);
+    });
+
+    it('puts back a gate review request the decision cleared', () => {
+      useStore.setState({ prismProjects: [{ ...PROJECT, gateReviewRequestedAt: '2026-12-01' }] });
+      const hold = useStore.getState().recordGateDecision(makeReviewInput({ decision: 'hold' }))!;
+
+      useStore.getState().deleteGateReview(hold.id);
+
+      expect(project().gateReviewRequestedAt).toBe('2026-12-01');
+    });
+
+    it('takes the later in the store as the latest of two recorded at the same instant', () => {
+      const at = '2026-04-25T10:00:00.000Z';
+      const recordedAt = (id: string): GateReviewRecord => ({
+        ...makeReviewInput(), id, gateNumber: 4, createdAt: at, updatedAt: at,
+        before: { stage: 'development', gateNumber: 3, status: 'active' },
+      });
+      useStore.setState({ gateReviews: [recordedAt('gr-b'), recordedAt('gr-a')] });
+
+      expect(useStore.getState().deleteGateReview('gr-b')).toBe(false);
+      expect(useStore.getState().deleteGateReview('gr-a')).toBe(true);
     });
 
     it('refuses any review but the latest', () => {

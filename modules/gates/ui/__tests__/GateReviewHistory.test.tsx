@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { MATERIALS_GATE_REVIEWS } from '@/composition/demo/demo-materials';
 import { useStore } from '@/composition/store';
+import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import { GateReviewHistory } from '../GateReviewHistory';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 
@@ -197,5 +198,128 @@ describe('GateReviewHistory', () => {
     expect(screen.getByText(/Glow-wire performance is the main technical risk/)).toBeInTheDocument();
     expect(screen.getByText(/Rev C passed glow-wire/)).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  describe('Conditions', () => {
+    const plantTrial = {
+      id: 'c1', text: 'Plant trial at the converter', owner: 'Priya', dueDate: '2026-09-30',
+      qualificationLink: { customerQualificationId: 'cq-1', stage: 'plant-trial' as const },
+    };
+    const contract = { id: 'c2', text: 'Feedstock contract signed', owner: 'Ingrid', dueDate: '2027-01-31' };
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-12-10T12:00:00Z'));
+      useStore.setState({
+        prismProjects: [makeProject({ id: 'p1', customerQualifications: [{ id: 'cq-1', customer: 'Converter', stage: 'lab-trial', trials: [] }] })],
+      });
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('lists each condition with its status in words, and what meets a linked one', async () => {
+      setReviews([review({ decision: 'conditional-go', conditions: [plantTrial, contract, { ...contract, id: 'c3', text: 'Odor panel passed', metAt: '2026-11-02T09:00:00.000Z' }] })]);
+      const { container } = render(<GateReviewHistory projectId="p1" />);
+
+      const list = screen.getByRole('list', { name: 'Conditions' });
+      const items = within(list).getAllByRole('listitem');
+      expect(items.map((item) => item.textContent)).toEqual([
+        expect.stringMatching(/Overdue.*Plant trial at the converter.*Priya.*Met when Converter reaches Plant Trial/),
+        expect.stringMatching(/Open.*Feedstock contract signed.*Ingrid/),
+        expect.stringMatching(/Met.*Odor panel passed/),
+      ]);
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    it('offers Mark met on an open condition that no customer stage meets', () => {
+      const markGateConditionMet = vi.fn();
+      setReviews([review({ id: 'g3', decision: 'conditional-go', conditions: [plantTrial, contract] })]);
+      useStore.setState({ markGateConditionMet });
+      render(<GateReviewHistory projectId="p1" />);
+
+      expect(screen.getAllByRole('button', { name: /^Mark met/ })).toHaveLength(1);
+      fireEvent.click(screen.getByRole('button', { name: 'Mark met: Feedstock contract signed' }));
+      expect(markGateConditionMet).toHaveBeenCalledExactlyOnceWith('g3', 'c2');
+    });
+
+    it('shows a condition restated at a later gate as carried there, with no Mark met', () => {
+      setReviews([
+        review({ id: 'g3', decision: 'conditional-go', conditions: [contract] }),
+        review({ id: 'g4', gateNumber: 4, reviewDate: '2026-11-01', createdAt: '2026-11-01T00:00:00.000Z', decision: 'conditional-go', conditions: [{ ...contract, dueDate: '2027-03-31' }] }),
+      ]);
+      render(<GateReviewHistory projectId="p1" />);
+
+      const gate3 = screen.getAllByRole('listitem').find((item) => item.textContent?.startsWith('Gate 3'))!;
+      expect(within(gate3).getByRole('list', { name: 'Conditions' })).toHaveTextContent('Restated at Gate 4');
+      expect(within(gate3).queryByRole('button', { name: /^Mark met/ })).toBeNull();
+      expect(screen.getAllByRole('button', { name: /^Mark met/ })).toHaveLength(1);
+    });
+  });
+
+  describe('Undo decision', () => {
+    const before = { stage: 'development', gateNumber: 3, status: 'active' } as const;
+    const after = { stage: 'testing', gateNumber: 4, status: 'active' } as const;
+
+    function renderUndo(reviews: GateReviewRecord[], disabled = false) {
+      const deleteGateReview = vi.fn(() => true);
+      setReviews(reviews);
+      useStore.setState({ deleteGateReview });
+      const view = render(<GateReviewHistory projectId="p1" disabled={disabled} />);
+      return { deleteGateReview, ...view };
+    }
+
+    it('offers Undo on the latest decision only, and only when it recorded where the project stood', () => {
+      renderUndo([
+        review({ id: 'older', gateNumber: 3, before, after, createdAt: '2026-04-01T00:00:00.000Z' }),
+        review({ id: 'latest', gateNumber: 4, before: after, after, createdAt: '2026-05-01T00:00:00.000Z' }),
+      ]);
+      expect(screen.getAllByRole('button', { name: 'Undo decision' })).toHaveLength(1);
+      const latest = screen.getAllByRole('listitem').find((item) => item.textContent?.includes('Gate 4'))!;
+      expect(within(latest).getByRole('button', { name: 'Undo decision' })).toBeInTheDocument();
+    });
+
+    it('offers Undo on the later in the store, as the slice does, when two were recorded at one instant', () => {
+      const at = '2026-05-01T00:00:00.000Z';
+      // Listed by review date, the later in the store shows first.
+      renderUndo([
+        review({ id: 'gr-x', rationale: 'Recorded first.', reviewDate: '2026-04-30', before, after, createdAt: at }),
+        review({ id: 'gr-y', rationale: 'Recorded second.', reviewDate: '2026-05-01', before, after, createdAt: at }),
+      ]);
+      const latest = screen.getAllByRole('listitem').find((item) => item.textContent?.includes('Recorded second'))!;
+      expect(within(latest).getByRole('button', { name: 'Undo decision' })).toBeInTheDocument();
+    });
+
+    it('offers no Undo for a decision recorded before PrismOS kept the project state', () => {
+      renderUndo([review({ id: 'legacy' })]);
+      expect(screen.queryByRole('button', { name: 'Undo decision' })).not.toBeInTheDocument();
+    });
+
+    it('asks first, says where the project goes back to, and undoes only on confirm', async () => {
+      const { deleteGateReview, baseElement } = renderUndo([review({ id: 'go-3', before, after })]);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Undo decision' }));
+      const dialog = screen.getByRole('alertdialog', { name: 'Undo the Gate 3 Go?' });
+      expect(dialog).toHaveTextContent('Deletes this review and returns the project to Development at Gate 3.');
+      expect(await axe(baseElement)).toHaveNoViolations();
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+      expect(deleteGateReview).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Undo decision' }));
+      fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Undo decision' }));
+      expect(deleteGateReview).toHaveBeenCalledExactlyOnceWith('go-3');
+    });
+
+    it('says the status goes back when the decision changed it', () => {
+      renderUndo([review({ id: 'kill-3', decision: 'kill', before, after: { ...before, status: 'killed' } })]);
+      fireEvent.click(screen.getByRole('button', { name: 'Undo decision' }));
+      expect(screen.getByRole('alertdialog', { name: 'Undo the Gate 3 Kill?' })).toHaveTextContent(
+        'returns the project to Development at Gate 3. Its status goes back to Active.',
+      );
+    });
+
+    it('is disabled while the project form is being edited', () => {
+      renderUndo([review({ before, after })], true);
+      expect(screen.getByRole('button', { name: 'Undo decision' })).toBeDisabled();
+    });
   });
 });

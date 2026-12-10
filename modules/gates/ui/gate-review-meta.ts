@@ -5,7 +5,7 @@
  */
 
 import type { ReactNode } from 'react';
-import { Check, Pause, RefreshCw, X } from 'lucide-react';
+import { Check, ListChecks, Pause, RefreshCw, X } from 'lucide-react';
 import { createElement } from 'react';
 import type { GateReviewDecision } from '@/modules/gates/model/gate-review';
 
@@ -25,6 +25,12 @@ export const GATE_REVIEW_DECISION_META: Record<GateReviewDecision, DecisionMeta>
     icon: (props) => createElement(Check, { 'aria-hidden': true, className: props?.className ?? 'h-4 w-4' }),
     buttonClass: 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
     badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300',
+  },
+  'conditional-go': {
+    label: 'Conditional Go',
+    icon: (props) => createElement(ListChecks, { 'aria-hidden': true, className: props?.className ?? 'h-4 w-4' }),
+    buttonClass: 'border-teal-500 bg-teal-50 text-teal-700 dark:bg-teal-950 dark:text-teal-300',
+    badgeClass: 'bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-950 dark:text-teal-300',
   },
   kill: {
     label: 'Kill',
@@ -46,4 +52,4 @@ export const GATE_REVIEW_DECISION_META: Record<GateReviewDecision, DecisionMeta>
   },
 };
 
-export const GATE_REVIEW_DECISION_ORDER: GateReviewDecision[] = ['go', 'kill', 'hold', 'recycle'];
+export const GATE_REVIEW_DECISION_ORDER: GateReviewDecision[] = ['go', 'conditional-go', 'kill', 'hold', 'recycle'];

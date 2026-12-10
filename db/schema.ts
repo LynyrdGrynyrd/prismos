@@ -119,6 +119,8 @@ export const projects = sqliteTable('projects', {
   team: text('team'),
   /** JSON: string[] */
   tags: text('tags'),
+  /** YYYY-MM-DD, a gate review requested between gates (G-11) */
+  gateReviewRequestedAt: text('gateReviewRequestedAt'),
   createdAt: integer('createdAt'),
   updatedAt: integer('updatedAt'),
 });
@@ -158,7 +160,7 @@ export const gateReviews = sqliteTable('gateReviews', {
   attendees: text('attendees'),
   /** JSON: GateDeliverable[] */
   deliverables: text('deliverables'),
-  /** JSON: string[] — must-meet / should-meet conditions */
+  /** JSON: GateCondition[], a Conditional Go's conditions (G-10) */
   conditions: text('conditions'),
   minutesSummary: text('minutesSummary'),
   /** JSON: MustMeetCriterion[] */

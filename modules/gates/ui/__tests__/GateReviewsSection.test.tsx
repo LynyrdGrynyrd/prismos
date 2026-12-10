@@ -39,6 +39,23 @@ describe('GateReviewsSection', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/Brief incomplete/);
   });
 
+  it('shows a requested gate review with its date (G-11)', async () => {
+    const { container } = show(makeProject({ gateReviewRequestedAt: '2026-12-08' }));
+    expect(screen.getByText('Review requested Dec 8, 2026')).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('waits for the gate reviews before offering New Review, so the form sees open conditions', () => {
+    useStore.setState({
+      prismProjects: [makeProject()],
+      gateReviews: [],
+      isGateReviewsHydrated: false,
+      loadGateReviews: vi.fn(() => new Promise<void>(() => undefined)),
+    });
+    render(<GateReviewsSection projectId="proj-1" gateNumber={3} />);
+    expect(newReview()).toBeDisabled();
+  });
+
   it('hides New Review where no gate closes the stage', () => {
     show(makeProject({ stage: 'launch', gateNumber: 5 }));
     expect(newReview()).toBeNull();

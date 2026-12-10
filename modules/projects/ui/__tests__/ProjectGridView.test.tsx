@@ -4,6 +4,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
+import type { GateReviewRecord } from '@/modules/gates/model';
 import { calculateAllFinancials } from '@/modules/financials/model';
 
 // Mock next/navigation
@@ -110,9 +111,19 @@ const mockProjects: PrismProject[] = [
   },
 ];
 
+// One Conditional Go, its condition long overdue, on a project only the badge test renders.
+const mockReviews: GateReviewRecord[] = [
+  {
+    id: 'g3', projectId: 'conditional', gateNumber: 3, reviewDate: '2020-01-01', attendees: [], deliverables: [],
+    decision: 'conditional-go', rationale: 'Go, on a condition.', mustMeet: [], shouldMeet: [],
+    conditions: [{ id: 'c1', text: 'Plant trial at the converter', owner: 'Priya', dueDate: '2020-06-30' }],
+    createdAt: '2020-01-01T00:00:00.000Z', updatedAt: '2020-01-01T00:00:00.000Z',
+  },
+];
+
 vi.mock('@/composition/store', () => ({
   useStore: (selector: (state: Record<string, unknown>) => unknown) =>
-    selector({ prismProjects: mockProjects }),
+    selector({ prismProjects: mockProjects, gateReviews: mockReviews, isGateReviewsHydrated: true, loadGateReviews: () => Promise.resolve() }),
 }));
 
 import { ProjectGridView } from '../ProjectGridView';
@@ -365,6 +376,13 @@ describe('ProjectGridView', () => {
     expect(flag.querySelector('svg')).not.toBeNull();
     expect(within(screen.getByText('Close Project').closest('tr')!).queryByText(/MRL lags TRL/)).toBeNull();
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("flags a row with an overdue gate condition, with an icon", () => {
+    render(<ProjectGridView projects={[...mockProjects, { ...mockProjects[0]!, id: 'conditional', name: 'Conditional Project' }]} />);
+    const flag = within(screen.getByText('Conditional Project').closest('tr')!).getByText('1 condition overdue');
+    expect(flag.querySelector('svg')).not.toBeNull();
+    expect(screen.getAllByText(/condition/)).toHaveLength(1);
   });
 
   it('passes vitest-axe accessibility check', async () => {

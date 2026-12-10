@@ -19,6 +19,9 @@ vi.mock('@/composition/store', () => ({
       prismIdeas: [],
       prismPortfolio: null,
       tourCompleted: true,
+      gateReviews: [],
+      isGateReviewsHydrated: true,
+      loadGateReviews: () => Promise.resolve(),
     }),
 }));
 
@@ -42,6 +45,13 @@ describe('PrismDashboard', () => {
     expect(screen.getByText('Stage Funnel')).toBeInTheDocument();
     expect(screen.getByText('Innovation Mix')).toBeInTheDocument();
     expect(screen.getByText('Portfolio Map')).toBeInTheDocument();
+  });
+
+  it('renders the gate monitor card, titled from its data (G-11)', () => {
+    render(<PrismDashboard />);
+
+    expect(screen.getByText('No project needs a gate review')).toBeInTheDocument();
+    expect(screen.queryByText(/Something went wrong/)).not.toBeInTheDocument();
   });
 
   it('does not show demo banner when no portfolio', () => {

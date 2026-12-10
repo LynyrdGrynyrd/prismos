@@ -1,0 +1,168 @@
+import { describe, expect, it } from 'vitest';
+import { makeProject } from '@/composition/testing/fixtures/minimal-project';
+import type { PrismProject } from '@/modules/projects/model';
+import { gateSnapshot } from '../decision-outcome';
+import type { GateReviewDecision, GateReviewRecord, GateSnapshot } from '../gate-review';
+import { monitorProject } from '../gate-monitor';
+
+const TODAY = '2026-12-10';
+
+function review(
+  id: string,
+  decision: GateReviewDecision,
+  extra: Partial<GateReviewRecord> = {},
+): GateReviewRecord {
+  const createdAt = extra.createdAt ?? '2026-02-24T10:00:00.000Z';
+  return {
+    id, projectId: 'proj-1', gateNumber: 3, reviewDate: createdAt.slice(0, 10), attendees: [], deliverables: [],
+    decision, rationale: 'Recorded at the gate.', mustMeet: [], shouldMeet: [], createdAt, updatedAt: createdAt,
+    ...(decision === 'conditional-go' && !extra.conditions
+      ? { conditions: [{ id: 'c1', text: 'Plant trial', owner: 'Priya', dueDate: '2027-06-30' }] }
+      : {}),
+    ...extra,
+  };
+}
+
+/** Scored 7 of 7 with this score and Ps (in percent), or 6 of 7. */
+function scored(totalScore: number | null, ps: number | null): Pick<PrismProject, 'prismEvaluations'> {
+  return {
+    prismEvaluations: [{
+      id: 'eval-1', projectId: 'proj-1', name: 'Gate 3 Review', mode: 'individual', raters: [], raterScores: [],
+      calculations: { mainScores: {}, scoredCriteria: totalScore === null ? 6 : 7, totalScore, ps, psModel: 'lookup' },
+      createdAt: '2026-02-24T10:00:00.000Z', updatedAt: '2026-02-24T10:00:00.000Z',
+    }],
+  };
+}
+
+/** The fixture project's own numbers as the plan, with these overrides (the project now: ECV 1,112,500, PI 1.1125). */
+function plan(overrides: Partial<GateSnapshot>, project: PrismProject = makeProject()): GateReviewRecord {
+  return review('plan', 'go', { snapshot: { ...gateSnapshot(project, '2026-02-24T10:00:00.000Z'), ...overrides } });
+}
+
+function signals(project: PrismProject, reviews: GateReviewRecord[] = []) {
+  return monitorProject(project, reviews, TODAY)?.signals;
+}
+
+describe('monitorProject (G-11)', () => {
+  it('watches only projects a gate review can still decide', () => {
+    expect(monitorProject(makeProject({ status: 'killed' }), [], TODAY)).toBeNull();
+    expect(monitorProject(makeProject({ status: 'completed' }), [], TODAY)).toBeNull();
+    expect(monitorProject(makeProject({ stage: 'launch', gateNumber: 5 }), [], TODAY)).toBeNull();
+    expect(monitorProject(makeProject({ status: 'red-flag' }), [], TODAY)).not.toBeNull();
+    expect(monitorProject(makeProject({ status: 'on-hold' }), [], TODAY)).not.toBeNull();
+  });
+
+  it('takes the plan from the latest Go or Conditional Go at the current gate', () => {
+    const older = review('older', 'go', { snapshot: { ...plan({}).snapshot!, ecv: 1 } });
+    const latest = review('latest', 'conditional-go', {
+      createdAt: '2026-03-01T10:00:00.000Z',
+      snapshot: plan({ ecv: 2 }).snapshot!,
+    });
+    const otherGate = review('g2', 'go', {
+      gateNumber: 2,
+      createdAt: '2026-04-01T10:00:00.000Z',
+      snapshot: { ...plan({ ecv: 3 }).snapshot!, gateNumber: 2 },
+    });
+    const hold = review('hold', 'hold', { createdAt: '2026-05-01T10:00:00.000Z', snapshot: plan({ ecv: 4 }).snapshot! });
+    const reading = monitorProject(makeProject(), [older, latest, otherGate, hold], TODAY);
+    expect(reading?.plan?.review.id).toBe('latest');
+    expect(reading?.now.ecv).toBe(1112500);
+  });
+
+  it('has no plan, and so no value signal, without a snapshot', () => {
+    const reading = monitorProject(makeProject(), [review('go', 'go')], TODAY);
+    expect(reading?.plan).toBeNull();
+    expect(reading?.signals).toEqual([]);
+  });
+
+  it('flags ECV down more than 20% from plan, not at 20%', () => {
+    expect(signals(makeProject(), [plan({ ecv: 1390625 })])).toEqual([]);
+    const [signal] = signals(makeProject(), [plan({ ecv: 1400000 })])!;
+    expect(signal?.kind).toBe('ecv-drop');
+    expect(signal && 'change' in signal ? signal.change : null).toBeCloseTo(-0.2054, 3);
+  });
+
+  it('flags ECV turned negative, once', () => {
+    const project = makeProject();
+    project.financials = { ...project.financials, ecv: -50000, productivityIndex: -0.05 };
+    expect(signals(project, [plan({ ecv: 1000, pi: null })])).toEqual([{ kind: 'ecv-negative' }]);
+    expect(signals(project, [plan({ ecv: -10000, pi: null })])).toEqual([]);
+  });
+
+  it('flags PI down more than 20% from plan, not at 20%', () => {
+    expect(signals(makeProject(), [plan({ pi: 1.390625 })])).toEqual([]);
+    expect(signals(makeProject(), [plan({ pi: 1.4 })])?.map((s) => s.kind)).toEqual(['pi-drop']);
+  });
+
+  it('flags Ps down more than 0.10 when 7 of 7 are scored then and now', () => {
+    // Ps now 0.7: in floating point 0.8 - 0.7 is 0.10000000000000009, still exactly 0.10 down.
+    const project = makeProject(scored(70, 70));
+    expect(signals(project, [plan({ ps: 0.8 }, project)])).toEqual([]);
+    expect(signals(project, [plan({ ps: 0.8101 }, project)])?.map((s) => s.kind)).toEqual(['ps-drop']);
+    expect(signals(project, [plan({ ps: null }, project)])).toEqual([]);
+    const sixOfSeven = makeProject(scored(null, null));
+    expect(signals(sixOfSeven, [plan({ ps: 0.9 }, sixOfSeven)])).toEqual([]);
+  });
+
+  it('flags a PRISM score below 65, not at 65', () => {
+    expect(signals(makeProject(scored(65, 50)))).toEqual([]);
+    expect(signals(makeProject(scored(64.9, 50)))).toEqual([{ kind: 'score-below', score: 64.9 }]);
+    expect(signals(makeProject(scored(null, null)))).toEqual([]);
+  });
+
+  it('flags a next gate date before today, not on it', () => {
+    expect(signals(makeProject({ nextGateDate: TODAY }))).toEqual([]);
+    expect(signals(makeProject({ nextGateDate: '2026-12-09' }))).toEqual([
+      { kind: 'next-gate-date-passed', date: '2026-12-09' },
+    ]);
+  });
+
+  it("flags the review gate's projected date before today, and no other gate's", () => {
+    expect(signals(makeProject({ projectedGateDates: { '4': TODAY } }))).toEqual([]);
+    expect(signals(makeProject({ projectedGateDates: { '3': '2026-01-31', '4': '2026-11-30' } }))).toEqual([
+      { kind: 'gate-date-passed', gate: 4, date: '2026-11-30' },
+    ]);
+  });
+
+  it('counts overdue conditions', () => {
+    const conditions = [
+      { id: 'c1', text: 'Plant trial', owner: 'Priya', dueDate: '2026-09-30' },
+      { id: 'c2', text: 'Feedstock contract', owner: 'Ingrid', dueDate: '2026-12-09' },
+      { id: 'c3', text: 'Food-contact letter', owner: 'Ingrid', dueDate: TODAY },
+    ];
+    expect(signals(makeProject(), [review('cg', 'conditional-go', { conditions })])).toEqual([
+      { kind: 'conditions-overdue', count: 2 },
+    ]);
+    expect(signals(makeProject(), [review('cg', 'conditional-go', { conditions: conditions.slice(0, 1) })])).toEqual([
+      { kind: 'conditions-overdue', count: 1 },
+    ]);
+  });
+
+  it('flags a Hold older than 3 months, counted from the Hold decision', () => {
+    const held = makeProject({ status: 'on-hold' });
+    const holdOn = (date: string) => [review('hold', 'hold', { reviewDate: date })];
+    expect(signals(held, holdOn('2026-09-10'))).toEqual([]);
+    expect(signals(held, holdOn('2026-09-09'))).toEqual([{ kind: 'hold-age', since: '2026-09-09' }]);
+    // Three months from Aug 31 is Nov 30, the end of the shorter month.
+    expect(signals(held, holdOn('2026-08-31'))).toEqual([{ kind: 'hold-age', since: '2026-08-31' }]);
+    expect(monitorProject(held, holdOn('2026-08-31'), '2026-12-01')?.signals).toEqual([{ kind: 'hold-age', since: '2026-08-31' }]);
+    expect(monitorProject(held, holdOn('2026-08-31'), '2026-11-30')?.signals).toEqual([]);
+    // On hold with no Hold decision on record: no date to count from.
+    expect(signals(held)).toEqual([]);
+  });
+
+  it('flags MRL lagging TRL by 2 or more', () => {
+    expect(signals(makeProject({ trl: 6, mrl: 4 }))).toEqual([{ kind: 'mrl-lag', lag: 2 }]);
+    expect(signals(makeProject({ trl: 6, mrl: 5 }))).toEqual([]);
+  });
+
+  it('lists value signals first', () => {
+    const project = makeProject({ trl: 6, mrl: 4, nextGateDate: '2026-12-01', ...scored(60, 50) });
+    expect(signals(project, [plan({ ecv: 2000000, ps: 0.5 }, project)])?.map((s) => s.kind)).toEqual([
+      'ecv-drop',
+      'score-below',
+      'next-gate-date-passed',
+      'mrl-lag',
+    ]);
+  });
+});

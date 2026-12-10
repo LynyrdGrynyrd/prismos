@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   formatCurrencyShort,
   formatCurrencyTick,
@@ -86,6 +86,15 @@ describe('formatCurrency', () => {
 });
 
 describe('formatDate', () => {
+  it('shows a date-only string on its own day west of UTC', () => {
+    vi.stubEnv('TZ', 'America/New_York');
+    try {
+      expect(formatDate('2026-12-10')).toBe('Dec 10, 2026');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('formats a valid ISO date string', () => {
     // Use a date with time to avoid timezone-related day shifts
     const result = formatDate('2024-06-15T12:00:00');

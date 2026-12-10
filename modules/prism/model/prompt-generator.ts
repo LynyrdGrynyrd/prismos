@@ -13,7 +13,6 @@
 import { PRISM_CRITERIA, PRISM_GATE_CUTOFF } from './prism-criteria';
 import type { PrismProject } from '@/modules/projects/model';
 import { currentEvaluation, isActiveProject, isPrismComplete } from '@/modules/projects/model';
-import type { PrismEvaluationModel } from '@/modules/projects/model';
 
 // ---------------------------------------------------------------------------
 // Ps disclaimer — required near any Ps output (CLAUDE.md mandate)
@@ -111,20 +110,21 @@ const GATE_KEY_QUESTIONS: Record<number, string[]> = {
 
 /**
  * The project as a prompt sees it. For AI scoring (`forAiScoring`) it leaves out the
- * team's own judgments, Pc, Pt and the PRISM score and Ps, so the AI scores on its own
- * and the AI jury compares two independent views (roadmap P-03).
+ * team's own judgments: Pc, Pt, the ECV and PI built from them, and the PRISM score and
+ * Ps, so the AI scores on its own and the AI jury compares two independent views
+ * (roadmap P-03).
  */
 function formatProjectContext(project: PrismProject, { forAiScoring = false } = {}): string {
   const f = project.financials;
   const latestEval = currentEvaluation(project);
 
   const financialBlock = [
-    f.ecv === null ? '  - ECV: N/A (Gate 1, scorecard only)' : `  - ECV: $${f.ecv.toLocaleString()}`,
+    forAiScoring ? null : f.ecv === null ? '  - ECV: N/A (Gate 1, scorecard only)' : `  - ECV: $${f.ecv.toLocaleString()}`,
     `  - Present Value (S): $${f.pv.toLocaleString()}`,
     `  - Development Cost (D): $${f.devCost.toLocaleString()}`,
     `  - Commercialization Cost (C): $${f.commercializationCost.toLocaleString()}`,
     `  - Resources Remaining: $${f.resourcesRemaining.toLocaleString()} (${f.resourcesRemainingUnit})`,
-    f.productivityIndex !== undefined
+    !forAiScoring && f.productivityIndex !== undefined
       ? `  - Productivity Index (PI): ${f.productivityIndex.toFixed(2)}`
       : null,
     forAiScoring ? null : `  - Pc (commercial success probability): ${(f.probabilityCommercialSuccess * 100).toFixed(1)}%`,
@@ -225,40 +225,6 @@ function formatPrismCriteriaReference(): string {
 }
 
 // ---------------------------------------------------------------------------
-// Helper: format existing evaluation scores for comparison
-// ---------------------------------------------------------------------------
-
-function formatExistingEvaluation(evaluation: PrismEvaluationModel): string {
-  const lines: string[] = [
-    `EXISTING EVALUATION FOR COMPARISON: "${evaluation.name}"`,
-    '='.repeat(60),
-    ...(isPrismComplete(evaluation.calculations)
-      ? [
-          `Total Score: ${evaluation.calculations.totalScore.toFixed(1)} / 100`,
-          `Ps: ${evaluation.calculations.ps.toFixed(1)}% (${PS_DISCLAIMER})`,
-        ]
-      : [`${evaluation.calculations.scoredCriteria} of 7 criteria scored, so no total score or Ps yet`]),
-    '',
-    'Per-Criterion Scores (0–10):',
-  ];
-
-  for (const [criterionId, score] of Object.entries(evaluation.calculations.mainScores)) {
-    const criterion = PRISM_CRITERIA.find((c) => c.id === criterionId);
-    const name = criterion ? criterion.name : criterionId;
-    lines.push(`  ${criterionId} ${name}: ${score.toFixed(1)}`);
-  }
-
-  if (evaluation.calculations.groupStats?.debateZones?.length) {
-    lines.push('');
-    lines.push(
-      `Debate Zones (σ > 1.5): ${evaluation.calculations.groupStats.debateZones.join(', ')}`
-    );
-  }
-
-  return lines.join('\n');
-}
-
-// ---------------------------------------------------------------------------
 // 1. generatePrismPrompt
 // ---------------------------------------------------------------------------
 
@@ -272,13 +238,9 @@ function formatExistingEvaluation(evaluation: PrismEvaluationModel): string {
  * @see Cooper, R.G. (2025). "AI-PRISM: Using AI to Score New-Product Projects." PDMA kHUB.
  * @see docs/research/05-ai-in-npd.md — 10-run reliability method.
  */
-export function generatePrismPrompt(
-  project: PrismProject,
-  evaluation?: PrismEvaluationModel
-): string {
+export function generatePrismPrompt(project: PrismProject): string {
   const criteriaRef = formatPrismCriteriaReference();
   const projectCtx = formatProjectContext(project, { forAiScoring: true });
-  const existingSection = evaluation ? `\n${formatExistingEvaluation(evaluation)}\n` : '';
 
   return `You are an NPD portfolio analyst and product innovation expert applying Cooper's PRISM framework (Product Risk and Innovation Success Model, Cooper 2025). Your task is to independently score the following new-product project on all 7 PRISM criteria.
 
@@ -292,7 +254,6 @@ Apply Cooper's PRISM framework rigorously as an objective outside evaluator, not
 
 ${projectCtx}
 
-${existingSection}
 ${criteriaRef}
 
 SCORING INSTRUCTIONS

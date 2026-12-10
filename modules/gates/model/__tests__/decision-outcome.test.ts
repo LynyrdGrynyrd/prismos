@@ -34,6 +34,12 @@ describe('decisionOutcome', () => {
     expect(decisionOutcome(project, 'go')).toEqual({ stage: 'development', gateNumber: 3, status: 'active' });
   });
 
+  it('Conditional Go moves the project as a Go does', () => {
+    const project = makeProject({ stage: 'development', gateNumber: 3, status: 'red-flag' });
+    expect(decisionOutcome(project, 'conditional-go')).toEqual(decisionOutcome(project, 'go'));
+    expect(decisionOutcome(project, 'conditional-go')).toEqual({ stage: 'testing', gateNumber: 4, status: 'active' });
+  });
+
   it('Go at Gate 1 in discovery opens scoping, and lifts a hold', () => {
     const project = makeProject({ stage: 'discovery', gateNumber: 1, status: 'on-hold' });
     expect(decisionOutcome(project, 'go')).toEqual({ stage: 'scoping', gateNumber: 1, status: 'active' });
