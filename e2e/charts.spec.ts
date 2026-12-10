@@ -187,6 +187,29 @@ test.describe('Chart clicks', () => {
     expect(new Set(await column(page, 'Innovation Type'))).toEqual(new Set([type]));
   });
 
+  test('Clear filters drops a seeded query, so a refresh or Back and Forward show every project', async ({ page }) => {
+    await page.goto('/pipeline');
+    await expect(page.locator('tbody tr').first()).toBeVisible();
+    const all = await page.locator('tbody tr').count();
+    // Arrive by a chart click, as a user does: Next keeps that page in the history entry.
+    await page.goto('/dashboard');
+    const funnel = page.getByRole('figure', { name: /^\d+ Active, Most in / });
+    await expect(funnel.locator('.recharts-bar-rectangle').first()).toBeVisible();
+    await funnel.locator('.recharts-bar-rectangle').nth(3).click();
+    await expect(page).toHaveURL(/\/pipeline\?stage=development&/);
+    await expect(page.locator('tbody tr')).not.toHaveCount(all);
+    await page.getByRole('button', { name: /^Clear \(\d+\)$/ }).click();
+    await expect(page.locator('tbody tr')).toHaveCount(all);
+    await expect(page).toHaveURL(/\/pipeline$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await page.goForward();
+    await expect(page).toHaveURL(/\/pipeline$/);
+    await expect(page.locator('tbody tr')).toHaveCount(all);
+    await page.reload();
+    await expect(page.locator('tbody tr')).toHaveCount(all);
+  });
+
   test('a stage the pipeline does not know is ignored', async ({ page }) => {
     await page.goto('/pipeline?stage=nonsense&type=incremental');
     await expect(page.locator('tbody tr').first()).toBeVisible();

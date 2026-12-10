@@ -40,7 +40,8 @@ describe('ProjectCharterCard', () => {
   it('renders the title and a Download HTML button', () => {
     render(<ProjectCharterCard projectId="p1" />);
     expect(screen.getByText(/Project Charter/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Download charter as HTML/i })).toBeInTheDocument();
+    // The name is the visible text, so a voice command that reads the button finds it (WCAG 2.5.3).
+    expect(screen.getByRole('button', { name: 'Download HTML' })).toBeInTheDocument();
   });
 
   it('starts collapsed when no charter content exists', () => {
@@ -114,7 +115,7 @@ describe('ProjectCharterCard', () => {
     render(<ProjectCharterCard projectId="p1" />);
 
     fireEvent.change(screen.getByLabelText('Market Problem'), { target: { value: 'Unsaved draft version.' } });
-    fireEvent.click(screen.getByRole('button', { name: /Download charter as HTML/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Download HTML' }));
 
     expect(mockFlushQueuedPrismProjectWrites).toHaveBeenCalled();
     expect(mockDownloadCharterHtml).toHaveBeenCalledWith(

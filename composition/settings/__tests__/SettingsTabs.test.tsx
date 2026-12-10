@@ -75,8 +75,9 @@ describe('SettingsTabs', () => {
     mockReplaceAll.mockReset();
   });
 
-  it('renders all four tab triggers', () => {
+  it('renders all four tab triggers in a named tab list', () => {
     render(<SettingsTabs />);
+    expect(screen.getByRole('tablist', { name: 'Settings sections' })).toBeInTheDocument();
     expect(screen.getByText('Portfolio')).toBeInTheDocument();
     expect(screen.getByText('Data Management')).toBeInTheDocument();
     expect(screen.getByText('Display')).toBeInTheDocument();

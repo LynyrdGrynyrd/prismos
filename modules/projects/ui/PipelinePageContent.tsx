@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { Download, Plus, LayoutGrid, TableProperties } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { useStore } from '@/composition/store';
@@ -32,6 +33,7 @@ export function PipelinePageContent({
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'page'>('grid');
   const prismProjects = useStore((s) => s.prismProjects);
+  const router = useRouter();
 
   const handleExportCsv = useCallback(() => {
     downloadCsv('prismos-pipeline.csv', exportProjectsToCsv(prismProjects));
@@ -42,7 +44,10 @@ export function PipelinePageContent({
     setStageFilter([]);
     setInnovationTypeFilter([]);
     setStatusFilter([]);
-  }, []);
+    // A chart link's query seeded the filters; drop it too, so a refresh doesn't bring them back.
+    // router.replace, not history.replaceState: Next would restore the seeded page on Forward.
+    if (window.location.search) router.replace('/pipeline', { scroll: false });
+  }, [router]);
 
   const filterOptions = useMemo(() => {
     const stages = Array.from(new Set(prismProjects.map((project) => project.stage))).sort();

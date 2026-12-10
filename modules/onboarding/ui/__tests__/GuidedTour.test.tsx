@@ -34,6 +34,7 @@ vi.mock('@/composition/store', () => ({
     }),
 }));
 
+import { driver } from 'driver.js';
 import { useGuidedTour } from '../GuidedTour';
 
 describe('useGuidedTour', () => {
@@ -52,6 +53,21 @@ describe('useGuidedTour', () => {
       result.current.startTour();
     });
     expect(mockDrive).toHaveBeenCalledOnce();
+  });
+
+  it('describes the dashboard tiles and the map as they appear', () => {
+    const { result } = renderHook(() => useGuidedTour());
+    act(() => {
+      result.current.startTour();
+    });
+    const steps = vi.mocked(driver).mock.calls[0]?.[0]?.steps ?? [];
+    const text = (title: string) => steps.find((s) => s.popover?.title === title)?.popover?.description;
+    expect(text('Portfolio KPIs')).toBe(
+      'Active projects, total pipeline value, average Ps (PRISM estimate), high-risk projects (Ps under 40%) and pending ideas. They update as you score projects and record gate decisions.',
+    );
+    expect(text('Portfolio Map')).toBe(
+      'Each bubble is a project: Ps (PRISM estimate) across, ECV up, and resources remaining as its area. Hover for details, or click to open the project.',
+    );
   });
 
   it('completeTour mock is a function (store integration)', () => {

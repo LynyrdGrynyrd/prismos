@@ -16,7 +16,7 @@ export function SettingsTabs() {
   return (
     <div className="space-y-6">
       <Tabs defaultValue="portfolio">
-        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-2 bg-transparent p-0">
+        <TabsList aria-label="Settings sections" className="flex h-auto w-full flex-wrap justify-start gap-2 bg-transparent p-0">
           {tabLabels.map(([value, label]) => (
             <TabsTrigger key={value} value={value} className="border bg-background">
               {label}

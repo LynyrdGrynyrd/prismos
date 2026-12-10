@@ -27,6 +27,11 @@ async function paste(scores: Record<string, number>) {
 }
 
 describe('AddAiRaterModal live Ps', () => {
+  it('names its tab list', () => {
+    render(<AddAiRaterModal open onOpenChange={() => {}} projectId="p1" evaluationId="e1" />);
+    expect(screen.getByRole('tablist', { name: 'Entry method' })).toBeInTheDocument();
+  });
+
   it('shows no Ps for a partial run: a missing sub-factor would count as 0', async () => {
     await paste({ [subFactorIds[0]!]: 8 });
     expect(screen.queryByText(/^Ps\b.*%$/)).toBeNull();

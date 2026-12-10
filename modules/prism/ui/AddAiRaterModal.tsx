@@ -287,7 +287,7 @@ export function AddAiRaterModal({
             value={activeTab}
             onValueChange={(v) => setActiveTab(v as 'paste' | 'manual')}
           >
-            <TabsList className="mb-4 w-full">
+            <TabsList aria-label="Entry method" className="mb-4 w-full">
               <TabsTrigger value="paste" className="flex-1">
                 Paste JSON
               </TabsTrigger>
