@@ -14,9 +14,10 @@ import type { GateCondition, GateReviewRecord } from '@/modules/gates/model/gate
 import { isActiveProject, type PrismProject } from '@/modules/projects/model';
 import { formatDate, labelize } from '@/shared/lib/format-utils';
 
-/** Today as YYYY-MM-DD: a condition is overdue once its due date is before it. */
+/** Today in the user's time zone, as YYYY-MM-DD: a condition is overdue once its due date is before it. */
 export function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
 const STATUS: Record<ConditionStatus, { label: string; Icon: LucideIcon; iconClass: string }> = {

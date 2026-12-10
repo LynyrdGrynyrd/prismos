@@ -267,6 +267,18 @@ describe('gate-review-slice', () => {
       expect(project().gateReviewRequestedAt).toBe('2026-12-01');
     });
 
+    it('takes the later in the store as the latest of two recorded at the same instant', () => {
+      const at = '2026-04-25T10:00:00.000Z';
+      const recordedAt = (id: string): GateReviewRecord => ({
+        ...makeReviewInput(), id, gateNumber: 4, createdAt: at, updatedAt: at,
+        before: { stage: 'development', gateNumber: 3, status: 'active' },
+      });
+      useStore.setState({ gateReviews: [recordedAt('gr-b'), recordedAt('gr-a')] });
+
+      expect(useStore.getState().deleteGateReview('gr-b')).toBe(false);
+      expect(useStore.getState().deleteGateReview('gr-a')).toBe(true);
+    });
+
     it('refuses any review but the latest', () => {
       const hold = useStore.getState().recordGateDecision(makeReviewInput({ decision: 'hold' }))!;
       useStore.getState().recordGateDecision(makeReviewInput());

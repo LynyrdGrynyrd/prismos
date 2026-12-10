@@ -36,7 +36,7 @@ function signalText(signal: GateSignal): string {
     case 'pi-drop':
       return `PI down ${Math.round(-signal.change * 100)}% from plan`;
     case 'ps-drop':
-      return `Ps down ${Math.round(-signal.change * 100)} points from plan`;
+      return `${PS_PRISM_LABEL} down ${Math.round(-signal.change * 100)} points from plan`;
     case 'score-below':
       return `PRISM score ${signal.score.toFixed(1)}, below ${PRISM_GATE_CUTOFF}`;
     case 'next-gate-date-passed':

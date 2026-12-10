@@ -30,6 +30,8 @@ export function GateReviewsSection({
 }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const project = useStore((s) => s.prismProjects.find((p) => p.id === projectId));
+  // The form takes the open conditions to carry when it opens, so it waits for the reviews.
+  const reviewsLoaded = useStore((s) => s.isGateReviewsHydrated);
   const gate = project ? reviewGate(project) : null;
   const canvasStatus = project ? getCanvasCompletionStatus(project, gate ?? gateNumber) : null;
   const showCanvasIncompleteBadge =
@@ -69,7 +71,7 @@ export function GateReviewsSection({
         {gate !== null && (
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger asChild>
-              <Button size="sm" variant="outline" disabled={disabled}>
+              <Button size="sm" variant="outline" disabled={disabled || !reviewsLoaded}>
                 <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
                 New Review
               </Button>

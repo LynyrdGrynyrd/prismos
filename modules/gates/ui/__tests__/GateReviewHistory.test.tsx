@@ -277,6 +277,17 @@ describe('GateReviewHistory', () => {
       expect(within(latest).getByRole('button', { name: 'Undo decision' })).toBeInTheDocument();
     });
 
+    it('offers Undo on the later in the store, as the slice does, when two were recorded at one instant', () => {
+      const at = '2026-05-01T00:00:00.000Z';
+      // Listed by review date, the later in the store shows first.
+      renderUndo([
+        review({ id: 'gr-x', rationale: 'Recorded first.', reviewDate: '2026-04-30', before, after, createdAt: at }),
+        review({ id: 'gr-y', rationale: 'Recorded second.', reviewDate: '2026-05-01', before, after, createdAt: at }),
+      ]);
+      const latest = screen.getAllByRole('listitem').find((item) => item.textContent?.includes('Recorded second'))!;
+      expect(within(latest).getByRole('button', { name: 'Undo decision' })).toBeInTheDocument();
+    });
+
     it('offers no Undo for a decision recorded before PrismOS kept the project state', () => {
       renderUndo([review({ id: 'legacy' })]);
       expect(screen.queryByRole('button', { name: 'Undo decision' })).not.toBeInTheDocument();

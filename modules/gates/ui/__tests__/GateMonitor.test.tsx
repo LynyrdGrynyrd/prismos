@@ -96,7 +96,7 @@ describe('GateMonitorCard (G-11)', () => {
     setStore([scored], [planReview(scored, { ecv: 1112500, ps: 0.75 })]);
     render(<GateMonitorCard projects={[scored]} />);
 
-    expect(screen.getByText('Ps down 15 points from plan')).toBeInTheDocument();
+    expect(screen.getByText('Ps (PRISM estimate) down 15 points from plan')).toBeInTheDocument();
     expect(screen.getByText(PS_DISCLAIMER)).toBeInTheDocument();
   });
 });

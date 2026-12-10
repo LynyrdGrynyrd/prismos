@@ -204,6 +204,24 @@ describe('GateReviewForm decision', () => {
       expect(toast.success).toHaveBeenCalledWith('Gate 3: Conditional Go. Now in Development.');
     });
 
+    it('restates a condition whose customer is gone as Marked met, not a blank link', async () => {
+      useStore.setState({
+        gateReviews: [{
+          id: 'g2', projectId: 'p1', gateNumber: 2, reviewDate: '2026-01-10', attendees: [], deliverables: [],
+          decision: 'conditional-go', rationale: 'Go, on a condition.', mustMeet: [], shouldMeet: [],
+          conditions: [{
+            id: 'c9', text: 'Trial at a lost customer', owner: 'Priya', dueDate: '2027-06-30',
+            qualificationLink: { customerQualificationId: 'cq-gone', stage: 'plant-trial' },
+          }],
+          createdAt: '2026-01-10T10:00:00.000Z', updatedAt: '2026-01-10T10:00:00.000Z',
+        }],
+      });
+      render(<GateReviewForm projectId="p1" gateNumber={3} />);
+      await userEvent.click(screen.getByRole('radio', { name: 'Conditional Go' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Restate: Trial at a lost customer' }));
+      expect(screen.getByRole('combobox', { name: 'Met when' })).toHaveTextContent('Marked met');
+    });
+
     it('links a condition to a customer reaching a stage', async () => {
       render(<GateReviewForm projectId="p1" gateNumber={3} />);
       await pickConditionalGo();

@@ -2,7 +2,7 @@ import { PRISM_GATE_CUTOFF } from '@/modules/prism/model';
 import { mrlLag, type PrismProject } from '@/modules/projects/model';
 import { gateSnapshot, reviewGate } from './decision-outcome';
 import { conditionStatus, projectConditions } from './gate-conditions';
-import { isGoDecision, type GateReviewRecord, type GateSnapshot } from './gate-review';
+import { byRecorded, isGoDecision, type GateReviewRecord, type GateSnapshot } from './gate-review';
 
 // Thresholds of the gate monitor. The band widths are PrismOS conventions (docs/specs/gates.md, G-11).
 /** ECV more than 20% below plan. */
@@ -74,9 +74,7 @@ export function monitorProject(
   const gate = reviewGate(project);
   if (gate === null) return null;
 
-  const own = reviews
-    .filter((r) => r.projectId === project.id)
-    .toSorted((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const own = reviews.filter((r) => r.projectId === project.id).toSorted(byRecorded);
   const planReview = own.findLast((r) => isGoDecision(r.decision) && r.snapshot?.gateNumber === project.gateNumber);
   const plan = planReview?.snapshot ? { review: planReview, snapshot: planReview.snapshot } : null;
   const now = gateSnapshot(project, today);

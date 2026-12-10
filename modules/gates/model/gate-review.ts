@@ -21,6 +21,14 @@ export type GateDeliverable = z.infer<typeof GateDeliverableSchema>;
 export const GateReviewDecisionSchema = z.enum(['go', 'conditional-go', 'kill', 'hold', 'recycle']);
 export type GateReviewDecision = z.infer<typeof GateReviewDecisionSchema>;
 
+/**
+ * Reviews in the order they were recorded. Sorts are stable, so two recorded at the same instant
+ * keep the store's order, which is the order they were recorded in: sort the store's list, not a view.
+ */
+export function byRecorded(a: Pick<GateReviewRecord, 'createdAt'>, b: Pick<GateReviewRecord, 'createdAt'>): number {
+  return a.createdAt.localeCompare(b.createdAt);
+}
+
 /** Go and Conditional Go pass the gate alike; a Conditional Go adds conditions to meet by a date (G-10). */
 export function isGoDecision(decision: GateReviewDecision): boolean {
   return decision === 'go' || decision === 'conditional-go';

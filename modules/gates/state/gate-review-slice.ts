@@ -7,7 +7,7 @@
 import { current, produce } from 'immer';
 import type { StateCreator } from 'zustand';
 import { decisionOutcome, gateSnapshot, reviewGate } from '@/modules/gates/model/decision-outcome';
-import { isGoDecision, type GateProjectState, type GateReviewRecord } from '@/modules/gates/model/gate-review';
+import { byRecorded, isGoDecision, type GateProjectState, type GateReviewRecord } from '@/modules/gates/model/gate-review';
 import type { PrismProject, StageGateStage } from '@/modules/projects/model';
 import type { AppStore } from '@/composition/store/index';
 import { getDAL } from '@/composition/store/dal-provider';
@@ -151,8 +151,9 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
     if (!review) return false;
     const latest = get()
       .gateReviews.filter((r) => r.projectId === review.projectId)
-      .reduce((a, b) => (b.createdAt >= a.createdAt ? b : a));
-    if (latest.id !== id) return false;
+      .toSorted(byRecorded)
+      .at(-1);
+    if (latest?.id !== id) return false;
 
     const { before } = review;
     let savedProject: PrismProject | undefined;

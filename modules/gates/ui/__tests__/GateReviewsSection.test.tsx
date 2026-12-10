@@ -45,6 +45,17 @@ describe('GateReviewsSection', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it('waits for the gate reviews before offering New Review, so the form sees open conditions', () => {
+    useStore.setState({
+      prismProjects: [makeProject()],
+      gateReviews: [],
+      isGateReviewsHydrated: false,
+      loadGateReviews: vi.fn(() => new Promise<void>(() => undefined)),
+    });
+    render(<GateReviewsSection projectId="proj-1" gateNumber={3} />);
+    expect(newReview()).toBeDisabled();
+  });
+
   it('hides New Review where no gate closes the stage', () => {
     show(makeProject({ stage: 'launch', gateNumber: 5 }));
     expect(newReview()).toBeNull();

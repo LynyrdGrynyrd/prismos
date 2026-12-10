@@ -21,7 +21,7 @@ import {
 import { labelize } from '@/shared/lib/format-utils';
 import { useStore } from '@/composition/store';
 import { conditionStatus, linkedCustomer, projectConditions } from '@/modules/gates/model/gate-conditions';
-import type { GateProjectState, GateReviewRecord } from '@/modules/gates/model/gate-review';
+import { byRecorded, type GateProjectState, type GateReviewRecord } from '@/modules/gates/model/gate-review';
 import { getStageLabel, type PrismProject } from '@/modules/projects/model';
 import { GATE_REVIEW_DECISION_META } from './gate-review-meta';
 import { ConditionStatusLabel, ConditionText, todayIso } from './GateConditions';
@@ -322,8 +322,8 @@ export function GateReviewHistory({ projectId, disabled = false }: Props) {
     () => new Map(projectConditions(allReviews, projectId).map(({ condition, review }) => [condition.id, review])),
     [allReviews, projectId],
   );
-  // The latest by when it was recorded, as deleteGateReview decides it.
-  const latestId = reviews.reduce<GateReviewRecord | undefined>((a, b) => (!a || b.createdAt >= a.createdAt ? b : a), undefined)?.id;
+  // The latest by when it was recorded, from the store's order, as deleteGateReview decides it.
+  const latestId = allReviews.filter((r) => r.projectId === projectId).toSorted(byRecorded).at(-1)?.id;
 
   if (!isGateReviewsHydrated) {
     return (

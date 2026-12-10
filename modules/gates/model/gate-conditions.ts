@@ -1,5 +1,5 @@
 import { qualificationStepStatus, type CustomerQualification, type PrismProject } from '@/modules/projects/model';
-import type { GateCondition, GateReviewRecord } from './gate-review';
+import { byRecorded, type GateCondition, type GateReviewRecord } from './gate-review';
 
 export type ConditionStatus = 'met' | 'open' | 'overdue';
 
@@ -44,7 +44,7 @@ export function projectConditions(
   const byId = new Map<string, { condition: GateCondition; review: GateReviewRecord }>();
   for (const review of reviews
     .filter((r) => r.projectId === projectId)
-    .toSorted((a, b) => a.createdAt.localeCompare(b.createdAt))) {
+    .toSorted(byRecorded)) {
     for (const condition of review.conditions ?? []) byId.set(condition.id, { condition, review });
   }
   return [...byId.values()];

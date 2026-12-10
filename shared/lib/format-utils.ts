@@ -46,7 +46,8 @@ export function formatCurrency(amount: number): string {
 }
 
 export function formatDate(iso: string): string {
-  const timestamp = Date.parse(iso);
+  // A date-only string parses as UTC midnight, which is the day before west of UTC: read it as local.
+  const timestamp = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00:00` : iso);
 
   if (Number.isNaN(timestamp)) {
     return iso;

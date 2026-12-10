@@ -21,7 +21,7 @@ import type { StageGateStage } from '@/modules/projects/model';
 import { labelize } from '@/shared/lib/format-utils';
 import { FIELD_LABELS, getCanvasCompletionStatus } from '@/modules/prism/ui/canvas-validation';
 import { GATE_REVIEW_DECISION_META, GATE_REVIEW_DECISION_ORDER } from './gate-review-meta';
-import { ConditionStatusLabel, ConditionText } from './GateConditions';
+import { ConditionStatusLabel, ConditionText, todayIso } from './GateConditions';
 
 interface Props {
   projectId: string;
@@ -36,10 +36,6 @@ interface FormValues {
   minutesSummary: string;
   nextGateDate: string;
   returnStage: StageGateStage;
-}
-
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
 }
 
 /** The "Met when" choice for a condition no customer stage meets. */
@@ -166,10 +162,12 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
 
   const restate = (condition: GateCondition) => {
     const link = condition.qualificationLink;
+    const value = link ? `${link.customerQualificationId}|${link.stage}` : MARKED_MET;
     setConditionText(condition.text);
     setConditionOwner(condition.owner);
     setConditionDue('');
-    setConditionLink(link ? `${link.customerQualificationId}|${link.stage}` : MARKED_MET);
+    // The customer may be gone since: the link then has no option to show.
+    setConditionLink(linkOptions.some((o) => o.value === value) ? value : MARKED_MET);
     setRestatingId(condition.id);
   };
 

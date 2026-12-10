@@ -4,7 +4,7 @@ import { axe } from 'vitest-axe';
 import { useStore } from '@/composition/store';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import type { GateCondition, GateReviewRecord } from '@/modules/gates/model/gate-review';
-import { ConditionsBadge } from '../GateConditions';
+import { ConditionsBadge, todayIso } from '../GateConditions';
 
 function review(id: string, conditions: GateCondition[], createdAt = '2026-02-24T10:00:00.000Z'): GateReviewRecord {
   return {
@@ -47,6 +47,16 @@ describe('ConditionsBadge', () => {
     unmount();
     renderBadge([review('g3', [overdue])], 'killed');
     expect(document.body.textContent).toBe('');
+  });
+
+  it("takes today in the user's time zone: 8:30pm on Dec 10 in New York is still Dec 10", () => {
+    vi.stubEnv('TZ', 'America/New_York');
+    vi.setSystemTime(new Date('2026-12-11T01:30:00Z'));
+    try {
+      expect(todayIso()).toBe('2026-12-10');
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('follows a condition restated at a later gate', () => {
