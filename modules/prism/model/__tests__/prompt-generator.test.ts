@@ -142,26 +142,17 @@ describe('generatePrismPrompt', () => {
     expect(prompt).toContain(project.stage);
   });
 
-  it('includes financial data', () => {
-    const project = makeProject();
-    const prompt = generatePrismPrompt(project);
-    // ECV should appear
-    expect(prompt).toContain('1,112,500');
+  it("includes the project's costs", () => {
+    const prompt = generatePrismPrompt(makeProject());
+    expect(prompt).toContain('Commercialization Cost (C)');
   });
 
-  it('includes existing evaluation scores when passed', () => {
+  it("takes no evaluation, so the team's scores never reach the AI (P-03)", () => {
     const project = makeProject();
-    const evaluation = makeEvaluation();
-    const prompt = generatePrismPrompt(project, evaluation);
-    expect(prompt).toContain('72.4');
-    expect(prompt).toContain('66.0');
-    expect(prompt).toContain('Gate 3 Review');
-  });
-
-  it('does not include evaluation section when no evaluation passed', () => {
-    const project = makeProject();
-    const prompt = generatePrismPrompt(project);
+    // @ts-expect-error the scoring prompt takes the project alone
+    const prompt = generatePrismPrompt(project, makeEvaluation());
     expect(prompt).not.toContain('EXISTING EVALUATION FOR COMPARISON');
+    expect(prompt).not.toContain('72.4');
   });
 
   it('includes instruction to conduct independent research', () => {
@@ -412,11 +403,11 @@ describe('the AI scores on its own (P-03) against one cut-off (P-07)', () => {
   });
   const prompt = generatePrismPrompt(scored);
 
-  it("sends none of the team's judgments: no PRISM total, Ps, Pc or Pt", () => {
-    for (const line of ['PRISM Total Score', 'Ps (overall success probability)', 'Pc (', 'Pt (', 'Current PRISM Score']) {
+  it("sends none of the team's judgments: no PRISM total, Ps, Pc, Pt, or the ECV and PI built from them", () => {
+    for (const line of ['PRISM Total Score', 'Ps (overall success probability)', 'Pc (', 'Pt (', 'Current PRISM Score', 'ECV:', 'Productivity Index']) {
       expect(prompt).not.toContain(line);
     }
-    expect(prompt).toContain('1,112,500');
+    expect(prompt).toContain('Development Cost (D)');
   });
 
   it('asks for neither a total nor Ps: PrismOS computes them from the sub-factor scores', () => {
@@ -430,9 +421,9 @@ describe('the AI scores on its own (P-03) against one cut-off (P-07)', () => {
     for (const band of ['75–100', '60–74', '45–59', '<45']) expect(prompt).not.toContain(band);
   });
 
-  it('still gives the gate review prompt the PRISM total, Pc and Pt, and asks Gate 3 about 65', () => {
+  it('still gives the gate review prompt the PRISM total, Pc, Pt, ECV and PI, and asks Gate 3 about 65', () => {
     const gateReview = generateGateReviewPrompt(scored, 3);
-    for (const line of ['PRISM Total Score', 'Pc (', 'Pt (']) expect(gateReview).toContain(line);
+    for (const line of ['PRISM Total Score', 'Pc (', 'Pt (', 'ECV: $1,112,500', 'Productivity Index']) expect(gateReview).toContain(line);
     expect(gateReview).toContain('Is the PRISM score at or above 65?');
     expect(gateReview).not.toContain('Ps ≥ 60%');
   });
@@ -444,8 +435,8 @@ describe('projects without an ECV (Gate 1)', () => {
     financials: applyPatch({ ...makeProject().financials, ecv: null }, { productivityIndex: undefined }),
   });
 
-  it('generatePrismPrompt says ECV is not available', () => {
-    expect(generatePrismPrompt(gateOne)).toContain('ECV: N/A (Gate 1, scorecard only)');
+  it('the gate review prompt says ECV is not available', () => {
+    expect(generateGateReviewPrompt(gateOne, 1)).toContain('ECV: N/A (Gate 1, scorecard only)');
   });
 
   it('generatePortfolioAnalysisPrompt shows N/A in the ECV column', () => {
@@ -464,14 +455,10 @@ describe('a project scored on 4 of 7 criteria', () => {
     ],
   });
 
-  it('every prompt gives the scored count instead of a total or Ps', () => {
-    for (const prompt of [
-      generatePrismPrompt(partial, partial.prismEvaluations[0]),
-      generateGateReviewPrompt(partial, 3),
-    ]) {
-      expect(prompt).toContain('4 of 7 criteria scored, so no total score or Ps yet');
-      expect(prompt).not.toContain('null');
-    }
+  it('every prompt that shows PRISM gives the scored count instead of a total or Ps', () => {
+    const gateReview = generateGateReviewPrompt(partial, 3);
+    expect(gateReview).toContain('4 of 7 criteria scored, so no total score or Ps yet');
+    expect(gateReview).not.toContain('null');
     const portfolio = generatePortfolioAnalysisPrompt([partial]);
     expect(portfolio).toContain('| 4 of 7 scored | N/A |');
     expect(portfolio).not.toContain('null');

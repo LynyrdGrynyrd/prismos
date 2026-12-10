@@ -68,7 +68,7 @@ const DEFAULT_SETTINGS: PortfolioSettings = {
     },
     '3': {
       mustMeet: ['Development plan approved', 'Prototype meets spec', 'Launch plan defined'],
-      shouldMeet: ['ECV above portfolio hurdle', 'PRISM Ps ≥ 65%', 'Key technical risk mitigated'],
+      shouldMeet: ['ECV above portfolio hurdle', 'PRISM score ≥ 65', 'Key technical risk mitigated'],
     },
     '4': {
       mustMeet: [
