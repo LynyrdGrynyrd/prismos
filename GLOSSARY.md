@@ -46,7 +46,7 @@ Terms as PrismOS uses them. Formulas are in `docs/reference/prism-formulas.md`; 
 ## Portfolio
 
 - **Scenario**: a what-if selection of projects, scored against a budget. The optimizers rank by PI and skip projects without an ECV.
-- **Post-launch review**: projected versus actual results after launch. It sets the project's hit-rate flag.
+- **Post-launch review**: projected versus actual results after launch, compared with the ECV the Gate 3 Go approved. It sets the project's hit-rate flag and actual launch date. An Initial review comes early; the Final review completes the project.
 - **Demo portfolio**: 8 projects seeded on first visit (`composition/demo/demo-portfolio.ts`). Robo-Crop carries Cooper's published PRISM scores. Robo-Picker is the ECV fixture: $1,112,500 at Gate 3.
 
 ## Code

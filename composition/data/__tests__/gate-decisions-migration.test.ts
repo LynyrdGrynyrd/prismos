@@ -1,15 +1,10 @@
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-import { createClient, type Client } from '@libsql/client';
 import { asc, eq } from 'drizzle-orm';
-import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql';
-import { migrate } from 'drizzle-orm/libsql/migrator';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as dbSchema from '@/db/schema';
 import { decodeRow } from '../db-codec/codec';
 import { gateReviewCodec } from '../db-codec/gate-review';
 import { fromLegacyGateDecision, LegacyGateDecisionSchema } from '@/modules/gates/model/legacy-gate-decision';
+import { openOlderDatabase, type OlderDatabase } from './older-database';
 
 const MIGRATION = '0002_gate_decisions_to_reviews';
 
@@ -60,27 +55,17 @@ const LEGACY = [
   },
 ];
 
-let dir: string;
-let client: Client;
-let db: LibSQLDatabase<typeof dbSchema>;
+let older: OlderDatabase;
+let client: OlderDatabase['client'];
+let db: OlderDatabase['db'];
 
 /**
- * An older database (migrated up to the migration before this one) holding a project with legacy
- * decisions and a review saved before `updatedAt` had a column, then migrated to the current schema.
+ * An older database holding a project with legacy decisions and a review saved before `updatedAt`
+ * had a column, then migrated to the current schema.
  */
 beforeAll(async () => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prismos-migration-'));
-  const older = path.join(dir, 'older');
-  fs.cpSync(path.resolve(process.cwd(), 'drizzle'), older, { recursive: true });
-  fs.rmSync(path.join(older, `${MIGRATION}.sql`));
-  const journalPath = path.join(older, 'meta', '_journal.json');
-  const journal = JSON.parse(fs.readFileSync(journalPath, 'utf-8')) as { entries: { tag: string }[] };
-  journal.entries = journal.entries.filter((entry) => entry.tag !== MIGRATION);
-  fs.writeFileSync(journalPath, JSON.stringify(journal));
-
-  client = createClient({ url: `file:${path.join(dir, 'older.db')}` });
-  db = drizzle(client, { schema: dbSchema });
-  await migrate(db, { migrationsFolder: older });
+  older = await openOlderDatabase(MIGRATION);
+  ({ client, db } = older);
   await client.execute({
     sql: 'INSERT INTO projects (id, name, gateDecisions) VALUES (?, ?, ?), (?, ?, NULL)',
     args: ['proj-a', 'A', JSON.stringify(LEGACY), 'proj-b', 'B'],
@@ -90,13 +75,10 @@ beforeAll(async () => {
     args: ['gr-saved', 'proj-b', 2, 'hold', 'Wait for data', '2026-01-10', Date.parse('2026-01-10T09:00:00Z')],
   });
 
-  await migrate(db, { migrationsFolder: path.resolve(process.cwd(), 'drizzle') });
+  await older.migrateToCurrent();
 });
 
-afterAll(() => {
-  client.close();
-  fs.rmSync(dir, { recursive: true, force: true });
-});
+afterAll(() => older.close());
 
 describe(`migration ${MIGRATION} (G-01)`, () => {
   it('turns each legacy decision into the review fromLegacyGateDecision gives', async () => {

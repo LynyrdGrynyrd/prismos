@@ -88,6 +88,7 @@ const gateReview: GateReviewRecord = {
 const postLaunchReview: PostLaunchReview = {
   id: 'plr-1',
   projectId: 'proj-1',
+  reviewType: 'final',
   actualRevenue12m: 1_200_000,
   projectedRevenue12m: 1_000_000,
   actualTotalCost: 450_000,
@@ -325,6 +326,22 @@ describe('exportToJson / importFromJson', () => {
     expect(killedDated).toMatchObject({ killedAt: '2025-03-01T00:00:00Z' });
     expect(completedLegacy).not.toHaveProperty('killedAt');
     for (const project of [killedLegacy, killedDated, completedLegacy]) expect(project).not.toHaveProperty('archivedAt');
+  });
+
+  it('reads a post-launch review saved before G-06 as Final when its project is completed, else Initial', () => {
+    const projects = [makeProject({ id: 'done', status: 'completed' }), makeProject({ id: 'open' })];
+    const envelope = JSON.parse(exportToJson({ projects, ideas: [], portfolio: null, ...NOTHING_ELSE }));
+    envelope.postLaunchReviews = ['done', 'open'].map((projectId) => ({
+      id: `plr-${projectId}`,
+      projectId,
+      metFinancialObjectives: true,
+      reviewedBy: 'R',
+      reviewedAt: '2025-06-01',
+      createdAt: '2025-06-01T00:00:00Z',
+      updatedAt: '2025-06-01T00:00:00Z',
+    }));
+
+    expect(importFromJson(JSON.stringify(envelope))!.postLaunchReviews.map((r) => r.reviewType)).toEqual(['final', 'initial']);
   });
 
   it('rejects a file whose saved gate decisions do not parse', () => {

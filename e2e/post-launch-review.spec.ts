@@ -52,14 +52,16 @@ test.describe('Post-launch review — CleanBurn project', () => {
     page.on('pageerror', (error) => pageErrors.push(error.message));
 
     await seedAndGoto(page, `/pipeline/${PROJECT_ID}`);
-    // The demo marks CleanBurn's review done; mark it due so the banner shows.
+    // The demo has CleanBurn completed; reopen it so its Final review is due.
     await page.evaluate(() => {
       const key = 'prismos-prism-projects';
       const projects = JSON.parse(localStorage.getItem(key) ?? '[]') as Array<Record<string, unknown>>;
       localStorage.setItem(
         key,
         JSON.stringify(
-          projects.map((p) => (p['id'] === 'proj-cleanburn' ? { ...p, postLaunchReviewComplete: false } : p)),
+          projects.map((p) =>
+            p['id'] === 'proj-cleanburn' ? { ...p, status: 'active', postLaunchReviewComplete: false } : p,
+          ),
         ),
       );
     });
@@ -79,14 +81,16 @@ test.describe('Post-launch review — CleanBurn project', () => {
     await dialog.locator('#projectedRevenue12m').fill('1000000');
     await dialog.locator('#actualRevenue12m').fill('1200000');
     await dialog.getByLabel(/reviewer name/i).fill('E2E Reviewer');
+    await dialog.getByRole('radio', { name: 'Initial' }).click();
+    await dialog.getByRole('radiogroup', { name: 'Met financial objectives' }).getByRole('radio', { name: 'Yes' }).click();
     await dialog.getByRole('button', { name: 'Submit Review' }).click();
 
+    // An Initial review leaves the Final one due.
     await expect(dialog).toBeHidden();
-    await expect(page.getByText('Post-launch review due.')).toBeHidden();
     await page.reload();
     await page.waitForLoadState('networkidle');
     await expect(page.getByRole('heading', { name: 'CleanBurn Combustion Catalyst' })).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText('Post-launch review due.')).toBeHidden();
+    await expect(page.getByText('Post-launch review due.')).toBeVisible();
 
     await page.goto('/portfolio');
     await page.waitForLoadState('networkidle');
@@ -94,6 +98,51 @@ test.describe('Post-launch review — CleanBurn project', () => {
     const row = page.getByRole('row', { name: /CleanBurn Combustion Catalyst/ });
     await expect(row).toContainText('+20.0%');
     await expect(row).toContainText('Objectives Met');
+    expect(pageErrors).toEqual([]);
+  });
+});
+
+test.describe('Post-launch review — PCR color, a lite project at launch', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(() => localStorage.clear());
+    // Let the first-visit seed finish before using its projects.
+    await page.goto('/dashboard');
+    await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeVisible();
+  });
+
+  test('a Final review completes it, and its launch date moves the median TTM', async ({ page }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+    const medianTtm = page.locator('p', { hasText: /^Median TTM/ }).locator('xpath=following-sibling::p[1]');
+
+    await page.goto('/portfolio');
+    await expect(medianTtm).toHaveText(/^\d+d$/);
+    const before = await medianTtm.textContent();
+
+    await page.goto('/pipeline/proj-pcr-color-concentrate');
+    await page.getByRole('button', { name: /edit project/i }).click();
+    await page.getByRole('combobox', { name: 'Stage', exact: true }).click();
+    await page.getByRole('option', { name: 'Post-Launch' }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+
+    await page.getByRole('button', { name: 'Complete Post-Launch Review' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Post-Launch Review' });
+    await dialog.getByRole('radio', { name: 'Final' }).click();
+    await dialog.getByRole('radiogroup', { name: 'Met financial objectives' }).getByRole('radio', { name: 'Yes' }).click();
+    await dialog.locator('#actualLaunchDate').fill('2026-10-01');
+    await dialog.getByLabel(/reviewer name/i).fill('E2E Reviewer');
+    await dialog.getByRole('button', { name: 'Submit Review' }).click();
+    await expect(page.getByText('Post-launch review submitted. Project complete.')).toBeVisible();
+
+    await page.reload();
+    const main = page.getByRole('main');
+    await expect(main.getByText('Completed', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('Post-launch review due.')).toBeHidden();
+
+    await page.goto('/portfolio');
+    await expect(medianTtm).toHaveText(/^\d+d$/);
+    await expect(medianTtm).not.toHaveText(before ?? '');
     expect(pageErrors).toEqual([]);
   });
 });

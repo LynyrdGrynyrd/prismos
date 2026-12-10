@@ -92,6 +92,18 @@ describe('settleProject', () => {
     expect(reopened.completedAt).toBeUndefined();
   });
 
+  it('clears the post-launch review flags when the stage leaves post-launch (G-06)', () => {
+    const reviewed: PrismProject = { ...before, stage: 'post-launch', postLaunchReviewComplete: true, hitRateMet: true };
+
+    expect(settleProject({ ...reviewed, name: 'Renamed' }, reviewed, NOW)).toMatchObject({
+      postLaunchReviewComplete: true,
+      hitRateMet: true,
+    });
+    const moved = settleProject({ ...reviewed, stage: 'launch' }, reviewed, NOW);
+    expect(moved).not.toHaveProperty('postLaunchReviewComplete');
+    expect(moved).not.toHaveProperty('hitRateMet');
+  });
+
   it('keeps status dates when the status is unchanged', () => {
     const killed = { ...before, status: 'killed' as const, killedAt: '2026-11-01T00:00:00.000Z' };
     const settled = settleProject({ ...killed, name: 'Renamed' }, killed, NOW);

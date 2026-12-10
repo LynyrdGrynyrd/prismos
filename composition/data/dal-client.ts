@@ -24,7 +24,7 @@ import {
 import type { Scenario } from '@/modules/scenarios/model/scenario';
 import { ScenarioSchema } from '@/modules/scenarios/model/scenario';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
-import { PostLaunchReviewSchema } from '@/modules/gates/model/post-launch-review';
+import { StoredPostLaunchReviewSchema, withReviewType } from '@/modules/gates/model/post-launch-review';
 import type { DataAccessLayer } from './dal';
 import { ReplaceAllSnapshotSchema, type ReplaceAllSnapshot } from './replace-all-snapshot';
 
@@ -251,6 +251,27 @@ export function upgradeLegacyGateDecisions(): void {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Legacy post-launch reviews (G-06)
+// ---------------------------------------------------------------------------
+
+/**
+ * A post-launch review saved before G-06 has no `reviewType`; `withReviewType` reads it from the
+ * project's status. The first read stores the answer, so reopening the project later does not
+ * change it. Without every project the answer is a guess, so the key is then kept from being
+ * saved over, like any unreadable data.
+ */
+function readPostLaunchReviews(): ZodPostLaunchReview[] {
+  const stored = readArray(POST_LAUNCH_REVIEWS_KEY, StoredPostLaunchReviewSchema);
+  const legacy = stored.some((review) => review.reviewType === undefined);
+  const completed = new Set(legacy ? readProjects().filter((p) => p.status === 'completed').map((p) => p.id) : []);
+  const reviews = stored.map((review) => withReviewType(review, completed));
+  if (!legacy || failures.has(POST_LAUNCH_REVIEWS_KEY)) return reviews;
+  if (failures.has(PROJECTS_KEY)) recordFailure(POST_LAUNCH_REVIEWS_KEY, readRaw(POST_LAUNCH_REVIEWS_KEY) ?? '', reviews);
+  else writeArray(POST_LAUNCH_REVIEWS_KEY, reviews);
+  return reviews;
+}
+
 function readProjects(): ZodProject[] {
   upgradeLegacyGateDecisions();
   return readArray(PROJECTS_KEY, StoredPrismProjectSchema);
@@ -292,7 +313,7 @@ export const projectsDAL = {
     // Read all four first, so a key that cannot be read stops the delete before anything is written.
     const projects = readProjects();
     const gateReviews = readGateReviews();
-    const postLaunchReviews = readArray(POST_LAUNCH_REVIEWS_KEY, PostLaunchReviewSchema);
+    const postLaunchReviews = readPostLaunchReviews();
     const scenarios = readArray(SCENARIOS_KEY, ScenarioSchema);
     assertWritable(PROJECTS_KEY, GATE_REVIEWS_KEY, POST_LAUNCH_REVIEWS_KEY, SCENARIOS_KEY);
     writeArray(PROJECTS_KEY, projects.filter(p => p.id !== id));
@@ -476,25 +497,25 @@ export const scenariosDAL = {
 
 export const postLaunchReviewsDAL = {
   list(): ZodPostLaunchReview[] {
-    return readArray(POST_LAUNCH_REVIEWS_KEY, PostLaunchReviewSchema);
+    return readPostLaunchReviews();
   },
 
   listByProject(projectId: string): ZodPostLaunchReview[] {
-    return readArray(POST_LAUNCH_REVIEWS_KEY, PostLaunchReviewSchema)
+    return readPostLaunchReviews()
       .filter((review) => review.projectId === projectId);
   },
 
   get(id: string): ZodPostLaunchReview | null {
-    return readArray(POST_LAUNCH_REVIEWS_KEY, PostLaunchReviewSchema).find((review) => review.id === id) ?? null;
+    return readPostLaunchReviews().find((review) => review.id === id) ?? null;
   },
 
   create(item: ZodPostLaunchReview): void {
-    const existing = readArray(POST_LAUNCH_REVIEWS_KEY, PostLaunchReviewSchema);
+    const existing = readPostLaunchReviews();
     writeArray(POST_LAUNCH_REVIEWS_KEY, [...existing, item]);
   },
 
   update(id: string, record: ZodPostLaunchReview): void {
-    const existing = readArray(POST_LAUNCH_REVIEWS_KEY, PostLaunchReviewSchema);
+    const existing = readPostLaunchReviews();
     writeArray(
       POST_LAUNCH_REVIEWS_KEY,
       existing.map(r => (r.id === id ? record : r)),
@@ -502,12 +523,12 @@ export const postLaunchReviewsDAL = {
   },
 
   delete(id: string): void {
-    const existing = readArray(POST_LAUNCH_REVIEWS_KEY, PostLaunchReviewSchema);
+    const existing = readPostLaunchReviews();
     writeArray(POST_LAUNCH_REVIEWS_KEY, existing.filter(r => r.id !== id));
   },
 
   bulkCreate(items: ZodPostLaunchReview[]): void {
-    const existing = readArray(POST_LAUNCH_REVIEWS_KEY, PostLaunchReviewSchema);
+    const existing = readPostLaunchReviews();
     writeArray(POST_LAUNCH_REVIEWS_KEY, [...existing, ...items]);
   },
 };

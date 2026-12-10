@@ -1,8 +1,18 @@
 import { z } from '@/shared/lib/zod';
+import type { GateReviewRecord } from './gate-review';
+
+/**
+ * Many firms hold an early post-launch review and a final one, twelve to eighteen months after
+ * launch; the final review marks the end of the project.
+ * @see Cooper, R.G. (2017). Winning at New Products, 5th ed. Post-launch review.
+ */
+export const PostLaunchReviewTypeSchema = z.enum(['initial', 'final']);
 
 export const PostLaunchReviewSchema = z.object({
   id: z.string(),
   projectId: z.string(),
+  /** A Final review completes the project. */
+  reviewType: PostLaunchReviewTypeSchema,
   /** Actual revenue in first 12 months post-launch. */
   actualRevenue12m: z.number().exactOptional(),
   /** Projected revenue from the Investment Case. */
@@ -36,3 +46,40 @@ export const PostLaunchReviewSchema = z.object({
   updatedAt: z.string(),
 });
 export type PostLaunchReview = z.infer<typeof PostLaunchReviewSchema>;
+
+/** A review as the data boundary reads it: one saved before G-06 has no `reviewType`. */
+export const StoredPostLaunchReviewSchema = PostLaunchReviewSchema.extend({
+  reviewType: PostLaunchReviewTypeSchema.exactOptional(),
+});
+export type StoredPostLaunchReview = z.output<typeof StoredPostLaunchReviewSchema>;
+
+/**
+ * A review saved before G-06 counts as Final when its project is completed, else Initial. The
+ * localStorage load and the JSON import apply it; DB mode's migration does the same
+ * (`drizzle/0003_post_launch_review_type.sql`).
+ */
+export function withReviewType(
+  { reviewType, ...review }: StoredPostLaunchReview,
+  completedProjectIds: ReadonlySet<string>,
+): PostLaunchReview {
+  return { ...review, reviewType: reviewType ?? (completedProjectIds.has(review.projectId) ? 'final' : 'initial') };
+}
+
+/**
+ * The ECV a post-launch review compares results against: the one the Gate 3 Go approved (the
+ * Investment Case), else the latest Go's, read from the decision's snapshot. Null without a Go
+ * that carries an ECV.
+ * @see Cooper, R.G. (2017). Winning at New Products, 5th ed.: results are "compared to
+ * projections made at Gates 3 and 5".
+ */
+export function approvedBaseline(reviews: readonly GateReviewRecord[]): { ecv: number; gate: number } | null {
+  const approvals = reviews
+    .flatMap((review) =>
+      review.decision === 'go' && review.snapshot?.ecv != null
+        ? [{ ecv: review.snapshot.ecv, gate: review.gateNumber, date: review.reviewDate }]
+        : [],
+    )
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const chosen = approvals.findLast((approval) => approval.gate === 3) ?? approvals.at(-1);
+  return chosen ? { ecv: chosen.ecv, gate: chosen.gate } : null;
+}

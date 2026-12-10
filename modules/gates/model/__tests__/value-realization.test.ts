@@ -12,6 +12,7 @@ function makeReview(overrides: Partial<PostLaunchReview> = {}): PostLaunchReview
   return {
     id: 'r1',
     projectId: 'p1',
+    reviewType: 'final',
     metFinancialObjectives: true,
     reviewedBy: 'tester',
     reviewedAt: '2026-01-01',

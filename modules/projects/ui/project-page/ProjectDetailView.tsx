@@ -21,6 +21,7 @@ import { BudgetVarianceCard } from '@/modules/projects/ui/BudgetVarianceCard';
 import { TtmTimelineBar } from '@/modules/projects/ui/TtmTimelineBar';
 import { TeamMemberEditor } from '@/modules/projects/ui/TeamMemberEditor';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
+import { isActiveProject } from '@/modules/projects/model';
 import { ProjectSummaryCards } from './ProjectSummaryCards';
 import { ProjectScoreCards } from './ProjectScoreCards';
 import { ProjectTagsCard } from './ProjectTagsCard';
@@ -33,6 +34,9 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
     state.prismProjects.find((p) => p.id === projectId),
   );
   const updatePrismProject = useStore((state) => state.updatePrismProject);
+  const finalReviewDone = useStore((state) =>
+    state.postLaunchReviews.some((review) => review.projectId === projectId && review.reviewType === 'final'),
+  );
 
   const [isEditing, setIsEditing] = useState(false);
   const [postLaunchReviewOpen, setPostLaunchReviewOpen] = useState(false);
@@ -136,7 +140,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
         project.description && <p className="text-sm text-muted-foreground">{project.description}</p>
       )}
 
-      {project.stage === 'post-launch' && !project.postLaunchReviewComplete && (
+      {project.stage === 'post-launch' && isActiveProject(project) && !finalReviewDone && (
         <>
           <PostLaunchBanner onOpenReview={() => setPostLaunchReviewOpen(true)} />
           <PostLaunchReviewForm

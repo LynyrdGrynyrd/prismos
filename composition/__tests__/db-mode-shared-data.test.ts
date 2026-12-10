@@ -45,6 +45,7 @@ const GATE_REVIEW: GateReviewRecord = {
 const POST_LAUNCH_REVIEW: PostLaunchReview = {
   id: 'plr-db',
   projectId: DEMO_PROJECTS[0]!.id,
+  reviewType: 'initial',
   metFinancialObjectives: true,
   reviewedBy: 'Reviewer',
   reviewedAt: '2026-04-10T00:00:00.000Z',

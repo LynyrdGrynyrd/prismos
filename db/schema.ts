@@ -209,6 +209,8 @@ export const postLaunchReviews = sqliteTable('postLaunchReviews', {
   projectId: text('projectId')
     .notNull()
     .references(() => projects.id, { onDelete: 'cascade' }),
+  /** 'initial' | 'final' (G-06). */
+  reviewType: text('reviewType'),
   actualRevenue12m: real('actualRevenue12m'),
   projectedRevenue12m: real('projectedRevenue12m'),
   actualCost: real('actualCost'),

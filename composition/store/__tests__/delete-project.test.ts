@@ -42,6 +42,7 @@ const review = (id: string, projectId: string): GateReviewRecord => ({
 const postLaunch = (id: string, projectId: string): PostLaunchReview => ({
   id,
   projectId,
+  reviewType: 'initial',
   actualRevenue12m: 1,
   projectedRevenue12m: 1,
   actualTotalCost: 1,

@@ -29,6 +29,8 @@ export function nextGateNumber(
  *   stage change also records when;
  * - a status change into `killed` or `completed` records when, and a change out of
  *   one clears that date, so a restored or reopened project carries no stale date;
+ * - a stage change out of post-launch clears the post-launch review flags
+ *   (`postLaunchReviewComplete`, `hitRateMet`);
  * - financials are re-derived for the resulting gate, so stored PV, ECV and PI always
  *   match their inputs;
  * - `updatedAt` is `now`.
@@ -43,7 +45,8 @@ export function settleProject(
   const statusChanged = edited.status !== before.status;
   const moved = stageChanged || edited.processVariant !== before.processVariant;
   const gateNumber = moved && !gateEdited ? openingGate(edited.processVariant, edited.stage) : edited.gateNumber;
-  const { stageChangedAt, killedAt, completedAt, ...rest } = edited;
+  const leftPostLaunch = stageChanged && before.stage === 'post-launch';
+  const { stageChangedAt, killedAt, completedAt, postLaunchReviewComplete, hitRateMet, ...rest } = edited;
   const nextStageChangedAt = stageChanged ? now : stageChangedAt;
   const nextKilledAt = statusChanged ? (edited.status === 'killed' ? now : undefined) : killedAt;
   const nextCompletedAt = statusChanged ? (edited.status === 'completed' ? now : undefined) : completedAt;
@@ -53,6 +56,8 @@ export function settleProject(
     ...(nextStageChangedAt === undefined ? {} : { stageChangedAt: nextStageChangedAt }),
     ...(nextKilledAt === undefined ? {} : { killedAt: nextKilledAt }),
     ...(nextCompletedAt === undefined ? {} : { completedAt: nextCompletedAt }),
+    ...(leftPostLaunch || postLaunchReviewComplete === undefined ? {} : { postLaunchReviewComplete }),
+    ...(leftPostLaunch || hitRateMet === undefined ? {} : { hitRateMet }),
     financials: calculateAllFinancials(edited.financials, gateNumber),
     updatedAt: now,
   };

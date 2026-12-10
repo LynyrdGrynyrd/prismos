@@ -219,6 +219,48 @@ describe('ProjectDetailView', () => {
     });
   });
 
+  describe('post-launch review banner', () => {
+    const atPostLaunch: PrismProject = { ...BASE_PROJECT, stage: 'post-launch', gateNumber: 5 };
+    const review = (reviewType: 'initial' | 'final') => ({
+      id: `plr-${reviewType}`,
+      projectId: atPostLaunch.id,
+      reviewType,
+      metFinancialObjectives: true,
+      reviewedBy: 'R',
+      reviewedAt: '2026-08-01',
+      createdAt: '2026-08-01T00:00:00Z',
+      updatedAt: '2026-08-01T00:00:00Z',
+    });
+    const banner = () => screen.queryByText('Post-launch review due.');
+
+    it('asks an active project at post-launch for its Final review, even after an Initial one', () => {
+      useStore.setState({ prismProjects: [atPostLaunch], postLaunchReviews: [] });
+      const { unmount } = render(<ProjectDetailView projectId={atPostLaunch.id} />);
+      expect(banner()).toBeInTheDocument();
+      unmount();
+
+      useStore.setState({
+        prismProjects: [{ ...atPostLaunch, postLaunchReviewComplete: true }],
+        postLaunchReviews: [review('initial')],
+      });
+      render(<ProjectDetailView projectId={atPostLaunch.id} />);
+      expect(banner()).toBeInTheDocument();
+    });
+
+    it('asks nothing once the Final review is in, or of a killed or completed project', () => {
+      for (const [project, reviews] of [
+        [{ ...atPostLaunch, postLaunchReviewComplete: true }, [review('final')]],
+        [{ ...atPostLaunch, status: 'killed' }, []],
+        [{ ...atPostLaunch, status: 'completed' }, []],
+      ] as const) {
+        useStore.setState({ prismProjects: [project], postLaunchReviews: [...reviews] });
+        const { unmount } = render(<ProjectDetailView projectId={project.id} />);
+        expect(banner()).toBeNull();
+        unmount();
+      }
+    });
+  });
+
   describe('readiness', () => {
     // Radix Select calls these, and jsdom lacks them.
     beforeAll(() => {
@@ -447,14 +489,8 @@ describe('ProjectDetailView', () => {
     expect(screen.getByRole('dialog', { name: 'Post-Launch Review' })).toBeInTheDocument();
     unmount();
 
-    for (const project of [
-      { ...BASE_PROJECT, stage: 'post-launch' as const, postLaunchReviewComplete: true },
-      { ...BASE_PROJECT, stage: 'launch' as const, postLaunchReviewComplete: false },
-    ]) {
-      useStore.setState({ prismProjects: [project] });
-      const view = render(<ProjectDetailView projectId="proj-1" />);
-      expect(screen.queryByText('Post-launch review due.')).toBeNull();
-      view.unmount();
-    }
+    useStore.setState({ prismProjects: [{ ...BASE_PROJECT, stage: 'launch', postLaunchReviewComplete: false }] });
+    render(<ProjectDetailView projectId="proj-1" />);
+    expect(screen.queryByText('Post-launch review due.')).toBeNull();
   });
 });

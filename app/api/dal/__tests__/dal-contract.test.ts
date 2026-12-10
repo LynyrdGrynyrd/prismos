@@ -171,6 +171,7 @@ const scenarioA: Scenario = {
 const postLaunchReviewA: PostLaunchReview = {
   id: 'contract-post-launch-a',
   projectId: projectA.id,
+  reviewType: 'final',
   actualRevenue12m: 1_200_000,
   projectedRevenue12m: 1_000_000,
   actualTotalCost: 450_000,
@@ -547,6 +548,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     const minimal: PostLaunchReview = {
       id: 'contract-post-launch-minimal',
       projectId: projectA.id,
+      reviewType: 'initial',
       metFinancialObjectives: true,
       reviewedBy: 'Alice Director',
       reviewedAt: '2026-04-10T00:00:00.000Z',

@@ -67,6 +67,7 @@ const EVERY_OTHER_ENTITY = {
     {
       id: 'plr-1',
       projectId: PROJECT_ID,
+      reviewType: 'final' as const,
       actualRevenue12m: 1_200_000,
       projectedRevenue12m: 1_000_000,
       actualTotalCost: 450_000,
