@@ -35,7 +35,12 @@ vi.mock('@/composition/store', () => ({
 }));
 
 import { driver } from 'driver.js';
+import { METHODOLOGY_FRAMEWORKS } from '@/modules/methodology/model';
+import { CALCULATOR_IDS } from '@/modules/methodology/ui/calculators/CalculatorSection';
+import { PRISM_CRITERIA } from '@/modules/prism/model';
 import { useGuidedTour } from '../GuidedTour';
+
+const starter = () => ({ currentTarget: document.createElement('button') });
 
 describe('useGuidedTour', () => {
   beforeEach(() => {
@@ -50,7 +55,7 @@ describe('useGuidedTour', () => {
   it('calls driver.drive() when startTour is invoked', () => {
     const { result } = renderHook(() => useGuidedTour());
     act(() => {
-      result.current.startTour();
+      result.current.startTour(starter());
     });
     expect(mockDrive).toHaveBeenCalledOnce();
   });
@@ -58,7 +63,7 @@ describe('useGuidedTour', () => {
   it('describes the dashboard tiles and the map as they appear', () => {
     const { result } = renderHook(() => useGuidedTour());
     act(() => {
-      result.current.startTour();
+      result.current.startTour(starter());
     });
     const steps = vi.mocked(driver).mock.calls[0]?.[0]?.steps ?? [];
     const text = (title: string) => steps.find((s) => s.popover?.title === title)?.popover?.description;
@@ -68,6 +73,40 @@ describe('useGuidedTour', () => {
     expect(text('Portfolio Map')).toBe(
       'Each bubble is a project: Ps (PRISM estimate) across, ECV up, and resources remaining as its area. Hover for details, or click to open the project.',
     );
+  });
+
+  it('walks six steps, describing the pipeline, PRISM, the gate pages and the methodology as they are (U-14)', () => {
+    const { result } = renderHook(() => useGuidedTour());
+    act(() => {
+      result.current.startTour(starter());
+    });
+    const steps = vi.mocked(driver).mock.calls[0]?.[0]?.steps ?? [];
+    const subFactors = PRISM_CRITERIA.reduce((sum, c) => sum + c.subFactors.length, 0);
+    const calculators = METHODOLOGY_FRAMEWORKS.filter((f) => CALCULATOR_IDS.has(f.id)).length;
+    expect([PRISM_CRITERIA.length, subFactors, METHODOLOGY_FRAMEWORKS.length, calculators]).toEqual([7, 20, 13, 6]);
+    expect(steps.slice(2).map((s) => [s.popover?.title, s.popover?.description])).toEqual([
+      ['Pipeline', 'Every project in one table. Sort any column by click or keyboard, filter by stage, type or status, or switch to Portfolio on a Page.'],
+      ['PRISM Scoring', `Cooper's PRISM rates ${PRISM_CRITERIA.length} criteria (${subFactors} sub-factors) on 1-10 buttons. The score and its Ps appear once all ${PRISM_CRITERIA.length} are scored; Ps is an approximation from published validation data.`],
+      ['Gate One-Pager and Review Pack', 'Each project prints a one-page gate brief; the Portfolio page prints a review pack ranked by productivity index (ECV ÷ resources remaining).'],
+      ['Methodology', `${METHODOLOGY_FRAMEWORKS.length} frameworks with formulas and sources; ${calculators} have a calculator.`],
+    ]);
+  });
+
+  it.each(['onDestroyStarted', 'onCloseClick'] as const)('returns focus to the button that started the tour after %s (U-14)', (hook) => {
+    const button = document.createElement('button');
+    document.body.append(button);
+    const { result } = renderHook(() => useGuidedTour());
+    act(() => {
+      result.current.startTour({ currentTarget: button });
+    });
+    expect(document.activeElement).not.toBe(button);
+    const config = vi.mocked(driver).mock.calls[0]?.[0];
+    act(() => {
+      config?.[hook]?.(undefined, {}, { config, state: {}, driver: vi.mocked(driver).mock.results[0]?.value });
+    });
+    expect(mockDestroy).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(button);
+    button.remove();
   });
 
   it('completeTour mock is a function (store integration)', () => {

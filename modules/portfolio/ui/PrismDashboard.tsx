@@ -46,13 +46,11 @@ const PortfolioBubbleChart = dynamic(
  */
 export function PrismDashboard({ banner, exploreDemo }: { banner?: ReactNode; exploreDemo?: ReactNode }) {
   const {
-    tourCompleted,
     prismProjects,
     prismIdeas,
     gridlockThreshold,
   } = useStore(
     useShallow((state) => ({
-      tourCompleted: state.tourCompleted,
       prismProjects: state.prismProjects,
       prismIdeas: state.prismIdeas,
       gridlockThreshold: state.gridlockThreshold,
@@ -78,11 +76,9 @@ export function PrismDashboard({ banner, exploreDemo }: { banner?: ReactNode; ex
 
   return (
     <div className="space-y-6">
-      {!tourCompleted && (
-        <SectionErrorBoundary fallbackLabel="Welcome Actions">
-          <EmptyStateActions exploreDemo={exploreDemo} />
-        </SectionErrorBoundary>
-      )}
+      <SectionErrorBoundary fallbackLabel="Welcome Actions">
+        <EmptyStateActions exploreDemo={exploreDemo} />
+      </SectionErrorBoundary>
 
       <SectionErrorBoundary fallbackLabel="Demo Banner">{banner}</SectionErrorBoundary>
 
