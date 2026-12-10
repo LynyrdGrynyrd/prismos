@@ -29,7 +29,8 @@ export function GroupModeCallout() {
       <p className="flex-1">
         <strong>Group Mode</strong> enables multi-rater PRISM evaluation. The score comes from team raters only.
         Add AI raters by pasting AI-generated JSON scores: the AI jury compares the models&apos; consensus with
-        the team. Criteria 1.5 points or more apart surface for facilitated discussion.
+        the team. Criteria where the team&apos;s raters (σ) or the team and the AI consensus differ by more than 1.5
+        surface for facilitated discussion.
       </p>
       <button
         type="button"

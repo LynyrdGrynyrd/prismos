@@ -38,7 +38,10 @@ const SIGNED = new Intl.NumberFormat('en-US', { signDisplay: 'exceptZero', minim
 
 /** The finding: the consensus against the team, or why there is none. */
 function juryTitle(jury: AiJury, teamTotal: number | null, scoredCriteria: number): string {
-  if (jury.votes.length === 0) return 'No AI Runs Yet';
+  if (jury.votes.length === 0) {
+    const runs = jury.noModel.length + jury.incomplete.length;
+    return runs === 0 ? 'No AI Runs Yet' : `${runs} AI Run${runs === 1 ? '' : 's'}, None in the Jury Yet`;
+  }
   if (jury.votes.length === 1) return '1 Model So Far: A Jury Needs 2';
   if (jury.consensus === null) {
     const totals = jury.votes.map((v) => v.total);
@@ -71,15 +74,18 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
   const ratersById = new Map(evaluation.raters.map((r) => [r.id, r]));
   const runTotal = (rater: PrismRater) => calculateTotalPrismScore([rater], evaluation.raterScores);
 
+  // Rows are keyed by rater, so a model named "Team" keeps its own row.
   const points = [
     ...jury.votes.map((v) => ({
+      key: `vote:${v.raterId}`,
       label: v.model,
       x: v.total,
       fill: v.inBand ? 'var(--viz-context)' : 'var(--viz-warning)',
       text: v.inBand ? v.total.toFixed(1) : `${v.total.toFixed(1)} Outside band`,
     })),
-    ...(teamTotal === null ? [] : [{ label: 'Team', x: teamTotal, fill: 'var(--viz-emphasis)', text: teamTotal.toFixed(1) }]),
+    ...(teamTotal === null ? [] : [{ key: 'team', label: 'Team', x: teamTotal, fill: 'var(--viz-emphasis)', text: teamTotal.toFixed(1) }]),
   ];
+  const labels = new Map(points.map((p) => [p.key, p.label]));
   const values = [...points.map((p) => p.x), PRISM_GATE_CUTOFF];
   const lo = Math.max(0, Math.floor((Math.min(...values) - 5) / 10) * 10);
   const hi = Math.min(100, Math.ceil((Math.max(...values) + 5) / 10) * 10);
@@ -99,7 +105,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
     >
       {jury.votes.length >= 2 && (
         <ResponsiveContainer width="100%" height={points.length * 36 + 48}>
-          <ScatterChart margin={{ left: 0, right: 24, top: 20, bottom: 4 }}>
+          <ScatterChart margin={{ left: 0, right: 24, top: 36, bottom: 4 }}>
             <XAxis
               type="number"
               dataKey="x"
@@ -110,30 +116,43 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
             />
             <YAxis
               type="category"
-              dataKey="label"
+              dataKey="key"
+              tickFormatter={(key: string) => labels.get(key) ?? key}
               width={110}
               axisLine={false}
               tickLine={false}
               tick={{ fontSize: 12, fill: 'var(--color-foreground)' }}
             />
             <ZAxis range={[90, 90]} />
-            <Tooltip formatter={(value: unknown) => Number(value).toFixed(1)} />
+            <Tooltip
+              cursor={false}
+              content={({ active, payload }) => {
+                const point = payload?.[0]?.payload as (typeof points)[number] | undefined;
+                if (!active || !point) return null;
+                return (
+                  <div className="rounded-md border bg-background px-3 py-2 text-xs shadow-md">
+                    {point.label}: {point.x.toFixed(1)}
+                  </div>
+                );
+              }}
+            />
+            {/* The two line labels sit at different heights, so they never overlap. */}
             <ReferenceLine
               x={PRISM_GATE_CUTOFF}
               stroke="var(--viz-axis)"
               strokeDasharray="4 3"
-              label={{ value: `Cut-off ${PRISM_GATE_CUTOFF}`, position: 'top', fontSize: 11, fill: 'var(--color-muted-foreground)' }}
+              label={{ value: `Cut-off ${PRISM_GATE_CUTOFF}`, position: 'top', offset: 20, fontSize: 11, fill: 'var(--color-muted-foreground)' }}
             />
             {jury.consensus !== null && (
               <ReferenceLine
                 x={jury.consensus}
                 stroke="var(--viz-emphasis)"
-                label={{ value: `Consensus ${jury.consensus.toFixed(1)}`, position: 'top', fontSize: 11, fill: 'var(--color-foreground)' }}
+                label={{ value: `Consensus ${jury.consensus.toFixed(1)}`, position: 'top', offset: 5, fontSize: 11, fill: 'var(--color-foreground)' }}
               />
             )}
             <Scatter data={points} isAnimationActive={false}>
               {points.map((p) => (
-                <Cell key={p.label} fill={p.fill} />
+                <Cell key={p.key} fill={p.fill} />
               ))}
               <LabelList dataKey="text" position="right" fontSize={11} fill="var(--color-foreground)" />
             </Scatter>

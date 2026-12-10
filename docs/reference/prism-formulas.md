@@ -32,7 +32,7 @@ Cooper has not published his algorithm, so the UI shows this disclaimer near eve
 - With 2 or more models, a model agrees when its total is less than `JURY_AGREEMENT_BAND` (5) points from the median model total.
 - Consensus = mean total of the agreeing models, only when 2 or more agree; its Ps comes from the same Ps model. Otherwise there is no consensus.
 - Spread = sample SD of the voting models' totals (Cooper's across-model SD).
-- Gap = team total − consensus, flagged at 10 points or more (`JURY_GAP_FLAG`); per criterion, team score − agreeing models' mean, flagged at 1.5.
+- Gap = team total − consensus, flagged at 10 points or more (`JURY_GAP_FLAG`); per criterion, team score − agreeing models' mean, flagged above 1.5, as debate zones are.
 
 The 5- and 10-point thresholds are PrismOS conventions; Cooper gives no numbers.
 

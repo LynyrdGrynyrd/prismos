@@ -13,15 +13,19 @@ vi.mock('recharts', async () => {
   return {
     ResponsiveContainer: ({ children }: { children: ReactNode }) => React.createElement('div', null, children),
     ScatterChart: ({ children }: { children: ReactNode }) => React.createElement('div', null, children),
-    Scatter: ({ data }: { data: { label: string; x: number; fill: string }[] }) =>
+    Scatter: ({ data }: { data: { key: string; label: string; x: number; fill: string }[] }) =>
       React.createElement('ol', { 'aria-label': 'points' },
-        data.map((d) => React.createElement('li', { key: d.label }, `${d.label}|${d.x.toFixed(1)}|${d.fill}`))),
+        data.map((d) => React.createElement('li', { key: d.key, 'data-key': d.key }, `${d.label}|${d.x.toFixed(1)}|${d.fill}`))),
     ReferenceLine: ({ x }: { x: number }) => React.createElement('span', { 'data-testid': 'reference-line' }, x.toFixed(1)),
     Cell: () => null,
     LabelList: () => null,
-    Tooltip: () => null,
+    // The tooltip for a hovered Claude dot.
+    Tooltip: ({ content }: { content?: (props: { active: boolean; payload: { payload: unknown }[] }) => ReactNode }) =>
+      React.createElement('div', { 'data-testid': 'tooltip' },
+        content?.({ active: true, payload: [{ payload: { key: 'claude', label: 'Claude', x: 62.5 } }] })),
     XAxis: () => null,
-    YAxis: () => null,
+    YAxis: ({ dataKey, tickFormatter }: { dataKey: string; tickFormatter?: (key: string) => string }) =>
+      React.createElement('span', { 'data-testid': 'y-axis' }, `${dataKey}:${tickFormatter?.('team') ?? ''}`),
     ZAxis: () => null,
   };
 });
@@ -101,6 +105,23 @@ describe('AiJuryCard (P-03, P-07)', () => {
     fireEvent.change(within(row).getByRole('combobox', { name: 'Model for legacy run' }), { target: { value: 'Gemini' } });
     fireEvent.click(within(row).getByRole('button', { name: 'Set model' }));
     expect(store.setPrismRaterModel).toHaveBeenCalledWith('p1', 'e1', 'legacy', 'Gemini');
+  });
+
+  it('counts AI runs that are not in the jury in its title', () => {
+    renderJury([[ai('legacy'), 70]]);
+    expect(screen.getByRole('heading', { name: '1 AI Run, None in the Jury Yet' })).toBeInTheDocument();
+  });
+
+  it("names the hovered model and its total in the tooltip", () => {
+    renderJury(CORE);
+    expect(screen.getByTestId('tooltip')).toHaveTextContent('Claude: 62.5');
+  });
+
+  it('keeps a model named "Team" on its own row, apart from the team', () => {
+    renderJury([[ai('t', 'Team'), 62], [ai('claude', 'Claude'), 63]]);
+    const keys = within(screen.getByRole('list', { name: 'points' })).getAllByRole('listitem').map((li) => li.dataset['key']);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(screen.getByTestId('y-axis')).toHaveTextContent('key:Team');
   });
 
   it('needs two models before it is a jury', () => {

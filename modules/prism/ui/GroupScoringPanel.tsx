@@ -33,6 +33,7 @@ import {
 } from '@/modules/prism/model/prism-calculator';
 import { useStore } from '@/composition/store';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
+import { PS_DISCLAIMER } from '@/modules/prism/model';
 import type { PrismRater } from '@/modules/projects/model';
 import { AddAiRaterModal } from './AddAiRaterModal';
 import { AiJuryCard } from './AiJuryCard';
@@ -81,9 +82,16 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
       for (const criterion of PRISM_CRITERIA) {
         scores[criterion.id] = calculateCriterionScore([rater], raterScores, criterion.id);
       }
+      // No total or Ps until this rater has scored every sub-factor.
+      const own = new Set(
+        raterScores
+          .filter((rs) => rs.raterId === rater.id)
+          .flatMap((rs) => rs.criterionScores.flatMap((cs) => cs.subFactorScores.map((sf) => `${cs.criterionId}/${sf.subFactorId}`))),
+      );
+      const scoredCriteria = PRISM_CRITERIA.filter((c) => c.subFactors.every((sf) => own.has(`${c.id}/${sf.id}`))).length;
       const total = calculateTotalPrismScore([rater], raterScores);
       const ps = calculatePs(total, psModel);
-      return { rater, scores, total, ps };
+      return { rater, scores, scoredCriteria, total, ps };
     });
   }, [raters, raterScores, psModel]);
 
@@ -182,7 +190,7 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
           </CardHeader>
           <CardContent className="pt-0">
             <Accordion type="multiple" className="space-y-1">
-              {perRaterCriterionScores.map(({ rater, scores, total, ps: raterPs }) => (
+              {perRaterCriterionScores.map(({ rater, scores, scoredCriteria, total, ps: raterPs }) => (
                 <AccordionItem
                   key={rater.id}
                   value={rater.id}
@@ -197,7 +205,11 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
                       )}
                       <span className="font-medium">{rater.name}</span>
                       <span className="ml-1 text-xs text-muted-foreground">
-                        Total {total.toFixed(1)} &rarr; Ps {formatPercent(raterPs)}
+                        {scoredCriteria === PRISM_CRITERIA.length ? (
+                          <>Total {total.toFixed(1)} &rarr; Ps {formatPercent(raterPs)}</>
+                        ) : (
+                          `${scoredCriteria} of ${PRISM_CRITERIA.length} scored`
+                        )}
                       </span>
                     </div>
                   </AccordionTrigger>
@@ -214,6 +226,7 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
                 </AccordionItem>
               ))}
             </Accordion>
+            <p className="pt-2 text-[10px] italic text-muted-foreground">{PS_DISCLAIMER}</p>
           </CardContent>
         </Card>
       )}

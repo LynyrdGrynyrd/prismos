@@ -612,4 +612,12 @@ describe('prism-evaluation-slice — setPrismRaterModel', () => {
     expect(getEvaluation()?.raters.every((r) => r.model === undefined)).toBe(true);
     spy.mockRestore();
   });
+
+  it('refuses a model longer than the 80 characters a stored rater may hold', () => {
+    const spy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    useStore.getState().setPrismRaterModel('proj-eval-1', 'eval-1', 'rater-ai', 'x'.repeat(81));
+    expect(spy).toHaveBeenCalledOnce();
+    expect(getEvaluation()?.raters.find((r) => r.id === 'rater-ai')?.model).toBeUndefined();
+    spy.mockRestore();
+  });
 });

@@ -150,16 +150,14 @@ export function calculateAiJury(
   const consensus = mean(agreeing.map((v) => v.total));
   const team = evaluation.calculations.totalScore;
   const gap = team === null ? null : team - consensus;
-  const criterionGaps =
-    team === null
-      ? []
-      : PRISM_CRITERIA.flatMap((c) => {
-          const teamScore = evaluation.calculations.mainScores[c.id];
-          if (teamScore === undefined) return [];
-          const juryScore = mean(agreeing.map((v) => v.criterionScores[c.id]!));
-          const criterionGap = teamScore - juryScore;
-          return [{ criterionId: c.id, team: teamScore, consensus: juryScore, gap: criterionGap, flagged: Math.abs(criterionGap) >= DEBATE_ZONE_THRESHOLD }];
-        });
+  // Flagged like a debate zone: more than the threshold apart.
+  const criterionGaps = PRISM_CRITERIA.flatMap((c) => {
+    const teamScore = evaluation.calculations.mainScores[c.id];
+    if (teamScore === undefined) return [];
+    const juryScore = mean(agreeing.map((v) => v.criterionScores[c.id]!));
+    const criterionGap = teamScore - juryScore;
+    return [{ criterionId: c.id, team: teamScore, consensus: juryScore, gap: criterionGap, flagged: Math.abs(criterionGap) > DEBATE_ZONE_THRESHOLD }];
+  });
 
   return {
     ...empty,

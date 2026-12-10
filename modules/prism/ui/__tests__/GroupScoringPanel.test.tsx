@@ -40,9 +40,10 @@ function uniform(raterId: string, score: number): PrismRaterScores {
   };
 }
 
-function renderPanel(runs: [PrismRater, number][]) {
+/** Each run: a rater, its score on every sub-factor, and how many criteria it scored (7 if left out). */
+function renderPanel(runs: [PrismRater, number, number?][]) {
   const raters = runs.map(([r]) => r);
-  const raterScores = runs.map(([r, score]) => uniform(r.id, score));
+  const raterScores = runs.map(([r, score, criteria = 7]) => ({ ...uniform(r.id, score), criterionScores: uniform(r.id, score).criterionScores.slice(0, criteria) }));
   store.portfolioSettings.psModel = DEFAULT_PS_MODEL;
   store.prismProjects = [
     makeProject({
@@ -71,6 +72,13 @@ describe('GroupScoringPanel (P-03)', () => {
     expect(within(screen.getByRole('group', { name: 'Product Advantage' })).getByText(/Gap \+0\.5/)).toBeInTheDocument();
     expect(screen.queryByText(/Human vs AI|do NOT average/i)).not.toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('shows no total or Ps for a rater who has not scored every sub-factor (AGENTS: no Ps for a partial scorecard)', () => {
+    renderPanel([[human('ana'), 8], [model('c', 'Claude'), 6, 6]]);
+    expect(screen.getByRole('button', { name: /^Claude run 1/ })).toHaveTextContent('Claude run 16 of 7 scored');
+    expect(screen.getByRole('button', { name: /^ana/ })).toHaveTextContent('Total 80.0');
+    expect(screen.getByText(/^Ps approximation based on published validation data/)).toBeInTheDocument();
   });
 
   it('asks for a second team rater before showing agreement, and hides the per-criterion gaps without a consensus', () => {

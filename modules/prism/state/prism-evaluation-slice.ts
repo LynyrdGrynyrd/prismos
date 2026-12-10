@@ -16,7 +16,7 @@
 import type { StateCreator, StoreApi } from 'zustand';
 import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
 import { applyPrismRaterScoreUpdates, type PrismRaterScoreUpdate } from '@/modules/prism/model/prism-score-updates';
-import type { PrismEvaluationModel, PrismRater, PrismRaterScores } from '@/modules/projects/model';
+import { PrismRaterSchema, type PrismEvaluationModel, type PrismRater, type PrismRaterScores } from '@/modules/projects/model';
 import type { AppStore } from '@/composition/store/index';
 import { updateProject } from '@/modules/projects/state';
 
@@ -174,12 +174,12 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
   setPrismRaterModel: (projectId, evaluationId, raterId, model) =>
     updateEvaluation(set, projectId, evaluationId, (evaluation) => {
       const rater = evaluation.raters.find((r) => r.id === raterId);
-      const name = model.trim();
-      if (rater?.type !== 'ai-generated' || name === '') {
-        console.warn(`[prism-evaluation-slice] setPrismRaterModel: no AI run ${raterId}, or a blank model`);
+      const parsed = PrismRaterSchema.shape.model.safeParse(model);
+      if (rater?.type !== 'ai-generated' || parsed.data === undefined) {
+        console.warn(`[prism-evaluation-slice] setPrismRaterModel: no AI run ${raterId}, or a model that is blank or over 80 characters`);
         return false;
       }
-      rater.model = name;
+      rater.model = parsed.data;
       return true;
     }),
 

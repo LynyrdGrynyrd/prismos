@@ -110,4 +110,22 @@ describe('calculateAiJury (P-03)', () => {
     expect(result.consensus).toBeCloseTo(65, 5);
     expect(result).toMatchObject({ gap: null, gapFlagged: false, criterionGaps: [] });
   });
+
+  it('compares each criterion the team scored even before the team has a total', () => {
+    const partTeam: PrismRaterScores = { raterId: 'team', criterionScores: uniform('team', 8).criterionScores.slice(0, 6) };
+    const evaluation = {
+      raters: [human, ai('a', 'Claude'), ai('b', 'Gemini')],
+      raterScores: [partTeam, uniform('a', 6), uniform('b', 6)],
+    };
+    const result = calculateAiJury({ ...evaluation, calculations: calculateAllPrism(evaluation, DEFAULT_PS_MODEL) }, DEFAULT_PS_MODEL);
+    expect(result.gap).toBeNull();
+    expect(result.criterionGaps.map((row) => [row.criterionId, row.gap])).toEqual(
+      PRISM_CRITERIA.slice(0, 6).map((c) => [c.id, 2]),
+    );
+  });
+
+  it('flags a criterion only when team and consensus are more than 1.5 apart, as debate zones are', () => {
+    const result = jury([ai('a', 'Claude'), ai('b', 'Gemini')], [uniform('a', 6.5), uniform('b', 6.5)]);
+    expect(result.criterionGaps.map((row) => [row.gap, row.flagged])).toEqual(PRISM_CRITERIA.map(() => [1.5, false]));
+  });
 });
