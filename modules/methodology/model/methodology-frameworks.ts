@@ -286,13 +286,14 @@ Management sets percentage allocation targets by innovation type. The industry b
       'Must-meet vs. should-meet criteria at each gate — kill weak projects early.',
     theory: `"Gates with Teeth" is Cooper's principle that gate reviews must be genuine go/kill decision points, not rubber stamps. Research shows that most companies' gate processes suffer from "hollow gates" — meetings where every project passes because gatekeepers lack the courage or criteria to kill weak projects. The result is pipeline gridlock: too many projects competing for too few resources, all moving slowly.
 
-Cooper's solution is a three-layer gate architecture: (1) must-meet criteria that are binary pass/fail — failure on any one is an automatic kill, (2) should-meet criteria that are scored and contribute to the overall gate assessment, and (3) a recommended decision (Go/Kill/Hold/Recycle) based on the combined assessment. The benchmark kill rate for healthy portfolios is 40-60% of projects killed before Gate 3.`,
+Cooper's solution is a three-layer gate architecture: (1) must-meet criteria that are binary pass/fail — failure on any one is an automatic kill, (2) should-meet criteria that are scored and contribute to the overall gate assessment, and (3) a recommended decision (Go/Conditional Go/Kill/Hold/Recycle) based on the combined assessment. The benchmark kill rate for healthy portfolios is 40-60% of projects killed before Gate 3.`,
     formula: {
-      main: '\\text{Decision} = f(\\text{Must-Meet}_{\\text{pass/fail}},\\; \\text{Should-Meet}_{\\text{scores}}) \\;\\to\\; \\text{Go | Kill | Hold | Recycle}',
+      main: '\\text{Decision} = f(\\text{Must-Meet}_{\\text{pass/fail}},\\; \\text{Should-Meet}_{\\text{scores}}) \\;\\to\\; \\text{Go | Conditional Go | Kill | Hold | Recycle}',
       variables: [
         { symbol: 'Must-Meet', description: 'Binary pass/fail criteria — any failure triggers automatic Kill', unit: 'Boolean' },
         { symbol: 'Should-Meet', description: 'Scored criteria — strengthen or weaken the overall case', unit: '0–10' },
         { symbol: 'Go', description: 'Proceed with full resources to next stage', unit: 'Decision' },
+        { symbol: 'Conditional Go', description: 'Proceed, subject to conditions met by a set date', unit: 'Decision' },
         { symbol: 'Kill', description: 'Stop immediately, free resources for better projects', unit: 'Decision' },
         { symbol: 'Hold', description: 'Not ready; revisit at next review cycle', unit: 'Decision' },
         { symbol: 'Recycle', description: 'Rework specific deliverables, then re-review', unit: 'Decision' },

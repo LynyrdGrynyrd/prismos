@@ -33,7 +33,7 @@ const GATE_DELIVERABLES: Record<number, string[]> = {
     'Initial market/technical assessment',
     'Alignment with strategic objectives',
     'Preliminary resource estimate',
-    'Go/Kill/Hold/Recycle decision',
+    'Go/Conditional Go/Kill/Hold/Recycle decision',
   ],
   2: [
     'Voice-of-Customer (VoC) research completed',
@@ -316,7 +316,7 @@ Do not compute a total score or Ps: PrismOS computes both from your sub-factor s
 **Key Weaknesses / Risks:**
 - [Bullet list of 2–4 areas that most threaten success]
 
-**Recommended Gate Action:** [Go / Kill / Hold / Recycle] — with 1–2 sentence justification
+**Recommended Gate Action:** [Go / Conditional Go / Kill / Hold / Recycle] — with 1–2 sentence justification
 
 ---
 Note: ${PS_DISCLAIMER}
@@ -511,7 +511,7 @@ Methodology: Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation
  * Generates a gate review prompt for a specific gate number.
  *
  * Includes gate-specific deliverables, key questions, and requests a
- * Go/Kill/Hold/Recycle recommendation with reasoning.
+ * Go/Conditional Go/Kill/Hold/Recycle recommendation with reasoning.
  *
  * @see Cooper, R.G. (2021). "Unlocking Pipeline Gridlock." Innovation Management.
  * @see docs/research/03-stage-gate-process.md — gates with teeth 3-layer architecture.
@@ -599,12 +599,12 @@ ${keyQuestions.map((q, i) => `**Q${i + 1}: ${q}**\n[Your assessment — 2–3 se
 [ECV, Ps, and PI assessment — is the return worth the remaining investment?]
 
 ### Gate Decision Recommendation
-**Recommended Decision: [Go / Kill / Hold / Recycle]**
+**Recommended Decision: [Go / Conditional Go / Kill / Hold / Recycle]**
 
 **Rationale:** [3–5 sentences explaining the recommendation]
 
-**Conditions (if Go or Hold):**
-- [Any conditions the team must meet — or "None" if unconditional Go]
+**Conditions (if Conditional Go):**
+- [Each condition the team must meet, with an owner and a due date]
 
 **Risk Flags:**
 - [Key risks to monitor in the next stage]

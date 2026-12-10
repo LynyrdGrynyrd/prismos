@@ -107,6 +107,10 @@ function makeEvaluation(overrides: Partial<PrismEvaluationModel> = {}): PrismEva
 // ---------------------------------------------------------------------------
 
 describe('generatePrismPrompt', () => {
+  it('lets the AI recommend a Conditional Go (G-10)', () => {
+    expect(generatePrismPrompt(makeProject())).toContain('[Go / Conditional Go / Kill / Hold / Recycle]');
+  });
+
   it('contains the project name', () => {
     const project = makeProject();
     const prompt = generatePrismPrompt(project);
@@ -277,6 +281,14 @@ describe('generatePortfolioAnalysisPrompt', () => {
 // ---------------------------------------------------------------------------
 
 describe('generateGateReviewPrompt', () => {
+  it('offers Conditional Go, with each condition owned and dated (G-10)', () => {
+    const prompt = generateGateReviewPrompt(makeProject(), 3);
+    expect(prompt).toContain('[Go / Conditional Go / Kill / Hold / Recycle]');
+    expect(prompt).toContain('**Conditions (if Conditional Go):**');
+    expect(prompt).toMatch(/owner and (a )?due date/);
+    expect(generateGateReviewPrompt(makeProject(), 1)).toContain('Go/Conditional Go/Kill/Hold/Recycle decision');
+  });
+
   it('contains the project name', () => {
     const project = makeProject();
     const prompt = generateGateReviewPrompt(project, 3);
