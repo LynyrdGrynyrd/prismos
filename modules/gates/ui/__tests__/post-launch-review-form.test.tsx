@@ -138,6 +138,19 @@ describe('PostLaunchReviewForm', () => {
     mockGateReviews = [];
   });
 
+  it("dates the review today in the user's time zone: 8:30pm on Dec 10 in New York is Dec 10", () => {
+    vi.stubEnv('TZ', 'America/New_York');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-11T01:30:00Z'));
+    try {
+      renderForm();
+      expect(screen.getByLabelText(/Review Date/)).toHaveValue('2026-12-10');
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('renders side-by-side projected and actual revenue inputs', () => {
     renderForm();
     // Revenue fieldset has two labels: Projected + Actual

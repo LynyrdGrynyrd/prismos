@@ -200,6 +200,17 @@ describe('GateReviewHistory', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it('shows a review on its own date west of UTC', () => {
+    vi.stubEnv('TZ', 'America/New_York');
+    try {
+      setReviews([review({ reviewDate: '2026-02-24' })]);
+      render(<GateReviewHistory projectId="p1" />);
+      expect(screen.getByText('Feb 24, 2026')).toBeInTheDocument();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   describe('Conditions', () => {
     const plantTrial = {
       id: 'c1', text: 'Plant trial at the converter', owner: 'Priya', dueDate: '2026-09-30',

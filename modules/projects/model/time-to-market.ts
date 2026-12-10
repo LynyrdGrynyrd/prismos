@@ -1,3 +1,4 @@
+import { todayIso } from '@/shared/lib/format-utils';
 import type { PrismProject } from './prism-project';
 
 export interface TtmSummary {
@@ -56,7 +57,7 @@ export function calculatePortfolioTtm(projects: PrismProject[]): PortfolioTtmSta
     .map(s => s.actualDays)
     .filter((d): d is number => d != null);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIso();
   const upcomingLaunches = projects.filter(
     p => p.targetLaunchDate != null && p.targetLaunchDate >= today && p.actualLaunchDate == null,
   );

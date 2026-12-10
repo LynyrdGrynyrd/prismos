@@ -18,10 +18,10 @@ import { DEFAULT_GATE_DELIVERABLES, isGoDecision } from '@/modules/gates/model/g
 import type { GateCondition, GateReviewDecision, GateDeliverable, GateReviewAttendee } from '@/modules/gates/model/gate-review';
 import { gatesFor, getStageLabel, QualificationStageSchema, qualificationStepStatus } from '@/modules/projects/model';
 import type { StageGateStage } from '@/modules/projects/model';
-import { labelize } from '@/shared/lib/format-utils';
+import { labelize, todayIso } from '@/shared/lib/format-utils';
 import { FIELD_LABELS, getCanvasCompletionStatus } from '@/modules/prism/ui/canvas-validation';
 import { GATE_REVIEW_DECISION_META, GATE_REVIEW_DECISION_ORDER } from './gate-review-meta';
-import { ConditionStatusLabel, ConditionText, todayIso } from './GateConditions';
+import { ConditionStatusLabel, ConditionText } from './GateConditions';
 
 interface Props {
   projectId: string;

@@ -1117,7 +1117,7 @@ const MATERIALS_SETTINGS: PortfolioSettings = {
     },
     '3': {
       mustMeet: ['Lab prototype meets target spec', 'Lead customer sampling agreed', 'Scale-up route defined'],
-      shouldMeet: ['ECV above portfolio hurdle', 'PRISM Ps ≥ 60%', 'MRL ≥ 4'],
+      shouldMeet: ['ECV above portfolio hurdle', 'PRISM score ≥ 65', 'MRL ≥ 4'],
     },
     '4': {
       mustMeet: ['Customer lab trials passed', 'Pilot batch in spec', 'Regulatory file complete (food contact, UL, ISO 10993 as needed)'],

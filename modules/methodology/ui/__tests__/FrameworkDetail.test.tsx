@@ -36,6 +36,12 @@ vi.mock('next/link', () => ({
 }));
 
 describe('FrameworkDetail', () => {
+  it('lists Conditional Go among the gate decisions (G-10)', () => {
+    const gates = METHODOLOGY_FRAMEWORKS.find((f) => f.id === 'gates-with-teeth')!;
+    render(<FrameworkDetail framework={gates} />);
+    expect(screen.getAllByText(/Conditional Go/).length).toBeGreaterThan(0);
+  });
+
   it.each(METHODOLOGY_FRAMEWORKS.map((f) => [f.id, f]))(
     'renders framework page for %s',
     (_id, framework) => {

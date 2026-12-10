@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
 import { Textarea } from '@/shared/ui/textarea';
 import { Label } from '@/shared/ui/label';
+import { formatDate } from '@/shared/lib/format-utils';
 import { useStore } from '@/composition/store';
 import { ProjectCanvas } from '@/modules/prism/ui/ProjectCanvas';
 import { ProjectCharterCard } from '@/modules/prism/ui/ProjectCharterCard';
@@ -266,13 +267,13 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
               <div>
                 <span className="font-medium">Next Gate Review:</span>{' '}
                 {project.nextGateDate
-                  ? new Date(project.nextGateDate).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+                  ? formatDate(project.nextGateDate)
                   : <span className="text-muted-foreground">Not set</span>}
               </div>
               <div>
                 <span className="font-medium">Target Launch:</span>{' '}
                 {project.targetLaunchDate
-                  ? new Date(project.targetLaunchDate).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+                  ? formatDate(project.targetLaunchDate)
                   : <span className="text-muted-foreground">Not set</span>}
               </div>
             </div>
