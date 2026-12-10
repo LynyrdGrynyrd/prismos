@@ -43,12 +43,14 @@ export function TeamMemberEditor({ members, onChange }: TeamMemberEditorProps) {
             className="bg-muted/40 rounded-lg px-3 py-2 grid grid-cols-[1fr_1fr_80px_auto] gap-2 items-center"
           >
             <Input
+              aria-label="Name"
               placeholder="Name"
               value={member.name}
               onChange={e => updateMember(member.id, 'name', e.target.value)}
               className="h-8 text-sm border-0 bg-white/50"
             />
             <Input
+              aria-label="Role"
               placeholder="Role"
               value={member.role}
               onChange={e => updateMember(member.id, 'role', e.target.value)}
@@ -58,6 +60,7 @@ export function TeamMemberEditor({ members, onChange }: TeamMemberEditorProps) {
               type="number"
               min="0"
               max="100"
+              aria-label="Allocation (%)"
               placeholder="%"
               value={member.allocationPercent}
               onChange={e => updateMember(member.id, 'allocationPercent', e.target.value)}
@@ -68,8 +71,9 @@ export function TeamMemberEditor({ members, onChange }: TeamMemberEditorProps) {
               size="icon"
               onClick={() => removeMember(member.id)}
               className="h-8 w-8"
+              aria-label={`Remove ${member.name || 'team member'}`}
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
         ))
