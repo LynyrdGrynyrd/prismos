@@ -36,6 +36,16 @@ if (typeof HTMLCanvasElement !== 'undefined') {
   });
 }
 
+// jsdom has no matchMedia; report a wide screen, as useIsMobile's innerWidth snapshot does.
+if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+}
+
 if (typeof window !== 'undefined') {
   const originalGetComputedStyle = window.getComputedStyle.bind(window);
   window.getComputedStyle = ((elt: Element, pseudoElt?: string | null) =>

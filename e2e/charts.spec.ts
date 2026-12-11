@@ -291,3 +291,31 @@ test.describe('Charts on narrow screens', () => {
     });
   }
 });
+
+// U-27: the portfolio page on a phone.
+test.describe('Portfolio page on a phone', () => {
+  test.use({ viewport: { width: 375, height: 800 } });
+
+  test('the roadmap opens on today, with a narrow label column', async ({ page }) => {
+    await page.goto('/portfolio');
+    const region = page.getByRole('region', { name: 'Product roadmap' });
+    await expect(region).toBeVisible();
+    await expect.poll(() => region.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+    const today = region.locator('svg text', { hasText: /^Today$/ });
+    const inView = await today.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const frame = el.closest('[role="region"]')!.getBoundingClientRect();
+      return box.left >= frame.left && box.right <= frame.right;
+    });
+    expect(inView).toBe(true);
+    // Labels are cut to fit 112 px; each keeps its full name in a <title>.
+    const label = region.locator('svg g > text').first();
+    expect(await label.evaluate((el) => el.getBoundingClientRect().width)).toBeLessThanOrEqual(100);
+    await expect(region.locator('svg g > text > title').first()).not.toBeEmpty(); // a cut name keeps it in full
+  });
+
+  test('the first bucket row names its value as the actual share', async ({ page }) => {
+    await page.goto('/portfolio');
+    await expect(page.locator('svg text', { hasText: /^\d+% actual$/ })).toHaveCount(1);
+  });
+});

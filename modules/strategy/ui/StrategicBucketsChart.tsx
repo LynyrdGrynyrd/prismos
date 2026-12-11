@@ -39,8 +39,19 @@ function count(n: number, one: string, many: string): string {
 }
 
 /**
- * One bucket: the actual bar, a tick at the target, and the actual share past
- * whichever ends further right. Reads the axis scale, so it renders as a
+ * Where the actual-share label starts: 6 px past the bar, or 12 px past the target tick when
+ * the tick sits within the label's width (plus 12 px) beyond the bar, so the label never
+ * crowds the tick and reads as the target.
+ */
+export function bucketLabelX(barEnd: number, tickX: number, labelWidth: number): number {
+  return tickX >= barEnd && tickX <= barEnd + labelWidth + 12 ? tickX + 12 : barEnd + 6;
+}
+
+/** About 7 px per character at the label's 12 px size. */
+const LABEL_CHAR_WIDTH = 7;
+
+/**
+ * One bucket: the actual bar, a tick at the target, and the actual share beside the bar. Reads the axis scale, so it renders as a
  * component inside the chart rather than as a plain shape function.
  */
 function BucketMark({
@@ -61,7 +72,7 @@ function BucketMark({
   const xScale = useXAxisScale();
   if (!xScale) return null;
   const targetX = Number(xScale(payload.target));
-  const end = Math.max(x + width, targetX);
+  const label = first ? `${payload.actual}% actual` : `${payload.actual}%`;
 
   return (
     <g>
@@ -80,13 +91,13 @@ function BucketMark({
         </text>
       )}
       <text
-        x={end + 8}
+        x={bucketLabelX(x + width, targetX, label.length * LABEL_CHAR_WIDTH)}
         y={y + height / 2}
         dominantBaseline="central"
         fontSize={12}
         fill="var(--color-foreground)"
       >
-        {payload.actual}%
+        {label}
       </text>
     </g>
   );
