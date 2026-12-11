@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { PRISM_CRITERIA } from '../modules/prism/model/prism-criteria';
 
 // All-6 scorecard: the criterion weights sum to 10, so the total is 60.0 and
-// the default lookup model gives Ps 48.9%.
+// the default lookup model gives Ps 48.9%, shown as 49%.
 
 interface StoredProject {
   id: string;
@@ -111,7 +111,7 @@ test.describe('PRISM scoring', () => {
       await group.getByRole('button', { name: 'Score 6 of 10' }).click();
     }
     await expect(page.getByText('60.0', { exact: true })).toBeVisible();
-    await expect(page.getByText('48.9%', { exact: true })).toBeVisible();
+    await expect(page.getByText('49%', { exact: true })).toBeVisible();
 
     // The DAL debounces the save; wait for it before reloading.
     await expect
@@ -119,7 +119,7 @@ test.describe('PRISM scoring', () => {
       .toBeCloseTo(60, 5);
     await page.reload();
     await expect(page.getByText('60.0', { exact: true })).toBeVisible();
-    await expect(page.getByText('48.9%', { exact: true })).toBeVisible();
+    await expect(page.getByText('49%', { exact: true })).toBeVisible();
 
     await page.goto(`/pipeline/${id}`);
     await expect(page.getByText('60.0', { exact: true })).toBeVisible();

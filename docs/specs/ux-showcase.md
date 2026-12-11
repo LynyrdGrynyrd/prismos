@@ -428,6 +428,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
   - Owner decision (2026-12-11): whole numbers. `formatPs` (`modules/prism/model`) formats every PRISM Ps on screen: the four above, the one-pager, the AI jury table, the AI rater modal, the group scoring panel, the gate monitor (its Ps change in whole points), the dashboard's average and the methodology calculator.
   - `ps-wording.test.ts` fails on a Ps formatted by hand in a component; the ECV's Ps (Pc × Pt), shown to four decimals, is exempt by file.
   - The AI prompt text keeps one decimal: it is not a screen.
+  - The PRISM scoring e2e reads 49% (48.9 before), and the empty dashboard's guard looks for an exact "0%".
 - Depends on: none.
 - Effort: S
 
