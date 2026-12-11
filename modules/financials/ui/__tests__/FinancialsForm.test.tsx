@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { FinancialsForm } from '../FinancialsForm';
 import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
@@ -73,5 +74,23 @@ describe('FinancialsForm', () => {
   it('renders unit selector with dollars and person-days options', () => {
     render(<FinancialsForm financials={baseFinancials} onUpdate={vi.fn()} />);
     expect(screen.getByText('Unit')).toBeInTheDocument();
+  });
+
+  it('shows money amounts with grouped digits (U-24)', () => {
+    render(<FinancialsForm financials={{ ...baseFinancials, devCost: 1400000, resourcesRemaining: 2350000 }} onUpdate={vi.fn()} />);
+    expect(screen.getByLabelText('Development Cost (D)')).toHaveValue('1,400,000');
+    expect(screen.getByLabelText('Amount (investment yet to be made)')).toHaveValue('2,350,000');
+  });
+
+  it('saves a typed "2,000,000" as the number 2000000 on blur (U-24)', async () => {
+    const user = userEvent.setup();
+    const onUpdate = vi.fn();
+    render(<FinancialsForm financials={{ ...baseFinancials, devCost: 1400000 }} onUpdate={onUpdate} />);
+    const devCost = screen.getByLabelText('Development Cost (D)');
+    await user.clear(devCost);
+    await user.type(devCost, '2,000,000');
+    await user.tab();
+    expect(onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ devCost: 2000000, commercializationCost: 300 }));
+    expect(devCost).toHaveValue('2,000,000');
   });
 });

@@ -38,9 +38,41 @@ function count(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
+/** About 7 px per character at the label's 12 px size. */
+const LABEL_CHAR_WIDTH = 7;
+const MARGIN_RIGHT = 48;
+
 /**
- * One bucket: the actual bar, a tick at the target, and the actual share past
- * whichever ends further right. Reads the axis scale, so it renders as a
+ * The actual-share label: "38% actual" on the first row (to pair with "Target"), else "38%".
+ * It starts 6 px past the bar, or 12 px past the target tick when the tick sits within the
+ * label's width (plus 12 px) beyond the bar, so it never crowds the tick and reads as the
+ * target. The first row drops "actual" when the long label would run past `limit`.
+ */
+export function placeBucketLabel({
+  barEnd,
+  tickX,
+  actual,
+  first,
+  limit,
+}: {
+  barEnd: number;
+  tickX: number;
+  actual: number;
+  first: boolean;
+  limit: number;
+}): { x: number; text: string } {
+  const at = (text: string) => {
+    const width = text.length * LABEL_CHAR_WIDTH;
+    return tickX >= barEnd && tickX <= barEnd + width + 12 ? tickX + 12 : barEnd + 6;
+  };
+  const long = `${actual}% actual`;
+  if (first && at(long) + long.length * LABEL_CHAR_WIDTH <= limit) return { x: at(long), text: long };
+  const short = `${actual}%`;
+  return { x: at(short), text: short };
+}
+
+/**
+ * One bucket: the actual bar, a tick at the target, and the actual share beside the bar. Reads the axis scale, so it renders as a
  * component inside the chart rather than as a plain shape function.
  */
 function BucketMark({
@@ -61,7 +93,13 @@ function BucketMark({
   const xScale = useXAxisScale();
   if (!xScale) return null;
   const targetX = Number(xScale(payload.target));
-  const end = Math.max(x + width, targetX);
+  const label = placeBucketLabel({
+    barEnd: x + width,
+    tickX: targetX,
+    actual: payload.actual,
+    first,
+    limit: Number(xScale(100)) + MARGIN_RIGHT,
+  });
 
   return (
     <g>
@@ -80,13 +118,13 @@ function BucketMark({
         </text>
       )}
       <text
-        x={end + 8}
+        x={label.x}
         y={y + height / 2}
         dominantBaseline="central"
         fontSize={12}
         fill="var(--color-foreground)"
       >
-        {payload.actual}%
+        {label.text}
       </text>
     </g>
   );
@@ -181,7 +219,7 @@ export function StrategicBucketsChart({ projects, buckets }: StrategicBucketsCha
       }}
     >
       <ResponsiveContainer width="100%" height={Math.max(rows.length * 48 + 40, 140)}>
-        <BarChart data={rows} layout="vertical" margin={{ top: 18, right: 48, bottom: 4, left: 8 }} aria-label={title}>
+        <BarChart data={rows} layout="vertical" margin={{ top: 18, right: MARGIN_RIGHT, bottom: 4, left: 8 }} aria-label={title}>
           <XAxis
             type="number"
             domain={[0, 100]}

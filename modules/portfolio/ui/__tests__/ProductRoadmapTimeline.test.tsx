@@ -167,6 +167,24 @@ describe('ProductRoadmapTimeline', () => {
     expect(within(svg).getByText(/project-with-a-really-…|…/)).toBeInTheDocument();
   });
 
+  it('on a phone cuts names to 12 characters, keeping the full name as a title (U-27)', () => {
+    const wide = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 375 });
+    try {
+      render(
+        <ProductRoadmapTimeline
+          projects={[withDates('Chemically Recycled PE Film Grade', 'incremental', '2024-01-01T00:00:00Z', '2024-12-31')]}
+        />,
+      );
+      const svg = screen.getByRole('img', { name: /product roadmap timeline/i });
+      const label = [...svg.querySelectorAll('text')].find((t) => t.textContent?.includes('…'))!;
+      expect(label.lastChild?.textContent).toBe('Chemically…');
+      expect(label.querySelector('title')?.textContent).toBe('Chemically Recycled PE Film Grade');
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: wide });
+    }
+  });
+
   it('skips projects whose launch date is before createdAt (invalid range)', () => {
     render(
       <ProductRoadmapTimeline

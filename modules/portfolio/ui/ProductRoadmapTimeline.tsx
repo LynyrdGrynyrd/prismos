@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useIsMobile } from '@/shared/hooks/use-mobile';
 import { useStore } from '@/composition/store';
 import type { InnovationType, PrismProject } from '@/modules/projects/model';
 import { INNOVATION_TYPE_COLOR } from '@/modules/projects/ui/chart-colors';
@@ -25,6 +26,8 @@ const ROW_HEIGHT = 32;
 const ROW_GAP = 6;
 const HEADER_HEIGHT = 28;
 const LABEL_COL_WIDTH = 180;
+/** On a phone the label column narrows so the bars have room. */
+const LABEL_COL_WIDTH_NARROW = 112;
 const PADDING_X = 8;
 
 const INNOVATION_GROUPS: InnovationType[] = ['incremental', 'adjacent', 'transformational', 'radical'];
@@ -53,6 +56,12 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
   const all = projects ?? storeProjects;
   // Read once per mount: the title and today line need a stable "now".
   const [now] = useState(() => Date.now());
+  const narrow = useIsMobile();
+  const labelCol = narrow ? LABEL_COL_WIDTH_NARROW : LABEL_COL_WIDTH;
+  const nameLimit = narrow ? 12 : 24;
+  const scroller = useRef<HTMLDivElement>(null);
+  // Once the user scrolls the timeline, a layout change no longer pulls it back to today.
+  const userScrolled = useRef(false);
 
   const positioned = useMemo<PositionedProject[]>(() => {
     return all
@@ -130,9 +139,18 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
       xForMs,
       rows,
       svgHeight: yCursor + 8,
-      totalWidth: LABEL_COL_WIDTH + chartWidth + PADDING_X * 2,
+      totalWidth: labelCol + chartWidth + PADDING_X * 2,
     };
-  }, [positioned, quarterWidth]);
+  }, [positioned, quarterWidth, labelCol]);
+
+  // Open on now: today's line a third of the way in, when the timeline is wider than its box.
+  const todayInRange =
+    layout !== null && now >= layout.quarters[0]!.getTime() && now <= layout.quarters[layout.quarters.length - 1]!.getTime();
+  const todayX = layout === null ? 0 : labelCol + layout.xForMs(now) + PADDING_X;
+  useEffect(() => {
+    const el = scroller.current;
+    if (el && todayInRange && !userScrolled.current) el.scrollLeft = Math.max(0, todayX - el.clientWidth / 3);
+  }, [todayInRange, todayX]);
 
   if (!layout) {
     return (
@@ -158,8 +176,6 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
         : next
           ? `Next Launch: ${next.project.name}, ${quarterLabel(new Date(next.endMs))}`
           : `${positioned.length - projected.length} Launched, None Projected`;
-  const todayInRange = now >= quarters[0]!.getTime() && now <= quarters[quarters.length - 1]!.getTime();
-  const todayX = LABEL_COL_WIDTH + xForMs(now) + PADDING_X;
 
   return (
     <ChartFrame
@@ -184,6 +200,11 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
     >
       {/* Focusable so keyboard users can scroll the timeline when it overflows on small screens. */}
       <div
+        ref={scroller}
+        onWheel={() => (userScrolled.current = true)}
+        onTouchStart={() => (userScrolled.current = true)}
+        onPointerDown={() => (userScrolled.current = true)}
+        onKeyDown={() => (userScrolled.current = true)}
         className="overflow-x-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         tabIndex={0}
         role="region"
@@ -198,7 +219,7 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
         >
           {/* Quarter header */}
           {quarters.map((q, idx) => {
-            const x = LABEL_COL_WIDTH + idx * quarterWidth + PADDING_X;
+            const x = labelCol + idx * quarterWidth + PADDING_X;
             return (
               <g key={`q-${q.getTime()}`}>
                 <line
@@ -251,8 +272,8 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
             }
   
             const { project, startMs, endMs, isLaunched } = row.project;
-            const xStart = LABEL_COL_WIDTH + xForMs(startMs) + PADDING_X;
-            const xEnd = LABEL_COL_WIDTH + xForMs(endMs) + PADDING_X;
+            const xStart = labelCol + xForMs(startMs) + PADDING_X;
+            const xEnd = labelCol + xForMs(endMs) + PADDING_X;
             const barWidth = Math.max(2, xEnd - xStart);
             const color = INNOVATION_TYPE_COLOR[project.innovationType].fill;
   
@@ -264,7 +285,14 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
                   fill="currentColor"
                   className="fill-foreground"
                 >
-                  {project.name.length > 24 ? project.name.slice(0, 22) + '…' : project.name}
+                  {project.name.length > nameLimit ? (
+                    <>
+                      <title>{project.name}</title>
+                      {project.name.slice(0, nameLimit - 2) + '…'}
+                    </>
+                  ) : (
+                    project.name
+                  )}
                 </text>
                 <rect
                   x={xStart}
