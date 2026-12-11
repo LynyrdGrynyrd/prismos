@@ -413,6 +413,10 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Data: none.
 - UI: same row; narrower screens lose the histogram.
 - Checks: e2e at 320 px: every criterion row's `scrollWidth` equals its `clientWidth` and no row child ends past the card (fails: 7.3 px).
+- Built (backlog wave B1), where it differs from the above:
+  - No `min-w-0`: the names already wrap at spaces, and the overflow came from single long words ("Attractiveness"). With `min-w-0` such a word spills over the histogram instead of past the card.
+  - The histogram shows from `sm` (640 px) up, the breakpoint the app already uses to hide labels.
+  - The e2e also checks that each name holds its text, which catches that spill.
 - Depends on: none.
 - Effort: S
 
