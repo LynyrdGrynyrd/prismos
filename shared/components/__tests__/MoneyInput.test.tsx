@@ -25,15 +25,19 @@ function Harness({ initial, onValue }: { initial: number | string; onValue: (v: 
 }
 
 describe('MoneyInput (U-24)', () => {
-  it('shows grouped digits when not focused and plain digits while focused', async () => {
+  it('shows grouped digits, keeps the text as typed while focused, and regroups on blur', async () => {
     const user = userEvent.setup();
-    render(<Harness initial={1400000} onValue={vi.fn()} />);
+    const onValue = vi.fn();
+    render(<Harness initial={1400000} onValue={onValue} />);
     const input = screen.getByLabelText('Cost');
     expect(input).toHaveValue('1,400,000');
     await user.click(input);
-    expect(input).toHaveValue('1400000');
-    await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
     expect(input).toHaveValue('1,400,000');
+    await user.keyboard('{Backspace}{Backspace}{Backspace}');
+    expect(input).toHaveValue('1,400,');
+    expect(onValue).toHaveBeenLastCalledWith(1400);
+    await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
+    expect(input).toHaveValue('1,400');
   });
 
   it('hands the form a number when "1,400,000" is typed, and shows it grouped on blur', async () => {
@@ -57,14 +61,41 @@ describe('MoneyInput (U-24)', () => {
     expect(screen.getByLabelText('Cost')).toHaveValue('-2,500.5');
   });
 
-  it('passes text that is not a number through, so the form schema can reject it', async () => {
+  it('passes partial text through, so the form schema can reject it', async () => {
     const user = userEvent.setup();
     const onValue = vi.fn();
     render(<Harness initial="" onValue={onValue} />);
-    await user.type(screen.getByLabelText('Cost'), 'abc');
-    expect(onValue).toHaveBeenLastCalledWith('abc');
+    await user.type(screen.getByLabelText('Cost'), '-');
+    expect(onValue).toHaveBeenLastCalledWith('-');
     await user.clear(screen.getByLabelText('Cost'));
     expect(onValue).toHaveBeenLastCalledWith('');
+  });
+
+  it('replaces the whole amount when typing after Tab selects it', async () => {
+    const user = userEvent.setup();
+    const onValue = vi.fn();
+    render(
+      <>
+        <button type="button">Before</button>
+        <Harness initial={900000} onValue={onValue} />
+      </>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Before' }));
+    await user.tab();
+    const input = screen.getByLabelText('Cost') as HTMLInputElement;
+    expect(input).toHaveFocus();
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, input.value.length]);
+    await user.keyboard('5');
+    expect(onValue).toHaveBeenLastCalledWith(5);
+  });
+
+  it('ignores keystrokes that cannot be part of an amount, as a number field does', async () => {
+    const user = userEvent.setup();
+    const onValue = vi.fn();
+    render(<Harness initial="" onValue={onValue} />);
+    await user.type(screen.getByLabelText('Cost'), '12abc3');
+    expect(screen.getByLabelText('Cost')).toHaveValue('123');
+    expect(onValue).toHaveBeenLastCalledWith(123);
   });
 
   it('is a text field with a decimal keypad', () => {

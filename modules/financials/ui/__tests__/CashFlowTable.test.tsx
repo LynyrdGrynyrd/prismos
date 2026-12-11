@@ -25,7 +25,7 @@ describe('CashFlowTable (U-24)', () => {
     const onAdd = vi.fn();
     render(<CashFlowTable cashFlows={[]} pv={0} onAddCashFlow={onAdd} onRemoveCashFlow={vi.fn()} />);
     await user.type(screen.getByLabelText('Year'), '1');
-    await user.type(screen.getByLabelText('Amount ($)'), 'abc');
+    await user.type(screen.getByLabelText('Amount ($)'), '-');
     await user.click(screen.getByRole('button', { name: /Add Row/ }));
     expect(onAdd).not.toHaveBeenCalled();
   });

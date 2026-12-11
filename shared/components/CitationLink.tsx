@@ -57,7 +57,11 @@ export function CitationLink({
           <button
             type="button"
             aria-label={`Show ${labelText}`}
-            onClick={() => setOpen(true)}
+            onClick={(event) => {
+              // Radix closes a tooltip on trigger click; a tap here should open it and keep it open.
+              event.preventDefault();
+              setOpen(true);
+            }}
             className={cn(
               // The ::after square is the 44px hit area; the icon and the layout stay as they were.
               "relative inline-flex items-center gap-1 rounded text-[10px] font-medium text-muted-foreground after:absolute after:-inset-4 after:content-[''] hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",

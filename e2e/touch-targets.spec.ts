@@ -35,6 +35,9 @@ test.describe('Touch targets at 375px', () => {
     expect(await hitsSquare(citation, 44)).toBe(true);
     await citation.tap();
     await expect(page.getByRole('tooltip')).toContainText(/Source/);
+    // It stays open: Radix closes a tooltip on click unless the tap handler keeps it.
+    await page.waitForTimeout(500);
+    await expect(citation).toHaveAttribute('data-state', /open/);
   });
 
   test('the dialog Close button is a 44px target', async ({ page }) => {
