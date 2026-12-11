@@ -34,7 +34,7 @@ export type PsModelConfig = z.output<typeof PsModelConfigSchema>;
 
 /** Settings label for a Ps model type. */
 export function psModelLabel(type: string): string {
-  if (type === 'lookup') return 'Lookup Table (11 points + 2 anchors)';
+  if (type === 'lookup') return 'Lookup table: 8 published points, 3 extrapolated';
   if (type === 'linear') return 'Linear';
   return 'Logistic';
 }
@@ -44,28 +44,37 @@ export function psModelLabel(type: string): string {
 // ---------------------------------------------------------------------------
 
 /**
- * Default Ps conversion model: piecewise linear interpolation from 11 published calibration points.
+ * Default Ps conversion model: piecewise linear interpolation through 8 points Cooper published
+ * and 3 extrapolated ones (scores 0, 50 and 100).
  *
- * IMPORTANT: Cooper has NOT disclosed the exact Ps conversion algorithm.
- * This lookup table is an approximation derived from score/probability pairs
- * directly observable in Cooper's published figures.
+ * IMPORTANT: Cooper has NOT disclosed the Ps conversion: Ps comes from "empirically derived
+ * algorithms (not shown)" (N13, 2026). This lookup table is an approximation built from
+ * score/probability pairs printed in his 2025 figures.
  *
  * UI REQUIREMENT: Always display this disclaimer near any Ps output:
  *   "Ps approximation based on published validation data (Cooper, 2025).
  *    The exact algorithm was not disclosed."
  *
- * Lookup anchors (sorted by score ascending):
- * - score=0,   ps=5    — extrapolated floor (no project should score below 5% at score 0)
- * - score=50,  ps=35   — extrapolated midpoint
- * - score=68,  ps=60   — observed: Robo-Crop evaluator LEC (RTM paper)
- * - score=72,  ps=66   — observed: multiple evaluators (ROB, RW, AMB)
- * - score=74,  ps=68   — observed: Robo-Crop mean (4 evaluators)
- * - score=76,  ps=70.6 — observed: Project XXX manager average
- * - score=78.8,ps=74   — observed: Project XXX AI (Perplexity)
- * - score=81,  ps=76   — observed: Project XXX evaluator TAM
- * - score=85,  ps=82   — observed: Robo-Crop evaluator TAM
- * - score=92,  ps=90   — observed: Project XXX evaluator EJJ
- * - score=100, ps=95   — extrapolated ceiling
+ * Points (score → Ps %), sorted by score:
+ * - 0 → 5      extrapolated floor
+ * - 50 → 35    extrapolated
+ * - 68 → 60    published: rater LEC, Project XXX (kHUB, Feb 2025; repeated in RTM 2025)
+ * - 72 → 66    published: raters RW and AMB, Project XXX (kHUB, Feb 2025)
+ * - 74 → 68    published: Robo-Crop, mean of 4 raters (RTM 2025, Fig. 2)
+ * - 76 → 70.6  published: Project XXX, managers' average (kHUB, Feb 2025)
+ * - 78.8 → 74  published: Project XXX, AI-PRISM (kHUB, Feb 2025)
+ * - 81 → 76    published: rater TAM, Project XXX (kHUB, Feb 2025)
+ * - 85 → 82    published: rater TAM, Robo-Crop (RTM 2025, Fig. 2)
+ * - 92 → 90    published: rater EJJ, Project XXX (kHUB, Feb 2025)
+ * - 100 → 95   extrapolated ceiling
+ *
+ * The 2025 line: Cooper's eleven 2025 AI-PRISM runs (three projects, scores 66.4 to 78.8) fit
+ * Ps = 1.2125 × score − 21.55 within 0.08 points. This table matches all 18 distinct points he
+ * published before 2026 within 1.22 (RMSE 0.38).
+ *
+ * The 2026 gap: his two 2026 SmartFlo examples sit 15 to 18 points above it, 71.26 → 80.3%
+ * (this table: 64.89%) and 74.88 → 86.7% (69.14%). Two points cannot show the new curve's shape,
+ * so the table stays the 2025 conversion (owner decision, 2026-12-09); read Ps as a relative index.
  *
  * Linear fallback (also included for settings UI):
  *   Ps (%) = clamp(0, 100, 1.2255 × score - 22.56)
@@ -76,23 +85,27 @@ export function psModelLabel(type: string): string {
  *   These are the old AI-PRISM coefficients. They are less accurate.
  *   The correct OLS fallback is slope=1.2255, intercept=-22.56.
  *
- * @see Cooper, R.G. (2024). "AI-PRISM." PDMA kHUB.
+ * @see Cooper, R.G. (2025). "AI-PRISM: A New Lens." PDMA kHUB, 28 Feb 2025.
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." Research-Technology Management, 68(4).
- * @see docs/research/14-ps-reconstruction.md
+ * @see Cooper, R.G. (2026). "Winning the New-Product Race to the Market." Product Development Institute, May 2026, Table 7 (N2).
+ * @see Cooper, R.G. & Brem, A. (2026). "Reinventing New Product Development with Artificial Intelligence." Product Development Institute, Jun 2026, Table 8 (N3).
+ * @see Cooper, R.G. (2026). "Finding the CORE: How an AI Meta-Construct Sharpens New-Product Investment Decisions." Product Development Institute, Oct 2026 (N13).
+ * @see docs/research/14-ps-reconstruction.md (addendum: the 2025 line and the 2026 gap)
+ * @see docs/research/30-cooper-ai-era-2024-2026.md (N2, N3 and N13 in full)
  */
 export const DEFAULT_PS_MODEL: PsModelConfig = {
   type: 'lookup',
   lookup: [
     { score: 0, ps: 5 },       // extrapolated floor
     { score: 50, ps: 35 },     // extrapolated
-    { score: 68, ps: 60 },     // observed: Robo-Crop evaluator LEC
-    { score: 72, ps: 66 },     // observed: multiple evaluators (ROB, RW, AMB)
-    { score: 74, ps: 68 },     // observed: Robo-Crop mean
-    { score: 76, ps: 70.6 },   // observed: Project XXX manager avg
-    { score: 78.8, ps: 74 },   // observed: Project XXX AI-PRISM
-    { score: 81, ps: 76 },     // observed: Project XXX evaluator TAM
-    { score: 85, ps: 82 },     // observed: Robo-Crop evaluator TAM
-    { score: 92, ps: 90 },     // observed: Project XXX evaluator EJJ
+    { score: 68, ps: 60 },     // published: LEC, Project XXX
+    { score: 72, ps: 66 },     // published: RW and AMB, Project XXX
+    { score: 74, ps: 68 },     // published: Robo-Crop mean
+    { score: 76, ps: 70.6 },   // published: Project XXX managers' average
+    { score: 78.8, ps: 74 },   // published: Project XXX AI-PRISM
+    { score: 81, ps: 76 },     // published: TAM, Project XXX
+    { score: 85, ps: 82 },     // published: TAM, Robo-Crop
+    { score: 92, ps: 90 },     // published: EJJ, Project XXX
     { score: 100, ps: 95 },    // extrapolated ceiling
   ],
   /**
