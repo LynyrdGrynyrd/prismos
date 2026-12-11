@@ -1170,10 +1170,10 @@ const MATERIALS_SETTINGS: PortfolioSettings = {
   npviLookbackYears: 5,
   psModel: DEFAULT_PS_MODEL,
   strategicBuckets: [
-    { id: 'bucket-incremental', name: 'Incremental', targetAllocationPercent: 45, color: '#2563EB' },
-    { id: 'bucket-adjacent', name: 'Adjacent', targetAllocationPercent: 35, color: '#D97706' },
-    { id: 'bucket-transformational', name: 'Transformational', targetAllocationPercent: 15, color: '#7C3AED' },
-    { id: 'bucket-radical', name: 'Radical', targetAllocationPercent: 5, color: '#DB2777' },
+    { id: 'bucket-incremental', name: 'Incremental', targetAllocationPercent: 45 },
+    { id: 'bucket-adjacent', name: 'Adjacent', targetAllocationPercent: 35 },
+    { id: 'bucket-transformational', name: 'Transformational', targetAllocationPercent: 15 },
+    { id: 'bucket-radical', name: 'Radical', targetAllocationPercent: 5 },
   ],
   gateTemplates: {
     '1': {

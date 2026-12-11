@@ -89,8 +89,8 @@ describe('Phase2KpiCards', () => {
         projects={[]}
         portfolioRevenue={1_000_000}
         strategicBuckets={[
-          { id: 'b1', name: 'Incremental', targetAllocationPercent: 50, color: '#000' },
-          { id: 'b2', name: 'Adjacent', targetAllocationPercent: 50, color: '#000' },
+          { id: 'b1', name: 'Incremental', targetAllocationPercent: 50 },
+          { id: 'b2', name: 'Adjacent', targetAllocationPercent: 50 },
         ]}
         metrics={metrics()}
       />,
@@ -104,7 +104,7 @@ describe('Phase2KpiCards', () => {
         projects={[makeProject({ gate: 3 })]}
         portfolioRevenue={1_000_000}
         strategicBuckets={[
-          { id: 'b1', name: 'Incremental', targetAllocationPercent: 100, color: '#000' },
+          { id: 'b1', name: 'Incremental', targetAllocationPercent: 100 },
         ]}
         metrics={metrics()}
       />,

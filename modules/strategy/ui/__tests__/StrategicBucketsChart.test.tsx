@@ -63,7 +63,7 @@ function project(
 }
 
 function bucket(name: string, target: number): StrategicBucket {
-  return { id: name.toLowerCase(), name, targetAllocationPercent: target, color: '#000000' };
+  return { id: name.toLowerCase(), name, targetAllocationPercent: target };
 }
 
 const BUCKETS = [bucket('Incremental', 50), bucket('Adjacent', 30), bucket('Transformational', 20)];

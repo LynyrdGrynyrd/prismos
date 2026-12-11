@@ -6,9 +6,9 @@ import { PortfolioSettingsTab } from '../PortfolioSettingsTab';
 
 const { state, toast } = vi.hoisted(() => {
   const buckets = [
-    { id: 'b1', name: 'Incremental', targetAllocationPercent: 30, color: '#2563EB' },
-    { id: 'b2', name: 'Adjacent', targetAllocationPercent: 30, color: '#D97706' },
-    { id: 'b3', name: 'Transformational', targetAllocationPercent: 40, color: '#7C3AED' },
+    { id: 'b1', name: 'Incremental', targetAllocationPercent: 30 },
+    { id: 'b2', name: 'Adjacent', targetAllocationPercent: 30 },
+    { id: 'b3', name: 'Transformational', targetAllocationPercent: 40 },
   ];
   return {
     state: {

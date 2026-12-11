@@ -39,19 +39,16 @@ const DEFAULT_SETTINGS: PortfolioSettings = {
       id: 'bucket-incremental',
       name: 'Incremental',
       targetAllocationPercent: 30,
-      color: '#2563EB', // blue-600 — WCAG AA on white
     },
     {
       id: 'bucket-adjacent',
       name: 'Adjacent',
       targetAllocationPercent: 30,
-      color: '#D97706', // amber-600 — WCAG AA on white
     },
     {
       id: 'bucket-transformational',
       name: 'Transformational',
       targetAllocationPercent: 40,
-      color: '#7C3AED', // violet-600 — WCAG AA on white
     },
   ],
   gateTemplates: {

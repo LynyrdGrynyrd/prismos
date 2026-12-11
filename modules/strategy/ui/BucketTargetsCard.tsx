@@ -22,11 +22,6 @@ export function BucketTargetsCard({ buckets, inputs, onInputChange, total, total
       <CardContent className="space-y-4">
         {buckets.map((bucket) => (
           <div key={bucket.id} className="flex items-center gap-3">
-            <div
-              className="h-4 w-4 shrink-0 rounded-full"
-              style={{ backgroundColor: bucket.color }}
-              aria-hidden="true"
-            />
             <Label htmlFor={`bucket-${bucket.id}`} className="min-w-[140px] text-sm">
               {bucket.name} (%)
             </Label>
