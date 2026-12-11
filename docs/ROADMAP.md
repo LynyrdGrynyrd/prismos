@@ -1,6 +1,6 @@
 # PrismOS roadmap
 
-Updated 2026-12-11. Tier 0 and waves 1 to 5 are built and merged; the deploy waits for the owner's sign-off, and the backlog has started. Each item's evidence, change and checks are in its spec under `docs/specs/`; this page sets the order. The specs cite files at their paths before the module move (X-01); `docs/architecture/adr-0001-module-map.tsv` maps each to its new path. It replaces the phase plan for v0.1 to v2.0, kept as history in [docs/plans/roadmap-phases-v0.1-v2.0.md](plans/roadmap-phases-v0.1-v2.0.md).
+Updated 2026-12-11. Tier 0 and waves 1 to 5 are built and merged; the deploy waits for the owner's sign-off. Backlog items marked (done) are merged. Each item's evidence, change and checks are in its spec under `docs/specs/`; this page sets the order. The specs cite files at their paths before the module move (X-01); `docs/architecture/adr-0001-module-map.tsv` maps each to its new path. It replaces the phase plan for v0.1 to v2.0, kept as history in [docs/plans/roadmap-phases-v0.1-v2.0.md](plans/roadmap-phases-v0.1-v2.0.md).
 
 | Spec | Ids | Items |
 |-|-|-|
@@ -148,7 +148,7 @@ Picked a few items at a time, in no set order. An item still waits for what it d
 | [P-05](specs/prism-ai.md) | AI audit trail: model, prompt version, input snapshot; the AI never votes | M |
 | [P-04](specs/prism-ai.md) | AI-PRISM-style output: factor SDs, bear case, risk register, next steps | M |
 | [P-06](specs/prism-ai.md) | Stage 1 prompt pack with a team review between steps | M |
-| [P-09](specs/prism-ai.md) | Ps model documentation: the 2026 gap and provenance, with no code change | S |
+| [P-09](specs/prism-ai.md) | Ps model documentation: the 2026 gap and provenance, with no code change (done) | S |
 | [P-11](specs/prism-ai.md) | Methodology calculator reuses the scoring controls | M |
 | [P-14](specs/prism-ai.md) | PRISM sub-factors in Cooper's wording | M |
 
@@ -156,8 +156,8 @@ Picked a few items at a time, in no set order. An item still waits for what it d
 
 | Id | Item | Size |
 |-|-|-|
-| [G-08](specs/gates.md) | On-time gate rate per gate (SM-14) | S |
-| [G-09](specs/gates.md) | Monte Carlo summary goes stale after a gate move (SM-06) | S |
+| [G-08](specs/gates.md) | On-time gate rate per gate (SM-14) (done) | S |
+| [G-09](specs/gates.md) | Monte Carlo summary goes stale after a gate move (SM-06) (done) | S |
 | [G-12](specs/gates.md) | Supply and vulnerability gate check (C5) | M |
 | [G-13](specs/gates.md) | Eco-design gate checklist and LCA status (C6) | M |
 | [G-16](specs/gates.md) | One-pager decision boxes once decisions act | M |
@@ -167,7 +167,7 @@ Picked a few items at a time, in no set order. An item still waits for what it d
 | Id | Item | Size |
 |-|-|-|
 | [U-22](specs/ux-showcase.md) | One section title and one page header | M |
-| [U-13](specs/ux-showcase.md) | One not-found view; no raw id while loading | S |
+| [U-13](specs/ux-showcase.md) | One not-found view; no raw id while loading (done) | S |
 | [U-23](specs/ux-showcase.md) | Cut copy that explains the system | S |
 | [U-07](specs/ux-showcase.md) | Input borders and the selected Settings tab | S |
 | [U-09](specs/ux-showcase.md) | Touch targets | S |
@@ -179,17 +179,17 @@ Picked a few items at a time, in no set order. An item still waits for what it d
 | [U-21](specs/ux-showcase.md) | KPI cards: one card, aligned values, status with an icon | M |
 | [U-31](specs/ux-showcase.md) | Small charts without Recharts | L |
 | [U-32](specs/ux-showcase.md) | Monte Carlo: instant tab, one render per run | M |
-| [U-36](specs/ux-showcase.md) | The project brief says when it is complete, in every variant | S |
-| [U-37](specs/ux-showcase.md) | PRISM criterion rows fit at 320 px | S |
-| [U-38](specs/ux-showcase.md) | Ps shows the same precision on every screen | S |
-| [U-39](specs/ux-showcase.md) | Clear out what the first-visit strip left behind | S |
+| [U-36](specs/ux-showcase.md) | The project brief says when it is complete, in every variant (done) | S |
+| [U-37](specs/ux-showcase.md) | PRISM criterion rows fit at 320 px (done) | S |
+| [U-38](specs/ux-showcase.md) | Ps shows the same precision on every screen (done) | S |
+| [U-39](specs/ux-showcase.md) | Clear out what the first-visit strip left behind (done) | S |
 
 ### Platform and DB mode
 
 | Id | Item | Size |
 |-|-|-|
-| [X-13](specs/platform.md) | Delete unused code after a zero-caller proof | S |
-| [X-15](specs/platform.md) | Hygiene: Vitest config, Node engines, calendar dates | S |
+| [X-13](specs/platform.md) | Delete unused code after a zero-caller proof (done) | S |
+| [X-15](specs/platform.md) | Hygiene: Vitest config, Node engines, calendar dates (done) | S |
 | [X-04](specs/platform.md) | DB mode: columns for the 39 existing fields | L |
 | [X-05](specs/platform.md) | Auth flows: MFA enable, TOTP sign-in, sign-up, invites | L |
 | [X-06](specs/platform.md) | DB-mode hardening: first account, write bodies, redirect, rate limit, auth URL | M |
