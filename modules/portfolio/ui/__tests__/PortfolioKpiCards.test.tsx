@@ -35,7 +35,7 @@ describe('PortfolioKpiCards', () => {
 
     const tile = screen.getByText('Average Ps (PRISM estimate)').closest('[class*="card"]') as HTMLElement;
     expect(within(tile).getByText('—')).toBeInTheDocument();
-    expect(screen.queryByText('0.0%')).not.toBeInTheDocument();
+    expect(screen.queryByText('0%')).not.toBeInTheDocument();
   });
 
   it('cites the exact Ps disclaimer on the Average Ps tile', async () => {
@@ -68,8 +68,8 @@ describe('PortfolioKpiCards', () => {
   it('displays average Ps as percentage', () => {
     render(<PortfolioKpiCards projects={projects as never} ideas={ideas as never} />);
 
-    // Mean of 72 and 30 = 51.0%
-    expect(screen.getByText('51.0%')).toBeInTheDocument();
+    // Mean of 72 and 30 = 51%
+    expect(screen.getByText('51%')).toBeInTheDocument();
   });
 
   it('shows high risk count for projects with Ps < 40', () => {

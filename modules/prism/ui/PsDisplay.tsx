@@ -4,7 +4,7 @@ import { CheckCircle, AlertTriangle, XCircle } from 'lucide-react';
 import { Card, CardContent } from '@/shared/ui/card';
 import { cn } from '@/shared/lib/utils';
 import type { PrismCalculations } from '@/modules/projects/model';
-import { PS_DISCLAIMER, PS_PRISM_LABEL } from '@/modules/prism/model';
+import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { NO_VALUE } from '@/shared/lib/format-utils';
 
 // ---------------------------------------------------------------------------
@@ -70,7 +70,7 @@ function getPsTone(ps: number): {
  */
 export function PsDisplay({ calculations }: PsDisplayProps) {
   const { ps, psModel } = calculations;
-  const tone = ps === null ? null : { ...getPsTone(ps), value: `${ps.toFixed(1)}%` };
+  const tone = ps === null ? null : { ...getPsTone(ps), value: formatPs(ps) };
 
   let modelLabel: string;
   if (psModel === 'lookup') {

@@ -8,6 +8,7 @@ import {
   PRISM_CRITERIA,
   PS_DISCLAIMER,
   PS_PRISM_LABEL,
+  formatPs,
   rankCriteriaByImpact,
 } from '@/modules/prism/model';
 import { currentEvaluation, isPrismComplete, type PrismProject } from '@/modules/projects/model';
@@ -91,7 +92,7 @@ export function CaseStudy({ project, reviews }: { project: PrismProject; reviews
 
   const numbers = [
     { term: `PRISM score, ${raters} raters`, value: complete ? `${complete.totalScore.toFixed(1)} of 100` : NO_VALUE },
-    { term: PS_PRISM_LABEL, value: complete ? `${complete.ps.toFixed(0)}%` : NO_VALUE },
+    { term: PS_PRISM_LABEL, value: complete ? formatPs(complete.ps) : NO_VALUE },
     { term: `ECV (Gate ${GATE})`, value: ecvText },
     { term: 'PI', value: piText },
     { term: 'Resources remaining', value: resourcesText },

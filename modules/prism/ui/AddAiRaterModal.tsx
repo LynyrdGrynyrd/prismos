@@ -29,10 +29,9 @@ import { Textarea } from '@/shared/ui/textarea';
 import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
 import { ScoreAnchors } from '@/shared/components/ScoreAnchors';
 import { cn } from '@/shared/lib/utils';
-import { formatPercent } from '@/shared/lib/format-utils';
 import { calculatePs, calculateTotalPrismScore } from '@/modules/prism/model/prism-calculator';
 import { CORE_STUDY_MODELS } from '@/modules/prism/model/ai-jury';
-import { PS_DISCLAIMER, PS_PRISM_LABEL } from '@/modules/prism/model';
+import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { useStore } from '@/composition/store';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 import type { CriterionDefinition } from '@/modules/prism/model/prism-criteria';
@@ -243,7 +242,7 @@ export function AddAiRaterModal({
                 variant="secondary"
                 className="shrink-0 bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300"
               >
-                {PS_PRISM_LABEL} {formatPercent(livePs)}
+                {PS_PRISM_LABEL} {formatPs(livePs)}
               </Badge>
             )}
           </div>

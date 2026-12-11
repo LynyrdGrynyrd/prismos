@@ -24,7 +24,6 @@ import {
 } from '@/shared/ui/accordion';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { cn } from '@/shared/lib/utils';
-import { formatPercent } from '@/shared/lib/format-utils';
 import { calculateAiJury } from '@/modules/prism/model/ai-jury';
 import {
   calculateCriterionScore,
@@ -33,7 +32,7 @@ import {
 } from '@/modules/prism/model/prism-calculator';
 import { useStore } from '@/composition/store';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
-import { PS_DISCLAIMER } from '@/modules/prism/model';
+import { PS_DISCLAIMER, formatPs } from '@/modules/prism/model';
 import type { PrismRater } from '@/modules/projects/model';
 import { AddAiRaterModal } from './AddAiRaterModal';
 import { AiJuryCard } from './AiJuryCard';
@@ -206,7 +205,7 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
                       <span className="font-medium">{rater.name}</span>
                       <span className="ml-1 text-xs text-muted-foreground">
                         {scoredCriteria === PRISM_CRITERIA.length ? (
-                          <>Total {total.toFixed(1)} &rarr; Ps {formatPercent(raterPs)}</>
+                          <>Total {total.toFixed(1)} &rarr; Ps {formatPs(raterPs)}</>
                         ) : (
                           `${scoredCriteria} of ${PRISM_CRITERIA.length} scored`
                         )}

@@ -421,6 +421,10 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Data: none.
 - UI: Ps reads the same wherever it shows.
 - Checks: unit: the four components render the flagship's Ps as the same string (fails today: "68.5%" and "69%"); e2e walkthrough passes with the script's figure.
+- Built (backlog wave B1), where it differs from the above:
+  - Owner decision (2026-12-11): whole numbers. `formatPs` (`modules/prism/model`) formats every PRISM Ps on screen: the four above, the one-pager, the AI jury table, the AI rater modal, the group scoring panel, the gate monitor (its Ps change in whole points), the dashboard's average and the methodology calculator.
+  - `ps-wording.test.ts` fails on a Ps formatted by hand in a component; the ECV's Ps (Pc × Pt), shown to four decimals, is exempt by file.
+  - The AI prompt text keeps one decimal: it is not a screen.
 - Depends on: none.
 - Effort: S
 

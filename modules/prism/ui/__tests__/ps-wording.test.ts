@@ -17,6 +17,28 @@ function tsxFiles(dir: string): string[] {
   });
 }
 
+/**
+ * Guard: a PRISM Ps shows through formatPs (modules/prism/model), one precision on every screen
+ * (U-38). The ECV's Ps (Pc × Pt) is a probability to four decimals, in these files only.
+ */
+const HAND_FORMATTED_PS = /\b\w*[pP]s!?\.toFixed\(|formatPercent\(\s*(?:[A-Za-z_.]*\.)?\w*[pP]s\b/;
+const ECV_PS_FILES = [
+  'modules/financials/ui/EcvFormulaReference.tsx',
+  'modules/financials/ui/FinancialsForm.tsx',
+  'modules/methodology/ui/calculators/EcvGateCalculator.tsx',
+];
+
+describe('Ps precision', () => {
+  it('is never hand-formatted in a component', () => {
+    const handFormatted = ['app', 'modules', 'composition', 'shared']
+      .flatMap((dir) => tsxFiles(join(ROOT, dir)))
+      .filter((file) => HAND_FORMATTED_PS.test(readFileSync(file, 'utf8')))
+      .map((file) => relative(ROOT, file))
+      .filter((file) => !ECV_PS_FILES.includes(file));
+    expect(handFormatted).toEqual([]);
+  });
+});
+
 describe('Ps disclaimer wording', () => {
   it('is never typed into a component', () => {
     const copies = ['app', 'modules', 'composition', 'shared']

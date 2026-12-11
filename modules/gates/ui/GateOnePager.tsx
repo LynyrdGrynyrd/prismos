@@ -5,7 +5,7 @@ import { ArrowLeft, Printer } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { Button } from '@/shared/ui/button';
 import { trialDate } from '@/modules/qualification/ui/CustomerQualificationCard';
-import { PS_DISCLAIMER, PS_PRISM_LABEL, rankCriteriaByImpact, type CriterionImpact } from '@/modules/prism/model';
+import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs, rankCriteriaByImpact, type CriterionImpact } from '@/modules/prism/model';
 import { currentEvaluation, getStageLabel, isPrismComplete } from '@/modules/projects/model';
 import { END_MARKET_LABELS } from '@/modules/projects/model';
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
@@ -69,7 +69,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
   const numbers = [
     { term: `ECV (Gate ${gate})`, value: ecv === null ? 'Not computed at Gate 1' : formatCurrencyShort(ecv) },
     { term: 'PI', value: productivityIndex === undefined ? 'Not computed' : productivityIndex.toFixed(2) },
-    { term: PS_PRISM_LABEL, value: complete ? `${complete.ps.toFixed(0)}%` : partial ? NO_VALUE : 'Not scored' },
+    { term: PS_PRISM_LABEL, value: complete ? formatPs(complete.ps) : partial ? NO_VALUE : 'Not scored' },
     { term: 'PRISM score', value: complete ? `${complete.totalScore.toFixed(1)} of 100` : (partial ?? 'Not scored') },
     { term: 'Resources remaining', value: formatResources(resourcesRemaining, resourcesRemainingUnit) },
     {

@@ -39,7 +39,7 @@ describe('AddAiRaterModal live Ps', () => {
 
   it('shows the PRISM Ps, named and with its disclaimer, once every sub-factor is scored', async () => {
     await paste(Object.fromEntries(subFactorIds.map((id) => [id, 8])));
-    expect(screen.getByText(`${PS_PRISM_LABEL} 75.1%`)).toBeInTheDocument();
+    expect(screen.getByText(`${PS_PRISM_LABEL} 75%`)).toBeInTheDocument();
     expect(screen.getByText(PS_DISCLAIMER)).toBeInTheDocument();
   });
 });

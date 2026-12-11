@@ -117,6 +117,23 @@ describe('GateMonitorPanel (G-11)', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it('shows the Ps row in whole percents and whole points, as every Ps on screen (U-38)', () => {
+    const scored = makeProject({
+      id: 'ps-row',
+      name: 'Ps Row',
+      prismEvaluations: [{
+        id: 'e', projectId: 'ps-row', name: 'Gate 3', mode: 'individual', raters: [], raterScores: [],
+        calculations: { mainScores: {}, scoredCriteria: 7, totalScore: 70, ps: 60, psModel: 'lookup' },
+        createdAt: '2026-02-24T10:00:00.000Z', updatedAt: '2026-02-24T10:00:00.000Z',
+      }],
+    });
+    setStore([scored], [planReview(scored, { ecv: 1112500, ps: 0.7544 })]);
+    render(<GateMonitorPanel project={scored} />);
+
+    const ps = screen.getByRole('row', { name: /^Ps \(PRISM estimate\)/ });
+    expect(within(ps).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['75%', '60%', '-15']);
+  });
+
   it('shows nothing with no plan, no signal and no request', () => {
     setStore([quiet]);
     const { container } = render(<GateMonitorPanel project={quiet} />);

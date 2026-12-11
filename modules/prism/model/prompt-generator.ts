@@ -13,6 +13,7 @@
 import { PRISM_CRITERIA, PRISM_GATE_CUTOFF } from './prism-criteria';
 import type { PrismProject } from '@/modules/projects/model';
 import { currentEvaluation, isActiveProject, isPrismComplete } from '@/modules/projects/model';
+import { formatPercent } from '@/shared/lib/format-utils';
 
 // ---------------------------------------------------------------------------
 // Ps disclaimer — required near any Ps output (CLAUDE.md mandate)
@@ -23,6 +24,11 @@ export const PS_DISCLAIMER =
 
 /** The name for Ps read off a PRISM score, so it never reads as the ECV's Ps (Pc × Pt). */
 export const PS_PRISM_LABEL = 'Ps (PRISM estimate)';
+
+/** A PRISM Ps as every screen shows it: a whole percent, as fits an approximation (U-38). */
+export function formatPs(ps: number): string {
+  return formatPercent(ps, 0);
+}
 
 // ---------------------------------------------------------------------------
 // Gate deliverables reference

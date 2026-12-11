@@ -40,9 +40,9 @@ describe('PsDisplay', () => {
     expect(screen.getByText('Lookup table model')).toBeInTheDocument();
   });
 
-  it('renders the Ps percentage value', () => {
+  it('renders the Ps as a whole percent, as every screen does (U-38)', () => {
     render(<PsDisplay calculations={makeCalcs(68.5)} />);
-    expect(screen.getByText('68.5%')).toBeInTheDocument();
+    expect(screen.getByText('69%')).toBeInTheDocument();
   });
 
   it('shows green tone for Ps >= 60', () => {

@@ -8,6 +8,7 @@ import {
   calculateAiJury,
   PS_DISCLAIMER,
   PS_PRISM_LABEL,
+  formatPs,
   rankCriteriaByImpact,
   type CriterionImpact,
   type PsModelConfig,
@@ -99,7 +100,7 @@ export function ProjectScoreCards({ project, psModel }: { project: PrismProject;
         </CardHeader>
         <CardContent>
           <p className={complete ? 'text-4xl font-black' : 'text-4xl font-black text-muted-foreground'}>
-            {complete ? `${complete.ps.toFixed(0)}%` : NO_VALUE}
+            {complete ? formatPs(complete.ps) : NO_VALUE}
           </p>
           <p className="text-xs text-muted-foreground italic">
             {PS_DISCLAIMER}

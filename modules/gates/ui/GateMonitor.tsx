@@ -6,7 +6,7 @@ import { AlertTriangle, CalendarX, CirclePause, Flag, TrendingDown, type LucideI
 import { useStore } from '@/composition/store';
 import { monitorProject, type GateSignal } from '@/modules/gates/model/gate-monitor';
 import type { GateSnapshot } from '@/modules/gates/model/gate-review';
-import { PRISM_GATE_CUTOFF, PS_DISCLAIMER, PS_PRISM_LABEL } from '@/modules/prism/model';
+import { PRISM_GATE_CUTOFF, PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import type { PrismProject } from '@/modules/projects/model';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { formatCurrencyShort, formatDate, NO_VALUE, todayIso } from '@/shared/lib/format-utils';
@@ -150,21 +150,20 @@ function percentChange(plan: number | null, now: number | null): string {
   return `${change > 0 ? '+' : ''}${change}%`;
 }
 
-/** "-2.5" in the metric's own points. */
-function pointChange(plan: number | null, now: number | null, scale: number): string {
+/** "-2.5" in the metric's own points, to as many decimals as the metric shows. */
+function pointChange(plan: number | null, now: number | null, scale: number, decimals: number): string {
   if (plan === null || now === null) return NO_VALUE;
   const change = (now - plan) * scale;
-  return `${change > 0 ? '+' : ''}${change.toFixed(1)}`;
+  return `${change > 0 ? '+' : ''}${change.toFixed(decimals)}`;
 }
 
 function PlanTable({ plan, now }: { plan: GateSnapshot; now: GateSnapshot }) {
   const show = (value: number | null, format: (v: number) => string) => (value === null ? NO_VALUE : format(value));
-  const percent = (v: number) => `${(v * 100).toFixed(1)}%`;
   const rows = [
     ['ECV', show(plan.ecv, formatCurrencyShort), show(now.ecv, formatCurrencyShort), percentChange(plan.ecv, now.ecv)],
     ['PI', show(plan.pi, (v) => v.toFixed(2)), show(now.pi, (v) => v.toFixed(2)), percentChange(plan.pi, now.pi)],
-    [PS_PRISM_LABEL, show(plan.ps, percent), show(now.ps, percent), pointChange(plan.ps, now.ps, 100)],
-    ['PRISM score', show(plan.prismScore, (v) => v.toFixed(1)), show(now.prismScore, (v) => v.toFixed(1)), pointChange(plan.prismScore, now.prismScore, 1)],
+    [PS_PRISM_LABEL, show(plan.ps, (v) => formatPs(v * 100)), show(now.ps, (v) => formatPs(v * 100)), pointChange(plan.ps, now.ps, 100, 0)],
+    ['PRISM score', show(plan.prismScore, (v) => v.toFixed(1)), show(now.prismScore, (v) => v.toFixed(1)), pointChange(plan.prismScore, now.prismScore, 1, 1)],
   ];
   return (
     <div className="flex flex-col gap-2">
