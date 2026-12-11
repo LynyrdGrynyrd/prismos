@@ -173,16 +173,11 @@
     --chart-3: 160 84% 39%;           /* emerald */
     --chart-4: 215 14% 34%;           /* slate */
     --chart-5: 347 77% 50%;           /* rose */
-    /* Innovation type: one navy ramp, light to dark (modules/projects/ui/chart-colors.ts).
-       -ink is the label color inside that fill (WCAG AA). */
+    /* Innovation type: one navy ramp, light to dark (modules/projects/ui/chart-colors.ts). */
     --viz-incremental: #88ade0;
-    --viz-incremental-ink: #0b0b0b;
     --viz-adjacent: #6185b6;
-    --viz-adjacent-ink: #0b0b0b;
     --viz-transformational: #3d5f8d;
-    --viz-transformational-ink: #ffffff;
     --viz-radical: #1a3b66;
-    --viz-radical-ink: #ffffff;
     /* Chart chrome (AGENTS.md "Charts"). Context marks start gray (3.2:1 on the card);
        emphasis is the one highlight hue. Status marks always carry a label too. */
     --viz-grid: #e2e8f0;
@@ -233,13 +228,9 @@
     --chart-5: 347 77% 60%;            /* brighter rose */
     /* Innovation type ramp for the dark card: dim to bright */
     --viz-incremental: #4c6a93;
-    --viz-incremental-ink: #ffffff;
     --viz-adjacent: #6c8bb6;
-    --viz-adjacent-ink: #0b0b0b;
     --viz-transformational: #8dadd9;
-    --viz-transformational-ink: #0b0b0b;
     --viz-radical: #afd0fe;
-    --viz-radical-ink: #0b0b0b;
     --viz-grid: #263040;
     --viz-axis: #475569;
     --viz-context: #64748b;

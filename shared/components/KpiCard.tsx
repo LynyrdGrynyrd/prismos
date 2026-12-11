@@ -11,7 +11,7 @@ export interface KpiCardProps {
   /** Primary display value (formatted string or number). */
   value: string | number;
   /** Color tone for the left-border accent. */
-  tone: 'indigo' | 'emerald' | 'amber' | 'rose' | 'slate';
+  tone: 'emerald' | 'amber' | 'rose' | 'slate';
   /** Optional line below the value: a benchmark or a status that needs attention. */
   hint?: ReactNode;
   /** Stagger index for card-rise animation delay. */
@@ -21,7 +21,6 @@ export interface KpiCardProps {
 }
 
 const toneBorder: Record<KpiCardProps['tone'], string> = {
-  indigo: 'border-l-[#6366f1]',
   emerald: 'border-l-warm-emerald-600',
   amber: 'border-l-warm-amber-500',
   rose: 'border-l-warm-rose-600',

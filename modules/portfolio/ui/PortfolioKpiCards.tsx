@@ -1,6 +1,5 @@
 'use client';
 
-import { useMemo } from 'react';
 import Link from 'next/link';
 import { AlertTriangle } from 'lucide-react';
 import { generatePortfolioKpis } from '@/modules/portfolio/model/portfolio-analytics';
@@ -13,7 +12,6 @@ import type { PrismProject } from '@/modules/projects/model';
 import type { IdeaModel } from '@/modules/ideas/model';
 
 interface PortfolioKpiCardsProps {
-  filterType?: string | null;
   projects?: PrismProject[];
   ideas?: IdeaModel[];
   kpis?: {
@@ -29,21 +27,8 @@ interface PortfolioKpiCardsProps {
   gridlock?: GridlockResult;
 }
 
-export function PortfolioKpiCards({ filterType, projects, ideas, kpis: precomputedKpis, gridlock }: PortfolioKpiCardsProps) {
-  const filteredProjects = useMemo(
-    () =>
-      filterType
-        ? (projects ?? []).filter(
-            (p) => p.innovationType.toLowerCase() === filterType.toLowerCase(),
-          )
-        : (projects ?? []),
-    [projects, filterType],
-  );
-
-  const kpis =
-    precomputedKpis && !filterType
-      ? precomputedKpis
-      : generatePortfolioKpis(filteredProjects, ideas ?? []);
+export function PortfolioKpiCards({ projects, ideas, kpis: precomputedKpis, gridlock }: PortfolioKpiCardsProps) {
+  const kpis = precomputedKpis ?? generatePortfolioKpis(projects ?? [], ideas ?? []);
 
   const overCapacity = gridlock !== undefined && gridlock.severity !== 'ok';
 

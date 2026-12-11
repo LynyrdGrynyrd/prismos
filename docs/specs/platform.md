@@ -393,6 +393,10 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Data: none.
 - UI: none; the screenshot sweep is identical.
 - Checks: each proof command, run in the PR before and after; verify and e2e green; screenshots unchanged.
+- Built (backlog wave B2), where it differs from the above:
+  - The funnel keeps `filterType`: PrismDashboard.tsx passes it, and it builds the bars' `?stage=&type=` links (U-26). The other three charts lose it.
+  - value-realization `hitRate` was already gone.
+  - With the gate review prompt gone, `formatProjectContext` (prompt-generator.ts) has one caller, which always passes `forAiScoring: true`. Its other branch is kept for the next list, with `recomputeRdMetrics` and `rdMetrics` in prism-portfolio-slice.ts (no callers).
 - Depends on: X-01.
 - Effort: S
 

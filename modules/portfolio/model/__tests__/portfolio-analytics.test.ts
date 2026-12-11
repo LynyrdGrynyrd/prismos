@@ -466,16 +466,6 @@ describe('generateBubbleChartData', () => {
     expect(result[0]!.size).toBe(2700);
   });
 
-  it('color maps known status to specific hex values', () => {
-    const active = scored('p1', { status: 'active' });
-    const onHold = scored('p2', { status: 'on-hold' });
-    const redFlag = scored('p3', { status: 'red-flag' });
-    const result = generateBubbleChartData([active, onHold, redFlag]);
-    expect(result.find((r) => r.id === 'p1')?.color).toBe('#6B7280');
-    expect(result.find((r) => r.id === 'p2')?.color).toBe('#F59E0B');
-    expect(result.find((r) => r.id === 'p3')?.color).toBe('#EF4444');
-  });
-
   it('stage and innovationType fields are passed through', () => {
     const project = scored('p1', { innovationType: 'adjacent' });
     const result = generateBubbleChartData([project]);
