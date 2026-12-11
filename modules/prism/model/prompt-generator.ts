@@ -164,11 +164,19 @@ function formatPrismCriteriaReference(): string {
  * @see Cooper, R.G. (2025). "AI-PRISM: Using AI to Score New-Product Projects." PDMA kHUB.
  * @see docs/research/05-ai-in-npd.md — 10-run reliability method.
  */
+/**
+ * The scoring prompt's version, printed in its header and stored with every copy and run (P-05).
+ * Bump it when the prompt's instructions or output format change.
+ */
+export const PRISM_PROMPT_VERSION = 'prism-score/2';
+
 export function generatePrismPrompt(project: PrismProject): string {
   const criteriaRef = formatPrismCriteriaReference();
   const projectCtx = formatProjectContext(project, { forAiScoring: true });
 
-  return `You are an NPD portfolio analyst and product innovation expert applying Cooper's PRISM framework (Product Risk and Innovation Success Model, Cooper 2025). Your task is to independently score the following new-product project on all 7 PRISM criteria.
+  return `Prompt version: ${PRISM_PROMPT_VERSION}
+
+You are an NPD portfolio analyst and product innovation expert applying Cooper's PRISM framework (Product Risk and Innovation Success Model, Cooper 2025). Your task is to independently score the following new-product project on all 7 PRISM criteria.
 
 IMPORTANT: Do not limit your analysis to the information provided below. Conduct independent research on:
 - The target market: size, growth trends, competitive landscape, customer pain points

@@ -1,7 +1,7 @@
 'use client';
 
 import { memo, useId, useMemo, useState, type FormEvent } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Check, ClipboardCopy } from 'lucide-react';
 import {
   Cell,
   LabelList,
@@ -17,20 +17,23 @@ import {
 import { ChartFrame } from '@/shared/components/ChartFrame';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
-import { NO_VALUE } from '@/shared/lib/format-utils';
+import { formatDate, NO_VALUE } from '@/shared/lib/format-utils';
 import { useStore } from '@/composition/store';
 import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { calculateAiJury, CORE_STUDY_MODELS, JURY_AGREEMENT_BAND, JURY_GAP_FLAG, type AiJury } from '@/modules/prism/model/ai-jury';
 import { calculatePs, calculateTotalPrismScore } from '@/modules/prism/model/prism-calculator';
 import { PRISM_GATE_CUTOFF } from '@/modules/prism/model/prism-criteria';
 import type { PsModelConfig } from '@/modules/prism/model/ps-model';
+import { promptOf } from '@/modules/prism/model/prompt-records';
+import { copyToClipboard } from '@/modules/prism/model/prompt-generator';
 import type { PrismEvaluationModel, PrismRater } from '@/modules/projects/model';
 
 export interface AiJuryCardProps {
   projectId: string;
   evaluationId: string;
-  evaluation: Pick<PrismEvaluationModel, 'raters' | 'raterScores' | 'calculations'>;
+  evaluation: Pick<PrismEvaluationModel, 'raters' | 'raterScores' | 'calculations' | 'prompts'>;
   psModel: PsModelConfig;
 }
 
@@ -172,6 +175,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
             <TableHead className="text-right">Total</TableHead>
             <TableHead className="text-right">{PS_PRISM_LABEL}</TableHead>
             <TableHead>In band</TableHead>
+            <TableHead>Pasted</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -188,6 +192,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
                   </span>
                 )}
               </TableCell>
+              <PastedCell rater={ratersById.get(v.raterId)!} label={v.model} evaluation={evaluation} />
             </TableRow>
           ))}
           {jury.superseded.map((id) => {
@@ -199,6 +204,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
                 <TableCell className="text-right tabular-nums">{total.toFixed(1)}</TableCell>
                 <TableCell className="text-right tabular-nums">{formatPs(calculatePs(total, psModel))}</TableCell>
                 <TableCell>Superseded</TableCell>
+                <PastedCell rater={rater} label={rater.name} evaluation={evaluation} />
               </TableRow>
             );
           })}
@@ -208,6 +214,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
               <TableCell className="text-right">{NO_VALUE}</TableCell>
               <TableCell className="text-right">{NO_VALUE}</TableCell>
               <TableCell>Not in jury: not every sub-factor scored</TableCell>
+              <PastedCell rater={ratersById.get(id)!} label={ratersById.get(id)!.name} evaluation={evaluation} />
             </TableRow>
           ))}
           {jury.noModel.map((id) => {
@@ -227,6 +234,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
                     />
                   </div>
                 </TableCell>
+                <PastedCell rater={rater} label={rater.name} evaluation={evaluation} />
               </TableRow>
             );
           })}
@@ -244,11 +252,13 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
               {jury.consensusPs === null ? NO_VALUE : formatPs(jury.consensusPs)}
             </TableCell>
             <TableCell>{NO_VALUE}</TableCell>
+            <TableCell>{NO_VALUE}</TableCell>
           </TableRow>
           <TableRow>
             <TableCell className="font-medium">Spread (SD)</TableCell>
             <TableCell className="text-right tabular-nums">{jury.spread === null ? NO_VALUE : jury.spread.toFixed(1)}</TableCell>
             <TableCell className="text-right">{NO_VALUE}</TableCell>
+            <TableCell>{NO_VALUE}</TableCell>
             <TableCell>{NO_VALUE}</TableCell>
           </TableRow>
           <TableRow>
@@ -257,6 +267,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
               {teamTotal === null ? `${scoredCriteria} of 7 scored` : teamTotal.toFixed(1)}
             </TableCell>
             <TableCell className="text-right tabular-nums">{teamPs === null ? NO_VALUE : formatPs(teamPs)}</TableCell>
+            <TableCell>{NO_VALUE}</TableCell>
             <TableCell>{NO_VALUE}</TableCell>
           </TableRow>
           <TableRow>
@@ -273,6 +284,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
                 NO_VALUE
               )}
             </TableCell>
+            <TableCell>{NO_VALUE}</TableCell>
           </TableRow>
         </TableBody>
       </Table>
@@ -300,5 +312,80 @@ function SetModelForm({ raterName, listId, onSet }: { raterName: string; listId:
         Set model
       </Button>
     </form>
+  );
+}
+
+/**
+ * When an AI run was pasted, with read-only views of the prompt it answered and the output as
+ * pasted (P-05). A run saved before the audit trail shows a dash.
+ */
+function PastedCell({
+  rater,
+  label,
+  evaluation,
+}: {
+  rater: PrismRater;
+  label: string;
+  evaluation: Pick<PrismEvaluationModel, 'prompts'>;
+}) {
+  const [viewing, setViewing] = useState<{ title: string; text: string } | null>(null);
+  const run = rater.aiRun;
+  if (!run) return <TableCell>{NO_VALUE}</TableCell>;
+  const prompt = promptOf(evaluation, rater);
+  return (
+    <TableCell>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="whitespace-nowrap">{formatDate(run.pastedAt)}</span>
+        {prompt && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 text-xs"
+            aria-label={`View prompt for ${label}`}
+            onClick={() => setViewing({ title: `Prompt answered by ${label}`, text: prompt.text })}
+          >
+            Prompt
+          </Button>
+        )}
+        {run.rawOutput !== undefined && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 text-xs"
+            aria-label={`View pasted output for ${label}`}
+            onClick={() => setViewing({ title: `Output pasted from ${label}`, text: run.rawOutput! })}
+          >
+            Output
+          </Button>
+        )}
+      </div>
+      {viewing && <ReadOnlyTextDialog title={viewing.title} text={viewing.text} onClose={() => setViewing(null)} />}
+    </TableCell>
+  );
+}
+
+/** A stored prompt or pasted output, read-only, with a copy button. */
+function ReadOnlyTextDialog({ title, text, onClose }: { title: string; text: string; onClose: () => void }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="flex max-h-[85vh] max-w-2xl flex-col" aria-describedby={undefined}>
+        <DialogHeader className="flex-row items-center justify-between gap-3 pr-8">
+          <DialogTitle className="text-base">{title}</DialogTitle>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 text-xs"
+            onClick={async () => setCopied(await copyToClipboard(text))}
+          >
+            {copied ? <Check className="mr-1 h-3.5 w-3.5" aria-hidden="true" /> : <ClipboardCopy className="mr-1 h-3.5 w-3.5" aria-hidden="true" />}
+            {copied ? 'Copied' : 'Copy'}
+          </Button>
+        </DialogHeader>
+        <pre className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-3 font-mono text-xs" tabIndex={0}>
+          {text}
+        </pre>
+      </DialogContent>
+    </Dialog>
   );
 }

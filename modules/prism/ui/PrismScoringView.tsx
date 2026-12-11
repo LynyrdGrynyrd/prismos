@@ -115,6 +115,7 @@ export function PrismScoringView({ projectId }: PrismScoringViewProps) {
           open={promptModalOpen}
           onOpenChange={setPromptModalOpen}
           project={project}
+          evaluationId={activeEvalId}
         />
       ) : null}
 

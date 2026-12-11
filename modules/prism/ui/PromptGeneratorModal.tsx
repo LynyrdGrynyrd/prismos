@@ -9,7 +9,8 @@ import {
   DialogTitle,
 } from '@/shared/ui/dialog';
 import { Button } from '@/shared/ui/button';
-import { generatePrismPrompt, copyToClipboard } from '@/modules/prism/model/prompt-generator';
+import { generatePrismPrompt, copyToClipboard, PRISM_PROMPT_VERSION } from '@/modules/prism/model/prompt-generator';
+import { useStore } from '@/composition/store';
 import type { PrismProject } from '@/modules/projects/model';
 
 // ---------------------------------------------------------------------------
@@ -38,14 +39,17 @@ export interface PromptGeneratorModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   project: PrismProject;
+  /** The evaluation a copy is kept on (P-05); null before the project has one. */
+  evaluationId: string | null;
 }
 
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 
-export function PromptGeneratorModal({ open, onOpenChange, project }: PromptGeneratorModalProps) {
+export function PromptGeneratorModal({ open, onOpenChange, project, evaluationId }: PromptGeneratorModalProps) {
   const [copied, setCopied] = useState(false);
+  const recordPrismPrompt = useStore((s) => s.recordPrismPrompt);
 
   const prompt = generatePrismPrompt(project);
   const showWarning = isCanvasMostlyEmpty(project);
@@ -53,6 +57,8 @@ export function PromptGeneratorModal({ open, onOpenChange, project }: PromptGene
   async function handleCopy() {
     const success = await copyToClipboard(prompt);
     if (success) {
+      // Keep the copy, so a run pasted from it shows exactly what it answered (P-05).
+      if (evaluationId) recordPrismPrompt(project.id, evaluationId, prompt);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
@@ -68,7 +74,7 @@ export function PromptGeneratorModal({ open, onOpenChange, project }: PromptGene
         {/* Terminal header bar */}
         <div className="bg-[#0a1628] px-4 py-2 flex items-center justify-between gap-2 border-b border-slate-700/50">
           <span className="text-xs uppercase tracking-widest text-slate-500 font-mono">
-            &gt;_ PRISM PROMPT ENGINE v1.0
+            &gt;_ PRISM PROMPT {PRISM_PROMPT_VERSION}
           </span>
           <Button
             size="sm"

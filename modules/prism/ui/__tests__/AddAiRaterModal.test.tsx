@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { DEFAULT_PS_MODEL, PS_DISCLAIMER, PS_PRISM_LABEL } from '@/modules/prism/model';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
@@ -81,5 +82,68 @@ describe('AddAiRaterModal model (P-03)', () => {
   it('has no axe violations with the model field', async () => {
     await paste(full);
     expect(await axe(document.body)).toHaveNoViolations();
+  });
+});
+
+describe('AddAiRaterModal audit trail (P-05)', () => {
+  const full = Object.fromEntries(subFactorIds.map((id) => [id, 7]));
+  const prompts = [
+    { id: 'p-old', kind: 'prism-score', version: 'prism-score/2', text: 'old prompt', copiedAt: '2026-12-11T09:00:00.000Z' },
+    { id: 'p-new', kind: 'prism-score', version: 'prism-score/2', text: 'new prompt', copiedAt: '2026-12-11T10:00:00.000Z' },
+  ];
+  const withPrompts = (list: unknown[]) => {
+    store.prismProjects = [{ id: 'p1', prismEvaluations: [{ id: 'e1', raters: [], prompts: list }] }];
+  };
+  const savedRater = () => store.addPrismRaterWithScores.mock.lastCall?.[2] as { aiRun?: Record<string, unknown> };
+
+  beforeAll(() => {
+    // Radix Select calls these, and jsdom lacks them.
+    Element.prototype.hasPointerCapture = () => false;
+    Element.prototype.releasePointerCapture = () => undefined;
+    Element.prototype.scrollIntoView = () => undefined;
+  });
+  afterEach(() => {
+    store.prismProjects = [];
+    store.addPrismRaterWithScores.mockClear();
+  });
+
+  it('answers the newest copied prompt by default, and stores the pasted output with it', async () => {
+    withPrompts(prompts);
+    await paste(full);
+    expect(screen.getByRole('combobox', { name: 'Answers prompt' })).toHaveTextContent(/prism-score\/2/);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Model' }), { target: { value: 'Claude' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add AI Rater' }));
+
+    expect(savedRater().aiRun).toMatchObject({
+      source: 'paste',
+      promptId: 'p-new',
+      promptVersion: 'prism-score/2',
+      rawOutput: JSON.stringify({ scores: full }),
+    });
+    expect(typeof savedRater().aiRun?.['pastedAt']).toBe('string');
+  });
+
+  it('answers no prompt when none was copied, and keeps no output for manual entry', async () => {
+    withPrompts([]);
+    render(<AddAiRaterModal open onOpenChange={() => {}} projectId="p1" evaluationId="e1" />);
+    expect(screen.getByRole('combobox', { name: 'Answers prompt' })).toHaveTextContent('None');
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Manual Entry' }), { button: 0 });
+    fireEvent.click(screen.getByRole('tab', { name: 'Manual Entry' }));
+    // The first criterion opens with the tab.
+    await userEvent.click(screen.getAllByRole('button', { name: 'Score 7 of 10' })[0]!);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Model' }), { target: { value: 'Gemini' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add AI Rater' }));
+
+    expect(savedRater().aiRun).toEqual({ source: 'manual', promptId: null, promptVersion: null, pastedAt: expect.any(String) });
+  });
+
+  it('can answer no prompt even when one was copied', async () => {
+    withPrompts(prompts);
+    await paste(full);
+    await userEvent.click(screen.getByRole('combobox', { name: 'Answers prompt' }));
+    await userEvent.click(screen.getByRole('option', { name: 'None' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Model' }), { target: { value: 'Claude' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add AI Rater' }));
+    expect(savedRater().aiRun).toMatchObject({ promptId: null, promptVersion: null });
   });
 });

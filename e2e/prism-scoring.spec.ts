@@ -174,3 +174,34 @@ test.describe('PRISM scoring', () => {
     await expect(psCard(page)).toContainText('69%');
   });
 });
+
+// P-05: a run keeps the prompt it answered and the output as pasted, read-only, across a reload.
+test.describe('AI audit trail', () => {
+  test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
+
+  test('a pasted run shows the prompt it answered, with its version, after a reload', async ({ page }) => {
+    await page.goto('/pipeline/proj-hffr-pa6/prism');
+    await page.getByRole('button', { name: 'Generate AI Prompt' }).click();
+    const promptDialog = page.getByRole('dialog');
+    await expect(promptDialog).toContainText('PRISM PROMPT prism-score/2');
+    const promptText = await promptDialog.locator('.whitespace-pre-wrap').innerText();
+    await promptDialog.getByRole('button', { name: 'Copy to Clipboard' }).click();
+    await expect(promptDialog.getByRole('button', { name: 'Copied' })).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('tab', { name: 'Group' }).click();
+    await addAiRun(page, 'Mistral', 6);
+
+    await page.reload();
+    await page.getByRole('tab', { name: 'Group' }).click();
+    const row = page.getByRole('row').filter({ hasText: /^Mistral/ });
+    await row.getByRole('button', { name: 'View prompt for Mistral' }).click();
+    const stored = page.getByRole('dialog', { name: 'Prompt answered by Mistral' });
+    await expect(stored).toContainText('Prompt version: prism-score/2');
+    expect((await stored.locator('pre').innerText()).trim()).toBe(promptText.trim());
+    await page.keyboard.press('Escape');
+
+    await row.getByRole('button', { name: 'View pasted output for Mistral' }).click();
+    await expect(page.getByRole('dialog', { name: 'Output pasted from Mistral' })).toContainText('"scores"');
+  });
+});

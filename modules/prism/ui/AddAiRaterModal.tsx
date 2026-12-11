@@ -24,6 +24,7 @@ import {
 } from '@/shared/ui/dialog';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
 import { Textarea } from '@/shared/ui/textarea';
 import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
@@ -38,6 +39,9 @@ import type { CriterionDefinition } from '@/modules/prism/model/prism-criteria';
 import { AiScoresJsonSchema } from '@/modules/projects/model';
 import type { PrismRater, PrismRaterScores, CriterionScore } from '@/modules/projects/model';
 import type { PsModelConfig } from '@/modules/prism/model/ps-model';
+import { latestPrompt } from '@/modules/prism/model/prompt-records';
+import type { PrismPromptRecord } from '@/modules/projects/model';
+import { formatDate } from '@/shared/lib/format-utils';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -102,6 +106,15 @@ function computeLivePs(
   return calculatePs(total, psModel);
 }
 
+const NO_PROMPT = 'none';
+
+const TIME = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
+
+/** "Copied Dec 11, 2026, 10:00 AM · prism-score/2" */
+function promptLabel(prompt: PrismPromptRecord): string {
+  return `Copied ${formatDate(prompt.copiedAt)}, ${TIME.format(new Date(prompt.copiedAt))} · ${prompt.version}`;
+}
+
 // ---------------------------------------------------------------------------
 // Main component
 // ---------------------------------------------------------------------------
@@ -122,11 +135,14 @@ export function AddAiRaterModal({
     })),
   );
 
-  const raters = useMemo(
-    () =>
-      prismProjects.find((p) => p.id === projectId)?.prismEvaluations.find((e) => e.id === evaluationId)?.raters ?? [],
+  const evaluation = useMemo(
+    () => prismProjects.find((p) => p.id === projectId)?.prismEvaluations.find((e) => e.id === evaluationId),
     [prismProjects, projectId, evaluationId],
   );
+  const raters = evaluation?.raters ?? [];
+  // The prompt this run answers (P-05): the newest copy by default, or none.
+  const prompts = (evaluation?.prompts ?? []).toSorted((a, b) => b.copiedAt.localeCompare(a.copiedAt));
+  const [promptId, setPromptId] = useState(() => (evaluation && latestPrompt(evaluation)?.id) ?? NO_PROMPT);
 
   // The model is required: the AI jury gives each model one vote.
   const [model, setModel] = useState('');
@@ -203,12 +219,22 @@ export function AddAiRaterModal({
         : manualScores;
 
     const raterId = `ai-rater-${Date.now()}`;
+    const now = new Date().toISOString();
+    const answered = evaluation?.prompts?.find((p) => p.id === promptId);
     const rater: PrismRater = {
       id: raterId,
       name: raterName.trim() || defaultName,
       type: 'ai-generated',
       model: modelName,
-      scoredAt: new Date().toISOString(),
+      scoredAt: now,
+      // The audit record: what this run answered and what it said, read-only once saved (P-05).
+      aiRun: {
+        source: activeTab,
+        promptId: answered?.id ?? null,
+        promptVersion: answered?.version ?? null,
+        pastedAt: now,
+        ...(activeTab === 'paste' ? { rawOutput: jsonText } : {}),
+      },
     };
     const raterScores: PrismRaterScores = {
       raterId,
@@ -224,6 +250,9 @@ export function AddAiRaterModal({
     raterName,
     defaultName,
     modelName,
+    evaluation,
+    promptId,
+    jsonText,
     projectId,
     evaluationId,
     addPrismRaterWithScores,
@@ -277,6 +306,22 @@ export function AddAiRaterModal({
               className="h-8 text-sm"
               placeholder={defaultName}
             />
+            <Label htmlFor="ai-rater-prompt" className="text-sm font-medium">
+              Answers prompt
+            </Label>
+            <Select value={promptId} onValueChange={setPromptId}>
+              <SelectTrigger id="ai-rater-prompt" className="h-8 text-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {prompts.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    {promptLabel(p)}
+                  </SelectItem>
+                ))}
+                <SelectItem value={NO_PROMPT}>None</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </DialogHeader>
 
@@ -301,6 +346,8 @@ export function AddAiRaterModal({
                 <Label htmlFor="ai-json-paste">Paste AI JSON response</Label>
                 <Textarea
                   id="ai-json-paste"
+                  // The stored copy keeps at most 50,000 characters (P-05).
+                  maxLength={50_000}
                   value={jsonText}
                   onChange={(e) => handleJsonChange(e.target.value)}
                   placeholder={'{"scores": {"PA1": 8, "PA2": 7, ...}, "reasoning": {...}}'}

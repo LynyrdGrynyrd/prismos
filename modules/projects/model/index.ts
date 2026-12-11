@@ -1,7 +1,7 @@
 export { downloadCharterHtml } from './charter-export';
-export { AiScoresJsonSchema, PrismRaterSchema, PsModelTypeSchema, currentEvaluation, isPrismComplete } from './prism-evaluation';
-export type { CompletePrismCalculations, CriterionScore, PrismCalculations, PrismEvaluationModel, PrismRater, PrismRaterScores, PsModelType } from './prism-evaluation';
-export { InnovationTypeSchema, LabTrialResultSchema, PrismProjectStatusSchema, ProjectCanvasSchema, ProjectCharterSchema, QualificationStageSchema, StageGateStageSchema } from './prism-project';
+export { AiRunSchema, AiScoresJsonSchema, PrismEvaluationModelSchema, PrismPromptRecordSchema, PrismRaterSchema, PsModelTypeSchema, currentEvaluation, isPrismComplete } from './prism-evaluation';
+export type { AiRun, CompletePrismCalculations, CriterionScore, PrismCalculations, PrismEvaluationModel, PrismPromptRecord, PrismRater, PrismRaterScores, PsModelType } from './prism-evaluation';
+export { InnovationTypeSchema, LabTrialResultSchema, PrismProjectSchema, PrismProjectStatusSchema, ProjectCanvasSchema, ProjectCharterSchema, QualificationStageSchema, StageGateStageSchema } from './prism-project';
 export type { CustomerQualification, EndMarket, InnovationType, LabTrial, LabTrialResult, MarketNewness, PrismProject, PrismProjectStatus, ProcessVariant, ProjectCanvas, ProjectCharter, QualificationStage, StageGateStage, TechnologyNewness, TrackType } from './prism-project';
 export { END_MARKET_LABELS, LCA_STATUS_LABELS } from './project-labels';
 export { ACTIVE_PROJECT_STATUSES, isActiveProject, nextGateNumber } from './project-lifecycle';
