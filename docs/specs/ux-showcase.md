@@ -146,6 +146,10 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Data: none.
 - UI: consistent not-found pages.
 - Checks: component tests: each view with an unknown id has a level-1 heading "Project not found" (3 of 4 fail); Header test before hydration contains no "proj-" text (fails).
+- Built (backlog wave B2), where it differs from the above:
+  - There is no project layout, so each of the four views renders `ProjectNotFound` itself. All four failed first: the one-pager's heading read "Project Not Found".
+  - The overview's "does not exist or has been removed" line, the 404's "404" eyebrow and its "may have been moved" line are cut (no helper text).
+  - The breadcrumb's placeholder is not a link; once loaded, an unknown id reads "Not found".
 - Depends on: X- (PERF-2 moves headers outside the hydration gate; the breadcrumb rule still applies), U-20.
 - Effort: S
 

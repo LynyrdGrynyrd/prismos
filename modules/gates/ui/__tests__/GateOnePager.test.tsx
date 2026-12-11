@@ -151,7 +151,7 @@ describe('GateOnePager', () => {
 
   it('shows a way back when the project does not exist', () => {
     render(<GateOnePager projectId="missing" />);
-    expect(screen.getByRole('heading', { name: 'Project Not Found' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Project not found' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to Pipeline' })).toHaveAttribute('href', '/pipeline');
   });
 

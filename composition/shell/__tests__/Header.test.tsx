@@ -3,14 +3,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Header } from '../Header';
 
 const nav = vi.hoisted(() => ({ pathname: '/' }));
+const store = vi.hoisted(() => ({
+  isHydrated: true,
+  prismProjects: [{ id: 'proj-robo-picker', name: 'Robo-Picker Automated Sortation' }],
+}));
 
 vi.mock('next/navigation', () => ({ usePathname: () => nav.pathname }));
 vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: 'light', setTheme: vi.fn() }) }));
 vi.mock('@/shared/ui/sidebar', () => ({ SidebarTrigger: () => <button type="button">Toggle sidebar</button> }));
-vi.mock('@/composition/store', () => {
-  const state = { prismProjects: [{ id: 'proj-robo-picker', name: 'Robo-Picker Automated Sortation' }] };
-  return { useStore: (selector: (s: typeof state) => unknown) => selector(state) };
-});
+vi.mock('@/composition/store', () => ({
+  useStore: (selector: (s: typeof store) => unknown) => selector(store),
+}));
 
 function crumbs() {
   return screen.getByRole('navigation', { name: 'Breadcrumb' }).textContent;
@@ -19,6 +22,7 @@ function crumbs() {
 describe('Header breadcrumbs', () => {
   beforeEach(() => {
     nav.pathname = '/';
+    store.isHydrated = true;
   });
 
   it('shows the project name, not its id', () => {
@@ -47,11 +51,20 @@ describe('Header breadcrumbs', () => {
     expect(crumbs()).toBe('Home/Ideas');
   });
 
-  it('falls back to the id when no project matches', () => {
+  it('says "Not found" when no project matches, never the id (U-13)', () => {
     nav.pathname = '/pipeline/proj-missing';
     render(<Header />);
 
-    expect(crumbs()).toBe('Home/Pipeline/proj-missing');
+    expect(crumbs()).toBe('Home/Pipeline/Not found');
+  });
+
+  it('holds a placeholder for the project until the store has loaded, never the id (U-13)', () => {
+    store.isHydrated = false;
+    nav.pathname = '/pipeline/proj-robo-picker/financials';
+    render(<Header />);
+
+    expect(crumbs()).toBe('Home/Pipeline//Financials');
+    expect(screen.getByRole('navigation', { name: 'Breadcrumb' }).querySelector('.animate-pulse')).not.toBeNull();
   });
 
   it('does not link a segment that has no page', () => {

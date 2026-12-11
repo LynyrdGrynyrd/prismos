@@ -7,6 +7,7 @@ import { useTheme } from 'next-themes';
 import { Button } from '@/shared/ui/button';
 import { SidebarTrigger } from '@/shared/ui/sidebar';
 import { Separator } from '@/shared/ui/separator';
+import { Skeleton } from '@/shared/ui/skeleton';
 import { useStore } from '@/composition/store';
 import { getFrameworkById } from '@/modules/methodology/model/methodology-frameworks';
 
@@ -33,6 +34,7 @@ const NOT_PAGES = new Set(['auth']);
 function Breadcrumbs() {
   const pathname = usePathname();
   const segments = pathname.split('/').filter(Boolean);
+  const isHydrated = useStore((s) => s.isHydrated);
   const projectName = useStore((s) =>
     segments[0] === 'pipeline' && segments[1]
       ? s.prismProjects.find((p) => p.id === segments[1])?.name
@@ -50,17 +52,19 @@ function Breadcrumbs() {
       </Link>
       {segments.map((segment, index) => {
         const href = '/' + segments.slice(0, index + 1).join('/');
-        // The second segment of a project or framework route is an id: show its name.
-        const label =
-          (index === 1 ? (projectName ?? frameworkName) : undefined) ??
-          BREADCRUMB_LABELS[segment] ??
-          segment;
+        const isProject = segments[0] === 'pipeline' && index === 1;
+        // The second segment of a project or framework route is an id: show its name, never the id.
+        const label = isProject
+          ? (projectName ?? 'Not found')
+          : ((index === 1 ? frameworkName : undefined) ?? BREADCRUMB_LABELS[segment] ?? segment);
         const isLast = index === segments.length - 1;
 
         return (
           <span key={href} className="flex items-center gap-1.5">
             <span className="text-muted-foreground/50">/</span>
-            {isLast ? (
+            {isProject && !isHydrated ? (
+              <Skeleton className="h-4 w-24" aria-hidden="true" />
+            ) : isLast ? (
               <span className="text-foreground font-medium" aria-current="page">
                 {label}
               </span>

@@ -1,9 +1,6 @@
 'use client';
 
-import { ArrowLeft } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
-import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
 import { FinancialsForm } from './FinancialsForm';
@@ -13,6 +10,7 @@ import { EcvFormulaReference } from './EcvFormulaReference';
 import { SectionErrorBoundary } from '@/shared/components/error-boundary';
 import { useFinancialModelingSession } from './use-financial-modeling-session';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
+import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
 
 function FinancialTabSkeleton({
   title,
@@ -83,19 +81,7 @@ export function FinancialModelingView({ projectId }: FinancialModelingViewProps)
   const { financials, handleAddCashFlow, handleRemoveCashFlow, handleUpdate, project } =
     useFinancialModelingSession(projectId);
 
-  if (!project) {
-    return (
-      <div className="flex flex-col items-center justify-center py-16">
-        <p className="text-lg text-muted-foreground">Project not found.</p>
-        <Link href="/pipeline" className="mt-4">
-          <Button variant="outline" size="sm">
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Pipeline
-          </Button>
-        </Link>
-      </div>
-    );
-  }
+  if (!project) return <ProjectNotFound />;
 
   const { gateNumber } = project;
   if (!financials) return null;

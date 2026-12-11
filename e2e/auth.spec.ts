@@ -15,7 +15,8 @@ test.describe('localStorage mode (no auth)', () => {
   for (const route of ['/sign-in', '/sign-up', '/auth/mfa-setup']) {
     test(`${route} answers 404`, async ({ page }) => {
       const response = await page.goto(route);
-      await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
+      await expect(page).toHaveTitle('Not Found | PrismOS');
       expect(response?.status()).toBe(404);
     });
   }
