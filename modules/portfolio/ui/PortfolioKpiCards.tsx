@@ -60,7 +60,7 @@ export function PortfolioKpiCards({ projects, ideas, kpis: precomputedKpis, grid
         value={kpis.avgPs === null ? NO_VALUE : formatPs(kpis.avgPs)}
         tone="slate"
         index={2}
-        citations={[{ ...CITATIONS.ps[0], note: PS_DISCLAIMER }, CITATIONS.ps[1]]}
+        citations={[{ ...CITATIONS.ps[0], note: PS_DISCLAIMER }, ...CITATIONS.ps.slice(1)]}
       />
       <KpiCard
         title="High Risk (Ps < 40%)"

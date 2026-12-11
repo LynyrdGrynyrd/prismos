@@ -58,13 +58,23 @@ describe('Header breadcrumbs', () => {
     expect(crumbs()).toBe('Home/Pipeline/Not found');
   });
 
+  it('does not link a "Not found" crumb back to the missing project (U-13)', () => {
+    nav.pathname = '/pipeline/proj-missing/financials';
+    render(<Header />);
+
+    expect(crumbs()).toBe('Home/Pipeline/Not found/Financials');
+    expect(screen.queryByRole('link', { name: 'Not found' })).toBeNull();
+  });
+
   it('holds a placeholder for the project until the store has loaded, never the id (U-13)', () => {
     store.isHydrated = false;
     nav.pathname = '/pipeline/proj-robo-picker/financials';
     render(<Header />);
 
     expect(crumbs()).toBe('Home/Pipeline//Financials');
-    expect(screen.getByRole('navigation', { name: 'Breadcrumb' }).querySelector('.animate-pulse')).not.toBeNull();
+    const breadcrumb = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(breadcrumb.querySelector('span.animate-pulse')).not.toBeNull();
+    expect(breadcrumb.querySelector('div')).toBeNull(); // a div may not sit inside the crumb's span
   });
 
   it('does not link a segment that has no page', () => {

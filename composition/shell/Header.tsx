@@ -7,7 +7,6 @@ import { useTheme } from 'next-themes';
 import { Button } from '@/shared/ui/button';
 import { SidebarTrigger } from '@/shared/ui/sidebar';
 import { Separator } from '@/shared/ui/separator';
-import { Skeleton } from '@/shared/ui/skeleton';
 import { useStore } from '@/composition/store';
 import { getFrameworkById } from '@/modules/methodology/model/methodology-frameworks';
 
@@ -63,12 +62,12 @@ function Breadcrumbs() {
           <span key={href} className="flex items-center gap-1.5">
             <span className="text-muted-foreground/50">/</span>
             {isProject && !isHydrated ? (
-              <Skeleton className="h-4 w-24" aria-hidden="true" />
+              <span className="inline-block h-4 w-24 animate-pulse rounded-md bg-muted" aria-hidden="true" />
             ) : isLast ? (
               <span className="text-foreground font-medium" aria-current="page">
                 {label}
               </span>
-            ) : NOT_PAGES.has(segment) ? (
+            ) : NOT_PAGES.has(segment) || (isProject && projectName === undefined) ? (
               <span>{label}</span>
             ) : (
               <Link href={href} className="hover:text-foreground transition-colors">

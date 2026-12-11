@@ -67,7 +67,7 @@ const cooperFrameworks: MethodologyFramework[] = [
 
 Product Advantage is the single highest-weighted factor (weight 2.8 out of 10.0), consistent with Cooper's finding from NewProd that product superiority drives 5x higher success rates. The model scores each criterion 1-10, applies weights, and converts the total weighted score (0-100) to a probability of success (Ps) via a calibrated lookup model.
 
-PrismOS's conversion reproduces Cooper's 2025 data: his 2025 AI-PRISM runs fall on one straight line, and the lookup table matches every point he published before 2026 within 1.22 points. His 2026 AI-PRISM examples report about 15-18 points more Ps at the same score: 71.26 gives 80.3%, where the 2025 conversion gives 64.9%. Cooper has disclosed neither the conversion nor the weights he now uses for each project type, so read Ps as a relative index: neither curve matches the success rates in his back-test.`,
+PrismOS's conversion reproduces Cooper's 2025 data: his 2025 AI-PRISM runs fall on one straight line, and the lookup table matches every point he published before 2026 within 1.22 points. His 2026 AI-PRISM examples report about 15-18 points more Ps at the same score: 71.26 gives 80%, where the 2025 conversion gives 65%. Cooper has disclosed neither the conversion nor the weights he now uses for each project type, so read Ps as a relative index: neither curve matches the success rates in his back-test.`,
     formula: {
       main: '\\text{Total Score} = \\sum_{i=1}^{7} (C_i \\times W_i) \\;\\to\\; P_s \\text{ via calibrated lookup}',
       variables: [

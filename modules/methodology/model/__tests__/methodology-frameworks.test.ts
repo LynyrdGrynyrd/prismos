@@ -15,4 +15,9 @@ describe('the PRISM methodology entry (P-09)', () => {
     expect(theory).toContain('project type');
     expect(theory).toContain('relative index');
   });
+
+  it('shows Ps as a whole percent', () => {
+    expect(theory).toContain('71.26 gives 80%, where the 2025 conversion gives 65%');
+    expect(theory).not.toMatch(/\d+\.\d+%/);
+  });
 });

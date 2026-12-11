@@ -69,7 +69,8 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
   const financials = project?.financials;
   const gateNumber = project?.gateNumber ?? 3;
   const storedMC = financials?.monteCarlo;
-  // A summary counts only at the gate it was run at (G-09), as the optimizer's `ecvAt` reads it.
+  // A summary counts only at the gate it was run at (G-09), as the optimizer's `ecvAt` reads it;
+  // elsewhere neither its results nor its inputs show.
   const savedMC = storedMC !== undefined && (storedMC.gateNumber ?? gateNumber) === gateNumber ? storedMC : undefined;
 
   // Point estimates from financials (fall back to 0.7 if zero)
@@ -79,16 +80,16 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
   const pfPE = clamp01(financials?.probabilityFeasibilitySuccess ?? 0.7);
 
   const [pcDist, setPcDist] = useState<DistributionConfig>(
-    storedMC ? storedMC.config.pcDistribution : defaultDist(pcPE),
+    savedMC ? savedMC.config.pcDistribution : defaultDist(pcPE),
   );
   const [pdDist, setPdDist] = useState<DistributionConfig>(
-    storedMC ? storedMC.config.pdDistribution : defaultDist(pdPE),
+    savedMC ? savedMC.config.pdDistribution : defaultDist(pdPE),
   );
   const [pvDist, setPvDist] = useState<DistributionConfig>(
-    storedMC ? storedMC.config.pvDistribution : defaultDist(pvPE),
+    savedMC ? savedMC.config.pvDistribution : defaultDist(pvPE),
   );
   const [pfDist, setPfDist] = useState<DistributionConfig>(
-    storedMC?.config.pfDistribution ?? defaultDist(pfPE),
+    savedMC?.config.pfDistribution ?? defaultDist(pfPE),
   );
 
   const [result, setResult] = useState<MonteCarloResult | null>(null);
