@@ -200,6 +200,7 @@ describe('exportProjectsToCsv commercialization columns', () => {
       'nextGateDate',
       'targetLaunchDate',
       'actualLaunchDate',
+      'lcaStatus',
     ]);
   });
 
@@ -213,6 +214,7 @@ describe('exportProjectsToCsv commercialization columns', () => {
         okrIds: ['okr-a', 'okr-b'],
         nextGateDate: '2027-03-10',
         targetLaunchDate: '2027-09-15',
+        lcaStatus: 'preliminary',
         customerQualifications: [
           {
             id: 'q1',
@@ -240,6 +242,7 @@ describe('exportProjectsToCsv commercialization columns', () => {
       nextGateDate: '2027-03-10',
       targetLaunchDate: '2027-09-15',
       actualLaunchDate: '',
+      lcaStatus: 'preliminary',
     });
   });
 

@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { InValue } from '@libsql/client';
 import { eq } from 'drizzle-orm';
 import * as dbSchema from '@/db/schema';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
@@ -14,13 +13,7 @@ let older: OlderDatabase;
 /** A project saved before the column: today's row without it. */
 beforeAll(async () => {
   older = await openOlderDatabase(MIGRATION);
-  const row: Record<string, unknown> = { ...encodeRecord(projectCodec, makeProject({ id: 'before' })) };
-  delete row['gateReviewRequestedAt'];
-  const columns = Object.keys(row);
-  await older.client.execute({
-    sql: `INSERT INTO projects (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`,
-    args: Object.values(row) as InValue[],
-  });
+  await older.insertOlderRow('projects', encodeRecord(projectCodec, makeProject({ id: 'before' })));
   await older.migrateToCurrent();
 });
 

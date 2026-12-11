@@ -43,6 +43,13 @@
       "when": 1797024500680,
       "tag": "0005_add_gateReviews_supplyCheck",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797028130023,
+      "tag": "0006_add_projects_lcaStatus",
+      "breakpoints": true
     }
   ]
 }

@@ -165,6 +165,16 @@ export const SustainabilityAttributeSchema = z.enum([
 ]);
 export type SustainabilityAttribute = z.infer<typeof SustainabilityAttributeSchema>;
 
+/**
+ * How far the product's life-cycle assessment has gone: preliminary at the concept stage, full and
+ * updated in development, redone with test data in testing (G-13).
+ *
+ * @see Cooper, R.G. (2025). "Eco-Stage-Gate: Building Sustainability Into Product Innovation."
+ *   IEEE Engineering Management Review 53(5), Table 2.
+ */
+export const LcaStatusSchema = z.enum(['none', 'preliminary', 'full', 'updated-with-test-data']);
+export type LcaStatus = z.output<typeof LcaStatusSchema>;
+
 // ---------------------------------------------------------------------------
 // Team and Stakeholder
 // ---------------------------------------------------------------------------
@@ -329,6 +339,8 @@ export const PrismProjectSchema = z.object({
   scaleUpStage: ScaleUpStageSchema.exactOptional(),
   endMarkets: z.array(EndMarketSchema).exactOptional(),
   sustainability: z.array(SustainabilityAttributeSchema).exactOptional(),
+  /** The life-cycle assessment's status (G-13). */
+  lcaStatus: LcaStatusSchema.exactOptional(),
   /** IDs of the portfolio OKRs (settings.okrs) this project serves. */
   okrIds: z.array(z.string()).exactOptional(),
 });

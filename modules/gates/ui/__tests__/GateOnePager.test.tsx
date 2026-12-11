@@ -283,6 +283,17 @@ describe('GateOnePager', () => {
     expect(screen.queryByRole('heading', { name: 'Supply and Vulnerability' })).not.toBeInTheDocument();
   });
 
+  it('prints the LCA status beside end markets and OKRs (G-13)', () => {
+    setStore(project({ lcaStatus: 'updated-with-test-data' }));
+    render(<GateOnePager projectId="proj-1" />);
+    expect(value('LCA status')).toBe('Updated with test data');
+  });
+
+  it('prints Not set for a project with no LCA status (G-13)', () => {
+    render(<GateOnePager projectId="proj-1" />);
+    expect(value('LCA status')).toBe('Not set');
+  });
+
   it('shows a way back when the project does not exist', () => {
     render(<GateOnePager projectId="missing" />);
     expect(screen.getByRole('heading', { level: 1, name: 'Project not found' })).toBeInTheDocument();

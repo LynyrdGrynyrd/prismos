@@ -3,7 +3,7 @@ export { AiScoresJsonSchema, PrismRaterSchema, PsModelTypeSchema, currentEvaluat
 export type { CompletePrismCalculations, CriterionScore, PrismCalculations, PrismEvaluationModel, PrismRater, PrismRaterScores, PsModelType } from './prism-evaluation';
 export { InnovationTypeSchema, LabTrialResultSchema, PrismProjectStatusSchema, ProjectCanvasSchema, ProjectCharterSchema, QualificationStageSchema, StageGateStageSchema } from './prism-project';
 export type { CustomerQualification, EndMarket, InnovationType, LabTrial, LabTrialResult, MarketNewness, PrismProject, PrismProjectStatus, ProcessVariant, ProjectCanvas, ProjectCharter, QualificationStage, StageGateStage, TechnologyNewness, TrackType } from './prism-project';
-export { END_MARKET_LABELS } from './project-labels';
+export { END_MARKET_LABELS, LCA_STATUS_LABELS } from './project-labels';
 export { ACTIVE_PROJECT_STATUSES, isActiveProject, nextGateNumber } from './project-lifecycle';
 export { STAGES, closingGate, gatesFor, openingGate, stagesFor } from './stage-gate-map';
 export { getStageLabel } from './stage-gate-linker';

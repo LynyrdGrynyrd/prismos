@@ -67,6 +67,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       // An emptied list saves as not set, like the dates.
       endMarkets: values.endMarkets.length > 0 ? values.endMarkets : undefined,
       sustainability: values.sustainability.length > 0 ? values.sustainability : undefined,
+      lcaStatus: values.lcaStatus,
       okrIds: values.okrIds.length > 0 ? values.okrIds : undefined,
     };
     updatePrismProject(project.id, patch);

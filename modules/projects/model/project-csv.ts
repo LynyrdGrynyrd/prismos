@@ -39,7 +39,7 @@ function csvRow(cells: (string | number | null | undefined)[]): string {
  *   resourcesRemaining, resourcesRemainingUnit, tags, createdAt, updatedAt,
  *   then mrl, scaleUpStage, endMarkets, sustainability, okrIds,
  *   qualificationCustomers, qualificationFurthestStage, trialsLogged, trialsPassed,
- *   nextGateDate, targetLaunchDate, actualLaunchDate
+ *   nextGateDate, targetLaunchDate, actualLaunchDate, lcaStatus
  *
  * Values are raw: codes, not labels ("business-case", "packaging"), unformatted
  * numbers, ISO dates. A list (tags, end markets, sustainability, OKR ids) is one
@@ -84,6 +84,7 @@ export function exportProjectsToCsv(projects: PrismProject[]): string {
     'nextGateDate',
     'targetLaunchDate',
     'actualLaunchDate',
+    'lcaStatus',
   ];
   const stageOrder: readonly string[] = QualificationStageSchema.options;
 
@@ -132,6 +133,7 @@ export function exportProjectsToCsv(projects: PrismProject[]): string {
         project.nextGateDate,
         project.targetLaunchDate,
         project.actualLaunchDate,
+        project.lcaStatus,
       ]),
     );
   }

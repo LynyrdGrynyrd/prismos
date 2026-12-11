@@ -11,6 +11,7 @@ import type {
   ScaleUpStage,
   EndMarket,
   SustainabilityAttribute,
+  LcaStatus,
 } from '@/modules/projects/model/prism-project';
 
 export const EDIT_FIELD_CLASS =
@@ -34,6 +35,7 @@ export interface EditFormValues {
   targetLaunchDate: string;
   endMarkets: EndMarket[];
   sustainability: SustainabilityAttribute[];
+  lcaStatus?: LcaStatus | undefined;
   okrIds: string[];
 }
 
@@ -56,6 +58,7 @@ function editValues(project: PrismProject): EditFormValues {
     targetLaunchDate: project.targetLaunchDate ?? '',
     endMarkets: project.endMarkets ?? [],
     sustainability: project.sustainability ?? [],
+    lcaStatus: project.lcaStatus,
     okrIds: project.okrIds ?? [],
   };
 }

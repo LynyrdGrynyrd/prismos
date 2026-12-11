@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createClient, type Client } from '@libsql/client';
+import { createClient, type Client, type InValue } from '@libsql/client';
 import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql';
 import { migrate } from 'drizzle-orm/libsql/migrator';
 import * as dbSchema from '@/db/schema';
@@ -11,6 +11,8 @@ const MIGRATIONS = path.resolve(process.cwd(), 'drizzle');
 export interface OlderDatabase {
   client: Client;
   db: LibSQLDatabase<typeof dbSchema>;
+  /** Inserts today's encoded row as the older version would have: only the columns its table has. */
+  insertOlderRow: (table: string, row: Record<string, unknown>) => Promise<void>;
   /** Runs the migration under test and every one after it, as `npm run db:migrate` would. */
   migrateToCurrent: () => Promise<void>;
   close: () => void;
@@ -39,6 +41,14 @@ export async function openOlderDatabase(migration: string): Promise<OlderDatabas
   return {
     client,
     db,
+    insertOlderRow: async (table, row) => {
+      const existing = new Set((await client.execute(`PRAGMA table_info(${table})`)).rows.map((r) => String(r['name'])));
+      const columns = Object.keys(row).filter((column) => existing.has(column));
+      await client.execute({
+        sql: `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`,
+        args: columns.map((column) => row[column]) as InValue[],
+      });
+    },
     migrateToCurrent: () => migrate(db, { migrationsFolder: MIGRATIONS }),
     close: () => {
       client.close();

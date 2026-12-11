@@ -6,7 +6,7 @@ import { Button } from '@/shared/ui/button';
 import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs, rankCriteriaByImpact, type CriterionImpact } from '@/modules/prism/model';
 import { closingGate, currentEvaluation, getStageLabel, isActiveProject, isPrismComplete } from '@/modules/projects/model';
 import { calculateAllFinancials } from '@/modules/financials/model';
-import { END_MARKET_LABELS } from '@/modules/projects/model';
+import { END_MARKET_LABELS, LCA_STATUS_LABELS } from '@/modules/projects/model';
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
 import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
@@ -141,6 +141,8 @@ export function GateOnePager({ projectId }: { projectId: string }) {
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
         <dt className="font-medium">End markets</dt>
         <dd>{(project.endMarkets ?? []).map((m) => END_MARKET_LABELS[m]).join(' · ') || 'Not set'}</dd>
+        <dt className="font-medium">LCA status</dt>
+        <dd>{project.lcaStatus ? LCA_STATUS_LABELS[project.lcaStatus] : 'Not set'}</dd>
         <dt className="font-medium">OKRs</dt>
         <dd>{okrs.map((okr) => okr.objective).join(' · ') || 'None'}</dd>
       </dl>
