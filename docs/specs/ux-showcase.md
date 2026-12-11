@@ -449,6 +449,11 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Data: `prismos-ui-settings` loses `tourCompleted`; the schema still accepts it in older saves.
 - UI: none, beyond the Template link's name.
 - Checks: `git grep` shows no reader before each removal; settings-slice tests load a save that still holds `tourCompleted`; the strip's axe test passes.
+- Built (backlog wave B2), where it differs from the above:
+  - `completeTour` goes with `tourCompleted`: setting the value was its only job, so the tour no longer reads the store.
+  - A save without `tourCompleted` used to fail the schema and fall back to the defaults, losing its theme; it now loads.
+  - The Template link's name is "Template for CSV import": the visible label, then its purpose in screen-reader text.
+  - `applyReplaceAll` still resolves a boolean that only `onApplied` read; it is left for the next list.
 - Depends on: none.
 - Effort: S
 

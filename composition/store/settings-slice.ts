@@ -1,7 +1,7 @@
 /**
  * PrismOS Settings Slice — UI preferences persisted to localStorage.
  *
- * Handles theme (light/dark), onboarding tour state and the dashboard's first-visit strip.
+ * Handles theme (light/dark) and the dashboard's first-visit strip.
  * Persists to localStorage key `prismos-ui-settings` independently from
  * portfolio data — these are device-level preferences, not portfolio data.
  *
@@ -26,8 +26,8 @@ const LEGACY_WELCOME_KEY = 'prismos-welcome-dismissed';
 
 const UiSettingsSchema = z.object({
   theme: z.enum(['light', 'dark']),
-  tourCompleted: z.boolean(),
-  // Settings saved before the strip existed have no flag.
+  // Settings saved before the strip existed have no flag. Older saves also hold `tourCompleted`,
+  // which nothing read (U-39); parsing drops it.
   welcomeDismissed: z.boolean().default(false),
 });
 
@@ -35,7 +35,6 @@ type UiSettings = z.infer<typeof UiSettingsSchema>;
 
 const DEFAULT_UI_SETTINGS: UiSettings = {
   theme: 'light',
-  tourCompleted: false,
   welcomeDismissed: false,
 };
 
@@ -89,16 +88,12 @@ function saveUiSettings(settings: UiSettings): void {
 export interface SettingsSlice {
   /** Current UI theme. Applied via className on <html> or <body>. */
   theme: 'light' | 'dark';
-  /** Whether the user has completed the guided tour. */
-  tourCompleted: boolean;
   /** Whether the user has dismissed the dashboard's first-visit strip. */
   welcomeDismissed: boolean;
   /** Load UI settings from localStorage (or use defaults). Call on first mount. */
   loadUiSettings: () => void;
   /** Toggle between light and dark theme and persist. */
   toggleTheme: () => void;
-  /** Mark the guided tour as completed and persist. */
-  completeTour: () => void;
   /** Hide the first-visit strip for good and persist. */
   dismissWelcome: () => void;
 }
@@ -109,28 +104,18 @@ export interface SettingsSlice {
 
 export const createSettingsSlice: StateCreator<AppStore, [], [], SettingsSlice> = (set) => ({
   theme: DEFAULT_UI_SETTINGS.theme,
-  tourCompleted: DEFAULT_UI_SETTINGS.tourCompleted,
   welcomeDismissed: DEFAULT_UI_SETTINGS.welcomeDismissed,
 
   loadUiSettings: () => {
     const settings = loadUiSettings();
-    set({ theme: settings.theme, tourCompleted: settings.tourCompleted, welcomeDismissed: settings.welcomeDismissed });
+    set({ theme: settings.theme, welcomeDismissed: settings.welcomeDismissed });
   },
 
   toggleTheme: () => {
     set(
       produce((state: SettingsSlice) => {
         state.theme = state.theme === 'light' ? 'dark' : 'light';
-        saveUiSettings({ theme: state.theme, tourCompleted: state.tourCompleted, welcomeDismissed: state.welcomeDismissed });
-      }),
-    );
-  },
-
-  completeTour: () => {
-    set(
-      produce((state: SettingsSlice) => {
-        state.tourCompleted = true;
-        saveUiSettings({ theme: state.theme, tourCompleted: state.tourCompleted, welcomeDismissed: state.welcomeDismissed });
+        saveUiSettings({ theme: state.theme, welcomeDismissed: state.welcomeDismissed });
       }),
     );
   },
@@ -139,7 +124,7 @@ export const createSettingsSlice: StateCreator<AppStore, [], [], SettingsSlice> 
     set(
       produce((state: SettingsSlice) => {
         state.welcomeDismissed = true;
-        saveUiSettings({ theme: state.theme, tourCompleted: state.tourCompleted, welcomeDismissed: state.welcomeDismissed });
+        saveUiSettings({ theme: state.theme, welcomeDismissed: state.welcomeDismissed });
       }),
     );
   },
