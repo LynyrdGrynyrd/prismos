@@ -149,7 +149,8 @@ describe('GateReviewForm decision', () => {
 
   it('lists Conditional Go among the decisions', () => {
     render(<GateReviewForm projectId="p1" gateNumber={3} />);
-    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Go', 'Conditional Go', 'Kill', 'Hold', 'Recycle']);
+    const decisions = screen.getByRole('radiogroup', { name: 'Gate decision' });
+    expect(within(decisions).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Go', 'Conditional Go', 'Kill', 'Hold', 'Recycle']);
   });
 
   describe('Conditional Go', () => {
@@ -321,5 +322,81 @@ describe('GateReviewForm decision', () => {
 
     expect(useStore.getState().gateReviews).toHaveLength(1);
     expect(toast.success).toHaveBeenCalledWith('Gate 3: Hold. Project on hold.');
+  });
+});
+
+describe('GateReviewForm supply and vulnerability check (G-12)', () => {
+  beforeEach(() => {
+    useStore.setState({ recordGateDecision, gateReviews: [], prismProjects: [{ ...makeProject({ gate: 2 }), id: 'p1' }] });
+  });
+
+  afterEach(() => resetPrismProjectWriteQueueForTests());
+
+  const group = (name: string) => screen.getByRole('radiogroup', { name });
+
+  it('asks the seven questions at Gate 3, each Yes, No or Not applicable', async () => {
+    const { container } = render(<GateReviewForm projectId="p1" gateNumber={3} />);
+    const fieldset = screen.getByRole('group', { name: 'Supply and Vulnerability' });
+    expect(within(fieldset).getAllByRole('radiogroup')).toHaveLength(7);
+    expect(within(group('Regional sourcing')).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Yes', 'No', 'Not applicable']);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('asks none at Gate 1', () => {
+    render(<GateReviewForm projectId="p1" gateNumber={1} />);
+    expect(screen.queryByRole('group', { name: 'Supply and Vulnerability' })).not.toBeInTheDocument();
+  });
+
+  it('records the answers given, with their notes, and never blocks the decision', async () => {
+    render(<GateReviewForm projectId="p1" gateNumber={3} />);
+    expect(screen.queryByLabelText('Regional sourcing note')).not.toBeInTheDocument();
+
+    await userEvent.click(within(group('Material availability')).getByRole('radio', { name: 'Yes' }));
+    await userEvent.click(within(group('Regional sourcing')).getByRole('radio', { name: 'No' }));
+    expect(within(group('Regional sourcing')).getByRole('radio', { name: 'No' })).toHaveAttribute('aria-checked', 'true');
+    await userEvent.type(screen.getByLabelText('Regional sourcing note'), '  Single supplier in Asia ');
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Hold' }));
+    await userEvent.type(screen.getByLabelText(/Rationale/), 'Hold until the second source is qualified.');
+    await userEvent.click(screen.getByRole('button', { name: 'Record Review' }));
+
+    const [review] = useStore.getState().gateReviews;
+    expect(review?.supplyCheck).toEqual([
+      { item: 'material-availability', answer: 'yes' },
+      { item: 'regional-sourcing', answer: 'no', note: 'Single supplier in Asia' },
+    ]);
+  });
+
+  it('clears an answer when it is clicked again', async () => {
+    render(<GateReviewForm projectId="p1" gateNumber={3} />);
+    const yes = within(group('Backup technical path')).getByRole('radio', { name: 'Yes' });
+    await userEvent.click(yes);
+    expect(yes).toHaveAttribute('aria-checked', 'true');
+    await userEvent.click(yes);
+    expect(yes).toHaveAttribute('aria-checked', 'false');
+    expect(screen.queryByLabelText('Backup technical path note')).not.toBeInTheDocument();
+  });
+
+  it('gives each question one tab stop, and the arrows move its answer', async () => {
+    render(<GateReviewForm projectId="p1" gateNumber={3} />);
+    const radios = within(group('Regional sourcing')).getAllByRole('radio');
+    expect(radios.map((r) => r.tabIndex)).toEqual([0, -1, -1]);
+
+    radios[0]!.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(radios[1]).toHaveFocus();
+    expect(radios[1]).toHaveAttribute('aria-checked', 'true');
+    expect(radios.map((r) => r.tabIndex)).toEqual([-1, 0, -1]);
+    await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+    expect(radios[2]).toHaveFocus();
+    expect(radios[2]).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('stores no supply check when nothing is answered', async () => {
+    render(<GateReviewForm projectId="p1" gateNumber={3} />);
+    await userEvent.click(screen.getByRole('radio', { name: 'Hold' }));
+    await userEvent.type(screen.getByLabelText(/Rationale/), 'Hold until the second source is qualified.');
+    await userEvent.click(screen.getByRole('button', { name: 'Record Review' }));
+    expect(useStore.getState().gateReviews[0]).not.toHaveProperty('supplyCheck');
   });
 });

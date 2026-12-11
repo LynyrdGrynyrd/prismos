@@ -69,6 +69,26 @@ test.describe('Gate decisions', () => {
     await expect(decision.getByRole('listitem').filter({ hasText: 'Recorded' })).toHaveCount(1);
   });
 
+  test('supply and vulnerability answers at Gate 4 reach the one-pager (G-12)', async ({ page }) => {
+    await page.goto('/pipeline/proj-chem-recycled-pe');
+    await page.getByRole('button', { name: 'New Review' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Gate 4 Review' });
+    const supply = dialog.getByRole('group', { name: 'Supply and Vulnerability' });
+    await supply.getByRole('radiogroup', { name: 'Material availability' }).getByRole('radio', { name: 'Yes' }).click();
+    await supply.getByRole('radiogroup', { name: 'Regional sourcing' }).getByRole('radio', { name: 'No', exact: true }).click();
+    await supply.getByLabel('Regional sourcing note').fill('Pyrolysis oil from one EU plant');
+    await dialog.getByRole('radio', { name: 'Hold' }).click();
+    await dialog.getByLabel(/Rationale/).fill('Hold until a second oil source is qualified.');
+    await dialog.getByRole('button', { name: 'Record Review' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await page.goto('/pipeline/proj-chem-recycled-pe/one-pager');
+    await page.reload();
+    const section = page.getByRole('heading', { name: 'Supply and Vulnerability' }).locator('..');
+    await expect(section.getByRole('row', { name: /Material availability\s*Yes/ })).toBeVisible();
+    await expect(section.getByRole('row', { name: /Regional sourcing\s*No\s*Pyrolysis oil from one EU plant/ })).toBeVisible();
+  });
+
   test("chemically recycled PE's Gate 3 condition stays overdue until the converter reaches plant trial", async ({ page }) => {
     await page.goto('/pipeline');
     const row = page.getByRole('row').filter({ hasText: CHEM_PE });

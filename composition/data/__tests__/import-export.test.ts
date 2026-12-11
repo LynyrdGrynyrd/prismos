@@ -81,6 +81,10 @@ const gateReview: GateReviewRecord = {
   shouldMeet: [],
   decision: 'go',
   rationale: 'Ready to proceed',
+  supplyCheck: [
+    { item: 'material-availability', answer: 'yes' },
+    { item: 'regional-sourcing', answer: 'no', note: 'Single supplier in Asia' },
+  ],
   createdAt: '2026-04-10T00:00:00.000Z',
   updatedAt: '2026-04-10T00:00:00.000Z',
 };

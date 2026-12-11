@@ -15,6 +15,8 @@ import { byRecorded, GateReviewDecisionSchema } from '@/modules/gates/model/gate
 import { conditionStatus, projectConditions } from '@/modules/gates/model/gate-conditions';
 import { reviewGate } from '@/modules/gates/model/decision-outcome';
 import { ConditionStatusLabel, ConditionText, useGateReviews } from './GateConditions';
+import { SupplyAnswerLabel } from './SupplyCheck';
+import { SUPPLY_CHECK_ITEMS, supplyCheckItems } from '@/modules/gates/model/supply-check';
 
 const SIGNED = new Intl.NumberFormat('en-US', {
   signDisplay: 'exceptZero',
@@ -70,6 +72,11 @@ export function GateOnePager({ projectId }: { projectId: string }) {
         .map(({ condition }) => ({ condition, status: conditionStatus(condition, project, today) }))
         .filter(({ status }) => status !== 'met')
     : [];
+  // The latest supply and vulnerability answers, from whichever review recorded them (G-12).
+  const supplyReview = reviews
+    .filter((r) => r.projectId === project.id && (r.supplyCheck?.length ?? 0) > 0)
+    .toSorted(byRecorded)
+    .at(-1);
   // Go records a new next gate date; any other decision leaves the old one, which may have passed.
   const nextReview = active && project.nextGateDate !== undefined && project.nextGateDate >= today ? project.nextGateDate : null;
   const prism = currentEvaluation(project)?.calculations;
@@ -216,6 +223,41 @@ export function GateOnePager({ projectId }: { projectId: string }) {
           <p>No criteria set for Gate {gate}.</p>
         )}
       </section>
+
+      {(supplyReview || supplyCheckItems(gate).length > 0) && (
+      <section aria-labelledby="one-pager-supply" aria-busy={!hydrated}>
+        <h2 id="one-pager-supply" className={SECTION_TITLE}>
+          Supply and Vulnerability
+        </h2>
+        {!hydrated ? null : supplyReview ? (
+          <>
+            <p className="mb-1 text-xs text-muted-foreground">
+              Gate {supplyReview.gateNumber} review · {formatDate(supplyReview.reviewDate)}
+            </p>
+            <table className="w-full text-left">
+              <thead className="sr-only">
+                <tr>
+                  <th scope="col">Question</th>
+                  <th scope="col">Answer</th>
+                  <th scope="col">Note</th>
+                </tr>
+              </thead>
+              <tbody>
+                {supplyReview.supplyCheck!.map(({ item, answer, note }) => (
+                  <tr key={item} className="border-t">
+                    <td className="py-1 pr-3">{SUPPLY_CHECK_ITEMS.find((i) => i.id === item)!.label}</td>
+                    <td className="py-1 pr-3"><SupplyAnswerLabel answer={answer} /></td>
+                    <td className="py-1 text-muted-foreground">{note ?? NO_VALUE}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        ) : (
+          <p>No supply check recorded.</p>
+        )}
+      </section>
+      )}
 
       <section aria-labelledby="one-pager-decision" aria-busy={!hydrated}>
         <h2 id="one-pager-decision" className={SECTION_TITLE}>

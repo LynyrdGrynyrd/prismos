@@ -162,6 +162,8 @@ export const gateReviews = sqliteTable('gateReviews', {
   deliverables: text('deliverables'),
   /** JSON: GateCondition[], a Conditional Go's conditions (G-10) */
   conditions: text('conditions'),
+  /** JSON: SupplyCheckEntry[], the supply and vulnerability answers (G-12) */
+  supplyCheck: text('supplyCheck'),
   minutesSummary: text('minutesSummary'),
   /** JSON: MustMeetCriterion[] */
   mustMeet: text('mustMeet'),
