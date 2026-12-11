@@ -13,7 +13,7 @@ import {
 } from '@/shared/ui/dialog';
 import { useStore } from '@/composition/store';
 import { reviewGate } from '@/modules/gates/model/decision-outcome';
-import { getCanvasCompletionStatus } from '@/modules/prism/ui/canvas-validation';
+import { getCanvasCompletionStatus, hasBriefRequirements } from '@/modules/prism/ui/canvas-validation';
 import { GateReviewHistory } from './GateReviewHistory';
 import { GateReviewForm } from './GateReviewForm';
 import { ReviewRequested } from './GateMonitor';
@@ -34,10 +34,9 @@ export function GateReviewsSection({
   const reviewsLoaded = useStore((s) => s.isGateReviewsHydrated);
   const gate = project ? reviewGate(project) : null;
   const canvasStatus = project ? getCanvasCompletionStatus(project, gate ?? gateNumber) : null;
-  const showCanvasIncompleteBadge =
-    canvasStatus?.scope === 'commercial-full' && !canvasStatus.complete;
-  const showCanvasCompleteBadge =
-    canvasStatus?.scope === 'commercial-full' && canvasStatus.complete;
+  const briefApplies = canvasStatus !== null && hasBriefRequirements(canvasStatus);
+  const showCanvasIncompleteBadge = briefApplies && !canvasStatus.complete;
+  const showCanvasCompleteBadge = briefApplies && canvasStatus.complete;
 
   return (
     <div className="space-y-3">

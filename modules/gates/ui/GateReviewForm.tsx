@@ -19,7 +19,7 @@ import type { GateCondition, GateReviewDecision, GateDeliverable, GateReviewAtte
 import { gatesFor, getStageLabel, QualificationStageSchema, qualificationStepStatus } from '@/modules/projects/model';
 import type { StageGateStage } from '@/modules/projects/model';
 import { labelize, todayIso } from '@/shared/lib/format-utils';
-import { FIELD_LABELS, getCanvasCompletionStatus } from '@/modules/prism/ui/canvas-validation';
+import { FIELD_LABELS, getCanvasCompletionStatus, hasBriefRequirements } from '@/modules/prism/ui/canvas-validation';
 import { GATE_REVIEW_DECISION_META, GATE_REVIEW_DECISION_ORDER } from './gate-review-meta';
 import { ConditionStatusLabel, ConditionText } from './GateConditions';
 
@@ -64,8 +64,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
     () => (project ? getCanvasCompletionStatus(project, gate) : null),
     [project, gate],
   );
-  const showCanvasWarning =
-    canvasStatus?.scope === 'commercial-full' && !canvasStatus.complete;
+  const showCanvasWarning = canvasStatus !== null && hasBriefRequirements(canvasStatus) && !canvasStatus.complete;
   const [deliverables, setDeliverables] = useState<GateDeliverable[]>(
     buildInitialDeliverables(gate),
   );

@@ -1,6 +1,6 @@
 # PrismOS roadmap
 
-Updated 2026-12-10. Tier 0 and wave 1 are built and merged; the rest is not built yet. Each item's evidence, change and checks are in its spec under `docs/specs/`; this page sets the order. The specs cite files at their paths before the module move (X-01); `docs/architecture/adr-0001-module-map.tsv` maps each to its new path. It replaces the phase plan for v0.1 to v2.0, kept as history in [docs/plans/roadmap-phases-v0.1-v2.0.md](plans/roadmap-phases-v0.1-v2.0.md).
+Updated 2026-12-11. Tier 0 and waves 1 to 5 are built and merged; the deploy waits for the owner's sign-off, and the backlog has started. Each item's evidence, change and checks are in its spec under `docs/specs/`; this page sets the order. The specs cite files at their paths before the module move (X-01); `docs/architecture/adr-0001-module-map.tsv` maps each to its new path. It replaces the phase plan for v0.1 to v2.0, kept as history in [docs/plans/roadmap-phases-v0.1-v2.0.md](plans/roadmap-phases-v0.1-v2.0.md).
 
 | Spec | Ids | Items |
 |-|-|-|
@@ -8,7 +8,7 @@ Updated 2026-12-10. Tier 0 and wave 1 are built and merged; the rest is not buil
 | [Gates](specs/gates.md): one decision model, decisions that act, Conditional Go, gate monitor | G- | 16 |
 | [PRISM and AI](specs/prism-ai.md): the 7-of-7 rule, AI jury, audit trail, prompt pack | P- | 14 |
 | [Strategy](specs/strategy.md): objectives and key results, bucket shares, Value-Based Scorecard, AI-adoption track | S- | 12 |
-| [UX and showcase](specs/ux-showcase.md): keyboard, states, print, charts, case study, deploy checklist | U- | 35 |
+| [UX and showcase](specs/ux-showcase.md): keyboard, states, print, charts, case study, deploy checklist | U- | 39 |
 
 Architecture: [ADR 0001](architecture/adr-0001-modular-monolith.md) and its [module map](architecture/adr-0001-module-map.tsv). Findings behind the specs: [the 2026-12-09 review](architecture/review-2026-12-09/README.md).
 
@@ -18,7 +18,7 @@ Architecture: [ADR 0001](architecture/adr-0001-modular-monolith.md) and its [mod
 |-|-|-|
 | 0 | The module move and what must follow it before feature work. No visible change. | 6 |
 | 1 | The public showcase in localStorage mode: numbers that must be right, data safety, gate decisions that act, the three showpieces (Conditional Go, AI jury, gate monitor), keyboard and layout, and the 7E package. | 47 |
-| 2 and 3 | The backlog, unordered: objectives and key results, scorecards, the AI-adoption track, AI audit trail and prompt pack, gate checklists, chart and UX polish, and DB mode made deployable. | 39 |
+| 2 and 3 | The backlog, unordered: objectives and key results, scorecards, the AI-adoption track, AI audit trail and prompt pack, gate checklists, chart and UX polish, and DB mode made deployable. | 43 |
 
 The owner cut the roadmap on 2026-12-10: G-07 moved into wave 2; G-16, U-21, U-31 and U-32 moved to the backlog; tiers 2 and 3 became one unordered backlog. Each wave merges through its own pull request, after a code review, before the next starts; a long wave may ship as more than one. Sizes are relative (S, M, L), as each spec gives them. Every item's checks fail before its change and pass after it. A field added in tier 1 or 2 gets its DB column when it lands (X-03); columns for fields that exist today come with X-04.
 
@@ -62,7 +62,9 @@ Merged into `main` with pull request #1, with five fixes from its code review.
 | [U-28](specs/ux-showcase.md) | Status colors agree; badges readable in dark | S |
 | [U-30](specs/ux-showcase.md) | One format for empty values and numbers | S |
 
-### Wave 2: gate decisions act
+### Wave 2: gate decisions act (done)
+
+Merged into `main` with pull request #4.
 
 | Id | Item | Size |
 |-|-|-|
@@ -74,7 +76,9 @@ Merged into `main` with pull request #1, with five fixes from its code review.
 | [G-05](specs/gates.md) | Mark Complete at launch only, and a restore window that holds (SM-04, SM-09) | S |
 | [G-06](specs/gates.md) | Post-launch review writes the launch date and can close the project (SM-05, SM-10, SM-16) | M |
 
-### Wave 3: showpieces
+### Wave 3: showpieces (done)
+
+Merged into `main` with pull requests #5, #6 and #7.
 
 | Id | Item | Size |
 |-|-|-|
@@ -83,7 +87,9 @@ Merged into `main` with pull request #1, with five fixes from its code review.
 | [P-07](specs/prism-ai.md) | 65-point gate line and one cut-off in the prompt | S |
 | [G-11](specs/gates.md) | Gate monitor | L |
 
-### Wave 4: keyboard, layout and charts
+### Wave 4: keyboard, layout and charts (done)
+
+Merged into `main` with pull requests #8, #9 and #10.
 
 | Id | Item | Size |
 |-|-|-|
@@ -99,7 +105,9 @@ Merged into `main` with pull request #1, with five fixes from its code review.
 | [U-12](specs/ux-showcase.md) | Empty portfolio states say so | M |
 | [U-26](specs/ux-showcase.md) | Portfolio Map: one name, status you can read, labels that don't collide, clicks that land | M |
 
-### Wave 5: package and deploy (7E)
+### Wave 5: package and deploy (7E) (done)
+
+Merged into `main` with pull requests #11 and #12.
 
 | Id | Item | Size |
 |-|-|-|
@@ -117,7 +125,7 @@ Deploy follows wave 5, with the owner's sign-off.
 
 ## Backlog: tiers 2 and 3
 
-Picked from after the public demo ships, in no set order. An item still waits for what it depends on (its spec says what); S-05 part b lands with S-04. X-04 to X-07 make DB mode deployable (tier 3).
+Picked a few items at a time, in no set order. An item still waits for what it depends on (its spec says what); S-05 part b lands with S-04. X-04 to X-07 make DB mode deployable (tier 3).
 
 ### Strategy
 
@@ -173,6 +181,8 @@ Picked from after the public demo ships, in no set order. An item still waits fo
 | [U-32](specs/ux-showcase.md) | Monte Carlo: instant tab, one render per run | M |
 | [U-36](specs/ux-showcase.md) | The project brief says when it is complete, in every variant | S |
 | [U-37](specs/ux-showcase.md) | PRISM criterion rows fit at 320 px | S |
+| [U-38](specs/ux-showcase.md) | Ps shows the same precision on every screen | S |
+| [U-39](specs/ux-showcase.md) | Clear out what the first-visit strip left behind | S |
 
 ### Platform and DB mode
 
@@ -187,16 +197,16 @@ Picked from after the public demo ships, in no set order. An item still waits fo
 
 ## Wrong numbers the app showed
 
-Found while writing the specs and reproduced on the demo data. Tier 1 fixes each one; wave 1 fixed three.
+Found while writing the specs and reproduced on the demo data. Tier 1 fixed each one.
 
 | What a user sees | Cause | Fixed by |
 |-|-|-|
-| An AI rater changes the project's own PRISM score and Ps: one human at 8 plus one AI at 4 turns 80.0 and 75.1% into 60.0 and 48.9%. | `calculateAllPrism` averages every rater. | P-03 |
+| An AI rater changes the project's own PRISM score and Ps: one human at 8 plus one AI at 4 turns 80.0 and 75.1% into 60.0 and 48.9%. | `calculateAllPrism` averages every rater. | P-03 (done) |
 | One scored sub-factor stores a PRISM total of 10.08 and Ps of 11%. | Missing sub-factors count as 0. | P-02 (done) |
 | A project imported from CSV loses its expected revenue: the template's Gate 3 project shows ECV −$2.6M. | Import stores no cash flows, and PV is re-derived from them as 0. | X-09 (done) |
 | The Radical bucket shows a −4% share, and the bucket title reads "Adjacent Is 26 Points Over Target". | Shares are computed from ECV, which can be negative. | S-02 (done) |
-| A gate review recorded in the app never reaches gate health or the ECV series, and the flagship shows "No gate reviews recorded yet". | Two gate-decision models. | G-01 |
-| Recording a Kill leaves the project active at its stage. | A decision is stored but changes nothing. | G-03 |
+| A gate review recorded in the app never reaches gate health or the ECV series, and the flagship shows "No gate reviews recorded yet". | Two gate-decision models. | G-01 (done) |
+| Recording a Kill leaves the project active at its stage. | A decision is stored but changes nothing. | G-03 (done) |
 
 ## Owner decisions on the specs' questions
 

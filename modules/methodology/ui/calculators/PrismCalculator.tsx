@@ -10,8 +10,7 @@ import {
 import { Button } from '@/shared/ui/button';
 import { PRISM_CRITERIA } from '@/modules/prism/model';
 import { calculatePs } from '@/modules/prism/model';
-import { DEFAULT_PS_MODEL, PS_DISCLAIMER } from '@/modules/prism/model';
-import { formatPercent } from '@/shared/lib/format-utils';
+import { DEFAULT_PS_MODEL, PS_DISCLAIMER, formatPs } from '@/modules/prism/model';
 
 const DEFAULT_SCORE = 5;
 
@@ -56,8 +55,9 @@ export function PrismCalculator() {
     return { criterionScores, total: clamped, ps: calculatePs(clamped, DEFAULT_PS_MODEL) };
   }, [scores]);
 
+  // PsDisplay's bands, on the whole percent shown.
   const psColor =
-    ps > 60 ? 'text-green-700' : ps >= 40 ? 'text-amber-600' : 'text-red-600';
+    Math.round(ps) >= 60 ? 'text-green-700' : Math.round(ps) >= 40 ? 'text-amber-600' : 'text-red-600';
 
   function setScore(sfId: string, value: number) {
     setScores((prev) => ({ ...prev, [sfId]: value }));
@@ -73,7 +73,7 @@ export function PrismCalculator() {
     }
     lines.push('');
     lines.push(`Total PRISM Score: ${total.toFixed(1)} / 100`);
-    lines.push(`Ps: ${formatPercent(ps)}`);
+    lines.push(`Ps: ${formatPs(ps)}`);
     await navigator.clipboard.writeText(lines.join('\n'));
   }
 
@@ -85,7 +85,7 @@ export function PrismCalculator() {
           Total PRISM Score: {total.toFixed(1)} / 100
         </p>
         <p className={`text-xl font-semibold ${psColor}`}>
-          Ps: {formatPercent(ps)}
+          Ps: {formatPs(ps)}
         </p>
         <p className="text-xs text-slate-500">
           {PS_DISCLAIMER}

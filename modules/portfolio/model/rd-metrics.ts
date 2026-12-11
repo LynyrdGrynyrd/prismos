@@ -4,6 +4,7 @@
  */
 
 import type { PrismProject } from '@/modules/projects/model';
+import type { GateReviewRecord } from '@/modules/gates/model';
 import type { RdMetrics } from './rd-metrics-schema';
 import { isActiveProject } from '@/modules/projects/model';
 
@@ -35,30 +36,39 @@ export function calculateHitRate(projects: PrismProject[]): number | null {
 }
 
 /**
- * On-time gate rate: fraction of gate arrivals that occurred on or before the projected date.
- * For each project with projectedGateDates defined, checks whether the project reached
- * gateNumber (or beyond) by the projected date for that gate, using stageChangedAt as the
- * arrival timestamp.
- * Returns null when no gate date data is available.
+ * On-time gate rate: the share of gate arrivals on or before their projected date.
+ * Arrival at Gate G is the review date of the project's latest Go or Conditional Go at G
+ * (PrismOS convention, G-08). A gate the project has not reached counts late once its
+ * projected date is before `today`, unless the project is killed or completed; any other
+ * gate is skipped. Dates are YYYY-MM-DD. Returns null when no gate counts.
  *
  * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA. §Schedule Discipline.
  */
-export function calculateOnTimeGateRate(projects: PrismProject[]): number | null {
+export function calculateOnTimeGateRate(
+  projects: PrismProject[],
+  reviews: readonly GateReviewRecord[],
+  today: string,
+): number | null {
   let onTime = 0;
   let total = 0;
 
   for (const project of projects) {
-    if (!project.projectedGateDates || !project.stageChangedAt) continue;
+    if (!project.projectedGateDates) continue;
 
     for (const [gateKey, projectedDate] of Object.entries(project.projectedGateDates)) {
       const gate = parseInt(gateKey, 10);
       if (isNaN(gate) || !projectedDate) continue;
-      if (project.gateNumber < gate) continue;
 
-      total++;
-      const arrived = new Date(project.stageChangedAt).getTime();
-      const projected = new Date(projectedDate).getTime();
-      if (arrived <= projected) onTime++;
+      const arrival = reviews
+        .filter((r) => r.projectId === project.id && r.gateNumber === gate && (r.decision === 'go' || r.decision === 'conditional-go'))
+        .reduce<string | null>((latest, r) => (latest === null || r.reviewDate > latest ? r.reviewDate : latest), null);
+
+      if (arrival !== null) {
+        total++;
+        if (arrival <= projectedDate) onTime++;
+      } else if (project.gateNumber < gate && isActiveProject(project) && projectedDate < today) {
+        total++;
+      }
     }
   }
 
@@ -113,12 +123,14 @@ export function calculateMedianCycleTime(projects: PrismProject[]): number | nul
 export function calculateRdMetrics(
   projects: PrismProject[],
   portfolioRevenue: number,
-  totalRdSpend: number
+  totalRdSpend: number,
+  reviews: readonly GateReviewRecord[],
+  today: string,
 ): RdMetrics {
   return {
     killRate: calculateKillRate(projects),
     hitRate: calculateHitRate(projects),
-    onTimeGateRate: calculateOnTimeGateRate(projects),
+    onTimeGateRate: calculateOnTimeGateRate(projects, reviews, today),
     cycleTime: calculateMedianCycleTime(projects),
     rdIntensity: calculateRdIntensity(totalRdSpend, portfolioRevenue),
     activeCount: projects.filter(isActiveProject).length,

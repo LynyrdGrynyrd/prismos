@@ -4,7 +4,7 @@ import { CheckCircle, AlertTriangle, XCircle } from 'lucide-react';
 import { Card, CardContent } from '@/shared/ui/card';
 import { cn } from '@/shared/lib/utils';
 import type { PrismCalculations } from '@/modules/projects/model';
-import { PS_DISCLAIMER, PS_PRISM_LABEL } from '@/modules/prism/model';
+import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { NO_VALUE } from '@/shared/lib/format-utils';
 
 // ---------------------------------------------------------------------------
@@ -22,6 +22,7 @@ export interface PsDisplayProps {
 /**
  * Ps bands: 60% and up High, 40% and up Moderate, else Low. PrismOS convention on the Ps
  * scale, not Cooper's; his gate cut-off is on the PRISM score (`PRISM_GATE_CUTOFF`, 65).
+ * Banded as shown, a whole percent: 59.6 reads 60% and is High.
  */
 function getPsTone(ps: number): {
   color: string;
@@ -70,7 +71,7 @@ function getPsTone(ps: number): {
  */
 export function PsDisplay({ calculations }: PsDisplayProps) {
   const { ps, psModel } = calculations;
-  const tone = ps === null ? null : { ...getPsTone(ps), value: `${ps.toFixed(1)}%` };
+  const tone = ps === null ? null : { ...getPsTone(Math.round(ps)), value: formatPs(ps) };
 
   let modelLabel: string;
   if (psModel === 'lookup') {

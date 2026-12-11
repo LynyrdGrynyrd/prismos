@@ -62,6 +62,11 @@ export type MonteCarloResult = z.infer<typeof MonteCarloResultSchema>;
 /** Stored on the project — config + summary results (not raw samples). */
 export const StoredMonteCarloSchema = z.object({
   config: MonteCarloConfigSchema,
+  /**
+   * The gate whose ECV formula the run used. A summary from another gate is stale (G-09);
+   * one saved before this field existed counts as run at the project's gate.
+   */
+  gateNumber: z.number().int().min(1).max(5).exactOptional(),
   p10: z.number(),
   p50: z.number(),
   p90: z.number(),

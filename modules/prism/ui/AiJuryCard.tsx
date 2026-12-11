@@ -18,9 +18,9 @@ import { ChartFrame } from '@/shared/components/ChartFrame';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
-import { formatPercent, NO_VALUE } from '@/shared/lib/format-utils';
+import { NO_VALUE } from '@/shared/lib/format-utils';
 import { useStore } from '@/composition/store';
-import { PS_DISCLAIMER, PS_PRISM_LABEL } from '@/modules/prism/model';
+import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { calculateAiJury, CORE_STUDY_MODELS, JURY_AGREEMENT_BAND, JURY_GAP_FLAG, type AiJury } from '@/modules/prism/model/ai-jury';
 import { calculatePs, calculateTotalPrismScore } from '@/modules/prism/model/prism-calculator';
 import { PRISM_GATE_CUTOFF } from '@/modules/prism/model/prism-criteria';
@@ -179,7 +179,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
             <TableRow key={v.raterId}>
               <TableCell className="font-medium">{v.model}</TableCell>
               <TableCell className="text-right tabular-nums">{v.total.toFixed(1)}</TableCell>
-              <TableCell className="text-right tabular-nums">{formatPercent(v.ps)}</TableCell>
+              <TableCell className="text-right tabular-nums">{formatPs(v.ps)}</TableCell>
               <TableCell>
                 {jury.median === null ? NO_VALUE : v.inBand ? 'Yes' : (
                   <span className="flex items-center gap-1">
@@ -197,7 +197,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
               <TableRow key={id} className="text-muted-foreground">
                 <TableCell>{rater.name}</TableCell>
                 <TableCell className="text-right tabular-nums">{total.toFixed(1)}</TableCell>
-                <TableCell className="text-right tabular-nums">{formatPercent(calculatePs(total, psModel))}</TableCell>
+                <TableCell className="text-right tabular-nums">{formatPs(calculatePs(total, psModel))}</TableCell>
                 <TableCell>Superseded</TableCell>
               </TableRow>
             );
@@ -241,7 +241,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
               )}
             </TableCell>
             <TableCell className="text-right tabular-nums">
-              {jury.consensusPs === null ? NO_VALUE : formatPercent(jury.consensusPs)}
+              {jury.consensusPs === null ? NO_VALUE : formatPs(jury.consensusPs)}
             </TableCell>
             <TableCell>{NO_VALUE}</TableCell>
           </TableRow>
@@ -256,7 +256,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
             <TableCell className="text-right tabular-nums">
               {teamTotal === null ? `${scoredCriteria} of 7 scored` : teamTotal.toFixed(1)}
             </TableCell>
-            <TableCell className="text-right tabular-nums">{teamPs === null ? NO_VALUE : formatPercent(teamPs)}</TableCell>
+            <TableCell className="text-right tabular-nums">{teamPs === null ? NO_VALUE : formatPs(teamPs)}</TableCell>
             <TableCell>{NO_VALUE}</TableCell>
           </TableRow>
           <TableRow>

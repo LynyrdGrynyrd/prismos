@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { PRISM_CRITERIA } from '../modules/prism/model/prism-criteria';
 
 // U-10: no page scrolls sideways at the widths people use (WCAG 1.4.10 reflow).
 // Wide content (a formula, a tab list, a table) scrolls in its own region instead.
@@ -45,6 +46,30 @@ test('the Gate Reviews header wraps instead of overflowing at 320px', async ({ p
   await expect(page.getByRole('button', { name: 'New Review' })).toBeVisible();
   const row = page.getByRole('heading', { name: 'Gate Reviews', level: 2 }).locator('xpath=../..');
   expect(await row.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+});
+
+test('each PRISM criterion row keeps its score inside the card at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto(`${FLAGSHIP}/prism`);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  for (const criterion of PRISM_CRITERIA) {
+    const row = page.locator('button[aria-expanded]').filter({ hasText: criterion.name });
+    await expect(row).toBeVisible();
+    const fit = await row.evaluate((el) => {
+      const card = el.parentElement!.getBoundingClientRect().right;
+      const ends = [...el.querySelectorAll('*')].map((child) => child.getBoundingClientRect().right);
+      const name = el.firstElementChild!;
+      return {
+        scroll: el.scrollWidth - el.clientWidth,
+        nameSpill: name.scrollWidth - name.clientWidth,
+        past: Math.max(...ends) - card,
+      };
+    });
+    expect(fit.scroll, criterion.name).toBe(0);
+    expect(fit.nameSpill, criterion.name).toBe(0);
+    expect(fit.past, criterion.name).toBeLessThanOrEqual(0);
+  }
 });
 
 test('the landing header keeps Launch App at 375px, with GitHub as a named icon', async ({ page }) => {

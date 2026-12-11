@@ -30,7 +30,7 @@ describe('Empty portfolio: all functions return zeroed/null results', () => {
   });
 
   it('calculateOnTimeGateRate → null', () => {
-    expect(calculateOnTimeGateRate([])).toBeNull();
+    expect(calculateOnTimeGateRate([], [], '2026-12-09')).toBeNull();
   });
 
   it('calculateMedianCycleTime → null', () => {
@@ -42,7 +42,7 @@ describe('Empty portfolio: all functions return zeroed/null results', () => {
   });
 
   it('calculateRdMetrics → all null/zero fields', () => {
-    const m = calculateRdMetrics([], 0, 0);
+    const m = calculateRdMetrics([], 0, 0, [], '2026-12-09');
     expect(m.killRate).toBe(0);
     expect(m.hitRate).toBeNull();
     expect(m.onTimeGateRate).toBeNull();
@@ -166,7 +166,7 @@ describe('Fixture data integrity: all functions accept PHASE2_FIXTURE_PROJECTS w
   });
 
   it('calculateOnTimeGateRate', () => {
-    expect(() => calculateOnTimeGateRate(PHASE2_FIXTURE_PROJECTS)).not.toThrow();
+    expect(() => calculateOnTimeGateRate(PHASE2_FIXTURE_PROJECTS, [], '2026-12-09')).not.toThrow();
   });
 
   it('calculateMedianCycleTime', () => {
@@ -174,7 +174,7 @@ describe('Fixture data integrity: all functions accept PHASE2_FIXTURE_PROJECTS w
   });
 
   it('calculateRdMetrics', () => {
-    expect(() => calculateRdMetrics(PHASE2_FIXTURE_PROJECTS, 50_000_000, 3_000_000)).not.toThrow();
+    expect(() => calculateRdMetrics(PHASE2_FIXTURE_PROJECTS, 50_000_000, 3_000_000, [], '2026-12-09')).not.toThrow();
   });
 
   it('calculateFuzzyPayoff with fixture financial values', () => {

@@ -39,6 +39,12 @@ describe('GateReviewsSection', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/Brief incomplete/);
   });
 
+  it('shows the brief badge on a lite project too (U-36)', () => {
+    // Lite, in its first stage after Gate 1: the gate under review is Gate 3.
+    show(makeCanvasProject({ gate: 1, canvasCompleteness: 'empty', processVariant: 'lite' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Brief incomplete (2/5)');
+  });
+
   it('shows a requested gate review with its date (G-11)', async () => {
     const { container } = show(makeProject({ gateReviewRequestedAt: '2026-12-08' }));
     expect(screen.getByText('Review requested Dec 8, 2026')).toBeInTheDocument();

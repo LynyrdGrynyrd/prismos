@@ -100,6 +100,9 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Data: none.
 - UI: unchanged KPI card.
 - Checks: unit: HFFR fixture gives 1 of 2 (fails today: 0 of 2); chem-recycled PE counts Gate 4 (projected 2026-11-30) late with a fixed clock of 2026-12-09.
+- Built (backlog wave B1), where it differs from the above:
+  - A gate passed more than once (after a Recycle) takes its latest Go or Conditional Go.
+  - The card is on /portfolio (`modules/portfolio/ui/Phase2KpiCards.tsx`); it loads the gate reviews and stays out until they have loaded.
 - Depends on: G-01.
 - Effort: S
 
@@ -111,6 +114,11 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Data: field inside the stored financials record; legacy summaries are stamped with the project's gate on load so demo values stay.
 - UI: the Monte Carlo panel shows the run button again after a gate move.
 - Checks: unit: a Go that changes the gate removes the summary; `ecvAt` with a mismatched gate returns point ECV (both fail today).
+- Built (backlog wave B1), where it differs from the above:
+  - Legacy summaries are not stamped on load. `gateNumber` is optional, and a summary without one counts as run at the project's gate (`settleProject`, `ecvAt`). Stamping would take code at each load path (localStorage, JSON import, the DB codec) and a DB migration, and rows the localStorage-to-DB copy writes raw would still fail to parse.
+  - `settleProject` keeps a summary only while the project is at the summary's gate, so one from another gate also goes on the next edit.
+  - The panel's Run button was always there; after a gate move, "Last Saved Results" goes. The panel shows a saved summary only at its own gate, as `ecvAt` reads it, so one imported from another gate is not shown either.
+  - Undoing a Go does not bring the dropped summary back: re-run it.
 - Depends on: G-03.
 - Effort: S
 

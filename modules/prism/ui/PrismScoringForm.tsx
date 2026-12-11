@@ -251,7 +251,7 @@ function MicroHistogram({ scores, currentScore }: { scores: number[]; currentSco
     .flatMap((count, i) => (count > 0 ? [`${count} at ${i + 1}`] : []))
     .join(', ')}`;
   return (
-    <svg width={60} height={23} className="inline-block ml-2 shrink-0" role="img" aria-label={label}>
+    <svg width={60} height={23} className="ml-2 hidden shrink-0 sm:inline-block" role="img" aria-label={label}>
       {bins.map((count, i) =>
         count > 0 ? (
           <rect

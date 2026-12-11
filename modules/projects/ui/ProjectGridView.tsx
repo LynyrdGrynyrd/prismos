@@ -31,7 +31,7 @@ import {
 } from '@/shared/ui/tooltip';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 import { currentEvaluation } from '@/modules/projects/model/prism-evaluation';
-import { PS_PRISM_LABEL } from '@/modules/prism/model';
+import { PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
 import { ConditionsBadge } from '@/modules/gates/ui/GateConditions';
 import { PROJECT_STATUS_TONE } from '@/modules/projects/ui/status-tone';
@@ -319,7 +319,7 @@ export function ProjectGridView({
                   {!calc ? NO_VALUE : calc.totalScore === null ? `${calc.scoredCriteria} of 7` : calc.totalScore.toFixed(1)}
                 </TableCell>
                 <TableCell className="text-right py-2 tabular-nums">
-                  {!calc || calc.ps === null ? NO_VALUE : `${calc.ps.toFixed(0)}%`}
+                  {!calc || calc.ps === null ? NO_VALUE : formatPs(calc.ps)}
                 </TableCell>
                 <TableCell className="text-right py-2 tabular-nums">
                   {ecv !== null ? (

@@ -64,7 +64,7 @@ test.describe('Two-minute walkthrough', () => {
     await expect(page.getByText(named('Total PRISM Score'))).toBeVisible();
     await expect(page.getByText(named('74.4'), { exact: true })).toBeVisible();
     await expect(page.getByText(named('Ps (PRISM estimate)'), { exact: true }).first()).toBeVisible();
-    await expect(page.getByText(named('68.5%'), { exact: true })).toBeVisible();
+    await expect(page.getByText(named('69%'), { exact: true })).toBeVisible();
     await expect(page.getByText(/^Ps approximation based on published validation data/)).toBeVisible();
 
     // 1:15 Financials

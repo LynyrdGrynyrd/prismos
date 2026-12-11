@@ -14,11 +14,11 @@ test.describe('An empty portfolio', () => {
     await expect(page.getByText('All portfolio data cleared')).toBeVisible();
   });
 
-  test('the dashboard shows no 0.0%, and its charts are titles with no plot or table', async ({ page }) => {
+  test('the dashboard shows no 0%, and its charts are titles with no plot or table', async ({ page }) => {
     await page.goto('/dashboard');
     await expect(page.getByRole('heading', { name: 'No Active Projects', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'No Scored Projects to Map' })).toBeVisible();
-    await expect(page.getByText('0.0%')).toHaveCount(0);
+    await expect(page.getByText('0%', { exact: true })).toHaveCount(0);
     await expect(page.locator('main figure svg')).toHaveCount(0);
     await expect(page.locator('main figure').getByRole('button', { name: /^(Table|Export PNG)$/ })).toHaveCount(0);
   });

@@ -399,6 +399,9 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Data: none.
 - UI: lite, Xpress and TD projects get the same brief status as full ones.
 - Checks: component tests: a complete full brief shows the complete line when closed (fails); a lite project at Gate 5 with a missing field shows "Gate 5 needs:" (fails); axe.
+- Built (backlog wave B1), where it differs from the above:
+  - `hasBriefRequirements` (`modules/prism/ui/canvas-validation.ts`) is the one scope test; the gate review form's "Project brief incomplete" warning uses it too, so an XPress project is warned against its own Gate 3 fields.
+  - The complete line carries a check icon, as the incomplete line carries its alert icon.
 - Depends on: none.
 - Effort: S
 
@@ -410,6 +413,42 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Data: none.
 - UI: same row; narrower screens lose the histogram.
 - Checks: e2e at 320 px: every criterion row's `scrollWidth` equals its `clientWidth` and no row child ends past the card (fails: 7.3 px).
+- Built (backlog wave B1), where it differs from the above:
+  - No `min-w-0`: the names already wrap at spaces, and the overflow came from single long words ("Attractiveness"). With `min-w-0` such a word spills over the histogram instead of past the card.
+  - The histogram shows from `sm` (640 px) up, the breakpoint the app already uses to hide labels.
+  - The e2e also checks that each name holds its text, which catches that spill.
+- Depends on: none.
+- Effort: S
+
+### U-38. Ps shows the same precision on every screen
+- Tier: 2
+- Source: Wave 5 PR B walkthrough (2026-12-11); owner decision 2026-12-11 (backlog).
+- Today: the flagship's PRISM Ps reads 68.5% on its PRISM page (`modules/prism/ui/PsDisplay.tsx:73`, one decimal) and 69% on the case study (`modules/onboarding/ui/CaseStudy.tsx:94`), its score cards (`modules/projects/ui/project-page/ProjectScoreCards.tsx:102`) and the pipeline grid (`modules/projects/ui/ProjectGridView.tsx:322`), all whole numbers. The dashboard's average and the AI rater modal use one decimal (`formatPercent`, `shared/lib/format-utils.ts:109`).
+- Change: one precision for a project's Ps, through `formatPercent`, on every screen; whole numbers fit a value the disclaimer calls an approximation. `docs/showcase/walkthrough.md` and its spec follow the screen.
+- Data: none.
+- UI: Ps reads the same wherever it shows.
+- Checks: unit: the four components render the flagship's Ps as the same string (fails today: "68.5%" and "69%"); e2e walkthrough passes with the script's figure.
+- Built (backlog wave B1), where it differs from the above:
+  - Owner decision (2026-12-11): whole numbers. `formatPs` (`modules/prism/model`) formats every PRISM Ps on screen: the four above, the one-pager, the AI jury table, the AI rater modal, the group scoring panel, the gate monitor (its Ps change in whole points), the dashboard's average and the methodology calculator.
+  - `ps-wording.test.ts` fails on a Ps formatted by hand in a component; the ECV's Ps (Pc × Pt), shown to four decimals, is exempt by file.
+  - The AI prompt text keeps one decimal: it is not a screen.
+  - The PRISM scoring e2e reads 49% (48.9 before), and the empty dashboard's guard looks for an exact "0%".
+  - Bands read the whole percent shown: PsDisplay's High/Moderate/Low, the methodology calculator's colors (now 60% and up, as PsDisplay) and the dashboard's High Risk count. The gate monitor's Ps change is the difference of the two percents shown, with no signed zero.
+  - The Portfolio Map's table and tooltip use `formatPs`; the guard catches names that end in `ps`, not `d.x`.
+- Depends on: none.
+- Effort: S
+
+### U-39. Clear out what the first-visit strip left behind
+- Tier: 2
+- Source: Wave 5 PR B (U-18) findings; owner decision 2026-12-11 (backlog).
+- Today:
+  - `ReplaceAllDialog`'s `onApplied` prop (`composition/data/ui/ReplaceAllDialog.tsx:75-86`) has no callers since the welcome card went.
+  - `tourCompleted` is saved by the settings slice (`composition/store/settings-slice.ts:29`, set by the tour's completion) but no component reads it.
+  - The strip's Template link dropped the old card's tooltip ("Download a CSV template to fill in with Excel or Google Sheets").
+- Change: show each is unused with a search, then remove `onApplied` and stop storing `tourCompleted` (a stored value with no reader; old saved settings keep parsing). The Template link gets its purpose back in its accessible name, not a tooltip, if the label alone doesn't say it.
+- Data: `prismos-ui-settings` loses `tourCompleted`; the schema still accepts it in older saves.
+- UI: none, beyond the Template link's name.
+- Checks: `git grep` shows no reader before each removal; settings-slice tests load a save that still holds `tourCompleted`; the strip's axe test passes.
 - Depends on: none.
 - Effort: S
 
