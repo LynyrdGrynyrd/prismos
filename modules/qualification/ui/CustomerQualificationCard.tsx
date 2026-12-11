@@ -53,11 +53,6 @@ const RESULT_DISPLAY: Record<LabTrialResult, { Icon: LucideIcon; className: stri
   pending: { Icon: Clock, className: 'text-muted-foreground' },
 };
 
-/** Trial dates are calendar dates: read them as local midnight, not UTC, so the day doesn't shift. */
-export function trialDate(date: string): string {
-  return formatDate(`${date}T00:00:00`);
-}
-
 function AddCustomerForm({ onAdd, onCancel }: { onAdd: (customer: string) => void; onCancel: () => void }) {
   const form = useForm<CustomerFormValues>({
     resolver: zodResolver(CustomerFormSchema),
@@ -341,7 +336,7 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
                       <TableBody>
                         {trials.map((trial) => {
                           const { Icon, className } = RESULT_DISPLAY[trial.result];
-                          const date = trialDate(trial.date);
+                          const date = formatDate(trial.date);
                           return (
                             <TableRow key={trial.id}>
                               <TableCell className="whitespace-nowrap tabular-nums">{date}</TableCell>

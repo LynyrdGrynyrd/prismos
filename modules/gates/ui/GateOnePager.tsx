@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { Button } from '@/shared/ui/button';
-import { trialDate } from '@/modules/qualification/ui/CustomerQualificationCard';
 import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs, rankCriteriaByImpact, type CriterionImpact } from '@/modules/prism/model';
 import { currentEvaluation, getStageLabel, isPrismComplete } from '@/modules/projects/model';
 import { END_MARKET_LABELS } from '@/modules/projects/model';
@@ -159,7 +158,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
                     <td className="py-1">{q.customer}</td>
                     <td className="py-1">{labelize(q.stage)}</td>
                     <td className="py-1">
-                      {last ? `${trialDate(last.date)} · ${last.grade} · ${labelize(last.result)}` : 'None'}
+                      {last ? `${formatDate(last.date)} · ${last.grade} · ${labelize(last.result)}` : 'None'}
                     </td>
                   </tr>
                 );
