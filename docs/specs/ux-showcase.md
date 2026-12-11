@@ -413,6 +413,31 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Depends on: none.
 - Effort: S
 
+### U-38. Ps shows the same precision on every screen
+- Tier: 2
+- Source: Wave 5 PR B walkthrough (2026-12-11); owner decision 2026-12-11 (backlog).
+- Today: the flagship's PRISM Ps reads 68.5% on its PRISM page (`modules/prism/ui/PsDisplay.tsx:73`, one decimal) and 69% on the case study (`modules/onboarding/ui/CaseStudy.tsx:94`), its score cards (`modules/projects/ui/project-page/ProjectScoreCards.tsx:102`) and the pipeline grid (`modules/projects/ui/ProjectGridView.tsx:322`), all whole numbers. The dashboard's average and the AI rater modal use one decimal (`formatPercent`, `shared/lib/format-utils.ts:109`).
+- Change: one precision for a project's Ps, through `formatPercent`, on every screen; whole numbers fit a value the disclaimer calls an approximation. `docs/showcase/walkthrough.md` and its spec follow the screen.
+- Data: none.
+- UI: Ps reads the same wherever it shows.
+- Checks: unit: the four components render the flagship's Ps as the same string (fails today: "68.5%" and "69%"); e2e walkthrough passes with the script's figure.
+- Depends on: none.
+- Effort: S
+
+### U-39. Clear out what the first-visit strip left behind
+- Tier: 2
+- Source: Wave 5 PR B (U-18) findings; owner decision 2026-12-11 (backlog).
+- Today:
+  - `ReplaceAllDialog`'s `onApplied` prop (`composition/data/ui/ReplaceAllDialog.tsx:75-86`) has no callers since the welcome card went.
+  - `tourCompleted` is saved by the settings slice (`composition/store/settings-slice.ts:29`, set by the tour's completion) but no component reads it.
+  - The strip's Template link dropped the old card's tooltip ("Download a CSV template to fill in with Excel or Google Sheets").
+- Change: show each is unused with a search, then remove `onApplied` and stop storing `tourCompleted` (a stored value with no reader; old saved settings keep parsing). The Template link gets its purpose back in its accessible name, not a tooltip, if the label alone doesn't say it.
+- Data: `prismos-ui-settings` loses `tourCompleted`; the schema still accepts it in older saves.
+- UI: none, beyond the Template link's name.
+- Checks: `git grep` shows no reader before each removal; settings-slice tests load a save that still holds `tourCompleted`; the strip's axe test passes.
+- Depends on: none.
+- Effort: S
+
 ## Open questions for the owner
 
 1. PERF-1: may small charts leave Recharts for plain SVG/HTML, changing the AGENTS.md "Charts" rule? Default: yes, for the five charts in U-31 (funnel, innovation mix, scenario bars, Portfolio Map, Monte Carlo histogram), which makes /dashboard, /scenarios and the first Monte Carlo run Recharts-free (measured upper bound −679 ms and −495 ms); Recharts stays for the other charts; `interval={0}` ships now either way.

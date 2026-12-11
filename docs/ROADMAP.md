@@ -173,6 +173,8 @@ Picked from after the public demo ships, in no set order. An item still waits fo
 | [U-32](specs/ux-showcase.md) | Monte Carlo: instant tab, one render per run | M |
 | [U-36](specs/ux-showcase.md) | The project brief says when it is complete, in every variant | S |
 | [U-37](specs/ux-showcase.md) | PRISM criterion rows fit at 320 px | S |
+| [U-38](specs/ux-showcase.md) | Ps shows the same precision on every screen | S |
+| [U-39](specs/ux-showcase.md) | Clear out what the first-visit strip left behind | S |
 
 ### Platform and DB mode
 
