@@ -12,7 +12,7 @@ export const END_MARKET_LABELS: Record<EndMarket, string> = {
 };
 
 export const LCA_STATUS_LABELS: Record<LcaStatus, string> = {
-  none: 'None',
+  none: 'No LCA yet',
   preliminary: 'Preliminary',
   full: 'Full',
   'updated-with-test-data': 'Updated with test data',

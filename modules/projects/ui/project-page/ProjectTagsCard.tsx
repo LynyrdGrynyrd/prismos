@@ -1,6 +1,6 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, useRef, type KeyboardEvent } from 'react';
 import { Check } from 'lucide-react';
 import { useWatch } from 'react-hook-form';
 import type { UseFormReturn } from 'react-hook-form';
@@ -70,6 +70,64 @@ const SUSTAINABILITY_OPTIONS = SustainabilityAttributeSchema.options.map((value)
 
 const LCA_OPTIONS = LcaStatusSchema.options.map((value) => ({ value, label: LCA_STATUS_LABELS[value] }));
 
+/**
+ * One choice as a radio group: one tab stop, the arrows move the choice, and clicking the chosen
+ * option again clears it.
+ */
+function SingleChoice<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { value: T; label: string }[];
+  value: T | undefined;
+  onChange: (next: T | undefined) => void;
+}) {
+  const labelId = useId();
+  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  const chosen = options.findIndex((o) => o.value === value);
+  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
+    if (step === 0) return;
+    event.preventDefault();
+    const next = (index + step + options.length) % options.length;
+    onChange(options[next]!.value);
+    buttons.current[next]?.focus();
+  };
+  return (
+    <div role="radiogroup" aria-labelledby={labelId}>
+      <p id={labelId} className="mb-1 text-xs text-muted-foreground">{label}</p>
+      <div className="flex flex-wrap gap-1.5">
+        {options.map((option, index) => {
+          const on = index === chosen;
+          return (
+            <Button
+              key={option.value}
+              ref={(button) => {
+                buttons.current[index] = button;
+              }}
+              type="button"
+              role="radio"
+              size="sm"
+              variant={on ? 'default' : 'outline'}
+              aria-checked={on}
+              tabIndex={(chosen === -1 ? index === 0 : on) ? 0 : -1}
+              onClick={() => onChange(on ? undefined : option.value)}
+              onKeyDown={(event) => onKeyDown(event, index)}
+              className="h-7 rounded-full px-3 text-xs"
+            >
+              {on && <Check className="mr-1 h-3 w-3" aria-hidden="true" />}
+              {option.label}
+            </Button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 /** Markets & Goals: end markets, sustainability attributes, LCA status and OKRs. */
 export function ProjectTagsCard({
   project,
@@ -108,14 +166,11 @@ const okrs = useStore((state) => state.portfolioSettings.okrs) ?? [];
               selected={watchedSustainability}
               onChange={(next) => form.setValue('sustainability', next, { shouldDirty: true })}
             />
-            {/* One status: picking another replaces it, picking it again clears it. */}
-            <TagToggles
+            <SingleChoice
               label="LCA status"
               options={LCA_OPTIONS}
-              selected={watchedLcaStatus ? [watchedLcaStatus] : []}
-              onChange={(next) =>
-                form.setValue('lcaStatus', next.find((s) => s !== watchedLcaStatus), { shouldDirty: true })
-              }
+              value={watchedLcaStatus}
+              onChange={(next) => form.setValue('lcaStatus', next, { shouldDirty: true })}
             />
             {okrs.length > 0 && (
               <TagToggles

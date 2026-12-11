@@ -15,9 +15,10 @@ function sources(dir: string): string[] {
 describe('UI copy (G-13)', () => {
   it('never says Eco-Stage-Gate', () => {
     const roots = ['app', 'modules', 'shared', 'composition', 'platform'];
-    // UI files only: a model's JSDoc may cite the paper by its title.
-    const ui = roots.flatMap(sources).filter((file) => /^(app|platform)\/|\/ui\/|^shared\/components\//.test(file));
+    // UI files: every .tsx, plus anything under app/ or a ui/ folder. A model's JSDoc may cite the paper by its title.
+    const ui = roots.flatMap(sources).filter((file) => file.endsWith('.tsx') || /^app\/|\/ui\//.test(file));
     expect(ui.length).toBeGreaterThan(50);
+    expect(ui).toContain(join('composition', 'settings', 'DisplayTab.tsx'));
     const offenders = ui.filter((file) => /Eco-?Stage-?Gate/i.test(readFileSync(file, 'utf8')));
     expect(offenders).toEqual([]);
   });

@@ -480,11 +480,13 @@ describe('ProjectDetailView', () => {
       render(<ProjectDetailView projectId="proj-1" />);
 
       await user.click(screen.getByRole('button', { name: /edit project/i }));
-      const lca = screen.getByRole('group', { name: 'LCA status' });
-      expect(within(lca).getAllByRole('button').map((b) => b.textContent)).toEqual(['None', 'Preliminary', 'Full', 'Updated with test data']);
-      expect(within(lca).getByRole('button', { name: 'Preliminary' })).toHaveAttribute('aria-pressed', 'true');
-      await user.click(within(lca).getByRole('button', { name: 'Full' }));
-      expect(within(lca).getByRole('button', { name: 'Preliminary' })).toHaveAttribute('aria-pressed', 'false');
+      const lca = screen.getByRole('radiogroup', { name: 'LCA status' });
+      const radios = within(lca).getAllByRole('radio');
+      expect(radios.map((b) => b.textContent)).toEqual(['No LCA yet', 'Preliminary', 'Full', 'Updated with test data']);
+      expect(within(lca).getByRole('radio', { name: 'Preliminary' })).toHaveAttribute('aria-checked', 'true');
+      expect(radios.map((r) => r.tabIndex)).toEqual([-1, 0, -1, -1]);
+      await user.click(within(lca).getByRole('radio', { name: 'Full' }));
+      expect(within(lca).getByRole('radio', { name: 'Preliminary' })).toHaveAttribute('aria-checked', 'false');
       await user.click(screen.getByRole('button', { name: 'Save' }));
       expect(savedPatch()).toHaveProperty('lcaStatus', 'full');
     });
@@ -494,9 +496,24 @@ describe('ProjectDetailView', () => {
       useStore.setState({ prismProjects: [{ ...TAGGED, lcaStatus: 'full' }] });
       render(<ProjectDetailView projectId="proj-1" />);
       await user.click(screen.getByRole('button', { name: /edit project/i }));
-      await user.click(within(screen.getByRole('group', { name: 'LCA status' })).getByRole('button', { name: 'Full' }));
+      await user.click(within(screen.getByRole('radiogroup', { name: 'LCA status' })).getByRole('radio', { name: 'Full' }));
       await user.click(screen.getByRole('button', { name: 'Save' }));
       expect(savedPatch()).toHaveProperty('lcaStatus', undefined);
+    });
+
+    it('moves the LCA status with the arrow keys (G-13)', async () => {
+      const user = userEvent.setup();
+      useStore.setState({ prismProjects: [TAGGED] });
+      render(<ProjectDetailView projectId="proj-1" />);
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+      const radios = within(screen.getByRole('radiogroup', { name: 'LCA status' })).getAllByRole('radio');
+      expect(radios.map((r) => r.tabIndex)).toEqual([0, -1, -1, -1]);
+      radios[0]!.focus();
+      await user.keyboard('{ArrowRight}');
+      expect(radios[1]).toHaveFocus();
+      expect(radios[1]).toHaveAttribute('aria-checked', 'true');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(savedPatch()).toHaveProperty('lcaStatus', 'preliminary');
     });
 
     it('leaves OKRs out when the portfolio has none', async () => {

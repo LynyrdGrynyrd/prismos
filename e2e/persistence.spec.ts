@@ -149,7 +149,7 @@ test.describe('Persistence', () => {
   test('the LCA status saves, survives a reload and reaches the one-pager (G-13)', async ({ page }) => {
     await page.goto('/pipeline/proj-hffr-pa6');
     await page.getByRole('button', { name: 'Edit project' }).click();
-    await page.getByRole('group', { name: 'LCA status' }).getByRole('button', { name: 'Full', exact: true }).click();
+    await page.getByRole('radiogroup', { name: 'LCA status' }).getByRole('radio', { name: 'Full', exact: true }).click();
     await page.getByRole('button', { name: 'Save' }).click();
 
     await page.reload();
