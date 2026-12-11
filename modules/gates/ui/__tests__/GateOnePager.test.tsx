@@ -262,19 +262,25 @@ describe('GateOnePager', () => {
     expect(within(section).getByText('Gate 3 review · Nov 20, 2026')).toBeInTheDocument();
     const rows = within(section).getAllByRole('row').slice(1);
     expect(rows.map((r) => r.textContent)).toEqual([
-      'Material availabilityYes',
+      'Material availabilityYes—',
       'Regional sourcingNoSingle supplier in Asia',
-      'Backup technical pathNot applicable',
+      'Backup technical pathNot applicable—',
     ]);
     for (const row of rows) expect(row.querySelector('svg')).not.toBeNull();
     expect(within(section).queryByText('Manufacturability')).not.toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('says so when no supply check is recorded (G-12)', () => {
+  it('says so when a gate that asks the questions has no answers yet (G-12)', () => {
     render(<GateOnePager projectId="proj-1" />);
     const section = screen.getByRole('heading', { name: 'Supply and Vulnerability' }).parentElement!;
     expect(within(section).getByText('No supply check recorded.')).toBeInTheDocument();
+  });
+
+  it('leaves the section out at a gate that asks no questions, when none were answered (G-12)', () => {
+    setStore(project({ stage: 'discovery', gateNumber: 1 }));
+    render(<GateOnePager projectId="proj-1" />);
+    expect(screen.queryByRole('heading', { name: 'Supply and Vulnerability' })).not.toBeInTheDocument();
   });
 
   it('shows a way back when the project does not exist', () => {

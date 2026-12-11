@@ -37,3 +37,17 @@ export const SupplyCheckEntrySchema = z.object({
   note: z.string().min(1).exactOptional(),
 });
 export type SupplyCheckEntry = z.output<typeof SupplyCheckEntrySchema>;
+
+/**
+ * A review's answers, read leniently: an answer this version can't read (a renamed or newer question)
+ * is dropped rather than discarding the review, and a question answered twice keeps its first answer.
+ */
+export const SupplyCheckSchema = z.array(z.unknown()).transform((entries) => {
+  const seen = new Set<string>();
+  return entries.flatMap((entry) => {
+    const parsed = SupplyCheckEntrySchema.safeParse(entry);
+    if (!parsed.success || seen.has(parsed.data.item)) return [];
+    seen.add(parsed.data.item);
+    return [parsed.data];
+  });
+});

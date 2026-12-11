@@ -16,7 +16,7 @@ import { conditionStatus, projectConditions } from '@/modules/gates/model/gate-c
 import { reviewGate } from '@/modules/gates/model/decision-outcome';
 import { ConditionStatusLabel, ConditionText, useGateReviews } from './GateConditions';
 import { SupplyAnswerLabel } from './SupplyCheck';
-import { SUPPLY_CHECK_ITEMS } from '@/modules/gates/model/supply-check';
+import { SUPPLY_CHECK_ITEMS, supplyCheckItems } from '@/modules/gates/model/supply-check';
 
 const SIGNED = new Intl.NumberFormat('en-US', {
   signDisplay: 'exceptZero',
@@ -224,6 +224,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
         )}
       </section>
 
+      {(supplyReview || supplyCheckItems(gate).length > 0) && (
       <section aria-labelledby="one-pager-supply" aria-busy={!hydrated}>
         <h2 id="one-pager-supply" className={SECTION_TITLE}>
           Supply and Vulnerability
@@ -246,7 +247,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
                   <tr key={item} className="border-t">
                     <td className="py-1 pr-3">{SUPPLY_CHECK_ITEMS.find((i) => i.id === item)!.label}</td>
                     <td className="py-1 pr-3"><SupplyAnswerLabel answer={answer} /></td>
-                    <td className="py-1 text-muted-foreground">{note}</td>
+                    <td className="py-1 text-muted-foreground">{note ?? NO_VALUE}</td>
                   </tr>
                 ))}
               </tbody>
@@ -256,6 +257,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
           <p>No supply check recorded.</p>
         )}
       </section>
+      )}
 
       <section aria-labelledby="one-pager-decision" aria-busy={!hydrated}>
         <h2 id="one-pager-decision" className={SECTION_TITLE}>

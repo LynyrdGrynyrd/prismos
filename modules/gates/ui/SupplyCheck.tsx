@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef, type KeyboardEvent } from 'react';
 import { AlertTriangle, Check, Minus, type LucideIcon } from 'lucide-react';
 import { Input } from '@/shared/ui/input';
 import {
@@ -41,7 +42,8 @@ export function supplyCheckEntries(items: readonly SupplyCheckItem[], draft: Sup
 
 /**
  * The supply and vulnerability checklist in a gate review (G-12): each question Yes, No or Not
- * applicable; a note field opens once a question is answered. Unanswered questions are fine; it never blocks the decision.
+ * applicable; a note field opens once a question is answered, and clicking the answer again clears
+ * it. Each question is one tab stop; the arrows move its answer. Unanswered questions are fine; it never blocks the decision.
  */
 export function SupplyCheckFieldset({
   items,
@@ -52,7 +54,23 @@ export function SupplyCheckFieldset({
   value: SupplyCheckDraft;
   onChange: (next: SupplyCheckDraft) => void;
 }) {
+  const buttons = useRef<Record<string, HTMLButtonElement | null>>({});
   if (items.length === 0) return null;
+
+  const choose = (id: SupplyCheckItem['id'], answer: SupplyCheckAnswer | null) => {
+    const { [id]: given, ...rest } = value;
+    onChange(answer === null ? rest : { ...rest, [id]: { answer, note: given?.note ?? '' } });
+  };
+  const options = SupplyCheckAnswerSchema.options;
+  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, id: SupplyCheckItem['id'], index: number) => {
+    const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
+    if (step === 0) return;
+    event.preventDefault();
+    const next = options[(index + step + options.length) % options.length]!;
+    choose(id, next);
+    buttons.current[`${id}:${next}`]?.focus();
+  };
+
   return (
     <fieldset className="flex flex-col gap-3">
       <legend className="mb-2 text-sm font-medium">Supply and Vulnerability</legend>
@@ -64,15 +82,20 @@ export function SupplyCheckFieldset({
               {label}
             </span>
             <div role="radiogroup" aria-labelledby={`supply-${id}`} className="flex flex-wrap gap-1.5">
-              {SupplyCheckAnswerSchema.options.map((answer) => {
+              {options.map((answer, index) => {
                 const selected = given?.answer === answer;
                 return (
                   <button
                     key={answer}
+                    ref={(button) => {
+                      buttons.current[`${id}:${answer}`] = button;
+                    }}
                     type="button"
                     role="radio"
                     aria-checked={selected}
-                    onClick={() => onChange({ ...value, [id]: { answer, note: given?.note ?? '' } })}
+                    tabIndex={(given ? selected : index === 0) ? 0 : -1}
+                    onClick={() => choose(id, selected ? null : answer)}
+                    onKeyDown={(event) => onKeyDown(event, id, index)}
                     className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
                       selected
                         ? 'border-foreground bg-foreground text-background'

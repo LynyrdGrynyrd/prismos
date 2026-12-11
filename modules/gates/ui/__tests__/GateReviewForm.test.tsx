@@ -367,6 +367,31 @@ describe('GateReviewForm supply and vulnerability check (G-12)', () => {
     ]);
   });
 
+  it('clears an answer when it is clicked again', async () => {
+    render(<GateReviewForm projectId="p1" gateNumber={3} />);
+    const yes = within(group('Backup technical path')).getByRole('radio', { name: 'Yes' });
+    await userEvent.click(yes);
+    expect(yes).toHaveAttribute('aria-checked', 'true');
+    await userEvent.click(yes);
+    expect(yes).toHaveAttribute('aria-checked', 'false');
+    expect(screen.queryByLabelText('Backup technical path note')).not.toBeInTheDocument();
+  });
+
+  it('gives each question one tab stop, and the arrows move its answer', async () => {
+    render(<GateReviewForm projectId="p1" gateNumber={3} />);
+    const radios = within(group('Regional sourcing')).getAllByRole('radio');
+    expect(radios.map((r) => r.tabIndex)).toEqual([0, -1, -1]);
+
+    radios[0]!.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(radios[1]).toHaveFocus();
+    expect(radios[1]).toHaveAttribute('aria-checked', 'true');
+    expect(radios.map((r) => r.tabIndex)).toEqual([-1, 0, -1]);
+    await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+    expect(radios[2]).toHaveFocus();
+    expect(radios[2]).toHaveAttribute('aria-checked', 'true');
+  });
+
   it('stores no supply check when nothing is answered', async () => {
     render(<GateReviewForm projectId="p1" gateNumber={3} />);
     await userEvent.click(screen.getByRole('radio', { name: 'Hold' }));

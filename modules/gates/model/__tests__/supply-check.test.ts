@@ -47,8 +47,27 @@ describe('a review with a supply check (G-12)', () => {
     expect(GateReviewRecordSchema.parse(review)).not.toHaveProperty('supplyCheck');
   });
 
-  it('rejects an unknown item or answer', () => {
-    expect(GateReviewRecordSchema.safeParse({ ...review, supplyCheck: [{ item: 'weather', answer: 'yes' }] }).success).toBe(false);
-    expect(GateReviewRecordSchema.safeParse({ ...review, supplyCheck: [{ item: 'manufacturability', answer: 'maybe' }] }).success).toBe(false);
+  it('drops an answer it cannot read, keeping the review and the other answers', () => {
+    const parsed = GateReviewRecordSchema.parse({
+      ...review,
+      supplyCheck: [
+        { item: 'weather', answer: 'yes' },
+        { item: 'manufacturability', answer: 'maybe' },
+        { item: 'regional-sourcing', answer: 'no' },
+      ],
+    });
+    expect(parsed.decision).toBe('go');
+    expect(parsed.supplyCheck).toEqual([{ item: 'regional-sourcing', answer: 'no' }]);
+  });
+
+  it('keeps one answer per question, the first', () => {
+    const parsed = GateReviewRecordSchema.parse({
+      ...review,
+      supplyCheck: [
+        { item: 'manufacturability', answer: 'yes' },
+        { item: 'manufacturability', answer: 'no' },
+      ],
+    });
+    expect(parsed.supplyCheck).toEqual([{ item: 'manufacturability', answer: 'yes' }]);
   });
 });
