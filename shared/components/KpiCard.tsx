@@ -31,7 +31,7 @@ export function KpiCard({ title, value, tone, hint, index = 0, citations }: KpiC
   return (
     <Card
       className={cn(
-        'border-l-4 shadow-sm opacity-0 animate-card-rise',
+        'min-w-0 border-l-4 shadow-sm opacity-0 animate-card-rise',
         toneBorder[tone],
       )}
       style={{ animationDelay: `${index * 60}ms` }}

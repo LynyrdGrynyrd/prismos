@@ -48,10 +48,10 @@ describe('EcvDashboard', () => {
     expect(screen.getAllByText(/Gate 3/).length).toBeGreaterThanOrEqual(1);
   });
 
-  it('shows all four metric cards at Gate 3', () => {
+  it('shows the gate ECV, risk-return and PI cards at Gate 3, and no ECV Two-Factor (U-25)', () => {
     render(<EcvDashboard financials={baseFinancials} gateNumber={3} />);
     expect(screen.getByText(/Gate-Specific ECV/)).toBeInTheDocument();
-    expect(screen.getByText('ECV Two-Factor')).toBeInTheDocument();
+    expect(screen.queryByText(/Two-Factor/)).not.toBeInTheDocument();
     expect(screen.getByText('Risk-Return Ratio')).toBeInTheDocument();
     expect(screen.getByText(/Productivity Index/)).toBeInTheDocument();
   });
@@ -62,8 +62,8 @@ describe('EcvDashboard', () => {
   });
 
   it('shows — for undefined metrics', () => {
-    const { ecvTwoFactor: _ecvTwoFactor, riskReturnRatio: _riskReturnRatio, productivityIndex: _productivityIndex, ...fin } = baseFinancials;
-    render(<EcvDashboard financials={fin} gateNumber={3} />);
+    const { riskReturnRatio: _riskReturnRatio, productivityIndex: _productivityIndex, ...fin } = baseFinancials;
+    render(<EcvDashboard financials={{ ...fin, ecv: null }} gateNumber={3} />);
     expect(screen.getAllByText('—')).toHaveLength(3);
     expect(screen.queryByText('N/A')).not.toBeInTheDocument();
   });
@@ -74,8 +74,8 @@ describe('EcvDashboard', () => {
     );
     // Each card should have an SVG icon
     const svgs = container.querySelectorAll('svg[aria-hidden="true"]');
-    // At least 4 icons (one per card)
-    expect(svgs.length).toBeGreaterThanOrEqual(4);
+    // One icon per card: gate ECV, risk-return, PI
+    expect(svgs.length).toBeGreaterThanOrEqual(3);
   });
 
   it('passes vitest-axe accessibility check', async () => {

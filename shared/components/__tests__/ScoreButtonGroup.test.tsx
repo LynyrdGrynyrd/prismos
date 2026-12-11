@@ -130,3 +130,65 @@ describe('ScoreButtonGroup', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 });
+
+describe('ScoreButtonGroup with min 0 (S-10)', () => {
+  it('renders 11 buttons, 0 to 10', () => {
+    render(<ScoreButtonGroup value={null} onChange={vi.fn()} label="Test score" min={0} />);
+    const buttons = screen.getAllByRole('button');
+    expect(buttons).toHaveLength(11);
+    expect(buttons[0]).toHaveAccessibleName('Score 0 of 10');
+    expect(buttons[10]).toHaveAccessibleName('Score 10 of 10');
+  });
+
+  it('choosing 0 calls onChange(0), and a value of 0 is pressed and holds the tab stop', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { rerender } = render(<ScoreButtonGroup value={null} onChange={onChange} label="Test score" min={0} />);
+    await user.click(score(0));
+    expect(onChange).toHaveBeenCalledWith(0);
+
+    rerender(<ScoreButtonGroup value={0} onChange={onChange} label="Test score" min={0} />);
+    expect(score(0)).toHaveAttribute('aria-pressed', 'true');
+    expect(score(1)).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getAllByRole('button').filter((b) => b.tabIndex === 0)).toEqual([score(0)]);
+  });
+
+  it('the digit 0 sets 0, End goes to 10, Home to 0, and the arrows wrap over 11', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<ScoreButtonGroup value={null} onChange={onChange} label="Test score" min={0} />);
+
+    await user.tab();
+    expect(score(0)).toHaveFocus();
+    await user.keyboard('{ArrowLeft}');
+    expect(score(10)).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(score(0)).toHaveFocus();
+    await user.keyboard('{End}');
+    expect(score(10)).toHaveFocus();
+    await user.keyboard('{Home}');
+    expect(score(0)).toHaveFocus();
+    expect(onChange).not.toHaveBeenCalled();
+
+    await user.keyboard('7');
+    expect(onChange).toHaveBeenLastCalledWith(7);
+    await user.keyboard('0');
+    expect(onChange).toHaveBeenLastCalledWith(0);
+    expect(score(0)).toHaveFocus();
+  });
+
+  it('fits as many 44px columns as there is room for, so buttons never overlap at 320px', () => {
+    render(<ScoreButtonGroup value={null} onChange={vi.fn()} label="Test score" min={0} />);
+    expect(screen.getByRole('toolbar')).toHaveClass('grid-cols-[repeat(auto-fit,minmax(44px,1fr))]');
+  });
+
+  it('keeps a tab stop when the value is out of range', () => {
+    render(<ScoreButtonGroup value={0} onChange={vi.fn()} label="Test score" />);
+    expect(screen.getAllByRole('button').filter((b) => b.tabIndex === 0)).toEqual([score(1)]);
+  });
+
+  it('passes vitest-axe WCAG AA audit', async () => {
+    const { container } = render(<ScoreButtonGroup value={0} onChange={vi.fn()} label="Accessibility test" min={0} />);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});

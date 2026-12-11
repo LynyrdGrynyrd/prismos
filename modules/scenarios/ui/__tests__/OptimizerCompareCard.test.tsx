@@ -4,10 +4,12 @@ import { OptimizerCompareCard } from '../OptimizerCompareCard';
 import { GREEDY_COUNTEREXAMPLE_PROJECTS } from '@/modules/scenarios/model/__tests__/optimizer-projects';
 
 describe('OptimizerCompareCard', () => {
-  it('renders the Cooper-extending framing copy', () => {
+  it('cites Cooper on the algorithm label, with no framing paragraph (U-23)', () => {
     render(<OptimizerCompareCard projects={GREEDY_COUNTEREXAMPLE_PROJECTS} />);
-    expect(screen.getByText(/Greedy-by-PI is the practitioner standard/i)).toBeInTheDocument();
-    expect(screen.getByText(/MILP does not supersede greedy/i)).toBeInTheDocument();
+    expect(screen.queryByText(/practitioner standard/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/MILP does not supersede greedy/i)).not.toBeInTheDocument();
+    const label = screen.getByText('Algorithm').parentElement!;
+    expect(label).toContainElement(screen.getByRole('button', { name: 'Show 1 Cooper RTM 2025' }));
   });
 
   it('shows empty state when no projects supplied', () => {

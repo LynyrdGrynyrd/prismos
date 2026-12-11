@@ -1,5 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { axe } from 'vitest-axe';
+import 'vitest-axe/extend-expect';
 import { describe, expect, it, vi } from 'vitest';
 
 const { mockLoadPrismData, mockReplaceAll } = vi.hoisted(() => ({
@@ -29,9 +31,9 @@ vi.mock('@/composition/store', () => {
       npviLookbackYears: 5,
       psModel: { type: 'lookup' },
       strategicBuckets: [
-        { id: 'b1', name: 'Incremental', targetAllocationPercent: 30, color: '#2563EB' },
-        { id: 'b2', name: 'Adjacent', targetAllocationPercent: 30, color: '#D97706' },
-        { id: 'b3', name: 'Transformational', targetAllocationPercent: 40, color: '#7C3AED' },
+        { id: 'b1', name: 'Incremental', targetAllocationPercent: 30 },
+        { id: 'b2', name: 'Adjacent', targetAllocationPercent: 30 },
+        { id: 'b3', name: 'Transformational', targetAllocationPercent: 40 },
       ],
       gateTemplates: {},
     },
@@ -82,6 +84,23 @@ describe('SettingsTabs', () => {
     expect(screen.getByText('Data Management')).toBeInTheDocument();
     expect(screen.getByText('Display')).toBeInTheDocument();
     expect(screen.getByText('About')).toBeInTheDocument();
+  });
+
+  it('fills the selected tab, so it is not marked by text color alone (U-07)', async () => {
+    const user = userEvent.setup();
+    render(<SettingsTabs />);
+    const fill = ['data-[state=active]:bg-primary', 'data-[state=active]:text-primary-foreground'];
+
+    for (const tab of screen.getAllByRole('tab')) expect(tab).toHaveClass(...fill);
+    expect(screen.getByRole('tab', { name: 'Portfolio' })).toHaveAttribute('data-state', 'active');
+    await user.click(screen.getByRole('tab', { name: 'Display' }));
+    expect(screen.getByRole('tab', { name: 'Display' })).toHaveAttribute('data-state', 'active');
+    expect(screen.getByRole('tab', { name: 'Portfolio' })).toHaveAttribute('data-state', 'inactive');
+  });
+
+  it('passes vitest-axe WCAG AA audit with the filled selected tab', async () => {
+    const { container } = render(<SettingsTabs />);
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   it('renders strategic bucket inputs in the default Portfolio tab', () => {

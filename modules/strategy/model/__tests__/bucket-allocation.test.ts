@@ -34,7 +34,7 @@ function makeProject(
 }
 
 function makeBucket(id: string, name: string, targetPercent: number): StrategicBucket {
-  return { id, name, targetAllocationPercent: targetPercent, color: '#000000' };
+  return { id, name, targetAllocationPercent: targetPercent };
 }
 
 const BUCKETS = [

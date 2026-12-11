@@ -166,7 +166,7 @@
     --destructive: 347 77% 44%;       /* #c71a3f: text and white-on-fill AA (app/__tests__/destructive-contrast.test.ts) */
     --destructive-foreground: 0 0% 100%;
     --border: 214 32% 91%;
-    --input: 214 32% 91%;
+    --input: 215 16% 57%;             /* field outline: 3:1 on card and page (app/__tests__/input-contrast.test.ts) */
     --ring: 213 53% 25%;              /* navy-800 */
     --chart-1: 213 53% 25%;           /* navy */
     --chart-2: 38 92% 50%;            /* amber */
@@ -219,7 +219,7 @@
     --destructive: 0 72% 64%;          /* #e56161: light enough for red text, so the fill takes dark ink */
     --destructive-foreground: 220 30% 7%;
     --border: 220 20% 18%;             /* subtle but visible borders */
-    --input: 220 20% 18%;
+    --input: 220 12% 42%;              /* field outline: 3:1 on card and page */
     --ring: 38 92% 50%;
     --chart-1: 213 53% 50%;            /* brighter navy for dark bg */
     --chart-2: 38 92% 60%;             /* brighter amber */

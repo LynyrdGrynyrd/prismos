@@ -44,7 +44,7 @@ function makePortfolio(overrides: Partial<Portfolio> = {}): Portfolio {
     createdAt: '2025-01-01T00:00:00.000Z',
     updatedAt: '2025-01-01T00:00:00.000Z',
     strategicBuckets: [
-      { id: 'bucket-1', name: 'Incremental', targetAllocationPercent: 70, color: '#6B7280' },
+      { id: 'bucket-1', name: 'Incremental', targetAllocationPercent: 70 },
     ],
     settings: {
       defaultDiscountRate: 0.05,
@@ -348,6 +348,19 @@ describe('exportToJson / importFromJson', () => {
     }));
 
     expect(importFromJson(JSON.stringify(envelope))!.postLaunchReviews.map((r) => r.reviewType)).toEqual(['final', 'initial']);
+  });
+
+  it('imports buckets saved with a color (before S-03) and drops the color', () => {
+    const envelope = JSON.parse(exportToJson({ projects: [], ideas: [], portfolio: makePortfolio(), ...NOTHING_ELSE }));
+    envelope.portfolio.strategicBuckets[0].color = '#6B7280';
+    envelope.portfolio.settings.strategicBuckets = [
+      { id: 'b1', name: 'Incremental', targetAllocationPercent: 100, color: '#2563EB' },
+    ];
+
+    const { portfolio } = importFromJson(JSON.stringify(envelope))!;
+
+    expect(portfolio?.strategicBuckets[0]).toEqual({ id: 'bucket-1', name: 'Incremental', targetAllocationPercent: 70 });
+    expect(portfolio?.settings.strategicBuckets[0]).not.toHaveProperty('color');
   });
 
   it('rejects a file whose saved gate decisions do not parse', () => {

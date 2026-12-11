@@ -54,23 +54,12 @@ const ALGORITHM_LABELS: Record<ScenarioAlgorithm, string> = {
   'milp-scenario-mean': 'MILP — Scenario Mean (P10 / P50 / P90)',
 };
 
-const COOPER_FRAMING = (
-  <>
-    Greedy-by-PI is the practitioner standard
-    <CitationLink
-      label="Cooper RTM 2025"
-      citations={[
-        {
-          source: 'Cooper, R.G. (2025). "Predicting New-Product Success." RTM 68(4)',
-          note: 'PI-ranked greedy is Cooper\'s recommended portfolio method.',
-        },
-      ]}
-    />
-    . MILP exposes the optimality gap and unlocks multi-constraint cases — bucket bounds, mutex,
-    prerequisites — that greedy-by-PI cannot express. MILP does not supersede greedy; it extends
-    where greedy is silent.
-  </>
-);
+const GREEDY_CITATION = [
+  {
+    source: 'Cooper, R.G. (2025). "Predicting New-Product Success." RTM 68(4)',
+    note: 'PI-ranked greedy is Cooper\'s recommended portfolio method.',
+  },
+];
 
 export function OptimizerCompareCard({ projects }: Props) {
   const [budget, setBudget] = useState<string>('');
@@ -138,7 +127,6 @@ export function OptimizerCompareCard({ projects }: Props) {
           <Calculator aria-hidden className="h-4 w-4" />
           Cooper-extending Optimizer
         </CardTitle>
-        <p className="text-xs text-muted-foreground">{COOPER_FRAMING}</p>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-end gap-3">
@@ -156,7 +144,10 @@ export function OptimizerCompareCard({ projects }: Props) {
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="optimizer-algorithm" className="text-xs">Algorithm</Label>
+            <div className="flex items-center">
+              <Label htmlFor="optimizer-algorithm" className="text-xs">Algorithm</Label>
+              <CitationLink label="Cooper RTM 2025" citations={GREEDY_CITATION} />
+            </div>
             <Select value={algorithm} onValueChange={(v) => setAlgorithm(v as ScenarioAlgorithm)}>
               <SelectTrigger id="optimizer-algorithm" className="h-9 w-56 text-sm">
                 <SelectValue />

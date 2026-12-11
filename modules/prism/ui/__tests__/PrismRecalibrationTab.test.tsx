@@ -48,10 +48,11 @@ describe('PrismRecalibrationTab', () => {
     useStore.setState({ prismProjects: [] });
   });
 
-  it('shows the PrismOS-original-synthesis disclosure banner', () => {
+  it('says in one line that it is a PrismOS convention (U-23)', () => {
     render(<PrismRecalibrationTab />);
-    expect(screen.getByText(/PrismOS-original synthesis/i)).toBeInTheDocument();
-    expect(screen.getByText(/never apply automatically/i)).toBeInTheDocument();
+    expect(screen.getByText('PrismOS convention, not a Cooper method.')).toBeInTheDocument();
+    expect(screen.queryByText(/Cooper has not published/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Each criterion needs/i)).not.toBeInTheDocument();
   });
 
   it('shows reviewed-projects count', () => {
@@ -61,7 +62,7 @@ describe('PrismRecalibrationTab', () => {
       ],
     });
     render(<PrismRecalibrationTab />);
-    expect(screen.getByText(/Reviewed projects in sample:/)).toBeInTheDocument();
+    expect(screen.getByText(/Reviewed projects: 1/)).toBeInTheDocument();
   });
 
   it('shows "no data yet" empty state when no criterion has both buckets', () => {

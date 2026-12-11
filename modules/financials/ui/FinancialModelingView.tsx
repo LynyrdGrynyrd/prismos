@@ -101,7 +101,7 @@ export function FinancialModelingView({ projectId }: FinancialModelingViewProps)
 
         {/* ECV Analysis tab */}
         <TabsContent value="ecv" className="mt-6">
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.1fr_0.9fr]">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
             <div className="space-y-6">
               <FinancialsForm
                 financials={financials}

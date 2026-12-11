@@ -33,15 +33,6 @@ export function DisplayTab() {
             Dark
           </Button>
         </div>
-        <div
-          className="rounded-lg border p-4 text-sm"
-          aria-label="Theme preview"
-        >
-          <p className="font-medium">Preview</p>
-          <p className="mt-1 text-muted-foreground">
-            This card reflects the current theme. Toggle above to see the change.
-          </p>
-        </div>
       </CardContent>
     </Card>
   );

@@ -88,3 +88,57 @@ test('the PRISM formula scrolls in its own named region at 390px', async ({ page
   await formula.focus();
   await expect(formula).toBeFocused();
 });
+
+// U-11: text-only zoom to 200% (WCAG 1.4.4). Cards stack sooner and long values wrap, so no
+// page scrolls sideways and no figure is cut off.
+for (const route of ['/pipeline', `${FLAGSHIP}/prism`, '/methodology/prism', `${FLAGSHIP}/financials`]) {
+  test(`${route} fits with text at 200% on a 1440px screen`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(route);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+    // Charts resize to their new box a moment after the text grows; measure once that settles.
+    await page.waitForFunction(
+      () =>
+        new Promise<boolean>((resolve) => {
+          const before = document.documentElement.scrollWidth;
+          setTimeout(() => resolve(document.documentElement.scrollWidth === before), 300);
+        }),
+    );
+
+    expect(await sidewaysScroll(page)).toBe(0);
+    // A card value is cut when it spills its own box or its card, or wraps. Values inside a region
+    // that scrolls on its own (a wide table) are left to that region.
+    const cut = await page.locator('main').evaluate((main) => {
+      const scrolls = (el: HTMLElement) => {
+        for (let up = el.parentElement; up && up !== main; up = up.parentElement) {
+          if (['auto', 'scroll'].includes(getComputedStyle(up).overflowX)) return true;
+        }
+        return false;
+      };
+      const lines = (el: HTMLElement) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+      };
+      return [...main.querySelectorAll<HTMLElement>('.bg-card .tabular-nums')]
+        .filter((el) => !scrolls(el))
+        .filter(
+          (el) =>
+            el.scrollWidth > el.clientWidth ||
+            el.getBoundingClientRect().right > el.closest('.bg-card')!.getBoundingClientRect().right + 0.5 ||
+            // A figure split over two lines ("$8,124," / "537") reads as two numbers.
+            lines(el) > 1,
+        )
+        .map((el) => el.textContent);
+    });
+    expect(cut).toEqual([]);
+  });
+}
+
+test('the financials show the gate ECV and no ECV Two-Factor (U-25)', async ({ page }) => {
+  await page.goto(`${FLAGSHIP}/financials`);
+  await expect(page.getByText(/Gate-Specific ECV/)).toBeVisible();
+  await expect(page.getByText('ECV Two-Factor')).toHaveCount(0);
+});

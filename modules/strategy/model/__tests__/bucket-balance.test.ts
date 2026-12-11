@@ -5,9 +5,9 @@ import type { StrategicBucket } from '../strategic-buckets';
 import type { PrismProject } from '@/modules/projects/model';
 
 const BUCKETS: StrategicBucket[] = [
-  { id: 'b1', name: 'Incremental', targetAllocationPercent: 60, color: '#1e3a5f' },
-  { id: 'b2', name: 'Adjacent', targetAllocationPercent: 30, color: '#f59e0b' },
-  { id: 'b3', name: 'Transformational', targetAllocationPercent: 10, color: '#059669' },
+  { id: 'b1', name: 'Incremental', targetAllocationPercent: 60 },
+  { id: 'b2', name: 'Adjacent', targetAllocationPercent: 30 },
+  { id: 'b3', name: 'Transformational', targetAllocationPercent: 10 },
 ];
 
 function project(innovationType: PrismProject['innovationType'], resources: number): PrismProject {
@@ -49,8 +49,8 @@ describe('calculatePortfolioBalance', () => {
 
   it('clamps the score at 0 when deviation maxes out', () => {
     const extremeBuckets: StrategicBucket[] = [
-      { id: 'x', name: 'Incremental', targetAllocationPercent: 0, color: '#1e3a5f' },
-      { id: 'y', name: 'Adjacent', targetAllocationPercent: 100, color: '#f59e0b' },
+      { id: 'x', name: 'Incremental', targetAllocationPercent: 0 },
+      { id: 'y', name: 'Adjacent', targetAllocationPercent: 100 },
     ];
     const result = calculatePortfolioBalance([project('incremental', 100)], extremeBuckets);
     expect(result?.totalDeviationPoints).toBeCloseTo(200, 5);

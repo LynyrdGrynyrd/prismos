@@ -5,7 +5,7 @@ import { cn } from '@/shared/lib/utils';
 import { Button } from '@/shared/ui/button';
 
 export interface ScoreButtonGroupProps {
-  /** Current selected value (1-10) or null if none selected. */
+  /** Current selected value (min-10) or null if none selected. */
   value: number | null;
   /** Callback when a score button is clicked. */
   onChange: (score: number) => void;
@@ -13,44 +13,48 @@ export interface ScoreButtonGroupProps {
   label: string;
   /** Whether the group is disabled. */
   disabled?: boolean;
+  /** Lowest score: 1 (PRISM, the default) or 0 (VBS anchors, SPARK). */
+  min?: 0 | 1;
 }
 
-const SCORES = Array.from({ length: 10 }, (_, i) => i + 1);
-
 /**
- * Discrete 1-10 scoring buttons. NEVER use a slider for scoring inputs.
+ * Discrete scoring buttons, 1-10 or 0-10. NEVER use a slider for scoring inputs.
  *
- * Desktop: 10 buttons in a single row.
- * Mobile: two rows of 5 to maintain 44px touch targets.
+ * Desktop: one row (10 or 11 buttons).
+ * Narrow: rows of 5 (1-10), or as many 44px columns as fit (0-10), so buttons never overlap.
  *
  * A toolbar with one tab stop: on the button last focused while focus is inside, otherwise on
- * the score or else on 1. The arrows wrap and Home and End jump
- * to 1 and 10; they move focus only, so stepping never changes a score. Enter or Space sets
- * the focused score, a digit sets its score and 0 sets 10.
+ * the score or else on the lowest. The arrows wrap and Home and End jump
+ * to the lowest and 10; they move focus only, so stepping never changes a score. Enter or Space
+ * sets the focused score and a digit sets its score; 0 sets 10 in 1-10 and 0 in 0-10.
  */
 export function ScoreButtonGroup({
   value,
   onChange,
   label,
   disabled = false,
+  min = 1,
 }: ScoreButtonGroupProps) {
   const [focused, setFocused] = useState<number | null>(null);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
-  const tabStop = focused ?? value ?? 1;
+  const count = 11 - min;
+  const scores = Array.from({ length: count }, (_, i) => i + min);
+  const tabStop = focused ?? (value !== null && value >= min && value <= 10 ? value : min);
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, n: number) => {
     // Browser shortcuts (Ctrl+2, Alt+Left) are not scoring keys.
     if (event.ctrlKey || event.altKey || event.metaKey) return;
-    const digit = /^[0-9]$/.test(event.key) ? Number(event.key) || 10 : null;
+    const digit = /^[0-9]$/.test(event.key) ? Number(event.key) || (min === 0 ? 0 : 10) : null;
+    const index = n - min;
     const target =
-      event.key === 'ArrowRight' ? (n % 10) + 1
-      : event.key === 'ArrowLeft' ? ((n + 8) % 10) + 1
-      : event.key === 'Home' ? 1
+      event.key === 'ArrowRight' ? min + ((index + 1) % count)
+      : event.key === 'ArrowLeft' ? min + ((index + count - 1) % count)
+      : event.key === 'Home' ? min
       : event.key === 'End' ? 10
       : digit;
     if (target === null) return;
     event.preventDefault();
-    buttons.current[target - 1]?.focus();
+    buttons.current[target - min]?.focus();
     if (digit !== null) onChange(digit);
   };
 
@@ -61,15 +65,19 @@ export function ScoreButtonGroup({
       onBlur={(event) => {
         if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) setFocused(null);
       }}
-      className="grid grid-cols-5 gap-1.5 sm:grid-cols-10"
+      className={cn(
+        'grid gap-1.5',
+        // 0-10: as many 44px columns as fit, one row of 11 when there is room.
+        min === 0 ? 'grid-cols-[repeat(auto-fit,minmax(44px,1fr))]' : 'grid-cols-5 sm:grid-cols-10',
+      )}
     >
-      {SCORES.map((n) => {
+      {scores.map((n) => {
         const isSelected = value === n;
         return (
           <Button
             key={n}
             ref={(button) => {
-              buttons.current[n - 1] = button;
+              buttons.current[n - min] = button;
             }}
             type="button"
             aria-pressed={isSelected}

@@ -118,7 +118,6 @@ const VALID_STRATEGIC_BUCKET = {
   id: 'bucket-1',
   name: 'Incremental',
   targetAllocationPercent: 30,
-  color: '#2563EB',
 };
 
 const VALID_PS_MODEL = {

@@ -1,3 +1,4 @@
+import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
@@ -22,11 +23,6 @@ export function BucketTargetsCard({ buckets, inputs, onInputChange, total, total
       <CardContent className="space-y-4">
         {buckets.map((bucket) => (
           <div key={bucket.id} className="flex items-center gap-3">
-            <div
-              className="h-4 w-4 shrink-0 rounded-full"
-              style={{ backgroundColor: bucket.color }}
-              aria-hidden="true"
-            />
             <Label htmlFor={`bucket-${bucket.id}`} className="min-w-[140px] text-sm">
               {bucket.name} (%)
             </Label>
@@ -43,9 +39,14 @@ export function BucketTargetsCard({ buckets, inputs, onInputChange, total, total
           </div>
         ))}
         <p
-          className={`text-sm font-medium ${totalValid ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}
+          className={`flex items-center gap-1.5 text-sm font-medium ${totalValid ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}
           aria-live="polite"
         >
+          {totalValid ? (
+            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+          ) : (
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          )}
           Total: {total.toFixed(0)}%{totalValid ? '' : ' (must be 100%)'}
         </p>
       </CardContent>

@@ -93,7 +93,7 @@ export const EcvFormulaReference = memo(function EcvFormulaReference({
       <CardHeader className="pb-3">
         <Button
           variant="ghost"
-          className="flex w-full items-center justify-between p-0 hover:bg-transparent"
+          className="flex h-auto w-full items-center justify-between whitespace-normal p-0 text-left hover:bg-transparent"
           onClick={() => setExpanded(!expanded)}
           aria-expanded={expanded}
           aria-controls="ecv-formula-panel"

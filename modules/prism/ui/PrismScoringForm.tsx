@@ -68,7 +68,7 @@ export function PrismScoringForm({
       {/* Total PRISM Score — prominent display */}
       <Card className="border-navy-800/20 bg-navy-800/5 dark:border-amber-500/20 dark:bg-amber-500/5">
         <CardContent className="p-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-4">
             <p className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
               Total PRISM Score
             </p>
