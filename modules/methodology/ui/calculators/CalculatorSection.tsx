@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 import { Card, CardContent } from '@/shared/ui/card';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 
-const CALCULATOR_IDS = new Set([
+export const CALCULATOR_IDS = new Set([
   'prism',
   'ecv-standard',
   'ecv-gate-specific',

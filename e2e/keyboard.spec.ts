@@ -118,4 +118,37 @@ test.describe('Keyboard', () => {
     await page.keyboard.press('Enter');
     await expect(total).not.toHaveText(before);
   });
+
+  test('the tour walks six steps, and Finish, which hides the welcome card, hands focus to the page heading (U-14)', async ({ page }) => {
+    await page.goto('/dashboard');
+    const starter = page.getByRole('button', { name: 'Take a Tour' });
+    await starter.focus();
+    await page.keyboard.press('Enter');
+    const popover = page.locator('.driver-popover');
+    const progress = popover.locator('.driver-popover-progress-text');
+    await expect(progress).toHaveText('1 of 6');
+    for (let step = 2; step <= 6; step++) {
+      await popover.locator('.driver-popover-next-btn').click();
+      await expect(progress).toHaveText(`${step} of 6`);
+    }
+    await expect(popover.locator('.driver-popover-title')).toHaveText('Methodology');
+    await popover.getByRole('button', { name: 'Finish' }).click();
+    await expect(popover).toHaveCount(0);
+    await expect(starter).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1, name: 'Portfolio Dashboard' })).toBeFocused();
+  });
+
+  test('Escape after stepping with the keyboard closes the tour and hands focus back to Take a Tour (U-14)', async ({ page }) => {
+    await page.goto('/dashboard');
+    const starter = page.getByRole('button', { name: 'Take a Tour' });
+    await starter.focus();
+    await page.keyboard.press('Enter');
+    const next = page.locator('.driver-popover-next-btn');
+    await tabTo(page, () => next.evaluate((el) => el === document.activeElement));
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.driver-popover-progress-text')).toHaveText(/^2 of/);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.driver-popover')).toHaveCount(0);
+    await expect(starter).toBeFocused();
+  });
 });

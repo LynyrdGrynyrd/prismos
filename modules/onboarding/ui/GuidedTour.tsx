@@ -4,24 +4,31 @@ import { useCallback } from 'react';
 import { driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
 import { useStore } from '@/composition/store';
-import { PS_PRISM_LABEL } from '@/modules/prism/model';
+import { METHODOLOGY_FRAMEWORKS } from '@/modules/methodology/model';
+import { CALCULATOR_IDS } from '@/modules/methodology/ui/calculators/CalculatorSection';
+import { PRISM_CRITERIA, PS_PRISM_LABEL } from '@/modules/prism/model';
+import { focusPageHeading } from '@/shared/lib/focus';
+
+const SUB_FACTOR_COUNT = PRISM_CRITERIA.reduce((sum, c) => sum + c.subFactors.length, 0);
+const CALCULATOR_COUNT = METHODOLOGY_FRAMEWORKS.filter((f) => CALCULATOR_IDS.has(f.id)).length;
 
 /**
  * Launches the PrismOS guided tour using driver.js.
  *
- * 5 steps:
+ * 6 steps:
  *   1. Dashboard KPI cards (element-targeted)
- *   2. Portfolio bubble chart (element-targeted)
- *   3. Pipeline grid (modal — different page)
- *   4. PRISM scoring reference (modal — different page)
- *   5. Methodology hub (modal — different page)
+ *   2. Portfolio Map (element-targeted)
+ *   3-6. Pipeline, PRISM scoring, gate one-pager and review pack, methodology
+ *        (modal — other pages)
  *
- * On complete or skip: sets tourCompleted=true in settings store.
+ * On complete or skip: sets tourCompleted=true in settings store. Once closed,
+ * focus returns to the element that started the tour, or to the page heading
+ * when that element is gone.
  */
 export function useGuidedTour() {
   const completeTour = useStore((s) => s.completeTour);
 
-  const startTour = useCallback(() => {
+  const startTour = useCallback(({ currentTarget: starter }: { currentTarget: HTMLElement }) => {
     const driverObj = driver({
       animate: true,
       overlayColor: '#0f172a',
@@ -38,13 +45,13 @@ export function useGuidedTour() {
       popoverClass: 'prismos-tour-popover',
       onCloseClick: () => {
         completeTour();
-        driverObj.destroy();
+        close();
       },
       onDestroyStarted: () => {
         if (driverObj.isLastStep()) {
           completeTour();
         }
-        driverObj.destroy();
+        close();
       },
       steps: [
         {
@@ -69,9 +76,9 @@ export function useGuidedTour() {
         },
         {
           popover: {
-            title: 'Pipeline Grid',
+            title: 'Pipeline',
             description:
-              'The Pipeline page shows all your projects in a sortable, filterable table. Sort by ECV, PRISM score, stage, or status to find what matters. Navigate there from the sidebar.',
+              'Every project in one table. Sort any column by click or keyboard, filter by stage, type or status, or switch to Portfolio on a Page.',
             side: 'over',
             align: 'center',
             onNextClick: () => {
@@ -83,7 +90,7 @@ export function useGuidedTour() {
           popover: {
             title: 'PRISM Scoring',
             description:
-              "Cooper's PRISM model evaluates projects across 7 criteria and 20 sub-factors. Open any project to score it using discrete 1-10 buttons — the system calculates the probability of success (Ps) automatically.",
+              `Cooper's PRISM rates ${PRISM_CRITERIA.length} criteria (${SUB_FACTOR_COUNT} sub-factors) on 1-10 buttons. The score and its Ps appear once all ${PRISM_CRITERIA.length} are scored; Ps is an approximation from published validation data.`,
             side: 'over',
             align: 'center',
             onNextClick: () => {
@@ -93,15 +100,35 @@ export function useGuidedTour() {
         },
         {
           popover: {
-            title: 'Methodology Hub',
+            title: 'Gate One-Pager and Review Pack',
             description:
-              'The Methodology Hub explains every framework behind PrismOS — PRISM, ECV, Strategic Buckets, Gates with Teeth, and more. Each page includes the theory, formula, and a link to try it. Find it in the sidebar.',
+              'Each project prints a one-page gate brief; the Portfolio page prints a review pack ranked by productivity index (ECV ÷ resources remaining).',
+            side: 'over',
+            align: 'center',
+          },
+        },
+        {
+          popover: {
+            title: 'Methodology',
+            description: `${METHODOLOGY_FRAMEWORKS.length} frameworks with formulas and sources; ${CALCULATOR_COUNT} have a calculator.`,
             side: 'over',
             align: 'center',
           },
         },
       ],
     });
+
+    // driver.js refocuses what had focus at the last step change, often a popover
+    // button it has just removed, so the starter is focused after it. Completing
+    // the tour can unmount the starter (the dashboard hides its welcome card); the
+    // page heading takes focus then, once React has rendered.
+    function close() {
+      driverObj.destroy();
+      starter.focus();
+      setTimeout(() => {
+        if (!starter.isConnected) focusPageHeading();
+      });
+    }
 
     driverObj.drive();
   }, [completeTour]);

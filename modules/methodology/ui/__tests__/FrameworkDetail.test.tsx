@@ -11,6 +11,14 @@ vi.mock('katex', () => ({
 
 vi.mock('katex/dist/katex.min.css', () => ({}));
 
+describe('PRISM theory (U-15)', () => {
+  it('gives the 1-10 range the scoring buttons use', () => {
+    const theory = METHODOLOGY_FRAMEWORKS.find((f) => f.id === 'prism')?.theory ?? '';
+    expect(theory).not.toMatch(/0-10\b/);
+    expect(theory).toMatch(/1-10/);
+  });
+});
+
 vi.mock('@/shared/components/MathDisplay', () => ({
   MathDisplay: ({ latex }: { latex: string }) => <span data-testid="math-display">{latex}</span>,
 }));

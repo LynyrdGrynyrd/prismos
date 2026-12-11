@@ -2,9 +2,9 @@
 
 # PrismOS
 
-**An open-source implementation of Dr. Robert G. Cooper's PRISM, ECV, and Stage-Gate frameworks.** Free. MIT-licensed. No account, no database required to start.
+**An open-source implementation of Dr. Robert G. Cooper's PRISM, ECV and stage-gate process.** Free. MIT-licensed. No account, no database required to start.
 
-PrismOS turns Cooper's published research — the PRISM scoring model (RTM 2025), gate-specific ECV formulas (PDMA 2023), Strategic Buckets (CEK 2001), and the full Stage-Gate process — into interactive software any innovation team can use. Every Cooper formula in the codebase has a JSDoc citation traceable back to its source paper, surfaced in the UI as a 📖 affordance next to the metric. Where PrismOS extends Cooper (e.g., the Ps lookup-table approximation, EF criterion ESG-scope extension), it says so out loud — see the [knowledge graph](docs/research/knowledge-graph.md).
+PrismOS turns Cooper's published research — the PRISM scoring model (RTM 2025), gate-specific ECV formulas (PDMA 2023), Strategic Buckets (CEK 2001), and the full stage-gate process — into interactive software any innovation team can use. Every Cooper formula in the codebase has a JSDoc citation traceable back to its source paper, surfaced in the UI as a 📖 affordance next to the metric. Where PrismOS extends Cooper (e.g., the Ps lookup-table approximation, EF criterion ESG-scope extension), it says so out loud — see the [knowledge graph](docs/research/knowledge-graph.md).
 
 > Try it locally with the Robo-Crop case study (from Cooper's RTM 2025 paper) pre-loaded — the math is verifiable line-by-line against the published example.
 
@@ -57,7 +57,7 @@ One click. Free tier. No configuration needed.
 
 ## Cooper Attribution
 
-PrismOS is based on the published research of Dr. Robert G. Cooper, creator of the Stage-Gate process and the PRISM (Product Risk and Innovation Success Model) scoring framework. Key sources include:
+PrismOS is based on the published research of Dr. Robert G. Cooper, creator of the stage-gate process and the PRISM (Product Risk and Innovation Success Model) scoring framework. Key sources include:
 
 - Cooper, R.G. (2025). "PRISM: Predicting the Probability of New-Product Success." PDMA kHUB.
 - Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." Research-Technology Management.

@@ -11,7 +11,8 @@ import { calculateBucketAllocation, calculatePortfolioBalance } from '@/modules/
 import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';
 import { PortfolioSchema } from '@/modules/portfolio/model/prism-portfolio';
 import { PrismProjectSchema } from '@/modules/projects/model/prism-project';
-import { GateReviewRecordSchema } from '@/modules/gates/model/gate-review';
+import { DEFAULT_GATE_DELIVERABLES, GateReviewRecordSchema } from '@/modules/gates/model/gate-review';
+import { getCanvasCompletionStatus } from '@/modules/prism/ui/canvas-validation';
 import { conditionStatus } from '@/modules/gates/model/gate-conditions';
 import { monitorProject } from '@/modules/gates/model/gate-monitor';
 
@@ -193,6 +194,28 @@ describe('specialty-materials demo', () => {
     for (const project of active) {
       expect(project.mrl, project.id).toBeDefined();
       expect(project.endMarkets?.length, project.id).toBeGreaterThan(0);
+    }
+  });
+
+  it('gives every project at Gate 2 or later the brief its gate and variant require (U-16)', () => {
+    const atGate2 = materials.projects.filter((p) => p.gateNumber >= 2);
+    expect(atGate2).toHaveLength(9);
+    for (const project of atGate2) {
+      const status = getCanvasCompletionStatus(project, project.gateNumber);
+      expect([project.id, status.scope, status.missing]).toEqual([project.id, `commercial-${project.processVariant}`, []]);
+    }
+  });
+
+  it("records the flagship's Gate 3 and Gate 4 reviews with its team, that gate's deliverables done and a rationale (U-16)", () => {
+    const flagship = materials.projects.find((p) => p.id === 'proj-hffr-pa6')!;
+    const reviews = materials.gateReviews.filter((r) => r.projectId === flagship.id).map((r) => GateReviewRecordSchema.parse(r));
+    expect(reviews.map((r) => r.gateNumber)).toEqual([3, 4]);
+    for (const review of reviews) {
+      expect(review.attendees.map((a) => [a.name, a.role, a.signedOff])).toEqual(flagship.teamMembers.map((m) => [m.name, m.role, true]));
+      expect(review.deliverables.map((d) => [d.label, d.required, d.complete])).toEqual(
+        DEFAULT_GATE_DELIVERABLES[review.gateNumber as 3 | 4].map((label) => [label, true, true]),
+      );
+      expect(review.rationale.length).toBeGreaterThanOrEqual(20);
     }
   });
 

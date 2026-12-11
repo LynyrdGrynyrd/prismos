@@ -23,32 +23,33 @@ import { Badge } from '@/shared/ui/badge';
 
 const GITHUB_URL = 'https://github.com/LynyrdGrynyrd/prismos';
 
-const FEATURES = [
-  {
-    icon: Target,
-    title: 'PRISM Scoring',
-    description:
-      "Score projects using Cooper's 7-criteria, 20-sub-factor model",
-  },
-  {
-    icon: Calculator,
-    title: 'ECV Calculator',
-    description:
-      'Gate-specific Expected Commercial Value with 5 formula variants',
-  },
-  {
-    icon: BarChart3,
-    title: 'Portfolio Dashboard',
-    description: 'Bubble charts, strategic buckets, PI rankings',
-  },
-  {
-    icon: BookOpen,
-    title: 'Methodology Hub',
-    description: 'Interactive reference for 12 innovation frameworks',
-  },
-] as const;
+/** `frameworkCount` comes from the server page, so the framework texts stay out of this client bundle. */
+export function LandingPage({ frameworkCount }: { frameworkCount: number }) {
+  const features = [
+    {
+      icon: Target,
+      title: 'PRISM Scoring',
+      description:
+        "Score projects using Cooper's 7-criteria, 20-sub-factor model",
+    },
+    {
+      icon: Calculator,
+      title: 'ECV Calculator',
+      description:
+        'Gate-specific Expected Commercial Value with 5 formula variants',
+    },
+    {
+      icon: BarChart3,
+      title: 'Portfolio Dashboard',
+      description: 'Bubble charts, strategic buckets, PI rankings',
+    },
+    {
+      icon: BookOpen,
+      title: 'Methodology Hub',
+      description: `Interactive reference for ${frameworkCount} innovation frameworks`,
+    },
+  ] as const;
 
-export function LandingPage() {
   return (
     <div className="min-h-screen bg-background">
       {/* Nav bar */}
@@ -103,8 +104,8 @@ export function LandingPage() {
             Open-source innovation portfolio management
           </p>
           <p className="max-w-2xl text-base text-muted-foreground">
-            Built on Dr. Robert G. Cooper&apos;s PRISM, ECV, and Stage-Gate
-            frameworks
+            Built on Dr. Robert G. Cooper&apos;s PRISM, ECV and stage-gate
+            process
           </p>
         </div>
 
@@ -118,6 +119,9 @@ export function LandingPage() {
               Launch App
               <ArrowRight aria-hidden="true" className="ml-2 h-4 w-4" />
             </Link>
+          </Button>
+          <Button variant="outline" size="lg" asChild>
+            <Link href="/case-study">Case Study</Link>
           </Button>
           <Button variant="outline" size="lg" asChild>
             <a
@@ -136,7 +140,7 @@ export function LandingPage() {
       {/* Feature cards */}
       <section className="container pb-20">
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURES.map((feature) => (
+          {features.map((feature) => (
             <Card
               key={feature.title}
               className="transition-all duration-200 hover:shadow-lg hover:border-navy-800/20 hover:-translate-y-0.5"
