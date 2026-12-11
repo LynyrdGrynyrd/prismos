@@ -164,6 +164,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Checks: unit: questions by gate. Component (vitest-axe): Gate 4 shows the Development questions and the LCA select (fails today). Text test: no UI source contains "Eco-Stage-Gate".
 - Depends on: G-01, G-06, G-16.
 - Effort: M
+- Status: part a merged (wave B7): `lcaStatus` on the project with its column (migration 0006), the Markets & Goals card, the one-pager, CSV export, and the "Eco-Stage-Gate" text test. Part b, the question sets and `ecoCheck`, waits for the questions of Table 2: the repo holds only a summary of the paper (`docs/research/sources/cooper-2025-ecostage-gate.md`), and its author PDF could not be fetched from this environment. Save it to `docs/research/sources/pdfs/` (gitignored; list it in INVENTORY.md) and transcribe Table 2 before building part b.
 
 ### G-14. MRL-lags-TRL flag
 - Tier: 1 (owner-approved quick fix, 2026-12-09; size S)
