@@ -160,7 +160,7 @@ Picked a few items at a time, in no set order. An item still waits for what it d
 | [G-09](specs/gates.md) | Monte Carlo summary goes stale after a gate move (SM-06) (done) | S |
 | [G-12](specs/gates.md) | Supply and vulnerability gate check (C5) | M |
 | [G-13](specs/gates.md) | Eco-design gate checklist and LCA status (C6) | M |
-| [G-16](specs/gates.md) | One-pager decision boxes once decisions act | M |
+| [G-16](specs/gates.md) | One-pager decision boxes once decisions act (done) | M |
 
 ### UX
 
