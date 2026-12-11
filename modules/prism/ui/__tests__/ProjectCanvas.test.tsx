@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { axe } from 'vitest-axe';
 import { ProjectCanvas } from '../ProjectCanvas';
 import { useStore } from '@/composition/store';
 import type { PrismProject } from '@/modules/projects/model';
@@ -234,6 +235,40 @@ describe('ProjectCanvas — stage-gated warnings (B-1)', () => {
 
     // Required fields filled → no missing-fields CTA
     expect(screen.queryByText(/Gate 2 needs:/)).toBeNull();
+  });
+
+  const FULL_BRIEF = {
+    productDescription: 'P',
+    targetMarket: 'T',
+    valueProposition: 'V',
+    technicalApproach: 'TA',
+    competitiveLandscape: 'C',
+  };
+  const closeBrief = () => fireEvent.click(screen.getByRole('button', { name: 'Toggle project brief' }));
+
+  it('says a complete brief is complete once it is closed (U-36)', async () => {
+    vi.useRealTimers();
+    setProject({ gateNumber: 3, canvas: FULL_BRIEF });
+    const { container } = render(<ProjectCanvas projectId="proj-canvas-1" />);
+    closeBrief();
+
+    expect(screen.getByText('Project brief complete — ready for gate review.')).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("names a lite project's missing fields at Gate 5 once the brief is closed (U-36)", () => {
+    setProject({ processVariant: 'lite', stage: 'launch', gateNumber: 5, canvas: { ...FULL_BRIEF, competitiveLandscape: '' } });
+    render(<ProjectCanvas projectId="proj-canvas-1" />);
+    closeBrief();
+
+    expect(screen.getByText('Gate 5 needs: Competitive landscape.')).toBeInTheDocument();
+  });
+
+  it('marks filled fields Complete on a technology-development project too (U-36)', () => {
+    setProject({ trackType: 'technology-development', processVariant: 'td', stage: 'development', gateNumber: 2, canvas: { technicalApproach: 'TA', targetMarket: 'T' } });
+    render(<ProjectCanvas projectId="proj-canvas-1" />);
+
+    expect(screen.getAllByText('Complete')).toHaveLength(2);
   });
 
   it('warning surface tracks gate advancement (Gate 2 → 3 — form open)', () => {

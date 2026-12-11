@@ -51,11 +51,12 @@ describe('GateReviewForm — canvas warning surface (B-1)', () => {
     expect(screen.queryByText(/Project brief incomplete/)).toBeNull();
   });
 
-  it('does NOT render warning for unsupported variant (xpress)', () => {
+  it('warns for an XPress project too, against its own Gate 3 fields (U-36)', () => {
     setProject({ gate: 3, canvasCompleteness: 'empty', processVariant: 'xpress' });
     render(<GateReviewForm projectId="p1" gateNumber={3} />);
 
-    expect(screen.queryByText(/Project brief incomplete/)).toBeNull();
+    expect(screen.getByText(/Project brief incomplete for Gate 3/)).toBeInTheDocument();
+    expect(screen.getByText(/Missing: Value proposition\./)).toBeInTheDocument();
   });
 
   it('does NOT render warning when project.canvas is undefined (legacy data)', () => {

@@ -26,6 +26,7 @@ import { labelize } from '@/shared/lib/format-utils';
 import {
   FIELD_LABELS,
   getCanvasCompletionStatus,
+  hasBriefRequirements,
   type RequiredField,
 } from './canvas-validation';
 
@@ -152,7 +153,7 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
   }, [completionStatus]);
 
   const ctaCopy = useMemo(() => {
-    if (!project || !completionStatus || completionStatus.scope !== 'commercial-full') {
+    if (!project || !completionStatus || !hasBriefRequirements(completionStatus)) {
       return 'Complete your project brief to improve AI-PRISM scoring accuracy.';
     }
     if (completionStatus.complete) {
@@ -260,11 +261,13 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
           </div>
         </div>
 
-        {!open && (!hasContent || (completionStatus && !completionStatus.complete && completionStatus.scope === 'commercial-full')) && (
+        {!open && (!hasContent || (completionStatus && hasBriefRequirements(completionStatus))) && (
           <p className="flex items-center gap-1.5 text-xs italic text-muted-foreground">
-            {completionStatus && !completionStatus.complete && completionStatus.scope === 'commercial-full' && (
+            {completionStatus && hasBriefRequirements(completionStatus) && (completionStatus.complete ? (
+              <CheckCircle2 aria-hidden className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+            ) : (
               <AlertCircle aria-hidden className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-            )}
+            ))}
             <span>{ctaCopy}</span>
           </p>
         )}
@@ -298,7 +301,7 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
                               Required for Gate {project.gateNumber}
                             </span>
                           )}
-                          {!missingCanvasKeys.has(field.name) && completionStatus?.scope === 'commercial-full' && Boolean(rhfField.value?.trim()) && (
+                          {!missingCanvasKeys.has(field.name) && completionStatus && hasBriefRequirements(completionStatus) && Boolean(rhfField.value?.trim()) && (
                             <span
                               role="status"
                               className="inline-flex items-center gap-1 text-[10px] font-sans not-italic font-medium text-emerald-600 dark:text-emerald-400"

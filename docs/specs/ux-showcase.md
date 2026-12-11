@@ -399,6 +399,9 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Data: none.
 - UI: lite, Xpress and TD projects get the same brief status as full ones.
 - Checks: component tests: a complete full brief shows the complete line when closed (fails); a lite project at Gate 5 with a missing field shows "Gate 5 needs:" (fails); axe.
+- Built (backlog wave B1), where it differs from the above:
+  - `hasBriefRequirements` (`modules/prism/ui/canvas-validation.ts`) is the one scope test; the gate review form's "Project brief incomplete" warning uses it too, so an XPress project is warned against its own Gate 3 fields.
+  - The complete line carries a check icon, as the incomplete line carries its alert icon.
 - Depends on: none.
 - Effort: S
 

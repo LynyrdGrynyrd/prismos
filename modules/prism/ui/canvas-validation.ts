@@ -203,6 +203,14 @@ const UNSUPPORTED_STATUS: CanvasCompletionStatus = {
   scope: 'unsupported',
 };
 
+/**
+ * Whether the status comes from a requirements table, so the brief's status line, its
+ * Complete markers and the Gate Reviews badges apply (U-36): every variant, not only full.
+ */
+export function hasBriefRequirements(status: CanvasCompletionStatus): boolean {
+  return status.scope !== 'unsupported' && status.scope !== 'undefined-canvas';
+}
+
 function scopeFor(trackType: TrackType, variant: ProcessVariant): CanvasCompletionScope | null {
   if (trackType === 'commercial') {
     if (variant === 'full') return 'commercial-full';
