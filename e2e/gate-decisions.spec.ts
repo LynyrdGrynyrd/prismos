@@ -53,6 +53,22 @@ test.describe('Gate decisions', () => {
     await expect(page.getByRole('button', { name: 'New Review' })).toBeEnabled();
   });
 
+  test('a Hold recorded at Gate 5 is ticked on the one-pager, with its date (G-16)', async ({ page }) => {
+    await page.goto('/pipeline/proj-hffr-pa6');
+    await page.getByRole('button', { name: 'New Review' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Gate 5 Review' });
+    await dialog.getByRole('radio', { name: 'Hold' }).click();
+    await dialog.getByLabel(/Rationale/).fill('Wait for the customer audit.');
+    await dialog.getByRole('button', { name: 'Record Review' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await page.goto('/pipeline/proj-hffr-pa6/one-pager');
+    await page.reload();
+    const decision = page.getByRole('heading', { name: 'Decision' }).locator('..');
+    await expect(decision.getByRole('listitem').filter({ hasText: /^Hold · Recorded [A-Z][a-z]{2} \d{1,2}, \d{4}$/ })).toHaveCount(1);
+    await expect(decision.getByRole('listitem').filter({ hasText: 'Recorded' })).toHaveCount(1);
+  });
+
   test("chemically recycled PE's Gate 3 condition stays overdue until the converter reaches plant trial", async ({ page }) => {
     await page.goto('/pipeline');
     const row = page.getByRole('row').filter({ hasText: CHEM_PE });
