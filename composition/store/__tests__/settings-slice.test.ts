@@ -31,24 +31,7 @@ describe('SettingsSlice', () => {
     localStorageMock.clear();
     vi.clearAllMocks();
     // Reset store state
-    useStore.setState({ theme: 'light', tourCompleted: false, welcomeDismissed: false });
-  });
-
-  it('starts with tourCompleted=false', () => {
-    expect(useStore.getState().tourCompleted).toBe(false);
-  });
-
-  it('completeTour sets tourCompleted=true', () => {
-    useStore.getState().completeTour();
-    expect(useStore.getState().tourCompleted).toBe(true);
-  });
-
-  it('completeTour persists to localStorage', () => {
-    useStore.getState().completeTour();
-    expect(localStorageMock.setItem).toHaveBeenCalledWith(
-      'prismos-ui-settings',
-      expect.stringContaining('"tourCompleted":true'),
-    );
+    useStore.setState({ theme: 'light', welcomeDismissed: false });
   });
 
   it('toggleTheme switches from light to dark', () => {
@@ -66,13 +49,18 @@ describe('SettingsSlice', () => {
   });
 
   it('loadUiSettings hydrates from localStorage', () => {
-    localStorageMock.setItem(
-      'prismos-ui-settings',
-      JSON.stringify({ theme: 'dark', tourCompleted: true }),
-    );
+    localStorageMock.setItem('prismos-ui-settings', JSON.stringify({ theme: 'dark', welcomeDismissed: true }));
     useStore.getState().loadUiSettings();
-    expect(useStore.getState().theme).toBe('dark');
-    expect(useStore.getState().tourCompleted).toBe(true);
+    expect(useStore.getState()).toMatchObject({ theme: 'dark', welcomeDismissed: true });
+  });
+
+  it('loads a save that still holds tourCompleted, and stops storing it (U-39)', () => {
+    localStorageMock.setItem('prismos-ui-settings', JSON.stringify({ theme: 'dark', tourCompleted: true, welcomeDismissed: true }));
+    useStore.getState().loadUiSettings();
+    expect(useStore.getState()).toMatchObject({ theme: 'dark', welcomeDismissed: true });
+    expect(useStore.getState()).not.toHaveProperty('tourCompleted');
+    useStore.getState().toggleTheme();
+    expect(JSON.parse(localStorageMock.getItem('prismos-ui-settings') ?? '{}')).toEqual({ theme: 'light', welcomeDismissed: true });
   });
 
   it('shows the welcome strip until dismissWelcome, which persists the choice (U-18)', () => {
@@ -88,7 +76,7 @@ describe('SettingsSlice', () => {
   it('keeps settings saved before the welcome flag existed (U-18)', () => {
     localStorageMock.setItem('prismos-ui-settings', JSON.stringify({ theme: 'dark', tourCompleted: true }));
     useStore.getState().loadUiSettings();
-    expect(useStore.getState()).toMatchObject({ theme: 'dark', tourCompleted: true, welcomeDismissed: false });
+    expect(useStore.getState()).toMatchObject({ theme: 'dark', welcomeDismissed: false });
   });
 
   it('drops the old welcome-card key without hiding the strip (U-18)', () => {
@@ -104,6 +92,5 @@ describe('SettingsSlice', () => {
     localStorageMock.setItem('prismos-ui-settings', 'invalid json{');
     useStore.getState().loadUiSettings();
     expect(useStore.getState().theme).toBe('light');
-    expect(useStore.getState().tourCompleted).toBe(false);
   });
 });

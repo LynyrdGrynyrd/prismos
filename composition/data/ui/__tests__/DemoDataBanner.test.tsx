@@ -10,7 +10,6 @@ const state = vi.hoisted(() => ({
   portfolioSettings: {},
   welcomeDismissed: false,
   dismissWelcome: vi.fn(),
-  completeTour: vi.fn(),
 }));
 
 vi.mock('@/composition/store', () => ({
@@ -49,7 +48,8 @@ describe('DemoDataBanner, the first-visit strip (U-18)', () => {
       expect(within(strip).getByRole('button', { name })).toBeInTheDocument();
     }
     expect(within(strip).getByRole('link', { name: 'Case Study' })).toHaveAttribute('href', '/case-study');
-    expect(within(strip).getByRole('link', { name: 'Template' })).toHaveAttribute('href', '/prismos-import-template.csv');
+    // The name starts with the visible label and says what the template is for (U-39).
+    expect(within(strip).getByRole('link', { name: 'Template for CSV import' })).toHaveAttribute('href', '/prismos-import-template.csv');
     expect(screen.queryByText('Explore Demo Data')).not.toBeInTheDocument();
     expect(strip).toHaveClass('print:hidden');
   });

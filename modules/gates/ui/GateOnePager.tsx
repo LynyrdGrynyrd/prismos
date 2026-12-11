@@ -1,15 +1,14 @@
 'use client';
 
-import Link from 'next/link';
-import { ArrowLeft, Printer } from 'lucide-react';
+import { Printer } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { Button } from '@/shared/ui/button';
-import { trialDate } from '@/modules/qualification/ui/CustomerQualificationCard';
 import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs, rankCriteriaByImpact, type CriterionImpact } from '@/modules/prism/model';
 import { currentEvaluation, getStageLabel, isPrismComplete } from '@/modules/projects/model';
 import { END_MARKET_LABELS } from '@/modules/projects/model';
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
+import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
 import { formatCurrencyShort, formatDate, formatResources, labelize, NO_VALUE } from '@/shared/lib/format-utils';
 import { GateReviewDecisionSchema } from '@/modules/gates/model/gate-review';
 
@@ -42,19 +41,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
   const gateTemplates = useStore((s) => s.portfolioSettings.gateTemplates);
   const storedOkrs = useStore((s) => s.portfolioSettings.okrs);
 
-  if (!project) {
-    return (
-      <div className="flex flex-col items-center gap-3 py-16 text-center">
-        <h1 className="text-lg font-semibold">Project Not Found</h1>
-        <Button asChild variant="outline">
-          <Link href="/pipeline">
-            <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
-            Back to Pipeline
-          </Link>
-        </Button>
-      </div>
-    );
-  }
+  if (!project) return <ProjectNotFound />;
 
   const gate = project.gateNumber;
   const prism = currentEvaluation(project)?.calculations;
@@ -159,7 +146,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
                     <td className="py-1">{q.customer}</td>
                     <td className="py-1">{labelize(q.stage)}</td>
                     <td className="py-1">
-                      {last ? `${trialDate(last.date)} · ${last.grade} · ${labelize(last.result)}` : 'None'}
+                      {last ? `${formatDate(last.date)} · ${last.grade} · ${labelize(last.result)}` : 'None'}
                     </td>
                   </tr>
                 );

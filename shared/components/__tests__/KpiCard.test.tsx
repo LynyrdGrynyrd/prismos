@@ -8,7 +8,7 @@ describe('KpiCard', () => {
       <KpiCard
         title="Active Projects"
         value={12}
-        tone="indigo"
+        tone="slate"
         hint="across 3 portfolios"
       />,
     );

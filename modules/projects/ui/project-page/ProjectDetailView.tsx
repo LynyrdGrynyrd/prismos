@@ -1,8 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { ArrowLeft, Info, Pencil } from 'lucide-react';
+import { Pencil } from 'lucide-react';
 import { useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Button } from '@/shared/ui/button';
@@ -23,6 +22,7 @@ import { BudgetVarianceCard } from '@/modules/projects/ui/BudgetVarianceCard';
 import { TtmTimelineBar } from '@/modules/projects/ui/TtmTimelineBar';
 import { TeamMemberEditor } from '@/modules/projects/ui/TeamMemberEditor';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
+import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
 import { isActiveProject } from '@/modules/projects/model';
 import { ProjectSummaryCards } from './ProjectSummaryCards';
 import { ProjectScoreCards } from './ProjectScoreCards';
@@ -31,7 +31,6 @@ import { ProjectDangerZone } from './ProjectDangerZone';
 import { EDIT_FIELD_CLASS, useProjectEditForm } from './use-project-edit-form';
 
 export function ProjectDetailView({ projectId }: { projectId: string }) {
-  const router = useRouter();
   const project = useStore((state) =>
     state.prismProjects.find((p) => p.id === projectId),
   );
@@ -46,21 +45,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
   const { form, isEditing, startEditing, stopEditing, editButtonRef } = useProjectEditForm(project);
   const watchedTeamMembers = useWatch({ control: form.control, name: 'teamMembers' });
 
-  if (!project) {
-    return (
-      <div className="flex flex-col items-center justify-center py-16 text-center">
-        <Info className="h-10 w-10 text-muted-foreground mb-3" />
-        <p className="text-lg font-semibold">Project Not Found</p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          The project you are looking for does not exist or has been removed.
-        </p>
-        <Button variant="outline" className="mt-4" onClick={() => router.push('/pipeline')}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Pipeline
-        </Button>
-      </div>
-    );
-  }
+  if (!project) return <ProjectNotFound />;
 
   const onSave = form.handleSubmit((values) => {
     const patch: Parameters<typeof updatePrismProject>[1] = {

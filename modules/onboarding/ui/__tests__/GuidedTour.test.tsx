@@ -23,17 +23,6 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
-// Track completeTour calls
-const mockCompleteTour = vi.fn();
-
-vi.mock('@/composition/store', () => ({
-  useStore: (selector: (s: Record<string, unknown>) => unknown) =>
-    selector({
-      completeTour: mockCompleteTour,
-      tourCompleted: false,
-    }),
-}));
-
 import { driver } from 'driver.js';
 import { METHODOLOGY_FRAMEWORKS } from '@/modules/methodology/model';
 import { CALCULATOR_IDS } from '@/modules/methodology/ui/calculators/CalculatorSection';
@@ -125,10 +114,5 @@ describe('useGuidedTour', () => {
     await new Promise((resolve) => setTimeout(resolve));
     expect(document.activeElement).toBe(heading);
     heading.remove();
-  });
-
-  it('completeTour mock is a function (store integration)', () => {
-    // Validates that the store selector correctly resolves completeTour
-    expect(typeof mockCompleteTour).toBe('function');
   });
 });

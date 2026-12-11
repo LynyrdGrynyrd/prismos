@@ -116,9 +116,8 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Checks: unit: a Go that changes the gate removes the summary; `ecvAt` with a mismatched gate returns point ECV (both fail today).
 - Built (backlog wave B1), where it differs from the above:
   - Legacy summaries are not stamped on load. `gateNumber` is optional, and a summary without one counts as run at the project's gate (`settleProject`, `ecvAt`). Stamping would take code at each load path (localStorage, JSON import, the DB codec) and a DB migration, and rows the localStorage-to-DB copy writes raw would still fail to parse.
-  - `settleProject` keeps a summary only while the project is at the summary's gate, so one from another gate also goes on the next edit.
+  - Follow-up (backlog wave B2, owner default 2026-12-11): `settleProject` no longer drops the summary. It keeps the gate it was run at (a summary without one takes the gate the project leaves), and `ecvAt` and the panel count it only at that gate. Undoing a Go makes it current again.
   - The panel's Run button was always there; after a gate move, "Last Saved Results" goes. The panel shows a saved summary only at its own gate, as `ecvAt` reads it, so one imported from another gate is not shown either.
-  - Undoing a Go does not bring the dropped summary back: re-run it.
 - Depends on: G-03.
 - Effort: S
 

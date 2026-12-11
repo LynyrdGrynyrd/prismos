@@ -224,7 +224,7 @@ export function buildEcvTimeSeries(
  *   x     = Ps (%), probability of success from the latest PRISM evaluation
  *   y     = ECV ($)
  *   size  = resourcesRemaining (proxy for bubble radius; use sqrt in chart layer)
- *   color = status
+ *   status (the chart colors a status that needs attention)
  *   prismScore = PRISM total score (0-100), for the tooltip
  *
  * Only active projects that have both a complete (7 of 7) PRISM evaluation and an ECV are plotted:
@@ -245,19 +245,9 @@ export function generateBubbleChartData(
   size: number;
   resourcesUnit: PrismProject['financials']['resourcesRemainingUnit'];
   status: PrismProject['status'];
-  color: string;
   stage: string;
   innovationType: string;
 }[] {
-  // status → color (Dark Horse Visualization: reserve color for status signal)
-  const STATUS_COLORS: Record<string, string> = {
-    active: '#6B7280',    // gray-500 — neutral default
-    'on-hold': '#F59E0B', // amber-500 — caution
-    'red-flag': '#EF4444', // red-500 — danger
-    killed: '#9CA3AF',    // gray-400 — muted
-    completed: '#10B981', // emerald-500 — success
-  };
-
   return projects
     .filter(isActiveProject)
     .flatMap((p) => {
@@ -274,7 +264,6 @@ export function generateBubbleChartData(
         size: p.financials.resourcesRemaining,
         resourcesUnit: p.financials.resourcesRemainingUnit,
         status: p.status,
-        color: STATUS_COLORS[p.status] ?? '#6B7280', // gray-500 fallback
         stage: p.stage,
         innovationType: p.innovationType,
       }];

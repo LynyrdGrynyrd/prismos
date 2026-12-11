@@ -48,6 +48,17 @@ describe('PortfolioKpiCards', () => {
     );
   });
 
+  it('cites the 2026 gap on the Average Ps tile, as the settings card does (P-09)', async () => {
+    render(<PortfolioKpiCards projects={projects as never} ideas={ideas as never} />);
+
+    const tile = screen.getByText('Average Ps (PRISM estimate)');
+    const button = within(tile).getByRole('button', { name: 'Show 3 sources' });
+    fireEvent.focus(button);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Ps 80% at 71.26 and 87% at 74.88, 15-18 points above the 2025 table',
+    );
+  });
+
   it('renders all 5 KPI card titles', () => {
     render(<PortfolioKpiCards projects={projects as never} ideas={ideas as never} />);
 

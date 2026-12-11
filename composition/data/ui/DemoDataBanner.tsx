@@ -160,7 +160,7 @@ export function DemoDataBanner() {
                 className="inline-flex h-7 items-center gap-1 px-2 text-xs text-muted-foreground transition-colors hover:text-foreground"
               >
                 <Download className="size-3" aria-hidden="true" />
-                Template
+                Template <span className="sr-only">for CSV import</span>
               </a>
               <input
                 ref={fileInputRef}

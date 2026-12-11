@@ -99,7 +99,7 @@ describe('SettingsTabs', () => {
 
   it('shows current Ps model type', () => {
     render(<SettingsTabs />);
-    expect(screen.getByText('Lookup Table (11 points + 2 anchors)')).toBeInTheDocument();
+    expect(screen.getByText('Lookup table: 8 published points, 3 extrapolated')).toBeInTheDocument();
   });
 
   it('renders export/import buttons when Data Management tab is clicked', async () => {

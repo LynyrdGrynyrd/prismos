@@ -9,7 +9,8 @@ import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
-import { psModelLabel } from '@/modules/prism/model';
+import { PS_DISCLAIMER, psModelLabel } from '@/modules/prism/model';
+import { CITATIONS, CitationLink } from '@/shared/components/CitationLink';
 import { BucketTargetsCard } from '@/modules/strategy/ui/BucketTargetsCard';
 import { NO_VALUE } from '@/shared/lib/format-utils';
 
@@ -173,6 +174,7 @@ export function PortfolioSettingsTab() {
         </CardHeader>
         <CardContent>
           <Badge variant="secondary">{psModelLabel(portfolioSettings.psModel.type)}</Badge>
+          <CitationLink citations={[{ ...CITATIONS.ps[0], note: PS_DISCLAIMER }, ...CITATIONS.ps.slice(1)]} />
         </CardContent>
       </Card>
 

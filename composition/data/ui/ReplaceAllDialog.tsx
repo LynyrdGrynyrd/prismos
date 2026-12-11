@@ -69,21 +69,13 @@ export async function applyReplaceAll(request: ReplaceAllRequest): Promise<boole
 }
 
 /** Asks before any replacement of all shared data. Cancel has the focus. */
-export function ReplaceAllDialog({
-  request,
-  onClose,
-  onApplied,
-}: {
-  request: ReplaceAllRequest | null;
-  onClose: () => void;
-  onApplied?: () => void;
-}) {
+export function ReplaceAllDialog({ request, onClose }: { request: ReplaceAllRequest | null; onClose: () => void }) {
   return (
     <AlertDialog open={request !== null} onOpenChange={(open) => !open && onClose()}>
       {request && (
         <ReplaceAllDialogContent
           request={request}
-          onConfirm={() => void applyReplaceAll(request).then((applied) => applied && onApplied?.())}
+          onConfirm={() => void applyReplaceAll(request)}
         />
       )}
     </AlertDialog>

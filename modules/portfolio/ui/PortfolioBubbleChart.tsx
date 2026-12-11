@@ -141,26 +141,14 @@ function inlinePaint(source: SVGSVGElement): SVGSVGElement {
 }
 
 interface PortfolioBubbleChartProps {
-  filterType?: string | null;
   projects: PrismProject[];
 }
 
 export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
-  filterType,
   projects,
 }: PortfolioBubbleChartProps) {
   const router = useRouter();
   const chartRef = useRef<HTMLDivElement>(null);
-
-  const filteredProjects = useMemo(
-    () =>
-      filterType
-        ? projects.filter(
-            (p) => p.innovationType.toLowerCase() === filterType.toLowerCase(),
-          )
-        : projects,
-    [projects, filterType],
-  );
 
   const handleExportPng = useCallback(() => {
     const svg = chartRef.current?.querySelector('svg');
@@ -187,7 +175,7 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
   }, []);
 
   const bubbleData = useMemo(() => {
-    const points = generateBubbleChartData(filteredProjects);
+    const points = generateBubbleChartData(projects);
     const maxSize = Math.max(0, ...points.map((d) => d.size));
     return points.map((d) => {
       // A colored bubble names its status too, so color is never the only cue.
@@ -200,7 +188,7 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
         quadrant: quadrantOf(d.x, d.y),
       };
     });
-  }, [filteredProjects]);
+  }, [projects]);
 
   const handleClick = useCallback(
     (data: { id?: string }) => {
@@ -218,7 +206,7 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
     return Array.from(seen, ([status, fill]) => ({ status, fill }));
   }, [bubbleData]);
 
-  const notPlotted = filteredProjects.filter(isActiveProject).length - bubbleData.length;
+  const notPlotted = projects.filter(isActiveProject).length - bubbleData.length;
   const pearls = bubbleData.filter((d) => d.quadrant === 'Pearl').length;
   const title =
     bubbleData.length === 0

@@ -114,7 +114,7 @@ describe('gate-review-slice', () => {
       expect(project().financials.ecv).toBe(atGate4.ecv);
     });
 
-    it('Go drops the Monte Carlo summary run at the gate it leaves (G-09)', () => {
+    it('Go keeps the Monte Carlo summary run at the gate it leaves, and Undo makes it current again (G-09)', () => {
       const summary = {
         config: {
           iterations: 10_000,
@@ -132,10 +132,15 @@ describe('gate-review-slice', () => {
       };
       useStore.setState({ prismProjects: [{ ...PROJECT, financials: { ...PROJECT.financials, monteCarlo: summary } }] });
 
-      useStore.getState().recordGateDecision(makeReviewInput());
+      const go = useStore.getState().recordGateDecision(makeReviewInput())!;
 
       expect(project().gateNumber).toBe(4);
-      expect(project().financials.monteCarlo).toBeUndefined();
+      expect(project().financials.monteCarlo).toEqual(summary);
+
+      useStore.getState().deleteGateReview(go.id);
+
+      expect(project().gateNumber).toBe(3);
+      expect(project().financials.monteCarlo).toEqual(summary);
     });
 
     it('Go sets the project\'s next gate date to the one agreed', () => {

@@ -216,6 +216,12 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Checks:
   - Unit: the methodology entry contains "1-10" and the 2026 paragraph (fails today); the DEFAULT_PS_MODEL snapshot.
   - Component (vitest-axe): the Settings card shows the new label and a citation link (today the old badge).
+- Built (backlog wave B2), where it differs from the above:
+  - "1-10" was already fixed; the 2026 paragraph is new.
+  - The JSDoc names each point's source from the report 14 addendum: 72 → 66 is raters RW and AMB (ROB scored 71 → 65), and the kHUB post is dated Feb 2025, not 2024. financial-calculator.ts still cites it as 2024; that is left for the next list.
+  - The 2026 titles are cited by their subtitles (report 30 has them in full) to keep the trademark out of the code.
+  - The Settings card's citation carries `PS_DISCLAIMER` as its first note, as the Average Ps tile does.
+  - A unit test pins the 2026 gap: the default gives 64.89 at 71.26 and 69.14 at 74.88.
 - Depends on: P-08 (CITATIONS.ps); P-12 (the report 14 addendum it cites).
 - Effort: S.
 

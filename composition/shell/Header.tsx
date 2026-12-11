@@ -33,6 +33,7 @@ const NOT_PAGES = new Set(['auth']);
 function Breadcrumbs() {
   const pathname = usePathname();
   const segments = pathname.split('/').filter(Boolean);
+  const isHydrated = useStore((s) => s.isHydrated);
   const projectName = useStore((s) =>
     segments[0] === 'pipeline' && segments[1]
       ? s.prismProjects.find((p) => p.id === segments[1])?.name
@@ -50,21 +51,23 @@ function Breadcrumbs() {
       </Link>
       {segments.map((segment, index) => {
         const href = '/' + segments.slice(0, index + 1).join('/');
-        // The second segment of a project or framework route is an id: show its name.
-        const label =
-          (index === 1 ? (projectName ?? frameworkName) : undefined) ??
-          BREADCRUMB_LABELS[segment] ??
-          segment;
+        const isProject = segments[0] === 'pipeline' && index === 1;
+        // The second segment of a project or framework route is an id: show its name, never the id.
+        const label = isProject
+          ? (projectName ?? 'Not found')
+          : ((index === 1 ? frameworkName : undefined) ?? BREADCRUMB_LABELS[segment] ?? segment);
         const isLast = index === segments.length - 1;
 
         return (
           <span key={href} className="flex items-center gap-1.5">
             <span className="text-muted-foreground/50">/</span>
-            {isLast ? (
+            {isProject && !isHydrated ? (
+              <span className="inline-block h-4 w-24 animate-pulse rounded-md bg-muted" aria-hidden="true" />
+            ) : isLast ? (
               <span className="text-foreground font-medium" aria-current="page">
                 {label}
               </span>
-            ) : NOT_PAGES.has(segment) ? (
+            ) : NOT_PAGES.has(segment) || (isProject && projectName === undefined) ? (
               <span>{label}</span>
             ) : (
               <Link href={href} className="hover:text-foreground transition-colors">

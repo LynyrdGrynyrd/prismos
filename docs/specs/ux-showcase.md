@@ -146,6 +146,11 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Data: none.
 - UI: consistent not-found pages.
 - Checks: component tests: each view with an unknown id has a level-1 heading "Project not found" (3 of 4 fail); Header test before hydration contains no "proj-" text (fails).
+- Built (backlog wave B2), where it differs from the above:
+  - There is no project layout, so each of the four views renders `ProjectNotFound` itself. All four failed first: the one-pager's heading read "Project Not Found".
+  - The overview's "does not exist or has been removed" line, the 404's "404" eyebrow and its "may have been moved" line are cut (no helper text).
+  - The breadcrumb's placeholder is not a link; once loaded, an unknown id reads "Not found", also not a link.
+  - The 404 title holds for an unmatched URL (e2e on `/nope`). With auth off, the auth pages call `notFound()` while rendering and get the root title back once they hydrate, so their e2e checks the h1 and the 404 status only.
 - Depends on: X- (PERF-2 moves headers outside the hydration gate; the breadcrumb rule still applies), U-20.
 - Effort: S
 
@@ -449,6 +454,11 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Data: `prismos-ui-settings` loses `tourCompleted`; the schema still accepts it in older saves.
 - UI: none, beyond the Template link's name.
 - Checks: `git grep` shows no reader before each removal; settings-slice tests load a save that still holds `tourCompleted`; the strip's axe test passes.
+- Built (backlog wave B2), where it differs from the above:
+  - `completeTour` goes with `tourCompleted`: setting the value was its only job, so the tour no longer reads the store.
+  - A save without `tourCompleted` used to fail the schema and fall back to the defaults, losing its theme; it now loads.
+  - The Template link's name is "Template for CSV import": the visible label, then its purpose in screen-reader text.
+  - `applyReplaceAll` still resolves a boolean that only `onApplied` read; it is left for the next list.
 - Depends on: none.
 - Effort: S
 

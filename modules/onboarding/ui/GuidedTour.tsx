@@ -3,7 +3,6 @@
 import { useCallback } from 'react';
 import { driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
-import { useStore } from '@/composition/store';
 import { METHODOLOGY_FRAMEWORKS } from '@/modules/methodology/model';
 import { CALCULATOR_IDS } from '@/modules/methodology/ui/calculators/CalculatorSection';
 import { PRISM_CRITERIA, PS_PRISM_LABEL } from '@/modules/prism/model';
@@ -21,13 +20,10 @@ const CALCULATOR_COUNT = METHODOLOGY_FRAMEWORKS.filter((f) => CALCULATOR_IDS.has
  *   3-6. Pipeline, PRISM scoring, gate one-pager and review pack, methodology
  *        (modal — other pages)
  *
- * On complete or skip: sets tourCompleted=true in settings store. Once closed,
- * focus returns to the element that started the tour, or to the page heading
- * when that element is gone.
+ * Once closed, focus returns to the element that started the tour, or to the
+ * page heading when that element is gone.
  */
 export function useGuidedTour() {
-  const completeTour = useStore((s) => s.completeTour);
-
   const startTour = useCallback(({ currentTarget: starter }: { currentTarget: HTMLElement }) => {
     const driverObj = driver({
       animate: true,
@@ -43,16 +39,8 @@ export function useGuidedTour() {
       prevBtnText: 'Back',
       doneBtnText: 'Finish',
       popoverClass: 'prismos-tour-popover',
-      onCloseClick: () => {
-        completeTour();
-        close();
-      },
-      onDestroyStarted: () => {
-        if (driverObj.isLastStep()) {
-          completeTour();
-        }
-        close();
-      },
+      onCloseClick: () => close(),
+      onDestroyStarted: () => close(),
       steps: [
         {
           element: '#tour-kpi-cards',
@@ -131,7 +119,7 @@ export function useGuidedTour() {
     }
 
     driverObj.drive();
-  }, [completeTour]);
+  }, []);
 
   return { startTour };
 }

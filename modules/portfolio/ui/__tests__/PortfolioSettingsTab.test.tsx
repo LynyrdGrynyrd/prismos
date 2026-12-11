@@ -56,12 +56,21 @@ describe('PortfolioSettingsTab', () => {
   it('has one Save for the whole tab and a label on every input', async () => {
     const { container } = render(<PortfolioSettingsTab />);
 
-    expect(screen.getAllByRole('button')).toHaveLength(1);
-    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
+    // Besides Save, the only button opens the Ps model's sources.
+    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual([
+      'Show 3 sources',
+      'Save',
+    ]);
     for (const label of [/incremental/i, /discount rate/i, /npvi lookback/i, /portfolio revenue/i, /gridlock/i]) {
       expect(screen.getByLabelText(label)).toBeInTheDocument();
     }
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('names the Ps model for what it holds and cites its sources (P-09)', () => {
+    render(<PortfolioSettingsTab />);
+    expect(screen.getByText('Lookup table: 8 published points, 3 extrapolated')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Show 3 sources' })).toBeInTheDocument();
   });
 
   it('saves only the fields that changed', async () => {

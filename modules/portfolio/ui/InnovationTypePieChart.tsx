@@ -28,12 +28,10 @@ interface BarEntry {
 }
 
 interface InnovationTypePieChartProps {
-  filterType?: string | null;
   projects: PrismProject[];
 }
 
 export const InnovationTypePieChart = memo(function InnovationTypePieChart({
-  filterType,
   projects,
 }: InnovationTypePieChartProps) {
   const router = useRouter();
@@ -43,11 +41,7 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart({
   // which may have no Radical bucket, so labels disagreed with lengths and radical
   // projects vanished.
   const bars = useMemo((): BarEntry[] => {
-    const active = projects.filter(
-      (p) =>
-        isActiveProject(p) &&
-        (!filterType || p.innovationType.toLowerCase() === filterType.toLowerCase()),
-    );
+    const active = projects.filter(isActiveProject);
     const total = active.length || 1;
     return InnovationTypeSchema.options.flatMap((type) => {
       const count = active.filter((p) => p.innovationType === type).length;
@@ -56,7 +50,7 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart({
       const pct = Math.round((count / total) * 100);
       return [{ type, name, value: count, label: `${pct}%`, fill: INNOVATION_TYPE_COLOR[type].fill }];
     });
-  }, [projects, filterType]);
+  }, [projects]);
 
   const totalProjects = bars.reduce((s, b) => s + b.value, 0);
   const most = Math.max(0, ...bars.map((b) => b.value));

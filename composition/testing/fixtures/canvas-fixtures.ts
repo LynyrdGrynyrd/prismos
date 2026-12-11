@@ -48,7 +48,7 @@ export const WHITESPACE_ONLY_CANVAS: ProjectCanvas = {
  * Robo-Picker projection: canonical Gate 3 scenario from Cooper case study.
  * Used as a regression guard analogous to the Robo-Picker ECV fixture.
  */
-export const RP_CANVAS_GATE3: ProjectCanvas = {
+const RP_CANVAS_GATE3: ProjectCanvas = {
   productDescription: 'Robotic apple harvester (Robo-Picker)',
   targetMarket: 'Mid-size commercial orchards (50-500 acres)',
   valueProposition: '60% labor cost reduction vs manual picking',

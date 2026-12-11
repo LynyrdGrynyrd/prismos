@@ -159,6 +159,36 @@ describe('MonteCarloTab', () => {
     expect(screen.queryByText('Last Saved Results')).not.toBeInTheDocument();
   });
 
+  it('seeds the distributions from a summary only at its own gate (G-09)', () => {
+    const saved = {
+      config: {
+        iterations: 10000,
+        pcDistribution: { type: 'triangular' as const, min: 0.3, mode: 0.45, max: 0.6 },
+        pdDistribution: { type: 'triangular' as const, min: 0.5, mode: 0.625, max: 0.8 },
+        pvDistribution: { type: 'triangular' as const, min: 0.65, mode: 0.8, max: 0.95 },
+      },
+      gateNumber: 3,
+      p10: 420000,
+      p50: 1080000,
+      p90: 2150000,
+      mean: 1120000,
+      probabilityPositive: 0.88,
+      computedAt: '2025-06-10T12:05:00Z',
+    };
+    const pcMode = (container: HTMLElement) =>
+      (container.querySelector('#pc-commercial-success-mode') as HTMLInputElement).value;
+
+    mockProject = { ...makeProject(3), financials: { ...BASE_FINANCIALS, monteCarlo: saved } };
+    const first = render(<MonteCarloTab projectId="proj-mc" />);
+    expect(pcMode(first.container)).toBe('0.45');
+    first.unmount();
+
+    // After a Go to Gate 4 the Gate 3 run is hidden, so its inputs are too: Pc starts at the project's 0.6.
+    mockProject = { ...makeProject(4), financials: { ...BASE_FINANCIALS, monteCarlo: saved } };
+    const { container } = render(<MonteCarloTab projectId="proj-mc" />);
+    expect(pcMode(container)).toBe('0.6');
+  });
+
   it('Save button calls updateMonteCarlo after simulation', async () => {
     const user = userEvent.setup();
     render(<MonteCarloTab projectId="proj-mc" />);

@@ -2,8 +2,7 @@
 
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
-import { ArrowLeft, Bot, Sparkles } from 'lucide-react';
+import { Bot, Sparkles } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
@@ -12,6 +11,7 @@ import { PsDisplay } from './PsDisplay';
 import { usePrismScoringSession } from './use-prism-scoring-session';
 import { GroupModeCallout } from './GroupModeCallout';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
+import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
 
 function PrismPanelSkeleton({
   title,
@@ -104,19 +104,7 @@ export function PrismScoringView({ projectId }: PrismScoringViewProps) {
   const [addAiOpen, setAddAiOpen] = useState(false);
   const [mode, setMode] = useState<'individual' | 'group'>('individual');
 
-  if (!project) {
-    return (
-      <div className="flex flex-col items-center justify-center gap-4 p-8">
-        <p className="text-muted-foreground">Project not found.</p>
-        <Button asChild variant="outline" size="sm">
-          <Link href="/pipeline">
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Pipeline
-          </Link>
-        </Button>
-      </div>
-    );
-  }
+  if (!project) return <ProjectNotFound />;
 
   return (
     <div className="space-y-6">

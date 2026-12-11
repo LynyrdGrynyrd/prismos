@@ -154,6 +154,12 @@ describe('ProjectDetailView', () => {
     });
   });
 
+  it('names a missing project in a level-1 heading, with a way back (U-13)', () => {
+    render(<ProjectDetailView projectId="proj-missing" />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Project not found' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to Pipeline' })).toHaveAttribute('href', '/pipeline');
+  });
+
   it('shows an on-hold status in the same warning badge as the pipeline', () => {
     useStore.setState({ prismProjects: [{ ...BASE_PROJECT, status: 'on-hold' }] });
     render(<ProjectDetailView projectId="proj-1" />);

@@ -393,6 +393,10 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Data: none.
 - UI: none; the screenshot sweep is identical.
 - Checks: each proof command, run in the PR before and after; verify and e2e green; screenshots unchanged.
+- Built (backlog wave B2), where it differs from the above:
+  - The funnel keeps `filterType`: PrismDashboard.tsx passes it, and it builds the bars' `?stage=&type=` links (U-26). The other three charts lose it.
+  - value-realization `hitRate` was already gone.
+  - With the gate review prompt gone, `formatProjectContext` (prompt-generator.ts) has one caller, which always passes `forAiScoring: true`. Its other branch is kept for the next list, with `recomputeRdMetrics` and `rdMetrics` in prism-portfolio-slice.ts (no callers).
 - Depends on: X-01.
 - Effort: S
 
@@ -431,6 +435,10 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Data: none.
 - UI: dates show the stored day.
 - Checks: a vitest file run with `TZ=America/Los_Angeles` gets `formatDate('2026-03-01') === 'Mar 1, 2026'` (red: Feb 28); `npx vitest run` loads the .mts config; `npm pkg get engines` is set.
+- Built (backlog wave B2), where it differs from the above:
+  - The date shift was fixed in the wave 3 follow-ups: `formatDate` reads a date-only string as local midnight, and its test runs at `TZ=America/New_York` (red with UTC parsing: Dec 9 for Dec 10). `parseCalendarDate` would have had one caller, so it is not added; `trialDate` is replaced by `formatDate`.
+  - The alias is `path.dirname(fileURLToPath(import.meta.url))`: `new URL('.', …)` keeps a trailing slash, so `@/x` would resolve to `…//x`. The rename clears Vite's warning about ESM syntax in a file loaded as CommonJS.
+  - CI asks setup-node for `'^22.22.2'`, which takes the runner's cached Node 22 when it is new enough and downloads one when it is not.
 - Depends on: X-01.
 - Effort: S
 
