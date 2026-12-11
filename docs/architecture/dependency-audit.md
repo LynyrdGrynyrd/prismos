@@ -29,6 +29,8 @@ This file is the canonical place to record (a) packages we considered and reject
 | `@typescript/native` (alias of `typescript@7`) and `typescript` (alias of `@typescript/typescript6`) | Apache-2.0 | 7.x and 6.0.x | active | Microsoft | Type checking (dev only, not bundled) | 2026-12-09: side-by-side setup from Next's ESLint docs. `tsc` runs TypeScript 7; the `typescript` package is the TypeScript 6 API, which typescript-eslint needs (it peers `typescript <6.1.0`) and which `next build` uses for its own type check (`tsc6`). |
 | Better Auth + drizzle-orm | MIT | various | active | various | DAL + auth (opt-in DB mode) | No concern. |
 | @libsql/client | MIT | active | Turso | DB client (opt-in DB mode) | No concern. |
+| `sharp` and `@img/sharp-*` (via `next`) | Apache-2.0; the `@img/sharp-libvips-*` binaries are LGPL-3.0-or-later | 0.35.x | active | `lovell` | None: `next/image` is unused | 2026-12-11: `images.unoptimized` turns the optimizer off and `outputFileTracingExcludes` keeps `sharp` and `@img` out of `.next/standalone`, so libvips is never bundled or shipped. |
+| `caniuse-lite` (via `next` and `browserslist`) | CC-BY-4.0 | 1.0.x | active | `ai` (browserslist) | Browser-support data read at build time | 2026-12-11: data, not code; it runs only in the build. CC-BY needs attribution, which the package's own LICENSE keeps. |
 
 ---
 

@@ -28,7 +28,7 @@ Every app page is a thin `page.tsx` that renders one component. The `(app)` layo
 
 The four `/pipeline/[id]` views each open with `modules/projects/ui/ProjectHeader.tsx`: the Pipeline link, the project name as the h1, the Project nav (Overview, PRISM, Financials, One-pager) and that page's actions. It is screen only; each view still handles an unknown id itself.
 
-API routes: `app/api/dal/` (the DB-mode DAL over HTTP), `app/api/auth/[...all]/route.ts` (Better Auth), and `app/api/health/route.ts` and `app/api/ready/route.ts` (probes). `proxy.ts` sets the nonce CSP and, in DB mode, gates pages behind sign-in.
+API routes: `app/api/dal/` (the DB-mode DAL over HTTP), `app/api/auth/[...all]/route.ts` (Better Auth), and `app/api/health/route.ts` and `app/api/ready/route.ts` (probes). `proxy.ts` sets the nonce CSP and, in DB mode, gates pages behind sign-in. `app/global-error.tsx` replaces the root layout when it fails, `instrumentation.ts` logs each server error as one JSON line, and `app/robots.ts` keeps the site out of search engines.
 
 ## Data flow
 

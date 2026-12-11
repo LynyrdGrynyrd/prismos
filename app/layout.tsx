@@ -19,6 +19,7 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.PRISMOS_SITE_URL ?? 'http://localhost:3000'),
   title: 'PrismOS — Open-Source Innovation Portfolio Management',
   description:
     "Score projects with Cooper's PRISM model, calculate Expected Commercial Value, manage innovation portfolios. Free, open-source, MIT licensed.",
@@ -27,10 +28,10 @@ export const metadata: Metadata = {
     description:
       "Score projects with Cooper's PRISM model, calculate Expected Commercial Value, manage innovation portfolios. Free, open-source, MIT licensed.",
     type: 'website',
-    url: 'https://prismos.vercel.app',
+    url: '/',
   },
   twitter: {
-    card: 'summary_large_image',
+    card: 'summary',
     title: 'PrismOS — Open-Source Innovation Portfolio Management',
     description:
       "Score projects with Cooper's PRISM model, calculate Expected Commercial Value, manage innovation portfolios. Free, open-source, MIT licensed.",

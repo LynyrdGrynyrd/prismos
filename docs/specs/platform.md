@@ -343,6 +343,12 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Checks:
   - Build and e2e, each red today: `find .next/standalone -path '*@img*'` is empty (3 dirs); `/_next/image?url=%2Ficon-512.png&w=640&q=75` → 400; `/robots.txt` → 200; `/methodology/nope` → 404; `og:url` is absolute; `npm start` prints no standalone warning.
   - Component (vitest-axe): global-error renders a Reload button (red: no file). Repo: `git ls-files .observer.lock` is empty; CI runs the audit step.
+- Built (wave 5), where it differs from the above:
+  - Owner decision: `app/robots.ts` disallows every path and there is no sitemap until the owner signs off the public demo.
+  - `/methodology/<unknown>` was already a 404 (`notFound()`), so `dynamicParams` is unchanged; e2e guards it.
+  - With the optimizer off, `/_next/image` answers 404, not 400.
+  - Reload is a form submit, as in Next's built-in global error: a full page load that needs no JavaScript.
+  - `npm start` runs the copy (`scripts/standalone-assets.mjs`) instead of a postbuild, so the Netlify build is unchanged.
 - Depends on: X-01, X-10. U-35's checklist ticks its items; U-13 refines the not-found view later.
 - Effort: M
 

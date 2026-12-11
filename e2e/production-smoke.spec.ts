@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 
 declare global {
@@ -58,5 +59,27 @@ test.describe('Production smoke', () => {
   test('dashboard renders interactive content', async ({ page }) => {
     await page.goto('/dashboard');
     await expect(page.getByRole('button').first()).toBeVisible();
+  });
+
+  test('robots.txt keeps every page out of search engines', async ({ request }) => {
+    const response = await request.get('/robots.txt');
+    expect(response.status()).toBe(200);
+    expect(await response.text()).toMatch(/User-Agent: \*\nDisallow: \//);
+  });
+
+  test('an unknown methodology page is a real 404', async ({ request }) => {
+    expect((await request.get('/methodology/nope')).status()).toBe(404);
+  });
+
+  test('the share card has an absolute URL and no large image', async ({ page }) => {
+    await page.goto('/');
+    expect(await page.locator('meta[property="og:url"]').getAttribute('content')).toMatch(/^https?:\/\/[^/]+\/?$/);
+    expect(await page.locator('meta[name="twitter:card"]').getAttribute('content')).toBe('summary');
+  });
+
+  test('the image optimizer is off and sharp is not shipped', async ({ request }) => {
+    expect((await request.get('/_next/image?url=%2Ficon-512.png&w=640&q=75')).status()).toBe(404);
+    expect(existsSync('.next/standalone/node_modules/@img')).toBe(false);
+    expect(existsSync('.next/standalone/node_modules/sharp')).toBe(false);
   });
 });

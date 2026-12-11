@@ -45,3 +45,6 @@ docs/research/sources/pdfs/*.pdf
 
 .vercel
 test-results/
+
+# Local agent-observer state
+.observer.lock
