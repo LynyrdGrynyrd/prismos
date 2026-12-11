@@ -35,7 +35,8 @@ export function nextGateNumber(
  * - a stage change out of post-launch clears the post-launch review flags
  *   (`postLaunchReviewComplete`, `hitRateMet`);
  * - financials are re-derived for the resulting gate, so stored PV, ECV and PI always
- *   match their inputs, and a Monte Carlo summary run at another gate is dropped (G-09);
+ *   match their inputs; a Monte Carlo summary keeps the gate it was run at, and counts only
+ *   there (G-09), so undoing a gate decision makes it current again;
  * - `updatedAt` is `now`.
  */
 export function settleProject(
@@ -50,8 +51,12 @@ export function settleProject(
   const gateNumber = moved && !gateEdited ? openingGate(edited.processVariant, edited.stage) : edited.gateNumber;
   const leftPostLaunch = stageChanged && before.stage === 'post-launch';
   const { stageChangedAt, killedAt, completedAt, postLaunchReviewComplete, hitRateMet, ...rest } = edited;
-  const { monteCarlo, ...financials } = edited.financials;
-  const summaryCurrent = monteCarlo !== undefined && (monteCarlo.gateNumber ?? before.gateNumber) === gateNumber;
+  // A summary saved before it carried a gate was run at the gate the project leaves.
+  const { monteCarlo } = edited.financials;
+  const financials =
+    monteCarlo !== undefined && monteCarlo.gateNumber === undefined && gateNumber !== before.gateNumber
+      ? { ...edited.financials, monteCarlo: { ...monteCarlo, gateNumber: before.gateNumber } }
+      : edited.financials;
   const nextStageChangedAt = stageChanged ? now : stageChangedAt;
   const nextKilledAt = statusChanged ? (edited.status === 'killed' ? now : undefined) : killedAt;
   const nextCompletedAt = statusChanged ? (edited.status === 'completed' ? now : undefined) : completedAt;
@@ -63,7 +68,7 @@ export function settleProject(
     ...(nextCompletedAt === undefined ? {} : { completedAt: nextCompletedAt }),
     ...(leftPostLaunch || postLaunchReviewComplete === undefined ? {} : { postLaunchReviewComplete }),
     ...(leftPostLaunch || hitRateMet === undefined ? {} : { hitRateMet }),
-    financials: calculateAllFinancials(summaryCurrent ? edited.financials : financials, gateNumber),
+    financials: calculateAllFinancials(financials, gateNumber),
     updatedAt: now,
   };
 }
