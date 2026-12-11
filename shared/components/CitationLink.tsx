@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { BookOpen } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shared/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
@@ -43,27 +44,30 @@ export function CitationLink({
   className,
   inline = true,
 }: CitationLinkProps) {
+  // Controlled, so a tap opens it as well as hover and focus (U-09).
+  const [open, setOpen] = useState(false);
   if (citations.length === 0) return null;
 
   const labelText = citations.length === 1 ? `1 ${label}` : `${citations.length} sources`;
 
   return (
     <TooltipProvider>
-      <Tooltip>
+      <Tooltip open={open} onOpenChange={setOpen}>
         <TooltipTrigger asChild>
-          <span
-            role="button"
-            tabIndex={0}
+          <button
+            type="button"
             aria-label={`Show ${labelText}`}
+            onClick={() => setOpen(true)}
             className={cn(
-              'inline-flex items-center gap-1 rounded text-[10px] font-medium text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+              // The ::after square is the 44px hit area; the icon and the layout stay as they were.
+              "relative inline-flex items-center gap-1 rounded text-[10px] font-medium text-muted-foreground after:absolute after:-inset-4 after:content-[''] hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
               inline ? 'ml-1.5' : 'mt-1',
               className,
             )}
           >
             <BookOpen aria-hidden className="h-3 w-3" />
             <span className="sr-only">{labelText}</span>
-          </span>
+          </button>
         </TooltipTrigger>
         <TooltipContent
           side="top"
