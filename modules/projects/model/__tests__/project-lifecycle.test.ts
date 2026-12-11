@@ -119,6 +119,36 @@ describe('settleProject', () => {
     expect(settled.financials.productivityIndex).toBeUndefined();
   });
 
+  it('drops the Monte Carlo summary when the gate changes (G-09)', () => {
+    expect(before.financials.monteCarlo).toBeDefined();
+
+    const settled = settleProject({ ...before, stage: 'testing' }, before, NOW);
+
+    expect(settled.gateNumber).toBe(4);
+    expect(settled.financials.monteCarlo).toBeUndefined();
+  });
+
+  it('keeps the Monte Carlo summary while the gate stays (G-09)', () => {
+    const settled = settleProject({ ...before, description: 'new' }, before, NOW);
+
+    expect(settled.financials.monteCarlo).toEqual(before.financials.monteCarlo);
+  });
+
+  it('keeps a Monte Carlo summary saved before it carried a gate while the gate stays (G-09)', () => {
+    const { gateNumber: _gate, ...legacySummary } = before.financials.monteCarlo!;
+    const legacy = { ...before, financials: { ...before.financials, monteCarlo: legacySummary } };
+    const settled = settleProject({ ...legacy, description: 'new' }, legacy, NOW);
+
+    expect(settled.financials.monteCarlo).toEqual(legacySummary);
+  });
+
+  it('drops a Monte Carlo summary run at another gate on the next edit (G-09)', () => {
+    const stale = { ...before, financials: { ...before.financials, monteCarlo: { ...before.financials.monteCarlo!, gateNumber: 2 } } };
+    const settled = settleProject({ ...stale, description: 'new' }, stale, NOW);
+
+    expect(settled.financials.monteCarlo).toBeUndefined();
+  });
+
   it('re-derives financials when an input changes', () => {
     const edited = { ...before, financials: { ...before.financials, commercializationCost: 0 } };
     const settled = settleProject(edited, before, NOW);

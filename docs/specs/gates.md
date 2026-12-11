@@ -111,6 +111,10 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Data: field inside the stored financials record; legacy summaries are stamped with the project's gate on load so demo values stay.
 - UI: the Monte Carlo panel shows the run button again after a gate move.
 - Checks: unit: a Go that changes the gate removes the summary; `ecvAt` with a mismatched gate returns point ECV (both fail today).
+- Built (backlog wave B1), where it differs from the above:
+  - Legacy summaries are not stamped on load. `gateNumber` is optional, and a summary without one counts as run at the project's gate (`settleProject`, `ecvAt`). Stamping would take code at each load path (localStorage, JSON import, the DB codec) and a DB migration, and rows the localStorage-to-DB copy writes raw would still fail to parse.
+  - `settleProject` keeps a summary only while the project is at the summary's gate, so one from another gate also goes on the next edit.
+  - The panel's Run button was always there; after a gate move, "Last Saved Results" goes.
 - Depends on: G-03.
 - Effort: S
 

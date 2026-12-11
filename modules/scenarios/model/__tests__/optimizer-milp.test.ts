@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { optimizePortfolioMilp, optimizePortfolioMilpScenarioMean } from '../optimizer-milp';
+import type { PrismProject } from '@/modules/projects/model';
 import {
   ALL_OVER_BUDGET_PROJECTS,
   BUDGET_10_ONLY,
@@ -168,6 +169,58 @@ describe('optimizePortfolioMilpScenarioMean (A5 wrapper)', () => {
     // p90 ECV ≥ p10 ECV by monotonicity of MILP under input ordering (when same selection).
     // Don't assert strict equality — MILP may pick different portfolios at different percentiles.
     expect(result.p90.totalEcv).toBeGreaterThanOrEqual(result.p10.totalEcv);
+  });
+});
+
+describe('a Monte Carlo summary and the gate it was run at (G-09)', () => {
+  const [high, ...rest] = GREEDY_COUNTEREXAMPLE_PROJECTS;
+  // p_high's summary says 100 at every percentile: used, it makes p_high the whole pick.
+  const withSummary = (gateNumber?: number): PrismProject[] => [
+    {
+      ...high!,
+      financials: {
+        ...high!.financials,
+        monteCarlo: {
+          config: {
+            iterations: 10_000,
+            pcDistribution: { type: 'uniform' as const, min: 0.5, max: 0.7 },
+            pdDistribution: { type: 'uniform' as const, min: 0.5, max: 0.7 },
+            pvDistribution: { type: 'uniform' as const, min: 0.5, max: 0.7 },
+          },
+          ...(gateNumber === undefined ? {} : { gateNumber }),
+          p10: 100,
+          p50: 100,
+          p90: 100,
+          mean: 100,
+          probabilityPositive: 1,
+          computedAt: '2026-12-01',
+        },
+      },
+    },
+    ...rest,
+  ];
+
+  it("uses point ECV for a summary from another gate than the project's", () => {
+    const projects = withSummary(high!.gateNumber - 1);
+    const single = optimizePortfolioMilp(projects, BUDGET_10_ONLY);
+    const sweep = optimizePortfolioMilpScenarioMean(projects, BUDGET_10_ONLY);
+
+    for (const result of [sweep.p10, sweep.p50, sweep.p90]) {
+      expect(result.totalEcv).toBe(single.totalEcv);
+    }
+  });
+
+  it("uses a summary from the project's own gate", () => {
+    const sweep = optimizePortfolioMilpScenarioMean(withSummary(high!.gateNumber), BUDGET_10_ONLY);
+
+    expect(sweep.p50.selectedProjectIds).toEqual(['p_high']);
+    expect(sweep.p50.totalEcv).toBe(100);
+  });
+
+  it('counts a summary saved before it carried a gate as the project gate', () => {
+    const sweep = optimizePortfolioMilpScenarioMean(withSummary(), BUDGET_10_ONLY);
+
+    expect(sweep.p50.totalEcv).toBe(100);
   });
 });
 

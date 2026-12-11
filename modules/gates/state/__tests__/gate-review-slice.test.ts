@@ -114,6 +114,30 @@ describe('gate-review-slice', () => {
       expect(project().financials.ecv).toBe(atGate4.ecv);
     });
 
+    it('Go drops the Monte Carlo summary run at the gate it leaves (G-09)', () => {
+      const summary = {
+        config: {
+          iterations: 10_000,
+          pcDistribution: { type: 'uniform' as const, min: 0.5, max: 0.7 },
+          pdDistribution: { type: 'uniform' as const, min: 0.5, max: 0.7 },
+          pvDistribution: { type: 'uniform' as const, min: 0.5, max: 0.7 },
+        },
+        gateNumber: 3,
+        p10: 1,
+        p50: 2,
+        p90: 3,
+        mean: 2,
+        probabilityPositive: 1,
+        computedAt: '2026-04-01T00:00:00.000Z',
+      };
+      useStore.setState({ prismProjects: [{ ...PROJECT, financials: { ...PROJECT.financials, monteCarlo: summary } }] });
+
+      useStore.getState().recordGateDecision(makeReviewInput());
+
+      expect(project().gateNumber).toBe(4);
+      expect(project().financials.monteCarlo).toBeUndefined();
+    });
+
     it('Go sets the project\'s next gate date to the one agreed', () => {
       useStore.setState({ prismProjects: [{ ...PROJECT, nextGateDate: '2026-06-01' }] });
       useStore.getState().recordGateDecision(makeReviewInput({ nextGateDate: '2027-03-01' }));

@@ -392,6 +392,7 @@ export const roboPickerProject: PrismProject = {
         pdDistribution: { type: 'triangular' as const, min: 0.50, mode: 0.625, max: 0.80 },
         pvDistribution: { type: 'triangular' as const, min: 0.65, mode: 0.80, max: 0.95 },
       },
+      gateNumber: 3,
       p10: 420000,
       p50: 1080000,
       p90: 2150000,

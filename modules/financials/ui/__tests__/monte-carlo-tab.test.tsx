@@ -149,6 +149,7 @@ describe('MonteCarloTab', () => {
     expect(mockUpdateMonteCarlo).toHaveBeenCalledWith(
       'proj-mc',
       expect.objectContaining({
+        gateNumber: 3,
         p10: expect.any(Number),
         p50: expect.any(Number),
         p90: expect.any(Number),

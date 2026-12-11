@@ -123,6 +123,7 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
     };
     updateMonteCarlo(projectId, {
       config,
+      gateNumber,
       p10: result.p10,
       p50: result.p50,
       p90: result.p90,
