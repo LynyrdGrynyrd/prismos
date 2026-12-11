@@ -17,9 +17,12 @@ test.describe('Print views', () => {
     await expect(page).toHaveURL(/\/pipeline\/proj-hffr-pa6\/one-pager$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Halogen-Free Flame-Retardant PA6' })).toBeVisible();
     const value = (term: string) => page.getByText(term, { exact: true }).locator('xpath=following-sibling::dd[1]');
-    await expect(value('ECV (Gate 4)')).toHaveText('$8.1M');
+    // The flagship is in Testing, so its next review is Gate 5, with Gate 5's ECV (G-16).
+    await expect(page.getByText(/^Gate 5 Review · Testing · /)).toBeVisible();
+    await expect(value('ECV (Gate 5)')).toHaveText(/^\$\d+(\.\d)?[KM]$/);
+    await expect(page.getByText('ECV (Gate 4)', { exact: true })).toHaveCount(0);
     await expect(value('Biggest strength')).toHaveText(/^Product Advantage \(\+\d+\.\d\)$/);
-    await expect(page.getByRole('heading', { name: 'Gate 4 Criteria' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Gate 5 Criteria' })).toBeVisible();
     const print = page.getByRole('button', { name: 'Print' });
     const sidebar = page.getByRole('complementary', { name: 'Sidebar' });
     const projectNav = page.getByRole('navigation', { name: 'Project' });
@@ -32,6 +35,25 @@ test.describe('Print views', () => {
     await expect(sidebar).toBeHidden();
     await expect(projectNav).toBeHidden();
     await expectDarkInk(page);
+    // No dark background behind the page in print, though the screen theme is dark.
+    const background = await page.locator('article').evaluate((el) => {
+      for (let node: Element | null = el; node; node = node.parentElement) {
+        const color = getComputedStyle(node).backgroundColor;
+        if (color !== 'rgba(0, 0, 0, 0)' && color !== 'transparent') return color.match(/\d+/g)!.slice(0, 3).map(Number);
+      }
+      return [255, 255, 255];
+    });
+    expect(Math.min(...background)).toBeGreaterThan(200);
+  });
+
+  test('the one-pager lists a project\'s overdue condition and its next review date (G-16)', async ({ page }) => {
+    await page.goto('/pipeline/proj-chem-recycled-pe/one-pager');
+    const conditions = page.getByText('Conditions', { exact: true }).locator('xpath=following-sibling::dd[1]');
+    await expect(conditions).toContainText('Plant trial at flexible-packaging converter');
+    await expect(conditions).toContainText('Priya Natarajan · Due Sep 30, 2026');
+    await expect(conditions).toContainText('Overdue');
+    const nextReview = page.getByText('Next review', { exact: true }).locator('xpath=following-sibling::dd[1]');
+    await expect(nextReview).toHaveText(/^[A-Z][a-z]{2} \d{1,2}, \d{4}$/);
   });
 
   test('the dashboard prints its KPIs and charts without the strip or the chips (U-17)', async ({ page }) => {

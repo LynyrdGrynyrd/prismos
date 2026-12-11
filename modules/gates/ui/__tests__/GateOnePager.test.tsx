@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { useStore } from '@/composition/store';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import { PRISM_CRITERIA } from '@/modules/prism/model';
+import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 import type { PrismEvaluationModel } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model';
 import { applyPatch } from '@/shared/lib/patch';
@@ -51,8 +52,19 @@ function project(overrides: Patch<PrismProject> = {}): PrismProject {
   }, overrides);
 }
 
-function setStore(p: PrismProject) {
+function review(overrides: Partial<GateReviewRecord> = {}): GateReviewRecord {
+  return {
+    id: 'r1', projectId: 'proj-1', gateNumber: 3, reviewDate: '2026-11-20', attendees: [], deliverables: [],
+    decision: 'hold', rationale: 'Wait for the plant trial.', mustMeet: [], shouldMeet: [],
+    createdAt: '2026-11-20T10:00:00.000Z', updatedAt: '2026-11-20T10:00:00.000Z',
+    ...overrides,
+  };
+}
+
+function setStore(p: PrismProject, gateReviews: GateReviewRecord[] = []) {
   useStore.setState({
+    gateReviews,
+    isGateReviewsHydrated: true,
     prismProjects: [p],
     portfolioSettings: {
       ...useStore.getState().portfolioSettings,
@@ -77,12 +89,15 @@ describe('GateOnePager', () => {
   });
 
   it('shows the gate’s ECV, PI, Ps with its disclaimer, PRISM score and readiness', () => {
+    setStore(project({ financials: { ...project().financials, resourcesRemaining: 100 } }));
     render(<GateOnePager projectId="proj-1" />);
-    expect(value('ECV (Gate 3)')).toBe('$1.2M');
-    expect(value('PI')).toBe('2.40');
+    // Re-derived from the inputs, never the stored $1.2M: S=0, C=200, V=50, D=100, Pd 0.8, Pv 0.7.
+    // Gate 3: S×Ps − C×Pt − V×Pd − D = 0 − 200×0.56 − 50×0.8 − 100 = −252; PI = −252 / 100.
+    expect(value('ECV (Gate 3)')).toBe('-$252');
+    expect(value('PI (Gate 3)')).toBe('-2.52');
     expect(value('Ps (PRISM estimate)')).toBe('58%');
     expect(value('PRISM score')).toBe('61.4 of 100');
-    expect(value('Resources remaining')).toBe('$500K');
+    expect(value('Resources remaining')).toBe('$100');
     expect(value('Readiness')).toBe('TRL 4 · MRL 4 · Pilot');
     expect(value('End markets')).toBe('Packaging');
     expect(value('OKRs')).toBe('Grow circular sales');
@@ -105,10 +120,10 @@ describe('GateOnePager', () => {
   });
 
   it('never shows $0 for a Gate 1 project', () => {
-    setStore(project({ gateNumber: 1, financials: applyPatch({ ...project().financials, ecv: null }, { productivityIndex: undefined }) }));
+    setStore(project({ stage: 'discovery', gateNumber: 1 }));
     render(<GateOnePager projectId="proj-1" />);
     expect(value('ECV (Gate 1)')).toBe('Not computed at Gate 1');
-    expect(value('PI')).toBe('Not computed');
+    expect(value('PI (Gate 1)')).toBe('Not computed');
     expect(screen.queryByText('$0')).not.toBeInTheDocument();
   });
 
@@ -129,7 +144,7 @@ describe('GateOnePager', () => {
   });
 
   it('says so when a gate has no criteria or the project has no scorecard', () => {
-    setStore(project({ gateNumber: 4, prismEvaluations: [], customerQualifications: undefined }));
+    setStore(project({ stage: 'development', gateNumber: 3, prismEvaluations: [], customerQualifications: undefined }));
     render(<GateOnePager projectId="proj-1" />);
     expect(screen.getByText('No criteria set for Gate 4.')).toBeInTheDocument();
     expect(screen.getByText('No PRISM evaluation yet.')).toBeInTheDocument();
@@ -147,6 +162,89 @@ describe('GateOnePager', () => {
     expect(screen.getByText('4 of 7 criteria scored.')).toBeInTheDocument();
     expect(screen.queryByText('Biggest strength')).not.toBeInTheDocument();
     expect(screen.queryByText(/^Ps approximation/)).not.toBeInTheDocument();
+  });
+
+  it('reviews the gate that closes the stage, with that gate’s ECV and PI (G-16)', () => {
+    setStore(project({ stage: 'testing', gateNumber: 4, financials: { ...project().financials, resourcesRemaining: 100 } }));
+    render(<GateOnePager projectId="proj-1" />);
+    expect(screen.getByText(/^Gate 5 Review · Testing · /)).toBeInTheDocument();
+    // Gate 5: S×Pc − C = 0 − 200 = −200; PI = −200 / 100.
+    expect(value('ECV (Gate 5)')).toBe('-$200');
+    expect(value('PI (Gate 5)')).toBe('-2.00');
+    expect(screen.queryByText('ECV (Gate 4)')).not.toBeInTheDocument();
+  });
+
+  it('ticks a decision recorded at the review gate, with its date (G-16)', async () => {
+    setStore(project(), [review({ decision: 'hold', gateNumber: 3, reviewDate: '2026-11-20' })]);
+    const { container } = render(<GateOnePager projectId="proj-1" />);
+    const decision = screen.getByRole('heading', { name: 'Decision' }).parentElement!;
+    const items = within(decision).getAllByRole('listitem');
+    expect(items.map((li) => li.textContent)).toEqual(['Go', 'Conditional Go', 'Kill', 'Hold · Recorded Nov 20, 2026', 'Recycle']);
+    expect(items[3]!.querySelector('svg')).not.toBeNull();
+    expect(items.filter((li) => li.querySelector('svg'))).toHaveLength(1);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('leaves every box blank when the latest decision was at another gate (G-16)', () => {
+    setStore(project(), [review({ decision: 'go', gateNumber: 2 })]);
+    render(<GateOnePager projectId="proj-1" />);
+    const decision = screen.getByRole('heading', { name: 'Decision' }).parentElement!;
+    expect(within(decision).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Go', 'Conditional Go', 'Kill', 'Hold', 'Recycle']);
+    expect(within(decision).queryByText(/Recorded/)).not.toBeInTheDocument();
+  });
+
+  it('lists the open conditions with owner, due date and status, and the next review date (G-16)', () => {
+    const conditions = [
+      { id: 'c-late', text: 'Plant trial at the converter', owner: 'Priya', dueDate: '2020-01-31' },
+      { id: 'c-done', text: 'Food-contact letter', owner: 'Sam', dueDate: '2020-01-31', metAt: '2020-01-15T00:00:00Z' },
+    ];
+    setStore(project({ nextGateDate: '2027-03-15' }), [review({ decision: 'conditional-go', gateNumber: 2, conditions })]);
+    render(<GateOnePager projectId="proj-1" />);
+    const conditionsCell = screen.getByText('Conditions', { selector: 'dt' }).nextElementSibling as HTMLElement;
+    expect(within(conditionsCell).getByText('Plant trial at the converter')).toBeInTheDocument();
+    expect(conditionsCell.textContent).toContain('Priya · Due Jan 31, 2020');
+    expect(within(conditionsCell).getByText('Overdue')).toBeInTheDocument();
+    expect(within(conditionsCell).queryByText('Food-contact letter')).not.toBeInTheDocument();
+    expect(value('Next review')).toBe('Mar 15, 2027');
+  });
+
+  it('leaves Next review blank when the stored date has passed (G-16)', () => {
+    setStore(project({ nextGateDate: '2020-03-15' }));
+    render(<GateOnePager projectId="proj-1" />);
+    expect(value('Next review')).toBe('');
+  });
+
+  it('lists no conditions for a killed project (G-16)', () => {
+    const conditions = [{ id: 'c-late', text: 'Plant trial at the converter', owner: 'Priya', dueDate: '2020-01-31' }];
+    setStore(project({ status: 'killed' }), [
+      review({ id: 'r0', decision: 'conditional-go', gateNumber: 2, conditions, createdAt: '2026-01-01T00:00:00Z' }),
+      review({ decision: 'kill', gateNumber: 3 }),
+    ]);
+    render(<GateOnePager projectId="proj-1" />);
+    expect(value('Conditions')).toBe('');
+    expect(screen.getByText('Kill · Recorded Nov 20, 2026')).toBeInTheDocument();
+  });
+
+  it('holds the decision back until the gate reviews have loaded (G-16)', () => {
+    setStore(project(), [review({ decision: 'hold', gateNumber: 3 })]);
+    useStore.setState({ isGateReviewsHydrated: false, loadGateReviews: async () => {} });
+    render(<GateOnePager projectId="proj-1" />);
+    const decision = screen.getByRole('heading', { name: 'Decision' }).parentElement!;
+    expect(within(decision).queryAllByRole('listitem')).toHaveLength(0);
+    expect(decision).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('uses the gate the app reviews next: none past XPress Gate 3 leaves the last gate passed (G-16)', () => {
+    setStore(project({ processVariant: 'xpress', stage: 'scoping', gateNumber: 1 }));
+    render(<GateOnePager projectId="proj-1" />);
+    // XPress closes no gate at Scoping; reviewGate is null, so the page stays at the gate passed.
+    expect(screen.getByText(/^Gate 1 Review · /)).toBeInTheDocument();
+  });
+
+  it('keeps blank lines for paper when there are no conditions or next review date (G-16)', () => {
+    render(<GateOnePager projectId="proj-1" />);
+    expect(value('Conditions')).toBe('');
+    expect(value('Next review')).toBe('');
   });
 
   it('shows a way back when the project does not exist', () => {

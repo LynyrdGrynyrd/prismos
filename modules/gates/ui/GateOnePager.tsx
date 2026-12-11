@@ -1,16 +1,20 @@
 'use client';
 
-import { Printer } from 'lucide-react';
+import { Check, Printer } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { Button } from '@/shared/ui/button';
 import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs, rankCriteriaByImpact, type CriterionImpact } from '@/modules/prism/model';
-import { currentEvaluation, getStageLabel, isPrismComplete } from '@/modules/projects/model';
+import { closingGate, currentEvaluation, getStageLabel, isActiveProject, isPrismComplete } from '@/modules/projects/model';
+import { calculateAllFinancials } from '@/modules/financials/model';
 import { END_MARKET_LABELS } from '@/modules/projects/model';
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
 import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
-import { formatCurrencyShort, formatDate, formatResources, labelize, NO_VALUE } from '@/shared/lib/format-utils';
-import { GateReviewDecisionSchema } from '@/modules/gates/model/gate-review';
+import { formatCurrencyShort, formatDate, formatResources, labelize, NO_VALUE, todayIso } from '@/shared/lib/format-utils';
+import { byRecorded, GateReviewDecisionSchema } from '@/modules/gates/model/gate-review';
+import { conditionStatus, projectConditions } from '@/modules/gates/model/gate-conditions';
+import { reviewGate } from '@/modules/gates/model/decision-outcome';
+import { ConditionStatusLabel, ConditionText, useGateReviews } from './GateConditions';
 
 const SIGNED = new Intl.NumberFormat('en-US', {
   signDisplay: 'exceptZero',
@@ -25,37 +29,62 @@ function naming(rows: CriterionImpact[]): string {
   return rows.map((r) => `${r.name} (${SIGNED.format(r.impact)})`).join(' and ');
 }
 
-/** A box to tick on paper. */
-function Box() {
-  return <span aria-hidden="true" className="mt-0.5 inline-block size-3.5 shrink-0 border border-foreground" />;
+/** A box to tick on paper, or ticked when the decision is recorded. */
+function Box({ checked = false }: { checked?: boolean }) {
+  return (
+    <span aria-hidden="true" className="mt-0.5 inline-flex size-3.5 shrink-0 items-center justify-center border border-foreground">
+      {checked && <Check className="size-3" strokeWidth={3} />}
+    </span>
+  );
 }
 
 /**
  * The one page a gatekeeper reads before a gate meeting: the gate's ECV, PI,
  * Ps and PRISM score, the scorecard's biggest strength and weakness, customer
- * qualification, the gate's criteria and the four decisions. Sized as a letter
+ * qualification, the gate's criteria and the decisions. It is for the gate the project's next
+ * review decides (`reviewGate`); a killed project keeps the gate that closed it, and one with no
+ * gate ahead the last gate it passed. The project's latest decision is ticked with its date when
+ * it was taken at that gate, else the boxes stay blank for paper. Open conditions and an upcoming
+ * next review date fill their lines; without them the lines stay blank (G-16). Sized as a letter
  * page on screen too, so it prints as it looks.
  */
 export function GateOnePager({ projectId }: { projectId: string }) {
   const project = useStore((s) => s.prismProjects.find((p) => p.id === projectId));
   const gateTemplates = useStore((s) => s.portfolioSettings.gateTemplates);
   const storedOkrs = useStore((s) => s.portfolioSettings.okrs);
+  const { reviews, hydrated } = useGateReviews();
 
   if (!project) return <ProjectNotFound />;
 
-  const gate = project.gateNumber;
+  const active = isActiveProject(project);
+  const gate =
+    reviewGate(project) ?? (active ? null : closingGate(project.processVariant, project.stage)) ?? project.gateNumber;
+  // The latest decision for the project, ticked when it was taken at this gate: a Kill or Hold, or a
+  // Recycle within the stage. A Go moves the project on, and a Recycle to an earlier stage moves the gate back.
+  const latest = reviews.filter((r) => r.projectId === project.id).toSorted(byRecorded).at(-1);
+  const recorded = latest?.gateNumber === gate ? latest : undefined;
+  const today = todayIso();
+  // As the conditions badge does: a killed or completed project has no conditions left to meet.
+  const openConditions = active
+    ? projectConditions(reviews, project.id)
+        .map(({ condition }) => ({ condition, status: conditionStatus(condition, project, today) }))
+        .filter(({ status }) => status !== 'met')
+    : [];
+  // Go records a new next gate date; any other decision leaves the old one, which may have passed.
+  const nextReview = active && project.nextGateDate !== undefined && project.nextGateDate >= today ? project.nextGateDate : null;
   const prism = currentEvaluation(project)?.calculations;
   const complete = prism && isPrismComplete(prism) ? prism : null;
   const impact = complete ? rankCriteriaByImpact(complete.mainScores) : null;
   const partial = prism && !complete ? `${prism.scoredCriteria} of 7 criteria scored` : null;
   const criteria = gateTemplates[String(gate)];
-  const { ecv, productivityIndex, resourcesRemaining, resourcesRemainingUnit } = project.financials;
+  // Display only: the ECV and PI at the gate under review, by that gate's formula.
+  const { ecv, productivityIndex, resourcesRemaining, resourcesRemainingUnit } = calculateAllFinancials(project.financials, gate);
   const okrs = (storedOkrs ?? []).filter((okr) => project.okrIds?.includes(okr.id));
   const qualifications = project.customerQualifications ?? [];
 
   const numbers = [
     { term: `ECV (Gate ${gate})`, value: ecv === null ? 'Not computed at Gate 1' : formatCurrencyShort(ecv) },
-    { term: 'PI', value: productivityIndex === undefined ? 'Not computed' : productivityIndex.toFixed(2) },
+    { term: `PI (Gate ${gate})`, value: productivityIndex === undefined ? 'Not computed' : productivityIndex.toFixed(2) },
     { term: PS_PRISM_LABEL, value: complete ? formatPs(complete.ps) : partial ? NO_VALUE : 'Not scored' },
     { term: 'PRISM score', value: complete ? `${complete.totalScore.toFixed(1)} of 100` : (partial ?? 'Not scored') },
     { term: 'Resources remaining', value: formatResources(resourcesRemaining, resourcesRemainingUnit) },
@@ -188,25 +217,46 @@ export function GateOnePager({ projectId }: { projectId: string }) {
         )}
       </section>
 
-      <section aria-labelledby="one-pager-decision">
+      <section aria-labelledby="one-pager-decision" aria-busy={!hydrated}>
         <h2 id="one-pager-decision" className={SECTION_TITLE}>
           Decision
         </h2>
+        {hydrated && (
         <ul className="flex flex-wrap gap-6">
-          {GateReviewDecisionSchema.options.map((decision) => (
-            <li key={decision} className="flex gap-2 font-medium">
-              <Box />
-              {labelize(decision)}
-            </li>
-          ))}
+          {GateReviewDecisionSchema.options.map((decision) => {
+            const checked = recorded?.decision === decision;
+            return (
+              <li key={decision} className="flex gap-2 font-medium">
+                <Box checked={checked} />
+                {labelize(decision)}
+                {checked && ` · Recorded ${formatDate(recorded.reviewDate)}`}
+              </li>
+            );
+          })}
         </ul>
+        )}
         <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-4">
-          {['Conditions', 'Next review'].map((term) => (
-            <div key={term} className="contents">
-              <dt className="font-medium">{term}</dt>
-              <dd className="border-b border-foreground/40" />
-            </div>
-          ))}
+          <dt className="font-medium">Conditions</dt>
+          {openConditions.length > 0 ? (
+            <dd>
+              <ul className="flex flex-col gap-1">
+                {openConditions.map(({ condition, status }) => (
+                  <li key={condition.id} className="flex items-start justify-between gap-3">
+                    <ConditionText condition={condition} project={project} />
+                    <ConditionStatusLabel status={status} />
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          ) : (
+            <dd className="border-b border-foreground/40" />
+          )}
+          <dt className="font-medium">Next review</dt>
+          {nextReview ? (
+            <dd>{formatDate(nextReview)}</dd>
+          ) : (
+            <dd className="border-b border-foreground/40" />
+          )}
         </dl>
       </section>
 
