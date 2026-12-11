@@ -5,6 +5,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
+import { MoneyInput } from '@/shared/components/MoneyInput';
 import {
   Table,
   TableBody,
@@ -45,13 +46,13 @@ export const CashFlowTable = memo(function CashFlowTable({
   onRemoveCashFlow,
 }: CashFlowTableProps) {
   const [newYear, setNewYear] = useState<string>('');
-  const [newAmount, setNewAmount] = useState<string>('');
+  const [newAmount, setNewAmount] = useState<number | string>('');
 
   const sorted = [...cashFlows].sort((a, b) => a.year - b.year);
 
   const handleAdd = () => {
     const year = parseInt(newYear, 10);
-    const amount = parseFloat(newAmount);
+    const amount = typeof newAmount === 'number' ? newAmount : Number.NaN;
     if (Number.isNaN(year) || Number.isNaN(amount)) return;
 
     onAddCashFlow({ year, amount });
@@ -130,13 +131,7 @@ export const CashFlowTable = memo(function CashFlowTable({
             <label htmlFor="new-cf-amount" className="text-xs font-medium text-muted-foreground">
               Amount ($)
             </label>
-            <Input
-              id="new-cf-amount"
-              type="number"
-              placeholder="e.g. 500000"
-              value={newAmount}
-              onChange={(e) => setNewAmount(e.target.value)}
-            />
+            <MoneyInput id="new-cf-amount" placeholder="e.g. 500,000" value={newAmount} onChange={setNewAmount} />
           </div>
           <Button onClick={handleAdd} size="sm" className="shrink-0">
             <Plus className="mr-1 h-4 w-4" />

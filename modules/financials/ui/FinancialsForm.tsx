@@ -8,6 +8,7 @@ import { DollarSign } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
+import { MoneyInput } from '@/shared/components/MoneyInput';
 import {
   Select,
   SelectContent,
@@ -147,7 +148,7 @@ export const FinancialsForm = memo(function FinancialsForm({
                     <FormItem>
                       <FormLabel>Development Cost (D)</FormLabel>
                       <FormControl>
-                        <Input type="number" min={0} step="any" {...field} />
+                        <MoneyInput {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -160,7 +161,7 @@ export const FinancialsForm = memo(function FinancialsForm({
                     <FormItem>
                       <FormLabel>Commercialization Cost (C)</FormLabel>
                       <FormControl>
-                        <Input type="number" min={0} step="any" {...field} />
+                        <MoneyInput {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -173,7 +174,7 @@ export const FinancialsForm = memo(function FinancialsForm({
                     <FormItem>
                       <FormLabel>Validation Cost (V)</FormLabel>
                       <FormControl>
-                        <Input type="number" min={0} step="any" {...field} />
+                        <MoneyInput {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -186,7 +187,7 @@ export const FinancialsForm = memo(function FinancialsForm({
                     <FormItem>
                       <FormLabel>Feasibility Cost (F)</FormLabel>
                       <FormControl>
-                        <Input type="number" min={0} step="any" {...field} />
+                        <MoneyInput {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -317,7 +318,7 @@ export const FinancialsForm = memo(function FinancialsForm({
                     <FormItem>
                       <FormLabel>Amount (investment yet to be made)</FormLabel>
                       <FormControl>
-                        <Input type="number" min={0} step="any" {...field} />
+                        <MoneyInput {...field} />
                       </FormControl>
                       <FormDescription>
                         Go-forward costs only — sunk costs excluded.
