@@ -92,7 +92,7 @@ export function PsDisplay({ calculations }: PsDisplayProps) {
         {tone === null ? (
           <p className="mt-3 text-4xl font-bold text-muted-foreground">{NO_VALUE}</p>
         ) : (
-          <div className="mt-3 flex items-center gap-3">
+          <div className="mt-3 flex flex-wrap items-center gap-3">
             <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', tone.bgColor)}>
               <tone.Icon className={cn('h-5 w-5', tone.color)} aria-hidden="true" />
             </div>

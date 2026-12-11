@@ -69,18 +69,18 @@ function EcvMetricCard({ title, value, tone, hint, primary }: EcvMetricCardProps
   }
 
   return (
-    <Card className={primary ? 'col-span-full sm:col-span-2' : undefined}>
+    <Card className={primary ? 'col-span-full min-w-0' : 'min-w-0'}>
       <CardContent className="p-5">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           {title}
         </p>
-        <div className="mt-2 flex items-center gap-2">
+        <div className="mt-2 flex min-w-0 items-center gap-2">
           <Icon
             className={`h-5 w-5 shrink-0 ${colorClasses}`}
             aria-hidden="true"
           />
           <span
-            className={`text-2xl font-bold tabular-nums ${primary ? 'text-3xl' : ''} ${colorClasses}`}
+            className={`min-w-0 break-words text-2xl font-bold tabular-nums ${primary ? 'text-3xl' : ''} ${colorClasses}`}
           >
             {value}
           </span>
@@ -140,7 +140,7 @@ export const EcvDashboard = memo(function EcvDashboard({
   const { ecv, riskReturnRatio, productivityIndex, resourcesRemainingUnit } = financials;
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2" role="region" aria-label="ECV Dashboard">
+    <div className="grid gap-4 xl:grid-cols-2" role="region" aria-label="ECV Dashboard">
       {/* Primary: Gate-specific ECV */}
       <EcvMetricCard
         title={`Gate-Specific ECV (${gateLabel(gateNumber)})`}

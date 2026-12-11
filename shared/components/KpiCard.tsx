@@ -31,7 +31,7 @@ export function KpiCard({ title, value, tone, hint, index = 0, citations }: KpiC
   return (
     <Card
       className={cn(
-        'border-l-4 shadow-sm opacity-0 animate-card-rise',
+        'min-w-0 border-l-4 shadow-sm opacity-0 animate-card-rise',
         toneBorder[tone],
       )}
       style={{ animationDelay: `${index * 60}ms` }}
@@ -43,7 +43,7 @@ export function KpiCard({ title, value, tone, hint, index = 0, citations }: KpiC
             <CitationLink citations={[...citations]} className="text-muted-foreground/70" />
           )}
         </p>
-        <p className="mt-2 text-5xl font-black tabular-nums text-foreground">{value}</p>
+        <p className="mt-2 min-w-0 break-words text-5xl font-black tabular-nums text-foreground">{value}</p>
         {hint ? (
           <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
         ) : null}
