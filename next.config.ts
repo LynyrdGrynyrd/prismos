@@ -18,6 +18,12 @@ const nextConfig: NextConfig = {
     },
   ],
   outputFileTracingRoot: __dirname,
+  // next/image is unused. Turning the optimizer off lets the output drop sharp and its LGPL libvips binaries.
+  images: { unoptimized: true },
+  outputFileTracingExcludes: {
+    '/*': ['./node_modules/@img/**/*', './node_modules/sharp/**/*'],
+    'next-server': ['./node_modules/@img/**/*', './node_modules/sharp/**/*'],
+  },
   // Upgrades follow PLAN-style steps, not reminders that `next dev` writes into AGENTS.md.
   experimental: { agentUpgrade: false },
 };

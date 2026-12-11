@@ -1,29 +1,20 @@
 'use client';
 
-import { useContext, useState } from 'react';
+import { useState } from 'react';
 import { Database } from 'lucide-react';
 import { useStore } from '@/composition/store';
-import { findDemoSet } from '@/composition/demo/demo-set-index';
-import { WelcomeDismissContext } from '@/modules/onboarding/ui/EmptyStateActions';
 import { Button } from '@/shared/ui/button';
 import { applyReplaceAll, ReplaceAllDialog, type ReplaceAllRequest } from './ReplaceAllDialog';
 
 /**
- * The welcome card's Explore Demo Data button. With a demo already showing it just closes the
- * card. Otherwise it loads the first demo set: at once when there is nothing to lose, after
- * the replace-all dialog when there is.
+ * The first-visit strip's Load Sample Data button, shown over an empty portfolio. It loads the
+ * first demo set: at once when there is nothing to lose, after the replace-all dialog when
+ * there is (ideas, reviews or scenarios without projects).
  */
 export function ExploreDemoData() {
-  const dismiss = useContext(WelcomeDismissContext);
   const [request, setRequest] = useState<ReplaceAllRequest | null>(null);
-  const showingDemo = useStore((s) => s.prismPortfolio !== null && findDemoSet(s.prismPortfolio.id) !== undefined);
 
   async function handleClick(): Promise<void> {
-    if (showingDemo) {
-      dismiss();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
     // These load only on the pages that show them, so load them here or they count as empty.
     const { loadGateReviews, loadScenarios, loadPostLaunchReviews } = useStore.getState();
     await Promise.all([loadGateReviews(), loadScenarios(), loadPostLaunchReviews()]);
@@ -50,16 +41,16 @@ export function ExploreDemoData() {
       setRequest(next);
       return;
     }
-    if (await applyReplaceAll(next)) dismiss();
+    await applyReplaceAll(next);
   }
 
   return (
     <>
-      <Button variant="outline" className="h-auto flex-col gap-2 py-4" onClick={() => void handleClick()}>
-        <Database className="h-5 w-5 text-navy-800 dark:text-slate-300" />
-        <span className="font-medium">Explore Demo Data</span>
+      <Button variant="outline" size="sm" className="h-7 gap-1 px-2 text-xs [&_svg]:size-3" onClick={() => void handleClick()}>
+        <Database aria-hidden="true" />
+        Load Sample Data
       </Button>
-      <ReplaceAllDialog request={request} onClose={() => setRequest(null)} onApplied={dismiss} />
+      <ReplaceAllDialog request={request} onClose={() => setRequest(null)} />
     </>
   );
 }

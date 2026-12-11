@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { HydrationGate } from '@/composition/providers/HydrationGate';
 import { DemoDataBanner } from '@/composition/data/ui/DemoDataBanner';
-import { ExploreDemoData } from '@/composition/data/ui/ExploreDemoData';
 import { PrismDashboard } from '@/modules/portfolio/ui/PrismDashboard';
 
 export const metadata: Metadata = {
@@ -16,7 +15,7 @@ export default function DashboardPage() {
       </div>
 
       <HydrationGate>
-        <PrismDashboard banner={<DemoDataBanner />} exploreDemo={<ExploreDemoData />} />
+        <PrismDashboard banner={<DemoDataBanner />} />
       </HydrationGate>
     </div>
   );

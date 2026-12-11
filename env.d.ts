@@ -7,11 +7,13 @@ declare namespace NodeJS {
     readonly PRISMOS_DB?: string;
     readonly PRISMOS_DB_TOKEN?: string;
     readonly PRISMOS_VERCEL_ANALYTICS?: string;
+    readonly PRISMOS_SITE_URL?: string;
     readonly BETTER_AUTH_SECRET?: string;
     readonly BETTER_AUTH_URL?: string;
     readonly GIT_SHA?: string;
     readonly VERCEL?: string;
     readonly VERCEL_GIT_COMMIT_SHA?: string;
     readonly CI?: string;
+    readonly PLAYWRIGHT_BASE_URL?: string;
   }
 }

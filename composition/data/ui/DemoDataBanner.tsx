@@ -1,10 +1,15 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Download, Info, Plus, Upload } from 'lucide-react';
+import Link from 'next/link';
+import { Compass, Download, Plus, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
 import { ReplaceAllDialog, type ReplaceAllRequest } from '@/composition/data/ui/ReplaceAllDialog';
+import { ExploreDemoData } from '@/composition/data/ui/ExploreDemoData';
+import { useGuidedTour } from '@/modules/onboarding/ui/GuidedTour';
+import { AddPrismProjectModal } from '@/modules/projects/ui/AddPrismProjectModal';
+import { focusPageHeading } from '@/shared/lib/focus';
 import { makeEmptyPortfolio } from '@/modules/portfolio/model/prism-portfolio';
 import { findDemoSet } from '@/composition/demo/demo-set-index';
 import { importFromJson } from '@/composition/data/import-export';
@@ -12,19 +17,33 @@ import { importProjectsFromCsv } from '@/composition/data/csv-import';
 import { readImportFile } from '@/composition/data/read-import-file';
 import { Button } from '@/shared/ui/button';
 
+/** The strip's actions: one row of small buttons. */
+const ACTION = 'h-7 gap-1 px-2 text-xs [&_svg]:size-3';
+
 /**
- * Banner shown when the portfolio is using demo data.
- * "Exploring with sample data. [Start Fresh] [Import Your Own]"
+ * The dashboard's first-visit strip (U-18). Over sample data it names the set and offers the
+ * tour, the case study and the data actions; over an empty portfolio, sample data or a first
+ * project. Over the visitor's own data, or once dismissed, it shows nothing.
  */
 export function DemoDataBanner() {
   const prismPortfolio = useStore((s) => s.prismPortfolio);
   const portfolioSettings = useStore((s) => s.portfolioSettings);
+  const projectCount = useStore((s) => s.prismProjects.length);
+  const welcomeDismissed = useStore((s) => s.welcomeDismissed);
+  const dismissWelcome = useStore((s) => s.dismissWelcome);
+  const { startTour } = useGuidedTour();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [request, setRequest] = useState<ReplaceAllRequest | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
 
   const demo = prismPortfolio ? findDemoSet(prismPortfolio.id) : undefined;
-  if (!prismPortfolio || !demo) {
+  if (welcomeDismissed || (!demo && projectCount > 0)) {
     return null;
+  }
+
+  function handleDismiss(): void {
+    dismissWelcome();
+    focusPageHeading();
   }
 
   function handleStartFresh(): void {
@@ -111,52 +130,68 @@ export function DemoDataBanner() {
   }
 
   return (
-    <div
-      role="status"
-      className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm dark:border-amber-800 dark:bg-amber-950"
-    >
-      <Info className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
-      <span className="text-amber-800 dark:text-amber-200">
-        Exploring sample data: {demo.label}.
-      </span>
-      <div className="flex flex-wrap gap-2 ml-auto">
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-7 text-xs"
-          onClick={handleStartFresh}
-        >
-          <Plus className="mr-1 h-3 w-3" />
-          Start Fresh
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-7 text-xs"
-          onClick={() => fileInputRef.current?.click()}
-        >
-          <Upload className="mr-1 h-3 w-3" />
-          Import CSV or JSON
-        </Button>
-        <a
-          href="/prismos-import-template.csv"
-          download="prismos-import-template.csv"
-          className="inline-flex items-center h-7 px-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
-          title="Download a CSV template to fill in with Excel or Google Sheets"
-        >
-          <Download className="mr-1 h-3 w-3" />
-          Template
-        </a>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".json,.csv"
-          className="sr-only"
-          aria-hidden="true"
-          tabIndex={-1}
-          onChange={handleImportFile}
-        />
+    <div role="status" className="flex items-start gap-2 rounded-lg border bg-muted/50 px-3 py-2 text-sm print:hidden">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+        <p>
+          <span className="font-medium">{demo ? `Sample data: ${demo.label}.` : 'No projects yet.'}</span>{' '}
+          <span className="text-xs text-muted-foreground">Your data stays in this browser. Export JSON to keep a copy.</span>
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" className={ACTION} onClick={startTour}>
+            <Compass className="text-amber-600 dark:text-amber-400" aria-hidden="true" />
+            Take a Tour
+          </Button>
+          {demo ? (
+            <>
+              <Button variant="outline" size="sm" className={ACTION} asChild>
+                <Link href="/case-study">Case Study</Link>
+              </Button>
+              <Button variant="outline" size="sm" className={ACTION} onClick={handleStartFresh}>
+                <Plus aria-hidden="true" />
+                Start Fresh
+              </Button>
+              <Button variant="outline" size="sm" className={ACTION} onClick={() => fileInputRef.current?.click()}>
+                <Upload aria-hidden="true" />
+                Import
+              </Button>
+              <a
+                href="/prismos-import-template.csv"
+                download="prismos-import-template.csv"
+                className="inline-flex h-7 items-center gap-1 px-2 text-xs text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <Download className="size-3" aria-hidden="true" />
+                Template
+              </a>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,.csv"
+                className="sr-only"
+                aria-hidden="true"
+                tabIndex={-1}
+                onChange={handleImportFile}
+              />
+            </>
+          ) : (
+            <>
+              <ExploreDemoData />
+              <AddPrismProjectModal
+                open={addOpen}
+                onOpenChange={setAddOpen}
+                trigger={
+                  <Button variant="outline" size="sm" className={ACTION}>
+                    <Plus aria-hidden="true" />
+                    Add Project
+                  </Button>
+                }
+              />
+            </>
+          )}
+        </div>
       </div>
+      <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" aria-label="Dismiss" onClick={handleDismiss}>
+        <X className="h-4 w-4" aria-hidden="true" />
+      </Button>
       <ReplaceAllDialog request={request} onClose={() => setRequest(null)} />
     </div>
   );

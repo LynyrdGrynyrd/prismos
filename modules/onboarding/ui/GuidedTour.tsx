@@ -119,9 +119,9 @@ export function useGuidedTour() {
     });
 
     // driver.js refocuses what had focus at the last step change, often a popover
-    // button it has just removed, so the starter is focused after it. Completing
-    // the tour can unmount the starter (the dashboard hides its welcome card); the
-    // page heading takes focus then, once React has rendered.
+    // button it has just removed, so the starter is focused after it. If the
+    // starter has left the page by then, the page heading takes focus once React
+    // has rendered.
     function close() {
       driverObj.destroy();
       starter.focus();

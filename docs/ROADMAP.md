@@ -171,6 +171,8 @@ Picked from after the public demo ships, in no set order. An item still waits fo
 | [U-21](specs/ux-showcase.md) | KPI cards: one card, aligned values, status with an icon | M |
 | [U-31](specs/ux-showcase.md) | Small charts without Recharts | L |
 | [U-32](specs/ux-showcase.md) | Monte Carlo: instant tab, one render per run | M |
+| [U-36](specs/ux-showcase.md) | The project brief says when it is complete, in every variant | S |
+| [U-37](specs/ux-showcase.md) | PRISM criterion rows fit at 320 px | S |
 
 ### Platform and DB mode
 

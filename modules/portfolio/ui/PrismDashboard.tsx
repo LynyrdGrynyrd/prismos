@@ -7,7 +7,6 @@ import { useStore } from '@/composition/store';
 import { generatePortfolioKpis } from '@/modules/portfolio/model/portfolio-analytics';
 import { detectGridlock } from '@/modules/portfolio/model/gridlock';
 import { SectionErrorBoundary } from '@/shared/components/error-boundary';
-import { EmptyStateActions } from '@/modules/onboarding/ui/EmptyStateActions';
 import { PortfolioKpiCards } from './PortfolioKpiCards';
 import { GateMonitorCard } from '@/modules/gates/ui/GateMonitor';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
@@ -44,15 +43,13 @@ const PortfolioBubbleChart = dynamic(
  * PrismOS portfolio dashboard — composed view with KPIs, charts, and demo banner.
  * All data flows from the Zustand store (prismProjects, prismIdeas, prismPortfolio).
  */
-export function PrismDashboard({ banner, exploreDemo }: { banner?: ReactNode; exploreDemo?: ReactNode }) {
+export function PrismDashboard({ banner }: { banner?: ReactNode }) {
   const {
-    tourCompleted,
     prismProjects,
     prismIdeas,
     gridlockThreshold,
   } = useStore(
     useShallow((state) => ({
-      tourCompleted: state.tourCompleted,
       prismProjects: state.prismProjects,
       prismIdeas: state.prismIdeas,
       gridlockThreshold: state.gridlockThreshold,
@@ -78,19 +75,13 @@ export function PrismDashboard({ banner, exploreDemo }: { banner?: ReactNode; ex
 
   return (
     <div className="space-y-6">
-      {!tourCompleted && (
-        <SectionErrorBoundary fallbackLabel="Welcome Actions">
-          <EmptyStateActions exploreDemo={exploreDemo} />
-        </SectionErrorBoundary>
-      )}
-
-      <SectionErrorBoundary fallbackLabel="Demo Banner">{banner}</SectionErrorBoundary>
+      <SectionErrorBoundary fallbackLabel="First-Visit Strip">{banner}</SectionErrorBoundary>
 
       {/* Filter bar */}
       <div
         role="group"
         aria-label="Filter by innovation type"
-        className="flex flex-wrap items-center gap-2"
+        className="flex flex-wrap items-center gap-2 print:hidden"
       >
         <button
           onClick={() => setTypeFilter(null)}
@@ -137,7 +128,7 @@ export function PrismDashboard({ banner, exploreDemo }: { banner?: ReactNode; ex
       </SectionErrorBoundary>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="border-border/60 shadow-sm">
+        <Card className="border-border/60 shadow-sm break-inside-avoid">
           <CardHeader>
             <SectionHeader title="Stage Funnel" />
           </CardHeader>
@@ -148,7 +139,7 @@ export function PrismDashboard({ banner, exploreDemo }: { banner?: ReactNode; ex
           </CardContent>
         </Card>
 
-        <Card className="border-border/60 shadow-sm">
+        <Card className="border-border/60 shadow-sm break-inside-avoid">
           <CardHeader>
             <SectionHeader title="Innovation Mix" />
           </CardHeader>
@@ -160,7 +151,7 @@ export function PrismDashboard({ banner, exploreDemo }: { banner?: ReactNode; ex
         </Card>
       </div>
 
-      <Card id="tour-bubble-chart" className="border-border/60 shadow-sm">
+      <Card id="tour-bubble-chart" className="border-border/60 shadow-sm break-inside-avoid">
         <CardHeader>
           <SectionHeader title="Portfolio Map" />
         </CardHeader>

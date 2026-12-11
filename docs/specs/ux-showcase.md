@@ -391,6 +391,28 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Depends on: X- (the config items above), U-34.
 - Effort: S
 
+### U-36. The project brief says when it is complete, in every variant
+- Tier: 2
+- Source: Wave 5 PR A finding (2026-12-11).
+- Today: "Project brief complete — ready for gate review." (modules/prism/ui/ProjectCanvas.tsx:159) renders only while the brief is closed and empty or incomplete (:263), so a complete brief never shows it. The status line, the gate's missing fields and the "Complete" markers (:301) apply only to scope `commercial-full`; `getCanvasCompletionStatus` also returns `commercial-lite`, `commercial-xpress` and `td` (modules/prism/ui/canvas-validation.ts:171), which show no status at all.
+- Change: the closed brief shows one status line for every scope with requirements: missing fields ("Gate 5 needs: ...") or complete; the "Complete" markers and the Gate Reviews badges use the same scope test.
+- Data: none.
+- UI: lite, Xpress and TD projects get the same brief status as full ones.
+- Checks: component tests: a complete full brief shows the complete line when closed (fails); a lite project at Gate 5 with a missing field shows "Gate 5 needs:" (fails); axe.
+- Depends on: none.
+- Effort: S
+
+### U-37. PRISM criterion rows fit at 320 px
+- Tier: 2
+- Source: Wave 5 PR A reflow probe (2026-12-11).
+- Today: on /pipeline/proj-hffr-pa6/prism at 320 px, each criterion's toggle row (modules/prism/ui/PrismScoringForm.tsx:140) puts its histogram and score 3-7 px past the card into the page padding. The page doesn't scroll sideways, so reflow.spec passes, but a wider font would tip it over, as the Gate Reviews header did in CI.
+- Change: the row's name block can shrink (`min-w-0`, the name wraps) and the histogram drops below a breakpoint, so the score and chevron stay inside the card.
+- Data: none.
+- UI: same row; narrower screens lose the histogram.
+- Checks: e2e at 320 px: every criterion row's `scrollWidth` equals its `clientWidth` and no row child ends past the card (fails: 7.3 px).
+- Depends on: none.
+- Effort: S
+
 ## Open questions for the owner
 
 1. PERF-1: may small charts leave Recharts for plain SVG/HTML, changing the AGENTS.md "Charts" rule? Default: yes, for the five charts in U-31 (funnel, innovation mix, scenario bars, Portfolio Map, Monte Carlo histogram), which makes /dashboard, /scenarios and the first Monte Carlo run Recharts-free (measured upper bound −679 ms and −495 ms); Recharts stays for the other charts; `interval={0}` ships now either way.
