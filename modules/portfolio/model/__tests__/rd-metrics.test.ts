@@ -12,6 +12,8 @@ import {
   COMPLETED_HIT_PROJECT,
 } from '@/composition/testing/fixtures/phase2-projects';
 import type { PrismProject } from '@/modules/projects/model';
+import type { GateReviewRecord } from '@/modules/gates/model';
+import { MATERIALS_GATE_REVIEWS, MATERIALS_PROJECTS } from '@/composition/demo/demo-materials';
 import { applyPatch } from '@/shared/lib/patch';
 import type { Patch } from '@/shared/lib/patch';
 
@@ -90,55 +92,66 @@ describe('calculateHitRate', () => {
   });
 });
 
-describe('calculateOnTimeGateRate', () => {
+describe('calculateOnTimeGateRate (G-08)', () => {
+  const TODAY = '2026-12-09';
+  const demo = (id: string): PrismProject => MATERIALS_PROJECTS.find((p) => p.id === id)!;
+  const review = (
+    projectId: string,
+    gateNumber: number,
+    reviewDate: string,
+    decision: GateReviewRecord['decision'] = 'go',
+  ): GateReviewRecord => ({ ...MATERIALS_GATE_REVIEWS[0]!, id: `gr-${projectId}-${gateNumber}-${reviewDate}`, projectId, gateNumber, reviewDate, decision });
+
   it('returns null when no gate date data available', () => {
-    expect(calculateOnTimeGateRate([])).toBeNull();
-    expect(calculateOnTimeGateRate([makeProject({ id: 'a', projectedGateDates: undefined })])).toBeNull();
+    expect(calculateOnTimeGateRate([], [], TODAY)).toBeNull();
+    expect(calculateOnTimeGateRate([makeProject({ id: 'a', projectedGateDates: undefined })], [], TODAY)).toBeNull();
   });
 
-  it('returns null when project lacks stageChangedAt', () => {
-    const p = makeProject({
-      id: 'x',
-      projectedGateDates: { '3': '2025-06-01' },
-      gateNumber: 3,
-      stageChangedAt: undefined,
-    });
-    expect(calculateOnTimeGateRate([p])).toBeNull();
+  it('dates arrival at a gate by its Go or Conditional Go: HFFR is on time at Gate 3 and late at Gate 4', () => {
+    // Gate 3 Go on 2025-12-10 (projected 2025-12-15); Gate 4 Conditional Go on 2026-08-12 (projected 2026-08-01).
+    expect(calculateOnTimeGateRate([demo('proj-hffr-pa6')], MATERIALS_GATE_REVIEWS, TODAY)).toBe(0.5);
   });
 
-  it('returns 1.0 when gate arrived on time', () => {
-    const p = makeProject({
-      id: 'ot',
-      gateNumber: 3,
-      stageChangedAt: '2025-01-15T08:00:00Z',
-      projectedGateDates: { '3': '2025-02-01' }, // arrived before projected
-    });
-    expect(calculateOnTimeGateRate([p])).toBe(1.0);
+  it('counts a gate not reached by its projected date as late', () => {
+    // Chemically recycled PE: Gate 3 Conditional Go on 2026-02-24; Gate 4, projected 2026-11-30, not reached.
+    const chem = { ...demo('proj-chem-recycled-pe'), projectedGateDates: { '3': '2026-03-01', '4': '2026-11-30' } };
+
+    expect(calculateOnTimeGateRate([chem], MATERIALS_GATE_REVIEWS, TODAY)).toBe(0.5);
+    expect(calculateOnTimeGateRate([chem], MATERIALS_GATE_REVIEWS, '2026-11-30')).toBe(1);
   });
 
-  it('returns 0 when gate arrived late', () => {
-    const p = makeProject({
-      id: 'late',
-      gateNumber: 3,
-      stageChangedAt: '2025-03-15T08:00:00Z',
-      projectedGateDates: { '3': '2025-02-01' }, // arrived after projected
-    });
-    expect(calculateOnTimeGateRate([p])).toBe(0);
+  it('counts arrival on the projected day as on time', () => {
+    const p = makeProject({ id: 'day', gateNumber: 3, projectedGateDates: { '3': '2026-02-01' } });
+    expect(calculateOnTimeGateRate([p], [review('day', 3, '2026-02-01')], TODAY)).toBe(1);
   });
 
-  it('skips gates the project has not yet reached', () => {
-    // gateNumber=2, but projectedGateDates has gate 3 — gate 3 should be skipped
-    const p = makeProject({
-      id: 'skip',
-      gateNumber: 2,
-      stageChangedAt: '2025-01-01T00:00:00Z',
-      projectedGateDates: { '3': '2025-06-01' },
-    });
-    expect(calculateOnTimeGateRate([p])).toBeNull();
+  it('takes the latest Go at a gate the project passed twice', () => {
+    const p = makeProject({ id: 'twice', gateNumber: 3, projectedGateDates: { '3': '2026-02-01' } });
+    const reviews = [review('twice', 3, '2026-01-10'), review('twice', 3, '2026-03-01')];
+    expect(calculateOnTimeGateRate([p], reviews, TODAY)).toBe(0);
+  });
+
+  it('does not count a Hold, Kill or Recycle as arrival', () => {
+    const p = makeProject({ id: 'held', status: 'on-hold', gateNumber: 2, projectedGateDates: { '3': '2026-06-01' } });
+    expect(calculateOnTimeGateRate([p], [review('held', 3, '2026-05-01', 'hold')], TODAY)).toBe(0);
+  });
+
+  it("reads only the project's own reviews", () => {
+    const p = makeProject({ id: 'mine', gateNumber: 3, projectedGateDates: { '3': '2026-02-01' } });
+    expect(calculateOnTimeGateRate([p], [review('other', 3, '2026-01-01')], TODAY)).toBeNull();
+  });
+
+  it('skips a gate passed with no Go recorded, a gate still ahead, and the unreached gates of killed or completed projects', () => {
+    const passedUnrecorded = makeProject({ id: 'legacy', status: 'active', gateNumber: 3, projectedGateDates: { '3': '2026-01-01' } });
+    const ahead = makeProject({ id: 'ahead', status: 'active', gateNumber: 2, projectedGateDates: { '3': '2027-01-01' } });
+    const killed = makeProject({ id: 'killed', status: 'killed', gateNumber: 2, projectedGateDates: { '3': '2026-01-01' } });
+    const completed = makeProject({ id: 'done', status: 'completed', gateNumber: 2, projectedGateDates: { '3': '2026-01-01' } });
+
+    expect(calculateOnTimeGateRate([passedUnrecorded, ahead, killed, completed], [], TODAY)).toBeNull();
   });
 
   it('fixture data runs without throwing', () => {
-    expect(() => calculateOnTimeGateRate(PHASE2_FIXTURE_PROJECTS)).not.toThrow();
+    expect(() => calculateOnTimeGateRate(PHASE2_FIXTURE_PROJECTS, [], TODAY)).not.toThrow();
   });
 });
 
@@ -207,7 +220,7 @@ describe('calculateMedianCycleTime', () => {
 
 describe('calculateRdMetrics rollup', () => {
   it('populates all fields from fixture data', () => {
-    const metrics = calculateRdMetrics(PHASE2_FIXTURE_PROJECTS, 50_000_000, 3_000_000);
+    const metrics = calculateRdMetrics(PHASE2_FIXTURE_PROJECTS, 50_000_000, 3_000_000, [], '2026-12-09');
     expect(metrics.killRate).toBeGreaterThanOrEqual(0);
     expect(metrics.killRate).toBeLessThanOrEqual(1);
     expect(metrics.hitRate).not.toBeNull();
@@ -219,7 +232,7 @@ describe('calculateRdMetrics rollup', () => {
   });
 
   it('returns zeroed counts for empty portfolio', () => {
-    const metrics = calculateRdMetrics([], 0, 0);
+    const metrics = calculateRdMetrics([], 0, 0, [], '2026-12-09');
     expect(metrics.killRate).toBe(0);
     expect(metrics.hitRate).toBeNull();
     expect(metrics.onTimeGateRate).toBeNull();

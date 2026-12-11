@@ -18,6 +18,7 @@ import type { RdMetrics } from '@/modules/portfolio/model/rd-metrics-schema';
 import type { AppStore } from '@/composition/store/index';
 import { getDAL } from '@/composition/store/dal-provider';
 import { persist } from '@/modules/projects/state';
+import { todayIso } from '@/shared/lib/format-utils';
 
 // ---------------------------------------------------------------------------
 // localStorage keys
@@ -241,7 +242,7 @@ export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPort
         },
         0,
       );
-      const metrics = calculateRdMetrics(projects, state.portfolioRevenue, totalRdSpend);
+      const metrics = calculateRdMetrics(projects, state.portfolioRevenue, totalRdSpend, state.gateReviews, todayIso());
       set({ rdMetrics: metrics });
     },
 

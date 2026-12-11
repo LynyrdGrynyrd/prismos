@@ -12,6 +12,8 @@ import type { RdMetrics } from '@/modules/portfolio/model/rd-metrics-schema';
 import type { PrismProject } from '@/modules/projects/model';
 import { calculatePortfolioBalance } from '@/modules/strategy/model';
 import type { StrategicBucket } from '@/modules/strategy/model';
+import { useGateReviews } from '@/modules/gates/ui/GateConditions';
+import { todayIso } from '@/shared/lib/format-utils';
 
 interface Phase2KpiCardsProps {
   projects: PrismProject[];
@@ -30,10 +32,13 @@ export function Phase2KpiCards({
   npviLookbackYears = 5,
   metrics: precomputedMetrics,
 }: Phase2KpiCardsProps) {
-  const metrics = useMemo(
-    () => precomputedMetrics ?? calculateRdMetrics(projects, portfolioRevenue, 0),
-    [precomputedMetrics, projects, portfolioRevenue],
-  );
+  const { reviews, hydrated } = useGateReviews();
+  const metrics = useMemo(() => {
+    if (precomputedMetrics) return precomputedMetrics;
+    const computed = calculateRdMetrics(projects, portfolioRevenue, 0, reviews, todayIso());
+    // The on-time rate reads the gate reviews: none until they load.
+    return hydrated ? computed : { ...computed, onTimeGateRate: null };
+  }, [precomputedMetrics, projects, portfolioRevenue, reviews, hydrated]);
 
   const balance = useMemo(
     () => calculatePortfolioBalance(projects, strategicBuckets),

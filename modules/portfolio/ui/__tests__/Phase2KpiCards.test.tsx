@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useStore } from '@/composition/store';
+import { MATERIALS_GATE_REVIEWS, MATERIALS_PROJECTS } from '@/composition/demo/demo-materials';
 import { Phase2KpiCards } from '../Phase2KpiCards';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import type { RdMetrics } from '@/modules/portfolio/model/rd-metrics-schema';
@@ -154,6 +156,36 @@ describe('Phase2KpiCards', () => {
       />,
     );
     expect(screen.queryByText('On-Time Gate Rate')).not.toBeInTheDocument();
+  });
+
+  describe('On-Time Gate Rate from the gate reviews (G-08)', () => {
+    const hffr = MATERIALS_PROJECTS.find((p) => p.id === 'proj-hffr-pa6')!;
+    const { loadGateReviews } = useStore.getState();
+
+    afterEach(() => {
+      vi.useRealTimers();
+      useStore.setState({ gateReviews: [], isGateReviewsHydrated: false, loadGateReviews });
+    });
+
+    it("dates each gate by its Go: HFFR is on time at Gate 3, late at Gate 4", () => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-09T12:00:00') });
+      useStore.setState({ gateReviews: MATERIALS_GATE_REVIEWS, isGateReviewsHydrated: true });
+
+      render(<Phase2KpiCards projects={[hffr]} portfolioRevenue={0} />);
+
+      expect(screen.getByText('On-Time Gate Rate').nextElementSibling).toHaveTextContent('50%');
+    });
+
+    it('leaves the card out until the gate reviews have loaded', () => {
+      // Without reviews, chemically recycled PE's overdue Gate 4 alone would read 0%.
+      const chem = MATERIALS_PROJECTS.find((p) => p.id === 'proj-chem-recycled-pe')!;
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-09T12:00:00') });
+      useStore.setState({ gateReviews: [], isGateReviewsHydrated: false, loadGateReviews: () => new Promise<void>(() => {}) });
+
+      render(<Phase2KpiCards projects={[chem]} portfolioRevenue={0} />);
+
+      expect(screen.queryByText('On-Time Gate Rate')).not.toBeInTheDocument();
+    });
   });
 
   it('computes metrics when not pre-supplied', () => {

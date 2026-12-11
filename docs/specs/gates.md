@@ -100,6 +100,9 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Data: none.
 - UI: unchanged KPI card.
 - Checks: unit: HFFR fixture gives 1 of 2 (fails today: 0 of 2); chem-recycled PE counts Gate 4 (projected 2026-11-30) late with a fixed clock of 2026-12-09.
+- Built (backlog wave B1), where it differs from the above:
+  - A gate passed more than once (after a Recycle) takes its latest Go or Conditional Go.
+  - The card is on /portfolio (`modules/portfolio/ui/Phase2KpiCards.tsx`); it loads the gate reviews and stays out until they have loaded.
 - Depends on: G-01.
 - Effort: S
 
