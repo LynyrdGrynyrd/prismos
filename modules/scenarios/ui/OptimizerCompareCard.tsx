@@ -149,7 +149,7 @@ export function OptimizerCompareCard({ projects }: Props) {
               <CitationLink label="Cooper RTM 2025" citations={GREEDY_CITATION} />
             </div>
             <Select value={algorithm} onValueChange={(v) => setAlgorithm(v as ScenarioAlgorithm)}>
-              <SelectTrigger id="optimizer-algorithm" className="h-9 w-56 text-sm">
+              <SelectTrigger id="optimizer-algorithm" className="relative z-10 h-9 w-56 text-sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

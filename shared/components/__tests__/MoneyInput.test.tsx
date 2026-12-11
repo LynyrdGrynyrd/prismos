@@ -98,6 +98,15 @@ describe('MoneyInput (U-24)', () => {
     expect(onValue).toHaveBeenLastCalledWith(123);
   });
 
+  it('takes a pasted amount with a currency sign', async () => {
+    const user = userEvent.setup();
+    const onValue = vi.fn();
+    render(<Harness initial="" onValue={onValue} />);
+    await user.click(screen.getByLabelText('Cost'));
+    await user.paste('$1,400,000');
+    expect(onValue).toHaveBeenLastCalledWith(1400000);
+  });
+
   it('is a text field with a decimal keypad', () => {
     render(<Harness initial={5} onValue={vi.fn()} />);
     const input = screen.getByLabelText('Cost');

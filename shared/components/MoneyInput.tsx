@@ -32,7 +32,8 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
       autoComplete="off"
       value={draft ?? (formatNumberWithCommas(value) || String(value))}
       onChange={(event) => {
-        const text = event.target.value;
+        // A pasted "$1,400,000" keeps its digits.
+        const text = event.target.value.replace(/[$\s]/g, '');
         // Like a number field: keystrokes that cannot be part of an amount are ignored.
         if (!/^-?[\d,]*\.?\d*$/.test(text)) return;
         setDraft(text);

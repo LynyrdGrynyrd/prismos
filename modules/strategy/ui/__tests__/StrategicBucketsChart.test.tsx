@@ -40,7 +40,7 @@ import { axe } from 'vitest-axe';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import type { PrismProject } from '@/modules/projects/model';
 import type { StrategicBucket } from '@/modules/strategy/model';
-import { bucketLabelX, StrategicBucketsChart } from '../StrategicBucketsChart';
+import { placeBucketLabel, StrategicBucketsChart } from '../StrategicBucketsChart';
 
 function project(
   id: string,
@@ -170,13 +170,21 @@ describe('StrategicBucketsChart', () => {
   });
 });
 
-describe('bucketLabelX (U-27)', () => {
+describe('placeBucketLabel (U-27)', () => {
   it('puts the label 12 px past a target tick that sits just past the bar', () => {
-    expect(bucketLabelX(100, 110, 24)).toBe(122);
+    expect(placeBucketLabel({ barEnd: 100, tickX: 110, actual: 38, first: false, limit: 500 })).toEqual({ x: 122, text: '38%' });
   });
 
   it('puts the label 6 px past the bar when the tick is far right or inside the bar', () => {
-    expect(bucketLabelX(100, 200, 24)).toBe(106);
-    expect(bucketLabelX(100, 60, 24)).toBe(106);
+    expect(placeBucketLabel({ barEnd: 100, tickX: 200, actual: 38, first: false, limit: 500 }).x).toBe(106);
+    expect(placeBucketLabel({ barEnd: 100, tickX: 60, actual: 38, first: false, limit: 500 }).x).toBe(106);
+  });
+
+  it('names the first row as the actual share', () => {
+    expect(placeBucketLabel({ barEnd: 100, tickX: 300, actual: 38, first: true, limit: 500 }).text).toBe('38% actual');
+  });
+
+  it('drops "actual" when the long label would run past the chart', () => {
+    expect(placeBucketLabel({ barEnd: 300, tickX: 300, actual: 100, first: true, limit: 348 })).toEqual({ x: 312, text: '100%' });
   });
 });

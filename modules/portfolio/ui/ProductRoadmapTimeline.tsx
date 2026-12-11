@@ -58,8 +58,10 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
   const [now] = useState(() => Date.now());
   const narrow = useIsMobile();
   const labelCol = narrow ? LABEL_COL_WIDTH_NARROW : LABEL_COL_WIDTH;
-  const nameLimit = narrow ? 14 : 24;
+  const nameLimit = narrow ? 12 : 24;
   const scroller = useRef<HTMLDivElement>(null);
+  // Once the user scrolls the timeline, a layout change no longer pulls it back to today.
+  const userScrolled = useRef(false);
 
   const positioned = useMemo<PositionedProject[]>(() => {
     return all
@@ -147,7 +149,7 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
   const todayX = layout === null ? 0 : labelCol + layout.xForMs(now) + PADDING_X;
   useEffect(() => {
     const el = scroller.current;
-    if (el && todayInRange) el.scrollLeft = Math.max(0, todayX - el.clientWidth / 3);
+    if (el && todayInRange && !userScrolled.current) el.scrollLeft = Math.max(0, todayX - el.clientWidth / 3);
   }, [todayInRange, todayX]);
 
   if (!layout) {
@@ -199,6 +201,10 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
       {/* Focusable so keyboard users can scroll the timeline when it overflows on small screens. */}
       <div
         ref={scroller}
+        onWheel={() => (userScrolled.current = true)}
+        onTouchStart={() => (userScrolled.current = true)}
+        onPointerDown={() => (userScrolled.current = true)}
+        onKeyDown={() => (userScrolled.current = true)}
         className="overflow-x-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         tabIndex={0}
         role="region"

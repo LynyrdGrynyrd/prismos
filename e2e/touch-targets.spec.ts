@@ -67,6 +67,36 @@ test.describe('Touch targets at 375px', () => {
   });
 });
 
+test.describe('Citation hit areas at 375px', () => {
+  test.use({ viewport: { width: 375, height: 800 }, hasTouch: true });
+
+  test('a second tap closes an open citation', async ({ page }) => {
+    await page.goto('/dashboard');
+    const citation = page.getByRole('button', { name: /^Show \d+ (source|sources)$/ }).first();
+    await citation.scrollIntoViewIfNeeded();
+    await citation.tap();
+    await expect(citation).toHaveAttribute('data-state', /open/);
+    await citation.tap();
+    await expect(citation).toHaveAttribute('data-state', 'closed');
+  });
+
+  test("a citation's hit area does not cover the control below it", async ({ page }) => {
+    await page.goto('/scenarios');
+    const select = page.locator('#optimizer-algorithm');
+    await select.scrollIntoViewIfNeeded();
+    const covered = await select.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const misses: number[] = [];
+      for (let x = box.left + 2; x < box.right - 2; x += 4) {
+        const hit = document.elementFromPoint(x, box.top + 2);
+        if (!hit || !(hit === el || el.contains(hit))) misses.push(Math.round(x - box.left));
+      }
+      return misses;
+    });
+    expect(covered).toEqual([]);
+  });
+});
+
 test('Enter on a citation shows its sources', async ({ page }) => {
   await page.goto('/dashboard');
   const citation = page.getByRole('button', { name: /^Show \d+ (source|sources)$/ }).first();
