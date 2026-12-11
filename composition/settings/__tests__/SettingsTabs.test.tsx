@@ -84,6 +84,18 @@ describe('SettingsTabs', () => {
     expect(screen.getByText('About')).toBeInTheDocument();
   });
 
+  it('fills the selected tab, so it is not marked by text color alone (U-07)', async () => {
+    const user = userEvent.setup();
+    render(<SettingsTabs />);
+    const fill = ['data-[state=active]:bg-primary', 'data-[state=active]:text-primary-foreground'];
+
+    for (const tab of screen.getAllByRole('tab')) expect(tab).toHaveClass(...fill);
+    expect(screen.getByRole('tab', { name: 'Portfolio' })).toHaveAttribute('data-state', 'active');
+    await user.click(screen.getByRole('tab', { name: 'Display' }));
+    expect(screen.getByRole('tab', { name: 'Display' })).toHaveAttribute('data-state', 'active');
+    expect(screen.getByRole('tab', { name: 'Portfolio' })).toHaveAttribute('data-state', 'inactive');
+  });
+
   it('renders strategic bucket inputs in the default Portfolio tab', () => {
     render(<SettingsTabs />);
     expect(screen.getByLabelText('Incremental (%)')).toBeInTheDocument();
