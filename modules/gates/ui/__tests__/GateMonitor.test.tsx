@@ -134,6 +134,29 @@ describe('GateMonitorPanel (G-11)', () => {
     expect(within(ps).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['75%', '60%', '-15']);
   });
 
+  it('takes the Ps change from the whole percents shown, with no signed zero', () => {
+    const cells = (plan: number, now: number) => {
+      const scored = makeProject({
+        id: 'ps-change',
+        name: 'Ps Change',
+        prismEvaluations: [{
+          id: 'e', projectId: 'ps-change', name: 'Gate 3', mode: 'individual', raters: [], raterScores: [],
+          calculations: { mainScores: {}, scoredCriteria: 7, totalScore: 70, ps: now, psModel: 'lookup' },
+          createdAt: '2026-02-24T10:00:00.000Z', updatedAt: '2026-02-24T10:00:00.000Z',
+        }],
+      });
+      setStore([scored], [planReview(scored, { ecv: 1112500, ps: plan })]);
+      const { unmount } = render(<GateMonitorPanel project={scored} />);
+      const row = screen.getByRole('row', { name: /^Ps \(PRISM estimate\)/ });
+      const text = within(row).getAllByRole('cell').map((cell) => cell.textContent);
+      unmount();
+      return text;
+    };
+    expect(cells(0.344, 35.6)).toEqual(['34%', '36%', '+2']);
+    expect(cells(0.343, 34.0)).toEqual(['34%', '34%', '0']);
+    expect(cells(0.34, 34.3)).toEqual(['34%', '34%', '0']);
+  });
+
   it('shows nothing with no plan, no signal and no request', () => {
     setStore([quiet]);
     const { container } = render(<GateMonitorPanel project={quiet} />);

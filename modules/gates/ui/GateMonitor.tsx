@@ -150,10 +150,11 @@ function percentChange(plan: number | null, now: number | null): string {
   return `${change > 0 ? '+' : ''}${change}%`;
 }
 
-/** "-2.5" in the metric's own points, to as many decimals as the metric shows. */
+/** "-2.5" in the metric's own points: the change between the two values as shown. */
 function pointChange(plan: number | null, now: number | null, scale: number, decimals: number): string {
   if (plan === null || now === null) return NO_VALUE;
-  const change = (now - plan) * scale;
+  const shown = (value: number) => Number((value * scale).toFixed(decimals));
+  const change = shown(now) - shown(plan);
   return `${change > 0 ? '+' : ''}${change.toFixed(decimals)}`;
 }
 

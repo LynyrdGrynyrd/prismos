@@ -23,7 +23,7 @@ import {
 import { generateBubbleChartData } from '@/modules/portfolio/model/portfolio-analytics';
 import { formatCurrencyShort, formatCurrencyTick, formatResources, labelize } from '@/shared/lib/format-utils';
 import { isActiveProject } from '@/modules/projects/model';
-import { PS_DISCLAIMER, PS_PRISM_LABEL } from '@/modules/prism/model';
+import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 import type { PrismProject } from '@/modules/projects/model';
 import { PROJECT_STATUS_TONE } from '@/modules/projects/ui/status-tone';
@@ -257,7 +257,7 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
         rows: bubbleData.map((d) => [
           d.name,
           d.quadrant,
-          `${d.x.toFixed(0)}%`,
+          formatPs(d.x),
           formatCurrencyShort(d.y),
           formatResources(d.size, d.resourcesUnit),
           labelize(d.status),
@@ -324,7 +324,7 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
                   <div className="rounded-md border bg-background px-3 py-2 text-xs shadow-md">
                     <p className="font-semibold">{d.name}</p>
                     <p>{d.quadrant}</p>
-                    <p>{PS_PRISM_LABEL}: {d.x.toFixed(0)}%</p>
+                    <p>{PS_PRISM_LABEL}: {formatPs(d.x)}</p>
                     <p>PRISM score: {d.prismScore.toFixed(1)}</p>
                     <p>ECV: {formatCurrencyShort(d.y)}</p>
                     <p>Resources: {formatResources(d.size, d.resourcesUnit)}</p>

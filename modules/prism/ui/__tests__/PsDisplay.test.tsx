@@ -45,6 +45,16 @@ describe('PsDisplay', () => {
     expect(screen.getByText('69%')).toBeInTheDocument();
   });
 
+  it('bands the Ps as shown: 59.6 reads 60% and High, 39.6 reads 40% and Moderate', () => {
+    const { unmount } = render(<PsDisplay calculations={makeCalcs(59.6)} />);
+    expect(screen.getByText('60%')).toBeInTheDocument();
+    expect(screen.getByText('High')).toBeInTheDocument();
+    unmount();
+    render(<PsDisplay calculations={makeCalcs(39.6)} />);
+    expect(screen.getByText('40%')).toBeInTheDocument();
+    expect(screen.getByText('Moderate')).toBeInTheDocument();
+  });
+
   it('shows green tone for Ps >= 60', () => {
     render(<PsDisplay calculations={makeCalcs(75)} />);
     expect(screen.getByText('High')).toBeInTheDocument();

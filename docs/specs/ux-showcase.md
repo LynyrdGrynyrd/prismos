@@ -433,6 +433,8 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
   - `ps-wording.test.ts` fails on a Ps formatted by hand in a component; the ECV's Ps (Pc × Pt), shown to four decimals, is exempt by file.
   - The AI prompt text keeps one decimal: it is not a screen.
   - The PRISM scoring e2e reads 49% (48.9 before), and the empty dashboard's guard looks for an exact "0%".
+  - Bands read the whole percent shown: PsDisplay's High/Moderate/Low, the methodology calculator's colors (now 60% and up, as PsDisplay) and the dashboard's High Risk count. The gate monitor's Ps change is the difference of the two percents shown, with no signed zero.
+  - The Portfolio Map's table and tooltip use `formatPs`; the guard catches names that end in `ps`, not `d.x`.
 - Depends on: none.
 - Effort: S
 

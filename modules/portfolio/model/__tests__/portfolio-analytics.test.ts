@@ -583,9 +583,11 @@ describe('generatePortfolioKpis', () => {
       makeProject('p2', { status: 'active', prismEvaluations: [makeEval(39)] }),   // high risk
       makeProject('p3', { status: 'active', prismEvaluations: [makeEval(40)] }),   // NOT high risk (=40, not <40)
       makeProject('p4', { status: 'active', prismEvaluations: [makeEval(68)] }),   // not high risk
+      makeProject('p5', { status: 'active', prismEvaluations: [makeEval(39.6)] }), // NOT high risk: shown as 40% (U-38)
+      makeProject('p6', { status: 'active', prismEvaluations: [makeEval(39.4)] }), // high risk: shown as 39%
     ];
     const result = generatePortfolioKpis(projects, []);
-    expect(result.highRiskCount).toBe(2);
+    expect(result.highRiskCount).toBe(3);
   });
 
   it('pendingIdeas = count of ideas with status submitted or under-review', () => {

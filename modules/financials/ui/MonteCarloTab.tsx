@@ -69,6 +69,8 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
   const financials = project?.financials;
   const gateNumber = project?.gateNumber ?? 3;
   const storedMC = financials?.monteCarlo;
+  // A summary counts only at the gate it was run at (G-09), as the optimizer's `ecvAt` reads it.
+  const savedMC = storedMC !== undefined && (storedMC.gateNumber ?? gateNumber) === gateNumber ? storedMC : undefined;
 
   // Point estimates from financials (fall back to 0.7 if zero)
   const pcPE = clamp01(financials?.probabilityCommercialSuccess ?? 0.7);
@@ -261,16 +263,16 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
             </Button>
           </div>
 
-          {storedMC && (
+          {savedMC && (
             <Badge variant="outline" className="text-xs text-muted-foreground">
-              Saved {new Date(storedMC.computedAt).toLocaleDateString()}
+              Saved {new Date(savedMC.computedAt).toLocaleDateString()}
             </Badge>
           )}
         </div>
       )}
 
       {/* Restore saved summary if no live result yet */}
-      {!result && storedMC && (
+      {!result && savedMC && (
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Last Saved Results</CardTitle>
@@ -279,23 +281,23 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <div>
                 <div className="text-xs text-muted-foreground">P10</div>
-                <div className="text-base font-semibold tabular-nums">{fmtUSD(storedMC.p10)}</div>
+                <div className="text-base font-semibold tabular-nums">{fmtUSD(savedMC.p10)}</div>
               </div>
               <div>
                 <div className="text-xs text-muted-foreground">P50</div>
-                <div className="text-base font-bold tabular-nums">{fmtUSD(storedMC.p50)}</div>
+                <div className="text-base font-bold tabular-nums">{fmtUSD(savedMC.p50)}</div>
               </div>
               <div>
                 <div className="text-xs text-muted-foreground">P90</div>
-                <div className="text-base font-semibold tabular-nums">{fmtUSD(storedMC.p90)}</div>
+                <div className="text-base font-semibold tabular-nums">{fmtUSD(savedMC.p90)}</div>
               </div>
               <div>
                 <div className="text-xs text-muted-foreground">Mean</div>
-                <div className="text-base font-semibold tabular-nums">{fmtUSD(storedMC.mean)}</div>
+                <div className="text-base font-semibold tabular-nums">{fmtUSD(savedMC.mean)}</div>
               </div>
               <div>
                 <div className="text-xs text-muted-foreground">P(ECV &gt; 0)</div>
-                <div className="text-base font-semibold tabular-nums">{pct(storedMC.probabilityPositive)}</div>
+                <div className="text-base font-semibold tabular-nums">{pct(savedMC.probabilityPositive)}</div>
               </div>
             </div>
             <p className="text-xs text-muted-foreground">

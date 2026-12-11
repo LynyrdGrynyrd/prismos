@@ -55,8 +55,9 @@ export function PrismCalculator() {
     return { criterionScores, total: clamped, ps: calculatePs(clamped, DEFAULT_PS_MODEL) };
   }, [scores]);
 
+  // PsDisplay's bands, on the whole percent shown.
   const psColor =
-    ps > 60 ? 'text-green-700' : ps >= 40 ? 'text-amber-600' : 'text-red-600';
+    Math.round(ps) >= 60 ? 'text-green-700' : Math.round(ps) >= 40 ? 'text-amber-600' : 'text-red-600';
 
   function setScore(sfId: string, value: number) {
     setScores((prev) => ({ ...prev, [sfId]: value }));

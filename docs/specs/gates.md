@@ -117,7 +117,8 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Built (backlog wave B1), where it differs from the above:
   - Legacy summaries are not stamped on load. `gateNumber` is optional, and a summary without one counts as run at the project's gate (`settleProject`, `ecvAt`). Stamping would take code at each load path (localStorage, JSON import, the DB codec) and a DB migration, and rows the localStorage-to-DB copy writes raw would still fail to parse.
   - `settleProject` keeps a summary only while the project is at the summary's gate, so one from another gate also goes on the next edit.
-  - The panel's Run button was always there; after a gate move, "Last Saved Results" goes.
+  - The panel's Run button was always there; after a gate move, "Last Saved Results" goes. The panel shows a saved summary only at its own gate, as `ecvAt` reads it, so one imported from another gate is not shown either.
+  - Undoing a Go does not bring the dropped summary back: re-run it.
 - Depends on: G-03.
 - Effort: S
 

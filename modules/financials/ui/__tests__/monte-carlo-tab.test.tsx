@@ -133,6 +133,32 @@ describe('MonteCarloTab', () => {
     }, { timeout: 3000 });
   });
 
+  it('shows saved results only at the gate they were run at (G-09)', () => {
+    const saved = {
+      config: {
+        iterations: 10000,
+        pcDistribution: { type: 'triangular' as const, min: 0.45, mode: 0.6, max: 0.75 },
+        pdDistribution: { type: 'triangular' as const, min: 0.5, mode: 0.625, max: 0.8 },
+        pvDistribution: { type: 'triangular' as const, min: 0.65, mode: 0.8, max: 0.95 },
+      },
+      gateNumber: 3,
+      p10: 420000,
+      p50: 1080000,
+      p90: 2150000,
+      mean: 1120000,
+      probabilityPositive: 0.88,
+      computedAt: '2025-06-10T12:05:00Z',
+    };
+    mockProject = { ...makeProject(3), financials: { ...BASE_FINANCIALS, monteCarlo: saved } };
+    const { unmount } = render(<MonteCarloTab projectId="proj-mc" />);
+    expect(screen.getByText('Last Saved Results')).toBeInTheDocument();
+    unmount();
+
+    mockProject = { ...makeProject(4), financials: { ...BASE_FINANCIALS, monteCarlo: saved } };
+    render(<MonteCarloTab projectId="proj-mc" />);
+    expect(screen.queryByText('Last Saved Results')).not.toBeInTheDocument();
+  });
+
   it('Save button calls updateMonteCarlo after simulation', async () => {
     const user = userEvent.setup();
     render(<MonteCarloTab projectId="proj-mc" />);
