@@ -85,3 +85,15 @@ describe('FrameworkDetail', () => {
     },
   );
 });
+
+describe('FrameworkDetail copy (U-23)', () => {
+  it.each(METHODOLOGY_FRAMEWORKS.map((f) => [f.id, f] as const))(
+    '%s says the theory\'s first sentence once, with no Key insight repeat',
+    (_id, framework) => {
+      const { container } = render(<FrameworkDetail framework={framework} />);
+      const firstSentence = framework.theory.split(/\.\s/)[0]!;
+      expect(screen.queryByText(/Key insight/)).not.toBeInTheDocument();
+      expect(container.textContent!.split(firstSentence)).toHaveLength(2);
+    },
+  );
+});

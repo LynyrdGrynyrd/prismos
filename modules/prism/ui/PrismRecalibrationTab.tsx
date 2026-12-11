@@ -101,21 +101,10 @@ export function PrismRecalibrationTab() {
       <Card className="border-amber-200 bg-amber-50/40 dark:border-amber-900 dark:bg-amber-950/20">
         <CardContent className="flex items-start gap-3 p-4 text-sm">
           <Info aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-          <div className="space-y-1">
-            <p className="font-medium">PRISM Weight Recalibration is a PrismOS-original synthesis.</p>
-            <p className="text-muted-foreground">
-              Cooper has not published a weight-recalibration formula. The suggestions below come
-              from comparing post-launch hit/miss outcomes against PRISM scores per criterion. The
-              specific bucket thresholds, confidence bands, and adjustment factor (0.5×) are PrismOS
-              UX choices — review the suggestions before changing your portfolio weights, and
-              never apply automatically.
-            </p>
-            <p className="text-muted-foreground">
-              Reviewed projects in sample: <span className="font-medium">{result.reviewedProjectCount}</span>.
-              Each criterion needs ≥1 high-score (≥7) AND ≥1 low-score (≤4) reviewed project to produce
-              a suggestion.
-            </p>
-          </div>
+          <p>
+            <span className="font-medium">PrismOS convention, not a Cooper method.</span>
+            <span className="text-muted-foreground"> Reviewed projects: {result.reviewedProjectCount}</span>
+          </p>
         </CardContent>
       </Card>
 

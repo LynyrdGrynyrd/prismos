@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, BookOpen, Lightbulb } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
@@ -20,11 +20,6 @@ const CATEGORY_LABEL: Record<string, string> = {
   cooper: 'Cooper Framework',
   complementary: 'Complementary',
 };
-
-function getKeyInsight(framework: MethodologyFramework): string {
-  const [firstSentence = framework.theory] = framework.theory.split(/\.\s/);
-  return firstSentence.endsWith('.') ? firstSentence : `${firstSentence}.`;
-}
 
 export function FrameworkDetail({ framework }: { framework: MethodologyFramework }) {
   const { formula } = framework;
@@ -70,15 +65,6 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
           ))}
         </div>
       </section>
-
-      {/* Key Insight callout */}
-      <div className="flex items-start gap-3 rounded-lg bg-amber-50 px-4 py-3 dark:bg-amber-950/30">
-        <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-        <p className="text-sm text-amber-900 dark:text-amber-200">
-          <span className="font-semibold">Key insight: </span>
-          {getKeyInsight(framework)}
-        </p>
-      </div>
 
       {/* Formula */}
       <Card>
