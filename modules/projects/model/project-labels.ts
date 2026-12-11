@@ -1,4 +1,4 @@
-import type { EndMarket, SustainabilityAttribute } from './prism-project';
+import type { EndMarket, LcaStatus, SustainabilityAttribute } from './prism-project';
 
 export const END_MARKET_LABELS: Record<EndMarket, string> = {
   packaging: 'Packaging',
@@ -9,6 +9,13 @@ export const END_MARKET_LABELS: Record<EndMarket, string> = {
   'electrical-electronics': 'Electrical & Electronics',
   industrial: 'Industrial',
   energy: 'Energy',
+};
+
+export const LCA_STATUS_LABELS: Record<LcaStatus, string> = {
+  none: 'None',
+  preliminary: 'Preliminary',
+  full: 'Full',
+  'updated-with-test-data': 'Updated with test data',
 };
 
 export const SUSTAINABILITY_LABELS: Record<SustainabilityAttribute, string> = {

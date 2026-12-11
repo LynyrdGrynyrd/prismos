@@ -464,6 +464,41 @@ describe('ProjectDetailView', () => {
       expect(savedPatch()).toHaveProperty('endMarkets', ['packaging', 'electrical-electronics']);
     });
 
+    it('shows the LCA status, or Not set (G-13)', () => {
+      useStore.setState({ prismProjects: [{ ...TAGGED, lcaStatus: 'preliminary' }] });
+      const { unmount } = render(<ProjectDetailView projectId="proj-1" />);
+      expect(screen.getByText('LCA status', { selector: 'dt' }).nextElementSibling).toHaveTextContent('Preliminary');
+      unmount();
+      useStore.setState({ prismProjects: [TAGGED] });
+      render(<ProjectDetailView projectId="proj-1" />);
+      expect(screen.getByText('LCA status', { selector: 'dt' }).nextElementSibling).toHaveTextContent('Not set');
+    });
+
+    it('saves one LCA status, and clears it when clicked again (G-13)', async () => {
+      const user = userEvent.setup();
+      useStore.setState({ prismProjects: [{ ...TAGGED, lcaStatus: 'preliminary' }] });
+      render(<ProjectDetailView projectId="proj-1" />);
+
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+      const lca = screen.getByRole('group', { name: 'LCA status' });
+      expect(within(lca).getAllByRole('button').map((b) => b.textContent)).toEqual(['None', 'Preliminary', 'Full', 'Updated with test data']);
+      expect(within(lca).getByRole('button', { name: 'Preliminary' })).toHaveAttribute('aria-pressed', 'true');
+      await user.click(within(lca).getByRole('button', { name: 'Full' }));
+      expect(within(lca).getByRole('button', { name: 'Preliminary' })).toHaveAttribute('aria-pressed', 'false');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(savedPatch()).toHaveProperty('lcaStatus', 'full');
+    });
+
+    it('saves a cleared LCA status as not set (G-13)', async () => {
+      const user = userEvent.setup();
+      useStore.setState({ prismProjects: [{ ...TAGGED, lcaStatus: 'full' }] });
+      render(<ProjectDetailView projectId="proj-1" />);
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+      await user.click(within(screen.getByRole('group', { name: 'LCA status' })).getByRole('button', { name: 'Full' }));
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(savedPatch()).toHaveProperty('lcaStatus', undefined);
+    });
+
     it('leaves OKRs out when the portfolio has none', async () => {
       withOkrs([]);
       const user = userEvent.setup();

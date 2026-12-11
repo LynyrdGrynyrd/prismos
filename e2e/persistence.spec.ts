@@ -146,6 +146,19 @@ test.describe('Persistence', () => {
     expect(await storedProject(page, 'proj-novabind')).toMatchObject({ stage: 'business-case', gateNumber: 2 });
   });
 
+  test('the LCA status saves, survives a reload and reaches the one-pager (G-13)', async ({ page }) => {
+    await page.goto('/pipeline/proj-hffr-pa6');
+    await page.getByRole('button', { name: 'Edit project' }).click();
+    await page.getByRole('group', { name: 'LCA status' }).getByRole('button', { name: 'Full', exact: true }).click();
+    await page.getByRole('button', { name: 'Save' }).click();
+
+    await page.reload();
+    await expect(page.getByText('LCA status', { exact: true }).locator('xpath=following-sibling::dd[1]')).toHaveText('Full');
+    expect(await storedProject(page, 'proj-hffr-pa6')).toMatchObject({ lcaStatus: 'full' });
+    await page.goto('/pipeline/proj-hffr-pa6/one-pager');
+    await expect(page.getByText('LCA status', { exact: true }).locator('xpath=following-sibling::dd[1]')).toHaveText('Full');
+  });
+
   test('the stage crosses a gate only through a Go, which moves the gate with it', async ({ page }) => {
     await loadCooperCaseStudies(page);
     await page.goto('/pipeline/proj-novabind');

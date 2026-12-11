@@ -121,6 +121,8 @@ export const projects = sqliteTable('projects', {
   tags: text('tags'),
   /** YYYY-MM-DD, a gate review requested between gates (G-11) */
   gateReviewRequestedAt: text('gateReviewRequestedAt'),
+  /** LcaStatus, the life-cycle assessment's status (G-13) */
+  lcaStatus: text('lcaStatus'),
   createdAt: integer('createdAt'),
   updatedAt: integer('updatedAt'),
 });
