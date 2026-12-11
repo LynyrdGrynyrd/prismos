@@ -16,10 +16,19 @@ test.describe('localStorage mode (no auth)', () => {
     test(`${route} answers 404`, async ({ page }) => {
       const response = await page.goto(route);
       await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
-      await expect(page).toHaveTitle('Not Found | PrismOS');
       expect(response?.status()).toBe(404);
     });
   }
+
+  // Only an unmatched URL keeps app/not-found's title: a page that calls notFound() while
+  // rendering gets the root title back once it hydrates.
+  test('an unknown URL answers 404 with its own title', async ({ page }) => {
+    const response = await page.goto('/nope');
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
+    await expect(page).toHaveTitle('Not Found | PrismOS');
+    expect(response?.status()).toBe(404);
+  });
 });
 
 // The auth pages exist only in a build with NEXT_PUBLIC_AUTH_ENABLED=true (set it for Playwright too).

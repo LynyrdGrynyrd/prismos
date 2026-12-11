@@ -149,7 +149,8 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Built (backlog wave B2), where it differs from the above:
   - There is no project layout, so each of the four views renders `ProjectNotFound` itself. All four failed first: the one-pager's heading read "Project Not Found".
   - The overview's "does not exist or has been removed" line, the 404's "404" eyebrow and its "may have been moved" line are cut (no helper text).
-  - The breadcrumb's placeholder is not a link; once loaded, an unknown id reads "Not found".
+  - The breadcrumb's placeholder is not a link; once loaded, an unknown id reads "Not found", also not a link.
+  - The 404 title holds for an unmatched URL (e2e on `/nope`). With auth off, the auth pages call `notFound()` while rendering and get the root title back once they hydrate, so their e2e checks the h1 and the 404 status only.
 - Depends on: X- (PERF-2 moves headers outside the hydration gate; the breadcrumb rule still applies), U-20.
 - Effort: S
 
