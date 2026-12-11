@@ -38,6 +38,15 @@ test('the PRISM page title wraps instead of cutting off at 768px', async ({ page
   expect(await h1.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
 });
 
+test('the Gate Reviews header wraps instead of overflowing at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto(FLAGSHIP);
+  await expect(page.getByRole('status').filter({ hasText: 'Brief complete' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New Review' })).toBeVisible();
+  const row = page.getByRole('heading', { name: 'Gate Reviews', level: 2 }).locator('xpath=../..');
+  expect(await row.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+});
+
 test('the landing header keeps Launch App at 375px, with GitHub as a named icon', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 });
   await page.goto('/');
