@@ -31,7 +31,7 @@ describe('SettingsSlice', () => {
     localStorageMock.clear();
     vi.clearAllMocks();
     // Reset store state
-    useStore.setState({ theme: 'light', tourCompleted: false });
+    useStore.setState({ theme: 'light', tourCompleted: false, welcomeDismissed: false });
   });
 
   it('starts with tourCompleted=false', () => {
@@ -73,6 +73,34 @@ describe('SettingsSlice', () => {
     useStore.getState().loadUiSettings();
     expect(useStore.getState().theme).toBe('dark');
     expect(useStore.getState().tourCompleted).toBe(true);
+  });
+
+  it('shows the welcome strip until dismissWelcome, which persists the choice (U-18)', () => {
+    expect(useStore.getState().welcomeDismissed).toBe(false);
+    useStore.getState().dismissWelcome();
+    expect(useStore.getState().welcomeDismissed).toBe(true);
+    expect(localStorageMock.setItem).toHaveBeenCalledWith(
+      'prismos-ui-settings',
+      expect.stringContaining('"welcomeDismissed":true'),
+    );
+  });
+
+  it('keeps settings saved before the welcome flag existed (U-18)', () => {
+    localStorageMock.setItem('prismos-ui-settings', JSON.stringify({ theme: 'dark', tourCompleted: true }));
+    useStore.getState().loadUiSettings();
+    expect(useStore.getState()).toMatchObject({ theme: 'dark', tourCompleted: true, welcomeDismissed: false });
+  });
+
+  it('folds the old welcome-card key into the settings once (U-18)', () => {
+    localStorageMock.setItem('prismos-ui-settings', JSON.stringify({ theme: 'dark', tourCompleted: false }));
+    localStorageMock.setItem('prismos-welcome-dismissed', 'true');
+    useStore.getState().loadUiSettings();
+    expect(useStore.getState()).toMatchObject({ theme: 'dark', welcomeDismissed: true });
+    expect(localStorageMock.getItem('prismos-welcome-dismissed')).toBeNull();
+    expect(JSON.parse(String(localStorageMock.getItem('prismos-ui-settings')))).toMatchObject({
+      theme: 'dark',
+      welcomeDismissed: true,
+    });
   });
 
   it('loadUiSettings falls back to defaults on invalid data', () => {

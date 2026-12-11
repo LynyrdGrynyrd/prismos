@@ -44,7 +44,7 @@ type Counts = Record<(typeof ENTITIES)[number]['key'], number>;
 
 /**
  * Replaces all shared data, reloads the store from the DAL and toasts the counts. The dialog
- * calls it on confirm; Explore Demo Data calls it directly when there is nothing to lose.
+ * calls it on confirm; Load Sample Data calls it directly when there is nothing to lose.
  * Resolves false after a failure, which it has already reported.
  */
 export async function applyReplaceAll(request: ReplaceAllRequest): Promise<boolean> {

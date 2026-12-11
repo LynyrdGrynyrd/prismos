@@ -57,7 +57,6 @@ vi.mock('@/composition/store', () => ({
       prismIdeas: [],
       prismPortfolio: DEMO_PORTFOLIO,
       portfolioSettings: DEMO_PORTFOLIO.settings,
-      tourCompleted: true,
       gateReviews: [],
       isGateReviewsHydrated: true,
       loadGateReviews: () => Promise.resolve(),

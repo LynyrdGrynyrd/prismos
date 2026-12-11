@@ -1,47 +1,104 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
 
-const state = vi.hoisted(() => ({ portfolioId: 'demo-portfolio-cooper-2025' }));
-
-// Default mock: demo portfolio loaded
-vi.mock('@/composition/store', () => ({
-  useStore: (selector: (s: Record<string, unknown>) => unknown) =>
-    selector({ prismPortfolio: { id: state.portfolioId } }),
+const state = vi.hoisted(() => ({
+  prismPortfolio: { id: 'demo-portfolio-materials' } as { id: string } | null,
+  prismProjects: [{ id: 'p1' }] as { id: string }[],
+  portfolioSettings: {},
+  welcomeDismissed: false,
+  dismissWelcome: vi.fn(),
+  completeTour: vi.fn(),
 }));
+
+vi.mock('@/composition/store', () => ({
+  useStore: (selector: (s: typeof state) => unknown) => selector(state),
+}));
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 import { DemoDataBanner } from '../DemoDataBanner';
 
-describe('DemoDataBanner', () => {
+const NOTICE = 'Your data stays in this browser. Export JSON to keep a copy.';
+
+describe('DemoDataBanner, the first-visit strip (U-18)', () => {
   beforeEach(() => {
-    state.portfolioId = 'demo-portfolio-cooper-2025';
+    state.prismPortfolio = { id: 'demo-portfolio-materials' };
+    state.prismProjects = [{ id: 'p1' }];
+    state.welcomeDismissed = false;
+    state.dismissWelcome.mockReset();
   });
 
   it.each([
-    ['demo-portfolio-materials', 'Exploring sample data: Specialty Materials.'],
-    ['demo-portfolio-cooper-2025', 'Exploring sample data: Cooper Case Studies.'],
+    ['demo-portfolio-materials', 'Sample data: Specialty Materials.'],
+    ['demo-portfolio-cooper-2025', 'Sample data: Cooper Case Studies.'],
   ])('names the sample set for %s', (portfolioId, message) => {
-    state.portfolioId = portfolioId;
+    state.prismPortfolio = { id: portfolioId };
     render(<DemoDataBanner />);
     expect(screen.getByText(message)).toBeInTheDocument();
   });
 
-  it('shows Start Fresh and Import CSV or JSON buttons', () => {
+  it('over sample data, one status region holds the tour, the case study and the data actions', () => {
     render(<DemoDataBanner />);
-    expect(screen.getByText('Start Fresh')).toBeInTheDocument();
-    expect(screen.getByText('Import CSV or JSON')).toBeInTheDocument();
+    const strip = screen.getByRole('status');
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+    expect(within(strip).getByText(NOTICE)).toBeInTheDocument();
+    for (const name of ['Take a Tour', 'Start Fresh', 'Import', 'Dismiss']) {
+      expect(within(strip).getByRole('button', { name })).toBeInTheDocument();
+    }
+    expect(within(strip).getByRole('link', { name: 'Case Study' })).toHaveAttribute('href', '/case-study');
+    expect(within(strip).getByRole('link', { name: 'Template' })).toHaveAttribute('href', '/prismos-import-template.csv');
+    expect(screen.queryByText('Explore Demo Data')).not.toBeInTheDocument();
+    expect(strip).toHaveClass('print:hidden');
   });
 
-  it('has role="status" for accessibility', () => {
+  it('over an empty portfolio, it offers sample data and a first project instead', () => {
+    state.prismPortfolio = { id: 'my-portfolio' };
+    state.prismProjects = [];
     render(<DemoDataBanner />);
-    expect(screen.getByRole('status')).toBeInTheDocument();
+    const strip = screen.getByRole('status');
+    expect(within(strip).getByText('No projects yet.')).toBeInTheDocument();
+    expect(within(strip).getByText(NOTICE)).toBeInTheDocument();
+    for (const name of ['Load Sample Data', 'Add Project', 'Take a Tour', 'Dismiss']) {
+      expect(within(strip).getByRole('button', { name })).toBeInTheDocument();
+    }
+    expect(within(strip).queryByRole('button', { name: 'Start Fresh' })).not.toBeInTheDocument();
   });
 
-  it('passes vitest-axe WCAG AA audit', async () => {
+  it('shows nothing over the visitor’s own data', () => {
+    state.prismPortfolio = { id: 'my-portfolio' };
     const { container } = render(<DemoDataBanner />);
-    const results = await axe(container);
-    // Same pattern as existing ScoreButtonGroup test
-    expect(results).toHaveNoViolations();
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('shows nothing once dismissed', () => {
+    state.welcomeDismissed = true;
+    const { container } = render(<DemoDataBanner />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('Dismiss stores the choice and hands focus to the page heading', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <h1>Portfolio Dashboard</h1>
+        <DemoDataBanner />
+      </>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(state.dismissWelcome).toHaveBeenCalledOnce();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+  });
+
+  it.each([
+    ['sample data', 'demo-portfolio-materials', [{ id: 'p1' }]],
+    ['an empty portfolio', 'my-portfolio', []],
+  ])('passes axe over %s', async (_label, portfolioId, projects) => {
+    state.prismPortfolio = { id: portfolioId };
+    state.prismProjects = projects;
+    const { container } = render(<DemoDataBanner />);
+    expect(await axe(container)).toHaveNoViolations();
   });
 });

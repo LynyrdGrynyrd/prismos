@@ -16,11 +16,13 @@ import { useStore } from '@/composition/store';
 import { setDAL } from '@/composition/store/dal-provider';
 import { PRISMOS_KEYS } from '@/platform/storage/client-storage';
 
-import { WelcomeDismissContext } from '@/modules/onboarding/ui/EmptyStateActions';
 
 import { DataManagementTab } from '../DataManagementTab';
 import { DemoDataBanner } from '../DemoDataBanner';
 import { ExploreDemoData } from '../ExploreDemoData';
+
+// Over an empty portfolio the strip offers Add Project, whose dialog reads the app router.
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 vi.mock('@/composition/data/replace-all', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/composition/data/replace-all')>();
@@ -429,6 +431,17 @@ describe('replace-all actions', () => {
     expect(useStore.getState().portfolioSettings).toEqual(before);
   });
 
+  it('after Start Fresh the strip offers sample data and a first project (U-18)', async () => {
+    const user = userEvent.setup();
+    await ACTIONS.find((action) => action.name === 'Start Fresh')!.open(user);
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Start fresh' }));
+
+    const strip = await screen.findByRole('status');
+    expect(await within(strip).findByText('No projects yet.')).toBeInTheDocument();
+    expect(within(strip).getByRole('button', { name: 'Load Sample Data' })).toBeInTheDocument();
+    expect(within(strip).getByRole('button', { name: 'Add Project' })).toBeInTheDocument();
+  });
+
   it('Clear All forgets the reviewer name', async () => {
     const user = userEvent.setup();
     render(<DataManagementTab />);
@@ -441,7 +454,7 @@ describe('replace-all actions', () => {
   });
 });
 
-describe('Explore Demo Data', () => {
+describe('Load Sample Data', () => {
   const empty = {
     projects: [],
     ideas: [],
@@ -451,13 +464,8 @@ describe('Explore Demo Data', () => {
     scenarios: [],
   };
 
-  function renderButton(dismiss = vi.fn()) {
-    render(
-      <WelcomeDismissContext.Provider value={dismiss}>
-        <ExploreDemoData />
-      </WelcomeDismissContext.Provider>,
-    );
-    return dismiss;
+  function renderButton() {
+    render(<ExploreDemoData />);
   }
 
   beforeEach(() => {
@@ -466,19 +474,18 @@ describe('Explore Demo Data', () => {
     setDAL(localStorageDAL);
   });
 
-  it('loads the demo at once when there is nothing to lose, then closes the card', async () => {
+  it('loads the demo at once when there is nothing to lose', async () => {
     await replaceAll(empty);
     await loadStore();
     vi.mocked(replaceAll).mockClear();
     const user = userEvent.setup();
-    const dismiss = renderButton();
+    renderButton();
 
-    await user.click(screen.getByRole('button', { name: 'Explore Demo Data' }));
+    await user.click(screen.getByRole('button', { name: 'Load Sample Data' }));
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     await waitFor(() => expect(useStore.getState().prismProjects).toHaveLength(materials.projects.length));
     expect(useStore.getState().prismPortfolio?.id).toBe(materials.portfolio.id);
-    expect(dismiss).toHaveBeenCalledOnce();
   });
 
   it('asks first when other data would be replaced', async () => {
@@ -487,16 +494,15 @@ describe('Explore Demo Data', () => {
     vi.mocked(replaceAll).mockClear();
     const before = storedKeys();
     const user = userEvent.setup();
-    const dismiss = renderButton();
+    renderButton();
 
-    await user.click(screen.getByRole('button', { name: 'Explore Demo Data' }));
+    await user.click(screen.getByRole('button', { name: 'Load Sample Data' }));
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByRole('heading', { name: 'Replace all data with Specialty Materials?' })).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
 
     expect(replaceAll).not.toHaveBeenCalled();
     expect(storedKeys()).toEqual(before);
-    expect(dismiss).not.toHaveBeenCalled();
   });
 
   it('asks first when the only data is a scenario the dashboard has not loaded', async () => {
@@ -508,24 +514,9 @@ describe('Explore Demo Data', () => {
     const user = userEvent.setup();
     renderButton();
 
-    await user.click(screen.getByRole('button', { name: 'Explore Demo Data' }));
+    await user.click(screen.getByRole('button', { name: 'Load Sample Data' }));
 
     expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
     expect(replaceAll).not.toHaveBeenCalled();
-  });
-
-  it('only closes the card when a demo is already showing', async () => {
-    await replaceAll({ ...empty, projects: materials.projects, ideas: materials.ideas, portfolio: materials.portfolio });
-    await loadStore();
-    vi.mocked(replaceAll).mockClear();
-    window.scrollTo = vi.fn();
-    const user = userEvent.setup();
-    const dismiss = renderButton();
-
-    await user.click(screen.getByRole('button', { name: 'Explore Demo Data' }));
-
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    expect(replaceAll).not.toHaveBeenCalled();
-    expect(dismiss).toHaveBeenCalledOnce();
   });
 });

@@ -119,7 +119,7 @@ test.describe('Keyboard', () => {
     await expect(total).not.toHaveText(before);
   });
 
-  test('the tour walks six steps, and Finish, which hides the welcome card, hands focus to the page heading (U-14)', async ({ page }) => {
+  test('the tour walks six steps, and Finish hands focus back to Take a Tour, which stays (U-14, U-18)', async ({ page }) => {
     await page.goto('/dashboard');
     const starter = page.getByRole('button', { name: 'Take a Tour' });
     await starter.focus();
@@ -134,8 +134,7 @@ test.describe('Keyboard', () => {
     await expect(popover.locator('.driver-popover-title')).toHaveText('Methodology');
     await popover.getByRole('button', { name: 'Finish' }).click();
     await expect(popover).toHaveCount(0);
-    await expect(starter).toHaveCount(0);
-    await expect(page.getByRole('heading', { level: 1, name: 'Portfolio Dashboard' })).toBeFocused();
+    await expect(starter).toBeFocused();
   });
 
   test('Escape after stepping with the keyboard closes the tour and hands focus back to Take a Tour (U-14)', async ({ page }) => {
