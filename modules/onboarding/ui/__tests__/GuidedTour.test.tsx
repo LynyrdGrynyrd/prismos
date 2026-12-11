@@ -109,6 +109,24 @@ describe('useGuidedTour', () => {
     button.remove();
   });
 
+  it('hands focus to the page heading when the starter is gone once the tour closes (U-14)', async () => {
+    const heading = document.createElement('h1');
+    const button = document.createElement('button');
+    document.body.append(heading, button);
+    const { result } = renderHook(() => useGuidedTour());
+    act(() => {
+      result.current.startTour({ currentTarget: button });
+    });
+    const config = vi.mocked(driver).mock.calls[0]?.[0];
+    act(() => {
+      config?.onCloseClick?.(undefined, {}, { config, state: {}, driver: vi.mocked(driver).mock.results[0]?.value });
+      button.remove();
+    });
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(document.activeElement).toBe(heading);
+    heading.remove();
+  });
+
   it('completeTour mock is a function (store integration)', () => {
     // Validates that the store selector correctly resolves completeTour
     expect(typeof mockCompleteTour).toBe('function');

@@ -11,7 +11,7 @@ import { useGuidedTour } from './GuidedTour';
 export const WelcomeDismissContext = createContext<() => void>(() => {});
 
 /**
- * First-visit quick actions on the dashboard, shown until the card is closed.
+ * First-visit empty-state quick actions shown on the dashboard when tourCompleted=false.
  * Offers three paths: Take a Tour, Explore Demo Data (a composition slot, since loading
  * data is composition's job), Create Your First Project.
  */
