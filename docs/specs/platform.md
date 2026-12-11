@@ -347,7 +347,8 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
   - Owner decision: `app/robots.ts` disallows every path and there is no sitemap until the owner signs off the public demo.
   - `/methodology/<unknown>` was already a 404 (`notFound()`), so `dynamicParams` is unchanged; e2e guards it.
   - With the optimizer off, `/_next/image` answers 404, not 400.
-  - Reload is a form submit, as in Next's built-in global error: a full page load that needs no JavaScript.
+  - Reload calls `location.reload()`, which keeps the query string; without JavaScript it submits a form, as Next's built-in global error does.
+  - A `PRISMOS_SITE_URL` that is not an http(s) URL is logged and replaced by localhost (`platform/runtime/site-url.ts`), so a typo cannot fail every page.
   - `npm start` runs the copy (`scripts/standalone-assets.mjs`) instead of a postbuild, so the Netlify build is unchanged.
 - Depends on: X-01, X-10. U-35's checklist ticks its items; U-13 refines the not-found view later.
 - Effort: M

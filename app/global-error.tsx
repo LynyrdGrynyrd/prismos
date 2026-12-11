@@ -3,7 +3,8 @@
 import { useEffect } from 'react';
 
 // Replaces the root layout when it fails, so it renders its own document without the app's CSS or theme.
-// Reload submits a form, as Next's built-in global error does: a full page load that needs no JavaScript.
+// Reload reloads the page, query string included. Without JavaScript it submits the form, as Next's built-in
+// global error does: a full load of the same path.
 export default function GlobalError({ error }: { error: unknown }) {
   useEffect(() => {
     console.error(error);
@@ -38,6 +39,10 @@ export default function GlobalError({ error }: { error: unknown }) {
           <form>
             <button
               type="submit"
+              onClick={(event) => {
+                event.preventDefault();
+                window.location.reload();
+              }}
               style={{
                 border: 0,
                 borderRadius: '0.375rem',

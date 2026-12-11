@@ -18,7 +18,10 @@ import type { AppStore } from './index';
 // ---------------------------------------------------------------------------
 
 const STORAGE_KEY = 'prismos-ui-settings';
-/** The welcome card's own key before U-18; read once and folded into the settings. */
+/**
+ * The welcome card's own key before U-18. It hid only that card, while the strip also carries the
+ * sample-data label and the data-in-browser notice, so it is removed rather than carried over.
+ */
 const LEGACY_WELCOME_KEY = 'prismos-welcome-dismissed';
 
 const UiSettingsSchema = z.object({
@@ -44,24 +47,19 @@ function loadUiSettings(): UiSettings {
   if (typeof window === 'undefined') return DEFAULT_UI_SETTINGS;
 
   try {
-    let settings = DEFAULT_UI_SETTINGS;
+    window.localStorage.removeItem(LEGACY_WELCOME_KEY);
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const result = UiSettingsSchema.safeParse(JSON.parse(raw));
-      if (result.success) {
-        settings = result.data;
-      } else {
-        console.warn('[settings-slice] Validation failed on hydration, using defaults.', result.error.issues);
-      }
+    if (!raw) return DEFAULT_UI_SETTINGS;
+
+    const parsed = JSON.parse(raw);
+    const result = UiSettingsSchema.safeParse(parsed);
+
+    if (result.success) {
+      return result.data;
     }
 
-    const legacyDismissed = window.localStorage.getItem(LEGACY_WELCOME_KEY);
-    if (legacyDismissed !== null) {
-      settings = { ...settings, welcomeDismissed: settings.welcomeDismissed || legacyDismissed === 'true' };
-      saveUiSettings(settings);
-      window.localStorage.removeItem(LEGACY_WELCOME_KEY);
-    }
-    return settings;
+    console.warn('[settings-slice] Validation failed on hydration, using defaults.', result.error.issues);
+    return DEFAULT_UI_SETTINGS;
   } catch (error) {
     console.warn('[settings-slice] Failed to read from localStorage, using defaults.', error);
     return DEFAULT_UI_SETTINGS;

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { axe } from 'vitest-axe';
 import GlobalError from '../global-error';
 
@@ -11,11 +11,13 @@ describe('GlobalError', () => {
 
     expect(document.documentElement).toHaveAttribute('lang', 'en');
     expect(screen.getByRole('heading', { name: 'Something went wrong' })).toBeInTheDocument();
-    // A GET form with no action reloads the current path, even without JavaScript.
+    // Without JavaScript, a GET form with no action reloads the current path.
     const reload = screen.getByRole('button', { name: 'Reload' });
     expect(reload).toHaveAttribute('type', 'submit');
     expect(reload.closest('form')).not.toHaveAttribute('action');
     expect(reload.closest('form')).not.toHaveAttribute('method');
+    // With it, the click takes over (location.reload keeps the query string), so the form never submits.
+    expect(fireEvent.click(reload)).toBe(false);
     expect(consoleError).toHaveBeenCalledWith(error);
     expect(await axe(document.body)).toHaveNoViolations();
     consoleError.mockRestore();

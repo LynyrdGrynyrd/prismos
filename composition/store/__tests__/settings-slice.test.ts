@@ -91,16 +91,13 @@ describe('SettingsSlice', () => {
     expect(useStore.getState()).toMatchObject({ theme: 'dark', tourCompleted: true, welcomeDismissed: false });
   });
 
-  it('folds the old welcome-card key into the settings once (U-18)', () => {
+  it('drops the old welcome-card key without hiding the strip (U-18)', () => {
+    // The old key hid only the welcome card, not the sample-data label or the data-in-browser notice.
     localStorageMock.setItem('prismos-ui-settings', JSON.stringify({ theme: 'dark', tourCompleted: false }));
     localStorageMock.setItem('prismos-welcome-dismissed', 'true');
     useStore.getState().loadUiSettings();
-    expect(useStore.getState()).toMatchObject({ theme: 'dark', welcomeDismissed: true });
+    expect(useStore.getState()).toMatchObject({ theme: 'dark', welcomeDismissed: false });
     expect(localStorageMock.getItem('prismos-welcome-dismissed')).toBeNull();
-    expect(JSON.parse(String(localStorageMock.getItem('prismos-ui-settings')))).toMatchObject({
-      theme: 'dark',
-      welcomeDismissed: true,
-    });
   });
 
   it('loadUiSettings falls back to defaults on invalid data', () => {

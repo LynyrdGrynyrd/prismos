@@ -48,7 +48,7 @@ BASE=http://localhost:3000
 The owner sets up the Netlify site:
 
 - [ ] The build comes from `netlify.toml`: `npm run build` with the Next.js plugin.
-- [ ] The only environment variable is `PRISMOS_SITE_URL`: the site's URL, no trailing slash.
+- [ ] The only environment variable is `PRISMOS_SITE_URL`: the site's URL with `https://` and no trailing slash.
 - [ ] The team has a spend cap or usage alert, so a traffic spike cannot run up a bill (F9).
 - [ ] An external uptime check calls `/api/health` and alerts unless it gets 200 with `"mode":"localStorage"` (F8).
 

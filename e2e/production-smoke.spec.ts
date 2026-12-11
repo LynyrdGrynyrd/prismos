@@ -77,8 +77,12 @@ test.describe('Production smoke', () => {
     expect(await page.locator('meta[name="twitter:card"]').getAttribute('content')).toBe('summary');
   });
 
-  test('the image optimizer is off and sharp is not shipped', async ({ request }) => {
+  test('the image optimizer is off', async ({ request }) => {
     expect((await request.get('/_next/image?url=%2Ficon-512.png&w=640&q=75')).status()).toBe(404);
+  });
+
+  test('the standalone output ships neither sharp nor libvips', () => {
+    test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'reads the local build, not the deployment');
     expect(existsSync('.next/standalone/node_modules/@img')).toBe(false);
     expect(existsSync('.next/standalone/node_modules/sharp')).toBe(false);
   });

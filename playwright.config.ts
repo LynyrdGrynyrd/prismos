@@ -27,7 +27,10 @@ export default defineConfig({
     ? {}
     : {
         webServer: {
-          command: 'npm run build && PORT=3015 npm start',
+          command: 'npm run build && npm start',
+          // As in Next's Playwright guide for standalone output: the server binds to HOSTNAME, which
+          // containers set to their own name.
+          env: { HOSTNAME: 'localhost', PORT: '3015' },
           url: 'http://localhost:3015',
           reuseExistingServer: !process.env.CI,
           timeout: 300_000,

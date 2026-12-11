@@ -4,6 +4,7 @@ import { headers } from 'next/headers';
 import { Inter, Playfair_Display } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/next';
 import { ThemeProvider } from '@/composition/providers/ThemeProvider';
+import { siteUrl } from '@/platform/runtime/site-url';
 import { Toaster } from '@/shared/ui/sonner';
 import './globals.css';
 
@@ -19,7 +20,7 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.PRISMOS_SITE_URL ?? 'http://localhost:3000'),
+  metadataBase: siteUrl(),
   title: 'PrismOS — Open-Source Innovation Portfolio Management',
   description:
     "Score projects with Cooper's PRISM model, calculate Expected Commercial Value, manage innovation portfolios. Free, open-source, MIT licensed.",

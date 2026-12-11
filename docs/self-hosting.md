@@ -48,14 +48,14 @@ For localStorage mode, skip `setup` and `db:migrate`.
 npm ci
 NEXT_PUBLIC_AUTH_ENABLED=true npm run build
 PRISMOS_DB=file:/var/lib/prismos/prismos.db npm run db:migrate
-PORT=3000 PRISMOS_DB=file:/var/lib/prismos/prismos.db \
+PORT=3000 HOSTNAME=0.0.0.0 PRISMOS_DB=file:/var/lib/prismos/prismos.db \
   BETTER_AUTH_SECRET=<your secret> \
   BETTER_AUTH_URL=https://prismos.example.com \
   PRISMOS_SITE_URL=https://prismos.example.com \
   npm start
 ```
 
-The build is standalone (`next.config.ts`), so `next start` is not supported. `npm start` copies `public/` and `.next/static/` beside the standalone server (`scripts/standalone-assets.mjs`) and runs it.
+The build is standalone (`next.config.ts`), so `next start` is not supported. `npm start` copies `public/` and `.next/static/` beside the standalone server (`scripts/standalone-assets.mjs`) and runs it. The server binds to `HOSTNAME`, which containers set to their own name, so set it to `0.0.0.0`.
 
 Generate the secret once (`openssl rand -base64 32`) and keep it: a new one ends every session. Put a TLS proxy in front; `Caddyfile` is a starting point.
 
@@ -71,7 +71,7 @@ Point an external uptime check at `/api/health` and have it alert unless it answ
 | `PRISMOS_DB_TOKEN` | Turso only | Auth token from Turso dashboard |
 | `BETTER_AUTH_SECRET` | DB mode | Random 32-byte base64 string |
 | `BETTER_AUTH_URL` | DB mode | Public URL of your deployment (no trailing slash) |
-| `PRISMOS_SITE_URL` | Public deploy | Public URL of the deployment (no trailing slash), for share-card links. Read at run time; defaults to `http://localhost:3000`. |
+| `PRISMOS_SITE_URL` | Public deploy | Public URL of the deployment, with `https://` and no trailing slash, for share-card links. Read at run time. Unset, it is `http://localhost:3000`; a value that is not an http(s) URL is logged and ignored. |
 | `NEXT_PUBLIC_AUTH_ENABLED` | DB mode | `true` at build time. It switches the UI to sign-in and the API data layer. Any other value, `false` included, leaves auth off and the auth pages answer 404. |
 
 Omitting `PRISMOS_DB` entirely disables DB mode: the app runs in localStorage-only mode with no auth. `.env.example` ships with `PRISMOS_DB` and `NEXT_PUBLIC_AUTH_ENABLED` commented out, so a copy of it runs the localStorage demo.
