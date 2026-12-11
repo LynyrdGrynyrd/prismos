@@ -1,6 +1,5 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { METHODOLOGY_FRAMEWORKS } from '@/modules/methodology/model';
 import { LandingPage } from '../LandingPage';
 
 // Mock next/navigation (required by any component using Link)
@@ -11,27 +10,27 @@ vi.mock('next/navigation', () => ({
 
 describe('LandingPage', () => {
   it('renders the hero section with product name and value prop', () => {
-    render(<LandingPage />);
+    render(<LandingPage frameworkCount={13} />);
 
     expect(screen.getByRole('heading', { level: 1, name: /prismos/i })).toBeInTheDocument();
     expect(screen.getByText(/open-source innovation portfolio management/i)).toBeInTheDocument();
   });
 
   it('displays Cooper attribution in the hero area', () => {
-    render(<LandingPage />);
+    render(<LandingPage frameworkCount={13} />);
 
     expect(
       screen.getByText(/built on dr\. robert g\. cooper/i),
     ).toBeInTheDocument();
   });
 
-  it('counts the methodology frameworks from the list itself (U-15)', () => {
-    render(<LandingPage />);
-    expect(screen.getByText(`Interactive reference for ${METHODOLOGY_FRAMEWORKS.length} innovation frameworks`)).toBeInTheDocument();
+  it('shows the framework count it is given (U-15)', () => {
+    render(<LandingPage frameworkCount={13} />);
+    expect(screen.getByText('Interactive reference for 13 innovation frameworks')).toBeInTheDocument();
   });
 
   it('shows the no-signup subtext', () => {
-    render(<LandingPage />);
+    render(<LandingPage frameworkCount={13} />);
 
     expect(
       screen.getByText(/no signup\. no credit card\. just innovation math\./i),
@@ -39,7 +38,7 @@ describe('LandingPage', () => {
   });
 
   it('has Launch App CTA linking to /dashboard', () => {
-    render(<LandingPage />);
+    render(<LandingPage frameworkCount={13} />);
 
     const launchLinks = screen.getAllByRole('link', { name: /launch app/i });
     expect(launchLinks.length).toBeGreaterThanOrEqual(1);
@@ -51,12 +50,12 @@ describe('LandingPage', () => {
   });
 
   it('links the hero to the case study (U-33)', () => {
-    render(<LandingPage />);
+    render(<LandingPage frameworkCount={13} />);
     expect(screen.getByRole('link', { name: 'Case Study' })).toHaveAttribute('href', '/case-study');
   });
 
   it('has View on GitHub CTA linking to the repository', () => {
-    render(<LandingPage />);
+    render(<LandingPage frameworkCount={13} />);
 
     const githubLink = screen.getByRole('link', { name: /view on github/i });
     expect(githubLink).toHaveAttribute(
@@ -66,7 +65,7 @@ describe('LandingPage', () => {
   });
 
   it('renders all four feature cards', () => {
-    render(<LandingPage />);
+    render(<LandingPage frameworkCount={13} />);
 
     expect(screen.getByText('PRISM Scoring')).toBeInTheDocument();
     expect(screen.getByText('ECV Calculator')).toBeInTheDocument();
@@ -75,7 +74,7 @@ describe('LandingPage', () => {
   });
 
   it('includes the Cooper citation and Stage-Gate trademark notice', () => {
-    render(<LandingPage />);
+    render(<LandingPage frameworkCount={13} />);
 
     expect(
       screen.getByText(/based on the published research of dr\. robert g\. cooper/i),
@@ -86,7 +85,7 @@ describe('LandingPage', () => {
   });
 
   it('displays MIT license badge', () => {
-    render(<LandingPage />);
+    render(<LandingPage frameworkCount={13} />);
 
     expect(screen.getByText('MIT License')).toBeInTheDocument();
   });
