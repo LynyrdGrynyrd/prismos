@@ -22,6 +22,8 @@ import { labelize, todayIso } from '@/shared/lib/format-utils';
 import { FIELD_LABELS, getCanvasCompletionStatus, hasBriefRequirements } from '@/modules/prism/ui/canvas-validation';
 import { GATE_REVIEW_DECISION_META, GATE_REVIEW_DECISION_ORDER } from './gate-review-meta';
 import { ConditionStatusLabel, ConditionText } from './GateConditions';
+import { SupplyCheckFieldset, supplyCheckEntries, type SupplyCheckDraft } from './SupplyCheck';
+import { supplyCheckItems } from '@/modules/gates/model/supply-check';
 
 interface Props {
   projectId: string;
@@ -79,6 +81,9 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
   const [conditionDue, setConditionDue] = useState('');
   const [conditionLink, setConditionLink] = useState(MARKED_MET);
   const [restatingId, setRestatingId] = useState<string | null>(null);
+  // Supply and vulnerability answers, at Gates 2, 3 and 4 (G-12).
+  const supplyItems = supplyCheckItems(gate);
+  const [supplyDraft, setSupplyDraft] = useState<SupplyCheckDraft>({});
 
   const {
     register,
@@ -223,6 +228,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
       setError('root.carried', { message: 'Mark each open condition met, or restate it under a Conditional Go' });
       return;
     }
+    const supplyCheck = supplyCheckEntries(supplyItems, supplyDraft);
     const review = recordGateDecision({
       projectId,
       reviewDate: values.reviewDate,
@@ -236,6 +242,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
       ...(asksNextGateDate ? { nextGateDate: values.nextGateDate } : {}),
       ...(values.decision === 'recycle' ? { returnStage: values.returnStage } : {}),
       ...(conditional ? { conditions } : {}),
+      ...(supplyCheck.length > 0 ? { supplyCheck } : {}),
     });
     if (!review?.after) {
       toast.error('This project takes no gate review now.');
@@ -512,6 +519,8 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
           />
         </div>
       )}
+
+      <SupplyCheckFieldset items={supplyItems} value={supplyDraft} onChange={setSupplyDraft} />
 
       {/* 3. Rationale */}
       <div className="space-y-1.5">

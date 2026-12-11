@@ -247,6 +247,36 @@ describe('GateOnePager', () => {
     expect(value('Next review')).toBe('');
   });
 
+  it('prints the latest supply and vulnerability answers, each with an icon and its text (G-12)', async () => {
+    const supplyCheck = [
+      { item: 'material-availability' as const, answer: 'yes' as const },
+      { item: 'regional-sourcing' as const, answer: 'no' as const, note: 'Single supplier in Asia' },
+      { item: 'backup-technical-path' as const, answer: 'not-applicable' as const },
+    ];
+    setStore(project(), [
+      review({ id: 'r-old', decision: 'go', gateNumber: 2, supplyCheck: [{ item: 'manufacturability', answer: 'no' }], createdAt: '2026-01-01T00:00:00Z', reviewDate: '2026-01-01' }),
+      review({ decision: 'hold', gateNumber: 3, supplyCheck }),
+    ]);
+    const { container } = render(<GateOnePager projectId="proj-1" />);
+    const section = screen.getByRole('heading', { name: 'Supply and Vulnerability' }).parentElement!;
+    expect(within(section).getByText('Gate 3 review · Nov 20, 2026')).toBeInTheDocument();
+    const rows = within(section).getAllByRole('row').slice(1);
+    expect(rows.map((r) => r.textContent)).toEqual([
+      'Material availabilityYes',
+      'Regional sourcingNoSingle supplier in Asia',
+      'Backup technical pathNot applicable',
+    ]);
+    for (const row of rows) expect(row.querySelector('svg')).not.toBeNull();
+    expect(within(section).queryByText('Manufacturability')).not.toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('says so when no supply check is recorded (G-12)', () => {
+    render(<GateOnePager projectId="proj-1" />);
+    const section = screen.getByRole('heading', { name: 'Supply and Vulnerability' }).parentElement!;
+    expect(within(section).getByText('No supply check recorded.')).toBeInTheDocument();
+  });
+
   it('shows a way back when the project does not exist', () => {
     render(<GateOnePager projectId="missing" />);
     expect(screen.getByRole('heading', { level: 1, name: 'Project not found' })).toBeInTheDocument();
