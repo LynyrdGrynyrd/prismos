@@ -108,7 +108,7 @@ for (const route of ['/pipeline', `${FLAGSHIP}/prism`, '/methodology/prism', `${
     );
 
     expect(await sidewaysScroll(page)).toBe(0);
-    // A card value is cut when it spills its own box or its card. Values inside a region
+    // A card value is cut when it spills its own box or its card, or wraps. Values inside a region
     // that scrolls on its own (a wide table) are left to that region.
     const cut = await page.locator('main').evaluate((main) => {
       const scrolls = (el: HTMLElement) => {
@@ -117,9 +117,20 @@ for (const route of ['/pipeline', `${FLAGSHIP}/prism`, '/methodology/prism', `${
         }
         return false;
       };
+      const lines = (el: HTMLElement) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+      };
       return [...main.querySelectorAll<HTMLElement>('.bg-card .tabular-nums')]
         .filter((el) => !scrolls(el))
-        .filter((el) => el.scrollWidth > el.clientWidth || el.getBoundingClientRect().right > el.closest('.bg-card')!.getBoundingClientRect().right + 0.5)
+        .filter(
+          (el) =>
+            el.scrollWidth > el.clientWidth ||
+            el.getBoundingClientRect().right > el.closest('.bg-card')!.getBoundingClientRect().right + 0.5 ||
+            // A figure split over two lines ("$8,124," / "537") reads as two numbers.
+            lines(el) > 1,
+        )
         .map((el) => el.textContent);
     });
     expect(cut).toEqual([]);

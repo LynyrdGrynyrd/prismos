@@ -177,9 +177,14 @@ describe('ScoreButtonGroup with min 0 (S-10)', () => {
     expect(score(0)).toHaveFocus();
   });
 
-  it('lays out 6 then 5 below sm and one row of 11 from sm', () => {
+  it('fits as many 44px columns as there is room for, so buttons never overlap at 320px', () => {
     render(<ScoreButtonGroup value={null} onChange={vi.fn()} label="Test score" min={0} />);
-    expect(screen.getByRole('toolbar')).toHaveClass('grid-cols-6', 'sm:grid-cols-11');
+    expect(screen.getByRole('toolbar')).toHaveClass('grid-cols-[repeat(auto-fit,minmax(44px,1fr))]');
+  });
+
+  it('keeps a tab stop when the value is out of range', () => {
+    render(<ScoreButtonGroup value={0} onChange={vi.fn()} label="Test score" />);
+    expect(screen.getAllByRole('button').filter((b) => b.tabIndex === 0)).toEqual([score(1)]);
   });
 
   it('passes vitest-axe WCAG AA audit', async () => {

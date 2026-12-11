@@ -32,6 +32,15 @@ describe('BucketTargetsCard (S-03)', () => {
     expect(screen.getByLabelText('Incremental (%)')).toHaveValue(60);
   });
 
+  it('marks the total with an icon as well as a color, valid or not', () => {
+    const { rerender } = renderCard();
+    expect(screen.getByText(/^Total: 100%/).querySelector('svg')).not.toBeNull();
+    rerender(
+      <BucketTargetsCard buckets={BUCKETS} inputs={{ b1: '65', b2: '40' }} onInputChange={vi.fn()} total={105} totalValid={false} />,
+    );
+    expect(screen.getByText(/^Total: 105%/).querySelector('svg')).not.toBeNull();
+  });
+
   it('passes vitest-axe WCAG AA audit', async () => {
     const { container } = renderCard();
     expect(await axe(container)).toHaveNoViolations();

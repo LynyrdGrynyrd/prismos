@@ -69,7 +69,7 @@ function EcvMetricCard({ title, value, tone, hint, primary }: EcvMetricCardProps
   }
 
   return (
-    <Card className={primary ? 'col-span-full min-w-0' : 'min-w-0'}>
+    <Card className={primary ? '@container col-span-full min-w-0' : '@container min-w-0'}>
       <CardContent className="p-5">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           {title}
@@ -80,7 +80,7 @@ function EcvMetricCard({ title, value, tone, hint, primary }: EcvMetricCardProps
             aria-hidden="true"
           />
           <span
-            className={`min-w-0 break-words text-2xl font-bold tabular-nums ${primary ? 'text-3xl' : ''} ${colorClasses}`}
+            className={`whitespace-nowrap font-bold tabular-nums ${primary ? 'text-xl @xs:text-3xl' : 'text-2xl'} ${colorClasses}`}
           >
             {value}
           </span>
@@ -140,31 +140,33 @@ export const EcvDashboard = memo(function EcvDashboard({
   const { ecv, riskReturnRatio, productivityIndex, resourcesRemainingUnit } = financials;
 
   return (
-    <div className="grid gap-4 xl:grid-cols-2" role="region" aria-label="ECV Dashboard">
-      {/* Primary: Gate-specific ECV */}
-      <EcvMetricCard
-        title={`Gate-Specific ECV (${gateLabel(gateNumber)})`}
-        value={fmt(ecv, true)}
-        tone={valueTone(ecv)}
-        hint={`Active formula: ${gateLabel(gateNumber)}`}
-        primary
-      />
+    <div className="@container" role="region" aria-label="ECV Dashboard">
+      <div className="grid gap-4 @sm:grid-cols-2">
+        {/* Primary: Gate-specific ECV */}
+        <EcvMetricCard
+          title={`Gate-Specific ECV (${gateLabel(gateNumber)})`}
+          value={fmt(ecv, true)}
+          tone={valueTone(ecv)}
+          hint={`Active formula: ${gateLabel(gateNumber)}`}
+          primary
+        />
 
-      {/* Risk-Return Ratio */}
-      <EcvMetricCard
-        title="Risk-Return Ratio"
-        value={fmt(riskReturnRatio)}
-        tone={valueTone(riskReturnRatio)}
-        hint="(P x R - C) / C"
-      />
+        {/* Risk-Return Ratio */}
+        <EcvMetricCard
+          title="Risk-Return Ratio"
+          value={fmt(riskReturnRatio)}
+          tone={valueTone(riskReturnRatio)}
+          hint="(P x R - C) / C"
+        />
 
-      {/* Productivity Index */}
-      <EcvMetricCard
-        title="Productivity Index (PI)"
-        value={fmt(productivityIndex)}
-        tone={valueTone(productivityIndex)}
-        hint={`ECV / resources remaining (${resourcesRemainingUnit})`}
-      />
+        {/* Productivity Index */}
+        <EcvMetricCard
+          title="Productivity Index (PI)"
+          value={fmt(productivityIndex)}
+          tone={valueTone(productivityIndex)}
+          hint={`ECV / resources remaining (${resourcesRemainingUnit})`}
+        />
+      </div>
     </div>
   );
 });

@@ -1,3 +1,4 @@
+import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
@@ -38,9 +39,14 @@ export function BucketTargetsCard({ buckets, inputs, onInputChange, total, total
           </div>
         ))}
         <p
-          className={`text-sm font-medium ${totalValid ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}
+          className={`flex items-center gap-1.5 text-sm font-medium ${totalValid ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}
           aria-live="polite"
         >
+          {totalValid ? (
+            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+          ) : (
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          )}
           Total: {total.toFixed(0)}%{totalValid ? '' : ' (must be 100%)'}
         </p>
       </CardContent>

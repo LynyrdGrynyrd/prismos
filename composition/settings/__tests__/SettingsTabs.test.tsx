@@ -1,5 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { axe } from 'vitest-axe';
+import 'vitest-axe/extend-expect';
 import { describe, expect, it, vi } from 'vitest';
 
 const { mockLoadPrismData, mockReplaceAll } = vi.hoisted(() => ({
@@ -94,6 +96,11 @@ describe('SettingsTabs', () => {
     await user.click(screen.getByRole('tab', { name: 'Display' }));
     expect(screen.getByRole('tab', { name: 'Display' })).toHaveAttribute('data-state', 'active');
     expect(screen.getByRole('tab', { name: 'Portfolio' })).toHaveAttribute('data-state', 'inactive');
+  });
+
+  it('passes vitest-axe WCAG AA audit with the filled selected tab', async () => {
+    const { container } = render(<SettingsTabs />);
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   it('renders strategic bucket inputs in the default Portfolio tab', () => {

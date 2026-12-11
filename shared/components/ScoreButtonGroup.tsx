@@ -21,7 +21,7 @@ export interface ScoreButtonGroupProps {
  * Discrete scoring buttons, 1-10 or 0-10. NEVER use a slider for scoring inputs.
  *
  * Desktop: one row (10 or 11 buttons).
- * Mobile: rows of 5 (1-10) or of 6 and 5 (0-10) to keep 44px touch targets.
+ * Narrow: rows of 5 (1-10), or as many 44px columns as fit (0-10), so buttons never overlap.
  *
  * A toolbar with one tab stop: on the button last focused while focus is inside, otherwise on
  * the score or else on the lowest. The arrows wrap and Home and End jump
@@ -39,7 +39,7 @@ export function ScoreButtonGroup({
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const count = 11 - min;
   const scores = Array.from({ length: count }, (_, i) => i + min);
-  const tabStop = focused ?? value ?? min;
+  const tabStop = focused ?? (value !== null && value >= min && value <= 10 ? value : min);
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, n: number) => {
     // Browser shortcuts (Ctrl+2, Alt+Left) are not scoring keys.
@@ -65,7 +65,11 @@ export function ScoreButtonGroup({
       onBlur={(event) => {
         if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) setFocused(null);
       }}
-      className={cn('grid gap-1.5', min === 0 ? 'grid-cols-6 sm:grid-cols-11' : 'grid-cols-5 sm:grid-cols-10')}
+      className={cn(
+        'grid gap-1.5',
+        // 0-10: as many 44px columns as fit, one row of 11 when there is room.
+        min === 0 ? 'grid-cols-[repeat(auto-fit,minmax(44px,1fr))]' : 'grid-cols-5 sm:grid-cols-10',
+      )}
     >
       {scores.map((n) => {
         const isSelected = value === n;
