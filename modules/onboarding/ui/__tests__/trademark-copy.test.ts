@@ -24,7 +24,7 @@ describe('stage-gate wording', () => {
           .split('\n')
           .map((line, i) => ({ line: line.trim(), at: `${relative(ROOT, file)}:${i + 1}` }))
           .filter(({ line }) => !/^(\*|\/\/|\/\*|text:)/.test(line) && !/registered|trademark|&reg;/.test(line))
-          .filter(({ line }) => (line.match(/stage-gate/gi) ?? []).some((m) => m !== 'stage-gate'))
+          .filter(({ line }) => (line.match(/stage[- ]gate/gi) ?? []).some((m) => m !== m.toLowerCase()))
           .map(({ at }) => at),
       ),
     );

@@ -17,6 +17,10 @@ function value(term: string) {
 }
 
 describe('CaseStudy (U-33)', () => {
+  it('works the flagship at Gate 4, the gate its formula and labels are written for', () => {
+    expect(flagship.gateNumber).toBe(4);
+  });
+
   it('shows the Gate 4 ECV and PI that calculateAllFinancials gives, with the formula filled in', () => {
     render(<CaseStudy project={flagship} reviews={reviews} />);
     const financials = calculateAllFinancials(flagship.financials, 4);
