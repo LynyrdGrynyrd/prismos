@@ -137,7 +137,7 @@ export const EcvDashboard = memo(function EcvDashboard({
     );
   }
 
-  const { ecv, ecvTwoFactor, riskReturnRatio, productivityIndex, resourcesRemainingUnit } = financials;
+  const { ecv, riskReturnRatio, productivityIndex, resourcesRemainingUnit } = financials;
 
   return (
     <div className="grid gap-4 sm:grid-cols-2" role="region" aria-label="ECV Dashboard">
@@ -148,14 +148,6 @@ export const EcvDashboard = memo(function EcvDashboard({
         tone={valueTone(ecv)}
         hint={`Active formula: ${gateLabel(gateNumber)}`}
         primary
-      />
-
-      {/* ECV Two-Factor */}
-      <EcvMetricCard
-        title="ECV Two-Factor"
-        value={fmt(ecvTwoFactor, true)}
-        tone={valueTone(ecvTwoFactor)}
-        hint="[(PV x Pcs - C) x Pts] - D"
       />
 
       {/* Risk-Return Ratio */}
