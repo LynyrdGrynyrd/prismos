@@ -81,7 +81,7 @@ export function PrismDashboard({ banner }: { banner?: ReactNode }) {
       <div
         role="group"
         aria-label="Filter by innovation type"
-        className="flex flex-wrap items-center gap-2"
+        className="flex flex-wrap items-center gap-2 print:hidden"
       >
         <button
           onClick={() => setTypeFilter(null)}
@@ -128,7 +128,7 @@ export function PrismDashboard({ banner }: { banner?: ReactNode }) {
       </SectionErrorBoundary>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="border-border/60 shadow-sm">
+        <Card className="border-border/60 shadow-sm break-inside-avoid">
           <CardHeader>
             <SectionHeader title="Stage Funnel" />
           </CardHeader>
@@ -139,7 +139,7 @@ export function PrismDashboard({ banner }: { banner?: ReactNode }) {
           </CardContent>
         </Card>
 
-        <Card className="border-border/60 shadow-sm">
+        <Card className="border-border/60 shadow-sm break-inside-avoid">
           <CardHeader>
             <SectionHeader title="Innovation Mix" />
           </CardHeader>
@@ -151,7 +151,7 @@ export function PrismDashboard({ banner }: { banner?: ReactNode }) {
         </Card>
       </div>
 
-      <Card id="tour-bubble-chart" className="border-border/60 shadow-sm">
+      <Card id="tour-bubble-chart" className="border-border/60 shadow-sm break-inside-avoid">
         <CardHeader>
           <SectionHeader title="Portfolio Map" />
         </CardHeader>
