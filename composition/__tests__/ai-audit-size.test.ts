@@ -17,7 +17,7 @@ describe('AI audit trail storage (P-05)', () => {
     for (let run = 1; run <= 6; run++) {
       // Six copies: five answered, then one more copy that stays unanswered.
       const prompts = withCopiedPrompt(evaluation, {
-        id: `prompt-${run}`, kind: 'prism-score', version: PRISM_PROMPT_VERSION, text: 'p'.repeat(60_000), copiedAt: `2026-12-11T10:0${run}:00.000Z`,
+        id: `prompt-${run}`, kind: 'prism-score', version: PRISM_PROMPT_VERSION, text: `${run}`.padEnd(60_000, 'p'), copiedAt: `2026-12-11T10:0${run}:00.000Z`,
       });
       const raters: PrismRater[] = run <= 5
         ? [...evaluation.raters, {

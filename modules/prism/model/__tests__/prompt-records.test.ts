@@ -35,6 +35,16 @@ describe('withCopiedPrompt (P-05)', () => {
     expect(third.map((p) => p.id)).toEqual(['p1', 'p3']);
   });
 
+  it('reuses a kept prompt with the same text and version, bringing it forward, instead of storing it again', () => {
+    const raters = [aiRater('r1', 'p1')];
+    const kept = [prompt('p1', '2026-12-11T09:00:00.000Z'), prompt('p2', '2026-12-11T09:05:00.000Z')];
+    const again = withCopiedPrompt(evaluation(raters, kept), { ...prompt('p3', '2026-12-11T09:10:00.000Z'), text: 'prompt p1' });
+    expect(again).toEqual([{ ...kept[0]!, copiedAt: '2026-12-11T09:10:00.000Z' }]);
+
+    const unanswered = withCopiedPrompt(evaluation([], [prompt('p2', '2026-12-11T09:05:00.000Z')]), { ...prompt('p4', '2026-12-11T09:20:00.000Z'), text: 'prompt p2' });
+    expect(unanswered.map((p) => [p.id, p.copiedAt])).toEqual([['p2', '2026-12-11T09:20:00.000Z']]);
+  });
+
   it('starts the list for an evaluation saved before prompts were kept', () => {
     expect(withCopiedPrompt({ raters: [] }, prompt('p1', '2026-12-11T09:00:00.000Z')).map((p) => p.id)).toEqual(['p1']);
   });

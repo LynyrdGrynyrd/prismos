@@ -18,7 +18,7 @@ import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
 import { applyPrismRaterScoreUpdates, type PrismRaterScoreUpdate } from '@/modules/prism/model/prism-score-updates';
 import { withCopiedPrompt } from '@/modules/prism/model/prompt-records';
 import { PRISM_PROMPT_VERSION } from '@/modules/prism/model/prompt-generator';
-import { PrismRaterSchema, type PrismEvaluationModel, type PrismRater, type PrismRaterScores } from '@/modules/projects/model';
+import { PrismPromptRecordSchema, PrismRaterSchema, type PrismEvaluationModel, type PrismRater, type PrismRaterScores } from '@/modules/projects/model';
 import type { AppStore } from '@/composition/store/index';
 import { updateProject } from '@/modules/projects/state';
 
@@ -73,8 +73,10 @@ export interface PrismEvaluationSlice {
   /**
    * Keep a copied scoring prompt on the evaluation, with the prompt version, so a run can show exactly
    * what it answered (P-05). A new copy replaces the one unanswered prompt; answered prompts stay.
+   * Returns false, keeping nothing, for a prompt over the stored cap: saving it would make the
+   * project fail its parse on the next load.
    */
-  recordPrismPrompt: (projectId: string, evaluationId: string, text: string) => void;
+  recordPrismPrompt: (projectId: string, evaluationId: string, text: string) => boolean;
 
   /**
    * Set or overwrite the full score set for a rater in an evaluation session.
@@ -191,16 +193,20 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
       return true;
     }),
 
-  recordPrismPrompt: (projectId, evaluationId, text) =>
+  recordPrismPrompt: (projectId, evaluationId, text) => {
+    const record = PrismPromptRecordSchema.safeParse({
+      id: `prompt-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      kind: 'prism-score',
+      version: PRISM_PROMPT_VERSION,
+      text,
+      copiedAt: new Date().toISOString(),
+    });
+    if (!record.success) return false;
     updateEvaluation(set, projectId, evaluationId, (evaluation) => {
-      evaluation.prompts = withCopiedPrompt(evaluation, {
-        id: `prompt-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        kind: 'prism-score',
-        version: PRISM_PROMPT_VERSION,
-        text,
-        copiedAt: new Date().toISOString(),
-      });
-    }),
+      evaluation.prompts = withCopiedPrompt(evaluation, record.data);
+    });
+    return true;
+  },
 
   setRaterScores: (projectId, evaluationId, raterScores) =>
     updateEvaluation(set, projectId, evaluationId, (evaluation) => {

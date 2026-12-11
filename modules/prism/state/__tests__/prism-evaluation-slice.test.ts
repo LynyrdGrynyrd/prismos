@@ -333,6 +333,12 @@ describe('prism-evaluation-slice — AI audit trail (P-05)', () => {
     expect(getEvaluation()!.prompts!.map((p) => p.text)).toEqual(['second prompt']);
   });
 
+  it('refuses to keep a prompt over 60,000 characters, which would make the project unreadable', () => {
+    expect(useStore.getState().recordPrismPrompt('proj-eval-1', 'eval-1', 'x'.repeat(60_001))).toBe(false);
+    expect(getEvaluation()!.prompts ?? []).toEqual([]);
+    expect(useStore.getState().recordPrismPrompt('proj-eval-1', 'eval-1', 'short')).toBe(true);
+  });
+
   it('keeps a run’s raw output and prompt version when the project is read back, and the prompt it answered', () => {
     useStore.getState().recordPrismPrompt('proj-eval-1', 'eval-1', 'the prompt');
     const prompt = getEvaluation()!.prompts![0]!;

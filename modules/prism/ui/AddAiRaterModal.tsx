@@ -140,9 +140,10 @@ export function AddAiRaterModal({
     [prismProjects, projectId, evaluationId],
   );
   const raters = evaluation?.raters ?? [];
-  // The prompt this run answers (P-05): the newest copy by default, or none.
+  // The prompt this run answers (P-05): the newest copy for a paste, none for manual entry,
+  // until the user picks one.
   const prompts = (evaluation?.prompts ?? []).toSorted((a, b) => b.copiedAt.localeCompare(a.copiedAt));
-  const [promptId, setPromptId] = useState(() => (evaluation && latestPrompt(evaluation)?.id) ?? NO_PROMPT);
+  const [promptChoice, setPromptChoice] = useState<string | null>(null);
 
   // The model is required: the AI jury gives each model one vote.
   const [model, setModel] = useState('');
@@ -154,6 +155,7 @@ export function AddAiRaterModal({
 
   // Active tab
   const [activeTab, setActiveTab] = useState<'paste' | 'manual'>('paste');
+  const promptId = promptChoice ?? (activeTab === 'paste' ? (evaluation && latestPrompt(evaluation)?.id) : undefined) ?? NO_PROMPT;
 
   // --- Tab 1: Paste JSON state ---
   const [jsonText, setJsonText] = useState('');
@@ -309,7 +311,7 @@ export function AddAiRaterModal({
             <Label htmlFor="ai-rater-prompt" className="text-sm font-medium">
               Answers prompt
             </Label>
-            <Select value={promptId} onValueChange={setPromptId}>
+            <Select value={promptId} onValueChange={setPromptChoice}>
               <SelectTrigger id="ai-rater-prompt" className="h-8 text-sm">
                 <SelectValue />
               </SelectTrigger>
@@ -319,7 +321,7 @@ export function AddAiRaterModal({
                     {promptLabel(p)}
                   </SelectItem>
                 ))}
-                <SelectItem value={NO_PROMPT}>None</SelectItem>
+                <SelectItem value={NO_PROMPT}>No prompt</SelectItem>
               </SelectContent>
             </Select>
           </div>

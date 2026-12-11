@@ -155,6 +155,12 @@ function formatPrismCriteriaReference(): string {
 // ---------------------------------------------------------------------------
 
 /**
+ * The scoring prompt's version, printed in its header and stored with every copy and run (P-05).
+ * Bump it when the prompt's instructions or output format change.
+ */
+export const PRISM_PROMPT_VERSION = 'prism-score/2';
+
+/**
  * Generates a structured PRISM scoring prompt for any LLM.
  *
  * Follows Cooper's AI-PRISM methodology: the AI conducts independent research
@@ -164,12 +170,6 @@ function formatPrismCriteriaReference(): string {
  * @see Cooper, R.G. (2025). "AI-PRISM: Using AI to Score New-Product Projects." PDMA kHUB.
  * @see docs/research/05-ai-in-npd.md — 10-run reliability method.
  */
-/**
- * The scoring prompt's version, printed in its header and stored with every copy and run (P-05).
- * Bump it when the prompt's instructions or output format change.
- */
-export const PRISM_PROMPT_VERSION = 'prism-score/2';
-
 export function generatePrismPrompt(project: PrismProject): string {
   const criteriaRef = formatPrismCriteriaReference();
   const projectCtx = formatProjectContext(project, { forAiScoring: true });

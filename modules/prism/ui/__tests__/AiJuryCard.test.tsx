@@ -147,6 +147,7 @@ describe('AiJuryCard audit trail (P-05)', () => {
       [pasted(ai('claude', 'Claude'), 'p1'), 62.5],
       [pasted(ai('gemini', 'Gemini'), null), 67.5],
       [ai('chatgpt', 'ChatGPT'), 63.8],
+      [{ ...ai('mistral', 'Mistral'), aiRun: { source: 'manual', promptId: null, promptVersion: null, pastedAt: '2026-12-11T10:00:00.000Z' } }, 64.0],
     ];
     const raters = [team, ...runs.map(([r]) => r)];
     const raterScores = [uniform('team', 8), ...runs.map(([r, total]) => uniform(r.id, total / 10))];
@@ -161,6 +162,9 @@ describe('AiJuryCard audit trail (P-05)', () => {
     expect(screen.getByRole('columnheader', { name: 'Pasted' })).toBeInTheDocument();
     expect(within(row('Claude')).getByText('Dec 11, 2026')).toBeInTheDocument();
     expect(within(row('ChatGPT')).queryByRole('button', { name: /View/ })).not.toBeInTheDocument();
+    // Entered by hand: nothing was pasted.
+    expect(within(row('Mistral')).getByText('Entered Dec 11, 2026')).toBeInTheDocument();
+    expect(within(row('Mistral')).queryByRole('button', { name: /View/ })).not.toBeInTheDocument();
   });
 
   it('shows the stored prompt a run answered, read-only, with its version', async () => {

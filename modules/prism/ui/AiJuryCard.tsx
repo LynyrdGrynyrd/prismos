@@ -335,7 +335,9 @@ function PastedCell({
   return (
     <TableCell>
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="whitespace-nowrap">{formatDate(run.pastedAt)}</span>
+        <span className="whitespace-nowrap">
+          {run.source === 'manual' ? `Entered ${formatDate(run.pastedAt)}` : formatDate(run.pastedAt)}
+        </span>
         {prompt && (
           <Button
             size="sm"

@@ -126,7 +126,7 @@ describe('AddAiRaterModal audit trail (P-05)', () => {
   it('answers no prompt when none was copied, and keeps no output for manual entry', async () => {
     withPrompts([]);
     render(<AddAiRaterModal open onOpenChange={() => {}} projectId="p1" evaluationId="e1" />);
-    expect(screen.getByRole('combobox', { name: 'Answers prompt' })).toHaveTextContent('None');
+    expect(screen.getByRole('combobox', { name: 'Answers prompt' })).toHaveTextContent('No prompt');
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'Manual Entry' }), { button: 0 });
     fireEvent.click(screen.getByRole('tab', { name: 'Manual Entry' }));
     // The first criterion opens with the tab.
@@ -137,11 +137,24 @@ describe('AddAiRaterModal audit trail (P-05)', () => {
     expect(savedRater().aiRun).toEqual({ source: 'manual', promptId: null, promptVersion: null, pastedAt: expect.any(String) });
   });
 
+  it('answers no prompt by default on Manual Entry, even when one was copied', async () => {
+    withPrompts(prompts);
+    render(<AddAiRaterModal open onOpenChange={() => {}} projectId="p1" evaluationId="e1" />);
+    expect(screen.getByRole('combobox', { name: 'Answers prompt' })).toHaveTextContent(/prism-score\/2/);
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Manual Entry' }), { button: 0 });
+    fireEvent.click(screen.getByRole('tab', { name: 'Manual Entry' }));
+    expect(screen.getByRole('combobox', { name: 'Answers prompt' })).toHaveTextContent('No prompt');
+    await userEvent.click(screen.getAllByRole('button', { name: 'Score 7 of 10' })[0]!);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Model' }), { target: { value: 'Gemini' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add AI Rater' }));
+    expect(savedRater().aiRun).toMatchObject({ source: 'manual', promptId: null });
+  });
+
   it('can answer no prompt even when one was copied', async () => {
     withPrompts(prompts);
     await paste(full);
     await userEvent.click(screen.getByRole('combobox', { name: 'Answers prompt' }));
-    await userEvent.click(screen.getByRole('option', { name: 'None' }));
+    await userEvent.click(screen.getByRole('option', { name: 'No prompt' }));
     fireEvent.change(screen.getByRole('combobox', { name: 'Model' }), { target: { value: 'Claude' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add AI Rater' }));
     expect(savedRater().aiRun).toMatchObject({ promptId: null, promptVersion: null });

@@ -10,6 +10,7 @@ import {
 } from '@/shared/ui/dialog';
 import { Button } from '@/shared/ui/button';
 import { generatePrismPrompt, copyToClipboard, PRISM_PROMPT_VERSION } from '@/modules/prism/model/prompt-generator';
+import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
 import type { PrismProject } from '@/modules/projects/model';
 
@@ -58,7 +59,9 @@ export function PromptGeneratorModal({ open, onOpenChange, project, evaluationId
     const success = await copyToClipboard(prompt);
     if (success) {
       // Keep the copy, so a run pasted from it shows exactly what it answered (P-05).
-      if (evaluationId) recordPrismPrompt(project.id, evaluationId, prompt);
+      if (evaluationId && !recordPrismPrompt(project.id, evaluationId, prompt)) {
+        toast.error('Copied, but too long to keep with the AI runs (over 60,000 characters).');
+      }
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
