@@ -117,6 +117,9 @@ function computeLivePs(
 
 const NO_PROMPT = 'none';
 
+/** The longest paste a run keeps (P-05); the browser cuts a longer one off. */
+const PASTE_MAX = 50_000;
+
 const TIME = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
 
 /** "Copied Dec 11, 2026, 10:00 AM · prism-score/3" */
@@ -361,7 +364,7 @@ export function AddAiRaterModal({
                 <Textarea
                   id="ai-json-paste"
                   // The stored copy keeps at most 50,000 characters (P-05).
-                  maxLength={50_000}
+                  maxLength={PASTE_MAX}
                   value={jsonText}
                   onChange={(e) => handleJsonChange(e.target.value)}
                   placeholder={'{"scores": {"PA1": 8, "PA2": 7, ...}, "reasoning": {...}}'}
@@ -463,7 +466,7 @@ function ParseStatusDisplay({ status }: { status: ParseStatus }) {
         </p>
       )}
       {status.ignored.length > 0 && (
-        <p className="text-sm">Ignored {status.ignored.join(', ')}: PrismOS computes the total and Ps.</p>
+        <p className="text-sm">Ignored: {status.ignored.join(', ')}</p>
       )}
       <ScorePreviewTable scores={status.scores} />
     </div>
@@ -626,7 +629,10 @@ function parseAiJson(
   } catch {
     setStatus({
       kind: 'error',
-      message: 'Invalid JSON — check for missing commas, unquoted keys, or trailing commas.',
+      message:
+        text.length >= PASTE_MAX
+          ? 'Cut off at 50,000 characters: ask the model for a shorter answer.'
+          : 'Invalid JSON — check for missing commas, unquoted keys, or trailing commas.',
     });
     return;
   }
@@ -649,6 +655,11 @@ function parseAiJson(
   const expectedSet = new Set(ALL_SUB_FACTOR_IDS);
 
   const extra = parsedIds.filter((id) => !expectedSet.has(id));
+
+  if (parsedIds.length === 0) {
+    setStatus({ kind: 'error', message: 'No scores: the "scores" object is empty.' });
+    return;
+  }
 
   if (extra.length > 0) {
     setStatus({

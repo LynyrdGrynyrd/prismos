@@ -30,14 +30,6 @@ export type PsModelType = z.infer<typeof PsModelTypeSchema>;
 // Rater
 // ---------------------------------------------------------------------------
 
-/**
- * What an AI run answered and what it said, kept read-only for the audit trail (P-05): which prompt
- * (and its version) it answered, when it was pasted, and the raw output as pasted. The AI never
- * votes: its scores stay out of the team's PRISM score and Ps (P-03), and gate reviews hold no AI field.
- *
- * @see Cooper, R.G. (2026), keynote report N14: "build governance and audit trails before extending AI's
- *   decision rights" (reporter's paraphrase); N1: the "AI gatekeeper" never has a vote.
- */
 const AiOutputText = z.string().trim().min(1).max(4_000);
 
 /** Likelihood and impact. Cooper names no scale, so three levels is a PrismOS convention. */
@@ -71,6 +63,14 @@ export const AiRunOutputSchema = z.object({
 });
 export type AiRunOutput = z.output<typeof AiRunOutputSchema>;
 
+/**
+ * What an AI run answered and what it said, kept read-only for the audit trail (P-05): which prompt
+ * (and its version) it answered, when it was pasted, and the raw output as pasted. The AI never
+ * votes: its scores stay out of the team's PRISM score and Ps (P-03), and gate reviews hold no AI field.
+ *
+ * @see Cooper, R.G. (2026), keynote report N14: "build governance and audit trails before extending AI's
+ *   decision rights" (reporter's paraphrase); N1: the "AI gatekeeper" never has a vote.
+ */
 export const AiRunSchema = z.object({
   source: z.enum(['paste', 'manual']),
   /** The stored prompt this run answers, or null when none was chosen. */

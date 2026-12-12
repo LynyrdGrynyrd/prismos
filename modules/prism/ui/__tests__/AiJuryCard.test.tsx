@@ -242,3 +242,31 @@ describe('AiJuryCard AI-PRISM output (P-04)', () => {
     expect(screen.queryByText(output.bearCase)).not.toBeInTheDocument();
   });
 });
+
+describe('AiJuryCard open runs', () => {
+  it('keeps a run open when a newer run of its model supersedes it', () => {
+    const output = { bearCase: 'The incumbent matches the price.' };
+    const claude: PrismRater = { ...ai('claude', 'Claude'), aiRun: { source: 'paste', promptId: null, promptVersion: null, pastedAt: '2026-12-11T10:00:00.000Z', output } };
+    const build = (runs: [PrismRater, number][]) => {
+      const raters = [team, ...runs.map(([r]) => r)];
+      const raterScores = [uniform('team', 8), ...runs.map(([r, total]) => uniform(r.id, total / 10))];
+      return { raters, raterScores, calculations: calculateAllPrism({ raters, raterScores }, DEFAULT_PS_MODEL) };
+    };
+    const { rerender } = render(
+      <AiJuryCard projectId="p1" evaluationId="e1" evaluation={build([[claude, 62.5], [ai('gemini', 'Gemini'), 67.5]])} psModel={DEFAULT_PS_MODEL} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Claude' }));
+    expect(screen.getByText(output.bearCase)).toBeInTheDocument();
+
+    rerender(
+      <AiJuryCard
+        projectId="p1"
+        evaluationId="e1"
+        evaluation={build([[claude, 62.5], [ai('gemini', 'Gemini'), 67.5], [ai('claude-2', 'Claude'), 64.0]])}
+        psModel={DEFAULT_PS_MODEL}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'claude run' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(output.bearCase)).toBeInTheDocument();
+  });
+});

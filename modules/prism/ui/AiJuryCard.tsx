@@ -76,6 +76,15 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
   const title = juryTitle(jury, teamTotal, scoredCriteria);
 
   const ratersById = new Map(evaluation.raters.map((r) => [r.id, r]));
+  // Kept here, by rater, so an open run stays open when it moves between the groups below.
+  const [openRuns, setOpenRuns] = useState<ReadonlySet<string>>(new Set());
+  const toggleRun = (id: string) =>
+    setOpenRuns((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  const runProps = (rater: PrismRater) => ({ rater, evaluation, open: openRuns.has(rater.id), onToggle: () => toggleRun(rater.id) });
   const runTotal = (rater: PrismRater) => calculateTotalPrismScore([rater], evaluation.raterScores);
 
   // Rows are keyed by rater, so a model named "Team" keeps its own row.
@@ -184,7 +193,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
         </TableHeader>
         <TableBody>
           {jury.votes.map((v) => (
-            <RunRows key={v.raterId} rater={ratersById.get(v.raterId)!} label={v.model} evaluation={evaluation} nameClassName="font-medium">
+            <RunRows key={v.raterId} {...runProps(ratersById.get(v.raterId)!)} label={v.model} nameClassName="font-medium">
               <TableCell className="text-right tabular-nums">{v.total.toFixed(1)}</TableCell>
               <TableCell className="text-right tabular-nums">{formatPs(v.ps)}</TableCell>
               <TableCell>
@@ -201,7 +210,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
             const rater = ratersById.get(id)!;
             const total = runTotal(rater);
             return (
-              <RunRows key={id} rater={rater} label={rater.name} evaluation={evaluation} className="text-muted-foreground">
+              <RunRows key={id} {...runProps(rater)} label={rater.name} className="text-muted-foreground">
                 <TableCell className="text-right tabular-nums">{total.toFixed(1)}</TableCell>
                 <TableCell className="text-right tabular-nums">{formatPs(calculatePs(total, psModel))}</TableCell>
                 <TableCell>Superseded</TableCell>
@@ -209,7 +218,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
             );
           })}
           {jury.incomplete.map((id) => (
-            <RunRows key={id} rater={ratersById.get(id)!} label={ratersById.get(id)!.name} evaluation={evaluation} className="text-muted-foreground">
+            <RunRows key={id} {...runProps(ratersById.get(id)!)} label={ratersById.get(id)!.name} className="text-muted-foreground">
               <TableCell className="text-right">{NO_VALUE}</TableCell>
               <TableCell className="text-right">{NO_VALUE}</TableCell>
               <TableCell>Not in jury: not every sub-factor scored</TableCell>
@@ -218,7 +227,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
           {jury.noModel.map((id) => {
             const rater = ratersById.get(id)!;
             return (
-              <RunRows key={id} rater={rater} label={rater.name} evaluation={evaluation} className="text-muted-foreground">
+              <RunRows key={id} {...runProps(rater)} label={rater.name} className="text-muted-foreground">
                 <TableCell className="text-right">{NO_VALUE}</TableCell>
                 <TableCell className="text-right">{NO_VALUE}</TableCell>
                 <TableCell>
@@ -300,6 +309,8 @@ function RunRows({
   rater,
   label,
   evaluation,
+  open,
+  onToggle,
   className,
   nameClassName,
   children,
@@ -307,11 +318,12 @@ function RunRows({
   rater: PrismRater;
   label: string;
   evaluation: Pick<PrismEvaluationModel, 'raterScores' | 'prompts'>;
+  open: boolean;
+  onToggle: () => void;
   className?: string;
   nameClassName?: string;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
   const detailsId = useId();
   const output = rater.aiRun?.output;
   return (
@@ -323,7 +335,7 @@ function RunRows({
               type="button"
               aria-expanded={open}
               aria-controls={open ? detailsId : undefined}
-              onClick={() => setOpen(!open)}
+              onClick={onToggle}
               className="-mx-1 inline-flex items-center gap-1 rounded px-1 text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 transition-transform', open && 'rotate-90')} aria-hidden="true" />
@@ -366,7 +378,7 @@ function AiRunDetails({ rater, raterScores, output }: { rater: PrismRater; rater
     items && (
       <section>
         <h4 className="mb-1 font-semibold">{title}</h4>
-        <Tag className={cn('space-y-0.5 pl-4', Tag === 'ul' ? 'list-disc' : 'list-decimal')}>
+        <Tag className={cn('grid gap-0.5 pl-4', Tag === 'ul' ? 'list-disc' : 'list-decimal')}>
           {items.map((item, i) => (
             <li key={i}>{item}</li>
           ))}

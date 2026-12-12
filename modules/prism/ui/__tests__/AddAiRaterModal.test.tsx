@@ -196,7 +196,7 @@ describe('AddAiRaterModal AI-PRISM output (P-04)', () => {
   it('ignores a stated Ps: the Ps shown and saved come from the scores', async () => {
     store.addPrismRaterWithScores.mockClear();
     await pasteRun({ ...run, ps: 99, totalScore: 99 });
-    expect(screen.getByText('Ignored ps, totalScore: PrismOS computes the total and Ps.')).toBeInTheDocument();
+    expect(screen.getByText('Ignored: ps, totalScore')).toBeInTheDocument();
     expect(screen.getByText(`${PS_PRISM_LABEL} 75%`)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Add AI Rater' }));
     expect(JSON.stringify(savedRun().output)).not.toContain('99');
@@ -218,5 +218,24 @@ describe('AddAiRaterModal AI-PRISM output (P-04)', () => {
     expect(screen.queryByText(/^Also kept/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Add AI Rater' }));
     expect(savedRun()).not.toHaveProperty('output');
+  });
+});
+
+describe('AddAiRaterModal paste errors', () => {
+  function type(value: string) {
+    render(<AddAiRaterModal open onOpenChange={() => {}} projectId="p1" evaluationId="e1" />);
+    fireEvent.change(screen.getByRole('textbox', { name: /json/i }), { target: { value } });
+  }
+
+  it('refuses a paste with no scores, though it has other sections', async () => {
+    type(JSON.stringify({ scores: {}, bearCase: 'A bear case.' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('No scores: the "scores" object is empty.');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Model' }), { target: { value: 'Claude' } });
+    expect(screen.getByRole('button', { name: 'Add AI Rater' })).toBeDisabled();
+  });
+
+  it('says a paste was cut off at the limit, not that the JSON is malformed', async () => {
+    type(`{"scores": {"PA1": 8}, "bearCase": "${'x'.repeat(50_000)}`.slice(0, 50_000));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Cut off at 50,000 characters: ask the model for a shorter answer.');
   });
 });

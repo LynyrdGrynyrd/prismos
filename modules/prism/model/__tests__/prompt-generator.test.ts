@@ -266,6 +266,8 @@ describe('the prompt asks for the AI-PRISM output (P-04)', () => {
   it('names every section the paste keeps, and the SDs as the model\'s own uncertainty', () => {
     for (const section of AiRunOutputSchema.keyof().options) expect(prompt).toContain(`"${section}":`);
     expect(prompt).toContain('your own uncertainty: one standard deviation');
+    // The paste keeps at most 50,000 characters, so the stated budget leaves room.
+    expect(prompt).toContain('the whole JSON at most 40,000');
   });
 
   it('asks for no total or Ps in the JSON', () => {

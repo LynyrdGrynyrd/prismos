@@ -336,7 +336,7 @@ After your narrative response above, please also return your evaluation as JSON 
 }
 \`\`\`
 
-"factorSd" and "totalSd" are your own uncertainty: one standard deviation around each criterion score (0–10) and around the total (0–100). Lists hold at most 10 items and "risks" at most 20; each text is at most 4,000 characters. Do not include a total score or Ps.`;
+"factorSd" and "totalSd" are your own uncertainty: one standard deviation around each criterion score (0–10) and around the total (0–100). Lists hold at most 10 items and "risks" at most 20; each text is at most 4,000 characters, and the whole JSON at most 40,000. Do not include a total score or Ps.`;
 }
 
 // ---------------------------------------------------------------------------
