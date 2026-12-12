@@ -32,7 +32,8 @@ import { ObjectiveSchema, objectivesFromLegacyOkrs } from '@/modules/strategy/mo
 // ---------------------------------------------------------------------------
 
 /**
- * Version 1.2.0, which adds objectives (S-04). Older files parse too: the parts added
+ * Version 1.3.0: 1.2.0 added objectives (S-04), 1.3.0 the projects' key-result links (S-07).
+ * Older files parse too: the parts added
  * since default to empty, a 1.0.0 file's analytics are absent, and OKRs a file keeps in
  * its portfolio settings become objectives on import.
  */
@@ -61,7 +62,7 @@ export type ImportedData = Omit<ExportEnvelope, '_type' | '_version' | 'exported
   postLaunchReviews: PostLaunchReview[];
 };
 
-const EXPORT_VERSION = '1.2.0';
+const EXPORT_VERSION = '1.3.0';
 
 // ---------------------------------------------------------------------------
 // JSON export
@@ -87,7 +88,7 @@ export function exportToJson(data: ImportedData & Required<Pick<ImportedData, 'a
 // ---------------------------------------------------------------------------
 
 /**
- * Parse and validate a PrismOS JSON export string (1.2.0, 1.1.0 or 1.0.0). A file saved
+ * Parse and validate a PrismOS JSON export string (1.3.0, 1.2.0, 1.1.0 or 1.0.0). A file saved
  * before G-01 keeps gate decisions inside its projects (`gateDecisions`); they come
  * back as gate reviews. A post-launch review saved before G-06 gets its review type
  * (`withReviewType`).

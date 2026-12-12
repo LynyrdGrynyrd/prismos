@@ -5,7 +5,7 @@
 
 import { produce, type Draft } from 'immer';
 import type { StateCreator } from 'zustand';
-import { servesObjective, type Objective } from '@/modules/strategy/model';
+import type { Objective } from '@/modules/strategy/model';
 import type { AppStore } from '@/composition/store/index';
 import { getDAL } from '@/composition/store/dal-provider';
 import { persist, updateProject } from '@/modules/projects/state';
@@ -15,13 +15,38 @@ export interface ObjectiveSlice {
   objectives: Objective[];
   loadObjectives: () => Promise<void>;
   addObjective: (objective: Objective) => void;
-  /** Edits one objective in an Immer producer and stamps `updatedAt`. */
+  /** Edits one objective in an Immer producer and stamps `updatedAt`; a key result it removes leaves projects. */
   updateObjective: (id: string, edit: (objective: Draft<Objective>) => void) => void;
   /** Deletes it, and removes its id and its key-result ids from every project that serves it. */
   deleteObjective: (id: string) => void;
 }
 
 const bySortOrder = (a: Objective, b: Objective) => a.sortOrder - b.sortOrder;
+
+/**
+ * Removes an objective id (when given) and key-result ids from every project that holds them,
+ * through the project write path; an emptied list is dropped.
+ */
+function unlinkProjects(
+  set: Parameters<StateCreator<AppStore>>[0],
+  projects: AppStore['prismProjects'],
+  objectiveId: string | null,
+  resultIds: ReadonlySet<string>,
+): void {
+  for (const project of projects) {
+    const linked =
+      (objectiveId !== null && project.okrIds?.includes(objectiveId)) || project.keyResultIds?.some((resultId) => resultIds.has(resultId));
+    if (!linked) continue;
+    updateProject(set, project.id, (draft) => {
+      const okrIds = (draft.okrIds ?? []).filter((okrId) => okrId !== objectiveId);
+      if (okrIds.length > 0) draft.okrIds = okrIds;
+      else delete draft.okrIds;
+      const keyResultIds = (draft.keyResultIds ?? []).filter((resultId) => !resultIds.has(resultId));
+      if (keyResultIds.length > 0) draft.keyResultIds = keyResultIds;
+      else delete draft.keyResultIds;
+    });
+  }
+}
 
 export const createObjectiveSlice: StateCreator<AppStore, [], [], ObjectiveSlice> = (set, get) => ({
   objectives: [],
@@ -46,6 +71,7 @@ export const createObjectiveSlice: StateCreator<AppStore, [], [], ObjectiveSlice
   },
 
   updateObjective: (id, edit) => {
+    const before = get().objectives.find((objective) => objective.id === id);
     let saved: Objective | undefined;
     set(
       produce((state: ObjectiveSlice) => {
@@ -60,6 +86,10 @@ export const createObjectiveSlice: StateCreator<AppStore, [], [], ObjectiveSlice
     if (saved) {
       const record = saved;
       persist((dal) => dal.objectives.update(id, record));
+      // A key result the edit removed leaves the projects that served it.
+      const kept = new Set(record.keyResults.map((kr) => kr.id));
+      const removed = new Set((before?.keyResults ?? []).map((kr) => kr.id).filter((resultId) => !kept.has(resultId)));
+      if (removed.size > 0) unlinkProjects(set, get().prismProjects, null, removed);
     }
   },
 
@@ -67,18 +97,7 @@ export const createObjectiveSlice: StateCreator<AppStore, [], [], ObjectiveSlice
     const deleted = get().objectives.find((objective) => objective.id === id);
     set((state) => ({ objectives: state.objectives.filter((objective) => objective.id !== id) }));
     persist((dal) => dal.objectives.delete(id));
-    if (!deleted) return;
-    const resultIds = new Set(deleted.keyResults.map((kr) => kr.id));
-    for (const project of get().prismProjects) {
-      if (!servesObjective(project, deleted)) continue;
-      updateProject(set, project.id, (draft) => {
-        const okrIds = (draft.okrIds ?? []).filter((okrId) => okrId !== id);
-        if (okrIds.length > 0) draft.okrIds = okrIds;
-        else delete draft.okrIds;
-        const keyResultIds = (draft.keyResultIds ?? []).filter((resultId) => !resultIds.has(resultId));
-        if (keyResultIds.length > 0) draft.keyResultIds = keyResultIds;
-        else delete draft.keyResultIds;
-      });
-    }
+    // Its id goes even when the store no longer holds it; its key-result ids when it does.
+    unlinkProjects(set, get().prismProjects, id, new Set(deleted?.keyResults.map((kr) => kr.id) ?? []));
   },
 });

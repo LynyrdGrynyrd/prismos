@@ -165,6 +165,29 @@ describe('StrategyPage (S-06)', () => {
     expect((await localStorageDAL.objectives.list()).map((o) => o.title)).toEqual(['Grow circular-economy sales']);
   });
 
+  it("refuses a title another objective already has, whatever its case, but keeps an edit's own title", async () => {
+    const user = userEvent.setup();
+    render(<StrategyPage />);
+
+    await user.click(screen.getByRole('button', { name: 'Add Objective' }));
+    const dialog = screen.getByRole('dialog', { name: 'New Objective' });
+    await fill(dialog, /^Title/, 'qualify FASTER ');
+    await user.click(within(dialog).getByRole('button', { name: 'Add Objective' }));
+    expect(await within(dialog).findByText('Another objective has this title')).toBeInTheDocument();
+    expect(useStore.getState().objectives).toHaveLength(2);
+    await fill(dialog, /^Title/, 'Qualify much faster');
+    await user.click(within(dialog).getByRole('button', { name: 'Add Objective' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(useStore.getState().objectives).toHaveLength(3);
+
+    await user.click(screen.getByRole('button', { name: 'Edit Qualify faster' }));
+    const edit = screen.getByRole('dialog', { name: 'Edit Objective' });
+    await fill(edit, 'Owner', 'Sam Ortiz');
+    await user.click(within(edit).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(useStore.getState().objectives.find((o) => o.id === 'okr-speed')?.owner).toBe('Sam Ortiz');
+  });
+
   it('keeps the dialog open and saves nothing while the title is empty', async () => {
     const user = userEvent.setup();
     render(<StrategyPage />);

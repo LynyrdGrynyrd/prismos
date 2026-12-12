@@ -11,7 +11,7 @@ import { useStore } from '@/composition/store';
 import { END_MARKET_LABELS, LCA_STATUS_LABELS, SUSTAINABILITY_LABELS } from '@/modules/projects/model/project-labels';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 import { EndMarketSchema, LcaStatusSchema, SustainabilityAttributeSchema } from '@/modules/projects/model/prism-project';
-import { okrLabels } from '@/modules/strategy/model';
+import { okrLabels, servesObjective } from '@/modules/strategy/model';
 import { EDIT_FIELD_CLASS } from './use-project-edit-form';
 import type { EditFormValues } from './use-project-edit-form';
 
@@ -146,13 +146,14 @@ export function ProjectTagsCard({
     name: ['endMarkets', 'sustainability', 'okrIds', 'keyResultIds', 'lcaStatus'],
   });
   const noObjectivesId = useId();
+  // Selected: named in okrIds, or served through a key result alone, as read mode counts it.
+  const served = objectives.filter((o) => servesObjective({ okrIds: watchedOkrIds, keyResultIds: watchedKeyResultIds }, o));
+  const selectedObjectives = [...new Set([...watchedOkrIds, ...served.map((o) => o.id)])];
 
   const changeObjectives = (next: string[]) => {
     form.setValue('okrIds', next, { shouldDirty: true });
     // Deselecting an objective clears its key results.
-    const dropped = new Set(
-      objectives.filter((o) => watchedOkrIds.includes(o.id) && !next.includes(o.id)).flatMap((o) => o.keyResults.map((kr) => kr.id)),
-    );
+    const dropped = new Set(served.filter((o) => !next.includes(o.id)).flatMap((o) => o.keyResults.map((kr) => kr.id)));
     if (watchedKeyResultIds.some((id) => dropped.has(id))) {
       form.setValue('keyResultIds', watchedKeyResultIds.filter((id) => !dropped.has(id)), { shouldDirty: true });
     }
@@ -191,12 +192,12 @@ export function ProjectTagsCard({
                 <TagToggles
                   label="OKRs"
                   options={objectives.map((objective) => ({ value: objective.id, label: objective.title }))}
-                  selected={watchedOkrIds}
+                  selected={selectedObjectives}
                   onChange={changeObjectives}
                 />
                 {/* Each selected objective's key results, as a second row under it (S-07). */}
                 {objectives
-                  .filter((objective) => watchedOkrIds.includes(objective.id) && objective.keyResults.length > 0)
+                  .filter((objective) => selectedObjectives.includes(objective.id) && objective.keyResults.length > 0)
                   .map((objective) => {
                     const own = new Set(objective.keyResults.map((kr) => kr.id));
                     return (
@@ -220,12 +221,8 @@ export function ProjectTagsCard({
                 <p id={noObjectivesId} className="mb-1 text-xs text-muted-foreground">
                   OKRs
                 </p>
-                <p className="text-sm">
-                  No objectives yet.{' '}
-                  <Link href="/strategy" className="underline underline-offset-2 hover:text-primary">
-                    Add one on the Strategy page
-                  </Link>
-                </p>
+                {/* No link here: leaving the form would drop its unsaved edits. Read mode has one. */}
+                <p className="text-sm">No objectives yet.</p>
               </div>
             )}
           </div>
@@ -246,6 +243,17 @@ export function ProjectTagsCard({
                 </dd>
               </div>
             ))}
+            {objectives.length === 0 && (
+              <div className="contents">
+                <dt className="font-medium">OKRs</dt>
+                <dd>
+                  No objectives yet.{' '}
+                  <Link href="/strategy" className="underline underline-offset-2 hover:text-primary">
+                    Add one on the Strategy page
+                  </Link>
+                </dd>
+              </div>
+            )}
           </dl>
         )}
       </CardContent>

@@ -519,16 +519,35 @@ describe('ProjectDetailView', () => {
       expect(savedPatch()).toHaveProperty('lcaStatus', 'preliminary');
     });
 
-    it('leaves OKRs out of read mode when the portfolio has none, and points to /strategy in edit mode', async () => {
+    it('points to /strategy from read mode when the portfolio has no objectives, and keeps edit mode on the page', async () => {
       withOkrs([]);
       const user = userEvent.setup();
       render(<ProjectDetailView projectId="proj-1" />);
-      expect(screen.queryByText('OKRs')).toBeNull();
+      const okrs = screen.getByText('OKRs', { selector: 'dt' }).nextElementSibling as HTMLElement;
+      expect(okrs).toHaveTextContent('No objectives yet.');
+      expect(within(okrs).getByRole('link', { name: 'Add one on the Strategy page' })).toHaveAttribute('href', '/strategy');
+
+      // In edit mode a link would leave the form and drop its unsaved edits.
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+      const field = screen.getByRole('group', { name: 'OKRs' });
+      expect(within(field).getByText('No objectives yet.')).toBeInTheDocument();
+      expect(within(field).queryByRole('link')).toBeNull();
+    });
+
+    it('shows an objective served through a key result alone as selected, with its row, and lets it be cleared (S-07)', async () => {
+      const user = userEvent.setup();
+      useStore.setState({ prismProjects: [{ ...BASE_PROJECT, keyResultIds: ['a-kr-1'] }] });
+      render(<ProjectDetailView projectId="proj-1" />);
 
       await user.click(screen.getByRole('button', { name: /edit project/i }));
-      const okrs = screen.getByRole('group', { name: 'OKRs' });
-      expect(within(okrs).getByText(/No objectives yet/)).toBeInTheDocument();
-      expect(within(okrs).getByRole('link', { name: 'Add one on the Strategy page' })).toHaveAttribute('href', '/strategy');
+      const objectives = screen.getByRole('group', { name: 'OKRs' });
+      expect(within(objectives).getByRole('button', { name: 'Grow circular sales' })).toHaveAttribute('aria-pressed', 'true');
+      const results = screen.getByRole('group', { name: 'Grow circular sales: key results' });
+      expect(within(results).getByRole('button', { name: 'Recycled-content sales' })).toHaveAttribute('aria-pressed', 'true');
+      await user.click(within(objectives).getByRole('button', { name: 'Grow circular sales' }));
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(savedPatch()).toMatchObject({ okrIds: undefined, keyResultIds: undefined });
     });
 
     it("shows a selected objective's key results under it and saves the one picked (S-07)", async () => {
