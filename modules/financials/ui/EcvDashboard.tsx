@@ -106,6 +106,23 @@ export interface EcvDashboardProps {
 // Component
 // ---------------------------------------------------------------------------
 
+/** Gate 1 has no ECV: the PRISM scorecard stands alone. Shared by the ECV and Monte Carlo tabs. */
+export function TooEarlyForEcv() {
+  return (
+    <Card>
+      <CardContent className="flex items-center gap-3 p-6">
+        <ClipboardList className="h-6 w-6 text-amber-600" aria-hidden="true" />
+        <div>
+          <p className="font-semibold">Too early for ECV</p>
+          <p className="text-sm text-muted-foreground">
+            Gate 1 projects should be evaluated using the PRISM scorecard only.
+          </p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 /**
  * ECV Dashboard — card grid showing computed financial metrics.
  *
@@ -119,23 +136,7 @@ export const EcvDashboard = memo(function EcvDashboard({
   financials,
   gateNumber,
 }: EcvDashboardProps) {
-  const isGate1 = gateNumber === 1;
-
-  if (isGate1) {
-    return (
-      <Card>
-        <CardContent className="flex items-center gap-3 p-6">
-          <ClipboardList className="h-6 w-6 text-amber-600" aria-hidden="true" />
-          <div>
-            <p className="font-semibold">Too early for ECV</p>
-            <p className="text-sm text-muted-foreground">
-              Gate 1 projects should be evaluated using the PRISM scorecard only.
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
+  if (gateNumber === 1) return <TooEarlyForEcv />;
 
   const { ecv, riskReturnRatio, productivityIndex, resourcesRemainingUnit } = financials;
 

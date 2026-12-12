@@ -30,7 +30,6 @@ test.describe('Monte Carlo tab', () => {
     await page.getByRole('button', { name: /run 10,000 simulations/i }).click();
     await expect(page.getByText('P10 (downside)', { exact: true })).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { sawLoading: boolean }).sawLoading)).toBe(false);
-    await expect(page.getByText('Running...')).toHaveCount(0);
   });
 
   test('distribution config forms are visible', async ({ page }) => {

@@ -215,7 +215,7 @@ describe('MonteCarloTab', () => {
     );
   });
 
-  it('commits one run once: no Running state, no second render (U-32)', async () => {
+  it('commits one run once, with no second render (U-32)', async () => {
     const user = userEvent.setup();
     const commits: string[] = [];
     render(
@@ -223,13 +223,37 @@ describe('MonteCarloTab', () => {
         <MonteCarloTab projectId="proj-mc" />
       </Profiler>,
     );
+    // The histogram module loads with the tab; count from once it has.
+    await new Promise((resolve) => setTimeout(resolve, 0));
     commits.length = 0;
     await user.click(screen.getByRole('button', { name: /run 10,000 simulations/i }));
     await waitFor(() => expect(screen.getByTestId('mc-histogram')).toBeInTheDocument());
     // Let any deferred work land before counting.
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(screen.queryByText('Running...')).not.toBeInTheDocument();
     expect(commits).toEqual(['update']);
+  });
+
+  it('shows no simulation at Gate 1, never $0 results', () => {
+    mockProject = makeProject(1);
+    render(<MonteCarloTab projectId="proj-mc" />);
+    expect(screen.getByText('Too early for ECV')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /run 10,000 simulations/i })).not.toBeInTheDocument();
+  });
+
+  it('saves the inputs the run used, not inputs changed after it', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<MonteCarloTab projectId="proj-mc" />);
+    await user.click(screen.getByRole('button', { name: /run 10,000 simulations/i }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /save results/i })).toBeInTheDocument());
+
+    const mode = container.querySelector<HTMLInputElement>('input[id$="-mode"]')!;
+    const before = Number(mode.value);
+    await user.clear(mode);
+    await user.type(mode, '0.7');
+    await user.click(screen.getByRole('button', { name: /save results/i }));
+
+    const saved = mockUpdateMonteCarlo.mock.lastCall![1] as { config: { pcDistribution: { mode: number } } };
+    expect(saved.config.pcDistribution.mode).toBe(before);
   });
 });
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { BarChart2, Save, Trash2 } from 'lucide-react';
 import { useStore } from '@/composition/store';
@@ -10,7 +10,9 @@ import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Badge } from '@/shared/ui/badge';
 import { DistributionConfigForm } from './DistributionConfigForm';
-import { MonteCarloHistogram } from './MonteCarloHistogram';
+import { TooEarlyForEcv } from './EcvDashboard';
+
+type Histogram = typeof import('./MonteCarloHistogram').MonteCarloHistogram;
 import { SectionHeader } from '@/shared/components/SectionHeader';
 
 // ---------------------------------------------------------------------------
@@ -86,7 +88,22 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
     savedMC?.config.pfDistribution ?? defaultDist(pfPE),
   );
 
-  const [result, setResult] = useState<MonteCarloResult | null>(null);
+  // A run keeps the inputs that made it, so Save stores those, not inputs changed since.
+  const [run, setRun] = useState<{ config: MonteCarloConfig; result: MonteCarloResult } | null>(null);
+  const result = run?.result ?? null;
+
+  // The histogram (Recharts) loads with this tab, not with the financials page, which opens on
+  // the ECV tab; by the time a run is clicked it is here, so a run renders once (U-32).
+  const [Histogram, setHistogram] = useState<Histogram | null>(null);
+  useEffect(() => {
+    let live = true;
+    void import('./MonteCarloHistogram').then((mod) => {
+      if (live) setHistogram(() => mod.MonteCarloHistogram);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   // 10,000 runs take about 25 ms, so they run in the click and the result renders once (U-32).
   const handleRun = useCallback(() => {
@@ -98,18 +115,12 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
       pvDistribution: pvDist,
       ...(gateNumber === 2 ? { pfDistribution: pfDist } : {}),
     };
-    setResult(runMonteCarloEcv(gateNumber, financials, config));
+    setRun({ config, result: runMonteCarloEcv(gateNumber, financials, config) });
   }, [financials, gateNumber, pcDist, pdDist, pvDist, pfDist]);
 
   const handleSave = () => {
-    if (!result) return;
-    const config: MonteCarloConfig = {
-      iterations: 10_000,
-      pcDistribution: pcDist,
-      pdDistribution: pdDist,
-      pvDistribution: pvDist,
-      ...(gateNumber === 2 ? { pfDistribution: pfDist } : {}),
-    };
+    if (!run) return;
+    const { config, result } = run;
     updateMonteCarlo(projectId, {
       config,
       gateNumber,
@@ -124,12 +135,15 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
 
   const handleClear = () => {
     clearMonteCarlo(projectId);
-    setResult(null);
+    setRun(null);
     setPcDist(defaultDist(pcPE));
     setPdDist(defaultDist(pdPE));
     setPvDist(defaultDist(pvPE));
     setPfDist(defaultDist(pfPE));
   };
+
+  // Gate 1 has no ECV, so there is nothing to simulate: never $0 results.
+  if (gateNumber === 1) return <TooEarlyForEcv />;
 
   return (
     <div className="space-y-6">
@@ -184,7 +198,7 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
               <SectionHeader title="ECV Distribution" className="mb-0" />
             </CardHeader>
             <CardContent>
-              <MonteCarloHistogram result={result} />
+              {Histogram ? <Histogram result={result} /> : <div className="h-[220px] animate-pulse rounded-md bg-muted/50" />}
             </CardContent>
           </Card>
 
