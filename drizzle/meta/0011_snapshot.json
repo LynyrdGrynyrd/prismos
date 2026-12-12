@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "5955b61f-f2e3-4117-b9d2-11b9f826dd5b",
-  "prevId": "3a24c9e4-8b83-4c9b-9e51-49dc0fcfe06e",
+  "id": "1c63231f-5605-4eda-889a-c05ffd86774f",
+  "prevId": "c71a44e1-3631-4796-8472-3200efa8d978",
   "tables": {
     "account": {
       "name": "account",
@@ -486,7 +486,7 @@
         "id": {
           "name": "id",
           "type": "text",
-          "primaryKey": true,
+          "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
@@ -565,7 +565,15 @@
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {},
+      "compositePrimaryKeys": {
+        "keyResults_objectiveId_id_pk": {
+          "columns": [
+            "objectiveId",
+            "id"
+          ],
+          "name": "keyResults_objectiveId_id_pk"
+        }
+      },
       "uniqueConstraints": {},
       "checkConstraints": {}
     },

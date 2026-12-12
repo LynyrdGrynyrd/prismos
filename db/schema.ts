@@ -226,21 +226,27 @@ export const objectives = sqliteTable('objectives', {
   updatedAt: integer('updatedAt'),
 });
 
-/** An objective's key results, in order; deleting the objective deletes them. */
-export const keyResults = sqliteTable('keyResults', {
-  id: text('id').primaryKey(),
-  objectiveId: text('objectiveId')
-    .notNull()
-    .references(() => objectives.id, { onDelete: 'cascade' }),
-  title: text('title').notNull(),
-  unit: text('unit').notNull().default(''),
-  baseline: real('baseline'),
-  target: real('target'),
-  current: real('current'),
-  /** YYYY-MM-DD */
-  dueDate: text('dueDate'),
-  sortOrder: integer('sortOrder').notNull().default(0),
-});
+/** An objective's key results, in order, keyed within their objective; deleting the objective deletes them. */
+export const keyResults = sqliteTable(
+  'keyResults',
+  {
+    id: text('id').notNull(),
+    objectiveId: text('objectiveId')
+      .notNull()
+      .references(() => objectives.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    unit: text('unit').notNull().default(''),
+    baseline: real('baseline'),
+    target: real('target'),
+    current: real('current'),
+    /** YYYY-MM-DD */
+    dueDate: text('dueDate'),
+    sortOrder: integer('sortOrder').notNull().default(0),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.objectiveId, t.id] }),
+  }),
+);
 
 export const postLaunchReviews = sqliteTable('postLaunchReviews', {
   id: text('id').primaryKey(),

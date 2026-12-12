@@ -714,7 +714,7 @@ export const localStorageDAL = {
   },
   /** All or nothing: copy the raw keys, write, re-read every key strictly, and put the copies back on any error. */
   replaceAll: async (snapshot: ReplaceAllSnapshot) => {
-    const keys = [PROJECTS_KEY, IDEAS_KEY, PORTFOLIO_KEY, GATE_REVIEWS_KEY, SCENARIOS_KEY, POST_LAUNCH_REVIEWS_KEY];
+    const keys = [PROJECTS_KEY, IDEAS_KEY, PORTFOLIO_KEY, GATE_REVIEWS_KEY, SCENARIOS_KEY, POST_LAUNCH_REVIEWS_KEY, OBJECTIVES_KEY];
     const copies = keys.map((key) => [key, window.localStorage.getItem(key)] as const);
     const reread = (key: string): unknown => JSON.parse(window.localStorage.getItem(key) ?? 'null');
     try {
@@ -724,6 +724,7 @@ export const localStorageDAL = {
       writeArray(GATE_REVIEWS_KEY, snapshot.gateReviews);
       writeArray(SCENARIOS_KEY, snapshot.scenarios);
       writeArray(POST_LAUNCH_REVIEWS_KEY, snapshot.postLaunchReviews);
+      writeArray(OBJECTIVES_KEY, snapshot.objectives);
       ReplaceAllSnapshotSchema.parse({
         projects: reread(PROJECTS_KEY),
         ideas: reread(IDEAS_KEY),
@@ -731,6 +732,7 @@ export const localStorageDAL = {
         gateReviews: reread(GATE_REVIEWS_KEY),
         scenarios: reread(SCENARIOS_KEY),
         postLaunchReviews: reread(POST_LAUNCH_REVIEWS_KEY),
+        objectives: reread(OBJECTIVES_KEY),
       });
     } catch (error) {
       for (const [key, value] of copies) {

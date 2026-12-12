@@ -576,7 +576,8 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     await dal.objectives.update(objectiveA.id, edited);
     expect(await dal.objectives.get(objectiveA.id)).toEqual(edited);
 
-    const objectiveB: Objective = { ...clone(objectiveA), id: 'contract-objective-b', title: 'Win electrification programs', sortOrder: 1, keyResults: [] };
+    // Key results are keyed within their objective, so B may reuse A's key-result id.
+    const objectiveB: Objective = { ...clone(objectiveA), id: 'contract-objective-b', title: 'Win electrification programs', sortOrder: 1, keyResults: [clone(first)] };
     await dal.objectives.create(objectiveB);
     expect(await dal.objectives.list()).toEqual([edited, objectiveB]);
 
@@ -672,6 +673,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     const { dal } = harness;
     await dal.projects.create(clone(projectB));
     await dal.postLaunchReviews.create(clone(postLaunchReviewB));
+    await dal.objectives.create({ ...clone(objectiveA), id: 'contract-objective-old' });
     await dal.settings.set('prismos-migration-done', true);
 
     await dal.replaceAll({
@@ -681,6 +683,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
       gateReviews: [clone(gateReviewA)],
       scenarios: [clone(scenarioA)],
       postLaunchReviews: [clone(postLaunchReviewA)],
+      objectives: [clone(objectiveA)],
     });
 
     expect((await dal.projects.list()).map(normalizeProject)).toEqual([normalizeProject(projectA)]);
@@ -691,6 +694,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect((await dal.postLaunchReviews.list()).map(normalizePostLaunchReview)).toEqual([
       normalizePostLaunchReview(postLaunchReviewA),
     ]);
+    expect(await dal.objectives.list()).toEqual([objectiveA]);
     expect(await dal.settings.get('prismos-migration-done')).toBe(true);
   });
 
@@ -717,6 +721,41 @@ describe('Drizzle DAL objectives', () => {
 
     await dal.objectives.delete(objectiveA.id);
     expect(await db.select().from(dbSchema.keyResults)).toEqual([]);
+  });
+
+  it('an update that fails part-way keeps the stored key results', async () => {
+    const dal = createDrizzleDAL(await createTestDb());
+    await dal.objectives.create(clone(objectiveA));
+    const [first] = objectiveA.keyResults;
+    // A key-result id twice: the second insert breaks the key, as the schema would have refused.
+    await expect(dal.objectives.update(objectiveA.id, { ...clone(objectiveA), title: 'Changed', keyResults: [clone(first!), clone(first!)] })).rejects.toThrow();
+    expect(await dal.objectives.get(objectiveA.id)).toEqual(objectiveA);
+  });
+
+  it('drops an objective whose key result no longer reads, so no save can delete the hidden row', async () => {
+    const db = await createTestDb();
+    const dal = createDrizzleDAL(db);
+    await dal.objectives.create(clone(objectiveA));
+    await db.update(dbSchema.keyResults).set({ dueDate: 'soon' }).where(eq(dbSchema.keyResults.id, 'contract-kr-1'));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    expect(await dal.objectives.list()).toEqual([]);
+    expect(await dal.objectives.get(objectiveA.id)).toBeNull();
+    expect(warn).toHaveBeenCalledWith('[dal-server] Dropped an invalid row.', { entity: 'keyResults', id: 'contract-kr-1', paths: ['dueDate'] });
+    expect(await db.select().from(dbSchema.keyResults)).toHaveLength(2);
+  });
+
+  it('the objective route refuses a PATCH whose record names another id', async () => {
+    const db = await createTestDb();
+    state.db = db;
+    await createDrizzleDAL(db).objectives.create(clone(objectiveA));
+    const response = await objectivePatchById(
+      new Request('http://localhost/api/dal/objectives/contract-objective-a', { method: 'PATCH', body: JSON.stringify({ ...clone(objectiveA), id: 'contract-objective-z' }) }),
+      routeContext('contract-objective-a'),
+    );
+    expect(response.status).toBe(400);
+    expect((await createDrizzleDAL(db).objectives.list()).map((o) => o.id)).toEqual(['contract-objective-a']);
+    state.db = null;
   });
 
   it('the objectives route refuses a record the schema rejects, and stores nothing', async () => {
@@ -768,6 +807,7 @@ describe('Drizzle DAL replaceAll', () => {
         gateReviews: [],
         scenarios: [],
         postLaunchReviews: [],
+        objectives: [],
       }),
     ).rejects.toThrow();
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ObjectiveSchema, keyResultProgress, objectiveProgress, objectivesFromLegacyOkrs } from '../objectives';
+import { KeyResultSchema, ObjectiveSchema, keyResultProgress, objectiveProgress, objectivesFromLegacyOkrs } from '../objectives';
 
 const kr = (baseline: number | null, target: number | null, current: number | null) => ({ baseline, target, current });
 
@@ -85,5 +85,22 @@ describe('objectivesFromLegacyOkrs', () => {
     );
     expect(objectives.map((o) => [o.id, o.title, o.sortOrder])).toEqual([['okr-a', 'First', 0], ['okr-b', 'okr-b', 1]]);
     expect(objectives.every((o) => ObjectiveSchema.safeParse(o).success)).toBe(true);
+  });
+});
+
+describe('the record schemas', () => {
+  const keyResult = { id: 'kr-1', title: 'Grades approved', unit: 'grades', baseline: 0, target: 2, current: 1, dueDate: '2027-06-30' };
+
+  it('takes a due date only as a real YYYY-MM-DD day', () => {
+    expect(KeyResultSchema.safeParse(keyResult).success).toBe(true);
+    for (const dueDate of ['2027-13-45', '2027-02-30', '06/30/2027', '']) {
+      expect(KeyResultSchema.safeParse({ ...keyResult, dueDate }).success, dueDate).toBe(false);
+    }
+  });
+
+  it('refuses an objective that repeats a key result id', () => {
+    const objective = objectivesFromLegacyOkrs([{ id: 'okr-a', objective: 'A', keyResults: ['One'] }], 'portfolio-1', '2026-12-12T00:00:00.000Z')[0]!;
+    expect(ObjectiveSchema.safeParse(objective).success).toBe(true);
+    expect(ObjectiveSchema.safeParse({ ...objective, keyResults: [keyResult, { ...keyResult, title: 'Again' }] }).success).toBe(false);
   });
 });

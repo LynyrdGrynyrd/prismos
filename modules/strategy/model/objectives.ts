@@ -21,8 +21,15 @@ export const KeyResultSchema = z.object({
   baseline: z.number().nullable(),
   target: z.number().nullable(),
   current: z.number().nullable(),
-  /** YYYY-MM-DD. */
-  dueDate: z.string().nullable(),
+  /** YYYY-MM-DD, a day on the calendar. */
+  dueDate: z
+    .string()
+    .refine((day) => {
+      // A real day: 2027-02-30 parses, but rolls over to March.
+      const time = /^\d{4}-\d{2}-\d{2}$/.test(day) ? Date.parse(`${day}T00:00:00Z`) : NaN;
+      return !Number.isNaN(time) && new Date(time).toISOString().startsWith(day);
+    }, 'A date as YYYY-MM-DD')
+    .nullable(),
 });
 
 export type KeyResult = z.output<typeof KeyResultSchema>;
@@ -36,7 +43,10 @@ export const ObjectiveSchema = z.object({
   /** The period it covers, as the team writes it ("2027", "H1 2027"). */
   period: z.string(),
   sortOrder: z.number().int(),
-  keyResults: z.array(KeyResultSchema),
+  /** In order; each id once, since the DB keys a key result by its objective and its id. */
+  keyResults: z
+    .array(KeyResultSchema)
+    .refine((krs) => new Set(krs.map((kr) => kr.id)).size === krs.length, 'Each key result id once'),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

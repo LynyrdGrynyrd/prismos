@@ -29,6 +29,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const parsed = ObjectiveSchema.safeParse(await req.json());
   if (!parsed.success) return NextResponse.json({ error: 'Invalid objective' }, { status: 400 });
   const { id } = await params;
+  // The record keeps the id in its URL: the adapters would disagree on a changed one.
+  if (parsed.data.id !== id) return NextResponse.json({ error: 'The record id does not match the URL' }, { status: 400 });
   await dal.objectives.update(id, parsed.data);
   return NextResponse.json({ ok: true });
 }

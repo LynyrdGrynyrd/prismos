@@ -21,7 +21,7 @@ import { scenarioCodec } from './db-codec/scenario';
 import { gateReviewCodec } from './db-codec/gate-review';
 import { postLaunchReviewCodec } from './db-codec/post-launch-review';
 import { keyResultCodec, objectiveCodec } from './db-codec/objective';
-import type { KeyResult } from '@/modules/strategy/model';
+import type { KeyResult, Objective } from '@/modules/strategy/model';
 
 // ---------------------------------------------------------------------------
 // Helpers (settings values; entity rows go through ./db-codec)
@@ -50,18 +50,30 @@ function isPresent<T>(value: T | null): value is T {
 
 /** Takes the database or a transaction on it, so replaceAll can run the same writes in one transaction. */
 export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, typeof schema>): DataAccessLayer {
-  /** An objective's key results from its rows, in their stored order. */
-  function keyResultsOf(objectiveId: string, rows: (typeof schema.keyResults.$inferSelect)[]): KeyResult[] {
-    return rows
-      .filter((row) => row.objectiveId === objectiveId)
+  /**
+   * An objective from its row and its key-result rows, in their stored order. One unreadable key
+   * result drops the whole objective (decodeRow logs it), as any invalid row is dropped: returning
+   * it short would let the next save delete the hidden row for good.
+   */
+  function decodeObjective(
+    row: typeof schema.objectives.$inferSelect,
+    krRows: (typeof schema.keyResults.$inferSelect)[],
+  ): Objective | null {
+    const keyResults = krRows
+      .filter((kr) => kr.objectiveId === row.id)
       .sort((a, b) => a.sortOrder - b.sortOrder)
-      .map((row) => decodeRow(keyResultCodec, row))
-      .filter(isPresent);
+      .map((kr) => decodeRow(keyResultCodec, kr));
+    if (!keyResults.every(isPresent)) return null;
+    return decodeRow(objectiveCodec, row, { keyResults });
   }
 
-  async function insertKeyResults(objectiveId: string, keyResults: readonly KeyResult[]): Promise<void> {
+  async function insertKeyResults(
+    tx: BaseSQLiteDatabase<'async', ResultSet, typeof schema>,
+    objectiveId: string,
+    keyResults: readonly KeyResult[],
+  ): Promise<void> {
     if (keyResults.length === 0) return;
-    await db
+    await tx
       .insert(schema.keyResults)
       .values(keyResults.map((kr, sortOrder) => ({ ...encodeRecord(keyResultCodec, kr), objectiveId, sortOrder })));
   }
@@ -230,37 +242,42 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
       async list() {
         const rows = await db.select().from(schema.objectives);
         const krRows = await db.select().from(schema.keyResults);
-        return rows
-          .map((row) => decodeRow(objectiveCodec, row, { keyResults: keyResultsOf(row.id, krRows) }))
-          .filter(isPresent);
+        return rows.map((row) => decodeObjective(row, krRows)).filter(isPresent);
       },
 
       async get(id) {
         const rows = await db.select().from(schema.objectives).where(eq(schema.objectives.id, id));
         if (!rows[0]) return null;
         const krRows = await db.select().from(schema.keyResults).where(eq(schema.keyResults.objectiveId, id));
-        return decodeRow(objectiveCodec, rows[0], { keyResults: keyResultsOf(id, krRows) });
+        return decodeObjective(rows[0], krRows);
       },
 
+      // Each write is one transaction: the objective and its key results land, or none of it does.
       async create(objective) {
-        await db.insert(schema.objectives).values(encodeRecord(objectiveCodec, objective));
-        await insertKeyResults(objective.id, objective.keyResults);
+        await db.transaction(async (tx) => {
+          await tx.insert(schema.objectives).values(encodeRecord(objectiveCodec, objective));
+          await insertKeyResults(tx, objective.id, objective.keyResults);
+        });
         return objective;
       },
 
       async update(id, objective) {
-        const existing = await db.select().from(schema.objectives).where(eq(schema.objectives.id, id));
-        if (!existing[0]) return;
-        const { id: _id, ...values } = encodeRecord(objectiveCodec, objective);
-        await db.update(schema.objectives).set(values).where(eq(schema.objectives.id, id));
-        await db.delete(schema.keyResults).where(eq(schema.keyResults.objectiveId, id));
-        await insertKeyResults(id, objective.keyResults);
+        await db.transaction(async (tx) => {
+          const existing = await tx.select().from(schema.objectives).where(eq(schema.objectives.id, id));
+          if (!existing[0]) return;
+          const { id: _id, ...values } = encodeRecord(objectiveCodec, objective);
+          await tx.update(schema.objectives).set(values).where(eq(schema.objectives.id, id));
+          await tx.delete(schema.keyResults).where(eq(schema.keyResults.objectiveId, id));
+          await insertKeyResults(tx, id, objective.keyResults);
+        });
       },
 
       async delete(id) {
-        // The foreign key cascades too; deleting the rows first does not depend on it being enforced.
-        await db.delete(schema.keyResults).where(eq(schema.keyResults.objectiveId, id));
-        await db.delete(schema.objectives).where(eq(schema.objectives.id, id));
+        await db.transaction(async (tx) => {
+          // The foreign key cascades too; deleting the rows first does not depend on it being enforced.
+          await tx.delete(schema.keyResults).where(eq(schema.keyResults.objectiveId, id));
+          await tx.delete(schema.objectives).where(eq(schema.objectives.id, id));
+        });
       },
     },
 
@@ -382,6 +399,8 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
     /** One transaction: delete every shared row, then insert the snapshot. Users, invites and settings stay. */
     async replaceAll(snapshot) {
       await db.transaction(async (tx) => {
+        await tx.delete(schema.keyResults);
+        await tx.delete(schema.objectives);
         await tx.delete(schema.postLaunchReviews);
         await tx.delete(schema.gateReviews);
         await tx.delete(schema.scenarios);
@@ -395,6 +414,7 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
         for (const scenario of snapshot.scenarios) await dal.scenarios.create(scenario);
         for (const review of snapshot.gateReviews) await dal.gateReviews.create(review);
         for (const review of snapshot.postLaunchReviews) await dal.postLaunchReviews.create(review);
+        for (const objective of snapshot.objectives) await dal.objectives.create(objective);
       });
     },
   };

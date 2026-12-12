@@ -5,6 +5,7 @@ import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';
 import { PortfolioSchema } from '@/modules/portfolio/model/prism-portfolio';
 import { PrismProjectSchema } from '@/modules/projects/model/prism-project';
 import { ScenarioSchema } from '@/modules/scenarios/model/scenario';
+import { ObjectiveSchema } from '@/modules/strategy/model/objectives';
 
 /**
  * Everything replaceAll() writes: every shared entity. An entity added under the X-03 recipe joins it.
@@ -17,6 +18,10 @@ export const ReplaceAllSnapshotSchema = z.object({
   gateReviews: z.array(GateReviewRecordSchema),
   postLaunchReviews: z.array(PostLaunchReviewSchema),
   scenarios: z.array(ScenarioSchema),
+  /** Until S-04 part 2 passes them, a replace clears the objectives. */
+  objectives: z.array(ObjectiveSchema).default([]),
 });
 
 export type ReplaceAllSnapshot = z.output<typeof ReplaceAllSnapshotSchema>;
+/** What a caller hands replaceAll(): the snapshot before defaults fill it. */
+export type ReplaceAllSnapshotInput = z.input<typeof ReplaceAllSnapshotSchema>;

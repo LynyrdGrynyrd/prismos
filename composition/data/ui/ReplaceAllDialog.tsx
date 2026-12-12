@@ -6,7 +6,7 @@ import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
 import { reloadSharedData } from '@/composition/store/reload-shared-data';
 import { replaceAll, type ReplaceAllOptions } from '@/composition/data/replace-all';
-import type { ReplaceAllSnapshot } from '@/composition/data/replace-all-snapshot';
+import type { ReplaceAllSnapshotInput } from '@/composition/data/replace-all-snapshot';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,7 +23,7 @@ export interface ReplaceAllRequest {
   /** Names the action and its source: "Replace all data with portfolio.json?" */
   title: string;
   confirmLabel: string;
-  snapshot: ReplaceAllSnapshot;
+  snapshot: ReplaceAllSnapshotInput;
   options?: ReplaceAllOptions;
   /** An import's revenue and gridlock threshold; set after the replace, through the portfolio slice. */
   analytics?: { portfolioRevenue: number; gridlockThreshold: number };
