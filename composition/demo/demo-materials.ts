@@ -19,7 +19,7 @@ import { calculateAllFinancials } from '@/modules/financials/model/financial-cal
 import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model/ps-model';
 import { gateSnapshot } from '@/modules/gates/model/decision-outcome';
-import type { KeyResult, Objective } from '@/modules/strategy/model';
+import type { KeyResult, Objective, ScorecardRecord } from '@/modules/strategy/model';
 
 export const MATERIALS_PORTFOLIO_ID = 'demo-portfolio-materials';
 
@@ -1288,3 +1288,31 @@ export const MATERIALS_PORTFOLIO: Portfolio = {
   strategicBuckets: MATERIALS_SETTINGS.strategicBuckets,
   settings: MATERIALS_SETTINGS,
 };
+
+/**
+ * The Value-Based Scorecard for HFFR PA6 at Gate 4 (S-09): three fictional gatekeepers who agree on
+ * strategy and the win factors and split on NPV (8, 6, 3), so NPV is flagged as a disagreement.
+ */
+const hffrGatekeeper = (id: string, name: string, scores: Record<string, number>) => ({
+  id,
+  name,
+  role: 'gatekeeper' as const,
+  scores,
+  scoredAt: '2026-11-18T15:00:00Z',
+});
+
+export const MATERIALS_SCORECARDS: ScorecardRecord[] = [
+  {
+    id: 'scorecard-hffr-pa6-g4',
+    projectId: 'proj-hffr-pa6',
+    kind: 'vbs-2023',
+    gateNumber: 4,
+    raters: [
+      hffrGatekeeper('gk-hffr-1', 'Priya Nair', { S1: 9, S2: 7, R1: 8, R2: 7, W1: 8, W2: 7, W3: 8, W4: 6, W5: 6, W6: 7 }),
+      hffrGatekeeper('gk-hffr-2', 'Marco Ruiz', { S1: 8, S2: 6, R1: 6, R2: 7, W1: 7, W2: 7, W3: 7, W4: 7, W5: 5, W6: 8 }),
+      hffrGatekeeper('gk-hffr-3', 'Helen Okafor', { S1: 8, S2: 7, R1: 3, R2: 6, W1: 8, W2: 6, W3: 8, W4: 6, W5: 6, W6: 7 }),
+    ],
+    createdAt: '2026-11-18T15:00:00Z',
+    updatedAt: '2026-11-18T15:00:00Z',
+  },
+];

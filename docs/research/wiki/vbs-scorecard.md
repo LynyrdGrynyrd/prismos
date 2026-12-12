@@ -1,6 +1,6 @@
 # Value-Based Scorecard (VBS)
 
-> Synthesized from Reports 30, 24, 19 and 01, and the 2023 VBS paper read in full. Last updated: 2026-12-09.
+> Synthesized from Reports 30, 24, 19 and 01, and the 2023 VBS paper read in full. Last updated: 2026-12-12.
 
 ## Summary
 
@@ -90,8 +90,8 @@ Four W items repeat PRISM constructs: unique superior product (PRISM Product Adv
 
 | Feature | Status | Notes |
 |-|-|-|
-| VBS scorecard with the 2023 weights and cube-root total | Planned | S-09 |
-| 0-10 score buttons (VBS anchors start at 0) | Planned | S-10 |
+| VBS scorecard with the 2023 weights and cube-root total | Done | S-09: `modules/strategy/model/vbs.ts`, the scorecard section on a project's PRISM page and the one-pager line |
+| 0-10 score buttons (VBS anchors start at 0) | Done | S-10 |
 | 12-item sustainability version | Not planned | Weights not published |
 
 ## Sources

@@ -108,6 +108,37 @@ for (const width of [320, 700, 1024, 1280]) {
   });
 }
 
+// A 0-10 VBS row (S-09) is one row of 11 once its card has room, never ten and a lone 10, and its
+// buttons stay 32px or wider at every width.
+for (const width of [320, 768, 1280]) {
+  test(`each VBS score row fits without a lone 10, 32px or wider, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${FLAGSHIP}/prism`);
+    const rows = page.getByRole('region', { name: 'Value-Based Scorecard' }).getByRole('toolbar');
+    await expect(rows).toHaveCount(10);
+    const misfits = await rows.evaluateAll((toolbars) =>
+      toolbars.flatMap((toolbar) => {
+        const boxes = [...toolbar.querySelectorAll('button')].map((b) => b.getBoundingClientRect());
+        const rowTops = [...new Set(boxes.map((box) => Math.round(box.top)))];
+        const lastRow = boxes.filter((box) => Math.round(box.top) === rowTops.at(-1)).length;
+        const narrowest = Math.min(...boxes.map((box) => box.width));
+        const spill = toolbar.scrollWidth - toolbar.clientWidth;
+        return spill > 0 || narrowest < 32 || (rowTops.length > 1 && lastRow < 2)
+          ? [`${toolbar.getAttribute('aria-label')}: ${rowTops.length} rows, last ${lastRow}, narrowest ${narrowest.toFixed(1)}`]
+          : [];
+      }),
+    );
+    expect(misfits).toEqual([]);
+    // At 1280px the card has room for one row of 11; at 768px the sidebar leaves it rows of 8 and 3.
+    if (width === 1280) {
+      const rowsPerToolbar = await rows.evaluateAll((toolbars) =>
+        toolbars.map((toolbar) => new Set([...toolbar.querySelectorAll('button')].map((b) => Math.round(b.getBoundingClientRect().top))).size),
+      );
+      expect(rowsPerToolbar).toEqual(Array(10).fill(1));
+    }
+  });
+}
+
 test('the landing header keeps Launch App at 375px, with GitHub as a named icon', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 });
   await page.goto('/');

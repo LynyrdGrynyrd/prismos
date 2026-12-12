@@ -203,4 +203,14 @@ export const CITATIONS = {
       note: 'Budget overrun is a leading kill signal',
     },
   ],
+  vbs: [
+    {
+      source: 'Cooper & Sommer (2023) "Value-Based Strategy-Reward-Win Portfolio Management for New Products" IEEE EMR 51(1), Table 2',
+      note: 'Item weights; total = 10 × ∛(S × R × W). The 0/5/10 wording is PrismOS shorthand.',
+    },
+    {
+      source: 'Cooper (2025) "Building Sustainability Into Product Innovation" IEEE EMR 53(5)',
+      note: '"A score of 60 or 65 is considered acceptable"; the three bands are a PrismOS convention',
+    },
+  ],
 } as const satisfies Record<string, Citation[]>;

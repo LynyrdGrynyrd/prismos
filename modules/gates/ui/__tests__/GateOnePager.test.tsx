@@ -72,6 +72,7 @@ function setStore(p: PrismProject, gateReviews: GateReviewRecord[] = []) {
       gateTemplates: { '3': { mustMeet: ['Customer need confirmed'], shouldMeet: ['Margin target met'] } },
     },
     objectives: [makeObjective('okr-a', 'Grow circular sales', 0), makeObjective('okr-b', 'Qualify faster', 1)],
+    scorecards: [],
   });
 }
 
@@ -301,6 +302,35 @@ describe('GateOnePager', () => {
     ]);
     for (const row of rows) expect(row.querySelector('svg')).not.toBeNull();
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("shows the VBS for the project's gate beside the PRISM score: the total, the count while partial, or Not scored (S-09)", () => {
+    const gatekeeper = (scores: Record<string, number>) => ({ id: 'gk', name: 'Ana Ruiz', role: 'gatekeeper' as const, scores, scoredAt: '2026-12-12T00:00:00.000Z' });
+    const scorecard = (scores: Record<string, number>, gateNumber = project().gateNumber) => ({
+      id: 'sc',
+      projectId: project().id,
+      kind: 'vbs-2023' as const,
+      gateNumber,
+      raters: [gatekeeper(scores)],
+      createdAt: '2026-12-12T00:00:00.000Z',
+      updatedAt: '2026-12-12T00:00:00.000Z',
+    });
+    const gate = project().gateNumber;
+    const all8 = { S1: 8, S2: 8, R1: 8, R2: 8, W1: 8, W2: 8, W3: 8, W4: 8, W5: 8, W6: 8 };
+
+    const first = render(<GateOnePager projectId={project().id} />);
+    expect(value(`VBS (Gate ${gate})`)).toBe('Not scored');
+    first.unmount();
+
+    useStore.setState({ scorecards: [scorecard({ S1: 8, R1: 6 })] });
+    const second = render(<GateOnePager projectId={project().id} />);
+    expect(value(`VBS (Gate ${gate})`)).toBe('2 of 10 scored');
+    second.unmount();
+
+    // All eights: 10 × ∛(8 × 8 × 7.992) = 79.97. An earlier gate's scorecard is not this one.
+    useStore.setState({ scorecards: [{ ...scorecard({ S1: 1 }, gate - 1), id: 'sc-old' }, scorecard(all8)] });
+    render(<GateOnePager projectId={project().id} />);
+    expect(value(`VBS (Gate ${gate})`)).toBe('80.0 of 100');
   });
 
   it('names the key results a project serves beside their objectives (S-07)', () => {
