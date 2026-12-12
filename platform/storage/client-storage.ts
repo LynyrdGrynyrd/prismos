@@ -7,6 +7,7 @@ export const SHARED_DATA_KEYS = [
   'prismos-gate-reviews',
   'prismos-scenarios',
   'prismos-post-launch-reviews',
+  'prismos-objectives',
 ] as const;
 
 /** Per-browser data that Clear All and Start Fresh also remove. */

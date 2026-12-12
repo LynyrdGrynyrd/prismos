@@ -121,6 +121,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
   - DB: an older database copy migrates and reads the objectives back.
 - Depends on: S-01; X- (per-field project columns, deployable DB mode, export completeness); ADR fix 1 (seeding in `composition/`).
 - Effort: L
+- Status: part 1 done (wave B20), storage only. `ObjectiveSchema`, `KeyResultSchema`, `keyResultProgress`, `objectiveProgress` and `objectivesFromLegacyOkrs` are in `modules/strategy/model/objectives.ts` (`dueDate` is a YYYY-MM-DD string, as other dates are). The `objectives` DAL entity is in all three adapters (localStorage key `prismos-objectives`), with tables `objectives` and `keyResults` (migrations 0009 and 0010), codecs in the parity test, and `app/api/dal/objectives` routes that parse the body and need `edit:portfolio-config`, as portfolio settings do. Projects gain the `okrIds` column (0011), so DB mode keeps the links. Contract cases run on all three adapters, and an older database migrates and reads them back. Part 2 (wave B21): the slice, the hydrate move from `settings.okrs`, seeding, the replace paths and export 1.2.0 (1.1.0 is taken), and today's OKR readers.
 
 ### S-05. Objectives through first-visit seeding, the load order and every replace path (UI S5)
 - Tier: 1 for (a), 2 for (b).

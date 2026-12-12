@@ -123,6 +123,8 @@ export const projects = sqliteTable('projects', {
   gateReviewRequestedAt: text('gateReviewRequestedAt'),
   /** LcaStatus, the life-cycle assessment's status (G-13) */
   lcaStatus: text('lcaStatus'),
+  /** JSON: string[], the objectives the project serves (S-04) */
+  okrIds: text('okrIds'),
   createdAt: integer('createdAt'),
   updatedAt: integer('updatedAt'),
 });
@@ -211,6 +213,34 @@ export const scenarioProjects = sqliteTable(
     pk: primaryKey({ columns: [t.scenarioId, t.projectId] }),
   }),
 );
+
+/** Portfolio objectives (S-04); their key results are rows of keyResults. */
+export const objectives = sqliteTable('objectives', {
+  id: text('id').primaryKey(),
+  portfolioId: text('portfolioId').notNull(),
+  title: text('title').notNull(),
+  owner: text('owner').notNull().default(''),
+  period: text('period').notNull().default(''),
+  sortOrder: integer('sortOrder').notNull().default(0),
+  createdAt: integer('createdAt'),
+  updatedAt: integer('updatedAt'),
+});
+
+/** An objective's key results, in order; deleting the objective deletes them. */
+export const keyResults = sqliteTable('keyResults', {
+  id: text('id').primaryKey(),
+  objectiveId: text('objectiveId')
+    .notNull()
+    .references(() => objectives.id, { onDelete: 'cascade' }),
+  title: text('title').notNull(),
+  unit: text('unit').notNull().default(''),
+  baseline: real('baseline'),
+  target: real('target'),
+  current: real('current'),
+  /** YYYY-MM-DD */
+  dueDate: text('dueDate'),
+  sortOrder: integer('sortOrder').notNull().default(0),
+});
 
 export const postLaunchReviews = sqliteTable('postLaunchReviews', {
   id: text('id').primaryKey(),

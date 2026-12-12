@@ -23,6 +23,8 @@ import {
 } from '@/modules/gates/model/legacy-gate-decision';
 import type { Scenario } from '@/modules/scenarios/model/scenario';
 import { ScenarioSchema } from '@/modules/scenarios/model/scenario';
+import type { Objective } from '@/modules/strategy/model/objectives';
+import { ObjectiveSchema } from '@/modules/strategy/model/objectives';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import { StoredPostLaunchReviewSchema, withReviewType } from '@/modules/gates/model/post-launch-review';
 import type { DataAccessLayer } from './dal';
@@ -54,6 +56,7 @@ const PORTFOLIO_KEY = 'prismos-prism-portfolio';
 const PORTFOLIO_SETTINGS_KEY = 'prismos-portfolio-settings';
 const GATE_REVIEWS_KEY = 'prismos-gate-reviews';
 const SCENARIOS_KEY = 'prismos-scenarios';
+const OBJECTIVES_KEY = 'prismos-objectives';
 const POST_LAUNCH_REVIEWS_KEY = 'prismos-post-launch-reviews';
 const APP_SETTINGS_KEY = 'prismos-app-settings';
 
@@ -492,6 +495,32 @@ export const scenariosDAL = {
 };
 
 // ---------------------------------------------------------------------------
+// Objectives (S-04)
+// ---------------------------------------------------------------------------
+
+export const objectivesDAL = {
+  list(): Objective[] {
+    return readArray(OBJECTIVES_KEY, ObjectiveSchema);
+  },
+
+  get(id: string): Objective | null {
+    return readArray(OBJECTIVES_KEY, ObjectiveSchema).find((objective) => objective.id === id) ?? null;
+  },
+
+  create(item: Objective): void {
+    writeArray(OBJECTIVES_KEY, [...readArray(OBJECTIVES_KEY, ObjectiveSchema), item]);
+  },
+
+  update(id: string, record: Objective): void {
+    writeArray(OBJECTIVES_KEY, readArray(OBJECTIVES_KEY, ObjectiveSchema).map((o) => (o.id === id ? record : o)));
+  },
+
+  delete(id: string): void {
+    writeArray(OBJECTIVES_KEY, readArray(OBJECTIVES_KEY, ObjectiveSchema).filter((o) => o.id !== id));
+  },
+};
+
+// ---------------------------------------------------------------------------
 // Post-Launch Reviews
 // ---------------------------------------------------------------------------
 
@@ -646,6 +675,20 @@ export const localStorageDAL = {
     },
     delete: async (id: string) => {
       scenariosDAL.delete(id);
+    },
+  },
+  objectives: {
+    list: async () => objectivesDAL.list(),
+    get: async (id: string) => objectivesDAL.get(id),
+    create: async (objective: Objective) => {
+      objectivesDAL.create(objective);
+      return objective;
+    },
+    update: async (id: string, record: Objective) => {
+      objectivesDAL.update(id, record);
+    },
+    delete: async (id: string) => {
+      objectivesDAL.delete(id);
     },
   },
   postLaunchReviews: {
