@@ -59,4 +59,12 @@ describe('ValueRealizationDashboard', () => {
     expect(screen.getByText('Avg Revenue Variance')).toBeInTheDocument();
     expect(screen.queryByText('Avg Cost Variance')).toBeNull();
   });
+
+  it('uses the shared KPI card: revenue variance has a status icon with its text (U-21)', () => {
+    render(<ValueRealizationDashboard />);
+    const card = screen.getByText('Avg Revenue Variance').closest('.border-l-4')!;
+    expect(card.querySelector('svg')).not.toBeNull();
+    expect(card).toHaveTextContent(/On track|Off track/);
+  });
 });
+

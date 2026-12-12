@@ -23,6 +23,18 @@ export function calculateKillRate(projects: PrismProject[]): number {
 }
 
 /**
+ * The kill-rate band read as healthy: 30% to 50%, on the whole percent shown. A PrismOS convention
+ * (report 17's recommendation); Cooper publishes kill rates per gate, not this portfolio band.
+ */
+export const KILL_RATE_BAND = { low: 30, high: 50 } as const;
+
+/** Where a kill rate falls against `KILL_RATE_BAND`: one verdict for the tile's tone, icon and hint. */
+export function killRateVerdict(killRate: number): 'low' | 'healthy' | 'high' {
+  const percent = Math.round(killRate * 100);
+  return percent < KILL_RATE_BAND.low ? 'low' : percent > KILL_RATE_BAND.high ? 'high' : 'healthy';
+}
+
+/**
  * Hit rate: fraction of post-launch-reviewed projects that met their target.
  * Returns null when no post-launch reviews have been completed.
  *

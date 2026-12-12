@@ -41,13 +41,13 @@ const OptimizerCompareCard = dynamic(
 function ScenarioMetricsSkeleton() {
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3">
+      {/* Sized as KpiCard: a two-line label and a text-3xl value, so nothing jumps when it loads. */}
+      <div className="grid gap-3 sm:grid-cols-2">
         {Array.from({ length: 4 }).map((_, index) => (
-          <Card key={index} className="border-border/60 shadow-sm">
-            <CardContent className="p-4">
-              <div className="h-3 w-20 rounded bg-muted" />
-              <div className="mt-3 h-8 w-24 rounded bg-muted" />
-              <div className="mt-2 h-3 w-16 rounded bg-muted" />
+          <Card key={index} className="border-l-4 border-l-warm-slate-400 shadow-sm">
+            <CardContent className="p-6">
+              <div className="h-8 w-28 rounded bg-muted" />
+              <div className="mt-2 h-9 w-24 rounded bg-muted" />
             </CardContent>
           </Card>
         ))}

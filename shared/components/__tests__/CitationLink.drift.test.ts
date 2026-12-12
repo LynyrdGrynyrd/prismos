@@ -61,7 +61,7 @@ describe('CITATIONS ↔ modules/*/model/*.ts JSDoc drift guard', () => {
     },
   );
 
-  it('CITATIONS.killRate flags 20% threshold as PrismOS-UX choice', () => {
+  it('CITATIONS.killRate flags its 30-50% band as a PrismOS convention', () => {
     expect(CITATIONS.killRate.some((c) => c.note?.includes('PrismOS'))).toBe(true);
   });
 

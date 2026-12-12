@@ -41,7 +41,8 @@ describe('PortfolioKpiCards', () => {
   it('cites the exact Ps disclaimer on the Average Ps tile', async () => {
     render(<PortfolioKpiCards projects={projects as never} ideas={ideas as never} />);
 
-    const tile = screen.getByText('Average Ps (PRISM estimate)');
+    // The label row: the title and its citation.
+    const tile = screen.getByText('Average Ps (PRISM estimate)').parentElement!;
     fireEvent.focus(within(tile).getByRole('button'));
     expect(await screen.findByRole('tooltip')).toHaveTextContent(
       'Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed.',
@@ -51,7 +52,7 @@ describe('PortfolioKpiCards', () => {
   it('cites the 2026 gap on the Average Ps tile, as the settings card does (P-09)', async () => {
     render(<PortfolioKpiCards projects={projects as never} ideas={ideas as never} />);
 
-    const tile = screen.getByText('Average Ps (PRISM estimate)');
+    const tile = screen.getByText('Average Ps (PRISM estimate)').parentElement!;
     const button = within(tile).getByRole('button', { name: 'Show 3 sources' });
     fireEvent.focus(button);
     expect(await screen.findByRole('tooltip')).toHaveTextContent(

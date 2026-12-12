@@ -3,9 +3,9 @@
 import { useEffect, useMemo } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { CheckCircle, AlertTriangle, TrendingUp, TrendingDown } from 'lucide-react';
+import { KpiCard } from '@/shared/components/KpiCard';
 import { useStore } from '@/composition/store';
 import { calculatePortfolioRealization } from '@/modules/gates/model/value-realization';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Badge } from '@/shared/ui/badge';
 import { NO_VALUE } from '@/shared/lib/format-utils';
 
@@ -50,38 +50,24 @@ export function ValueRealizationDashboard() {
       <h2 className="text-lg font-semibold">Value Realization</h2>
 
       {/* KPI cards. Hit rate is on the Portfolio performance tiles, from the project flags. */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-3">
         {metrics.avgRevenueVariance !== null && (
           <KpiCard
             title="Avg Revenue Variance"
             value={fmtPct(metrics.avgRevenueVariance)}
-            icon={
-              metrics.avgRevenueVariance >= 0 ? (
-                <TrendingUp className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-              ) : (
-                <TrendingDown className="h-4 w-4 text-red-600" aria-hidden="true" />
-              )
-            }
+            tone={metrics.avgRevenueVariance >= 0 ? 'emerald' : 'rose'}
+            index={0}
           />
         )}
         {metrics.avgCostVariance !== null && (
           <KpiCard
             title="Avg Cost Variance"
             value={fmtPct(metrics.avgCostVariance)}
-            icon={
-              metrics.avgCostVariance <= 0 ? (
-                <CheckCircle className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-              ) : (
-                <AlertTriangle className="h-4 w-4 text-red-600" aria-hidden="true" />
-              )
-            }
+            tone={metrics.avgCostVariance <= 0 ? 'emerald' : 'rose'}
+            index={1}
           />
         )}
-        <KpiCard
-          title="Reviews Completed"
-          value={String(metrics.reviewCount)}
-          icon={<CheckCircle className="h-4 w-4 text-navy-800 dark:text-slate-100" aria-hidden="true" />}
-        />
+        <KpiCard title="Reviews Completed" value={String(metrics.reviewCount)} tone="slate" index={2} />
       </div>
 
       {/* Launched projects table */}
@@ -166,28 +152,3 @@ export function ValueRealizationDashboard() {
   );
 }
 
-// ---------------------------------------------------------------------------
-// KPI card sub-component
-// ---------------------------------------------------------------------------
-
-interface KpiCardProps {
-  title: string;
-  value: string;
-  icon: React.ReactNode;
-}
-
-function KpiCard({ title, value, icon }: KpiCardProps) {
-  return (
-    <Card>
-      <CardHeader className="pb-1 pt-4">
-        <CardTitle className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-          {icon}
-          {title}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="pb-4">
-        <p className="text-2xl font-bold">{value}</p>
-      </CardContent>
-    </Card>
-  );
-}

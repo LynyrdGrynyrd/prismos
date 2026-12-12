@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { AlertTriangle } from 'lucide-react';
 import { generatePortfolioKpis } from '@/modules/portfolio/model/portfolio-analytics';
 import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
 import { KpiCard } from '@/shared/components/KpiCard';
@@ -40,8 +39,7 @@ export function PortfolioKpiCards({ projects, ideas, kpis: precomputedKpis, grid
         tone={!overCapacity ? 'slate' : gridlock.severity === 'critical' ? 'rose' : 'amber'}
         hint={
           overCapacity ? (
-            <span className="flex items-center gap-1 font-medium text-foreground">
-              <AlertTriangle className="size-3.5 text-amber-600" aria-hidden="true" />
+            <span className="font-medium text-foreground">
               Over capacity: {gridlock.activeCount}/{gridlock.threshold} portfolio-wide
             </span>
           ) : undefined
@@ -68,7 +66,7 @@ export function PortfolioKpiCards({ projects, ideas, kpis: precomputedKpis, grid
         tone="slate"
         index={3}
       />
-      <Link href="/ideas" className="block">
+      <Link href="/ideas" className="block h-full">
         <KpiCard
           title="Pending Ideas"
           value={kpis.pendingIdeas}
