@@ -28,7 +28,7 @@ test('tagging a project and linking a key result moves the end-market and OKR fi
   await endMarkets.getByRole('button', { name: 'Table' }).click();
   const packaging = endMarkets.getByRole('row', { name: /^Packaging/ });
   await expect(packaging).toContainText('3');
-  await expect(page.getByRole('figure', { name: 'Every OKR Has a Project Behind It' })).toBeVisible();
+  await expect(page.getByRole('figure', { name: 'Every Objective Has a Project Behind It' })).toBeVisible();
 });
 
 test('at 375px the end-market chart keeps every tick, and no value covers a market name', async ({ page }) => {

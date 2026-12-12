@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { KeyResultSchema, ObjectiveSchema, keyResultProgress, objectiveProgress, objectivesFromLegacyOkrs } from '../objectives';
+import { KeyResultSchema, ObjectiveSchema, keyResultProgress, objectiveProgress, objectivesFromLegacyOkrs, progressPercent } from '../objectives';
 
 const kr = (baseline: number | null, target: number | null, current: number | null) => ({ baseline, target, current });
 
@@ -45,6 +45,12 @@ describe('objectiveProgress', () => {
 
   it('is null when no key result is measured', () => {
     expect(objectiveProgress({ keyResults: [] })).toEqual({ progress: null, measured: 0 });
+  });
+});
+
+describe('progressPercent', () => {
+  it('shows a whole percent rounded down, so only a finished result reads 100%, without float error', () => {
+    expect([0.29, 0.455, 0.999, 1, 0].map(progressPercent)).toEqual([29, 45, 99, 100, 0]);
   });
 });
 

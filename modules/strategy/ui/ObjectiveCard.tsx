@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Check, Minus, Pencil, Trash2 } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import type { PrismProject } from '@/modules/projects/model';
-import { keyResultProgress, objectiveProgress, servesObjective, type KeyResult, type Objective } from '@/modules/strategy/model';
+import { keyResultProgress, objectiveProgress, progressPercent, servesObjective, type KeyResult, type Objective } from '@/modules/strategy/model';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,13 +19,13 @@ import {
 } from '@/shared/ui/alert-dialog';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
-import { NO_VALUE, formatDate, formatNumberWithCommas } from '@/shared/lib/format-utils';
+import { formatDate } from '@/shared/lib/format-utils';
 import { ObjectiveDialog } from './ObjectiveDialog';
+import { krAmount, krRange, objectiveAnchorId, unmeasuredReason } from './objective-text';
 
 /**
- * Progress as a bar and a whole percent, rounded down so only a finished result reads 100% (the
- * float noise in 0.29 × 100 rounded off first), with "Done" when `done`; or, with no progress,
- * `empty` and an icon.
+ * Progress as a bar and a whole percent (`progressPercent`), with "Done" when `done`; or, with no
+ * progress, `empty` and an icon.
  */
 function ProgressLine({ progress, done, empty }: { progress: number | null; done: boolean; empty: string }) {
   if (progress === null) {
@@ -36,7 +36,7 @@ function ProgressLine({ progress, done, empty }: { progress: number | null; done
       </span>
     );
   }
-  const percent = Math.floor(Math.round(progress * 1e6) / 1e4);
+  const percent = progressPercent(progress);
   return (
     <span className="flex items-center gap-2">
       <span aria-hidden="true" className="h-2 w-full max-w-48 overflow-hidden rounded-full bg-muted [print-color-adjust:exact]">
@@ -56,25 +56,15 @@ function ProgressLine({ progress, done, empty }: { progress: number | null; done
   );
 }
 
-const amount = (value: number | null) => (value === null ? NO_VALUE : formatNumberWithCommas(value));
-
-/** Why a key result has no progress yet. */
-function unmeasured(kr: KeyResult): string {
-  if (kr.target === null) return 'No target';
-  if (kr.baseline === null || kr.current === null) return 'Not measured';
-  return 'Target equals baseline';
-}
-
 function KeyResultRow({ kr }: { kr: KeyResult }) {
-  const unit = kr.unit === '' ? '' : ` ${kr.unit}`;
   const progress = keyResultProgress(kr);
-  const facts = [`${amount(kr.baseline)} → ${amount(kr.target)}${unit}`, `Current ${amount(kr.current)}`];
+  const facts = [krRange(kr), `Current ${krAmount(kr.current)}`];
   if (kr.dueDate !== null) facts.push(`Due ${formatDate(kr.dueDate)}`);
   return (
     <li className="flex flex-col gap-1">
       <span className="text-sm font-medium">{kr.title}</span>
       <span className="text-sm text-muted-foreground">{facts.join(' · ')}</span>
-      <ProgressLine progress={progress} done={progress === 1} empty={unmeasured(kr)} />
+      <ProgressLine progress={progress} done={progress === 1} empty={unmeasuredReason(kr)} />
     </li>
   );
 }
@@ -102,7 +92,8 @@ export function ObjectiveCard({
   const headingId = useId();
 
   return (
-    <Card role="article" aria-labelledby={headingId}>
+    // The target of the coverage card's links (S-08); scroll-mt clears the sticky header.
+    <Card id={objectiveAnchorId(objective.id)} role="article" aria-labelledby={headingId} className="scroll-mt-20">
       <CardHeader className="flex flex-row flex-wrap items-start gap-2 space-y-0">
         <div className="min-w-0 flex-1">
           <h3 id={headingId} className="font-semibold leading-snug">
