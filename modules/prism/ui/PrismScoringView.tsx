@@ -6,6 +6,7 @@ import { Bot, Sparkles } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
+import { SparkScorecard } from '@/modules/strategy/ui/SparkScorecard';
 import { VbsScorecard } from '@/modules/strategy/ui/VbsScorecard';
 import { PrismScoringForm } from './PrismScoringForm';
 import { PsDisplay } from './PsDisplay';
@@ -13,6 +14,8 @@ import { usePrismScoringSession } from './use-prism-scoring-session';
 import { GroupModeCallout } from './GroupModeCallout';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
 import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
+import { isProductProject } from '@/modules/projects/model';
+import { useStore } from '@/composition/store';
 
 function PrismPanelSkeleton({
   title,
@@ -99,6 +102,21 @@ export interface PrismScoringViewProps {
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4).
  */
 export function PrismScoringView({ projectId }: PrismScoringViewProps) {
+  const project = useStore((state) => state.prismProjects.find((candidate) => candidate.id === projectId));
+  // PRISM predicts new-product success; an AI-adoption project is scored with SPARK instead (S-11),
+  // and no PRISM evaluation is made for it.
+  if (project && !isProductProject(project)) {
+    return (
+      <div className="space-y-6">
+        <ProjectHeader project={project} current="prism" />
+        <SparkScorecard project={project} />
+      </div>
+    );
+  }
+  return <PrismScoring projectId={projectId} />;
+}
+
+function PrismScoring({ projectId }: PrismScoringViewProps) {
   const { activeEvalId, calculations, earlierWordingUpdatedAt, handleScoreChange, portfolioScores, project, scores } =
     usePrismScoringSession(projectId);
   const [promptModalOpen, setPromptModalOpen] = useState(false);

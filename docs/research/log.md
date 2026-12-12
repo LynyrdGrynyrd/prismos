@@ -68,3 +68,7 @@ The owner supplied Cooper's October 2024 Product Development Institute version o
 ## [2026-12-12] update | VBS implemented (S-09)
 
 No new source. The Value-Based Scorecard is in the product with the 2023 Table 2 weights and the cube-root total. Cross-references appended to reports 19 and 24; the vbs-scorecard wiki page's implementation table updated. The 0/5/10 anchors in the product are PrismOS wording, not Table 2's text.
+
+## [2026-12-12] update | SPARK and the RAPID track implemented (S-11, S-12)
+
+No new source. The AI-adoption track runs on a RAPID process variant with the 2026 paper's stages and gates, carries no ECV (Cooper publishes no RAPID formula), and is scored with SPARK at the 2025 Table 1 weights in place of PRISM. New wiki page `wiki/spark-rapid.md`; cross-references appended to reports 05 and 30. The SPARK 0/5/10 anchors (PrismOS wording of each Table 1 statement) and the SD > 2.0 Disagreement flag are PrismOS conventions; the RAPID gate criteria are PrismOS wording of the 2026 paper.

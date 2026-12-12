@@ -3,7 +3,8 @@ import { HydrationGate } from '@/composition/providers/HydrationGate';
 import { PrismScoringView } from '@/modules/prism/ui/PrismScoringView';
 
 export const metadata: Metadata = {
-  title: 'PRISM Scoring | PrismOS',
+  // PRISM, or SPARK for an AI-adoption project (S-11): the server cannot tell which.
+  title: 'Project Scoring | PrismOS',
 };
 
 export default async function PrismScoringPage({

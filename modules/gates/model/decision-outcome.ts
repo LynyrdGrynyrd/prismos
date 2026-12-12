@@ -61,6 +61,7 @@ export function decisionOutcome(
  */
 export function gateSnapshot(project: PrismProject, capturedAt: string): GateSnapshot {
   const { financials } = project;
+  // None for an AI-adoption project (`currentEvaluation`): SPARK scores it (S-11).
   const calculations = currentEvaluation(project)?.calculations;
   const prism = calculations && isPrismComplete(calculations) ? calculations : null;
   return {

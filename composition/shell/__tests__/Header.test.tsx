@@ -5,7 +5,10 @@ import { Header } from '../Header';
 const nav = vi.hoisted(() => ({ pathname: '/' }));
 const store = vi.hoisted(() => ({
   isHydrated: true,
-  prismProjects: [{ id: 'proj-robo-picker', name: 'Robo-Picker Automated Sortation' }],
+  prismProjects: [
+    { id: 'proj-robo-picker', name: 'Robo-Picker Automated Sortation', trackType: 'commercial' },
+    { id: 'proj-ai', name: 'AI Formulation Assistant', trackType: 'ai-adoption' },
+  ],
 }));
 
 vi.mock('next/navigation', () => ({ usePathname: () => nav.pathname }));
@@ -35,6 +38,17 @@ describe('Header breadcrumbs', () => {
       '/pipeline/proj-robo-picker',
     );
     expect(screen.getByText('Financials')).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('names the scoring page PRISM for a product project and SPARK for an AI-adoption project (S-11)', () => {
+    nav.pathname = '/pipeline/proj-robo-picker/prism';
+    const { unmount } = render(<Header />);
+    expect(crumbs()).toBe('Home/Pipeline/Robo-Picker Automated Sortation/PRISM');
+    unmount();
+
+    nav.pathname = '/pipeline/proj-ai/prism';
+    render(<Header />);
+    expect(crumbs()).toBe('Home/Pipeline/AI Formulation Assistant/SPARK');
   });
 
   it('shows the framework name on a methodology page', () => {

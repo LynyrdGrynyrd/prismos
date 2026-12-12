@@ -137,7 +137,7 @@ test.describe('Persistence', () => {
 
     await expect(page.getByText('Sample data: Specialty Materials.')).toBeVisible();
     await expect(page.getByRole('alertdialog')).toBeHidden();
-    expect(await storedProjects(page)).toHaveLength(10);
+    expect(await storedProjects(page)).toHaveLength(11);
   });
 
   test('a corrupt projects key shows the banner and is never saved over', async ({ page }) => {

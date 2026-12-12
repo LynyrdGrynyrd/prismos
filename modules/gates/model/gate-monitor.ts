@@ -1,5 +1,6 @@
 import { PRISM_GATE_CUTOFF } from '@/modules/prism/model';
-import { mrlLag, type PrismProject } from '@/modules/projects/model';
+import { isProductProject, mrlLag, type PrismProject } from '@/modules/projects/model';
+import { latestSparkResult, sparkPositive, type ScorecardRecord } from '@/modules/strategy/model';
 import { gateSnapshot, reviewGate } from './decision-outcome';
 import { conditionStatus, projectConditions } from './gate-conditions';
 import { byRecorded, isGoDecision, type GateReviewRecord, type GateSnapshot } from './gate-review';
@@ -27,6 +28,8 @@ export type GateSignal =
   /** `change` is in Ps, a fraction: -0.12 is 12 points down. */
   | { kind: 'ps-drop'; change: number }
   | { kind: 'score-below'; score: number }
+  /** An AI-adoption project's latest SPARK total, below 65 (S-11). */
+  | { kind: 'spark-below'; score: number }
   | { kind: 'next-gate-date-passed'; date: string }
   | { kind: 'gate-date-passed'; gate: number; date: string }
   | { kind: 'conditions-overdue'; count: number }
@@ -65,11 +68,14 @@ function monthsAfter(isoDate: string, months: number): string {
  *   signals indicate negative information or heightened risk"; dynamic gate metrics: economic
  *   value, likelihood of success, productivity index, on-time performance).
  * @see Cooper, R.G. (2026, June): the plan "is agreed by the project team and managers at the previous gate".
+ * @see Cooper, R.G. (2025). "Making Go/Kill Decisions for AI in NPD: The SPARK Model." IEEE EMR 53(5)
+ *   (an AI-adoption project has no ECV, Ps or PI plan; its signal is the SPARK total, 65 "typically" positive).
  */
 export function monitorProject(
   project: PrismProject,
   reviews: readonly GateReviewRecord[],
   today: string,
+  scorecards: readonly ScorecardRecord[] = [],
 ): GateMonitorReading | null {
   const gate = reviewGate(project);
   if (gate === null) return null;
@@ -94,6 +100,11 @@ export function monitorProject(
   }
   if (now.prismScore !== null && now.prismScore < PRISM_GATE_CUTOFF) {
     signals.push({ kind: 'score-below', score: now.prismScore });
+  }
+  if (!isProductProject(project)) {
+    // The standing SPARK result: this gate's once complete, else the gate before's.
+    const spark = latestSparkResult(scorecards, project.id, gate);
+    if (spark && !sparkPositive(spark.total)) signals.push({ kind: 'spark-below', score: spark.total });
   }
   if (project.nextGateDate !== undefined && project.nextGateDate < today) {
     signals.push({ kind: 'next-gate-date-passed', date: project.nextGateDate });

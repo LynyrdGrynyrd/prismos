@@ -282,3 +282,4 @@ The most directly applicable to AI-PRISM's current scope is literature synthesis
 - [Stage-Gate Process](03-stage-gate-process.md) — RAPID process mirrors Stage-Gate structure for AI technology adoption
 - [Competitive Landscape](23-competitive-landscape-2025-2026.md) — AI feature comparison across innovation management platforms
 - [Academic Literature Survey](10-academic-literature-survey.md) — AI/ML applications in NPD including portfolio optimization and scoring
+- Cross-reference (2026-12-12): RAPID's stages and gates, from the 2026 paper rather than this report's 2024 version, and SPARK are built as the AI-adoption track: [wiki/spark-rapid.md](wiki/spark-rapid.md).

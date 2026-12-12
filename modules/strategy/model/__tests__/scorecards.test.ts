@@ -40,4 +40,13 @@ describe('ScorecardRecordSchema (S-09)', () => {
       ['raters.0.scores.X9', 'Not a VBS item'],
     ]);
   });
+
+  it('scores a SPARK record on the seven SPARK criteria only (S-11)', () => {
+    const [gatekeeper] = record.raters;
+    const spark = { ...record, kind: 'spark-2025', raters: [{ ...gatekeeper, scores: { alignment: 8, ethics: 6 } }] };
+    expect(ScorecardRecordSchema.safeParse(spark).success).toBe(true);
+    expect(issues({ ...spark, raters: [{ ...gatekeeper, scores: { alignment: 8, S1: 4 } }] })).toEqual([
+      ['raters.0.scores.S1', 'Not a SPARK item'],
+    ]);
+  });
 });

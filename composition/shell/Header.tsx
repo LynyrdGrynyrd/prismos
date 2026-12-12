@@ -8,6 +8,7 @@ import { Button } from '@/shared/ui/button';
 import { SidebarTrigger } from '@/shared/ui/sidebar';
 import { Separator } from '@/shared/ui/separator';
 import { useStore } from '@/composition/store';
+import { isProductProject } from '@/modules/projects/model';
 import { getFrameworkById } from '@/modules/methodology/model/methodology-frameworks';
 
 /** Map route segments to human-readable breadcrumb labels. */
@@ -40,6 +41,12 @@ function Breadcrumbs() {
       ? s.prismProjects.find((p) => p.id === segments[1])?.name
       : undefined,
   );
+  // An AI-adoption project's scoring page is SPARK (S-11), as its sub-navigation says.
+  const scoredBySpark = useStore((s) =>
+    segments[0] === 'pipeline' && segments[2] === 'prism'
+      ? s.prismProjects.some((p) => p.id === segments[1] && !isProductProject(p))
+      : false,
+  );
   const frameworkName =
     segments[0] === 'methodology' && segments[1] ? getFrameworkById(segments[1])?.shortName : undefined;
 
@@ -56,7 +63,9 @@ function Breadcrumbs() {
         // The second segment of a project or framework route is an id: show its name, never the id.
         const label = isProject
           ? (projectName ?? 'Not found')
-          : ((index === 1 ? frameworkName : undefined) ?? BREADCRUMB_LABELS[segment] ?? segment);
+          : segment === 'prism' && scoredBySpark
+            ? 'SPARK'
+            : ((index === 1 ? frameworkName : undefined) ?? BREADCRUMB_LABELS[segment] ?? segment);
         const isLast = index === segments.length - 1;
 
         return (

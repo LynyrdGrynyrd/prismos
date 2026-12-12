@@ -1,7 +1,8 @@
 import { z } from '@/shared/lib/zod';
+import { SPARK_ITEM_IDS } from './spark';
 import { VBS_ITEM_IDS } from './vbs';
 
-/** The scorecards a project can carry beside PRISM: the VBS (S-09) and, later, SPARK (S-11). */
+/** The scorecards a project can carry: the VBS (S-09) beside PRISM, and SPARK (S-11) for AI adoption. */
 export const SCORECARD_KINDS = ['vbs-2023', 'spark-2025'] as const;
 
 /** One rater's scores on a scorecard: 0-10 whole numbers by item id; an item not yet scored is absent. */
@@ -17,7 +18,10 @@ export const ScorecardRaterSchema = z.object({
 
 export type ScorecardRater = z.output<typeof ScorecardRaterSchema>;
 
-const VBS_ITEMS: ReadonlySet<string> = new Set(VBS_ITEM_IDS);
+const ITEMS: Record<(typeof SCORECARD_KINDS)[number], { name: string; ids: ReadonlySet<string> }> = {
+  'vbs-2023': { name: 'VBS', ids: new Set(VBS_ITEM_IDS) },
+  'spark-2025': { name: 'SPARK', ids: new Set(SPARK_ITEM_IDS) },
+};
 
 /**
  * A project's scorecard at one gate (S-09): one record per project, kind and gate, holding each
@@ -39,12 +43,12 @@ export const ScorecardRecordSchema = z
     if (new Set(record.raters.map((rater) => rater.id)).size !== record.raters.length) {
       ctx.addIssue({ code: 'custom', path: ['raters'], message: 'Each rater id once' });
     }
-    // A VBS record scores only the VBS items; SPARK's items come with S-11.
-    if (record.kind !== 'vbs-2023') return;
+    // A record scores only its own scorecard's items.
+    const items = ITEMS[record.kind];
     record.raters.forEach((rater, index) => {
       for (const itemId of Object.keys(rater.scores)) {
-        if (!VBS_ITEMS.has(itemId)) {
-          ctx.addIssue({ code: 'custom', path: ['raters', index, 'scores', itemId], message: 'Not a VBS item' });
+        if (!items.ids.has(itemId)) {
+          ctx.addIssue({ code: 'custom', path: ['raters', index, 'scores', itemId], message: `Not a ${items.name} item` });
         }
       }
     });

@@ -13,7 +13,7 @@ Every app page is a thin `page.tsx` that renders one component. The `(app)` layo
 | `/dashboard` | `modules/portfolio/ui/PrismDashboard.tsx`; the route passes the first-visit strip, `composition/data/ui/DemoDataBanner.tsx` (U-18): over sample data or an empty portfolio until dismissed, with the dismissal in the settings slice |
 | `/pipeline` | `modules/projects/ui/PipelinePageContent.tsx`; `?stage=`, `?type=` and `?status=` (the dashboard chart links) seed its filters, and Clear filters drops them |
 | `/pipeline/[id]` | `modules/projects/ui/project-page/ProjectDetailView.tsx` |
-| `/pipeline/[id]/prism` | `modules/prism/ui/PrismScoringView.tsx`, with the Value-Based Scorecard below the PRISM tabs (`modules/strategy/ui/VbsScorecard.tsx`) |
+| `/pipeline/[id]/prism` | `modules/prism/ui/PrismScoringView.tsx`, with the Value-Based Scorecard below the PRISM tabs (`modules/strategy/ui/VbsScorecard.tsx`); for an AI-adoption project, the SPARK card alone (`modules/strategy/ui/SparkScorecard.tsx`). Both scorecards are `modules/strategy/ui/ScorecardPanel.tsx` |
 | `/pipeline/[id]/financials` | `modules/financials/ui/FinancialModelingView.tsx` |
 | `/pipeline/[id]/one-pager` | `modules/gates/ui/GateOnePager.tsx` (print view) |
 | `/portfolio` | `app/(app)/portfolio/portfolio-page-content.tsx` |

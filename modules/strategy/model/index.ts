@@ -21,3 +21,18 @@ export {
   vbsTotal,
 } from './vbs';
 export type { VbsBand, VbsFactorId, VbsItemId, VbsRater, VbsScores } from './vbs';
+export {
+  SPARK_CRITERIA,
+  SPARK_ITEM_IDS,
+  SPARK_POSITIVE,
+  latestSparkResult,
+  sparkDisagreements,
+  sparkGatekeeperMeans,
+  sparkPositive,
+  sparkScoredCount,
+  sparkTeamScoresVisible,
+  sparkTotal,
+} from './spark';
+export type { SparkCriterionId } from './spark';
+export { DISAGREEMENT_SD, disagreements, gatekeeperMeans, scoredCount, teamScoresVisible } from './scorecard-raters';
+export type { ScorecardScores, ScoringRater } from './scorecard-raters';

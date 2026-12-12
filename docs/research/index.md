@@ -83,6 +83,7 @@
 - [wiki/technology-readiness-levels.md](wiki/technology-readiness-levels.md) — TRL 1–9 definitions, stage-gate mapping, PRISM integration (Reports 12, 28)
 - [wiki/data-flywheel.md](wiki/data-flywheel.md) — Data flywheel architecture for continuous ML improvement (Report 26)
 - [wiki/vbs-scorecard.md](wiki/vbs-scorecard.md) — Value-Based Scorecard: 2023 items, published weights, cube-root total, ESG integration (Reports 01, 19, 24, 30)
+- [wiki/spark-rapid.md](wiki/spark-rapid.md) — SPARK scorecard and the RAPID process for AI-adoption projects: weights, gates, what PrismOS built (Reports 05, 30)
 - [wiki/resource-allocation.md](wiki/resource-allocation.md) — FTE capacity planning, PLR, time-bucket tracking, dashboard KPIs (Report 25)
 
 ## Source Materials

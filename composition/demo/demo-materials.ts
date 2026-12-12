@@ -16,6 +16,7 @@ import { PRISM_CRITERIA_VERSION } from '@/modules/projects/model/prism-evaluatio
 import type { PrismEvaluationModel } from '@/modules/projects/model/prism-evaluation';
 import { raterScores, type Scores, type Spread } from './demo-scores';
 import { calculateAllFinancials } from '@/modules/financials/model/financial-calculator';
+import { deriveFinancials } from '@/modules/projects/model/project-lifecycle';
 import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model/ps-model';
 import { gateSnapshot } from '@/modules/gates/model/decision-outcome';
@@ -842,6 +843,52 @@ const lowVocInterior: PrismProject = {
   sustainability: ['safer-chemistry'],
 };
 
+/**
+ * The demo's AI-adoption project (S-12, owner decision 11): a licensed tool at RAPID Stage 2,
+ * Acquisition and Testing, past Gate 2. It has no ECV, and the product charts leave it out.
+ * Innovation type and TRL are the stored defaults the track hides.
+ */
+const formulationAssistant: PrismProject = {
+  id: 'proj-ai-formulation',
+  portfolioId: MATERIALS_PORTFOLIO_ID,
+  name: 'AI Formulation Assistant',
+  description:
+    'A licensed machine-learning tool that proposes compound formulations from past lab and production data, so chemists run fewer trial batches.',
+  stage: 'development',
+  gateNumber: 2,
+  innovationType: 'incremental',
+  status: 'active',
+  trl: 1,
+  processVariant: 'rapid',
+  trackType: 'ai-adoption',
+  sponsor: 'Chief Technology Officer',
+  lead: 'Daniel Osei',
+  teamMembers: [
+    { id: 'tm-do', name: 'Daniel Osei', role: 'Project Leader', allocationPercent: 40 },
+    { id: 'tm-lab', name: 'Formulation lab lead', role: 'Lead User', allocationPercent: 20 },
+  ],
+  stakeholders: [{ id: 'sh-it', name: 'IT security', role: 'Data and Access', influence: 'high' }],
+  prismEvaluations: [],
+  financials: inputs({
+    devCost: 180000,
+    commercializationCost: 120000,
+    validationCost: 60000,
+    feasibilityCost: 25000,
+    discountRate: 0.05,
+    cashFlows: flows(150000, 350000, 450000, 450000),
+    probabilityFeasibilitySuccess: 0.8,
+    probabilityDevelopmentSuccess: 0.7,
+    probabilityValidationSuccess: 0.75,
+    probabilityCommercialSuccess: 0.7,
+    resourcesRemaining: 240000,
+    resourcesRemainingUnit: 'dollars',
+  }),
+  tags: ['ai', 'formulation'],
+  createdAt: '2026-05-04T09:00:00Z',
+  updatedAt: '2026-11-20T09:00:00Z',
+  nextGateDate: '2027-03-15',
+};
+
 export const MATERIALS_PROJECTS: PrismProject[] = [
   pcrColor,
   hffrNylon,
@@ -853,7 +900,8 @@ export const MATERIALS_PROJECTS: PrismProject[] = [
   strainPigment,
   uvStabilizer,
   lowVocInterior,
-].map((project) => ({ ...project, financials: calculateAllFinancials(project.financials, project.gateNumber) }));
+  formulationAssistant,
+].map((project) => ({ ...project, financials: deriveFinancials(project) }));
 
 // ---------------------------------------------------------------------------
 // Ideas
@@ -1302,6 +1350,14 @@ const hffrGatekeeper = (id: string, name: string, scores: Record<string, number>
   scoredAt: '2026-11-18T15:00:00Z',
 });
 
+const sparkGatekeeper = (id: string, name: string, scores: Record<string, number>) => ({
+  id,
+  name,
+  role: 'gatekeeper' as const,
+  scores,
+  scoredAt: '2026-11-25T15:00:00Z',
+});
+
 export const MATERIALS_SCORECARDS: ScorecardRecord[] = [
   {
     id: 'scorecard-hffr-pa6-g5',
@@ -1315,5 +1371,20 @@ export const MATERIALS_SCORECARDS: ScorecardRecord[] = [
     ],
     createdAt: '2026-11-18T15:00:00Z',
     updatedAt: '2026-11-18T15:00:00Z',
+  },
+  // SPARK for the AI Formulation Assistant at Gate 3, Go to Pilots, which its review decides (S-11):
+  // 69.8, positive, with the gatekeepers split on data availability and quality (8, 4, 3).
+  {
+    id: 'scorecard-ai-formulation-g3',
+    projectId: 'proj-ai-formulation',
+    kind: 'spark-2025',
+    gateNumber: 3,
+    raters: [
+      sparkGatekeeper('gk-ai-1', 'Priya Nair', { alignment: 9, impact: 8, feasibility: 7, data: 8, cost: 7, implementation: 6, ethics: 7 }),
+      sparkGatekeeper('gk-ai-2', 'Marco Ruiz', { alignment: 8, impact: 7, feasibility: 6, data: 4, cost: 7, implementation: 7, ethics: 8 }),
+      sparkGatekeeper('gk-ai-3', 'Helen Okafor', { alignment: 8, impact: 8, feasibility: 7, data: 3, cost: 6, implementation: 6, ethics: 7 }),
+    ],
+    createdAt: '2026-11-25T15:00:00Z',
+    updatedAt: '2026-11-25T15:00:00Z',
   },
 ];
