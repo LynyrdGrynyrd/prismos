@@ -11,7 +11,7 @@ PrismOS ships in two modes:
 - Two-factor setup does not work: the setup dialog does not ask for the account password, which Better Auth requires.
 - Passkeys have not been tested since the Better Auth 1.7 upgrade.
 - The Docker image does not build or start (section 2).
-- A project keeps only its core fields: name, description, stage, gate, status, TRL, process variant, track, innovation type, team, tags, financials, PRISM evaluations and canvas. Sponsor, lead, stakeholders, newness, charter, dates, customer qualifications, MRL, scale-up stage, end markets, sustainability and OKR links are lost on save. Portfolio settings, OKRs included, are kept.
+- A project keeps only its core fields: name, description, stage, gate, status, TRL, process variant, track, innovation type, team, tags, financials, PRISM evaluations and canvas. Sponsor, lead, stakeholders, newness, charter, dates, customer qualifications, MRL, scale-up stage, end markets and sustainability are lost on save; OKR links are kept (S-04). Portfolio settings, OKRs included, are kept.
 
 ---
 

@@ -42,6 +42,7 @@ import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 import type { Scenario } from '@/modules/scenarios/model/scenario';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import type { Portfolio } from '@/modules/portfolio/model/prism-portfolio';
+import type { Objective } from '@/modules/strategy/model';
 import { GET as projectsGet, POST as projectsPost } from '@/app/api/dal/projects/route';
 import {
   GET as projectGetById,
@@ -71,6 +72,12 @@ import {
   PATCH as postLaunchReviewPatchById,
   DELETE as postLaunchReviewDeleteById,
 } from '@/app/api/dal/post-launch-reviews/[id]/route';
+import { GET as objectivesGet, POST as objectivesPost } from '@/app/api/dal/objectives/route';
+import {
+  GET as objectiveGetById,
+  PATCH as objectivePatchById,
+  DELETE as objectiveDeleteById,
+} from '@/app/api/dal/objectives/[id]/route';
 import { GET as portfolioGet, PUT as portfolioPut } from '@/app/api/dal/portfolio/route';
 import { GET as settingsGet, PUT as settingsPut } from '@/app/api/dal/settings/route';
 import { POST as replaceAllPost } from '@/app/api/dal/replace-all/route';
@@ -202,6 +209,21 @@ const portfolioA: Portfolio = {
   description: 'Portfolio used for DAL contract tests',
   createdAt: '2026-04-10T00:00:00.000Z',
   updatedAt: '2026-04-10T00:00:00.000Z',
+};
+
+const objectiveA: Objective = {
+  id: 'contract-objective-a',
+  portfolioId: 'contract-portfolio-a',
+  title: 'Grow circular-economy sales',
+  owner: 'VP Sustainability',
+  period: '2027',
+  sortOrder: 0,
+  keyResults: [
+    { id: 'contract-kr-1', title: 'Recycled-content share of new-product sales', unit: '%', baseline: 8, target: 25, current: 14, dueDate: '2027-12-31' },
+    { id: 'contract-kr-2', title: 'Certified recycled-content grades', unit: 'grades', baseline: null, target: null, current: null, dueDate: null },
+  ],
+  createdAt: '2026-12-01T09:00:00.000Z',
+  updatedAt: '2026-12-01T09:00:00.000Z',
 };
 
 function normalizeProject(project: PrismProject | null) {
@@ -353,6 +375,18 @@ async function dispatchApiRequest(input: RequestInfo | URL, init?: RequestInit) 
   }
   if (pathname.startsWith('/api/dal/post-launch-reviews/') && request.method === 'DELETE') {
     return postLaunchReviewDeleteById(request, routeContext(pathname.split('/').pop() ?? ''));
+  }
+
+  if (pathname === '/api/dal/objectives' && request.method === 'GET') return objectivesGet(request);
+  if (pathname === '/api/dal/objectives' && request.method === 'POST') return objectivesPost(request);
+  if (pathname.startsWith('/api/dal/objectives/') && request.method === 'GET') {
+    return objectiveGetById(request, routeContext(pathname.split('/').pop() ?? ''));
+  }
+  if (pathname.startsWith('/api/dal/objectives/') && request.method === 'PATCH') {
+    return objectivePatchById(request, routeContext(pathname.split('/').pop() ?? ''));
+  }
+  if (pathname.startsWith('/api/dal/objectives/') && request.method === 'DELETE') {
+    return objectiveDeleteById(request, routeContext(pathname.split('/').pop() ?? ''));
   }
 
   if (pathname === '/api/dal/portfolio' && request.method === 'GET') return portfolioGet(request);
@@ -528,6 +562,40 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(await dal.scenarios.get(scenarioA.id)).toBeNull();
   });
 
+  contract('objectives', 'round-trips objectives with their key results in order, empty numbers included', async () => {
+    const { dal } = harness;
+    const [first, second] = objectiveA.keyResults;
+    if (!first || !second) throw new Error('Contract objective A needs two key results');
+
+    expect(await dal.objectives.list()).toEqual([]);
+    await dal.objectives.create(clone(objectiveA));
+    expect(await dal.objectives.get(objectiveA.id)).toEqual(objectiveA);
+
+    // A new title, the key results reordered, one of them moved on.
+    const edited: Objective = { ...clone(objectiveA), title: 'Grow circular sales', keyResults: [clone(second), { ...clone(first), current: 18 }] };
+    await dal.objectives.update(objectiveA.id, edited);
+    expect(await dal.objectives.get(objectiveA.id)).toEqual(edited);
+
+    // Key results are keyed within their objective, so B may reuse A's key-result id.
+    const objectiveB: Objective = { ...clone(objectiveA), id: 'contract-objective-b', title: 'Win electrification programs', sortOrder: 1, keyResults: [clone(first)] };
+    await dal.objectives.create(objectiveB);
+    expect(await dal.objectives.list()).toEqual([edited, objectiveB]);
+
+    await dal.objectives.delete(objectiveA.id);
+    expect(await dal.objectives.get(objectiveA.id)).toBeNull();
+    expect(await dal.objectives.list()).toEqual([objectiveB]);
+  });
+
+  contract('projects', "round-trips a project's objective links (okrIds)", async () => {
+    const { dal } = harness;
+    await dal.projects.create({ ...clone(projectA), okrIds: ['okr-circular', 'okr-speed'] });
+    expect((await dal.projects.get(projectA.id))?.okrIds).toEqual(['okr-circular', 'okr-speed']);
+
+    const { okrIds: _links, ...unlinked } = clone(projectA);
+    await dal.projects.update(projectA.id, unlinked);
+    expect(await dal.projects.get(projectA.id)).not.toHaveProperty('okrIds');
+  });
+
   contract('postLaunchReviews', 'round-trips post-launch reviews, including listByProject and get', async () => {
     const { dal } = harness;
 
@@ -605,6 +673,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     const { dal } = harness;
     await dal.projects.create(clone(projectB));
     await dal.postLaunchReviews.create(clone(postLaunchReviewB));
+    await dal.objectives.create({ ...clone(objectiveA), id: 'contract-objective-old' });
     await dal.settings.set('prismos-migration-done', true);
 
     await dal.replaceAll({
@@ -614,6 +683,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
       gateReviews: [clone(gateReviewA)],
       scenarios: [clone(scenarioA)],
       postLaunchReviews: [clone(postLaunchReviewA)],
+      objectives: [clone(objectiveA)],
     });
 
     expect((await dal.projects.list()).map(normalizeProject)).toEqual([normalizeProject(projectA)]);
@@ -624,6 +694,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect((await dal.postLaunchReviews.list()).map(normalizePostLaunchReview)).toEqual([
       normalizePostLaunchReview(postLaunchReviewA),
     ]);
+    expect(await dal.objectives.list()).toEqual([objectiveA]);
     expect(await dal.settings.get('prismos-migration-done')).toBe(true);
   });
 
@@ -638,6 +709,64 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
 describe('contract coverage', () => {
   it('has a case for every DataAccessLayer entity', () => {
     expect([...covered].sort()).toEqual(Object.keys(createApiDAL()).sort());
+  });
+});
+
+describe('Drizzle DAL objectives', () => {
+  it('deleting an objective leaves none of its key-result rows', async () => {
+    const db = await createTestDb();
+    const dal = createDrizzleDAL(db);
+    await dal.objectives.create(clone(objectiveA));
+    expect(await db.select().from(dbSchema.keyResults)).toHaveLength(2);
+
+    await dal.objectives.delete(objectiveA.id);
+    expect(await db.select().from(dbSchema.keyResults)).toEqual([]);
+  });
+
+  it('an update that fails part-way keeps the stored key results', async () => {
+    const dal = createDrizzleDAL(await createTestDb());
+    await dal.objectives.create(clone(objectiveA));
+    const [first] = objectiveA.keyResults;
+    // A key-result id twice: the second insert breaks the key, as the schema would have refused.
+    await expect(dal.objectives.update(objectiveA.id, { ...clone(objectiveA), title: 'Changed', keyResults: [clone(first!), clone(first!)] })).rejects.toThrow();
+    expect(await dal.objectives.get(objectiveA.id)).toEqual(objectiveA);
+  });
+
+  it('drops an objective whose key result no longer reads, so no save can delete the hidden row', async () => {
+    const db = await createTestDb();
+    const dal = createDrizzleDAL(db);
+    await dal.objectives.create(clone(objectiveA));
+    await db.update(dbSchema.keyResults).set({ dueDate: 'soon' }).where(eq(dbSchema.keyResults.id, 'contract-kr-1'));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    expect(await dal.objectives.list()).toEqual([]);
+    expect(await dal.objectives.get(objectiveA.id)).toBeNull();
+    expect(warn).toHaveBeenCalledWith('[dal-server] Dropped an invalid row.', { entity: 'keyResults', id: 'contract-kr-1', paths: ['dueDate'] });
+    expect(await db.select().from(dbSchema.keyResults)).toHaveLength(2);
+  });
+
+  it('the objective route refuses a PATCH whose record names another id', async () => {
+    const db = await createTestDb();
+    state.db = db;
+    await createDrizzleDAL(db).objectives.create(clone(objectiveA));
+    const response = await objectivePatchById(
+      new Request('http://localhost/api/dal/objectives/contract-objective-a', { method: 'PATCH', body: JSON.stringify({ ...clone(objectiveA), id: 'contract-objective-z' }) }),
+      routeContext('contract-objective-a'),
+    );
+    expect(response.status).toBe(400);
+    expect((await createDrizzleDAL(db).objectives.list()).map((o) => o.id)).toEqual(['contract-objective-a']);
+    state.db = null;
+  });
+
+  it('the objectives route refuses a record the schema rejects, and stores nothing', async () => {
+    const db = await createTestDb();
+    state.db = db;
+    const response = await objectivesPost(
+      new Request('http://localhost/api/dal/objectives', { method: 'POST', body: JSON.stringify({ ...clone(objectiveA), title: '  ' }) }),
+    );
+    expect(response.status).toBe(400);
+    expect(await createDrizzleDAL(db).objectives.list()).toEqual([]);
+    state.db = null;
   });
 });
 
@@ -678,6 +807,7 @@ describe('Drizzle DAL replaceAll', () => {
         gateReviews: [],
         scenarios: [],
         postLaunchReviews: [],
+        objectives: [],
       }),
     ).rejects.toThrow();
 

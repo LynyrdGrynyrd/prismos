@@ -65,6 +65,13 @@ vi.mock('@/composition/data/dal-server', () => ({
       update: vi.fn().mockResolvedValue(undefined),
       delete: vi.fn().mockResolvedValue(undefined),
     },
+    objectives: {
+      list: vi.fn().mockResolvedValue([]),
+      get: vi.fn().mockResolvedValue({ id: 'o1' }),
+      create: vi.fn().mockResolvedValue({ id: 'o1' }),
+      update: vi.fn().mockResolvedValue(undefined),
+      delete: vi.fn().mockResolvedValue(undefined),
+    },
     portfolio: {
       get: vi.fn().mockResolvedValue({}),
       upsert: vi.fn().mockResolvedValue(undefined),
@@ -119,6 +126,12 @@ import {
   GET as portfolioGET,
   PUT as portfolioPUT,
 } from '@/app/api/dal/portfolio/route';
+import { GET as objectivesGET, POST as objectivesPOST } from '@/app/api/dal/objectives/route';
+import {
+  GET as objectiveByIdGET,
+  PATCH as objectiveByIdPATCH,
+  DELETE as objectiveByIdDELETE,
+} from '@/app/api/dal/objectives/[id]/route';
 import {
   GET as invitesGET,
   POST as invitesPOST,
@@ -155,6 +168,12 @@ type RouteCase = {
   // second argument for [id] route handlers
   ctx?: RouteContext;
   expected: Expected;
+};
+
+/** A record the objectives routes accept, so a director's call reaches the DAL. */
+const OBJECTIVE = {
+  id: 'o1', portfolioId: 'p1', title: 'Grow circular sales', owner: '', period: '2027', sortOrder: 0,
+  keyResults: [], createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z',
 };
 
 function makeCtx(id = 'test-id') {
@@ -399,6 +418,51 @@ const MATRIX: RouteCase[] = [
         body: json({}),
         headers: { 'Content-Type': 'application/json' },
       }),
+    expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
+  },
+
+  // ── objectives ────────────────────────────────────────────────────────────
+  {
+    label: 'GET /objectives',
+    handler: objectivesGET,
+    buildReq: () => new Request('http://localhost/api/dal/objectives'),
+    expected: { director: 200, evaluator: 200, viewer: 200, anon: 401 },
+  },
+  {
+    label: 'POST /objectives  (requires edit:portfolio-config)',
+    handler: objectivesPOST,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/objectives', {
+        method: 'POST',
+        body: json(OBJECTIVE),
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    expected: { director: 201, evaluator: 403, viewer: 403, anon: 401 },
+  },
+  {
+    label: 'GET /objectives/[id]',
+    handler: objectiveByIdGET,
+    buildReq: () => new Request('http://localhost/api/dal/objectives/o1'),
+    ctx: makeCtx('o1'),
+    expected: { director: 200, evaluator: 200, viewer: 200, anon: 401 },
+  },
+  {
+    label: 'PATCH /objectives/[id]  (requires edit:portfolio-config)',
+    handler: objectiveByIdPATCH,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/objectives/o1', {
+        method: 'PATCH',
+        body: json(OBJECTIVE),
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    ctx: makeCtx('o1'),
+    expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
+  },
+  {
+    label: 'DELETE /objectives/[id]  (requires edit:portfolio-config)',
+    handler: objectiveByIdDELETE,
+    buildReq: () => new Request('http://localhost/api/dal/objectives/o1', { method: 'DELETE' }),
+    ctx: makeCtx('o1'),
     expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
   },
 

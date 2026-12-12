@@ -23,6 +23,8 @@ import {
 } from '@/modules/gates/model/legacy-gate-decision';
 import type { Scenario } from '@/modules/scenarios/model/scenario';
 import { ScenarioSchema } from '@/modules/scenarios/model/scenario';
+import type { Objective } from '@/modules/strategy/model/objectives';
+import { ObjectiveSchema } from '@/modules/strategy/model/objectives';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import { StoredPostLaunchReviewSchema, withReviewType } from '@/modules/gates/model/post-launch-review';
 import type { DataAccessLayer } from './dal';
@@ -54,6 +56,7 @@ const PORTFOLIO_KEY = 'prismos-prism-portfolio';
 const PORTFOLIO_SETTINGS_KEY = 'prismos-portfolio-settings';
 const GATE_REVIEWS_KEY = 'prismos-gate-reviews';
 const SCENARIOS_KEY = 'prismos-scenarios';
+const OBJECTIVES_KEY = 'prismos-objectives';
 const POST_LAUNCH_REVIEWS_KEY = 'prismos-post-launch-reviews';
 const APP_SETTINGS_KEY = 'prismos-app-settings';
 
@@ -492,6 +495,32 @@ export const scenariosDAL = {
 };
 
 // ---------------------------------------------------------------------------
+// Objectives (S-04)
+// ---------------------------------------------------------------------------
+
+export const objectivesDAL = {
+  list(): Objective[] {
+    return readArray(OBJECTIVES_KEY, ObjectiveSchema);
+  },
+
+  get(id: string): Objective | null {
+    return readArray(OBJECTIVES_KEY, ObjectiveSchema).find((objective) => objective.id === id) ?? null;
+  },
+
+  create(item: Objective): void {
+    writeArray(OBJECTIVES_KEY, [...readArray(OBJECTIVES_KEY, ObjectiveSchema), item]);
+  },
+
+  update(id: string, record: Objective): void {
+    writeArray(OBJECTIVES_KEY, readArray(OBJECTIVES_KEY, ObjectiveSchema).map((o) => (o.id === id ? record : o)));
+  },
+
+  delete(id: string): void {
+    writeArray(OBJECTIVES_KEY, readArray(OBJECTIVES_KEY, ObjectiveSchema).filter((o) => o.id !== id));
+  },
+};
+
+// ---------------------------------------------------------------------------
 // Post-Launch Reviews
 // ---------------------------------------------------------------------------
 
@@ -648,6 +677,20 @@ export const localStorageDAL = {
       scenariosDAL.delete(id);
     },
   },
+  objectives: {
+    list: async () => objectivesDAL.list(),
+    get: async (id: string) => objectivesDAL.get(id),
+    create: async (objective: Objective) => {
+      objectivesDAL.create(objective);
+      return objective;
+    },
+    update: async (id: string, record: Objective) => {
+      objectivesDAL.update(id, record);
+    },
+    delete: async (id: string) => {
+      objectivesDAL.delete(id);
+    },
+  },
   postLaunchReviews: {
     list: async () => postLaunchReviewsDAL.list(),
     listByProject: async (projectId: string) => postLaunchReviewsDAL.listByProject(projectId),
@@ -671,7 +714,7 @@ export const localStorageDAL = {
   },
   /** All or nothing: copy the raw keys, write, re-read every key strictly, and put the copies back on any error. */
   replaceAll: async (snapshot: ReplaceAllSnapshot) => {
-    const keys = [PROJECTS_KEY, IDEAS_KEY, PORTFOLIO_KEY, GATE_REVIEWS_KEY, SCENARIOS_KEY, POST_LAUNCH_REVIEWS_KEY];
+    const keys = [PROJECTS_KEY, IDEAS_KEY, PORTFOLIO_KEY, GATE_REVIEWS_KEY, SCENARIOS_KEY, POST_LAUNCH_REVIEWS_KEY, OBJECTIVES_KEY];
     const copies = keys.map((key) => [key, window.localStorage.getItem(key)] as const);
     const reread = (key: string): unknown => JSON.parse(window.localStorage.getItem(key) ?? 'null');
     try {
@@ -681,6 +724,7 @@ export const localStorageDAL = {
       writeArray(GATE_REVIEWS_KEY, snapshot.gateReviews);
       writeArray(SCENARIOS_KEY, snapshot.scenarios);
       writeArray(POST_LAUNCH_REVIEWS_KEY, snapshot.postLaunchReviews);
+      writeArray(OBJECTIVES_KEY, snapshot.objectives);
       ReplaceAllSnapshotSchema.parse({
         projects: reread(PROJECTS_KEY),
         ideas: reread(IDEAS_KEY),
@@ -688,6 +732,7 @@ export const localStorageDAL = {
         gateReviews: reread(GATE_REVIEWS_KEY),
         scenarios: reread(SCENARIOS_KEY),
         postLaunchReviews: reread(POST_LAUNCH_REVIEWS_KEY),
+        objectives: reread(OBJECTIVES_KEY),
       });
     } catch (error) {
       for (const [key, value] of copies) {

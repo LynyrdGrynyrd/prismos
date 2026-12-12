@@ -8,8 +8,9 @@ import { portfolioCodec } from '../portfolio';
 import { postLaunchReviewCodec } from '../post-launch-review';
 import { projectCodec } from '../project';
 import { scenarioCodec } from '../scenario';
+import { keyResultCodec, objectiveCodec } from '../objective';
 
-const CODECS = [projectCodec, ideaCodec, portfolioCodec, gateReviewCodec, postLaunchReviewCodec, scenarioCodec];
+const CODECS = [projectCodec, ideaCodec, portfolioCodec, gateReviewCodec, postLaunchReviewCodec, scenarioCodec, objectiveCodec, keyResultCodec];
 
 /**
  * Schema keys with no column yet. X-04 adds their columns and empties this list. It may shrink,
@@ -20,7 +21,7 @@ const NO_COLUMN_YET: Readonly<Record<string, readonly string[]>> = {
     'sponsor', 'lead', 'stakeholders', 'vocEvidenceNotes', 'technologyNewness', 'marketNewness',
     'killedAt', 'completedAt', 'stageChangedAt', 'nextGateDate', 'targetLaunchDate',
     'actualLaunchDate', 'projectedGateDates', 'hitRateMet', 'postLaunchReviewComplete', 'charter',
-    'customerQualifications', 'mrl', 'scaleUpStage', 'endMarkets', 'sustainability', 'okrIds',
+    'customerQualifications', 'mrl', 'scaleUpStage', 'endMarkets', 'sustainability',
   ],
   ideas: [
     'score', 'declineReason', 'prismEvaluationId', 'reviewNotes', 'reviewedAt', 'reviewedBy',
@@ -35,6 +36,7 @@ const NO_COLUMN_YET: Readonly<Record<string, readonly string[]>> = {
 /** Stored, but outside the entity's own row. */
 const STORED_ELSEWHERE: Readonly<Record<string, readonly string[]>> = {
   scenarios: ['includedProjectIds'], // scenarioProjects rows
+  objectives: ['keyResults'], // keyResults rows
   portfolio: ['strategicBuckets'], // inside the settings JSON
 };
 

@@ -9,11 +9,11 @@ import { setDAL } from '@/composition/store/dal-provider';
 import { PRISMOS_KEYS } from '@/platform/storage/client-storage';
 
 import { replaceAll } from '../replace-all';
-import type { ReplaceAllSnapshot } from '../replace-all-snapshot';
+import type { ReplaceAllSnapshotInput } from '../replace-all-snapshot';
 
 const [first, second] = DEMO_SETS;
 if (!second) throw new Error('replaceAll tests need two demo sets');
-const snapshotOf = (demo: typeof first): ReplaceAllSnapshot => ({
+const snapshotOf = (demo: typeof first): ReplaceAllSnapshotInput => ({
   projects: demo.projects,
   ideas: demo.ideas,
   portfolio: demo.portfolio,
@@ -83,6 +83,15 @@ describe('PRISMOS_KEYS', () => {
       return /\.(ts|tsx)$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [full] : [];
     });
   }
+
+  it('clears the objectives when the snapshot carries none', async () => {
+    window.localStorage.setItem(
+      'prismos-objectives',
+      JSON.stringify([{ id: 'okr-a', portfolioId: 'p', title: 'A', owner: '', period: '', sortOrder: 0, keyResults: [], createdAt: 'x', updatedAt: 'x' }]),
+    );
+    await replaceAll(snapshotOf(second));
+    expect(JSON.parse(window.localStorage.getItem('prismos-objectives') ?? 'null')).toEqual([]);
+  });
 
   it('lists every prismos- key the source names', () => {
     const root = path.resolve(__dirname, '../../..');

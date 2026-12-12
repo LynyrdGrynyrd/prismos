@@ -8,6 +8,7 @@ import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import type { Portfolio } from '@/modules/portfolio/model/prism-portfolio';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 import type { Scenario } from '@/modules/scenarios/model/scenario';
+import type { Objective } from '@/modules/strategy/model/objectives';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import type { ReplaceAllSnapshot } from './replace-all-snapshot';
 
@@ -48,6 +49,13 @@ export interface DataAccessLayer {
     get(id: string): Promise<PostLaunchReview | null>;
     create(review: PostLaunchReview): Promise<PostLaunchReview>;
     update(id: string, review: PostLaunchReview): Promise<void>;
+    delete(id: string): Promise<void>;
+  };
+  objectives: {
+    list(): Promise<Objective[]>;
+    get(id: string): Promise<Objective | null>;
+    create(objective: Objective): Promise<Objective>;
+    update(id: string, objective: Objective): Promise<void>;
     delete(id: string): Promise<void>;
   };
   portfolio: {

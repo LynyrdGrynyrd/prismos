@@ -218,6 +218,13 @@ describe('prism-project-write', () => {
         update: vi.fn(),
         delete: vi.fn(),
       },
+      objectives: {
+        list: vi.fn(async () => []),
+        get: vi.fn(async () => null),
+        create: vi.fn(async (objective) => objective),
+        update: vi.fn(async () => undefined),
+        delete: vi.fn(async () => undefined),
+      },
       postLaunchReviews: {
         list: vi.fn(),
         listByProject: vi.fn(),
