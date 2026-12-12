@@ -155,6 +155,12 @@ function formatPrismCriteriaReference(): string {
 // ---------------------------------------------------------------------------
 
 /**
+ * The scoring prompt's version, printed in its header and stored with every copy and run (P-05).
+ * Bump it when the prompt's instructions or output format change.
+ */
+export const PRISM_PROMPT_VERSION = 'prism-score/2';
+
+/**
  * Generates a structured PRISM scoring prompt for any LLM.
  *
  * Follows Cooper's AI-PRISM methodology: the AI conducts independent research
@@ -168,7 +174,9 @@ export function generatePrismPrompt(project: PrismProject): string {
   const criteriaRef = formatPrismCriteriaReference();
   const projectCtx = formatProjectContext(project, { forAiScoring: true });
 
-  return `You are an NPD portfolio analyst and product innovation expert applying Cooper's PRISM framework (Product Risk and Innovation Success Model, Cooper 2025). Your task is to independently score the following new-product project on all 7 PRISM criteria.
+  return `Prompt version: ${PRISM_PROMPT_VERSION}
+
+You are an NPD portfolio analyst and product innovation expert applying Cooper's PRISM framework (Product Risk and Innovation Success Model, Cooper 2025). Your task is to independently score the following new-product project on all 7 PRISM criteria.
 
 IMPORTANT: Do not limit your analysis to the information provided below. Conduct independent research on:
 - The target market: size, growth trends, competitive landscape, customer pain points

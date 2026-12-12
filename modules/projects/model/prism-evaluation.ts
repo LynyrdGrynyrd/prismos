@@ -30,6 +30,26 @@ export type PsModelType = z.infer<typeof PsModelTypeSchema>;
 // Rater
 // ---------------------------------------------------------------------------
 
+/**
+ * What an AI run answered and what it said, kept read-only for the audit trail (P-05): which prompt
+ * (and its version) it answered, when it was pasted, and the raw output as pasted. The AI never
+ * votes: its scores stay out of the team's PRISM score and Ps (P-03), and gate reviews hold no AI field.
+ *
+ * @see Cooper, R.G. (2026), keynote report N14: "build governance and audit trails before extending AI's
+ *   decision rights" (reporter's paraphrase); N1: the "AI gatekeeper" never has a vote.
+ */
+export const AiRunSchema = z.object({
+  source: z.enum(['paste', 'manual']),
+  /** The stored prompt this run answers, or null when none was chosen. */
+  promptId: z.string().nullable(),
+  promptVersion: z.string().nullable(),
+  /** ISO 8601, when the run was saved. */
+  pastedAt: z.string(),
+  /** The output exactly as pasted; absent for manual entry. */
+  rawOutput: z.string().max(50_000).exactOptional(),
+});
+export type AiRun = z.output<typeof AiRunSchema>;
+
 export const PrismRaterSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -38,9 +58,22 @@ export const PrismRaterSchema = z.object({
   model: z.string().trim().min(1).max(80).exactOptional(),
   /** ISO 8601 timestamp when scores were submitted. */
   scoredAt: z.string().exactOptional(),
+  /** An AI run's audit record (P-05); runs saved before it have none. */
+  aiRun: AiRunSchema.exactOptional(),
 });
 
 export type PrismRater = z.output<typeof PrismRaterSchema>;
+
+/** A scoring prompt as copied, kept so a run can show exactly what it answered (P-05). */
+export const PrismPromptRecordSchema = z.object({
+  id: z.string(),
+  kind: z.literal('prism-score'),
+  version: z.string(),
+  text: z.string().max(60_000),
+  /** ISO 8601, when it was copied. */
+  copiedAt: z.string(),
+});
+export type PrismPromptRecord = z.output<typeof PrismPromptRecordSchema>;
 
 // ---------------------------------------------------------------------------
 // Criterion Score (per rater, per criterion)
@@ -153,6 +186,8 @@ export const PrismEvaluationModelSchema = z.object({
   raters: z.array(PrismRaterSchema),
   raterScores: z.array(PrismRaterScoresSchema),
   calculations: PrismCalculationsSchema,
+  /** Copied scoring prompts: each one a run answers, and the latest unanswered one (P-05). */
+  prompts: z.array(PrismPromptRecordSchema).exactOptional(),
   createdAt: z.string(), // ISO 8601
   updatedAt: z.string(),
 });

@@ -145,7 +145,7 @@ Picked a few items at a time, in no set order. An item still waits for what it d
 
 | Id | Item | Size |
 |-|-|-|
-| [P-05](specs/prism-ai.md) | AI audit trail: model, prompt version, input snapshot; the AI never votes | M |
+| [P-05](specs/prism-ai.md) | AI audit trail: model, prompt version, input snapshot; the AI never votes (done) | M |
 | [P-04](specs/prism-ai.md) | AI-PRISM-style output: factor SDs, bear case, risk register, next steps | M |
 | [P-06](specs/prism-ai.md) | Stage 1 prompt pack with a team review between steps | M |
 | [P-09](specs/prism-ai.md) | Ps model documentation: the 2026 gap and provenance, with no code change (done) | S |

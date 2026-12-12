@@ -134,3 +134,54 @@ describe('AiJuryCard (P-03, P-07)', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 });
+
+describe('AiJuryCard audit trail (P-05)', () => {
+  const prompt = { id: 'p1', kind: 'prism-score' as const, version: 'prism-score/2', text: 'Prompt version: prism-score/2\n\nScore this project.', copiedAt: '2026-12-11T09:00:00.000Z' };
+  const pasted = (rater: PrismRater, promptId: string | null): PrismRater => ({
+    ...rater,
+    aiRun: { source: 'paste', promptId, promptVersion: promptId ? 'prism-score/2' : null, pastedAt: '2026-12-11T10:00:00.000Z', rawOutput: '{"scores":{"PA1":7}}' },
+  });
+
+  function renderWithRuns() {
+    const runs: [PrismRater, number][] = [
+      [pasted(ai('claude', 'Claude'), 'p1'), 62.5],
+      [pasted(ai('gemini', 'Gemini'), null), 67.5],
+      [ai('chatgpt', 'ChatGPT'), 63.8],
+      [{ ...ai('mistral', 'Mistral'), aiRun: { source: 'manual', promptId: null, promptVersion: null, pastedAt: '2026-12-11T10:00:00.000Z' } }, 64.0],
+    ];
+    const raters = [team, ...runs.map(([r]) => r)];
+    const raterScores = [uniform('team', 8), ...runs.map(([r, total]) => uniform(r.id, total / 10))];
+    const evaluation = { raters, raterScores, prompts: [prompt], calculations: calculateAllPrism({ raters, raterScores }, DEFAULT_PS_MODEL) };
+    return render(<AiJuryCard projectId="p1" evaluationId="e1" evaluation={evaluation} psModel={DEFAULT_PS_MODEL} />);
+  }
+
+  const row = (model: string) => screen.getAllByRole('row').find((r) => within(r).queryByText(model, { exact: true }))!;
+
+  it('shows when each run was pasted, and a dash for a run saved before the audit trail', () => {
+    renderWithRuns();
+    expect(screen.getByRole('columnheader', { name: 'Pasted' })).toBeInTheDocument();
+    expect(within(row('Claude')).getByText('Dec 11, 2026')).toBeInTheDocument();
+    expect(within(row('ChatGPT')).queryByRole('button', { name: /View/ })).not.toBeInTheDocument();
+    // Entered by hand: nothing was pasted.
+    expect(within(row('Mistral')).getByText('Entered Dec 11, 2026')).toBeInTheDocument();
+    expect(within(row('Mistral')).queryByRole('button', { name: /View/ })).not.toBeInTheDocument();
+  });
+
+  it('shows the stored prompt a run answered, read-only, with its version', async () => {
+    const { container } = renderWithRuns();
+    fireEvent.click(within(row('Claude')).getByRole('button', { name: 'View prompt for Claude' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Prompt answered by Claude' });
+    expect(within(dialog).getByText(/Score this project\./)).toBeInTheDocument();
+    expect(within(dialog).getAllByText(/prism-score\/2/).length).toBeGreaterThan(0);
+    expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument();
+    expect(await axe(container.ownerDocument.body)).toHaveNoViolations();
+  });
+
+  it('shows the pasted output, and offers no prompt for a run that answered none', async () => {
+    renderWithRuns();
+    expect(within(row('Gemini')).queryByRole('button', { name: /View prompt/ })).not.toBeInTheDocument();
+    fireEvent.click(within(row('Gemini')).getByRole('button', { name: 'View pasted output for Gemini' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Output pasted from Gemini' });
+    expect(within(dialog).getByText('{"scores":{"PA1":7}}')).toBeInTheDocument();
+  });
+});

@@ -14,6 +14,8 @@ import { useStore } from '@/composition/store/index';
 import type { PrismProject } from '@/modules/projects/model';
 import type { PrismEvaluationModel, PrismRater, PrismRaterScores } from '@/modules/projects/model';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model/ps-model';
+import { PRISM_PROMPT_VERSION } from '@/modules/prism/model/prompt-generator';
+import { PrismProjectSchema } from '@/modules/projects/model';
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -308,6 +310,49 @@ describe('prism-evaluation-slice — addPrismRaterWithScores', () => {
     expect(eval_?.raters).toHaveLength(0);
     expect(eval_?.raterScores).toHaveLength(0);
     spy.mockRestore();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// AI audit trail (P-05)
+// ---------------------------------------------------------------------------
+
+describe('prism-evaluation-slice — AI audit trail (P-05)', () => {
+  beforeEach(() => {
+    setupProjectInStore(true);
+  });
+
+  const storedProject = () => useStore.getState().prismProjects.find((p) => p.id === 'proj-eval-1')!;
+
+  it('records a copied prompt with its version, and a second copy replaces an unanswered one', () => {
+    useStore.getState().recordPrismPrompt('proj-eval-1', 'eval-1', 'first prompt');
+    const [first] = getEvaluation()!.prompts!;
+    expect(first).toMatchObject({ kind: 'prism-score', version: PRISM_PROMPT_VERSION, text: 'first prompt' });
+
+    useStore.getState().recordPrismPrompt('proj-eval-1', 'eval-1', 'second prompt');
+    expect(getEvaluation()!.prompts!.map((p) => p.text)).toEqual(['second prompt']);
+  });
+
+  it('refuses to keep a prompt over 60,000 characters, which would make the project unreadable', () => {
+    expect(useStore.getState().recordPrismPrompt('proj-eval-1', 'eval-1', 'x'.repeat(60_001))).toBe(false);
+    expect(getEvaluation()!.prompts ?? []).toEqual([]);
+    expect(useStore.getState().recordPrismPrompt('proj-eval-1', 'eval-1', 'short')).toBe(true);
+  });
+
+  it('keeps a run’s raw output and prompt version when the project is read back, and the prompt it answered', () => {
+    useStore.getState().recordPrismPrompt('proj-eval-1', 'eval-1', 'the prompt');
+    const prompt = getEvaluation()!.prompts![0]!;
+    const rater: PrismRater = {
+      id: 'ai-1', name: 'Claude run 1', type: 'ai-generated', model: 'Claude',
+      aiRun: { source: 'paste', promptId: prompt.id, promptVersion: prompt.version, pastedAt: '2026-12-11T10:00:00.000Z', rawOutput: '{"scores":{"PA1":7}}' },
+    };
+    useStore.getState().addPrismRaterWithScores('proj-eval-1', 'eval-1', rater, { raterId: 'ai-1', criterionScores: [] });
+    useStore.getState().recordPrismPrompt('proj-eval-1', 'eval-1', 'a later prompt');
+
+    // The DAL parses what it loads; before P-05 the parse dropped aiRun.
+    const reloaded = PrismProjectSchema.parse(storedProject()).prismEvaluations[0]!;
+    expect(reloaded.raters[0]!.aiRun).toEqual(rater.aiRun);
+    expect(reloaded.prompts!.map((p) => p.text)).toEqual(['the prompt', 'a later prompt']);
   });
 });
 
