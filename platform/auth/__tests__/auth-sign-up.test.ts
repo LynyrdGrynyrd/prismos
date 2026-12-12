@@ -6,7 +6,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { auth as Auth } from '../auth';
 
-// DB mode against a throwaway SQLite file, migrated the way start.js migrates a deployment.
+// DB mode against a throwaway SQLite file, migrated the way register() (instrumentation.ts) migrates a deployment.
 const dir = mkdtempSync(path.join(tmpdir(), 'prismos-auth-'));
 let auth: NonNullable<typeof Auth>;
 

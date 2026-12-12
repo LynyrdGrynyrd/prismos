@@ -31,3 +31,27 @@ jobs:
       - run: npm ci --legacy-peer-deps
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+
+  docker-smoke:
+    runs-on: ubuntu-24.04
+    env:
+      BETTER_AUTH_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v5
+      - name: Generate a throwaway auth secret
+        run: |
+          secret=$(openssl rand -base64 32)
+          echo "::add-mask::$secret"
+          echo "BETTER_AUTH_SECRET=$secret" >> "$GITHUB_ENV"
+      - name: Build and start the image
+        run: docker compose up -d --build --wait --wait-timeout 300 prismos
+      - name: Sign up the owner and create a project
+        run: docker compose exec -T prismos node --input-type=module - seed < scripts/docker-smoke.mjs
+      - name: Restart, then find the project
+        run: |
+          docker compose restart prismos
+          docker compose up -d --wait --wait-timeout 120 prismos
+          docker compose exec -T prismos node --input-type=module - check < scripts/docker-smoke.mjs
+      - name: Container logs
+        if: failure()
+        run: docker compose logs prismos

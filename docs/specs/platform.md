@@ -229,6 +229,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - UI: none.
 - Checks: docker-smoke (red on today's Dockerfile); a unit test that `register()` with PRISMOS_DB set and no secret throws (red: no file); `npm run lint:docs`.
 - Depends on: X-01, X-10 (auth flag), X-11 (standalone start).
+- Status: done (wave B29). Every stage is `node:22-slim`; the runner runs `node server.js` as `node`. `register()` imports `platform/runtime/db-startup.ts` only under the Node runtime (the Edge build rejects `process.exit`); in DB mode it runs `validateEnv`, which now throws, then the migrations. Next only logs a failed `register()` and answers every request with a 500, so a failed check or migration logs the reason and exits 1. `next dev` and `npm start` migrate the same way (`npm start` copies `drizzle/` beside the standalone server). `PRISMOS_SITE_URL` stays a run-time variable (it is read per request), so compose passes it as `environment`, not a build argument. Caddy now receives `DOMAIN`. `.dockerignore` also leaves out `data/`, `PLAN.md` and `docs/`. CI's `docker-smoke` runs `scripts/docker-smoke.mjs` inside the container, and it also requires `authEnabled` from `/api/ready` (red: an image built without the build argument). `db-e2e` waits for X-04, when there are DB-mode e2e tests to run.
 - Effort: M
 
 ### X-08. One replace-all path with confirm and rollback

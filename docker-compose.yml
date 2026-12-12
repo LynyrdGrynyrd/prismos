@@ -4,6 +4,8 @@ services:
     ports:
       - "80:80"
       - "443:443"
+    environment:
+      - DOMAIN=${DOMAIN:-localhost}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile
       - caddy-data:/data
@@ -12,11 +14,14 @@ services:
         condition: service_healthy
 
   prismos:
-    build: .
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_AUTH_ENABLED: "true"
     expose:
       - "3000"
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 5s
       retries: 10
       start_period: 30s
@@ -24,7 +29,7 @@ services:
       - PRISMOS_DB=file:/data/prismos.db
       - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET}
       - BETTER_AUTH_URL=${BETTER_AUTH_URL}
-      - NEXT_PUBLIC_AUTH_ENABLED=true
+      - PRISMOS_SITE_URL=${BETTER_AUTH_URL}
     volumes:
       - prismos-data:/data
 

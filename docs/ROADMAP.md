@@ -150,7 +150,7 @@ Picked a few items at a time, in no set order. An item still waits for what it d
 | [P-06](specs/prism-ai.md) | Stage 1 prompt pack with a team review between steps | M |
 | [P-09](specs/prism-ai.md) | Ps model documentation: the 2026 gap and provenance, with no code change (done) | S |
 | [P-11](specs/prism-ai.md) | Methodology calculator reuses the scoring controls (done) | M |
-| [P-14](specs/prism-ai.md) | PRISM sub-factors in Cooper's wording | M |
+| [P-14](specs/prism-ai.md) | PRISM sub-factors in Cooper's wording (done) | M |
 
 ### Gates
 
@@ -177,7 +177,7 @@ Picked a few items at a time, in no set order. An item still waits for what it d
 | [U-27](specs/ux-showcase.md) | Portfolio page: bucket labels and the roadmap on phones (done) | S |
 | [U-29](specs/ux-showcase.md) | One brand mark; amber as accent in dark (done) | M |
 | [U-21](specs/ux-showcase.md) | KPI cards: one card, aligned values, status with an icon (done) | M |
-| [U-31](specs/ux-showcase.md) | Small charts without Recharts | L |
+| [U-31](specs/ux-showcase.md) | Small charts without Recharts (done) | L |
 | [U-32](specs/ux-showcase.md) | Monte Carlo: instant tab, one render per run (done) | M |
 | [U-36](specs/ux-showcase.md) | The project brief says when it is complete, in every variant (done) | S |
 | [U-37](specs/ux-showcase.md) | PRISM criterion rows fit at 320 px (done) | S |
@@ -193,7 +193,7 @@ Picked a few items at a time, in no set order. An item still waits for what it d
 | [X-04](specs/platform.md) | DB mode: columns for the 39 existing fields | L |
 | [X-05](specs/platform.md) | Auth flows: MFA enable, TOTP sign-in, sign-up, invites | L |
 | [X-06](specs/platform.md) | DB-mode hardening: first account, write bodies, redirect, rate limit, auth URL | M |
-| [X-07](specs/platform.md) | A working Docker image, health check and backups | M |
+| [X-07](specs/platform.md) | A working Docker image, health check and backups (done) | M |
 
 ## Wrong numbers the app showed
 

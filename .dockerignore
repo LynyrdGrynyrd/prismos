@@ -1,0 +1,15 @@
+# Secrets and local data never enter the build context.
+.env*
+data
+PLAN.md
+# Not needed to build.
+.git
+.github
+node_modules
+.next
+docs
+coverage
+test-results
+playwright-report
+*.tsbuildinfo
+.worktrees
