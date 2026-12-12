@@ -20,8 +20,11 @@ export interface ScoreButtonGroupProps {
 /**
  * Discrete scoring buttons, 1-10 or 0-10. NEVER use a slider for scoring inputs.
  *
- * Desktop: one row (10 or 11 buttons).
- * Narrow: rows of 5 (1-10), or as many 44px columns as fit (0-10), so buttons never overlap.
+ * Wide: one row (10 or 11 buttons). Narrow: rows of 5 (1-10), or as many 44px columns as fit
+ * (0-10). A 1-10 row takes its column count from its own width, not the screen's, so a narrow
+ * form column on a wide screen still gets rows of 5. Each button is exactly as wide as its column,
+ * so buttons never overlap: about 37 x 44px at 320px, the narrowest (32px is the floor for small
+ * controls in the touch-target spec, U-09).
  *
  * A toolbar with one tab stop: on the button last focused while focus is inside, otherwise on
  * the score or else on the lowest. The arrows wrap and Home and End jump
@@ -59,45 +62,48 @@ export function ScoreButtonGroup({
   };
 
   return (
-    <div
-      role="toolbar"
-      aria-label={label}
-      onBlur={(event) => {
-        if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) setFocused(null);
-      }}
-      className={cn(
-        'grid gap-1.5',
-        // 0-10: as many 44px columns as fit, one row of 11 when there is room.
-        min === 0 ? 'grid-cols-[repeat(auto-fit,minmax(44px,1fr))]' : 'grid-cols-5 sm:grid-cols-10',
-      )}
-    >
-      {scores.map((n) => {
-        const isSelected = value === n;
-        return (
-          <Button
-            key={n}
-            ref={(button) => {
-              buttons.current[n - min] = button;
-            }}
-            type="button"
-            aria-pressed={isSelected}
-            aria-label={`Score ${n} of 10`}
-            tabIndex={n === tabStop ? 0 : -1}
-            variant={isSelected ? 'default' : 'outline'}
-            disabled={disabled}
-            onClick={() => onChange(n)}
-            onFocus={() => setFocused(n)}
-            onKeyDown={(event) => onKeyDown(event, n)}
-            className={cn(
-              'h-11 w-full min-w-[44px] text-sm font-medium tabular-nums',
-              isSelected &&
-                'bg-navy-800 text-white hover:bg-navy-800/90 dark:bg-amber-500 dark:text-slate-900 dark:hover:bg-amber-500/90',
-            )}
-          >
-            {n}
-          </Button>
-        );
-      })}
+    // One row of ten from the 28rem container size (buttons 39px or wider), else rows of 5.
+    <div className="@container">
+      <div
+        role="toolbar"
+        aria-label={label}
+        onBlur={(event) => {
+          if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) setFocused(null);
+        }}
+        className={cn(
+          'grid gap-1.5',
+          // 0-10: as many 44px columns as fit, one row of 11 when there is room.
+          min === 0 ? 'grid-cols-[repeat(auto-fit,minmax(44px,1fr))]' : 'grid-cols-5 @md:grid-cols-10',
+        )}
+      >
+        {scores.map((n) => {
+          const isSelected = value === n;
+          return (
+            <Button
+              key={n}
+              ref={(button) => {
+                buttons.current[n - min] = button;
+              }}
+              type="button"
+              aria-pressed={isSelected}
+              aria-label={`Score ${n} of 10`}
+              tabIndex={n === tabStop ? 0 : -1}
+              variant={isSelected ? 'default' : 'outline'}
+              disabled={disabled}
+              onClick={() => onChange(n)}
+              onFocus={() => setFocused(n)}
+              onKeyDown={(event) => onKeyDown(event, n)}
+              className={cn(
+                'h-11 w-full px-0 text-sm font-medium tabular-nums',
+                isSelected &&
+                  'bg-navy-800 text-white hover:bg-navy-800/90 dark:bg-amber-500 dark:text-slate-900 dark:hover:bg-amber-500/90',
+              )}
+            >
+              {n}
+            </Button>
+          );
+        })}
+      </div>
     </div>
   );
 }

@@ -72,6 +72,41 @@ test('each PRISM criterion row keeps its score inside the card at 320px', async 
   }
 });
 
+// A 1-10 row takes its columns from its own width: at 1024px the form column is narrow beside the
+// results, so it keeps rows of 5 there too. 32px is the touch-target floor for small controls (U-09).
+for (const width of [320, 700, 1024, 1280]) {
+  test(`each PRISM score button stays in its column, 32px or wider, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${FLAGSHIP}/prism`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    // Open every criterion, so each sub-factor's row is laid out.
+    for (const criterion of PRISM_CRITERIA) {
+      const row = page.locator('button[aria-expanded]').filter({ hasText: criterion.name });
+      if ((await row.getAttribute('aria-expanded')) === 'false') await row.click();
+      await expect(row).toHaveAttribute('aria-expanded', 'true');
+    }
+    const rows = page.getByRole('toolbar', { name: / score$/ });
+    await expect(rows).toHaveCount(20);
+    const misfits = await rows.evaluateAll((toolbars) =>
+      toolbars.flatMap((toolbar) => {
+        const boxes = [...toolbar.querySelectorAll('button')].map((b) => b.getBoundingClientRect());
+        // A button's right edge reaching the next one's left edge in the same row: they touch or overlap.
+        const touching = boxes.some((box, i) => {
+          const next = boxes[i + 1];
+          return next !== undefined && Math.abs(next.top - box.top) < 1 && box.right >= next.left;
+        });
+        const narrowest = Math.min(...boxes.map((box) => box.width));
+        const spill = toolbar.scrollWidth - toolbar.clientWidth;
+        return touching || spill > 0 || narrowest < 32
+          ? [`${toolbar.getAttribute('aria-label')}: spill ${spill}, narrowest ${narrowest.toFixed(1)}`]
+          : [];
+      }),
+    );
+    expect(misfits).toEqual([]);
+  });
+}
+
 test('the landing header keeps Launch App at 375px, with GitHub as a named icon', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 });
   await page.goto('/');
