@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import {
   Accordion,
   AccordionContent,
@@ -8,11 +9,24 @@ import {
   AccordionTrigger,
 } from '@/shared/ui/accordion';
 import { Button } from '@/shared/ui/button';
-import { PRISM_CRITERIA } from '@/modules/prism/model';
-import { calculatePs } from '@/modules/prism/model';
-import { DEFAULT_PS_MODEL, PS_DISCLAIMER, formatPs } from '@/modules/prism/model';
+import { ScoreAnchors } from '@/shared/components/ScoreAnchors';
+import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
+import { cn } from '@/shared/lib/utils';
+import {
+  DEFAULT_PS_MODEL,
+  PRISM_CRITERIA,
+  PS_DISCLAIMER,
+  PS_PRISM_LABEL,
+  calculateAllPrism,
+  copyToClipboard,
+  formatPs,
+} from '@/modules/prism/model';
+import { getPsTone } from '@/modules/prism/ui/PsDisplay';
+import { isPrismComplete } from '@/modules/projects/model';
 
+/** Every sub-factor starts at 5: a what-if tool that is always 7 of 7 scored, so P-02 does not apply. */
 const DEFAULT_SCORE = 5;
+const WHAT_IF = 'what-if';
 
 /** Initialize all 20 sub-factor scores to DEFAULT_SCORE. */
 function initScores(): Record<string, number> {
@@ -25,39 +39,33 @@ function initScores(): Record<string, number> {
   return out;
 }
 
-/** Weighted average of sub-factor scores for one criterion (result 0-10). */
-function computeCriterionScore(scores: Record<string, number>, criterionId: string): number {
-  const criterion = PRISM_CRITERIA.find((c) => c.id === criterionId);
-  if (!criterion) return 0;
-  let weightedSum = 0;
-  let totalWeight = 0;
-  for (const sf of criterion.subFactors) {
-    weightedSum += (scores[sf.id] ?? DEFAULT_SCORE) * sf.weight;
-    totalWeight += sf.weight;
-  }
-  return totalWeight === 0 ? 0 : weightedSum / totalWeight;
-}
-
-const SCORE_BUTTONS = Array.from({ length: 10 }, (_, i) => i + 1);
-
 export function PrismCalculator() {
   const [scores, setScores] = useState<Record<string, number>>(initScores);
 
-  const { criterionScores, total, ps } = useMemo(() => {
-    const criterionScores: Record<string, number> = {};
-    let total = 0;
-    for (const criterion of PRISM_CRITERIA) {
-      const cs = computeCriterionScore(scores, criterion.id);
-      criterionScores[criterion.id] = cs;
-      total += cs * criterion.weight;
-    }
-    const clamped = Math.max(0, Math.min(100, total));
-    return { criterionScores, total: clamped, ps: calculatePs(clamped, DEFAULT_PS_MODEL) };
-  }, [scores]);
-
-  // PsDisplay's bands, on the whole percent shown.
-  const psColor =
-    Math.round(ps) >= 60 ? 'text-green-700' : Math.round(ps) >= 40 ? 'text-amber-600' : 'text-red-600';
+  // One what-if rater through the scorecard's own model, so the calculator's math is the app's.
+  const calculations = useMemo(
+    () =>
+      calculateAllPrism(
+        {
+          raters: [{ id: WHAT_IF, name: 'What-if', type: 'human' }],
+          raterScores: [
+            {
+              raterId: WHAT_IF,
+              criterionScores: PRISM_CRITERIA.map((criterion) => ({
+                criterionId: criterion.id,
+                subFactorScores: criterion.subFactors.map((sf) => ({ subFactorId: sf.id, score: scores[sf.id] ?? DEFAULT_SCORE })),
+              })),
+            },
+          ],
+        },
+        DEFAULT_PS_MODEL,
+      ),
+    [scores],
+  );
+  // Every sub-factor always holds a score; a gap means the build-up above no longer matches the criteria.
+  if (!isPrismComplete(calculations)) throw new Error('The PRISM calculator left a sub-factor unscored.');
+  const { mainScores, totalScore: total, ps } = calculations;
+  const tone = getPsTone(Math.round(ps));
 
   function setScore(sfId: string, value: number) {
     setScores((prev) => ({ ...prev, [sfId]: value }));
@@ -66,100 +74,71 @@ export function PrismCalculator() {
   async function handleCopy() {
     const lines: string[] = [];
     for (const criterion of PRISM_CRITERIA) {
-      lines.push(`${criterion.name} (Weight: ${criterion.weight}): ${(criterionScores[criterion.id] ?? 0).toFixed(2)}`);
+      lines.push(`${criterion.name} (Weight: ${criterion.weight}): ${(mainScores[criterion.id] ?? 0).toFixed(2)}`);
       for (const sf of criterion.subFactors) {
         lines.push(`  ${sf.name} (Sub-weight: ${sf.weight}): ${scores[sf.id] ?? DEFAULT_SCORE}`);
       }
     }
     lines.push('');
     lines.push(`Total PRISM Score: ${total.toFixed(1)} / 100`);
-    lines.push(`Ps: ${formatPs(ps)}`);
-    await navigator.clipboard.writeText(lines.join('\n'));
+    lines.push(`${PS_PRISM_LABEL}: ${formatPs(ps)}`);
+    lines.push(PS_DISCLAIMER);
+    if (await copyToClipboard(lines.join('\n'))) toast.success('Scores copied.');
+    else toast.error('Could not copy the scores.');
   }
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm space-y-6">
+    <div className="flex flex-col gap-6">
       {/* Summary */}
-      <div className="space-y-1">
-        <p className="text-3xl font-bold text-navy-800">
+      <div className="flex flex-col gap-1">
+        <p className="text-3xl font-bold text-foreground">
           Total PRISM Score: {total.toFixed(1)} / 100
         </p>
-        <p className={`text-xl font-semibold ${psColor}`}>
-          Ps: {formatPs(ps)}
+        <p className={cn('flex flex-wrap items-center gap-x-2 text-xl font-semibold', tone.color)}>
+          <tone.Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+          <span>
+            {PS_PRISM_LABEL}: {formatPs(ps)}
+          </span>
+          <span className="text-sm font-medium">{tone.label}</span>
         </p>
-        <p className="text-xs text-slate-500">
-          {PS_DISCLAIMER}
-        </p>
+        <p className="text-xs text-muted-foreground">{PS_DISCLAIMER}</p>
       </div>
 
       {/* Accordion — one section per criterion */}
-      <Accordion type="multiple" className="space-y-2">
-        {PRISM_CRITERIA.map((criterion) => {
-          const cs = criterionScores[criterion.id] ?? 0;
-          return (
-            <AccordionItem
-              key={criterion.id}
-              value={criterion.id}
-              className="border border-slate-200 rounded-md overflow-hidden"
-            >
-              <AccordionTrigger className="px-4 py-3 hover:no-underline hover:bg-slate-50 data-[state=open]:bg-slate-50">
-                <div className="flex items-center gap-3 w-full text-left">
-                  <span className="font-semibold text-slate-900 flex-1">{criterion.name}</span>
-                  <span className="text-xs text-slate-500 shrink-0">
-                    Weight: {criterion.weight}
-                  </span>
-                  <span className="text-sm font-medium text-slate-700 shrink-0 w-16 text-right">
-                    Score: {cs.toFixed(2)}
-                  </span>
+      <Accordion type="multiple" className="flex flex-col gap-2">
+        {PRISM_CRITERIA.map((criterion) => (
+          <AccordionItem key={criterion.id} value={criterion.id} className="rounded-md border border-border">
+            <AccordionTrigger className="rounded-md px-4 py-3 hover:bg-muted/50 hover:no-underline data-[state=open]:bg-muted/50">
+              <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-left">
+                <span className="flex-1 font-semibold text-foreground">{criterion.name}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">Weight: {criterion.weight}</span>
+                <span className="shrink-0 text-right text-sm font-medium tabular-nums text-foreground">
+                  Score: {(mainScores[criterion.id] ?? 0).toFixed(2)}
+                </span>
+              </div>
+            </AccordionTrigger>
+            <AccordionContent className="flex flex-col gap-4 px-4 pb-4 pt-2">
+              {criterion.subFactors.map((sf) => (
+                <div key={sf.id} className="flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-medium text-foreground">{sf.name}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">Sub-weight: {sf.weight}</span>
+                  </div>
+                  <ScoreButtonGroup
+                    value={scores[sf.id] ?? DEFAULT_SCORE}
+                    onChange={(score) => setScore(sf.id, score)}
+                    label={`${sf.name} score`}
+                  />
+                  <ScoreAnchors low={sf.lowGuidance} high={sf.highGuidance} />
                 </div>
-              </AccordionTrigger>
-              <AccordionContent className="px-4 pb-4 pt-2 space-y-4">
-                {criterion.subFactors.map((sf) => {
-                  const current = scores[sf.id] ?? DEFAULT_SCORE;
-                  return (
-                    <div key={sf.id} className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-medium text-slate-800">{sf.name}</span>
-                        <span className="text-xs text-slate-500 shrink-0">
-                          Sub-weight: {sf.weight}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <span className="text-xs text-slate-400 w-32 shrink-0 leading-tight">
-                          {sf.lowGuidance}
-                        </span>
-                        <div className="flex gap-0.5 flex-1 justify-center flex-wrap">
-                          {SCORE_BUTTONS.map((n) => (
-                            <button
-                              key={n}
-                              onClick={() => setScore(sf.id, n)}
-                              aria-label={`Score ${n} for ${sf.name}`}
-                              className={[
-                                'w-8 h-8 text-sm rounded border font-medium transition-colors shrink-0',
-                                current === n
-                                  ? 'bg-navy-800 text-white border-navy-800'
-                                  : 'bg-white text-slate-700 border-slate-300 hover:border-navy-800 hover:text-navy-800',
-                              ].join(' ')}
-                            >
-                              {n}
-                            </button>
-                          ))}
-                        </div>
-                        <span className="text-xs text-slate-400 w-32 shrink-0 text-right leading-tight">
-                          {sf.highGuidance}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </AccordionContent>
-            </AccordionItem>
-          );
-        })}
+              ))}
+            </AccordionContent>
+          </AccordionItem>
+        ))}
       </Accordion>
 
       {/* Actions */}
-      <div className="pt-2 border-t border-slate-100">
+      <div className="border-t border-border pt-4">
         <Button variant="outline" size="sm" onClick={handleCopy}>
           Copy All Scores
         </Button>

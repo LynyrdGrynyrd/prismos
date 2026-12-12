@@ -265,6 +265,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
   - e2e: at 375 px the page's scrollWidth is at most 375; in dark, a focused trigger shows a ring.
 - Depends on: P-10; P-08.
 - Effort: M.
+- Status: done (wave B11). The calculator scores one what-if rater through `calculateAllPrism`, with `ScoreButtonGroup` and `ScoreAnchors`, the Ps band from PsDisplay's `getPsTone` (icon and word), `PS_PRISM_LABEL` and `PS_DISCLAIMER`, and theme tokens with no inner card. AccordionTrigger has a focus ring. An e2e checks contrast in both themes (6 violations in light and 8 in dark before), the ring in dark, and 375 px reflow, which U-10 had already fixed.
 
 ### P-12. Research docs: report 30, corrections to reports 14 and 19, wiki updates
 - Tier: 1, first: the other specs cite report 30, and the research exists only outside the repo until it lands
