@@ -1,18 +1,23 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
-import { PS_DISCLAIMER, PS_PRISM_LABEL } from '@/modules/prism/model';
+import { DEFAULT_PS_MODEL, PS_DISCLAIMER, PS_PRISM_LABEL, calculatePs, formatPs } from '@/modules/prism/model';
+import { getPsTone } from '@/modules/prism/ui/PsDisplay';
 import { PrismCalculator } from '../PrismCalculator';
+
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock('sonner', () => ({ toast }));
 
 describe('PrismCalculator (P-11)', () => {
   it('starts every sub-factor at 5: total 50.0, with the named Ps, its band and the disclaimer', () => {
     render(<PrismCalculator />);
     expect(screen.getByText('Total PRISM Score: 50.0 / 100')).toBeInTheDocument();
-    const ps = screen.getByText(new RegExp(`^${PS_PRISM_LABEL.replace(/[()]/g, '\\$&')}: \\d+%$`));
-    // The band is a word beside an icon, never color alone.
+    const expected = calculatePs(50, DEFAULT_PS_MODEL);
+    const ps = screen.getByText(`${PS_PRISM_LABEL}: ${formatPs(expected)}`);
+    // The band is a word beside an icon, never color alone, read on the whole percent shown.
     expect(ps.parentElement!.querySelector('svg')).not.toBeNull();
-    expect(ps.parentElement).toHaveTextContent(/High|Moderate|Low/);
+    expect(ps.nextElementSibling).toHaveTextContent(getPsTone(Math.round(expected)).label);
     expect(screen.getByText(PS_DISCLAIMER)).toBeInTheDocument();
   });
 
@@ -35,5 +40,18 @@ describe('PrismCalculator (P-11)', () => {
     const { container } = render(<PrismCalculator />);
     await user.click(screen.getByRole('button', { name: /Market Attractiveness/ }));
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('copies every score with the named Ps and its disclaimer, and says so', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    render(<PrismCalculator />);
+    await user.click(screen.getByRole('button', { name: 'Copy All Scores' }));
+    const text = writeText.mock.calls[0]![0] as string;
+    expect(text).toContain('Total PRISM Score: 50.0 / 100');
+    expect(text).toContain(`${PS_PRISM_LABEL}: `);
+    expect(text.trimEnd().endsWith(PS_DISCLAIMER)).toBe(true);
+    expect(toast.success).toHaveBeenCalledWith('Scores copied.');
   });
 });

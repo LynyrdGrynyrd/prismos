@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import {
   Accordion,
   AccordionContent,
@@ -17,6 +18,7 @@ import {
   PS_DISCLAIMER,
   PS_PRISM_LABEL,
   calculateAllPrism,
+  copyToClipboard,
   formatPs,
 } from '@/modules/prism/model';
 import { getPsTone } from '@/modules/prism/ui/PsDisplay';
@@ -60,8 +62,8 @@ export function PrismCalculator() {
       ),
     [scores],
   );
-  // Every sub-factor always holds a score, so this never hides the result.
-  if (!isPrismComplete(calculations)) return null;
+  // Every sub-factor always holds a score; a gap means the build-up above no longer matches the criteria.
+  if (!isPrismComplete(calculations)) throw new Error('The PRISM calculator left a sub-factor unscored.');
   const { mainScores, totalScore: total, ps } = calculations;
   const tone = getPsTone(Math.round(ps));
 
@@ -80,7 +82,9 @@ export function PrismCalculator() {
     lines.push('');
     lines.push(`Total PRISM Score: ${total.toFixed(1)} / 100`);
     lines.push(`${PS_PRISM_LABEL}: ${formatPs(ps)}`);
-    await navigator.clipboard.writeText(lines.join('\n'));
+    lines.push(PS_DISCLAIMER);
+    if (await copyToClipboard(lines.join('\n'))) toast.success('Scores copied.');
+    else toast.error('Could not copy the scores.');
   }
 
   return (
