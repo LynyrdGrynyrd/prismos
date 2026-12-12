@@ -222,7 +222,7 @@ test.describe('AI audit trail', () => {
     await expect(row).toContainText('±6.5');
     await expect(row).toContainText('60.0');
     await expect(row).not.toContainText('99');
-    const toggle = row.getByRole('button', { name: 'Mistral' });
+    const toggle = row.getByRole('button', { name: 'Mistral', exact: true });
     await toggle.focus();
     await page.keyboard.press('Enter');
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');

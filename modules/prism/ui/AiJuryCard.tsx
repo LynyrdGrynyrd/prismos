@@ -95,8 +95,10 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
   const hi = Math.min(100, Math.ceil((Math.max(...values) + 5) / 10) * 10);
   const ticks = Array.from({ length: (hi - lo) / 10 + 1 }, (_, i) => lo + i * 10);
 
+  // A size container as wide as the visible table, so an open run fits the screen (100cqw).
   return (
     <ChartFrame
+      className="@container"
       title={title}
       subtitle="PRISM total score, out of 100"
       notes={`One vote per model: its latest run scored on every sub-factor. A model agrees when it is less than ${JURY_AGREEMENT_BAND} points from the median model, and a team gap of ${JURY_GAP_FLAG} points or more is flagged (PrismOS conventions). The line at ${PRISM_GATE_CUTOFF} is the gate cut-off Cooper reports. ${PS_DISCLAIMER}`}
@@ -338,7 +340,10 @@ function RunRows({
       {output && open && (
         <TableRow id={detailsId} className="hover:bg-transparent">
           <TableCell colSpan={6} className="bg-muted/30">
-            <AiRunDetails rater={rater} raterScores={evaluation.raterScores} output={output} />
+            {/* Held at the visible width while the table scrolls sideways. */}
+            <div className="sticky left-4 max-w-[calc(100cqw-2rem)]">
+              <AiRunDetails rater={rater} raterScores={evaluation.raterScores} output={output} />
+            </div>
           </TableCell>
         </TableRow>
       )}
@@ -376,13 +381,13 @@ function AiRunDetails({ rater, raterScores, output }: { rater: PrismRater; rater
       </section>
     );
   return (
-    <div className="grid gap-4 py-1 text-xs text-foreground">
+    <div className="grid grid-cols-1 gap-4 py-1 text-xs text-foreground">
       <Table className="text-xs">
         <TableHeader>
           <TableRow>
-            <TableHead>Criterion</TableHead>
-            <TableHead className="text-right">Score</TableHead>
-            <TableHead className="text-right">Stated SD</TableHead>
+            <TableHead className="h-8 px-2">Criterion</TableHead>
+            <TableHead className="h-8 px-2 text-right">Score</TableHead>
+            <TableHead className="h-8 px-2 text-right">Stated SD</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -391,11 +396,11 @@ function AiRunDetails({ rater, raterScores, output }: { rater: PrismRater; rater
             const sd = output.factorSd?.[c.id];
             return (
               <TableRow key={c.id}>
-                <TableCell className="py-1.5">{c.name}</TableCell>
-                <TableCell className="py-1.5 text-right tabular-nums">
+                <TableCell className="px-2 py-1.5">{c.name}</TableCell>
+                <TableCell className="px-2 py-1.5 text-right tabular-nums">
                   {complete ? calculateCriterionScore([rater], raterScores, c.id).toFixed(1) : NO_VALUE}
                 </TableCell>
-                <TableCell className="py-1.5 text-right tabular-nums">{sd === undefined ? NO_VALUE : `±${sd.toFixed(1)}`}</TableCell>
+                <TableCell className="px-2 py-1.5 text-right tabular-nums">{sd === undefined ? NO_VALUE : `±${sd.toFixed(1)}`}</TableCell>
               </TableRow>
             );
           })}
@@ -423,19 +428,19 @@ function AiRunDetails({ rater, raterScores, output }: { rater: PrismRater; rater
           <Table className="text-xs">
             <TableHeader>
               <TableRow>
-                <TableHead>Risk</TableHead>
-                <TableHead>Likelihood</TableHead>
-                <TableHead>Impact</TableHead>
-                <TableHead>Mitigation</TableHead>
+                <TableHead className="h-8 min-w-40 px-2">Risk</TableHead>
+                <TableHead className="h-8 px-2">Likelihood</TableHead>
+                <TableHead className="h-8 px-2">Impact</TableHead>
+                <TableHead className="h-8 min-w-40 px-2">Mitigation</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {output.risks.map((r, i) => (
                 <TableRow key={i}>
-                  <TableCell className="py-1.5">{r.risk}</TableCell>
-                  <TableCell className="py-1.5">{LEVEL_TEXT[r.likelihood]}</TableCell>
-                  <TableCell className="py-1.5">{LEVEL_TEXT[r.impact]}</TableCell>
-                  <TableCell className="py-1.5">{r.mitigation}</TableCell>
+                  <TableCell className="px-2 py-1.5">{r.risk}</TableCell>
+                  <TableCell className="px-2 py-1.5">{LEVEL_TEXT[r.likelihood]}</TableCell>
+                  <TableCell className="px-2 py-1.5">{LEVEL_TEXT[r.impact]}</TableCell>
+                  <TableCell className="px-2 py-1.5">{r.mitigation}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
