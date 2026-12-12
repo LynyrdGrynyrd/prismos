@@ -166,7 +166,7 @@ Picked a few items at a time, in no set order. An item still waits for what it d
 
 | Id | Item | Size |
 |-|-|-|
-| [U-22](specs/ux-showcase.md) | One section title and one page header | M |
+| [U-22](specs/ux-showcase.md) | One section title and one page header (done) | M |
 | [U-13](specs/ux-showcase.md) | One not-found view; no raw id while loading (done) | S |
 | [U-23](specs/ux-showcase.md) | Cut copy that explains the system (done) | S |
 | [U-07](specs/ux-showcase.md) | Input borders and the selected Settings tab (done) | S |

@@ -11,6 +11,7 @@ import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { Badge } from '@/shared/ui/badge';
 import { FuzzyTriangleChart } from '@/shared/components/FuzzyTriangleChart';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -161,7 +162,7 @@ export function FuzzyPayoffTab({ projectId }: FuzzyPayoffTabProps) {
       {result && (
         <Card>
           <CardHeader>
-            <h2 className="text-base font-semibold leading-none tracking-tight">Triangular Distribution</h2>
+            <SectionHeader title="Triangular Distribution" className="mb-0" />
           </CardHeader>
           <CardContent>
             <FuzzyTriangleChart

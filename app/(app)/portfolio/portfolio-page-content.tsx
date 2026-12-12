@@ -6,6 +6,7 @@ import { Phase2KpiCards } from '@/modules/portfolio/ui/Phase2KpiCards';
 import { ValueRealizationDashboard } from '@/modules/gates/ui/ValueRealizationDashboard';
 import { OkrCoverage } from '@/modules/strategy/ui/OkrCoverage';
 import { useStore } from '@/composition/store';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 
 function PortfolioPanelSkeleton({ heightClass }: { heightClass: string }) {
   return <div className={`${heightClass} animate-pulse rounded-md bg-muted/50`} />;
@@ -84,33 +85,33 @@ export function PortfolioPageContent() {
       <ValueRealizationDashboard />
 
       <div className="rounded-lg border bg-card p-4">
-        <h2 className="mb-4 text-lg font-semibold">Strategic Buckets</h2>
+        <SectionHeader title="Strategic Buckets" className="mb-4" />
         <StrategicBucketsChart />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-2">
         <div className="rounded-lg border bg-card p-4">
-          <h2 className="mb-4 text-lg font-semibold">End Markets</h2>
+          <SectionHeader title="End Markets" className="mb-4" />
           <EndMarketEcvChart projects={prismProjects} />
         </div>
         <div className="rounded-lg border bg-card p-4">
-          <h2 className="mb-4 text-lg font-semibold">OKR Coverage</h2>
+          <SectionHeader title="OKR Coverage" className="mb-4" />
           <OkrCoverage projects={prismProjects} okrs={okrs ?? []} />
         </div>
       </div>
 
       <div className="rounded-lg border bg-card p-4">
-        <h2 className="mb-4 text-lg font-semibold">Product Roadmap Timeline</h2>
+        <SectionHeader title="Product Roadmap Timeline" className="mb-4" />
         <ProductRoadmapTimeline projects={prismProjects} />
       </div>
 
       <div className="rounded-lg border bg-card p-4">
-        <h2 className="mb-4 text-lg font-semibold">Newness / Risk Matrix</h2>
+        <SectionHeader title="Newness / Risk Matrix" className="mb-4" />
         <NewnessRiskMatrix projects={prismProjects} />
       </div>
 
       <div className="rounded-lg border bg-card p-4">
-        <h2 className="mb-4 text-lg font-semibold">Portfolio Map</h2>
+        <SectionHeader title="Portfolio Map" className="mb-4" />
         <PortfolioBubbleChart projects={prismProjects} />
       </div>
     </div>

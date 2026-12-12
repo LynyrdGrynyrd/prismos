@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import type { PrismProject } from '@/modules/projects/model';
+import { PageHeader } from '@/shared/components/PageHeader';
 
 const PAGES = [
   { key: 'overview', label: 'Overview', path: '' },
@@ -34,7 +35,7 @@ export function ProjectHeader({
           Pipeline
         </Link>
       </Button>
-      <h1 className="text-3xl font-bold tracking-tight">{project.name}</h1>
+      <PageHeader title={project.name} />
       {/* min-h is a small button (36px), its pb-1.5 and the 1px border: the tabs sit at one height with or without actions */}
       <div className="flex min-h-[43px] flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b">
         <nav aria-label="Project">

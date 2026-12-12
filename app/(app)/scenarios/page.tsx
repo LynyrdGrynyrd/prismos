@@ -1,6 +1,7 @@
 import { HydrationGate } from '@/composition/providers/HydrationGate';
 import { ScenarioPageContent } from '@/modules/scenarios/ui/ScenarioPageContent';
 import { SectionErrorBoundary } from '@/shared/components/error-boundary';
+import { PageHeader } from '@/shared/components/PageHeader';
 
 export const metadata = {
   title: 'Scenario Sandbox — PrismOS',
@@ -9,10 +10,8 @@ export const metadata = {
 
 export default function ScenariosPage() {
   return (
-    <div className="p-6 space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Scenario Sandbox</h1>
-      </div>
+    <div className="flex flex-col gap-4">
+      <PageHeader title="Scenario Sandbox" />
       <SectionErrorBoundary fallbackLabel="Scenario Sandbox">
         <HydrationGate>
           <ScenarioPageContent />

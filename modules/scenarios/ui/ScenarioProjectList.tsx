@@ -10,6 +10,7 @@ import { Label } from '@/shared/ui/label';
 import { SlidersHorizontal, CheckSquare, Square } from 'lucide-react';
 import type { InnovationType, PrismProject } from '@/modules/projects/model';
 import { formatCurrencyShort } from '@/shared/lib/format-utils';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 
 const INNOVATION_TYPE_LABELS: Record<InnovationType, string> = {
   incremental: 'Incremental',
@@ -73,7 +74,7 @@ export function ScenarioProjectList({
     <Card className="border-border/60 shadow-sm h-full">
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold">Projects</h2>
+          <SectionHeader title="Projects" className="mb-0 flex-1" />
           <div className="flex items-center gap-1">
             <Button variant="ghost" size="sm" onClick={handleSelectAll} className="h-7 px-2 text-xs">
               <CheckSquare className="h-3 w-3 mr-1" />

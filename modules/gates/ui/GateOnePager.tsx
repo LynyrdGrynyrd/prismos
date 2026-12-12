@@ -18,6 +18,7 @@ import { ConditionStatusLabel, ConditionText, useGateReviews } from './GateCondi
 import { ChecklistAnswersTable } from './Checklist';
 import { SUPPLY_CHECK_ITEMS, supplyCheckItems } from '@/modules/gates/model/supply-check';
 import { ECO_CHECK_ITEMS } from '@/modules/gates/model/eco-design';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 
 const SIGNED = new Intl.NumberFormat('en-US', {
   signDisplay: 'exceptZero',
@@ -25,7 +26,6 @@ const SIGNED = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 1,
 });
 
-const SECTION_TITLE = 'mb-2 border-b pb-1 text-base font-semibold';
 
 /** "Product Advantage (+8.4)", or "Product Advantage (+8.4) and …" for a tie. */
 function naming(rows: CriterionImpact[]): string {
@@ -153,9 +153,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
       </dl>
 
       <section aria-labelledby="one-pager-prism">
-        <h2 id="one-pager-prism" className={SECTION_TITLE}>
-          Strengths &amp; Weaknesses
-        </h2>
+        <SectionHeader id="one-pager-prism" title="Strengths & Weaknesses" />
         {impact ? (
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
             <dt className="font-medium">Biggest strength</dt>
@@ -169,9 +167,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
       </section>
 
       <section aria-labelledby="one-pager-qualification">
-        <h2 id="one-pager-qualification" className={SECTION_TITLE}>
-          Customer Qualification
-        </h2>
+        <SectionHeader id="one-pager-qualification" title="Customer Qualification" />
         {qualifications.length > 0 ? (
           <table className="w-full text-left">
             <thead className="text-xs text-muted-foreground">
@@ -202,9 +198,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
       </section>
 
       <section aria-labelledby="one-pager-criteria">
-        <h2 id="one-pager-criteria" className={SECTION_TITLE}>
-          Gate {gate} Criteria
-        </h2>
+        <SectionHeader id="one-pager-criteria" title={`Gate ${gate} Criteria`} />
         {criteria ? (
           <div className="grid gap-4 sm:grid-cols-2">
             {[
@@ -233,9 +227,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
 
       {(supplyReview || supplyCheckItems(gate).length > 0) && (
       <section aria-labelledby="one-pager-supply" aria-busy={!hydrated}>
-        <h2 id="one-pager-supply" className={SECTION_TITLE}>
-          Supply and Vulnerability
-        </h2>
+        <SectionHeader id="one-pager-supply" title="Supply and Vulnerability" />
         {!hydrated ? null : supplyReview ? (
           <>
             <p className="mb-1 text-xs text-muted-foreground">
@@ -250,9 +242,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
       )}
 
       <section aria-labelledby="one-pager-eco" aria-busy={!hydrated}>
-        <h2 id="one-pager-eco" className={SECTION_TITLE}>
-          Eco-design
-        </h2>
+        <SectionHeader id="one-pager-eco" title="Eco-design" />
         {!hydrated ? null : ecoReview ? (
           <>
             <p className="mb-1 text-xs text-muted-foreground">
@@ -266,9 +256,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
       </section>
 
       <section aria-labelledby="one-pager-decision" aria-busy={!hydrated}>
-        <h2 id="one-pager-decision" className={SECTION_TITLE}>
-          Decision
-        </h2>
+        <SectionHeader id="one-pager-decision" title="Decision" />
         {hydrated && (
         <ul className="flex flex-wrap gap-6">
           {GateReviewDecisionSchema.options.map((decision) => {

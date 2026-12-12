@@ -22,6 +22,7 @@ import { ChartFrame } from '@/shared/components/ChartFrame';
 import { isActiveProject } from '@/modules/projects/model';
 import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
 import type { ScenarioResult } from '@/modules/scenarios/model/scenario';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 
 
 /** A change from the baseline, as the card's hint: a trend icon and the signed value, never color alone. */
@@ -145,7 +146,7 @@ export function ScenarioMetrics({
       {result.aggregateRov !== null && (
         <Card className="border-border/60 shadow-sm">
           <CardHeader className="pb-2 pt-4 px-4">
-            <h2 className="text-sm font-semibold">FPOM Summary</h2>
+            <SectionHeader title="FPOM Summary" className="mb-0" />
           </CardHeader>
           <CardContent className="px-4 pb-4 flex gap-4">
             <div>
@@ -180,7 +181,7 @@ export function ScenarioMetrics({
       {innovationBarData.length > 0 && (
         <Card className="border-border/60 shadow-sm">
           <CardHeader className="pb-2 pt-4 px-4">
-            <h2 className="text-sm font-semibold">Innovation Balance</h2>
+            <SectionHeader title="Innovation Balance" className="mb-0" />
           </CardHeader>
           <CardContent className="px-4 pb-4">
             <ChartFrame

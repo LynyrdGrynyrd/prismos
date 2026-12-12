@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { MethodologyHub } from '@/modules/methodology/ui/MethodologyHub';
+import { PageHeader } from '@/shared/components/PageHeader';
 
 export const metadata: Metadata = {
   title: 'Methodology Hub | PrismOS',
@@ -10,9 +11,7 @@ export const metadata: Metadata = {
 export default function MethodologyPage() {
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Methodology Hub</h1>
-      </div>
+      <PageHeader title="Methodology Hub" />
 
       <MethodologyHub />
     </div>

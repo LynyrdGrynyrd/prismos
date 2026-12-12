@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { HydrationGate } from '@/composition/providers/HydrationGate';
 import { InnovationTypeSchema, PrismProjectStatusSchema, StageGateStageSchema } from '@/modules/projects/model';
 import { PipelinePageContent } from '@/modules/projects/ui/PipelinePageContent';
+import { PageHeader } from '@/shared/components/PageHeader';
 
 export const metadata: Metadata = {
   title: 'Pipeline | PrismOS',
@@ -20,7 +21,7 @@ export default async function PipelinePage({
   const initialStatuses = PrismProjectStatusSchema.array().safeParse(typeof status === 'string' ? [status] : status);
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-3xl font-bold tracking-tight">Pipeline</h1>
+      <PageHeader title="Pipeline" />
       <HydrationGate>
         <PipelinePageContent
           {...(initialStage.success && { initialStage: initialStage.data })}

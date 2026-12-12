@@ -5,6 +5,7 @@ import { MfaSetupDialog } from '@/platform/auth/ui/MfaSetupDialog';
 import { PasskeyEnrollDialog } from '@/platform/auth/ui/PasskeyEnrollDialog';
 import { Button } from '@/shared/ui/button';
 import { ShieldCheck, KeyRound } from 'lucide-react';
+import { PageHeader } from '@/shared/components/PageHeader';
 
 export function MfaSetupPageContent() {
   const [mfaOpen, setMfaOpen] = useState(false);
@@ -14,7 +15,7 @@ export function MfaSetupPageContent() {
     <main className="flex min-h-screen items-center justify-center p-6">
       <div className="w-full max-w-sm space-y-6">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Security Settings</h1>
+          <PageHeader title="Security Settings" />
           <p className="text-sm text-muted-foreground">
             Strengthen your account with two-factor authentication and passkeys.
           </p>
