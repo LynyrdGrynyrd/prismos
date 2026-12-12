@@ -74,7 +74,8 @@ export function MonteCarloHistogram({ result }: MonteCarloHistogramProps) {
         ]),
       }}
     >
-      <div role="img" aria-label={title} className="flex flex-col gap-1 pt-5">
+      {/* The inset keeps a centered tick label at either end inside the card. */}
+      <div role="img" aria-label={title} className="flex flex-col gap-1 px-6 pt-5">
         <div className="relative h-[180px]">
           <div className="absolute inset-0 flex items-end gap-px">
             {bins.map((bin) => (

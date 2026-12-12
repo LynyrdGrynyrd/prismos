@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { axe } from 'vitest-axe';
 import { describe, expect, it } from 'vitest';
 
 const projects = [
@@ -100,5 +101,10 @@ describe('PrismStageFunnelChart', () => {
     render(<PrismStageFunnelChart projects={[]} />);
 
     expect(screen.getByRole('heading', { name: 'No Active Projects' })).toBeInTheDocument();
+  });
+
+  it('has no axe violations', async () => {
+    const { container } = render(<PrismStageFunnelChart projects={projects as never} />);
+    expect(await axe(container)).toHaveNoViolations();
   });
 });

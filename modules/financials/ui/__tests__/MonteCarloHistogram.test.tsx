@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { axe } from 'vitest-axe';
 import { describe, expect, it } from 'vitest';
 import type { MonteCarloResult } from '@/modules/financials/model/monte-carlo-schema';
 
@@ -89,5 +90,10 @@ describe('MonteCarloHistogram', () => {
       />,
     );
     expect(plot('ECV Is Positive in 75% of 1,000 Runs').ticks).toEqual(['$1M', '$1.1M', '$1.2M']);
+  });
+
+  it('has no axe violations', async () => {
+    const { container } = render(<MonteCarloHistogram result={result()} />);
+    expect(await axe(container)).toHaveNoViolations();
   });
 });

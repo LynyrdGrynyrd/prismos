@@ -41,11 +41,13 @@ export function BarList({ label, items }: { label: string; items: readonly BarLi
         return (
           <li key={item.key}>
             {item.href ? (
+              // No viewport prefetch: a dashboard shows up to 11 bars, and each type chip changes their hrefs.
               <Link
                 href={item.href}
+                prefetch={false}
                 className={cn(
                   layout,
-                  'rounded-sm hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  'rounded-sm hover:bg-muted/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                 )}
               >
                 {row}

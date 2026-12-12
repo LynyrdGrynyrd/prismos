@@ -33,7 +33,7 @@ export function OkrCoverage({ projects, okrs }: { projects: PrismProject[]; okrs
         rows: coverage.map((c) => [c.okr.objective, c.projectCount, formatCurrencyShort(c.ecv)]),
       }}
     >
-      <ul aria-label="OKRs" className="flex flex-col gap-3">
+      <ul aria-label={title} className="flex flex-col gap-3">
         {coverage.map(({ okr, projectCount, ecv }) => (
           <li key={okr.id} className="grid gap-1 sm:grid-cols-[minmax(0,14rem)_1fr] sm:items-center sm:gap-3">
             <span className="text-sm">{okr.objective}</span>

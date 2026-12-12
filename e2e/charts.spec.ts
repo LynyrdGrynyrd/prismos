@@ -113,18 +113,15 @@ test.describe('Chart names', () => {
       await page.waitForLoadState('networkidle');
 
       expect(await unnamedTabStops(page)).toEqual([]);
-      // Recharts surfaces and the HTML histogram; the roadmap's SVG image keeps its own description.
-      const pairs = await page.locator('figure :is(svg.recharts-surface, div[role="img"])').evaluateAll((charts) =>
-        charts.map((chart) => [chart.getAttribute('aria-label'), chart.closest('figure')?.querySelector('h3')?.textContent]),
+      // A figure's chart is its Recharts surface, its HTML histogram, or else its first labelled list (a
+      // bar list, the OKRs); a legend after a surface keeps its own name, as does the roadmap's SVG image.
+      const pairs = await page.locator('figure').evaluateAll((figures) =>
+        figures.flatMap((figure) => {
+          const chart = figure.querySelector('svg.recharts-surface, div[role="img"]') ?? figure.querySelector('ul[aria-label]');
+          return chart ? [[chart.getAttribute('aria-label'), figure.querySelector('h3')?.textContent]] : [];
+        }),
       );
-      // A bar list is a list named by its title; a figure's other lists (a legend, the OKRs) keep their own names.
-      const barLists = await page.locator('figure').evaluateAll(
-        (figures) =>
-          figures.filter((figure) =>
-            [...figure.querySelectorAll('ul[aria-label]')].some((ul) => ul.getAttribute('aria-label') === figure.querySelector('h3')?.textContent),
-          ).length,
-      );
-      expect(pairs.length + barLists).toBeGreaterThan(0);
+      expect(pairs.length).toBeGreaterThan(0);
       for (const [label, title] of pairs) expect(label).toBe(title);
     });
   }
@@ -147,6 +144,21 @@ test.describe('Chart clicks', () => {
     await funnel.getByRole('link', { name: /^Development\s*\d+$/ }).click();
     await expect(page).toHaveURL(/\/pipeline\?stage=development&/);
   }
+
+  test('the dashboard bars wait for a click to fetch the pipeline', async ({ page }) => {
+    const fetched: string[] = [];
+    page.on('request', (request) => {
+      if (/\/pipeline\?(stage|type)=/.test(request.url())) fetched.push(request.url());
+    });
+    await page.goto('/dashboard');
+    await expect(page.getByRole('figure', { name: /^\d+ Active, Most in / }).getByRole('link').first()).toBeVisible();
+    // A type chip gives every bar a new href, which Next would prefetch in view.
+    await page.getByRole('group', { name: 'Filter by innovation type' }).getByRole('button', { name: 'Incremental' }).click();
+    await expect(page.getByRole('figure', { name: /^\d+ Active, Most in / }).getByRole('link').first()).toHaveAttribute('href', /type=incremental/);
+    // Absence has no event to wait on; a prefetch starts within a frame of the new href.
+    await page.waitForTimeout(1000);
+    expect(fetched).toEqual([]);
+  });
 
   test('a Portfolio Map bubble opens its project', async ({ page }) => {
     await page.goto('/dashboard');
@@ -278,17 +290,25 @@ test.describe('Charts on narrow screens', () => {
     { route: '/portfolio', width: 768 },
     { route: '/pipeline/proj-robo-picker/prism', width: 375, radar: true },
     { route: '/scenarios', width: 375 },
+    { route: '/pipeline/proj-robo-picker/financials', width: 320, monteCarlo: true },
   ];
-  for (const { route, width, radar } of CASES) {
+  for (const { route, width, radar, monteCarlo } of CASES) {
     test(`${route} at ${width}px`, async ({ page }) => {
       if (route.includes('proj-robo-picker')) await loadCooperCaseStudies(page);
       await page.setViewportSize({ width, height: 900 });
       await page.goto(route);
       if (radar) await page.getByRole('button', { name: 'Criteria Radar' }).click();
-      // Every figure has drawn its text (Recharts charts render after they measure; bar lists at once).
+      if (monteCarlo) {
+        await page.getByRole('tab', { name: 'Monte Carlo' }).click();
+        await page.getByRole('button', { name: 'Run 10,000 Simulations' }).click();
+      }
+      // Every figure has drawn its text: a Recharts chart once it has measured, an HTML chart at once.
       await expect(async () => {
         const waiting = await page.evaluate(
-          () => [...document.querySelectorAll('figure')].filter((f) => !f.querySelector('svg text, li')).length,
+          () =>
+            [...document.querySelectorAll('figure')].filter((f) =>
+              f.querySelector('.recharts-responsive-container') ? !f.querySelector('svg text') : !f.querySelector('svg text, li, div[role="img"]'),
+            ).length,
         );
         expect(waiting).toBe(0);
       }).toPass();
@@ -298,7 +318,7 @@ test.describe('Charts on narrow screens', () => {
       const outside = await page.evaluate(() =>
         [...document.querySelectorAll('figure')].flatMap((figure) => {
           const box = figure.getBoundingClientRect();
-          return [...figure.querySelectorAll('svg text, li span')]
+          return [...figure.querySelectorAll('svg text, li span, div[role="img"] span')]
             .filter((t) => !t.closest('[role="region"]'))
             .filter((t) => {
               const r = t.getBoundingClientRect();

@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { axe } from 'vitest-axe';
 import { describe, expect, it } from 'vitest';
 
 const projects = [
@@ -59,5 +60,10 @@ describe('InnovationTypePieChart', () => {
     render(<InnovationTypePieChart projects={[]} />);
 
     expect(screen.getByRole('heading', { name: 'No Active Projects by Type' })).toBeInTheDocument();
+  });
+
+  it('has no axe violations', async () => {
+    const { container } = render(<InnovationTypePieChart projects={projects as never} />);
+    expect(await axe(container)).toHaveNoViolations();
   });
 });
