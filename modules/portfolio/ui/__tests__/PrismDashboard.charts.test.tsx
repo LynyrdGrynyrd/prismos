@@ -1,44 +1,10 @@
 import { render, screen, within } from '@testing-library/react';
-import type { ComponentType, ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { DEMO_PORTFOLIO, DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
 import type { PrismProject } from '@/modules/projects/model';
 
-// The dashboard loads its charts with next/dynamic; resolve them for real so the
-// test sees what the dashboard passes to each chart.
-vi.mock('next/dynamic', async () => {
-  const React = await import('react');
-  return {
-    default: (loader: () => Promise<ComponentType<object>>) => {
-      const Lazy = React.lazy(() => loader().then((Component) => ({ default: Component })));
-      return (props: object) =>
-        React.createElement(React.Suspense, { fallback: null }, React.createElement(Lazy, props));
-    },
-  };
-});
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/' }));
 vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }));
-
-// Only the Portfolio Map still draws with Recharts (U-31 part 2); stub it.
-vi.mock('recharts', async () => {
-  const React = await import('react');
-  const pass = ({ children }: { children?: ReactNode }) =>
-    React.createElement(React.Fragment, null, children);
-  return {
-    ResponsiveContainer: pass,
-    ScatterChart: pass,
-    Customized: () => null,
-    ReferenceLine: () => null,
-    Scatter: () => null,
-    Tooltip: () => null,
-    XAxis: () => null,
-    YAxis: () => null,
-    ZAxis: () => null,
-    useXAxisScale: () => undefined,
-    useYAxisScale: () => undefined,
-    usePlotArea: () => undefined,
-  };
-});
 
 let projects: PrismProject[] = DEMO_PROJECTS;
 vi.mock('@/composition/store', () => ({

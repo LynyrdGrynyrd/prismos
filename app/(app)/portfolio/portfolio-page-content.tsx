@@ -5,6 +5,7 @@ import { useShallow } from 'zustand/shallow';
 import { Phase2KpiCards } from '@/modules/portfolio/ui/Phase2KpiCards';
 import { ValueRealizationDashboard } from '@/modules/gates/ui/ValueRealizationDashboard';
 import { OkrCoverage } from '@/modules/strategy/ui/OkrCoverage';
+import { PortfolioBubbleChart } from '@/modules/portfolio/ui/PortfolioBubbleChart';
 import { useStore } from '@/composition/store';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 
@@ -39,16 +40,6 @@ const NewnessRiskMatrix = dynamic(
     ),
   {
     loading: () => <PortfolioPanelSkeleton heightClass="h-[380px]" />,
-  },
-);
-
-const PortfolioBubbleChart = dynamic(
-  () =>
-    import('@/modules/portfolio/ui/PortfolioBubbleChart').then(
-      (mod) => mod.PortfolioBubbleChart,
-    ),
-  {
-    loading: () => <PortfolioPanelSkeleton heightClass="h-[440px]" />,
   },
 );
 

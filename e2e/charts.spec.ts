@@ -27,14 +27,14 @@ test.describe('Dashboard charts', () => {
     for (const row of await funnel.getByRole('listitem').allTextContents()) expect(row).toMatch(/^\D+\d+$/);
   });
 
-  // U-31: bar lists and the histogram are plain HTML, drawn with the page.
-  test('the funnel and the mix draw without Recharts', async ({ page }) => {
+  // U-31: the bar lists are HTML and the map SVG, drawn with the page.
+  test('the dashboard draws its charts without Recharts', async ({ page }) => {
     await page.goto('/dashboard');
     for (const name of [/^\d+ Active, Most in /, / Leads: \d+ of \d+ Projects$/]) {
-      const figure = page.getByRole('figure', { name });
-      await expect(figure.getByRole('list')).toBeVisible();
-      await expect(figure.locator('.recharts-wrapper')).toHaveCount(0);
+      await expect(page.getByRole('figure', { name }).getByRole('list')).toBeVisible();
     }
+    await expect(page.getByRole('group', { name: /Projects? (Is a|Are) Pearls?$/ })).toBeVisible();
+    await expect(page.locator('.recharts-wrapper')).toHaveCount(0);
   });
 });
 
@@ -109,15 +109,16 @@ test.describe('Chart names', () => {
         await page.getByRole('tab', { name: 'Monte Carlo' }).click();
         await page.getByRole('button', { name: 'Run 10,000 Simulations' }).click();
       }
-      await expect(page.locator('figure :is(svg.recharts-surface, ul[aria-label], [role="img"])').first()).toBeVisible();
+      await expect(page.locator('figure :is(svg.recharts-surface, svg[role="group"], ul[aria-label], [role="img"])').first()).toBeVisible();
       await page.waitForLoadState('networkidle');
 
       expect(await unnamedTabStops(page)).toEqual([]);
-      // A figure's chart is its Recharts surface, its HTML histogram, or else its first labelled list (a
-      // bar list, the OKRs); a legend after a surface keeps its own name, as does the roadmap's SVG image.
+      // A figure's chart is its Recharts surface, the map's SVG, the HTML histogram, or else its first
+      // labelled list (a bar list, the OKRs); the map's legend and the roadmap's SVG image keep their own names.
       const pairs = await page.locator('figure').evaluateAll((figures) =>
         figures.flatMap((figure) => {
-          const chart = figure.querySelector('svg.recharts-surface, div[role="img"]') ?? figure.querySelector('ul[aria-label]');
+          const chart =
+            figure.querySelector('svg.recharts-surface, svg[role="group"], div[role="img"]') ?? figure.querySelector('ul[aria-label]');
           return chart ? [[chart.getAttribute('aria-label'), figure.querySelector('h3')?.textContent]] : [];
         }),
       );
@@ -160,14 +161,25 @@ test.describe('Chart clicks', () => {
     expect(fetched).toEqual([]);
   });
 
-  test('a Portfolio Map bubble opens its project', async ({ page }) => {
+  test('a Portfolio Map bubble shows its details, then opens its project', async ({ page }) => {
     await page.goto('/dashboard');
-    const bubble = page.locator('#tour-bubble-chart .recharts-scatter-symbol').first();
+    const bubble = page.locator('#tour-bubble-chart').getByRole('link').first();
     await bubble.hover();
-    const name = await page.locator('.recharts-tooltip-wrapper p.font-semibold').textContent();
+    const details = page.locator('#tour-bubble-chart').getByText(/^PRISM score: /).locator('xpath=..');
+    await expect(details).toBeVisible();
+    const name = await details.locator('p').first().textContent();
     await bubble.click();
     await expect(page).toHaveURL(/\/pipeline\/[^/?]+$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name ?? '');
+  });
+
+  test('a Portfolio Map bubble opens from the keyboard', async ({ page }) => {
+    await page.goto('/dashboard');
+    const bubble = page.locator('#tour-bubble-chart').getByRole('link').first();
+    await bubble.focus();
+    await expect(page.locator('#tour-bubble-chart').getByText(/^PRISM score: /)).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/pipeline\/[^/?]+$/);
   });
 
   test('a funnel bar lists the active projects it counted, not the killed one beside them', async ({ page }) => {

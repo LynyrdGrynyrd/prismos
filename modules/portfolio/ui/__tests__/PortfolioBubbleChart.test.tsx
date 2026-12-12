@@ -1,34 +1,10 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { axe } from 'vitest-axe';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/' }));
-
-// Mock recharts
-vi.mock('recharts', () => {
-  const React = require('react');
-  return {
-    ResponsiveContainer: ({ children }: { children: React.ReactNode }) =>
-      React.createElement('div', { 'data-testid': 'responsive-container' }, children),
-    ScatterChart: ({ children }: { children: React.ReactNode }) =>
-      React.createElement('svg', { 'data-testid': 'scatter-chart' }, children),
-    // Each point draws through the chart's own shape, at the scales below.
-    Scatter: ({ data, shape }: { data: { x: number; y: number }[]; shape: (p: object) => React.ReactNode }) =>
-      React.createElement('g', null, data.map((d, i) =>
-        React.createElement(React.Fragment, { key: i }, shape({ cx: d.x, cy: -d.y, payload: d })))),
-    XAxis: () => null,
-    YAxis: () => null,
-    Tooltip: () => null,
-    ReferenceLine: () => null,
-    ZIndexLayer: ({ children }: { children: React.ReactNode }) => React.createElement('g', null, children),
-    DefaultZIndexes: { label: 2000 },
-    // Quadrant labels read the axis scales; identity x, and y flipped as in SVG.
-    useXAxisScale: () => (v: number) => v,
-    useYAxisScale: () => (v: number) => -v,
-    usePlotArea: () => ({ x: 10, y: 20, width: 500, height: 300 }),
-  };
-});
-
+// The chart draws at its container's width; jsdom has none, so it draws at its 640px fallback:
+// the plot runs x 72 to 616 and y 16 to 352, and the 50% line sits at x 344.
 function evaluation(totalScore: number, ps: number) {
   return [{ calculations: { totalScore, ps } }];
 }
@@ -68,6 +44,14 @@ function textAt(label: string) {
   return { x: Number(node.getAttribute('x')), y: Number(node.getAttribute('y')) };
 }
 
+/** Each bubble is a link to its project; its circle carries the fill and the radius. */
+function bubbles() {
+  return screen.getAllByRole('link').map((link) => {
+    const circle = link.querySelector('circle');
+    return { link, fill: circle?.getAttribute('fill'), r: Number(circle?.getAttribute('r')) };
+  });
+}
+
 describe('PortfolioBubbleChart', () => {
   it('counts Pearls by Ps and ECV, not by PRISM score', () => {
     render(<PortfolioBubbleChart projects={projects as never} />);
@@ -80,8 +64,7 @@ describe('PortfolioBubbleChart', () => {
     const flagged = projects.map((p) => (p.id === '2' ? { ...p, status: 'red-flag' } : p));
     render(<PortfolioBubbleChart projects={flagged as never} />);
 
-    const bubbleFills = [...screen.getByTestId('scatter-chart').querySelectorAll('circle')].map((b) => b.getAttribute('fill'));
-    expect(bubbleFills).toEqual(['var(--viz-context)', 'var(--viz-critical)']);
+    expect(bubbles().map((b) => b.fill)).toEqual(['var(--viz-context)', 'var(--viz-critical)']);
     expect(screen.getByText('Red Flag')).toBeInTheDocument();
   });
 
@@ -89,7 +72,7 @@ describe('PortfolioBubbleChart', () => {
     const held = projects.map((p) => (p.id === '2' ? { ...p, status: 'on-hold' } : p));
     render(<PortfolioBubbleChart projects={held as never} />);
 
-    // Beta sits at (45, 100) in the mocked plot (10..510 by 20..320), room to its right.
+    // Beta sits left of the 50% line and below $0, with room to its right.
     expect(screen.getByText('Beta · On Hold')).toBeInTheDocument();
     expect(screen.queryByText(/Alpha ·/)).not.toBeInTheDocument();
   });
@@ -123,18 +106,29 @@ describe('PortfolioBubbleChart', () => {
     const bread = textAt('Bread & Butter');
     const elephants = textAt('White Elephants');
     // High probability is right of the 50% line; high reward is at the top.
-    expect(pearls.x).toBeGreaterThan(50);
-    expect(bread.x).toBeGreaterThan(50);
-    expect(oysters.x).toBeLessThan(50);
-    expect(elephants.x).toBeLessThan(50);
+    expect(pearls.x).toBeGreaterThan(344);
+    expect(bread.x).toBeGreaterThan(344);
+    expect(oysters.x).toBeLessThan(344);
+    expect(elephants.x).toBeLessThan(344);
     expect(oysters.y).toBe(pearls.y);
     expect(bread.y).toBe(elephants.y);
     expect(pearls.y).toBeLessThan(bread.y);
-    // Labels sit just inside the plot's top and bottom edges (y 20 to 320),
+    // Labels sit just inside the plot's top and bottom edges (y 16 to 352),
     // clear of the ECV 0 line, and the left pair starts at the plot's left edge.
-    expect(pearls.y).toBe(34);
-    expect(bread.y).toBe(314);
-    expect(oysters.x).toBe(18);
+    expect(pearls.y).toBe(30);
+    expect(bread.y).toBe(346);
+    expect(oysters.x).toBe(80);
+  });
+
+  it('leaves off a quadrant name too wide for its half of a narrow plot', () => {
+    // A 300px container leaves a 204px plot: 102px a side, too narrow for "White Elephants".
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300);
+    render(<PortfolioBubbleChart projects={projects as never} />);
+    width.mockRestore();
+
+    expect(screen.getByText('Pearls')).toBeInTheDocument();
+    expect(screen.getByText('Oysters')).toBeInTheDocument();
+    expect(screen.queryByText('White Elephants')).not.toBeInTheDocument();
   });
 
   it('names the projects it leaves off and carries the Ps disclaimer', () => {
@@ -167,9 +161,70 @@ describe('PortfolioBubbleChart', () => {
     expect(screen.queryByRole('button', { name: /^(Table|Export PNG)$/ })).not.toBeInTheDocument();
   });
 
-  it('renders the chart container', () => {
+  it('names the chart after its title', () => {
     render(<PortfolioBubbleChart projects={projects as never} />);
 
-    expect(screen.getByTestId('responsive-container')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: '1 of 2 Projects Is a Pearl' })).toBeInTheDocument();
+  });
+
+  it('links each bubble to its project, named by its quadrant, Ps and ECV', () => {
+    render(<PortfolioBubbleChart projects={projects as never} />);
+
+    expect(bubbles().map(({ link }) => [link.getAttribute('aria-label'), link.getAttribute('href')])).toEqual([
+      ['Alpha, Pearl: Ps (PRISM estimate) 70%, ECV $2K', '/pipeline/1'],
+      ['Beta, White Elephant: Ps (PRISM estimate) 45%, ECV -$100', '/pipeline/2'],
+    ]);
+  });
+
+  it('sizes bubble area, not radius, by resources remaining', () => {
+    render(<PortfolioBubbleChart projects={projects as never} />);
+
+    // Alpha holds the most (500): 600 px². Beta's 300 is 60% of it: 60 + 540 × 0.6 = 384 px².
+    const [alpha, beta] = bubbles().map(({ r }) => Math.PI * r * r);
+    expect(alpha).toBeCloseTo(600);
+    expect(beta).toBeCloseTo(384);
+  });
+
+  it('ticks ECV on round amounts that take in $0', () => {
+    const ecvTicks = () => [...document.querySelectorAll('text[text-anchor="end"]')].map((t) => t.textContent);
+    const { unmount } = render(<PortfolioBubbleChart projects={projects as never} />);
+    expect(ecvTicks()).toEqual(['-$500', '$0', '$500', '$1K', '$1.5K', '$2K']);
+    unmount();
+
+    // Every ECV positive: the axis still starts at $0, where the reward line runs.
+    const positive = projects.map((p) => (p.id === '2' ? { ...p, financials: { ecv: 600, resourcesRemaining: 300 } } : p));
+    render(<PortfolioBubbleChart projects={positive as never} />);
+    expect(ecvTicks()[0]).toBe('$0');
+  });
+
+  it("shows a bubble's details on hover and on focus", async () => {
+    const user = userEvent.setup();
+    render(<PortfolioBubbleChart projects={projects as never} />);
+    const [alpha] = bubbles();
+
+    await user.hover(alpha!.link);
+    expect(screen.getByText('PRISM score: 75.0')).toBeInTheDocument();
+    await user.unhover(alpha!.link);
+    expect(screen.queryByText('PRISM score: 75.0')).not.toBeInTheDocument();
+
+    alpha!.link.focus();
+    expect(await screen.findByText('PRISM score: 75.0')).toBeInTheDocument();
+  });
+
+  it('keeps the focused bubble ringed when the pointer leaves another', async () => {
+    const user = userEvent.setup();
+    render(<PortfolioBubbleChart projects={projects as never} />);
+    const [alpha, beta] = bubbles();
+
+    alpha!.link.focus();
+    await user.hover(beta!.link);
+    await user.unhover(beta!.link);
+    expect(alpha!.link.querySelector('circle')?.getAttribute('stroke')).toBe('var(--color-foreground)');
+    expect(screen.getByText('PRISM score: 75.0')).toBeInTheDocument();
+  });
+
+  it('has no axe violations', async () => {
+    const { container } = render(<PortfolioBubbleChart projects={projects as never} />);
+    expect(await axe(container)).toHaveNoViolations();
   });
 });

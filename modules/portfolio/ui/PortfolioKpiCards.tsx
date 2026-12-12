@@ -32,7 +32,7 @@ export function PortfolioKpiCards({ projects, ideas, kpis: precomputedKpis, grid
   const overCapacity = gridlock !== undefined && gridlock.severity !== 'ok';
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 print:grid-cols-3">
       <KpiCard
         title="Active Projects"
         value={kpis.activeProjects}

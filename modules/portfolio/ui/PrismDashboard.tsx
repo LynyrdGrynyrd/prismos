@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo, useState, type ReactNode } from 'react';
-import dynamic from 'next/dynamic';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
 import { generatePortfolioKpis } from '@/modules/portfolio/model/portfolio-analytics';
@@ -11,20 +10,13 @@ import { PortfolioKpiCards } from './PortfolioKpiCards';
 import { GateMonitorCard } from '@/modules/gates/ui/GateMonitor';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { SectionHeader } from '@/shared/components/SectionHeader';
-// Plain HTML bar lists: they draw with the page, with no chart chunk to wait for (U-31).
+// Plain HTML and SVG charts: they draw with the page, with no chart chunk to wait for (U-31).
 import { PrismStageFunnelChart } from './PrismStageFunnelChart';
 import { InnovationTypePieChart } from './InnovationTypePieChart';
+import { PortfolioBubbleChart } from './PortfolioBubbleChart';
 
 const INNOVATION_TYPES = ['Incremental', 'Adjacent', 'Transformational', 'Radical'] as const;
 type InnovationType = (typeof INNOVATION_TYPES)[number];
-
-const PortfolioBubbleChart = dynamic(
-  () =>
-    import('./PortfolioBubbleChart').then(
-      (m) => m.PortfolioBubbleChart,
-    ),
-  { ssr: false },
-);
 
 /**
  * PrismOS portfolio dashboard — composed view with KPIs, charts, and demo banner.
@@ -114,7 +106,7 @@ export function PrismDashboard({ banner }: { banner?: ReactNode }) {
         <GateMonitorCard projects={filteredProjects} />
       </SectionErrorBoundary>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2 print:grid-cols-2">
         <Card className="border-border/60 shadow-sm break-inside-avoid">
           <CardHeader>
             <SectionHeader title="Stage Funnel" />
