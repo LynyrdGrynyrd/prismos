@@ -63,6 +63,7 @@ These rules protect financial results. A mistake here is a wrong ECV shown to a 
 - **Empty values.** On screen, a value that is missing or does not apply shows `NO_VALUE` ("—", `shared/lib/format-utils.ts`), not "--", "N/A" or "None". "None" answers only an empty list, such as no weakness.
 - **Dates.** A date-only string (`YYYY-MM-DD`: review, due, gate and launch dates) is a day on the user's calendar. Show it with `formatDate` and take today from `todayIso` (`shared/lib/format-utils.ts`). `new Date('2026-02-24')` is UTC midnight, the day before west of UTC.
 - **No taglines, helper text or secondary labels.** If a screen needs them to make sense, fix the layout.
+- **One heading rhythm.** A page's h1 is `PageHeader` and a section title is `SectionHeader` (`shared/components/`), print documents included; a test fails on an h2 styled by hand in module UI or an h1 in an app page.
 - **Print is always light.** The `dark` variant and the dark tokens apply on screen only (`app/globals.css`). A color that must print as a background, such as an HTML bar, needs `[print-color-adjust:exact]`; screen-only controls take `print:hidden`.
 - **Tailwind 4 `space-y`** puts `margin-bottom` on every child but the last. An inline child loses its gap, a child's own `mt-*` adds to it, its `mb-*` replaces it, and a hidden last child leaves a gap below. For new layouts use `flex`/`grid` with `gap`. Theme tokens live in `app/globals.css` (there is no `tailwind.config`).
 

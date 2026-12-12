@@ -8,6 +8,7 @@ import { useStore } from '@/composition/store';
 import { calculatePortfolioRealization } from '@/modules/gates/model/value-realization';
 import { Badge } from '@/shared/ui/badge';
 import { NO_VALUE } from '@/shared/lib/format-utils';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 
 export function ValueRealizationDashboard() {
   const { reviews, projects, isPostLaunchReviewsHydrated, loadPostLaunchReviews } = useStore(
@@ -47,7 +48,7 @@ export function ValueRealizationDashboard() {
 
   return (
     <section aria-label="Value realization dashboard" className="space-y-6">
-      <h2 className="text-lg font-semibold">Value Realization</h2>
+      <SectionHeader title="Value Realization" className="mb-0" />
 
       {/* KPI cards. Hit rate is on the Portfolio performance tiles, from the project flags. */}
       <div className="grid gap-4 sm:grid-cols-3">

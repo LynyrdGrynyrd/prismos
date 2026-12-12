@@ -33,6 +33,7 @@ import {
   stagesSkippedBy,
 } from '@/modules/projects/model';
 import type { CustomerQualification, LabTrial, LabTrialResult, QualificationStage } from '@/modules/projects/model';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 
 const CustomerFormSchema = z.object({
   customer: z.string().trim().min(1, 'Enter a customer'),
@@ -208,9 +209,7 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
-        <h2 className="font-sans text-xs font-semibold uppercase leading-none tracking-wide text-muted-foreground">
-          Customer Qualification
-        </h2>
+        <SectionHeader title="Customer Qualification" className="mb-0 flex-1" />
         {!adding && (
           <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
             <Plus className="mr-1 h-4 w-4" aria-hidden="true" />

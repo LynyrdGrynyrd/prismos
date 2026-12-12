@@ -11,9 +11,9 @@ import { OkrCoverage } from '@/modules/strategy/ui/OkrCoverage';
 import { rankByProductivityIndex } from '@/modules/portfolio/model/portfolio-analytics';
 import { isActiveProject } from '@/modules/projects/model';
 import { formatCurrencyShort, formatDate, formatResources, labelize, NO_VALUE } from '@/shared/lib/format-utils';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 
 const SECTION = 'break-inside-avoid';
-const SECTION_TITLE = 'mb-2 border-b pb-1 text-base font-semibold';
 
 /**
  * The portfolio review pack: active projects ranked by productivity index
@@ -80,9 +80,7 @@ export function PortfolioReview() {
       </dl>
 
       <section aria-labelledby="review-ranking" className={SECTION}>
-        <h2 id="review-ranking" className={SECTION_TITLE}>
-          Ranked by Productivity Index
-        </h2>
+        <SectionHeader id="review-ranking" title="Ranked by Productivity Index" />
         {ranked.length > 0 ? (
           <>
             {/* On a phone the table scrolls in its own region; focusable so the keyboard can scroll it. */}
@@ -129,23 +127,17 @@ export function PortfolioReview() {
       </section>
 
       <section aria-labelledby="review-buckets" className={SECTION}>
-        <h2 id="review-buckets" className={SECTION_TITLE}>
-          Strategic Buckets
-        </h2>
+        <SectionHeader id="review-buckets" title="Strategic Buckets" />
         <StrategicBucketsChart />
       </section>
 
       <section aria-labelledby="review-markets" className={SECTION}>
-        <h2 id="review-markets" className={SECTION_TITLE}>
-          End Markets
-        </h2>
+        <SectionHeader id="review-markets" title="End Markets" />
         <EndMarketEcvChart projects={projects} />
       </section>
 
       <section aria-labelledby="review-okrs" className={SECTION}>
-        <h2 id="review-okrs" className={SECTION_TITLE}>
-          OKR Coverage
-        </h2>
+        <SectionHeader id="review-okrs" title="OKR Coverage" />
         <OkrCoverage projects={projects} okrs={okrs ?? []} />
       </section>
     </article>

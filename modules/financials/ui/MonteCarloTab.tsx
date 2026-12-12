@@ -11,6 +11,7 @@ import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Badge } from '@/shared/ui/badge';
 import { DistributionConfigForm } from './DistributionConfigForm';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -199,7 +200,7 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
         <div className="space-y-4">
           <Card>
             <CardHeader>
-              <h2 className="text-base font-semibold leading-none tracking-tight">ECV Distribution</h2>
+              <SectionHeader title="ECV Distribution" className="mb-0" />
             </CardHeader>
             <CardContent>
               <MonteCarloHistogram result={result} />

@@ -253,6 +253,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Checks: unit scan of `modules/**/ui` for a raw `<h2 className=` outside SectionHeader (fails); e2e: the /scenarios h1 has the /pipeline h1's font size (fails).
 - Depends on: U-20.
 - Effort: M
+- Status: done (wave B13). `SectionHeader` is a single h2 (display serif, small caps-style, a rule to its right, smaller in print, `id` for `aria-labelledby`) used for every section title, the one-pager, portfolio review and case study included; its unused `badge` prop is gone. `PageHeader` (`shared/components/PageHeader.tsx`) gives every app page its h1 with a wrapping actions row; /scenarios lost its `p-6` and `text-2xl`. The idea card keeps its h2 as the card's own heading. `app/__tests__/one-heading-rhythm.test.ts` scans for hand-styled h2s and page h1s.
 
 ### U-23. Cut copy that explains the system
 - Tier: 2

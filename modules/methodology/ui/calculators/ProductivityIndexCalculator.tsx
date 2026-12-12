@@ -40,9 +40,9 @@ export function ProductivityIndexCalculator() {
   return (
     <div className="space-y-6 rounded-lg border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-950">
       <div>
-        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-50">
+        <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-50">
           Productivity Index Calculator
-        </h2>
+        </h3>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
           PI ranks projects by expected value per dollar of remaining investment.
         </p>

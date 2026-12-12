@@ -17,6 +17,7 @@ import { getCanvasCompletionStatus, hasBriefRequirements } from '@/modules/prism
 import { GateReviewHistory } from './GateReviewHistory';
 import { GateReviewForm } from './GateReviewForm';
 import { ReviewRequested } from './GateMonitor';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 
 export function GateReviewsSection({
   projectId,
@@ -42,9 +43,7 @@ export function GateReviewsSection({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            Gate Reviews
-          </h2>
+          <SectionHeader title="Gate Reviews" className="mb-0" />
           {showCanvasIncompleteBadge && canvasStatus && (
             <Badge
               variant="outline"

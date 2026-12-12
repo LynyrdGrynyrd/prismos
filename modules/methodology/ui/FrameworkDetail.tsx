@@ -10,6 +10,8 @@ import type { MethodologyFramework } from '@/modules/methodology/model/methodolo
 import { MathDisplay } from '@/shared/components/MathDisplay';
 import { CalculatorSection } from './calculators/CalculatorSection';
 import { NO_VALUE } from '@/shared/lib/format-utils';
+import { SectionHeader } from '@/shared/components/SectionHeader';
+import { PageHeader } from '@/shared/components/PageHeader';
 
 const CATEGORY_BADGE_CLASS: Record<string, string> = {
   cooper: 'border-navy-800/30 text-navy-800 dark:border-slate-400 dark:text-slate-300',
@@ -37,15 +39,14 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
 
       {/* Header */}
       <div className="space-y-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold tracking-tight">{framework.name}</h1>
-          <Badge
-            variant="outline"
-            className={CATEGORY_BADGE_CLASS[framework.category]}
-          >
-            {CATEGORY_LABEL[framework.category]}
-          </Badge>
-        </div>
+        <PageHeader
+          title={framework.name}
+          actions={
+            <Badge variant="outline" className={CATEGORY_BADGE_CLASS[framework.category]}>
+              {CATEGORY_LABEL[framework.category]}
+            </Badge>
+          }
+        />
         <p className="text-muted-foreground">{framework.description}</p>
       </div>
 
@@ -55,7 +56,7 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
       <section className="space-y-3">
         <div className="flex items-center gap-2">
           <BookOpen className="h-4 w-4 text-navy-800 dark:text-slate-300" />
-          <h2 className="text-lg font-semibold">Why It Matters</h2>
+          <SectionHeader title="Why It Matters" className="mb-0 flex-1" />
         </div>
         <div
           className="prose prose-slate max-w-none dark:prose-invert border-l-4 border-l-navy-800 pl-4"
@@ -124,7 +125,7 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
       <section className="space-y-3">
         <div className="flex items-center gap-2">
           <BookOpen className="h-4 w-4 text-navy-800 dark:text-slate-300" />
-          <h2 className="text-lg font-semibold">References</h2>
+          <SectionHeader title="References" className="mb-0 flex-1" />
           <Badge variant="outline" className="text-xs">
             {framework.citations.length} {framework.citations.length === 1 ? 'source' : 'sources'}
           </Badge>

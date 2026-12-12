@@ -9,6 +9,7 @@ import {
   COMPLEMENTARY_FRAMEWORKS,
 } from '@/modules/methodology/model/methodology-frameworks';
 import type { MethodologyFramework } from '@/modules/methodology/model/methodology-frameworks';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 
 const CALCULATOR_IDS = new Set(['prism', 'ecv-standard', 'ecv-gate-specific', 'productivity-index', 'npvi', 'fuzzy-payoff']);
 
@@ -64,7 +65,7 @@ export function MethodologyHub() {
       <section>
         <div className="mb-4 flex items-center gap-2">
           <BookOpen className="h-5 w-5 text-navy-800 dark:text-slate-300" />
-          <h2 className="text-xl font-semibold">Cooper Frameworks</h2>
+          <SectionHeader title="Cooper Frameworks" className="mb-0 flex-1" />
           <Badge variant="secondary">{COOPER_FRAMEWORKS.length}</Badge>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -78,7 +79,7 @@ export function MethodologyHub() {
       <section>
         <div className="mb-4 flex items-center gap-2">
           <FlaskConical className="h-5 w-5 text-amber-600 dark:text-amber-400" />
-          <h2 className="text-xl font-semibold">Complementary Frameworks</h2>
+          <SectionHeader title="Complementary Frameworks" className="mb-0 flex-1" />
           <Badge variant="secondary">{COMPLEMENTARY_FRAMEWORKS.length}</Badge>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

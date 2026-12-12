@@ -19,6 +19,7 @@ import { ChartFrame } from '@/shared/components/ChartFrame';
 import { rankCriteriaByImpact } from '@/modules/prism/model/prism-calculator';
 import { isPrismComplete } from '@/modules/projects/model';
 import type { PrismCalculations } from '@/modules/projects/model';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 
 const AND = new Intl.ListFormat('en', { type: 'conjunction' });
 const SIGNED = new Intl.NumberFormat('en-US', {
@@ -82,7 +83,7 @@ export const ImpactChart = memo(function ImpactChart({ calculations }: ImpactCha
     return (
       <Card>
         <CardContent className="flex flex-col gap-3 p-4">
-          <h2 className="text-sm font-semibold">Strengths &amp; Weaknesses</h2>
+          <SectionHeader title="Strengths & Weaknesses" className="mb-0" />
           <ChartFrame title={`${calculations.scoredCriteria} of 7 Criteria Scored`}>{null}</ChartFrame>
         </CardContent>
       </Card>
@@ -92,7 +93,7 @@ export const ImpactChart = memo(function ImpactChart({ calculations }: ImpactCha
   return (
     <Card>
       <CardContent className="flex flex-col gap-3 p-4">
-        <h2 className="text-sm font-semibold">Strengths &amp; Weaknesses</h2>
+        <SectionHeader title="Strengths & Weaknesses" className="mb-0" />
         <ChartFrame
           title={title}
           subtitle="Impact on the PRISM score, by criterion"

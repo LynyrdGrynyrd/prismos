@@ -13,6 +13,8 @@ import {
 } from '@/modules/prism/model';
 import { currentEvaluation, isPrismComplete, type PrismProject } from '@/modules/projects/model';
 import { formatCurrency, formatCurrencyShort, formatDate, formatResources, labelize, NO_VALUE } from '@/shared/lib/format-utils';
+import { SectionHeader } from '@/shared/components/SectionHeader';
+import { PageHeader } from '@/shared/components/PageHeader';
 
 /** The worked example is the flagship at Gate 4, so its ECV is Gate 4's formula. */
 const GATE = 4;
@@ -23,7 +25,6 @@ const SIGNED = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 1,
 });
 
-const SECTION_TITLE = 'mb-2 border-b pb-1 text-lg font-semibold';
 
 const firstCitation = (id: string) => METHODOLOGY_FRAMEWORKS.find((f) => f.id === id)?.citations[0]?.text;
 
@@ -100,10 +101,10 @@ export function CaseStudy({ project, reviews }: { project: PrismProject; reviews
 
   return (
     <main id="main-content" className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-12 print:gap-5 print:py-0">
-      <h1 className="text-3xl font-bold tracking-tight">Case Study: {project.name}</h1>
+      <PageHeader title={`Case Study: ${project.name}`} />
 
       <section aria-labelledby="case-what">
-        <h2 id="case-what" className={SECTION_TITLE}>What PrismOS Does</h2>
+        <SectionHeader id="case-what" title="What PrismOS Does" />
         <p>
           PrismOS is an open-source portfolio tool for new-product projects. A team scores each project with
           Cooper&apos;s PRISM model, values it with the expected commercial value (ECV) formula for its gate, ranks
@@ -113,7 +114,7 @@ export function CaseStudy({ project, reviews }: { project: PrismProject; reviews
       </section>
 
       <section aria-labelledby="case-methods">
-        <h2 id="case-methods" className={SECTION_TITLE}>Cooper&apos;s Methods in PrismOS</h2>
+        <SectionHeader id="case-methods" title="Cooper's Methods in PrismOS" />
         <dl className="flex flex-col gap-3">
           {METHODS.map(({ name, text, citation }) => (
             <div key={name}>
@@ -126,7 +127,7 @@ export function CaseStudy({ project, reviews }: { project: PrismProject; reviews
       </section>
 
       <section aria-labelledby="case-example" className="flex flex-col gap-4">
-        <h2 id="case-example" className={SECTION_TITLE}>Gate {GATE} Worked Example</h2>
+        <SectionHeader id="case-example" title={`Gate ${GATE} Worked Example`} />
         <p>{project.description}</p>
         <div>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
@@ -172,7 +173,7 @@ export function CaseStudy({ project, reviews }: { project: PrismProject; reviews
       </section>
 
       <section aria-labelledby="case-qualification">
-        <h2 id="case-qualification" className={SECTION_TITLE}>Customer Qualification</h2>
+        <SectionHeader id="case-qualification" title="Customer Qualification" />
         <table aria-labelledby="case-qualification" className="w-full text-left">
           <thead className="text-sm text-muted-foreground">
             <tr>
@@ -192,7 +193,7 @@ export function CaseStudy({ project, reviews }: { project: PrismProject; reviews
       </section>
 
       <section aria-labelledby="case-history">
-        <h2 id="case-history" className={SECTION_TITLE}>Gate History</h2>
+        <SectionHeader id="case-history" title="Gate History" />
         <ol aria-labelledby="case-history" className="flex flex-col gap-2">
           {reviews.map((review) => (
             <li key={review.id}>
