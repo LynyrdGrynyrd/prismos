@@ -1,0 +1,172 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { axe } from 'vitest-axe';
+import 'vitest-axe/extend-expect';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { localStorageDAL } from '@/composition/data/dal-client';
+import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
+import { useStore } from '@/composition/store';
+import { makeObjective } from '@/composition/testing/fixtures/objectives';
+import { makeProject } from '@/composition/testing/fixtures/minimal-project';
+import { flushQueuedPrismProjectWrites, resetPrismProjectWriteQueueForTests } from '@/modules/projects/state';
+import { StrategyPage } from '../StrategyPage';
+
+const ELECTRIFY = makeObjective('okr-electrify', 'Win in vehicle electrification', 0, {
+  owner: 'Dana Lee',
+  period: '2027',
+  keyResults: [
+    { id: 'kr-1', title: 'Tier 1 approvals', unit: 'grades', baseline: 0, target: 2, current: 1, dueDate: '2027-06-30' },
+    { id: 'kr-2', title: 'Parts converted', unit: 'parts', baseline: 0, target: 3, current: 3, dueDate: null },
+  ],
+});
+const SPEED = makeObjective('okr-speed', 'Qualify faster', 1);
+
+/** Lets the fire-and-forget DAL writes settle. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+const card = (title: string) => screen.getByRole('article', { name: title });
+
+async function fill(dialog: HTMLElement, label: string | RegExp, value: string) {
+  const input = within(dialog).getAllByLabelText(label)[0]!;
+  await userEvent.clear(input);
+  await userEvent.type(input, value);
+}
+
+describe('StrategyPage (S-06)', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    resetPrismProjectWriteQueueForTests();
+    setDAL(localStorageDAL);
+    useStore.setState({
+      objectives: [ELECTRIFY, SPEED],
+      prismProjects: [
+        makeProject({ id: 'p-hffr', name: 'HFFR PA6', okrIds: ['okr-electrify'] }),
+        makeProject({ id: 'p-glass', name: 'Long-Glass PP', okrIds: ['okr-electrify', 'okr-speed'] }),
+      ],
+    });
+  });
+
+  afterEach(() => {
+    resetPrismProjectWriteQueueForTests();
+    resetDALForTests();
+  });
+
+  it('shows each objective with its progress, key results and linked projects', async () => {
+    const { container } = render(<StrategyPage />);
+
+    const electrify = card('Win in vehicle electrification');
+    expect(within(electrify).getByText('Dana Lee · 2027')).toBeInTheDocument();
+    // Key results at 50% and 100%: the objective is at 75%.
+    expect(within(electrify).getByText('75%')).toBeInTheDocument();
+    expect(within(electrify).getByText('2 of 2 key results measured')).toBeInTheDocument();
+    const results = within(electrify).getByRole('list', { name: 'Key results of Win in vehicle electrification' });
+    expect(within(results).getByText('0 → 2 grades · Current 1 · Due Jun 30, 2027')).toBeInTheDocument();
+    expect(within(results).getByText('50%')).toBeInTheDocument();
+    expect(within(results).getByText('Done').querySelector('svg')).not.toBeNull();
+    expect(within(electrify).getByRole('link', { name: 'HFFR PA6' })).toHaveAttribute('href', '/pipeline/p-hffr');
+    expect(within(electrify).getByRole('link', { name: 'Long-Glass PP' })).toBeInTheDocument();
+
+    const speed = card('Qualify faster');
+    expect(within(speed).getByText('No target').querySelector('svg')).not.toBeNull();
+    expect(within(speed).getByText('No key results')).toBeInTheDocument();
+
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('says so when there are no objectives', () => {
+    useStore.setState({ objectives: [] });
+    render(<StrategyPage />);
+    expect(screen.getByText('No objectives yet.')).toBeInTheDocument();
+  });
+
+  it('adds an objective with two key results, once on a double submit, and lists both with progress', async () => {
+    const user = userEvent.setup();
+    render(<StrategyPage />);
+
+    await user.click(screen.getByRole('button', { name: 'Add Objective' }));
+    const dialog = screen.getByRole('dialog', { name: 'New Objective' });
+    await fill(dialog, /^Title/, 'Grow circular-economy sales');
+    await fill(dialog, 'Period', '2027');
+    await user.click(within(dialog).getByRole('button', { name: 'Add Key Result' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Add Key Result' }));
+    const first = within(dialog).getByRole('group', { name: 'Key result 1' });
+    await fill(first, /^Title/, 'Recycled-content sales');
+    await fill(first, 'Unit', '%');
+    await fill(first, 'Baseline', '8');
+    await fill(first, 'Target', '25');
+    await fill(first, 'Current', '14');
+    await fill(within(dialog).getByRole('group', { name: 'Key result 2' }), /^Title/, 'Certified grades');
+    // Two clicks before the first save's validation settles, as a held-down Enter sends them.
+    const save = within(dialog).getByRole('button', { name: 'Add Objective' });
+    fireEvent.click(save);
+    fireEvent.click(save);
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(useStore.getState().objectives.map((o) => o.title)).toEqual([
+      'Win in vehicle electrification',
+      'Qualify faster',
+      'Grow circular-economy sales',
+    ]);
+    const added = card('Grow circular-economy sales');
+    const results = within(added).getByRole('list', { name: 'Key results of Grow circular-economy sales' });
+    expect(within(results).getByText('8 → 25 % · Current 14')).toBeInTheDocument();
+    // (14 − 8) / (25 − 8) = 35%; the second result has no numbers.
+    expect(within(results).getByText('35%')).toBeInTheDocument();
+    expect(within(results).getByText('No target')).toBeInTheDocument();
+    expect(within(added).getByText('1 of 2 key results measured')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add Objective' })).toHaveFocus();
+
+    await settle();
+    expect((await localStorageDAL.objectives.list()).map((o) => o.title)).toEqual(['Grow circular-economy sales']);
+  });
+
+  it('keeps the dialog open and saves nothing while the title is empty', async () => {
+    const user = userEvent.setup();
+    render(<StrategyPage />);
+
+    await user.click(screen.getByRole('button', { name: 'Add Objective' }));
+    const dialog = screen.getByRole('dialog', { name: 'New Objective' });
+    await user.click(within(dialog).getByRole('button', { name: 'Add Key Result' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Add Objective' }));
+
+    expect(await within(dialog).findAllByText('Title is required')).toHaveLength(2);
+    expect(useStore.getState().objectives).toHaveLength(2);
+  });
+
+  it('moves the bar when an edit changes a current value', async () => {
+    const user = userEvent.setup();
+    render(<StrategyPage />);
+
+    await user.click(screen.getByRole('button', { name: 'Edit Win in vehicle electrification' }));
+    const dialog = screen.getByRole('dialog', { name: 'Edit Objective' });
+    await fill(within(dialog).getByRole('group', { name: 'Key result 1' }), 'Current', '2');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const results = within(card('Win in vehicle electrification')).getByRole('list', {
+      name: 'Key results of Win in vehicle electrification',
+    });
+    expect(within(results).getAllByText('Done')).toHaveLength(2);
+    // Both key results and the objective.
+    expect(within(card('Win in vehicle electrification')).getAllByText('100%')).toHaveLength(3);
+    expect(screen.getByRole('button', { name: 'Edit Win in vehicle electrification' })).toHaveFocus();
+  });
+
+  it('names the linked projects before a delete, and the delete removes their links', async () => {
+    const user = userEvent.setup();
+    render(<StrategyPage />);
+
+    await user.click(screen.getByRole('button', { name: 'Delete Win in vehicle electrification' }));
+    const confirm = screen.getByRole('alertdialog', { name: 'Delete “Win in vehicle electrification”?' });
+    expect(within(confirm).getByText('2 projects link to it; their links are removed.')).toBeInTheDocument();
+    await user.click(within(confirm).getByRole('button', { name: 'Delete Objective' }));
+
+    await waitFor(() => expect(screen.queryByRole('article', { name: 'Win in vehicle electrification' })).toBeNull());
+    await flushQueuedPrismProjectWrites();
+    expect(useStore.getState().prismProjects.map((p) => [p.id, p.okrIds])).toEqual([
+      ['p-hffr', undefined],
+      ['p-glass', ['okr-speed']],
+    ]);
+    expect(screen.getByRole('button', { name: 'Add Objective' })).toHaveFocus();
+  });
+});

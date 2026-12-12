@@ -1,0 +1,231 @@
+'use client';
+
+import { useRef, useState, type ReactNode } from 'react';
+import { useFieldArray, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Plus, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { useStore } from '@/composition/store';
+import type { Objective } from '@/modules/strategy/model';
+import { Button } from '@/shared/ui/button';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/shared/ui/dialog';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/shared/ui/form';
+import { Input } from '@/shared/ui/input';
+import {
+  ObjectiveFormSchema,
+  emptyKeyResult,
+  keyResultsFrom,
+  objectiveFields,
+  type ObjectiveFormValues,
+} from './objective-form';
+
+const NUMBER_FIELDS = [
+  { name: 'baseline', label: 'Baseline' },
+  { name: 'target', label: 'Target' },
+  { name: 'current', label: 'Current' },
+] as const;
+
+/**
+ * Adds an objective, or edits one, with its key results (S-06). The trigger opens it, and focus
+ * returns there when it closes.
+ */
+export function ObjectiveDialog({ objective, trigger }: { objective?: Objective; trigger: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const addObjective = useStore((s) => s.addObjective);
+  const updateObjective = useStore((s) => s.updateObjective);
+  // One save per opening: a second click lands while the first is still validating.
+  const saved = useRef(false);
+
+  const form = useForm<ObjectiveFormValues>({
+    resolver: zodResolver(ObjectiveFormSchema),
+    defaultValues: objectiveFields(objective),
+  });
+  const keyResults = useFieldArray({ control: form.control, name: 'keyResults', keyName: 'fieldKey' });
+
+  const changeOpen = (next: boolean) => {
+    if (next) {
+      form.reset(objectiveFields(objective));
+      saved.current = false;
+    }
+    setOpen(next);
+  };
+
+  const save = (values: ObjectiveFormValues) => {
+    if (saved.current) return;
+    saved.current = true;
+    const fields = { title: values.title.trim(), owner: values.owner.trim(), period: values.period.trim() };
+    if (objective) {
+      updateObjective(objective.id, (draft) => {
+        Object.assign(draft, fields);
+        draft.keyResults = keyResultsFrom(values);
+      });
+      toast.success('Objective saved');
+    } else {
+      const { objectives, prismPortfolio } = useStore.getState();
+      const now = new Date().toISOString();
+      addObjective({
+        id: crypto.randomUUID(),
+        portfolioId: prismPortfolio?.id ?? 'default',
+        ...fields,
+        sortOrder: Math.max(-1, ...objectives.map((o) => o.sortOrder)) + 1,
+        keyResults: keyResultsFrom(values),
+        createdAt: now,
+        updatedAt: now,
+      });
+      toast.success('Objective added');
+    }
+    setOpen(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={changeOpen}>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl" aria-describedby={undefined}>
+        <DialogHeader>
+          <DialogTitle>{objective ? 'Edit Objective' : 'New Objective'}</DialogTitle>
+        </DialogHeader>
+
+        <Form {...form}>
+          <form noValidate className="flex flex-col gap-4" onSubmit={(event) => void form.handleSubmit(save)(event)}>
+            <FormField
+              control={form.control}
+              name="title"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    Title <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                  </FormLabel>
+                  <FormControl>
+                    <Input required {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField
+                control={form.control}
+                name="owner"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Owner</FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="period"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Period</FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            {keyResults.fields.map((kr, index) => (
+              <div
+                key={kr.fieldKey}
+                role="group"
+                aria-labelledby={`key-result-${kr.fieldKey}`}
+                className="flex flex-col gap-3 rounded-md border p-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span id={`key-result-${kr.fieldKey}`} className="text-sm font-semibold">
+                    Key result {index + 1}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`Remove key result ${index + 1}`}
+                    onClick={() => keyResults.remove(index)}
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    Remove
+                  </Button>
+                </div>
+                <FormField
+                  control={form.control}
+                  name={`keyResults.${index}.title`}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        Title <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                      </FormLabel>
+                      <FormControl>
+                        <Input required {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                  <FormField
+                    control={form.control}
+                    name={`keyResults.${index}.unit`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Unit</FormLabel>
+                        <FormControl>
+                          <Input {...field} />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  {NUMBER_FIELDS.map(({ name, label }) => (
+                    <FormField
+                      key={name}
+                      control={form.control}
+                      name={`keyResults.${index}.${name}`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{label}</FormLabel>
+                          <FormControl>
+                            <Input type="number" step="any" inputMode="decimal" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  ))}
+                  <FormField
+                    control={form.control}
+                    name={`keyResults.${index}.dueDate`}
+                    render={({ field }) => (
+                      <FormItem className="col-span-2 sm:col-span-1">
+                        <FormLabel>Due</FormLabel>
+                        <FormControl>
+                          <Input type="date" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
+            ))}
+
+            <Button type="button" variant="outline" className="self-start" onClick={() => keyResults.append(emptyKeyResult())}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add Key Result
+            </Button>
+
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit">{objective ? 'Save' : 'Add Objective'}</Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}

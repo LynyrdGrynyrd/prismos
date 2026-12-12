@@ -44,12 +44,15 @@ describe('Header breadcrumbs', () => {
     expect(crumbs()).toBe('Home/Methodology/PRISM');
   });
 
-  it('labels every top-level page', () => {
-    nav.pathname = '/ideas';
-    render(<Header />);
+  it.each(['Dashboard', 'Pipeline', 'Ideas', 'Portfolio', 'Strategy', 'Scenarios', 'Methodology', 'Settings'])(
+    'labels the top-level page %s',
+    (label) => {
+      nav.pathname = `/${label.toLowerCase()}`;
+      render(<Header />);
 
-    expect(crumbs()).toBe('Home/Ideas');
-  });
+      expect(crumbs()).toBe(`Home/${label}`);
+    },
+  );
 
   it('says "Not found" when no project matches, never the id (U-13)', () => {
     nav.pathname = '/pipeline/proj-missing';

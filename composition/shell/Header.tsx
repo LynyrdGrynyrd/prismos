@@ -18,6 +18,7 @@ const BREADCRUMB_LABELS: Record<string, string> = {
   methodology: 'Methodology',
   settings: 'Settings',
   ideas: 'Ideas',
+  strategy: 'Strategy',
   scenarios: 'Scenarios',
   prism: 'PRISM',
   financials: 'Financials',

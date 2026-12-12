@@ -185,6 +185,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
   - e2e: create an objective, reload, and find one card, not two (the B1 double-write regression); the sidebar link is keyboard reachable.
 - Depends on: S-04, S-01; U- (dialog focus return C3, darker destructive token).
 - Effort: L
+- Status: done (wave B22). `/strategy` (`modules/strategy/ui/StrategyPage.tsx`) sits between Portfolio and Scenarios in the sidebar and the breadcrumb. Each objective is a card named by its title (`ObjectiveCard`): owner and period, progress (a bar, a whole percent rounded down, so 100% means done, and "n of m key results measured"), one row per key result ("8 → 25 % · Current 14 · Due …" and its bar), "Done" or "No target" with an icon, and its linked projects as links. `ObjectiveDialog` adds and edits (react-hook-form, `objective-form.ts`; blank numbers and dates save as null; one save per opening, so a held Enter adds one). Delete confirms with the linked-project count, runs once the dialog has closed and moves focus to Add Objective. `BucketTargetsCard` moved from Settings › Portfolio with its own Save.
 
 ### S-07. Link projects to key results
 - Tier: 2
