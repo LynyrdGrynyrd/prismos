@@ -182,7 +182,7 @@ IMPORTANT: Do not limit your analysis to the information provided below. Conduct
 - The target market: size, growth trends, competitive landscape, customer pain points
 - The technology domain: feasibility, maturity, IP landscape
 - The company/team capabilities relative to what this project requires
-- Relevant regulatory or macro-trend factors
+- Regulatory hurdles, and the time and cost of approvals
 
 Apply Cooper's PRISM framework rigorously as an objective outside evaluator, not as a promoter of the project.
 

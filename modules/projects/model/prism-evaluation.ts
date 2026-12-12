@@ -207,17 +207,17 @@ export function isPrismComplete(calculations: PrismCalculations): calculations i
 // ---------------------------------------------------------------------------
 
 /**
- * A single PRISM evaluation — one named scenario for a project.
- * A project can have multiple evaluations (e.g., baseline, post-pivot, AI runs).
- *
- * @see Cooper, R.G. (2025). "AI-PRISM." PDMA kHUB.
- */
-/**
  * The sub-factor wording new evaluations are scored against: 2 is Cooper's (P-14). An evaluation
  * without `criteriaVersion` was scored against the wording before it.
  */
 export const PRISM_CRITERIA_VERSION = 2;
 
+/**
+ * A single PRISM evaluation — one named scenario for a project.
+ * A project can have multiple evaluations (e.g., baseline, post-pivot, AI runs).
+ *
+ * @see Cooper, R.G. (2025). "AI-PRISM." PDMA kHUB.
+ */
 export const PrismEvaluationModelSchema = z.object({
   id: z.string(),
   projectId: z.string(),
@@ -238,6 +238,11 @@ export const PrismEvaluationModelSchema = z.object({
 export type PrismEvaluationModel = z.output<typeof PrismEvaluationModelSchema>;
 
 export type PrismEvaluationModelInput = z.infer<typeof PrismEvaluationModelSchema>;
+
+/** Whether any rater has scored any sub-factor on the evaluation. */
+export function isScored(evaluation: Pick<PrismEvaluationModel, 'raterScores'>): boolean {
+  return evaluation.raterScores.some((rater) => rater.criterionScores.some((criterion) => criterion.subFactorScores.length > 0));
+}
 
 /** The evaluation every screen shows and the scoring page edits: the last one added. */
 export function currentEvaluation(project: { prismEvaluations: PrismEvaluationModel[] }): PrismEvaluationModel | undefined {

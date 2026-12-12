@@ -105,13 +105,34 @@ describe('usePrismScoringSession', () => {
     expect(createEvaluation).toHaveBeenCalledWith('proj-1', expect.objectContaining({ criteriaVersion: 2 }));
   });
 
-  it('dates an evaluation scored on the earlier wording, and only that one', () => {
+  it('marks a scored evaluation on the earlier wording with its last change, and no other', () => {
+    const scored = {
+      ...BASE_EVALUATION,
+      raterScores: [{ raterId: 'rater-1', criterionScores: [{ criterionId: 'PA', subFactorScores: [{ subFactorId: 'PA1', score: 7 }] }] }],
+      updatedAt: '2026-03-15T00:00:00.000Z',
+    };
+    useStore.setState({ prismProjects: [{ ...BASE_PROJECT, prismEvaluations: [scored] }] });
     const { result, rerender } = renderHook(() => usePrismScoringSession('proj-1'));
-    expect(result.current.earlierWordingScoredAt).toBe('2026-01-01T00:00:00.000Z');
+    expect(result.current.earlierWordingUpdatedAt).toBe('2026-03-15T00:00:00.000Z');
 
-    useStore.setState({ prismProjects: [{ ...BASE_PROJECT, prismEvaluations: [{ ...BASE_EVALUATION, criteriaVersion: 2 }] }] });
+    // A score on top of earlier-wording scores leaves the mark: the evaluation mixes both.
+    act(() => result.current.handleScoreChange('PA', 'PA2', 8));
+    expect(useStore.getState().prismProjects[0]?.prismEvaluations[0]).not.toHaveProperty('criteriaVersion');
+    expect(result.current.earlierWordingUpdatedAt).toBeDefined();
+
+    useStore.setState({ prismProjects: [{ ...BASE_PROJECT, prismEvaluations: [{ ...scored, criteriaVersion: 2 }] }] });
     rerender();
-    expect(result.current.earlierWordingScoredAt).toBeUndefined();
+    expect(result.current.earlierWordingUpdatedAt).toBeUndefined();
+  });
+
+  it('puts an unscored evaluation on the current wording with its first score', () => {
+    const { result } = renderHook(() => usePrismScoringSession('proj-1'));
+    expect(result.current.earlierWordingUpdatedAt).toBeUndefined();
+
+    act(() => result.current.handleScoreChange('PA', 'PA1', 8));
+
+    expect(useStore.getState().prismProjects[0]?.prismEvaluations[0]?.criteriaVersion).toBe(2);
+    expect(result.current.earlierWordingUpdatedAt).toBeUndefined();
   });
 
   it('edits the same evaluation the project page shows when there are two', () => {

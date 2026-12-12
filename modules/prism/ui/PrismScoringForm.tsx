@@ -34,8 +34,8 @@ export interface PrismScoringFormProps {
    * Key = criterionId, value = array of criterion scores (0-10).
    */
   portfolioScores?: Record<string, number[]>;
-  /** When the scores answer the sub-factor wording before Cooper's (P-14): the day they were scored. */
-  earlierWordingScoredAt?: string;
+  /** When the scores answer the sub-factor wording before Cooper's (P-14): the evaluation's last change. */
+  earlierWordingUpdatedAt?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -55,7 +55,7 @@ export function PrismScoringForm({
   onScoreChange,
   disabled = false,
   portfolioScores = {},
-  earlierWordingScoredAt,
+  earlierWordingUpdatedAt,
 }: PrismScoringFormProps) {
   const [openSections, setOpenSections] = useState<string[]>([PRISM_CRITERIA[0]!.id]);
 
@@ -89,11 +89,11 @@ export function PrismScoringForm({
               </p>
             )}
           </div>
-          {earlierWordingScoredAt && (
-            <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          {earlierWordingUpdatedAt && (
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <StatusBadge tone="neutral" icon={History}>Earlier wording</StatusBadge>
-              <span>Scored {formatDate(earlierWordingScoredAt)}</span>
-            </p>
+              <span>Updated {formatDate(earlierWordingUpdatedAt)}</span>
+            </div>
           )}
         </CardContent>
       </Card>

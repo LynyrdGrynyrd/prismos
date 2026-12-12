@@ -98,7 +98,7 @@ export interface PrismScoringViewProps {
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4).
  */
 export function PrismScoringView({ projectId }: PrismScoringViewProps) {
-  const { activeEvalId, calculations, earlierWordingScoredAt, handleScoreChange, portfolioScores, project, scores } =
+  const { activeEvalId, calculations, earlierWordingUpdatedAt, handleScoreChange, portfolioScores, project, scores } =
     usePrismScoringSession(projectId);
   const [promptModalOpen, setPromptModalOpen] = useState(false);
   const [addAiOpen, setAddAiOpen] = useState(false);
@@ -157,7 +157,7 @@ export function PrismScoringView({ projectId }: PrismScoringViewProps) {
               scores={scores}
               onScoreChange={handleScoreChange}
               portfolioScores={portfolioScores}
-              {...(earlierWordingScoredAt && { earlierWordingScoredAt })}
+              {...(earlierWordingUpdatedAt && { earlierWordingUpdatedAt })}
             />
             <div className="space-y-4">
               <PsDisplay calculations={calculations} />

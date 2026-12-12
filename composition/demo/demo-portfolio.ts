@@ -26,17 +26,11 @@ import { DEMO_PORTFOLIO_ID } from '@/modules/portfolio/model/prism-portfolio';
 // ---------------------------------------------------------------------------
 // Helpers: sub-factor score arrays
 // ---------------------------------------------------------------------------
-// Sub-factor IDs match the PRISM_CRITERIA structure in modules/prism/model/prism-criteria.ts.
-// Each sub-factor score is 0-10 (discrete button input, no sliders).
-// To hit a target criterion-level score C, we need:
-//   criterionScore = sum(subScore_j × subWeight_j) / 10  ← criterion-level weighted mean
-// For simplicity when sub-factor weights are equal-ish, we set sub-scores uniformly
-// and adjust one sub-factor to hit the published criterion score exactly.
+// Each sub-factor score is 0-10 (discrete button input, no sliders), and
+//   criterionScore = sum(subScore_j × subWeight_j) / 10  ← criterion-level weighted mean.
+// Every sub-factor starts at its criterion score; a project's spread (./demo-scores.ts) moves
+// LMS, CNL and EF sub-factors around it without moving the criterion score (P-14).
 
-/**
- * Build a criterion score object from uniform sub-scores or explicit sub-scores.
- * criterionId and subFactorIds must match PRISM_CRITERIA.
- */
 // ---------------------------------------------------------------------------
 // Helper: build a PRISM rater score set for one rater
 // The 7 criteria with their sub-factor IDs:

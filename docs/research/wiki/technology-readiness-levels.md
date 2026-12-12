@@ -11,7 +11,7 @@ Technology Readiness Levels (TRL) are a standardized 1-9 maturity scale original
 - **9 levels** spanning basic research (TRL 1) to proven operational deployment (TRL 9)
 - **NASA origin** (1974 concept, 1989 formal scale) adopted by EU Horizon Europe and US DoD
 - **Maps to Stage-Gate stages**: TRL 1-2 = Discovery, TRL 3-4 = Scoping/Feasibility, TRL 5-6 = Development, TRL 7 = Testing & Validation, TRL 8-9 = Launch
-- **Makes PRISM Criterion 6 (Technical Feasibility) machine-readable** -- sub-factor 6.2 ("proof of concept exists") maps to TRL >= 4
+- **Makes PRISM Criterion 6 (Technical Feasibility) machine-readable** -- sub-factor 6.2 ("no technical hurdles that cannot be overcome") maps to TRL >= 4, where proof of concept exists
 - **Report 12 priority**: Must-have, Phase 1 or 2 -- single project field with badge display
 - **Cross-audience value**: R&D directors, EU researchers, defense contractors all use TRL natively
 - **Report 28 (TRL deep dive)** is planned but not yet written; this wiki page synthesizes available content

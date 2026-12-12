@@ -18,7 +18,7 @@ import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
 import { applyPrismRaterScoreUpdates, type PrismRaterScoreUpdate } from '@/modules/prism/model/prism-score-updates';
 import { withCopiedPrompt } from '@/modules/prism/model/prompt-records';
 import { PRISM_PROMPT_VERSION } from '@/modules/prism/model/prompt-generator';
-import { PrismPromptRecordSchema, PrismRaterSchema, type PrismEvaluationModel, type PrismRater, type PrismRaterScores } from '@/modules/projects/model';
+import { PRISM_CRITERIA_VERSION, PrismPromptRecordSchema, PrismRaterSchema, isScored, type PrismEvaluationModel, type PrismRater, type PrismRaterScores } from '@/modules/projects/model';
 import type { AppStore } from '@/composition/store/index';
 import { updateProject } from '@/modules/projects/state';
 
@@ -232,7 +232,8 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
 
 /**
  * Edit one evaluation on a project, then recompute its PRISM results and stamp it.
- * `edit` returns false to cancel, and then nothing changes or is saved.
+ * `edit` returns false to cancel, and then nothing changes or is saved. An evaluation that gets its
+ * first scores here is scored on today's sub-factor wording, so it takes `PRISM_CRITERIA_VERSION`.
  */
 function updateEvaluation(
   set: StoreApi<AppStore>['setState'],
@@ -247,7 +248,9 @@ function updateEvaluation(
       console.error(`[prism-evaluation-slice] Evaluation ${evaluationId} not found on project ${projectId}`);
       return;
     }
+    const wasScored = isScored(evaluation);
     if (edit(evaluation) === false) return;
+    if (!wasScored && isScored(evaluation)) evaluation.criteriaVersion = PRISM_CRITERIA_VERSION;
     evaluation.calculations = calculateAllPrism(evaluation, state.portfolioSettings.psModel);
     evaluation.updatedAt = new Date().toISOString();
   });

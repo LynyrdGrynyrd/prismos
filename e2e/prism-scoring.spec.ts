@@ -184,7 +184,7 @@ test.describe('PRISM scoring', () => {
     });
     await page.goto('/pipeline/proj-hffr-pa6/prism');
     await expect(page.getByText('Earlier wording', { exact: true })).toBeVisible();
-    await expect(page.getByText(/^Scored Aug 1[12], 2026$/)).toBeVisible();
+    await expect(page.getByText(/^Updated Aug 1[12], 2026$/)).toBeVisible();
     await expect(page.getByText('74.4', { exact: true })).toBeVisible();
 
     await page.goto('/pipeline/proj-pcr-color-concentrate/prism');

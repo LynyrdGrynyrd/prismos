@@ -39,10 +39,11 @@ describe('PrismScoringForm', () => {
     }
   });
 
-  it('marks scores given on the earlier sub-factor wording, with the day they were scored (P-14)', async () => {
-    const { rerender, container } = render(<PrismScoringForm {...defaultProps} earlierWordingScoredAt="2026-08-12T10:00:00Z" />);
+  it('marks scores given on the earlier sub-factor wording, with the day it last changed (P-14)', async () => {
+    const { rerender, container } = render(<PrismScoringForm {...defaultProps} earlierWordingUpdatedAt="2026-08-12T10:00:00Z" />);
     expect(screen.getByText('Earlier wording')).toBeInTheDocument();
-    expect(screen.getByText(/^Scored Aug 1[12], 2026$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Updated Aug 1[12], 2026$/)).toBeInTheDocument();
+    expect(screen.getByText('Earlier wording').closest('p')).toBeNull();
     expect(await axe(container)).toHaveNoViolations();
 
     rerender(<PrismScoringForm {...defaultProps} />);

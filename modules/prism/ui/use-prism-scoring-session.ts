@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
-import { PRISM_CRITERIA_VERSION, currentEvaluation, isPrismComplete } from '@/modules/projects/model';
+import { PRISM_CRITERIA_VERSION, currentEvaluation, isPrismComplete, isScored } from '@/modules/projects/model';
 import type { PrismCalculations, PrismEvaluationModel } from '@/modules/projects/model';
 
 const EMPTY_CALCULATIONS: PrismCalculations = {
@@ -103,8 +103,10 @@ export function usePrismScoringSession(projectId: string) {
   return {
     activeEvalId,
     calculations,
-    // Scores given against the sub-factor wording before Cooper's carry no version (P-14).
-    earlierWordingScoredAt: evaluation && evaluation.criteriaVersion === undefined ? evaluation.createdAt : undefined,
+    // Scores given against the sub-factor wording before Cooper's carry no version (P-14); an
+    // evaluation with no scores yet takes the version with its first one.
+    earlierWordingUpdatedAt:
+      evaluation && evaluation.criteriaVersion === undefined && isScored(evaluation) ? evaluation.updatedAt : undefined,
     handleScoreChange,
     portfolioScores,
     project,
