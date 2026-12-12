@@ -28,6 +28,7 @@ export const gateReviewCodec: EntityCodec<GateReviewRecord, typeof gateReviews> 
     nextGateDate: { column: 'nextGateDate', encoding: 'value' },
     conditions: { column: 'conditions', encoding: 'json' },
     supplyCheck: { column: 'supplyCheck', encoding: 'json' },
+    ecoCheck: { column: 'ecoCheck', encoding: 'json' },
     snapshot: { column: 'snapshot', encoding: 'json' },
     createdAt: { column: 'createdAt', encoding: 'epochMs', ifNull: nowIso },
     updatedAt: { column: 'updatedAt', encoding: 'epochMs', ifNull: nowIso },

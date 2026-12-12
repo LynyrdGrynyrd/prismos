@@ -60,3 +60,7 @@ The owner removed the passages drawn from a company's internal document before t
 ## [2026-12-10] edit | Report 03 Q4 answered; stage-gate wiki note
 
 G-02 settled how compressed variants number their gates: gates keep full-process numbers, so each uses the full ECV formula of that number (Lite 1, 3, 5; XPress 1, 3; TD 1-4). Report 03 gets the answer appended under Q4. The stage-gate-process wiki page notes the PrismOS gate sets under Scalable Variants; the Cooper variant table there is unchanged.
+
+## [2026-12-12] ingest | Eco-Stage-Gate, PDI version (Oct 2024)
+
+The owner supplied Cooper's October 2024 Product Development Institute version of Eco-Stage-Gate (PDF in `sources/pdfs/`, gitignored). New source summary `sources/cooper-2024-ecostage-gate-pdi.md`: the eco-design items per stage (Figures 1a and 1b, pp. 3-6), Table 1 of eco-design tools, and Table 2, which is the Strategy-Reward-Win scorecard rather than a list of eco-design questions. The first LCA sits at Concept & Scoping. Cross-reference appended to report 30; the stage-gate-process wiki page updated (Eco-Stage-Gate section and the build table). G-13's checklist is built from these items.

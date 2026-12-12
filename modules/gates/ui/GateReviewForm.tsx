@@ -16,14 +16,15 @@ import { recycleStages } from '@/modules/gates/model/decision-outcome';
 import { conditionStatus, linkedCustomer, projectConditions } from '@/modules/gates/model/gate-conditions';
 import { DEFAULT_GATE_DELIVERABLES, isGoDecision } from '@/modules/gates/model/gate-review';
 import type { GateCondition, GateReviewDecision, GateDeliverable, GateReviewAttendee } from '@/modules/gates/model/gate-review';
-import { gatesFor, getStageLabel, QualificationStageSchema, qualificationStepStatus } from '@/modules/projects/model';
-import type { StageGateStage } from '@/modules/projects/model';
+import { gatesFor, getStageLabel, LCA_STATUS_LABELS, LcaStatusSchema, QualificationStageSchema, qualificationStepStatus } from '@/modules/projects/model';
+import type { LcaStatus, StageGateStage } from '@/modules/projects/model';
 import { labelize, todayIso } from '@/shared/lib/format-utils';
 import { FIELD_LABELS, getCanvasCompletionStatus, hasBriefRequirements } from '@/modules/prism/ui/canvas-validation';
 import { GATE_REVIEW_DECISION_META, GATE_REVIEW_DECISION_ORDER } from './gate-review-meta';
 import { ConditionStatusLabel, ConditionText } from './GateConditions';
-import { SupplyCheckFieldset, supplyCheckEntries, type SupplyCheckDraft } from './SupplyCheck';
+import { ChecklistFieldset, checklistEntries, type ChecklistDraft } from './Checklist';
 import { supplyCheckItems } from '@/modules/gates/model/supply-check';
+import { ecoCheckItems } from '@/modules/gates/model/eco-design';
 
 interface Props {
   projectId: string;
@@ -83,7 +84,11 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
   const [restatingId, setRestatingId] = useState<string | null>(null);
   // Supply and vulnerability answers, at Gates 2, 3 and 4 (G-12).
   const supplyItems = supplyCheckItems(gate);
-  const [supplyDraft, setSupplyDraft] = useState<SupplyCheckDraft>({});
+  const [supplyDraft, setSupplyDraft] = useState<ChecklistDraft>({});
+  // Eco-design answers for the stage just finished, and the project's LCA status (G-13).
+  const ecoItems = ecoCheckItems(gate);
+  const [ecoDraft, setEcoDraft] = useState<ChecklistDraft>({});
+  const [lcaStatus, setLcaStatus] = useState<LcaStatus | undefined>(project?.lcaStatus);
 
   const {
     register,
@@ -228,7 +233,8 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
       setError('root.carried', { message: 'Mark each open condition met, or restate it under a Conditional Go' });
       return;
     }
-    const supplyCheck = supplyCheckEntries(supplyItems, supplyDraft);
+    const supplyCheck = checklistEntries(supplyItems, supplyDraft);
+    const ecoCheck = checklistEntries(ecoItems, ecoDraft);
     const review = recordGateDecision({
       projectId,
       reviewDate: values.reviewDate,
@@ -243,6 +249,8 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
       ...(values.decision === 'recycle' ? { returnStage: values.returnStage } : {}),
       ...(conditional ? { conditions } : {}),
       ...(supplyCheck.length > 0 ? { supplyCheck } : {}),
+      ...(ecoCheck.length > 0 ? { ecoCheck } : {}),
+      ...(lcaStatus !== undefined && lcaStatus !== project?.lcaStatus ? { lcaStatus } : {}),
     });
     if (!review?.after) {
       toast.error('This project takes no gate review now.');
@@ -520,7 +528,28 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
         </div>
       )}
 
-      <SupplyCheckFieldset items={supplyItems} value={supplyDraft} onChange={setSupplyDraft} />
+      <ChecklistFieldset legend="Supply and Vulnerability" idPrefix="supply" items={supplyItems} value={supplyDraft} onChange={setSupplyDraft} />
+
+      <ChecklistFieldset legend="Eco-design" idPrefix="eco" items={ecoItems} value={ecoDraft} onChange={setEcoDraft}>
+        <div className="grid gap-2 sm:grid-cols-[12rem_1fr] sm:items-center">
+          <Label htmlFor="lca-status" className="text-sm font-normal">
+            LCA status
+          </Label>
+          {/* An empty value shows "Not set", as the one-pager does, until a status is chosen. */}
+          <Select value={lcaStatus ?? ''} onValueChange={(value) => setLcaStatus(LcaStatusSchema.parse(value))}>
+            <SelectTrigger id="lca-status" className="h-8 w-56 text-xs">
+              <SelectValue placeholder="Not set" />
+            </SelectTrigger>
+            <SelectContent>
+              {LcaStatusSchema.options.map((status) => (
+                <SelectItem key={status} value={status}>
+                  {LCA_STATUS_LABELS[status]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </ChecklistFieldset>
 
       {/* 3. Rationale */}
       <div className="space-y-1.5">

@@ -1,6 +1,7 @@
 import { z } from '@/shared/lib/zod';
 import { EcvSnapshotSchema } from '@/modules/financials/model';
 import { PrismProjectStatusSchema, QualificationStageSchema, StageGateStageSchema } from '@/modules/projects/model';
+import { EcoCheckSchema } from './eco-design';
 import { SupplyCheckSchema } from './supply-check';
 
 export const GateReviewAttendeeSchema = z.object({
@@ -131,6 +132,8 @@ export const GateReviewRecordSchema = z.object({
   conditions: z.array(GateConditionSchema).exactOptional(),
   /** The supply and vulnerability answers, at Gates 2, 3 and 4 (G-12). */
   supplyCheck: SupplyCheckSchema.exactOptional(),
+  /** The eco-design answers for the stage just finished (G-13). */
+  ecoCheck: EcoCheckSchema.exactOptional(),
   snapshot: GateSnapshotSchema.exactOptional(),
   createdAt: z.string(),
   updatedAt: z.string(),

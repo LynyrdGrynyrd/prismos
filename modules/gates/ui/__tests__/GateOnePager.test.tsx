@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { axe } from 'vitest-axe';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useStore } from '@/composition/store';
@@ -281,6 +281,28 @@ describe('GateOnePager', () => {
     setStore(project({ stage: 'discovery', gateNumber: 1 }));
     render(<GateOnePager projectId="proj-1" />);
     expect(screen.queryByRole('heading', { name: 'Supply and Vulnerability' })).not.toBeInTheDocument();
+  });
+
+  it('prints the latest eco-design answers, and says so when there are none (G-13)', async () => {
+    render(<GateOnePager projectId="proj-1" />);
+    let section = screen.getByRole('heading', { name: 'Eco-design' }).parentElement!;
+    expect(within(section).getByText('No eco-design check recorded.')).toBeInTheDocument();
+    cleanup();
+
+    setStore(project(), [
+      review({ id: 'r-old', decision: 'go', gateNumber: 2, ecoCheck: [{ item: 'eco-risks', answer: 'no' }], createdAt: '2026-01-01T00:00:00Z', reviewDate: '2026-01-01' }),
+      review({ decision: 'hold', gateNumber: 3, ecoCheck: [{ item: 'regulations', answer: 'yes' }, { item: 'eco-cost-benefit', answer: 'no', note: 'Recycled grade costs 12% more' }] }),
+    ]);
+    const { container } = render(<GateOnePager projectId="proj-1" />);
+    section = screen.getByRole('heading', { name: 'Eco-design' }).parentElement!;
+    expect(within(section).getByText('Gate 3 review · Nov 20, 2026')).toBeInTheDocument();
+    const rows = within(section).getAllByRole('row').slice(1);
+    expect(rows.map((r) => r.textContent)).toEqual([
+      'Current and anticipated environmental regulations metYes—',
+      'Cost-benefit of eco-design choices analyzedNoRecycled grade costs 12% more',
+    ]);
+    for (const row of rows) expect(row.querySelector('svg')).not.toBeNull();
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   it('prints the LCA status beside end markets and OKRs (G-13)', () => {

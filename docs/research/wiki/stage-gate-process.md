@@ -97,9 +97,11 @@ TD projects require adapted PRISM scoring: increased Technical Feasibility weigh
 
 Cooper's sustainability integration:
 - ESG screening criteria at every gate
-- Product lifecycle analysis (LCA) in business cases
+- Eco-design work in every stage (Figures 1a and 1b of the 2024 PDI version): a first life cycle assessment (LCA) at Concept & Scoping, a life-cycle impact baseline in the business case, a full LCA in Development, environmental testing and certification in Testing, and an actual-against-expected impact check after launch
 - 10-item Value-Based Scorecard (VBS) with Strategy, Reward, Win dimensions
 - Sustainability/carbon footprint as explicit selection factors
+
+PrismOS asks the stage items as an eco-design checklist at each gate and in the post-launch review (G-13), and keeps an LCA status on the project. Source: [cooper-2024-ecostage-gate-pdi.md](../sources/cooper-2024-ecostage-gate-pdi.md).
 
 ### Stage-Gate Agentic (2026)
 
@@ -131,7 +133,7 @@ Key additions from the 4th Edition (2023):
 | Ideas pipeline with promote-to-project | Shipped | Basic idea management |
 | Post-launch review | Shipped (Phase 3) | Value realization tracking |
 | Gate-specific ECV | Shipped | Formula dispatches on `gateNumber` |
-| Eco-Stage-Gate ESG criteria | Not built | Optional gate criteria extension |
+| Eco-Stage-Gate ESG criteria | Shipped (G-13) | Eco-design checklist per gate and post-launch; LCA status |
 | Resource commitment tracking | Not built | Person-days per project per gate |
 | Portfolio on a Page view | Not built | Matrix view recommended by PDMA |
 | Agile sprint management within stages | Not built | Sprint entities, backlog, burndown |

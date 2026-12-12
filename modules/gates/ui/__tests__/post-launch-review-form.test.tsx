@@ -309,3 +309,45 @@ describe('PostLaunchReviewForm', () => {
     expect(results).toHaveNoViolations();
   });
 });
+
+describe('PostLaunchReviewForm eco-design check (G-13)', () => {
+  beforeEach(() => {
+    mockAddPostLaunchReview.mockReset();
+    mockProject = { ...BASE_PROJECT };
+    mockGateReviews = [];
+  });
+
+  const group = (name: string) => screen.getByRole('radiogroup', { name });
+  async function submit(user: ReturnType<typeof userEvent.setup>) {
+    await user.type(screen.getByLabelText(/Reviewer Name/), 'Jane Reviewer');
+    await user.click(screen.getByRole('radio', { name: 'Initial' }));
+    await user.click(within(group('Met financial objectives')).getByRole('radio', { name: 'Yes' }));
+    await user.click(screen.getByRole('button', { name: /submit review/i }));
+    await waitFor(() => expect(mockAddPostLaunchReview).toHaveBeenCalledOnce());
+    return mockAddPostLaunchReview.mock.calls[0]![0];
+  }
+
+  it('asks about the launch and after, and records the answers given', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    expect(within(screen.getByRole('group', { name: 'Eco-design' })).getAllByRole('radiogroup')).toHaveLength(7);
+    await user.click(within(group('Actual environmental impact compared with expectations')).getByRole('radio', { name: 'No' }));
+    await user.type(screen.getByLabelText('Actual environmental impact compared with expectations note'), 'No field data yet');
+    expect((await submit(user)).ecoCheck).toEqual([{ item: 'actual-impact', answer: 'no', note: 'No field data yet' }]);
+  });
+
+  it('stores no eco-design check when nothing is answered', async () => {
+    renderForm();
+    expect(await submit(userEvent.setup())).not.toHaveProperty('ecoCheck');
+  });
+
+  it('drops the answers when the form is cancelled', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    const yes = within(group('Environmental impact tracked')).getByRole('radio', { name: 'Yes' });
+    await user.click(yes);
+    expect(yes).toHaveAttribute('aria-checked', 'true');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(within(group('Environmental impact tracked')).getByRole('radio', { name: 'Yes' })).toHaveAttribute('aria-checked', 'false');
+  });
+});
