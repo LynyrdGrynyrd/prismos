@@ -9,6 +9,7 @@ import type { Portfolio } from '@/modules/portfolio/model/prism-portfolio';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 import type { Scenario } from '@/modules/scenarios/model/scenario';
 import type { Objective } from '@/modules/strategy/model/objectives';
+import type { ScorecardRecord } from '@/modules/strategy/model/scorecards';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import type { ReplaceAllSnapshot } from './replace-all-snapshot';
 
@@ -56,6 +57,15 @@ export interface DataAccessLayer {
     get(id: string): Promise<Objective | null>;
     create(objective: Objective): Promise<Objective>;
     update(id: string, objective: Objective): Promise<void>;
+    delete(id: string): Promise<void>;
+  };
+  /** One scorecard per project, kind and gate (S-09); a second for the same three is refused. */
+  scorecards: {
+    list(): Promise<ScorecardRecord[]>;
+    listByProject(projectId: string): Promise<ScorecardRecord[]>;
+    get(id: string): Promise<ScorecardRecord | null>;
+    create(scorecard: ScorecardRecord): Promise<ScorecardRecord>;
+    update(id: string, scorecard: ScorecardRecord): Promise<void>;
     delete(id: string): Promise<void>;
   };
   portfolio: {

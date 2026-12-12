@@ -34,6 +34,7 @@ export function ExploreDemoData() {
         postLaunchReviews: [],
         scenarios: [],
         objectives: demo.objectives,
+        scorecards: demo.scorecards,
       },
       done: `${demo.label} loaded`,
       failed: 'Failed to load demo data.',

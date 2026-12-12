@@ -39,6 +39,7 @@ const ENTITIES = [
   { key: 'postLaunchReviews', label: 'Post-launch reviews', one: 'post-launch review', many: 'post-launch reviews' },
   { key: 'scenarios', label: 'Scenarios', one: 'scenario', many: 'scenarios' },
   { key: 'objectives', label: 'Objectives', one: 'objective', many: 'objectives' },
+  { key: 'scorecards', label: 'Scorecards', one: 'scorecard', many: 'scorecards' },
 ] as const;
 
 type Counts = Record<(typeof ENTITIES)[number]['key'], number>;
@@ -69,7 +70,7 @@ export async function applyReplaceAll(request: ReplaceAllRequest): Promise<boole
   return true;
 }
 
-/** How many records of a kind the replace writes; a snapshot may leave objectives to their default, none. */
+/** How many records of a kind the replace writes; a snapshot may leave objectives and scorecards to their default, none. */
 function added(request: ReplaceAllRequest, key: keyof Counts): number {
   return (request.snapshot[key] ?? []).length;
 }
@@ -104,6 +105,7 @@ function ReplaceAllDialogContent({ request, onConfirm }: { request: ReplaceAllRe
         postLaunchReviews: s.postLaunchReviews.length,
         scenarios: s.scenarios.length,
         objectives: s.objectives.length,
+        scorecards: s.scorecards.length,
       }),
     ),
   );

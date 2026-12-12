@@ -186,6 +186,41 @@ export function createApiDAL(): DataAccessLayer {
       },
     },
 
+    scorecards: {
+      list: async () => {
+        const res = await apiFetch('/api/dal/scorecards');
+        return res.json();
+      },
+      listByProject: async (projectId) => {
+        const res = await apiFetch(`/api/dal/scorecards?projectId=${encodeURIComponent(projectId)}`);
+        return res.json();
+      },
+      get: async (id) => {
+        const res = await fetch(`/api/dal/scorecards/${id}`);
+        if (res.status === 404) return null;
+        if (!res.ok) throw new Error(`DAL API error ${res.status}`);
+        return res.json();
+      },
+      create: async (scorecard) => {
+        const res = await apiFetch('/api/dal/scorecards', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(scorecard),
+        });
+        return res.json();
+      },
+      update: async (id, record) => {
+        await apiFetch(`/api/dal/scorecards/${id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(record),
+        });
+      },
+      delete: async (id) => {
+        await apiFetch(`/api/dal/scorecards/${id}`, { method: 'DELETE' });
+      },
+    },
+
     postLaunchReviews: {
       list: async () => {
         const res = await apiFetch('/api/dal/post-launch-reviews');

@@ -8,7 +8,7 @@ import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import type { Portfolio } from '@/modules/portfolio/model/prism-portfolio';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
-import type { Objective } from '@/modules/strategy/model';
+import type { Objective, ScorecardRecord } from '@/modules/strategy/model';
 import { DEMO_GATE_REVIEWS, DEMO_IDEAS, DEMO_PORTFOLIO, DEMO_PROJECTS } from './demo-portfolio';
 import { MATERIALS_GATE_REVIEWS, MATERIALS_IDEAS, MATERIALS_OBJECTIVES, MATERIALS_PORTFOLIO, MATERIALS_PROJECTS } from './demo-materials';
 
@@ -20,6 +20,7 @@ export interface DemoSet {
   portfolio: Portfolio;
   gateReviews: GateReviewRecord[];
   objectives: Objective[];
+  scorecards: ScorecardRecord[];
 }
 
 export const DEMO_SETS: readonly [DemoSet, ...DemoSet[]] = [
@@ -31,6 +32,7 @@ export const DEMO_SETS: readonly [DemoSet, ...DemoSet[]] = [
     portfolio: MATERIALS_PORTFOLIO,
     gateReviews: MATERIALS_GATE_REVIEWS,
     objectives: MATERIALS_OBJECTIVES,
+    scorecards: [],
   },
   {
     id: 'cooper',
@@ -40,5 +42,6 @@ export const DEMO_SETS: readonly [DemoSet, ...DemoSet[]] = [
     portfolio: DEMO_PORTFOLIO,
     gateReviews: DEMO_GATE_REVIEWS,
     objectives: [],
+    scorecards: [],
   },
 ];

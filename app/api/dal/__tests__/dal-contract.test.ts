@@ -42,7 +42,7 @@ import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 import type { Scenario } from '@/modules/scenarios/model/scenario';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import type { Portfolio } from '@/modules/portfolio/model/prism-portfolio';
-import type { Objective } from '@/modules/strategy/model';
+import type { Objective, ScorecardRecord } from '@/modules/strategy/model';
 import { GET as projectsGet, POST as projectsPost } from '@/app/api/dal/projects/route';
 import {
   GET as projectGetById,
@@ -78,6 +78,12 @@ import {
   PATCH as objectivePatchById,
   DELETE as objectiveDeleteById,
 } from '@/app/api/dal/objectives/[id]/route';
+import { GET as scorecardsGet, POST as scorecardsPost } from '@/app/api/dal/scorecards/route';
+import {
+  GET as scorecardGetById,
+  PATCH as scorecardPatchById,
+  DELETE as scorecardDeleteById,
+} from '@/app/api/dal/scorecards/[id]/route';
 import { GET as portfolioGet, PUT as portfolioPut } from '@/app/api/dal/portfolio/route';
 import { GET as settingsGet, PUT as settingsPut } from '@/app/api/dal/settings/route';
 import { POST as replaceAllPost } from '@/app/api/dal/replace-all/route';
@@ -224,6 +230,19 @@ const objectiveA: Objective = {
   ],
   createdAt: '2026-12-01T09:00:00.000Z',
   updatedAt: '2026-12-01T09:00:00.000Z',
+};
+
+const scorecardA: ScorecardRecord = {
+  id: 'contract-scorecard-a',
+  projectId: 'contract-project-a',
+  kind: 'vbs-2023',
+  gateNumber: 3,
+  raters: [
+    { id: 'contract-gk-1', name: 'Ana Ruiz', role: 'gatekeeper', scores: { S1: 8, S2: 7, R1: 0, W6: 10 }, scoredAt: '2026-12-02T10:00:00.000Z' },
+    { id: 'contract-tm-1', name: 'Lee Park', role: 'team', scores: {}, scoredAt: '2026-12-02T11:00:00.000Z' },
+  ],
+  createdAt: '2026-12-02T09:00:00.000Z',
+  updatedAt: '2026-12-02T11:00:00.000Z',
 };
 
 function normalizeProject(project: PrismProject | null) {
@@ -387,6 +406,17 @@ async function dispatchApiRequest(input: RequestInfo | URL, init?: RequestInit) 
   }
   if (pathname.startsWith('/api/dal/objectives/') && request.method === 'DELETE') {
     return objectiveDeleteById(request, routeContext(pathname.split('/').pop() ?? ''));
+  }
+  if (pathname === '/api/dal/scorecards' && request.method === 'GET') return scorecardsGet(request);
+  if (pathname === '/api/dal/scorecards' && request.method === 'POST') return scorecardsPost(request);
+  if (pathname.startsWith('/api/dal/scorecards/') && request.method === 'GET') {
+    return scorecardGetById(request, routeContext(pathname.split('/').pop() ?? ''));
+  }
+  if (pathname.startsWith('/api/dal/scorecards/') && request.method === 'PATCH') {
+    return scorecardPatchById(request, routeContext(pathname.split('/').pop() ?? ''));
+  }
+  if (pathname.startsWith('/api/dal/scorecards/') && request.method === 'DELETE') {
+    return scorecardDeleteById(request, routeContext(pathname.split('/').pop() ?? ''));
   }
 
   if (pathname === '/api/dal/portfolio' && request.method === 'GET') return portfolioGet(request);
@@ -586,6 +616,50 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(await dal.objectives.list()).toEqual([objectiveB]);
   });
 
+  contract('scorecards', "round-trips a scorecard with its raters' scores, in order, and lists it by project", async () => {
+    const { dal } = harness;
+    await dal.projects.bulkCreate([clone(projectA), clone(projectB)]);
+
+    expect(await dal.scorecards.list()).toEqual([]);
+    await dal.scorecards.create(clone(scorecardA));
+    expect(await dal.scorecards.get(scorecardA.id)).toEqual(scorecardA);
+    expect(await dal.scorecards.listByProject(projectA.id)).toEqual([scorecardA]);
+    expect(await dal.scorecards.listByProject(projectB.id)).toEqual([]);
+
+    // The team member scores, the gatekeeper changes one item and drops another, and the raters swap places.
+    const [gatekeeper, team] = scorecardA.raters;
+    const { R1: _dropped, ...kept } = gatekeeper!.scores;
+    const edited: ScorecardRecord = {
+      ...clone(scorecardA),
+      raters: [
+        { ...clone(team!), scores: { S1: 3, W1: 9 } },
+        { ...clone(gatekeeper!), scores: { ...kept, S1: 9 } },
+      ],
+      updatedAt: '2026-12-03T09:00:00.000Z',
+    };
+    await dal.scorecards.update(scorecardA.id, edited);
+    expect(await dal.scorecards.get(scorecardA.id)).toEqual(edited);
+
+    // Raters are keyed within their scorecard, so another may reuse their ids.
+    const atGate4: ScorecardRecord = { ...clone(scorecardA), id: 'contract-scorecard-g4', gateNumber: 4 };
+    await dal.scorecards.create(atGate4);
+    expect(await dal.scorecards.list()).toEqual([edited, atGate4]);
+
+    await dal.scorecards.delete(scorecardA.id);
+    expect(await dal.scorecards.get(scorecardA.id)).toBeNull();
+    expect(await dal.scorecards.list()).toEqual([atGate4]);
+  });
+
+  contract('scorecards', 'refuses a second scorecard for one project, kind and gate, and a stored id', async () => {
+    const { dal } = harness;
+    await dal.projects.create(clone(projectA));
+    await dal.scorecards.create(clone(scorecardA));
+
+    await expect(dal.scorecards.create({ ...clone(scorecardA), id: 'contract-scorecard-twin' })).rejects.toThrow();
+    await expect(dal.scorecards.create({ ...clone(scorecardA), gateNumber: 4 })).rejects.toThrow();
+    expect(await dal.scorecards.list()).toEqual([scorecardA]);
+  });
+
   contract('objectives', 'refuses to create an id already stored, and keeps the stored record', async () => {
     const { dal } = harness;
     await dal.objectives.create(clone(objectiveA));
@@ -651,7 +725,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(normalizePostLaunchReview(await dal.postLaunchReviews.get(minimal.id))).toEqual(normalizePostLaunchReview(minimal));
   });
 
-  contract('projects', 'deleting a project deletes its gate reviews, post-launch reviews and scenario links', async () => {
+  contract('projects', 'deleting a project deletes its gate reviews, post-launch reviews, scorecards and scenario links', async () => {
     const { dal } = harness;
 
     await dal.projects.bulkCreate([clone(projectA), clone(projectB)]);
@@ -660,8 +734,11 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     await dal.postLaunchReviews.create(clone(postLaunchReviewA));
     await dal.postLaunchReviews.create(clone(postLaunchReviewB));
     await dal.scenarios.create({ ...clone(scenarioA), includedProjectIds: [projectA.id, projectB.id] });
+    await dal.scorecards.create(clone(scorecardA));
+    await dal.scorecards.create({ ...clone(scorecardA), id: 'contract-scorecard-b', projectId: projectB.id });
 
     await dal.projects.delete(projectA.id);
+    expect((await dal.scorecards.list()).map((scorecard) => scorecard.id)).toEqual(['contract-scorecard-b']);
 
     expect((await dal.gateReviews.list()).map((review) => review.id)).toEqual([gateReviewB.id]);
     expect((await dal.postLaunchReviews.list()).map((review) => review.id)).toEqual([postLaunchReviewB.id]);
@@ -694,6 +771,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
       scenarios: [clone(scenarioA)],
       postLaunchReviews: [clone(postLaunchReviewA)],
       objectives: [clone(objectiveA)],
+      scorecards: [clone(scorecardA)],
     });
 
     expect((await dal.projects.list()).map(normalizeProject)).toEqual([normalizeProject(projectA)]);
@@ -705,6 +783,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
       normalizePostLaunchReview(postLaunchReviewA),
     ]);
     expect(await dal.objectives.list()).toEqual([objectiveA]);
+    expect(await dal.scorecards.list()).toEqual([scorecardA]);
     expect(await dal.settings.get('prismos-migration-done')).toBe(true);
   });
 
@@ -780,6 +859,77 @@ describe('Drizzle DAL objectives', () => {
   });
 });
 
+describe('Drizzle DAL scorecards', () => {
+  it('deleting a scorecard leaves none of its rater or score rows', async () => {
+    const db = await createTestDb();
+    const dal = createDrizzleDAL(db);
+    await dal.projects.create(clone(projectA));
+    await dal.scorecards.create(clone(scorecardA));
+    expect(await db.select().from(dbSchema.scorecardRaters)).toHaveLength(2);
+    expect(await db.select().from(dbSchema.scorecardScores)).toHaveLength(4);
+
+    await dal.scorecards.delete(scorecardA.id);
+    expect(await db.select().from(dbSchema.scorecardRaters)).toEqual([]);
+    expect(await db.select().from(dbSchema.scorecardScores)).toEqual([]);
+  });
+
+  it('an update that fails part-way keeps the stored raters and scores', async () => {
+    const dal = createDrizzleDAL(await createTestDb());
+    await dal.projects.create(clone(projectA));
+    await dal.scorecards.create(clone(scorecardA));
+    const [gatekeeper] = scorecardA.raters;
+    // A rater id twice: the second insert breaks the key, as the schema would have refused.
+    await expect(
+      dal.scorecards.update(scorecardA.id, { ...clone(scorecardA), raters: [clone(gatekeeper!), clone(gatekeeper!)] }),
+    ).rejects.toThrow();
+    expect(await dal.scorecards.get(scorecardA.id)).toEqual(scorecardA);
+  });
+
+  it('drops a scorecard whose rater no longer reads, so no save can delete the hidden rows', async () => {
+    const db = await createTestDb();
+    const dal = createDrizzleDAL(db);
+    await dal.projects.create(clone(projectA));
+    await dal.scorecards.create(clone(scorecardA));
+    await db.update(dbSchema.scorecardRaters).set({ role: 'observer' }).where(eq(dbSchema.scorecardRaters.id, 'contract-tm-1'));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    expect(await dal.scorecards.list()).toEqual([]);
+    expect(await dal.scorecards.get(scorecardA.id)).toBeNull();
+    expect(warn).toHaveBeenCalledWith('[dal-server] Dropped an invalid row.', { entity: 'scorecardRaters', id: 'contract-tm-1', paths: ['role'] });
+    expect(await db.select().from(dbSchema.scorecardRaters)).toHaveLength(2);
+  });
+
+  it('the scorecard route refuses a PATCH whose record names another id', async () => {
+    const db = await createTestDb();
+    state.db = db;
+    await createDrizzleDAL(db).projects.create(clone(projectA));
+    await createDrizzleDAL(db).scorecards.create(clone(scorecardA));
+    const response = await scorecardPatchById(
+      new Request('http://localhost/api/dal/scorecards/contract-scorecard-a', { method: 'PATCH', body: JSON.stringify({ ...clone(scorecardA), id: 'contract-scorecard-z' }) }),
+      routeContext('contract-scorecard-a'),
+    );
+    expect(response.status).toBe(400);
+    expect((await createDrizzleDAL(db).scorecards.list()).map((s) => s.id)).toEqual(['contract-scorecard-a']);
+    state.db = null;
+  });
+
+  it('the scorecards route refuses a VBS score on an item the VBS does not have, and stores nothing', async () => {
+    const db = await createTestDb();
+    state.db = db;
+    await createDrizzleDAL(db).projects.create(clone(projectA));
+    const [gatekeeper] = scorecardA.raters;
+    const response = await scorecardsPost(
+      new Request('http://localhost/api/dal/scorecards', {
+        method: 'POST',
+        body: JSON.stringify({ ...clone(scorecardA), raters: [{ ...clone(gatekeeper!), scores: { S1: 8, X9: 4 } }] }),
+      }),
+    );
+    expect(response.status).toBe(400);
+    expect(await createDrizzleDAL(db).scorecards.list()).toEqual([]);
+    state.db = null;
+  });
+});
+
 describe('Drizzle DAL invalid rows', () => {
   it('list() drops a row the schema rejects and logs its entity, id and paths, never values', async () => {
     const db = await createTestDb();
@@ -818,6 +968,7 @@ describe('Drizzle DAL replaceAll', () => {
         scenarios: [],
         postLaunchReviews: [],
         objectives: [],
+        scorecards: [],
       }),
     ).rejects.toThrow();
 

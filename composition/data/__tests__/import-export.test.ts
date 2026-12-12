@@ -14,7 +14,7 @@ import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import type { CustomerQualification } from '@/modules/projects/model';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import type { Portfolio } from '@/modules/portfolio/model/prism-portfolio';
-import type { Objective } from '@/modules/strategy/model';
+import type { Objective, ScorecardRecord } from '@/modules/strategy/model';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import type { Scenario } from '@/modules/scenarios/model/scenario';
@@ -49,6 +49,16 @@ const objective: Objective = {
   updatedAt: '2026-04-10T00:00:00.000Z',
 };
 
+const scorecard: ScorecardRecord = {
+  id: 'scorecard-1',
+  projectId: 'proj-1',
+  kind: 'vbs-2023',
+  gateNumber: 3,
+  raters: [{ id: 'gk-1', name: 'Ana Ruiz', role: 'gatekeeper', scores: { S1: 8, W1: 6 }, scoredAt: '2026-05-01T00:00:00.000Z' }],
+  createdAt: '2026-05-01T00:00:00.000Z',
+  updatedAt: '2026-05-01T00:00:00.000Z',
+};
+
 function makePortfolio(overrides: Partial<Portfolio> = {}): Portfolio {
   return {
     id: 'portfolio-1',
@@ -81,6 +91,7 @@ const NOTHING_ELSE = {
   postLaunchReviews: [],
   scenarios: [],
   objectives: [],
+  scorecards: [],
   analytics: { portfolioRevenue: 0, gridlockThreshold: 10 },
 };
 
@@ -134,7 +145,7 @@ const scenario: Scenario = {
   updatedAt: '2026-04-10T00:00:00.000Z',
 };
 
-describe('envelope 1.3.0', () => {
+describe('envelope 1.4.0', () => {
   it('exports every part and imports it back unchanged', () => {
     const data = {
       projects: [makeProject({ okrIds: ['okr-circular'], keyResultIds: ['okr-circular-kr-1'] })],
@@ -144,12 +155,13 @@ describe('envelope 1.3.0', () => {
       postLaunchReviews: [postLaunchReview],
       scenarios: [scenario],
       objectives: [objective],
+      scorecards: [scorecard],
       analytics: { portfolioRevenue: 250_000_000, gridlockThreshold: 12 },
     };
 
     const json = exportToJson(data);
 
-    expect(JSON.parse(json)).toMatchObject({ _type: 'prismos-export', _version: '1.3.0' });
+    expect(JSON.parse(json)).toMatchObject({ _type: 'prismos-export', _version: '1.4.0' });
     expect(importFromJson(json)).toEqual(data);
   });
 
@@ -207,6 +219,7 @@ describe('envelope 1.3.0', () => {
       postLaunchReviews: [],
       scenarios: [],
       objectives: [],
+      scorecards: [],
     });
     expect(result).not.toHaveProperty('analytics');
   });

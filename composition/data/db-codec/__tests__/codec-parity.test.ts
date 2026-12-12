@@ -9,8 +9,20 @@ import { postLaunchReviewCodec } from '../post-launch-review';
 import { projectCodec } from '../project';
 import { scenarioCodec } from '../scenario';
 import { keyResultCodec, objectiveCodec } from '../objective';
+import { scorecardCodec, scorecardRaterCodec } from '../scorecard';
 
-const CODECS = [projectCodec, ideaCodec, portfolioCodec, gateReviewCodec, postLaunchReviewCodec, scenarioCodec, objectiveCodec, keyResultCodec];
+const CODECS = [
+  projectCodec,
+  ideaCodec,
+  portfolioCodec,
+  gateReviewCodec,
+  postLaunchReviewCodec,
+  scenarioCodec,
+  objectiveCodec,
+  keyResultCodec,
+  scorecardCodec,
+  scorecardRaterCodec,
+];
 
 /**
  * Schema keys with no column yet. X-04 adds their columns and empties this list. It may shrink,
@@ -37,6 +49,8 @@ const NO_COLUMN_YET: Readonly<Record<string, readonly string[]>> = {
 const STORED_ELSEWHERE: Readonly<Record<string, readonly string[]>> = {
   scenarios: ['includedProjectIds'], // scenarioProjects rows
   objectives: ['keyResults'], // keyResults rows
+  scorecards: ['raters'], // scorecardRaters rows
+  scorecardRaters: ['scores'], // scorecardScores rows
   portfolio: ['strategicBuckets'], // inside the settings JSON
 };
 

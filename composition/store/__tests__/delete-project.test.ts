@@ -6,6 +6,7 @@ import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
+import type { ScorecardRecord } from '@/modules/strategy/model';
 import type { Scenario } from '@/modules/scenarios/model/scenario';
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -68,6 +69,16 @@ const scenario: Scenario = {
   updatedAt: STAMP,
 };
 
+const scorecard = (id: string, projectId: string): ScorecardRecord => ({
+  id,
+  projectId,
+  kind: 'vbs-2023',
+  gateNumber: 3,
+  raters: [],
+  createdAt: STAMP,
+  updatedAt: STAMP,
+});
+
 describe('the store\'s deleteProject', () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -79,6 +90,7 @@ describe('the store\'s deleteProject', () => {
       gateReviews: [review('r-gone', 'gone'), review('r-kept', 'kept')],
       postLaunchReviews: [postLaunch('pl-gone', 'gone'), postLaunch('pl-kept', 'kept')],
       scenarios: [scenario],
+      scorecards: [scorecard('sc-gone', 'gone'), scorecard('sc-kept', 'kept')],
     });
     window.localStorage.setItem('prismos-prism-ideas', JSON.stringify(useStore.getState().prismIdeas));
   });
@@ -93,6 +105,7 @@ describe('the store\'s deleteProject', () => {
     expect(state.gateReviews.map((r) => r.id)).toEqual(['r-kept']);
     expect(state.postLaunchReviews.map((r) => r.id)).toEqual(['pl-kept']);
     expect(state.scenarios[0]?.includedProjectIds).toEqual(['kept']);
+    expect(state.scorecards.map((s) => s.id)).toEqual(['sc-kept']);
     expect(state.prismIdeas.find((i) => i.id === 'idea-kept')?.promotedToProjectId).toBe('kept');
   });
 

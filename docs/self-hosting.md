@@ -11,7 +11,7 @@ PrismOS ships in two modes:
 - Two-factor setup does not work: the setup dialog does not ask for the account password, which Better Auth requires.
 - Passkeys have not been tested since the Better Auth 1.7 upgrade.
 - The Docker image does not build or start (section 2).
-- A project keeps only its core fields: name, description, stage, gate, status, TRL, process variant, track, innovation type, team, tags, financials, PRISM evaluations and canvas. Sponsor, lead, stakeholders, newness, charter, dates, customer qualifications, MRL, scale-up stage, end markets and sustainability are lost on save; OKR and key-result links are kept (S-04, S-07). Portfolio settings are kept, and objectives with their key results are stored as their own records; `npm run db:migrate` moves OKRs an older version kept in the settings into them (`drizzle/0012_move_legacy_okrs.sql`).
+- A project keeps only its core fields: name, description, stage, gate, status, TRL, process variant, track, innovation type, team, tags, financials, PRISM evaluations and canvas. Sponsor, lead, stakeholders, newness, charter, dates, customer qualifications, MRL, scale-up stage, end markets and sustainability are lost on save; OKR and key-result links are kept (S-04, S-07). Portfolio settings are kept, and objectives with their key results are stored as their own records; `npm run db:migrate` moves OKRs an older version kept in the settings into them (`drizzle/0012_move_legacy_okrs.sql`). Value-Based Scorecards are stored in their own tables (migrations 0014 to 0016 in `drizzle/`).
 
 ---
 

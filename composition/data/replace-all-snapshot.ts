@@ -6,6 +6,7 @@ import { PortfolioSchema } from '@/modules/portfolio/model/prism-portfolio';
 import { PrismProjectSchema } from '@/modules/projects/model/prism-project';
 import { ScenarioSchema } from '@/modules/scenarios/model/scenario';
 import { ObjectiveSchema } from '@/modules/strategy/model/objectives';
+import { ScorecardRecordSchema } from '@/modules/strategy/model/scorecards';
 
 /**
  * Everything replaceAll() writes: every shared entity. An entity added under the X-03 recipe joins it.
@@ -18,8 +19,10 @@ export const ReplaceAllSnapshotSchema = z.object({
   gateReviews: z.array(GateReviewRecordSchema),
   postLaunchReviews: z.array(PostLaunchReviewSchema),
   scenarios: z.array(ScenarioSchema),
-  /** Until S-04 part 2 passes them, a replace clears the objectives. */
+  /** A replace that passes none clears them (Start Fresh, Clear All). */
   objectives: z.array(ObjectiveSchema).default([]),
+  /** Scorecards belong to projects (S-09): a replace that passes none, as CSV import does, clears them. */
+  scorecards: z.array(ScorecardRecordSchema).default([]),
 });
 
 export type ReplaceAllSnapshot = z.output<typeof ReplaceAllSnapshotSchema>;

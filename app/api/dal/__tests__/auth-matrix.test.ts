@@ -72,6 +72,14 @@ vi.mock('@/composition/data/dal-server', () => ({
       update: vi.fn().mockResolvedValue(undefined),
       delete: vi.fn().mockResolvedValue(undefined),
     },
+    scorecards: {
+      list: vi.fn().mockResolvedValue([]),
+      listByProject: vi.fn().mockResolvedValue([]),
+      get: vi.fn().mockResolvedValue({ id: 's1' }),
+      create: vi.fn().mockResolvedValue({ id: 's1' }),
+      update: vi.fn().mockResolvedValue(undefined),
+      delete: vi.fn().mockResolvedValue(undefined),
+    },
     portfolio: {
       get: vi.fn().mockResolvedValue({}),
       upsert: vi.fn().mockResolvedValue(undefined),
@@ -132,6 +140,12 @@ import {
   PATCH as objectiveByIdPATCH,
   DELETE as objectiveByIdDELETE,
 } from '@/app/api/dal/objectives/[id]/route';
+import { GET as scorecardsGET, POST as scorecardsPOST } from '@/app/api/dal/scorecards/route';
+import {
+  GET as scorecardByIdGET,
+  PATCH as scorecardByIdPATCH,
+  DELETE as scorecardByIdDELETE,
+} from '@/app/api/dal/scorecards/[id]/route';
 import {
   GET as invitesGET,
   POST as invitesPOST,
@@ -174,6 +188,13 @@ type RouteCase = {
 const OBJECTIVE = {
   id: 'o1', portfolioId: 'p1', title: 'Grow circular sales', owner: '', period: '2027', sortOrder: 0,
   keyResults: [], createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z',
+};
+
+/** A record the scorecards routes accept, so a call that has the permission reaches the DAL. */
+const SCORECARD = {
+  id: 's1', projectId: 'p1', kind: 'vbs-2023', gateNumber: 3,
+  raters: [{ id: 'r1', name: 'Ana Ruiz', role: 'gatekeeper', scores: { S1: 8 }, scoredAt: '2026-12-01T00:00:00.000Z' }],
+  createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z',
 };
 
 function makeCtx(id = 'test-id') {
@@ -464,6 +485,51 @@ const MATRIX: RouteCase[] = [
     buildReq: () => new Request('http://localhost/api/dal/objectives/o1', { method: 'DELETE' }),
     ctx: makeCtx('o1'),
     expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
+  },
+
+  // ── scorecards ────────────────────────────────────────────────────────────
+  {
+    label: 'GET /scorecards',
+    handler: scorecardsGET,
+    buildReq: () => new Request('http://localhost/api/dal/scorecards?projectId=p1'),
+    expected: { director: 200, evaluator: 200, viewer: 200, anon: 401 },
+  },
+  {
+    label: 'POST /scorecards  (requires run:prism)',
+    handler: scorecardsPOST,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/scorecards', {
+        method: 'POST',
+        body: json(SCORECARD),
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    expected: { director: 201, evaluator: 201, viewer: 403, anon: 401 },
+  },
+  {
+    label: 'GET /scorecards/[id]',
+    handler: scorecardByIdGET,
+    buildReq: () => new Request('http://localhost/api/dal/scorecards/s1'),
+    ctx: makeCtx('s1'),
+    expected: { director: 200, evaluator: 200, viewer: 200, anon: 401 },
+  },
+  {
+    label: 'PATCH /scorecards/[id]  (requires run:prism)',
+    handler: scorecardByIdPATCH,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/scorecards/s1', {
+        method: 'PATCH',
+        body: json(SCORECARD),
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    ctx: makeCtx('s1'),
+    expected: { director: 200, evaluator: 200, viewer: 403, anon: 401 },
+  },
+  {
+    label: 'DELETE /scorecards/[id]  (requires run:prism)',
+    handler: scorecardByIdDELETE,
+    buildReq: () => new Request('http://localhost/api/dal/scorecards/s1', { method: 'DELETE' }),
+    ctx: makeCtx('s1'),
+    expected: { director: 200, evaluator: 200, viewer: 403, anon: 401 },
   },
 
   // ── invites ───────────────────────────────────────────────────────────────

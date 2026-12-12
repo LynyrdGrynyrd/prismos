@@ -42,6 +42,7 @@ export function DataManagementTab() {
       postLaunchReviews: state.postLaunchReviews,
       scenarios: state.scenarios,
       objectives: state.objectives,
+      scorecards: state.scorecards,
       analytics: { portfolioRevenue: state.portfolioRevenue, gridlockThreshold: state.gridlockThreshold },
     });
     const blob = new Blob([json], { type: 'application/json' });
@@ -87,6 +88,7 @@ export function DataManagementTab() {
             postLaunchReviews: result.postLaunchReviews,
             scenarios: result.scenarios,
             objectives: result.objectives,
+            scorecards: result.scorecards,
           },
           ...(result.analytics && { analytics: result.analytics }),
           done: 'Imported',
@@ -129,6 +131,7 @@ export function DataManagementTab() {
             postLaunchReviews: [],
             scenarios: [],
             // The file carries only projects; the objectives stay, without links to the new projects.
+            // The scorecards belong to the projects it replaces, so they go (the snapshot's default).
             objectives: useStore.getState().objectives,
           },
           done: 'Imported from CSV',
@@ -153,6 +156,7 @@ export function DataManagementTab() {
         postLaunchReviews: [],
         scenarios: [],
         objectives: demo.objectives,
+        scorecards: demo.scorecards,
       },
       done: `${demo.label} loaded`,
       failed: 'Failed to load demo data.',
