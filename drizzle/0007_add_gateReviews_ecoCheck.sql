@@ -1,0 +1,1 @@
+ALTER TABLE `gateReviews` ADD `ecoCheck` text;

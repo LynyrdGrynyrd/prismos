@@ -457,6 +457,25 @@ describe('GateReviewForm eco-design check (G-13)', () => {
     expect(screen.getByRole('combobox', { name: 'LCA status' })).toHaveTextContent('Preliminary');
   });
 
+  it('can go back to Not set after choosing a status by mistake', async () => {
+    render(<GateReviewForm projectId="p1" gateNumber={4} />);
+    await userEvent.click(screen.getByRole('combobox', { name: 'LCA status' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Preliminary' }));
+    await userEvent.click(screen.getByRole('combobox', { name: 'LCA status' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Not set' }));
+    expect(screen.getByRole('combobox', { name: 'LCA status' })).toHaveTextContent('Not set');
+    await hold();
+    expect(useStore.getState().prismProjects[0]).not.toHaveProperty('lcaStatus');
+  });
+
+  it('asks a Lite project at Gate 5 the Development and Testing questions', () => {
+    useStore.setState({ prismProjects: [{ ...makeProject({ gate: 3 }), id: 'p1', processVariant: 'lite' as const }] });
+    render(<GateReviewForm projectId="p1" gateNumber={5} />);
+    const fieldset = screen.getByRole('group', { name: 'Eco-design' });
+    expect(within(fieldset).getAllByRole('radiogroup')).toHaveLength(12);
+    expect(within(fieldset).getByRole('radiogroup', { name: 'Life cycle assessment done' })).toBeInTheDocument();
+  });
+
   it('stores no eco-design check and leaves the LCA status alone when neither is touched', async () => {
     render(<GateReviewForm projectId="p1" gateNumber={4} />);
     await hold();

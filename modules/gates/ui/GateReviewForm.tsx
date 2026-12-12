@@ -86,7 +86,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
   const supplyItems = supplyCheckItems(gate);
   const [supplyDraft, setSupplyDraft] = useState<ChecklistDraft>({});
   // Eco-design answers for the stage just finished, and the project's LCA status (G-13).
-  const ecoItems = ecoCheckItems(gate);
+  const ecoItems = ecoCheckItems(project?.processVariant ?? 'full', gate);
   const [ecoDraft, setEcoDraft] = useState<ChecklistDraft>({});
   const [lcaStatus, setLcaStatus] = useState<LcaStatus | undefined>(project?.lcaStatus);
 
@@ -535,12 +535,14 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
           <Label htmlFor="lca-status" className="text-sm font-normal">
             LCA status
           </Label>
-          {/* An empty value shows "Not set", as the one-pager does, until a status is chosen. */}
-          <Select value={lcaStatus ?? ''} onValueChange={(value) => setLcaStatus(LcaStatusSchema.parse(value))}>
+          {/* "Not set", as the project page and one-pager say, until a status is chosen; for a
+              project with none it can be chosen again to leave the status unset. */}
+          <Select value={lcaStatus ?? ''} onValueChange={(value) => setLcaStatus(LcaStatusSchema.safeParse(value).data)}>
             <SelectTrigger id="lca-status" className="h-8 w-56 text-xs">
               <SelectValue placeholder="Not set" />
             </SelectTrigger>
             <SelectContent>
+              {project?.lcaStatus === undefined && <SelectItem value="unset">Not set</SelectItem>}
               {LcaStatusSchema.options.map((status) => (
                 <SelectItem key={status} value={status}>
                   {LCA_STATUS_LABELS[status]}

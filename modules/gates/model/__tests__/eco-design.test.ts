@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { GateReviewRecordSchema } from '../gate-review';
 import { PostLaunchReviewSchema } from '../post-launch-review';
-import { ECO_CHECK_ITEMS, ecoCheckItems } from '../eco-design';
+import { ECO_CHECK_ITEMS, POST_LAUNCH_ECO_CHECK_ITEMS, ecoCheckItems } from '../eco-design';
 
 describe('ecoCheckItems (G-13)', () => {
-  it('asks each gate about the stage just finished', () => {
-    expect(ecoCheckItems(1).map((i) => i.id)).toEqual(['ecological-benefits', 'green-demand', 'sustainability-trends']);
-    expect(ecoCheckItems(2).map((i) => i.id)).toContain('preliminary-lca');
-    expect(ecoCheckItems(3).map((i) => i.id)).toContain('impact-baseline');
-    expect(ecoCheckItems(4).map((i) => i.label)).toEqual([
+  const ids = (variant: Parameters<typeof ecoCheckItems>[0], gate: number) => ecoCheckItems(variant, gate).map((i) => i.id);
+
+  it('asks each gate of the full process about the stage it closes', () => {
+    expect(ids('full', 1)).toEqual(['ecological-benefits', 'green-demand', 'sustainability-trends']);
+    expect(ids('full', 2)).toContain('preliminary-lca');
+    expect(ids('full', 3)).toContain('impact-baseline');
+    expect(ecoCheckItems('full', 4).map((i) => i.label)).toEqual([
       'Environmental criteria in the product specifications',
       'Eco-design tools and methods used',
       'Suppliers, sustainability experts or academics consulted',
@@ -17,17 +19,32 @@ describe('ecoCheckItems (G-13)', () => {
       'Designed for disassembly, reuse and recycling',
       'Life cycle assessment done',
     ]);
-    expect(ecoCheckItems(5).map((i) => i.id)).toContain('certification');
-    expect(ecoCheckItems('post-launch').map((i) => i.id)).toContain('actual-impact');
+    expect(ids('full', 5)).toContain('certification');
+    expect(POST_LAUNCH_ECO_CHECK_ITEMS.map((i) => i.id)).toContain('actual-impact');
   });
 
-  it('asks 3 to 7 questions everywhere, each id unique across the sets', () => {
-    const sets = ([1, 2, 3, 4, 5, 'post-launch'] as const).map((at) => ecoCheckItems(at));
+  it('asks a Lite gate about every stage it closes, so no stage is skipped', () => {
+    expect(ids('lite', 3)).toEqual([...ids('full', 2), ...ids('full', 3)]);
+    expect(ids('lite', 5)).toEqual([...ids('full', 4), ...ids('full', 5)]);
+  });
+
+  it('asks XPress Gate 3 about scoping and the business case, and TD gates as the full process', () => {
+    expect(ids('xpress', 3)).toEqual([...ids('full', 2), ...ids('full', 3)]);
+    for (const gate of [1, 2, 3, 4]) expect(ids('td', gate)).toEqual(ids('full', gate));
+  });
+
+  it('asks nothing at a gate the process does not hold', () => {
+    expect(ids('lite', 2)).toEqual([]);
+    expect(ids('xpress', 5)).toEqual([]);
+  });
+
+  it('asks 3 to 7 questions per stage, each id unique', () => {
+    const sets = [1, 2, 3, 4, 5].map((gate) => ecoCheckItems('full', gate)).concat([POST_LAUNCH_ECO_CHECK_ITEMS]);
     for (const set of sets) expect(set.length).toBeGreaterThanOrEqual(3);
     for (const set of sets) expect(set.length).toBeLessThanOrEqual(7);
-    const ids = sets.flat().map((i) => i.id);
-    expect(new Set(ids).size).toBe(ids.length);
-    expect(ids).toHaveLength(ECO_CHECK_ITEMS.length);
+    const all = sets.flat().map((i) => i.id);
+    expect(new Set(all).size).toBe(all.length);
+    expect(all).toHaveLength(ECO_CHECK_ITEMS.length);
   });
 });
 

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "fe39b941-fe60-45ec-95c2-0c68d92acf50",
+  "id": "76de4676-9198-4f96-ab1e-f95a0a7bc053",
   "prevId": "06211e57-8d0c-48fa-b868-7fafb665ec1a",
   "tables": {
     "account": {
@@ -731,13 +731,6 @@
         },
         "lessonTags": {
           "name": "lessonTags",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "ecoCheck": {
-          "name": "ecoCheck",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

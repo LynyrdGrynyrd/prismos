@@ -10,7 +10,7 @@ import { postLaunchReviewCodec } from '../db-codec/post-launch-review';
 import { projectCodec } from '../db-codec/project';
 import { openOlderDatabase, type OlderDatabase } from './older-database';
 
-const MIGRATION = '0007_add_ecoCheck';
+const MIGRATION = '0007_add_gateReviews_ecoCheck';
 const NOW = '2026-11-20T10:00:00.000Z';
 
 const review = (id: string): GateReviewRecord => ({
@@ -35,7 +35,7 @@ beforeAll(async () => {
 
 afterAll(() => older.close());
 
-describe(`migration ${MIGRATION} (G-13)`, () => {
+describe(`migrations ${MIGRATION} and 0008_add_postLaunchReviews_ecoCheck (G-13)`, () => {
   it('reads reviews saved before the columns with no eco-design check', async () => {
     const [gate] = await older.db.select().from(dbSchema.gateReviews).where(eq(dbSchema.gateReviews.id, 'gr-before'));
     const [after] = await older.db.select().from(dbSchema.postLaunchReviews).where(eq(dbSchema.postLaunchReviews.id, 'pl-before'));
@@ -44,9 +44,9 @@ describe(`migration ${MIGRATION} (G-13)`, () => {
   });
 
   it('keeps the answers written after it', async () => {
-    const ecoCheck = [{ item: 'full-lca', answer: 'no' as const, note: 'Booked for March' }];
+    const ecoCheck = [{ item: 'full-lca' as const, answer: 'no' as const, note: 'Booked for March' }];
     await older.db.insert(dbSchema.gateReviews).values(encodeRecord(gateReviewCodec, { ...review('gr-after'), ecoCheck }));
-    const afterLaunch = [{ item: 'actual-impact', answer: 'yes' as const }];
+    const afterLaunch = [{ item: 'actual-impact' as const, answer: 'yes' as const }];
     await older.db.insert(dbSchema.postLaunchReviews).values(encodeRecord(postLaunchReviewCodec, { ...postLaunch('pl-after'), ecoCheck: afterLaunch }));
 
     const [gate] = await older.db.select().from(dbSchema.gateReviews).where(eq(dbSchema.gateReviews.id, 'gr-after'));

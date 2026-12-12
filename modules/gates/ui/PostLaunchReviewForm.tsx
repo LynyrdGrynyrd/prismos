@@ -26,7 +26,7 @@ import {
   calculateTimeVariance,
 } from '@/modules/gates/model/value-realization';
 import { approvedBaseline, type PostLaunchReview } from '@/modules/gates/model/post-launch-review';
-import { ecoCheckItems } from '@/modules/gates/model/eco-design';
+import { POST_LAUNCH_ECO_CHECK_ITEMS } from '@/modules/gates/model/eco-design';
 import { ChecklistFieldset, checklistEntries, type ChecklistDraft } from './Checklist';
 import { todayIso } from '@/shared/lib/format-utils';
 import { applyPatch } from '@/shared/lib/patch';
@@ -93,7 +93,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
   );
   const baselineEcv = baseline === null ? '' : String(baseline.ecv);
   // Eco-design answers for the launch and after (G-13); closing the form drops them.
-  const ecoItems = ecoCheckItems('post-launch');
+  const ecoItems = POST_LAUNCH_ECO_CHECK_ITEMS;
   const [ecoDraft, setEcoDraft] = useState<ChecklistDraft>({});
   const close = () => {
     setEcoDraft({});

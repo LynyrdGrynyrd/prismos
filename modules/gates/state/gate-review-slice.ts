@@ -24,12 +24,13 @@ export type GateDecisionInput = Omit<
   lcaStatus?: LcaStatus;
 };
 
-const stateOf = ({ stage, gateNumber, status, nextGateDate, gateReviewRequestedAt }: PrismProject): GateProjectState => ({
+const stateOf = ({ stage, gateNumber, status, nextGateDate, gateReviewRequestedAt, lcaStatus }: PrismProject): GateProjectState => ({
   stage,
   gateNumber,
   status,
   nextGateDate: nextGateDate ?? null,
   gateReviewRequestedAt: gateReviewRequestedAt ?? null,
+  lcaStatus: lcaStatus ?? null,
 });
 
 let gateReviewLoadPromise: Promise<void> | null = null;
@@ -168,12 +169,17 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
             state,
             review.projectId,
             (p) => {
-              const { nextGateDate, gateReviewRequestedAt, ...where } = before;
+              const { nextGateDate, gateReviewRequestedAt, lcaStatus, ...where } = before;
               Object.assign(p, where);
               // Reviews recorded before Undo did not keep the date: leave it.
               if (nextGateDate === null) delete p.nextGateDate;
               else if (nextGateDate !== undefined) p.nextGateDate = nextGateDate;
               if (gateReviewRequestedAt) p.gateReviewRequestedAt = gateReviewRequestedAt;
+              // Put back the LCA status only when this review changed it (G-13).
+              if (lcaStatus !== undefined && lcaStatus !== review.after?.lcaStatus) {
+                if (lcaStatus === null) delete p.lcaStatus;
+                else p.lcaStatus = lcaStatus;
+              }
             },
             { viaGateDecision: true },
           );
