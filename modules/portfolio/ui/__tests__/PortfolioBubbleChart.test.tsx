@@ -211,6 +211,18 @@ describe('PortfolioBubbleChart', () => {
     expect(await screen.findByText('PRISM score: 75.0')).toBeInTheDocument();
   });
 
+  it('keeps the focused bubble ringed when the pointer leaves another', async () => {
+    const user = userEvent.setup();
+    render(<PortfolioBubbleChart projects={projects as never} />);
+    const [alpha, beta] = bubbles();
+
+    alpha!.link.focus();
+    await user.hover(beta!.link);
+    await user.unhover(beta!.link);
+    expect(alpha!.link.querySelector('circle')?.getAttribute('stroke')).toBe('var(--color-foreground)');
+    expect(screen.getByText('PRISM score: 75.0')).toBeInTheDocument();
+  });
+
   it('has no axe violations', async () => {
     const { container } = render(<PortfolioBubbleChart projects={projects as never} />);
     expect(await axe(container)).toHaveNoViolations();

@@ -164,12 +164,13 @@ test.describe('Chart clicks', () => {
   test('a Portfolio Map bubble shows its details, then opens its project', async ({ page }) => {
     await page.goto('/dashboard');
     const bubble = page.locator('#tour-bubble-chart').getByRole('link').first();
-    const name = (await bubble.getAttribute('aria-label'))?.split(',')[0] ?? '';
     await bubble.hover();
-    await expect(page.locator('#tour-bubble-chart').getByText(/^PRISM score: /)).toBeVisible();
+    const details = page.locator('#tour-bubble-chart').getByText(/^PRISM score: /).locator('xpath=..');
+    await expect(details).toBeVisible();
+    const name = await details.locator('p').first().textContent();
     await bubble.click();
     await expect(page).toHaveURL(/\/pipeline\/[^/?]+$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name ?? '');
   });
 
   test('a Portfolio Map bubble opens from the keyboard', async ({ page }) => {

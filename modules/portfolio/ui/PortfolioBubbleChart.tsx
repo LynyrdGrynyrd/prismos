@@ -92,8 +92,10 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
 }: PortfolioBubbleChartProps) {
   const chartRef = useRef<HTMLDivElement | null>(null);
   const [{ width, height }, setSize] = useState({ width: FALLBACK_WIDTH, height: HEIGHT });
-  // The bubble a pointer or the keyboard is on; it shows its details.
-  const [active, setActive] = useState<string | null>(null);
+  // The bubbles under the pointer and with keyboard focus, kept apart so a pointer leaving one
+  // bubble never hides the focus on another. Focus wins the details.
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [focused, setFocused] = useState<string | null>(null);
 
   // Draw at the container's width so text stays 11px. The first measure lands while the ref
   // attaches, before the browser paints; the observer follows later resizes.
@@ -157,31 +159,35 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
   }, [projects]);
 
   // ECV runs over round ticks that always take in $0, so the reward line is on the chart.
-  const plot = { left: MARGIN.left, right: width - MARGIN.right, top: MARGIN.top, bottom: height - MARGIN.bottom };
-  const lowest = Math.min(0, ...bubbleData.map((d) => d.y));
-  const highest = Math.max(0, ...bubbleData.map((d) => d.y));
-  // Every ECV at $0 still gets an axis one step tall.
-  const top = highest > lowest ? highest : lowest + 1;
-  const step = roundStep(lowest, top);
-  const ecvDomain = [Math.floor(lowest / step) * step, Math.ceil(top / step) * step] as const;
-  const xAt = linearScale([0, 100], [plot.left, plot.right]);
-  const yAt = linearScale(ecvDomain, [plot.bottom, plot.top]);
-  const bubbles = bubbleData.map((d) => ({ ...d, cx: xAt(d.x), cy: yAt(d.y) }));
+  // Layout depends on the data and the size, not on hover or focus.
+  const { plot, xAt, yAt, ecvTicks, bubbles, quadrantNames, labels } = useMemo(() => {
+    const plot = { left: MARGIN.left, right: width - MARGIN.right, top: MARGIN.top, bottom: height - MARGIN.bottom };
+    const lowest = Math.min(0, ...bubbleData.map((d) => d.y));
+    const highest = Math.max(0, ...bubbleData.map((d) => d.y));
+    // Every ECV at $0 still gets an axis one step tall.
+    const top = highest > lowest ? highest : lowest + 1;
+    const step = roundStep(lowest, top);
+    const ecvDomain = [Math.floor(lowest / step) * step, Math.ceil(top / step) * step] as const;
+    const xAt = linearScale([0, 100], [plot.left, plot.right]);
+    const yAt = linearScale(ecvDomain, [plot.bottom, plot.top]);
+    const bubbles = bubbleData.map((d) => ({ ...d, cx: xAt(d.x), cy: yAt(d.y) }));
 
-  // Cooper's quadrant names, left-aligned just inside the plot's top and bottom edges. A name too
-  // wide for its half of a narrow plot is left off; the details and the table still give the quadrant.
-  const quadrantNames = [
-    { text: 'Pearls', x: xAt(50) + 8, y: plot.top + 14, end: plot.right },
-    { text: 'Oysters', x: plot.left + 8, y: plot.top + 14, end: xAt(50) },
-    { text: 'Bread & Butter', x: xAt(50) + 8, y: plot.bottom - 6, end: plot.right },
-    { text: 'White Elephants', x: plot.left + 8, y: plot.bottom - 6, end: xAt(50) },
-  ].filter(({ text, x, end }) => x + text.length * LABEL_CHAR_PX <= end - 4);
-  const labels = placeBubbleLabels(
-    bubbles.map((b) => ({ id: b.id, cx: b.cx, cy: b.cy, r: b.r, text: b.name, ...(b.flag && { status: b.flag }) })),
-    plot,
-    quadrantNames.map(({ text, x, y }) => ({ left: x, right: x + text.length * LABEL_CHAR_PX, top: y - 11, bottom: y + 3 })),
-  );
-  const shown = bubbles.find((b) => b.id === active);
+    // Cooper's quadrant names, left-aligned just inside the plot's top and bottom edges. A name too
+    // wide for its half of a narrow plot is left off; the details and the table still give the quadrant.
+    const quadrantNames = [
+      { text: 'Pearls', x: xAt(50) + 8, y: plot.top + 14, end: plot.right },
+      { text: 'Oysters', x: plot.left + 8, y: plot.top + 14, end: xAt(50) },
+      { text: 'Bread & Butter', x: xAt(50) + 8, y: plot.bottom - 6, end: plot.right },
+      { text: 'White Elephants', x: plot.left + 8, y: plot.bottom - 6, end: xAt(50) },
+    ].filter(({ text, x, end }) => x + text.length * LABEL_CHAR_PX <= end - 4);
+    const labels = placeBubbleLabels(
+      bubbles.map((b) => ({ id: b.id, cx: b.cx, cy: b.cy, r: b.r, text: b.name, ...(b.flag && { status: b.flag }) })),
+      plot,
+      quadrantNames.map(({ text, x, y }) => ({ left: x, right: x + text.length * LABEL_CHAR_PX, top: y - 11, bottom: y + 3 })),
+    );
+    return { plot, xAt, yAt, ecvTicks: ticksWithin(ecvDomain[0], ecvDomain[1], step), bubbles, quadrantNames, labels };
+  }, [bubbleData, width, height]);
+  const shown = bubbles.find((b) => b.id === (focused ?? hovered));
 
   // Legend lists only the statuses on the chart, in the order they first appear.
   const legendItems = useMemo(() => {
@@ -256,7 +262,7 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
 
           {/* ECV axis: round dollar ticks left of the plot, with its title. */}
           <line x1={plot.left} x2={plot.left} y1={plot.top} y2={plot.bottom} stroke="var(--viz-axis)" />
-          {ticksWithin(ecvDomain[0], ecvDomain[1], step).map((tick) => (
+          {ecvTicks.map((tick) => (
             <text key={tick} x={plot.left - 6} y={yAt(tick)} textAnchor="end" dominantBaseline="central" {...AXIS_TEXT}>
               {formatCurrencyTick(tick)}
             </text>
@@ -285,10 +291,10 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
               prefetch={false}
               aria-label={`${b.name}, ${b.quadrant}${b.flag ? `, ${b.flag}` : ''}: ${PS_PRISM_LABEL} ${formatPs(b.x)}, ECV ${formatCurrencyShort(b.y)}`}
               className="cursor-pointer outline-hidden"
-              onMouseEnter={() => setActive(b.id)}
-              onMouseLeave={() => setActive(null)}
-              onFocus={() => setActive(b.id)}
-              onBlur={() => setActive(null)}
+              onMouseEnter={() => setHovered(b.id)}
+              onMouseLeave={() => setHovered(null)}
+              onFocus={() => setFocused(b.id)}
+              onBlur={() => setFocused(null)}
             >
               <circle
                 cx={b.cx}
@@ -296,7 +302,7 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
                 r={b.r}
                 fill={b.fill}
                 fillOpacity={0.8}
-                stroke={b.id === active ? 'var(--color-foreground)' : 'var(--color-card)'}
+                stroke={b.id === focused || b.id === hovered ? 'var(--color-foreground)' : 'var(--color-card)'}
                 strokeWidth={2}
               />
             </Link>
@@ -315,7 +321,7 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
           // Above the bubble, or below it near the top; kept inside the chart's width.
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute z-10 w-44 rounded-md border bg-background px-3 py-2 text-xs shadow-md"
+            className="pointer-events-none absolute z-10 w-44 rounded-md border bg-background px-3 py-2 text-xs shadow-md print:hidden"
             style={{
               left: `${(Math.min(Math.max(shown.cx, 88), width - 88) / width) * 100}%`,
               top: `${((shown.cy < height / 2 ? shown.cy + shown.r + 8 : shown.cy - shown.r - 8) / height) * 100}%`,
