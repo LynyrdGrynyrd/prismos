@@ -1,5 +1,5 @@
 import type { DataAccessLayer } from './dal';
-import { localStorageDAL, objectivesDAL, postLaunchReviewsDAL, upgradeLegacyGateDecisions } from './dal-client';
+import { localStorageDAL, objectivesDAL, postLaunchReviewsDAL, scorecardsDAL, upgradeLegacyGateDecisions } from './dal-client';
 import { moveLegacyOkrs } from './move-legacy-okrs';
 import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
 
@@ -124,6 +124,16 @@ export async function migrateLocalStorageToDb(dal: DataAccessLayer): Promise<num
     }
   } catch (error) {
     console.error('[migrate-localstorage] Could not copy the objectives.', error);
+  }
+
+  // Scorecards, after the projects they belong to.
+  try {
+    for (const scorecard of scorecardsDAL.list()) {
+      await dal.scorecards.create(scorecard);
+      count++;
+    }
+  } catch (error) {
+    console.error('[migrate-localstorage] Could not copy the scorecards.', error);
   }
 
   // Does NOT migrate prismos-ui-settings — those stay in localStorage (device-local)

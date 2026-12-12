@@ -121,7 +121,11 @@ export function vbsDisagreements(raters: readonly VbsRater[]): VbsItemId[] {
   });
 }
 
-/** Team scores show only once every gatekeeper has scored all ten items (2023), and there is one. */
+/**
+ * Team scores show only once every gatekeeper has scored all ten items, and there is one.
+ *
+ * @see Cooper & Sommer (2023), IEEE EMR 51(1).
+ */
 export function vbsTeamScoresVisible(raters: readonly VbsRater[]): boolean {
   const gatekeepers = raters.filter((rater) => rater.role === 'gatekeeper');
   return gatekeepers.length > 0 && gatekeepers.every((rater) => vbsScoredCount(rater.scores) === VBS_ITEM_IDS.length);
@@ -134,7 +138,7 @@ export type VbsBand = 'below-60' | '60-65' | '65-plus';
  * Cooper's 2023 case takes 60 as the minimum acceptable, and his 2025 eco-design paper calls
  * "60 or 65" acceptable; the three-way split is a PrismOS convention, and it states no go or kill.
  *
- * @see Cooper (2025), "Eco-Stage-Gate", IEEE EMR 53(5).
+ * @see Cooper, R.G. (2025). "Eco-Stage-Gate: Building Sustainability Into Product Innovation." IEEE EMR 53(5).
  */
 export function vbsBand(total: number): VbsBand {
   const shown = Math.round(total * 10) / 10;

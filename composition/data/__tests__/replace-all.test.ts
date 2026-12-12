@@ -93,6 +93,32 @@ describe('PRISMOS_KEYS', () => {
     expect(JSON.parse(window.localStorage.getItem('prismos-objectives') ?? 'null')).toEqual([]);
   });
 
+  it("refuses scorecards the database's keys would refuse, and changes nothing (S-09)", async () => {
+    const project = second.projects[0]!.id;
+    const scorecard = {
+      id: 'sc-1',
+      projectId: project,
+      kind: 'vbs-2023' as const,
+      gateNumber: 3,
+      raters: [],
+      createdAt: '2026-12-12T00:00:00.000Z',
+      updatedAt: '2026-12-12T00:00:00.000Z',
+    };
+    const before = storedKeys();
+
+    for (const scorecards of [
+      [scorecard, { ...scorecard, gateNumber: 4 }],
+      [scorecard, { ...scorecard, id: 'sc-2' }],
+      [{ ...scorecard, projectId: 'not-in-the-snapshot' }],
+    ]) {
+      await expect(replaceAll({ ...snapshotOf(second), scorecards })).rejects.toThrow();
+      expect(storedKeys()).toEqual(before);
+    }
+
+    await replaceAll({ ...snapshotOf(second), scorecards: [scorecard, { ...scorecard, id: 'sc-2', gateNumber: 4 }] });
+    expect(JSON.parse(window.localStorage.getItem('prismos-scorecards') ?? '[]')).toHaveLength(2);
+  });
+
   it('lists every prismos- key the source names', () => {
     const root = path.resolve(__dirname, '../../..');
     const literals = ['app', 'modules', 'composition', 'platform', 'shared']

@@ -116,11 +116,16 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
     if (scores.length > 0) await tx.insert(schema.scorecardScores).values(scores);
   }
 
-  async function loadScorecards(rows: (typeof schema.scorecards.$inferSelect)[]): Promise<ScorecardRecord[]> {
+  /** Some scorecards with their rows; `every` reads all rater and score rows instead of binding every id. */
+  async function loadScorecards(rows: (typeof schema.scorecards.$inferSelect)[], every = false): Promise<ScorecardRecord[]> {
     if (rows.length === 0) return [];
     const ids = rows.map((row) => row.id);
-    const raterRows = await db.select().from(schema.scorecardRaters).where(inArray(schema.scorecardRaters.scorecardId, ids));
-    const scoreRows = await db.select().from(schema.scorecardScores).where(inArray(schema.scorecardScores.scorecardId, ids));
+    const raterRows = every
+      ? await db.select().from(schema.scorecardRaters)
+      : await db.select().from(schema.scorecardRaters).where(inArray(schema.scorecardRaters.scorecardId, ids));
+    const scoreRows = every
+      ? await db.select().from(schema.scorecardScores)
+      : await db.select().from(schema.scorecardScores).where(inArray(schema.scorecardScores.scorecardId, ids));
     return rows.map((row) => decodeScorecard(row, raterRows, scoreRows)).filter(isPresent);
   }
 
@@ -332,7 +337,7 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
     // -----------------------------------------------------------------------
     scorecards: {
       async list() {
-        return loadScorecards(await db.select().from(schema.scorecards));
+        return loadScorecards(await db.select().from(schema.scorecards), true);
       },
 
       async listByProject(projectId) {

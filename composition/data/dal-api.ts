@@ -196,7 +196,7 @@ export function createApiDAL(): DataAccessLayer {
         return res.json();
       },
       get: async (id) => {
-        const res = await fetch(`/api/dal/scorecards/${id}`);
+        const res = await fetch(`/api/dal/scorecards/${encodeURIComponent(id)}`);
         if (res.status === 404) return null;
         if (!res.ok) throw new Error(`DAL API error ${res.status}`);
         return res.json();
@@ -210,14 +210,14 @@ export function createApiDAL(): DataAccessLayer {
         return res.json();
       },
       update: async (id, record) => {
-        await apiFetch(`/api/dal/scorecards/${id}`, {
+        await apiFetch(`/api/dal/scorecards/${encodeURIComponent(id)}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(record),
         });
       },
       delete: async (id) => {
-        await apiFetch(`/api/dal/scorecards/${id}`, { method: 'DELETE' });
+        await apiFetch(`/api/dal/scorecards/${encodeURIComponent(id)}`, { method: 'DELETE' });
       },
     },
 
