@@ -11,6 +11,7 @@ vi.mock('../EndMarketEcvChart', () => ({ EndMarketEcvChart: () => null }));
 
 import { PortfolioReview } from '../PortfolioReview';
 import { applyPatch } from '@/shared/lib/patch';
+import { DEMO_SETS } from '@/composition/demo/demo-sets';
 
 function project(id: string, status: PrismProjectStatus, ecv: number | null, pi?: number): PrismProject {
   const base = makeProject({ gate: ecv === null ? 1 : 3, name: `Project ${id}` });
@@ -76,6 +77,26 @@ describe('PortfolioReview', () => {
     render(<PortfolioReview />);
     expect(screen.getByText('No active projects.')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('lists every key result of the demo under the coverage card, with its range, current value and progress (S-08)', async () => {
+    const materials = DEMO_SETS.find((set) => set.id === 'materials')!;
+    useStore.setState({ prismProjects: materials.projects, objectives: materials.objectives });
+    const { container } = render(<PortfolioReview />);
+
+    const table = screen.getByRole('region', { name: 'Key results table' });
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(rows).toHaveLength(8);
+    expect(within(table).getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
+      'Objective',
+      'Key result',
+      'Baseline → Target',
+      'Current',
+      'Progress',
+    ]);
+    for (const row of rows) expect(row.lastElementChild?.textContent).toMatch(/^(\d+%|No target|Not measured|Target equals baseline)$/);
+    expect(screen.getByRole('region', { name: 'Key Results' }).compareDocumentPosition(screen.getByRole('region', { name: 'OKR Coverage' })) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   it('has no accessibility violations', async () => {

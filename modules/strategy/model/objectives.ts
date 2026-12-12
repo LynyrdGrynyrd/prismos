@@ -64,6 +64,14 @@ export function keyResultProgress(kr: Pick<KeyResult, 'baseline' | 'target' | 'c
   return Math.min(1, Math.max(0, (current - baseline) / (target - baseline)));
 }
 
+/**
+ * Progress (0 to 1) as the whole percent shown, rounded down so only a finished result reads 100%;
+ * float noise (0.29 × 100 is 28.999…) is rounded off first. A PrismOS convention.
+ */
+export function progressPercent(progress: number): number {
+  return Math.floor(Math.round(progress * 1e6) / 1e4);
+}
+
 /** The mean progress of an objective's measured key results; null when none is measured. */
 export function objectiveProgress(objective: Pick<Objective, 'keyResults'>): { progress: number | null; measured: number } {
   const measured = objective.keyResults.map(keyResultProgress).filter((p) => p !== null);

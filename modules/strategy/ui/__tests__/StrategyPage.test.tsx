@@ -66,6 +66,10 @@ describe('StrategyPage (S-06)', () => {
     expect(within(electrify).getByRole('link', { name: 'HFFR PA6' })).toHaveAttribute('href', '/pipeline/p-hffr');
     expect(within(electrify).getByRole('link', { name: 'Long-Glass PP' })).toBeInTheDocument();
 
+    // The coverage card's links land on each card (/strategy#<id>, S-08).
+    expect(electrify.id).not.toBe('');
+    expect(container.querySelector(`[id="${electrify.id}"]`)).toBe(electrify);
+
     const speed = card('Qualify faster');
     expect(within(speed).getByText('No key results')).toBeInTheDocument();
     expect(within(speed).queryByText(/key results measured|Not measured|No target/)).toBeNull();

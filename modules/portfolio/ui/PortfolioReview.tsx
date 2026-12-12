@@ -8,6 +8,7 @@ import { Button } from '@/shared/ui/button';
 import { StrategicBucketsChart } from '@/modules/strategy/ui/StrategicBucketsChart';
 import { EndMarketEcvChart } from './EndMarketEcvChart';
 import { OkrCoverage } from '@/modules/strategy/ui/OkrCoverage';
+import { krAmount, krProgressText, krRange } from '@/modules/strategy/ui/key-result-text';
 import { rankByProductivityIndex } from '@/modules/portfolio/model/portfolio-analytics';
 import { isActiveProject } from '@/modules/projects/model';
 import { formatCurrencyShort, formatDate, formatResources, labelize, NO_VALUE } from '@/shared/lib/format-utils';
@@ -34,6 +35,8 @@ export function PortfolioReview() {
   );
 
   const active = projects.filter(isActiveProject);
+  // Each objective's key results, in the objectives' order, under the coverage card (S-08).
+  const keyResults = objectives.flatMap((objective) => objective.keyResults.map((kr) => ({ objective, kr })));
   const byId = new Map(projects.map((p) => [p.id, p]));
   const ranked = rankByProductivityIndex(projects).flatMap((r) => {
     const project = byId.get(r.projectId);
@@ -141,6 +144,36 @@ export function PortfolioReview() {
         <SectionHeader id="review-okrs" title="OKR Coverage" />
         <OkrCoverage projects={projects} objectives={objectives} />
       </section>
+
+      {keyResults.length > 0 && (
+        <section aria-labelledby="review-key-results" className={SECTION}>
+          <SectionHeader id="review-key-results" title="Key Results" />
+          <div role="region" aria-label="Key results table" tabIndex={0} className="overflow-x-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring print:overflow-visible">
+            <table className="w-full text-left">
+              <thead className="text-xs text-muted-foreground">
+                <tr>
+                  <th scope="col" className="py-1 pr-2 font-medium">Objective</th>
+                  <th scope="col" className="py-1 pr-2 font-medium">Key result</th>
+                  <th scope="col" className="whitespace-nowrap py-1 pr-2 text-right font-medium">Baseline → Target</th>
+                  <th scope="col" className="py-1 pr-2 text-right font-medium">Current</th>
+                  <th scope="col" className="py-1 text-right font-medium">Progress</th>
+                </tr>
+              </thead>
+              <tbody>
+                {keyResults.map(({ objective, kr }) => (
+                  <tr key={`${objective.id}:${kr.id}`} className="border-t">
+                    <td className="py-1 pr-2">{objective.title}</td>
+                    <td className="py-1 pr-2">{kr.title}</td>
+                    <td className="whitespace-nowrap py-1 pr-2 text-right tabular-nums">{krRange(kr)}</td>
+                    <td className="py-1 pr-2 text-right tabular-nums">{krAmount(kr.current)}</td>
+                    <td className="py-1 text-right tabular-nums">{krProgressText(kr)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
     </article>
   );
 }
