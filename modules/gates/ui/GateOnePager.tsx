@@ -54,7 +54,7 @@ function Box({ checked = false }: { checked?: boolean }) {
 export function GateOnePager({ projectId }: { projectId: string }) {
   const project = useStore((s) => s.prismProjects.find((p) => p.id === projectId));
   const gateTemplates = useStore((s) => s.portfolioSettings.gateTemplates);
-  const storedOkrs = useStore((s) => s.portfolioSettings.okrs);
+  const objectives = useStore((s) => s.objectives);
   const { reviews, hydrated } = useGateReviews();
 
   if (!project) return <ProjectNotFound />;
@@ -91,7 +91,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
   const criteria = gateTemplates[String(gate)];
   // Display only: the ECV and PI at the gate under review, by that gate's formula.
   const { ecv, productivityIndex, resourcesRemaining, resourcesRemainingUnit } = calculateAllFinancials(project.financials, gate);
-  const okrs = (storedOkrs ?? []).filter((okr) => project.okrIds?.includes(okr.id));
+  const okrs = objectives.filter((objective) => project.okrIds?.includes(objective.id));
   const qualifications = project.customerQualifications ?? [];
 
   const numbers = [
@@ -149,7 +149,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
         <dt className="font-medium">LCA status</dt>
         <dd>{project.lcaStatus ? LCA_STATUS_LABELS[project.lcaStatus] : 'Not set'}</dd>
         <dt className="font-medium">OKRs</dt>
-        <dd>{okrs.map((okr) => okr.objective).join(' · ') || 'None'}</dd>
+        <dd>{okrs.map((objective) => objective.title).join(' · ') || 'None'}</dd>
       </dl>
 
       <section aria-labelledby="one-pager-prism">

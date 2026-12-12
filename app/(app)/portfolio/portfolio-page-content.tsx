@@ -54,11 +54,11 @@ const ProductRoadmapTimeline = dynamic(
 );
 
 export function PortfolioPageContent() {
-  const { prismProjects, strategicBuckets, okrs, npviLookbackYears, portfolioRevenue } = useStore(
+  const { prismProjects, strategicBuckets, objectives, npviLookbackYears, portfolioRevenue } = useStore(
     useShallow((state) => ({
       prismProjects: state.prismProjects,
       strategicBuckets: state.portfolioSettings.strategicBuckets,
-      okrs: state.portfolioSettings.okrs,
+      objectives: state.objectives,
       npviLookbackYears: state.portfolioSettings.npviLookbackYears,
       portfolioRevenue: state.portfolioRevenue,
     })),
@@ -87,7 +87,7 @@ export function PortfolioPageContent() {
         </div>
         <div className="rounded-lg border bg-card p-4">
           <SectionHeader title="OKR Coverage" className="mb-4" />
-          <OkrCoverage projects={prismProjects} okrs={okrs ?? []} />
+          <OkrCoverage projects={prismProjects} objectives={objectives} />
         </div>
       </div>
 

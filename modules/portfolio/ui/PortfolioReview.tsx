@@ -25,11 +25,11 @@ const SECTION = 'break-inside-avoid';
  * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
  */
 export function PortfolioReview() {
-  const { projects, portfolioName, okrs } = useStore(
+  const { projects, portfolioName, objectives } = useStore(
     useShallow((s) => ({
       projects: s.prismProjects,
       portfolioName: s.prismPortfolio?.name,
-      okrs: s.portfolioSettings.okrs,
+      objectives: s.objectives,
     })),
   );
 
@@ -139,7 +139,7 @@ export function PortfolioReview() {
 
       <section aria-labelledby="review-okrs" className={SECTION}>
         <SectionHeader id="review-okrs" title="OKR Coverage" />
-        <OkrCoverage projects={projects} okrs={okrs ?? []} />
+        <OkrCoverage projects={projects} objectives={objectives} />
       </section>
     </article>
   );

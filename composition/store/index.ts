@@ -7,6 +7,7 @@ import { createSettingsSlice, type SettingsSlice } from './settings-slice';
 import { createGateReviewSlice, type GateReviewSlice } from '@/modules/gates/state/gate-review-slice';
 import { createScenarioSlice, type ScenarioSlice } from '@/modules/scenarios/state/scenario-slice';
 import { createPostLaunchReviewSlice, type PostLaunchReviewSlice } from '@/modules/gates/state/post-launch-review-slice';
+import { createObjectiveSlice, type ObjectiveSlice } from '@/modules/strategy/state/objective-slice';
 
 export type AppStore = PrismPortfolioSlice &
   PrismEvaluationSlice &
@@ -15,7 +16,8 @@ export type AppStore = PrismPortfolioSlice &
   SettingsSlice &
   GateReviewSlice &
   ScenarioSlice &
-  PostLaunchReviewSlice & {
+  PostLaunchReviewSlice &
+  ObjectiveSlice & {
     isHydrated: boolean;
     /**
      * Deletes a project and everything that points at it. The DAL's delete already removes the
@@ -34,6 +36,7 @@ export const useStore = create<AppStore>()((...args) => ({
   ...createGateReviewSlice(...args),
   ...createScenarioSlice(...args),
   ...createPostLaunchReviewSlice(...args),
+  ...createObjectiveSlice(...args),
   isHydrated: false,
   deleteProject: (id) => {
     const [set, get] = args;

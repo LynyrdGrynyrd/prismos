@@ -19,6 +19,7 @@ import { calculateAllFinancials } from '@/modules/financials/model/financial-cal
 import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model/ps-model';
 import { gateSnapshot } from '@/modules/gates/model/decision-outcome';
+import type { KeyResult, Objective } from '@/modules/strategy/model';
 
 export const MATERIALS_PORTFOLIO_ID = 'demo-portfolio-materials';
 
@@ -1237,32 +1238,39 @@ const MATERIALS_SETTINGS: PortfolioSettings = {
       shouldMeet: ['First orders forecast', 'Launch budget approved'],
     },
   },
-  okrs: [
-    {
-      id: 'okr-circular',
-      objective: 'Grow circular-economy sales',
-      keyResults: [
-        '25% of new-product sales from recycled-content or bio-based grades by 2028',
-        'Three grades with third-party recycled-content certification',
-      ],
-    },
-    {
-      id: 'okr-electrify',
-      objective: 'Win in vehicle electrification',
-      keyResults: ['Two grades approved by Tier 1 battery-pack suppliers', 'Replace metal in three structural parts'],
-    },
-    {
-      id: 'okr-healthcare',
-      objective: 'Build a healthcare materials line',
-      keyResults: ['Two grades specified by device makers', 'ISO 10993 data on every healthcare grade'],
-    },
-    {
-      id: 'okr-speed',
-      objective: 'Qualify faster',
-      keyResults: ['Median sample-to-first-order under 9 months', 'Lab-trial pass rate above 70%'],
-    },
-  ],
 };
+
+/** A demo key result: fictional numbers, like the rest of the materials demo (S-05). */
+function kr(id: string, title: string, unit: string, baseline: number, target: number, current: number): KeyResult {
+  return { id, title, unit, baseline, target, current, dueDate: null };
+}
+
+function objective(id: string, title: string, sortOrder: number, keyResults: KeyResult[]): Objective {
+  return { id, portfolioId: MATERIALS_PORTFOLIO_ID, title, owner: '', period: '', sortOrder, keyResults, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z' };
+}
+
+/**
+ * The portfolio's objectives (S-04, numbers from S-05). Today's project links stay at the objective:
+ * okr-speed has none behind it, the finding the OKR coverage card reports.
+ */
+export const MATERIALS_OBJECTIVES: Objective[] = [
+  objective('okr-circular', 'Grow circular-economy sales', 0, [
+    kr('okr-circular-kr-1', 'New-product sales from recycled-content or bio-based grades', '%', 8, 25, 14),
+    kr('okr-circular-kr-2', 'Grades with third-party recycled-content certification', 'grades', 0, 3, 1),
+  ]),
+  objective('okr-electrify', 'Win in vehicle electrification', 1, [
+    kr('okr-electrify-kr-1', 'Grades approved by Tier 1 battery-pack suppliers', 'grades', 0, 2, 1),
+    kr('okr-electrify-kr-2', 'Structural parts converted from metal', 'parts', 0, 3, 0),
+  ]),
+  objective('okr-healthcare', 'Build a healthcare materials line', 2, [
+    kr('okr-healthcare-kr-1', 'Grades specified by device makers', 'grades', 0, 2, 0),
+    kr('okr-healthcare-kr-2', 'Healthcare grades with ISO 10993 data', '%', 40, 100, 70),
+  ]),
+  objective('okr-speed', 'Qualify faster', 3, [
+    kr('okr-speed-kr-1', 'Median sample-to-first-order', 'months', 14, 9, 12),
+    kr('okr-speed-kr-2', 'Lab-trial pass rate', '%', 55, 70, 61),
+  ]),
+];
 
 export const MATERIALS_PORTFOLIO: Portfolio = {
   id: MATERIALS_PORTFOLIO_ID,

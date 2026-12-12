@@ -33,7 +33,7 @@ describe('PortfolioReview', () => {
     useStore.setState({
       prismProjects: PROJECTS,
       prismPortfolio: null,
-      portfolioSettings: { ...useStore.getState().portfolioSettings, okrs: [] },
+      objectives: [],
     });
   });
 

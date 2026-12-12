@@ -341,7 +341,7 @@ export const PrismProjectSchema = z.object({
   sustainability: z.array(SustainabilityAttributeSchema).exactOptional(),
   /** The life-cycle assessment's status (G-13). */
   lcaStatus: LcaStatusSchema.exactOptional(),
-  /** IDs of the portfolio OKRs (settings.okrs) this project serves. */
+  /** IDs of the portfolio objectives (OKRs) this project serves. */
   okrIds: z.array(z.string()).exactOptional(),
 });
 

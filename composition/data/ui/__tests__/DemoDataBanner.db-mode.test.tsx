@@ -18,11 +18,13 @@ const { mockReplaceAll, state } = vi.hoisted(() => ({
     gateReviews: [],
     postLaunchReviews: [],
     scenarios: [],
+    objectives: [],
     loadPrismData: vi.fn(),
     loadPortfolioSettings: vi.fn(),
     loadGateReviews: vi.fn(),
     loadScenarios: vi.fn(),
     loadPostLaunchReviews: vi.fn(),
+    loadObjectives: vi.fn(),
   },
 }));
 

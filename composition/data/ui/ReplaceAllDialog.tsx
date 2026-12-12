@@ -38,6 +38,7 @@ const ENTITIES = [
   { key: 'gateReviews', label: 'Gate reviews', one: 'gate review', many: 'gate reviews' },
   { key: 'postLaunchReviews', label: 'Post-launch reviews', one: 'post-launch review', many: 'post-launch reviews' },
   { key: 'scenarios', label: 'Scenarios', one: 'scenario', many: 'scenarios' },
+  { key: 'objectives', label: 'Objectives', one: 'objective', many: 'objectives' },
 ] as const;
 
 type Counts = Record<(typeof ENTITIES)[number]['key'], number>;
@@ -61,11 +62,16 @@ export async function applyReplaceAll(request: ReplaceAllRequest): Promise<boole
     setPortfolioRevenue(request.analytics.portfolioRevenue);
     setGridlockThreshold(request.analytics.gridlockThreshold);
   }
-  const counts = ENTITIES.filter(({ key }) => request.snapshot[key].length > 0).map(
-    ({ key, one, many }) => `${request.snapshot[key].length} ${request.snapshot[key].length === 1 ? one : many}`,
-  );
+  const counts = ENTITIES.map(({ key, one, many }) => ({ n: added(request, key), one, many }))
+    .filter(({ n }) => n > 0)
+    .map(({ n, one, many }) => `${n} ${n === 1 ? one : many}`);
   toast.success(counts.length > 0 ? `${request.done}: ${counts.join(', ')}` : request.done);
   return true;
+}
+
+/** How many records of a kind the replace writes; a snapshot may leave objectives to their default, none. */
+function added(request: ReplaceAllRequest, key: keyof Counts): number {
+  return (request.snapshot[key] ?? []).length;
 }
 
 /** Asks before any replacement of all shared data. Cancel has the focus. */
@@ -97,6 +103,7 @@ function ReplaceAllDialogContent({ request, onConfirm }: { request: ReplaceAllRe
         gateReviews: s.gateReviews.length,
         postLaunchReviews: s.postLaunchReviews.length,
         scenarios: s.scenarios.length,
+        objectives: s.objectives.length,
       }),
     ),
   );
@@ -121,7 +128,7 @@ function ReplaceAllDialogContent({ request, onConfirm }: { request: ReplaceAllRe
                 <tr key={key}>
                   <th scope="row" className="font-normal">{label}</th>
                   <td className="text-right">{current[key]}</td>
-                  <td className="text-right">{request.snapshot[key].length}</td>
+                  <td className="text-right">{added(request, key)}</td>
                 </tr>
               ))}
             </tbody>

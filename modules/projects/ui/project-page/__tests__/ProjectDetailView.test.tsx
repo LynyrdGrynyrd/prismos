@@ -4,6 +4,7 @@ import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStore } from '@/composition/store';
+import { makeObjective } from '@/composition/testing/fixtures/objectives';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 import { DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
 import { DEMO_SETS } from '@/composition/demo/demo-sets';
@@ -405,18 +406,14 @@ describe('ProjectDetailView', () => {
   });
 
   describe('markets and goals', () => {
-    const OKRS = [
-      { id: 'okr-a', objective: 'Grow circular sales', keyResults: [] },
-      { id: 'okr-b', objective: 'Qualify faster', keyResults: [] },
-    ];
+    const OKRS = [makeObjective('okr-a', 'Grow circular sales', 0), makeObjective('okr-b', 'Qualify faster', 1)];
     const TAGGED: PrismProject = {
       ...BASE_PROJECT,
       endMarkets: ['packaging', 'electrical-electronics'],
       sustainability: ['recycled-content'],
       okrIds: ['okr-a'],
     };
-    const withOkrs = (okrs: typeof OKRS) =>
-      useStore.setState((state) => ({ portfolioSettings: { ...state.portfolioSettings, okrs } }));
+    const withOkrs = (objectives: typeof OKRS) => useStore.setState({ objectives });
     const savedPatch = () =>
       (useStore.getState().updatePrismProject as ReturnType<typeof vi.fn>).mock.calls[0]![1] as Partial<PrismProject>;
 

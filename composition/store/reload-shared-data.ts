@@ -10,6 +10,7 @@ export async function reloadSharedData(): Promise<void> {
     state.loadGateReviews(),
     state.loadScenarios(),
     state.loadPostLaunchReviews(),
+    state.loadObjectives(),
   ]);
   rederivePrism();
 }

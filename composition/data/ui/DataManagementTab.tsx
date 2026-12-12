@@ -41,6 +41,7 @@ export function DataManagementTab() {
       gateReviews: state.gateReviews,
       postLaunchReviews: state.postLaunchReviews,
       scenarios: state.scenarios,
+      objectives: state.objectives,
       analytics: { portfolioRevenue: state.portfolioRevenue, gridlockThreshold: state.gridlockThreshold },
     });
     const blob = new Blob([json], { type: 'application/json' });
@@ -85,6 +86,7 @@ export function DataManagementTab() {
             gateReviews: result.gateReviews,
             postLaunchReviews: result.postLaunchReviews,
             scenarios: result.scenarios,
+            objectives: result.objectives,
           },
           ...(result.analytics && { analytics: result.analytics }),
           done: 'Imported',
@@ -125,6 +127,8 @@ export function DataManagementTab() {
             gateReviews: [],
             postLaunchReviews: [],
             scenarios: [],
+            // The file carries only projects; the objectives stay, without links to the new projects.
+            objectives: useStore.getState().objectives,
           },
           done: 'Imported from CSV',
           failed: 'Import failed.',
@@ -147,6 +151,7 @@ export function DataManagementTab() {
         gateReviews: demo.gateReviews,
         postLaunchReviews: [],
         scenarios: [],
+        objectives: demo.objectives,
       },
       done: `${demo.label} loaded`,
       failed: 'Failed to load demo data.',
@@ -166,6 +171,7 @@ export function DataManagementTab() {
         gateReviews: [],
         postLaunchReviews: [],
         scenarios: [],
+        objectives: [],
       },
       options: { forgetBrowserData: true },
       done: 'All portfolio data cleared',

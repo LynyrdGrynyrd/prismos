@@ -138,7 +138,7 @@ export function ProjectTagsCard({
   isEditing: boolean;
   form: UseFormReturn<EditFormValues>;
 }) {
-const okrs = useStore((state) => state.portfolioSettings.okrs) ?? [];
+  const objectives = useStore((state) => state.objectives);
   const [watchedEndMarkets, watchedSustainability, watchedOkrIds, watchedLcaStatus] = useWatch({
     control: form.control,
     name: ['endMarkets', 'sustainability', 'okrIds', 'lcaStatus'],
@@ -172,10 +172,10 @@ const okrs = useStore((state) => state.portfolioSettings.okrs) ?? [];
               value={watchedLcaStatus}
               onChange={(next) => form.setValue('lcaStatus', next, { shouldDirty: true })}
             />
-            {okrs.length > 0 && (
+            {objectives.length > 0 && (
               <TagToggles
                 label="OKRs"
-                options={okrs.map((okr) => ({ value: okr.id, label: okr.objective }))}
+                options={objectives.map((objective) => ({ value: objective.id, label: objective.title }))}
                 selected={watchedOkrIds}
                 onChange={(next) => form.setValue('okrIds', next, { shouldDirty: true })}
               />
@@ -187,8 +187,8 @@ const okrs = useStore((state) => state.portfolioSettings.okrs) ?? [];
               { term: 'End markets', values: (project.endMarkets ?? []).map((m) => END_MARKET_LABELS[m]) },
               { term: 'Sustainability', values: (project.sustainability ?? []).map((a) => SUSTAINABILITY_LABELS[a]) },
               { term: 'LCA status', values: project.lcaStatus ? [LCA_STATUS_LABELS[project.lcaStatus]] : [] },
-              ...(okrs.length > 0
-                ? [{ term: 'OKRs', values: okrs.filter((okr) => project.okrIds?.includes(okr.id)).map((okr) => okr.objective) }]
+              ...(objectives.length > 0
+                ? [{ term: 'OKRs', values: objectives.filter((objective) => project.okrIds?.includes(objective.id)).map((objective) => objective.title) }]
                 : []),
             ].map(({ term, values }) => (
               <div key={term} className="contents">

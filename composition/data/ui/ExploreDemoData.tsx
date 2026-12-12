@@ -33,6 +33,7 @@ export function ExploreDemoData() {
         gateReviews: demo.gateReviews,
         postLaunchReviews: [],
         scenarios: [],
+        objectives: demo.objectives,
       },
       done: `${demo.label} loaded`,
       failed: 'Failed to load demo data.',
