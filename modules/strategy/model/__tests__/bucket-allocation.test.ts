@@ -76,6 +76,15 @@ describe('calculateBucketAllocation', () => {
     expect(result.excluded.onHold).toBe(1);
   });
 
+  it('leaves out AI-adoption projects and counts them (S-12)', () => {
+    const tool = { ...makeProject('ai1', { innovationType: 'adjacent', resources: 900 }), trackType: 'ai-adoption' as const, processVariant: 'rapid' as const };
+    const result = calculateBucketAllocation([makeProject('i1', { innovationType: 'incremental', resources: 100 }), tool], BUCKETS);
+
+    expect(share(result, 'b1')).toBeCloseTo(100, 5);
+    expect(share(result, 'b2')).toBe(0);
+    expect(result.excluded.aiAdoption).toBe(1);
+  });
+
   it('uses a dollar basis for a mix of units and counts the person-day projects', () => {
     const result = calculateBucketAllocation(
       [
@@ -155,7 +164,7 @@ describe('calculateBucketAllocation', () => {
     );
 
     expect(share(result, 'b1')).toBeCloseTo(100, 5);
-    expect(result.excluded).toEqual({ onHold: 0, otherUnit: 0, noBucket: 1 });
+    expect(result.excluded).toEqual({ aiAdoption: 0, onHold: 0, otherUnit: 0, noBucket: 1 });
   });
 
   it('counts red-flag projects and reports each bucket’s resources and project count', () => {

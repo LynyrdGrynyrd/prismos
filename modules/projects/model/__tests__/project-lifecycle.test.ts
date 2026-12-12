@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
 import { calculateAllFinancials } from '@/modules/financials/model';
-import { isActiveProject, nextGateNumber, reviewedGate, settleProject } from '../project-lifecycle';
-import type { PrismProject } from '../prism-project';
+import { deriveFinancials, isActiveProject, isProductProject, nextGateNumber, reviewedGate, settleProject } from '../project-lifecycle';
+import { PrismProjectSchema, type PrismProject } from '../prism-project';
 
 const NOW = '2026-12-09T12:00:00.000Z';
 
@@ -24,6 +24,45 @@ describe('isActiveProject', () => {
   });
 });
 
+describe('deriveFinancials', () => {
+  it('takes the gate-specific ECV on a product track: Robo-Picker at Gate 3 is $1,112,500', () => {
+    const derived = deriveFinancials(roboPicker);
+    // The demo's cash flows discount to a PV a fraction of a cent off $5M.
+    expect(derived.ecv).toBeCloseTo(1_112_500, 1);
+    expect(derived).toEqual(calculateAllFinancials(roboPicker.financials, 3));
+    expect(derived.productivityIndex).toBeDefined();
+  });
+
+  it.each([1, 2, 3, 4])('gives an AI-adoption project no ECV and no PI at Gate %i, and keeps its PV', (gate) => {
+    const derived = deriveFinancials({ financials: roboPicker.financials, trackType: 'ai-adoption', gateNumber: gate });
+    expect(derived.ecv).toBeNull();
+    expect('productivityIndex' in derived).toBe(false);
+    expect(derived.pv).toBe(calculateAllFinancials(roboPicker.financials, gate).pv);
+  });
+
+  it('derives at the gate it is given', () => {
+    expect(deriveFinancials(roboPicker, 1).ecv).toBeNull();
+  });
+});
+
+describe('isProductProject', () => {
+  it('leaves out AI-adoption projects only', () => {
+    const tracks = ['commercial', 'technology-development', 'ai-adoption'] as const;
+    expect(tracks.filter((trackType) => isProductProject({ trackType }))).toEqual(['commercial', 'technology-development']);
+  });
+});
+
+describe('the track and variant rule', () => {
+  it('runs AI adoption on RAPID, and only AI adoption', () => {
+    const parse = (trackType: PrismProject['trackType'], processVariant: PrismProject['processVariant']) =>
+      PrismProjectSchema.safeParse({ ...before, trackType, processVariant }).success;
+    expect(parse('ai-adoption', 'rapid')).toBe(true);
+    expect(parse('ai-adoption', 'full')).toBe(false);
+    expect(parse('commercial', 'rapid')).toBe(false);
+    expect(parse('commercial', 'full')).toBe(true);
+  });
+});
+
 describe('reviewedGate', () => {
   it('is the gate that closes the stage, active or not, else the last gate passed', () => {
     expect(reviewedGate({ processVariant: 'full', stage: 'development', gateNumber: 3 })).toBe(4);
@@ -31,6 +70,8 @@ describe('reviewedGate', () => {
     // Lite skips Gates 2 and 4: Gate 3 closes Business Case, and no gate closes Scoping, so Gate 1 stands.
     expect(reviewedGate({ processVariant: 'lite', stage: 'business-case', gateNumber: 1 })).toBe(3);
     expect(reviewedGate({ processVariant: 'lite', stage: 'scoping', gateNumber: 1 })).toBe(1);
+    // RAPID: Gate 2 (Decision to Acquire) closes Due Diligence and Business Case.
+    expect(reviewedGate({ processVariant: 'rapid', stage: 'business-case', gateNumber: 1 })).toBe(2);
     // Nothing closes post-launch: the last gate passed stands.
     expect(reviewedGate({ processVariant: 'full', stage: 'post-launch', gateNumber: 5 })).toBe(5);
   });
@@ -73,6 +114,15 @@ describe('settleProject', () => {
   it('keeps a gate the edit set on purpose, even one equal to before (SM-15)', () => {
     expect(settleProject({ ...before, stage: 'testing', gateNumber: 5 }, before, NOW, { gateEdited: true }).gateNumber).toBe(5);
     expect(settleProject({ ...before, stage: 'testing' }, before, NOW, { gateEdited: true }).gateNumber).toBe(3);
+  });
+
+  it('moves a project to the AI-adoption track at its RAPID gate, with no ECV or PI', () => {
+    const settled = settleProject({ ...before, trackType: 'ai-adoption', processVariant: 'rapid' }, before, NOW);
+
+    expect(settled.gateNumber).toBe(2);
+    expect(settled.financials.ecv).toBeNull();
+    expect(settled.financials.productivityIndex).toBeUndefined();
+    expect(settled.financials.pv).toBe(before.financials.pv);
   });
 
   it('re-derives the gate from the map when the edit did not set it', () => {

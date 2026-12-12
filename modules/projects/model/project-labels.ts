@@ -1,4 +1,4 @@
-import type { EndMarket, LcaStatus, SustainabilityAttribute } from './prism-project';
+import type { EndMarket, LcaStatus, ProcessVariant, SustainabilityAttribute, TrackType } from './prism-project';
 
 export const END_MARKET_LABELS: Record<EndMarket, string> = {
   packaging: 'Packaging',
@@ -26,3 +26,21 @@ export const SUSTAINABILITY_LABELS: Record<SustainabilityAttribute, string> = {
   'energy-efficiency': 'Energy Efficiency',
   'safer-chemistry': 'Safer Chemistry',
 };
+
+/** RAPID is Cooper's acronym for AI adoption (S-12); the other names read as they always have. */
+export const PROCESS_VARIANT_LABELS: Record<ProcessVariant, string> = {
+  full: 'Full',
+  lite: 'Lite',
+  xpress: 'Xpress',
+  td: 'Td',
+  rapid: 'RAPID',
+};
+
+export const TRACK_TYPE_LABELS: Record<TrackType, string> = {
+  commercial: 'Commercial',
+  'technology-development': 'Technology Development',
+  'ai-adoption': 'AI Adoption',
+};
+
+/** Said where an ECV or a PI would show for an AI-adoption project, which has neither (S-12, `deriveFinancials`). */
+export const AI_ADOPTION_NO_ECV = 'Not computed for AI-adoption projects';

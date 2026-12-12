@@ -1,10 +1,10 @@
 export { downloadCharterHtml } from './charter-export';
 export { AiRunOutputSchema, AiRunSchema, AiScoresJsonSchema, PRISM_CRITERIA_VERSION, RiskLevelSchema, PrismEvaluationModelSchema, PrismPromptRecordSchema, PrismRaterSchema, PsModelTypeSchema, currentEvaluation, isPrismComplete, isScored } from './prism-evaluation';
 export type { AiRun, AiRunOutput, CompletePrismCalculations, CriterionScore, PrismCalculations, PrismEvaluationModel, PrismPromptRecord, PrismRater, PrismRaterScores, PsModelType, RiskLevel } from './prism-evaluation';
-export { InnovationTypeSchema, LabTrialResultSchema, LcaStatusSchema, PrismProjectSchema, PrismProjectStatusSchema, ProjectCanvasSchema, ProjectCharterSchema, QualificationStageSchema, StageGateStageSchema } from './prism-project';
+export { InnovationTypeSchema, LabTrialResultSchema, LcaStatusSchema, PrismProjectSchema, PrismProjectStatusSchema, ProjectCanvasSchema, ProjectCharterSchema, QualificationStageSchema, StageGateStageSchema, trackFitsVariant } from './prism-project';
 export type { CustomerQualification, EndMarket, InnovationType, LabTrial, LabTrialResult, LcaStatus, MarketNewness, PrismProject, PrismProjectStatus, ProcessVariant, ProjectCanvas, ProjectCharter, QualificationStage, StageGateStage, TechnologyNewness, TrackType } from './prism-project';
-export { END_MARKET_LABELS, LCA_STATUS_LABELS } from './project-labels';
-export { ACTIVE_PROJECT_STATUSES, isActiveProject, nextGateNumber, reviewedGate } from './project-lifecycle';
+export { AI_ADOPTION_NO_ECV, END_MARKET_LABELS, LCA_STATUS_LABELS, PROCESS_VARIANT_LABELS, TRACK_TYPE_LABELS } from './project-labels';
+export { ACTIVE_PROJECT_STATUSES, deriveFinancials, isActiveProject, isProductProject, nextGateNumber, reviewedGate } from './project-lifecycle';
 export { STAGES, closingGate, gatesFor, openingGate, stagesFor } from './stage-gate-map';
 export { getStageLabel } from './stage-gate-linker';
 export { calculatePortfolioTtm } from './time-to-market';

@@ -3,6 +3,7 @@ import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useStore } from '@/composition/store';
+import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import { FinancialModelingView } from '../FinancialModelingView';
 
 describe('FinancialModelingView', () => {
@@ -12,6 +13,20 @@ describe('FinancialModelingView', () => {
     const { container } = render(<FinancialModelingView projectId="proj-missing" />);
     expect(screen.getByRole('heading', { level: 1, name: 'Project not found' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to Pipeline' })).toHaveAttribute('href', '/pipeline');
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('shows no ECV figure for an AI-adoption project, and says why (S-12)', async () => {
+    const base = makeProject();
+    const { productivityIndex: _pi, ...financials } = base.financials;
+    useStore.setState({
+      prismProjects: [{ ...base, trackType: 'ai-adoption', processVariant: 'rapid', gateNumber: 2, financials: { ...financials, ecv: null } }],
+    });
+    const { container } = render(<FinancialModelingView projectId="proj-1" />);
+
+    expect(screen.getByText('Not computed for AI-adoption projects')).toBeInTheDocument();
+    expect(screen.queryByText(/Gate-Specific ECV/)).toBeNull();
+    expect(screen.queryByText('Productivity Index (PI)')).toBeNull();
     expect(await axe(container)).toHaveNoViolations();
   });
 });

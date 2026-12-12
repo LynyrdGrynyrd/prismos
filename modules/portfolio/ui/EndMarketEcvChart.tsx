@@ -14,6 +14,7 @@ import {
 } from 'recharts';
 import { calculateEcvByEndMarket } from '@/modules/portfolio/model/portfolio-analytics';
 import { END_MARKET_LABELS } from '@/modules/projects/model';
+import { activeAiAdoptionCount, aiAdoptionNote } from '@/modules/projects/ui/product-scope';
 import { formatCurrencyShort, formatCurrencyTick } from '@/shared/lib/format-utils';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 import type { PrismProject } from '@/modules/projects/model';
@@ -74,8 +75,9 @@ function MarketBar({ y, height, payload }: { y: number; height: number; payload:
 
 export function EndMarketEcvChart({ projects }: { projects: PrismProject[] }) {
   const { markets, excluded } = calculateEcvByEndMarket(projects);
+  const aiNote = aiAdoptionNote(activeAiAdoptionCount(projects));
   if (markets.length === 0) {
-    return <ChartFrame title="No Active Project Has Both an End Market and an ECV">{null}</ChartFrame>;
+    return <ChartFrame title="No Active Project Has Both an End Market and an ECV" notes={aiNote ?? undefined}>{null}</ChartFrame>;
   }
 
   const total = markets.reduce((sum, m) => sum + m.ecv, 0);
@@ -103,6 +105,7 @@ export function EndMarketEcvChart({ projects }: { projects: PrismProject[] }) {
     'Active projects with an ECV. A project’s ECV is split evenly across its end markets.',
     excluded > 0 &&
       `${excluded} active project${excluded === 1 ? '' : 's'} without an ECV or an end market ${excluded === 1 ? 'is' : 'are'} not counted.`,
+    aiNote,
   ]
     .filter(Boolean)
     .join(' ');

@@ -65,16 +65,19 @@ export type InnovationType = z.infer<typeof InnovationTypeSchema>;
  * - 'lite': 3-stage accelerated process for smaller projects
  * - 'xpress': Express path for very low-risk/incremental projects
  * - 'td': Technology Development track (different gate criteria than commercial)
+ * - 'rapid': Cooper's RAPID process for adopting AI tools (four stages, four gates); the
+ *   AI-adoption track runs on it and only on it
  */
-export const ProcessVariantSchema = z.enum(['full', 'lite', 'xpress', 'td']);
+export const ProcessVariantSchema = z.enum(['full', 'lite', 'xpress', 'td', 'rapid']);
 export type ProcessVariant = z.infer<typeof ProcessVariantSchema>;
 
 /**
  * Track type affects which gate criteria are applied.
  * Technology Development (TD) projects have different deliverables and gate criteria
- * than commercial projects.
+ * than commercial projects. AI-adoption projects (S-12) bring an AI tool into the business:
+ * they run on RAPID, are scored with SPARK and carry no ECV.
  */
-export const TrackTypeSchema = z.enum(['commercial', 'technology-development']);
+export const TrackTypeSchema = z.enum(['commercial', 'technology-development', 'ai-adoption']);
 export type TrackType = z.infer<typeof TrackTypeSchema>;
 
 /**
@@ -242,6 +245,14 @@ export type ProjectCharter = z.infer<typeof ProjectCharterSchema>;
 // ---------------------------------------------------------------------------
 
 /**
+ * The track decides the scorecard and the ECV policy, the variant the gates (S-12): an
+ * AI-adoption project runs on RAPID, and only an AI-adoption project does.
+ */
+export function trackFitsVariant({ trackType, processVariant }: { trackType: TrackType; processVariant: ProcessVariant }): boolean {
+  return (trackType === 'ai-adoption') === (processVariant === 'rapid');
+}
+
+/**
  * The PrismOS project entity — all Cooper framework fields included.
  *
  * Key fields that are commonly misused:
@@ -345,6 +356,10 @@ export const PrismProjectSchema = z.object({
   okrIds: z.array(z.string()).exactOptional(),
   /** IDs of the key results this project serves (S-07); plain ids, so this module imports nothing from strategy. */
   keyResultIds: z.array(z.string()).exactOptional(),
+}).superRefine((project, ctx) => {
+  if (!trackFitsVariant(project)) {
+    ctx.addIssue({ code: 'custom', path: ['processVariant'], message: 'AI-adoption projects, and only they, run on the RAPID process' });
+  }
 });
 
 export type PrismProject = z.output<typeof PrismProjectSchema>;

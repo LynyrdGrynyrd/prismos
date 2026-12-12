@@ -278,6 +278,54 @@ describe('ProjectDetailView', () => {
 
       expect(screen.queryByText('Recycle to...')).toBeNull();
     });
+
+    it('shows an AI-adoption project on RAPID, with no innovation type, readiness or product markets (S-12)', async () => {
+      useStore.setState({ prismProjects: [{ ...BASE_PROJECT, trackType: 'ai-adoption', processVariant: 'rapid', gateNumber: 2 }] });
+      const user = userEvent.setup();
+      const { container } = render(<ProjectDetailView projectId="proj-1" />);
+
+      expect(screen.getByText('Acquisition and Testing (Stage 2)')).toBeInTheDocument();
+      expect(screen.getByText(/RAPID process$/)).toBeInTheDocument();
+      expect(screen.getByText('AI Adoption track')).toBeInTheDocument();
+      expect(screen.queryByText('Readiness')).toBeNull();
+      expect(screen.queryByText('End markets')).toBeNull();
+
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+      expect(screen.getByRole('combobox', { name: 'Process variant' })).toBeDisabled();
+      expect(screen.getByRole('combobox', { name: 'Process variant' })).toHaveTextContent('RAPID');
+      expect(screen.queryByRole('combobox', { name: 'Innovation type' })).toBeNull();
+      expect(screen.queryByLabelText(/^TRL/)).toBeNull();
+      expect(screen.queryByRole('group', { name: 'End markets' })).toBeNull();
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    it('locks the variant to RAPID when the track becomes AI adoption, and saves both (S-12)', async () => {
+      const user = userEvent.setup();
+      render(<ProjectDetailView projectId="proj-1" />);
+
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+      await user.click(screen.getByRole('combobox', { name: 'Track type' }));
+      await user.click(screen.getByRole('option', { name: 'AI Adoption' }));
+
+      expect(screen.getByRole('combobox', { name: 'Process variant' })).toHaveTextContent('RAPID');
+      expect(screen.getByRole('combobox', { name: 'Process variant' })).toBeDisabled();
+      expect(screen.getByText(/^Gate 2 ·/)).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      const updatePrismProject = useStore.getState().updatePrismProject as ReturnType<typeof vi.fn>;
+      expect(updatePrismProject.mock.calls[0]![1]).toMatchObject({ trackType: 'ai-adoption', processVariant: 'rapid', stage: 'development' });
+    });
+
+    it('offers AI adoption only where RAPID has the stage: not in scoping', async () => {
+      useStore.setState({ prismProjects: [{ ...BASE_PROJECT, stage: 'scoping', gateNumber: 1 }] });
+      const user = userEvent.setup();
+      render(<ProjectDetailView projectId="proj-1" />);
+
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+      await user.click(screen.getByRole('combobox', { name: 'Track type' }));
+
+      expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Commercial', 'Technology Development']);
+    });
   });
 
   describe('post-launch review banner', () => {

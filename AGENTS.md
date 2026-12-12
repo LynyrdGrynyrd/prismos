@@ -37,6 +37,7 @@ These rules protect financial results. A mistake here is a wrong ECV shown to a 
   | 1 | `null`: too early, the PRISM scorecard stands alone |
 
   `Pt = Pd × Pv` and `Ps = Pc × Pt`. `ecv` is `number | null`, so handle the null and never show $0 for Gate 1.
+- **AI-adoption projects have no ECV.** Derive a stored project's financials with `deriveFinancials` (`modules/projects/model/project-lifecycle.ts`): for `trackType` ai-adoption it keeps PV and sets ECV null with no PI, at every gate, since Cooper publishes no RAPID formula. Say `AI_ADOPTION_NO_ECV` where the ECV would show.
 - **Pc is not Ps.** Pc (`probabilityCommercialSuccess`) is an ECV input. Ps (`probabilityOverallSuccess`) is derived. Putting PRISM's Ps where Pc belongs doubles the error in ECV.
 - **PI = ECV / `resourcesRemaining`**, the investment still to be made. Never divide by the total budget.
 - **Ps from PRISM is an approximation.** The default model is the lookup table `DEFAULT_PS_MODEL` (`modules/prism/model/ps-model.ts`). Show this disclaimer near any Ps: "Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed." Render it as `PS_DISCLAIMER` (`modules/prism/model/prompt-generator.ts`); a test fails on a hand-typed copy in a component. Name the PRISM Ps `PS_PRISM_LABEL` ("Ps (PRISM estimate)") and the ECV's Ps `PS_PC_PT_LABEL` ("Ps (Pc × Pt)", `modules/financials/model/financial-calculator.ts`). Show a PRISM Ps with `formatPs`, a whole percent on every screen; a test fails on one formatted by hand. A band or cut-off on it (High, Moderate, High Risk) reads that whole percent, so 59.6 shows 60% and is High. The old AI-PRISM coefficients are deprecated (lint rejects them).
@@ -108,8 +109,8 @@ Bundled code must be MIT-compatible: MIT, ISC, BSD, Apache-2.0, Unlicense or CC0
 | `probabilityCommercialSuccess` | Pc | Confusing it with Ps |
 | `probabilityOverallSuccess` | Ps = Pc × Pt, derived | Setting it directly |
 | `resourcesRemaining` | Investment still to be made | Using the total budget |
-| `processVariant` | full (gates 1-5), lite (1, 3, 5), xpress (1, 3) or td (1-4) | Omitting it: gates and criteria differ |
-| `trackType` | commercial or technology-development | Forgetting TD gates differ |
+| `processVariant` | full (gates 1-5), lite (1, 3, 5), xpress (1, 3), td (1-4) or rapid (1-4) | Omitting it: gates and criteria differ |
+| `trackType` | commercial, technology-development or ai-adoption (exactly when the variant is rapid) | Forgetting TD gates differ; counting an AI-adoption project in a product chart |
 | `trl` | Technology Readiness Level, 1-9 | Storing it as a string |
 
 ## Workflow

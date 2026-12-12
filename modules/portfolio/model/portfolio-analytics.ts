@@ -12,7 +12,7 @@
  */
 
 import type { EndMarket, PrismProject } from '@/modules/projects/model';
-import { currentEvaluation, isActiveProject, isPrismComplete } from '@/modules/projects/model';
+import { currentEvaluation, isActiveProject, isPrismComplete, isProductProject } from '@/modules/projects/model';
 import type { IdeaModel } from '@/modules/ideas/model';
 import type { GateReviewRecord } from '@/modules/gates/model';
 
@@ -249,7 +249,7 @@ export function generateBubbleChartData(
   innovationType: string;
 }[] {
   return projects
-    .filter(isActiveProject)
+    .filter((p) => isActiveProject(p) && isProductProject(p))
     .flatMap((p) => {
       const ecv = p.financials.ecv;
       const calculations = currentEvaluation(p)?.calculations;
@@ -279,9 +279,10 @@ export function generateBubbleChartData(
  *
  *   activeProjects     — count of active projects (isActiveProject)
  *   totalPipelineValue — sum of ECV across active projects
- *   avgPs              — mean Ps (%) across active projects with a complete (7 of 7) PRISM evaluation; null when none
+ *   avgPs              — mean Ps (%) across active product projects (not AI adoption, S-12) with a complete (7 of 7) PRISM evaluation; null when none
  *   highRiskCount      — of those, Ps < 40 (i.e. < 40%) — PrismOS UX threshold, not Cooper-published
  *   pendingIdeas       — ideas with status 'submitted' or 'under-review'
+ *   aiAdoptionProjects — active AI-adoption projects, counted in activeProjects but left out of the Ps figures
  *
  * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA. (constituent metrics)
  * @see docs/research/04-portfolio-management.md (KPI assembly + risk-band rationale)
@@ -297,14 +298,18 @@ export function generatePortfolioKpis(
   pendingIdeas: number;
   aboveThreshold: number;
   belowThreshold: number;
+  aiAdoptionProjects: number;
 } {
   const allActive = projects.filter(isActiveProject);
+  const aiAdoptionProjects = allActive.length - allActive.filter(isProductProject).length;
 
   const activeProjects = allActive.length;
   const totalPipelineValue = allActive.reduce((s, p) => s + (p.financials.ecv ?? 0), 0);
 
-  // Ps (0-100) from each complete current evaluation; null means not 7 of 7.
+  // Ps (0-100) from each complete current evaluation; null means not 7 of 7. PRISM predicts
+  // product success, so AI-adoption projects stay out.
   const psValues = allActive
+    .filter(isProductProject)
     .map((p) => currentEvaluation(p)?.calculations.ps ?? null)
     .filter((v): v is number => v !== null);
 
@@ -324,13 +329,14 @@ export function generatePortfolioKpis(
     (i) => i.status === 'submitted' || i.status === 'under-review',
   ).length;
 
-  return { activeProjects, totalPipelineValue, avgPs, highRiskCount, pendingIdeas, aboveThreshold, belowThreshold };
+  return { activeProjects, totalPipelineValue, avgPs, highRiskCount, pendingIdeas, aboveThreshold, belowThreshold, aiAdoptionProjects };
 }
 
 /**
- * ECV by end market for active projects. A project's ECV is split evenly
+ * ECV by end market for active product projects. A project's ECV is split evenly
  * across its end markets, so the markets add up to the pipeline total.
- * `excluded` counts active projects with no ECV yet (Gate 1) or no end market.
+ * `excluded` counts active product projects with no ECV yet (Gate 1) or no end market;
+ * AI-adoption projects (S-12) are left out without being counted here.
  */
 export function calculateEcvByEndMarket(projects: PrismProject[]): {
   markets: { market: EndMarket; ecv: number; projectCount: number }[];
@@ -338,7 +344,7 @@ export function calculateEcvByEndMarket(projects: PrismProject[]): {
 } {
   const byMarket = new Map<EndMarket, { ecv: number; projectCount: number }>();
   let excluded = 0;
-  for (const project of projects.filter(isActiveProject)) {
+  for (const project of projects.filter((p) => isActiveProject(p) && isProductProject(p))) {
     const { ecv } = project.financials;
     const markets = project.endMarkets ?? [];
     if (ecv === null || markets.length === 0) {

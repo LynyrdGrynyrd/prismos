@@ -9,19 +9,12 @@ import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import type { GridlockResult } from '@/modules/portfolio/model/gridlock';
 import type { PrismProject } from '@/modules/projects/model';
 import type { IdeaModel } from '@/modules/ideas/model';
+import { aiAdoptionNote } from '@/modules/projects/ui/product-scope';
 
 interface PortfolioKpiCardsProps {
   projects?: PrismProject[];
   ideas?: IdeaModel[];
-  kpis?: {
-    activeProjects: number;
-    totalPipelineValue: number;
-    avgPs: number | null;
-    highRiskCount: number;
-    pendingIdeas: number;
-    aboveThreshold: number;
-    belowThreshold: number;
-  };
+  kpis?: ReturnType<typeof generatePortfolioKpis>;
   /** Whole-portfolio capacity check; the Active tile warns only when over capacity. */
   gridlock?: GridlockResult;
 }
@@ -57,6 +50,7 @@ export function PortfolioKpiCards({ projects, ideas, kpis: precomputedKpis, grid
         title={`Average ${PS_PRISM_LABEL}`}
         value={kpis.avgPs === null ? NO_VALUE : formatPs(kpis.avgPs)}
         tone="slate"
+        hint={aiAdoptionNote(kpis.aiAdoptionProjects) ?? undefined}
         index={2}
         citations={[{ ...CITATIONS.ps[0], note: PS_DISCLAIMER }, ...CITATIONS.ps.slice(1)]}
       />

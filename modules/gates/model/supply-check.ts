@@ -1,4 +1,5 @@
 import type { z } from '@/shared/lib/zod';
+import type { ProcessVariant } from '@/modules/projects/model';
 import { checklistSchema } from './checklist';
 
 /**
@@ -24,9 +25,12 @@ export type SupplyCheckItem = (typeof SUPPLY_CHECK_ITEMS)[number];
 /** The gates whose reviews ask the questions (PrismOS convention). */
 const SUPPLY_CHECK_GATES: readonly number[] = [2, 3, 4];
 
-/** The questions a review at this gate asks: all seven at Gates 2, 3 and 4, none elsewhere. */
-export function supplyCheckItems(gate: number): readonly SupplyCheckItem[] {
-  return SUPPLY_CHECK_GATES.includes(gate) ? SUPPLY_CHECK_ITEMS : [];
+/**
+ * The questions a review at this gate asks: all seven at Gates 2, 3 and 4, none elsewhere, and none
+ * for RAPID, whose AI tools have no materials or manufacturing (S-12).
+ */
+export function supplyCheckItems(gate: number, variant: ProcessVariant): readonly SupplyCheckItem[] {
+  return variant !== 'rapid' && SUPPLY_CHECK_GATES.includes(gate) ? SUPPLY_CHECK_ITEMS : [];
 }
 
 /**

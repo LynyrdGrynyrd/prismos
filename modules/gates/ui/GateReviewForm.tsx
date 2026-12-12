@@ -83,7 +83,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
   const [conditionLink, setConditionLink] = useState(MARKED_MET);
   const [restatingId, setRestatingId] = useState<string | null>(null);
   // Supply and vulnerability answers, at Gates 2, 3 and 4 (G-12).
-  const supplyItems = supplyCheckItems(gate);
+  const supplyItems = supplyCheckItems(gate, project?.processVariant ?? 'full');
   const [supplyDraft, setSupplyDraft] = useState<ChecklistDraft>({});
   // Eco-design answers for the stage just finished, and the project's LCA status (G-13).
   const ecoItems = ecoCheckItems(project?.processVariant ?? 'full', gate);
@@ -263,7 +263,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
             ? 'Project on hold.'
             : status === 'completed'
               ? 'Project complete.'
-              : `${values.decision === 'recycle' ? 'Back to' : 'Now in'} ${getStageLabel(stage)}.`;
+              : `${values.decision === 'recycle' ? 'Back to' : 'Now in'} ${getStageLabel(stage, project?.processVariant)}.`;
       toast.success(`Gate ${review.gateNumber}: ${GATE_REVIEW_DECISION_META[values.decision].label}. ${effect}`);
     }
     onClose?.();
@@ -518,7 +518,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
                 <SelectContent>
                   {recycleStages(project).map((stage) => (
                     <SelectItem key={stage} value={stage}>
-                      {getStageLabel(stage)}
+                      {getStageLabel(stage, project.processVariant)}
                     </SelectItem>
                   ))}
                 </SelectContent>

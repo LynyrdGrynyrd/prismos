@@ -138,7 +138,7 @@ Picked a few items at a time, in no set order. An item still waits for what it d
 | [S-03](specs/strategy.md) | Remove the bucket color field and the settings swatch (done) | S |
 | [S-10](specs/strategy.md) | A 0-10 range in the shared score control (done) | S |
 | [S-09](specs/strategy.md) | Value-Based Scorecard (Cooper and Sommer, 2023) (done) | L |
-| [S-12](specs/strategy.md) | AI-adoption track: RAPID as a track and a process variant | L |
+| [S-12](specs/strategy.md) | AI-adoption track: RAPID as a track and a process variant (part 1 done) | L |
 | [S-11](specs/strategy.md) | SPARK scorecard for AI-adoption projects | M |
 
 ### PRISM and AI

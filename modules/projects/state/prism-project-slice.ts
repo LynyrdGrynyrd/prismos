@@ -12,8 +12,8 @@
 import { produce } from 'immer';
 import { toast } from 'sonner';
 import type { StateCreator } from 'zustand';
-import { calculateAllFinancials } from '@/modules/financials/model';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
+import { deriveFinancials } from '@/modules/projects/model/project-lifecycle';
 import type { IdeaModel } from '@/modules/ideas/model';
 import type { Portfolio } from '@/modules/portfolio/model';
 import type { AppStore } from '@/composition/store/index';
@@ -23,7 +23,7 @@ import type { Patch } from '@/shared/lib/patch';
 import { cancelQueuedPrismProjectWrite, persist, updateProject } from './prism-project-write';
 
 function withDerivedFinancials(project: PrismProject): PrismProject {
-  return { ...project, financials: calculateAllFinancials(project.financials, project.gateNumber) };
+  return { ...project, financials: deriveFinancials(project) };
 }
 
 // Module-level deduplication guard for loadPrismData

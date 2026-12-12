@@ -11,8 +11,9 @@ Terms as PrismOS uses them. Formulas are in `docs/reference/prism-formulas.md`; 
 - **Recycle**: send a project back to an earlier stage.
 - **Conditional Go**: a Go subject to conditions, each with an owner and a due date (`modules/gates/model/gate-conditions.ts`). The next Go needs each open condition met or restated.
 - **Gate monitor**: signals between gates that advise a gate review, such as ECV drifting from the plan agreed at the last Go, or a gate date passed (`modules/gates/model/gate-monitor.ts`). They decide nothing.
-- **Process variant** (`processVariant`): full (gates 1-5), lite (3: gates 1, 3, 5), xpress (2: gates 1, 3) or td (technology development, 4: gates 1-4). Gate criteria differ per variant (`modules/prism/ui/canvas-validation.ts`).
-- **Track** (`trackType`): commercial or technology-development.
+- **Process variant** (`processVariant`): full (gates 1-5), lite (3: gates 1, 3, 5), xpress (2: gates 1, 3), td (technology development, 4: gates 1-4) or rapid (AI adoption, 4: gates 1-4). Gate criteria differ per variant (`modules/prism/ui/canvas-validation.ts`; RAPID's are fixed in `modules/gates/model/rapid-criteria.ts`).
+- **Track** (`trackType`): commercial, technology-development or ai-adoption. An AI-adoption project runs on RAPID, and only it does (`trackFitsVariant`).
+- **RAPID**: Cooper's process for adopting an AI tool (Roadmap for AI Procurement, Implementation, and Deployment): four stages (Due Diligence and Business Case, Acquisition and Testing, Pilot, Scale to Production) and four gates. RAPID reuses the stored stages under its own names (`getStageLabel`). An AI-adoption project has no ECV or PI (`deriveFinancials`), and the product charts leave it out (`isProductProject`).
 - **Status**: active, on-hold, red-flag (escalated between gates), killed, completed. Killing or completing records the date, and leaving that status clears it.
 - **Active project**: any project not killed or completed, so on-hold and red-flag count (`isActiveProject` in `modules/projects/model/project-lifecycle.ts`). Every "active" count, chart and optimizer uses this one rule.
 - **TRL**: Technology Readiness Level, a number from 1 to 9.

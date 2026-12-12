@@ -15,10 +15,11 @@ import {
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { labelize } from '@/shared/lib/format-utils';
 import { getStageLabel } from '@/modules/projects/model/stage-gate-linker';
-import { isActiveProject, nextGateNumber } from '@/modules/projects/model/project-lifecycle';
+import { isActiveProject, isProductProject, nextGateNumber } from '@/modules/projects/model/project-lifecycle';
+import { PROCESS_VARIANT_LABELS, TRACK_TYPE_LABELS } from '@/modules/projects/model/project-labels';
 import { allowedStageMoves, closingGate, stagesFor } from '@/modules/projects/model/stage-gate-map';
-import type { PrismProject, PrismProjectStatus, StageGateStage, InnovationType, ProcessVariant, TrackType, ScaleUpStage } from '@/modules/projects/model/prism-project';
-import { InnovationTypeSchema, ProcessVariantSchema, TrackTypeSchema, ScaleUpStageSchema } from '@/modules/projects/model/prism-project';
+import type { PrismProject, PrismProjectStatus, StageGateStage, InnovationType, ScaleUpStage } from '@/modules/projects/model/prism-project';
+import { InnovationTypeSchema, ProcessVariantSchema, TrackTypeSchema, ScaleUpStageSchema, trackFitsVariant } from '@/modules/projects/model/prism-project';
 import { ProjectStatusActions } from '@/modules/projects/ui/ProjectStatusActions';
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
 import { PROJECT_STATUS_TONE } from '@/modules/projects/ui/status-tone';
@@ -83,6 +84,23 @@ export function ProjectSummaryCards({
 
 const nextGate = isActiveProject(project) ? closingGate(project.processVariant, project.stage) : null;
 const draftGateNumber = nextGateNumber(project, watchedStage, watchedProcessVariant);
+// The track picks the variant (AI adoption runs on RAPID, S-12); an AI tool has no innovation type or readiness levels.
+const product = isProductProject({ trackType: isEditing ? watchedTrackType : project.trackType });
+
+  // Radix Select reports '' when its options change under it (they follow the track); only real values land.
+  function setTrack(value: string) {
+    const track = TrackTypeSchema.safeParse(value);
+    if (!track.success) return;
+    form.setValue('trackType', track.data);
+    if (!trackFitsVariant({ trackType: track.data, processVariant: watchedProcessVariant })) {
+      form.setValue('processVariant', track.data === 'ai-adoption' ? 'rapid' : 'full');
+    }
+  }
+
+  function setVariant(value: string) {
+    const variant = ProcessVariantSchema.safeParse(value);
+    if (variant.success) form.setValue('processVariant', variant.data);
+  }
 
   function applyDraftStatusPatch(patch: Partial<PrismProject>) {
   if (patch.status !== undefined) {
@@ -112,7 +130,7 @@ const draftGateNumber = nextGateNumber(project, watchedStage, watchedProcessVari
                 <SelectContent>
                   {allowedStageMoves(project).map((s) => (
                     <SelectItem key={s} value={s}>
-                      {getStageLabel(s)}
+                      {getStageLabel(s, watchedProcessVariant)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -121,15 +139,18 @@ const draftGateNumber = nextGateNumber(project, watchedStage, watchedProcessVari
                 <span>Gate {draftGateNumber} ·</span>
                 <Select
                   value={watchedProcessVariant}
-                  onValueChange={(v) => form.setValue('processVariant', v as ProcessVariant)}
+                  onValueChange={setVariant}
+                  disabled={!product}
                 >
                   <SelectTrigger aria-label="Process variant" className="h-8 text-xs inline-flex w-auto border-0 bg-transparent px-0">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {ProcessVariantSchema.options.filter((v) => stagesFor(v).includes(watchedStage)).map((v) => (
-                      <SelectItem key={v} value={v}>{labelize(v)}</SelectItem>
-                    ))}
+                    {ProcessVariantSchema.options
+                      .filter((v) => stagesFor(v).includes(watchedStage) && trackFitsVariant({ trackType: watchedTrackType, processVariant: v }))
+                      .map((v) => (
+                        <SelectItem key={v} value={v}>{PROCESS_VARIANT_LABELS[v]}</SelectItem>
+                      ))}
                   </SelectContent>
                 </Select>
                 <span>process</span>
@@ -137,10 +158,10 @@ const draftGateNumber = nextGateNumber(project, watchedStage, watchedProcessVari
             </div>
           ) : (
             <>
-              <Badge variant="secondary">{labelize(project.stage)}</Badge>
+              <Badge variant="secondary">{getStageLabel(project.stage, project.processVariant)}</Badge>
               <p className="mt-1 text-xs text-muted-foreground">
                 Gate {project.gateNumber}
-                {nextGate !== null && <> &middot; Next: Gate {nextGate}</>} &middot; {labelize(project.processVariant)} process
+                {nextGate !== null && <> &middot; Next: Gate {nextGate}</>} &middot; {PROCESS_VARIANT_LABELS[project.processVariant]} process
               </p>
             </>
           )}
@@ -173,37 +194,39 @@ const draftGateNumber = nextGateNumber(project, watchedStage, watchedProcessVari
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Innovation Type
+            {product ? 'Innovation Type' : 'Track'}
           </CardTitle>
         </CardHeader>
         <CardContent>
           {isEditing ? (
             <div className={EDIT_FIELD_CLASS}>
-              <Select
-                value={watchedInnovationType}
-                onValueChange={(v) => form.setValue('innovationType', v as InnovationType)}
-              >
-                <SelectTrigger aria-label="Innovation type" className="h-8 text-sm">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {InnovationTypeSchema.options.map((v) => (
-                    <SelectItem key={v} value={v}>{labelize(v)}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+              {product && (
                 <Select
-                  value={watchedTrackType}
-                  onValueChange={(v) => form.setValue('trackType', v as TrackType)}
+                  value={watchedInnovationType}
+                  onValueChange={(v) => form.setValue('innovationType', v as InnovationType)}
                 >
+                  <SelectTrigger aria-label="Innovation type" className="h-8 text-sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {InnovationTypeSchema.options.map((v) => (
+                      <SelectItem key={v} value={v}>{labelize(v)}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+              <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                <Select value={watchedTrackType} onValueChange={setTrack}>
                   <SelectTrigger aria-label="Track type" className="h-8 text-xs inline-flex w-auto border-0 bg-transparent px-0">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {TrackTypeSchema.options.map((v) => (
-                      <SelectItem key={v} value={v}>{labelize(v)}</SelectItem>
-                    ))}
+                    {/* A track is offered where its process has the project's stage: RAPID has no scoping. */}
+                    {TrackTypeSchema.options
+                      .filter((t) => stagesFor(t === 'ai-adoption' ? 'rapid' : 'full').includes(watchedStage))
+                      .map((v) => (
+                        <SelectItem key={v} value={v}>{TRACK_TYPE_LABELS[v]}</SelectItem>
+                      ))}
                   </SelectContent>
                 </Select>
                 <span>track</span>
@@ -211,16 +234,16 @@ const draftGateNumber = nextGateNumber(project, watchedStage, watchedProcessVari
             </div>
           ) : (
             <>
-              <Badge variant="outline">{labelize(project.innovationType)}</Badge>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {labelize(project.trackType)} track
+              {product && <Badge variant="outline">{labelize(project.innovationType)}</Badge>}
+              <p className={product ? 'mt-1 text-xs text-muted-foreground' : 'text-sm font-medium'}>
+                {TRACK_TYPE_LABELS[project.trackType]} track
               </p>
             </>
           )}
         </CardContent>
       </Card>
 
-      <Card>
+      {product && <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Readiness
@@ -308,7 +331,7 @@ const draftGateNumber = nextGateNumber(project, watchedStage, watchedProcessVari
             </>
           )}
         </CardContent>
-      </Card>
+      </Card>}
     </div>
   );
 }

@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { useStore } from '@/composition/store';
 import { buildNewnessMatrixPoints, summarizeRiskDistribution } from '@/modules/portfolio/model/newness-matrix';
 import type { NewnessMatrixPoint } from '@/modules/portfolio/model/newness-matrix';
-import { isActiveProject } from '@/modules/projects/model';
+import { isActiveProject, isProductProject } from '@/modules/projects/model';
+import { activeAiAdoptionCount, aiAdoptionNote } from '@/modules/projects/ui/product-scope';
 import { formatResources } from '@/shared/lib/format-utils';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 import type { RiskZone } from '@/modules/portfolio/model/newness-matrix-schema';
@@ -94,8 +95,9 @@ interface NewnessRiskMatrixProps {
 
 export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
   const storeProjects = useStore(s => s.prismProjects);
-  // Killed and completed projects no longer carry portfolio risk.
-  const prismProjects = (projects ?? storeProjects).filter(isActiveProject);
+  const resolvedProjects = projects ?? storeProjects;
+  // Killed and completed projects no longer carry portfolio risk; an AI tool carries no product newness.
+  const prismProjects = resolvedProjects.filter(p => isActiveProject(p) && isProductProject(p));
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null);
 
@@ -152,9 +154,11 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
       title={title}
       subtitle="Bubble area: resources remaining"
       notes={
-        distribution.unclassified > 0
-          ? `${distribution.unclassified} active ${distribution.unclassified === 1 ? 'project' : 'projects'} without both newness ratings ${distribution.unclassified === 1 ? 'is' : 'are'} not plotted.`
-          : undefined
+        [
+          distribution.unclassified > 0 &&
+            `${distribution.unclassified} active ${distribution.unclassified === 1 ? 'project' : 'projects'} without both newness ratings ${distribution.unclassified === 1 ? 'is' : 'are'} not plotted.`,
+          aiAdoptionNote(activeAiAdoptionCount(resolvedProjects)),
+        ].filter(Boolean).join(' ') || undefined
       }
       table={{
         columns: [

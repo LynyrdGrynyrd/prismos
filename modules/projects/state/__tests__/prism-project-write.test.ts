@@ -169,6 +169,27 @@ describe('prism-project-write', () => {
     expect(error).toHaveBeenCalled();
   });
 
+  it('refuses a track its process variant does not serve, and moves both together (S-12)', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    useStore.setState({ prismProjects: [makeProject('proj-1')] });
+
+    useStore.setState(
+      produce((state: AppStore) => {
+        editProject(state, 'proj-1', (draft) => { draft.trackType = 'ai-adoption'; });
+      }),
+    );
+    expect(useStore.getState().prismProjects[0]).toMatchObject({ trackType: 'commercial', processVariant: 'full' });
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('ai-adoption track does not run on the full process'));
+
+    useStore.setState(
+      produce((state: AppStore) => {
+        editProject(state, 'proj-1', (draft) => { draft.trackType = 'ai-adoption'; draft.processVariant = 'rapid'; });
+      }),
+    );
+    expect(useStore.getState().prismProjects[0]).toMatchObject({ trackType: 'ai-adoption', processVariant: 'rapid', gateNumber: 2 });
+    expect(useStore.getState().prismProjects[0]!.financials.ecv).toBeNull();
+  });
+
   it('neither stamps nor saves an edit that changes nothing', () => {
     setDAL(localStorageDAL);
     const project = makeProject('proj-1');

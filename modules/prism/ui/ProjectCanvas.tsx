@@ -20,7 +20,7 @@ import { Textarea } from '@/shared/ui/textarea';
 import { Button } from '@/shared/ui/button';
 import { useStore } from '@/composition/store';
 import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
-import { ProjectCanvasSchema } from '@/modules/projects/model';
+import { isProductProject, PROCESS_VARIANT_LABELS, ProjectCanvasSchema } from '@/modules/projects/model';
 import type { ProjectCanvas } from '@/modules/projects/model';
 import { labelize } from '@/shared/lib/format-utils';
 import {
@@ -233,11 +233,13 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
 
           {/* Read-only derived badges */}
           <div className="flex flex-wrap items-center gap-1.5">
+            {isProductProject(project) && (
+              <Badge variant="outline" className="text-xs">
+                {labelize(project.innovationType)}
+              </Badge>
+            )}
             <Badge variant="outline" className="text-xs">
-              {labelize(project.innovationType)}
-            </Badge>
-            <Badge variant="outline" className="text-xs">
-              {labelize(project.processVariant)}
+              {PROCESS_VARIANT_LABELS[project.processVariant]}
             </Badge>
             <Badge variant="secondary" className="text-xs">
               {project.sponsor}

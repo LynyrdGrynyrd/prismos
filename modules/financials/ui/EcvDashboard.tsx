@@ -10,6 +10,7 @@ import {
 import { Card, CardContent } from '@/shared/ui/card';
 import { formatCurrency, NO_VALUE } from '@/shared/lib/format-utils';
 import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
+import { AI_ADOPTION_NO_ECV } from '@/modules/projects/model';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -118,6 +119,18 @@ export function TooEarlyForEcv() {
             Gate 1 projects should be evaluated using the PRISM scorecard only.
           </p>
         </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** An AI-adoption project has no ECV (S-12): Cooper publishes no RAPID formula. Shared by the ECV and Monte Carlo tabs. */
+export function NoEcvForAiAdoption() {
+  return (
+    <Card>
+      <CardContent className="flex items-center gap-3 p-6">
+        <ClipboardList className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
+        <p className="font-semibold">{AI_ADOPTION_NO_ECV}</p>
       </CardContent>
     </Card>
   );

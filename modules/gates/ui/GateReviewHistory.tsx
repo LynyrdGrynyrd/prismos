@@ -22,7 +22,7 @@ import { formatDate, labelize, todayIso } from '@/shared/lib/format-utils';
 import { useStore } from '@/composition/store';
 import { conditionStatus, linkedCustomer, projectConditions } from '@/modules/gates/model/gate-conditions';
 import { byRecorded, type GateProjectState, type GateReviewRecord } from '@/modules/gates/model/gate-review';
-import { getStageLabel, type PrismProject } from '@/modules/projects/model';
+import { getStageLabel, type PrismProject, type ProcessVariant } from '@/modules/projects/model';
 import { GATE_REVIEW_DECISION_META } from './gate-review-meta';
 import { ConditionStatusLabel, ConditionText } from './GateConditions';
 
@@ -33,7 +33,17 @@ interface Props {
 }
 
 /** Undo the latest decision, after a confirm: the review goes and the project returns to `before`. */
-function UndoDecision({ review, before, disabled }: { review: GateReviewRecord; before: GateProjectState; disabled: boolean }) {
+function UndoDecision({
+  review,
+  before,
+  variant,
+  disabled,
+}: {
+  review: GateReviewRecord;
+  before: GateProjectState;
+  variant: ProcessVariant | undefined;
+  disabled: boolean;
+}) {
   const deleteGateReview = useStore((s) => s.deleteGateReview);
   const label = GATE_REVIEW_DECISION_META[review.decision].label;
   const statusChange =
@@ -51,7 +61,7 @@ function UndoDecision({ review, before, disabled }: { review: GateReviewRecord; 
             Undo the Gate {review.gateNumber} {label}?
           </AlertDialogTitle>
           <AlertDialogDescription>
-            Deletes this review and returns the project to {getStageLabel(before.stage)} at Gate {before.gateNumber}.
+            Deletes this review and returns the project to {getStageLabel(before.stage, variant)} at Gate {before.gateNumber}.
             {statusChange}
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -127,7 +137,7 @@ function ReviewCard({
   review: GateReviewRecord;
   latest: boolean;
   disabled: boolean;
-  project: Pick<PrismProject, 'customerQualifications'>;
+  project: Pick<PrismProject, 'customerQualifications'> & { processVariant?: ProcessVariant };
   homes: ReadonlyMap<string, GateReviewRecord>;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -207,7 +217,7 @@ function ReviewCard({
               )}
             </div>
 
-            {latest && review.before && <UndoDecision review={review} before={review.before} disabled={disabled} />}
+            {latest && review.before && <UndoDecision review={review} before={review.before} variant={project.processVariant} disabled={disabled} />}
             <button
               type="button"
               onClick={() => setExpanded((v) => !v)}

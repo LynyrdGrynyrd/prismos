@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import type { StoreApi } from 'zustand';
 import { settleProject } from '@/modules/projects/model/project-lifecycle';
 import { allowedStageMoves, stagesFor } from '@/modules/projects/model/stage-gate-map';
-import type { PrismProject } from '@/modules/projects/model/prism-project';
+import { trackFitsVariant, type PrismProject } from '@/modules/projects/model/prism-project';
 import type { AppStore } from '@/composition/store/index';
 import type { DataAccessLayer } from '@/composition/data/dal';
 import { tryGetDAL } from '@/composition/store/dal-provider';
@@ -44,7 +44,8 @@ export function persist(write: (dal: DataAccessLayer) => Promise<unknown>): void
  * Change one stored project from inside a slice's Immer producer: apply `edit`,
  * then settle the project (stage moves gate, financials re-derived, updatedAt
  * stamped; see modules/projects/model/project-lifecycle.ts). Returns the project to save, or
- * undefined when it is missing, the edit changed nothing, it leaves the project in a stage its
+ * undefined when it is missing, the edit changed nothing, it puts the project on a track its
+ * process variant does not serve (`trackFitsVariant`), it leaves the project in a stage its
  * process variant does not have, or it moves the stage where only a gate decision may
  * (`allowedStageMoves`, G-04); a recorded decision passes `viaGateDecision`, and the gate it
  * sets stands.
@@ -65,6 +66,11 @@ export function editProject(
   // The block body drops whatever `edit` returns: Immer rejects a producer that returns a value.
   const edited = produce(before, (draft) => { edit(draft); });
   if (edited === before) return undefined;
+  if (!trackFitsVariant(edited)) {
+    console.error(`[prism-project-write] project ${projectId}: the ${edited.trackType} track does not run on the ${edited.processVariant} process`);
+    toast.error('AI-adoption projects, and only they, run on the RAPID process.');
+    return undefined;
+  }
   if (!stagesFor(edited.processVariant).includes(edited.stage)) {
     console.error(`[prism-project-write] project ${projectId}: the ${edited.processVariant} process has no ${edited.stage} stage`);
     toast.error('That process variant has no stage for this project.');

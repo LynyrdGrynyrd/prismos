@@ -10,7 +10,8 @@ import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Badge } from '@/shared/ui/badge';
 import { DistributionConfigForm } from './DistributionConfigForm';
-import { TooEarlyForEcv } from './EcvDashboard';
+import { NoEcvForAiAdoption, TooEarlyForEcv } from './EcvDashboard';
+import { isProductProject } from '@/modules/projects/model';
 import { MonteCarloHistogram } from './MonteCarloHistogram';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 
@@ -128,7 +129,8 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
     setPfDist(defaultDist(pfPE));
   };
 
-  // Gate 1 has no ECV, so there is nothing to simulate: never $0 results.
+  // Gate 1 and AI adoption have no ECV, so there is nothing to simulate: never $0 results.
+  if (project && !isProductProject(project)) return <NoEcvForAiAdoption />;
   if (gateNumber === 1) return <TooEarlyForEcv />;
 
   return (

@@ -126,4 +126,56 @@ describe('AddPrismProjectModal', () => {
     expect(useStore.getState().prismProjects[0]).toMatchObject({ processVariant: 'lite', stage: 'development', gateNumber: 3 });
     expect(await axe(document.body)).toHaveNoViolations();
   });
+
+  it('locks an AI-adoption project to RAPID, offers RAPID stages and hides product fields (S-12)', async () => {
+    const user = userEvent.setup();
+    render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);
+
+    // Start on a stage RAPID does not have, so switching the track has to move it.
+    await user.click(screen.getByRole('combobox', { name: 'Stage' }));
+    await user.click(screen.getByRole('option', { name: 'Scoping' }));
+    await user.click(screen.getByRole('combobox', { name: 'Track Type' }));
+    await user.click(screen.getByRole('option', { name: 'AI Adoption' }));
+
+    expect(screen.getByRole('combobox', { name: 'Process Variant' })).toHaveTextContent('RAPID');
+    expect(screen.getByRole('combobox', { name: 'Process Variant' })).toBeDisabled();
+    expect(screen.getByRole('combobox', { name: 'Stage' })).toHaveTextContent('AI Idea');
+    expect(screen.queryByRole('combobox', { name: 'Innovation Type' })).toBeNull();
+    expect(screen.queryByRole('spinbutton', { name: 'TRL (1-9)' })).toBeNull();
+
+    await user.click(screen.getByRole('combobox', { name: 'Stage' }));
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'AI Idea',
+      'Due Diligence and Business Case (Stage 1)',
+      'Acquisition and Testing (Stage 2)',
+      'Pilot (Stage 3)',
+      'Scale to Production (Stage 4)',
+      'Ongoing Production',
+    ]);
+    await user.click(screen.getByRole('option', { name: 'Acquisition and Testing (Stage 2)' }));
+    for (const [label, value] of [['Project Name', 'Copilot'], ['Project Lead', 'Lead'], ['Description', 'Summary'], ['Sponsor', 'Sponsor']] as const) {
+      await user.type(screen.getByRole('textbox', { name: label }), value);
+    }
+    await user.click(screen.getByRole('button', { name: 'Add Project' }));
+
+    const [project] = useStore.getState().prismProjects;
+    expect(project).toMatchObject({ trackType: 'ai-adoption', processVariant: 'rapid', stage: 'development', gateNumber: 2 });
+    expect(await axe(document.body)).toHaveNoViolations();
+  });
+
+  it('gives a project leaving AI adoption a variant its track runs on', async () => {
+    const user = userEvent.setup();
+    render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);
+
+    await user.click(screen.getByRole('combobox', { name: 'Track Type' }));
+    await user.click(screen.getByRole('option', { name: 'AI Adoption' }));
+    await user.click(screen.getByRole('combobox', { name: 'Track Type' }));
+    await user.click(screen.getByRole('option', { name: 'Commercial' }));
+
+    const variant = screen.getByRole('combobox', { name: 'Process Variant' });
+    expect(variant).toHaveTextContent('Full');
+    expect(variant).toBeEnabled();
+    await user.click(variant);
+    expect(screen.queryByRole('option', { name: 'RAPID' })).toBeNull();
+  });
 });

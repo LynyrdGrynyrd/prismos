@@ -5,7 +5,7 @@ import { SUPPLY_CHECK_ITEMS, supplyCheckItems } from '../supply-check';
 describe('supplyCheckItems (G-12)', () => {
   it('asks the seven supply and vulnerability questions at Gates 2, 3 and 4', () => {
     for (const gate of [2, 3, 4]) {
-      expect(supplyCheckItems(gate).map((item) => item.label)).toEqual([
+      expect(supplyCheckItems(gate, 'full').map((item) => item.label)).toEqual([
         'Material availability',
         'Sourcing options or backup supplier',
         'Alternative materials',
@@ -18,8 +18,12 @@ describe('supplyCheckItems (G-12)', () => {
   });
 
   it('asks none at Gates 1 and 5', () => {
-    expect(supplyCheckItems(1)).toEqual([]);
-    expect(supplyCheckItems(5)).toEqual([]);
+    expect(supplyCheckItems(1, 'full')).toEqual([]);
+    expect(supplyCheckItems(5, 'full')).toEqual([]);
+  });
+
+  it('asks none of an AI-adoption project, at any RAPID gate (S-12)', () => {
+    for (const gate of [1, 2, 3, 4]) expect(supplyCheckItems(gate, 'rapid')).toEqual([]);
   });
 
   it('gives every item a unique id', () => {

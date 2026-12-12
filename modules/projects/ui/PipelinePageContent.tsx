@@ -12,6 +12,7 @@ import { ProjectGridView } from './ProjectGridView';
 import { PortfolioOnAPageView } from '@/modules/portfolio/ui/PortfolioOnAPageView';
 import { AddPrismProjectModal } from './AddPrismProjectModal';
 import type { InnovationType, PrismProjectStatus, StageGateStage } from '@/modules/projects/model';
+import { isProductProject } from '@/modules/projects/model';
 
 /**
  * Pipeline page client component — grid view only for Phase 1.
@@ -61,8 +62,9 @@ export function PipelinePageContent({
 
   const filterOptions = useMemo(() => {
     const stages = Array.from(new Set(prismProjects.map((project) => project.stage))).sort();
+    // An AI-adoption project's innovation type is a hidden stored default (S-12).
     const innovationTypes = Array.from(
-      new Set(prismProjects.map((project) => project.innovationType)),
+      new Set(prismProjects.filter(isProductProject).map((project) => project.innovationType)),
     ).sort();
     const statuses = Array.from(new Set(prismProjects.map((project) => project.status))).sort();
     return { stages, innovationTypes, statuses };
@@ -88,7 +90,7 @@ export function PipelinePageContent({
 
       if (
         innovationTypeFilter.length > 0 &&
-        !innovationTypeFilter.includes(project.innovationType)
+        (!isProductProject(project) || !innovationTypeFilter.includes(project.innovationType))
       ) {
         return false;
       }

@@ -4,8 +4,7 @@ import { Check, Printer } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { Button } from '@/shared/ui/button';
 import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs, rankCriteriaByImpact, type CriterionImpact } from '@/modules/prism/model';
-import { currentEvaluation, getStageLabel, isActiveProject, isPrismComplete, reviewedGate } from '@/modules/projects/model';
-import { calculateAllFinancials } from '@/modules/financials/model';
+import { AI_ADOPTION_NO_ECV, currentEvaluation, deriveFinancials, getStageLabel, isActiveProject, isPrismComplete, isProductProject, reviewedGate } from '@/modules/projects/model';
 import { END_MARKET_LABELS, LCA_STATUS_LABELS } from '@/modules/projects/model';
 import { okrLabels, vbsGatekeeperMeans, vbsScoredCount, vbsTotal } from '@/modules/strategy/model';
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
@@ -18,6 +17,7 @@ import { ConditionStatusLabel, ConditionText, useGateReviews } from './GateCondi
 import { ChecklistAnswersTable } from './Checklist';
 import { SUPPLY_CHECK_ITEMS, supplyCheckItems } from '@/modules/gates/model/supply-check';
 import { ECO_CHECK_ITEMS } from '@/modules/gates/model/eco-design';
+import { RAPID_GATE_CRITERIA } from '@/modules/gates/model/rapid-criteria';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 
 const SIGNED = new Intl.NumberFormat('en-US', {
@@ -88,9 +88,12 @@ export function GateOnePager({ projectId }: { projectId: string }) {
   const complete = prism && isPrismComplete(prism) ? prism : null;
   const impact = complete ? rankCriteriaByImpact(complete.mainScores) : null;
   const partial = prism && !complete ? `${prism.scoredCriteria} of 7 criteria scored` : null;
+  const product = isProductProject(project);
+  // A RAPID gate's criteria are fixed (S-12); a product gate's come from the portfolio's templates.
+  const rapidCriteria = project.processVariant === 'rapid' ? RAPID_GATE_CRITERIA[gate] : undefined;
   const criteria = gateTemplates[String(gate)];
-  // Display only: the ECV and PI at the gate under review, by that gate's formula.
-  const { ecv, productivityIndex, resourcesRemaining, resourcesRemainingUnit } = calculateAllFinancials(project.financials, gate);
+  // Display only: the ECV and PI at the gate under review, by that gate's formula (none for AI adoption).
+  const { ecv, productivityIndex, resourcesRemaining, resourcesRemainingUnit } = deriveFinancials(project, gate);
   const okrs = okrLabels(project, objectives);
   const qualifications = project.customerQualifications ?? [];
   // The VBS for the gate under review (S-09), read from the gatekeepers' mean; it never feeds Ps, ECV or PI.
@@ -100,8 +103,14 @@ export function GateOnePager({ projectId }: { projectId: string }) {
   const vbsScored = vbsScoredCount(vbsMeans);
 
   const numbers = [
-    { term: `ECV (Gate ${gate})`, value: ecv === null ? 'Not computed at Gate 1' : formatCurrencyShort(ecv) },
-    { term: `PI (Gate ${gate})`, value: productivityIndex === undefined ? 'Not computed' : productivityIndex.toFixed(2) },
+    {
+      term: `ECV (Gate ${gate})`,
+      value: ecv !== null ? formatCurrencyShort(ecv) : product ? 'Not computed at Gate 1' : AI_ADOPTION_NO_ECV,
+    },
+    {
+      term: `PI (Gate ${gate})`,
+      value: productivityIndex !== undefined ? productivityIndex.toFixed(2) : product ? 'Not computed' : NO_VALUE,
+    },
     { term: PS_PRISM_LABEL, value: complete ? formatPs(complete.ps) : partial ? NO_VALUE : 'Not scored' },
     { term: 'PRISM score', value: complete ? `${complete.totalScore.toFixed(1)} of 100` : (partial ?? 'Not scored') },
     {
@@ -109,17 +118,22 @@ export function GateOnePager({ projectId }: { projectId: string }) {
       value: vbsResult !== null ? `${vbsResult.toFixed(1)} of 100` : vbsScored > 0 ? `${vbsScored} of 10 scored` : 'Not scored',
     },
     { term: 'Resources remaining', value: formatResources(resourcesRemaining, resourcesRemainingUnit) },
-    {
-      term: 'Readiness',
-      value: (
-        <>
-          {[`TRL ${project.trl}`, project.mrl !== undefined && `MRL ${project.mrl}`, project.scaleUpStage && labelize(project.scaleUpStage)]
-            .filter(Boolean)
-            .join(' · ')}
-          <MrlLagFlag project={project} className="mt-1" />
-        </>
-      ),
-    },
+    // An AI tool has no readiness levels (S-12).
+    ...(product
+      ? [
+          {
+            term: 'Readiness',
+            value: (
+              <>
+                {[`TRL ${project.trl}`, project.mrl !== undefined && `MRL ${project.mrl}`, project.scaleUpStage && labelize(project.scaleUpStage)]
+                  .filter(Boolean)
+                  .join(' · ')}
+                <MrlLagFlag project={project} className="mt-1" />
+              </>
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -138,7 +152,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
 
       <header>
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Gate {gate} Review · {getStageLabel(project.stage)} · {formatDate(new Date().toISOString())}
+          Gate {gate} Review · {getStageLabel(project.stage, project.processVariant)} · {formatDate(new Date().toISOString())}
         </p>
         <p className="text-2xl font-bold">{project.name}</p>
       </header>
@@ -153,10 +167,14 @@ export function GateOnePager({ projectId }: { projectId: string }) {
       </dl>
 
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-        <dt className="font-medium">End markets</dt>
-        <dd>{(project.endMarkets ?? []).map((m) => END_MARKET_LABELS[m]).join(' · ') || 'Not set'}</dd>
-        <dt className="font-medium">LCA status</dt>
-        <dd>{project.lcaStatus ? LCA_STATUS_LABELS[project.lcaStatus] : 'Not set'}</dd>
+        {product && (
+          <>
+            <dt className="font-medium">End markets</dt>
+            <dd>{(project.endMarkets ?? []).map((m) => END_MARKET_LABELS[m]).join(' · ') || 'Not set'}</dd>
+            <dt className="font-medium">LCA status</dt>
+            <dd>{project.lcaStatus ? LCA_STATUS_LABELS[project.lcaStatus] : 'Not set'}</dd>
+          </>
+        )}
         <dt className="font-medium">OKRs</dt>
         <dd>{okrs.join(' · ') || 'None'}</dd>
       </dl>
@@ -208,7 +226,16 @@ export function GateOnePager({ projectId }: { projectId: string }) {
 
       <section aria-labelledby="one-pager-criteria">
         <SectionHeader id="one-pager-criteria" title={`Gate ${gate} Criteria`} />
-        {criteria ? (
+        {rapidCriteria ? (
+          <ul className="flex flex-col gap-1">
+            {rapidCriteria.map((item) => (
+              <li key={item} className="flex gap-2">
+                <Box />
+                {item}
+              </li>
+            ))}
+          </ul>
+        ) : criteria ? (
           <div className="grid gap-4 sm:grid-cols-2">
             {[
               { heading: 'Must meet', items: criteria.mustMeet },
@@ -234,7 +261,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
         )}
       </section>
 
-      {(supplyReview || supplyCheckItems(gate).length > 0) && (
+      {(supplyReview || supplyCheckItems(gate, project.processVariant).length > 0) && (
       <section aria-labelledby="one-pager-supply" aria-busy={!hydrated}>
         <SectionHeader id="one-pager-supply" title="Supply and Vulnerability" />
         {!hydrated ? null : supplyReview ? (
@@ -250,6 +277,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
       </section>
       )}
 
+      {(ecoReview || product) && (
       <section aria-labelledby="one-pager-eco" aria-busy={!hydrated}>
         <SectionHeader id="one-pager-eco" title="Eco-design" />
         {!hydrated ? null : ecoReview ? (
@@ -263,6 +291,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
           <p>No eco-design check recorded.</p>
         )}
       </section>
+      )}
 
       <section aria-labelledby="one-pager-decision" aria-busy={!hydrated}>
         <SectionHeader id="one-pager-decision" title="Decision" />
