@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
-import { calculateAllFinancials } from '@/modules/financials/model/financial-calculator';
+import { deriveFinancials } from '@/modules/projects/model';
 import { useStore } from '@/composition/store';
 import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
@@ -48,10 +48,7 @@ export function useFinancialModelingSession(projectId: string) {
       return project.financials;
     }
 
-    return calculateAllFinancials(
-      { ...project.financials, ...pendingPatch },
-      project.gateNumber,
-    );
+    return deriveFinancials({ ...project, financials: { ...project.financials, ...pendingPatch } });
   }, [pendingPatch, project]);
 
   const flushPendingPatch = useCallback((persistImmediately = false) => {

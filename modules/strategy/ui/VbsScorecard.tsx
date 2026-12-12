@@ -4,8 +4,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { AlertTriangle, Plus, Trash2 } from 'lucide-react';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
-import { calculateAllFinancials } from '@/modules/financials/model';
-import { isActiveProject, reviewedGate, type PrismProject } from '@/modules/projects/model';
+import { AI_ADOPTION_NO_ECV, deriveFinancials, isActiveProject, isProductProject, reviewedGate, type PrismProject } from '@/modules/projects/model';
 import {
   VBS_FACTORS,
   vbsBand,
@@ -60,12 +59,14 @@ const oneDecimal = (value: number | null) => (value === null ? NO_VALUE : value.
 /** The ECV and PI at the gate under review, with the mean PI of active projects in the same resource unit, beside R1 and R2. */
 function useReferenceFigures(project: PrismProject, gate: number): Partial<Record<VbsItemId, string>> {
   const projects = useStore((s) => s.prismProjects);
-  const own = calculateAllFinancials(project.financials, gate);
+  const own = deriveFinancials(project, gate);
+  // An AI-adoption peer has no PI, so the mean is of product projects (S-12).
   const peers = projects
     .filter(isActiveProject)
-    .map((p) => calculateAllFinancials(p.financials, reviewedGate(p)))
+    .map((p) => deriveFinancials(p, reviewedGate(p)))
     .filter((f) => f.resourcesRemainingUnit === own.resourcesRemainingUnit && f.productivityIndex !== undefined);
   const meanPi = peers.length === 0 ? null : peers.reduce((sum, f) => sum + f.productivityIndex!, 0) / peers.length;
+  if (!isProductProject(project)) return { R1: AI_ADOPTION_NO_ECV, R2: AI_ADOPTION_NO_ECV };
   return {
     R1: `Gate ${gate} ECV ${own.ecv === null ? NO_VALUE : formatCurrencyShort(own.ecv)}`,
     R2: `PI ${own.productivityIndex === undefined ? NO_VALUE : own.productivityIndex.toFixed(2)} · active mean ${meanPi === null ? NO_VALUE : meanPi.toFixed(2)}`,

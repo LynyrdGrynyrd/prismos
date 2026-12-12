@@ -10,6 +10,7 @@ import {
   TrendingUp,
   TrendingDown,
   Info,
+  Bot,
 } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { Button } from '@/shared/ui/button';
@@ -30,6 +31,9 @@ import {
   TooltipTrigger,
 } from '@/shared/ui/tooltip';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
+import { isProductProject } from '@/modules/projects/model/project-lifecycle';
+import { getStageLabel } from '@/modules/projects/model/stage-gate-linker';
+import { Badge } from '@/shared/ui/badge';
 import { currentEvaluation } from '@/modules/projects/model/prism-evaluation';
 import { PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
@@ -90,12 +94,13 @@ function getSortValue(
       return project.name.toLowerCase();
     case 'stage':
       return project.stage;
+    // An AI tool has no innovation type or TRL (S-12): it sorts last, as a missing score does.
     case 'innovationType':
-      return project.innovationType;
+      return isProductProject(project) ? project.innovationType : null;
     case 'status':
       return project.status;
     case 'trl':
-      return project.trl;
+      return isProductProject(project) ? project.trl : null;
     case 'prismScore':
       return currentEvaluation(project)?.calculations.totalScore ?? null;
     case 'ps':
@@ -180,7 +185,7 @@ export function ProjectGridView({
     }
     if (innovationTypeFilter.length > 0) {
       result = result.filter((p) =>
-        innovationTypeFilter.includes(p.innovationType),
+        isProductProject(p) && innovationTypeFilter.includes(p.innovationType),
       );
     }
     if (statusFilter.length > 0) {
@@ -306,15 +311,21 @@ export function ProjectGridView({
                   {project.name}
                   <MrlLagFlag project={project} className="mt-0.5" />
                   <ConditionsBadge project={project} className="mt-0.5" />
+                  {project.processVariant === 'rapid' && (
+                    <Badge variant="outline" className="mt-0.5 flex w-fit items-center gap-1">
+                      <Bot className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      RAPID
+                    </Badge>
+                  )}
                 </TableCell>
-                <TableCell className="py-2">{labelize(project.stage)}</TableCell>
-                <TableCell className="py-2">{labelize(project.innovationType)}</TableCell>
+                <TableCell className="py-2">{getStageLabel(project.stage, project.processVariant)}</TableCell>
+                <TableCell className="py-2">{isProductProject(project) ? labelize(project.innovationType) : NO_VALUE}</TableCell>
                 <TableCell className="py-2">
                   <StatusBadge tone={PROJECT_STATUS_TONE[project.status]}>
                     {labelize(project.status)}
                   </StatusBadge>
                 </TableCell>
-                <TableCell className="text-right py-2 tabular-nums">{project.trl}</TableCell>
+                <TableCell className="text-right py-2 tabular-nums">{isProductProject(project) ? project.trl : NO_VALUE}</TableCell>
                 <TableCell className="text-right py-2 tabular-nums">
                   {!calc ? NO_VALUE : calc.totalScore === null ? `${calc.scoredCriteria} of 7` : calc.totalScore.toFixed(1)}
                 </TableCell>

@@ -16,6 +16,7 @@ import { calculateBucketAllocation } from '@/modules/strategy/model/bucket-alloc
 import { ChartFrame } from '@/shared/components/ChartFrame';
 import { formatResources, NO_VALUE } from '@/shared/lib/format-utils';
 import type { PrismProject } from '@/modules/projects/model';
+import { aiAdoptionNote } from '@/modules/projects/ui/product-scope';
 import type { StrategicBucket } from '@/modules/strategy/model/strategic-buckets';
 
 interface ChartRow {
@@ -162,6 +163,7 @@ export function StrategicBucketsChart({ projects, buckets }: StrategicBucketsCha
       `Excludes ${count(excluded.otherUnit, 'project', 'projects')} counted in ${unit === 'dollars' ? 'person-days' : 'dollars'}.`,
     excluded.noBucket > 0 &&
       `Excludes ${count(excluded.noBucket, 'project whose innovation type has', 'projects whose innovation type has')} no bucket.`,
+    aiAdoptionNote(excluded.aiAdoption),
   ].filter(Boolean).join(' ') || undefined;
 
   if (allocation.buckets.some((b) => b.actualPercent === null)) {

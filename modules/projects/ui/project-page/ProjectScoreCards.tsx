@@ -13,7 +13,7 @@ import {
   type CriterionImpact,
   type PsModelConfig,
 } from '@/modules/prism/model';
-import { currentEvaluation, isPrismComplete } from '@/modules/projects/model';
+import { AI_ADOPTION_NO_ECV, currentEvaluation, isPrismComplete, isProductProject } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 
 const SIGNED = new Intl.NumberFormat('en-US', {
@@ -117,7 +117,9 @@ export function ProjectScoreCards({ project, psModel }: { project: PrismProject;
           {project.financials.ecv === null ? (
             <>
               <p className="text-4xl font-black text-muted-foreground">{NO_VALUE}</p>
-              <p className="text-xs text-muted-foreground">Gate 1: scorecard only</p>
+              <p className="text-xs text-muted-foreground">
+                {isProductProject(project) ? 'Gate 1: scorecard only' : AI_ADOPTION_NO_ECV}
+              </p>
             </>
           ) : (
             <>

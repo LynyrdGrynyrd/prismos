@@ -3,10 +3,12 @@
 import { useEffect, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from '@/shared/lib/zod';
-import { openingGate } from '@/modules/projects/model/stage-gate-map';
+import { openingGate, stagesFor } from '@/modules/projects/model/stage-gate-map';
+import { getStageLabel } from '@/modules/projects/model/stage-gate-linker';
+import { PROCESS_VARIANT_LABELS, TRACK_TYPE_LABELS } from '@/modules/projects/model/project-labels';
 import { Button } from '@/shared/ui/button';
 import {
   Dialog,
@@ -35,33 +37,24 @@ import {
 import { Textarea } from '@/shared/ui/textarea';
 import { useStore } from '@/composition/store';
 import { labelize } from '@/shared/lib/format-utils';
-import type { PrismProject } from '@/modules/projects/model/prism-project';
-
-const STAGES = [
-  'discovery',
-  'scoping',
-  'business-case',
-  'development',
-  'testing',
-  'launch',
-  'post-launch',
-] as const;
+import { ProcessVariantSchema, StageGateStageSchema, TrackTypeSchema, trackFitsVariant, type PrismProject } from '@/modules/projects/model/prism-project';
 
 const INNOVATION_TYPES = ['incremental', 'adjacent', 'transformational', 'radical'] as const;
-const PROCESS_VARIANTS = ['full', 'lite', 'xpress', 'td'] as const;
-const TRACK_TYPES = ['commercial', 'technology-development'] as const;
 
-const AddPrismProjectSchema = z.object({
-  name: z.string().trim().min(1, 'Name is required'),
-  description: z.string().trim().min(1, 'Description is required'),
-  stage: z.enum(STAGES),
-  innovationType: z.enum(INNOVATION_TYPES),
-  processVariant: z.enum(PROCESS_VARIANTS),
-  trackType: z.enum(TRACK_TYPES),
-  trl: z.number().int().min(1).max(9),
-  sponsor: z.string().trim().min(1, 'Sponsor is required'),
-  lead: z.string().trim().min(1, 'Lead is required'),
-});
+const AddPrismProjectSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Name is required'),
+    description: z.string().trim().min(1, 'Description is required'),
+    stage: StageGateStageSchema,
+    innovationType: z.enum(INNOVATION_TYPES),
+    processVariant: ProcessVariantSchema,
+    trackType: TrackTypeSchema,
+    trl: z.number().int().min(1).max(9),
+    sponsor: z.string().trim().min(1, 'Sponsor is required'),
+    lead: z.string().trim().min(1, 'Lead is required'),
+  })
+  .refine(trackFitsVariant, { path: ['processVariant'], message: 'AI adoption runs on the RAPID process' })
+  .refine((v) => stagesFor(v.processVariant).includes(v.stage), { path: ['stage'], message: 'This process has no such stage' });
 
 type FormValues = z.infer<typeof AddPrismProjectSchema>;
 
@@ -118,6 +111,18 @@ export function AddPrismProjectModal({
       form.reset();
     }
   }, [form, open]);
+
+  const [trackType, processVariant] = useWatch({ control: form.control, name: ['trackType', 'processVariant'] });
+  const aiAdoption = trackType === 'ai-adoption';
+  // The track picks the variant (AI adoption runs on RAPID, S-12) and the variant the stages.
+  const variants = ProcessVariantSchema.options.filter((v) => trackFitsVariant({ trackType, processVariant: v }));
+  // Radix Select reports '' when its options change under it; only a real variant moves the stage.
+  function setVariant(value: string) {
+    const variant = ProcessVariantSchema.safeParse(value);
+    if (!variant.success) return;
+    form.setValue('processVariant', variant.data);
+    if (!stagesFor(variant.data).includes(form.getValues('stage'))) form.setValue('stage', 'discovery');
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -219,44 +224,32 @@ export function AddPrismProjectModal({
             <div className="grid gap-4 md:grid-cols-3">
               <FormField
                 control={form.control}
-                name="stage"
+                name="trackType"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Stage</FormLabel>
-                    <Select value={field.value} onValueChange={field.onChange}>
+                    <FormLabel>Track Type</FormLabel>
+                    <Select
+                      value={field.value}
+                      onValueChange={(value) => {
+                        const track = TrackTypeSchema.safeParse(value);
+                        if (!track.success) return;
+                        field.onChange(track.data);
+                        if (!trackFitsVariant({ trackType: track.data, processVariant })) setVariant(track.data === 'ai-adoption' ? 'rapid' : 'full');
+                        // TRL is hidden for AI adoption, so an invalid one could block the save with no message.
+                        if (track.data === 'ai-adoption' && !AddPrismProjectSchema.shape.trl.safeParse(form.getValues('trl')).success) {
+                          form.resetField('trl');
+                        }
+                      }}
+                    >
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select stage" />
+                          <SelectValue placeholder="Select track" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {STAGES.map((s) => (
-                          <SelectItem key={s} value={s}>
-                            {labelize(s)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="innovationType"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Innovation Type</FormLabel>
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select type" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {INNOVATION_TYPES.map((t) => (
+                        {TrackTypeSchema.options.map((t) => (
                           <SelectItem key={t} value={t}>
-                            {labelize(t)}
+                            {TRACK_TYPE_LABELS[t]}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -271,16 +264,40 @@ export function AddPrismProjectModal({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Process Variant</FormLabel>
-                    <Select value={field.value} onValueChange={field.onChange}>
+                    <Select value={field.value} onValueChange={setVariant} disabled={aiAdoption}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select variant" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {PROCESS_VARIANTS.map((v) => (
+                        {variants.map((v) => (
                           <SelectItem key={v} value={v}>
-                            {labelize(v)}
+                            {PROCESS_VARIANT_LABELS[v]}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="stage"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Stage</FormLabel>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select stage" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {stagesFor(processVariant).map((s) => (
+                          <SelectItem key={s} value={s}>
+                            {getStageLabel(s, processVariant)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -292,49 +309,54 @@ export function AddPrismProjectModal({
             </div>
 
             <div className="grid gap-4 md:grid-cols-3">
-              <FormField
-                control={form.control}
-                name="trl"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>TRL (1-9)</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        min={1}
-                        max={9}
-                        value={field.value}
-                        onChange={(e) => field.onChange(Number(e.target.value))}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="trackType"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Track Type</FormLabel>
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select track" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {TRACK_TYPES.map((t) => (
-                          <SelectItem key={t} value={t}>
-                            {labelize(t)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {/* An AI tool has no innovation type or TRL; their stored defaults stay (S-12). */}
+              {!aiAdoption && (
+                <>
+                  <FormField
+                    control={form.control}
+                    name="innovationType"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Innovation Type</FormLabel>
+                        <Select value={field.value} onValueChange={field.onChange}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select type" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {INNOVATION_TYPES.map((t) => (
+                              <SelectItem key={t} value={t}>
+                                {labelize(t)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="trl"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>TRL (1-9)</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            min={1}
+                            max={9}
+                            value={field.value}
+                            onChange={(e) => field.onChange(Number(e.target.value))}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </>
+              )}
               <FormField
                 control={form.control}
                 name="sponsor"

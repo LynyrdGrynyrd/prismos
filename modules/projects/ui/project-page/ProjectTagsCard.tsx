@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { useStore } from '@/composition/store';
 import { END_MARKET_LABELS, LCA_STATUS_LABELS, SUSTAINABILITY_LABELS } from '@/modules/projects/model/project-labels';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
+import { isProductProject } from '@/modules/projects/model/project-lifecycle';
 import { EndMarketSchema, LcaStatusSchema, SustainabilityAttributeSchema } from '@/modules/projects/model/prism-project';
 import { okrLabels, servesObjective } from '@/modules/strategy/model';
 import { EDIT_FIELD_CLASS } from './use-project-edit-form';
@@ -130,7 +131,7 @@ function SingleChoice<T extends string>({
   );
 }
 
-/** Markets & Goals: end markets, sustainability attributes, LCA status and OKRs. */
+/** Markets & Goals: end markets, sustainability attributes, LCA status and OKRs. An AI tool has only goals (S-12). */
 export function ProjectTagsCard({
   project,
   isEditing,
@@ -141,10 +142,12 @@ export function ProjectTagsCard({
   form: UseFormReturn<EditFormValues>;
 }) {
   const objectives = useStore((state) => state.objectives);
-  const [watchedEndMarkets, watchedSustainability, watchedOkrIds, watchedKeyResultIds, watchedLcaStatus] = useWatch({
+  const [watchedEndMarkets, watchedSustainability, watchedOkrIds, watchedKeyResultIds, watchedLcaStatus, watchedTrackType] = useWatch({
     control: form.control,
-    name: ['endMarkets', 'sustainability', 'okrIds', 'keyResultIds', 'lcaStatus'],
+    name: ['endMarkets', 'sustainability', 'okrIds', 'keyResultIds', 'lcaStatus', 'trackType'],
   });
+  // Product fields stay stored on an AI-adoption project, out of sight.
+  const product = isProductProject({ trackType: isEditing ? watchedTrackType : project.trackType });
   const noObjectivesId = useId();
   // Selected: named in okrIds, or served through a key result alone, as read mode counts it.
   const served = objectives.filter((o) => servesObjective({ okrIds: watchedOkrIds, keyResultIds: watchedKeyResultIds }, o));
@@ -163,30 +166,34 @@ export function ProjectTagsCard({
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Markets &amp; Goals
+          {product ? <>Markets &amp; Goals</> : 'Goals'}
         </CardTitle>
       </CardHeader>
       <CardContent>
         {isEditing ? (
           <div className={EDIT_FIELD_CLASS + ' flex flex-col gap-3'}>
-            <TagToggles
-              label="End markets"
-              options={END_MARKET_OPTIONS}
-              selected={watchedEndMarkets}
-              onChange={(next) => form.setValue('endMarkets', next, { shouldDirty: true })}
-            />
-            <TagToggles
-              label="Sustainability"
-              options={SUSTAINABILITY_OPTIONS}
-              selected={watchedSustainability}
-              onChange={(next) => form.setValue('sustainability', next, { shouldDirty: true })}
-            />
-            <SingleChoice
-              label="LCA status"
-              options={LCA_OPTIONS}
-              value={watchedLcaStatus}
-              onChange={(next) => form.setValue('lcaStatus', next, { shouldDirty: true })}
-            />
+            {product && (
+              <>
+                <TagToggles
+                  label="End markets"
+                  options={END_MARKET_OPTIONS}
+                  selected={watchedEndMarkets}
+                  onChange={(next) => form.setValue('endMarkets', next, { shouldDirty: true })}
+                />
+                <TagToggles
+                  label="Sustainability"
+                  options={SUSTAINABILITY_OPTIONS}
+                  selected={watchedSustainability}
+                  onChange={(next) => form.setValue('sustainability', next, { shouldDirty: true })}
+                />
+                <SingleChoice
+                  label="LCA status"
+                  options={LCA_OPTIONS}
+                  value={watchedLcaStatus}
+                  onChange={(next) => form.setValue('lcaStatus', next, { shouldDirty: true })}
+                />
+              </>
+            )}
             {objectives.length > 0 ? (
               <>
                 <TagToggles
@@ -229,9 +236,13 @@ export function ProjectTagsCard({
         ) : (
           <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
             {[
-              { term: 'End markets', values: (project.endMarkets ?? []).map((m) => END_MARKET_LABELS[m]) },
-              { term: 'Sustainability', values: (project.sustainability ?? []).map((a) => SUSTAINABILITY_LABELS[a]) },
-              { term: 'LCA status', values: project.lcaStatus ? [LCA_STATUS_LABELS[project.lcaStatus]] : [] },
+              ...(product
+                ? [
+                    { term: 'End markets', values: (project.endMarkets ?? []).map((m) => END_MARKET_LABELS[m]) },
+                    { term: 'Sustainability', values: (project.sustainability ?? []).map((a) => SUSTAINABILITY_LABELS[a]) },
+                    { term: 'LCA status', values: project.lcaStatus ? [LCA_STATUS_LABELS[project.lcaStatus]] : [] },
+                  ]
+                : []),
               ...(objectives.length > 0
                 ? [{ term: 'OKRs', values: okrLabels(project, objectives) }]
                 : []),

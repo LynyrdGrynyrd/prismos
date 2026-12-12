@@ -255,6 +255,48 @@ describe('ProjectGridView', () => {
     }
   });
 
+  it('marks an AI-adoption project RAPID, with its RAPID stage and no innovation type or TRL (S-12)', async () => {
+    const { productivityIndex: _pi, ...financials } = mockProjects[0]!.financials;
+    mockProjects.push({
+      ...mockProjects[0]!,
+      id: 'p-ai',
+      name: 'Formulation Copilot',
+      stage: 'development',
+      gateNumber: 2,
+      trackType: 'ai-adoption',
+      processVariant: 'rapid',
+      financials: { ...financials, ecv: null },
+    });
+    try {
+      const { container } = render(
+        <ProjectGridView searchQuery="" stageFilter={[]} innovationTypeFilter={[]} statusFilter={[]} />,
+      );
+
+      const row = screen.getByText('Formulation Copilot').closest('tr')!;
+      const badge = within(row).getByText('RAPID');
+      expect(badge.querySelector('svg')).not.toBeNull();
+      expect(within(row).getByText('Acquisition and Testing (Stage 2)')).toBeInTheDocument();
+      // Innovation type, TRL, ECV and PI.
+      expect(within(row).getAllByText('—')).toHaveLength(4);
+      expect(await axe(container)).toHaveNoViolations();
+    } finally {
+      mockProjects.pop();
+    }
+  });
+
+  it('leaves an AI-adoption project out of an innovation-type filter (S-12)', () => {
+    mockProjects.push({ ...mockProjects[0]!, id: 'p-ai', name: 'Formulation Copilot', trackType: 'ai-adoption', processVariant: 'rapid' });
+    try {
+      render(
+        <ProjectGridView searchQuery="" stageFilter={[]} innovationTypeFilter={[mockProjects[0]!.innovationType]} statusFilter={[]} />,
+      );
+      expect(screen.getByText(mockProjects[0]!.name)).toBeInTheDocument();
+      expect(screen.queryByText('Formulation Copilot')).toBeNull();
+    } finally {
+      mockProjects.pop();
+    }
+  });
+
   it('filters by status', () => {
     render(
       <ProjectGridView

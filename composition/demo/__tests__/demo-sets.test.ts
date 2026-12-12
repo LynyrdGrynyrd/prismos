@@ -97,7 +97,7 @@ describe('demo sets', () => {
       ['Transformational', 31.4],
       ['Radical', 0],
     ]);
-    expect(excluded).toEqual({ onHold: 1, otherUnit: 0, noBucket: 0 });
+    expect(excluded).toEqual({ aiAdoption: 0, onHold: 1, otherUnit: 0, noBucket: 0 });
     expect(calculatePortfolioBalance(materials.projects, materials.portfolio.settings.strategicBuckets)?.scorePercent).toBe(59);
   });
 

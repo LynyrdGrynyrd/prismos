@@ -207,4 +207,20 @@ describe('VbsScorecard (S-09)', () => {
     expect(screen.getByText(/^Gate 4 ECV \$/)).toBeInTheDocument();
     expect(screen.getByText(/^PI \d+\.\d\d · active mean \d+\.\d\d$/)).toBeInTheDocument();
   });
+
+  it('leaves AI-adoption projects out of the reference figures: none of their own, and none in the mean (S-12)', () => {
+    const aiPeer = makeProject({ id: 'p-ai', trackType: 'ai-adoption', processVariant: 'rapid', gateNumber: 2 });
+    const cheaper = { ...aiPeer, financials: { ...aiPeer.financials, resourcesRemaining: 1000 } };
+    const aiScorecard = { ...scorecard([rater('b', 'gatekeeper', {})], reviewedGate(cheaper)), id: 'sc-ai', projectId: 'p-ai' };
+    useStore.setState({ prismProjects: [PROJECT, cheaper], scorecards: [scorecard([rater('a', 'gatekeeper', {})]), aiScorecard] });
+    const { unmount } = render(<VbsScorecard project={PROJECT} />);
+    // The mean is the project's own PI: the AI peer's would be a thousand times larger.
+    const [, own, mean] = screen.getByText(/^PI .* · active mean /).textContent!.match(/^PI (\S+) · active mean (\S+)$/)!;
+    expect(mean).toBe(own);
+    unmount();
+
+    render(<VbsScorecard project={cheaper} />);
+    expect(screen.getAllByText('Not computed for AI-adoption projects')).toHaveLength(2);
+    expect(screen.queryByText(/ECV \$/)).toBeNull();
+  });
 });

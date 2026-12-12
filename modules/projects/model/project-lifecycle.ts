@@ -1,6 +1,36 @@
-import { calculateAllFinancials } from '@/modules/financials/model';
+import { calculateAllFinancials, type ProjectFinancials } from '@/modules/financials/model';
 import { closingGate, openingGate } from './stage-gate-map';
 import { PrismProjectStatusSchema, type PrismProject, type ProcessVariant, type StageGateStage } from './prism-project';
+
+/**
+ * A project's derived financials at `gateNumber` (its own gate by default). An AI-adoption
+ * project keeps its PV but has no ECV of any kind (gate-specific, two-factor or agile), and so
+ * no PI or risk-return ratio: Cooper describes ECV at RAPID Gates 2-4 but publishes no formula
+ * for it (S-12). Every other track takes the gate-specific ECV.
+ *
+ * @see Cooper, R.G. (2026). "Driving Business Value: A Strategic Framework for AI Adoption and Deployment Success." IEEE EMR, early access.
+ */
+export function deriveFinancials(
+  { financials, gateNumber, trackType }: Pick<PrismProject, 'financials' | 'gateNumber' | 'trackType'>,
+  gate: number = gateNumber,
+): ProjectFinancials {
+  const derived = calculateAllFinancials(financials, gate);
+  if (trackType !== 'ai-adoption') return derived;
+  // No ECV of any kind: the two-factor and agile ECV, the risk-return ratio and PI all go too.
+  const {
+    productivityIndex: _productivityIndex,
+    ecvTwoFactor: _ecvTwoFactor,
+    ecvAgile: _ecvAgile,
+    riskReturnRatio: _riskReturnRatio,
+    ...rest
+  } = derived;
+  return { ...rest, ecv: null };
+}
+
+/** Product projects: every track but AI adoption, whose projects the product charts leave out (S-12). */
+export function isProductProject(project: Pick<PrismProject, 'trackType'>): boolean {
+  return project.trackType !== 'ai-adoption';
+}
 
 /**
  * The one rule for every "active" count: a project is active while it is still in the
@@ -43,8 +73,8 @@ export function nextGateNumber(
  *   one clears that date, so a restored or reopened project carries no stale date;
  * - a stage change out of post-launch clears the post-launch review flags
  *   (`postLaunchReviewComplete`, `hitRateMet`);
- * - financials are re-derived for the resulting gate, so stored PV, ECV and PI always
- *   match their inputs; a Monte Carlo summary keeps the gate it was run at, and counts only
+ * - financials are re-derived for the resulting gate (`deriveFinancials`), so stored PV, ECV
+ *   and PI always match their inputs; a Monte Carlo summary keeps the gate it was run at, and counts only
  *   there (G-09), so undoing a gate decision makes it current again;
  * - `updatedAt` is `now`.
  */
@@ -77,7 +107,7 @@ export function settleProject(
     ...(nextCompletedAt === undefined ? {} : { completedAt: nextCompletedAt }),
     ...(leftPostLaunch || postLaunchReviewComplete === undefined ? {} : { postLaunchReviewComplete }),
     ...(leftPostLaunch || hitRateMet === undefined ? {} : { hitRateMet }),
-    financials: calculateAllFinancials(financials, gateNumber),
+    financials: deriveFinancials({ financials, gateNumber, trackType: edited.trackType }),
     updatedAt: now,
   };
 }

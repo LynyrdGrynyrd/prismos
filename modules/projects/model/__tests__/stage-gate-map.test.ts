@@ -8,6 +8,8 @@ const OPENING: Record<ProcessVariant, number[]> = {
   lite: [1, 1, 1, 3, 3, 5, 5],
   xpress: [1, 1, 1, 3, 3, 3, 3],
   td: [1, 1, 2, 3],
+  // docs/specs/strategy.md, S-12: discovery, business-case, development, testing, launch, post-launch.
+  rapid: [1, 1, 2, 3, 4, 4],
 };
 
 /** The spec's gate-free forward moves: the stages whose next move passes no gate. */
@@ -16,6 +18,7 @@ const GATE_FREE: Record<ProcessVariant, string[]> = {
   lite: ['scoping', 'development', 'launch'],
   xpress: ['scoping', 'development', 'testing', 'launch'],
   td: [],
+  rapid: ['launch'],
 };
 
 const VARIANTS = Object.keys(OPENING) as ProcessVariant[];
@@ -26,7 +29,7 @@ describe('stage-gate map', () => {
   });
 
   it('holds the gates of each variant', () => {
-    expect(VARIANTS.map((v) => gatesFor(v))).toEqual([[1, 2, 3, 4, 5], [1, 3, 5], [1, 3], [1, 2, 3, 4]]);
+    expect(VARIANTS.map((v) => gatesFor(v))).toEqual([[1, 2, 3, 4, 5], [1, 3, 5], [1, 3], [1, 2, 3, 4], [1, 2, 3, 4]]);
   });
 
   it.each(VARIANTS)('%s: a stage moves on without a gate exactly where the spec says', (variant) => {
@@ -47,6 +50,11 @@ describe('stage-gate map', () => {
     expect(stagesFor('td')).toEqual(STAGES.slice(0, 4));
     expect(closingGate('td', 'development')).toBe(4);
     expect(openingGate('td', 'launch')).toBe(4);
+  });
+
+  it('offers RAPID its four stages around the idea and ongoing production, with no scoping', () => {
+    expect(stagesFor('rapid')).toEqual(['discovery', 'business-case', 'development', 'testing', 'launch', 'post-launch']);
+    expect((['discovery', 'business-case', 'development', 'testing'] as const).map((s) => closingGate('rapid', s))).toEqual([1, 2, 3, 4]);
   });
 
   it('uses only gates the variant holds', () => {

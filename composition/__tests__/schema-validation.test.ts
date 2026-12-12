@@ -367,17 +367,17 @@ describe('InnovationTypeSchema', () => {
 });
 
 describe('ProcessVariantSchema', () => {
-  it.each(['full', 'lite', 'xpress', 'td'])('accepts %s', (v) => {
+  it.each(['full', 'lite', 'xpress', 'td', 'rapid'])('accepts %s', (v) => {
     expect(ProcessVariantSchema.safeParse(v).success).toBe(true);
   });
 
   it('rejects unknown variant', () => {
-    expect(ProcessVariantSchema.safeParse('rapid').success).toBe(false);
+    expect(ProcessVariantSchema.safeParse('agile').success).toBe(false);
   });
 });
 
 describe('TrackTypeSchema', () => {
-  it.each(['commercial', 'technology-development'])('accepts %s', (t) => {
+  it.each(['commercial', 'technology-development', 'ai-adoption'])('accepts %s', (t) => {
     expect(TrackTypeSchema.safeParse(t).success).toBe(true);
   });
 

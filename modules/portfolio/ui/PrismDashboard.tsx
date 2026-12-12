@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
 import { generatePortfolioKpis } from '@/modules/portfolio/model/portfolio-analytics';
+import { isProductProject } from '@/modules/projects/model';
 import { detectGridlock } from '@/modules/portfolio/model/gridlock';
 import { SectionErrorBoundary } from '@/shared/components/error-boundary';
 import { PortfolioKpiCards } from './PortfolioKpiCards';
@@ -38,8 +39,9 @@ export function PrismDashboard({ banner }: { banner?: ReactNode }) {
 
   const filteredProjects = useMemo(
     () =>
+      // An AI-adoption project has no innovation type, only a hidden stored default (S-12).
       typeFilter
-        ? prismProjects.filter((project) => project.innovationType === typeFilter.toLowerCase())
+        ? prismProjects.filter((project) => isProductProject(project) && project.innovationType === typeFilter.toLowerCase())
         : prismProjects,
     [prismProjects, typeFilter],
   );
@@ -74,7 +76,7 @@ export function PrismDashboard({ banner }: { banner?: ReactNode }) {
           All
         </button>
         {INNOVATION_TYPES.filter((type) =>
-          prismProjects.some((project) => project.innovationType === type.toLowerCase()),
+          prismProjects.some((project) => isProductProject(project) && project.innovationType === type.toLowerCase()),
         ).map((type) => (
           <button
             key={type}

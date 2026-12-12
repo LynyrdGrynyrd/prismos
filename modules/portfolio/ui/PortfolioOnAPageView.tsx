@@ -13,7 +13,7 @@ import {
 import { useStore } from '@/composition/store';
 import { StageGateStageSchema } from '@/modules/projects/model';
 import type { StageGateStage, PrismProject } from '@/modules/projects/model';
-import { getStageLabel } from '@/modules/projects/model';
+import { getStageLabel, stagesFor } from '@/modules/projects/model';
 
 const STAGE_ORDER: StageGateStage[] = StageGateStageSchema.options;
 
@@ -35,7 +35,8 @@ function ProjectRow({ project }: { readonly project: PrismProject }) {
       </TableCell>
       {STAGE_ORDER.map((stage, idx) => {
         const isCurrent = idx === currentIdx;
-        const isPast = idx < currentIdx;
+        // A stage the process skips (RAPID has no scoping) is never ticked.
+        const isPast = idx < currentIdx && stagesFor(project.processVariant).includes(stage);
 
         if (isCurrent) {
           return (
@@ -53,7 +54,7 @@ function ProjectRow({ project }: { readonly project: PrismProject }) {
             <TableCell key={stage} className="text-center">
               <CheckCircle
                 className="h-3 w-3 text-green-600 mx-auto"
-                aria-label={`${getStageLabel(stage)} complete`}
+                aria-label={`${getStageLabel(stage, project.processVariant)} complete`}
               />
             </TableCell>
           );

@@ -8,6 +8,7 @@ import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { KpiCard } from '@/shared/components/KpiCard';
 import { InnovationTypeSchema, type PrismProject } from '@/modules/projects/model';
 import { INNOVATION_TYPE_COLOR } from '@/modules/projects/ui/chart-colors';
+import { aiAdoptionNote } from '@/modules/projects/ui/product-scope';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 import { BarList } from '@/shared/components/charts/BarList';
 import { isActiveProject } from '@/modules/projects/model';
@@ -89,12 +90,14 @@ export function ScenarioMetrics({
     const name = type.charAt(0).toUpperCase() + type.slice(1);
     return count > 0 ? [{ name, count, fill: INNOVATION_TYPE_COLOR[type].fill }] : [];
   });
+  // AI-adoption projects have no innovation type (S-12): the shares are of the typed projects.
+  const typedCount = innovationBarData.reduce((sum, d) => sum + d.count, 0);
   const mostOfType = Math.max(0, ...innovationBarData.map((d) => d.count));
   const leadingTypes = innovationBarData.filter((d) => d.count === mostOfType).map((d) => d.name);
   const balanceTitle =
     leadingTypes.length > 1
       ? `${AND.format(leadingTypes)} Tie at ${mostOfType} ${mostOfType === 1 ? 'Project' : 'Projects'} Each`
-      : `${leadingTypes[0]} Leads: ${mostOfType} of ${result.projectCount} Projects`;
+      : `${leadingTypes[0]} Leads: ${mostOfType} of ${typedCount} Projects`;
 
   return (
     <div className="space-y-4">
@@ -177,12 +180,13 @@ export function ScenarioMetrics({
           <CardContent className="px-4 pb-4">
             <ChartFrame
               title={balanceTitle}
+              notes={aiAdoptionNote(result.projectCount - typedCount) ?? undefined}
               table={{
                 columns: [{ label: 'Type' }, { label: 'Projects', numeric: true }, { label: 'Share', numeric: true }],
                 rows: innovationBarData.map((d) => [
                   d.name,
                   d.count,
-                  `${Math.round((d.count / result.projectCount) * 100)}%`,
+                  `${Math.round((d.count / typedCount) * 100)}%`,
                 ]),
               }}
             >

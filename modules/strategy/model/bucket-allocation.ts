@@ -1,5 +1,5 @@
 import type { PrismProject } from '@/modules/projects/model';
-import { isActiveProject } from '@/modules/projects/model';
+import { isActiveProject, isProductProject } from '@/modules/projects/model';
 import type { StrategicBucket } from './strategic-buckets';
 
 export type ResourceUnit = PrismProject['financials']['resourcesRemainingUnit'];
@@ -19,15 +19,15 @@ export interface BucketAllocation {
   buckets: BucketShare[];
   unit: ResourceUnit;
   /** Active projects left out of the basis, by reason. */
-  excluded: { onHold: number; otherUnit: number; noBucket: number };
+  excluded: { aiAdoption: number; onHold: number; otherUnit: number; noBucket: number };
 }
 
 /**
  * Each strategic bucket's share of resources remaining, the investment still to
  * be made (the PI denominator and the optimizer's basis).
  *
- * Counted: active projects that are not on hold and whose innovation type
- * matches a bucket name. Dollars and person-days are never summed. The basis is
+ * Counted: active product projects (not AI adoption, S-12) that are not on hold and whose
+ * innovation type matches a bucket name. Dollars and person-days are never summed. The basis is
  * the unit of the projects with resources remaining: dollars if any of them uses
  * dollars, otherwise person-days (with none left, dollars if any counted project
  * uses dollars). Projects in the other unit are left out and counted. Shares are always 0-100.
@@ -40,7 +40,8 @@ export interface BucketAllocation {
 export function calculateBucketAllocation(projects: PrismProject[], buckets: StrategicBucket[]): BucketAllocation {
   const bucketByType = new Map(buckets.map((b) => [b.name.toLowerCase(), b]));
   const active = projects.filter(isActiveProject);
-  const notOnHold = active.filter((p) => p.status !== 'on-hold');
+  const product = active.filter(isProductProject);
+  const notOnHold = product.filter((p) => p.status !== 'on-hold');
   const inBucket = notOnHold.filter((p) => bucketByType.has(p.innovationType.toLowerCase()));
   const withResources = inBucket.filter((p) => p.financials.resourcesRemaining > 0);
   const unit: ResourceUnit = (withResources.length > 0 ? withResources : inBucket).some(
@@ -66,7 +67,8 @@ export function calculateBucketAllocation(projects: PrismProject[], buckets: Str
     }),
     unit,
     excluded: {
-      onHold: active.length - notOnHold.length,
+      aiAdoption: active.length - product.length,
+      onHold: product.length - notOnHold.length,
       otherUnit: inBucket.length - counted.length,
       noBucket: notOnHold.length - inBucket.length,
     },

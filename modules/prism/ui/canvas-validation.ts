@@ -126,6 +126,7 @@ type VariantTable = Readonly<Record<number, readonly RequiredField[]>>;
  * - commercial + lite → gates 1, 3, 5
  * - commercial + xpress → gates 1, 3
  * - technology-development + td → gates 1-4 (TD1-TD4)
+ * - ai-adoption → none: the brief describes a product, and RAPID gates read SPARK (S-11)
  * - any other combo → absent (`scopeFor` reports it unsupported)
  */
 const VARIANT_REQUIREMENTS: Readonly<Record<TrackType, Partial<Record<ProcessVariant, VariantTable>>>> = {
@@ -137,6 +138,7 @@ const VARIANT_REQUIREMENTS: Readonly<Record<TrackType, Partial<Record<ProcessVar
   'technology-development': {
     td: { 1: TD_GATE_1, 2: TD_GATE_2, 3: TD_GATE_3, 4: TD_GATE_4 },
   },
+  'ai-adoption': {},
 };
 
 /**

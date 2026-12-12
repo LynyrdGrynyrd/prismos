@@ -127,6 +127,28 @@ describe('GateOnePager', () => {
     expect(screen.queryByText('$0')).not.toBeInTheDocument();
   });
 
+  it('reviews an AI-adoption project on RAPID: no ECV or PI, RAPID criteria, no product rows (S-12)', async () => {
+    // RAPID Stage 2 (development), closed by Gate 3, Go to Pilots.
+    setStore(project({ trackType: 'ai-adoption', processVariant: 'rapid', stage: 'development', gateNumber: 2 }));
+    const { container } = render(<GateOnePager projectId="proj-1" />);
+
+    expect(screen.getByText(/^Gate 3 Review · Acquisition and Testing \(Stage 2\) · /)).toBeInTheDocument();
+    expect(value('ECV (Gate 3)')).toBe('Not computed for AI-adoption projects');
+    expect(value('PI (Gate 3)')).toBe('—');
+    const criteria = screen.getByRole('region', { name: 'Gate 3 Criteria' });
+    expect(within(criteria).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Stage 2 tests: proof of concept, alpha and beta',
+      'Updated business case',
+    ]);
+    expect(within(criteria).queryByText('Customer need confirmed')).toBeNull();
+    for (const term of ['Readiness', 'End markets', 'LCA status']) {
+      expect(screen.queryByText(term, { selector: 'dt' })).toBeNull();
+    }
+    expect(screen.queryByRole('region', { name: 'Eco-design' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Supply and Vulnerability' })).toBeNull();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
   it('lists each customer with its latest trial by date', () => {
     render(<GateOnePager projectId="proj-1" />);
     const row = screen.getByRole('row', { name: /Acme Molding/ });

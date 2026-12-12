@@ -1,4 +1,4 @@
-import { isActiveProject } from '@/modules/projects/model';
+import { isActiveProject, isProductProject } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model';
 import type { ScenarioResult, ScenarioDelta } from './scenario';
 
@@ -25,8 +25,9 @@ export function calculateScenarioResult(
   );
   const portfolioPi = totalResources === 0 ? null : totalEcv / totalResources;
 
+  // Innovation type is a product mix: an AI-adoption project has none (S-12).
   const innovationBalance: Record<string, number> = {};
-  for (const p of included) {
+  for (const p of included.filter(isProductProject)) {
     innovationBalance[p.innovationType] =
       (innovationBalance[p.innovationType] ?? 0) + 1;
   }

@@ -3,7 +3,8 @@
 import { memo, useMemo } from 'react';
 import type { StageGateStage } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model';
-import { ACTIVE_PROJECT_STATUSES, isActiveProject } from '@/modules/projects/model';
+import { ACTIVE_PROJECT_STATUSES, isActiveProject, isProductProject } from '@/modules/projects/model';
+import { activeAiAdoptionCount, aiAdoptionNote } from '@/modules/projects/ui/product-scope';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 import { BarList } from '@/shared/components/charts/BarList';
 
@@ -42,13 +43,13 @@ export const PrismStageFunnelChart = memo(function PrismStageFunnelChart({
   filterType,
   projects,
 }: PrismStageFunnelChartProps) {
-  const { data, headline } = useMemo(() => {
-    // Count active projects (not killed/completed) per stage, optionally filtered by type
-    const active = projects.filter(
-      (p) =>
-        isActiveProject(p) &&
-        (!filterType || p.innovationType.toLowerCase() === filterType.toLowerCase()),
+  const { data, headline, notes } = useMemo(() => {
+    // Count active product projects (not killed/completed, not AI adoption) per stage, optionally filtered by type
+    // An AI-adoption project has no innovation type, so a type filter never takes it in (S-12).
+    const ofType = projects.filter(
+      (p) => !filterType || (isProductProject(p) && p.innovationType.toLowerCase() === filterType.toLowerCase()),
     );
+    const active = ofType.filter((p) => isActiveProject(p) && isProductProject(p));
 
     const counts = new Map<string, number>();
     for (const stage of STAGE_ORDER) {
@@ -78,15 +79,16 @@ export const PrismStageFunnelChart = memo(function PrismStageFunnelChart({
         ? 'No Active Projects'
         : `${total} Active, Most in ${AND.format(busiest)}`;
 
-    return { data: chartData, headline: hl };
+    return { data: chartData, headline: hl, notes: aiAdoptionNote(activeAiAdoptionCount(ofType)) ?? undefined };
   }, [projects, filterType]);
 
   // Nothing to plot: the title says so, with no empty bars or table.
-  if (data.every((d) => d.count === 0)) return <ChartFrame title={headline}>{null}</ChartFrame>;
+  if (data.every((d) => d.count === 0)) return <ChartFrame title={headline} notes={notes}>{null}</ChartFrame>;
 
   return (
     <ChartFrame
       title={headline}
+      notes={notes}
       table={{
         columns: [{ label: 'Stage' }, { label: 'Projects', numeric: true }],
         rows: data.map((d) => [d.label, d.count]),

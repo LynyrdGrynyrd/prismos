@@ -33,6 +33,10 @@ describe('ecoCheckItems (G-13)', () => {
     for (const gate of [1, 2, 3, 4]) expect(ids('td', gate)).toEqual(ids('full', gate));
   });
 
+  it('asks nothing of an AI-adoption project at any RAPID gate (S-12)', () => {
+    for (const gate of [1, 2, 3, 4]) expect(ids('rapid', gate)).toEqual([]);
+  });
+
   it('asks nothing at a gate the process does not hold', () => {
     expect(ids('lite', 2)).toEqual([]);
     expect(ids('xpress', 5)).toEqual([]);

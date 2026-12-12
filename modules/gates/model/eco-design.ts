@@ -79,9 +79,10 @@ export const POST_LAUNCH_ECO_CHECK_ITEMS: readonly EcoCheckItem[] = ECO_CHECK_SE
  * The questions a review at this gate asks: those of every stage the gate closes since the gate
  * before it. In the full process that is one stage; Lite's Gate 3 closes Scoping and Business Case,
  * its Gate 5 Development and Testing. A stage no gate closes (XPress development and testing) is
- * asked nowhere.
+ * asked nowhere. RAPID asks nothing: its stages adopt an AI tool, not design a product (S-12).
  */
 export function ecoCheckItems(variant: ProcessVariant, gate: number): readonly EcoCheckItem[] {
+  if (variant === 'rapid') return [];
   let since: (keyof typeof ECO_CHECK_SETS)[] = [];
   for (const stage of stagesFor(variant)) {
     if (stage === 'launch' || stage === 'post-launch') break;

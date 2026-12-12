@@ -28,6 +28,7 @@ interface VariantMap {
  * readings (docs/specs/gates.md, G-02).
  *
  * @see Cooper, R.G. (2017). Winning at New Products, 5th ed. (Lite, XPress and the technology-development process).
+ * @see Cooper, R.G. (2026). "Driving Business Value: A Strategic Framework for AI Adoption and Deployment Success." IEEE EMR, early access (RAPID: four stages, four gates).
  */
 const MAP: Record<ProcessVariant, VariantMap> = {
   full: {
@@ -53,6 +54,14 @@ const MAP: Record<ProcessVariant, VariantMap> = {
     stages: ['discovery', 'scoping', 'business-case', 'development'],
     opening: { discovery: 1, scoping: 1, 'business-case': 2, development: 3 },
     closing: { discovery: 1, scoping: 2, 'business-case': 3, development: 4 },
+  },
+  // RAPID reuses the stored stages under its own labels (`getStageLabel`): no scoping, and
+  // Scale to Production (launch) moves on to ongoing production without a gate.
+  rapid: {
+    gates: [1, 2, 3, 4],
+    stages: ['discovery', 'business-case', 'development', 'testing', 'launch', 'post-launch'],
+    opening: { discovery: 1, 'business-case': 1, development: 2, testing: 3, launch: 4, 'post-launch': 4 },
+    closing: { discovery: 1, 'business-case': 2, development: 3, testing: 4 },
   },
 };
 
