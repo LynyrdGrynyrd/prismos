@@ -26,6 +26,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from '@/shared/ui/sidebar';
+import { BrandMark } from '@/shared/components/BrandMark';
 
 type NavItem = {
   title: string;
@@ -53,9 +54,7 @@ export function AppSidebar() {
     <Sidebar collapsible="icon" variant="sidebar">
       <SidebarHeader>
         <Link href="/dashboard" className="flex items-center gap-2 px-2 py-2">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-navy-800 text-xs font-bold text-white">
-            P
-          </span>
+          <BrandMark className="h-8 w-8 shrink-0" />
           <span className="font-semibold text-sm group-data-[collapsible=icon]:hidden">
             PrismOS
           </span>

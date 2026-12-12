@@ -331,6 +331,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Checks: theme-tokens: dark `--primary-foreground` on `--primary` ≥ 4.5:1 and `--primary` on `--background` ≥ 3:1; e2e: sidebar and landing contain the same mark (`data-testid="brand-mark"`); screenshot sweep both themes.
 - Depends on: owner question 3.
 - Effort: M
+- Status: done (wave B15). `BrandMark` (`shared/components/BrandMark.tsx`) draws the favicon prism inline, `aria-hidden`, beside the name in text, in the sidebar and the landing header. Dark `--primary` is `215 49% 70%` with a navy-black foreground; amber stays `--accent`, `--ring` and `--sidebar-ring` (`app/__tests__/primary-contrast.test.ts`). The amber selected score buttons are an accent and stay.
 
 ### U-30. One format for empty values and numbers
 - Tier: 1 (U-12 and U-21 depend on it)
@@ -364,7 +365,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Checks: e2e: the tab never shows "Loading Monte Carlo" (fails); unit: one run commits the results once (render counter, fails: 2); monte-carlo.spec's existing P10/P50/P90 and histogram tests pass; `interactions.cjs` rerun in the PR.
 - Depends on: U-31 (SVG histogram).
 - Effort: M
-- Status: done (wave B14), on the path without question 1: MonteCarloTab is imported statically, and `handleRun` simulates in the click and sets the result once (no `running`, no `setTimeout`). The Recharts histogram loads when the tab mounts rather than statically, so the financials page's first load carries no Recharts (it opens on ECV). Gate 1 shows "Too early for ECV" instead of $0 results, and Save stores the inputs the run used. Measured: a first run takes 57 ms to the next frame, and 238-419 ms at 4x CPU throttling, mostly the simulation and the chart render. A unit test counts one commit per run (two before) and an e2e watches the page for "Loading Monte Carlo" (it showed before). `interactions.cjs` is not in this repository, so it was not rerun. The SVG histogram waits for U-31 and question 1.
+- Status: done (wave B14), before U-31's SVG histogram: MonteCarloTab is imported statically, and `handleRun` simulates in the click and sets the result once (no `running`, no `setTimeout`). The Recharts histogram loads when the tab mounts rather than statically, so the financials page's first load carries no Recharts (it opens on ECV). Gate 1 shows "Too early for ECV" instead of $0 results, and Save stores the inputs the run used. Measured: a first run takes 57 ms to the next frame, and 238-419 ms at 4x CPU throttling, mostly the simulation and the chart render. A unit test counts one commit per run (two before) and an e2e watches the page for "Loading Monte Carlo" (it showed before). `interactions.cjs` is not in this repository, so it was not rerun. The SVG histogram comes with U-31 (question 1 was approved on 2026-12-09).
 
 ### U-33. Case-study page
 - Tier: 1

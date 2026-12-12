@@ -208,8 +208,8 @@
     --card-foreground: 213 31% 91%;
     --popover: 220 25% 11%;
     --popover-foreground: 213 31% 91%;
-    --primary: 38 92% 50%;             /* amber-500 as primary in dark — pops */
-    --primary-foreground: 220 30% 7%;
+    --primary: 215 49% 70%;            /* light navy, as dark chart emphasis (#8dadd9): navy in both themes (U-29) */
+    --primary-foreground: 220 30% 7%;  /* navy-black */
     --secondary: 220 25% 15%;          /* slightly lighter surface */
     --secondary-foreground: 213 31% 91%;
     --muted: 220 25% 15%;
