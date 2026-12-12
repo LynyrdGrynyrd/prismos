@@ -7,7 +7,7 @@ import { createSettingsSlice, type SettingsSlice } from './settings-slice';
 import { createGateReviewSlice, type GateReviewSlice } from '@/modules/gates/state/gate-review-slice';
 import { createScenarioSlice, type ScenarioSlice } from '@/modules/scenarios/state/scenario-slice';
 import { createPostLaunchReviewSlice, type PostLaunchReviewSlice } from '@/modules/gates/state/post-launch-review-slice';
-import { createObjectiveSlice, type ObjectiveSlice } from '@/modules/strategy/state/objective-slice';
+import { createObjectiveSlice, type ObjectiveSlice } from '@/modules/strategy/state';
 
 export type AppStore = PrismPortfolioSlice &
   PrismEvaluationSlice &

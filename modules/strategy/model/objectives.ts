@@ -76,13 +76,15 @@ export function objectiveProgress(objective: Pick<Objective, 'keyResults'>): { p
 /**
  * Objectives from OKRs that portfolio settings held before S-04. Each keeps its id, so projects'
  * `okrIds` still match; each key result becomes a record with no numbers yet. Blank key results
- * are dropped, and a blank objective takes its id as its title.
+ * are dropped. A blank objective takes its id as its title, or "Objective <n>" when that is blank
+ * too, so every result passes `ObjectiveSchema`. Migration `drizzle/0012_move_legacy_okrs.sql`
+ * converts the same way.
  */
 export function objectivesFromLegacyOkrs(okrs: readonly Okr[], portfolioId: string, now: string): Objective[] {
   return okrs.map((okr, sortOrder) => ({
     id: okr.id,
     portfolioId,
-    title: okr.objective.trim() || okr.id,
+    title: okr.objective.trim() || okr.id.trim() || `Objective ${sortOrder + 1}`,
     owner: '',
     period: '',
     sortOrder,

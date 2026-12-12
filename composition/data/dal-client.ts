@@ -508,7 +508,10 @@ export const objectivesDAL = {
   },
 
   create(item: Objective): void {
-    writeArray(OBJECTIVES_KEY, [...readArray(OBJECTIVES_KEY, ObjectiveSchema), item]);
+    const stored = readArray(OBJECTIVES_KEY, ObjectiveSchema);
+    // As the database's key does, so two tabs moving the same OKRs store each one once.
+    if (stored.some((objective) => objective.id === item.id)) throw new Error(`Objective ${item.id} is already stored`);
+    writeArray(OBJECTIVES_KEY, [...stored, item]);
   },
 
   update(id: string, record: Objective): void {

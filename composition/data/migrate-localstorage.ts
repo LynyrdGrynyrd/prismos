@@ -1,5 +1,6 @@
 import type { DataAccessLayer } from './dal';
-import { postLaunchReviewsDAL, upgradeLegacyGateDecisions } from './dal-client';
+import { localStorageDAL, objectivesDAL, postLaunchReviewsDAL, upgradeLegacyGateDecisions } from './dal-client';
+import { moveLegacyOkrs } from './move-legacy-okrs';
 import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
 
 function makeMigratedPortfolio(settings: PortfolioSettings): Portfolio {
@@ -25,6 +26,13 @@ export async function migrateLocalStorageToDb(dal: DataAccessLayer): Promise<num
   let count = 0;
   // Legacy project gate decisions become gate reviews first, so they migrate with the reviews.
   upgradeLegacyGateDecisions();
+  // OKRs older versions kept in the portfolio settings become objectives first, so they migrate as
+  // records. If this fails they go up inside the settings, and the next hydrate moves them there.
+  try {
+    await moveLegacyOkrs(localStorageDAL, new Date().toISOString());
+  } catch (error) {
+    console.error('[migrate-localstorage] Could not move the portfolio OKRs into objectives.', error);
+  }
 
   // Projects
   const projectsRaw = localStorage.getItem('prismos-prism-projects');
@@ -107,6 +115,16 @@ export async function migrateLocalStorageToDb(dal: DataAccessLayer): Promise<num
       count++;
     }
   } catch { /* skip */ }
+
+  // Objectives, after the portfolio they belong to.
+  try {
+    for (const objective of objectivesDAL.list()) {
+      await dal.objectives.create(objective);
+      count++;
+    }
+  } catch (error) {
+    console.error('[migrate-localstorage] Could not copy the objectives.', error);
+  }
 
   // Does NOT migrate prismos-ui-settings — those stay in localStorage (device-local)
 

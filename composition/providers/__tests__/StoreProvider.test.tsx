@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react';
+import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useStore } from '@/composition/store';
@@ -82,5 +83,30 @@ describe('StoreProvider', () => {
     render(<StoreProvider>{null}</StoreProvider>);
     await waitFor(() => expect(useStore.getState().isHydrated).toBe(true));
     expect(useStore.getState().objectives).toHaveLength(4);
+  });
+
+  it('says so when the OKRs could not move, and keeps them in the settings for the next load', async () => {
+    window.localStorage.setItem('prismos-app-settings', JSON.stringify({ 'prismos-demo-seeded': true }));
+    const okrs = [{ id: 'okr-speed', objective: 'Qualify faster', keyResults: [] }];
+    window.localStorage.setItem(
+      'prismos-prism-portfolio',
+      JSON.stringify({ ...DEMO_PORTFOLIO, settings: { ...DEMO_PORTFOLIO.settings, okrs } }),
+    );
+    const setItem = Storage.prototype.setItem;
+    const quota = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+      if (key === 'prismos-objectives') throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+      setItem.call(this, key, value);
+    });
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const toastError = vi.spyOn(toast, 'error');
+
+    render(<StoreProvider>{null}</StoreProvider>);
+
+    await waitFor(() => expect(useStore.getState().isHydrated).toBe(true));
+    expect(toastError).toHaveBeenCalledWith('Could not move the OKRs into objectives. Reload to try again.');
+    expect(JSON.parse(window.localStorage.getItem('prismos-prism-portfolio') ?? '{}').settings.okrs).toEqual(okrs);
+    quota.mockRestore();
+    error.mockRestore();
+    toastError.mockRestore();
   });
 });

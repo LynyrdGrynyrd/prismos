@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import * as dbSchema from '@/db/schema';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
+import { DEMO_PORTFOLIO } from '@/composition/demo/demo-portfolio';
 import { resetStorageFailuresForTests } from '../dal-client';
 import { createDrizzleDAL } from '../dal-server';
 import { migrateLocalStorageToDb } from '../migrate-localstorage';
@@ -61,5 +62,27 @@ describe('migrateLocalStorageToDb', () => {
     await migrateLocalStorageToDb(dal);
 
     expect((await dal.postLaunchReviews.list()).map((r) => [r.id, r.reviewType])).toEqual([['plr-done', 'final']]);
+  });
+
+  it('carries OKRs kept in the portfolio settings into the database as objectives, with the projects that serve them', async () => {
+    const dal = await openCurrentDatabase();
+    const okrs = [
+      { id: 'okr-circular', objective: 'Grow circular-economy sales', keyResults: ['Three certified grades'] },
+      { id: 'okr-speed', objective: 'Qualify faster', keyResults: [] },
+    ];
+    window.localStorage.setItem('prismos-prism-projects', JSON.stringify([makeProject({ id: 'p1', okrIds: ['okr-speed'] })]));
+    window.localStorage.setItem(
+      'prismos-prism-portfolio',
+      JSON.stringify({ ...DEMO_PORTFOLIO, settings: { ...DEMO_PORTFOLIO.settings, okrs } }),
+    );
+
+    await migrateLocalStorageToDb(dal);
+
+    expect((await dal.objectives.list()).map((o) => [o.id, o.title, o.keyResults.map((kr) => kr.title)])).toEqual([
+      ['okr-circular', 'Grow circular-economy sales', ['Three certified grades']],
+      ['okr-speed', 'Qualify faster', []],
+    ]);
+    expect((await dal.portfolio.get())?.settings).not.toHaveProperty('okrs');
+    expect((await dal.projects.get('p1'))?.okrIds).toEqual(['okr-speed']);
   });
 });

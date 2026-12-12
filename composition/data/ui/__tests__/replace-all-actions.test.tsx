@@ -437,16 +437,30 @@ describe('replace-all actions', () => {
     expect(await localStorageDAL.objectives.list()).toEqual([]);
   });
 
-  it('Import CSV keeps the objectives: the file carries only projects', async () => {
+  it.each([
+    { from: 'Settings', input: () => FILE_INPUTS.find((file) => file.name === 'Import CSV')!.input() },
+    {
+      from: 'the banner',
+      input: () => {
+        const { container } = render(<DemoDataBanner />);
+        const input = container.querySelector<HTMLInputElement>('input[type="file"]');
+        if (!input) throw new Error('the banner has no file input');
+        return input;
+      },
+    },
+  ])('Import CSV from $from keeps the objectives, under the portfolio id the new projects carry', async ({ input }) => {
     const before = useStore.getState().objectives;
     expect(before).toHaveLength(4);
     const user = userEvent.setup({ applyAccept: false });
 
-    await ACTIONS.find((action) => action.name === 'Import CSV')!.open(user);
+    await user.upload(input(), CSV_FILE);
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Replace all data' }));
 
     await waitFor(() => expect(useStore.getState().prismProjects.map((p) => p.id)).not.toContain(PROJECT_ID));
-    expect(useStore.getState().objectives).toEqual(before);
+    const { objectives, prismPortfolio, prismProjects } = useStore.getState();
+    expect(objectives).toEqual(before);
+    expect(prismPortfolio?.id).toBe(before[0]!.portfolioId);
+    expect(new Set(prismProjects.map((project) => project.portfolioId))).toEqual(new Set([prismPortfolio?.id]));
   });
 
   it('after Start Fresh the strip offers sample data and a first project (U-18)', async () => {

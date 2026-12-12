@@ -123,7 +123,8 @@ export function DataManagementTab() {
           snapshot: {
             projects: result.projects,
             ideas: [],
-            portfolio: makeEmptyPortfolio(portfolioSettings),
+            // Under the id the new projects and the kept objectives carry.
+            portfolio: { ...makeEmptyPortfolio(portfolioSettings), id: portfolioId },
             gateReviews: [],
             postLaunchReviews: [],
             scenarios: [],

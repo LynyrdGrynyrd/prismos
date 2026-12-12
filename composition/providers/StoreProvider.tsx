@@ -46,6 +46,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         await seedFirstVisit();
         await moveLegacyOkrs(dal, new Date().toISOString()).catch((error: unknown) => {
           console.error('[store-provider] Could not move the portfolio OKRs into objectives.', error);
+          toast.error('Could not move the OKRs into objectives. Reload to try again.');
         });
         await state.loadPrismData();
         await state.loadPortfolioSettings();

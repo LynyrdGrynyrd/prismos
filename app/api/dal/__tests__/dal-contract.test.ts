@@ -586,6 +586,14 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(await dal.objectives.list()).toEqual([objectiveB]);
   });
 
+  contract('objectives', 'refuses to create an id already stored, and keeps the stored record', async () => {
+    const { dal } = harness;
+    await dal.objectives.create(clone(objectiveA));
+
+    await expect(dal.objectives.create({ ...clone(objectiveA), title: 'A second copy' })).rejects.toThrow();
+    expect(await dal.objectives.list()).toEqual([objectiveA]);
+  });
+
   contract('projects', "round-trips a project's objective links (okrIds)", async () => {
     const { dal } = harness;
     await dal.projects.create({ ...clone(projectA), okrIds: ['okr-circular', 'okr-speed'] });

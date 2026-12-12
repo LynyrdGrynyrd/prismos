@@ -85,6 +85,13 @@
       "when": 1797081414000,
       "tag": "0011_add_projects_okrIds",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1797083943673,
+      "tag": "0012_move_legacy_okrs",
+      "breakpoints": true
     }
   ]
 }
