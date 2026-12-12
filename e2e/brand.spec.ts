@@ -18,3 +18,12 @@ test('the landing page and the sidebar show the same mark, with the name in text
   expect(sidebar).toEqual(landing);
   expect(landing).toHaveLength(4);
 });
+
+test('the brand link keeps its name when the sidebar collapses to icons', async ({ page }) => {
+  await page.goto('/dashboard');
+  const sidebar = page.getByRole('complementary', { name: 'Sidebar' });
+  await expect(sidebar.getByText('PrismOS', { exact: true })).toBeVisible();
+  await page.getByRole('banner').getByRole('button', { name: 'Toggle Sidebar' }).click();
+  await expect(sidebar.getByText('PrismOS', { exact: true })).toBeHidden();
+  await expect(page.getByRole('link', { name: 'PrismOS' })).toBeVisible();
+});

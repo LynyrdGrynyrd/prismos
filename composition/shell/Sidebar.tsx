@@ -53,8 +53,9 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon" variant="sidebar">
       <SidebarHeader>
-        <Link href="/dashboard" className="flex items-center gap-2 px-2 py-2">
-          <BrandMark className="h-8 w-8 shrink-0" />
+        {/* Named for when the sidebar collapses to icons and the name is hidden. */}
+        <Link href="/dashboard" aria-label="PrismOS" className="flex items-center gap-2 px-2 py-2">
+          <BrandMark className="h-8 w-8" />
           <span className="font-semibold text-sm group-data-[collapsible=icon]:hidden">
             PrismOS
           </span>
