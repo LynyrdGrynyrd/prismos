@@ -1,16 +1,6 @@
 'use client';
 
 import { useMemo } from 'react';
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  Cell,
-  LabelList,
-} from 'recharts';
 import { calculateScenarioResult, compareScenarios } from '@/modules/scenarios/model/scenario-engine';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Badge } from '@/shared/ui/badge';
@@ -19,6 +9,7 @@ import { KpiCard } from '@/shared/components/KpiCard';
 import { InnovationTypeSchema, type PrismProject } from '@/modules/projects/model';
 import { INNOVATION_TYPE_COLOR } from '@/modules/projects/ui/chart-colors';
 import { ChartFrame } from '@/shared/components/ChartFrame';
+import { BarList } from '@/shared/components/charts/BarList';
 import { isActiveProject } from '@/modules/projects/model';
 import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
 import type { ScenarioResult } from '@/modules/scenarios/model/scenario';
@@ -195,34 +186,10 @@ export function ScenarioMetrics({
                 ]),
               }}
             >
-              <ResponsiveContainer width="100%" height={Math.max(innovationBarData.length * 40, 80)}>
-                <BarChart data={innovationBarData} layout="vertical" margin={{ top: 0, right: 32, bottom: 0, left: 8 }} aria-label={balanceTitle}>
-                  <XAxis type="number" domain={[0, 'dataMax']} hide />
-                  <YAxis
-                    type="category"
-                    dataKey="name"
-                    width={120}
-                    tickLine={false}
-                    axisLine={false}
-                    tick={{ fontSize: 12, fill: 'var(--color-muted-foreground)' }}
-                  />
-                  <Tooltip
-                    formatter={(value) => [value, 'Projects']}
-                    cursor={{ fill: 'var(--color-muted)' }}
-                    contentStyle={{ fontSize: 12 }}
-                  />
-                  <Bar dataKey="count" radius={[0, 4, 4, 0]} isAnimationActive={false}>
-                    {innovationBarData.map((entry) => (
-                      <Cell key={entry.name} fill={entry.fill} />
-                    ))}
-                    <LabelList
-                      dataKey="count"
-                      position="right"
-                      style={{ fontSize: 12, fill: 'var(--color-foreground)' }}
-                    />
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
+              <BarList
+                label={balanceTitle}
+                items={innovationBarData.map((d) => ({ key: d.name, label: d.name, value: d.count, color: d.fill }))}
+              />
             </ChartFrame>
           </CardContent>
         </Card>

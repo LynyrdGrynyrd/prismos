@@ -58,28 +58,32 @@ test.describe('Monte Carlo tab', () => {
     await expect(page.getByText('Mean ECV', { exact: true })).toBeVisible();
   });
 
-  test('histogram SVG renders after run', async ({ page }) => {
+  test('histogram renders after run', async ({ page }) => {
     await goToMonteCarlo(page);
     await page.getByRole('button', { name: /run 10,000 simulations/i }).click();
-    // Wait for results card to appear, then check histogram SVG
+    // Wait for results card to appear, then check the histogram
     await expect(page.getByText('P10 (downside)', { exact: true })).toBeVisible({ timeout: 20000 });
-    await expect(page.locator('svg.recharts-surface').first()).toBeVisible();
+    await expect(page.getByRole('img', { name: /^ECV Is (Positive|Negative) in / })).toBeVisible();
   });
 
-  // The x axis must be numeric: on a category axis Recharts drops any reference
-  // line whose value is not exactly a bin start, so the legend named lines the
-  // chart never drew.
+  // Each line sits at its value on the axis, so P10, P50 and P90 read left to right.
   test('histogram draws the P10, P50 and P90 lines its legend names', async ({ page }) => {
     await goToMonteCarlo(page);
     await page.getByRole('button', { name: /run 10,000 simulations/i }).click();
     await expect(page.getByText('P10 (downside)', { exact: true })).toBeVisible({ timeout: 20000 });
-    // Recharts 3 draws reference-line labels in a separate layer, so count the
-    // lines and find each label in the chart. ECV here is all positive, so the
-    // zero line falls outside the axis and is not drawn.
-    const chart = page.locator('svg.recharts-surface').first();
-    await expect(chart.locator('.recharts-reference-line')).toHaveCount(3);
+    const chart = page.getByRole('img', { name: /^ECV Is (Positive|Negative) in / });
+    const box = await chart.boundingBox();
+    const xs: number[] = [];
     for (const label of ['P10', 'P50', 'P90']) {
-      await expect(chart.locator('text', { hasText: new RegExp(`^${label}$`) })).toHaveCount(1);
+      const line = chart.getByText(label, { exact: true });
+      await expect(line).toHaveCount(1);
+      const at = await line.boundingBox();
+      xs.push((at?.x ?? 0) + (at?.width ?? 0) / 2);
+    }
+    expect(xs).toEqual([...xs].sort((a, b) => a - b));
+    for (const x of xs) {
+      expect(x).toBeGreaterThanOrEqual(box?.x ?? 0);
+      expect(x).toBeLessThanOrEqual((box?.x ?? 0) + (box?.width ?? 0));
     }
   });
 

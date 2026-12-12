@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { useStore } from '@/composition/store';
 import { calculateScenarioResult } from '@/modules/scenarios/model/scenario-engine';
+import { ScenarioMetrics } from './ScenarioMetrics';
 import { ScenarioProjectList } from './ScenarioProjectList';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
@@ -17,15 +18,7 @@ import {
 } from '@/shared/ui/select';
 import { Save, ToggleLeft, ToggleRight } from 'lucide-react';
 import { toast } from 'sonner';
-import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { isActiveProject } from '@/modules/projects/model';
-
-const ScenarioMetrics = dynamic(
-  () => import('./ScenarioMetrics').then((mod) => mod.ScenarioMetrics),
-  {
-    loading: () => <ScenarioMetricsSkeleton />,
-  },
-);
 
 const OptimizerCompareCard = dynamic(
   () => import('./OptimizerCompareCard').then((mod) => mod.OptimizerCompareCard),
@@ -37,32 +30,6 @@ const OptimizerCompareCard = dynamic(
     ),
   },
 );
-
-function ScenarioMetricsSkeleton() {
-  return (
-    <div className="space-y-4">
-      {/* Sized as KpiCard: a two-line label and a text-3xl value, so nothing jumps when it loads. */}
-      <div className="grid gap-3 sm:grid-cols-2">
-        {Array.from({ length: 4 }).map((_, index) => (
-          <Card key={index} className="border-l-4 border-l-warm-slate-400 shadow-sm">
-            <CardContent className="p-6">
-              <div className="h-8 w-28 rounded bg-muted" />
-              <div className="mt-2 h-9 w-24 rounded bg-muted" />
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-      <Card className="border-border/60 shadow-sm">
-        <CardHeader className="pb-2 pt-4 px-4">
-          <div className="h-4 w-32 rounded bg-muted" />
-        </CardHeader>
-        <CardContent className="px-4 pb-4">
-          <div className="h-[120px] rounded bg-muted" />
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
 
 export function ScenarioPageContent() {
   const prismProjects = useStore((s) => s.prismProjects);

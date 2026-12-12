@@ -4,7 +4,7 @@ import { unnamedTabStops } from './axe';
 import { loadCooperCaseStudies } from './demo-data';
 
 // Charts follow AGENTS.md "Charts": a title that states the finding and a table
-// with the same numbers. Recharts renders only in a browser, so check it here.
+// with the same numbers. Charts lay out only in a browser, so check them here.
 test.describe('Dashboard charts', () => {
   test('the portfolio map titles its finding and opens as a table', async ({ page }) => {
     await page.goto('/dashboard');
@@ -22,7 +22,19 @@ test.describe('Dashboard charts', () => {
     await page.goto('/dashboard');
     const funnel = page.getByRole('figure', { name: /^\d+ Active, Most in / });
     await expect(funnel).toBeVisible();
-    await expect(funnel.locator('.recharts-label-list text')).toHaveCount(7);
+    // Each row reads as its stage, then its count: "Business Case0".
+    await expect(funnel.getByRole('listitem')).toHaveCount(7);
+    for (const row of await funnel.getByRole('listitem').allTextContents()) expect(row).toMatch(/^\D+\d+$/);
+  });
+
+  // U-31: bar lists and the histogram are plain HTML, drawn with the page.
+  test('the funnel and the mix draw without Recharts', async ({ page }) => {
+    await page.goto('/dashboard');
+    for (const name of [/^\d+ Active, Most in /, / Leads: \d+ of \d+ Projects$/]) {
+      const figure = page.getByRole('figure', { name });
+      await expect(figure.getByRole('list')).toBeVisible();
+      await expect(figure.locator('.recharts-wrapper')).toHaveCount(0);
+    }
   });
 });
 
@@ -68,7 +80,8 @@ test.describe('Project charts', () => {
     await page.getByRole('button', { name: /run/i }).first().click();
     const histogram = page.getByRole('figure', { name: /^ECV Is (Positive|Negative) in / });
     await expect(histogram).toBeVisible();
-    const tickText = histogram.locator('.recharts-xAxis-tick-labels .recharts-cartesian-axis-tick-value');
+    // The plot is one image: a row of bars over a row of tick labels.
+    const tickText = histogram.getByRole('img').locator(':scope > div:last-child > span');
     await expect(tickText.first()).toBeVisible();
     const ticks = await tickText.allTextContents();
     // "$1.5M" -> 1500000: ticks must be evenly spaced multiples of a 1, 2 or 5 step.
@@ -85,7 +98,8 @@ test.describe('Project charts', () => {
   });
 });
 
-// U-08: Recharts makes each chart a Tab stop (role "application"); it reads as its title.
+// U-08: Recharts makes each chart a Tab stop (role "application"); it reads as its title, as do
+// the HTML bar lists and histogram (U-31).
 test.describe('Chart names', () => {
   for (const route of ['/dashboard', '/portfolio', '/scenarios', '/pipeline/proj-hffr-pa6/prism', '/pipeline/proj-hffr-pa6/financials']) {
     test(`every Tab stop on ${route} has a name, and each chart reads as its title`, async ({ page }) => {
@@ -95,13 +109,17 @@ test.describe('Chart names', () => {
         await page.getByRole('tab', { name: 'Monte Carlo' }).click();
         await page.getByRole('button', { name: 'Run 10,000 Simulations' }).click();
       }
-      const surfaces = page.locator('figure svg.recharts-surface');
-      await expect(surfaces.first()).toBeVisible();
+      await expect(page.locator('figure :is(svg.recharts-surface, ul[aria-label], [role="img"])').first()).toBeVisible();
       await page.waitForLoadState('networkidle');
 
       expect(await unnamedTabStops(page)).toEqual([]);
-      const pairs = await surfaces.evaluateAll((svgs) =>
-        svgs.map((svg) => [svg.getAttribute('aria-label'), svg.closest('figure')?.querySelector('h3')?.textContent]),
+      // A figure's chart is its Recharts surface, its HTML histogram, or else its first labelled list (a
+      // bar list, the OKRs); a legend after a surface keeps its own name, as does the roadmap's SVG image.
+      const pairs = await page.locator('figure').evaluateAll((figures) =>
+        figures.flatMap((figure) => {
+          const chart = figure.querySelector('svg.recharts-surface, div[role="img"]') ?? figure.querySelector('ul[aria-label]');
+          return chart ? [[chart.getAttribute('aria-label'), figure.querySelector('h3')?.textContent]] : [];
+        }),
       );
       expect(pairs.length).toBeGreaterThan(0);
       for (const [label, title] of pairs) expect(label).toBe(title);
@@ -123,11 +141,24 @@ test.describe('Chart clicks', () => {
   async function openDevelopmentBar(page: Page) {
     await page.goto('/dashboard');
     const funnel = page.getByRole('figure', { name: /^\d+ Active, Most in / });
-    await expect(funnel.locator('.recharts-bar-rectangle').first()).toBeVisible();
-    const i = (await funnel.locator('.recharts-yAxis-tick-labels text').allTextContents()).indexOf('Development');
-    await funnel.locator('.recharts-bar-rectangle').nth(i).click();
+    await funnel.getByRole('link', { name: /^Development\s*\d+$/ }).click();
     await expect(page).toHaveURL(/\/pipeline\?stage=development&/);
   }
+
+  test('the dashboard bars wait for a click to fetch the pipeline', async ({ page }) => {
+    const fetched: string[] = [];
+    page.on('request', (request) => {
+      if (/\/pipeline\?(stage|type)=/.test(request.url())) fetched.push(request.url());
+    });
+    await page.goto('/dashboard');
+    await expect(page.getByRole('figure', { name: /^\d+ Active, Most in / }).getByRole('link').first()).toBeVisible();
+    // A type chip gives every bar a new href, which Next would prefetch in view.
+    await page.getByRole('group', { name: 'Filter by innovation type' }).getByRole('button', { name: 'Incremental' }).click();
+    await expect(page.getByRole('figure', { name: /^\d+ Active, Most in / }).getByRole('link').first()).toHaveAttribute('href', /type=incremental/);
+    // Absence has no event to wait on; a prefetch starts within a frame of the new href.
+    await page.waitForTimeout(1000);
+    expect(fetched).toEqual([]);
+  });
 
   test('a Portfolio Map bubble opens its project', async ({ page }) => {
     await page.goto('/dashboard');
@@ -146,10 +177,9 @@ test.describe('Chart clicks', () => {
 
     await page.goto('/dashboard');
     const funnel = page.getByRole('figure', { name: /^\d+ Active, Most in / });
-    await expect(funnel.locator('.recharts-bar-rectangle').first()).toBeVisible();
-    const i = (await funnel.locator('.recharts-yAxis-tick-labels text').allTextContents()).indexOf('Business Case');
-    const counted = Number((await funnel.locator('.recharts-label-list text').allTextContents())[i]);
-    await funnel.locator('.recharts-bar-rectangle').nth(i).click();
+    const bar = funnel.getByRole('link', { name: /^Business Case\s*\d+$/ });
+    const counted = Number((await bar.textContent())?.match(/\d+$/)?.[0]);
+    await bar.click();
     await expect(page).toHaveURL(/\/pipeline\?stage=business-case&/);
     await expect(page.locator('tbody tr')).toHaveCount(counted);
     expect(new Set(await column(page, 'Stage'))).toEqual(new Set(['Business Case']));
@@ -173,11 +203,12 @@ test.describe('Chart clicks', () => {
     await chip.click();
     await expect(chip).toHaveAttribute('aria-pressed', 'true');
     const funnel = page.getByRole('figure', { name: /^\d+ Active, Most in / });
-    const bars = funnel.locator('.recharts-bar-rectangle');
-    await expect(bars.first()).toBeVisible();
-    const counts = (await funnel.locator('.recharts-label-list text').allTextContents()).map(Number);
+    const bars = funnel.getByRole('link');
+    await expect(bars).toHaveCount(7);
+    const rows = (await bars.allTextContents()).map((row) => /^(\D+)(\d+)$/.exec(row) ?? []);
+    const counts = rows.map(([, , count]) => Number(count));
     const busiest = counts.indexOf(Math.max(...counts));
-    const stage = (await funnel.locator('.recharts-yAxis-tick-labels text').allTextContents())[busiest] ?? '';
+    const stage = rows[busiest]?.[1] ?? '';
     await bars.nth(busiest).click();
     await expect(page).toHaveURL(/\/pipeline\?stage=[a-z-]+&type=incremental&/);
     await expect(page.locator('tbody tr')).toHaveCount(Math.max(...counts));
@@ -188,10 +219,8 @@ test.describe('Chart clicks', () => {
   test('the leading Innovation Mix bar lists the active projects it counted', async ({ page }) => {
     await page.goto('/dashboard');
     const mix = page.getByRole('figure', { name: / Leads: \d+ of \d+ Projects$/ });
-    await expect(mix.locator('.recharts-bar-rectangle').first()).toBeVisible();
     const [, type = '', counted = ''] = (await mix.locator('h3').textContent())?.match(/^(.+) Leads: (\d+) of/) ?? [];
-    const i = (await mix.locator('.recharts-yAxis-tick-labels text').allTextContents()).indexOf(type);
-    await mix.locator('.recharts-bar-rectangle').nth(i).click();
+    await mix.getByRole('link', { name: new RegExp(`^${type}\\s*\\d+%$`) }).click();
     await expect(page).toHaveURL(new RegExp(`/pipeline\\?type=${type.toLowerCase()}&`));
     await expect(page.locator('tbody tr')).toHaveCount(Number(counted));
     expect(new Set(await column(page, 'Innovation Type'))).toEqual(new Set([type]));
@@ -245,6 +274,8 @@ test.describe('Scenario charts', () => {
     await page.goto('/scenarios');
     const balance = page.getByRole('figure', { name: /Leads: \d+ of \d+ Projects$|Tie at \d+ Projects? Each$/ });
     await expect(balance).toBeVisible();
+    await expect(balance.getByRole('list')).toBeVisible();
+    await expect(page.locator('.recharts-wrapper')).toHaveCount(0);
     await balance.getByRole('button', { name: 'Table' }).click();
     await expect(balance.getByRole('columnheader', { name: 'Share' })).toBeVisible();
   });
@@ -258,17 +289,26 @@ test.describe('Charts on narrow screens', () => {
     { route: '/portfolio', width: 375 },
     { route: '/portfolio', width: 768 },
     { route: '/pipeline/proj-robo-picker/prism', width: 375, radar: true },
+    { route: '/scenarios', width: 375 },
+    { route: '/pipeline/proj-robo-picker/financials', width: 320, monteCarlo: true },
   ];
-  for (const { route, width, radar } of CASES) {
+  for (const { route, width, radar, monteCarlo } of CASES) {
     test(`${route} at ${width}px`, async ({ page }) => {
       if (route.includes('proj-robo-picker')) await loadCooperCaseStudies(page);
       await page.setViewportSize({ width, height: 900 });
       await page.goto(route);
       if (radar) await page.getByRole('button', { name: 'Criteria Radar' }).click();
-      // Every figure has drawn its text (charts render after they measure).
+      if (monteCarlo) {
+        await page.getByRole('tab', { name: 'Monte Carlo' }).click();
+        await page.getByRole('button', { name: 'Run 10,000 Simulations' }).click();
+      }
+      // Every figure has drawn its text: a Recharts chart once it has measured, an HTML chart at once.
       await expect(async () => {
         const waiting = await page.evaluate(
-          () => [...document.querySelectorAll('figure')].filter((f) => !f.querySelector('svg text')).length,
+          () =>
+            [...document.querySelectorAll('figure')].filter((f) =>
+              f.querySelector('.recharts-responsive-container') ? !f.querySelector('svg text') : !f.querySelector('svg text, li, div[role="img"]'),
+            ).length,
         );
         expect(waiting).toBe(0);
       }).toPass();
@@ -278,7 +318,7 @@ test.describe('Charts on narrow screens', () => {
       const outside = await page.evaluate(() =>
         [...document.querySelectorAll('figure')].flatMap((figure) => {
           const box = figure.getBoundingClientRect();
-          return [...figure.querySelectorAll('svg text')]
+          return [...figure.querySelectorAll('svg text, li span, div[role="img"] span')]
             .filter((t) => !t.closest('[role="region"]'))
             .filter((t) => {
               const r = t.getBoundingClientRect();

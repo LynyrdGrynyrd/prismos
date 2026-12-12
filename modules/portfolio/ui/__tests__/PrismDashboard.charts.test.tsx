@@ -19,24 +19,15 @@ vi.mock('next/dynamic', async () => {
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/' }));
 vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }));
 
-// Bar charts print one row per bar: its length, name and label.
+// Only the Portfolio Map still draws with Recharts (U-31 part 2); stub it.
 vi.mock('recharts', async () => {
   const React = await import('react');
   const pass = ({ children }: { children?: ReactNode }) =>
     React.createElement(React.Fragment, null, children);
   return {
     ResponsiveContainer: pass,
-    BarChart: ({ data, 'aria-label': label }: { data: { value: number; name: string; label: string }[]; 'aria-label'?: string }) =>
-      React.createElement(
-        'ul',
-        { 'aria-label': label },
-        data.map((d) => React.createElement('li', { key: d.label }, `${d.value}|${d.name}|${d.label}`)),
-      ),
     ScatterChart: pass,
-    Bar: () => null,
-    Cell: () => null,
     Customized: () => null,
-    LabelList: () => null,
     ReferenceLine: () => null,
     Scatter: () => null,
     Tooltip: () => null,
@@ -66,13 +57,18 @@ vi.mock('@/composition/store', () => ({
 import { PrismDashboard } from '../PrismDashboard';
 
 async function innovationMixBars() {
-  // The mix's chart is named after its title ("Incremental Leads: 9 of 14 Projects").
+  // The mix is a bar list named after its title ("Incremental Leads: 9 of 14 Projects"): each row a
+  // type, its bar (width tracks the count) and the share printed at the bar's end (U-31).
   const list = await screen.findByRole('list', { name: / Leads: \d+ of \d+ Projects$| Tie at \d+ Projects? Each$/ });
   return within(list)
     .getAllByRole('listitem')
     .map((item) => {
-      const [value, name, label] = (item.textContent ?? '').split('|');
-      return { value: Number(value), name: name ?? '', label: label ?? '' };
+      const bar = item.querySelector<HTMLElement>('[aria-hidden="true"]');
+      return {
+        width: parseFloat(bar?.style.width ?? '0'),
+        name: item.querySelector('span')?.textContent ?? '',
+        label: bar?.nextElementSibling?.textContent ?? '',
+      };
     });
 }
 
@@ -82,10 +78,10 @@ describe('PrismDashboard Innovation Mix', () => {
     render(<PrismDashboard />);
 
     const bars = await innovationMixBars();
-    const total = bars.reduce((sum, bar) => sum + bar.value, 0);
+    const total = bars.reduce((sum, bar) => sum + bar.width, 0);
     expect(bars.length).toBeGreaterThan(1);
     for (const bar of bars) {
-      expect(bar.label).toBe(`${Math.round((bar.value / total) * 100)}%`);
+      expect(bar.label).toBe(`${Math.round((bar.width / total) * 100)}%`);
     }
   });
 

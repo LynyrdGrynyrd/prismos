@@ -1,29 +1,10 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import type { InnovationType, PrismProject } from '@/modules/projects/model';
 import { ScenarioMetrics } from '../ScenarioMetrics';
-
-// Each bar prints its name, count and fill, in order.
-vi.mock('recharts', async () => {
-  const React = await import('react');
-  const pass = ({ children }: { children?: React.ReactNode }) =>
-    React.createElement(React.Fragment, null, children);
-  return {
-    ResponsiveContainer: pass,
-    BarChart: ({ data, children }: { data: { name: string; count: number; fill: string }[]; children: React.ReactNode }) =>
-      React.createElement('div', null, React.createElement('ol', { 'aria-label': 'bars' },
-        data.map((d) => React.createElement('li', { key: d.name, 'data-fill': d.fill }, `${d.name}|${d.count}`))), children),
-    Bar: pass,
-    Cell: () => null,
-    LabelList: () => null,
-    Tooltip: () => null,
-    XAxis: () => null,
-    YAxis: () => null,
-  };
-});
 
 function withEcv(id: string, ecv: number): PrismProject {
   const project = makeProject({ gate: 3 });
@@ -56,9 +37,12 @@ describe('ScenarioMetrics', () => {
 
   it('keeps the fixed type order and the type ramp', () => {
     render(<ScenarioMetrics includedProjectIds={['a', 'b', 'c']} allProjects={MIX} />);
-    const bars = within(screen.getByRole('list', { name: 'bars' })).getAllByRole('listitem');
-    expect(bars.map((b) => b.textContent)).toEqual(['Incremental|2', 'Radical|1']);
-    expect(bars.map((b) => b.dataset['fill'])).toEqual(['var(--viz-incremental)', 'var(--viz-radical)']);
+    const bars = within(screen.getByRole('list', { name: /^Incremental Leads/ })).getAllByRole('listitem');
+    expect(bars.map((b) => b.textContent)).toEqual(['Incremental2', 'Radical1']);
+    expect(bars.map((b) => b.querySelector<HTMLElement>('[aria-hidden="true"]')?.style.background)).toEqual([
+      'var(--viz-incremental)',
+      'var(--viz-radical)',
+    ]);
   });
 
   it('shows the counts and shares as a table', async () => {

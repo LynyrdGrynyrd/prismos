@@ -117,7 +117,7 @@ test.describe('Print views', () => {
     await expect(tableToggle).toBeHidden();
     await expectDarkInk(page);
     // The OKR bars are backgrounds, which browsers drop in print unless asked.
-    const bar = page.getByRole('list', { name: 'OKRs' }).locator('span[aria-hidden="true"]').first();
+    const bar = page.getByRole('list', { name: /Project Behind/ }).locator('span[aria-hidden="true"]').first();
     expect(await bar.evaluate((el) => getComputedStyle(el).printColorAdjust)).toBe('exact');
   });
 });

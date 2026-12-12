@@ -40,7 +40,7 @@ describe('OkrCoverage', () => {
 
   it('lists each OKR with its projects and ECV, and labels the gap', () => {
     render(<OkrCoverage projects={PROJECTS} okrs={OKRS} />);
-    const items = within(screen.getByRole('list', { name: 'OKRs' })).getAllByRole('listitem');
+    const items = within(screen.getByRole('list', { name: '“Qualify faster” Has No Project Behind It' })).getAllByRole('listitem');
     expect(items.map((li) => li.textContent)).toEqual([
       'Grow circular-economy sales2 projects · $7.5M',
       'Build a healthcare line1 project · $1.5M',

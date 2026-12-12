@@ -1,32 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
-
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/' }));
-
-// Each bar prints its stage and fill, in order.
-vi.mock('recharts', () => {
-  const React = require('react');
-  return {
-    ResponsiveContainer: ({ children }: { children: ReactNode }) =>
-      React.createElement('div', { 'data-testid': 'responsive-container' }, children),
-    // Recharts draws the surface as a focusable role="application" element.
-    BarChart: ({ children, data, 'aria-label': label }: { children: ReactNode; data: { label: string }[]; 'aria-label'?: string }) =>
-      React.createElement(
-        'div',
-        { role: 'application', 'aria-label': label },
-        React.createElement('ul', { 'aria-label': 'bars' },
-          data.map((d) => React.createElement('li', { key: d.label }, d.label))),
-        children,
-      ),
-    Bar: ({ children }: { children: ReactNode }) => React.createElement('div', { 'data-testid': 'bar' }, children),
-    Cell: ({ fill }: { fill: string }) => React.createElement('i', { 'data-testid': 'cell', 'data-fill': fill }),
-    XAxis: () => null,
-    YAxis: () => null,
-    LabelList: () => null,
-  };
-});
+import { axe } from 'vitest-axe';
+import { describe, expect, it } from 'vitest';
 
 const projects = [
   { id: '1', name: 'P1', status: 'active', stage: 'discovery' },
@@ -35,15 +10,15 @@ const projects = [
   { id: '4', name: 'P4', status: 'killed', stage: 'scoping' },
 ];
 
-// Import after mocks
 import { PrismStageFunnelChart } from '../PrismStageFunnelChart';
 
 function fills() {
-  const stages = within(screen.getByRole('list', { name: 'bars' }))
-    .getAllByRole('listitem')
-    .map((li) => li.textContent);
-  const cellFills = screen.getAllByTestId('cell').map((c) => c.getAttribute('data-fill'));
-  return Object.fromEntries(stages.map((s, i) => [s, cellFills[i]]));
+  const list = screen.getByRole('list', { name: '3 Active, Most in Discovery' });
+  return Object.fromEntries(
+    within(list)
+      .getAllByRole('listitem')
+      .map((li) => [li.querySelector('span')?.textContent, li.querySelector<HTMLElement>('[aria-hidden="true"]')?.style.background]),
+  );
 }
 
 describe('PrismStageFunnelChart', () => {
@@ -57,14 +32,14 @@ describe('PrismStageFunnelChart', () => {
   it('names the chart surface after its title (U-08)', () => {
     render(<PrismStageFunnelChart projects={projects as never} />);
 
-    expect(screen.getByRole('application', { name: '3 Active, Most in Discovery' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: '3 Active, Most in Discovery' })).toBeInTheDocument();
   });
 
   it('shows only its title when no project is active (U-12)', () => {
     render(<PrismStageFunnelChart projects={[projects[3]] as never} />);
 
     expect(screen.getByRole('heading', { name: 'No Active Projects' })).toBeInTheDocument();
-    expect(screen.queryByRole('application')).not.toBeInTheDocument();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Table' })).not.toBeInTheDocument();
   });
 
@@ -84,6 +59,33 @@ describe('PrismStageFunnelChart', () => {
     expect(byStage['Scoping']).toBe('var(--viz-context)');
   });
 
+  it('prints every stage and its count, a zero included', () => {
+    render(<PrismStageFunnelChart projects={projects as never} />);
+
+    const rows = within(screen.getByRole('list', { name: '3 Active, Most in Discovery' })).getAllByRole('listitem');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'Discovery2',
+      'Scoping0',
+      'Business Case0',
+      'Development1',
+      'Testing0',
+      'Launch0',
+      'Post-Launch0',
+    ]);
+  });
+
+  it('links each bar to the pipeline at that stage, with the type chip and the active statuses', () => {
+    const typed = projects.map((p) => ({ ...p, innovationType: 'incremental' }));
+    render(<PrismStageFunnelChart projects={typed as never} filterType="Incremental" />);
+
+    const links = screen.getAllByRole('link');
+    expect(links).toHaveLength(7);
+    const query = new URL(links[0]?.getAttribute('href') ?? '', 'http://x').searchParams;
+    expect(query.get('stage')).toBe('discovery');
+    expect(query.get('type')).toBe('incremental');
+    expect(query.getAll('status')).toEqual(['active', 'on-hold', 'red-flag']);
+  });
+
   it('shows the same counts as a table', async () => {
     const user = userEvent.setup();
     render(<PrismStageFunnelChart projects={projects as never} />);
@@ -99,5 +101,10 @@ describe('PrismStageFunnelChart', () => {
     render(<PrismStageFunnelChart projects={[]} />);
 
     expect(screen.getByRole('heading', { name: 'No Active Projects' })).toBeInTheDocument();
+  });
+
+  it('has no axe violations', async () => {
+    const { container } = render(<PrismStageFunnelChart projects={projects as never} />);
+    expect(await axe(container)).toHaveNoViolations();
   });
 });

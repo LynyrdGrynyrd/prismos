@@ -1,26 +1,11 @@
 'use client';
 
 import { memo, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
-import {
-  Bar,
-  BarChart,
-  Cell,
-  LabelList,
-  Rectangle,
-  ResponsiveContainer,
-  XAxis,
-  YAxis,
-  type BarShapeProps,
-} from 'recharts';
 import type { StageGateStage } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model';
 import { ACTIVE_PROJECT_STATUSES, isActiveProject } from '@/modules/projects/model';
 import { ChartFrame } from '@/shared/components/ChartFrame';
-
-// A custom shape keeps zero-width bars in the series, so an empty stage still gets
-// its "0" label; Recharts drops a zero bar and its label otherwise.
-const stageBar = (props: BarShapeProps) => <Rectangle {...props} />;
+import { BarList } from '@/shared/components/charts/BarList';
 
 /**
  * Stage order matching the Cooper stage-gate process (Discovery → Launch).
@@ -57,8 +42,6 @@ export const PrismStageFunnelChart = memo(function PrismStageFunnelChart({
   filterType,
   projects,
 }: PrismStageFunnelChartProps) {
-  const router = useRouter();
-
   const { data, headline } = useMemo(() => {
     // Count active projects (not killed/completed) per stage, optionally filtered by type
     const active = projects.filter(
@@ -109,48 +92,21 @@ export const PrismStageFunnelChart = memo(function PrismStageFunnelChart({
         rows: data.map((d) => [d.label, d.count]),
       }}
     >
-      <ResponsiveContainer width="100%" height={280}>
-        <BarChart
-          data={data}
-          layout="vertical"
-          margin={{ top: 4, right: 40, bottom: 4, left: 8 }}
-          aria-label={headline}
-        >
-          <XAxis type="number" allowDecimals={false} hide />
-          <YAxis
-            type="category"
-            dataKey="label"
-            width={112}
-            tickLine={false}
-            axisLine={false}
-            tick={{ fontSize: 12, fill: 'var(--color-muted-foreground)' }}
-          />
-          <Bar
-            dataKey="count"
-            radius={[0, 4, 4, 0]}
-            shape={stageBar}
-            isAnimationActive={false}
-            style={{ cursor: 'pointer' }}
-            onClick={(entry) => {
-              const s = (entry as unknown as { stage?: string })?.stage;
-              if (!s) return;
-              // The type chip and the active statuses go along, so the pipeline lists what the bar counted.
-              const query = new URLSearchParams({ stage: s, ...(filterType && { type: filterType.toLowerCase() }) });
-              for (const status of ACTIVE_PROJECT_STATUSES) query.append('status', status);
-              router.push(`/pipeline?${query}`);
-            }}
-          >
-            {data.map((d) => (
-              <Cell key={d.stage} fill={d.busiest ? 'var(--viz-emphasis)' : 'var(--viz-context)'} />
-            ))}
-            <LabelList
-              dataKey="count"
-              position="right"
-              style={{ fontSize: 12, fill: 'var(--color-foreground)' }}
-            />
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
+      <BarList
+        label={headline}
+        items={data.map((d) => {
+          // The type chip and the active statuses go along, so the pipeline lists what the bar counted.
+          const query = new URLSearchParams({ stage: d.stage, ...(filterType && { type: filterType.toLowerCase() }) });
+          for (const status of ACTIVE_PROJECT_STATUSES) query.append('status', status);
+          return {
+            key: d.stage,
+            label: d.label,
+            value: d.count,
+            color: d.busiest ? 'var(--viz-emphasis)' : 'var(--viz-context)',
+            href: `/pipeline?${query}`,
+          };
+        })}
+      />
     </ChartFrame>
   );
 });
