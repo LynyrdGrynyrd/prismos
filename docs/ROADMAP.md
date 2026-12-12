@@ -159,7 +159,7 @@ Picked a few items at a time, in no set order. An item still waits for what it d
 | [G-08](specs/gates.md) | On-time gate rate per gate (SM-14) (done) | S |
 | [G-09](specs/gates.md) | Monte Carlo summary goes stale after a gate move (SM-06) (done) | S |
 | [G-12](specs/gates.md) | Supply and vulnerability gate check (C5) (done) | M |
-| [G-13](specs/gates.md) | Eco-design gate checklist and LCA status (C6) (part a done: LCA status; the question sets wait for the paper's Table 2) | M |
+| [G-13](specs/gates.md) | Eco-design gate checklist and LCA status (C6) (done) | M |
 | [G-16](specs/gates.md) | One-pager decision boxes once decisions act (done) | M |
 
 ### UX

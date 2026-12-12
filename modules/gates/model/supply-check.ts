@@ -1,4 +1,5 @@
-import { z } from '@/shared/lib/zod';
+import type { z } from '@/shared/lib/zod';
+import { checklistSchema } from './checklist';
 
 /**
  * The supply and vulnerability questions a gate review answers (G-12). Asking them at Gates 2, 3 and 4
@@ -28,26 +29,8 @@ export function supplyCheckItems(gate: number): readonly SupplyCheckItem[] {
   return SUPPLY_CHECK_GATES.includes(gate) ? SUPPLY_CHECK_ITEMS : [];
 }
 
-export const SupplyCheckAnswerSchema = z.enum(['yes', 'no', 'not-applicable']);
-export type SupplyCheckAnswer = z.output<typeof SupplyCheckAnswerSchema>;
-
-export const SupplyCheckEntrySchema = z.object({
-  item: z.enum(SUPPLY_CHECK_ITEMS.map((item) => item.id)),
-  answer: SupplyCheckAnswerSchema,
-  note: z.string().min(1).exactOptional(),
-});
-export type SupplyCheckEntry = z.output<typeof SupplyCheckEntrySchema>;
-
 /**
- * A review's answers, read leniently: an answer this version can't read (a renamed or newer question)
- * is dropped rather than discarding the review, and a question answered twice keeps its first answer.
+ * A review's answers, read leniently (`checklistSchema`).
  */
-export const SupplyCheckSchema = z.array(z.unknown()).transform((entries) => {
-  const seen = new Set<string>();
-  return entries.flatMap((entry) => {
-    const parsed = SupplyCheckEntrySchema.safeParse(entry);
-    if (!parsed.success || seen.has(parsed.data.item)) return [];
-    seen.add(parsed.data.item);
-    return [parsed.data];
-  });
-});
+export const SupplyCheckSchema = checklistSchema(SUPPLY_CHECK_ITEMS.map((item) => item.id));
+export type SupplyCheckEntry = z.output<typeof SupplyCheckSchema>[number];

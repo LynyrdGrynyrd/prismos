@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from '@/shared/lib/zod';
@@ -26,6 +26,8 @@ import {
   calculateTimeVariance,
 } from '@/modules/gates/model/value-realization';
 import { approvedBaseline, type PostLaunchReview } from '@/modules/gates/model/post-launch-review';
+import { POST_LAUNCH_ECO_CHECK_ITEMS } from '@/modules/gates/model/eco-design';
+import { ChecklistFieldset, checklistEntries, type ChecklistDraft } from './Checklist';
 import { todayIso } from '@/shared/lib/format-utils';
 import { applyPatch } from '@/shared/lib/patch';
 
@@ -90,6 +92,13 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
     [gateReviews, projectId],
   );
   const baselineEcv = baseline === null ? '' : String(baseline.ecv);
+  // Eco-design answers for the launch and after (G-13); closing the form drops them.
+  const ecoItems = POST_LAUNCH_ECO_CHECK_ITEMS;
+  const [ecoDraft, setEcoDraft] = useState<ChecklistDraft>({});
+  const close = () => {
+    setEcoDraft({});
+    onOpenChange(false);
+  };
 
   const savedReviewer =
     typeof window !== 'undefined'
@@ -183,6 +192,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
       : undefined;
 
     const gateApprovedEcv = parseOptionalNumber(values.gateApprovedEcv);
+    const ecoCheck = checklistEntries(ecoItems, ecoDraft);
     // Required fields first; an empty optional input leaves its key out.
     addPostLaunchReview(applyPatch<NewPostLaunchReview>({
       projectId,
@@ -208,14 +218,15 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
       lessonsLearned: values.lessonsLearned || undefined,
       retrospectiveNotes: values.retrospectiveNotes || undefined,
       lessonTags: tags,
+      ecoCheck: ecoCheck.length > 0 ? ecoCheck : undefined,
     }));
 
     toast.success(values.reviewType === 'final' ? 'Post-launch review submitted. Project complete.' : 'Post-launch review submitted.');
-    onOpenChange(false);
+    close();
   });
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Post-Launch Review</DialogTitle>
@@ -477,6 +488,8 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
             />
           </div>
 
+          <ChecklistFieldset legend="Eco-design" idPrefix="eco" items={ecoItems} value={ecoDraft} onChange={setEcoDraft} />
+
           {/* Reviewer */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
@@ -509,7 +522,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
 
           {/* Actions */}
           <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="ghost" onClick={close}>
               Cancel
             </Button>
             <Button

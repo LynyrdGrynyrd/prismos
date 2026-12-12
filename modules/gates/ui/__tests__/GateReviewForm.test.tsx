@@ -400,3 +400,86 @@ describe('GateReviewForm supply and vulnerability check (G-12)', () => {
     expect(useStore.getState().gateReviews[0]).not.toHaveProperty('supplyCheck');
   });
 });
+
+describe('GateReviewForm eco-design check (G-13)', () => {
+  beforeEach(() => {
+    useStore.setState({ recordGateDecision, gateReviews: [], prismProjects: [{ ...makeProject({ gate: 3 }), id: 'p1' }] });
+  });
+
+  afterEach(() => resetPrismProjectWriteQueueForTests());
+
+  const group = (name: string) => screen.getByRole('radiogroup', { name });
+  const hold = async () => {
+    await userEvent.click(screen.getByRole('radio', { name: 'Hold' }));
+    await userEvent.type(screen.getByLabelText(/Rationale/), 'Hold until the recycled grade passes.');
+    await userEvent.click(screen.getByRole('button', { name: 'Record Review' }));
+  };
+
+  it('asks the Development questions at Gate 4, with the LCA status', async () => {
+    const { container } = render(<GateReviewForm projectId="p1" gateNumber={4} />);
+    const fieldset = screen.getByRole('group', { name: 'Eco-design' });
+    expect(within(fieldset).getAllByRole('radiogroup')).toHaveLength(7);
+    expect(within(fieldset).getByRole('radiogroup', { name: 'Life cycle assessment done' })).toBeInTheDocument();
+    expect(within(fieldset).getByRole('combobox', { name: 'LCA status' })).toHaveTextContent('Not set');
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('asks the idea-screening questions at Gate 1', () => {
+    render(<GateReviewForm projectId="p1" gateNumber={1} />);
+    const fieldset = screen.getByRole('group', { name: 'Eco-design' });
+    expect(within(fieldset).getAllByRole('radiogroup').map((g) => g.getAttribute('aria-labelledby'))).toEqual([
+      'eco-ecological-benefits',
+      'eco-green-demand',
+      'eco-sustainability-trends',
+    ]);
+  });
+
+  it('records the answers with their notes, and the LCA status on the project', async () => {
+    render(<GateReviewForm projectId="p1" gateNumber={4} />);
+    await userEvent.click(within(group('Life cycle assessment done')).getByRole('radio', { name: 'Yes' }));
+    await userEvent.click(within(group('Lower-impact materials chosen')).getByRole('radio', { name: 'No' }));
+    await userEvent.type(screen.getByLabelText('Lower-impact materials chosen note'), 'Recycled grade fails the flame test');
+    await userEvent.click(screen.getByRole('combobox', { name: 'LCA status' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Full' }));
+    await hold();
+
+    const [review] = useStore.getState().gateReviews;
+    expect(review?.ecoCheck).toEqual([
+      { item: 'lower-impact-materials', answer: 'no', note: 'Recycled grade fails the flame test' },
+      { item: 'full-lca', answer: 'yes' },
+    ]);
+    expect(useStore.getState().prismProjects[0]!.lcaStatus).toBe('full');
+  });
+
+  it('starts from the project\'s LCA status', () => {
+    useStore.setState({ prismProjects: [{ ...makeProject({ gate: 3 }), id: 'p1', lcaStatus: 'preliminary' }] });
+    render(<GateReviewForm projectId="p1" gateNumber={4} />);
+    expect(screen.getByRole('combobox', { name: 'LCA status' })).toHaveTextContent('Preliminary');
+  });
+
+  it('can go back to Not set after choosing a status by mistake', async () => {
+    render(<GateReviewForm projectId="p1" gateNumber={4} />);
+    await userEvent.click(screen.getByRole('combobox', { name: 'LCA status' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Preliminary' }));
+    await userEvent.click(screen.getByRole('combobox', { name: 'LCA status' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Not set' }));
+    expect(screen.getByRole('combobox', { name: 'LCA status' })).toHaveTextContent('Not set');
+    await hold();
+    expect(useStore.getState().prismProjects[0]).not.toHaveProperty('lcaStatus');
+  });
+
+  it('asks a Lite project at Gate 5 the Development and Testing questions', () => {
+    useStore.setState({ prismProjects: [{ ...makeProject({ gate: 3 }), id: 'p1', processVariant: 'lite' as const }] });
+    render(<GateReviewForm projectId="p1" gateNumber={5} />);
+    const fieldset = screen.getByRole('group', { name: 'Eco-design' });
+    expect(within(fieldset).getAllByRole('radiogroup')).toHaveLength(12);
+    expect(within(fieldset).getByRole('radiogroup', { name: 'Life cycle assessment done' })).toBeInTheDocument();
+  });
+
+  it('stores no eco-design check and leaves the LCA status alone when neither is touched', async () => {
+    render(<GateReviewForm projectId="p1" gateNumber={4} />);
+    await hold();
+    expect(useStore.getState().gateReviews[0]).not.toHaveProperty('ecoCheck');
+    expect(useStore.getState().prismProjects[0]).not.toHaveProperty('lcaStatus');
+  });
+});

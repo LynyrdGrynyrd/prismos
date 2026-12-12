@@ -50,6 +50,20 @@
       "when": 1797028130023,
       "tag": "0006_add_projects_lcaStatus",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797042298209,
+      "tag": "0007_add_gateReviews_ecoCheck",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797042298897,
+      "tag": "0008_add_postLaunchReviews_ecoCheck",
+      "breakpoints": true
     }
   ]
 }

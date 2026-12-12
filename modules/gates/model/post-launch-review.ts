@@ -1,4 +1,5 @@
 import { z } from '@/shared/lib/zod';
+import { EcoCheckSchema } from './eco-design';
 import { isGoDecision, type GateReviewRecord } from './gate-review';
 
 /**
@@ -39,6 +40,8 @@ export const PostLaunchReviewSchema = z.object({
   gateApprovedAt: z.number().int().min(1).max(5).exactOptional(),
   /** Tags for categorizing lessons (e.g., 'market-sizing', 'cost-estimation', 'timeline'). */
   lessonTags: z.array(z.string()).exactOptional(),
+  /** The eco-design answers for the launch and after (G-13). */
+  ecoCheck: EcoCheckSchema.exactOptional(),
   /** Reviewer name. */
   reviewedBy: z.string(),
   reviewedAt: z.string(),

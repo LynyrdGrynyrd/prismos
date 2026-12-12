@@ -14,6 +14,7 @@
 | Cooper-2021-Unlocking-Pipeline-Gridlock.pdf | Diagnosing and fixing Stage-Gate pipeline bottlenecks |
 | Cooper-2024-5th-Gen-Stage-Gate.pdf | Fifth-generation Stage-Gate: agile, lean, accelerated |
 | Cooper-2024-Eco-Stage-Gate-EMR.pdf | Eco-Stage-Gate integrating sustainability into NPD process |
+| Cooper-2024-Eco-Stage-Gate-PDI.pdf | Eco-Stage-Gate, the author's Oct 2024 Product Development Institute version: eco-design items per stage (Figs 1a, 1b), S-R-W gate scorecard (Table 2) |
 
 ## Cooper Papers (AI in NPD)
 

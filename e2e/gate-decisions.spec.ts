@@ -89,6 +89,29 @@ test.describe('Gate decisions', () => {
     await expect(section.getByRole('row', { name: /Regional sourcing\s*No\s*Pyrolysis oil from one EU plant/ })).toBeVisible();
   });
 
+  test('eco-design answers and the LCA status at Gate 4 reach the one-pager (G-13)', async ({ page }) => {
+    await page.goto('/pipeline/proj-chem-recycled-pe');
+    await page.getByRole('button', { name: 'New Review' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Gate 4 Review' });
+    const eco = dialog.getByRole('group', { name: 'Eco-design' });
+    await eco.getByRole('radiogroup', { name: 'Life cycle assessment done' }).getByRole('radio', { name: 'Yes' }).click();
+    await eco.getByRole('radiogroup', { name: 'Lower-impact materials chosen' }).getByRole('radio', { name: 'No', exact: true }).click();
+    await eco.getByLabel('Lower-impact materials chosen note').fill('Recycled grade fails the seal test');
+    await eco.getByRole('combobox', { name: 'LCA status' }).click();
+    await page.getByRole('option', { name: 'Full', exact: true }).click();
+    await dialog.getByRole('radio', { name: 'Hold' }).click();
+    await dialog.getByLabel(/Rationale/).fill('Hold until the recycled grade passes the seal test.');
+    await dialog.getByRole('button', { name: 'Record Review' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await page.goto('/pipeline/proj-chem-recycled-pe/one-pager');
+    await page.reload();
+    const section = page.getByRole('heading', { name: 'Eco-design' }).locator('..');
+    await expect(section.getByRole('row', { name: /Lower-impact materials chosen\s*No\s*Recycled grade fails the seal test/ })).toBeVisible();
+    await expect(section.getByRole('row', { name: /Life cycle assessment done\s*Yes/ })).toBeVisible();
+    await expect(page.getByText('LCA status', { exact: true }).locator('xpath=following-sibling::dd[1]')).toHaveText('Full');
+  });
+
   test("chemically recycled PE's Gate 3 condition stays overdue until the converter reaches plant trial", async ({ page }) => {
     await page.goto('/pipeline');
     const row = page.getByRole('row').filter({ hasText: CHEM_PE });

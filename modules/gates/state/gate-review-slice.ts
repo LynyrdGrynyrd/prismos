@@ -8,7 +8,7 @@ import { current, produce } from 'immer';
 import type { StateCreator } from 'zustand';
 import { decisionOutcome, gateSnapshot, reviewGate } from '@/modules/gates/model/decision-outcome';
 import { byRecorded, isGoDecision, type GateProjectState, type GateReviewRecord } from '@/modules/gates/model/gate-review';
-import type { PrismProject, StageGateStage } from '@/modules/projects/model';
+import type { LcaStatus, PrismProject, StageGateStage } from '@/modules/projects/model';
 import type { AppStore } from '@/composition/store/index';
 import { getDAL } from '@/composition/store/dal-provider';
 import { dalWriteError, editProject, persist, persistPrismProjectUpdate } from '@/modules/projects/state';
@@ -20,14 +20,17 @@ export type GateDecisionInput = Omit<
 > & {
   /** Recycle only: the stage to go back to (the current one when absent). */
   returnStage?: StageGateStage;
+  /** The project's life cycle assessment status, when the review changes it (G-13). */
+  lcaStatus?: LcaStatus;
 };
 
-const stateOf = ({ stage, gateNumber, status, nextGateDate, gateReviewRequestedAt }: PrismProject): GateProjectState => ({
+const stateOf = ({ stage, gateNumber, status, nextGateDate, gateReviewRequestedAt, lcaStatus }: PrismProject): GateProjectState => ({
   stage,
   gateNumber,
   status,
   nextGateDate: nextGateDate ?? null,
   gateReviewRequestedAt: gateReviewRequestedAt ?? null,
+  lcaStatus: lcaStatus ?? null,
 });
 
 let gateReviewLoadPromise: Promise<void> | null = null;
@@ -87,7 +90,7 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
     return gateReviewLoadPromise;
   },
 
-  recordGateDecision: ({ returnStage, ...input }) => {
+  recordGateDecision: ({ returnStage, lcaStatus, ...input }) => {
     let recorded: GateReviewRecord | undefined;
     let savedProject: PrismProject | undefined;
     set(
@@ -106,6 +109,7 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
             if (isGoDecision(input.decision) && input.nextGateDate !== undefined) p.nextGateDate = input.nextGateDate;
             // The decision answers a requested review (G-11).
             delete p.gateReviewRequestedAt;
+            if (lcaStatus !== undefined) p.lcaStatus = lcaStatus;
           },
           { viaGateDecision: true },
         );
@@ -165,12 +169,17 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
             state,
             review.projectId,
             (p) => {
-              const { nextGateDate, gateReviewRequestedAt, ...where } = before;
+              const { nextGateDate, gateReviewRequestedAt, lcaStatus, ...where } = before;
               Object.assign(p, where);
               // Reviews recorded before Undo did not keep the date: leave it.
               if (nextGateDate === null) delete p.nextGateDate;
               else if (nextGateDate !== undefined) p.nextGateDate = nextGateDate;
               if (gateReviewRequestedAt) p.gateReviewRequestedAt = gateReviewRequestedAt;
+              // Put back the LCA status only when this review changed it (G-13).
+              if (lcaStatus !== undefined && lcaStatus !== review.after?.lcaStatus) {
+                if (lcaStatus === null) delete p.lcaStatus;
+                else p.lcaStatus = lcaStatus;
+              }
             },
             { viaGateDecision: true },
           );

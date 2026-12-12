@@ -85,6 +85,7 @@ const gateReview: GateReviewRecord = {
     { item: 'material-availability', answer: 'yes' },
     { item: 'regional-sourcing', answer: 'no', note: 'Single supplier in Asia' },
   ],
+  ecoCheck: [{ item: 'impact-baseline', answer: 'no', note: 'No supplier data yet' }],
   createdAt: '2026-04-10T00:00:00.000Z',
   updatedAt: '2026-04-10T00:00:00.000Z',
 };
@@ -102,6 +103,7 @@ const postLaunchReview: PostLaunchReview = {
   metFinancialObjectives: true,
   lessonsLearned: 'Strong launch planning helped.',
   lessonTags: ['launch'],
+  ecoCheck: [{ item: 'actual-impact', answer: 'yes' }],
   reviewedBy: 'Alice',
   reviewedAt: '2026-04-10T00:00:00.000Z',
   createdAt: '2026-04-10T00:00:00.000Z',

@@ -1,6 +1,7 @@
 import { z } from '@/shared/lib/zod';
 import { EcvSnapshotSchema } from '@/modules/financials/model';
-import { PrismProjectStatusSchema, QualificationStageSchema, StageGateStageSchema } from '@/modules/projects/model';
+import { LcaStatusSchema, PrismProjectStatusSchema, QualificationStageSchema, StageGateStageSchema } from '@/modules/projects/model';
+import { EcoCheckSchema } from './eco-design';
 import { SupplyCheckSchema } from './supply-check';
 
 export const GateReviewAttendeeSchema = z.object({
@@ -97,6 +98,8 @@ export const GateProjectStateSchema = z.object({
   nextGateDate: z.string().nullable().exactOptional(),
   /** Its requested gate review, null for none (G-11); absent in reviews recorded before the gate monitor. */
   gateReviewRequestedAt: z.string().nullable().exactOptional(),
+  /** Its LCA status, null for none (G-13); absent in reviews recorded before the review could set it. */
+  lcaStatus: LcaStatusSchema.nullable().exactOptional(),
 });
 export type GateProjectState = z.output<typeof GateProjectStateSchema>;
 
@@ -131,6 +134,8 @@ export const GateReviewRecordSchema = z.object({
   conditions: z.array(GateConditionSchema).exactOptional(),
   /** The supply and vulnerability answers, at Gates 2, 3 and 4 (G-12). */
   supplyCheck: SupplyCheckSchema.exactOptional(),
+  /** The eco-design answers for the stage just finished (G-13). */
+  ecoCheck: EcoCheckSchema.exactOptional(),
   snapshot: GateSnapshotSchema.exactOptional(),
   createdAt: z.string(),
   updatedAt: z.string(),

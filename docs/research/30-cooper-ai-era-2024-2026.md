@@ -257,3 +257,4 @@ Not published by Cooper, so PrismOS cannot implement them:
 - [AI in NPD](05-ai-in-npd.md): the 10-run protocol that CORE replaces
 - [Portfolio Management](04-portfolio-management.md): the VBS in portfolio context
 - [ESG/Sustainability Scoring](24-esg-sustainability-scoring.md): Eco-Stage-Gate and the VBS sustainability items
+- Cross-reference (2026-12-12): the October 2024 PDI version of Eco-Stage-Gate is summarized in [sources/cooper-2024-ecostage-gate-pdi.md](sources/cooper-2024-ecostage-gate-pdi.md). Its Table 2 is the Strategy-Reward-Win scorecard; the eco-design items per stage are in its Figures 1a and 1b.

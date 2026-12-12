@@ -19,6 +19,7 @@ export const postLaunchReviewCodec: EntityCodec<PostLaunchReview, typeof postLau
     metFinancialObjectives: { column: 'metFinancialObjectives', encoding: 'value', ifNull: () => false },
     lessonsLearned: { column: 'lessonsLearned', encoding: 'value' },
     lessonTags: { column: 'lessonTags', encoding: 'json' },
+    ecoCheck: { column: 'ecoCheck', encoding: 'json' },
     reviewedBy: { column: 'reviewerName', encoding: 'value', ifNull: () => '' },
     reviewedAt: { column: 'reviewDate', encoding: 'value', ifNull: nowIso },
     createdAt: { column: 'createdAt', encoding: 'epochMs', ifNull: nowIso },

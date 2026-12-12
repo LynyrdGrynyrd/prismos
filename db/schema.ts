@@ -166,6 +166,8 @@ export const gateReviews = sqliteTable('gateReviews', {
   conditions: text('conditions'),
   /** JSON: SupplyCheckEntry[], the supply and vulnerability answers (G-12) */
   supplyCheck: text('supplyCheck'),
+  /** JSON: EcoCheckEntry[], the eco-design answers (G-13) */
+  ecoCheck: text('ecoCheck'),
   minutesSummary: text('minutesSummary'),
   /** JSON: MustMeetCriterion[] */
   mustMeet: text('mustMeet'),
@@ -228,6 +230,8 @@ export const postLaunchReviews = sqliteTable('postLaunchReviews', {
   lessonsLearned: text('lessonsLearned'),
   /** JSON: string[] */
   lessonTags: text('lessonTags'),
+  /** JSON: EcoCheckEntry[], the eco-design answers (G-13) */
+  ecoCheck: text('ecoCheck'),
   reviewDate: text('reviewDate'),
   createdAt: integer('createdAt'),
 });

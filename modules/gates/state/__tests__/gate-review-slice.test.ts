@@ -106,8 +106,8 @@ describe('gate-review-slice', () => {
       const review = useStore.getState().recordGateDecision(makeReviewInput({ nextGateDate: '2027-03-01' }))!;
 
       expect(project()).toMatchObject({ stage: 'testing', gateNumber: 4, status: 'active' });
-      expect(review.before).toEqual({ stage: 'development', gateNumber: 3, status: 'active', nextGateDate: null, gateReviewRequestedAt: null });
-      expect(review.after).toEqual({ stage: 'testing', gateNumber: 4, status: 'active', nextGateDate: '2027-03-01', gateReviewRequestedAt: null });
+      expect(review.before).toEqual({ stage: 'development', gateNumber: 3, status: 'active', nextGateDate: null, gateReviewRequestedAt: null, lcaStatus: null });
+      expect(review.after).toEqual({ stage: 'testing', gateNumber: 4, status: 'active', nextGateDate: '2027-03-01', gateReviewRequestedAt: null, lcaStatus: null });
       expect(review.nextGateDate).toBe('2027-03-01');
       const atGate4 = calculateAllFinancials(PROJECT.financials, 4);
       expect(review.snapshot).toMatchObject({ gateNumber: 4, ecv: atGate4.ecv, resourcesRemaining: atGate4.resourcesRemaining });
@@ -294,6 +294,26 @@ describe('gate-review-slice', () => {
       useStore.getState().deleteGateReview(hold.id);
 
       expect(project().gateReviewRequestedAt).toBe('2026-12-01');
+    });
+
+    it('puts back the LCA status the review changed, or clears one it added (G-13)', () => {
+      useStore.setState({ prismProjects: [{ ...PROJECT, lcaStatus: 'preliminary' }] });
+      const go = useStore.getState().recordGateDecision(makeReviewInput({ lcaStatus: 'full' }))!;
+      expect(project().lcaStatus).toBe('full');
+      useStore.getState().deleteGateReview(go.id);
+      expect(project().lcaStatus).toBe('preliminary');
+
+      useStore.setState({ prismProjects: [PROJECT] });
+      const hold = useStore.getState().recordGateDecision(makeReviewInput({ decision: 'hold', lcaStatus: 'full' }))!;
+      useStore.getState().deleteGateReview(hold.id);
+      expect('lcaStatus' in project()).toBe(false);
+    });
+
+    it('leaves an LCA status the review did not change, though it was edited since', () => {
+      const hold = useStore.getState().recordGateDecision(makeReviewInput({ decision: 'hold' }))!;
+      useStore.setState({ prismProjects: [{ ...project(), lcaStatus: 'full' }] });
+      useStore.getState().deleteGateReview(hold.id);
+      expect(project().lcaStatus).toBe('full');
     });
 
     it('takes the later in the store as the latest of two recorded at the same instant', () => {
