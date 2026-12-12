@@ -89,17 +89,21 @@ export function vbsScoredCount(scores: VbsScores): number {
 }
 
 /**
- * The paper's average evaluator: each item's mean over the gatekeepers who scored it. Team scores
- * are left out.
+ * The paper's average evaluator: each item's mean over the gatekeepers, once every gatekeeper has
+ * scored it, so no item averages a different group and the total waits for the whole panel, as
+ * PRISM waits for 7 of 7. Team scores are left out.
  *
  * @see Cooper & Sommer (2023), IEEE EMR 51(1).
  */
 export function vbsGatekeeperMeans(raters: readonly VbsRater[]): VbsScores {
   const gatekeepers = raters.filter((rater) => rater.role === 'gatekeeper');
   const means: VbsScores = {};
+  if (gatekeepers.length === 0) return means;
   for (const id of VBS_ITEM_IDS) {
-    const scores = gatekeepers.map((rater) => rater.scores[id]).filter((score) => score !== undefined);
-    if (scores.length > 0) means[id] = scores.reduce((sum, score) => sum + score, 0) / scores.length;
+    const scores = gatekeepers.map((rater) => rater.scores[id]);
+    if (scores.every((score) => score !== undefined)) {
+      means[id] = scores.reduce<number>((sum, score) => sum + score, 0) / scores.length;
+    }
   }
   return means;
 }

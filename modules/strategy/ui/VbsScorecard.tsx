@@ -1,11 +1,11 @@
 'use client';
 
 import { useId, useState, type FormEvent } from 'react';
-import { AlertTriangle, CheckCircle2, Minus, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, Plus, Trash2 } from 'lucide-react';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
 import { calculateAllFinancials } from '@/modules/financials/model';
-import { isActiveProject, type PrismProject } from '@/modules/projects/model';
+import { isActiveProject, reviewedGate, type PrismProject } from '@/modules/projects/model';
 import {
   VBS_FACTORS,
   vbsBand,
@@ -22,6 +22,7 @@ import {
 import { CITATIONS, CitationLink } from '@/shared/components/CitationLink';
 import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
 import { SectionHeader } from '@/shared/components/SectionHeader';
+import { StatusBadge, type StatusTone } from '@/shared/components/StatusBadge';
 import { NO_VALUE, formatCurrencyShort } from '@/shared/lib/format-utils';
 import {
   AlertDialog,
@@ -42,10 +43,11 @@ import { VBS_ANCHORS } from './vbs-anchors';
 
 const KIND = 'vbs-2023';
 
-const BANDS: Record<VbsBand, { label: string; Icon: typeof CheckCircle2 }> = {
-  'below-60': { label: 'Below 60', Icon: AlertTriangle },
-  '60-65': { label: '60–65', Icon: Minus },
-  '65-plus': { label: '65 or above', Icon: CheckCircle2 },
+/** Each band as a status: a color, an icon and a word; the card states no go or kill. */
+const BANDS: Record<VbsBand, { label: string; tone: StatusTone }> = {
+  'below-60': { label: 'Below 60', tone: 'warning' },
+  '60-65': { label: '60–65', tone: 'neutral' },
+  '65-plus': { label: '65 or above', tone: 'success' },
 };
 
 const ROLE_LABEL = { gatekeeper: 'Gatekeeper', team: 'Team' } as const;
@@ -55,17 +57,17 @@ const ITEM_NAMES = new Map(
 );
 const oneDecimal = (value: number | null) => (value === null ? NO_VALUE : value.toFixed(1));
 
-/** The project's gate ECV and PI, with the mean PI of active projects in the same resource unit, beside R1 and R2. */
-function useReferenceFigures(project: PrismProject): Partial<Record<VbsItemId, string>> {
+/** The ECV and PI at the gate under review, with the mean PI of active projects in the same resource unit, beside R1 and R2. */
+function useReferenceFigures(project: PrismProject, gate: number): Partial<Record<VbsItemId, string>> {
   const projects = useStore((s) => s.prismProjects);
-  const own = calculateAllFinancials(project.financials, project.gateNumber);
+  const own = calculateAllFinancials(project.financials, gate);
   const peers = projects
     .filter(isActiveProject)
-    .map((p) => calculateAllFinancials(p.financials, p.gateNumber))
+    .map((p) => calculateAllFinancials(p.financials, reviewedGate(p)))
     .filter((f) => f.resourcesRemainingUnit === own.resourcesRemainingUnit && f.productivityIndex !== undefined);
   const meanPi = peers.length === 0 ? null : peers.reduce((sum, f) => sum + f.productivityIndex!, 0) / peers.length;
   return {
-    R1: `Gate ${project.gateNumber} ECV ${own.ecv === null ? NO_VALUE : formatCurrencyShort(own.ecv)}`,
+    R1: `Gate ${gate} ECV ${own.ecv === null ? NO_VALUE : formatCurrencyShort(own.ecv)}`,
     R2: `PI ${own.productivityIndex === undefined ? NO_VALUE : own.productivityIndex.toFixed(2)} · active mean ${meanPi === null ? NO_VALUE : meanPi.toFixed(2)}`,
   };
 }
@@ -134,22 +136,24 @@ function AddRaterForm({ onAdd }: { onAdd: (name: string, role: ScorecardRater['r
 }
 
 /**
- * The Value-Based Scorecard for a project's current gate (S-09): raters score ten items 0-10, and
- * the results read the gatekeepers' mean. Kept apart from PRISM: it never feeds Ps, ECV or PI.
+ * The Value-Based Scorecard for the gate a project's review decides (S-09), the gate its one-pager
+ * shows: raters score ten items 0-10, and the results read the gatekeepers' mean. Kept apart from
+ * PRISM: it never feeds Ps, ECV or PI.
  *
  * @see Cooper & Sommer (2023), IEEE EMR 51(1), Table 2.
  */
 export function VbsScorecard({ project }: { project: PrismProject }) {
+  const gate = reviewedGate(project);
   const { scorecard, saveScorecardRater, removeScorecardRater } = useStore(
     useShallow((s) => ({
       scorecard: s.scorecards.find(
-        (candidate) => candidate.projectId === project.id && candidate.kind === KIND && candidate.gateNumber === project.gateNumber,
+        (candidate) => candidate.projectId === project.id && candidate.kind === KIND && candidate.gateNumber === gate,
       ),
       saveScorecardRater: s.saveScorecardRater,
       removeScorecardRater: s.removeScorecardRater,
     })),
   );
-  const references = useReferenceFigures(project);
+  const references = useReferenceFigures(project, gate);
   const raters = scorecard?.raters ?? [];
   const [chosenId, setChosenId] = useState<string | null>(null);
   const selected = raters.find((rater) => rater.id === chosenId) ?? raters[0];
@@ -159,10 +163,12 @@ export function VbsScorecard({ project }: { project: PrismProject }) {
   const disagreements = vbsDisagreements(raters);
   const teamVisible = vbsTeamScoresVisible(raters);
   const band = total === null ? null : BANDS[vbsBand(total)];
+  // Team scores stay hidden until every gatekeeper is done (2023): a team member scores blind.
+  const blind = selected?.role === 'team' && !teamVisible;
 
   const score = (itemId: VbsItemId, value: number) => {
     if (!selected) return;
-    saveScorecardRater(project.id, KIND, project.gateNumber, {
+    saveScorecardRater(project.id, KIND, gate, {
       ...selected,
       scores: { ...selected.scores, [itemId]: value },
       scoredAt: new Date().toISOString(),
@@ -173,7 +179,7 @@ export function VbsScorecard({ project }: { project: PrismProject }) {
     <section aria-labelledby="vbs-heading" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <SectionHeader id="vbs-heading" title="Value-Based Scorecard" className="mb-0 flex-1" />
-        <span className="text-sm font-medium">Gate {project.gateNumber}</span>
+        <span className="text-sm font-medium">Gate {gate}</span>
         <CitationLink citations={CITATIONS.vbs} />
       </div>
 
@@ -182,7 +188,7 @@ export function VbsScorecard({ project }: { project: PrismProject }) {
           <AddRaterForm
             onAdd={(name, role) => {
               const id = crypto.randomUUID();
-              saveScorecardRater(project.id, KIND, project.gateNumber, { id, name, role, scores: {}, scoredAt: new Date().toISOString() });
+              saveScorecardRater(project.id, KIND, gate, { id, name, role, scores: {}, scoredAt: new Date().toISOString() });
               setChosenId(id);
             }}
           />
@@ -208,9 +214,12 @@ export function VbsScorecard({ project }: { project: PrismProject }) {
             <Card>
               <CardContent className="flex flex-col gap-5 pt-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-semibold">
-                    {selected.name} · {ROLE_LABEL[selected.role]} · {vbsScoredCount(selected.scores)} of 10 scored
-                  </h3>
+                  <div>
+                    <h3 className="font-semibold">
+                      {selected.name} · {ROLE_LABEL[selected.role]} · {vbsScoredCount(selected.scores)} of 10 scored
+                    </h3>
+                    {blind && <p className="text-sm">Scores hidden until gatekeepers finish</p>}
+                  </div>
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
                       <Button variant="ghost" size="sm" aria-label={`Remove ${selected.name}`}>
@@ -260,7 +269,7 @@ export function VbsScorecard({ project }: { project: PrismProject }) {
                           <ScoreButtonGroup
                             label={item.name}
                             min={0}
-                            value={selected.scores[item.id] ?? null}
+                            value={blind ? null : (selected.scores[item.id] ?? null)}
                             onChange={(value) => score(item.id, value)}
                           />
                           <p className="grid grid-cols-3 gap-2 text-xs text-muted-foreground">
@@ -288,16 +297,7 @@ export function VbsScorecard({ project }: { project: PrismProject }) {
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="text-3xl font-semibold tabular-nums">{oneDecimal(total)}</span>
               <span className="text-sm text-muted-foreground">of 100</span>
-              {band && (
-                <span className="inline-flex items-center gap-1.5 text-sm font-medium">
-                  <band.Icon
-                    className="h-4 w-4"
-                    style={band.label === 'Below 60' ? { color: 'var(--viz-warning)' } : undefined}
-                    aria-hidden="true"
-                  />
-                  {band.label}
-                </span>
-              )}
+              {band && <StatusBadge tone={band.tone}>{band.label}</StatusBadge>}
             </div>
             <p className="text-sm">{vbsScoredCount(means)} of 10 scored</p>
             <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">

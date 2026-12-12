@@ -1290,8 +1290,9 @@ export const MATERIALS_PORTFOLIO: Portfolio = {
 };
 
 /**
- * The Value-Based Scorecard for HFFR PA6 at Gate 4 (S-09): three fictional gatekeepers who agree on
- * strategy and the win factors and split on NPV (8, 6, 3), so NPV is flagged as a disagreement.
+ * The Value-Based Scorecard for HFFR PA6 at Gate 5, the gate its review decides (S-09): three
+ * fictional gatekeepers who agree on strategy and the win factors and split on NPV (8, 6, 3), so NPV
+ * is flagged as a disagreement.
  */
 const hffrGatekeeper = (id: string, name: string, scores: Record<string, number>) => ({
   id,
@@ -1303,10 +1304,10 @@ const hffrGatekeeper = (id: string, name: string, scores: Record<string, number>
 
 export const MATERIALS_SCORECARDS: ScorecardRecord[] = [
   {
-    id: 'scorecard-hffr-pa6-g4',
+    id: 'scorecard-hffr-pa6-g5',
     projectId: 'proj-hffr-pa6',
     kind: 'vbs-2023',
-    gateNumber: 4,
+    gateNumber: 5,
     raters: [
       hffrGatekeeper('gk-hffr-1', 'Priya Nair', { S1: 9, S2: 7, R1: 8, R2: 7, W1: 8, W2: 7, W3: 8, W4: 6, W5: 6, W6: 7 }),
       hffrGatekeeper('gk-hffr-2', 'Marco Ruiz', { S1: 8, S2: 6, R1: 6, R2: 7, W1: 7, W2: 7, W3: 7, W4: 7, W5: 5, W6: 8 }),

@@ -63,4 +63,32 @@ describe('scorecard slice (S-09)', () => {
     expect(useStore.getState().scorecards[0]?.raters.map((r) => r.id)).toEqual(['b']);
     expect((await localStorageDAL.scorecards.get(id))?.raters.map((r) => r.id)).toEqual(['b']);
   });
+
+  it("sends a scorecard's writes in order: an update waits for a slow create, and the newest record lands last", async () => {
+    const calls: string[] = [];
+    const slowCreate = new Promise<void>((resolve) => setTimeout(resolve, 20));
+    setDAL({
+      ...localStorageDAL,
+      scorecards: {
+        ...localStorageDAL.scorecards,
+        create: async (scorecard) => {
+          calls.push('create started');
+          await slowCreate;
+          calls.push('create done');
+          return scorecard;
+        },
+        update: async (_id, scorecard) => {
+          calls.push(`update ${JSON.stringify(scorecard.raters[0]?.scores)}`);
+        },
+      },
+    });
+    const { saveScorecardRater } = useStore.getState();
+
+    saveScorecardRater('p1', 'vbs-2023', 3, rater('a'));
+    saveScorecardRater('p1', 'vbs-2023', 3, rater('a', { S1: 8 }));
+    saveScorecardRater('p1', 'vbs-2023', 3, rater('a', { S1: 8, S2: 6 }));
+    await new Promise((resolve) => setTimeout(resolve, 40));
+
+    expect(calls).toEqual(['create started', 'create done', 'update {"S1":8}', 'update {"S1":8,"S2":6}']);
+  });
 });

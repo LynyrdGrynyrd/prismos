@@ -41,6 +41,6 @@ test.describe('Value-Based Scorecard', () => {
     await expect(results.getByRole('listitem')).toHaveText(['NPV at a risk-adjusted rate']);
 
     await page.goto('/pipeline/proj-hffr-pa6/one-pager');
-    await expect(page.locator('dt', { hasText: 'VBS (Gate 4)' }).locator('xpath=following-sibling::dd[1]')).toHaveText('69.0 of 100');
+    await expect(page.locator('dt', { hasText: 'VBS (Gate 5)' }).locator('xpath=following-sibling::dd[1]')).toHaveText('69.0 of 100');
   });
 });

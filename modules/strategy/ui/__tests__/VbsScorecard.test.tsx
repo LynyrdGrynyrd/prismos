@@ -7,10 +7,13 @@ import { localStorageDAL } from '@/composition/data/dal-client';
 import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
 import { useStore } from '@/composition/store';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
+import { reviewedGate } from '@/modules/projects/model';
 import { VBS_ITEM_IDS, type ScorecardRecord, type ScorecardRater } from '@/modules/strategy/model';
 import { VbsScorecard } from '../VbsScorecard';
 
-const PROJECT = makeProject({ id: 'p1', gateNumber: 3 });
+const PROJECT = makeProject({ id: 'p1', gateNumber: 3, stage: 'development' });
+/** The gate a review of the project decides: Gate 4 closes development. */
+const GATE = reviewedGate(PROJECT);
 const all = (score: number) => Object.fromEntries(VBS_ITEM_IDS.map((id) => [id, score]));
 const rater = (id: string, role: ScorecardRater['role'], scores: Record<string, number>): ScorecardRater => ({
   id,
@@ -19,7 +22,7 @@ const rater = (id: string, role: ScorecardRater['role'], scores: Record<string, 
   scores,
   scoredAt: '2026-12-12T00:00:00.000Z',
 });
-const scorecard = (raters: ScorecardRater[], gateNumber = 3): ScorecardRecord => ({
+const scorecard = (raters: ScorecardRater[], gateNumber = GATE): ScorecardRecord => ({
   id: `sc-${gateNumber}`,
   projectId: 'p1',
   kind: 'vbs-2023',
@@ -73,7 +76,8 @@ describe('VbsScorecard (S-09)', () => {
     await settle();
     const stored = await localStorageDAL.scorecards.list();
     expect(stored).toHaveLength(1);
-    expect(stored[0]).toMatchObject({ projectId: 'p1', kind: 'vbs-2023', gateNumber: 3 });
+    expect(GATE).toBe(4);
+    expect(stored[0]).toMatchObject({ projectId: 'p1', kind: 'vbs-2023', gateNumber: 4 });
     expect(stored[0]?.raters[0]?.scores).toEqual(scores);
   });
 
@@ -89,15 +93,33 @@ describe('VbsScorecard (S-09)', () => {
   });
 
   it.each([
-    [5, 'Below 60'],
-    [6.3, '60–65'],
-    [7, '65 or above'],
-  ])('labels a total of all %s with its band, an icon and a word', (score, band) => {
-    useStore.setState({ scorecards: [scorecard([rater('a', 'gatekeeper', all(Math.round(score)))])] });
+    [5, 'Below 60', 'bg-amber-100'],
+    [6, '60–65', 'bg-slate-100'],
+    [7, '65 or above', 'bg-emerald-100'],
+  ])('labels a total of all %s with its band: a color, an icon and a word', (score, band, color) => {
+    useStore.setState({ scorecards: [scorecard([rater('a', 'gatekeeper', all(score))])] });
     render(<VbsScorecard project={PROJECT} />);
     // All 5s give 49.98, all 6s 59.98 (shown 60.0), all 7s 69.98.
-    const expected = score === 6.3 ? '60–65' : band;
-    expect(within(results()).getByText(expected).querySelector('svg')).not.toBeNull();
+    const badge = within(results()).getByText(band);
+    expect(badge.querySelector('svg')).not.toBeNull();
+    expect(badge).toHaveClass(color);
+  });
+
+  it('lets a team member score blind until every gatekeeper is done', async () => {
+    const user = userEvent.setup();
+    const { W6: _missing, ...nine } = all(6);
+    useStore.setState({ scorecards: [scorecard([rater('a', 'gatekeeper', nine), rater('t', 'team', { S1: 2 })])] });
+    render(<VbsScorecard project={PROJECT} />);
+
+    await user.click(screen.getByRole('button', { name: 'Member t · Team' }));
+    expect(screen.getByText('Scores hidden until gatekeepers finish')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Member t · Team · 1 of 10 scored/ })).toBeInTheDocument();
+    const strategic = screen.getByRole('toolbar', { name: 'Strategic importance' });
+    expect(within(strategic).queryByRole('button', { pressed: true })).toBeNull();
+
+    await user.click(within(screen.getByRole('toolbar', { name: 'Mission importance' })).getByRole('button', { name: 'Score 4 of 10' }));
+    expect(useStore.getState().scorecards[0]?.raters[1]?.scores).toEqual({ S1: 2, S2: 4 });
+    expect(screen.getByRole('heading', { name: /Member t · Team · 2 of 10 scored/ })).toBeInTheDocument();
   });
 
   it('reads the gatekeepers only, flags an item they disagree on, and hides team scores until every gatekeeper is done', () => {
@@ -128,12 +150,12 @@ describe('VbsScorecard (S-09)', () => {
     expect(within(results()).getByText('Member t · Team').closest('tr')).toHaveTextContent('0.0');
   });
 
-  it('scores the scorecard for the project’s current gate, leaving an earlier gate’s alone', async () => {
+  it('scores the scorecard for the gate under review, leaving another gate’s alone', async () => {
     const user = userEvent.setup();
-    const earlier = scorecard([rater('old', 'gatekeeper', all(9))], 2);
+    const earlier = scorecard([rater('old', 'gatekeeper', all(9))], 3);
     useStore.setState({ scorecards: [earlier] });
     render(<VbsScorecard project={PROJECT} />);
-    expect(screen.getByText('Gate 3')).toBeInTheDocument();
+    expect(screen.getByText('Gate 4')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Gatekeeper old/ })).toBeNull();
 
     await user.type(screen.getByLabelText('Rater name'), 'Lee Park');
@@ -143,7 +165,7 @@ describe('VbsScorecard (S-09)', () => {
     const scorecards = useStore.getState().scorecards;
     expect(scorecards).toHaveLength(2);
     expect(scorecards[0]).toBe(earlier);
-    expect(scorecards[1]).toMatchObject({ gateNumber: 3, raters: [{ name: 'Lee Park', role: 'team', scores: {} }] });
+    expect(scorecards[1]).toMatchObject({ gateNumber: 4, raters: [{ name: 'Lee Park', role: 'team', scores: {} }] });
   });
 
   it('leaves the project and its PRISM evaluations untouched when the VBS is scored', async () => {
@@ -182,7 +204,7 @@ describe('VbsScorecard (S-09)', () => {
     const other = makeProject({ id: 'p2' });
     useStore.setState({ prismProjects: [PROJECT, other], scorecards: [scorecard([rater('a', 'gatekeeper', {})])] });
     render(<VbsScorecard project={PROJECT} />);
-    expect(screen.getByText(/^Gate 3 ECV \$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Gate 4 ECV \$/)).toBeInTheDocument();
     expect(screen.getByText(/^PI \d+\.\d\d · active mean \d+\.\d\d$/)).toBeInTheDocument();
   });
 });

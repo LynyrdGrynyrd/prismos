@@ -7,8 +7,9 @@ import { produce } from 'immer';
 import type { StateCreator } from 'zustand';
 import type { ScorecardRater, ScorecardRecord } from '@/modules/strategy/model';
 import type { AppStore } from '@/composition/store/index';
-import { getDAL } from '@/composition/store/dal-provider';
-import { persist } from '@/modules/projects/state';
+import type { DataAccessLayer } from '@/composition/data/dal';
+import { getDAL, tryGetDAL } from '@/composition/store/dal-provider';
+import { dalWriteError } from '@/modules/projects/state';
 
 type Kind = ScorecardRecord['kind'];
 
@@ -19,6 +20,18 @@ export interface ScorecardSlice {
   saveScorecardRater: (projectId: string, kind: Kind, gateNumber: number, rater: ScorecardRater) => void;
   /** Removes a rater and their scores from a scorecard. */
   removeScorecardRater: (scorecardId: string, raterId: string) => void;
+}
+
+/**
+ * Each scorecard's writes, in order: a score saved right after its rater must not reach the database
+ * before the create, nor an older whole record land after a newer one. Failures are reported.
+ */
+const writes = new Map<string, Promise<void>>();
+function saveInOrder(scorecardId: string, write: (dal: DataAccessLayer) => Promise<unknown>): void {
+  const dal = tryGetDAL();
+  if (!dal) return;
+  const next = (writes.get(scorecardId) ?? Promise.resolve()).then(() => write(dal)).then(() => undefined, dalWriteError);
+  writes.set(scorecardId, next);
 }
 
 const sameRaters = (record: ScorecardRecord): ScorecardRecord => ({
@@ -54,7 +67,7 @@ export const createScorecardSlice: StateCreator<AppStore, [], [], ScorecardSlice
         updatedAt: now,
       };
       set((state) => ({ scorecards: [...state.scorecards, created] }));
-      persist((dal) => dal.scorecards.create(created));
+      saveInOrder(created.id, (dal) => dal.scorecards.create(created));
       return;
     }
     let saved: ScorecardRecord | undefined;
@@ -71,7 +84,7 @@ export const createScorecardSlice: StateCreator<AppStore, [], [], ScorecardSlice
     );
     if (saved) {
       const record = saved;
-      persist((dal) => dal.scorecards.update(record.id, record));
+      saveInOrder(record.id, (dal) => dal.scorecards.update(record.id, record));
     }
   },
 
@@ -88,7 +101,7 @@ export const createScorecardSlice: StateCreator<AppStore, [], [], ScorecardSlice
     );
     if (saved) {
       const record = saved;
-      persist((dal) => dal.scorecards.update(record.id, record));
+      saveInOrder(record.id, (dal) => dal.scorecards.update(record.id, record));
     }
   },
 });

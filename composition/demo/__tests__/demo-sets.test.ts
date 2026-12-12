@@ -16,6 +16,7 @@ import { getCanvasCompletionStatus } from '@/modules/prism/ui/canvas-validation'
 import { conditionStatus } from '@/modules/gates/model/gate-conditions';
 import { monitorProject } from '@/modules/gates/model/gate-monitor';
 import { ScorecardRecordSchema, vbsDisagreements, vbsGatekeeperMeans, vbsScoredCount, vbsTotal } from '@/modules/strategy/model';
+import { reviewedGate } from '@/modules/projects/model';
 
 const materials = DEMO_SETS.find((set) => set.id === 'materials')!;
 const cooper = DEMO_SETS.find((set) => set.id === 'cooper')!;
@@ -246,12 +247,13 @@ describe('specialty-materials demo', () => {
     expect(targets).toBe(100);
   });
 
-  it("scores HFFR PA6's Value-Based Scorecard at its gate, with NPV the one disagreement (S-09)", () => {
+  it("scores HFFR PA6's Value-Based Scorecard for the gate its review decides, with NPV the one disagreement (S-09)", () => {
     const [record] = materials.scorecards;
     expect(materials.scorecards).toHaveLength(1);
     expect(ScorecardRecordSchema.safeParse(record).success).toBe(true);
     const project = materials.projects.find((p) => p.id === record!.projectId)!;
-    expect(record!.gateNumber).toBe(project.gateNumber);
+    expect(record!.gateNumber).toBe(reviewedGate(project));
+    expect(record!.gateNumber).toBe(5);
     expect(record!.raters.every((rater) => rater.role === 'gatekeeper' && vbsScoredCount(rater.scores) === 10)).toBe(true);
     expect(vbsTotal(vbsGatekeeperMeans(record!.raters))).toBeCloseTo(68.99, 1);
     expect(vbsDisagreements(record!.raters)).toEqual(['R1']);
