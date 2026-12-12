@@ -8,23 +8,22 @@ import { Input } from '@/shared/ui/input';
 import { Checkbox } from '@/shared/ui/checkbox';
 import { Label } from '@/shared/ui/label';
 import { SlidersHorizontal, CheckSquare, Square } from 'lucide-react';
-import type { InnovationType, PrismProject } from '@/modules/projects/model';
+import { isProductProject, type InnovationType, type PrismProject } from '@/modules/projects/model';
 import { formatCurrencyShort } from '@/shared/lib/format-utils';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 
-const INNOVATION_TYPE_LABELS: Record<InnovationType, string> = {
+/** A group per innovation type, and one for AI-adoption projects, which have none (S-12). */
+type Group = InnovationType | 'ai-adoption';
+
+const GROUP_LABELS: Record<Group, string> = {
   incremental: 'Incremental',
   adjacent: 'Adjacent',
   transformational: 'Transformational',
   radical: 'Radical',
+  'ai-adoption': 'AI Adoption',
 };
 
-const INNOVATION_TYPE_ORDER: InnovationType[] = [
-  'incremental',
-  'adjacent',
-  'transformational',
-  'radical',
-];
+const GROUP_ORDER: Group[] = ['incremental', 'adjacent', 'transformational', 'radical', 'ai-adoption'];
 
 interface ScenarioProjectListProps {
   activeProjects: PrismProject[];
@@ -42,12 +41,12 @@ export function ScenarioProjectList({
   const [constraintInput, setConstraintInput] = useState('');
   const [showOptimize, setShowOptimize] = useState(false);
 
-  const grouped = INNOVATION_TYPE_ORDER.reduce<Record<InnovationType, typeof activeProjects>>(
-    (acc, type) => {
-      acc[type] = activeProjects.filter((p) => p.innovationType === type);
+  const grouped = GROUP_ORDER.reduce<Record<Group, typeof activeProjects>>(
+    (acc, group) => {
+      acc[group] = activeProjects.filter((p) => (isProductProject(p) ? p.innovationType : 'ai-adoption') === group);
       return acc;
     },
-    { incremental: [], adjacent: [], transformational: [], radical: [] },
+    { incremental: [], adjacent: [], transformational: [], radical: [], 'ai-adoption': [] },
   );
 
   const allIds = activeProjects.map((p) => p.id);
@@ -121,13 +120,13 @@ export function ScenarioProjectList({
         {activeProjects.length === 0 && (
           <p className="text-sm text-muted-foreground">No active projects found.</p>
         )}
-        {INNOVATION_TYPE_ORDER.map((type) => {
+        {GROUP_ORDER.map((type) => {
           const projects = grouped[type];
           if (projects.length === 0) return null;
           return (
             <div key={type}>
               <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">
-                {INNOVATION_TYPE_LABELS[type]}
+                {GROUP_LABELS[type]}
               </p>
               <div className="space-y-2">
                 {projects.map((project) => {

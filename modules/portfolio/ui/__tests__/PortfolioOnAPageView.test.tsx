@@ -96,4 +96,12 @@ describe('PortfolioOnAPageView', () => {
     const firstThree = dataRowText.slice(0, 3).join(' | ');
     expect(firstThree).toMatch(/A-Adj.*B-Adj-late.*Z-Trans/);
   });
+
+  it('ticks a RAPID project’s past stages by their RAPID names, and never the scoping it skips (S-12)', () => {
+    render(<PortfolioOnAPageView projects={[project({ id: 'ai', name: 'Copilot', trackType: 'ai-adoption', processVariant: 'rapid', stage: 'testing', gateNumber: 3 })]} />);
+    const row = screen.getByRole('row', { name: /Copilot/ });
+    expect(within(row).getByLabelText('Acquisition and Testing (Stage 2) complete')).toBeInTheDocument();
+    expect(within(row).getByLabelText('AI Idea complete')).toBeInTheDocument();
+    expect(within(row).queryByLabelText(/Scoping complete/)).toBeNull();
+  });
 });

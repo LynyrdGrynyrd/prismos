@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -28,5 +29,8 @@ describe('FinancialModelingView', () => {
     expect(screen.queryByText(/Gate-Specific ECV/)).toBeNull();
     expect(screen.queryByText('Productivity Index (PI)')).toBeNull();
     expect(await axe(container)).toHaveNoViolations();
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Fuzzy Pay-Off' }));
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Not computed for AI-adoption projects');
   });
 });

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useIsMobile } from '@/shared/hooks/use-mobile';
 import { useStore } from '@/composition/store';
-import type { InnovationType, PrismProject } from '@/modules/projects/model';
+import { isProductProject, type InnovationType, type PrismProject } from '@/modules/projects/model';
 import { INNOVATION_TYPE_COLOR } from '@/modules/projects/ui/chart-colors';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 
@@ -30,13 +30,17 @@ const LABEL_COL_WIDTH = 180;
 const LABEL_COL_WIDTH_NARROW = 112;
 const PADDING_X = 8;
 
-const INNOVATION_GROUPS: InnovationType[] = ['incremental', 'adjacent', 'transformational', 'radical'];
-const INNOVATION_LABELS: Record<InnovationType, string> = {
+/** A lane per innovation type, and one for AI-adoption projects, which have none (S-12). */
+type Lane = InnovationType | 'ai-adoption';
+const LANES: Lane[] = ['incremental', 'adjacent', 'transformational', 'radical', 'ai-adoption'];
+const LANE_LABELS: Record<Lane, string> = {
   incremental: 'Incremental',
   adjacent: 'Adjacent',
   transformational: 'Transformational',
   radical: 'Radical',
+  'ai-adoption': 'AI Adoption',
 };
+const laneOf = (project: PrismProject): Lane => (isProductProject(project) ? project.innovationType : 'ai-adoption');
 
 function quarterStart(date: Date): Date {
   const month = date.getMonth();
@@ -108,23 +112,24 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
     const xForMs = (ms: number) =>
       ((ms - firstQuarterMs) / totalRangeMs) * (quarters.length - 1) * quarterWidth;
 
-    const grouped: Record<InnovationType, PositionedProject[]> = {
+    const grouped: Record<Lane, PositionedProject[]> = {
       incremental: [],
       adjacent: [],
       transformational: [],
       radical: [],
+      'ai-adoption': [],
     };
-    for (const p of positioned) grouped[p.project.innovationType].push(p);
+    for (const p of positioned) grouped[laneOf(p.project)].push(p);
 
     type RowLayout =
       | { kind: 'group'; label: string; y: number }
       | { kind: 'project'; project: PositionedProject; y: number };
     const rows: RowLayout[] = [];
     let yCursor = HEADER_HEIGHT;
-    for (const group of INNOVATION_GROUPS) {
+    for (const group of LANES) {
       const projectsInGroup = grouped[group];
       if (projectsInGroup.length === 0) continue;
-      rows.push({ kind: 'group', label: INNOVATION_LABELS[group], y: yCursor });
+      rows.push({ kind: 'group', label: LANE_LABELS[group], y: yCursor });
       yCursor += ROW_HEIGHT;
       for (const project of projectsInGroup) {
         rows.push({ kind: 'project', project, y: yCursor });
@@ -191,7 +196,7 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
         ],
         rows: positioned.map((p) => [
           p.project.name,
-          INNOVATION_LABELS[p.project.innovationType],
+          LANE_LABELS[laneOf(p.project)],
           DATE.format(p.startMs),
           DATE.format(p.endMs),
           p.isLaunched ? 'Launched' : p.endMs < now ? 'Past target' : 'Projected',
@@ -275,7 +280,8 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
             const xStart = labelCol + xForMs(startMs) + PADDING_X;
             const xEnd = labelCol + xForMs(endMs) + PADDING_X;
             const barWidth = Math.max(2, xEnd - xStart);
-            const color = INNOVATION_TYPE_COLOR[project.innovationType].fill;
+            // Outside the innovation-type ramp, an AI tool's bar stays gray.
+            const color = isProductProject(project) ? INNOVATION_TYPE_COLOR[project.innovationType].fill : 'var(--viz-context)';
   
             return (
               <g key={`p-${project.id}`}>

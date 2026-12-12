@@ -101,6 +101,13 @@ describe('calculateScenarioResult', () => {
     expect(result.projectCount).toBe(3);
   });
 
+  it('innovation balance leaves out an AI-adoption project, which has no innovation type (S-12)', () => {
+    const tool = { ...makeProject('ai', { innovationType: 'incremental' }), trackType: 'ai-adoption' as const, processVariant: 'rapid' as const };
+    const result = calculateScenarioResult([makeProject('a', { innovationType: 'incremental' }), tool], ['a', 'ai']);
+    expect(result.innovationBalance).toEqual({ incremental: 1 });
+    expect(result.projectCount).toBe(2);
+  });
+
   it('innovation balance: 2 incremental + 1 transformational → correct counts', () => {
     const projects = [
       makeProject('a', { innovationType: 'incremental' }),

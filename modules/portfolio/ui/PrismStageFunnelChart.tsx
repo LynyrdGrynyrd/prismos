@@ -45,7 +45,10 @@ export const PrismStageFunnelChart = memo(function PrismStageFunnelChart({
 }: PrismStageFunnelChartProps) {
   const { data, headline, notes } = useMemo(() => {
     // Count active product projects (not killed/completed, not AI adoption) per stage, optionally filtered by type
-    const ofType = projects.filter((p) => !filterType || p.innovationType.toLowerCase() === filterType.toLowerCase());
+    // An AI-adoption project has no innovation type, so a type filter never takes it in (S-12).
+    const ofType = projects.filter(
+      (p) => !filterType || (isProductProject(p) && p.innovationType.toLowerCase() === filterType.toLowerCase()),
+    );
     const active = ofType.filter((p) => isActiveProject(p) && isProductProject(p));
 
     const counts = new Map<string, number>();

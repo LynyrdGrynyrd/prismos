@@ -163,6 +163,22 @@ describe('AddPrismProjectModal', () => {
     expect(await axe(document.body)).toHaveNoViolations();
   });
 
+  it('adds an AI-adoption project even when the TRL it hides was left invalid', async () => {
+    const user = userEvent.setup();
+    render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);
+
+    await user.clear(screen.getByRole('spinbutton', { name: 'TRL (1-9)' }));
+    await user.click(screen.getByRole('combobox', { name: 'Track Type' }));
+    await user.click(screen.getByRole('option', { name: 'AI Adoption' }));
+    for (const [label, value] of [['Project Name', 'Copilot'], ['Project Lead', 'Lead'], ['Description', 'Summary'], ['Sponsor', 'Sponsor']] as const) {
+      await user.type(screen.getByRole('textbox', { name: label }), value);
+    }
+    await user.click(screen.getByRole('button', { name: 'Add Project' }));
+
+    await vi.waitFor(() => expect(useStore.getState().prismProjects).toHaveLength(1));
+    expect(useStore.getState().prismProjects[0]).toMatchObject({ trackType: 'ai-adoption', trl: 1 });
+  });
+
   it('gives a project leaving AI adoption a variant its track runs on', async () => {
     const user = userEvent.setup();
     render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);

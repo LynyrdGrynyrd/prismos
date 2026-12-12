@@ -316,6 +316,22 @@ describe('ProjectDetailView', () => {
       expect(updatePrismProject.mock.calls[0]![1]).toMatchObject({ trackType: 'ai-adoption', processVariant: 'rapid', stage: 'development' });
     });
 
+    it('offers no stage RAPID lacks once the track becomes AI adoption (S-12)', async () => {
+      // Lite scoping may move on to business-case without a gate; RAPID has no scoping to go back to.
+      useStore.setState({ prismProjects: [{ ...BASE_PROJECT, processVariant: 'lite', stage: 'scoping', gateNumber: 1 }] });
+      const user = userEvent.setup();
+      render(<ProjectDetailView projectId="proj-1" />);
+
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+      await user.click(screen.getByRole('combobox', { name: 'Stage' }));
+      await user.click(screen.getByRole('option', { name: 'Business Case' }));
+      await user.click(screen.getByRole('combobox', { name: 'Track type' }));
+      await user.click(screen.getByRole('option', { name: 'AI Adoption' }));
+      await user.click(screen.getByRole('combobox', { name: 'Stage' }));
+
+      expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Due Diligence and Business Case (Stage 1)']);
+    });
+
     it('offers AI adoption only where RAPID has the stage: not in scoping', async () => {
       useStore.setState({ prismProjects: [{ ...BASE_PROJECT, stage: 'scoping', gateNumber: 1 }] });
       const user = userEvent.setup();

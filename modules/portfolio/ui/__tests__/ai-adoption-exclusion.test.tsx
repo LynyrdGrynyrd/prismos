@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useStore } from '@/composition/store';
@@ -10,6 +11,8 @@ import { InnovationTypePieChart } from '../InnovationTypePieChart';
 import { NewnessRiskMatrix } from '../NewnessRiskMatrix';
 import { PortfolioBubbleChart } from '../PortfolioBubbleChart';
 import { PortfolioKpiCards } from '../PortfolioKpiCards';
+import { PrismDashboard } from '../PrismDashboard';
+import { ProductRoadmapTimeline } from '../ProductRoadmapTimeline';
 import { PrismStageFunnelChart } from '../PrismStageFunnelChart';
 
 /** docs/specs/strategy.md, S-12: the product charts leave AI-adoption projects out and say so. */
@@ -45,6 +48,12 @@ describe('product charts with an AI-adoption project', () => {
     render(<InnovationTypePieChart projects={[product, aiTool]} />);
     expect(screen.getByRole('heading', { name: 'Incremental Leads: 1 of 1 Projects' })).toBeInTheDocument();
     expect(screen.getByText(NOTE)).toBeInTheDocument();
+  });
+
+  it('stage funnel under a type filter does not count an AI-adoption project of that hidden type', () => {
+    render(<PrismStageFunnelChart projects={[product, aiTool]} filterType="incremental" />);
+    expect(screen.getByRole('heading', { name: '1 Active, Most in Development' })).toBeInTheDocument();
+    expect(screen.queryByText(NOTE)).toBeNull();
   });
 
   it('stage funnel counts product projects only, and passes axe', async () => {
@@ -87,5 +96,27 @@ describe('product charts with an AI-adoption project', () => {
     expect(within(psTile).getByText(NOTE)).toBeInTheDocument();
     const activeTile = screen.getByText('Active Projects').closest('[class*="card"]') as HTMLElement;
     expect(within(activeTile).getByText('2')).toBeInTheDocument();
+  });
+
+  it('roadmap keeps the AI-adoption project, in its own lane rather than its hidden type', async () => {
+    const dated = (p: PrismProject): PrismProject => ({ ...p, targetLaunchDate: '2027-06-30', createdAt: '2026-01-01T00:00:00.000Z' });
+    render(<ProductRoadmapTimeline projects={[dated(product), dated(aiTool)]} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Table' }));
+    const row = screen.getByRole('cell', { name: 'Formulation Copilot' }).closest('tr')!;
+    expect(within(row).getByRole('cell', { name: 'AI Adoption' })).toBeInTheDocument();
+  });
+
+  it('dashboard offers no chip for an AI-adoption project’s hidden type, and a type filter leaves it out', async () => {
+    const radicalTool = { ...aiTool, innovationType: 'radical' as const };
+    useStore.setState({ prismProjects: [product, radicalTool], prismIdeas: [], gateReviews: [], isGateReviewsHydrated: true });
+    render(<PrismDashboard />);
+    const chips = screen.getByRole('group', { name: 'Filter by innovation type' });
+    expect(within(chips).queryByRole('button', { name: 'Radical' })).toBeNull();
+
+    await userEvent.click(within(chips).getByRole('button', { name: 'Incremental' }));
+    const activeTile = screen.getByText('Active Projects').closest('[class*="card"]') as HTMLElement;
+    expect(within(activeTile).getByText('1')).toBeInTheDocument();
+    // Under a type filter the funnel does not count it either.
+    expect(screen.getByRole('figure', { name: /^1 Active, Most in / })).not.toHaveTextContent('AI-adoption');
   });
 });

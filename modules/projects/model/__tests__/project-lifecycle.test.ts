@@ -34,9 +34,11 @@ describe('deriveFinancials', () => {
   });
 
   it.each([1, 2, 3, 4])('gives an AI-adoption project no ECV and no PI at Gate %i, and keeps its PV', (gate) => {
-    const derived = deriveFinancials({ financials: roboPicker.financials, trackType: 'ai-adoption', gateNumber: gate });
+    // Planned iterations make the agile ECV appear for a product project; none for AI adoption.
+    const financials = { ...roboPicker.financials, plannedIterations: 3 };
+    const derived = deriveFinancials({ financials, trackType: 'ai-adoption', gateNumber: gate });
     expect(derived.ecv).toBeNull();
-    expect('productivityIndex' in derived).toBe(false);
+    for (const key of ['productivityIndex', 'ecvTwoFactor', 'ecvAgile', 'riskReturnRatio']) expect(key in derived).toBe(false);
     expect(derived.pv).toBe(calculateAllFinancials(roboPicker.financials, gate).pv);
   });
 

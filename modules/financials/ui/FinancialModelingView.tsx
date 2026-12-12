@@ -128,7 +128,8 @@ export function FinancialModelingView({ projectId }: FinancialModelingViewProps)
         {/* Fuzzy Pay-Off tab */}
         <TabsContent value="fuzzy" className="mt-6">
           <SectionErrorBoundary fallbackLabel="Fuzzy Pay-Off">
-            <FuzzyPayoffTab projectId={projectId} />
+            {/* Seeded from the ECV, which an AI-adoption project does not have. */}
+            {isProductProject(project) ? <FuzzyPayoffTab projectId={projectId} /> : <NoEcvForAiAdoption />}
           </SectionErrorBoundary>
         </TabsContent>
 

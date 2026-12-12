@@ -128,7 +128,8 @@ const product = isProductProject({ trackType: isEditing ? watchedTrackType : pro
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {allowedStageMoves(project).map((s) => (
+                  {/* The moves the stored stage allows, in a stage the draft variant has (RAPID has no scoping). */}
+                  {allowedStageMoves(project).filter((s) => stagesFor(watchedProcessVariant).includes(s)).map((s) => (
                     <SelectItem key={s} value={s}>
                       {getStageLabel(s, watchedProcessVariant)}
                     </SelectItem>

@@ -30,6 +30,13 @@ describe('ScenarioMetrics', () => {
     expect(screen.getByRole('heading', { name: 'Incremental Leads: 2 of 3 Projects' })).toBeInTheDocument();
   });
 
+  it('leaves an AI-adoption project out of the balance and says so (S-12)', () => {
+    const tool: PrismProject = { ...ofType('ai', 'radical'), trackType: 'ai-adoption', processVariant: 'rapid' };
+    render(<ScenarioMetrics includedProjectIds={['a', 'b', 'c', 'ai']} allProjects={[...MIX, tool]} />);
+    expect(screen.getByRole('heading', { name: 'Incremental Leads: 2 of 3 Projects' })).toBeInTheDocument();
+    expect(screen.getByText('Excludes 1 AI-adoption project.')).toBeInTheDocument();
+  });
+
   it('names a tie', () => {
     render(<ScenarioMetrics includedProjectIds={['a', 'b']} allProjects={MIX} />);
     expect(screen.getByRole('heading', { name: 'Incremental and Radical Tie at 1 Project Each' })).toBeInTheDocument();

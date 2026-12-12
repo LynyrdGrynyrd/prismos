@@ -235,6 +235,10 @@ export function AddPrismProjectModal({
                         if (!track.success) return;
                         field.onChange(track.data);
                         if (!trackFitsVariant({ trackType: track.data, processVariant })) setVariant(track.data === 'ai-adoption' ? 'rapid' : 'full');
+                        // TRL is hidden for AI adoption, so an invalid one could block the save with no message.
+                        if (track.data === 'ai-adoption' && !AddPrismProjectSchema.shape.trl.safeParse(form.getValues('trl')).success) {
+                          form.resetField('trl');
+                        }
                       }}
                     >
                       <FormControl>

@@ -4,8 +4,9 @@ import { PrismProjectStatusSchema, type PrismProject, type ProcessVariant, type 
 
 /**
  * A project's derived financials at `gateNumber` (its own gate by default). An AI-adoption
- * project keeps its PV but has no ECV and so no PI: Cooper describes ECV at RAPID Gates 2-4
- * but publishes no formula for it (S-12). Every other track takes the gate-specific ECV.
+ * project keeps its PV but has no ECV of any kind (gate-specific, two-factor or agile), and so
+ * no PI or risk-return ratio: Cooper describes ECV at RAPID Gates 2-4 but publishes no formula
+ * for it (S-12). Every other track takes the gate-specific ECV.
  *
  * @see Cooper, R.G. (2026). "Driving Business Value: A Strategic Framework for AI Adoption and Deployment Success." IEEE EMR, early access.
  */
@@ -15,7 +16,14 @@ export function deriveFinancials(
 ): ProjectFinancials {
   const derived = calculateAllFinancials(financials, gate);
   if (trackType !== 'ai-adoption') return derived;
-  const { productivityIndex: _productivityIndex, ...rest } = derived;
+  // No ECV of any kind: the two-factor and agile ECV, the risk-return ratio and PI all go too.
+  const {
+    productivityIndex: _productivityIndex,
+    ecvTwoFactor: _ecvTwoFactor,
+    ecvAgile: _ecvAgile,
+    riskReturnRatio: _riskReturnRatio,
+    ...rest
+  } = derived;
   return { ...rest, ecv: null };
 }
 

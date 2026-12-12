@@ -18,4 +18,12 @@ describe('ScenarioProjectList', () => {
     listWith(8_124_537);
     expect(screen.getByText('$8.1M ECV')).toBeInTheDocument();
   });
+
+  it('lists an AI-adoption project under AI Adoption, not under its hidden innovation type (S-12)', () => {
+    const tool = { ...makeProject({ id: 'ai', name: 'Copilot' }), trackType: 'ai-adoption' as const, processVariant: 'rapid' as const };
+    render(<ScenarioProjectList activeProjects={[makeProject({ name: 'Pigment' }), tool]} includedIds={[]} onToggle={vi.fn()} onSetAll={vi.fn()} />);
+    const heading = screen.getByText('AI Adoption');
+    expect(heading.nextElementSibling?.textContent).toContain('Copilot');
+    expect(heading.nextElementSibling?.textContent).not.toContain('Pigment');
+  });
 });

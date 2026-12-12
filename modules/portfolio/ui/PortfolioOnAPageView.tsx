@@ -54,7 +54,7 @@ function ProjectRow({ project }: { readonly project: PrismProject }) {
             <TableCell key={stage} className="text-center">
               <CheckCircle
                 className="h-3 w-3 text-green-600 mx-auto"
-                aria-label={`${getStageLabel(stage)} complete`}
+                aria-label={`${getStageLabel(stage, project.processVariant)} complete`}
               />
             </TableCell>
           );
