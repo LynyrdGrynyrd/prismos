@@ -10,6 +10,7 @@ import {
   ResponsiveContainer,
   useXAxisScale,
 } from 'recharts';
+import Link from 'next/link';
 import { useStore } from '@/composition/store';
 import { calculateBucketAllocation } from '@/modules/strategy/model/bucket-allocation';
 import { ChartFrame } from '@/shared/components/ChartFrame';
@@ -144,7 +145,11 @@ export function StrategicBucketsChart({ projects, buckets }: StrategicBucketsCha
   if (!resolvedBuckets || resolvedBuckets.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        Configure strategic bucket targets in Settings &rarr; Portfolio.
+        Set strategic bucket targets on the{' '}
+        <Link href="/strategy" className="underline underline-offset-2 hover:text-primary">
+          Strategy page
+        </Link>
+        .
       </p>
     );
   }

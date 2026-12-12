@@ -11,37 +11,25 @@ import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { PS_DISCLAIMER, psModelLabel } from '@/modules/prism/model';
 import { CITATIONS, CitationLink } from '@/shared/components/CitationLink';
-import { BucketTargetsCard } from '@/modules/strategy/ui/BucketTargetsCard';
 import { NO_VALUE } from '@/shared/lib/format-utils';
 
-/** One form and one Save for every portfolio setting on this tab. */
+/** One form and one Save for every portfolio setting on this tab; bucket targets are on /strategy. */
 export function PortfolioSettingsTab() {
   const portfolioSettings = useStore((s) => s.portfolioSettings);
   const portfolioRevenue = useStore((s) => s.portfolioRevenue);
   const gridlockThreshold = useStore((s) => s.gridlockThreshold);
   const prismProjects = useStore((s) => s.prismProjects);
-  const updateBucketTargets = useStore((s) => s.updateBucketTargets);
   const updateDiscountRate = useStore((s) => s.updateDiscountRate);
   const updateNpviLookbackYears = useStore((s) => s.updateNpviLookbackYears);
   const setPortfolioRevenue = useStore((s) => s.setPortfolioRevenue);
   const setGridlockThreshold = useStore((s) => s.setGridlockThreshold);
 
-  const savedBuckets = portfolioSettings.strategicBuckets;
-  // Raw text per bucket, so a field can be cleared while typing; parsed on Save.
-  const [bucketInputs, setBucketInputs] = useState<Record<string, string>>(() =>
-    Object.fromEntries(savedBuckets.map((b) => [b.id, String(b.targetAllocationPercent)])),
-  );
   const [discountRate, setDiscountRate] = useState(
     (portfolioSettings.defaultDiscountRate * 100).toFixed(1),
   );
   const [lookbackYears, setLookbackYears] = useState(String(portfolioSettings.npviLookbackYears));
   const [revenue, setRevenue] = useState(String(portfolioRevenue));
   const [capacity, setCapacity] = useState(String(gridlockThreshold));
-
-  const bucketValues = savedBuckets.map((b) => parseFloat(bucketInputs[b.id] ?? ''));
-  const bucketTotal = bucketValues.reduce((sum, value) => sum + (Number.isNaN(value) ? 0 : value), 0);
-  const bucketTotalValid =
-    bucketValues.every((value) => value >= 0 && value <= 100) && Math.abs(bucketTotal - 100) < 0.01;
 
   const totalRdSpend = prismProjects.reduce((acc, p) => {
     const actual = p.financials.actualCostByStage;
@@ -57,9 +45,8 @@ export function PortfolioSettingsTab() {
     const revenueValue = parseFloat(revenue);
     const capacityValue = parseInt(capacity, 10);
 
-    const error = !bucketTotalValid
-      ? 'Bucket targets must sum to 100%'
-      : Number.isNaN(rate) || rate < 0 || rate > 1
+    const error =
+      Number.isNaN(rate) || rate < 0 || rate > 1
         ? 'Discount rate must be between 0% and 100%'
         : Number.isNaN(years) || years < 1 || years > 20
           ? 'Lookback period must be between 1 and 20 years'
@@ -74,11 +61,6 @@ export function PortfolioSettingsTab() {
     }
 
     // Write only what changed, so a repeat Save is a no-op.
-    if (savedBuckets.some((b, i) => b.targetAllocationPercent !== bucketValues[i])) {
-      updateBucketTargets(
-        savedBuckets.map((b, i) => ({ ...b, targetAllocationPercent: bucketValues[i]! })),
-      );
-    }
     if (rate !== portfolioSettings.defaultDiscountRate) updateDiscountRate(rate);
     if (years !== portfolioSettings.npviLookbackYears) updateNpviLookbackYears(years);
     if (revenueValue !== portfolioRevenue) setPortfolioRevenue(revenueValue);
@@ -88,14 +70,6 @@ export function PortfolioSettingsTab() {
 
   return (
     <form onSubmit={save} className="space-y-6" noValidate>
-      <BucketTargetsCard
-        buckets={savedBuckets}
-        inputs={bucketInputs}
-        onInputChange={(id, value) => setBucketInputs((current) => ({ ...current, [id]: value }))}
-        total={bucketTotal}
-        totalValid={bucketTotalValid}
-      />
-
       <Card>
         <CardHeader>
           <CardTitle>Financial Defaults</CardTitle>

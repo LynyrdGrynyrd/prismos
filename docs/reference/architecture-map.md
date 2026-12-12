@@ -19,6 +19,7 @@ Every app page is a thin `page.tsx` that renders one component. The `(app)` layo
 | `/portfolio` | `app/(app)/portfolio/portfolio-page-content.tsx` |
 | `/portfolio/review` | `modules/portfolio/ui/PortfolioReview.tsx` (print view) |
 | `/ideas` | `modules/ideas/ui/IdeasPageContent.tsx` |
+| `/strategy` | `modules/strategy/ui/StrategyPage.tsx`: objectives and key results (`ObjectiveCard`, `ObjectiveDialog`) and the bucket targets (`BucketTargetsCard`) |
 | `/scenarios` | `modules/scenarios/ui/ScenarioPageContent.tsx` |
 | `/methodology` | `modules/methodology/ui/MethodologyHub.tsx` |
 | `/methodology/[frameworkId]` | `modules/methodology/ui/FrameworkDetail.tsx` |

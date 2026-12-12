@@ -12,6 +12,7 @@ import {
   Lightbulb,
   PieChart,
   Settings,
+  Target,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -39,6 +40,7 @@ const navItems: NavItem[] = [
   { title: 'Pipeline', href: '/pipeline', icon: FolderKanban },
   { title: 'Ideas', href: '/ideas', icon: Lightbulb },
   { title: 'Portfolio', href: '/portfolio', icon: PieChart },
+  { title: 'Strategy', href: '/strategy', icon: Target },
   { title: 'Scenarios', href: '/scenarios', icon: FlaskConical },
   { title: 'Methodology', href: '/methodology', icon: BookOpen },
   { title: 'Settings', href: '/settings', icon: Settings },

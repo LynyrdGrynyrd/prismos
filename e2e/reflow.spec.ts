@@ -15,6 +15,7 @@ const CASES = [
   { route: `${FLAGSHIP}/financials`, width: 320 },
   { route: '/scenarios', width: 320 },
   { route: '/portfolio/review', width: 320 },
+  { route: '/strategy', width: 320 },
 ];
 
 async function sidewaysScroll(page: Page) {

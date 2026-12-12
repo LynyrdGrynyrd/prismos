@@ -5,11 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PortfolioSettingsTab } from '../PortfolioSettingsTab';
 
 const { state, toast } = vi.hoisted(() => {
-  const buckets = [
-    { id: 'b1', name: 'Incremental', targetAllocationPercent: 30 },
-    { id: 'b2', name: 'Adjacent', targetAllocationPercent: 30 },
-    { id: 'b3', name: 'Transformational', targetAllocationPercent: 40 },
-  ];
   return {
     state: {
       prismProjects: [],
@@ -19,9 +14,8 @@ const { state, toast } = vi.hoisted(() => {
         defaultDiscountRate: 0.05,
         npviLookbackYears: 5,
         psModel: { type: 'lookup' },
-        strategicBuckets: buckets,
+        strategicBuckets: [{ id: 'b1', name: 'Incremental', targetAllocationPercent: 100 }],
       },
-      updateBucketTargets: vi.fn(),
       updateDiscountRate: vi.fn(),
       updateNpviLookbackYears: vi.fn(),
       setPortfolioRevenue: vi.fn(),
@@ -37,7 +31,6 @@ vi.mock('@/composition/store', () => ({
 vi.mock('sonner', () => ({ toast }));
 
 const writers = [
-  state.updateBucketTargets,
   state.updateDiscountRate,
   state.updateNpviLookbackYears,
   state.setPortfolioRevenue,
@@ -61,7 +54,7 @@ describe('PortfolioSettingsTab', () => {
       'Show 3 sources',
       'Save',
     ]);
-    for (const label of [/incremental/i, /discount rate/i, /npvi lookback/i, /portfolio revenue/i, /gridlock/i]) {
+    for (const label of [/discount rate/i, /npvi lookback/i, /portfolio revenue/i, /gridlock/i]) {
       expect(screen.getByLabelText(label)).toBeInTheDocument();
     }
     expect(await axe(container)).toHaveNoViolations();
@@ -82,7 +75,6 @@ describe('PortfolioSettingsTab', () => {
 
     expect(state.updateDiscountRate).toHaveBeenCalledWith(0.08);
     expect(state.setGridlockThreshold).toHaveBeenCalledWith(12);
-    expect(state.updateBucketTargets).not.toHaveBeenCalled();
     expect(state.updateNpviLookbackYears).not.toHaveBeenCalled();
     expect(state.setPortfolioRevenue).not.toHaveBeenCalled();
     expect(toast.success).toHaveBeenCalledTimes(1);
@@ -99,29 +91,9 @@ describe('PortfolioSettingsTab', () => {
     for (const write of writers) expect(write).not.toHaveBeenCalled();
   });
 
-  it('blocks Save until bucket targets sum to 100%', async () => {
+  it('has no bucket targets: they are on /strategy (S-06)', () => {
     render(<PortfolioSettingsTab />);
-
-    await replace(/incremental/i, '20');
-    expect(screen.getByText('Total: 90% (must be 100%)')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-    expect(toast.error).toHaveBeenCalledWith('Bucket targets must sum to 100%');
-    for (const write of writers) expect(write).not.toHaveBeenCalled();
-  });
-
-  it('saves new bucket targets once they sum to 100%', async () => {
-    render(<PortfolioSettingsTab />);
-
-    await replace(/incremental/i, '20');
-    await replace(/transformational/i, '50');
-    expect(screen.getByText('Total: 100%')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-    expect(state.updateBucketTargets).toHaveBeenCalledWith([
-      expect.objectContaining({ id: 'b1', targetAllocationPercent: 20 }),
-      expect.objectContaining({ id: 'b2', targetAllocationPercent: 30 }),
-      expect.objectContaining({ id: 'b3', targetAllocationPercent: 50 }),
-    ]);
+    expect(screen.queryByLabelText(/incremental/i)).toBeNull();
+    expect(screen.queryByText(/^Total:/)).toBeNull();
   });
 });

@@ -105,11 +105,10 @@ describe('SettingsTabs', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('renders strategic bucket inputs in the default Portfolio tab', () => {
+  it('has no strategic bucket inputs in the default Portfolio tab: they are on /strategy (S-06)', () => {
     render(<SettingsTabs />);
-    expect(screen.getByLabelText('Incremental (%)')).toBeInTheDocument();
-    expect(screen.getByLabelText('Adjacent (%)')).toBeInTheDocument();
-    expect(screen.getByLabelText('Transformational (%)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Discount rate for new projects (%)')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Incremental (%)')).toBeNull();
   });
 
   it('renders discount rate and NPVI lookback fields', () => {
