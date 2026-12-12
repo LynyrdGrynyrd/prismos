@@ -13,7 +13,7 @@ import {
   type CriterionImpact,
   type PsModelConfig,
 } from '@/modules/prism/model';
-import { AI_ADOPTION_NO_ECV, currentEvaluation, isPrismComplete, isProductProject } from '@/modules/projects/model';
+import { currentEvaluation, isPrismComplete, isProductProject } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 
 const SIGNED = new Intl.NumberFormat('en-US', {
@@ -31,11 +31,14 @@ function impactRow(row: CriterionImpact) {
   );
 }
 
-/** PRISM score, Ps and ECV from the latest evaluation; nothing before the first one. */
+/**
+ * PRISM score, Ps and ECV from the latest evaluation; nothing before the first one, and nothing for
+ * an AI-adoption project, which SPARK scores instead (S-11).
+ */
 export function ProjectScoreCards({ project, psModel }: { project: PrismProject; psModel: PsModelConfig }) {
   const id = useId();
   const evaluation = currentEvaluation(project);
-  if (!evaluation) return null;
+  if (!evaluation || !isProductProject(project)) return null;
   const { calculations } = evaluation;
   const jury = calculateAiJury(evaluation, psModel);
   const complete = isPrismComplete(calculations) ? calculations : null;
@@ -117,9 +120,7 @@ export function ProjectScoreCards({ project, psModel }: { project: PrismProject;
           {project.financials.ecv === null ? (
             <>
               <p className="text-4xl font-black text-muted-foreground">{NO_VALUE}</p>
-              <p className="text-xs text-muted-foreground">
-                {isProductProject(project) ? 'Gate 1: scorecard only' : AI_ADOPTION_NO_ECV}
-              </p>
+              <p className="text-xs text-muted-foreground">Gate 1: scorecard only</p>
             </>
           ) : (
             <>

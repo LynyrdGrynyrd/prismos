@@ -7,7 +7,8 @@ import { useStore } from '@/composition/store';
 import { monitorProject, type GateSignal } from '@/modules/gates/model/gate-monitor';
 import type { GateSnapshot } from '@/modules/gates/model/gate-review';
 import { PRISM_GATE_CUTOFF, PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
-import type { PrismProject } from '@/modules/projects/model';
+import { isProductProject, type PrismProject } from '@/modules/projects/model';
+import { SPARK_POSITIVE } from '@/modules/strategy/model';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { formatCurrencyShort, formatDate, NO_VALUE, todayIso } from '@/shared/lib/format-utils';
 import { Button } from '@/shared/ui/button';
@@ -20,6 +21,7 @@ const SIGNAL_ICON: Record<GateSignal['kind'], { Icon: LucideIcon; color: string 
   'pi-drop': { Icon: TrendingDown, color: 'var(--viz-warning)' },
   'ps-drop': { Icon: TrendingDown, color: 'var(--viz-warning)' },
   'score-below': { Icon: TrendingDown, color: 'var(--viz-warning)' },
+  'spark-below': { Icon: TrendingDown, color: 'var(--viz-warning)' },
   'next-gate-date-passed': { Icon: CalendarX, color: 'var(--viz-warning)' },
   'gate-date-passed': { Icon: CalendarX, color: 'var(--viz-warning)' },
   'conditions-overdue': { Icon: AlertTriangle, color: 'var(--viz-critical)' },
@@ -39,6 +41,8 @@ function signalText(signal: GateSignal): string {
       return `${PS_PRISM_LABEL} down ${Math.round(-signal.change * 100)} points from plan`;
     case 'score-below':
       return `PRISM score ${signal.score.toFixed(1)}, below ${PRISM_GATE_CUTOFF}`;
+    case 'spark-below':
+      return `SPARK score ${signal.score.toFixed(1)}, below ${SPARK_POSITIVE}`;
     case 'next-gate-date-passed':
       return 'Next gate review date passed';
     case 'gate-date-passed':
@@ -97,15 +101,16 @@ function RequestGateReview({ project }: { project: PrismProject }) {
 /** Dashboard card: the projects whose signals advise a gate review, most signals first. */
 export function GateMonitorCard({ projects }: { projects: PrismProject[] }) {
   const { reviews, hydrated } = useGateReviews();
+  const scorecards = useStore((s) => s.scorecards);
   const flagged = useMemo(() => {
     const today = todayIso();
     return projects
       .flatMap((project) => {
-        const signals = monitorProject(project, reviews, today)?.signals ?? [];
+        const signals = monitorProject(project, reviews, today, scorecards)?.signals ?? [];
         return signals.length > 0 ? [{ project, signals }] : [];
       })
       .toSorted((a, b) => b.signals.length - a.signals.length);
-  }, [projects, reviews]);
+  }, [projects, reviews, scorecards]);
   if (!hydrated) return null;
 
   const count = flagged.length;
@@ -196,11 +201,14 @@ function PlanTable({ plan, now }: { plan: GateSnapshot; now: GateSnapshot }) {
 /** Project page: the plan agreed at the last Go against now, the signals, and the request. */
 export function GateMonitorPanel({ project }: { project: PrismProject }) {
   const { reviews, hydrated } = useGateReviews();
-  const reading = useMemo(() => monitorProject(project, reviews, todayIso()), [project, reviews]);
+  const scorecards = useStore((s) => s.scorecards);
+  const reading = useMemo(() => monitorProject(project, reviews, todayIso(), scorecards), [project, reviews, scorecards]);
   const requested = project.gateReviewRequestedAt !== undefined;
-  if (!hydrated || !reading || (!reading.plan && reading.signals.length === 0 && !requested)) return null;
+  // An AI-adoption project's plan holds no ECV, PI or Ps to compare (S-12).
+  const plan = reading && isProductProject(project) ? reading.plan : null;
+  if (!hydrated || !reading || (!plan && reading.signals.length === 0 && !requested)) return null;
 
-  const { plan, now, signals } = reading;
+  const { now, signals } = reading;
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between gap-2 pb-2">

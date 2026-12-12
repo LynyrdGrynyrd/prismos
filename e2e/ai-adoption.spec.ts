@@ -37,7 +37,8 @@ test('an AI-adoption project is created on RAPID, listed in the pipeline and lef
   await page.goto('/dashboard');
   const map = page.getByRole('figure', { name: /Projects? (Is a|Are) Pearls?$/ });
   await expect(map).toBeVisible();
-  await expect(map.getByText(/Excludes 1 AI-adoption project\./)).toBeVisible();
+  // The demo's AI Formulation Assistant and this one.
+  await expect(map.getByText(/Excludes 2 AI-adoption projects\./)).toBeVisible();
   await map.getByRole('button', { name: 'Table' }).click();
   await expect(map.getByRole('columnheader', { name: 'Quadrant' })).toBeVisible();
   await expect(map.getByRole('cell', { name: NAME })).toHaveCount(0);

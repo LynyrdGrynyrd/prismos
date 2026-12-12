@@ -6,6 +6,8 @@
  * New Products." IEEE Engineering Management Review, 51(1), Table 2.
  */
 
+import { DISAGREEMENT_SD, disagreements, gatekeeperMeans, scoredCount, teamScoresVisible, type ScorecardScores, type ScoringRater } from './scorecard-raters';
+
 export const VBS_FACTORS = [
   {
     id: 'S',
@@ -43,16 +45,13 @@ export type VbsItemId = (typeof VBS_FACTORS)[number]['items'][number]['id'];
 export const VBS_ITEM_IDS: readonly VbsItemId[] = VBS_FACTORS.flatMap((factor) => factor.items.map((item) => item.id));
 
 /** Scores by item id, 0-10; an item not yet scored is absent. */
-export type VbsScores = Partial<Record<string, number>>;
+export type VbsScores = ScorecardScores;
 
 /** A rater as the VBS reads one: the paper's average evaluator is the gatekeepers' mean. */
-export interface VbsRater {
-  role: 'gatekeeper' | 'team';
-  scores: VbsScores;
-}
+export type VbsRater = ScoringRater;
 
 /** An SD above this on the 0-10 scale means the gatekeepers do not agree (2023). */
-export const VBS_DISAGREEMENT_SD = 2;
+export const VBS_DISAGREEMENT_SD = DISAGREEMENT_SD;
 
 /**
  * A factor's score, Σ weight × item score (0-10), or null until each of its items is scored.
@@ -85,54 +84,22 @@ export function vbsTotal(scores: VbsScores): number | null {
 
 /** How many of the ten items have a score. */
 export function vbsScoredCount(scores: VbsScores): number {
-  return VBS_ITEM_IDS.filter((id) => scores[id] !== undefined).length;
+  return scoredCount(scores, VBS_ITEM_IDS);
 }
 
-/**
- * The paper's average evaluator: each item's mean over the gatekeepers, once every gatekeeper has
- * scored it, so no item averages a different group and the total waits for the whole panel, as
- * PRISM waits for 7 of 7. Team scores are left out.
- *
- * @see Cooper & Sommer (2023), IEEE EMR 51(1).
- */
+/** The paper's average evaluator: each item's gatekeeper mean (`gatekeeperMeans`). */
 export function vbsGatekeeperMeans(raters: readonly VbsRater[]): VbsScores {
-  const gatekeepers = raters.filter((rater) => rater.role === 'gatekeeper');
-  const means: VbsScores = {};
-  if (gatekeepers.length === 0) return means;
-  for (const id of VBS_ITEM_IDS) {
-    const scores = gatekeepers.map((rater) => rater.scores[id]);
-    if (scores.every((score) => score !== undefined)) {
-      means[id] = scores.reduce<number>((sum, score) => sum + score, 0) / scores.length;
-    }
-  }
-  return means;
+  return gatekeeperMeans(raters, VBS_ITEM_IDS);
 }
 
-/**
- * The items whose gatekeeper scores spread by more than an SD of 2.0, the paper's sign of no
- * agreement. Sample SD (n − 1), as PRISM's debate zones use; an item needs two scores to spread.
- *
- * @see Cooper & Sommer (2023), IEEE EMR 51(1).
- */
+/** The items the gatekeepers disagree on (`disagreements`). */
 export function vbsDisagreements(raters: readonly VbsRater[]): VbsItemId[] {
-  const gatekeepers = raters.filter((rater) => rater.role === 'gatekeeper');
-  return VBS_ITEM_IDS.filter((id) => {
-    const scores = gatekeepers.map((rater) => rater.scores[id]).filter((score) => score !== undefined);
-    if (scores.length < 2) return false;
-    const mean = scores.reduce((sum, score) => sum + score, 0) / scores.length;
-    const variance = scores.reduce((sum, score) => sum + (score - mean) ** 2, 0) / (scores.length - 1);
-    return Math.sqrt(variance) > VBS_DISAGREEMENT_SD;
-  });
+  return disagreements(raters, VBS_ITEM_IDS);
 }
 
-/**
- * Team scores show only once every gatekeeper has scored all ten items, and there is one.
- *
- * @see Cooper & Sommer (2023), IEEE EMR 51(1).
- */
+/** Team scores show once every gatekeeper has scored all ten items (`teamScoresVisible`). */
 export function vbsTeamScoresVisible(raters: readonly VbsRater[]): boolean {
-  const gatekeepers = raters.filter((rater) => rater.role === 'gatekeeper');
-  return gatekeepers.length > 0 && gatekeepers.every((rater) => vbsScoredCount(rater.scores) === VBS_ITEM_IDS.length);
+  return teamScoresVisible(raters, VBS_ITEM_IDS);
 }
 
 export type VbsBand = 'below-60' | '60-65' | '65-plus';

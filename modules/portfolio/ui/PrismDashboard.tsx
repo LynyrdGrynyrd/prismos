@@ -108,9 +108,10 @@ export function PrismDashboard({ banner }: { banner?: ReactNode }) {
         <GateMonitorCard projects={filteredProjects} />
       </SectionErrorBoundary>
 
+      {/* Print: tighter chart headers keep the dashboard to two Letter pages with every chart note (U-17). */}
       <div className="grid gap-6 lg:grid-cols-2 print:grid-cols-2">
         <Card className="border-border/60 shadow-sm break-inside-avoid">
-          <CardHeader>
+          <CardHeader className="print:pb-2">
             <SectionHeader title="Stage Funnel" />
           </CardHeader>
           <CardContent>
@@ -121,7 +122,7 @@ export function PrismDashboard({ banner }: { banner?: ReactNode }) {
         </Card>
 
         <Card className="border-border/60 shadow-sm break-inside-avoid">
-          <CardHeader>
+          <CardHeader className="print:pb-2">
             <SectionHeader title="Innovation Mix" />
           </CardHeader>
           <CardContent>
@@ -133,7 +134,7 @@ export function PrismDashboard({ banner }: { banner?: ReactNode }) {
       </div>
 
       <Card id="tour-bubble-chart" className="border-border/60 shadow-sm break-inside-avoid">
-        <CardHeader>
+        <CardHeader className="print:pb-2">
           <SectionHeader title="Portfolio Map" />
         </CardHeader>
         <CardContent>

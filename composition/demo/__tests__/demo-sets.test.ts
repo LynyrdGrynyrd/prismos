@@ -15,8 +15,18 @@ import { DEFAULT_GATE_DELIVERABLES, GateReviewRecordSchema } from '@/modules/gat
 import { getCanvasCompletionStatus } from '@/modules/prism/ui/canvas-validation';
 import { conditionStatus } from '@/modules/gates/model/gate-conditions';
 import { monitorProject } from '@/modules/gates/model/gate-monitor';
-import { ScorecardRecordSchema, vbsDisagreements, vbsGatekeeperMeans, vbsScoredCount, vbsTotal } from '@/modules/strategy/model';
-import { reviewedGate } from '@/modules/projects/model';
+import {
+  ScorecardRecordSchema,
+  sparkDisagreements,
+  sparkGatekeeperMeans,
+  sparkScoredCount,
+  sparkTotal,
+  vbsDisagreements,
+  vbsGatekeeperMeans,
+  vbsScoredCount,
+  vbsTotal,
+} from '@/modules/strategy/model';
+import { deriveFinancials, isProductProject, reviewedGate } from '@/modules/projects/model';
 
 const materials = DEMO_SETS.find((set) => set.id === 'materials')!;
 const cooper = DEMO_SETS.find((set) => set.id === 'cooper')!;
@@ -97,7 +107,7 @@ describe('demo sets', () => {
       ['Transformational', 31.4],
       ['Radical', 0],
     ]);
-    expect(excluded).toEqual({ aiAdoption: 0, onHold: 1, otherUnit: 0, noBucket: 0 });
+    expect(excluded).toEqual({ aiAdoption: 1, onHold: 1, otherUnit: 0, noBucket: 0 });
     expect(calculatePortfolioBalance(materials.projects, materials.portfolio.settings.strategicBuckets)?.scorePercent).toBe(59);
   });
 
@@ -120,6 +130,8 @@ describe('specialty-materials demo', () => {
 
   const { projects, portfolio } = materials;
   const active = projects.filter((p) => p.status !== 'killed' && p.status !== 'completed');
+  // The AI Formulation Assistant (S-12) has no newness, readiness, markets or PRISM: SPARK scores it.
+  const activeProducts = active.filter(isProductProject);
 
   it('carries two Conditional Gos, each waiting on a customer stage: HFFR open, chemically recycled PE overdue', () => {
     const conditional = materials.gateReviews.filter((r) => r.decision === 'conditional-go');
@@ -154,7 +166,7 @@ describe('specialty-materials demo', () => {
 
   it('stores the numbers the formulas give', () => {
     for (const project of projects) {
-      expect(project.financials).toEqual(calculateAllFinancials(project.financials, project.gateNumber));
+      expect(project.financials).toEqual(deriveFinancials(project));
       for (const evaluation of project.prismEvaluations) {
         expect(evaluation.calculations).toEqual(calculateAllPrism(evaluation, DEFAULT_PS_MODEL));
       }
@@ -185,8 +197,8 @@ describe('specialty-materials demo', () => {
     expect(new Set(projects.map((p) => p.innovationType)).size).toBe(4);
   });
 
-  it('fills the newness matrix, roadmap and PRISM views for every open project', () => {
-    for (const project of active) {
+  it('fills the newness matrix, roadmap and PRISM views for every open product project', () => {
+    for (const project of activeProducts) {
       expect(project.technologyNewness, project.id).toBeDefined();
       expect(project.marketNewness, project.id).toBeDefined();
       expect(project.prismEvaluations.length, project.id).toBeGreaterThan(0);
@@ -212,14 +224,14 @@ describe('specialty-materials demo', () => {
     expect(projects.filter((p) => (p.keyResultIds?.length ?? 0) > 0)).toHaveLength(6);
     expect(projects.some((p) => p.okrIds?.includes('okr-speed'))).toBe(false);
     expect(projects.some((p) => p.customerQualifications?.some((q) => q.trials.length > 0))).toBe(true);
-    for (const project of active) {
+    for (const project of activeProducts) {
       expect(project.mrl, project.id).toBeDefined();
       expect(project.endMarkets?.length, project.id).toBeGreaterThan(0);
     }
   });
 
   it('gives every project at Gate 2 or later the brief its gate and variant require (U-16)', () => {
-    const atGate2 = materials.projects.filter((p) => p.gateNumber >= 2);
+    const atGate2 = materials.projects.filter((p) => p.gateNumber >= 2 && isProductProject(p));
     expect(atGate2).toHaveLength(9);
     for (const project of atGate2) {
       const status = getCanvasCompletionStatus(project, project.gateNumber);
@@ -248,8 +260,8 @@ describe('specialty-materials demo', () => {
   });
 
   it("scores HFFR PA6's Value-Based Scorecard for the gate its review decides, with NPV the one disagreement (S-09)", () => {
-    const [record] = materials.scorecards;
-    expect(materials.scorecards).toHaveLength(1);
+    expect(materials.scorecards.map((s) => s.kind)).toEqual(['vbs-2023', 'spark-2025']);
+    const record = materials.scorecards.find((s) => s.kind === 'vbs-2023');
     expect(ScorecardRecordSchema.safeParse(record).success).toBe(true);
     const project = materials.projects.find((p) => p.id === record!.projectId)!;
     expect(record!.gateNumber).toBe(reviewedGate(project));
@@ -257,5 +269,17 @@ describe('specialty-materials demo', () => {
     expect(record!.raters.every((rater) => rater.role === 'gatekeeper' && vbsScoredCount(rater.scores) === 10)).toBe(true);
     expect(vbsTotal(vbsGatekeeperMeans(record!.raters))).toBeCloseTo(68.99, 1);
     expect(vbsDisagreements(record!.raters)).toEqual(['R1']);
+  });
+
+  it('scores the AI Formulation Assistant with SPARK for the gate its review decides, positive, split on data (S-11, S-12)', () => {
+    const tool = projects.find((p) => p.trackType === 'ai-adoption')!;
+    expect(projects.filter((p) => p.trackType === 'ai-adoption')).toEqual([tool]);
+    expect([tool.processVariant, tool.stage, tool.gateNumber, tool.financials.ecv]).toEqual(['rapid', 'development', 2, null]);
+    const record = materials.scorecards.find((s) => s.kind === 'spark-2025')!;
+    expect(ScorecardRecordSchema.safeParse(record).success).toBe(true);
+    expect([record.projectId, record.gateNumber]).toEqual([tool.id, reviewedGate(tool)]);
+    expect(record.raters.every((rater) => rater.role === 'gatekeeper' && sparkScoredCount(rater.scores) === 7)).toBe(true);
+    expect(sparkTotal(sparkGatekeeperMeans(record.raters))).toBeCloseTo(69.83, 2);
+    expect(sparkDisagreements(record.raters)).toEqual(['data']);
   });
 });

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import type { PrismProject } from '@/modules/projects/model';
+import { isProductProject, type PrismProject } from '@/modules/projects/model';
 import { PageHeader } from '@/shared/components/PageHeader';
 
 const PAGES = [
@@ -23,7 +23,7 @@ export function ProjectHeader({
   current,
   actions,
 }: {
-  project: Pick<PrismProject, 'id' | 'name'>;
+  project: Pick<PrismProject, 'id' | 'name' | 'trackType'>;
   current: ProjectPage;
   actions?: ReactNode;
 }) {
@@ -51,7 +51,8 @@ export function ProjectHeader({
                       : 'border-transparent text-muted-foreground hover:text-foreground'
                   }`}
                 >
-                  {page.label}
+                  {/* An AI-adoption project is scored with SPARK on the same page (S-11). */}
+                  {page.key === 'prism' && !isProductProject(project) ? 'SPARK' : page.label}
                 </Link>
               </li>
             ))}

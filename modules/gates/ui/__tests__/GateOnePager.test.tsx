@@ -149,6 +149,33 @@ describe('GateOnePager', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it('shows SPARK for the gate under review in place of PRISM, Ps and the VBS (S-11)', () => {
+    const tool = project({ trackType: 'ai-adoption', processVariant: 'rapid', stage: 'development', gateNumber: 2 });
+    setStore(tool);
+    const sparkAt = (gateNumber: number, scores: Record<string, number>) => ({
+      id: `sc-${gateNumber}`, projectId: 'proj-1', kind: 'spark-2025' as const, gateNumber,
+      raters: [{ id: 'g', name: 'Priya Nair', role: 'gatekeeper' as const, scores, scoredAt: '2026-11-01T00:00:00.000Z' }],
+      createdAt: '2026-11-01T00:00:00.000Z', updatedAt: '2026-11-01T00:00:00.000Z',
+    });
+    // 8, 7, 6, 5, 9, 6, 7 is 68.5; the Gate 2 scoring is another gate's.
+    const ids = ['alignment', 'impact', 'feasibility', 'data', 'cost', 'implementation', 'ethics'];
+    const values = [8, 7, 6, 5, 9, 6, 7];
+    useStore.setState({ scorecards: [sparkAt(2, Object.fromEntries(ids.map((id) => [id, 2]))), sparkAt(3, Object.fromEntries(ids.map((id, i) => [id, values[i]!])))] });
+    const { unmount } = render(<GateOnePager projectId="proj-1" />);
+
+    expect(value('SPARK (Gate 3)')).toBe('68.5 of 100');
+    for (const term of ['Ps (PRISM estimate)', 'PRISM score', 'VBS (Gate 3)']) {
+      expect(screen.queryByText(term, { selector: 'dt' })).toBeNull();
+    }
+    expect(screen.queryByRole('region', { name: 'Strengths & Weaknesses' })).toBeNull();
+    expect(screen.queryByText(/^Ps approximation/)).toBeNull();
+    unmount();
+
+    useStore.setState({ scorecards: [sparkAt(3, { alignment: 8, impact: 7 })] });
+    render(<GateOnePager projectId="proj-1" />);
+    expect(value('SPARK (Gate 3)')).toBe('2 of 7 scored');
+  });
+
   it('lists each customer with its latest trial by date', () => {
     render(<GateOnePager projectId="proj-1" />);
     const row = screen.getByRole('row', { name: /Acme Molding/ });

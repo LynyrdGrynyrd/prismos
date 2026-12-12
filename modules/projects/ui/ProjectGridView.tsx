@@ -101,10 +101,11 @@ function getSortValue(
       return project.status;
     case 'trl':
       return isProductProject(project) ? project.trl : null;
+    // PRISM does not score an AI-adoption project (S-11).
     case 'prismScore':
-      return currentEvaluation(project)?.calculations.totalScore ?? null;
+      return isProductProject(project) ? (currentEvaluation(project)?.calculations.totalScore ?? null) : null;
     case 'ps':
-      return currentEvaluation(project)?.calculations.ps ?? null;
+      return isProductProject(project) ? (currentEvaluation(project)?.calculations.ps ?? null) : null;
     case 'ecv':
       return project.financials.ecv ?? -Infinity;
     case 'pi':
@@ -289,7 +290,7 @@ export function ProjectGridView({
           </TableHeader>
         <TableBody>
           {sorted.map((project) => {
-            const calc = currentEvaluation(project)?.calculations;
+            const calc = isProductProject(project) ? currentEvaluation(project)?.calculations : undefined;
             const ecv = project.financials.ecv;
             const pi = project.financials.productivityIndex;
 

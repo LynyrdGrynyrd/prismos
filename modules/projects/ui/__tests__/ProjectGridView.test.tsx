@@ -276,8 +276,8 @@ describe('ProjectGridView', () => {
       const badge = within(row).getByText('RAPID');
       expect(badge.querySelector('svg')).not.toBeNull();
       expect(within(row).getByText('Acquisition and Testing (Stage 2)')).toBeInTheDocument();
-      // Innovation type, TRL, ECV and PI.
-      expect(within(row).getAllByText('—')).toHaveLength(4);
+      // Innovation type, TRL, PRISM score, Ps, ECV and PI: PRISM does not score an AI tool (S-11).
+      expect(within(row).getAllByText('—')).toHaveLength(6);
       expect(await axe(container)).toHaveNoViolations();
     } finally {
       mockProjects.pop();

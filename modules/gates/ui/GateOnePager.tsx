@@ -6,7 +6,7 @@ import { Button } from '@/shared/ui/button';
 import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs, rankCriteriaByImpact, type CriterionImpact } from '@/modules/prism/model';
 import { AI_ADOPTION_NO_ECV, currentEvaluation, deriveFinancials, getStageLabel, isActiveProject, isPrismComplete, isProductProject, reviewedGate } from '@/modules/projects/model';
 import { END_MARKET_LABELS, LCA_STATUS_LABELS } from '@/modules/projects/model';
-import { okrLabels, vbsGatekeeperMeans, vbsScoredCount, vbsTotal } from '@/modules/strategy/model';
+import { okrLabels, sparkGatekeeperMeans, sparkScoredCount, sparkTotal, vbsGatekeeperMeans, vbsScoredCount, vbsTotal } from '@/modules/strategy/model';
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
 import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
@@ -84,11 +84,12 @@ export function GateOnePager({ projectId }: { projectId: string }) {
   const ecoReview = latestWith('ecoCheck');
   // Go records a new next gate date; any other decision leaves the old one, which may have passed.
   const nextReview = active && project.nextGateDate !== undefined && project.nextGateDate >= today ? project.nextGateDate : null;
-  const prism = currentEvaluation(project)?.calculations;
+  const product = isProductProject(project);
+  // PRISM scores a product; SPARK scores an AI-adoption project in its place (S-11).
+  const prism = product ? currentEvaluation(project)?.calculations : undefined;
   const complete = prism && isPrismComplete(prism) ? prism : null;
   const impact = complete ? rankCriteriaByImpact(complete.mainScores) : null;
   const partial = prism && !complete ? `${prism.scoredCriteria} of 7 criteria scored` : null;
-  const product = isProductProject(project);
   // A RAPID gate's criteria are fixed (S-12); a product gate's come from the portfolio's templates.
   const rapidCriteria = project.processVariant === 'rapid' ? RAPID_GATE_CRITERIA[gate] : undefined;
   const criteria = gateTemplates[String(gate)];
@@ -101,6 +102,10 @@ export function GateOnePager({ projectId }: { projectId: string }) {
   const vbsMeans = vbs ? vbsGatekeeperMeans(vbs.raters) : {};
   const vbsResult = vbsTotal(vbsMeans);
   const vbsScored = vbsScoredCount(vbsMeans);
+  const spark = scorecards.find((s) => s.projectId === project.id && s.kind === 'spark-2025' && s.gateNumber === gate);
+  const sparkMeans = spark ? sparkGatekeeperMeans(spark.raters) : {};
+  const sparkResult = sparkTotal(sparkMeans);
+  const sparkScored = sparkScoredCount(sparkMeans);
 
   const numbers = [
     {
@@ -111,12 +116,22 @@ export function GateOnePager({ projectId }: { projectId: string }) {
       term: `PI (Gate ${gate})`,
       value: productivityIndex !== undefined ? productivityIndex.toFixed(2) : product ? 'Not computed' : NO_VALUE,
     },
-    { term: PS_PRISM_LABEL, value: complete ? formatPs(complete.ps) : partial ? NO_VALUE : 'Not scored' },
-    { term: 'PRISM score', value: complete ? `${complete.totalScore.toFixed(1)} of 100` : (partial ?? 'Not scored') },
-    {
-      term: `VBS (Gate ${gate})`,
-      value: vbsResult !== null ? `${vbsResult.toFixed(1)} of 100` : vbsScored > 0 ? `${vbsScored} of 10 scored` : 'Not scored',
-    },
+    ...(product
+      ? [
+          { term: PS_PRISM_LABEL, value: complete ? formatPs(complete.ps) : partial ? NO_VALUE : 'Not scored' },
+          { term: 'PRISM score', value: complete ? `${complete.totalScore.toFixed(1)} of 100` : (partial ?? 'Not scored') },
+          {
+            term: `VBS (Gate ${gate})`,
+            value: vbsResult !== null ? `${vbsResult.toFixed(1)} of 100` : vbsScored > 0 ? `${vbsScored} of 10 scored` : 'Not scored',
+          },
+        ]
+      : [
+          {
+            term: `SPARK (Gate ${gate})`,
+            value:
+              sparkResult !== null ? `${sparkResult.toFixed(1)} of 100` : sparkScored > 0 ? `${sparkScored} of 7 scored` : 'Not scored',
+          },
+        ]),
     { term: 'Resources remaining', value: formatResources(resourcesRemaining, resourcesRemainingUnit) },
     // An AI tool has no readiness levels (S-12).
     ...(product
@@ -179,6 +194,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
         <dd>{okrs.join(' · ') || 'None'}</dd>
       </dl>
 
+      {product && (
       <section aria-labelledby="one-pager-prism">
         <SectionHeader id="one-pager-prism" title="Strengths & Weaknesses" />
         {impact ? (
@@ -192,6 +208,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
           <p>{partial ? `${partial}.` : 'No PRISM evaluation yet.'}</p>
         )}
       </section>
+      )}
 
       <section aria-labelledby="one-pager-qualification">
         <SectionHeader id="one-pager-qualification" title="Customer Qualification" />

@@ -123,4 +123,10 @@ describe('ProjectScoreCards', () => {
     rerender(<ProjectScoreCards psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [scored([[run('c', 'Claude'), 6]])] })} />);
     expect(screen.queryByText('AI consensus')).not.toBeInTheDocument();
   });
+
+  it('shows no PRISM score, Ps or ECV for an AI-adoption project, even one carrying an evaluation (S-11)', () => {
+    const tool = makeProject({ trackType: 'ai-adoption', processVariant: 'rapid', gateNumber: 2, prismEvaluations: [evaluation('eval-1', COMPLETE)] });
+    const { container } = render(<ProjectScoreCards psModel={DEFAULT_PS_MODEL} project={tool} />);
+    expect(container).toBeEmptyDOMElement();
+  });
 });

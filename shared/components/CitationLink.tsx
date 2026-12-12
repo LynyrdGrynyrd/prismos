@@ -213,4 +213,10 @@ export const CITATIONS = {
       note: '"A score of 60 or 65 is considered acceptable"; the three bands are a PrismOS convention',
     },
   ],
+  spark: [
+    {
+      source: 'Cooper (2025) "Making Go/Kill Decisions for AI in NPD: The SPARK Model" IEEE EMR 53(5), Table 1',
+      note: 'Criteria, weights and the total out of 100; 65 "typically" marks a positive project. The 0/5/10 wording and the Disagreement flag are PrismOS conventions.',
+    },
+  ],
 } as const satisfies Record<string, Citation[]>;

@@ -39,7 +39,7 @@ test('the pipeline exports one tidy row per project, with raw numbers and ISO da
   const bytes = await readFile((await download.path())!);
   expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
   const [header, ...rows] = parseCsv(bytes.subarray(3).toString('utf8'));
-  expect(rows).toHaveLength(10);
+  expect(rows).toHaveLength(11);
   expect(rows.every((row) => row.length === header!.length)).toBe(true);
   const project = (id: string) => Object.fromEntries(header!.map((name, i) => [name, rows.find((r) => r[0] === id)![i]]));
 

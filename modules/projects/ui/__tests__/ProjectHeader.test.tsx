@@ -4,7 +4,7 @@ import 'vitest-axe/extend-expect';
 import { describe, expect, it } from 'vitest';
 import { ProjectHeader } from '../ProjectHeader';
 
-const PROJECT = { id: 'proj-1', name: 'Clear Barrier Film' };
+const PROJECT = { id: 'proj-1', name: 'Clear Barrier Film', trackType: 'commercial' } as const;
 
 describe('ProjectHeader', () => {
   it('names the project and links back to the pipeline', () => {
@@ -41,5 +41,12 @@ describe('ProjectHeader', () => {
 
     expect(nav.compareDocumentPosition(print) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('names the scoring page SPARK for an AI-adoption project (S-11)', () => {
+    render(<ProjectHeader project={{ ...PROJECT, trackType: 'ai-adoption' }} current="prism" />);
+    const nav = screen.getByRole('navigation', { name: 'Project' });
+    expect(within(nav).getByRole('link', { name: 'SPARK' })).toHaveAttribute('href', '/pipeline/proj-1/prism');
+    expect(within(nav).queryByRole('link', { name: 'PRISM' })).toBeNull();
   });
 });

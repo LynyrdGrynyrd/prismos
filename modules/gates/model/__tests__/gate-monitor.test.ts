@@ -4,6 +4,7 @@ import type { PrismProject } from '@/modules/projects/model';
 import { gateSnapshot } from '../decision-outcome';
 import type { GateReviewDecision, GateReviewRecord, GateSnapshot } from '../gate-review';
 import { monitorProject } from '../gate-monitor';
+import { SPARK_ITEM_IDS, type ScorecardRecord } from '@/modules/strategy/model';
 
 const TODAY = '2026-12-10';
 
@@ -108,6 +109,25 @@ describe('monitorProject (G-11)', () => {
     expect(signals(makeProject(scored(65, 50)))).toEqual([]);
     expect(signals(makeProject(scored(64.9, 50)))).toEqual([{ kind: 'score-below', score: 64.9 }]);
     expect(signals(makeProject(scored(null, null)))).toEqual([]);
+  });
+
+  it('reads an AI-adoption project’s latest SPARK total, below 65, and no PRISM score (S-11)', () => {
+    // RAPID Stage 2 (development): Gate 3 decides it. A leftover PRISM evaluation from another track is ignored.
+    const tool = makeProject({ ...scored(40, 30), trackType: 'ai-adoption', processVariant: 'rapid', gateNumber: 2 });
+    const spark = (gateNumber: number, score: number): ScorecardRecord => ({
+      id: `sc-${gateNumber}`, projectId: tool.id, kind: 'spark-2025', gateNumber,
+      raters: [{ id: 'g', name: 'Priya Nair', role: 'gatekeeper', scores: Object.fromEntries(SPARK_ITEM_IDS.map((id) => [id, score])), scoredAt: '2026-11-01T00:00:00.000Z' }],
+      createdAt: '2026-11-01T00:00:00.000Z', updatedAt: '2026-11-01T00:00:00.000Z',
+    });
+    const read = (scorecards: ScorecardRecord[]) => monitorProject(tool, [], TODAY, scorecards)?.signals;
+
+    expect(read([])).toEqual([]);
+    // Gate 2's scoring stands until Gate 3's is made; all sixes is 60.
+    expect(read([spark(2, 6)])).toEqual([{ kind: 'spark-below', score: 60 }]);
+    expect(read([spark(2, 6), spark(3, 7)])).toEqual([]);
+    // A scoring for a gate past the one under review does not count.
+    expect(read([spark(4, 6)])).toEqual([]);
+    expect(monitorProject(tool, [], TODAY)?.now).toMatchObject({ ps: null, prismScore: null });
   });
 
   it('flags a next gate date before today, not on it', () => {
