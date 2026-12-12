@@ -11,6 +11,19 @@ test.describe('Print views', () => {
     await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
   });
 
+  // U-22: a section title's rule is a border, which prints; a background rule would be dropped.
+  test("the one-pager's section titles print their rule", async ({ page }) => {
+    await page.goto('/pipeline/proj-hffr-pa6/one-pager');
+    const title = page.getByRole('heading', { level: 2, name: 'Decision' });
+    await expect(title).toBeVisible();
+    await page.emulateMedia({ media: 'print' });
+    const rule = await title.evaluate((el) => {
+      const after = getComputedStyle(el, '::after');
+      return { width: after.borderTopWidth, style: after.borderTopStyle };
+    });
+    expect(rule).toEqual({ width: '1px', style: 'solid' });
+  });
+
   test('a project opens a gate one-pager that prints without the app around it', async ({ page }) => {
     await page.goto('/pipeline/proj-hffr-pa6');
     await page.getByRole('link', { name: 'One-pager' }).click();

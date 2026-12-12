@@ -12,6 +12,7 @@ import { rankByProductivityIndex } from '@/modules/portfolio/model/portfolio-ana
 import { isActiveProject } from '@/modules/projects/model';
 import { formatCurrencyShort, formatDate, formatResources, labelize, NO_VALUE } from '@/shared/lib/format-utils';
 import { SectionHeader } from '@/shared/components/SectionHeader';
+import { PageHeader } from '@/shared/components/PageHeader';
 
 const SECTION = 'break-inside-avoid';
 
@@ -67,7 +68,7 @@ export function PortfolioReview() {
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           {[portfolioName, formatDate(new Date().toISOString())].filter(Boolean).join(' · ')}
         </p>
-        <h1 className="text-2xl font-bold">Portfolio Review</h1>
+        <PageHeader title="Portfolio Review" />
       </header>
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">

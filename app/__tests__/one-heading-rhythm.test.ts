@@ -23,9 +23,10 @@ describe('one heading rhythm (U-22)', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('gives every app page its h1 through PageHeader', () => {
-    const pages = tsx(join('app', '(app)')).filter((file) => file.endsWith('page.tsx'));
-    expect(pages.length).toBeGreaterThan(5);
-    expect(pages.filter((file) => /<h1\b/.test(readFileSync(file, 'utf8')))).toEqual([]);
+  it('gives every app page and print document its h1 through PageHeader', () => {
+    const files = [...tsx('modules').filter((file) => /\/ui\//.test(file)), ...tsx(join('app', '(app)'))];
+    // The landing page's hero is marketing, not an app page.
+    const offenders = files.filter((file) => file !== join('modules', 'onboarding', 'ui', 'LandingPage.tsx') && /<h1\b/.test(readFileSync(file, 'utf8')));
+    expect(offenders).toEqual([]);
   });
 });

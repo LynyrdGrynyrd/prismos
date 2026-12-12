@@ -42,8 +42,8 @@ export function GateReviewsSection({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <SectionHeader title="Gate Reviews" className="mb-0" />
+        <div className="flex flex-1 flex-wrap items-center gap-2">
+          <SectionHeader title="Gate Reviews" className="mb-0 flex-1" />
           {showCanvasIncompleteBadge && canvasStatus && (
             <Badge
               variant="outline"

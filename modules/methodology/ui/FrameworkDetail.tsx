@@ -41,7 +41,7 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
       <div className="space-y-2">
         <PageHeader
           title={framework.name}
-          actions={
+          label={
             <Badge variant="outline" className={CATEGORY_BADGE_CLASS[framework.category]}>
               {CATEGORY_LABEL[framework.category]}
             </Badge>
