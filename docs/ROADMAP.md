@@ -149,7 +149,7 @@ Picked a few items at a time, in no set order. An item still waits for what it d
 | [P-04](specs/prism-ai.md) | AI-PRISM-style output: factor SDs, bear case, risk register, next steps (done) | M |
 | [P-06](specs/prism-ai.md) | Stage 1 prompt pack with a team review between steps | M |
 | [P-09](specs/prism-ai.md) | Ps model documentation: the 2026 gap and provenance, with no code change (done) | S |
-| [P-11](specs/prism-ai.md) | Methodology calculator reuses the scoring controls | M |
+| [P-11](specs/prism-ai.md) | Methodology calculator reuses the scoring controls (done) | M |
 | [P-14](specs/prism-ai.md) | PRISM sub-factors in Cooper's wording | M |
 
 ### Gates

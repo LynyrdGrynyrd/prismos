@@ -1,0 +1,32 @@
+import { test, expect } from '@playwright/test';
+import { contrastViolations } from './axe';
+
+// P-11: the methodology PRISM calculator uses the shared score buttons and the theme tokens.
+for (const theme of ['light', 'dark'] as const) {
+  test(`the PRISM calculator passes color contrast in the ${theme} theme, a criterion open`, async ({ page }) => {
+    await page.addInitScript((value) => localStorage.setItem('theme', value), theme);
+    await page.goto('/methodology/prism');
+    await page.getByRole('button', { name: /Product Advantage/ }).click();
+    await expect(page.getByText('Unique superior product', { exact: true })).toBeVisible();
+    expect(await contrastViolations(page, '#calculator')).toEqual([]);
+  });
+}
+
+test('the PRISM calculator fits a 375px screen with a criterion open', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto('/methodology/prism');
+  await page.getByRole('button', { name: /Product Advantage/ }).click();
+  await expect(page.getByText('Unique superior product', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
+test('a focused criterion shows a focus ring in the dark theme', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
+  await page.goto('/methodology/prism');
+  const trigger = page.getByRole('button', { name: /Market Attractiveness/ });
+  await trigger.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(trigger).toBeFocused();
+  expect(await trigger.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none');
+});

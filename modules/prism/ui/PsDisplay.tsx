@@ -24,7 +24,7 @@ export interface PsDisplayProps {
  * scale, not Cooper's; his gate cut-off is on the PRISM score (`PRISM_GATE_CUTOFF`, 65).
  * Banded as shown, a whole percent: 59.6 reads 60% and is High.
  */
-function getPsTone(ps: number): {
+export function getPsTone(ps: number): {
   color: string;
   bgColor: string;
   Icon: typeof CheckCircle;
