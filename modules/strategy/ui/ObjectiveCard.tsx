@@ -22,17 +22,21 @@ import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { NO_VALUE, formatDate, formatNumberWithCommas } from '@/shared/lib/format-utils';
 import { ObjectiveDialog } from './ObjectiveDialog';
 
-/** Progress as a bar and a whole percent (rounded down, so 100% means done), or "No target". */
-function ProgressLine({ progress }: { progress: number | null }) {
+/**
+ * Progress as a bar and a whole percent, rounded down so only a finished result reads 100% (the
+ * float noise in 0.29 × 100 rounded off first), with "Done" when `done`; or, with no progress,
+ * `empty` and an icon.
+ */
+function ProgressLine({ progress, done, empty }: { progress: number | null; done: boolean; empty: string }) {
   if (progress === null) {
     return (
       <span className="inline-flex items-center gap-1.5 text-sm">
         <Minus className="h-4 w-4 shrink-0" aria-hidden="true" />
-        No target
+        {empty}
       </span>
     );
   }
-  const percent = Math.floor(progress * 100);
+  const percent = Math.floor(Math.round(progress * 1e6) / 1e4);
   return (
     <span className="flex items-center gap-2">
       <span aria-hidden="true" className="h-2 w-full max-w-48 overflow-hidden rounded-full bg-muted [print-color-adjust:exact]">
@@ -42,7 +46,7 @@ function ProgressLine({ progress }: { progress: number | null }) {
         />
       </span>
       <span className="text-sm tabular-nums">{percent}%</span>
-      {progress === 1 && (
+      {done && (
         <span className="inline-flex items-center gap-1 text-sm font-medium">
           <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
           Done
@@ -54,15 +58,23 @@ function ProgressLine({ progress }: { progress: number | null }) {
 
 const amount = (value: number | null) => (value === null ? NO_VALUE : formatNumberWithCommas(value));
 
+/** Why a key result has no progress yet. */
+function unmeasured(kr: KeyResult): string {
+  if (kr.target === null) return 'No target';
+  if (kr.baseline === null || kr.current === null) return 'Not measured';
+  return 'Target equals baseline';
+}
+
 function KeyResultRow({ kr }: { kr: KeyResult }) {
   const unit = kr.unit === '' ? '' : ` ${kr.unit}`;
+  const progress = keyResultProgress(kr);
   const facts = [`${amount(kr.baseline)} → ${amount(kr.target)}${unit}`, `Current ${amount(kr.current)}`];
   if (kr.dueDate !== null) facts.push(`Due ${formatDate(kr.dueDate)}`);
   return (
     <li className="flex flex-col gap-1">
       <span className="text-sm font-medium">{kr.title}</span>
       <span className="text-sm text-muted-foreground">{facts.join(' · ')}</span>
-      <ProgressLine progress={keyResultProgress(kr)} />
+      <ProgressLine progress={progress} done={progress === 1} empty={unmeasured(kr)} />
     </li>
   );
 }
@@ -146,12 +158,15 @@ export function ObjectiveCard({
         </AlertDialog>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <ProgressLine progress={progress} />
-          <span className="text-sm text-muted-foreground">
-            {total === 0 ? 'No key results' : `${measured} of ${total} key results measured`}
-          </span>
-        </div>
+        {total === 0 ? (
+          <p className="text-sm text-muted-foreground">No key results</p>
+        ) : (
+          <div className="flex flex-col gap-1">
+            {/* Done only when every key result is measured and finished, not the measured ones alone. */}
+            <ProgressLine progress={progress} done={progress === 1 && measured === total} empty="Not measured" />
+            <span className="text-sm text-muted-foreground">{`${measured} of ${total} key results measured`}</span>
+          </div>
+        )}
         {total > 0 && (
           <ul aria-label={`Key results of ${objective.title}`} className="flex flex-col gap-3">
             {objective.keyResults.map((kr) => (

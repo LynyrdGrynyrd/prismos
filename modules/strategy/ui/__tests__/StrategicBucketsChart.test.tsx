@@ -75,6 +75,11 @@ const PROJECTS = [
 ];
 
 describe('StrategicBucketsChart', () => {
+  it('points to the Strategy page when there are no buckets (S-06)', () => {
+    render(<StrategicBucketsChart projects={[]} buckets={[]} />);
+    expect(screen.getByRole('link', { name: 'Strategy page' })).toHaveAttribute('href', '/strategy');
+  });
+
   it('titles the chart with the bucket furthest from its target', () => {
     render(<StrategicBucketsChart projects={PROJECTS} buckets={BUCKETS} />);
 

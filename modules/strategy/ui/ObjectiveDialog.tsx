@@ -41,6 +41,8 @@ export function ObjectiveDialog({ objective, trigger }: { objective?: Objective;
     defaultValues: objectiveFields(objective),
   });
   const keyResults = useFieldArray({ control: form.control, name: 'keyResults', keyName: 'fieldKey' });
+  // Read during render: React Hook Form tracks isDirty only once it has been read.
+  const { isDirty } = form.formState;
 
   const changeOpen = (next: boolean) => {
     if (next) {
@@ -55,6 +57,11 @@ export function ObjectiveDialog({ objective, trigger }: { objective?: Objective;
     saved.current = true;
     const fields = { title: values.title.trim(), owner: values.owner.trim(), period: values.period.trim() };
     if (objective) {
+      // Nothing changed: close without a write, as the other settings forms do.
+      if (!isDirty) {
+        setOpen(false);
+        return;
+      }
       updateObjective(objective.id, (draft) => {
         Object.assign(draft, fields);
         draft.keyResults = keyResultsFrom(values);
@@ -79,7 +86,15 @@ export function ObjectiveDialog({ objective, trigger }: { objective?: Objective;
 
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      {/* A held Enter repeats once the dialog closes and focus is back here; it must not reopen it. */}
+      <DialogTrigger
+        asChild
+        onKeyDown={(event) => {
+          if (event.repeat) event.preventDefault();
+        }}
+      >
+        {trigger}
+      </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{objective ? 'Edit Objective' : 'New Objective'}</DialogTitle>
@@ -188,7 +203,7 @@ export function ObjectiveDialog({ objective, trigger }: { objective?: Objective;
                         <FormItem>
                           <FormLabel>{label}</FormLabel>
                           <FormControl>
-                            <Input type="number" step="any" inputMode="decimal" {...field} />
+                            <Input inputMode="decimal" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>

@@ -1,8 +1,11 @@
 import { z } from '@/shared/lib/zod';
 import { KeyResultSchema, type KeyResult, type Objective } from '@/modules/strategy/model';
 
-/** A number as typed: blank, or a finite number. */
-const NumberText = z.string().refine((text) => text.trim() === '' || Number.isFinite(Number(text)), 'Enter a number');
+/** A number as typed, thousands commas allowed. */
+const typedNumber = (text: string) => Number(text.trim().replaceAll(',', ''));
+
+/** Blank, or a finite number. The fields are text, so "1e" reaches this check instead of reading as blank. */
+const NumberText = z.string().refine((text) => text.trim() === '' || Number.isFinite(typedNumber(text)), 'Enter a number');
 
 /** The objective dialog's fields, as text; `objectiveFields` and `keyResultsFrom` convert. */
 export const ObjectiveFormSchema = z.object({
@@ -28,7 +31,7 @@ export type ObjectiveFormValues = z.infer<typeof ObjectiveFormSchema>;
 export type KeyResultFormValues = ObjectiveFormValues['keyResults'][number];
 
 const asText = (value: number | null) => (value === null ? '' : String(value));
-const asNumber = (text: string) => (text.trim() === '' ? null : Number(text));
+const asNumber = (text: string) => (text.trim() === '' ? null : typedNumber(text));
 
 export function emptyKeyResult(): KeyResultFormValues {
   return { id: crypto.randomUUID(), title: '', unit: '', baseline: '', target: '', current: '', dueDate: '' };

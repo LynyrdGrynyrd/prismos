@@ -47,6 +47,26 @@ test.describe('Strategy page', () => {
     expect(stored.filter((title) => title === 'Cut sample lead time')).toHaveLength(1);
   });
 
+  test('a held Enter on Add Objective adds one objective and does not reopen the dialog', async ({ page }) => {
+    await page.goto('/strategy');
+    await expect(page.getByRole('article')).toHaveCount(4);
+    await page.getByRole('button', { name: 'Add Objective' }).click();
+    const dialog = page.getByRole('dialog', { name: 'New Objective' });
+    await dialog.getByLabel(/^Title/).fill('Held Enter');
+    await dialog.getByRole('button', { name: 'Add Objective' }).focus();
+
+    // Each down after the first repeats, as a held key does; they outlast the dialog's close.
+    for (let i = 0; i < 10; i++) {
+      await page.keyboard.down('Enter');
+      await page.waitForTimeout(50);
+    }
+    await page.keyboard.up('Enter');
+
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('article', { name: 'Held Enter' })).toHaveCount(1);
+    await expect(page.getByRole('article')).toHaveCount(5);
+  });
+
   test('bucket targets save on /strategy and survive a reload', async ({ page }) => {
     await page.goto('/strategy');
     const first = page.getByRole('spinbutton').first();

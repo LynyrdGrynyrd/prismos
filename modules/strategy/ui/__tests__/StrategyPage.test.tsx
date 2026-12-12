@@ -67,10 +67,55 @@ describe('StrategyPage (S-06)', () => {
     expect(within(electrify).getByRole('link', { name: 'Long-Glass PP' })).toBeInTheDocument();
 
     const speed = card('Qualify faster');
-    expect(within(speed).getByText('No target').querySelector('svg')).not.toBeNull();
     expect(within(speed).getByText('No key results')).toBeInTheDocument();
+    expect(within(speed).queryByText(/key results measured|Not measured|No target/)).toBeNull();
 
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('shows whole percents without float error, says why a key result has no progress, and calls an objective done only when every result is', () => {
+    useStore.setState({
+      objectives: [
+        makeObjective('okr-mixed', 'Mixed results', 0, {
+          keyResults: [
+            { id: 'up', title: 'Up 29 of 100', unit: '', baseline: 0, target: 100, current: 29, dueDate: null },
+            { id: 'down', title: 'Down 43 of 100', unit: '', baseline: 100, target: 0, current: 43, dueDate: null },
+            { id: 'no-target', title: 'No target yet', unit: '', baseline: 5, target: null, current: 6, dueDate: null },
+            { id: 'no-reading', title: 'No reading yet', unit: '', baseline: 8, target: 25, current: null, dueDate: null },
+            { id: 'flat', title: 'Hold steady', unit: '', baseline: 10, target: 10, current: 10, dueDate: null },
+          ],
+        }),
+        makeObjective('okr-partial', 'Partly measured', 1, {
+          keyResults: [
+            { id: 'done', title: 'Finished', unit: '', baseline: 0, target: 1, current: 1, dueDate: null },
+            { id: 'open', title: 'Not started', unit: '', baseline: 0, target: 1, current: null, dueDate: null },
+          ],
+        }),
+        makeObjective('okr-unmeasured', 'Nothing measured', 2, {
+          keyResults: [{ id: 'open', title: 'Not started', unit: '', baseline: 0, target: 1, current: null, dueDate: null }],
+        }),
+      ],
+    });
+    render(<StrategyPage />);
+
+    const mixed = within(card('Mixed results')).getByRole('list');
+    const row = (title: string) => within(mixed).getByText(title).closest('li')!;
+    expect(within(row('Up 29 of 100')).getByText('29%')).toBeInTheDocument();
+    expect(within(row('Down 43 of 100')).getByText('57%')).toBeInTheDocument();
+    expect(within(row('No target yet')).getByText('No target')).toBeInTheDocument();
+    expect(within(row('No reading yet')).getByText('Not measured')).toBeInTheDocument();
+    expect(within(row('Hold steady')).getByText('Target equals baseline')).toBeInTheDocument();
+
+    const partial = card('Partly measured');
+    expect(within(partial).getByText('1 of 2 key results measured')).toBeInTheDocument();
+    expect(within(partial).getAllByText('100%')).toHaveLength(2);
+    // The finished key result is done; the objective is not, with one result unmeasured.
+    expect(within(partial).getAllByText('Done')).toHaveLength(1);
+    expect(within(within(partial).getByRole('list')).getByText('Done')).toBeInTheDocument();
+
+    const unmeasured = card('Nothing measured');
+    expect(within(unmeasured).getByText('0 of 1 key results measured')).toBeInTheDocument();
+    expect(within(unmeasured).getAllByText('Not measured')).toHaveLength(2);
   });
 
   it('says so when there are no objectives', () => {
@@ -131,6 +176,45 @@ describe('StrategyPage (S-06)', () => {
 
     expect(await within(dialog).findAllByText('Title is required')).toHaveLength(2);
     expect(useStore.getState().objectives).toHaveLength(2);
+  });
+
+  it('refuses a number it cannot read instead of saving it as blank', async () => {
+    const user = userEvent.setup();
+    render(<StrategyPage />);
+
+    await user.click(screen.getByRole('button', { name: 'Edit Win in vehicle electrification' }));
+    const dialog = screen.getByRole('dialog', { name: 'Edit Objective' });
+    await fill(within(dialog).getByRole('group', { name: 'Key result 1' }), 'Current', '1e');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    expect(await within(dialog).findByText('Enter a number')).toBeInTheDocument();
+    expect(useStore.getState().objectives[0]).toBe(ELECTRIFY);
+  });
+
+  it('reads thousands commas in a number', async () => {
+    const user = userEvent.setup();
+    render(<StrategyPage />);
+
+    await user.click(screen.getByRole('button', { name: 'Edit Win in vehicle electrification' }));
+    const dialog = screen.getByRole('dialog', { name: 'Edit Objective' });
+    await fill(within(dialog).getByRole('group', { name: 'Key result 1' }), 'Target', '1,000');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(useStore.getState().objectives[0]?.keyResults[0]?.target).toBe(1000);
+  });
+
+  it('writes nothing when Save finds no change', async () => {
+    const user = userEvent.setup();
+    render(<StrategyPage />);
+
+    await user.click(screen.getByRole('button', { name: 'Edit Win in vehicle electrification' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Edit Objective' })).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(useStore.getState().objectives[0]).toBe(ELECTRIFY);
+    await settle();
+    expect(window.localStorage.getItem('prismos-objectives')).toBeNull();
   });
 
   it('moves the bar when an edit changes a current value', async () => {
