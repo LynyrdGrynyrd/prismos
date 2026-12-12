@@ -22,3 +22,27 @@ test('the five dashboard values share one top at 1440px', async ({ page }) => {
     return Math.max(...tops) - Math.min(...tops);
   }).toBeLessThanOrEqual(2);
 });
+
+test('no KPI label is cut off on a 1024px dashboard with the sidebar open', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.goto('/dashboard');
+  await expect(page.getByText('Average Ps (PRISM estimate)', { exact: true })).toBeVisible();
+  const clipped = await page.locator('main .border-l-4 p.uppercase').evaluateAll((labels) =>
+    labels.filter((label) => label.scrollHeight > label.clientHeight + 1).map((label) => label.textContent),
+  );
+  expect(clipped).toEqual([]);
+});
+
+test('scenario values stay inside their cards at 375px', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto('/scenarios');
+  await expect(page.getByText('Total ECV', { exact: true })).toBeVisible();
+  const spill = await page.locator('main .border-l-4').evaluateAll((cards) =>
+    cards.flatMap((card) => {
+      const value = card.querySelector('.tabular-nums');
+      return value && value.getBoundingClientRect().right > card.getBoundingClientRect().right ? [value.textContent] : [];
+    }),
+  );
+  expect(spill).toEqual([]);
+});
+

@@ -66,12 +66,14 @@ export function Phase2KpiCards({
   const killRateHint =
     killVerdict === 'healthy' ? `In the ${killBand}` : `${killVerdict === 'low' ? 'Below' : 'Above'} the ${killBand}`;
 
+  // Each band reads the whole percent the tile shows, as Kill Rate does.
+  const shown = (fraction: number) => Math.round(fraction * 100);
   const onTimeTone: KpiCardProps['tone'] =
     onTimeGateRate === null
       ? 'slate'
-      : onTimeGateRate > 0.6
+      : shown(onTimeGateRate) > 60
         ? 'emerald'
-        : onTimeGateRate >= 0.4
+        : shown(onTimeGateRate) >= 40
           ? 'amber'
           : 'rose';
 
@@ -81,9 +83,9 @@ export function Phase2KpiCards({
   const hitRateTone: KpiCardProps['tone'] =
     hitRate === null
       ? 'slate'
-      : hitRate >= 0.5
+      : shown(hitRate) >= 50
         ? 'emerald'
-        : hitRate >= 0.3
+        : shown(hitRate) >= 30
           ? 'amber'
           : 'rose';
 
@@ -97,7 +99,7 @@ export function Phase2KpiCards({
         : 'rose';
 
   // NPVI bands (IRI/Cooper 2024): <20% under-performing, 20-25 average, 25-32 best-in-class
-  const npviPercent = npvi === null ? null : npvi * 100;
+  const npviPercent = npvi === null ? null : shown(npvi);
   const npviTone: KpiCardProps['tone'] =
     npviPercent === null
       ? 'slate'
@@ -107,7 +109,7 @@ export function Phase2KpiCards({
           ? 'amber'
           : 'rose';
 
-  const projectedNpviPercent = projectedNpvi === null ? null : projectedNpvi * 100;
+  const projectedNpviPercent = projectedNpvi === null ? null : shown(projectedNpvi);
   const projectedNpviTone: KpiCardProps['tone'] =
     projectedNpviPercent === null
       ? 'slate'

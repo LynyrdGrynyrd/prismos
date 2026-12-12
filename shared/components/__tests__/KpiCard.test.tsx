@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { axe } from 'vitest-axe';
 import { KpiCard } from '../KpiCard';
 
 describe('KpiCard', () => {
@@ -53,5 +54,13 @@ describe('KpiCard status (U-21)', () => {
     }
     const { container } = render(<KpiCard title="Projects" value={3} tone="slate" />);
     expect(container.querySelector('svg')).toBeNull();
+  });
+
+  it('has no axe violations in any tone', async () => {
+    for (const tone of ['emerald', 'amber', 'rose', 'slate'] as const) {
+      const { container, unmount } = render(<KpiCard title="Average Ps (PRISM estimate)" value="57%" tone={tone} hint="A hint" />);
+      expect(await axe(container)).toHaveNoViolations();
+      unmount();
+    }
   });
 });

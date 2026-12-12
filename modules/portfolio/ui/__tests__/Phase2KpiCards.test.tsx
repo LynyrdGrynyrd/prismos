@@ -218,3 +218,12 @@ describe('Kill Rate: one band for tone, icon and hint (U-21)', () => {
     }
   });
 });
+
+describe('every tile bands the whole percent it shows (U-21)', () => {
+  it('reads a 49.6% hit rate, shown as 50%, as strong', () => {
+    render(<Phase2KpiCards projects={[]} portfolioRevenue={1_000_000} metrics={metrics({ hitRate: 0.496 })} />);
+    const tile = screen.getByText('Hit Rate').closest('.border-l-4')!;
+    expect(tile).toHaveTextContent('50%');
+    expect(tile).toHaveTextContent('On track');
+  });
+});

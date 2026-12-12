@@ -176,7 +176,7 @@ Picked a few items at a time, in no set order. An item still waits for what it d
 | [U-25](specs/ux-showcase.md) | ECV Two-Factor stays in Methodology (done) | S |
 | [U-27](specs/ux-showcase.md) | Portfolio page: bucket labels and the roadmap on phones (done) | S |
 | [U-29](specs/ux-showcase.md) | One brand mark; amber as accent in dark | M |
-| [U-21](specs/ux-showcase.md) | KPI cards: one card, aligned values, status with an icon (done)  | M |
+| [U-21](specs/ux-showcase.md) | KPI cards: one card, aligned values, status with an icon (done) | M |
 | [U-31](specs/ux-showcase.md) | Small charts without Recharts | L |
 | [U-32](specs/ux-showcase.md) | Monte Carlo: instant tab, one render per run | M |
 | [U-36](specs/ux-showcase.md) | The project brief says when it is complete, in every variant (done) | S |

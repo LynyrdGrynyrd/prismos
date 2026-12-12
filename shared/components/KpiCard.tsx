@@ -46,9 +46,9 @@ export function KpiCard({ title, value, tone, hint, index = 0, citations }: KpiC
       style={{ animationDelay: `${index * 60}ms` }}
     >
       <CardContent className="p-6">
-        {/* Two lines kept for every label, so the values line up across a row. */}
+        {/* Two lines kept for every label, so the values line up across a row; a longer label still shows whole. */}
         <div className="flex items-start gap-1">
-          <p className="line-clamp-2 min-h-[2lh] text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+          <p className="min-h-[2lh] text-xs font-semibold uppercase tracking-widest text-muted-foreground">
             {title}
           </p>
           {citations && citations.length > 0 && (

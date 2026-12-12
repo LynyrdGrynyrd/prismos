@@ -27,7 +27,7 @@ import type { ScenarioResult } from '@/modules/scenarios/model/scenario';
 /** A change from the baseline, as the card's hint: a trend icon and the signed value, never color alone. */
 function Delta({ text, positive }: { text: string; positive: boolean | null }) {
   const Icon = positive === true ? TrendingUp : positive === false ? TrendingDown : Minus;
-  const color = positive === true ? 'text-emerald-600 dark:text-emerald-400' : positive === false ? 'text-rose-600 dark:text-rose-400' : '';
+  const color = positive === true ? 'text-emerald-600 dark:text-emerald-400' : positive === false ? 'text-rose-600 dark:text-rose-400' : 'text-muted-foreground';
   return (
     <span className="flex items-center gap-1 font-medium text-foreground">
       <Icon className={`h-3 w-3 shrink-0 ${color}`} aria-hidden="true" />
@@ -106,7 +106,7 @@ export function ScenarioMetrics({
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <KpiCard
           title="Total ECV"
           value={ecvDisplay}
