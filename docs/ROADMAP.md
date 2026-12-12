@@ -178,7 +178,7 @@ Picked a few items at a time, in no set order. An item still waits for what it d
 | [U-29](specs/ux-showcase.md) | One brand mark; amber as accent in dark | M |
 | [U-21](specs/ux-showcase.md) | KPI cards: one card, aligned values, status with an icon (done) | M |
 | [U-31](specs/ux-showcase.md) | Small charts without Recharts | L |
-| [U-32](specs/ux-showcase.md) | Monte Carlo: instant tab, one render per run | M |
+| [U-32](specs/ux-showcase.md) | Monte Carlo: instant tab, one render per run (done) | M |
 | [U-36](specs/ux-showcase.md) | The project brief says when it is complete, in every variant (done) | S |
 | [U-37](specs/ux-showcase.md) | PRISM criterion rows fit at 320 px (done) | S |
 | [U-38](specs/ux-showcase.md) | Ps shows the same precision on every screen (done) | S |

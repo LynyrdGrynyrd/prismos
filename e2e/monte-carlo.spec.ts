@@ -13,6 +13,25 @@ async function goToMonteCarlo(page: import('@playwright/test').Page) {
 }
 
 test.describe('Monte Carlo tab', () => {
+  // U-32: the tab is imported statically, so no loading skeleton ever shows.
+  test('the tab opens with no loading state', async ({ page }) => {
+    await loadCooperCaseStudies(page);
+    await page.goto(FINANCIALS_URL);
+    await page.waitForSelector('[role="tablist"]', { timeout: 15000 });
+    await page.evaluate(() => {
+      const w = window as unknown as { sawLoading: boolean };
+      w.sawLoading = false;
+      new MutationObserver(() => {
+        if (document.body.textContent?.includes('Loading Monte Carlo')) w.sawLoading = true;
+      }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    });
+    await page.getByRole('tab', { name: /monte carlo/i }).click();
+    await expect(page.getByText('Probability Distributions')).toBeVisible();
+    await page.getByRole('button', { name: /run 10,000 simulations/i }).click();
+    await expect(page.getByText('P10 (downside)', { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { sawLoading: boolean }).sawLoading)).toBe(false);
+  });
+
   test('distribution config forms are visible', async ({ page }) => {
     await goToMonteCarlo(page);
     await expect(page.getByText('Probability Distributions')).toBeVisible();
