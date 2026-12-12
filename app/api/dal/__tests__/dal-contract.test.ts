@@ -439,6 +439,18 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect((await dal.projects.list()).map((project) => project.id)).toEqual([projectB.id]);
   });
 
+  contract('projects', "round-trips an evaluation's criteria version, and its absence (P-14)", async () => {
+    const { dal } = harness;
+    const [scored] = clone(projectA).prismEvaluations;
+    if (!scored) throw new Error('Contract project A has no evaluation');
+    const { criteriaVersion: _version, ...earlier } = { ...scored, id: 'eval-earlier-wording' };
+
+    await dal.projects.create({ ...clone(projectA), prismEvaluations: [{ ...scored, criteriaVersion: 2 }, earlier] });
+    const [current, older] = (await dal.projects.get(projectA.id))?.prismEvaluations ?? [];
+    expect(current?.criteriaVersion).toBe(2);
+    expect(older && 'criteriaVersion' in older).toBe(false);
+  });
+
   contract('projects', 'round-trips a project canvas', async () => {
     const { dal } = harness;
     const withCanvas = { ...clone(projectA), canvas: clone(COMPLETE_CANVAS) };

@@ -158,7 +158,7 @@ function formatPrismCriteriaReference(): string {
  * The scoring prompt's version, printed in its header and stored with every copy and run (P-05).
  * Bump it when the prompt's instructions or output format change.
  */
-export const PRISM_PROMPT_VERSION = 'prism-score/3';
+export const PRISM_PROMPT_VERSION = 'prism-score/4';
 
 /**
  * Generates a structured PRISM scoring prompt for any LLM.
@@ -182,7 +182,7 @@ IMPORTANT: Do not limit your analysis to the information provided below. Conduct
 - The target market: size, growth trends, competitive landscape, customer pain points
 - The technology domain: feasibility, maturity, IP landscape
 - The company/team capabilities relative to what this project requires
-- Relevant regulatory or macro-trend factors
+- Regulatory hurdles, and the time and cost of approvals
 
 Apply Cooper's PRISM framework rigorously as an objective outside evaluator, not as a promoter of the project.
 

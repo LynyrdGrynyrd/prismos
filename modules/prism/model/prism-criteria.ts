@@ -55,6 +55,11 @@ export type CriterionDefinition = z.output<typeof CriterionDefinitionSchema>;
 /**
  * Authoritative PRISM criteria array. Read-only constant — do NOT mutate.
  *
+ * Sub-factor names are Cooper's wording (P-14), as listed in docs/research/wiki/prism-scoring.md
+ * "Complete Sub-Factor Reference"; evaluations scored before it carry no `criteriaVersion`.
+ *
+ * @see Cooper, R.G. (2026). "Finding the CORE." PDMA kHUB, Table 1 (criteria, sub-criteria, weights).
+ *
  * Criterion weights: PA(2.8) + MA(1.8) + LMS(1.4) + LTS(1.4) + CNL(1.4) + TF(0.8) + EF(0.4) = 10.0
  *
  * IMPORTANT: This codebase uses 20 sub-factors across 7 criteria.
@@ -69,24 +74,24 @@ export const PRISM_CRITERIA: readonly CriterionDefinition[] = [
     subFactors: [
       {
         id: 'PA1',
-        name: 'Unique superior product',
+        name: 'Unique features or functionality',
         weight: 4.0,
         lowGuidance: 'Me-too product; features match competitors',
-        highGuidance: 'Clear unique capabilities customers cannot get elsewhere',
+        highGuidance: 'Features or functions customers cannot get elsewhere',
       },
       {
         id: 'PA2',
-        name: 'Meets customer needs better',
+        name: 'Superior quality or performance vs. competitors',
         weight: 3.0,
-        lowGuidance: 'Same or worse performance than alternatives',
-        highGuidance: 'Measurably better on dimensions customers care about',
+        lowGuidance: 'Same or worse quality and performance than competitors',
+        highGuidance: 'Measurably better quality or performance on what customers value',
       },
       {
         id: 'PA3',
-        name: 'Offers value for money',
+        name: 'Better value proposition for customers',
         weight: 3.0,
-        lowGuidance: 'No compelling value advantage over alternatives',
-        highGuidance: 'Customers would clearly prefer this over alternatives',
+        lowGuidance: 'No better value than the alternatives',
+        highGuidance: 'Customers would clearly prefer it for the value it gives',
       },
     ],
   },
@@ -97,21 +102,21 @@ export const PRISM_CRITERIA: readonly CriterionDefinition[] = [
     subFactors: [
       {
         id: 'MA1',
-        name: 'Large market potential',
+        name: 'Market size and potential',
         weight: 3.5,
         lowGuidance: 'Small niche; limited addressable market',
         highGuidance: 'Large market with substantial revenue potential',
       },
       {
         id: 'MA2',
-        name: 'Growing market',
+        name: 'Market growth rate',
         weight: 3.5,
         lowGuidance: 'Declining or stagnant; mature category',
         highGuidance: 'High-growth market; expanding customer base and spend',
       },
       {
         id: 'MA3',
-        name: 'Weak competition',
+        name: 'Lack of intense competition, weak competitors',
         weight: 3.0,
         lowGuidance: 'Highly competitive; entrenched dominant players',
         highGuidance: 'Few competitors; fragmented or weak opposition',
@@ -126,24 +131,24 @@ export const PRISM_CRITERIA: readonly CriterionDefinition[] = [
     subFactors: [
       {
         id: 'LMS1',
-        name: 'Distribution & sales force fit',
+        name: 'Fit with current distribution channels',
         weight: 4.0,
         lowGuidance: 'Entirely new distribution channels needed',
-        highGuidance: 'Uses existing channels with minimal changes',
+        highGuidance: 'Sells through existing channels with minimal change',
       },
       {
         id: 'LMS2',
-        name: 'Brand & reputation leverage',
+        name: 'Leverages marketing strengths & competencies',
         weight: 3.0,
-        lowGuidance: 'No leverage from existing brand or reputation',
-        highGuidance: 'Strong brand equity directly applicable to new product',
+        lowGuidance: 'Needs selling, service or promotion skills the business lacks',
+        highGuidance: "Draws directly on the business's sales, service and promotion strengths",
       },
       {
         id: 'LMS3',
-        name: 'Customer relationship leverage',
+        name: 'Compatibility with current marketing strategies',
         weight: 3.0,
-        lowGuidance: 'Requires building entirely new customer relationships',
-        highGuidance: 'Deep existing relationships directly applicable',
+        lowGuidance: 'Conflicts with the current marketing strategy or positioning',
+        highGuidance: 'Fits the current marketing strategy and positioning',
       },
     ],
   },
@@ -154,24 +159,24 @@ export const PRISM_CRITERIA: readonly CriterionDefinition[] = [
     subFactors: [
       {
         id: 'LTS1',
-        name: 'Technology & expertise fit',
+        name: 'Compatibility with existing manufacturing facilities',
         weight: 4.0,
-        lowGuidance: 'Entirely new production process or technology required',
-        highGuidance: 'Uses existing manufacturing lines with minimal modification',
+        lowGuidance: 'Needs new plant, lines or production processes',
+        highGuidance: 'Runs on existing manufacturing facilities with minimal change',
       },
       {
         id: 'LTS2',
-        name: 'Manufacturing/ops synergy',
+        name: 'Fit with current engineering and R&D resources',
         weight: 3.0,
-        lowGuidance: 'Requires entirely new R&D or engineering competencies',
-        highGuidance: 'Core team has deep relevant expertise in this technology',
+        lowGuidance: 'Needs engineering or R&D skills and capacity the business lacks',
+        highGuidance: 'Current engineering and R&D teams have the skills and capacity',
       },
       {
         id: 'LTS3',
-        name: 'IP & know-how leverage',
+        name: 'Alignment with technological know-how',
         weight: 3.0,
-        lowGuidance: 'Technology is completely foreign to the organization',
-        highGuidance: 'Builds directly on established IP platform and know-how',
+        lowGuidance: 'Technology is foreign to the organization',
+        highGuidance: "Builds directly on the organization's technological know-how and IP",
       },
     ],
   },
@@ -182,24 +187,24 @@ export const PRISM_CRITERIA: readonly CriterionDefinition[] = [
     subFactors: [
       {
         id: 'CNL1',
-        name: 'Compelling unmet need',
+        name: 'Importance and urgency of customer problem',
         weight: 4.0,
-        lowGuidance: 'Minor inconvenience; customers tolerate the status quo',
-        highGuidance: 'Critical pain point; customers actively seeking solutions',
+        lowGuidance: 'Minor problem; customers can wait or live with the status quo',
+        highGuidance: 'Critical, urgent problem; customers are actively seeking a solution',
       },
       {
         id: 'CNL2',
-        name: 'Customer willingness to pay',
+        name: 'Clarity of need in the market',
         weight: 3.0,
-        lowGuidance: 'Customers unlikely to pay a premium for this',
-        highGuidance: 'Customers clearly willing to pay a premium; ROI obvious',
+        lowGuidance: 'Need is vague or unproven; customers cannot state it',
+        highGuidance: 'Customers state the need clearly and it is well documented',
       },
       {
         id: 'CNL3',
-        name: 'Urgency of need',
+        name: 'Size of customer base with this need',
         weight: 3.0,
-        lowGuidance: 'Customers can wait indefinitely for a solution',
-        highGuidance: 'Customers need a solution now; significant cost of delay',
+        lowGuidance: 'Only a few customers have this need',
+        highGuidance: 'Many customers across the market share this need',
       },
     ],
   },
@@ -212,21 +217,21 @@ export const PRISM_CRITERIA: readonly CriterionDefinition[] = [
     subFactors: [
       {
         id: 'TF1',
-        name: 'Technical gap is small',
+        name: 'Size of the technical gap',
         weight: 4.0,
-        lowGuidance: 'Major invention required; no clear technical path',
-        highGuidance: 'Incremental extension of well-understood technology',
+        lowGuidance: 'Large gap; major invention required',
+        highGuidance: 'Small gap; an incremental step from technology in hand',
       },
       {
         id: 'TF2',
-        name: 'Proof of concept exists',
+        name: 'No technical hurdles that cannot be overcome',
         weight: 3.0,
-        lowGuidance: 'Significant technical unknowns; no clear solution pathway',
-        highGuidance: 'Proof of concept demonstrated; technical solution pathway clear',
+        lowGuidance: 'A hurdle with no known way past it',
+        highGuidance: 'Every hurdle has a known solution path; proof of concept shown',
       },
       {
         id: 'TF3',
-        name: 'Resources available',
+        name: 'Availability of necessary technical resources',
         weight: 3.0,
         lowGuidance: 'Required technical resources unavailable or must be acquired',
         highGuidance: 'All needed technical resources are in-house and available',
@@ -237,27 +242,20 @@ export const PRISM_CRITERIA: readonly CriterionDefinition[] = [
     id: 'EF',
     name: 'Environmental Factors',
     weight: 0.4,
-    // Cooper's published EF criterion (RTM 2025) names the two sub-factors
-    // "Minimal regulatory hurdles" and "Time and costs for approvals" —
-    // narrowly scoped to regulatory friction. PrismOS extends EF1 to include
-    // sustainability fit (ESG) and reframes EF2 as macro-trend alignment so the
-    // criterion captures the modern ESG + macro-trend context. Total weight
-    // (0.4) and sub-weights (5.0 / 5.0) are unchanged from Cooper's source.
-    // Flagged as an intentional PrismOS scope extension, not a Cooper claim.
     subFactors: [
       {
         id: 'EF1',
-        name: 'Regulatory/sustainability fit',
+        name: 'Minimal potential regulatory hurdles',
         weight: 5.0,
-        lowGuidance: 'Complex multi-agency regulatory pathway; major compliance burden',
-        highGuidance: 'No regulatory barriers; meets all sustainability requirements',
+        lowGuidance: 'Complex multi-agency approval pathway; major compliance burden',
+        highGuidance: 'No regulatory hurdles expected',
       },
       {
         id: 'EF2',
-        name: 'Macro trend alignment',
+        name: 'Time and costs for approvals expected to be low',
         weight: 5.0,
-        lowGuidance: 'Works against major societal or industry trends',
-        highGuidance: 'Directly aligned with strong and growing macro trends',
+        lowGuidance: 'Approvals take years and cost heavily (testing, certification, registration)',
+        highGuidance: 'Approvals are quick and cheap, or none are needed',
       },
     ],
   },

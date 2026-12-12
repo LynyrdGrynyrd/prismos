@@ -174,6 +174,23 @@ test.describe('PRISM scoring', () => {
     await expect(page.getByText('AI consensus', { exact: true }).locator('xpath=..')).toContainText('62.7');
     await expect(psCard(page)).toContainText('69%');
   });
+
+  // P-14: scores saved before Cooper's wording keep their numbers and say so.
+  test('an evaluation saved on the earlier wording keeps its score and is marked', async ({ page }) => {
+    await page.evaluate(() => {
+      const projects = JSON.parse(localStorage.getItem('prismos-prism-projects') ?? '[]') as Array<{ id: string; prismEvaluations: Array<{ criteriaVersion?: number }> }>;
+      for (const evaluation of projects.find((p) => p.id === 'proj-hffr-pa6')?.prismEvaluations ?? []) delete evaluation.criteriaVersion;
+      localStorage.setItem('prismos-prism-projects', JSON.stringify(projects));
+    });
+    await page.goto('/pipeline/proj-hffr-pa6/prism');
+    await expect(page.getByText('Earlier wording', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Updated Aug 1[12], 2026$/)).toBeVisible();
+    await expect(page.getByText('74.4', { exact: true })).toBeVisible();
+
+    await page.goto('/pipeline/proj-pcr-color-concentrate/prism');
+    await expect(page.getByText('Total PRISM Score')).toBeVisible();
+    await expect(page.getByText('Earlier wording', { exact: true })).toHaveCount(0);
+  });
 });
 
 // P-05: a run keeps the prompt it answered and the output as pasted, read-only, across a reload.
@@ -184,7 +201,7 @@ test.describe('AI audit trail', () => {
     await page.goto('/pipeline/proj-hffr-pa6/prism');
     await page.getByRole('button', { name: 'Generate AI Prompt' }).click();
     const promptDialog = page.getByRole('dialog');
-    await expect(promptDialog).toContainText('PRISM PROMPT prism-score/3');
+    await expect(promptDialog).toContainText('PRISM PROMPT prism-score/4');
     const promptText = await promptDialog.locator('.whitespace-pre-wrap').innerText();
     await promptDialog.getByRole('button', { name: 'Copy to Clipboard' }).click();
     await expect(promptDialog.getByRole('button', { name: 'Copied' })).toBeVisible();
@@ -198,7 +215,7 @@ test.describe('AI audit trail', () => {
     const row = page.getByRole('row').filter({ hasText: /^Mistral/ });
     await row.getByRole('button', { name: 'View prompt for Mistral' }).click();
     const stored = page.getByRole('dialog', { name: 'Prompt answered by Mistral' });
-    await expect(stored).toContainText('Prompt version: prism-score/3');
+    await expect(stored).toContainText('Prompt version: prism-score/4');
     expect((await stored.locator('pre').innerText()).trim()).toBe(promptText.trim());
     await page.keyboard.press('Escape');
 

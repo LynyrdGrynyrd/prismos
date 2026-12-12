@@ -19,36 +19,17 @@ import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model/ps-model';
+import { PRISM_CRITERIA_VERSION } from '@/modules/projects/model/prism-evaluation';
+import { raterScores, type Spread } from './demo-scores';
 import { DEMO_PORTFOLIO_ID } from '@/modules/portfolio/model/prism-portfolio';
 
 // ---------------------------------------------------------------------------
 // Helpers: sub-factor score arrays
 // ---------------------------------------------------------------------------
-// Sub-factor IDs match the PRISM_CRITERIA structure in modules/prism/model/prism-criteria.ts.
-// Each sub-factor score is 0-10 (discrete button input, no sliders).
-// To hit a target criterion-level score C, we need:
-//   criterionScore = sum(subScore_j × subWeight_j) / 10  ← criterion-level weighted mean
-// For simplicity when sub-factor weights are equal-ish, we set sub-scores uniformly
-// and adjust one sub-factor to hit the published criterion score exactly.
-
-/**
- * Build a criterion score object from uniform sub-scores or explicit sub-scores.
- * criterionId and subFactorIds must match PRISM_CRITERIA.
- */
-function cs(
-  criterionId: string,
-  subFactorIds: string[],
-  scores: number[],
-): { criterionId: string; subFactorScores: { subFactorId: string; score: number }[] } {
-  return {
-    criterionId,
-    subFactorScores: subFactorIds.map((id, i) => {
-      const score = scores[i];
-      if (score === undefined) throw new Error(`Demo data: ${criterionId} has no score for ${id}`);
-      return { subFactorId: id, score };
-    }),
-  };
-}
+// Each sub-factor score is 0-10 (discrete button input, no sliders), and
+//   criterionScore = sum(subScore_j × subWeight_j) / 10  ← criterion-level weighted mean.
+// Every sub-factor starts at its criterion score; a project's spread (./demo-scores.ts) moves
+// LMS, CNL and EF sub-factors around it without moving the criterion score (P-14).
 
 // ---------------------------------------------------------------------------
 // Helper: build a PRISM rater score set for one rater
@@ -64,11 +45,8 @@ function cs(
 
 /**
  * Create a full 7-criterion score set for a rater.
- * pa/ma/lms/lts/cnl/tf/ef = criterion-level target scores (0-10).
- * Sub-factor scores are set uniformly to hit the criterion-level score to within ~0.1 pts.
- * For criteria with sub-weight pattern (4,3,3)/10: all three set equal to criterion score.
- * For EF with (5,5)/10: both set equal to criterion score.
- * This produces criterionScore = target exactly for uniform sub-scores.
+ * pa/ma/lms/lts/cnl/tf/ef = criterion-level scores (0-10). Every sub-factor carries its criterion
+ * score, moved by `spread` where the project's notes say why; a spread keeps the criterion score.
  */
 function buildRaterScores(
   raterId: string,
@@ -79,19 +57,9 @@ function buildRaterScores(
   cnl: number,
   tf: number,
   ef: number,
-): { raterId: string; criterionScores: ReturnType<typeof cs>[] } {
-  return {
-    raterId,
-    criterionScores: [
-      cs('PA', ['PA1', 'PA2', 'PA3'], [pa, pa, pa]),
-      cs('MA', ['MA1', 'MA2', 'MA3'], [ma, ma, ma]),
-      cs('LMS', ['LMS1', 'LMS2', 'LMS3'], [lms, lms, lms]),
-      cs('LTS', ['LTS1', 'LTS2', 'LTS3'], [lts, lts, lts]),
-      cs('CNL', ['CNL1', 'CNL2', 'CNL3'], [cnl, cnl, cnl]),
-      cs('TF', ['TF1', 'TF2', 'TF3'], [tf, tf, tf]),
-      cs('EF', ['EF1', 'EF2'], [ef, ef]),
-    ],
-  };
+  spread: Spread = {},
+) {
+  return raterScores(raterId, [pa, ma, lms, lts, cnl, tf, ef], spread);
 }
 
 /**
@@ -161,6 +129,8 @@ function lookupPs(score: number): number {
 const ROBO_CROP_ID = 'proj-robo-crop';
 const ROBO_CROP_EVAL_ID = 'eval-robo-crop-g3';
 
+// Sub-factor scores (P-14): Cooper (2025, RTM) publishes each evaluator's criterion scores only, so every
+// sub-factor carries its criterion score.
 const roboCropTamScores = buildRaterScores('rater-tam', 9, 9, 7, 8, 9, 8, 10);
 const roboCropRobScores = buildRaterScores('rater-rob', 8, 9, 4, 4, 9, 7, 8);
 const roboCropLecScores = buildRaterScores('rater-lec', 8, 8, 4, 6, 6, 7, 7);
@@ -228,6 +198,7 @@ export const roboCropProject: PrismProject = {
           debateZones: ['LTS'], // σ=2.24 > 1.5 threshold
         },
       },
+      criteriaVersion: PRISM_CRITERIA_VERSION,
       createdAt: '2025-08-15T09:00:00Z',
       updatedAt: '2025-08-15T11:00:00Z',
     },
@@ -328,7 +299,12 @@ export const roboPickerProject: PrismProject = {
         { id: 'rater-mw-picker', name: 'Marcus Webb', type: 'human', scoredAt: '2025-06-10T10:00:00Z' },
       ],
       raterScores: [
-        buildRaterScores('rater-mw-picker', roboPicker_pa, roboPicker_ma, roboPicker_lms, roboPicker_lts, roboPicker_cnl, roboPicker_tf, roboPicker_ef),
+        // Sub-factor scores (P-14). LMS: warehouse operators need a direct sales force the business lacks
+        // (LMS2 -1); a mid-market alternative fits the strategy (LMS3 +1). CNL: the pilot's throughput data
+        // makes the need plain (CNL2 +1); mid-market fulfillment centers are a limited base (CNL3 -1). EF:
+        // no product regulation beyond machine safety (EF1 +1); safety certification for robots working
+        // near people takes months (EF2 -1).
+        buildRaterScores('rater-mw-picker', roboPicker_pa, roboPicker_ma, roboPicker_lms, roboPicker_lts, roboPicker_cnl, roboPicker_tf, roboPicker_ef, { LMS: [0, -1, 1], CNL: [0, 1, -1], EF: [1, -1] }),
       ],
       calculations: {
         mainScores: {
@@ -340,6 +316,7 @@ export const roboPickerProject: PrismProject = {
         ps: roboPickerPs,
         psModel: 'lookup',
       },
+      criteriaVersion: PRISM_CRITERIA_VERSION,
       createdAt: '2025-06-10T09:00:00Z',
       updatedAt: '2025-06-10T11:00:00Z',
     },
@@ -452,7 +429,11 @@ export const thermalShieldProject: PrismProject = {
       raters: [
         { id: 'rater-ev-th', name: 'Dr. Elena Vasquez', type: 'human', scoredAt: '2025-11-05T10:00:00Z' },
       ],
-      raterScores: [buildRaterScores('rater-ev-th', thermal_pa, thermal_ma, thermal_lms, thermal_lts, thermal_cnl, thermal_tf, thermal_ef)],
+      // Sub-factor scores (P-14). LMS: the same industrial coatings customers, channel and strategy (all at
+      // the criterion score). CNL: exhaust makers write service life into contracts (CNL2 +1); only
+      // high-temperature exhaust users need double the life (CNL3 -1). EF: the same chemistry family as the
+      // current coating, already cleared (both at the criterion score).
+      raterScores: [buildRaterScores('rater-ev-th', thermal_pa, thermal_ma, thermal_lms, thermal_lts, thermal_cnl, thermal_tf, thermal_ef, { CNL: [0, 1, -1] })],
       calculations: {
         mainScores: { PA: thermal_pa, MA: thermal_ma, LMS: thermal_lms, LTS: thermal_lts, CNL: thermal_cnl, TF: thermal_tf, EF: thermal_ef },
         scoredCriteria: 7,
@@ -460,6 +441,7 @@ export const thermalShieldProject: PrismProject = {
         ps: thermalPs,
         psModel: 'lookup',
       },
+      criteriaVersion: PRISM_CRITERIA_VERSION,
       createdAt: '2025-11-05T09:00:00Z',
       updatedAt: '2025-11-05T11:00:00Z',
     },
@@ -506,6 +488,7 @@ const NOVABIND_EVAL_ID = 'eval-novabind-g2';
 
 const nova_pa = 8, nova_ma = 8, nova_lms = 4, nova_lts = 6;
 const nova_cnl = 8, nova_tf = 4, nova_ef = 5;
+const NOVA_SPREAD: Spread = { LMS: [0, -1, 1], CNL: [0, 1, -1], EF: [-1, 1] };
 // The evaluation's total is the two raters' mean (mainScores below), not Priya's alone (67.2).
 const novaTotal = computeTotal(7.5, 7.5, 3.5, 5.5, 7.5, 3.5, 5.0);
 const novaPs = lookupPs(novaTotal);
@@ -546,8 +529,12 @@ export const novabindProject: PrismProject = {
         { id: 'rater-clb', name: 'Chris Lennon', type: 'human', scoredAt: '2025-07-12T09:30:00Z' },
       ],
       raterScores: [
-        buildRaterScores('rater-ps-nb', nova_pa, nova_ma, nova_lms, nova_lts, nova_cnl, nova_tf, nova_ef),
-        buildRaterScores('rater-clb', 7, 7, 3, 5, 7, 3, 5),
+        // Sub-factor scores (P-14). LMS: packaging adhesives are new ground for the sales force (LMS2 -1);
+        // sustainable packaging is a strategic arena (LMS3 +1). CNL: CPG recyclability pledges name the need
+        // (CNL2 +1); the first buyers are a few global CPGs (CNL3 -1). EF: a new bio-based chemistry needs
+        // food-contact clearance (EF1 -1); compostability certification is routine (EF2 +1).
+        buildRaterScores('rater-ps-nb', nova_pa, nova_ma, nova_lms, nova_lts, nova_cnl, nova_tf, nova_ef, NOVA_SPREAD),
+        buildRaterScores('rater-clb', 7, 7, 3, 5, 7, 3, 5, NOVA_SPREAD),
       ],
       calculations: {
         mainScores: { PA: 7.5, MA: 7.5, LMS: 3.5, LTS: 5.5, CNL: 7.5, TF: 3.5, EF: 5.0 },
@@ -560,6 +547,7 @@ export const novabindProject: PrismProject = {
           debateZones: [],
         },
       },
+      criteriaVersion: PRISM_CRITERIA_VERSION,
       createdAt: '2025-07-12T08:00:00Z',
       updatedAt: '2025-07-12T11:00:00Z',
     },
@@ -654,7 +642,11 @@ export const flexsealProject: PrismProject = {
       raters: [
         { id: 'rater-df-fs', name: 'Dan Foster', type: 'human', scoredAt: '2025-05-20T10:00:00Z' },
       ],
-      raterScores: [buildRaterScores('rater-df-fs', flex_pa, flex_ma, flex_lms, flex_lts, flex_cnl, flex_tf, flex_ef)],
+      // Sub-factor scores (P-14). LMS: sold through the existing MRO distribution (LMS1); maintenance
+      // products are a sales strength (LMS2 +1); a one-product kit departs from the catalog strategy
+      // (LMS3 -1). CNL: a fragmented toolkit is a known, widespread pain (all at the criterion score). EF:
+      // pressure ratings as for the current repair products (both at the criterion score).
+      raterScores: [buildRaterScores('rater-df-fs', flex_pa, flex_ma, flex_lms, flex_lts, flex_cnl, flex_tf, flex_ef, { LMS: [0, 1, -1] })],
       calculations: {
         mainScores: { PA: flex_pa, MA: flex_ma, LMS: flex_lms, LTS: flex_lts, CNL: flex_cnl, TF: flex_tf, EF: flex_ef },
         scoredCriteria: 7,
@@ -662,6 +654,7 @@ export const flexsealProject: PrismProject = {
         ps: flexPs,
         psModel: 'lookup',
       },
+      criteriaVersion: PRISM_CRITERIA_VERSION,
       createdAt: '2025-05-20T09:00:00Z',
       updatedAt: '2025-05-20T11:00:00Z',
     },
@@ -740,7 +733,11 @@ export const synflowProject: PrismProject = {
       raters: [
         { id: 'rater-kp-sf', name: 'Kim Park', type: 'human', scoredAt: '2025-09-08T09:00:00Z' },
       ],
-      raterScores: [buildRaterScores('rater-kp-sf', syn_pa, syn_ma, syn_lms, syn_lts, syn_cnl, syn_tf, syn_ef)],
+      // Sub-factor scores (P-14). LMS: valve buyers already know the brand (LMS2 +1); connected services sit
+      // outside the marketing strategy, the fit that killed it (LMS3 -1). CNL: predictive-maintenance demand
+      // was vague in interviews (CNL2 -1); many fluid-system operators could use it (CNL3 +1). EF:
+      // hazardous-area certification for a connected valve (both at the criterion score).
+      raterScores: [buildRaterScores('rater-kp-sf', syn_pa, syn_ma, syn_lms, syn_lts, syn_cnl, syn_tf, syn_ef, { LMS: [0, 1, -1], CNL: [0, -1, 1] })],
       calculations: {
         mainScores: { PA: syn_pa, MA: syn_ma, LMS: syn_lms, LTS: syn_lts, CNL: syn_cnl, TF: syn_tf, EF: syn_ef },
         scoredCriteria: 7,
@@ -748,6 +745,7 @@ export const synflowProject: PrismProject = {
         ps: synPs,
         psModel: 'lookup',
       },
+      criteriaVersion: PRISM_CRITERIA_VERSION,
       createdAt: '2025-09-08T08:00:00Z',
       updatedAt: '2025-09-08T10:00:00Z',
     },
@@ -828,7 +826,11 @@ export const cleanburnProject: PrismProject = {
       raters: [
         { id: 'rater-fah-cb', name: 'Dr. Fatima Al-Hassan', type: 'human', scoredAt: '2024-03-15T10:00:00Z' },
       ],
-      raterScores: [buildRaterScores('rater-fah-cb', cb_pa, cb_ma, cb_lms, cb_lts, cb_cnl, cb_tf, cb_ef)],
+      // Sub-factor scores (P-14). LMS: the same boiler-service channel (LMS1); combustion engineering is a
+      // strength (LMS2 +1); selling on emissions compliance was a newer message (LMS3 -1). CNL: NOx limits
+      // make the need explicit (CNL2 +1); only boilers under tight limits need it (CNL3 -1). EF: it cuts
+      // emissions and needs no approval (both 10).
+      raterScores: [buildRaterScores('rater-fah-cb', cb_pa, cb_ma, cb_lms, cb_lts, cb_cnl, cb_tf, cb_ef, { LMS: [0, 1, -1], CNL: [0, 1, -1] })],
       calculations: {
         mainScores: { PA: cb_pa, MA: cb_ma, LMS: cb_lms, LTS: cb_lts, CNL: cb_cnl, TF: cb_tf, EF: cb_ef },
         scoredCriteria: 7,
@@ -836,6 +838,7 @@ export const cleanburnProject: PrismProject = {
         ps: cbPs,
         psModel: 'lookup',
       },
+      criteriaVersion: PRISM_CRITERIA_VERSION,
       createdAt: '2024-03-15T09:00:00Z',
       updatedAt: '2024-03-15T11:00:00Z',
     },
@@ -934,7 +937,11 @@ export const quietflowProject: PrismProject = {
       raters: [
         { id: 'rater-nb-qf', name: 'Natalie Brooks', type: 'human', scoredAt: '2025-04-18T10:00:00Z' },
       ],
-      raterScores: [buildRaterScores('rater-nb-qf', qf_pa, qf_ma, qf_lms, qf_lts, qf_cnl, qf_tf, qf_ef)],
+      // Sub-factor scores (P-14). LMS: the same HVAC insulation channel (LMS1); selling on acoustics is a new
+      // skill (LMS2 -1); an adjacent extension fits the strategy (LMS3 +1). CNL: noise limits in commercial
+      // buildings are written (CNL2 +1); acoustic-critical HVAC jobs are a subset (CNL3 -1). EF: building-
+      // code fire ratings as for the current panels (both at the criterion score).
+      raterScores: [buildRaterScores('rater-nb-qf', qf_pa, qf_ma, qf_lms, qf_lts, qf_cnl, qf_tf, qf_ef, { LMS: [0, -1, 1], CNL: [0, 1, -1] })],
       calculations: {
         mainScores: { PA: qf_pa, MA: qf_ma, LMS: qf_lms, LTS: qf_lts, CNL: qf_cnl, TF: qf_tf, EF: qf_ef },
         scoredCriteria: 7,
@@ -942,6 +949,7 @@ export const quietflowProject: PrismProject = {
         ps: qfPs,
         psModel: 'lookup',
       },
+      criteriaVersion: PRISM_CRITERIA_VERSION,
       createdAt: '2025-04-18T09:00:00Z',
       updatedAt: '2025-04-18T11:00:00Z',
     },

@@ -7,7 +7,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.addInitScript((value) => localStorage.setItem('theme', value), theme);
     await page.goto('/methodology/prism');
     await page.getByRole('button', { name: /Product Advantage/ }).click();
-    await expect(page.getByText('Unique superior product', { exact: true })).toBeVisible();
+    await expect(page.getByText('Unique features or functionality', { exact: true })).toBeVisible();
     expect(await contrastViolations(page, '#calculator')).toEqual([]);
   });
 }
@@ -16,7 +16,7 @@ test('the PRISM calculator fits a 375px screen with a criterion open', async ({ 
   await page.setViewportSize({ width: 375, height: 900 });
   await page.goto('/methodology/prism');
   await page.getByRole('button', { name: /Product Advantage/ }).click();
-  await expect(page.getByText('Unique superior product', { exact: true })).toBeVisible();
+  await expect(page.getByText('Unique features or functionality', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
 

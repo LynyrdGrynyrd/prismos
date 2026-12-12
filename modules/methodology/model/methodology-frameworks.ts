@@ -365,7 +365,7 @@ const complementaryFrameworks: MethodologyFramework[] = [
       'Human-centered innovation process that feeds Voice-of-Customer into PRISM Criteria 1 & 5.',
     theory: `Design Thinking is a structured, human-centered approach to innovation that emphasizes deep empathy with users before generating solutions. Its five stages — Empathize, Define, Ideate, Prototype, Test — provide the rigorous Voice-of-Customer (VoC) research that feeds directly into PRISM scoring, particularly Criterion 1 (Product Advantage) and Criterion 5 (Customer Need Level).
 
-Cooper explicitly recommends VoC research as a prerequisite for credible PRISM scoring. Without it, sub-factors like "compelling unmet need" and "unique features" are guesswork. Design Thinking provides the methodology to generate the evidence that makes PRISM scores defensible. The Empathize and Define phases map directly to the front-end "discovery" and "scoping" stages of the stage-gate process.`,
+Cooper explicitly recommends VoC research as a prerequisite for credible PRISM scoring. Without it, sub-factors like "importance and urgency of customer problem" and "unique features or functionality" are guesswork. Design Thinking provides the methodology to generate the evidence that makes PRISM scores defensible. The Empathize and Define phases map directly to the front-end "discovery" and "scoping" stages of the stage-gate process.`,
     formula: {
       main: '\\text{Empathize} \\to \\text{Define} \\to \\text{Ideate} \\to \\text{Prototype} \\to \\text{Test}',
       variables: [
@@ -400,7 +400,7 @@ Cooper explicitly recommends VoC research as a prerequisite for credible PRISM s
       "Ulwick's outcome-driven innovation — opportunity score formula backing PRISM Criterion 5.",
     theory: `Jobs-to-Be-Done (JTBD) theory, popularized by Clayton Christensen and operationalized by Anthony Ulwick's Outcome-Driven Innovation (ODI), reframes innovation around the "job" customers are trying to accomplish. Instead of asking "what features do customers want?", JTBD asks "what job are they hiring this product to do?"
 
-Ulwick's opportunity score formula quantifies unmet needs by combining importance and satisfaction data. Outcomes that are highly important but poorly satisfied represent the greatest innovation opportunities. This directly feeds PRISM Criterion 5 (Customer Need Level) — a high opportunity score provides evidence for scoring "compelling unmet need" and "willingness to pay" sub-factors.`,
+Ulwick's opportunity score formula quantifies unmet needs by combining importance and satisfaction data. Outcomes that are highly important but poorly satisfied represent the greatest innovation opportunities. This directly feeds PRISM Criterion 5 (Customer Need Level) — a high opportunity score provides evidence for scoring the "importance and urgency of customer problem" and "clarity of need in the market" sub-factors.`,
     formula: {
       main: '\\text{Opportunity} = \\text{Importance} + \\max(\\text{Importance} - \\text{Satisfaction},\\; 0)',
       variables: [

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, History } from 'lucide-react';
 import { Card, CardContent } from '@/shared/ui/card';
 import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
 import { ScoreAnchors } from '@/shared/components/ScoreAnchors';
@@ -9,7 +9,8 @@ import { cn } from '@/shared/lib/utils';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 import type { CriterionDefinition } from '@/modules/prism/model/prism-criteria';
 import type { PrismCalculations } from '@/modules/projects/model';
-import { NO_VALUE } from '@/shared/lib/format-utils';
+import { NO_VALUE, formatDate } from '@/shared/lib/format-utils';
+import { StatusBadge } from '@/shared/components/StatusBadge';
 
 // ---------------------------------------------------------------------------
 // Props
@@ -33,6 +34,8 @@ export interface PrismScoringFormProps {
    * Key = criterionId, value = array of criterion scores (0-10).
    */
   portfolioScores?: Record<string, number[]>;
+  /** When the scores answer the sub-factor wording before Cooper's (P-14): the evaluation's last change. */
+  earlierWordingUpdatedAt?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -52,6 +55,7 @@ export function PrismScoringForm({
   onScoreChange,
   disabled = false,
   portfolioScores = {},
+  earlierWordingUpdatedAt,
 }: PrismScoringFormProps) {
   const [openSections, setOpenSections] = useState<string[]>([PRISM_CRITERIA[0]!.id]);
 
@@ -85,6 +89,12 @@ export function PrismScoringForm({
               </p>
             )}
           </div>
+          {earlierWordingUpdatedAt && (
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <StatusBadge tone="neutral" icon={History}>Earlier wording</StatusBadge>
+              <span>Updated {formatDate(earlierWordingUpdatedAt)}</span>
+            </div>
+          )}
         </CardContent>
       </Card>
 
