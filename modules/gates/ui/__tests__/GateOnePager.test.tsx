@@ -171,9 +171,11 @@ describe('GateOnePager', () => {
     expect(screen.queryByText(/^Ps approximation/)).toBeNull();
     unmount();
 
-    useStore.setState({ scorecards: [sparkAt(3, { alignment: 8, impact: 7 })] });
+    // Gate 3 under way: the complete Gate 2 scoring (all twos, 20) stands beside it, as the gate monitor reads it.
+    useStore.setState({ scorecards: [sparkAt(2, Object.fromEntries(ids.map((id) => [id, 2]))), sparkAt(3, { alignment: 8, impact: 7 })] });
     render(<GateOnePager projectId="proj-1" />);
     expect(value('SPARK (Gate 3)')).toBe('2 of 7 scored');
+    expect(value('SPARK (Gate 2)')).toBe('20.0 of 100');
   });
 
   it('lists each customer with its latest trial by date', () => {

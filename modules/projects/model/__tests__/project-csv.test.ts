@@ -152,6 +152,30 @@ describe('exportProjectsToCsv', () => {
     expect(csv).not.toContain('30');
   });
 
+  it('exports no PRISM score or Ps for an AI-adoption project, even one keeping an evaluation (S-11)', () => {
+    const project = makeProject({
+      trackType: 'ai-adoption',
+      processVariant: 'rapid',
+      gateNumber: 2,
+      prismEvaluations: [
+        {
+          id: 'eval-left',
+          projectId: 'proj-1',
+          name: 'From the commercial track',
+          mode: 'individual',
+          raters: [],
+          raterScores: [],
+          calculations: { mainScores: {}, scoredCriteria: 7, totalScore: 72.5, ps: 66.0, psModel: 'lookup' },
+          createdAt: '2025-06-01T00:00:00.000Z',
+          updatedAt: '2025-06-01T00:00:00.000Z',
+        },
+      ],
+    });
+    const [header, dataRow] = exportProjectsToCsv([project]).split('\n').map((line) => line.split(','));
+    expect(dataRow![header!.indexOf('latestPrismScore')]).toBe('');
+    expect(dataRow![header!.indexOf('latestPs')]).toBe('');
+  });
+
   it('wraps cell values containing commas in double-quotes', () => {
     const project = makeProject({ name: 'Project, With Comma' });
     const csv = exportProjectsToCsv([project]);

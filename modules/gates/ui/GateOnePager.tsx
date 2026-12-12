@@ -6,7 +6,7 @@ import { Button } from '@/shared/ui/button';
 import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs, rankCriteriaByImpact, type CriterionImpact } from '@/modules/prism/model';
 import { AI_ADOPTION_NO_ECV, currentEvaluation, deriveFinancials, getStageLabel, isActiveProject, isPrismComplete, isProductProject, reviewedGate } from '@/modules/projects/model';
 import { END_MARKET_LABELS, LCA_STATUS_LABELS } from '@/modules/projects/model';
-import { okrLabels, sparkGatekeeperMeans, sparkScoredCount, sparkTotal, vbsGatekeeperMeans, vbsScoredCount, vbsTotal } from '@/modules/strategy/model';
+import { latestSparkResult, okrLabels, sparkGatekeeperMeans, sparkScoredCount, sparkTotal, vbsGatekeeperMeans, vbsScoredCount, vbsTotal } from '@/modules/strategy/model';
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
 import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
@@ -85,8 +85,8 @@ export function GateOnePager({ projectId }: { projectId: string }) {
   // Go records a new next gate date; any other decision leaves the old one, which may have passed.
   const nextReview = active && project.nextGateDate !== undefined && project.nextGateDate >= today ? project.nextGateDate : null;
   const product = isProductProject(project);
-  // PRISM scores a product; SPARK scores an AI-adoption project in its place (S-11).
-  const prism = product ? currentEvaluation(project)?.calculations : undefined;
+  // PRISM scores a product; SPARK scores an AI-adoption project in its place (S-11), so it has no evaluation.
+  const prism = currentEvaluation(project)?.calculations;
   const complete = prism && isPrismComplete(prism) ? prism : null;
   const impact = complete ? rankCriteriaByImpact(complete.mainScores) : null;
   const partial = prism && !complete ? `${prism.scoredCriteria} of 7 criteria scored` : null;
@@ -106,6 +106,8 @@ export function GateOnePager({ projectId }: { projectId: string }) {
   const sparkMeans = spark ? sparkGatekeeperMeans(spark.raters) : {};
   const sparkResult = sparkTotal(sparkMeans);
   const sparkScored = sparkScoredCount(sparkMeans);
+  // Until this gate's SPARK is complete, the last complete one stands, as the gate monitor reads it.
+  const standingSpark = sparkResult === null ? latestSparkResult(scorecards, project.id, gate) : null;
 
   const numbers = [
     {
@@ -126,6 +128,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
           },
         ]
       : [
+          ...(standingSpark ? [{ term: `SPARK (Gate ${standingSpark.gateNumber})`, value: `${standingSpark.total.toFixed(1)} of 100` }] : []),
           {
             term: `SPARK (Gate ${gate})`,
             value:

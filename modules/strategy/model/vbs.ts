@@ -82,22 +82,38 @@ export function vbsTotal(scores: VbsScores): number | null {
   return 10 * Math.cbrt(s * r * w);
 }
 
-/** How many of the ten items have a score. */
+/**
+ * How many of the ten items have a score.
+ *
+ * @see Cooper & Sommer (2023), IEEE EMR 51(1), Table 2.
+ */
 export function vbsScoredCount(scores: VbsScores): number {
   return scoredCount(scores, VBS_ITEM_IDS);
 }
 
-/** The paper's average evaluator: each item's gatekeeper mean (`gatekeeperMeans`). */
+/**
+ * The paper's average evaluator: each item's gatekeeper mean (`gatekeeperMeans`).
+ *
+ * @see Cooper & Sommer (2023), IEEE EMR 51(1).
+ */
 export function vbsGatekeeperMeans(raters: readonly VbsRater[]): VbsScores {
   return gatekeeperMeans(raters, VBS_ITEM_IDS);
 }
 
-/** The items the gatekeepers disagree on (`disagreements`). */
+/**
+ * The items the gatekeepers disagree on, an SD above 2.0 (`disagreements`).
+ *
+ * @see Cooper & Sommer (2023), IEEE EMR 51(1).
+ */
 export function vbsDisagreements(raters: readonly VbsRater[]): VbsItemId[] {
   return disagreements(raters, VBS_ITEM_IDS);
 }
 
-/** Team scores show once every gatekeeper has scored all ten items (`teamScoresVisible`). */
+/**
+ * Team scores show once every gatekeeper has scored all ten items (`teamScoresVisible`).
+ *
+ * @see Cooper & Sommer (2023), IEEE EMR 51(1).
+ */
 export function vbsTeamScoresVisible(raters: readonly VbsRater[]): boolean {
   return teamScoresVisible(raters, VBS_ITEM_IDS);
 }

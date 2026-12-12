@@ -13,7 +13,7 @@ import {
   type CriterionImpact,
   type PsModelConfig,
 } from '@/modules/prism/model';
-import { currentEvaluation, isPrismComplete, isProductProject } from '@/modules/projects/model';
+import { currentEvaluation, isPrismComplete } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 
 const SIGNED = new Intl.NumberFormat('en-US', {
@@ -33,12 +33,12 @@ function impactRow(row: CriterionImpact) {
 
 /**
  * PRISM score, Ps and ECV from the latest evaluation; nothing before the first one, and nothing for
- * an AI-adoption project, which SPARK scores instead (S-11).
+ * an AI-adoption project, which has none (`currentEvaluation`; SPARK scores it, S-11).
  */
 export function ProjectScoreCards({ project, psModel }: { project: PrismProject; psModel: PsModelConfig }) {
   const id = useId();
   const evaluation = currentEvaluation(project);
-  if (!evaluation || !isProductProject(project)) return null;
+  if (!evaluation) return null;
   const { calculations } = evaluation;
   const jury = calculateAiJury(evaluation, psModel);
   const complete = isPrismComplete(calculations) ? calculations : null;

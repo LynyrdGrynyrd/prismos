@@ -6,6 +6,7 @@
  */
 
 import { z } from '@/shared/lib/zod';
+import type { TrackType } from './prism-project';
 
 // ---------------------------------------------------------------------------
 // Ps model type
@@ -244,9 +245,17 @@ export function isScored(evaluation: Pick<PrismEvaluationModel, 'raterScores'>):
   return evaluation.raterScores.some((rater) => rater.criterionScores.some((criterion) => criterion.subFactorScores.length > 0));
 }
 
-/** The evaluation every screen shows and the scoring page edits: the last one added. */
-export function currentEvaluation(project: { prismEvaluations: PrismEvaluationModel[] }): PrismEvaluationModel | undefined {
-  return project.prismEvaluations.at(-1);
+/**
+ * The evaluation every screen shows and the scoring page edits: the last one added. None for an
+ * AI-adoption project, which SPARK scores instead (S-11), even when it keeps an evaluation from a
+ * track it left, so no PRISM score, Ps or criterion score of it reaches a screen, an export or a
+ * portfolio figure.
+ */
+export function currentEvaluation(project: {
+  prismEvaluations: PrismEvaluationModel[];
+  trackType?: TrackType;
+}): PrismEvaluationModel | undefined {
+  return project.trackType === 'ai-adoption' ? undefined : project.prismEvaluations.at(-1);
 }
 
 // ---------------------------------------------------------------------------

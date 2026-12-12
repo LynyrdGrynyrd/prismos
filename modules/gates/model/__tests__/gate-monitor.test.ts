@@ -125,6 +125,8 @@ describe('monitorProject (G-11)', () => {
     // Gate 2's scoring stands until Gate 3's is made; all sixes is 60.
     expect(read([spark(2, 6)])).toEqual([{ kind: 'spark-below', score: 60 }]);
     expect(read([spark(2, 6), spark(3, 7)])).toEqual([]);
+    // A Gate 3 record no gatekeeper has finished leaves Gate 2's score standing.
+    expect(read([spark(2, 6), { ...spark(3, 7), raters: [] }])).toEqual([{ kind: 'spark-below', score: 60 }]);
     // A scoring for a gate past the one under review does not count.
     expect(read([spark(4, 6)])).toEqual([]);
     expect(monitorProject(tool, [], TODAY)?.now).toMatchObject({ ps: null, prismScore: null });

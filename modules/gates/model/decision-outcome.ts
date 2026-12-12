@@ -3,7 +3,6 @@ import {
   currentEvaluation,
   isActiveProject,
   isPrismComplete,
-  isProductProject,
   nextGateNumber,
   stagesFor,
 } from '@/modules/projects/model';
@@ -62,8 +61,8 @@ export function decisionOutcome(
  */
 export function gateSnapshot(project: PrismProject, capturedAt: string): GateSnapshot {
   const { financials } = project;
-  // PRISM does not apply to an AI-adoption project (S-11), even one carrying an evaluation from another track.
-  const calculations = isProductProject(project) ? currentEvaluation(project)?.calculations : undefined;
+  // None for an AI-adoption project (`currentEvaluation`): SPARK scores it (S-11).
+  const calculations = currentEvaluation(project)?.calculations;
   const prism = calculations && isPrismComplete(calculations) ? calculations : null;
   return {
     gateNumber: project.gateNumber,

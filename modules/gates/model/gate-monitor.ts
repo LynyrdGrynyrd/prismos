@@ -1,6 +1,6 @@
 import { PRISM_GATE_CUTOFF } from '@/modules/prism/model';
 import { isProductProject, mrlLag, type PrismProject } from '@/modules/projects/model';
-import { sparkGatekeeperMeans, sparkPositive, sparkTotal, type ScorecardRecord } from '@/modules/strategy/model';
+import { latestSparkResult, sparkPositive, type ScorecardRecord } from '@/modules/strategy/model';
 import { gateSnapshot, reviewGate } from './decision-outcome';
 import { conditionStatus, projectConditions } from './gate-conditions';
 import { byRecorded, isGoDecision, type GateReviewRecord, type GateSnapshot } from './gate-review';
@@ -102,12 +102,9 @@ export function monitorProject(
     signals.push({ kind: 'score-below', score: now.prismScore });
   }
   if (!isProductProject(project)) {
-    // The latest SPARK scoring up to the gate under review: this gate's, else the one before.
-    const spark = scorecards
-      .filter((s) => s.projectId === project.id && s.kind === 'spark-2025' && s.gateNumber <= gate)
-      .toSorted((a, b) => b.gateNumber - a.gateNumber)[0];
-    const total = spark ? sparkTotal(sparkGatekeeperMeans(spark.raters)) : null;
-    if (total !== null && !sparkPositive(total)) signals.push({ kind: 'spark-below', score: total });
+    // The standing SPARK result: this gate's once complete, else the gate before's.
+    const spark = latestSparkResult(scorecards, project.id, gate);
+    if (spark && !sparkPositive(spark.total)) signals.push({ kind: 'spark-below', score: spark.total });
   }
   if (project.nextGateDate !== undefined && project.nextGateDate < today) {
     signals.push({ kind: 'next-gate-date-passed', date: project.nextGateDate });

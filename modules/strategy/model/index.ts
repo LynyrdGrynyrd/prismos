@@ -25,6 +25,7 @@ export {
   SPARK_CRITERIA,
   SPARK_ITEM_IDS,
   SPARK_POSITIVE,
+  latestSparkResult,
   sparkDisagreements,
   sparkGatekeeperMeans,
   sparkPositive,

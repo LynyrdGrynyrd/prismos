@@ -1,6 +1,7 @@
 /**
  * SPARK (S-11): Cooper's go/kill scorecard for AI-adoption projects. Gatekeepers score seven
- * criteria 0-10, where 10 means strongly agree with the criterion's statement, and the weights
+ * criteria 0-10, where 10 means strongly agree with the criterion's statement in Table 1 (the
+ * product's 0/5/10 anchors are PrismOS wording of those statements), and the weights
  * turn the scores into a total out of 100. Kept apart from PRISM, which predicts new-product
  * success: an AI-adoption project is scored with SPARK instead.
  *
@@ -12,50 +13,16 @@
  *   Management Review, 53(5), Table 1.
  */
 import { disagreements, gatekeeperMeans, scoredCount, teamScoresVisible, type ScorecardScores, type ScoringRater } from './scorecard-raters';
+import type { ScorecardRecord } from './scorecards';
 
 export const SPARK_CRITERIA = [
-  {
-    id: 'alignment',
-    name: 'Strategic alignment',
-    statement: 'Fits the objectives and strategy of the business’s AI initiative',
-    weight: 2,
-  },
-  {
-    id: 'impact',
-    name: 'Business impact',
-    statement: 'High impact and value for product development: economic benefits, productivity, speed',
-    weight: 2,
-  },
-  {
-    id: 'feasibility',
-    name: 'Technical feasibility',
-    statement: 'Mature, reliable technology; the skills to install and test it; a vendor that meets the vetting criteria',
-    weight: 1.5,
-  },
-  {
-    id: 'data',
-    name: 'Data availability and quality',
-    statement: 'Enough high-quality data for training and production',
-    weight: 1.5,
-  },
-  {
-    id: 'cost',
-    name: 'Cost and resource requirements',
-    statement: 'Reasonable costs, with the money and people available',
-    weight: 1,
-  },
-  {
-    id: 'implementation',
-    name: 'Ease of implementation',
-    statement: 'Easy integration, user-friendly software, simple training',
-    weight: 1,
-  },
-  {
-    id: 'ethics',
-    name: 'Ethical issues, risks and regulatory compliance',
-    statement: 'Ethics, privacy, IP security and compliance are clear and manageable',
-    weight: 1,
-  },
+  { id: 'alignment', name: 'Strategic alignment', weight: 2 },
+  { id: 'impact', name: 'Business impact', weight: 2 },
+  { id: 'feasibility', name: 'Technical feasibility', weight: 1.5 },
+  { id: 'data', name: 'Data availability and quality', weight: 1.5 },
+  { id: 'cost', name: 'Cost and resource requirements', weight: 1 },
+  { id: 'implementation', name: 'Ease of implementation', weight: 1 },
+  { id: 'ethics', name: 'Ethical issues, risks and regulatory compliance', weight: 1 },
 ] as const;
 
 export type SparkCriterionId = (typeof SPARK_CRITERIA)[number]['id'];
@@ -85,24 +52,63 @@ export function sparkTotal(scores: ScorecardScores): number | null {
   return total;
 }
 
-/** How many of the seven criteria have a score. */
+/**
+ * How many of the seven criteria have a score.
+ *
+ * @see Cooper (2025), IEEE EMR 53(5), Table 1.
+ */
 export function sparkScoredCount(scores: ScorecardScores): number {
   return scoredCount(scores, SPARK_ITEM_IDS);
 }
 
-/** The average evaluator: each criterion's gatekeeper mean (`gatekeeperMeans`). */
+/**
+ * The average evaluator: each criterion's gatekeeper mean (`gatekeeperMeans`).
+ *
+ * @see Cooper (2025), IEEE EMR 53(5): "The average evaluator's score is the key indicator".
+ */
 export function sparkGatekeeperMeans(raters: readonly ScoringRater[]): ScorecardScores {
   return gatekeeperMeans(raters, SPARK_ITEM_IDS);
 }
 
-/** The criteria the gatekeepers disagree on (`disagreements`; the flag is a PrismOS convention for SPARK). */
+/**
+ * The criteria the gatekeepers disagree on (`disagreements`). The SD rule is the VBS paper's; using it
+ * for SPARK is a PrismOS convention.
+ *
+ * @see Cooper (2025), IEEE EMR 53(5) (each evaluator's ratings are shown to prompt discussion).
+ */
 export function sparkDisagreements(raters: readonly ScoringRater[]): SparkCriterionId[] {
   return disagreements(raters, SPARK_ITEM_IDS);
 }
 
-/** Team scores show once every gatekeeper has scored all seven criteria (`teamScoresVisible`). */
+/**
+ * Team scores show once every gatekeeper has scored all seven criteria (`teamScoresVisible`).
+ *
+ * @see Cooper (2025), IEEE EMR 53(5) (senior managers "independently rate the project").
+ */
 export function sparkTeamScoresVisible(raters: readonly ScoringRater[]): boolean {
   return teamScoresVisible(raters, SPARK_ITEM_IDS);
+}
+
+/**
+ * A project's standing SPARK result up to `gate`: the gatekeepers' total at the latest gate whose
+ * scoring is complete, so an earlier gate's score stands until a later one is actually made. Null
+ * when no gate has a complete scoring. The gate monitor and the one-pager both read it.
+ *
+ * @see Cooper (2026). "Driving Business Value." IEEE EMR, early access (SPARK at Gate 2, "revisited" at Gate 3).
+ */
+export function latestSparkResult(
+  scorecards: readonly ScorecardRecord[],
+  projectId: string,
+  gate: number,
+): { gateNumber: number; total: number } | null {
+  let result: { gateNumber: number; total: number } | null = null;
+  for (const scorecard of scorecards) {
+    if (scorecard.projectId !== projectId || scorecard.kind !== 'spark-2025' || scorecard.gateNumber > gate) continue;
+    if (result && scorecard.gateNumber <= result.gateNumber) continue;
+    const total = sparkTotal(sparkGatekeeperMeans(scorecard.raters));
+    if (total !== null) result = { gateNumber: scorecard.gateNumber, total };
+  }
+  return result;
 }
 
 /**

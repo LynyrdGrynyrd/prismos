@@ -1,7 +1,7 @@
 'use client';
 
 import { useStore } from '@/composition/store';
-import { AI_ADOPTION_NO_ECV, deriveFinancials, isActiveProject, isProductProject, reviewedGate, type PrismProject } from '@/modules/projects/model';
+import { deriveFinancials, isActiveProject, reviewedGate, type PrismProject } from '@/modules/projects/model';
 import { VBS_FACTORS, vbsBand, vbsFactorScore, vbsTotal, type VbsBand, type VbsItemId } from '@/modules/strategy/model';
 import { CITATIONS } from '@/shared/components/CitationLink';
 import type { StatusTone } from '@/shared/components/StatusBadge';
@@ -41,7 +41,6 @@ function useReferenceFigures(project: PrismProject, gate: number): Partial<Recor
     .map((p) => deriveFinancials(p, reviewedGate(p)))
     .filter((f) => f.resourcesRemainingUnit === own.resourcesRemainingUnit && f.productivityIndex !== undefined);
   const meanPi = peers.length === 0 ? null : peers.reduce((sum, f) => sum + f.productivityIndex!, 0) / peers.length;
-  if (!isProductProject(project)) return { R1: AI_ADOPTION_NO_ECV, R2: AI_ADOPTION_NO_ECV };
   return {
     R1: `Gate ${gate} ECV ${own.ecv === null ? NO_VALUE : formatCurrencyShort(own.ecv)}`,
     R2: `PI ${own.productivityIndex === undefined ? NO_VALUE : own.productivityIndex.toFixed(2)} · active mean ${meanPi === null ? NO_VALUE : meanPi.toFixed(2)}`,

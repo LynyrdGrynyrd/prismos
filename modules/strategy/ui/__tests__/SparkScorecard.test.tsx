@@ -44,7 +44,7 @@ describe('SparkScorecard (S-11)', () => {
     expect(total()).toHaveTextContent(/^68\.5$/);
     expect(within(results()).getByText('65 or above').querySelector('svg')).not.toBeNull();
     expect(within(results()).getByText('7 of 7 scored')).toBeInTheDocument();
-    expect(screen.getByText(SPARK_CRITERIA[0].statement)).toBeInTheDocument();
+    expect(screen.getByText('10 · Core to our AI strategy')).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
 
     await settle();

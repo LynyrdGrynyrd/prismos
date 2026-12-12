@@ -35,11 +35,10 @@ import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group';
 
-/** One scored item: its name, the statement scored against (SPARK), and what 0, 5 and 10 mean. */
+/** One scored item: its name and what 0, 5 and 10 mean. */
 export interface ScorecardItem {
   id: string;
   name: string;
-  statement?: string;
   anchors: readonly [string, string, string];
 }
 
@@ -189,7 +188,6 @@ export function ScorecardPanel({
             </span>
           )}
         </div>
-        {item.statement && <p className="text-sm text-muted-foreground">{item.statement}</p>}
         <ScoreButtonGroup
           label={item.name}
           min={0}

@@ -4,9 +4,7 @@ import type { PrismProject } from '@/modules/projects/model';
 import { SPARK_CRITERIA, SPARK_POSITIVE, sparkPositive, sparkTotal } from '@/modules/strategy/model';
 import { CITATIONS } from '@/shared/components/CitationLink';
 import { ScorecardPanel, type ScorecardDefinition } from './ScorecardPanel';
-
-/** Each criterion is a statement scored for agreement: 0 strongly disagree, 10 strongly agree. */
-const AGREEMENT = ['Strongly disagree', 'Neither', 'Strongly agree'] as const;
+import { SPARK_ANCHORS } from './spark-anchors';
 
 const SPARK: ScorecardDefinition = {
   kind: 'spark-2025',
@@ -16,12 +14,7 @@ const SPARK: ScorecardDefinition = {
   sections: [
     {
       id: 'criteria',
-      items: SPARK_CRITERIA.map((criterion) => ({
-        id: criterion.id,
-        name: criterion.name,
-        statement: criterion.statement,
-        anchors: AGREEMENT,
-      })),
+      items: SPARK_CRITERIA.map((criterion) => ({ id: criterion.id, name: criterion.name, anchors: SPARK_ANCHORS[criterion.id] })),
     },
   ],
   total: sparkTotal,
