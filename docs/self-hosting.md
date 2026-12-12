@@ -60,7 +60,7 @@ PORT=3000 HOSTNAME=0.0.0.0 PRISMOS_DB=file:/var/lib/prismos/prismos.db \
   npm start
 ```
 
-The build is standalone (`next.config.ts`), so `next start` is not supported. `npm start` copies `public/`, `.next/static/` and `drizzle/` beside the standalone server (`scripts/standalone-assets.mjs`) and runs it. The server binds to `HOSTNAME`, which containers set to their own name, so set it to `0.0.0.0`.
+The build is standalone (`next.config.ts`), so `next start` is not supported. `npm start` copies `public/` and `.next/static/` beside the standalone server (`scripts/standalone-assets.mjs`) and runs it. The server binds to `HOSTNAME`, which containers set to their own name, so set it to `0.0.0.0`.
 
 Generate the secret once (`openssl rand -base64 32`) and keep it: a new one ends every session. Put a TLS proxy in front; `Caddyfile` is a starting point.
 

@@ -1,5 +1,3 @@
-import { isDbMode } from '@/db/client';
-import { runMigrations } from '@/db/migrate';
 import { validateEnv } from '@/platform/runtime/env-check';
 
 /**
@@ -8,10 +6,16 @@ import { validateEnv } from '@/platform/runtime/env-check';
  * check or migration exits instead. Node runtime only: the Edge runtime has no process.exit.
  */
 export async function prepareDbMode(): Promise<void> {
-  if (!isDbMode()) return;
+  // Read here rather than through isDbMode, whose module loads libsql's native binary:
+  // a localStorage deployment never loads it.
+  const dbUrl = process.env.PRISMOS_DB;
+  if (!dbUrl || dbUrl === 'localStorage') return;
   try {
     validateEnv();
-    await runMigrations();
+    const { runMigrations } = await import('@/db/migrate');
+    // Drizzle reads the last applied migration outside its batch, so two instances starting on one
+    // database can both apply it and one fails. The batch rolled back; the retry finds it applied.
+    await runMigrations().catch(() => runMigrations());
   } catch (error) {
     console.error('PrismOS cannot start:', error);
     process.exit(1);

@@ -1,6 +1,7 @@
 services:
   caddy:
     image: caddy:2-alpine
+    restart: unless-stopped
     ports:
       - "80:80"
       - "443:443"
@@ -14,6 +15,7 @@ services:
         condition: service_healthy
 
   prismos:
+    restart: unless-stopped
     build:
       context: .
       args:

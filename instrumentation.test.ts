@@ -49,6 +49,8 @@ describe('register', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
+    vi.doUnmock('@/db/client');
+    vi.doUnmock('@/db/migrate');
   });
 
   afterAll(async () => {
@@ -57,7 +59,14 @@ describe('register', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it('does nothing in localStorage mode', async () => {
+  // A localStorage deployment must start even where libsql's native binary cannot load.
+  it('does nothing in localStorage mode, without loading libsql', async () => {
+    vi.doMock('@/db/client', () => {
+      throw new Error('libsql loaded in localStorage mode');
+    });
+    vi.doMock('@/db/migrate', () => {
+      throw new Error('libsql loaded in localStorage mode');
+    });
     vi.stubEnv('PRISMOS_DB', '');
     vi.stubEnv('BETTER_AUTH_SECRET', '');
     await expect(register()).resolves.toBeUndefined();
@@ -96,6 +105,29 @@ describe('register', () => {
 
     await register();
 
+    const { getDbClient } = await import('@/db/client');
+    const tables = await getDbClient()?.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'projects'");
+    expect(tables?.rows).toHaveLength(1);
+  });
+
+  // Two instances starting on one database both find the same migrations pending.
+  it('starts when another instance applies the same migrations first', async () => {
+    // db/client keeps one client per process: close the last test's and load a fresh one.
+    (await import('@/db/client')).getDbClient()?.close();
+    vi.resetModules();
+    vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'race.db')}`);
+    vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
+    vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const exit = vi.spyOn(process, 'exit').mockImplementation((code) => {
+      throw new Error(`exit ${String(code)}`);
+    });
+
+    await Promise.all([register(), register()]);
+
+    expect(exit).not.toHaveBeenCalled();
+    expect(consoleError).not.toHaveBeenCalled();
     const { getDbClient } = await import('@/db/client');
     const tables = await getDbClient()?.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'projects'");
     expect(tables?.rows).toHaveLength(1);

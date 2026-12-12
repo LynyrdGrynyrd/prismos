@@ -27,7 +27,7 @@ const project = {
     commercializationCost: 500000,
     validationCost: 700000,
     feasibilityCost: 100000,
-    discountRate: 0.05,
+    discountRate: 0,
     cashFlows: [{ year: 1, amount: 8000000 }],
     probabilityFeasibilitySuccess: 0.8,
     probabilityDevelopmentSuccess: 0.625,
@@ -35,7 +35,8 @@ const project = {
     probabilityCommercialSuccess: 0.6,
     resourcesRemaining: 1000000,
     resourcesRemainingUnit: 'dollars',
-    // Stored projects carry their derived values (the app settles them before saving): Robo-Picker, Gate 3.
+    // Stored projects carry their derived values, which the app settles before saving. Undiscounted,
+    // these inputs give the Robo-Picker figures: PV $8,000,000, Gate 3 ECV $1,112,500, PI 1.1125.
     pv: 8000000,
     ecv: 1112500,
     productivityIndex: 1.1125,
