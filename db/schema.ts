@@ -7,7 +7,7 @@
  * nested objects/arrays.
  */
 
-import { sqliteTable, text, integer, real, primaryKey } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, real, primaryKey, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 // ---------------------------------------------------------------------------
 // Better Auth tables
@@ -247,6 +247,60 @@ export const keyResults = sqliteTable(
   },
   (t) => ({
     pk: primaryKey({ columns: [t.objectiveId, t.id] }),
+  }),
+);
+
+/** A project's scorecard at one gate (S-09): one per project, kind and gate. */
+export const scorecards = sqliteTable(
+  'scorecards',
+  {
+    id: text('id').primaryKey(),
+    projectId: text('projectId')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    /** 'vbs-2023' | 'spark-2025' */
+    kind: text('kind').notNull(),
+    gateNumber: integer('gateNumber').notNull(),
+    createdAt: integer('createdAt'),
+    updatedAt: integer('updatedAt'),
+  },
+  (t) => ({
+    onePerGate: uniqueIndex('scorecards_project_kind_gate').on(t.projectId, t.kind, t.gateNumber),
+  }),
+);
+
+/** A scorecard's raters, in order, keyed within their scorecard; deleting the scorecard deletes them. */
+export const scorecardRaters = sqliteTable(
+  'scorecardRaters',
+  {
+    id: text('id').notNull(),
+    scorecardId: text('scorecardId')
+      .notNull()
+      .references(() => scorecards.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    /** 'gatekeeper' | 'team' */
+    role: text('role').notNull(),
+    scoredAt: text('scoredAt').notNull(),
+    sortOrder: integer('sortOrder').notNull().default(0),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.scorecardId, t.id] }),
+  }),
+);
+
+/** One rater's score on one item, 0-10, keyed by its scorecard, rater and item. */
+export const scorecardScores = sqliteTable(
+  'scorecardScores',
+  {
+    scorecardId: text('scorecardId')
+      .notNull()
+      .references(() => scorecards.id, { onDelete: 'cascade' }),
+    raterId: text('raterId').notNull(),
+    itemId: text('itemId').notNull(),
+    score: integer('score').notNull(),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.scorecardId, t.raterId, t.itemId] }),
   }),
 );
 

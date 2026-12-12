@@ -89,6 +89,14 @@ function makeMockDal() {
       update: vi.fn(async () => undefined),
       delete: vi.fn(async () => undefined),
     },
+    scorecards: {
+      list: vi.fn(async () => []),
+      listByProject: vi.fn(async () => []),
+      get: vi.fn(async () => null),
+      create: vi.fn(async (scorecard) => scorecard),
+      update: vi.fn(async () => undefined),
+      delete: vi.fn(async () => undefined),
+    },
     postLaunchReviews: {
       list: vi.fn(async () => []),
       listByProject: vi.fn(async () => []),

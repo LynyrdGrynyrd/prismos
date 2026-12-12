@@ -98,6 +98,7 @@ export function DemoDataBanner() {
             postLaunchReviews: [],
             scenarios: [],
             // The file carries only projects; the objectives stay, without links to the new projects.
+            // The scorecards belong to the projects it replaces, so they go (the snapshot's default).
             objectives: useStore.getState().objectives,
           },
           done: 'Imported from CSV',
@@ -123,6 +124,7 @@ export function DemoDataBanner() {
           postLaunchReviews: data.postLaunchReviews,
           scenarios: data.scenarios,
           objectives: data.objectives,
+          scorecards: data.scorecards,
         },
         ...(data.analytics && { analytics: data.analytics }),
         done: 'Imported',

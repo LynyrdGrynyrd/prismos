@@ -51,6 +51,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         await state.loadPrismData();
         await state.loadPortfolioSettings();
         await state.loadObjectives();
+        await state.loadScorecards();
         rederivePrism();
 
         useStore.setState({ isHydrated: true });

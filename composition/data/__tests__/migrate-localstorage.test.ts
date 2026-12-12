@@ -85,4 +85,23 @@ describe('migrateLocalStorageToDb', () => {
     expect((await dal.portfolio.get())?.settings).not.toHaveProperty('okrs');
     expect((await dal.projects.get('p1'))?.okrIds).toEqual(['okr-speed']);
   });
+
+  it('carries the scorecards into the database, after the projects they belong to (S-09)', async () => {
+    const dal = await openCurrentDatabase();
+    window.localStorage.setItem('prismos-prism-projects', JSON.stringify([makeProject({ id: 'p1' })]));
+    const scorecard = {
+      id: 'sc-1',
+      projectId: 'p1',
+      kind: 'vbs-2023',
+      gateNumber: 3,
+      raters: [{ id: 'gk-1', name: 'Ana Ruiz', role: 'gatekeeper', scores: { S1: 8 }, scoredAt: '2026-12-12T00:00:00.000Z' }],
+      createdAt: '2026-12-12T00:00:00.000Z',
+      updatedAt: '2026-12-12T00:00:00.000Z',
+    };
+    window.localStorage.setItem('prismos-scorecards', JSON.stringify([scorecard]));
+
+    await migrateLocalStorageToDb(dal);
+
+    expect(await dal.scorecards.list()).toEqual([scorecard]);
+  });
 });

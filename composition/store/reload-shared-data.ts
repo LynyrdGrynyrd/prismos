@@ -11,6 +11,7 @@ export async function reloadSharedData(): Promise<void> {
     state.loadScenarios(),
     state.loadPostLaunchReviews(),
     state.loadObjectives(),
+    state.loadScorecards(),
   ]);
   rederivePrism();
 }

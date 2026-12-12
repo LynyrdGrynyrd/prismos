@@ -8,7 +8,7 @@
  * ./db-codec (JSON text for arrays and objects; Zod validates every row read).
  */
 
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import type { ResultSet } from '@libsql/client';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import * as schema from '@/db/schema';
@@ -21,7 +21,8 @@ import { scenarioCodec } from './db-codec/scenario';
 import { gateReviewCodec } from './db-codec/gate-review';
 import { postLaunchReviewCodec } from './db-codec/post-launch-review';
 import { keyResultCodec, objectiveCodec } from './db-codec/objective';
-import type { KeyResult, Objective } from '@/modules/strategy/model';
+import { scorecardCodec, scorecardRaterCodec } from './db-codec/scorecard';
+import type { KeyResult, Objective, ScorecardRater, ScorecardRecord } from '@/modules/strategy/model';
 
 // ---------------------------------------------------------------------------
 // Helpers (settings values; entity rows go through ./db-codec)
@@ -76,6 +77,56 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
     await tx
       .insert(schema.keyResults)
       .values(keyResults.map((kr, sortOrder) => ({ ...encodeRecord(keyResultCodec, kr), objectiveId, sortOrder })));
+  }
+
+  /**
+   * A scorecard from its row and its rater and score rows, raters in their stored order. One
+   * unreadable rater drops the whole scorecard, as an unreadable key result drops its objective.
+   */
+  function decodeScorecard(
+    row: typeof schema.scorecards.$inferSelect,
+    raterRows: (typeof schema.scorecardRaters.$inferSelect)[],
+    scoreRows: (typeof schema.scorecardScores.$inferSelect)[],
+  ): ScorecardRecord | null {
+    const raters = raterRows
+      .filter((rater) => rater.scorecardId === row.id)
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((rater) => {
+        const scores = Object.fromEntries(
+          scoreRows.filter((s) => s.scorecardId === row.id && s.raterId === rater.id).map((s) => [s.itemId, s.score]),
+        );
+        return decodeRow(scorecardRaterCodec, rater, { scores });
+      });
+    if (!raters.every(isPresent)) return null;
+    return decodeRow(scorecardCodec, row, { raters });
+  }
+
+  async function insertRaters(
+    tx: BaseSQLiteDatabase<'async', ResultSet, typeof schema>,
+    scorecardId: string,
+    raters: readonly ScorecardRater[],
+  ): Promise<void> {
+    if (raters.length === 0) return;
+    await tx
+      .insert(schema.scorecardRaters)
+      .values(raters.map((rater, sortOrder) => ({ ...encodeRecord(scorecardRaterCodec, rater), scorecardId, sortOrder })));
+    const scores = raters.flatMap((rater) =>
+      Object.entries(rater.scores).map(([itemId, score]) => ({ scorecardId, raterId: rater.id, itemId, score })),
+    );
+    if (scores.length > 0) await tx.insert(schema.scorecardScores).values(scores);
+  }
+
+  /** Some scorecards with their rows; `every` reads all rater and score rows instead of binding every id. */
+  async function loadScorecards(rows: (typeof schema.scorecards.$inferSelect)[], every = false): Promise<ScorecardRecord[]> {
+    if (rows.length === 0) return [];
+    const ids = rows.map((row) => row.id);
+    const raterRows = every
+      ? await db.select().from(schema.scorecardRaters)
+      : await db.select().from(schema.scorecardRaters).where(inArray(schema.scorecardRaters.scorecardId, ids));
+    const scoreRows = every
+      ? await db.select().from(schema.scorecardScores)
+      : await db.select().from(schema.scorecardScores).where(inArray(schema.scorecardScores.scorecardId, ids));
+    return rows.map((row) => decodeScorecard(row, raterRows, scoreRows)).filter(isPresent);
   }
 
   return {
@@ -282,6 +333,54 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
     },
 
     // -----------------------------------------------------------------------
+    // Scorecards (S-09), each with its raters and their scores
+    // -----------------------------------------------------------------------
+    scorecards: {
+      async list() {
+        return loadScorecards(await db.select().from(schema.scorecards), true);
+      },
+
+      async listByProject(projectId) {
+        return loadScorecards(await db.select().from(schema.scorecards).where(eq(schema.scorecards.projectId, projectId)));
+      },
+
+      async get(id) {
+        const [scorecard] = await loadScorecards(await db.select().from(schema.scorecards).where(eq(schema.scorecards.id, id)));
+        return scorecard ?? null;
+      },
+
+      // Each write is one transaction: the scorecard, its raters and their scores land, or none of it does.
+      async create(scorecard) {
+        await db.transaction(async (tx) => {
+          await tx.insert(schema.scorecards).values(encodeRecord(scorecardCodec, scorecard));
+          await insertRaters(tx, scorecard.id, scorecard.raters);
+        });
+        return scorecard;
+      },
+
+      async update(id, scorecard) {
+        await db.transaction(async (tx) => {
+          const existing = await tx.select().from(schema.scorecards).where(eq(schema.scorecards.id, id));
+          if (!existing[0]) return;
+          const { id: _id, ...values } = encodeRecord(scorecardCodec, scorecard);
+          await tx.update(schema.scorecards).set(values).where(eq(schema.scorecards.id, id));
+          await tx.delete(schema.scorecardScores).where(eq(schema.scorecardScores.scorecardId, id));
+          await tx.delete(schema.scorecardRaters).where(eq(schema.scorecardRaters.scorecardId, id));
+          await insertRaters(tx, id, scorecard.raters);
+        });
+      },
+
+      async delete(id) {
+        await db.transaction(async (tx) => {
+          // The foreign keys cascade too; deleting the rows first does not depend on them being enforced.
+          await tx.delete(schema.scorecardScores).where(eq(schema.scorecardScores.scorecardId, id));
+          await tx.delete(schema.scorecardRaters).where(eq(schema.scorecardRaters.scorecardId, id));
+          await tx.delete(schema.scorecards).where(eq(schema.scorecards.id, id));
+        });
+      },
+    },
+
+    // -----------------------------------------------------------------------
     // Gate Reviews
     // -----------------------------------------------------------------------
     gateReviews: {
@@ -399,6 +498,9 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
     /** One transaction: delete every shared row, then insert the snapshot. Users, invites and settings stay. */
     async replaceAll(snapshot) {
       await db.transaction(async (tx) => {
+        await tx.delete(schema.scorecardScores);
+        await tx.delete(schema.scorecardRaters);
+        await tx.delete(schema.scorecards);
         await tx.delete(schema.keyResults);
         await tx.delete(schema.objectives);
         await tx.delete(schema.postLaunchReviews);
@@ -415,6 +517,7 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
         for (const review of snapshot.gateReviews) await dal.gateReviews.create(review);
         for (const review of snapshot.postLaunchReviews) await dal.postLaunchReviews.create(review);
         for (const objective of snapshot.objectives) await dal.objectives.create(objective);
+        for (const scorecard of snapshot.scorecards) await dal.scorecards.create(scorecard);
       });
     },
   };

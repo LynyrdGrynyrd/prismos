@@ -25,14 +25,15 @@ import { StoredPrismProjectSchema } from '@/modules/projects/model/prism-project
 import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';
 import { PortfolioSchema } from '@/modules/portfolio/model/prism-portfolio';
 import { ScenarioSchema } from '@/modules/scenarios/model/scenario';
-import { ObjectiveSchema, objectivesFromLegacyOkrs } from '@/modules/strategy/model';
+import { ObjectiveSchema, ScorecardRecordSchema, objectivesFromLegacyOkrs } from '@/modules/strategy/model';
 
 // ---------------------------------------------------------------------------
 // JSON export schema
 // ---------------------------------------------------------------------------
 
 /**
- * Version 1.3.0: 1.2.0 added objectives (S-04), 1.3.0 the projects' key-result links (S-07).
+ * Version 1.4.0: 1.2.0 added objectives (S-04), 1.3.0 the projects' key-result links (S-07), 1.4.0
+ * the projects' scorecards (S-09).
  * Older files parse too: the parts added
  * since default to empty, a 1.0.0 file's analytics are absent, and OKRs a file keeps in
  * its portfolio settings become objectives on import.
@@ -51,6 +52,7 @@ const ExportEnvelopeSchema = z.object({
   postLaunchReviews: z.array(StoredPostLaunchReviewSchema).default([]),
   scenarios: z.array(ScenarioSchema).default([]),
   objectives: z.array(ObjectiveSchema).default([]),
+  scorecards: z.array(ScorecardRecordSchema).default([]),
   /** Revenue and gridlock threshold, kept per browser by the portfolio slice. */
   analytics: z.object({ portfolioRevenue: z.number(), gridlockThreshold: z.number() }).exactOptional(),
 });
@@ -62,7 +64,7 @@ export type ImportedData = Omit<ExportEnvelope, '_type' | '_version' | 'exported
   postLaunchReviews: PostLaunchReview[];
 };
 
-const EXPORT_VERSION = '1.3.0';
+const EXPORT_VERSION = '1.4.0';
 
 // ---------------------------------------------------------------------------
 // JSON export
@@ -88,7 +90,7 @@ export function exportToJson(data: ImportedData & Required<Pick<ImportedData, 'a
 // ---------------------------------------------------------------------------
 
 /**
- * Parse and validate a PrismOS JSON export string (1.3.0, 1.2.0, 1.1.0 or 1.0.0). A file saved
+ * Parse and validate a PrismOS JSON export string (1.4.0 down to 1.0.0). A file saved
  * before G-01 keeps gate decisions inside its projects (`gateDecisions`); they come
  * back as gate reviews. A post-launch review saved before G-06 gets its review type
  * (`withReviewType`).

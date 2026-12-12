@@ -7,7 +7,7 @@ import { createSettingsSlice, type SettingsSlice } from './settings-slice';
 import { createGateReviewSlice, type GateReviewSlice } from '@/modules/gates/state/gate-review-slice';
 import { createScenarioSlice, type ScenarioSlice } from '@/modules/scenarios/state/scenario-slice';
 import { createPostLaunchReviewSlice, type PostLaunchReviewSlice } from '@/modules/gates/state/post-launch-review-slice';
-import { createObjectiveSlice, type ObjectiveSlice } from '@/modules/strategy/state';
+import { createObjectiveSlice, createScorecardSlice, type ObjectiveSlice, type ScorecardSlice } from '@/modules/strategy/state';
 
 export type AppStore = PrismPortfolioSlice &
   PrismEvaluationSlice &
@@ -17,11 +17,12 @@ export type AppStore = PrismPortfolioSlice &
   GateReviewSlice &
   ScenarioSlice &
   PostLaunchReviewSlice &
-  ObjectiveSlice & {
+  ObjectiveSlice &
+  ScorecardSlice & {
     isHydrated: boolean;
     /**
      * Deletes a project and everything that points at it. The DAL's delete already removes the
-     * stored gate reviews, post-launch reviews and scenario links (DB mode cascades them); this
+     * stored gate reviews, post-launch reviews, scorecards and scenario links (DB mode cascades them); this
      * drops them from the store too. Ideas promoted to the project stay promoted, without the link.
      */
     deleteProject: (id: string) => void;
@@ -37,6 +38,7 @@ export const useStore = create<AppStore>()((...args) => ({
   ...createScenarioSlice(...args),
   ...createPostLaunchReviewSlice(...args),
   ...createObjectiveSlice(...args),
+  ...createScorecardSlice(...args),
   isHydrated: false,
   deleteProject: (id) => {
     const [set, get] = args;
@@ -45,6 +47,7 @@ export const useStore = create<AppStore>()((...args) => ({
     set((state) => ({
       gateReviews: state.gateReviews.filter((r) => r.projectId !== id),
       postLaunchReviews: state.postLaunchReviews.filter((r) => r.projectId !== id),
+      scorecards: state.scorecards.filter((s) => s.projectId !== id),
       scenarios: state.scenarios.map((s) =>
         s.includedProjectIds.includes(id)
           ? { ...s, includedProjectIds: s.includedProjectIds.filter((projectId) => projectId !== id) }

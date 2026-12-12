@@ -106,6 +106,14 @@ function makeMockDal(): DataAccessLayer {
       update: vi.fn(async () => undefined),
       delete: vi.fn(async () => undefined),
     },
+    scorecards: {
+      list: vi.fn(async () => []),
+      listByProject: vi.fn(async () => []),
+      get: vi.fn(async () => null),
+      create: vi.fn(async (scorecard) => scorecard),
+      update: vi.fn(async () => undefined),
+      delete: vi.fn(async () => undefined),
+    },
     postLaunchReviews: {
       list: vi.fn(async () => [POST_LAUNCH_REVIEW]),
       listByProject: vi.fn(async () => [POST_LAUNCH_REVIEW]),

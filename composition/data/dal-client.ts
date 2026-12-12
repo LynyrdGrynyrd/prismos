@@ -25,6 +25,8 @@ import type { Scenario } from '@/modules/scenarios/model/scenario';
 import { ScenarioSchema } from '@/modules/scenarios/model/scenario';
 import type { Objective } from '@/modules/strategy/model/objectives';
 import { ObjectiveSchema } from '@/modules/strategy/model/objectives';
+import type { ScorecardRecord } from '@/modules/strategy/model/scorecards';
+import { ScorecardRecordSchema } from '@/modules/strategy/model/scorecards';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import { StoredPostLaunchReviewSchema, withReviewType } from '@/modules/gates/model/post-launch-review';
 import type { DataAccessLayer } from './dal';
@@ -57,6 +59,7 @@ const PORTFOLIO_SETTINGS_KEY = 'prismos-portfolio-settings';
 const GATE_REVIEWS_KEY = 'prismos-gate-reviews';
 const SCENARIOS_KEY = 'prismos-scenarios';
 const OBJECTIVES_KEY = 'prismos-objectives';
+const SCORECARDS_KEY = 'prismos-scorecards';
 const POST_LAUNCH_REVIEWS_KEY = 'prismos-post-launch-reviews';
 const APP_SETTINGS_KEY = 'prismos-app-settings';
 
@@ -311,15 +314,17 @@ export const projectsDAL = {
     );
   },
 
-  /** Also deletes what the DB cascades (db/schema.ts): gate reviews, post-launch reviews and scenario links. */
+  /** Also deletes what the DB cascades (db/schema.ts): gate reviews, post-launch reviews, scorecards and scenario links. */
   delete(id: string): void {
-    // Read all four first, so a key that cannot be read stops the delete before anything is written.
+    // Read all five first, so a key that cannot be read stops the delete before anything is written.
     const projects = readProjects();
     const gateReviews = readGateReviews();
     const postLaunchReviews = readPostLaunchReviews();
     const scenarios = readArray(SCENARIOS_KEY, ScenarioSchema);
-    assertWritable(PROJECTS_KEY, GATE_REVIEWS_KEY, POST_LAUNCH_REVIEWS_KEY, SCENARIOS_KEY);
+    const scorecards = readArray(SCORECARDS_KEY, ScorecardRecordSchema);
+    assertWritable(PROJECTS_KEY, GATE_REVIEWS_KEY, POST_LAUNCH_REVIEWS_KEY, SCENARIOS_KEY, SCORECARDS_KEY);
     writeArray(PROJECTS_KEY, projects.filter(p => p.id !== id));
+    writeArray(SCORECARDS_KEY, scorecards.filter(s => s.projectId !== id));
     writeArray(GATE_REVIEWS_KEY, gateReviews.filter(r => r.projectId !== id));
     writeArray(POST_LAUNCH_REVIEWS_KEY, postLaunchReviews.filter(r => r.projectId !== id));
     writeArray(
@@ -524,6 +529,52 @@ export const objectivesDAL = {
 };
 
 // ---------------------------------------------------------------------------
+// Scorecards (S-09)
+// ---------------------------------------------------------------------------
+
+/** Refuses what the database's keys refuse: a stored id, or a second scorecard for one project, kind and gate. */
+function assertScorecardFree(stored: readonly ScorecardRecord[], item: ScorecardRecord, replacing: string | null): void {
+  for (const other of stored) {
+    if (other.id === replacing) continue;
+    if (other.id === item.id) throw new Error(`Scorecard ${item.id} is already stored`);
+    if (other.projectId === item.projectId && other.kind === item.kind && other.gateNumber === item.gateNumber) {
+      throw new Error(`Project ${item.projectId} already has a ${item.kind} scorecard for Gate ${item.gateNumber}`);
+    }
+  }
+}
+
+export const scorecardsDAL = {
+  list(): ScorecardRecord[] {
+    return readArray(SCORECARDS_KEY, ScorecardRecordSchema);
+  },
+
+  listByProject(projectId: string): ScorecardRecord[] {
+    return readArray(SCORECARDS_KEY, ScorecardRecordSchema).filter((scorecard) => scorecard.projectId === projectId);
+  },
+
+  get(id: string): ScorecardRecord | null {
+    return readArray(SCORECARDS_KEY, ScorecardRecordSchema).find((scorecard) => scorecard.id === id) ?? null;
+  },
+
+  create(item: ScorecardRecord): void {
+    const stored = readArray(SCORECARDS_KEY, ScorecardRecordSchema);
+    assertScorecardFree(stored, item, null);
+    writeArray(SCORECARDS_KEY, [...stored, item]);
+  },
+
+  update(id: string, record: ScorecardRecord): void {
+    const stored = readArray(SCORECARDS_KEY, ScorecardRecordSchema);
+    if (!stored.some((scorecard) => scorecard.id === id)) return;
+    assertScorecardFree(stored, record, id);
+    writeArray(SCORECARDS_KEY, stored.map((scorecard) => (scorecard.id === id ? record : scorecard)));
+  },
+
+  delete(id: string): void {
+    writeArray(SCORECARDS_KEY, readArray(SCORECARDS_KEY, ScorecardRecordSchema).filter((scorecard) => scorecard.id !== id));
+  },
+};
+
+// ---------------------------------------------------------------------------
 // Post-Launch Reviews
 // ---------------------------------------------------------------------------
 
@@ -694,6 +745,21 @@ export const localStorageDAL = {
       objectivesDAL.delete(id);
     },
   },
+  scorecards: {
+    list: async () => scorecardsDAL.list(),
+    listByProject: async (projectId: string) => scorecardsDAL.listByProject(projectId),
+    get: async (id: string) => scorecardsDAL.get(id),
+    create: async (scorecard: ScorecardRecord) => {
+      scorecardsDAL.create(scorecard);
+      return scorecard;
+    },
+    update: async (id: string, record: ScorecardRecord) => {
+      scorecardsDAL.update(id, record);
+    },
+    delete: async (id: string) => {
+      scorecardsDAL.delete(id);
+    },
+  },
   postLaunchReviews: {
     list: async () => postLaunchReviewsDAL.list(),
     listByProject: async (projectId: string) => postLaunchReviewsDAL.listByProject(projectId),
@@ -717,7 +783,7 @@ export const localStorageDAL = {
   },
   /** All or nothing: copy the raw keys, write, re-read every key strictly, and put the copies back on any error. */
   replaceAll: async (snapshot: ReplaceAllSnapshot) => {
-    const keys = [PROJECTS_KEY, IDEAS_KEY, PORTFOLIO_KEY, GATE_REVIEWS_KEY, SCENARIOS_KEY, POST_LAUNCH_REVIEWS_KEY, OBJECTIVES_KEY];
+    const keys = [PROJECTS_KEY, IDEAS_KEY, PORTFOLIO_KEY, GATE_REVIEWS_KEY, SCENARIOS_KEY, POST_LAUNCH_REVIEWS_KEY, OBJECTIVES_KEY, SCORECARDS_KEY];
     const copies = keys.map((key) => [key, window.localStorage.getItem(key)] as const);
     const reread = (key: string): unknown => JSON.parse(window.localStorage.getItem(key) ?? 'null');
     try {
@@ -728,6 +794,7 @@ export const localStorageDAL = {
       writeArray(SCENARIOS_KEY, snapshot.scenarios);
       writeArray(POST_LAUNCH_REVIEWS_KEY, snapshot.postLaunchReviews);
       writeArray(OBJECTIVES_KEY, snapshot.objectives);
+      writeArray(SCORECARDS_KEY, snapshot.scorecards);
       ReplaceAllSnapshotSchema.parse({
         projects: reread(PROJECTS_KEY),
         ideas: reread(IDEAS_KEY),
@@ -736,6 +803,7 @@ export const localStorageDAL = {
         scenarios: reread(SCENARIOS_KEY),
         postLaunchReviews: reread(POST_LAUNCH_REVIEWS_KEY),
         objectives: reread(OBJECTIVES_KEY),
+        scorecards: reread(SCORECARDS_KEY),
       });
     } catch (error) {
       for (const [key, value] of copies) {

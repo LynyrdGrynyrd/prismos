@@ -40,6 +40,7 @@ const JSON_FILE = new File(
       postLaunchReviews: [],
       scenarios: [],
       objectives: materials.objectives,
+      scorecards: [],
       analytics: { portfolioRevenue: 0, gridlockThreshold: 10 },
     }),
   ],
@@ -110,6 +111,17 @@ const EVERY_OTHER_ENTITY = {
       updatedAt: STAMP,
     },
   ],
+  scorecards: [
+    {
+      id: 'scorecard-1',
+      projectId: materials.projects[0]!.id,
+      kind: 'vbs-2023' as const,
+      gateNumber: 3,
+      raters: [{ id: 'gk-1', name: 'Ana Ruiz', role: 'gatekeeper' as const, scores: { S1: 8 }, scoredAt: STAMP }],
+      createdAt: STAMP,
+      updatedAt: STAMP,
+    },
+  ],
 };
 const CSV_FILE = new File(
   [fs.readFileSync(path.resolve(process.cwd(), 'public/prismos-import-template.csv'), 'utf-8')],
@@ -130,6 +142,7 @@ async function loadStore(): Promise<void> {
     state.loadScenarios(),
     state.loadPostLaunchReviews(),
     state.loadObjectives(),
+    state.loadScorecards(),
   ]);
 }
 
@@ -231,6 +244,7 @@ describe('replace-all actions', () => {
       postLaunchReviews: [],
       scenarios: [],
       objectives: materials.objectives,
+      scorecards: EVERY_OTHER_ENTITY.scorecards,
     });
     window.localStorage.setItem('prismos-reviewer-name', 'Dana');
     await loadStore();
@@ -340,7 +354,7 @@ describe('replace-all actions', () => {
 
       await user.upload(input(), file);
       const dialog = await screen.findByRole('alertdialog');
-      for (const row of ['Gate reviews', 'Post-launch reviews', 'Scenarios', 'Objectives']) {
+      for (const row of ['Gate reviews', 'Post-launch reviews', 'Scenarios', 'Objectives', 'Scorecards']) {
         expect(within(dialog).getByRole('row', { name: new RegExp(`^${row}`) })).toHaveTextContent(/1$/);
       }
       await user.click(within(dialog).getByRole('button', { name: 'Replace all data' }));
@@ -348,11 +362,12 @@ describe('replace-all actions', () => {
       await waitFor(() => expect(useStore.getState().portfolioRevenue).toBe(90_000_000));
       const state = useStore.getState();
       expect(state.gridlockThreshold).toBe(7);
-      expect([state.gateReviews, state.postLaunchReviews, state.scenarios, state.objectives]).toEqual([
+      expect([state.gateReviews, state.postLaunchReviews, state.scenarios, state.objectives, state.scorecards]).toEqual([
         EVERY_OTHER_ENTITY.gateReviews,
         EVERY_OTHER_ENTITY.postLaunchReviews,
         EVERY_OTHER_ENTITY.scenarios,
         EVERY_OTHER_ENTITY.objectives,
+        EVERY_OTHER_ENTITY.scorecards,
       ]);
     },
   );
@@ -457,8 +472,10 @@ describe('replace-all actions', () => {
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Replace all data' }));
 
     await waitFor(() => expect(useStore.getState().prismProjects.map((p) => p.id)).not.toContain(PROJECT_ID));
-    const { objectives, prismPortfolio, prismProjects } = useStore.getState();
+    const { objectives, prismPortfolio, prismProjects, scorecards } = useStore.getState();
     expect(objectives).toEqual(before);
+    // The scorecards belonged to the projects the file replaced.
+    expect(scorecards).toEqual([]);
     expect(prismPortfolio?.id).toBe(before[0]!.portfolioId);
     expect(new Set(prismProjects.map((project) => project.portfolioId))).toEqual(new Set([prismPortfolio?.id]));
   });
