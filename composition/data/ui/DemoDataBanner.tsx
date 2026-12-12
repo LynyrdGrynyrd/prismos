@@ -59,6 +59,7 @@ export function DemoDataBanner() {
         gateReviews: [],
         postLaunchReviews: [],
         scenarios: [],
+        objectives: [],
       },
       options: { forgetBrowserData: true },
       done: 'Started fresh',
@@ -91,10 +92,13 @@ export function DemoDataBanner() {
           snapshot: {
             projects: result.projects,
             ideas: [],
-            portfolio: makeEmptyPortfolio(portfolioSettings),
+            // Under the id the new projects and the kept objectives carry.
+            portfolio: { ...makeEmptyPortfolio(portfolioSettings), id: portfolioId },
             gateReviews: [],
             postLaunchReviews: [],
             scenarios: [],
+            // The file carries only projects; the objectives stay, without links to the new projects.
+            objectives: useStore.getState().objectives,
           },
           done: 'Imported from CSV',
           failed: 'Import failed.',
@@ -118,6 +122,7 @@ export function DemoDataBanner() {
           gateReviews: data.gateReviews,
           postLaunchReviews: data.postLaunchReviews,
           scenarios: data.scenarios,
+          objectives: data.objectives,
         },
         ...(data.analytics && { analytics: data.analytics }),
         done: 'Imported',

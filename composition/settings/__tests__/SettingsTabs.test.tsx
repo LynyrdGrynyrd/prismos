@@ -25,6 +25,7 @@ vi.mock('@/composition/store', () => {
     gateReviews: [],
     postLaunchReviews: [],
     scenarios: [],
+    objectives: [],
     prismPortfolio: null,
     portfolioSettings: {
       defaultDiscountRate: 0.05,
@@ -46,6 +47,7 @@ vi.mock('@/composition/store', () => {
     loadGateReviews: vi.fn(),
     loadScenarios: vi.fn(),
     loadPostLaunchReviews: vi.fn(),
+    loadObjectives: vi.fn(),
   };
   return {
     useStore: Object.assign(

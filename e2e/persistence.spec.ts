@@ -32,6 +32,13 @@ async function expectNoOkrsAfterReset(page: Page): Promise<void> {
   );
   expect(settings).not.toHaveProperty('okrs');
   expect(settings.strategicBuckets).toHaveLength(4);
+  expect(await storedObjectiveIds(page)).toEqual([]);
+}
+
+async function storedObjectiveIds(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    (JSON.parse(localStorage.getItem('prismos-objectives') ?? '[]') as { id: string }[]).map((o) => o.id),
+  );
 }
 
 test.describe('Persistence', () => {
@@ -87,6 +94,33 @@ test.describe('Persistence', () => {
     await expect(page.getByText('All portfolio data cleared')).toBeVisible();
 
     await expectNoOkrsAfterReset(page);
+  });
+
+  test('a browser saved with OKRs in the portfolio settings moves them to objectives once', async ({ page }) => {
+    await page.goto('/portfolio');
+    await expect(page.getByRole('figure', { name: '“Qualify faster” Has No Project Behind It' })).toBeVisible();
+    // Rewind storage to before objectives were records: the OKRs sit in the portfolio settings.
+    await page.evaluate(() => {
+      const objectives = JSON.parse(localStorage.getItem('prismos-objectives') ?? '[]') as {
+        id: string;
+        title: string;
+        keyResults: { title: string }[];
+      }[];
+      const portfolio = JSON.parse(localStorage.getItem('prismos-prism-portfolio') ?? '{}') as { settings: object };
+      const okrs = objectives.map((o) => ({ id: o.id, objective: o.title, keyResults: o.keyResults.map((kr) => kr.title) }));
+      localStorage.setItem('prismos-prism-portfolio', JSON.stringify({ ...portfolio, settings: { ...portfolio.settings, okrs } }));
+      localStorage.removeItem('prismos-objectives');
+    });
+
+    for (const _ of [1, 2]) {
+      await page.reload();
+      await expect(page.getByRole('figure', { name: '“Qualify faster” Has No Project Behind It' })).toBeVisible();
+      expect(await storedObjectiveIds(page)).toEqual(['okr-circular', 'okr-electrify', 'okr-healthcare', 'okr-speed']);
+      const settings = await page.evaluate(
+        () => (JSON.parse(localStorage.getItem('prismos-prism-portfolio') ?? '{}') as { settings: object }).settings,
+      );
+      expect(settings).not.toHaveProperty('okrs');
+    }
   });
 
   test('Start Fresh asks first, and Load Sample Data brings the demo back', async ({ page }) => {

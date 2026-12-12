@@ -39,6 +39,7 @@ const JSON_FILE = new File(
       gateReviews: [],
       postLaunchReviews: [],
       scenarios: [],
+      objectives: materials.objectives,
       analytics: { portfolioRevenue: 0, gridlockThreshold: 10 },
     }),
   ],
@@ -96,6 +97,19 @@ const EVERY_OTHER_ENTITY = {
       updatedAt: STAMP,
     },
   ],
+  objectives: [
+    {
+      id: 'okr-speed',
+      portfolioId: 'demo-portfolio-materials',
+      title: 'Qualify faster',
+      owner: '',
+      period: '2027',
+      sortOrder: 0,
+      keyResults: [{ id: 'okr-speed-kr-1', title: 'Lab-trial pass rate', unit: '%', baseline: 55, target: 70, current: 61, dueDate: null }],
+      createdAt: STAMP,
+      updatedAt: STAMP,
+    },
+  ],
 };
 const CSV_FILE = new File(
   [fs.readFileSync(path.resolve(process.cwd(), 'public/prismos-import-template.csv'), 'utf-8')],
@@ -115,6 +129,7 @@ async function loadStore(): Promise<void> {
     state.loadGateReviews(),
     state.loadScenarios(),
     state.loadPostLaunchReviews(),
+    state.loadObjectives(),
   ]);
 }
 
@@ -215,6 +230,7 @@ describe('replace-all actions', () => {
       gateReviews: [],
       postLaunchReviews: [],
       scenarios: [],
+      objectives: materials.objectives,
     });
     window.localStorage.setItem('prismos-reviewer-name', 'Dana');
     await loadStore();
@@ -324,7 +340,7 @@ describe('replace-all actions', () => {
 
       await user.upload(input(), file);
       const dialog = await screen.findByRole('alertdialog');
-      for (const row of ['Gate reviews', 'Post-launch reviews', 'Scenarios']) {
+      for (const row of ['Gate reviews', 'Post-launch reviews', 'Scenarios', 'Objectives']) {
         expect(within(dialog).getByRole('row', { name: new RegExp(`^${row}`) })).toHaveTextContent(/1$/);
       }
       await user.click(within(dialog).getByRole('button', { name: 'Replace all data' }));
@@ -332,10 +348,11 @@ describe('replace-all actions', () => {
       await waitFor(() => expect(useStore.getState().portfolioRevenue).toBe(90_000_000));
       const state = useStore.getState();
       expect(state.gridlockThreshold).toBe(7);
-      expect([state.gateReviews, state.postLaunchReviews, state.scenarios]).toEqual([
+      expect([state.gateReviews, state.postLaunchReviews, state.scenarios, state.objectives]).toEqual([
         EVERY_OTHER_ENTITY.gateReviews,
         EVERY_OTHER_ENTITY.postLaunchReviews,
         EVERY_OTHER_ENTITY.scenarios,
+        EVERY_OTHER_ENTITY.objectives,
       ]);
     },
   );
@@ -407,28 +424,43 @@ describe('replace-all actions', () => {
   it.each([
     { name: 'Start Fresh', confirm: 'Start fresh' },
     { name: 'Clear All', confirm: 'Yes, clear everything' },
-  ])('$name drops the OKRs and keeps the buckets and gate templates', async ({ name, confirm }) => {
-    const { okrs, ...configuration } = useStore.getState().portfolioSettings;
-    expect(okrs).toHaveLength(4);
+  ])('$name drops the objectives and keeps the buckets and gate templates', async ({ name, confirm }) => {
+    const configuration = useStore.getState().portfolioSettings;
+    expect(useStore.getState().objectives).toHaveLength(4);
     const user = userEvent.setup({ applyAccept: false });
 
     await ACTIONS.find((action) => action.name === name)!.open(user);
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: confirm }));
 
-    await waitFor(() => expect(useStore.getState().portfolioSettings).toEqual(configuration));
-    expect(useStore.getState().portfolioSettings).not.toHaveProperty('okrs');
+    await waitFor(() => expect(useStore.getState().objectives).toEqual([]));
+    expect(useStore.getState().portfolioSettings).toEqual(configuration);
+    expect(await localStorageDAL.objectives.list()).toEqual([]);
   });
 
-  it('Import CSV keeps the OKRs: the file carries only projects', async () => {
-    const before = useStore.getState().portfolioSettings;
-    expect(before.okrs).toHaveLength(4);
+  it.each([
+    { from: 'Settings', input: () => FILE_INPUTS.find((file) => file.name === 'Import CSV')!.input() },
+    {
+      from: 'the banner',
+      input: () => {
+        const { container } = render(<DemoDataBanner />);
+        const input = container.querySelector<HTMLInputElement>('input[type="file"]');
+        if (!input) throw new Error('the banner has no file input');
+        return input;
+      },
+    },
+  ])('Import CSV from $from keeps the objectives, under the portfolio id the new projects carry', async ({ input }) => {
+    const before = useStore.getState().objectives;
+    expect(before).toHaveLength(4);
     const user = userEvent.setup({ applyAccept: false });
 
-    await ACTIONS.find((action) => action.name === 'Import CSV')!.open(user);
+    await user.upload(input(), CSV_FILE);
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Replace all data' }));
 
     await waitFor(() => expect(useStore.getState().prismProjects.map((p) => p.id)).not.toContain(PROJECT_ID));
-    expect(useStore.getState().portfolioSettings).toEqual(before);
+    const { objectives, prismPortfolio, prismProjects } = useStore.getState();
+    expect(objectives).toEqual(before);
+    expect(prismPortfolio?.id).toBe(before[0]!.portfolioId);
+    expect(new Set(prismProjects.map((project) => project.portfolioId))).toEqual(new Set([prismPortfolio?.id]));
   });
 
   it('after Start Fresh the strip offers sample data and a first project (U-18)', async () => {

@@ -74,16 +74,21 @@ describe('objectivesFromLegacyOkrs', () => {
     expect(ObjectiveSchema.safeParse(objective).success).toBe(true);
   });
 
-  it('orders objectives as they came and names a blank one by its id', () => {
+  it('orders objectives as they came and names a blank one by its id, or by its place when that is blank too', () => {
     const objectives = objectivesFromLegacyOkrs(
       [
         { id: 'okr-a', objective: 'First', keyResults: [] },
         { id: 'okr-b', objective: ' ', keyResults: [] },
+        { id: ' ', objective: '', keyResults: [] },
       ],
       'portfolio-1',
       now,
     );
-    expect(objectives.map((o) => [o.id, o.title, o.sortOrder])).toEqual([['okr-a', 'First', 0], ['okr-b', 'okr-b', 1]]);
+    expect(objectives.map((o) => [o.id, o.title, o.sortOrder])).toEqual([
+      ['okr-a', 'First', 0],
+      ['okr-b', 'okr-b', 1],
+      [' ', 'Objective 3', 2],
+    ]);
     expect(objectives.every((o) => ObjectiveSchema.safeParse(o).success)).toBe(true);
   });
 });

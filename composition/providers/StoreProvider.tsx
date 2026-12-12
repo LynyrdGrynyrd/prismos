@@ -8,6 +8,7 @@ import { createDAL } from '@/composition/data/dal-factory';
 import { setDAL } from '@/composition/store/dal-provider';
 import { rederivePrism } from '@/composition/store/rederive-prism';
 import { seedFirstVisit } from '@/composition/demo/seed';
+import { moveLegacyOkrs } from '@/composition/data/move-legacy-okrs';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
 /** Installs the DAL and loads the store. It renders its children at once; HydrationGate holds back data-driven content. */
@@ -41,9 +42,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         state.loadUiSettings();
 
         // Settings are read from the portfolio record, which a first visit seeds, so they load after it.
+        // OKRs older settings kept move into objective records first, so neither loads them twice.
         await seedFirstVisit();
+        await moveLegacyOkrs(dal, new Date().toISOString()).catch((error: unknown) => {
+          console.error('[store-provider] Could not move the portfolio OKRs into objectives.', error);
+          toast.error('Could not move the OKRs into objectives. Reload to try again.');
+        });
         await state.loadPrismData();
         await state.loadPortfolioSettings();
+        await state.loadObjectives();
         rederivePrism();
 
         useStore.setState({ isHydrated: true });

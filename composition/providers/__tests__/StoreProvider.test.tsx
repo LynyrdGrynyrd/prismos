@@ -1,9 +1,11 @@
 import { render, screen, waitFor } from '@testing-library/react';
+import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useStore } from '@/composition/store';
 import { resetDALForTests } from '@/composition/store/dal-provider';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
+import { DEMO_PORTFOLIO } from '@/composition/demo/demo-portfolio';
 
 import { StoreProvider } from '../StoreProvider';
 
@@ -16,7 +18,7 @@ describe('StoreProvider', () => {
   beforeEach(() => {
     window.localStorage.clear();
     resetDALForTests();
-    useStore.setState({ isHydrated: false, prismProjects: [] });
+    useStore.setState({ isHydrated: false, prismProjects: [], objectives: [] });
   });
 
   it('hydrates a returning visitor without loading the demo data', async () => {
@@ -61,5 +63,50 @@ describe('StoreProvider', () => {
       totalScore: null,
       ps: null,
     });
+  });
+
+  it("moves a returning visitor's settings OKRs into objectives, once (S-04)", async () => {
+    window.localStorage.setItem('prismos-app-settings', JSON.stringify({ 'prismos-demo-seeded': true }));
+    const okrs = ['circular', 'electrify', 'healthcare', 'speed'].map((id) => ({ id: `okr-${id}`, objective: `Objective ${id}`, keyResults: ['A result'] }));
+    window.localStorage.setItem(
+      'prismos-prism-portfolio',
+      JSON.stringify({ ...DEMO_PORTFOLIO, settings: { ...DEMO_PORTFOLIO.settings, okrs } }),
+    );
+
+    const first = render(<StoreProvider>{null}</StoreProvider>);
+    await waitFor(() => expect(useStore.getState().isHydrated).toBe(true));
+    expect(useStore.getState().objectives.map((o) => o.id)).toEqual(okrs.map((okr) => okr.id));
+    expect(useStore.getState().portfolioSettings).not.toHaveProperty('okrs');
+    first.unmount();
+
+    useStore.setState({ isHydrated: false, objectives: [] });
+    render(<StoreProvider>{null}</StoreProvider>);
+    await waitFor(() => expect(useStore.getState().isHydrated).toBe(true));
+    expect(useStore.getState().objectives).toHaveLength(4);
+  });
+
+  it('says so when the OKRs could not move, and keeps them in the settings for the next load', async () => {
+    window.localStorage.setItem('prismos-app-settings', JSON.stringify({ 'prismos-demo-seeded': true }));
+    const okrs = [{ id: 'okr-speed', objective: 'Qualify faster', keyResults: [] }];
+    window.localStorage.setItem(
+      'prismos-prism-portfolio',
+      JSON.stringify({ ...DEMO_PORTFOLIO, settings: { ...DEMO_PORTFOLIO.settings, okrs } }),
+    );
+    const setItem = Storage.prototype.setItem;
+    const quota = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+      if (key === 'prismos-objectives') throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+      setItem.call(this, key, value);
+    });
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const toastError = vi.spyOn(toast, 'error');
+
+    render(<StoreProvider>{null}</StoreProvider>);
+
+    await waitFor(() => expect(useStore.getState().isHydrated).toBe(true));
+    expect(toastError).toHaveBeenCalledWith('Could not move the OKRs into objectives. Reload to try again.');
+    expect(JSON.parse(window.localStorage.getItem('prismos-prism-portfolio') ?? '{}').settings.okrs).toEqual(okrs);
+    quota.mockRestore();
+    error.mockRestore();
+    toastError.mockRestore();
   });
 });

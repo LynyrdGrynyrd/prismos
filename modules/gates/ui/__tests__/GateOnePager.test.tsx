@@ -3,6 +3,7 @@ import { axe } from 'vitest-axe';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useStore } from '@/composition/store';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
+import { makeObjective } from '@/composition/testing/fixtures/objectives';
 import { PRISM_CRITERIA } from '@/modules/prism/model';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 import type { PrismEvaluationModel } from '@/modules/projects/model';
@@ -69,11 +70,8 @@ function setStore(p: PrismProject, gateReviews: GateReviewRecord[] = []) {
     portfolioSettings: {
       ...useStore.getState().portfolioSettings,
       gateTemplates: { '3': { mustMeet: ['Customer need confirmed'], shouldMeet: ['Margin target met'] } },
-      okrs: [
-        { id: 'okr-a', objective: 'Grow circular sales', keyResults: [] },
-        { id: 'okr-b', objective: 'Qualify faster', keyResults: [] },
-      ],
     },
+    objectives: [makeObjective('okr-a', 'Grow circular sales', 0), makeObjective('okr-b', 'Qualify faster', 1)],
   });
 }
 

@@ -14,6 +14,7 @@ import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import type { CustomerQualification } from '@/modules/projects/model';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import type { Portfolio } from '@/modules/portfolio/model/prism-portfolio';
+import type { Objective } from '@/modules/strategy/model';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import type { Scenario } from '@/modules/scenarios/model/scenario';
@@ -35,6 +36,18 @@ function makeIdea(overrides: Partial<IdeaModel> = {}): IdeaModel {
     ...overrides,
   };
 }
+
+const objective: Objective = {
+  id: 'okr-electrify',
+  portfolioId: 'portfolio-1',
+  title: 'Win in vehicle electrification',
+  owner: 'VP Mobility',
+  period: '2027',
+  sortOrder: 0,
+  keyResults: [{ id: 'okr-electrify-kr-1', title: 'Grades approved by Tier 1 suppliers', unit: 'grades', baseline: 0, target: 2, current: 1, dueDate: '2027-12-31' }],
+  createdAt: '2026-04-10T00:00:00.000Z',
+  updatedAt: '2026-04-10T00:00:00.000Z',
+};
 
 function makePortfolio(overrides: Partial<Portfolio> = {}): Portfolio {
   return {
@@ -62,11 +75,12 @@ function makePortfolio(overrides: Partial<Portfolio> = {}): Portfolio {
   };
 }
 
-/** The 1.1.0 parts these older cases don't exercise. */
+/** The parts since 1.0.0 that these older cases don't exercise. */
 const NOTHING_ELSE = {
   gateReviews: [],
   postLaunchReviews: [],
   scenarios: [],
+  objectives: [],
   analytics: { portfolioRevenue: 0, gridlockThreshold: 10 },
 };
 
@@ -120,7 +134,7 @@ const scenario: Scenario = {
   updatedAt: '2026-04-10T00:00:00.000Z',
 };
 
-describe('envelope 1.1.0', () => {
+describe('envelope 1.2.0', () => {
   it('exports every part and imports it back unchanged', () => {
     const data = {
       projects: [makeProject()],
@@ -129,13 +143,48 @@ describe('envelope 1.1.0', () => {
       gateReviews: [gateReview],
       postLaunchReviews: [postLaunchReview],
       scenarios: [scenario],
+      objectives: [objective],
       analytics: { portfolioRevenue: 250_000_000, gridlockThreshold: 12 },
     };
 
     const json = exportToJson(data);
 
-    expect(JSON.parse(json)).toMatchObject({ _type: 'prismos-export', _version: '1.1.0' });
+    expect(JSON.parse(json)).toMatchObject({ _type: 'prismos-export', _version: '1.2.0' });
     expect(importFromJson(json)).toEqual(data);
+  });
+
+  it("turns a 1.1.0 file's settings OKRs into objectives, ids kept, and drops them from the settings", () => {
+    const okrs = [{ id: 'okr-speed', objective: 'Qualify faster', keyResults: ['Median sample-to-first-order under 9 months'] }];
+    const portfolio = makePortfolio();
+    const json = JSON.stringify({
+      _type: 'prismos-export',
+      _version: '1.1.0',
+      exportedAt: '2026-06-01T00:00:00.000Z',
+      projects: [makeProject({ okrIds: ['okr-speed'] })],
+      ideas: [],
+      portfolio: { ...portfolio, settings: { ...portfolio.settings, okrs } },
+      gateReviews: [],
+      postLaunchReviews: [],
+      scenarios: [],
+    });
+
+    const result = importFromJson(json);
+
+    expect(result?.objectives).toEqual([
+      {
+        id: 'okr-speed',
+        portfolioId: 'portfolio-1',
+        title: 'Qualify faster',
+        owner: '',
+        period: '',
+        sortOrder: 0,
+        keyResults: [{ id: 'okr-speed-kr-1', title: 'Median sample-to-first-order under 9 months', unit: '', baseline: null, target: null, current: null, dueDate: null }],
+        createdAt: '2026-06-01T00:00:00.000Z',
+        updatedAt: '2026-06-01T00:00:00.000Z',
+      },
+    ]);
+    expect(result?.portfolio?.settings).not.toHaveProperty('okrs');
+    expect(result?.projects[0]?.okrIds).toEqual(['okr-speed']);
   });
 
   it('imports a 1.0.0 file with the newer parts empty and no analytics', () => {
@@ -157,6 +206,7 @@ describe('envelope 1.1.0', () => {
       gateReviews: [],
       postLaunchReviews: [],
       scenarios: [],
+      objectives: [],
     });
     expect(result).not.toHaveProperty('analytics');
   });

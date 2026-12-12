@@ -194,9 +194,10 @@ describe('specialty-materials demo', () => {
     expect(projects.some((p) => p.actualLaunchDate)).toBe(true);
   });
 
-  it('fills the commercialization fields, linking only to OKRs that exist', () => {
-    const okrIds = new Set(portfolio.settings.okrs?.map((okr) => okr.id));
+  it('fills the commercialization fields, linking only to objectives that exist', () => {
+    const okrIds = new Set(materials.objectives.map((objective) => objective.id));
     expect(okrIds.size).toBeGreaterThan(0);
+    expect(portfolio.settings).not.toHaveProperty('okrs');
     for (const project of projects) {
       for (const id of project.okrIds ?? []) expect(okrIds, `${project.id} -> ${id}`).toContain(id);
     }

@@ -23,6 +23,7 @@ export async function seedFirstVisit(): Promise<void> {
     dal.gateReviews.list(),
     dal.postLaunchReviews.list(),
     dal.scenarios.list(),
+    dal.objectives.list(),
   ]);
   if (lists.some((records) => records.length > 0) || (await dal.portfolio.get())) return;
 
@@ -35,5 +36,6 @@ export async function seedFirstVisit(): Promise<void> {
     gateReviews: demo.gateReviews,
     postLaunchReviews: [],
     scenarios: [],
+    objectives: demo.objectives,
   });
 }
