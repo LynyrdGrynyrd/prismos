@@ -21,7 +21,8 @@ export interface ScoreButtonGroupProps {
  * Discrete scoring buttons, 1-10 or 0-10. NEVER use a slider for scoring inputs.
  *
  * Desktop: one row (10 or 11 buttons).
- * Narrow: rows of 5 (1-10), or as many 44px columns as fit (0-10), so buttons never overlap.
+ * Narrow: rows of 5 (1-10), or as many 44px columns as fit (0-10). Each button is as wide as its
+ * column, so buttons never overlap: about 37px wide in a 1-10 row at 320px, always 44px tall.
  *
  * A toolbar with one tab stop: on the button last focused while focus is inside, otherwise on
  * the score or else on the lowest. The arrows wrap and Home and End jump
@@ -89,7 +90,7 @@ export function ScoreButtonGroup({
             onFocus={() => setFocused(n)}
             onKeyDown={(event) => onKeyDown(event, n)}
             className={cn(
-              'h-11 w-full min-w-[44px] text-sm font-medium tabular-nums',
+              'h-11 w-full text-sm font-medium tabular-nums',
               isSelected &&
                 'bg-navy-800 text-white hover:bg-navy-800/90 dark:bg-amber-500 dark:text-slate-900 dark:hover:bg-amber-500/90',
             )}

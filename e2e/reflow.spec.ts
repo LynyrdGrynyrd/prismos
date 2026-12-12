@@ -72,6 +72,31 @@ test('each PRISM criterion row keeps its score inside the card at 320px', async 
   }
 });
 
+test('each PRISM score button stays in its column at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto(`${FLAGSHIP}/prism`);
+  // Open every criterion, so each sub-factor's row is laid out.
+  for (const criterion of PRISM_CRITERIA) {
+    const row = page.locator('button[aria-expanded]').filter({ hasText: criterion.name });
+    if ((await row.getAttribute('aria-expanded')) === 'false') await row.click();
+  }
+  const rows = page.getByRole('toolbar', { name: / score$/ });
+  await expect(rows).toHaveCount(20);
+  const misfits = await rows.evaluateAll((toolbars) =>
+    toolbars.flatMap((toolbar) => {
+      const boxes = [...toolbar.querySelectorAll('button')].map((b) => b.getBoundingClientRect());
+      // A button's right edge passes the next one's left edge in the same row: they touch or overlap.
+      const touching = boxes.some((box, i) => {
+        const next = boxes[i + 1];
+        return next !== undefined && Math.abs(next.top - box.top) < 1 && box.right >= next.left;
+      });
+      const spill = toolbar.scrollWidth - toolbar.clientWidth;
+      return touching || spill > 0 ? [`${toolbar.getAttribute('aria-label')}: spill ${spill}`] : [];
+    }),
+  );
+  expect(misfits).toEqual([]);
+});
+
 test('the landing header keeps Launch App at 375px, with GitHub as a named icon', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 });
   await page.goto('/');
