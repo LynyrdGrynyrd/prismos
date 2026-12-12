@@ -406,7 +406,13 @@ describe('ProjectDetailView', () => {
   });
 
   describe('markets and goals', () => {
-    const OKRS = [makeObjective('okr-a', 'Grow circular sales', 0), makeObjective('okr-b', 'Qualify faster', 1)];
+    const result = (id: string, title: string) => ({ id, title, unit: '', baseline: null, target: null, current: null, dueDate: null });
+    const OKRS = [
+      makeObjective('okr-a', 'Grow circular sales', 0, {
+        keyResults: [result('a-kr-1', 'Recycled-content sales'), result('a-kr-2', 'Certified grades')],
+      }),
+      makeObjective('okr-b', 'Qualify faster', 1),
+    ];
     const TAGGED: PrismProject = {
       ...BASE_PROJECT,
       endMarkets: ['packaging', 'electrical-electronics'],
@@ -513,14 +519,53 @@ describe('ProjectDetailView', () => {
       expect(savedPatch()).toHaveProperty('lcaStatus', 'preliminary');
     });
 
-    it('leaves OKRs out when the portfolio has none', async () => {
+    it('leaves OKRs out of read mode when the portfolio has none, and points to /strategy in edit mode', async () => {
       withOkrs([]);
       const user = userEvent.setup();
       render(<ProjectDetailView projectId="proj-1" />);
       expect(screen.queryByText('OKRs')).toBeNull();
 
       await user.click(screen.getByRole('button', { name: /edit project/i }));
-      expect(screen.queryByRole('group', { name: 'OKRs' })).toBeNull();
+      const okrs = screen.getByRole('group', { name: 'OKRs' });
+      expect(within(okrs).getByText(/No objectives yet/)).toBeInTheDocument();
+      expect(within(okrs).getByRole('link', { name: 'Add one on the Strategy page' })).toHaveAttribute('href', '/strategy');
+    });
+
+    it("shows a selected objective's key results under it and saves the one picked (S-07)", async () => {
+      const user = userEvent.setup();
+      const { container } = render(<ProjectDetailView projectId="proj-1" />);
+
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+      expect(screen.queryByRole('group', { name: 'Qualify faster: key results' })).toBeNull();
+      const results = screen.getByRole('group', { name: 'Grow circular sales: key results' });
+      await user.click(within(results).getByRole('button', { name: 'Certified grades' }));
+      expect(within(results).getByRole('button', { name: 'Certified grades' })).toHaveAttribute('aria-pressed', 'true');
+      expect(await axe(container)).toHaveNoViolations();
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(savedPatch()).toMatchObject({ okrIds: ['okr-a'], keyResultIds: ['a-kr-2'] });
+    });
+
+    it("clears an objective's key results when the objective is deselected (S-07)", async () => {
+      const user = userEvent.setup();
+      useStore.setState({ prismProjects: [{ ...TAGGED, okrIds: ['okr-a', 'okr-b'], keyResultIds: ['a-kr-1', 'kr-gone'] }] });
+      render(<ProjectDetailView projectId="proj-1" />);
+
+      await user.click(screen.getByRole('button', { name: /edit project/i }));
+      await user.click(within(screen.getByRole('group', { name: 'OKRs' })).getByRole('button', { name: 'Grow circular sales' }));
+      expect(screen.queryByRole('group', { name: 'Grow circular sales: key results' })).toBeNull();
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      // An id that matches no key result is left as it was.
+      expect(savedPatch()).toMatchObject({ okrIds: ['okr-b'], keyResultIds: ['kr-gone'] });
+    });
+
+    it('lists each objective with the key results the project serves (S-07)', () => {
+      useStore.setState({ prismProjects: [{ ...TAGGED, okrIds: ['okr-a', 'okr-b'], keyResultIds: ['a-kr-1'] }] });
+      render(<ProjectDetailView projectId="proj-1" />);
+      expect(screen.getByText('OKRs', { selector: 'dt' }).nextElementSibling).toHaveTextContent(
+        'Grow circular sales (Recycled-content sales) · Qualify faster',
+      );
     });
   });
 

@@ -6,7 +6,8 @@ import { projectCodec } from '../db-codec/project';
 import { createDrizzleDAL } from '../dal-server';
 import { openOlderDatabase, type OlderDatabase } from './older-database';
 
-// The first of three: 0009 adds objectives, 0010 keyResults, 0011 the projects' okrIds column.
+// The first of four: 0009 adds objectives, 0010 keyResults, 0011 the projects' okrIds column and 0013 (S-07)
+// their keyResultIds column.
 const MIGRATION = '0009_add_objectives';
 
 let older: OlderDatabase;
@@ -25,6 +26,7 @@ describe(`migrations ${MIGRATION} to 0011 (S-04)`, () => {
     const project = await createDrizzleDAL(older.db).projects.get('before');
     expect(project?.id).toBe('before');
     expect(project).not.toHaveProperty('okrIds');
+    expect(project).not.toHaveProperty('keyResultIds');
   });
 
   it('stores objectives with their key results, and project links, after them', async () => {
@@ -43,7 +45,7 @@ describe(`migrations ${MIGRATION} to 0011 (S-04)`, () => {
     await dal.objectives.create(objective);
     expect(await dal.objectives.list()).toEqual([objective]);
 
-    await dal.projects.update('before', { ...makeProject({ id: 'before' }), okrIds: ['okr-speed'] });
-    expect((await dal.projects.get('before'))?.okrIds).toEqual(['okr-speed']);
+    await dal.projects.update('before', { ...makeProject({ id: 'before' }), okrIds: ['okr-speed'], keyResultIds: ['okr-speed-kr-1'] });
+    expect(await dal.projects.get('before')).toMatchObject({ okrIds: ['okr-speed'], keyResultIds: ['okr-speed-kr-1'] });
   });
 });

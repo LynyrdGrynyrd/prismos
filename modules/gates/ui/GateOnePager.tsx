@@ -7,6 +7,7 @@ import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs, rankCriteriaByImpact, type Cri
 import { closingGate, currentEvaluation, getStageLabel, isActiveProject, isPrismComplete } from '@/modules/projects/model';
 import { calculateAllFinancials } from '@/modules/financials/model';
 import { END_MARKET_LABELS, LCA_STATUS_LABELS } from '@/modules/projects/model';
+import { okrLabels } from '@/modules/strategy/model';
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
 import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
@@ -91,7 +92,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
   const criteria = gateTemplates[String(gate)];
   // Display only: the ECV and PI at the gate under review, by that gate's formula.
   const { ecv, productivityIndex, resourcesRemaining, resourcesRemainingUnit } = calculateAllFinancials(project.financials, gate);
-  const okrs = objectives.filter((objective) => project.okrIds?.includes(objective.id));
+  const okrs = okrLabels(project, objectives);
   const qualifications = project.customerQualifications ?? [];
 
   const numbers = [
@@ -149,7 +150,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
         <dt className="font-medium">LCA status</dt>
         <dd>{project.lcaStatus ? LCA_STATUS_LABELS[project.lcaStatus] : 'Not set'}</dd>
         <dt className="font-medium">OKRs</dt>
-        <dd>{okrs.map((objective) => objective.title).join(' · ') || 'None'}</dd>
+        <dd>{okrs.join(' · ') || 'None'}</dd>
       </dl>
 
       <section aria-labelledby="one-pager-prism">

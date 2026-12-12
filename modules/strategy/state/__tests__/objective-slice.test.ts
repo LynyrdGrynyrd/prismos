@@ -88,4 +88,23 @@ describe('objective slice', () => {
     expect(useStore.getState().objectives.map((o) => o.id)).toEqual(['b']);
     expect(await localStorageDAL.objectives.get('a')).toBeNull();
   });
+
+  it("removes a deleted objective's key-result ids too, from projects linked through them alone (S-07)", async () => {
+    useStore.setState({
+      prismProjects: [
+        makeProject({ id: 'through-result', keyResultIds: ['a-kr-1'] }),
+        makeProject({ id: 'both', okrIds: ['b'], keyResultIds: ['a-kr-1', 'b-kr-1'] }),
+      ],
+    });
+    useStore.getState().addObjective(objective('a', 0));
+    useStore.getState().addObjective(objective('b', 1));
+    await settle();
+
+    useStore.getState().deleteObjective('a');
+    await flushQueuedPrismProjectWrites();
+
+    const projects = Object.fromEntries(useStore.getState().prismProjects.map((p) => [p.id, p]));
+    expect(projects['through-result']).not.toHaveProperty('keyResultIds');
+    expect(projects['both']).toMatchObject({ okrIds: ['b'], keyResultIds: ['b-kr-1'] });
+  });
 });

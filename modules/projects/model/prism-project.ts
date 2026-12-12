@@ -343,6 +343,8 @@ export const PrismProjectSchema = z.object({
   lcaStatus: LcaStatusSchema.exactOptional(),
   /** IDs of the portfolio objectives (OKRs) this project serves. */
   okrIds: z.array(z.string()).exactOptional(),
+  /** IDs of the key results this project serves (S-07); plain ids, so this module imports nothing from strategy. */
+  keyResultIds: z.array(z.string()).exactOptional(),
 });
 
 export type PrismProject = z.output<typeof PrismProjectSchema>;

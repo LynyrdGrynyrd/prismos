@@ -133,7 +133,7 @@ Picked a few items at a time, in no set order. An item still waits for what it d
 |-|-|-|
 | [S-04](specs/strategy.md) | Objectives and key results become their own records (done, with S-05 part b) | L |
 | [S-06](specs/strategy.md) | Strategy page: create, edit and delete objectives and key results; bucket targets (done) | L |
-| [S-07](specs/strategy.md) | Link projects to key results | M |
+| [S-07](specs/strategy.md) | Link projects to key results (done) | M |
 | [S-08](specs/strategy.md) | OKR coverage and end-market cards on /portfolio and in the review pack | M |
 | [S-03](specs/strategy.md) | Remove the bucket color field and the settings swatch (done) | S |
 | [S-10](specs/strategy.md) | A 0-10 range in the shared score control (done) | S |

@@ -37,6 +37,7 @@ export interface EditFormValues {
   sustainability: SustainabilityAttribute[];
   lcaStatus?: LcaStatus | undefined;
   okrIds: string[];
+  keyResultIds: string[];
 }
 
 function editValues(project: PrismProject): EditFormValues {
@@ -60,6 +61,7 @@ function editValues(project: PrismProject): EditFormValues {
     sustainability: project.sustainability ?? [],
     lcaStatus: project.lcaStatus,
     okrIds: project.okrIds ?? [],
+    keyResultIds: project.keyResultIds ?? [],
   };
 }
 

@@ -5,7 +5,7 @@
 
 import { produce, type Draft } from 'immer';
 import type { StateCreator } from 'zustand';
-import type { Objective } from '@/modules/strategy/model';
+import { servesObjective, type Objective } from '@/modules/strategy/model';
 import type { AppStore } from '@/composition/store/index';
 import { getDAL } from '@/composition/store/dal-provider';
 import { persist, updateProject } from '@/modules/projects/state';
@@ -17,7 +17,7 @@ export interface ObjectiveSlice {
   addObjective: (objective: Objective) => void;
   /** Edits one objective in an Immer producer and stamps `updatedAt`. */
   updateObjective: (id: string, edit: (objective: Draft<Objective>) => void) => void;
-  /** Deletes it, and removes its id from every project that serves it. */
+  /** Deletes it, and removes its id and its key-result ids from every project that serves it. */
   deleteObjective: (id: string) => void;
 }
 
@@ -64,14 +64,20 @@ export const createObjectiveSlice: StateCreator<AppStore, [], [], ObjectiveSlice
   },
 
   deleteObjective: (id) => {
+    const deleted = get().objectives.find((objective) => objective.id === id);
     set((state) => ({ objectives: state.objectives.filter((objective) => objective.id !== id) }));
     persist((dal) => dal.objectives.delete(id));
+    if (!deleted) return;
+    const resultIds = new Set(deleted.keyResults.map((kr) => kr.id));
     for (const project of get().prismProjects) {
-      if (!project.okrIds?.includes(id)) continue;
+      if (!servesObjective(project, deleted)) continue;
       updateProject(set, project.id, (draft) => {
-        const kept = (draft.okrIds ?? []).filter((okrId) => okrId !== id);
-        if (kept.length > 0) draft.okrIds = kept;
+        const okrIds = (draft.okrIds ?? []).filter((okrId) => okrId !== id);
+        if (okrIds.length > 0) draft.okrIds = okrIds;
         else delete draft.okrIds;
+        const keyResultIds = (draft.keyResultIds ?? []).filter((resultId) => !resultIds.has(resultId));
+        if (keyResultIds.length > 0) draft.keyResultIds = keyResultIds;
+        else delete draft.keyResultIds;
       });
     }
   },

@@ -158,6 +158,7 @@ const pcrColor: PrismProject = {
   endMarkets: ['packaging', 'consumer'],
   sustainability: ['recycled-content', 'design-for-recycling'],
   okrIds: ['okr-circular'],
+  keyResultIds: ['okr-circular-kr-1'],
 };
 
 const hffrNylon: PrismProject = {
@@ -259,6 +260,7 @@ const hffrNylon: PrismProject = {
   endMarkets: ['transportation', 'electrical-electronics'],
   sustainability: ['safer-chemistry'],
   okrIds: ['okr-electrify'],
+  keyResultIds: ['okr-electrify-kr-1'],
 };
 
 const antimicrobial: PrismProject = {
@@ -345,6 +347,7 @@ const antimicrobial: PrismProject = {
   scaleUpStage: 'lab',
   endMarkets: ['healthcare'],
   okrIds: ['okr-healthcare'],
+  keyResultIds: ['okr-healthcare-kr-1'],
 };
 
 const bioTpe: PrismProject = {
@@ -424,6 +427,7 @@ const bioTpe: PrismProject = {
   endMarkets: ['consumer', 'industrial'],
   sustainability: ['bio-based'],
   okrIds: ['okr-circular'],
+  keyResultIds: ['okr-circular-kr-1'],
 };
 
 const longGlassPp: PrismProject = {
@@ -490,6 +494,7 @@ const longGlassPp: PrismProject = {
   endMarkets: ['transportation', 'industrial'],
   sustainability: ['lightweighting'],
   okrIds: ['okr-electrify'],
+  keyResultIds: ['okr-electrify-kr-2'],
 };
 
 const laserMark: PrismProject = {
@@ -631,6 +636,7 @@ const chemRecycledPe: PrismProject = {
   endMarkets: ['packaging'],
   sustainability: ['recycled-content'],
   okrIds: ['okr-circular'],
+  keyResultIds: ['okr-circular-kr-2'],
 };
 
 const strainPigment: PrismProject = {

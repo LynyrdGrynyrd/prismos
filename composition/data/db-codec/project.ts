@@ -26,6 +26,7 @@ export const projectCodec: EntityCodec<PrismProject, typeof projects> = {
     gateReviewRequestedAt: { column: 'gateReviewRequestedAt', encoding: 'value' },
     lcaStatus: { column: 'lcaStatus', encoding: 'value' },
     okrIds: { column: 'okrIds', encoding: 'json' },
+    keyResultIds: { column: 'keyResultIds', encoding: 'json' },
     createdAt: { column: 'createdAt', encoding: 'epochMs', ifNull: nowIso },
     updatedAt: { column: 'updatedAt', encoding: 'epochMs', ifNull: nowIso },
   },

@@ -4,5 +4,5 @@ export { KeyResultSchema, ObjectiveSchema, OkrSchema, keyResultProgress, objecti
 export type { KeyResult, Objective, Okr } from './objectives';
 export { calculateBucketAllocation } from './bucket-allocation';
 export type { BucketAllocation, BucketShare, ResourceUnit } from './bucket-allocation';
-export { calculateOkrCoverage } from './okr-coverage';
+export { calculateOkrCoverage, okrLabels, servesObjective } from './okr-coverage';
 export { calculatePortfolioBalance } from './bucket-balance';

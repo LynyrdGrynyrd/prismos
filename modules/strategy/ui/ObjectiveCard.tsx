@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Check, Minus, Pencil, Trash2 } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import type { PrismProject } from '@/modules/projects/model';
-import { keyResultProgress, objectiveProgress, type KeyResult, type Objective } from '@/modules/strategy/model';
+import { keyResultProgress, objectiveProgress, servesObjective, type KeyResult, type Objective } from '@/modules/strategy/model';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -96,7 +96,7 @@ export function ObjectiveCard({
   const deleteObjective = useStore((s) => s.deleteObjective);
   const deleting = useRef(false);
   const { progress, measured } = objectiveProgress(objective);
-  const linked = projects.filter((project) => project.okrIds?.includes(objective.id));
+  const linked = projects.filter((project) => servesObjective(project, objective));
   const meta = [objective.owner, objective.period].filter((part) => part !== '').join(' · ');
   const total = objective.keyResults.length;
   const headingId = useId();

@@ -37,12 +37,12 @@ function csvRow(cells: (string | number | null | undefined)[]): string {
  *   id, name, stage, gateNumber, innovationType, status, trl, processVariant,
  *   trackType, lead, sponsor, latestPrismScore, latestPs, ecv, productivityIndex,
  *   resourcesRemaining, resourcesRemainingUnit, tags, createdAt, updatedAt,
- *   then mrl, scaleUpStage, endMarkets, sustainability, okrIds,
+ *   then mrl, scaleUpStage, endMarkets, sustainability, okrIds, keyResultIds,
  *   qualificationCustomers, qualificationFurthestStage, trialsLogged, trialsPassed,
  *   nextGateDate, targetLaunchDate, actualLaunchDate, lcaStatus
  *
  * Values are raw: codes, not labels ("business-case", "packaging"), unformatted
- * numbers, ISO dates. A list (tags, end markets, sustainability, OKR ids) is one
+ * numbers, ISO dates. A list (tags, end markets, sustainability, OKR and key-result ids) is one
  * cell joined with ";". An unset value is an empty cell; a count is 0.
  *
  * `latestPrismScore` and `latestPs` are taken from the most recent PRISM evaluation
@@ -77,6 +77,7 @@ export function exportProjectsToCsv(projects: PrismProject[]): string {
     'endMarkets',
     'sustainability',
     'okrIds',
+    'keyResultIds',
     'qualificationCustomers',
     'qualificationFurthestStage',
     'trialsLogged',
@@ -126,6 +127,7 @@ export function exportProjectsToCsv(projects: PrismProject[]): string {
         (project.endMarkets ?? []).join(';'),
         (project.sustainability ?? []).join(';'),
         (project.okrIds ?? []).join(';'),
+        (project.keyResultIds ?? []).join(';'),
         qualifications.length,
         furthest,
         trials.length,

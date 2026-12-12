@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('tagging a project moves the end-market and OKR figures on the portfolio page', async ({ page }) => {
+test('tagging a project and linking a key result moves the end-market and OKR figures on the portfolio page', async ({ page }) => {
   await page.goto('/portfolio');
   await expect(page.getByRole('figure', { name: 'Packaging Leads With $5.5M of $20.8M ECV' })).toBeVisible();
   await expect(page.getByRole('figure', { name: '“Qualify faster” Has No Project Behind It' })).toBeVisible();
@@ -10,13 +10,17 @@ test('tagging a project moves the end-market and OKR figures on the portfolio pa
   const markets = page.getByRole('group', { name: 'End markets' });
   await markets.getByRole('button', { name: 'Packaging' }).click();
   await expect(markets.getByRole('button', { name: 'Packaging' })).toHaveAttribute('aria-pressed', 'true');
+  // Link a key result (S-07): select its objective, then the result in the row under it.
   await page.getByRole('group', { name: 'OKRs' }).getByRole('button', { name: 'Qualify faster' }).click();
+  await page.getByRole('group', { name: 'Qualify faster: key results' }).getByRole('button', { name: 'Lab-trial pass rate' }).click();
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Packaging · Healthcare')).toBeVisible();
 
   await page.reload();
   await expect(page.getByText('Packaging · Healthcare')).toBeVisible();
-  await expect(page.getByText('Build a healthcare materials line · Qualify faster')).toBeVisible();
+  await expect(
+    page.getByText('Build a healthcare materials line (Grades specified by device makers) · Qualify faster (Lab-trial pass rate)'),
+  ).toBeVisible();
 
   await page.goto('/portfolio');
   const endMarkets = page.getByRole('figure', { name: 'Packaging Leads With $7.0M of $20.8M ECV' });

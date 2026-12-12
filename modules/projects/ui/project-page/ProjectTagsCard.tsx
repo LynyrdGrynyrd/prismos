@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useRef, type KeyboardEvent } from 'react';
+import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { useWatch } from 'react-hook-form';
 import type { UseFormReturn } from 'react-hook-form';
@@ -10,6 +11,7 @@ import { useStore } from '@/composition/store';
 import { END_MARKET_LABELS, LCA_STATUS_LABELS, SUSTAINABILITY_LABELS } from '@/modules/projects/model/project-labels';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 import { EndMarketSchema, LcaStatusSchema, SustainabilityAttributeSchema } from '@/modules/projects/model/prism-project';
+import { okrLabels } from '@/modules/strategy/model';
 import { EDIT_FIELD_CLASS } from './use-project-edit-form';
 import type { EditFormValues } from './use-project-edit-form';
 
@@ -139,10 +141,22 @@ export function ProjectTagsCard({
   form: UseFormReturn<EditFormValues>;
 }) {
   const objectives = useStore((state) => state.objectives);
-  const [watchedEndMarkets, watchedSustainability, watchedOkrIds, watchedLcaStatus] = useWatch({
+  const [watchedEndMarkets, watchedSustainability, watchedOkrIds, watchedKeyResultIds, watchedLcaStatus] = useWatch({
     control: form.control,
-    name: ['endMarkets', 'sustainability', 'okrIds', 'lcaStatus'],
+    name: ['endMarkets', 'sustainability', 'okrIds', 'keyResultIds', 'lcaStatus'],
   });
+  const noObjectivesId = useId();
+
+  const changeObjectives = (next: string[]) => {
+    form.setValue('okrIds', next, { shouldDirty: true });
+    // Deselecting an objective clears its key results.
+    const dropped = new Set(
+      objectives.filter((o) => watchedOkrIds.includes(o.id) && !next.includes(o.id)).flatMap((o) => o.keyResults.map((kr) => kr.id)),
+    );
+    if (watchedKeyResultIds.some((id) => dropped.has(id))) {
+      form.setValue('keyResultIds', watchedKeyResultIds.filter((id) => !dropped.has(id)), { shouldDirty: true });
+    }
+  };
 
   return (
     <Card>
@@ -172,13 +186,47 @@ export function ProjectTagsCard({
               value={watchedLcaStatus}
               onChange={(next) => form.setValue('lcaStatus', next, { shouldDirty: true })}
             />
-            {objectives.length > 0 && (
-              <TagToggles
-                label="OKRs"
-                options={objectives.map((objective) => ({ value: objective.id, label: objective.title }))}
-                selected={watchedOkrIds}
-                onChange={(next) => form.setValue('okrIds', next, { shouldDirty: true })}
-              />
+            {objectives.length > 0 ? (
+              <>
+                <TagToggles
+                  label="OKRs"
+                  options={objectives.map((objective) => ({ value: objective.id, label: objective.title }))}
+                  selected={watchedOkrIds}
+                  onChange={changeObjectives}
+                />
+                {/* Each selected objective's key results, as a second row under it (S-07). */}
+                {objectives
+                  .filter((objective) => watchedOkrIds.includes(objective.id) && objective.keyResults.length > 0)
+                  .map((objective) => {
+                    const own = new Set(objective.keyResults.map((kr) => kr.id));
+                    return (
+                      <div key={objective.id} className="border-l-2 pl-3">
+                        <TagToggles
+                          label={`${objective.title}: key results`}
+                          options={objective.keyResults.map((kr) => ({ value: kr.id, label: kr.title }))}
+                          selected={watchedKeyResultIds.filter((id) => own.has(id))}
+                          onChange={(next) =>
+                            form.setValue('keyResultIds', [...watchedKeyResultIds.filter((id) => !own.has(id)), ...next], {
+                              shouldDirty: true,
+                            })
+                          }
+                        />
+                      </div>
+                    );
+                  })}
+              </>
+            ) : (
+              <div role="group" aria-labelledby={noObjectivesId}>
+                <p id={noObjectivesId} className="mb-1 text-xs text-muted-foreground">
+                  OKRs
+                </p>
+                <p className="text-sm">
+                  No objectives yet.{' '}
+                  <Link href="/strategy" className="underline underline-offset-2 hover:text-primary">
+                    Add one on the Strategy page
+                  </Link>
+                </p>
+              </div>
             )}
           </div>
         ) : (
@@ -188,7 +236,7 @@ export function ProjectTagsCard({
               { term: 'Sustainability', values: (project.sustainability ?? []).map((a) => SUSTAINABILITY_LABELS[a]) },
               { term: 'LCA status', values: project.lcaStatus ? [LCA_STATUS_LABELS[project.lcaStatus]] : [] },
               ...(objectives.length > 0
-                ? [{ term: 'OKRs', values: objectives.filter((objective) => project.okrIds?.includes(objective.id)).map((objective) => objective.title) }]
+                ? [{ term: 'OKRs', values: okrLabels(project, objectives) }]
                 : []),
             ].map(({ term, values }) => (
               <div key={term} className="contents">
