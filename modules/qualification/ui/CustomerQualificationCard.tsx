@@ -208,7 +208,7 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-2">
         <SectionHeader title="Customer Qualification" className="mb-0 flex-1" />
         {!adding && (
           <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
