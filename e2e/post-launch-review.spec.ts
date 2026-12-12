@@ -114,7 +114,8 @@ test.describe('Post-launch review — PCR color, a lite project at launch', () =
   test('a Final review completes it, and its launch date moves the median TTM', async ({ page }) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (error) => pageErrors.push(error.message));
-    const medianTtm = page.locator('p', { hasText: /^Median TTM/ }).locator('xpath=following-sibling::p[1]');
+    // The value follows the KPI card's label row (U-21).
+    const medianTtm = page.locator('p', { hasText: /^Median TTM/ }).locator('xpath=../following-sibling::p[1]');
 
     await page.goto('/portfolio');
     await expect(medianTtm).toHaveText(/^\d+d$/);

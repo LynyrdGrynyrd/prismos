@@ -241,6 +241,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Checks: unit: an amber tile has an icon with accessible text (fails); e2e at 1440: the five dashboard values share one top within 2 px (fails by about 16); unit: kill rate 25% gives the same verdict in tone and hint (fails).
 - Depends on: U-30.
 - Effort: M
+- Status: done (wave B12). KpiCard shows a status icon with screen-reader text (emerald On track, amber Needs attention, rose Off track, slate none), a two-line label row with the citation beside it, and `text-3xl xl:text-4xl` values; the dashboard, portfolio and scenarios use it. Kill Rate reads one band, 30-50% on the whole percent shown (`KILL_RATE_BAND`, `killRateVerdict` in `modules/portfolio/model/rd-metrics.ts`), labelled a PrismOS convention: report 17 recommends it and no Cooper source in `docs/research/` publishes it. Median TTM, which has no target, carries no status.
 
 ### U-22. One section title and one page header
 - Tier: 2

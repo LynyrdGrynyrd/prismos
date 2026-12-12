@@ -33,7 +33,8 @@ async function storedProjects(page: Page): Promise<StoredProject[]> {
 
 async function averagePs(page: Page): Promise<string> {
   await page.goto('/dashboard');
-  const value = page.getByText('Average Ps').locator('xpath=following-sibling::p[1]');
+  // The value follows the KPI card's label row (U-21).
+  const value = page.getByText('Average Ps').locator('xpath=../following-sibling::p[1]');
   await expect(value).toBeVisible();
   return value.innerText();
 }

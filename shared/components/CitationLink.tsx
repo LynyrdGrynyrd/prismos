@@ -166,7 +166,7 @@ export const CITATIONS = {
   killRate: [
     {
       source: 'Cooper & Edgett (2012) "Best Practices in the Idea-to-Launch Process" PDMA',
-      note: '20% threshold = PrismOS UX choice',
+      note: '30-50% healthy band = PrismOS convention',
     },
   ],
   hitRate: [

@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { calculateRdMetrics } from '@/modules/portfolio/model/rd-metrics';
+import { KILL_RATE_BAND, calculateRdMetrics, killRateVerdict } from '@/modules/portfolio/model/rd-metrics';
 import { calculatePortfolioNpvi } from '@/modules/portfolio/model/npvi';
 import { calculateProjectedPortfolioNpvi } from '@/modules/portfolio/model/portfolio-projected-npvi';
 import { calculatePortfolioTtm } from '@/modules/projects/model';
@@ -59,8 +59,12 @@ export function Phase2KpiCards({
 
   const { killRate, hitRate, onTimeGateRate } = metrics;
 
-  const killRateTone: KpiCardProps['tone'] =
-    killRate * 100 < 15 || killRate * 100 > 60 ? 'amber' : 'emerald';
+  // One band drives the tone, the icon and the hint.
+  const killVerdict = killRateVerdict(killRate);
+  const killRateTone: KpiCardProps['tone'] = killVerdict === 'healthy' ? 'emerald' : 'amber';
+  const killBand = `${KILL_RATE_BAND.low}-${KILL_RATE_BAND.high}% band (PrismOS convention)`;
+  const killRateHint =
+    killVerdict === 'healthy' ? `In the ${killBand}` : `${killVerdict === 'low' ? 'Below' : 'Above'} the ${killBand}`;
 
   const onTimeTone: KpiCardProps['tone'] =
     onTimeGateRate === null
@@ -113,10 +117,9 @@ export function Phase2KpiCards({
           ? 'amber'
           : 'rose';
 
-  // TTM tone: Cooper notes top-quartile firms launch ~40% faster than median.
-  // Without an industry-pegged anchor we use a relative band: more launches = more confidence.
-  // Slate when no completed launches yet; otherwise emerald (informational, not a pass/fail KPI).
-  const ttmTone: KpiCardProps['tone'] = ttm.medianActualDays === null ? 'slate' : 'emerald';
+  // TTM has no target to meet (Cooper notes top-quartile firms launch ~40% faster than median, but
+  // gives no industry anchor), so it carries no status: slate, with no icon.
+  const ttmTone: KpiCardProps['tone'] = 'slate';
 
   // A tile with no data is left out: a dash plus setup text tells the reader nothing.
   // With no project killed, launched or active, there is no kill rate to show.
@@ -128,7 +131,7 @@ export function Phase2KpiCards({
           title: 'Kill Rate',
           value: `${(killRate * 100).toFixed(0)}%`,
           tone: killRateTone,
-          hint: 'Cooper benchmark: 30-50% kill rate is healthy',
+          hint: killRateHint,
           citations: CITATIONS.killRate,
         }]),
     ...(hitRate === null

@@ -173,7 +173,7 @@ describe('Phase2KpiCards', () => {
 
       render(<Phase2KpiCards projects={[hffr]} portfolioRevenue={0} />);
 
-      expect(screen.getByText('On-Time Gate Rate').nextElementSibling).toHaveTextContent('50%');
+      expect(screen.getByText('On-Time Gate Rate').parentElement!.nextElementSibling).toHaveTextContent('50%');
     });
 
     it('leaves the card out until the gate reviews have loaded', () => {
@@ -196,5 +196,25 @@ describe('Phase2KpiCards', () => {
       />,
     );
     expect(screen.getByText('Kill Rate')).toBeInTheDocument();
+  });
+});
+
+describe('Kill Rate: one band for tone, icon and hint (U-21)', () => {
+  const tile = () => screen.getByText('Kill Rate').closest('.border-l-4')!;
+
+  it('reads 25% as below the band in its icon and its hint alike', () => {
+    render(<Phase2KpiCards projects={[]} portfolioRevenue={1_000_000} metrics={metrics({ killRate: 0.25 })} />);
+    expect(tile()).toHaveTextContent('Needs attention');
+    expect(tile()).toHaveTextContent('Below the 30-50% band (PrismOS convention)');
+    expect(tile()).toHaveClass('border-l-warm-amber-500');
+  });
+
+  it('reads 35% as healthy, and the whole percent shown decides: 29.6% shows 30% and is in the band', () => {
+    for (const killRate of [0.35, 0.296]) {
+      const { unmount } = render(<Phase2KpiCards projects={[]} portfolioRevenue={1_000_000} metrics={metrics({ killRate })} />);
+      expect(tile()).toHaveTextContent('On track');
+      expect(tile()).toHaveTextContent('In the 30-50% band (PrismOS convention)');
+      unmount();
+    }
   });
 });

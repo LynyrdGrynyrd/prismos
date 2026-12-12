@@ -14,7 +14,8 @@ import {
 import { calculateScenarioResult, compareScenarios } from '@/modules/scenarios/model/scenario-engine';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Badge } from '@/shared/ui/badge';
-import { TrendingUp, TrendingDown, Minus, FolderOpen, Target, Zap } from 'lucide-react';
+import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { KpiCard } from '@/shared/components/KpiCard';
 import { InnovationTypeSchema, type PrismProject } from '@/modules/projects/model';
 import { INNOVATION_TYPE_COLOR } from '@/modules/projects/ui/chart-colors';
 import { ChartFrame } from '@/shared/components/ChartFrame';
@@ -23,43 +24,15 @@ import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
 import type { ScenarioResult } from '@/modules/scenarios/model/scenario';
 
 
-interface KpiCardProps {
-  label: string;
-  value: string;
-  icon: React.ReactNode;
-  delta?: string | null;
-  deltaPositive?: boolean | null;
-}
-
-function KpiCard({ label, value, icon, delta, deltaPositive }: KpiCardProps) {
+/** A change from the baseline, as the card's hint: a trend icon and the signed value, never color alone. */
+function Delta({ text, positive }: { text: string; positive: boolean | null }) {
+  const Icon = positive === true ? TrendingUp : positive === false ? TrendingDown : Minus;
+  const color = positive === true ? 'text-emerald-600 dark:text-emerald-400' : positive === false ? 'text-rose-600 dark:text-rose-400' : '';
   return (
-    <Card className="border-border/60 shadow-sm">
-      <CardContent className="p-4">
-        <div className="flex items-center justify-between mb-1">
-          <span className="text-xs text-muted-foreground font-medium">{label}</span>
-          <span className="text-muted-foreground">{icon}</span>
-        </div>
-        <p className="text-2xl font-bold">{value}</p>
-        {delta !== null && delta !== undefined && (
-          <div className="mt-1 flex items-center gap-1">
-            {deltaPositive === true && <TrendingUp className="h-3 w-3 text-green-600" />}
-            {deltaPositive === false && <TrendingDown className="h-3 w-3 text-red-600" />}
-            {deltaPositive === null && <Minus className="h-3 w-3 text-muted-foreground" />}
-            <span
-              className={`text-xs font-medium ${
-                deltaPositive === true
-                  ? 'text-green-600'
-                  : deltaPositive === false
-                  ? 'text-red-600'
-                  : 'text-muted-foreground'
-              }`}
-            >
-              {delta}
-            </span>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+    <span className="flex items-center gap-1 font-medium text-foreground">
+      <Icon className={`h-3 w-3 shrink-0 ${color}`} aria-hidden="true" />
+      {text}
+    </span>
   );
 }
 
@@ -135,41 +108,38 @@ export function ScenarioMetrics({
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
         <KpiCard
-          label="Total ECV"
+          title="Total ECV"
           value={ecvDisplay}
-          icon={<TrendingUp className="h-4 w-4" />}
-          delta={delta ? formatEcv(delta.deltaEcv) : null}
-          deltaPositive={delta ? deltaDirection(delta.deltaEcv) : null}
+          tone="slate"
+          index={0}
+          hint={delta ? <Delta text={formatEcv(delta.deltaEcv)} positive={deltaDirection(delta.deltaEcv)} /> : undefined}
         />
         <KpiCard
-          label="Portfolio PI"
+          title="Portfolio PI"
           value={piDisplay}
-          icon={<Target className="h-4 w-4" />}
-          delta={
-            delta?.deltaPi != null
-              ? `${delta.deltaPi > 0 ? '+' : ''}${delta.deltaPi.toFixed(2)} PI`
-              : null
+          tone="slate"
+          index={1}
+          hint={
+            delta?.deltaPi != null ? (
+              <Delta text={`${delta.deltaPi > 0 ? '+' : ''}${delta.deltaPi.toFixed(2)} PI`} positive={deltaDirection(delta.deltaPi)} />
+            ) : undefined
           }
-          deltaPositive={delta?.deltaPi != null ? deltaDirection(delta.deltaPi) : null}
         />
         <KpiCard
-          label="Projects"
+          title="Projects"
           value={String(result.projectCount)}
-          icon={<FolderOpen className="h-4 w-4" />}
-          delta={
-            delta
-              ? `${delta.deltaProjectCount > 0 ? '+' : ''}${delta.deltaProjectCount} projects`
-              : null
+          tone="slate"
+          index={2}
+          hint={
+            delta ? (
+              <Delta
+                text={`${delta.deltaProjectCount > 0 ? '+' : ''}${delta.deltaProjectCount} projects`}
+                positive={deltaDirection(delta.deltaProjectCount)}
+              />
+            ) : undefined
           }
-          deltaPositive={delta ? deltaDirection(delta.deltaProjectCount) : null}
         />
-        <KpiCard
-          label="Resource Utilization"
-          value={`${utilizationPct}%`}
-          icon={<Zap className="h-4 w-4" />}
-          delta={null}
-          deltaPositive={null}
-        />
+        <KpiCard title="Resource Utilization" value={`${utilizationPct}%`} tone="slate" index={3} />
       </div>
 
       {result.aggregateRov !== null && (
