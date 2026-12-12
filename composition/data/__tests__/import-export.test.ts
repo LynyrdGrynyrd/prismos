@@ -134,10 +134,10 @@ const scenario: Scenario = {
   updatedAt: '2026-04-10T00:00:00.000Z',
 };
 
-describe('envelope 1.2.0', () => {
+describe('envelope 1.3.0', () => {
   it('exports every part and imports it back unchanged', () => {
     const data = {
-      projects: [makeProject()],
+      projects: [makeProject({ okrIds: ['okr-circular'], keyResultIds: ['okr-circular-kr-1'] })],
       ideas: [makeIdea()],
       portfolio: makePortfolio(),
       gateReviews: [gateReview],
@@ -149,7 +149,7 @@ describe('envelope 1.2.0', () => {
 
     const json = exportToJson(data);
 
-    expect(JSON.parse(json)).toMatchObject({ _type: 'prismos-export', _version: '1.2.0' });
+    expect(JSON.parse(json)).toMatchObject({ _type: 'prismos-export', _version: '1.3.0' });
     expect(importFromJson(json)).toEqual(data);
   });
 

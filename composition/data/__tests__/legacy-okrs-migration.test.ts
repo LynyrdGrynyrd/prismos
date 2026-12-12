@@ -3,6 +3,8 @@ import { DEMO_PORTFOLIO } from '@/composition/demo/demo-portfolio';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import { objectivesFromLegacyOkrs, type Objective } from '@/modules/strategy/model';
 import { createDrizzleDAL } from '../dal-server';
+import { encodeRecord } from '../db-codec/codec';
+import { projectCodec } from '../db-codec/project';
 import { openOlderDatabase, type OlderDatabase } from './older-database';
 
 const MIGRATION = '0012_move_legacy_okrs';
@@ -27,7 +29,11 @@ beforeAll(async () => {
   older = await openOlderDatabase(MIGRATION);
   const dal = createDrizzleDAL(older.db);
   await dal.portfolio.upsert({ ...DEMO_PORTFOLIO, settings: { ...DEMO_PORTFOLIO.settings, okrs: OKRS } });
-  await dal.projects.create(makeProject({ id: 'p1', portfolioId: DEMO_PORTFOLIO.id, okrIds: ['okr-circular', 'okr-blank'] }));
+  // Only the columns the older table has: later migrations add more.
+  await older.insertOlderRow(
+    'projects',
+    encodeRecord(projectCodec, makeProject({ id: 'p1', portfolioId: DEMO_PORTFOLIO.id, okrIds: ['okr-circular', 'okr-blank'] })),
+  );
   await dal.objectives.create(MOVED!);
 
   await older.migrateToCurrent();

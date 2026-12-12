@@ -594,14 +594,16 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect(await dal.objectives.list()).toEqual([objectiveA]);
   });
 
-  contract('projects', "round-trips a project's objective links (okrIds)", async () => {
+  contract('projects', "round-trips a project's objective and key-result links (okrIds, keyResultIds)", async () => {
     const { dal } = harness;
-    await dal.projects.create({ ...clone(projectA), okrIds: ['okr-circular', 'okr-speed'] });
-    expect((await dal.projects.get(projectA.id))?.okrIds).toEqual(['okr-circular', 'okr-speed']);
+    await dal.projects.create({ ...clone(projectA), okrIds: ['okr-circular', 'okr-speed'], keyResultIds: ['okr-speed-kr-1'] });
+    expect(await dal.projects.get(projectA.id)).toMatchObject({ okrIds: ['okr-circular', 'okr-speed'], keyResultIds: ['okr-speed-kr-1'] });
 
-    const { okrIds: _links, ...unlinked } = clone(projectA);
+    const { okrIds: _links, keyResultIds: _results, ...unlinked } = clone(projectA);
     await dal.projects.update(projectA.id, unlinked);
-    expect(await dal.projects.get(projectA.id)).not.toHaveProperty('okrIds');
+    const stored = await dal.projects.get(projectA.id);
+    expect(stored).not.toHaveProperty('okrIds');
+    expect(stored).not.toHaveProperty('keyResultIds');
   });
 
   contract('postLaunchReviews', 'round-trips post-launch reviews, including listByProject and get', async () => {

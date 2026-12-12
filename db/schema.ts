@@ -125,6 +125,8 @@ export const projects = sqliteTable('projects', {
   lcaStatus: text('lcaStatus'),
   /** JSON: string[], the objectives the project serves (S-04) */
   okrIds: text('okrIds'),
+  /** JSON: string[], the key results the project serves (S-07) */
+  keyResultIds: text('keyResultIds'),
   createdAt: integer('createdAt'),
   updatedAt: integer('updatedAt'),
 });

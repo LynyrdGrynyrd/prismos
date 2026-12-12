@@ -303,6 +303,23 @@ describe('GateOnePager', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it('names the key results a project serves beside their objectives (S-07)', () => {
+    setStore(project({ okrIds: ['okr-a', 'okr-b'], keyResultIds: ['a-kr-2'] }));
+    useStore.setState({
+      objectives: [
+        makeObjective('okr-a', 'Grow circular sales', 0, {
+          keyResults: [
+            { id: 'a-kr-1', title: 'Recycled-content sales', unit: '%', baseline: 8, target: 25, current: 14, dueDate: null },
+            { id: 'a-kr-2', title: 'Certified grades', unit: 'grades', baseline: 0, target: 3, current: 1, dueDate: null },
+          ],
+        }),
+        makeObjective('okr-b', 'Qualify faster', 1),
+      ],
+    });
+    render(<GateOnePager projectId={project().id} />);
+    expect(value('OKRs')).toBe('Grow circular sales (Certified grades) · Qualify faster');
+  });
+
   it('prints the LCA status beside end markets and OKRs (G-13)', () => {
     setStore(project({ lcaStatus: 'updated-with-test-data' }));
     render(<GateOnePager projectId="proj-1" />);

@@ -194,13 +194,21 @@ describe('specialty-materials demo', () => {
     expect(projects.some((p) => p.actualLaunchDate)).toBe(true);
   });
 
-  it('fills the commercialization fields, linking only to objectives that exist', () => {
+  it('fills the commercialization fields, linking only to objectives and key results that exist', () => {
     const okrIds = new Set(materials.objectives.map((objective) => objective.id));
     expect(okrIds.size).toBeGreaterThan(0);
     expect(portfolio.settings).not.toHaveProperty('okrs');
     for (const project of projects) {
       for (const id of project.okrIds ?? []) expect(okrIds, `${project.id} -> ${id}`).toContain(id);
+      // A key result belongs to an objective the project names (S-07).
+      const named = materials.objectives.filter((objective) => project.okrIds?.includes(objective.id));
+      for (const id of project.keyResultIds ?? []) {
+        expect(named.flatMap((o) => o.keyResults.map((kr) => kr.id)), `${project.id} -> ${id}`).toContain(id);
+      }
     }
+    // The S-05 links: six projects serve a key result, and okr-speed stays uncovered.
+    expect(projects.filter((p) => (p.keyResultIds?.length ?? 0) > 0)).toHaveLength(6);
+    expect(projects.some((p) => p.okrIds?.includes('okr-speed'))).toBe(false);
     expect(projects.some((p) => p.customerQualifications?.some((q) => q.trials.length > 0))).toBe(true);
     for (const project of active) {
       expect(project.mrl, project.id).toBeDefined();

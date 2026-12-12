@@ -88,4 +88,52 @@ describe('objective slice', () => {
     expect(useStore.getState().objectives.map((o) => o.id)).toEqual(['b']);
     expect(await localStorageDAL.objectives.get('a')).toBeNull();
   });
+
+  it('takes a key result an edit removes off the projects that served it, and leaves the rest (S-07)', async () => {
+    useStore.setState({
+      prismProjects: [
+        makeProject({ id: 'through-result', keyResultIds: ['a-kr-1'] }),
+        makeProject({ id: 'named', okrIds: ['a'], keyResultIds: ['a-kr-1', 'b-kr-1'] }),
+      ],
+    });
+    useStore.getState().addObjective(objective('a', 0));
+    await settle();
+
+    useStore.getState().updateObjective('a', (draft) => {
+      draft.keyResults = [];
+    });
+    await flushQueuedPrismProjectWrites();
+
+    const projects = Object.fromEntries(useStore.getState().prismProjects.map((p) => [p.id, p]));
+    expect(projects['through-result']).not.toHaveProperty('keyResultIds');
+    expect(projects['named']).toMatchObject({ okrIds: ['a'], keyResultIds: ['b-kr-1'] });
+  });
+
+  it("unlinks a deleted objective's id even when the store no longer holds the objective", async () => {
+    useStore.setState({ objectives: [], prismProjects: [makeProject({ id: 'p1', okrIds: ['gone', 'b'] })] });
+
+    useStore.getState().deleteObjective('gone');
+    await flushQueuedPrismProjectWrites();
+
+    expect(useStore.getState().prismProjects[0]?.okrIds).toEqual(['b']);
+  });
+
+  it("removes a deleted objective's key-result ids too, from projects linked through them alone (S-07)", async () => {
+    useStore.setState({
+      prismProjects: [
+        makeProject({ id: 'through-result', keyResultIds: ['a-kr-1'] }),
+        makeProject({ id: 'both', okrIds: ['b'], keyResultIds: ['a-kr-1', 'b-kr-1'] }),
+      ],
+    });
+    useStore.getState().addObjective(objective('a', 0));
+    useStore.getState().addObjective(objective('b', 1));
+    await settle();
+
+    useStore.getState().deleteObjective('a');
+    await flushQueuedPrismProjectWrites();
+
+    const projects = Object.fromEntries(useStore.getState().prismProjects.map((p) => [p.id, p]));
+    expect(projects['through-result']).not.toHaveProperty('keyResultIds');
+    expect(projects['both']).toMatchObject({ okrIds: ['b'], keyResultIds: ['b-kr-1'] });
+  });
 });

@@ -160,7 +160,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
   - Store: a first-visit hydrate ends with 4 objectives, which guards the load order the way 7C.4 does for settings; a hydrate with the seeded flag set does not reseed.
 - Depends on: (a) none; (b) S-04 and U- (Start Fresh confirm, S1).
 - Effort: S (a), M (b)
-- Status: done. Part a in wave 1; part b with S-04 part 2 (wave B21). The key-result links in the table wait for S-07.
+- Status: done. Part a in wave 1; part b with S-04 part 2 (wave B21); the demo's key-result links with S-07 (wave B23).
 
 ### S-06. Strategy page: create, edit and delete objectives and key results; bucket targets
 - Tier: 2
@@ -205,6 +205,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Checks: unit: an objective covered through a key result alone counts. Component, with vitest-axe: selecting a key result adds its id, and deselecting the objective clears it; the one-pager shows key-result titles. e2e: update markets.spec.ts:13 to link a key result and watch the OKR card change.
 - Depends on: S-04, S-06.
 - Effort: M
+- Status: done (wave B23). `keyResultIds` is on `PrismProjectSchema`, in the DB (`drizzle/0013_add_projects_keyResultIds.sql`, codec and contract cases on all three adapters, an older database migrated and read back) and in the CSV export after `okrIds`. `servesObjective` and `okrLabels` (`modules/strategy/model/okr-coverage.ts`) hold the coverage rule; the OKR coverage card, the strategy page's linked projects and its delete count use it, deleting an objective removes its id and key-result ids from projects (its id even when the store no longer holds it), and an edit that removes a key result takes it off the projects that served it. Edit mode shows an objective as selected when the project names it or one of its key results, each selected objective's key results as a row under it ("<objective>: key results"), and deselecting the objective clears them. With no objectives, read mode links to /strategy; edit mode says so without a link, which would drop unsaved edits. Read mode and the one-pager use `okrLabels`. The objective dialog refuses a title another objective has (any case), so those rows stay distinct. JSON export moves to 1.3.0. The demo links six projects to key results, as the S-05 table says.
 
 ### S-08. OKR coverage and end-market cards on /portfolio and in the review pack
 - Tier: 2

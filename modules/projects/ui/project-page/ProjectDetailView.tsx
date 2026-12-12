@@ -69,6 +69,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       sustainability: values.sustainability.length > 0 ? values.sustainability : undefined,
       lcaStatus: values.lcaStatus,
       okrIds: values.okrIds.length > 0 ? values.okrIds : undefined,
+      keyResultIds: values.keyResultIds.length > 0 ? values.keyResultIds : undefined,
     };
     updatePrismProject(project.id, patch);
     stopEditing();

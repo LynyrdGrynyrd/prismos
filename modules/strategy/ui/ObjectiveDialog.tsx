@@ -54,8 +54,16 @@ export function ObjectiveDialog({ objective, trigger }: { objective?: Objective;
 
   const save = (values: ObjectiveFormValues) => {
     if (saved.current) return;
-    saved.current = true;
     const fields = { title: values.title.trim(), owner: values.owner.trim(), period: values.period.trim() };
+    // Titles name objectives everywhere (the project's toggles, the coverage card), so each is used once.
+    const taken = useStore
+      .getState()
+      .objectives.some((other) => other.id !== objective?.id && other.title.toLowerCase() === fields.title.toLowerCase());
+    if (taken) {
+      form.setError('title', { message: 'Another objective has this title' });
+      return;
+    }
+    saved.current = true;
     if (objective) {
       // Nothing changed: close without a write, as the other settings forms do.
       if (!isDirty) {
