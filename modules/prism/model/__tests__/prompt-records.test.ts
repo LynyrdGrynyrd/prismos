@@ -16,8 +16,8 @@ const aiRater = (id: string, promptId: string | null): PrismRater => ({
 const evaluation = (raters: PrismRater[], prompts: PrismPromptRecord[]): Pick<PrismEvaluationModel, 'raters' | 'prompts'> => ({ raters, prompts });
 
 describe('the prompt version (P-05)', () => {
-  it('is prism-score/3', () => {
-    expect(PRISM_PROMPT_VERSION).toBe('prism-score/3');
+  it("is prism-score/4: P-14 put the sub-factors in Cooper's wording", () => {
+    expect(PRISM_PROMPT_VERSION).toBe('prism-score/4');
   });
 });
 

@@ -189,7 +189,7 @@ PRISM descends from Cooper's NewProd (1981): 48 variables, 13 factors, multiple 
 
 | Feature | Status | Notes |
 |---------|--------|-------|
-| 7 criteria, 20 sub-factors | Shipped | Constants in `modules/prism/model/ps-model.ts` |
+| 7 criteria, 20 sub-factors | Shipped | `PRISM_CRITERIA` in `modules/prism/model/prism-criteria.ts`, in Cooper's wording since P-14 (evaluations record `criteriaVersion`) |
 | Criterion and sub-factor weights | Shipped | Matches Cooper's published weights |
 | Ps lookup table | Shipped | `DEFAULT_PS_MODEL` in `modules/prism/model/ps-model.ts`; Cooper's 2025 conversion |
 | Linear fallback | Shipped | Uses `1.2255 * score - 22.56` |

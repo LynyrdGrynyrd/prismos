@@ -96,6 +96,24 @@ describe('usePrismScoringSession', () => {
     vi.useRealTimers();
   });
 
+  it("starts a project's first evaluation on Cooper's wording (P-14)", () => {
+    const createEvaluation = vi.fn();
+    useStore.setState({ prismProjects: [{ ...BASE_PROJECT, prismEvaluations: [] }], createEvaluation });
+
+    renderHook(() => usePrismScoringSession('proj-1'));
+
+    expect(createEvaluation).toHaveBeenCalledWith('proj-1', expect.objectContaining({ criteriaVersion: 2 }));
+  });
+
+  it('dates an evaluation scored on the earlier wording, and only that one', () => {
+    const { result, rerender } = renderHook(() => usePrismScoringSession('proj-1'));
+    expect(result.current.earlierWordingScoredAt).toBe('2026-01-01T00:00:00.000Z');
+
+    useStore.setState({ prismProjects: [{ ...BASE_PROJECT, prismEvaluations: [{ ...BASE_EVALUATION, criteriaVersion: 2 }] }] });
+    rerender();
+    expect(result.current.earlierWordingScoredAt).toBeUndefined();
+  });
+
   it('edits the same evaluation the project page shows when there are two', () => {
     const older = { ...BASE_EVALUATION, id: 'eval-older' };
     useStore.setState({ prismProjects: [{ ...BASE_PROJECT, prismEvaluations: [older, BASE_EVALUATION] }] });

@@ -212,6 +212,12 @@ export function isPrismComplete(calculations: PrismCalculations): calculations i
  *
  * @see Cooper, R.G. (2025). "AI-PRISM." PDMA kHUB.
  */
+/**
+ * The sub-factor wording new evaluations are scored against: 2 is Cooper's (P-14). An evaluation
+ * without `criteriaVersion` was scored against the wording before it.
+ */
+export const PRISM_CRITERIA_VERSION = 2;
+
 export const PrismEvaluationModelSchema = z.object({
   id: z.string(),
   projectId: z.string(),
@@ -223,6 +229,8 @@ export const PrismEvaluationModelSchema = z.object({
   calculations: PrismCalculationsSchema,
   /** Copied scoring prompts: each one a run answers, and the latest unanswered one (P-05). */
   prompts: z.array(PrismPromptRecordSchema).exactOptional(),
+  /** The sub-factor wording the scores answer (`PRISM_CRITERIA_VERSION`); absent is the earlier wording. */
+  criteriaVersion: z.number().int().exactOptional(),
   createdAt: z.string(), // ISO 8601
   updatedAt: z.string(),
 });

@@ -58,6 +58,16 @@ describe('demo sets', () => {
     expect(calculateAllPrism(flagship, DEFAULT_PS_MODEL)).toMatchObject({ totalScore: expect.closeTo(74.4, 1), ps: expect.closeTo(68.5, 1) });
   });
 
+  it("scores every demo evaluation on Cooper's sub-factor wording, spread where its notes say (P-14)", () => {
+    const evaluations = DEMO_SETS.flatMap((set) => set.projects.flatMap((p) => p.prismEvaluations));
+    expect(evaluations.every((evaluation) => evaluation.criteriaVersion === 2)).toBe(true);
+    // The flagship: a written sourcing rule makes the need clear (CNL2), but few makers have it (CNL3).
+    const flagship = materials.projects.find((p) => p.id === 'proj-hffr-pa6')!.prismEvaluations[0]!;
+    const lead = flagship.raterScores.find((r) => r.raterId === 'rater-th')!;
+    const cnl = lead.criterionScores.find((c) => c.criterionId === 'CNL')!.subFactorScores.map((sf) => sf.score);
+    expect(cnl).toEqual([8, 9, 7]);
+  });
+
   it('gives the flagship a sample AI jury of 3 models that leaves its team score alone (P-03)', () => {
     const flagship = materials.projects.find((p) => p.id === 'proj-hffr-pa6')!.prismEvaluations[0]!;
     const runs = flagship.raters.filter((r) => r.type === 'ai-generated');

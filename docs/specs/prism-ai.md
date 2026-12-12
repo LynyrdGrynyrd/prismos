@@ -137,7 +137,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Checks:
   - Unit: `addPrismRaterWithScores` keeps `aiRun.rawOutput` and `promptVersion` (today Zod strips them); two copies without a paste leave one unanswered prompt; a referenced prompt survives later copies.
   - Component (vitest-axe): "View prompt" shows the stored snapshot.
-  - e2e: copy, paste an output, reload; "View prompt" shows the same text with its version (now 'prism-score/3').
+  - e2e: copy, paste an output, reload; "View prompt" shows the same text with its version (now 'prism-score/4', after P-14).
 - Depends on: P-03; X- (columns and a migration only if evaluations ever become tables).
 - Effort: M.
 
@@ -324,6 +324,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
   - The demo totals that P-02's check pins (flagship 74.4 and 68.5) change only if its re-scored sub-factors move; update those fixtures in the same change and record the new numbers.
 - Depends on: P-02 (done), P-03 (the jury prompt uses the names).
 - Effort: M.
+- Status: done (wave B18). The 20 sub-factors carry Cooper's names, with guidance rewritten to match; ids and weights are unchanged, and `PRISM_PROMPT_VERSION` is `prism-score/4`. `criteriaVersion` sits on each PrismEvaluation (`PRISM_CRITERIA_VERSION`, 2 for Cooper's wording). Evaluations are stored as JSON in the projects' `prismEvaluations` column, so there is no new DB column or migration; a DAL contract test round-trips the field and its absence. A new evaluation stores 2; one without it shows an "Earlier wording" badge and the day it was scored in the total-score card. The demo keeps every criterion score and spreads the LMS, CNL and EF sub-factors around it per project, with a note in the demo files (`composition/demo/demo-scores.ts` holds the shared helper), so every demo total and Ps is unchanged (the flagship stays 74.4 and 68.5). LTS keeps one score per criterion, since its old guidance already described Cooper's three sub-factors, and Robo-Crop stays uniform because Cooper publishes its evaluators' criterion scores only.
 
 ## Open questions for the owner
 1. Add the R4 knot (66.4, 59.0) to DEFAULT_PS_MODEL? It is an observed 2025 point the table misses by 1.22. **Default: no.** This keeps your no-change decision; report 14's addendum records the option.

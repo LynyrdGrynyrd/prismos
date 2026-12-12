@@ -158,7 +158,7 @@ function formatPrismCriteriaReference(): string {
  * The scoring prompt's version, printed in its header and stored with every copy and run (P-05).
  * Bump it when the prompt's instructions or output format change.
  */
-export const PRISM_PROMPT_VERSION = 'prism-score/3';
+export const PRISM_PROMPT_VERSION = 'prism-score/4';
 
 /**
  * Generates a structured PRISM scoring prompt for any LLM.

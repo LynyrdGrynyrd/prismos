@@ -25,7 +25,7 @@ describe('PrismCalculator (P-11)', () => {
     const user = userEvent.setup();
     render(<PrismCalculator />);
     await user.click(screen.getByRole('button', { name: /Product Advantage/ }));
-    const row = screen.getByRole('toolbar', { name: 'Unique superior product score' });
+    const row = screen.getByRole('toolbar', { name: 'Unique features or functionality score' });
     expect(within(row).getAllByRole('button')).toHaveLength(10);
     expect(within(row).getByRole('button', { name: 'Score 5 of 10' })).toHaveAttribute('aria-pressed', 'true');
 

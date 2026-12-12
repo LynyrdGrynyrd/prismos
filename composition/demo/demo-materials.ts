@@ -12,8 +12,9 @@ import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/pri
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
-import type { PrismEvaluationModel, PrismRaterScores } from '@/modules/projects/model/prism-evaluation';
-import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
+import { PRISM_CRITERIA_VERSION } from '@/modules/projects/model/prism-evaluation';
+import type { PrismEvaluationModel } from '@/modules/projects/model/prism-evaluation';
+import { raterScores, type Scores, type Spread } from './demo-scores';
 import { calculateAllFinancials } from '@/modules/financials/model/financial-calculator';
 import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model/ps-model';
@@ -21,27 +22,11 @@ import { gateSnapshot } from '@/modules/gates/model/decision-outcome';
 
 export const MATERIALS_PORTFOLIO_ID = 'demo-portfolio-materials';
 
-/** Criterion scores in PRISM_CRITERIA order: PA, MA, LMS, LTS, CNL, TF, EF. */
-type Scores = readonly [number, number, number, number, number, number, number];
-
-function raterScores(raterId: string, scores: Scores): PrismRaterScores {
-  return {
-    raterId,
-    criterionScores: PRISM_CRITERIA.map((criterion, i) => {
-      const score = scores[i];
-      if (score === undefined) throw new Error(`Demo data: ${raterId} has no score for ${criterion.id}`);
-      return {
-        criterionId: criterion.id,
-        subFactorScores: criterion.subFactors.map((sub) => ({ subFactorId: sub.id, score })),
-      };
-    }),
-  };
-}
-
 function evaluation(
   projectId: string,
   name: string,
   scoredAt: string,
+  spread: Spread,
   raters: { id: string; name: string; scores: Scores }[],
   aiRuns: { id: string; model: string; scores: Scores }[] = [],
 ): PrismEvaluationModel {
@@ -50,7 +35,7 @@ function evaluation(
       ...raters.map((r) => ({ id: r.id, name: r.name, type: 'human' as const, scoredAt })),
       ...aiRuns.map((r) => ({ id: r.id, name: `Sample run (${r.model})`, type: 'ai-generated' as const, model: r.model, scoredAt })),
     ],
-    raterScores: [...raters, ...aiRuns].map((r) => raterScores(r.id, r.scores)),
+    raterScores: [...raters, ...aiRuns].map((r) => raterScores(r.id, r.scores, spread)),
   };
   return {
     id: `eval-${projectId}`,
@@ -59,6 +44,7 @@ function evaluation(
     mode: raters.length > 1 ? 'group' : 'individual',
     ...scored,
     calculations: calculateAllPrism(scored, DEFAULT_PS_MODEL),
+    criteriaVersion: PRISM_CRITERIA_VERSION,
     createdAt: scoredAt,
     updatedAt: scoredAt,
   };
@@ -111,7 +97,12 @@ const pcrColor: PrismProject = {
   technologyNewness: 'familiar',
   marketNewness: 'base',
   prismEvaluations: [
-    evaluation('proj-pcr-color-concentrate', 'Gate 5 Review', '2026-10-20T10:00:00Z', [
+    // Sub-factor scores (P-14).
+    // LMS: sold to the same bottle makers (LMS1); shade matching is the lab's strength (LMS2 +1); the
+    // strategy has led with virgin-resin colors, so a PCR pitch is newer (LMS3 -1). CNL: makers name the
+    // shade drift exactly (CNL2 +1); only those past 30% PCR face it yet (CNL3 -1). EF: the pigments are
+    // already cleared, with nothing new to approve (both at the criterion score).
+    evaluation('proj-pcr-color-concentrate', 'Gate 5 Review', '2026-10-20T10:00:00Z', { LMS: [0, 1, -1], CNL: [0, 1, -1] }, [
       { id: 'rater-mo', name: 'Maya Okafor', scores: [8, 8, 8, 7, 8, 9, 9] },
       { id: 'rater-gl', name: 'Grace Liu', scores: [8, 7, 9, 7, 9, 9, 9] },
     ]),
@@ -204,7 +195,14 @@ const hffrNylon: PrismProject = {
   technologyNewness: 'new',
   marketNewness: 'familiar',
   prismEvaluations: [
-    evaluation('proj-hffr-pa6', 'Gate 4 Review', '2026-08-12T10:00:00Z', [
+    // Sub-factor scores (P-14).
+    // LMS: sold through the current compounds channel (LMS1); applications engineering at the customer
+    // is a strength (LMS2 +1); the strategy sells on price and performance, this grade on compliance
+    // (LMS3 -1). CNL: halogen-free is a written sourcing rule (CNL2 +1); buyers are battery-pack and
+    // high-voltage connector makers only (CNL3 -1). EF: going halogen-free clears the restricted-
+    // substance hurdle brominated grades face (EF1 +1); UL 94 and glow-wire listings take months and
+    // fees (EF2 -1).
+    evaluation('proj-hffr-pa6', 'Gate 4 Review', '2026-08-12T10:00:00Z', { LMS: [0, 1, -1], CNL: [0, 1, -1], EF: [1, -1] }, [
       { id: 'rater-th', name: 'Tomás Herrera', scores: [8, 7, 7, 8, 8, 6, 7] },
       { id: 'rater-kw', name: 'Kenji Watanabe', scores: [8, 8, 6, 8, 9, 6, 8] },
       { id: 'rater-ab', name: 'Aisha Bello', scores: [7, 7, 7, 7, 8, 7, 7] },
@@ -298,7 +296,13 @@ const antimicrobial: PrismProject = {
   marketNewness: 'new',
   prismEvaluations: [
     // Three raters split on marketing leverage (3 vs 6-7): a debate zone to settle at the gate.
-    evaluation('proj-antimicrobial-mb', 'Gate 3 Review', '2026-05-14T10:00:00Z', [
+    // Sub-factor scores (P-14).
+    // LMS: masterbatch technical service carries over (LMS2 +1); reusable medical devices sit outside
+    // the current marketing strategy (LMS3 -1). CNL: cracking from disinfectant wipes is documented in
+    // device makers' complaints (CNL2 +1); reusable-device housings are a small base (CNL3 -1). EF:
+    // antimicrobial claims fall under biocide rules (EF1 -1); the silver-ion additive is already
+    // registered, so approvals reuse its file (EF2 +1).
+    evaluation('proj-antimicrobial-mb', 'Gate 3 Review', '2026-05-14T10:00:00Z', { LMS: [0, 1, -1], CNL: [0, 1, -1], EF: [-1, 1] }, [
       { id: 'rater-lf', name: 'Lena Fischer', scores: [7, 8, 6, 7, 8, 6, 7] },
       { id: 'rater-rm', name: 'Ravi Menon', scores: [6, 7, 3, 7, 7, 5, 6] },
       { id: 'rater-hk', name: 'Hannah Kowal', scores: [7, 8, 7, 6, 8, 6, 7] },
@@ -373,7 +377,12 @@ const bioTpe: PrismProject = {
   technologyNewness: 'familiar',
   marketNewness: 'familiar',
   prismEvaluations: [
-    evaluation('proj-bio-tpe', 'Gate 3 Pre-Review', '2026-09-30T10:00:00Z', [
+    // Sub-factor scores (P-14).
+    // LMS: soft-touch overmolding support is a strength (LMS2 +1); bio-based claims are a new message
+    // for the strategy (LMS3 -1). CNL: brand targets are 2030 goals, not yet specs (CNL2 -1); many brand
+    // owners hold such targets (CNL3 +1). EF: consumer grips need no approvals (both at the criterion
+    // score).
+    evaluation('proj-bio-tpe', 'Gate 3 Pre-Review', '2026-09-30T10:00:00Z', { LMS: [0, 1, -1], CNL: [0, -1, 1] }, [
       { id: 'rater-ob', name: 'Owen Brady', scores: [7, 6, 6, 7, 7, 6, 9] },
     ]),
   ],
@@ -445,7 +454,12 @@ const longGlassPp: PrismProject = {
   technologyNewness: 'new',
   marketNewness: 'familiar',
   prismEvaluations: [
-    evaluation('proj-long-glass-pp', 'Gate 2 Review', '2026-06-18T10:00:00Z', [
+    // Sub-factor scores (P-14).
+    // LMS: structural design support for metal replacement is not yet a strength (LMS2 -1);
+    // lightweighting is the stated mobility strategy (LMS3 +1). CNL: EV platform weight targets are
+    // explicit (CNL2 +1); few Tier 1s redesign seat frames and trays at once (CNL3 -1). EF: no approvals
+    // beyond the automaker's own part tests (both at the criterion score).
+    evaluation('proj-long-glass-pp', 'Gate 2 Review', '2026-06-18T10:00:00Z', { LMS: [0, -1, 1], CNL: [0, 1, -1] }, [
       { id: 'rater-ba', name: 'Ben Adeyemi', scores: [6, 7, 5, 6, 6, 5, 6] },
     ]),
   ],
@@ -497,7 +511,12 @@ const laserMark: PrismProject = {
   technologyNewness: 'base',
   marketNewness: 'familiar',
   prismEvaluations: [
-    evaluation('proj-laser-mark', 'Gate 1 Screen', '2026-11-05T10:00:00Z', [
+    // Sub-factor scores (P-14).
+    // LMS: sold to the current cable and connector accounts on the current strategy (all at the criterion
+    // score). CNL: makers live with inkjet and have not priced the saving (CNL2 -1); every black cable
+    // jacket and housing is a candidate (CNL3 +1). EF: the additive is already cleared (both at the
+    // criterion score).
+    evaluation('proj-laser-mark', 'Gate 1 Screen', '2026-11-05T10:00:00Z', { CNL: [0, -1, 1] }, [
       { id: 'rater-kw', name: 'Kenji Watanabe', scores: [6, 5, 7, 5, 6, 8, 8] },
     ]),
   ],
@@ -559,7 +578,13 @@ const chemRecycledPe: PrismProject = {
   technologyNewness: 'new',
   marketNewness: 'familiar',
   prismEvaluations: [
-    evaluation('proj-chem-recycled-pe', 'Gate 3 Review', '2026-02-24T10:00:00Z', [
+    // Sub-factor scores (P-14).
+    // LMS: film grades are a thin line in this business's sales (LMS2 -1); circular-content grades are
+    // the strategy's centerpiece (LMS3 +1). CNL: recycled-content commitments are public and specific,
+    // and pouch makers are many (all at the criterion score). EF: food contact needs a no-objection
+    // letter for the recycled content (EF1 -1); the mass-balance certification is already in hand
+    // (EF2 +1).
+    evaluation('proj-chem-recycled-pe', 'Gate 3 Review', '2026-02-24T10:00:00Z', { LMS: [0, -1, 1], EF: [-1, 1] }, [
       { id: 'rater-pn', name: 'Priya Natarajan', scores: [9, 7, 5, 8, 7, 4, 8] },
       { id: 'rater-ih', name: 'Ingrid Holm', scores: [8, 7, 6, 7, 8, 3, 8] },
     ]),
@@ -633,7 +658,12 @@ const strainPigment: PrismProject = {
   technologyNewness: 'new',
   marketNewness: 'new',
   prismEvaluations: [
-    evaluation('proj-strain-pigment', 'Gate 2 Review', '2026-04-08T10:00:00Z', [
+    // Sub-factor scores (P-14).
+    // LMS: the color-development lab is the core strength (LMS2 +1); safety indication is a new message
+    // for the strategy (LMS3 -1). CNL: inspectors ask for it, but no spec requires it (CNL2 -1); pipe
+    // fittings and safety equipment are a broad base (CNL3 +1). EF: safety-equipment standards need the
+    // part re-certified (both at the criterion score).
+    evaluation('proj-strain-pigment', 'Gate 2 Review', '2026-04-08T10:00:00Z', { LMS: [0, 1, -1], CNL: [0, -1, 1] }, [
       { id: 'rater-cd', name: 'Claire Dubois', scores: [5, 4, 6, 4, 5, 3, 4] },
     ]),
   ],
@@ -688,7 +718,12 @@ const uvStabilizer: PrismProject = {
   technologyNewness: 'base',
   marketNewness: 'base',
   prismEvaluations: [
-    evaluation('proj-uv-stabilizer', 'Gate 3 Review (archived)', '2024-09-10T10:00:00Z', [
+    // Sub-factor scores (P-14).
+    // LMS: weathering data and service built the launch (LMS2 +1); outdoor furniture is a seasonal side
+    // market for the strategy (LMS3 -1). CNL: warranty claims for chalking name the problem (CNL2 +1);
+    // PP furniture makers are a modest base (CNL3 -1). EF: the stabilizers are already cleared (both at
+    // the criterion score).
+    evaluation('proj-uv-stabilizer', 'Gate 3 Review (archived)', '2024-09-10T10:00:00Z', { LMS: [0, 1, -1], CNL: [0, 1, -1] }, [
       { id: 'rater-gl', name: 'Grace Liu', scores: [8, 8, 9, 8, 8, 9, 9] },
     ]),
   ],
@@ -759,7 +794,12 @@ const lowVocInterior: PrismProject = {
   technologyNewness: 'base',
   marketNewness: 'familiar',
   prismEvaluations: [
-    evaluation('proj-low-voc-interior', 'Gate 3 Review', '2026-03-18T10:00:00Z', [
+    // Sub-factor scores (P-14).
+    // LMS: no history selling to automaker interior teams (LMS2 -1); low-emission grades fit the
+    // mobility strategy (LMS3 +1). CNL: odor and fogging limits are written specs (CNL2 +1); one lead
+    // automaker, as the rest use in-house grades (CNL3 -1). EF: no approvals beyond the automaker's tests
+    // (both at the criterion score).
+    evaluation('proj-low-voc-interior', 'Gate 3 Review', '2026-03-18T10:00:00Z', { LMS: [0, -1, 1], CNL: [0, 1, -1] }, [
       { id: 'rater-ba', name: 'Ben Adeyemi', scores: [5, 5, 4, 6, 4, 7, 6] },
     ]),
   ],

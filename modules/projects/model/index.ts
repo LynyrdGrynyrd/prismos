@@ -1,5 +1,5 @@
 export { downloadCharterHtml } from './charter-export';
-export { AiRunOutputSchema, AiRunSchema, AiScoresJsonSchema, RiskLevelSchema, PrismEvaluationModelSchema, PrismPromptRecordSchema, PrismRaterSchema, PsModelTypeSchema, currentEvaluation, isPrismComplete } from './prism-evaluation';
+export { AiRunOutputSchema, AiRunSchema, AiScoresJsonSchema, PRISM_CRITERIA_VERSION, RiskLevelSchema, PrismEvaluationModelSchema, PrismPromptRecordSchema, PrismRaterSchema, PsModelTypeSchema, currentEvaluation, isPrismComplete } from './prism-evaluation';
 export type { AiRun, AiRunOutput, CompletePrismCalculations, CriterionScore, PrismCalculations, PrismEvaluationModel, PrismPromptRecord, PrismRater, PrismRaterScores, PsModelType, RiskLevel } from './prism-evaluation';
 export { InnovationTypeSchema, LabTrialResultSchema, LcaStatusSchema, PrismProjectSchema, PrismProjectStatusSchema, ProjectCanvasSchema, ProjectCharterSchema, QualificationStageSchema, StageGateStageSchema } from './prism-project';
 export type { CustomerQualification, EndMarket, InnovationType, LabTrial, LabTrialResult, LcaStatus, MarketNewness, PrismProject, PrismProjectStatus, ProcessVariant, ProjectCanvas, ProjectCharter, QualificationStage, StageGateStage, TechnologyNewness, TrackType } from './prism-project';
