@@ -11,6 +11,8 @@ import { SectionErrorBoundary } from '@/shared/components/error-boundary';
 import { useFinancialModelingSession } from './use-financial-modeling-session';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
 import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
+// Static: its chunk is 4 KiB, and a dynamic import kept a skeleton up for ~300 ms (U-32).
+import { MonteCarloTab } from './MonteCarloTab';
 
 function FinancialTabSkeleton({
   title,
@@ -44,17 +46,6 @@ const FuzzyPayoffTab = dynamic(
   },
 );
 
-const MonteCarloTab = dynamic(
-  () => import('./MonteCarloTab').then((mod) => mod.MonteCarloTab),
-  {
-    loading: () => (
-      <FinancialTabSkeleton
-        title="Loading Monte Carlo"
-        description="Preparing the simulation workspace."
-      />
-    ),
-  },
-);
 
 // ---------------------------------------------------------------------------
 // Props

@@ -2,8 +2,7 @@
 
 import { useCallback, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
-import { BarChart2, Loader2, Save, Trash2 } from 'lucide-react';
-import dynamic from 'next/dynamic';
+import { BarChart2, Save, Trash2 } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { runMonteCarloEcv } from '@/modules/financials/model/monte-carlo';
 import type { DistributionConfig, MonteCarloConfig, MonteCarloResult } from '@/modules/financials/model/monte-carlo-schema';
@@ -11,6 +10,7 @@ import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Badge } from '@/shared/ui/badge';
 import { DistributionConfigForm } from './DistributionConfigForm';
+import { MonteCarloHistogram } from './MonteCarloHistogram';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 
 // ---------------------------------------------------------------------------
@@ -35,13 +35,6 @@ function defaultDist(pointEstimate: number): DistributionConfig {
     max: clamp01(pe + 0.15),
   };
 }
-
-const MonteCarloHistogram = dynamic(
-  () => import('./MonteCarloHistogram').then((mod) => mod.MonteCarloHistogram),
-  {
-    loading: () => <div className="h-[220px] animate-pulse rounded-md bg-muted/50" />,
-  },
-);
 
 // ---------------------------------------------------------------------------
 // Props
@@ -94,26 +87,18 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
   );
 
   const [result, setResult] = useState<MonteCarloResult | null>(null);
-  const [running, setRunning] = useState(false);
 
+  // 10,000 runs take about 25 ms, so they run in the click and the result renders once (U-32).
   const handleRun = useCallback(() => {
     if (!financials) return;
-    setRunning(true);
-
-    // Use setTimeout to yield to the browser before blocking computation
-    setTimeout(() => {
-      const config: MonteCarloConfig = {
-        iterations: 10_000,
-        pcDistribution: pcDist,
-        pdDistribution: pdDist,
-        pvDistribution: pvDist,
-        ...(gateNumber === 2 ? { pfDistribution: pfDist } : {}),
-      };
-
-      const mcResult = runMonteCarloEcv(gateNumber, financials, config);
-      setResult(mcResult);
-      setRunning(false);
-    }, 0);
+    const config: MonteCarloConfig = {
+      iterations: 10_000,
+      pcDistribution: pcDist,
+      pdDistribution: pdDist,
+      pvDistribution: pvDist,
+      ...(gateNumber === 2 ? { pfDistribution: pfDist } : {}),
+    };
+    setResult(runMonteCarloEcv(gateNumber, financials, config));
   }, [financials, gateNumber, pcDist, pdDist, pvDist, pfDist]);
 
   const handleSave = () => {
@@ -183,13 +168,9 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
             )}
           </div>
           <div className="flex gap-2 pt-1">
-            <Button onClick={handleRun} disabled={running || !financials} size="sm">
-              {running ? (
-                <Loader2 className="h-4 w-4 mr-1.5 animate-spin" aria-label="Running simulation" />
-              ) : (
-                <BarChart2 className="h-4 w-4 mr-1.5" aria-hidden="true" />
-              )}
-              {running ? 'Running...' : 'Run 10,000 Simulations'}
+            <Button onClick={handleRun} disabled={!financials} size="sm">
+              <BarChart2 className="h-4 w-4 mr-1.5" aria-hidden="true" />
+              Run 10,000 Simulations
             </Button>
           </div>
         </CardContent>

@@ -1,3 +1,4 @@
+import { Profiler } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
@@ -213,4 +214,22 @@ describe('MonteCarloTab', () => {
       }),
     );
   });
+
+  it('commits one run once: no Running state, no second render (U-32)', async () => {
+    const user = userEvent.setup();
+    const commits: string[] = [];
+    render(
+      <Profiler id="mc" onRender={(_id, phase) => commits.push(phase)}>
+        <MonteCarloTab projectId="proj-mc" />
+      </Profiler>,
+    );
+    commits.length = 0;
+    await user.click(screen.getByRole('button', { name: /run 10,000 simulations/i }));
+    await waitFor(() => expect(screen.getByTestId('mc-histogram')).toBeInTheDocument());
+    // Let any deferred work land before counting.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByText('Running...')).not.toBeInTheDocument();
+    expect(commits).toEqual(['update']);
+  });
 });
+

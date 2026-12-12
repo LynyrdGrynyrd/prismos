@@ -364,6 +364,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Checks: e2e: the tab never shows "Loading Monte Carlo" (fails); unit: one run commits the results once (render counter, fails: 2); monte-carlo.spec's existing P10/P50/P90 and histogram tests pass; `interactions.cjs` rerun in the PR.
 - Depends on: U-31 (SVG histogram).
 - Effort: M
+- Status: done (wave B14), on the path without question 1: MonteCarloTab and the Recharts histogram are imported statically, and `handleRun` simulates in the click and sets the result once (no `running`, no `setTimeout`). A unit test counts one commit per run (two before) and an e2e watches the page for "Loading Monte Carlo" (it showed before). `interactions.cjs` is not in this repository, so it was not rerun. The SVG histogram waits for U-31 and question 1.
 
 ### U-33. Case-study page
 - Tier: 1
