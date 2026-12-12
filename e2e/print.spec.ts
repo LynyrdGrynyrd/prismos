@@ -96,7 +96,7 @@ test.describe('Print views', () => {
       await page.addInitScript((value) => localStorage.setItem('theme', value), theme);
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto('/dashboard');
-      await expect(page.locator('#tour-bubble-chart svg.recharts-surface')).toBeVisible();
+      await expect(page.locator('#tour-bubble-chart svg[role="group"]')).toBeVisible();
       await page.waitForLoadState('networkidle');
       const pdf = await page.pdf({ format: 'Letter' });
       expect((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length).toBeLessThanOrEqual(2);

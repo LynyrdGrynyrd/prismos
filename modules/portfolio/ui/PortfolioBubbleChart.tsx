@@ -1,37 +1,23 @@
 'use client';
 
-import { memo, useCallback, useMemo, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { memo, useCallback, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import Link from 'next/link';
 import { Download } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import {
-  DefaultZIndexes,
-  ReferenceLine,
-  ResponsiveContainer,
-  Scatter,
-  ScatterChart,
-  Tooltip,
-  XAxis,
-  YAxis,
-  ZIndexLayer,
-  usePlotArea,
-  useXAxisScale,
-  useYAxisScale,
-  type PlotArea,
-  type ScaleFunction,
-} from 'recharts';
 import { generateBubbleChartData } from '@/modules/portfolio/model/portfolio-analytics';
 import { formatCurrencyShort, formatCurrencyTick, formatResources, labelize } from '@/shared/lib/format-utils';
 import { isActiveProject } from '@/modules/projects/model';
 import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { ChartFrame } from '@/shared/components/ChartFrame';
+import { linearScale, roundStep, ticksWithin } from '@/shared/components/charts/scale';
 import type { PrismProject } from '@/modules/projects/model';
 import { PROJECT_STATUS_TONE } from '@/modules/projects/ui/status-tone';
 import { StatusBadge, type StatusTone } from '@/shared/components/StatusBadge';
 import { LABEL_CHAR_PX, placeBubbleLabels } from './place-bubble-labels';
 
 /**
- * Portfolio risk-reward bubble chart — Recharts ScatterChart.
+ * Portfolio risk-reward bubble chart, drawn in SVG with the page (U-31).
  *   X = Ps (%), from the latest PRISM evaluation
  *   Y = ECV ($)
  *   Bubble area = resourcesRemaining
@@ -64,62 +50,15 @@ const TONE_FILL: Partial<Record<StatusTone, string>> = {
 const MIN_AREA = 60;
 const MAX_AREA = 600;
 
-/**
- * Cooper's quadrant names (left-aligned, y is the baseline), just inside the
- * plot's top and bottom edges so they clear the ECV 0 line. The plot area, not
- * the Y domain hook, gives the edges: that hook returns the domain before
- * Recharts rounds it out to nice ticks.
- */
-function quadrantNames(xScale: ScaleFunction, plot: PlotArea) {
-  const xRight = Number(xScale(50)) + 8;
-  const xLeft = plot.x + 8;
-  const yTop = plot.y + 14;
-  const yBottom = plot.y + plot.height - 6;
-  return [
-    { text: 'Pearls', x: xRight, y: yTop },
-    { text: 'Oysters', x: xLeft, y: yTop },
-    { text: 'Bread & Butter', x: xRight, y: yBottom },
-    { text: 'White Elephants', x: xLeft, y: yBottom },
-  ];
-}
-
-/** A chart child reads the plot through hooks (Recharts 3); `Customized` no longer passes axis maps. */
-function QuadrantLabels() {
-  const xScale = useXAxisScale();
-  const plot = usePlotArea();
-  if (!xScale || !plot) return null;
-  return (
-    <g>
-      {quadrantNames(xScale, plot).map(({ text, x, y }) => (
-        <text key={text} x={x} y={y} textAnchor="start" fontSize={11} fontStyle="italic" fill="var(--color-muted-foreground)">
-          {text}
-        </text>
-      ))}
-    </g>
-  );
-}
-
-/** Bubble names where `placeBubbleLabels` finds room, drawn above the bubbles. */
-function BubbleLabels({ bubbles }: { bubbles: ReadonlyArray<{ id: string; x: number; y: number; r: number; name: string; flag: string | null }> }) {
-  const xScale = useXAxisScale();
-  const yScale = useYAxisScale();
-  const plot = usePlotArea();
-  if (!xScale || !yScale || !plot) return null;
-  const labels = placeBubbleLabels(
-    bubbles.map((b) => ({ id: b.id, cx: Number(xScale(b.x)), cy: Number(yScale(b.y)), r: b.r, text: b.name, ...(b.flag && { status: b.flag }) })),
-    { left: plot.x, top: plot.y, right: plot.x + plot.width, bottom: plot.y + plot.height },
-    quadrantNames(xScale, plot).map(({ text, x, y }) => ({ left: x, right: x + text.length * LABEL_CHAR_PX, top: y - 11, bottom: y + 3 })),
-  );
-  return (
-    <ZIndexLayer zIndex={DefaultZIndexes.label}>
-      {labels.map(({ id, text, x, y, anchor }) => (
-        <text key={id} x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontSize={11} fontWeight={500} fill="var(--color-foreground)">
-          {text}
-        </text>
-      ))}
-    </ZIndexLayer>
-  );
-}
+const HEIGHT = 400;
+/** Shorter on paper, so the dashboard prints on two pages; the svg's `print:h-[300px]` matches it. */
+const PRINT_HEIGHT = 300;
+/** Room for the ECV ticks and title on the left, the Ps ticks and title below. */
+const MARGIN = { top: 16, right: 24, bottom: 48, left: 72 };
+/** The width drawn before the first measure, and in tests, where nothing has a width. */
+const FALLBACK_WIDTH = 640;
+const PS_TICKS = [0, 25, 50, 75, 100];
+const AXIS_TEXT = { fontSize: 11, fill: 'var(--color-muted-foreground)' };
 
 /**
  * The chart paints with CSS variables, which an SVG drawn as an image cannot
@@ -137,6 +76,10 @@ function inlinePaint(source: SVGSVGElement): SVGSVGElement {
     target.style.stroke = computed.stroke;
     target.style.fontFamily = computed.fontFamily;
   });
+  // The page sizes the chart by CSS; an image needs its size in pixels.
+  const { width, height } = source.viewBox.baseVal;
+  clone.setAttribute('width', String(width));
+  clone.setAttribute('height', String(height));
   return clone;
 }
 
@@ -147,8 +90,31 @@ interface PortfolioBubbleChartProps {
 export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
   projects,
 }: PortfolioBubbleChartProps) {
-  const router = useRouter();
-  const chartRef = useRef<HTMLDivElement>(null);
+  const chartRef = useRef<HTMLDivElement | null>(null);
+  const [{ width, height }, setSize] = useState({ width: FALLBACK_WIDTH, height: HEIGHT });
+  // The bubble a pointer or the keyboard is on; it shows its details.
+  const [active, setActive] = useState<string | null>(null);
+
+  // Draw at the container's width so text stays 11px. The first measure lands while the ref
+  // attaches, before the browser paints; the observer follows later resizes.
+  const measure = useCallback((el: HTMLDivElement | null) => {
+    chartRef.current = el;
+    if (!el) return;
+    const print = matchMedia('print');
+    const fit = () => {
+      if (el.clientWidth > 0) setSize({ width: el.clientWidth, height: print.matches ? PRINT_HEIGHT : HEIGHT });
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(el);
+    // Print lays the page out at paper width with no resize event; redraw before it prints, and after.
+    const refit = () => flushSync(fit);
+    print.addEventListener('change', refit);
+    return () => {
+      observer.disconnect();
+      print.removeEventListener('change', refit);
+    };
+  }, []);
 
   const handleExportPng = useCallback(() => {
     const svg = chartRef.current?.querySelector('svg');
@@ -190,12 +156,32 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
     });
   }, [projects]);
 
-  const handleClick = useCallback(
-    (data: { id?: string }) => {
-      if (data?.id) router.push(`/pipeline/${data.id}`);
-    },
-    [router],
+  // ECV runs over round ticks that always take in $0, so the reward line is on the chart.
+  const plot = { left: MARGIN.left, right: width - MARGIN.right, top: MARGIN.top, bottom: height - MARGIN.bottom };
+  const lowest = Math.min(0, ...bubbleData.map((d) => d.y));
+  const highest = Math.max(0, ...bubbleData.map((d) => d.y));
+  // Every ECV at $0 still gets an axis one step tall.
+  const top = highest > lowest ? highest : lowest + 1;
+  const step = roundStep(lowest, top);
+  const ecvDomain = [Math.floor(lowest / step) * step, Math.ceil(top / step) * step] as const;
+  const xAt = linearScale([0, 100], [plot.left, plot.right]);
+  const yAt = linearScale(ecvDomain, [plot.bottom, plot.top]);
+  const bubbles = bubbleData.map((d) => ({ ...d, cx: xAt(d.x), cy: yAt(d.y) }));
+
+  // Cooper's quadrant names, left-aligned just inside the plot's top and bottom edges. A name too
+  // wide for its half of a narrow plot is left off; the details and the table still give the quadrant.
+  const quadrantNames = [
+    { text: 'Pearls', x: xAt(50) + 8, y: plot.top + 14, end: plot.right },
+    { text: 'Oysters', x: plot.left + 8, y: plot.top + 14, end: xAt(50) },
+    { text: 'Bread & Butter', x: xAt(50) + 8, y: plot.bottom - 6, end: plot.right },
+    { text: 'White Elephants', x: plot.left + 8, y: plot.bottom - 6, end: xAt(50) },
+  ].filter(({ text, x, end }) => x + text.length * LABEL_CHAR_PX <= end - 4);
+  const labels = placeBubbleLabels(
+    bubbles.map((b) => ({ id: b.id, cx: b.cx, cy: b.cy, r: b.r, text: b.name, ...(b.flag && { status: b.flag }) })),
+    plot,
+    quadrantNames.map(({ text, x, y }) => ({ left: x, right: x + text.length * LABEL_CHAR_PX, top: y - 11, bottom: y + 3 })),
   );
+  const shown = bubbles.find((b) => b.id === active);
 
   // Legend lists only the statuses on the chart, in the order they first appear.
   const legendItems = useMemo(() => {
@@ -253,91 +239,100 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
       }}
       notes={notes}
     >
-      <div ref={chartRef}>
-        <ResponsiveContainer width="100%" height={400}>
-          <ScatterChart margin={{ top: 16, right: 24, bottom: 32, left: 16 }} aria-label={title}>
-            <XAxis
-              type="number"
-              dataKey="x"
-              name={PS_PRISM_LABEL}
-              domain={[0, 100]}
-              ticks={[0, 25, 50, 75, 100]}
-              stroke="var(--viz-axis)"
-              tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)' }}
-              tickFormatter={(v: number) => `${v}%`}
-              label={{
-                value: `${PS_PRISM_LABEL}, %`,
-                position: 'insideBottom',
-                offset: -20,
-                style: { fontSize: 11, fill: 'var(--color-muted-foreground)' },
-              }}
-            />
-            <YAxis
-              type="number"
-              dataKey="y"
-              name="ECV"
-              domain={['auto', 'auto']}
-              stroke="var(--viz-axis)"
-              tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)' }}
-              tickFormatter={formatCurrencyTick}
-              label={{
-                value: 'ECV ($)',
-                angle: -90,
-                position: 'insideLeft',
-                offset: 0,
-                style: { fontSize: 11, fill: 'var(--color-muted-foreground)' },
-              }}
-            />
-            <ReferenceLine
-              x={50}
-              stroke="var(--viz-axis)"
-              strokeDasharray="4 4"
-            />
-            {/* extendDomain keeps ECV 0 on the chart when every ECV is positive. */}
-            <ReferenceLine
-              y={0}
-              stroke="var(--viz-axis)"
-              strokeDasharray="4 4"
-              ifOverflow="extendDomain"
-            />
+      <div ref={measure} className="relative">
+        {/* The viewBox is the drawn size, so export scales the chart whole. Chrome counts printed pages
+            before the print redraw runs, so the print height is CSS too. */}
+        <svg role="group" aria-label={title} viewBox={`0 0 ${width} ${height}`} height={height} className="block w-full print:h-[300px]">
+          {/* Ps axis: 0-100% below the plot, with its title. */}
+          <line x1={plot.left} x2={plot.right} y1={plot.bottom} y2={plot.bottom} stroke="var(--viz-axis)" />
+          {PS_TICKS.map((tick) => (
+            <text key={tick} x={xAt(tick)} y={plot.bottom + 8} textAnchor="middle" dominantBaseline="hanging" {...AXIS_TEXT}>
+              {tick}%
+            </text>
+          ))}
+          <text x={(plot.left + plot.right) / 2} y={height - 6} textAnchor="middle" {...AXIS_TEXT}>
+            {PS_PRISM_LABEL}, %
+          </text>
 
-            <QuadrantLabels />
+          {/* ECV axis: round dollar ticks left of the plot, with its title. */}
+          <line x1={plot.left} x2={plot.left} y1={plot.top} y2={plot.bottom} stroke="var(--viz-axis)" />
+          {ticksWithin(ecvDomain[0], ecvDomain[1], step).map((tick) => (
+            <text key={tick} x={plot.left - 6} y={yAt(tick)} textAnchor="end" dominantBaseline="central" {...AXIS_TEXT}>
+              {formatCurrencyTick(tick)}
+            </text>
+          ))}
+          <text transform={`translate(14 ${(plot.top + plot.bottom) / 2}) rotate(-90)`} textAnchor="middle" {...AXIS_TEXT}>
+            ECV ($)
+          </text>
 
-            <Tooltip
-              cursor={{ strokeDasharray: '3 3' }}
-              content={({ active, payload }) => {
-                if (!active || !payload?.[0]) return null;
-                const d = payload[0].payload as (typeof bubbleData)[number];
-                return (
-                  <div className="rounded-md border bg-background px-3 py-2 text-xs shadow-md">
-                    <p className="font-semibold">{d.name}</p>
-                    <p>{d.quadrant}</p>
-                    <p>{PS_PRISM_LABEL}: {formatPs(d.x)}</p>
-                    <p>PRISM score: {d.prismScore.toFixed(1)}</p>
-                    <p>ECV: {formatCurrencyShort(d.y)}</p>
-                    <p>Resources: {formatResources(d.size, d.resourcesUnit)}</p>
-                    <p>Status: {labelize(d.status)}</p>
-                    <p className="capitalize">Type: {d.innovationType}</p>
-                    <p className="capitalize">Stage: {d.stage.replace('-', ' ')}</p>
-                  </div>
-                );
-              }}
-            />
+          {/* The quadrant lines: Ps 50% and ECV $0. */}
+          <line x1={xAt(50)} x2={xAt(50)} y1={plot.top} y2={plot.bottom} stroke="var(--viz-axis)" strokeDasharray="4 4" />
+          <line x1={plot.left} x2={plot.right} y1={yAt(0)} y2={yAt(0)} stroke="var(--viz-axis)" strokeDasharray="4 4" />
 
-            {/* No entry animation: labels and the PNG export appear with the bubbles. Each
-                bubble draws its own radius, so the labels know where every bubble is. */}
-            <Scatter
-              data={bubbleData}
-              isAnimationActive={false}
-              onClick={(entry) => handleClick(entry as { id?: string })}
-              style={{ cursor: 'pointer' }}
-              shape={({ cx, cy, payload }: { cx: number | undefined; cy: number | undefined; payload?: (typeof bubbleData)[number] }) => (
-                <circle cx={cx} cy={cy} r={payload?.r} fill={payload?.fill} fillOpacity={0.8} stroke="var(--color-card)" strokeWidth={2} />
-              )}
-            />
-            <BubbleLabels bubbles={bubbleData} />
-          </ScatterChart>
-        </ResponsiveContainer>
+          <g className="pointer-events-none">
+            {quadrantNames.map(({ text, x, y }) => (
+              <text key={text} x={x} y={y} fontSize={11} fontStyle="italic" fill="var(--color-muted-foreground)">
+                {text}
+              </text>
+            ))}
+          </g>
+
+          {/* Each bubble opens its project; hover or focus shows its details. */}
+          {bubbles.map((b) => (
+            <Link
+              key={b.id}
+              href={`/pipeline/${b.id}`}
+              prefetch={false}
+              aria-label={`${b.name}, ${b.quadrant}${b.flag ? `, ${b.flag}` : ''}: ${PS_PRISM_LABEL} ${formatPs(b.x)}, ECV ${formatCurrencyShort(b.y)}`}
+              className="cursor-pointer outline-hidden"
+              onMouseEnter={() => setActive(b.id)}
+              onMouseLeave={() => setActive(null)}
+              onFocus={() => setActive(b.id)}
+              onBlur={() => setActive(null)}
+            >
+              <circle
+                cx={b.cx}
+                cy={b.cy}
+                r={b.r}
+                fill={b.fill}
+                fillOpacity={0.8}
+                stroke={b.id === active ? 'var(--color-foreground)' : 'var(--color-card)'}
+                strokeWidth={2}
+              />
+            </Link>
+          ))}
+
+          <g className="pointer-events-none">
+            {labels.map(({ id, text, x, y, anchor }) => (
+              <text key={id} x={x} y={y} textAnchor={anchor} dominantBaseline="central" fontSize={11} fontWeight={500} fill="var(--color-foreground)">
+                {text}
+              </text>
+            ))}
+          </g>
+        </svg>
+
+        {shown && (
+          // Above the bubble, or below it near the top; kept inside the chart's width.
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute z-10 w-44 rounded-md border bg-background px-3 py-2 text-xs shadow-md"
+            style={{
+              left: `${(Math.min(Math.max(shown.cx, 88), width - 88) / width) * 100}%`,
+              top: `${((shown.cy < height / 2 ? shown.cy + shown.r + 8 : shown.cy - shown.r - 8) / height) * 100}%`,
+              transform: `translate(-50%, ${shown.cy < height / 2 ? '0' : '-100%'})`,
+            }}
+          >
+            <p className="font-semibold">{shown.name}</p>
+            <p>{shown.quadrant}</p>
+            <p>{PS_PRISM_LABEL}: {formatPs(shown.x)}</p>
+            <p>PRISM score: {shown.prismScore.toFixed(1)}</p>
+            <p>ECV: {formatCurrencyShort(shown.y)}</p>
+            <p>Resources: {formatResources(shown.size, shown.resourcesUnit)}</p>
+            <p>Status: {labelize(shown.status)}</p>
+            <p className="capitalize">Type: {shown.innovationType}</p>
+            <p className="capitalize">Stage: {shown.stage.replace('-', ' ')}</p>
+          </div>
+        )}
       </div>
 
       {/* One status needs no legend: every bubble is the same gray. */}

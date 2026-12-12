@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import type { MonteCarloResult } from '@/modules/financials/model/monte-carlo-schema';
 import { formatCurrencyTick } from '@/shared/lib/format-utils';
 import { ChartFrame } from '@/shared/components/ChartFrame';
+import { linearScale, roundStep, ticksWithin } from '@/shared/components/charts/scale';
 import { cn } from '@/shared/lib/utils';
 
 // ---------------------------------------------------------------------------
@@ -42,19 +43,8 @@ export function MonteCarloHistogram({ result }: MonteCarloHistogramProps) {
   const hi = histogram.at(-1)?.binEnd ?? 0;
   const tallest = Math.max(1, ...histogram.map((bin) => bin.count));
   /** Where a dollar value sits, as a percent of the axis. */
-  const at = (value: number) => (hi === lo ? 50 : ((value - lo) / (hi - lo)) * 100);
-  // About five ticks on a 1, 2 or 5 step, so they land on round dollar amounts. The step
-  // is never finer than a label prints (one decimal of $K, $M or $B), so no two read alike.
-  const reach = Math.max(Math.abs(lo), Math.abs(hi));
-  const finest = reach >= 1e9 ? 1e8 : reach >= 1e6 ? 1e5 : reach >= 1e3 ? 100 : 1;
-  const rawStep = Math.max((hi - lo) / 5, finest);
-  const magnitude = 10 ** Math.floor(Math.log10(rawStep));
-  const step = ([1, 2, 5, 10].find((m) => m * magnitude >= rawStep) ?? 10) * magnitude;
-  const firstTick = Math.ceil(lo / step);
-  const ticks = Array.from(
-    { length: Math.max(0, Math.floor(hi / step) - firstTick + 1) },
-    (_, i) => (firstTick + i) * step,
-  );
+  const at = linearScale([lo, hi], [0, 100]);
+  const ticks = ticksWithin(lo, hi, roundStep(lo, hi));
   const title =
     probabilityPositive === 1
       ? `ECV Is Positive in All ${iterations.toLocaleString()} Runs`
