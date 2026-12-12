@@ -4,14 +4,14 @@
  * AddAiRaterModal — lets users paste structured AI output as a new PRISM rater.
  *
  * Two tabs:
- *   1. "Paste JSON"   — parse AiScoresJsonSchema, validate 20 sub-factor IDs
+ *   1. "Paste JSON"   — parse AiScoresJsonSchema, validate 20 sub-factor IDs, keep the AI-PRISM sections (P-04)
  *   2. "Manual Entry" — 7 accordion sections, ScoreButtonGroup per sub-factor
  *
  * On save: calls addPrismRaterWithScores from prism-evaluation-slice.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, ChevronDown, Loader2, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, Loader2, XCircle } from 'lucide-react';
 import { useShallow } from 'zustand/shallow';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
@@ -36,8 +36,9 @@ import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { useStore } from '@/composition/store';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 import type { CriterionDefinition } from '@/modules/prism/model/prism-criteria';
-import { AiScoresJsonSchema } from '@/modules/projects/model';
-import type { PrismRater, PrismRaterScores, CriterionScore } from '@/modules/projects/model';
+import { AiRunOutputSchema, AiScoresJsonSchema } from '@/modules/projects/model';
+import type { AiRunOutput, PrismRater, PrismRaterScores, CriterionScore } from '@/modules/projects/model';
+import { AI_RUN_OUTPUT_SECTION_LABELS, parseAiRunOutput, type AiRunOutputSection } from '@/modules/prism/model/ai-run-output';
 import type { PsModelConfig } from '@/modules/prism/model/ps-model';
 import { latestPrompt } from '@/modules/prism/model/prompt-records';
 import type { PrismPromptRecord } from '@/modules/projects/model';
@@ -70,7 +71,15 @@ export interface AddAiRaterModalProps {
 type ParseStatus =
   | { kind: 'idle' }
   | { kind: 'parsing' }
-  | { kind: 'success'; scores: Record<string, number>; count: number }
+  | {
+      kind: 'success';
+      scores: Record<string, number>;
+      count: number;
+      /** The AI-PRISM sections kept (P-04), and those dropped or ignored. */
+      output: AiRunOutput;
+      dropped: AiRunOutputSection[];
+      ignored: string[];
+    }
   | { kind: 'error'; message: string };
 
 // ---------------------------------------------------------------------------
@@ -108,9 +117,12 @@ function computeLivePs(
 
 const NO_PROMPT = 'none';
 
+/** The longest paste a run keeps (P-05); the browser cuts a longer one off. */
+const PASTE_MAX = 50_000;
+
 const TIME = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
 
-/** "Copied Dec 11, 2026, 10:00 AM · prism-score/2" */
+/** "Copied Dec 11, 2026, 10:00 AM · prism-score/3" */
 function promptLabel(prompt: PrismPromptRecord): string {
   return `Copied ${formatDate(prompt.copiedAt)}, ${TIME.format(new Date(prompt.copiedAt))} · ${prompt.version}`;
 }
@@ -236,6 +248,9 @@ export function AddAiRaterModal({
         promptVersion: answered?.version ?? null,
         pastedAt: now,
         ...(activeTab === 'paste' ? { rawOutput: jsonText } : {}),
+        ...(activeTab === 'paste' && parseStatus.kind === 'success' && Object.keys(parseStatus.output).length > 0
+          ? { output: parseStatus.output }
+          : {}),
       },
     };
     const raterScores: PrismRaterScores = {
@@ -349,7 +364,7 @@ export function AddAiRaterModal({
                 <Textarea
                   id="ai-json-paste"
                   // The stored copy keeps at most 50,000 characters (P-05).
-                  maxLength={50_000}
+                  maxLength={PASTE_MAX}
                   value={jsonText}
                   onChange={(e) => handleJsonChange(e.target.value)}
                   placeholder={'{"scores": {"PA1": 8, "PA2": 7, ...}, "reasoning": {...}}'}
@@ -439,6 +454,20 @@ function ParseStatusDisplay({ status }: { status: ParseStatus }) {
         <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
         {status.count}/{ALL_SUB_FACTOR_IDS.length} scores parsed
       </div>
+      {Object.keys(status.output).length > 0 && (
+        <p className="text-sm">
+          Also kept: {AiRunOutputSchema.keyof().options.filter((s) => s in status.output).map((s) => AI_RUN_OUTPUT_SECTION_LABELS[s]).join(', ')}
+        </p>
+      )}
+      {status.dropped.length > 0 && (
+        <p className="flex items-center gap-2 text-sm">
+          <AlertTriangle role="img" aria-label="Warning" className="h-4 w-4 shrink-0 text-[var(--viz-warning)]" />
+          Not kept, not in the expected form: {status.dropped.map((s) => AI_RUN_OUTPUT_SECTION_LABELS[s]).join(', ')}
+        </p>
+      )}
+      {status.ignored.length > 0 && (
+        <p className="text-sm">Ignored: {status.ignored.join(', ')}</p>
+      )}
       <ScorePreviewTable scores={status.scores} />
     </div>
   );
@@ -600,7 +629,10 @@ function parseAiJson(
   } catch {
     setStatus({
       kind: 'error',
-      message: 'Invalid JSON — check for missing commas, unquoted keys, or trailing commas.',
+      message:
+        text.length >= PASTE_MAX
+          ? 'Cut off at 50,000 characters: ask the model for a shorter answer.'
+          : 'Invalid JSON — check for missing commas, unquoted keys, or trailing commas.',
     });
     return;
   }
@@ -621,10 +653,13 @@ function parseAiJson(
   // Validate sub-factor IDs
   const parsedIds = Object.keys(scores);
   const expectedSet = new Set(ALL_SUB_FACTOR_IDS);
-  const parsedSet = new Set(parsedIds);
 
-  const missing = ALL_SUB_FACTOR_IDS.filter((id) => !parsedSet.has(id));
   const extra = parsedIds.filter((id) => !expectedSet.has(id));
+
+  if (parsedIds.length === 0) {
+    setStatus({ kind: 'error', message: 'No scores: the "scores" object is empty.' });
+    return;
+  }
 
   if (extra.length > 0) {
     setStatus({
@@ -634,20 +669,11 @@ function parseAiJson(
     return;
   }
 
-  if (missing.length > 0) {
-    // Warn but still succeed — partial scores are allowed
-    setStatus({
-      kind: 'success',
-      scores,
-      count: parsedIds.length,
-    });
-    // Attach warning as a separate toast is not needed — count display conveys the gap
-    return;
-  }
-
+  // Partial scores are allowed: the count shows the gap.
   setStatus({
     kind: 'success',
     scores,
     count: parsedIds.length,
+    ...parseAiRunOutput(result.data),
   });
 }

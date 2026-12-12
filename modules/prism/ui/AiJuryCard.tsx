@@ -1,7 +1,7 @@
 'use client';
 
-import { memo, useId, useMemo, useState, type FormEvent } from 'react';
-import { AlertTriangle, Check, ClipboardCopy } from 'lucide-react';
+import { memo, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { AlertTriangle, Check, ChevronRight, ClipboardCopy } from 'lucide-react';
 import {
   Cell,
   LabelList,
@@ -20,15 +20,16 @@ import { Input } from '@/shared/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
 import { formatDate, NO_VALUE } from '@/shared/lib/format-utils';
+import { cn } from '@/shared/lib/utils';
 import { useStore } from '@/composition/store';
 import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { calculateAiJury, CORE_STUDY_MODELS, JURY_AGREEMENT_BAND, JURY_GAP_FLAG, type AiJury } from '@/modules/prism/model/ai-jury';
-import { calculatePs, calculateTotalPrismScore } from '@/modules/prism/model/prism-calculator';
-import { PRISM_GATE_CUTOFF } from '@/modules/prism/model/prism-criteria';
+import { calculateCriterionScore, calculatePs, calculateTotalPrismScore } from '@/modules/prism/model/prism-calculator';
+import { PRISM_CRITERIA, PRISM_GATE_CUTOFF } from '@/modules/prism/model/prism-criteria';
 import type { PsModelConfig } from '@/modules/prism/model/ps-model';
 import { promptOf } from '@/modules/prism/model/prompt-records';
 import { copyToClipboard } from '@/modules/prism/model/prompt-generator';
-import type { PrismEvaluationModel, PrismRater } from '@/modules/projects/model';
+import type { AiRunOutput, PrismEvaluationModel, PrismRater, PrismRaterScores, RiskLevel } from '@/modules/projects/model';
 
 export interface AiJuryCardProps {
   projectId: string;
@@ -75,6 +76,15 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
   const title = juryTitle(jury, teamTotal, scoredCriteria);
 
   const ratersById = new Map(evaluation.raters.map((r) => [r.id, r]));
+  // Kept here, by rater, so an open run stays open when it moves between the groups below.
+  const [openRuns, setOpenRuns] = useState<ReadonlySet<string>>(new Set());
+  const toggleRun = (id: string) =>
+    setOpenRuns((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  const runProps = (rater: PrismRater) => ({ rater, evaluation, open: openRuns.has(rater.id), onToggle: () => toggleRun(rater.id) });
   const runTotal = (rater: PrismRater) => calculateTotalPrismScore([rater], evaluation.raterScores);
 
   // Rows are keyed by rater, so a model named "Team" keeps its own row.
@@ -94,8 +104,10 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
   const hi = Math.min(100, Math.ceil((Math.max(...values) + 5) / 10) * 10);
   const ticks = Array.from({ length: (hi - lo) / 10 + 1 }, (_, i) => lo + i * 10);
 
+  // A size container as wide as the visible table, so an open run fits the screen (100cqw).
   return (
     <ChartFrame
+      className="@container"
       title={title}
       subtitle="PRISM total score, out of 100"
       notes={`One vote per model: its latest run scored on every sub-factor. A model agrees when it is less than ${JURY_AGREEMENT_BAND} points from the median model, and a team gap of ${JURY_GAP_FLAG} points or more is flagged (PrismOS conventions). The line at ${PRISM_GATE_CUTOFF} is the gate cut-off Cooper reports. ${PS_DISCLAIMER}`}
@@ -175,13 +187,13 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
             <TableHead className="text-right">Total</TableHead>
             <TableHead className="text-right">{PS_PRISM_LABEL}</TableHead>
             <TableHead>In band</TableHead>
+            <TableHead className="text-right">Stated SD</TableHead>
             <TableHead>Pasted</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {jury.votes.map((v) => (
-            <TableRow key={v.raterId}>
-              <TableCell className="font-medium">{v.model}</TableCell>
+            <RunRows key={v.raterId} {...runProps(ratersById.get(v.raterId)!)} label={v.model} nameClassName="font-medium">
               <TableCell className="text-right tabular-nums">{v.total.toFixed(1)}</TableCell>
               <TableCell className="text-right tabular-nums">{formatPs(v.ps)}</TableCell>
               <TableCell>
@@ -192,36 +204,30 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
                   </span>
                 )}
               </TableCell>
-              <PastedCell rater={ratersById.get(v.raterId)!} label={v.model} evaluation={evaluation} />
-            </TableRow>
+            </RunRows>
           ))}
           {jury.superseded.map((id) => {
             const rater = ratersById.get(id)!;
             const total = runTotal(rater);
             return (
-              <TableRow key={id} className="text-muted-foreground">
-                <TableCell>{rater.name}</TableCell>
+              <RunRows key={id} {...runProps(rater)} label={rater.name} className="text-muted-foreground">
                 <TableCell className="text-right tabular-nums">{total.toFixed(1)}</TableCell>
                 <TableCell className="text-right tabular-nums">{formatPs(calculatePs(total, psModel))}</TableCell>
                 <TableCell>Superseded</TableCell>
-                <PastedCell rater={rater} label={rater.name} evaluation={evaluation} />
-              </TableRow>
+              </RunRows>
             );
           })}
           {jury.incomplete.map((id) => (
-            <TableRow key={id} className="text-muted-foreground">
-              <TableCell>{ratersById.get(id)!.name}</TableCell>
+            <RunRows key={id} {...runProps(ratersById.get(id)!)} label={ratersById.get(id)!.name} className="text-muted-foreground">
               <TableCell className="text-right">{NO_VALUE}</TableCell>
               <TableCell className="text-right">{NO_VALUE}</TableCell>
               <TableCell>Not in jury: not every sub-factor scored</TableCell>
-              <PastedCell rater={ratersById.get(id)!} label={ratersById.get(id)!.name} evaluation={evaluation} />
-            </TableRow>
+            </RunRows>
           ))}
           {jury.noModel.map((id) => {
             const rater = ratersById.get(id)!;
             return (
-              <TableRow key={id} className="text-muted-foreground">
-                <TableCell>{rater.name}</TableCell>
+              <RunRows key={id} {...runProps(rater)} label={rater.name} className="text-muted-foreground">
                 <TableCell className="text-right">{NO_VALUE}</TableCell>
                 <TableCell className="text-right">{NO_VALUE}</TableCell>
                 <TableCell>
@@ -234,8 +240,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
                     />
                   </div>
                 </TableCell>
-                <PastedCell rater={rater} label={rater.name} evaluation={evaluation} />
-              </TableRow>
+              </RunRows>
             );
           })}
           <TableRow className="border-t-2">
@@ -252,6 +257,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
               {jury.consensusPs === null ? NO_VALUE : formatPs(jury.consensusPs)}
             </TableCell>
             <TableCell>{NO_VALUE}</TableCell>
+            <TableCell className="text-right">{NO_VALUE}</TableCell>
             <TableCell>{NO_VALUE}</TableCell>
           </TableRow>
           <TableRow>
@@ -259,6 +265,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
             <TableCell className="text-right tabular-nums">{jury.spread === null ? NO_VALUE : jury.spread.toFixed(1)}</TableCell>
             <TableCell className="text-right">{NO_VALUE}</TableCell>
             <TableCell>{NO_VALUE}</TableCell>
+            <TableCell className="text-right">{NO_VALUE}</TableCell>
             <TableCell>{NO_VALUE}</TableCell>
           </TableRow>
           <TableRow>
@@ -268,6 +275,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
             </TableCell>
             <TableCell className="text-right tabular-nums">{teamPs === null ? NO_VALUE : formatPs(teamPs)}</TableCell>
             <TableCell>{NO_VALUE}</TableCell>
+            <TableCell className="text-right">{NO_VALUE}</TableCell>
             <TableCell>{NO_VALUE}</TableCell>
           </TableRow>
           <TableRow>
@@ -284,6 +292,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
                 NO_VALUE
               )}
             </TableCell>
+            <TableCell className="text-right">{NO_VALUE}</TableCell>
             <TableCell>{NO_VALUE}</TableCell>
           </TableRow>
         </TableBody>
@@ -291,6 +300,170 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
     </ChartFrame>
   );
 });
+
+/**
+ * One AI run's row: its name, the cells between, its stated SD and when it was pasted. A run that
+ * kept its AI-PRISM output (P-04) opens a row below with it.
+ */
+function RunRows({
+  rater,
+  label,
+  evaluation,
+  open,
+  onToggle,
+  className,
+  nameClassName,
+  children,
+}: {
+  rater: PrismRater;
+  label: string;
+  evaluation: Pick<PrismEvaluationModel, 'raterScores' | 'prompts'>;
+  open: boolean;
+  onToggle: () => void;
+  className?: string;
+  nameClassName?: string;
+  children: ReactNode;
+}) {
+  const detailsId = useId();
+  const output = rater.aiRun?.output;
+  return (
+    <>
+      <TableRow className={className}>
+        <TableCell className={nameClassName}>
+          {output ? (
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={open ? detailsId : undefined}
+              onClick={onToggle}
+              className="-mx-1 inline-flex items-center gap-1 rounded px-1 text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 transition-transform', open && 'rotate-90')} aria-hidden="true" />
+              {label}
+            </button>
+          ) : (
+            label
+          )}
+        </TableCell>
+        {children}
+        <TableCell className="text-right tabular-nums">{output?.totalSd === undefined ? NO_VALUE : `±${output.totalSd.toFixed(1)}`}</TableCell>
+        <PastedCell rater={rater} label={label} evaluation={evaluation} />
+      </TableRow>
+      {output && open && (
+        <TableRow id={detailsId} className="hover:bg-transparent">
+          <TableCell colSpan={6} className="bg-muted/30">
+            {/* Held at the visible width while the table scrolls sideways. */}
+            <div className="sticky left-4 max-w-[calc(100cqw-2rem)]">
+              <AiRunDetails rater={rater} raterScores={evaluation.raterScores} output={output} />
+            </div>
+          </TableCell>
+        </TableRow>
+      )}
+    </>
+  );
+}
+
+const LEVEL_TEXT: Record<RiskLevel, string> = { low: 'Low', medium: 'Medium', high: 'High' };
+
+/**
+ * What an AI run said beyond its scores (P-04): each criterion score with the model's stated SD,
+ * its reasoning, strengths, weaknesses, bear case, risk register, next steps and recommendation.
+ *
+ * @see Cooper, R.G. & Brem, A. (2026). "Stage-Gate Agentic." Table 1, tools 13 and 15.
+ */
+function AiRunDetails({ rater, raterScores, output }: { rater: PrismRater; raterScores: PrismRaterScores[]; output: AiRunOutput }) {
+  const scored = raterScores.find((rs) => rs.raterId === rater.id)?.criterionScores ?? [];
+  const reasoning = output.reasoning;
+  const list = (title: string, items: string[] | undefined, Tag: 'ul' | 'ol' = 'ul') =>
+    items && (
+      <section>
+        <h4 className="mb-1 font-semibold">{title}</h4>
+        <Tag className={cn('grid gap-0.5 pl-4', Tag === 'ul' ? 'list-disc' : 'list-decimal')}>
+          {items.map((item, i) => (
+            <li key={i}>{item}</li>
+          ))}
+        </Tag>
+      </section>
+    );
+  const text = (title: string, value: string | undefined) =>
+    value && (
+      <section>
+        <h4 className="mb-1 font-semibold">{title}</h4>
+        <p>{value}</p>
+      </section>
+    );
+  return (
+    <div className="grid grid-cols-1 gap-4 py-1 text-xs text-foreground">
+      <Table className="text-xs">
+        <TableHeader>
+          <TableRow>
+            <TableHead className="h-8 px-2">Criterion</TableHead>
+            <TableHead className="h-8 px-2 text-right">Score</TableHead>
+            <TableHead className="h-8 px-2 text-right">Stated SD</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {PRISM_CRITERIA.map((c) => {
+            const complete = scored.find((cs) => cs.criterionId === c.id)?.subFactorScores.length === c.subFactors.length;
+            const sd = output.factorSd?.[c.id];
+            return (
+              <TableRow key={c.id}>
+                <TableCell className="px-2 py-1.5">{c.name}</TableCell>
+                <TableCell className="px-2 py-1.5 text-right tabular-nums">
+                  {complete ? calculateCriterionScore([rater], raterScores, c.id).toFixed(1) : NO_VALUE}
+                </TableCell>
+                <TableCell className="px-2 py-1.5 text-right tabular-nums">{sd === undefined ? NO_VALUE : `±${sd.toFixed(1)}`}</TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+      {reasoning && (
+        <section>
+          <h4 className="mb-1 font-semibold">Reasoning</h4>
+          <dl className="grid gap-1">
+            {PRISM_CRITERIA.flatMap((c) => c.subFactors).filter((sf) => reasoning[sf.id] !== undefined).map((sf) => (
+              <div key={sf.id}>
+                <dt className="inline font-medium">{sf.id} {sf.name}: </dt>
+                <dd className="inline">{reasoning[sf.id]}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+      {list('Strengths', output.strengths)}
+      {list('Weaknesses', output.weaknesses)}
+      {text('Bear case', output.bearCase)}
+      {output.risks && (
+        <section>
+          <h4 className="mb-1 font-semibold">Risk register</h4>
+          <Table className="text-xs">
+            <TableHeader>
+              <TableRow>
+                <TableHead className="h-8 min-w-40 px-2">Risk</TableHead>
+                <TableHead className="h-8 px-2">Likelihood</TableHead>
+                <TableHead className="h-8 px-2">Impact</TableHead>
+                <TableHead className="h-8 min-w-40 px-2">Mitigation</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {output.risks.map((r, i) => (
+                <TableRow key={i}>
+                  <TableCell className="px-2 py-1.5">{r.risk}</TableCell>
+                  <TableCell className="px-2 py-1.5">{LEVEL_TEXT[r.likelihood]}</TableCell>
+                  <TableCell className="px-2 py-1.5">{LEVEL_TEXT[r.impact]}</TableCell>
+                  <TableCell className="px-2 py-1.5">{r.mitigation}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </section>
+      )}
+      {list('Next steps', output.nextSteps, 'ol')}
+      {text('Recommendation', output.recommendation)}
+    </div>
+  );
+}
 
 function SetModelForm({ raterName, listId, onSet }: { raterName: string; listId: string; onSet: (model: string) => void }) {
   const [model, setModel] = useState('');

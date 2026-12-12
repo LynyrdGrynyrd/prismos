@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { axe } from 'vitest-axe';
 import { describe, expect, it, vi } from 'vitest';
@@ -183,5 +184,89 @@ describe('AiJuryCard audit trail (P-05)', () => {
     fireEvent.click(within(row('Gemini')).getByRole('button', { name: 'View pasted output for Gemini' }));
     const dialog = await screen.findByRole('dialog', { name: 'Output pasted from Gemini' });
     expect(within(dialog).getByText('{"scores":{"PA1":7}}')).toBeInTheDocument();
+  });
+});
+
+describe('AiJuryCard AI-PRISM output (P-04)', () => {
+  const output = {
+    factorSd: { PA: 1.2 },
+    totalSd: 6.5,
+    reasoning: { PA1: 'Clear advantage.' },
+    strengths: ['Strong technical lead'],
+    bearCase: 'The incumbent matches the price within a year.',
+    risks: [{ risk: 'Scale-up yield', likelihood: 'medium' as const, impact: 'high' as const, mitigation: 'Pilot run first.' }],
+    nextSteps: ['Run the pilot batch'],
+    recommendation: 'Go, with the pilot batch as a condition.',
+  };
+  const claude: PrismRater = {
+    ...ai('claude', 'Claude'),
+    aiRun: { source: 'paste', promptId: null, promptVersion: null, pastedAt: '2026-12-11T10:00:00.000Z', rawOutput: '{}', output },
+  };
+  const runs: [PrismRater, number][] = [[claude, 62.5], [ai('gemini', 'Gemini'), 67.5]];
+  // The innermost row: the details row holds the tables inside it.
+  const row = (name: string) => screen.getAllByRole('row').findLast((r) => within(r).queryByText(name, { exact: true }))!;
+
+  it('states the run SD, and offers details only for a run that kept its output', () => {
+    renderJury(runs);
+    expect(screen.getByRole('columnheader', { name: 'Stated SD' })).toBeInTheDocument();
+    expect(within(row('Claude')).getByText('±6.5')).toBeInTheDocument();
+    expect(within(row('Gemini')).queryByRole('button', { name: 'Gemini' })).not.toBeInTheDocument();
+  });
+
+  it('opens by keyboard: scores with stated SDs, reasoning, bear case, risk register, next steps', async () => {
+    const user = userEvent.setup();
+    const { container } = renderJury(runs);
+    const toggle = screen.getByRole('button', { name: 'Claude' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText(output.bearCase)).not.toBeInTheDocument();
+
+    toggle.focus();
+    await user.keyboard('{Enter}');
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const details = document.getElementById(toggle.getAttribute('aria-controls')!)!;
+    expect(within(row('Product Advantage')).getByText('±1.2')).toBeInTheDocument();
+    expect(within(row('Market Attractiveness')).getAllByText('—')).toHaveLength(1);
+    expect(within(details).getByText('Clear advantage.')).toBeInTheDocument();
+    expect(within(details).getByText(output.bearCase)).toBeInTheDocument();
+    const risk = row('Scale-up yield');
+    expect(within(risk).getByText('Medium')).toBeInTheDocument();
+    expect(within(risk).getByText('High')).toBeInTheDocument();
+    expect(within(risk).getByText('Pilot run first.')).toBeInTheDocument();
+    expect(within(details).getByText('Strong technical lead')).toBeInTheDocument();
+    expect(within(details).getByText('Run the pilot batch')).toBeInTheDocument();
+    expect(within(details).getByText(output.recommendation)).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+
+    await user.keyboard(' ');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText(output.bearCase)).not.toBeInTheDocument();
+  });
+});
+
+describe('AiJuryCard open runs', () => {
+  it('keeps a run open when a newer run of its model supersedes it', () => {
+    const output = { bearCase: 'The incumbent matches the price.' };
+    const claude: PrismRater = { ...ai('claude', 'Claude'), aiRun: { source: 'paste', promptId: null, promptVersion: null, pastedAt: '2026-12-11T10:00:00.000Z', output } };
+    const build = (runs: [PrismRater, number][]) => {
+      const raters = [team, ...runs.map(([r]) => r)];
+      const raterScores = [uniform('team', 8), ...runs.map(([r, total]) => uniform(r.id, total / 10))];
+      return { raters, raterScores, calculations: calculateAllPrism({ raters, raterScores }, DEFAULT_PS_MODEL) };
+    };
+    const { rerender } = render(
+      <AiJuryCard projectId="p1" evaluationId="e1" evaluation={build([[claude, 62.5], [ai('gemini', 'Gemini'), 67.5]])} psModel={DEFAULT_PS_MODEL} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Claude' }));
+    expect(screen.getByText(output.bearCase)).toBeInTheDocument();
+
+    rerender(
+      <AiJuryCard
+        projectId="p1"
+        evaluationId="e1"
+        evaluation={build([[claude, 62.5], [ai('gemini', 'Gemini'), 67.5], [ai('claude-2', 'Claude'), 64.0]])}
+        psModel={DEFAULT_PS_MODEL}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'claude run' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(output.bearCase)).toBeInTheDocument();
   });
 });

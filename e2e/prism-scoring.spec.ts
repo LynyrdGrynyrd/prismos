@@ -38,16 +38,16 @@ async function averagePs(page: Page): Promise<string> {
   return value.innerText();
 }
 
-/** An AI-PRISM answer scoring every sub-factor the same. */
-function aiAnswer(score: number): string {
+/** An AI-PRISM answer scoring every sub-factor the same, with any other sections (P-04). */
+function aiAnswer(score: number, sections: object = {}): string {
   const ids = PRISM_CRITERIA.flatMap((c) => c.subFactors.map((sf) => sf.id));
-  return JSON.stringify({ scores: Object.fromEntries(ids.map((id) => [id, score])) });
+  return JSON.stringify({ scores: Object.fromEntries(ids.map((id) => [id, score])), ...sections });
 }
 
-async function addAiRun(page: Page, model: string, score: number) {
+async function addAiRun(page: Page, model: string, score: number, sections: object = {}) {
   await page.getByRole('tabpanel', { name: 'Group' }).getByRole('button', { name: 'Add AI Rater' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Paste AI JSON response').fill(aiAnswer(score));
+  await dialog.getByLabel('Paste AI JSON response').fill(aiAnswer(score, sections));
   await expect(dialog.getByRole('button', { name: 'Add AI Rater' })).toBeDisabled();
   await dialog.getByLabel('Model').fill(model);
   await dialog.getByRole('button', { name: 'Add AI Rater' }).click();
@@ -183,7 +183,7 @@ test.describe('AI audit trail', () => {
     await page.goto('/pipeline/proj-hffr-pa6/prism');
     await page.getByRole('button', { name: 'Generate AI Prompt' }).click();
     const promptDialog = page.getByRole('dialog');
-    await expect(promptDialog).toContainText('PRISM PROMPT prism-score/2');
+    await expect(promptDialog).toContainText('PRISM PROMPT prism-score/3');
     const promptText = await promptDialog.locator('.whitespace-pre-wrap').innerText();
     await promptDialog.getByRole('button', { name: 'Copy to Clipboard' }).click();
     await expect(promptDialog.getByRole('button', { name: 'Copied' })).toBeVisible();
@@ -197,11 +197,36 @@ test.describe('AI audit trail', () => {
     const row = page.getByRole('row').filter({ hasText: /^Mistral/ });
     await row.getByRole('button', { name: 'View prompt for Mistral' }).click();
     const stored = page.getByRole('dialog', { name: 'Prompt answered by Mistral' });
-    await expect(stored).toContainText('Prompt version: prism-score/2');
+    await expect(stored).toContainText('Prompt version: prism-score/3');
     expect((await stored.locator('pre').innerText()).trim()).toBe(promptText.trim());
     await page.keyboard.press('Escape');
 
     await row.getByRole('button', { name: 'View pasted output for Mistral' }).click();
     await expect(page.getByRole('dialog', { name: 'Output pasted from Mistral' })).toContainText('"scores"');
+  });
+
+  // P-04: the AI-PRISM sections survive a reload and open by keyboard; a stated Ps changes nothing.
+  test('a run keeps its bear case and risk register, and its stated Ps is ignored', async ({ page }) => {
+    await page.goto('/pipeline/proj-hffr-pa6/prism');
+    await page.getByRole('tab', { name: 'Group' }).click();
+    await addAiRun(page, 'Mistral', 6, {
+      ps: 99,
+      totalSd: 6.5,
+      bearCase: 'The incumbent matches the price within a year.',
+      risks: [{ risk: 'Scale-up yield', likelihood: 'Medium', impact: 'high', mitigation: 'Pilot run first.' }],
+    });
+
+    await page.reload();
+    await page.getByRole('tab', { name: 'Group' }).click();
+    const row = page.getByRole('row').filter({ hasText: /^Mistral/ });
+    await expect(row).toContainText('±6.5');
+    await expect(row).toContainText('60.0');
+    await expect(row).not.toContainText('99');
+    const toggle = row.getByRole('button', { name: 'Mistral', exact: true });
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByText('The incumbent matches the price within a year.')).toBeVisible();
+    await expect(page.getByRole('row', { name: /Scale-up yield/ }).last()).toContainText('MediumHighPilot run first.');
   });
 });

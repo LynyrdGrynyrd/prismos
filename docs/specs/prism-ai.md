@@ -112,7 +112,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
   - The prompt JSON gains `factorSd` (per criterion, 0-10), `totalSd` (0-100), `strengths`, `weaknesses`, `bearCase`, `risks` [{risk, likelihood, impact, mitigation}], `nextSteps`, `recommendation`. The prompt calls the SDs the model's own uncertainty estimate (N13).
   - Lenient parse: scores stay required; each optional section validates on its own, and an invalid one is dropped and named in the parse status. Any `ps`, `probability`, `totalScore` or `tps` key is stripped; PrismOS computes total and Ps.
   - Shown in the jury table's expandable row: factor score ± stated SD, sub-factor reasoning, strengths, weaknesses, bear case, a risk register table, next steps, recommendation. Never near gate decision controls.
-- Data: `AiRunOutputSchema` in modules/prism/model, stored at `rater.aiRun.output` (P-05). Strings ≤ 4,000 chars; lists ≤ 10, risks ≤ 20. Likelihood and impact `z.enum(['low','medium','high'])`: Cooper names no scale, so 3 levels is a PrismOS convention. No migration; JSON export carries it.
+- Data: `AiRunOutputSchema` in modules/projects/model (beside `AiRunSchema`, since the projects model sits above prism in the module order; the paste parser `parseAiRunOutput` is in modules/prism/model), stored at `rater.aiRun.output` (P-05). Strings ≤ 4,000 chars; lists ≤ 10, risks ≤ 20. Likelihood and impact `z.enum(['low','medium','high'])`: Cooper names no scale, so 3 levels is a PrismOS convention. No migration; JSON export carries it.
 - UI: expandable jury row (P-03); risk levels written as text.
 - Checks:
   - Unit: a Table 8-shaped JSON keeps every section (today dropped); `"ps": 99` changes no stored or shown value; a bad `risks` entry drops only `risks` and names it.
@@ -125,7 +125,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Source: Cooper C9: N14 ("build governance and audit trails before extending AI's decision rights", reporter's paraphrase); N1 (the "AI gatekeeper" never has a vote).
 - Today: an AI rater stores only id, name, type and scoredAt; the pasted text is thrown away (AddAiRaterModal.tsx:206-212). The prompt has no version, and PromptGeneratorModal copies `generatePrismPrompt(project)` and keeps nothing (components/prism/PromptGeneratorModal.tsx:50-54).
 - Change:
-  - `PRISM_PROMPT_VERSION = 'prism-score/2'`, printed in the prompt header.
+  - `PRISM_PROMPT_VERSION = 'prism-score/2'`, printed in the prompt header (P-04 made it 'prism-score/3').
   - On Copy, store a prompt record on the current evaluation. Keep every prompt a rater references plus one latest unanswered prompt; a new copy replaces that one.
   - AddAiRaterModal gets an "Answers prompt" select (default: latest unanswered; "None" for manual entry). Saving stores `aiRun`, read-only after save; the rater can still be deleted.
   - The AI never votes: calculations are human-only (P-03), and gate reviews carry no AI field (G-).
@@ -137,7 +137,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
 - Checks:
   - Unit: `addPrismRaterWithScores` keeps `aiRun.rawOutput` and `promptVersion` (today Zod strips them); two copies without a paste leave one unanswered prompt; a referenced prompt survives later copies.
   - Component (vitest-axe): "View prompt" shows the stored snapshot.
-  - e2e: copy, paste an output, reload; "View prompt" shows the same text with 'prism-score/2'.
+  - e2e: copy, paste an output, reload; "View prompt" shows the same text with its version (now 'prism-score/3').
 - Depends on: P-03; X- (columns and a migration only if evaluations ever become tables).
 - Effort: M.
 

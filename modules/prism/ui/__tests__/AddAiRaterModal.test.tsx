@@ -160,3 +160,82 @@ describe('AddAiRaterModal audit trail (P-05)', () => {
     expect(savedRater().aiRun).toMatchObject({ promptId: null, promptVersion: null });
   });
 });
+
+describe('AddAiRaterModal AI-PRISM output (P-04)', () => {
+  const scores = Object.fromEntries(subFactorIds.map((id) => [id, 8]));
+  const risk = { risk: 'Scale-up yield', likelihood: 'medium', impact: 'high', mitigation: 'Pilot run first.' };
+  const run = {
+    scores,
+    reasoning: { PA1: 'Clear advantage.' },
+    factorSd: { PA: 1.2 },
+    totalSd: 6.5,
+    bearCase: 'The incumbent matches the price.',
+    risks: [risk],
+    nextSteps: ['Run the pilot batch'],
+  };
+
+  async function pasteRun(value: object) {
+    render(<AddAiRaterModal open onOpenChange={() => {}} projectId="p1" evaluationId="e1" />);
+    fireEvent.change(screen.getByRole('textbox', { name: /json/i }), { target: { value: JSON.stringify(value) } });
+    await screen.findByText(`${subFactorIds.length}/${subFactorIds.length} scores parsed`);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Model' }), { target: { value: 'Claude' } });
+  }
+  const savedRun = () => vi.mocked(store.addPrismRaterWithScores).mock.lastCall![2].aiRun;
+
+  it('keeps every section with the run, and says so', async () => {
+    store.addPrismRaterWithScores.mockClear();
+    await pasteRun(run);
+    expect(screen.getByText('Also kept: criterion SDs, total SD, reasoning, bear case, risks, next steps')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add AI Rater' }));
+    expect(savedRun().output).toEqual({
+      factorSd: { PA: 1.2 }, totalSd: 6.5, reasoning: { PA1: 'Clear advantage.' },
+      bearCase: run.bearCase, risks: [risk], nextSteps: run.nextSteps,
+    });
+  });
+
+  it('ignores a stated Ps: the Ps shown and saved come from the scores', async () => {
+    store.addPrismRaterWithScores.mockClear();
+    await pasteRun({ ...run, ps: 99, totalScore: 99 });
+    expect(screen.getByText('Ignored: ps, totalScore')).toBeInTheDocument();
+    expect(screen.getByText(`${PS_PRISM_LABEL} 75%`)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add AI Rater' }));
+    expect(JSON.stringify(savedRun().output)).not.toContain('99');
+  });
+
+  it('drops only a bad risks section and names it', async () => {
+    store.addPrismRaterWithScores.mockClear();
+    await pasteRun({ ...run, risks: [{ ...risk, likelihood: 'certain' }] });
+    expect(screen.getByText('Not kept, not in the expected form: risks')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add AI Rater' }));
+    expect(savedRun().output.risks).toBeUndefined();
+    expect(savedRun().output.bearCase).toBe(run.bearCase);
+    expect(await axe(document.body)).toHaveNoViolations();
+  });
+
+  it('saves no output for scores alone', async () => {
+    store.addPrismRaterWithScores.mockClear();
+    await pasteRun({ scores });
+    expect(screen.queryByText(/^Also kept/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Add AI Rater' }));
+    expect(savedRun()).not.toHaveProperty('output');
+  });
+});
+
+describe('AddAiRaterModal paste errors', () => {
+  function type(value: string) {
+    render(<AddAiRaterModal open onOpenChange={() => {}} projectId="p1" evaluationId="e1" />);
+    fireEvent.change(screen.getByRole('textbox', { name: /json/i }), { target: { value } });
+  }
+
+  it('refuses a paste with no scores, though it has other sections', async () => {
+    type(JSON.stringify({ scores: {}, bearCase: 'A bear case.' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('No scores: the "scores" object is empty.');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Model' }), { target: { value: 'Claude' } });
+    expect(screen.getByRole('button', { name: 'Add AI Rater' })).toBeDisabled();
+  });
+
+  it('says a paste was cut off at the limit, not that the JSON is malformed', async () => {
+    type(`{"scores": {"PA1": 8}, "bearCase": "${'x'.repeat(50_000)}`.slice(0, 50_000));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Cut off at 50,000 characters: ask the model for a shorter answer.');
+  });
+});

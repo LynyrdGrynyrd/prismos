@@ -30,6 +30,39 @@ export type PsModelType = z.infer<typeof PsModelTypeSchema>;
 // Rater
 // ---------------------------------------------------------------------------
 
+const AiOutputText = z.string().trim().min(1).max(4_000);
+
+/** Likelihood and impact. Cooper names no scale, so three levels is a PrismOS convention. */
+export const RiskLevelSchema = z.enum(['low', 'medium', 'high']);
+export type RiskLevel = z.output<typeof RiskLevelSchema>;
+
+/**
+ * What an AI run said beyond its scores, in the AI-PRISM shape (P-04): its own uncertainty as
+ * standard deviations, the reasoning per sub-factor, strengths, weaknesses, a bear case, a risk
+ * register and next steps. A run never states the total or Ps: PrismOS computes both.
+ *
+ * @see Cooper, R.G. & Brem, A. (2026). Table 1, tools 13 (Risk Registry) and 15 (AI-PRISM).
+ */
+export const AiRunOutputSchema = z.object({
+  /** Per criterion id, 0-10: the model's own uncertainty about its criterion score. */
+  factorSd: z.record(z.string(), z.number().min(0).max(10)).exactOptional(),
+  /** 0-100: the same for the total. */
+  totalSd: z.number().min(0).max(100).exactOptional(),
+  /** Per sub-factor id. */
+  reasoning: z.record(z.string(), AiOutputText).exactOptional(),
+  strengths: z.array(AiOutputText).min(1).max(10).exactOptional(),
+  weaknesses: z.array(AiOutputText).min(1).max(10).exactOptional(),
+  bearCase: AiOutputText.exactOptional(),
+  risks: z
+    .array(z.object({ risk: AiOutputText, likelihood: RiskLevelSchema, impact: RiskLevelSchema, mitigation: AiOutputText }))
+    .min(1)
+    .max(20)
+    .exactOptional(),
+  nextSteps: z.array(AiOutputText).min(1).max(10).exactOptional(),
+  recommendation: AiOutputText.exactOptional(),
+});
+export type AiRunOutput = z.output<typeof AiRunOutputSchema>;
+
 /**
  * What an AI run answered and what it said, kept read-only for the audit trail (P-05): which prompt
  * (and its version) it answered, when it was pasted, and the raw output as pasted. The AI never
@@ -47,6 +80,8 @@ export const AiRunSchema = z.object({
   pastedAt: z.string(),
   /** The output exactly as pasted; absent for manual entry. */
   rawOutput: z.string().max(50_000).exactOptional(),
+  /** The sections parsed from the pasted output (P-04); absent when it had none. */
+  output: AiRunOutputSchema.exactOptional(),
 });
 export type AiRun = z.output<typeof AiRunSchema>;
 
@@ -205,8 +240,8 @@ export function currentEvaluation(project: { prismEvaluations: PrismEvaluationMo
 // AI Scores JSON (for parsing pasted AI output)
 // ---------------------------------------------------------------------------
 
-export const AiScoresJsonSchema = z.object({
+/** The required part of a pasted run; the other sections parse one by one (parseAiRunOutput). */
+export const AiScoresJsonSchema = z.looseObject({
   scores: z.record(z.string(), z.number().min(0).max(10)),
-  reasoning: z.record(z.string(), z.string()).exactOptional(),
 });
 export type AiScoresJson = z.infer<typeof AiScoresJsonSchema>;
