@@ -1,6 +1,6 @@
 /**
  * Applies the Drizzle migrations in ./drizzle to the database in PRISMOS_DB.
- * `next dev` does not migrate; only the Docker entry point (start.js) does.
+ * The server also applies them as it starts (register() in instrumentation.ts); this applies them without one.
  *
  * Usage: PRISMOS_DB=file:./data/prismos.db npm run db:migrate
  */

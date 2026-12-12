@@ -20,6 +20,11 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: __dirname,
   // next/image is unused. Turning the optimizer off lets the output drop sharp and its LGPL libvips binaries.
   images: { unoptimized: true },
+  // register() (instrumentation.ts) migrates from ./drizzle as the server starts. Nothing imports the
+  // folder, so tracing would leave it out of the standalone output and Vercel's functions.
+  outputFileTracingIncludes: {
+    '/*': ['./drizzle/*.sql', './drizzle/meta/_journal.json'],
+  },
   outputFileTracingExcludes: {
     '/*': ['./node_modules/@img/**/*', './node_modules/sharp/**/*'],
     'next-server': ['./node_modules/@img/**/*', './node_modules/sharp/**/*'],

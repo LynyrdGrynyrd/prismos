@@ -4,6 +4,7 @@ declare namespace NodeJS {
   interface ProcessEnv {
     readonly NEXT_PUBLIC_AUTH_ENABLED?: string;
     readonly NEXT_PUBLIC_GIT_SHA?: string;
+    readonly NEXT_RUNTIME?: 'nodejs' | 'edge';
     readonly PRISMOS_DB?: string;
     readonly PRISMOS_DB_TOKEN?: string;
     readonly PRISMOS_VERCEL_ANALYTICS?: string;

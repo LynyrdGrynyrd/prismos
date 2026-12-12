@@ -10,7 +10,6 @@ PrismOS ships in two modes:
 - The first account to sign up becomes the director. Every later sign-up gets "Sign-up is closed.": invites are not built yet, so a deployment has one account.
 - Two-factor setup does not work: the setup dialog does not ask for the account password, which Better Auth requires.
 - Passkeys have not been tested since the Better Auth 1.7 upgrade.
-- The Docker image does not build or start (section 2).
 - A project keeps only its core fields: name, description, stage, gate, status, TRL, process variant, track, innovation type, team, tags, financials, PRISM evaluations and canvas. Sponsor, lead, stakeholders, newness, charter, dates, customer qualifications, MRL, scale-up stage, end markets and sustainability are lost on save; OKR and key-result links are kept (S-04, S-07). Portfolio settings are kept, and objectives with their key results are stored as their own records; `npm run db:migrate` moves OKRs an older version kept in the settings into them (`drizzle/0012_move_legacy_okrs.sql`). Value-Based Scorecards are stored in their own tables (migrations 0014 to 0016 in `drizzle/`).
 
 ---
@@ -21,33 +20,39 @@ PrismOS ships in two modes:
 git clone https://github.com/your-org/prismos
 cd prismos
 npm install
-npm run setup                                         # writes .env.local, creates data/
-PRISMOS_DB=file:./data/prismos.db npm run db:migrate  # next dev does not migrate
-npm run dev                                           # http://localhost:3000
+npm run setup   # writes .env.local, creates data/
+npm run dev     # http://localhost:3000
 ```
 
-`npm run setup` writes `.env.local` with a random `BETTER_AUTH_SECRET` and points DB mode at `data/prismos.db`. `npm run db:migrate` and `npm run db:seed` read `PRISMOS_DB` from the shell, not from `.env.local`. Run `db:migrate` again after pulling changes to `drizzle/`.
+`npm run setup` writes `.env.local` with a random `BETTER_AUTH_SECRET` and points DB mode at `data/prismos.db`. In DB mode the server checks `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` and applies the migrations in `drizzle/` each time it starts, before it answers (`register()` in `instrumentation.ts`); when either step fails it logs the reason and exits. `npm run db:migrate` applies them without a server, and it and `npm run db:seed` read `PRISMOS_DB` from the shell, not from `.env.local`.
 
-For localStorage mode, skip `setup` and `db:migrate`.
+For localStorage mode, skip `setup`.
 
 ---
 
 ## 2. Production
 
-### Docker (broken)
+### Docker
 
-`docker compose up` does not work yet:
+`docker-compose.yml` builds the image, keeps the database in the `prismos-data` volume, and puts Caddy in front for TLS.
 
-- The `deps` stage runs `npm ci --omit=dev`, but `next build` needs devDependencies (`@tailwindcss/postcss`, `typescript`).
-- `start.js` requires `platform/runtime/env-check.ts` and `db/migrate.ts`, which plain Node cannot load and the image does not contain.
-- `NEXT_PUBLIC_AUTH_ENABLED` is fixed when the app is built, so setting it in `docker-compose.yml` at run time does nothing.
+```bash
+cp .env.example .env   # set BETTER_AUTH_SECRET and BETTER_AUTH_URL=https://prismos.example.com
+DOMAIN=prismos.example.com docker compose up -d --build
+```
+
+- The build turns auth on: `NEXT_PUBLIC_AUTH_ENABLED` is a build argument, since Next fixes it when the app is built.
+- The build needs network access, for npm and for the Google Fonts that `next/font` downloads.
+- The server migrates the database before it answers, as in section 1. The health check polls `/api/ready`, and Caddy starts once it passes.
+- The app runs as the image's `node` user (uid 1000), which owns `/data`.
+- `docker-compose.dev.yml` runs the same image on port 3000, without Caddy.
+- CI's `docker-smoke` job builds the image, signs up the owner, creates a project, restarts, and finds it again (`scripts/docker-smoke.mjs`).
 
 ### Node
 
 ```bash
 npm ci
 NEXT_PUBLIC_AUTH_ENABLED=true npm run build
-PRISMOS_DB=file:/var/lib/prismos/prismos.db npm run db:migrate
 PORT=3000 HOSTNAME=0.0.0.0 PRISMOS_DB=file:/var/lib/prismos/prismos.db \
   BETTER_AUTH_SECRET=<your secret> \
   BETTER_AUTH_URL=https://prismos.example.com \
@@ -119,10 +124,35 @@ Turso free tier: 500 databases, 9 GB storage, 1 billion row reads/month.
 
 ## 7. Seed Demo Data
 
-DB mode starts empty. After `npm run db:migrate`, optionally load the Cooper case-study demo portfolio:
+DB mode starts empty. After the first start, optionally load the Cooper case-study demo portfolio:
 
 ```bash
 PRISMOS_DB=file:./data/prismos.db npm run db:seed
 ```
 
 This is idempotent — safe to run multiple times.
+
+---
+
+## 8. Backups
+
+A file database holds the whole deployment. Copy it daily with SQLite's `VACUUM INTO`, which writes a consistent copy while the app runs, and keep the copies off the server.
+
+On a Node install:
+
+```bash
+sqlite3 /var/lib/prismos/prismos.db "VACUUM INTO '/backup/prismos-$(date +%F).db'"
+```
+
+With Docker, where the image has no `sqlite3`:
+
+```bash
+day=$(date +%F)
+docker compose exec -T prismos node -e "require('@libsql/client').createClient({ url: 'file:/data/prismos.db' }).execute(\"VACUUM INTO '/data/backup-$day.db'\").then(() => process.exit(0))"
+docker compose cp prismos:/data/backup-$day.db ./backups/
+docker compose exec -T prismos rm /data/backup-$day.db
+```
+
+Turso keeps its own history: restore to a new database at a point in time with `turso db create prismos-restored --from-db prismos --timestamp 2026-01-01T00:00:00Z`, then point `PRISMOS_DB` at it. How far back depends on the Turso plan.
+
+Restore drill, monthly: copy a backup into an empty folder as `prismos.db`, start a second instance on it on another port, check that `/api/ready` answers and that the owner can sign in and see the portfolio, then stop it. To restore for real, stop the app, replace `prismos.db` (and delete `prismos.db-wal` and `prismos.db-shm` beside it), and start it again.
