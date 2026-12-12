@@ -158,7 +158,7 @@ function formatPrismCriteriaReference(): string {
  * The scoring prompt's version, printed in its header and stored with every copy and run (P-05).
  * Bump it when the prompt's instructions or output format change.
  */
-export const PRISM_PROMPT_VERSION = 'prism-score/2';
+export const PRISM_PROMPT_VERSION = 'prism-score/3';
 
 /**
  * Generates a structured PRISM scoring prompt for any LLM.
@@ -247,8 +247,16 @@ Do not compute a total score or Ps: PrismOS computes both from your sub-factor s
 **Key Strengths:**
 - [Bullet list of 2–4 strongest aspects of the project]
 
-**Key Weaknesses / Risks:**
+**Key Weaknesses:**
 - [Bullet list of 2–4 areas that most threaten success]
+
+**Bear Case:** [What happens if the key assumptions prove wrong, in 2–4 sentences]
+
+**Risk Register:**
+- [Each risk with its likelihood (low, medium or high), its impact (low, medium or high) and the action that mitigates it]
+
+**Next Steps:**
+- [The 2–5 actions that would most reduce the uncertainty]
 
 **Recommended Gate Action:** [Go / Conditional Go / Kill / Hold / Recycle] — with 1–2 sentence justification
 
@@ -306,9 +314,29 @@ After your narrative response above, please also return your evaluation as JSON 
     "TF3": "explanation...",
     "EF1": "explanation...",
     "EF2": "explanation..."
-  }
+  },
+  "factorSd": {
+    "PA": <0-10>,
+    "MA": <0-10>,
+    "LMS": <0-10>,
+    "LTS": <0-10>,
+    "CNL": <0-10>,
+    "TF": <0-10>,
+    "EF": <0-10>
+  },
+  "totalSd": <0-100>,
+  "strengths": ["..."],
+  "weaknesses": ["..."],
+  "bearCase": "...",
+  "risks": [
+    { "risk": "...", "likelihood": "low | medium | high", "impact": "low | medium | high", "mitigation": "..." }
+  ],
+  "nextSteps": ["..."],
+  "recommendation": "Go / Conditional Go / Kill / Hold / Recycle, with 1–2 sentences why"
 }
-\`\`\``;
+\`\`\`
+
+"factorSd" and "totalSd" are your own uncertainty: one standard deviation around each criterion score (0–10) and around the total (0–100). Lists hold at most 10 items and "risks" at most 20; each text is at most 4,000 characters. Do not include a total score or Ps.`;
 }
 
 // ---------------------------------------------------------------------------

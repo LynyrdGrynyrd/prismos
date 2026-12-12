@@ -18,6 +18,7 @@ import {
   PS_DISCLAIMER,
 } from '../prompt-generator';
 import { PRISM_GATE_CUTOFF } from '../prism-criteria';
+import { AiRunOutputSchema } from '@/modules/projects/model';
 import { PRISM_CRITERIA } from '../prism-criteria';
 import type { PrismProject } from '@/modules/projects/model';
 import type { PrismEvaluationModel } from '@/modules/projects/model';
@@ -256,5 +257,18 @@ describe('the AI scores on its own (P-03) against one cut-off (P-07)', () => {
     expect(PRISM_GATE_CUTOFF).toBe(65);
     expect(prompt).toContain('65 out of 100');
     for (const band of ['75–100', '60–74', '45–59', '<45']) expect(prompt).not.toContain(band);
+  });
+});
+
+describe('the prompt asks for the AI-PRISM output (P-04)', () => {
+  const prompt = generatePrismPrompt(makeProject());
+
+  it('names every section the paste keeps, and the SDs as the model\'s own uncertainty', () => {
+    for (const section of AiRunOutputSchema.keyof().options) expect(prompt).toContain(`"${section}":`);
+    expect(prompt).toContain('your own uncertainty: one standard deviation');
+  });
+
+  it('asks for no total or Ps in the JSON', () => {
+    for (const key of ['"ps"', '"totalScore"', '"probability"', '"tps"']) expect(prompt).not.toContain(key);
   });
 });
