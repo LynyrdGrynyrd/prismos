@@ -6,6 +6,7 @@ import { Bot, Sparkles } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
+import { VbsScorecard } from '@/modules/strategy/ui/VbsScorecard';
 import { PrismScoringForm } from './PrismScoringForm';
 import { PsDisplay } from './PsDisplay';
 import { usePrismScoringSession } from './use-prism-scoring-session';
@@ -176,6 +177,9 @@ export function PrismScoringView({ projectId }: PrismScoringViewProps) {
           )}
         </TabsContent>
       </Tabs>
+
+      {/* A second scorecard, apart from PRISM: it never feeds the PRISM score or Ps (S-09). */}
+      <VbsScorecard project={project} />
     </div>
   );
 }

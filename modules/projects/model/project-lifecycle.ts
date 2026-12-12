@@ -1,5 +1,5 @@
 import { calculateAllFinancials } from '@/modules/financials/model';
-import { openingGate } from './stage-gate-map';
+import { closingGate, openingGate } from './stage-gate-map';
 import { PrismProjectStatusSchema, type PrismProject, type ProcessVariant, type StageGateStage } from './prism-project';
 
 /**
@@ -8,6 +8,15 @@ import { PrismProjectStatusSchema, type PrismProject, type ProcessVariant, type 
  */
 export function isActiveProject(project: Pick<PrismProject, 'status'>): boolean {
   return project.status !== 'killed' && project.status !== 'completed';
+}
+
+/**
+ * The gate a review of the project decides: the gate that closes its stage (for a killed or
+ * completed project, the stage it stopped in), else its last gate, as at post-launch. The gate
+ * one-pager and the Value-Based Scorecard both read it.
+ */
+export function reviewedGate(project: Pick<PrismProject, 'processVariant' | 'stage' | 'gateNumber'>): number {
+  return closingGate(project.processVariant, project.stage) ?? project.gateNumber;
 }
 
 /** The statuses `isActiveProject` counts, for a link to the projects an active count names. */

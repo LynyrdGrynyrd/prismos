@@ -7,6 +7,7 @@ import { makeObjective } from '@/composition/testing/fixtures/objectives';
 import { PRISM_CRITERIA } from '@/modules/prism/model';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 import type { PrismEvaluationModel } from '@/modules/projects/model';
+import { reviewedGate } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model';
 import { applyPatch } from '@/shared/lib/patch';
 import type { Patch } from '@/shared/lib/patch';
@@ -72,6 +73,7 @@ function setStore(p: PrismProject, gateReviews: GateReviewRecord[] = []) {
       gateTemplates: { '3': { mustMeet: ['Customer need confirmed'], shouldMeet: ['Margin target met'] } },
     },
     objectives: [makeObjective('okr-a', 'Grow circular sales', 0), makeObjective('okr-b', 'Qualify faster', 1)],
+    scorecards: [],
   });
 }
 
@@ -301,6 +303,43 @@ describe('GateOnePager', () => {
     ]);
     for (const row of rows) expect(row.querySelector('svg')).not.toBeNull();
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('shows the VBS for the gate under review beside the PRISM score: the total, the count while partial, or Not scored (S-09)', () => {
+    // In development after Gate 3, the review decides Gate 4: the page and its VBS are for Gate 4.
+    const inDevelopment = project({ stage: 'development', gateNumber: 3 });
+    setStore(inDevelopment);
+    const gate = reviewedGate(inDevelopment);
+    expect(gate).toBe(4);
+    const rater = (role: 'gatekeeper' | 'team', scores: Record<string, number>) => ({
+      id: role, name: 'Ana Ruiz', role, scores, scoredAt: '2026-12-12T00:00:00.000Z',
+    });
+    const scorecard = (raters: ReturnType<typeof rater>[], gateNumber = gate) => ({
+      id: `sc-${gateNumber}`,
+      projectId: inDevelopment.id,
+      kind: 'vbs-2023' as const,
+      gateNumber,
+      raters,
+      createdAt: '2026-12-12T00:00:00.000Z',
+      updatedAt: '2026-12-12T00:00:00.000Z',
+    });
+    const all8 = { S1: 8, S2: 8, R1: 8, R2: 8, W1: 8, W2: 8, W3: 8, W4: 8, W5: 8, W6: 8 };
+    const show = () => {
+      const view = render(<GateOnePager projectId={inDevelopment.id} />);
+      const shown = value('VBS (Gate 4)');
+      view.unmount();
+      return shown;
+    };
+
+    expect(show()).toBe('Not scored');
+    // A team member's scores alone are not the gatekeepers' VBS.
+    useStore.setState({ scorecards: [scorecard([rater('team', all8)])] });
+    expect(show()).toBe('Not scored');
+    useStore.setState({ scorecards: [scorecard([rater('gatekeeper', { S1: 8, R1: 6 })])] });
+    expect(show()).toBe('2 of 10 scored');
+    // All eights: 10 × ∛(8 × 8 × 7.992) = 79.97. The scorecard for Gate 3, the last gate passed, is not this one.
+    useStore.setState({ scorecards: [scorecard([rater('gatekeeper', { S1: 1 })], 3), scorecard([rater('gatekeeper', all8)])] });
+    expect(show()).toBe('80.0 of 100');
   });
 
   it('names the key results a project serves beside their objectives (S-07)', () => {

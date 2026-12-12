@@ -62,7 +62,7 @@ export function ScoreButtonGroup({
   };
 
   return (
-    // One row of ten from the 28rem container size (buttons 39px or wider), else rows of 5.
+    // 1-10: one row of ten from the 28rem container size (buttons 39px or wider), else rows of 5.
     <div className="@container">
       <div
         role="toolbar"
@@ -72,8 +72,11 @@ export function ScoreButtonGroup({
         }}
         className={cn(
           'grid gap-1.5',
-          // 0-10: as many 44px columns as fit, one row of 11 when there is room.
-          min === 0 ? 'grid-cols-[repeat(auto-fit,minmax(44px,1fr))]' : 'grid-cols-5 @md:grid-cols-10',
+          // 0-10: one row of 11 from a 30rem container (buttons 38px or wider), so no 10 is left alone on
+          // a second row; narrower, as many 44px columns as fit.
+          min === 0
+            ? 'grid-cols-[repeat(auto-fit,minmax(44px,1fr))] @[30rem]:grid-cols-11'
+            : 'grid-cols-5 @md:grid-cols-10',
         )}
       >
         {scores.map((n) => {

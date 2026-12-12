@@ -64,3 +64,7 @@ G-02 settled how compressed variants number their gates: gates keep full-process
 ## [2026-12-12] ingest | Eco-Stage-Gate, PDI version (Oct 2024)
 
 The owner supplied Cooper's October 2024 Product Development Institute version of Eco-Stage-Gate (PDF in `sources/pdfs/`, gitignored). New source summary `sources/cooper-2024-ecostage-gate-pdi.md`: the eco-design items per stage (Figures 1a and 1b, pp. 3-6), Table 1 of eco-design tools, and Table 2, which is the Strategy-Reward-Win scorecard rather than a list of eco-design questions. The first LCA sits at Concept & Scoping. Cross-reference appended to report 30; the stage-gate-process wiki page updated (Eco-Stage-Gate section and the build table). G-13's checklist is built from these items.
+
+## [2026-12-12] update | VBS implemented (S-09)
+
+No new source. The Value-Based Scorecard is in the product with the 2023 Table 2 weights and the cube-root total. Cross-references appended to reports 19 and 24; the vbs-scorecard wiki page's implementation table updated. The 0/5/10 anchors in the product are PrismOS wording, not Table 2's text.

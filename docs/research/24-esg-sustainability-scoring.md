@@ -419,3 +419,5 @@ Extend existing types:
 - [19 -- Cooper Publications 2024-2026](19-cooper-publications-2024-2026.md) -- Flagged Eco-Stage-Gate and VBS; this report provides the deep-dive
 - [22 -- ISO 56000 Updates](22-iso56000-updates-2024-2026.md) -- ISO 56000:2025 revision incorporates sustainability concepts; ESRS aligns with ISO 56008 measurement framework
 - [23 -- Competitive Landscape](23-competitive-landscape-2025-2026.md) -- Competitor sustainability feature gap analysis extends the competitive positioning documented here
+
+> Cross-reference (2026-12-12): this report's reconstruction of the VBS items (3/4/3, unpublished weights) is superseded. PrismOS now implements the Value-Based Scorecard as published in Cooper & Sommer (2023), Table 2: 2/2/6 items, the printed weights and 10 × ∛(S × R × W) (S-09, `modules/strategy/model/vbs.ts`). See [the VBS wiki page](wiki/vbs-scorecard.md).

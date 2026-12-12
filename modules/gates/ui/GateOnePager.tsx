@@ -4,17 +4,16 @@ import { Check, Printer } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { Button } from '@/shared/ui/button';
 import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs, rankCriteriaByImpact, type CriterionImpact } from '@/modules/prism/model';
-import { closingGate, currentEvaluation, getStageLabel, isActiveProject, isPrismComplete } from '@/modules/projects/model';
+import { currentEvaluation, getStageLabel, isActiveProject, isPrismComplete, reviewedGate } from '@/modules/projects/model';
 import { calculateAllFinancials } from '@/modules/financials/model';
 import { END_MARKET_LABELS, LCA_STATUS_LABELS } from '@/modules/projects/model';
-import { okrLabels } from '@/modules/strategy/model';
+import { okrLabels, vbsGatekeeperMeans, vbsScoredCount, vbsTotal } from '@/modules/strategy/model';
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
 import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
 import { formatCurrencyShort, formatDate, formatResources, labelize, NO_VALUE, todayIso } from '@/shared/lib/format-utils';
 import { byRecorded, GateReviewDecisionSchema } from '@/modules/gates/model/gate-review';
 import { conditionStatus, projectConditions } from '@/modules/gates/model/gate-conditions';
-import { reviewGate } from '@/modules/gates/model/decision-outcome';
 import { ConditionStatusLabel, ConditionText, useGateReviews } from './GateConditions';
 import { ChecklistAnswersTable } from './Checklist';
 import { SUPPLY_CHECK_ITEMS, supplyCheckItems } from '@/modules/gates/model/supply-check';
@@ -46,7 +45,7 @@ function Box({ checked = false }: { checked?: boolean }) {
  * The one page a gatekeeper reads before a gate meeting: the gate's ECV, PI,
  * Ps and PRISM score, the scorecard's biggest strength and weakness, customer
  * qualification, the gate's criteria and the decisions. It is for the gate the project's next
- * review decides (`reviewGate`); a killed project keeps the gate that closed it, and one with no
+ * review decides (`reviewedGate`); a killed project keeps the gate that closed it, and one with no
  * gate ahead the last gate it passed. The project's latest decision is ticked with its date when
  * it was taken at that gate, else the boxes stay blank for paper. Open conditions and an upcoming
  * next review date fill their lines; without them the lines stay blank (G-16). Sized as a letter
@@ -56,13 +55,13 @@ export function GateOnePager({ projectId }: { projectId: string }) {
   const project = useStore((s) => s.prismProjects.find((p) => p.id === projectId));
   const gateTemplates = useStore((s) => s.portfolioSettings.gateTemplates);
   const objectives = useStore((s) => s.objectives);
+  const scorecards = useStore((s) => s.scorecards);
   const { reviews, hydrated } = useGateReviews();
 
   if (!project) return <ProjectNotFound />;
 
   const active = isActiveProject(project);
-  const gate =
-    reviewGate(project) ?? (active ? null : closingGate(project.processVariant, project.stage)) ?? project.gateNumber;
+  const gate = reviewedGate(project);
   // The latest decision for the project, ticked when it was taken at this gate: a Kill or Hold, or a
   // Recycle within the stage. A Go moves the project on, and a Recycle to an earlier stage moves the gate back.
   const latest = reviews.filter((r) => r.projectId === project.id).toSorted(byRecorded).at(-1);
@@ -94,12 +93,21 @@ export function GateOnePager({ projectId }: { projectId: string }) {
   const { ecv, productivityIndex, resourcesRemaining, resourcesRemainingUnit } = calculateAllFinancials(project.financials, gate);
   const okrs = okrLabels(project, objectives);
   const qualifications = project.customerQualifications ?? [];
+  // The VBS for the gate under review (S-09), read from the gatekeepers' mean; it never feeds Ps, ECV or PI.
+  const vbs = scorecards.find((s) => s.projectId === project.id && s.kind === 'vbs-2023' && s.gateNumber === gate);
+  const vbsMeans = vbs ? vbsGatekeeperMeans(vbs.raters) : {};
+  const vbsResult = vbsTotal(vbsMeans);
+  const vbsScored = vbsScoredCount(vbsMeans);
 
   const numbers = [
     { term: `ECV (Gate ${gate})`, value: ecv === null ? 'Not computed at Gate 1' : formatCurrencyShort(ecv) },
     { term: `PI (Gate ${gate})`, value: productivityIndex === undefined ? 'Not computed' : productivityIndex.toFixed(2) },
     { term: PS_PRISM_LABEL, value: complete ? formatPs(complete.ps) : partial ? NO_VALUE : 'Not scored' },
     { term: 'PRISM score', value: complete ? `${complete.totalScore.toFixed(1)} of 100` : (partial ?? 'Not scored') },
+    {
+      term: `VBS (Gate ${gate})`,
+      value: vbsResult !== null ? `${vbsResult.toFixed(1)} of 100` : vbsScored > 0 ? `${vbsScored} of 10 scored` : 'Not scored',
+    },
     { term: 'Resources remaining', value: formatResources(resourcesRemaining, resourcesRemainingUnit) },
     {
       term: 'Readiness',

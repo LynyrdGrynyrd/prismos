@@ -339,3 +339,5 @@ This report covered sources up to 10 April 2026. Later sources and a re-check of
 - [NPD Success Factors](08-npd-success-factors.md) — success factor findings confirmed stable in recent publications
 - [ISO 56000 Updates](22-iso56000-updates-2024-2026.md) — Eco-Stage-Gate aligns with ISO 56000:2025 sustainability concepts
 - [Cooper in the AI Era, 2024-2026](30-cooper-ai-era-2024-2026.md) — 36 later or missed sources, CORE, the 2026 Ps examples and these corrections
+
+> Cross-reference (2026-12-12): this report flagged the VBS. PrismOS now implements the Value-Based Scorecard as published in Cooper & Sommer (2023), Table 2: 2/2/6 items, the printed weights and 10 × ∛(S × R × W) (S-09, `modules/strategy/model/vbs.ts`). See [the VBS wiki page](wiki/vbs-scorecard.md).

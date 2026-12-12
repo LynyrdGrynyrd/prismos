@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
 import { calculateAllFinancials } from '@/modules/financials/model';
-import { isActiveProject, nextGateNumber, settleProject } from '../project-lifecycle';
+import { isActiveProject, nextGateNumber, reviewedGate, settleProject } from '../project-lifecycle';
 import type { PrismProject } from '../prism-project';
 
 const NOW = '2026-12-09T12:00:00.000Z';
@@ -21,6 +21,18 @@ describe('isActiveProject', () => {
       'on-hold',
       'red-flag',
     ]);
+  });
+});
+
+describe('reviewedGate', () => {
+  it('is the gate that closes the stage, active or not, else the last gate passed', () => {
+    expect(reviewedGate({ processVariant: 'full', stage: 'development', gateNumber: 3 })).toBe(4);
+    expect(reviewedGate({ processVariant: 'full', stage: 'testing', gateNumber: 4 })).toBe(5);
+    // Lite skips Gates 2 and 4: Gate 3 closes Business Case, and no gate closes Scoping, so Gate 1 stands.
+    expect(reviewedGate({ processVariant: 'lite', stage: 'business-case', gateNumber: 1 })).toBe(3);
+    expect(reviewedGate({ processVariant: 'lite', stage: 'scoping', gateNumber: 1 })).toBe(1);
+    // Nothing closes post-launch: the last gate passed stands.
+    expect(reviewedGate({ processVariant: 'full', stage: 'post-launch', gateNumber: 5 })).toBe(5);
   });
 });
 

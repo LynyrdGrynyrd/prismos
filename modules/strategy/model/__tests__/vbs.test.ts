@@ -56,9 +56,17 @@ describe('the gatekeepers', () => {
   const gatekeeper = (scores: VbsScores): VbsRater => ({ role: 'gatekeeper', scores });
   const team = (scores: VbsScores): VbsRater => ({ role: 'team', scores });
 
-  it("averages each item over the gatekeepers who scored it, leaving the team's scores out", () => {
+  it("averages an item once every gatekeeper has scored it, leaving the team's scores out", () => {
     const means = vbsGatekeeperMeans([gatekeeper({ S1: 8, S2: 4 }), gatekeeper({ S1: 6 }), team({ S1: 0, S2: 0, R1: 10 })]);
-    expect(means).toEqual({ S1: 7, S2: 4 });
+    // S2 waits for the second gatekeeper; R1 has only a team score.
+    expect(means).toEqual({ S1: 7 });
+    expect(vbsGatekeeperMeans([team(all(9))])).toEqual({});
+  });
+
+  it('gives no total while one gatekeeper is partway through, however complete the others are', () => {
+    const { W6: _missing, ...nine } = all(1);
+    expect(vbsTotal(vbsGatekeeperMeans([gatekeeper(all(9)), gatekeeper(nine)]))).toBeNull();
+    expect(vbsTotal(vbsGatekeeperMeans([gatekeeper(all(9)), gatekeeper({ ...nine, W6: 1 })]))).toBeCloseTo(49.98, 2);
   });
 
   it('flags an item whose gatekeeper SD is above 2.0, and only that item', () => {
