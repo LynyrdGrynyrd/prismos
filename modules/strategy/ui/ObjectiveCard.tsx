@@ -21,7 +21,7 @@ import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { formatDate } from '@/shared/lib/format-utils';
 import { ObjectiveDialog } from './ObjectiveDialog';
-import { krAmount, krRange, unmeasuredReason } from './key-result-text';
+import { krAmount, krRange, objectiveAnchorId, unmeasuredReason } from './objective-text';
 
 /**
  * Progress as a bar and a whole percent (`progressPercent`), with "Done" when `done`; or, with no
@@ -92,8 +92,8 @@ export function ObjectiveCard({
   const headingId = useId();
 
   return (
-    // The id is the target of the coverage card's links (/strategy#<id>, S-08); scroll-mt clears the sticky header.
-    <Card id={objective.id} role="article" aria-labelledby={headingId} className="scroll-mt-20">
+    // The target of the coverage card's links (S-08); scroll-mt clears the sticky header.
+    <Card id={objectiveAnchorId(objective.id)} role="article" aria-labelledby={headingId} className="scroll-mt-20">
       <CardHeader className="flex flex-row flex-wrap items-start gap-2 space-y-0">
         <div className="min-w-0 flex-1">
           <h3 id={headingId} className="font-semibold leading-snug">

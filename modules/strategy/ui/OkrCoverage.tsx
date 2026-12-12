@@ -1,32 +1,34 @@
 import Link from 'next/link';
 import { AlertTriangle } from 'lucide-react';
 import { calculateOkrCoverage } from '@/modules/strategy/model/okr-coverage';
-import { objectiveProgress, progressPercent } from '@/modules/strategy/model/objectives';
 import { formatCurrencyShort } from '@/shared/lib/format-utils';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 import type { PrismProject } from '@/modules/projects/model';
 import type { Objective } from '@/modules/strategy/model/objectives';
+import { objectiveAnchorId, objectiveProgressText } from './objective-text';
 
-/** An objective's progress as the strategy page shows it: a whole percent, or "Not measured". */
-function progressText(objective: Objective): string {
-  const { progress } = objectiveProgress(objective);
-  return progress === null ? 'Not measured' : `${progressPercent(progress)}%`;
-}
+const NOTES =
+  'Active projects linked to each objective or its key results. Progress is the mean of measured key results (PrismOS convention).';
+
+const LINK = 'underline underline-offset-2 hover:text-primary';
+
+/** In a row beside the project count, a percent says what it measures: "45% progress". */
+const rowProgress = (objective: Objective) => objectiveProgressText(objective).replace(/^(\d+%)/, '$1 progress');
 
 /**
  * Which objectives have active projects behind them (S-08), through the objective or one of its key
- * results (`servesObjective`), with each objective's progress. A handful of rows of counts read best
- * as a bar list; an objective with none carries a warning icon and label.
+ * results (`servesObjective`), with each objective's progress as the strategy page tells it. A
+ * handful of rows of counts read best as a bar list; an objective with none carries a warning icon
+ * and label.
  */
 export function OkrCoverage({ projects, objectives }: { projects: PrismProject[]; objectives: Objective[] }) {
   if (objectives.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
-        No objectives yet.{' '}
-        <Link href="/strategy" className="underline underline-offset-2 hover:text-primary print:hidden">
+      <ChartFrame title="No Objectives Yet" notes={NOTES}>
+        <Link href="/strategy" className={`text-sm print:hidden ${LINK}`}>
           Add objectives
         </Link>
-      </p>
+      </ChartFrame>
     );
   }
 
@@ -43,16 +45,16 @@ export function OkrCoverage({ projects, objectives }: { projects: PrismProject[]
   return (
     <ChartFrame
       title={title}
-      notes="Active projects linked to each objective or its key results. Progress is the mean of measured key results (PrismOS convention)."
+      notes={NOTES}
       table={{
         columns: [{ label: 'Objective' }, { label: 'Projects', numeric: true }, { label: 'ECV', numeric: true }, { label: 'Progress', numeric: true }],
-        rows: coverage.map((c) => [c.objective.title, c.projectCount, formatCurrencyShort(c.ecv), progressText(c.objective)]),
+        rows: coverage.map((c) => [c.objective.title, c.projectCount, formatCurrencyShort(c.ecv), objectiveProgressText(c.objective)]),
       }}
     >
       <ul aria-label={title} className="flex flex-col gap-3">
         {coverage.map(({ objective, projectCount, ecv }) => (
           <li key={objective.id} className="grid gap-1 sm:grid-cols-[minmax(0,14rem)_1fr_auto] sm:items-center sm:gap-3">
-            <Link href={`/strategy#${objective.id}`} className="text-sm underline-offset-2 hover:underline">
+            <Link href={`/strategy#${objectiveAnchorId(objective.id)}`} className={`text-sm ${LINK}`}>
               {objective.title}
             </Link>
             {projectCount === 0 ? (
@@ -72,9 +74,7 @@ export function OkrCoverage({ projects, objectives }: { projects: PrismProject[]
                 </span>
               </span>
             )}
-            <span className="text-sm tabular-nums sm:text-right">
-              {objectiveProgress(objective).progress === null ? 'Not measured' : `${progressText(objective)} progress`}
-            </span>
+            <span className="text-sm tabular-nums sm:text-right">{rowProgress(objective)}</span>
           </li>
         ))}
       </ul>

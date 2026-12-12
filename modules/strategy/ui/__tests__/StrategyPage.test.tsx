@@ -66,9 +66,8 @@ describe('StrategyPage (S-06)', () => {
     expect(within(electrify).getByRole('link', { name: 'HFFR PA6' })).toHaveAttribute('href', '/pipeline/p-hffr');
     expect(within(electrify).getByRole('link', { name: 'Long-Glass PP' })).toBeInTheDocument();
 
-    // The coverage card's links land on each card (/strategy#<id>, S-08).
-    expect(electrify.id).not.toBe('');
-    expect(container.querySelector(`[id="${electrify.id}"]`)).toBe(electrify);
+    // The coverage card's links land on each card (S-08).
+    expect(electrify.id).toBe('objective-okr-electrify');
 
     const speed = card('Qualify faster');
     expect(within(speed).getByText('No key results')).toBeInTheDocument();
@@ -120,6 +119,22 @@ describe('StrategyPage (S-06)', () => {
     const unmeasured = card('Nothing measured');
     expect(within(unmeasured).getByText('0 of 1 key results measured')).toBeInTheDocument();
     expect(within(unmeasured).getAllByText('Not measured')).toHaveLength(2);
+  });
+
+  it('scrolls to the card a coverage link names once the cards are there, as after a reload (S-08)', () => {
+    const scrolled: Element[] = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    window.history.replaceState(null, '', '/strategy#objective-okr-speed');
+    try {
+      render(<StrategyPage />);
+      expect(scrolled).toEqual([card('Qualify faster')]);
+    } finally {
+      Element.prototype.scrollIntoView = original;
+      window.history.replaceState(null, '', '/');
+    }
   });
 
   it('says so when there are no objectives', () => {

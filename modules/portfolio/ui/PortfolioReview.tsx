@@ -8,7 +8,7 @@ import { Button } from '@/shared/ui/button';
 import { StrategicBucketsChart } from '@/modules/strategy/ui/StrategicBucketsChart';
 import { EndMarketEcvChart } from './EndMarketEcvChart';
 import { OkrCoverage } from '@/modules/strategy/ui/OkrCoverage';
-import { krAmount, krProgressText, krRange } from '@/modules/strategy/ui/key-result-text';
+import { krAmount, krProgressText, krRange } from '@/modules/strategy/ui/objective-text';
 import { rankByProductivityIndex } from '@/modules/portfolio/model/portfolio-analytics';
 import { isActiveProject } from '@/modules/projects/model';
 import { formatCurrencyShort, formatDate, formatResources, labelize, NO_VALUE } from '@/shared/lib/format-utils';

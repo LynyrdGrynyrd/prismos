@@ -1,4 +1,4 @@
-import { keyResultProgress, progressPercent, type KeyResult } from '@/modules/strategy/model';
+import { keyResultProgress, objectiveProgress, progressPercent, type KeyResult, type Objective } from '@/modules/strategy/model';
 import { NO_VALUE, formatNumberWithCommas } from '@/shared/lib/format-utils';
 
 /** A key result's number as shown, "—" when not set. */
@@ -20,4 +20,24 @@ export function unmeasuredReason(kr: Pick<KeyResult, 'baseline' | 'target' | 'cu
 export function krProgressText(kr: Pick<KeyResult, 'baseline' | 'target' | 'current'>): string {
   const progress = keyResultProgress(kr);
   return progress === null ? unmeasuredReason(kr) : `${progressPercent(progress)}%`;
+}
+
+/**
+ * The id of an objective's card on /strategy, and so the fragment of a link to it (S-08): prefixed,
+ * so it never repeats another id on the page, and encoded, since a legacy id may be any text.
+ */
+export function objectiveAnchorId(objectiveId: string): string {
+  return `objective-${encodeURIComponent(objectiveId)}`;
+}
+
+/**
+ * An objective's progress in a sentence, as the strategy page tells it: "No key results", "Not
+ * measured", "45%" when every key result is measured, else "100% (1 of 3 measured)".
+ */
+export function objectiveProgressText(objective: Pick<Objective, 'keyResults'>): string {
+  if (objective.keyResults.length === 0) return 'No key results';
+  const { progress, measured } = objectiveProgress(objective);
+  if (progress === null) return 'Not measured';
+  const percent = `${progressPercent(progress)}%`;
+  return measured === objective.keyResults.length ? percent : `${percent} (${measured} of ${objective.keyResults.length} measured)`;
 }

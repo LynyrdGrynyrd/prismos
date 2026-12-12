@@ -23,7 +23,7 @@ async function storedProject(page: Page, id: string): Promise<StoredProject | un
 
 async function expectNoOkrsAfterReset(page: Page): Promise<void> {
   await page.goto('/portfolio');
-  await expect(page.getByText(/^No objectives yet\./)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No Objectives Yet' })).toBeVisible();
   await expect(page.getByRole('figure', { name: /Have No Project Behind/ })).toHaveCount(0);
   const settings = await page.evaluate(
     () =>

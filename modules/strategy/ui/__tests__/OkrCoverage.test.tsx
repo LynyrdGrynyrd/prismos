@@ -55,10 +55,20 @@ describe('OkrCoverage', () => {
     const list = screen.getByRole('list', { name: '“Qualify faster” Has No Project Behind It' });
     expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       'Grow circular-economy sales2 projects · $7.5M45% progress',
-      'Build a healthcare line1 project · $1.5MNot measured',
-      'Qualify fasterNo projectsNot measured',
+      'Build a healthcare line1 project · $1.5MNo key results',
+      'Qualify fasterNo projectsNo key results',
     ]);
-    expect(within(list).getByRole('link', { name: 'Grow circular-economy sales' })).toHaveAttribute('href', '/strategy#okr-circular');
+    const link = within(list).getByRole('link', { name: 'Grow circular-economy sales' });
+    expect(link).toHaveAttribute('href', '/strategy#objective-okr-circular');
+    expect(link).toHaveClass('underline');
+  });
+
+  it('says how many key results are measured when not all are, and Not measured when none is', () => {
+    const partial = makeObjective('okr-p', 'Partly measured', 0, { keyResults: [kr('k1', 0, 10, 10), kr('k2', 0, 10, null), kr('k3', null, 10, 4)] });
+    const none = makeObjective('okr-n', 'Unmeasured', 1, { keyResults: [kr('k4', 0, 10, null)] });
+    render(<OkrCoverage projects={[]} objectives={[partial, none]} />);
+    expect(screen.getByRole('link', { name: 'Partly measured' }).closest('li')).toHaveTextContent(/100% progress \(1 of 3 measured\)$/);
+    expect(screen.getByRole('link', { name: 'Unmeasured' }).closest('li')).toHaveTextContent(/Not measured$/);
   });
 
   it('counts a project that serves an objective through a key result alone (S-07 rule)', () => {
@@ -75,9 +85,9 @@ describe('OkrCoverage', () => {
     expect(screen.getByRole('row', { name: /Grow circular-economy sales/ })).toHaveTextContent('45%');
   });
 
-  it('says so when there are no objectives, with a link to add them that does not print', () => {
+  it('says so in its frame when there are no objectives, with a link to add them that does not print', () => {
     render(<OkrCoverage projects={PROJECTS} objectives={[]} />);
-    expect(screen.getByText(/^No objectives yet\./)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'No Objectives Yet' })).toBeInTheDocument();
     const link = screen.getByRole('link', { name: 'Add objectives' });
     expect(link).toHaveAttribute('href', '/strategy');
     expect(link).toHaveClass('print:hidden');
