@@ -1,20 +1,11 @@
 'use client';
 
 import { memo, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
-import {
-  Bar,
-  BarChart,
-  Cell,
-  LabelList,
-  ResponsiveContainer,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { InnovationTypeSchema, type InnovationType, type PrismProject } from '@/modules/projects/model';
 import { ACTIVE_PROJECT_STATUSES, isActiveProject } from '@/modules/projects/model';
 import { INNOVATION_TYPE_COLOR } from '@/modules/projects/ui/chart-colors';
 import { ChartFrame } from '@/shared/components/ChartFrame';
+import { BarList } from '@/shared/components/charts/BarList';
 
 const AND = new Intl.ListFormat('en', { type: 'conjunction' });
 
@@ -34,8 +25,6 @@ interface InnovationTypePieChartProps {
 export const InnovationTypePieChart = memo(function InnovationTypePieChart({
   projects,
 }: InnovationTypePieChartProps) {
-  const router = useRouter();
-
   // Bar length and label are both project counts. The bars once came from the
   // strategic buckets, whose percentage is a share of money, not of projects, and
   // which may have no Radical bucket, so labels disagreed with lengths and radical
@@ -73,47 +62,15 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart({
         rows: bars.map((b) => [b.name, b.value, b.label]),
       }}
     >
-      <ResponsiveContainer width="100%" height={Math.max(bars.length * 52, 120)}>
-        <BarChart
-          data={bars}
-          layout="vertical"
-          margin={{ top: 4, right: 48, bottom: 4, left: 8 }}
-          aria-label={title}
-        >
-          <XAxis type="number" domain={[0, 'dataMax']} hide />
-          <YAxis
-            type="category"
-            dataKey="name"
-            width={120}
-            tickLine={false}
-            axisLine={false}
-            tick={{ fontSize: 12, fill: 'var(--color-muted-foreground)' }}
-          />
-          <Bar
-            dataKey="value"
-            radius={[0, 4, 4, 0]}
-            isAnimationActive={false}
-            style={{ cursor: 'pointer' }}
-            onClick={(entry) => {
-              const { type } = entry as unknown as Partial<BarEntry>;
-              if (!type) return;
-              // The active statuses go along, so the pipeline lists what the bar counted.
-              const query = new URLSearchParams({ type });
-              for (const status of ACTIVE_PROJECT_STATUSES) query.append('status', status);
-              router.push(`/pipeline?${query}`);
-            }}
-          >
-            {bars.map((b) => (
-              <Cell key={b.name} fill={b.fill} />
-            ))}
-            <LabelList
-              dataKey="label"
-              position="right"
-              style={{ fontSize: 12, fill: 'var(--color-foreground)' }}
-            />
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
+      <BarList
+        label={title}
+        items={bars.map((b) => {
+          // The active statuses go along, so the pipeline lists what the bar counted.
+          const query = new URLSearchParams({ type: b.type });
+          for (const status of ACTIVE_PROJECT_STATUSES) query.append('status', status);
+          return { key: b.type, label: b.name, value: b.value, valueLabel: b.label, color: b.fill, href: `/pipeline?${query}` };
+        })}
+      />
     </ChartFrame>
   );
 });

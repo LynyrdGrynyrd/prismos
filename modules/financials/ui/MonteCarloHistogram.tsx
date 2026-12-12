@@ -1,19 +1,10 @@
 'use client';
 
-import {
-  BarChart,
-  Bar,
-  Cell,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ReferenceLine,
-  ResponsiveContainer,
-} from 'recharts';
 import { useMemo } from 'react';
 import type { MonteCarloResult } from '@/modules/financials/model/monte-carlo-schema';
 import { formatCurrencyTick } from '@/shared/lib/format-utils';
 import { ChartFrame } from '@/shared/components/ChartFrame';
+import { cn } from '@/shared/lib/utils';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -21,27 +12,6 @@ import { ChartFrame } from '@/shared/components/ChartFrame';
 
 const fmtUSD = (n: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
-
-// ---------------------------------------------------------------------------
-// Custom tooltip
-// ---------------------------------------------------------------------------
-
-interface TooltipPayload {
-  value: number;
-  payload?: { binStart: number; binEnd: number; count: number };
-}
-
-function CustomTooltip({ active, payload }: { active?: boolean; payload?: TooltipPayload[] }) {
-  if (!active || !payload?.length) return null;
-  const bin = payload[0]?.payload;
-  if (!bin) return null;
-  return (
-    <div className="rounded-md border bg-background px-3 py-2 text-xs shadow-md">
-      <p className="font-medium">{fmtUSD(bin.binStart)} – {fmtUSD(bin.binEnd)}</p>
-      <p className="text-muted-foreground">{bin.count.toLocaleString()} simulations</p>
-    </div>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Props
@@ -55,17 +25,10 @@ export interface MonteCarloHistogramProps {
 // Component
 // ---------------------------------------------------------------------------
 
-const percentileLabel = (value: string) => ({
-  value,
-  position: 'top' as const,
-  fontSize: 11,
-  fill: 'var(--color-foreground)',
-});
-
 export function MonteCarloHistogram({ result }: MonteCarloHistogramProps) {
   const { histogram, p10, p50, p90, probabilityPositive, iterations } = result;
-  // A number axis, so the percentile lines land at their values. On a category
-  // axis Recharts drops a reference line unless it equals a bin start exactly.
+  // Plain HTML (U-31): the bins are equal and span lo to hi, so a dollar value sits at its share of
+  // that span, and bars, lines and ticks all place by percent; text stays crisp at any width.
   // Bins at or above $0 carry the color, so the colored area is the share the title states.
   const bins = useMemo(
     () =>
@@ -77,6 +40,9 @@ export function MonteCarloHistogram({ result }: MonteCarloHistogramProps) {
   );
   const lo = histogram[0]?.binStart ?? 0;
   const hi = histogram.at(-1)?.binEnd ?? 0;
+  const tallest = Math.max(1, ...histogram.map((bin) => bin.count));
+  /** Where a dollar value sits, as a percent of the axis. */
+  const at = (value: number) => (hi === lo ? 50 : ((value - lo) / (hi - lo)) * 100);
   // About five ticks on a 1, 2 or 5 step, so they land on round dollar amounts. The step
   // is never finer than a label prints (one decimal of $K, $M or $B), so no two read alike.
   const reach = Math.max(Math.abs(lo), Math.abs(hi));
@@ -108,56 +74,47 @@ export function MonteCarloHistogram({ result }: MonteCarloHistogramProps) {
         ]),
       }}
     >
-      <ResponsiveContainer width="100%" height={220}>
-        <BarChart
-          data={bins}
-          margin={{ top: 20, right: 16, left: 16, bottom: 0 }}
-          barCategoryGap={1}
-          aria-label={title}
-          role="img"
-        >
-          <XAxis
-            type="number"
-            dataKey="binMid"
-            domain={[lo, hi]}
-            ticks={ticks}
-            tickFormatter={formatCurrencyTick}
-            stroke="var(--viz-axis)"
-            tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)' }}
-            tickLine={false}
-            interval="preserveStartEnd"
-          />
-          <YAxis hide />
-          <Tooltip content={<CustomTooltip />} cursor={{ fill: 'var(--color-muted)' }} />
-          <Bar dataKey="count" isAnimationActive={false}>
+      <div role="img" aria-label={title} className="flex flex-col gap-1 pt-5">
+        <div className="relative h-[180px]">
+          <div className="absolute inset-0 flex items-end gap-px">
             {bins.map((bin) => (
-              <Cell key={bin.binStart} fill={bin.fill} />
+              <div
+                key={bin.binStart}
+                title={`${fmtUSD(bin.binStart)} – ${fmtUSD(bin.binEnd)}: ${bin.count.toLocaleString()} runs`}
+                className="flex-1 [print-color-adjust:exact]"
+                style={{ height: `${(bin.count / tallest) * 100}%`, background: bin.fill }}
+              />
             ))}
-          </Bar>
+          </div>
           {/* $0 divides loss from gain; drawn only when the runs span it. */}
-          <ReferenceLine x={0} stroke="var(--viz-axis)" strokeWidth={1} />
-          <ReferenceLine
-            x={p10}
-            stroke="var(--color-muted-foreground)"
-            strokeDasharray="4 2"
-            strokeWidth={1.5}
-            label={percentileLabel('P10')}
-          />
-          <ReferenceLine
-            x={p50}
-            stroke="var(--color-foreground)"
-            strokeWidth={2}
-            label={percentileLabel('P50')}
-          />
-          <ReferenceLine
-            x={p90}
-            stroke="var(--color-muted-foreground)"
-            strokeDasharray="4 2"
-            strokeWidth={1.5}
-            label={percentileLabel('P90')}
-          />
-        </BarChart>
-      </ResponsiveContainer>
+          {lo < 0 && hi > 0 && <Line at={at(0)} className="border-l border-[var(--viz-axis)]" />}
+          <Line at={at(p10)} label="P10" className="border-l-[1.5px] border-dashed border-muted-foreground" />
+          <Line at={at(p50)} label="P50" className="border-l-2 border-foreground" />
+          <Line at={at(p90)} label="P90" className="border-l-[1.5px] border-dashed border-muted-foreground" />
+        </div>
+        <div className="relative h-4 border-t border-[var(--viz-axis)]">
+          {ticks.map((tick) => (
+            <span
+              key={tick}
+              className="absolute top-0.5 -translate-x-1/2 whitespace-nowrap text-[11px] text-muted-foreground"
+              style={{ left: `${at(tick)}%` }}
+            >
+              {formatCurrencyTick(tick)}
+            </span>
+          ))}
+        </div>
+      </div>
     </ChartFrame>
+  );
+}
+
+/** A vertical line across the plot at `at` percent, with an optional label above it. */
+function Line({ at, label, className }: { at: number; label?: string; className: string }) {
+  return (
+    <div className={cn('absolute inset-y-0', className)} style={{ left: `${at}%` }}>
+      {label && (
+        <span className="absolute -top-5 -translate-x-1/2 text-[11px] text-foreground">{label}</span>
+      )}
+    </div>
   );
 }

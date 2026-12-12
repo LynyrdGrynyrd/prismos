@@ -223,8 +223,6 @@ describe('MonteCarloTab', () => {
         <MonteCarloTab projectId="proj-mc" />
       </Profiler>,
     );
-    // The histogram module loads with the tab; count from once it has.
-    await new Promise((resolve) => setTimeout(resolve, 0));
     commits.length = 0;
     await user.click(screen.getByRole('button', { name: /run 10,000 simulations/i }));
     await waitFor(() => expect(screen.getByTestId('mc-histogram')).toBeInTheDocument());

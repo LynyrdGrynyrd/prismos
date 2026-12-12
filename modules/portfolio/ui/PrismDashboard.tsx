@@ -11,25 +11,12 @@ import { PortfolioKpiCards } from './PortfolioKpiCards';
 import { GateMonitorCard } from '@/modules/gates/ui/GateMonitor';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { SectionHeader } from '@/shared/components/SectionHeader';
+// Plain HTML bar lists: they draw with the page, with no chart chunk to wait for (U-31).
+import { PrismStageFunnelChart } from './PrismStageFunnelChart';
+import { InnovationTypePieChart } from './InnovationTypePieChart';
 
 const INNOVATION_TYPES = ['Incremental', 'Adjacent', 'Transformational', 'Radical'] as const;
 type InnovationType = (typeof INNOVATION_TYPES)[number];
-
-const PrismStageFunnelChart = dynamic(
-  () =>
-    import('./PrismStageFunnelChart').then(
-      (m) => m.PrismStageFunnelChart,
-    ),
-  { ssr: false },
-);
-
-const InnovationTypePieChart = dynamic(
-  () =>
-    import('./InnovationTypePieChart').then(
-      (m) => m.InnovationTypePieChart,
-    ),
-  { ssr: false },
-);
 
 const PortfolioBubbleChart = dynamic(
   () =>
