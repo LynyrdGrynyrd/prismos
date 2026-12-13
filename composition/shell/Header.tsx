@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Moon, Sun } from 'lucide-react';
@@ -61,29 +62,36 @@ function Breadcrumbs() {
         const href = '/' + segments.slice(0, index + 1).join('/');
         const isProject = segments[0] === 'pipeline' && index === 1;
         // The second segment of a project or framework route is an id: show its name, never the id.
-        const label = isProject
-          ? (projectName ?? 'Not found')
-          : segment === 'prism' && scoredBySpark
-            ? 'SPARK'
-            : ((index === 1 ? frameworkName : undefined) ?? BREADCRUMB_LABELS[segment] ?? segment);
+        let label: string;
+        if (isProject) label = projectName ?? 'Not found';
+        else if (segment === 'prism' && scoredBySpark) label = 'SPARK';
+        else label = (index === 1 ? frameworkName : undefined) ?? BREADCRUMB_LABELS[segment] ?? segment;
+
         const isLast = index === segments.length - 1;
+
+        let crumb: ReactNode;
+        if (isProject && !isHydrated) {
+          crumb = <span className="inline-block h-4 w-24 animate-pulse rounded-md bg-muted" aria-hidden="true" />;
+        } else if (isLast) {
+          crumb = (
+            <span className="text-foreground font-medium" aria-current="page">
+              {label}
+            </span>
+          );
+        } else if (NOT_PAGES.has(segment) || (isProject && projectName === undefined)) {
+          crumb = <span>{label}</span>;
+        } else {
+          crumb = (
+            <Link href={href} className="hover:text-foreground transition-colors">
+              {label}
+            </Link>
+          );
+        }
 
         return (
           <span key={href} className="flex items-center gap-1.5">
             <span className="text-muted-foreground/50">/</span>
-            {isProject && !isHydrated ? (
-              <span className="inline-block h-4 w-24 animate-pulse rounded-md bg-muted" aria-hidden="true" />
-            ) : isLast ? (
-              <span className="text-foreground font-medium" aria-current="page">
-                {label}
-              </span>
-            ) : NOT_PAGES.has(segment) || (isProject && projectName === undefined) ? (
-              <span>{label}</span>
-            ) : (
-              <Link href={href} className="hover:text-foreground transition-colors">
-                {label}
-              </Link>
-            )}
+            {crumb}
           </span>
         );
       })}

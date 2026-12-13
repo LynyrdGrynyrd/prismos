@@ -1,5 +1,5 @@
 import packageJson from '@/package.json';
-import { isDbMode } from '@/db/client';
+import { isDbMode } from '@/platform/runtime/env-check';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
 function safeGitSha() {

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/db/client', () => ({
+vi.mock('@/platform/runtime/env-check', () => ({
   isDbMode: () => false,
 }));
 

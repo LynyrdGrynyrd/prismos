@@ -18,16 +18,16 @@ import { ScorecardRecordSchema } from '@/modules/strategy/model/scorecards';
  */
 export const ReplaceAllSnapshotSchema = z
   .object({
-  projects: z.array(PrismProjectSchema),
-  ideas: z.array(IdeaModelSchema),
-  portfolio: PortfolioSchema,
-  gateReviews: z.array(GateReviewRecordSchema),
-  postLaunchReviews: z.array(PostLaunchReviewSchema),
-  scenarios: z.array(ScenarioSchema),
-  /** A replace that passes none clears them (Start Fresh, Clear All). */
-  objectives: z.array(ObjectiveSchema).default([]),
-  /** Scorecards belong to projects (S-09): a replace that passes none, as CSV import does, clears them. */
-  scorecards: z.array(ScorecardRecordSchema).default([]),
+    projects: z.array(PrismProjectSchema),
+    ideas: z.array(IdeaModelSchema),
+    portfolio: PortfolioSchema,
+    gateReviews: z.array(GateReviewRecordSchema),
+    postLaunchReviews: z.array(PostLaunchReviewSchema),
+    scenarios: z.array(ScenarioSchema),
+    /** A replace that passes none clears them (Start Fresh, Clear All). */
+    objectives: z.array(ObjectiveSchema).default([]),
+    /** Scorecards belong to projects (S-09): a replace that passes none, as CSV import does, clears them. */
+    scorecards: z.array(ScorecardRecordSchema).default([]),
   })
   // What the database's keys refuse, refused here too, so both adapters take the same files.
   .superRefine((snapshot, ctx) => {
@@ -36,13 +36,10 @@ export const ReplaceAllSnapshotSchema = z
     const gates = new Set<string>();
     snapshot.scorecards.forEach((scorecard, index) => {
       const gate = `${scorecard.projectId} ${scorecard.kind} ${scorecard.gateNumber}`;
-      const message = ids.has(scorecard.id)
-        ? 'Each scorecard id once'
-        : gates.has(gate)
-          ? 'One scorecard per project, kind and gate'
-          : projectIds.has(scorecard.projectId)
-            ? null
-            : 'A scorecard for a project the snapshot does not hold';
+      let message: string | null = null;
+      if (ids.has(scorecard.id)) message = 'Each scorecard id once';
+      else if (gates.has(gate)) message = 'One scorecard per project, kind and gate';
+      else if (!projectIds.has(scorecard.projectId)) message = 'A scorecard for a project the snapshot does not hold';
       if (message) ctx.addIssue({ code: 'custom', path: ['scorecards', index], message });
       ids.add(scorecard.id);
       gates.add(gate);

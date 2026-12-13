@@ -4,6 +4,7 @@
  * No external dependencies: a hand-rolled RFC 4180 parser.
  */
 
+import type { z } from '@/shared/lib/zod';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 import {
   StageGateStageSchema,
@@ -69,19 +70,11 @@ const COLUMNS = [
   'prob_feasibility',
 ] as const;
 
-// ---------------------------------------------------------------------------
-// Helper: safe numeric parse with fallback
-// ---------------------------------------------------------------------------
-
-function num(value: string | undefined, fallback: number): number {
+function numberOr(value: string | undefined, fallback: number): number {
   if (!value) return fallback;
   const n = parseFloat(value);
   return isNaN(n) ? fallback : n;
 }
-
-// ---------------------------------------------------------------------------
-// Main export
-// ---------------------------------------------------------------------------
 
 /**
  * Parse a CSV in the prismos-import-template.csv layout into PrismProject objects.
@@ -126,36 +119,26 @@ export function importProjectsFromCsv(
       continue;
     }
 
-    // Validate enums with fallbacks
-    const stageRaw = cell('stage') || 'discovery';
-    const stageParsed = StageGateStageSchema.safeParse(stageRaw);
-    if (!stageParsed.success) {
-      console.warn(`[csv-import] Row ${lineNum}: unknown stage "${stageRaw}" — defaulting to "discovery".`);
-    }
-    const stage = stageParsed.success ? stageParsed.data : 'discovery';
-
-    const statusRaw = cell('status') || 'active';
-    const statusParsed = PrismProjectStatusSchema.safeParse(statusRaw);
-    if (!statusParsed.success) {
-      console.warn(`[csv-import] Row ${lineNum}: unknown status "${statusRaw}" — defaulting to "active".`);
-    }
-    const status = statusParsed.success ? statusParsed.data : 'active';
-
-    const innovationRaw = cell('innovation_type') || 'incremental';
-    const innovationParsed = InnovationTypeSchema.safeParse(innovationRaw);
-    if (!innovationParsed.success) {
-      console.warn(`[csv-import] Row ${lineNum}: unknown innovation_type "${innovationRaw}" — defaulting to "incremental".`);
-    }
-    const innovationType = innovationParsed.success ? innovationParsed.data : 'incremental';
+    // An enum cell's value, or its default when the cell is blank or holds an unknown value (with a warning).
+    const choice = <T extends string>(column: 'stage' | 'status' | 'innovation_type', schema: z.ZodType<T>, fallback: T): T => {
+      const raw = cell(column) || fallback;
+      const parsed = schema.safeParse(raw);
+      if (parsed.success) return parsed.data;
+      console.warn(`[csv-import] Row ${lineNum}: unknown ${column} "${raw}" — defaulting to "${fallback}".`);
+      return fallback;
+    };
+    const stage = choice('stage', StageGateStageSchema, 'discovery');
+    const status = choice('status', PrismProjectStatusSchema, 'active');
+    const innovationType = choice('innovation_type', InnovationTypeSchema, 'incremental');
 
     const lead = cell('lead');
     const teamMembers = lead
       ? [{ id: crypto.randomUUID(), name: lead, role: 'Project Lead', allocationPercent: 100 }]
       : [];
 
-    const revenue = num(cell('expected_revenue'), 0);
-    const gateNumber = Math.max(1, Math.min(5, Math.round(num(cell('gate_number'), 1))));
-    const trl = Math.max(1, Math.min(9, Math.round(num(cell('trl'), 1))));
+    const revenue = numberOr(cell('expected_revenue'), 0);
+    const gateNumber = Math.max(1, Math.min(5, Math.round(numberOr(cell('gate_number'), 1))));
+    const trl = Math.max(1, Math.min(9, Math.round(numberOr(cell('trl'), 1))));
 
     const project: PrismProject = {
       id: crypto.randomUUID(),
@@ -177,17 +160,17 @@ export function importProjectsFromCsv(
       prismEvaluations: [],
       tags: [],
       financials: {
-        devCost: num(cell('development_cost'), 0),
-        commercializationCost: num(cell('commercialization_cost'), 0),
-        validationCost: num(cell('validation_cost'), 0),
-        feasibilityCost: num(cell('feasibility_cost'), 0),
+        devCost: numberOr(cell('development_cost'), 0),
+        commercializationCost: numberOr(cell('commercialization_cost'), 0),
+        validationCost: numberOr(cell('validation_cost'), 0),
+        feasibilityCost: numberOr(cell('feasibility_cost'), 0),
         discountRate: 0.05,
         cashFlows: revenue ? [{ year: 0, amount: revenue }] : [],
-        probabilityDevelopmentSuccess: num(cell('prob_technical_success'), 0.5),
-        probabilityValidationSuccess: num(cell('prob_market_validation'), 0.5),
-        probabilityCommercialSuccess: num(cell('prob_commercial_success'), 0.5),
-        probabilityFeasibilitySuccess: num(cell('prob_feasibility'), 0.5),
-        resourcesRemaining: num(cell('resources_remaining'), 0),
+        probabilityDevelopmentSuccess: numberOr(cell('prob_technical_success'), 0.5),
+        probabilityValidationSuccess: numberOr(cell('prob_market_validation'), 0.5),
+        probabilityCommercialSuccess: numberOr(cell('prob_commercial_success'), 0.5),
+        probabilityFeasibilitySuccess: numberOr(cell('prob_feasibility'), 0.5),
+        resourcesRemaining: numberOr(cell('resources_remaining'), 0),
         resourcesRemainingUnit: 'dollars',
         pv: revenue,
         ecv: 0,
