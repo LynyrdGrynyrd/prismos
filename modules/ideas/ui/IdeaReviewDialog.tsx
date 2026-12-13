@@ -52,16 +52,23 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
     validateFields,
   } = useIdeaReviewDraft(idea);
 
-  function handleSaveDraft() {
-    if (!validateFields()) return;
-    const now = new Date().toISOString();
-    updatePrismIdea(idea.id, {
+  /** The reviewed fields that Save Draft and Promote both write. */
+  function reviewedFields() {
+    return {
       title: title.trim(),
       description: description.trim(),
       score,
       reviewNotes,
       reviewedBy: reviewerName.trim() || undefined,
       tags,
+    };
+  }
+
+  function handleSaveDraft() {
+    if (!validateFields()) return;
+    const now = new Date().toISOString();
+    updatePrismIdea(idea.id, {
+      ...reviewedFields(),
       status: 'under-review',
       reviewedAt: now,
     });
@@ -94,12 +101,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
       canvasDescription: description,
     }));
     updatePrismIdea(idea.id, {
-      title: title.trim(),
-      description: description.trim(),
-      score,
-      reviewNotes,
-      reviewedBy: reviewerName.trim() || undefined,
-      tags,
+      ...reviewedFields(),
       status: 'promoted',
       promotedToProjectId: projectId,
       reviewedAt: now,

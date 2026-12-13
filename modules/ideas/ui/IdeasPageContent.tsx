@@ -23,7 +23,7 @@ function createIdeaCounts(prismIdeas: IdeaModel[]): Record<FilterTab, number> {
   };
 
   for (const idea of prismIdeas) {
-    result[idea.status] = (result[idea.status] ?? 0) + 1;
+    result[idea.status] += 1;
   }
 
   return result;
@@ -56,14 +56,6 @@ export function IdeasPageContent() {
     () => filterIdeasByTab(prismIdeas, activeTab),
     [prismIdeas, activeTab],
   );
-
-  const handleStartReview = useCallback((idea: IdeaModel) => {
-    setReviewIdea(idea);
-  }, []);
-
-  const handleOpenReview = useCallback((idea: IdeaModel) => {
-    setReviewIdea(idea);
-  }, []);
 
   const handleReopen = useCallback((id: string) => {
     updatePrismIdea(id, { status: 'submitted' });
@@ -100,8 +92,8 @@ export function IdeasPageContent() {
             <PrismIdeaCard
               key={idea.id}
               idea={idea}
-              onStartReview={handleStartReview}
-              onOpenReview={handleOpenReview}
+              onStartReview={setReviewIdea}
+              onOpenReview={setReviewIdea}
               onReopen={handleReopen}
             />
           ))}

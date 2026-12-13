@@ -1,4 +1,4 @@
-import type { DistributionConfig, MonteCarloConfig, MonteCarloResult, HistogramBin } from './monte-carlo-schema';
+import type { DistributionConfig, MonteCarloConfig, MonteCarloResult, HistogramBin, StoredMonteCarlo } from './monte-carlo-schema';
 import type { ProjectFinancials } from './project-financials';
 import { calculateEcvForGate } from './financial-calculator';
 
@@ -149,4 +149,17 @@ export function runMonteCarloEcv(
     iterations,
     computedAt: new Date().toISOString(),
   };
+}
+
+/**
+ * A stored Monte Carlo summary counts only at the gate whose ECV formula it ran (G-09): after a gate
+ * move it is stale, and neither its results nor its inputs show. One saved before the summary
+ * recorded its gate counts as run at the project's gate.
+ */
+export function monteCarloAtGate(
+  monteCarlo: StoredMonteCarlo | undefined,
+  gateNumber: number,
+): StoredMonteCarlo | undefined {
+  if (monteCarlo === undefined) return undefined;
+  return (monteCarlo.gateNumber ?? gateNumber) === gateNumber ? monteCarlo : undefined;
 }

@@ -49,16 +49,7 @@ export function ScenarioProjectList({
     { incremental: [], adjacent: [], transformational: [], radical: [], 'ai-adoption': [] },
   );
 
-  const allIds = activeProjects.map((p) => p.id);
   const includedSet = new Set(includedIds);
-
-  function handleSelectAll() {
-    onSetAll(allIds);
-  }
-
-  function handleDeselectAll() {
-    onSetAll([]);
-  }
 
   function handleOptimize() {
     const constraint = parseFloat(constraintInput);
@@ -75,11 +66,11 @@ export function ScenarioProjectList({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <SectionHeader title="Projects" className="mb-0 flex-1" />
           <div className="flex items-center gap-1">
-            <Button variant="ghost" size="sm" onClick={handleSelectAll} className="h-7 px-2 text-xs">
+            <Button variant="ghost" size="sm" onClick={() => onSetAll(activeProjects.map((p) => p.id))} className="h-7 px-2 text-xs">
               <CheckSquare className="h-3 w-3 mr-1" />
               All
             </Button>
-            <Button variant="ghost" size="sm" onClick={handleDeselectAll} className="h-7 px-2 text-xs">
+            <Button variant="ghost" size="sm" onClick={() => onSetAll([])} className="h-7 px-2 text-xs">
               <Square className="h-3 w-3 mr-1" />
               None
             </Button>

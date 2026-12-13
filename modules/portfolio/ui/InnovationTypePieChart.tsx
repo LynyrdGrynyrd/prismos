@@ -45,12 +45,9 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart({
   const totalProjects = bars.reduce((s, b) => s + b.value, 0);
   const most = Math.max(0, ...bars.map((b) => b.value));
   const leaders = bars.filter((b) => b.value === most).map((b) => b.name);
-  const title =
-    totalProjects === 0
-      ? 'No Active Projects by Type'
-      : leaders.length > 1
-        ? `${AND.format(leaders)} Tie at ${most} ${most === 1 ? 'Project' : 'Projects'} Each`
-        : `${leaders[0]} Leads: ${most} of ${totalProjects} Projects`;
+  let title = `${leaders[0]} Leads: ${most} of ${totalProjects} Projects`;
+  if (totalProjects === 0) title = 'No Active Projects by Type';
+  else if (leaders.length > 1) title = `${AND.format(leaders)} Tie at ${most} ${most === 1 ? 'Project' : 'Projects'} Each`;
 
   const notes = aiAdoptionNote(activeAiAdoptionCount(projects)) ?? undefined;
 

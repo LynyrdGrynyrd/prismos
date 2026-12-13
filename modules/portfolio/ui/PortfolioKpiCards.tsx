@@ -23,13 +23,15 @@ export function PortfolioKpiCards({ projects, ideas, kpis: precomputedKpis, grid
   const kpis = precomputedKpis ?? generatePortfolioKpis(projects ?? [], ideas ?? []);
 
   const overCapacity = gridlock !== undefined && gridlock.severity !== 'ok';
+  let activeTone: 'slate' | 'amber' | 'rose' = 'slate';
+  if (overCapacity) activeTone = gridlock.severity === 'critical' ? 'rose' : 'amber';
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 print:grid-cols-3">
       <KpiCard
         title="Active Projects"
         value={kpis.activeProjects}
-        tone={!overCapacity ? 'slate' : gridlock.severity === 'critical' ? 'rose' : 'amber'}
+        tone={activeTone}
         hint={
           overCapacity ? (
             <span className="font-medium text-foreground">

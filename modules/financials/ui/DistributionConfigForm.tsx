@@ -84,25 +84,24 @@ export function DistributionConfigForm({
     }
   };
 
+  /** The distribution with new bounds; a triangular mode is kept inside them. */
+  const withBounds = (min: number, max: number): DistributionConfig =>
+    value.type === 'triangular'
+      ? { type: 'triangular', min, max, mode: Math.max(min, Math.min(max, value.mode ?? pointEstimate)) }
+      : { type: 'uniform', min, max };
+
   const handleMin = (v: string) => {
     const min = parseP(v);
-    const max = Math.max(min, value.max);
-    onChange(value.type === 'triangular'
-      ? { type: 'triangular', min, max, mode: Math.max(min, Math.min(max, value.mode ?? pointEstimate)) }
-      : { type: 'uniform', min, max });
+    onChange(withBounds(min, Math.max(min, value.max)));
   };
 
   const handleMax = (v: string) => {
     const max = parseP(v);
-    const min = Math.min(value.min, max);
-    onChange(value.type === 'triangular'
-      ? { type: 'triangular', min, max, mode: Math.max(min, Math.min(max, value.mode ?? pointEstimate)) }
-      : { type: 'uniform', min, max });
+    onChange(withBounds(Math.min(value.min, max), max));
   };
 
   const handleMode = (v: string) => {
-    const mode = clamp01(parseFloat(v) || 0);
-    onChange({ ...value, mode });
+    onChange({ ...value, mode: parseP(v) });
   };
 
   return (

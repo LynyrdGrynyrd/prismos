@@ -19,6 +19,13 @@ import { PortfolioBubbleChart } from './PortfolioBubbleChart';
 const INNOVATION_TYPES = ['Incremental', 'Adjacent', 'Transformational', 'Radical'] as const;
 type InnovationType = (typeof INNOVATION_TYPES)[number];
 
+/** A filter chip, filled while it is the active filter. */
+function chipClass(active: boolean): string {
+  return `rounded-full px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
+    active ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground hover:bg-muted/80'
+  }`;
+}
+
 /**
  * PrismOS portfolio dashboard — composed view with KPIs, charts, and demo banner.
  * All data flows from the Zustand store (prismProjects, prismIdeas, prismPortfolio).
@@ -66,11 +73,7 @@ export function PrismDashboard({ banner }: { banner?: ReactNode }) {
       >
         <button
           onClick={() => setTypeFilter(null)}
-          className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
-            typeFilter === null
-              ? 'bg-foreground text-background'
-              : 'bg-muted text-muted-foreground hover:bg-muted/80'
-          }`}
+          className={chipClass(typeFilter === null)}
           aria-pressed={typeFilter === null}
         >
           All
@@ -81,11 +84,7 @@ export function PrismDashboard({ banner }: { banner?: ReactNode }) {
           <button
             key={type}
             onClick={() => setTypeFilter(typeFilter === type ? null : type)}
-            className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
-              typeFilter === type
-                ? 'bg-foreground text-background'
-                : 'bg-muted text-muted-foreground hover:bg-muted/80'
-            }`}
+            className={chipClass(typeFilter === type)}
             aria-pressed={typeFilter === type}
           >
             {type}

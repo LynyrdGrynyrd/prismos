@@ -2,17 +2,10 @@
 
 import { useMemo } from 'react';
 import type { MonteCarloResult } from '@/modules/financials/model/monte-carlo-schema';
-import { formatCurrencyTick } from '@/shared/lib/format-utils';
+import { formatCurrency, formatCurrencyTick } from '@/shared/lib/format-utils';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 import { linearScale, roundStep, ticksWithin } from '@/shared/components/charts/scale';
 import { cn } from '@/shared/lib/utils';
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-const fmtUSD = (n: number) =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
 
 // ---------------------------------------------------------------------------
 // Props
@@ -45,12 +38,10 @@ export function MonteCarloHistogram({ result }: MonteCarloHistogramProps) {
   /** Where a dollar value sits, as a percent of the axis. */
   const at = linearScale([lo, hi], [0, 100]);
   const ticks = ticksWithin(lo, hi, roundStep(lo, hi));
-  const title =
-    probabilityPositive === 1
-      ? `ECV Is Positive in All ${iterations.toLocaleString()} Runs`
-      : probabilityPositive === 0
-        ? `ECV Is Negative in All ${iterations.toLocaleString()} Runs`
-        : `ECV Is Positive in ${Math.round(probabilityPositive * 100)}% of ${iterations.toLocaleString()} Runs`;
+  const runs = iterations.toLocaleString();
+  let title = `ECV Is Positive in ${Math.round(probabilityPositive * 100)}% of ${runs} Runs`;
+  if (probabilityPositive === 1) title = `ECV Is Positive in All ${runs} Runs`;
+  else if (probabilityPositive === 0) title = `ECV Is Negative in All ${runs} Runs`;
 
   return (
     <ChartFrame
@@ -71,7 +62,7 @@ export function MonteCarloHistogram({ result }: MonteCarloHistogramProps) {
             {bins.map((bin) => (
               <div
                 key={bin.binStart}
-                title={`${fmtUSD(bin.binStart)} – ${fmtUSD(bin.binEnd)}: ${bin.count.toLocaleString()} runs`}
+                title={`${formatCurrency(bin.binStart)} – ${formatCurrency(bin.binEnd)}: ${bin.count.toLocaleString()} runs`}
                 className="flex-1 [print-color-adjust:exact]"
                 style={{ height: `${(bin.count / tallest) * 100}%`, background: bin.fill }}
               />
