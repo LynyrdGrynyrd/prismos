@@ -10,13 +10,8 @@ import {
 } from '@/modules/methodology/model/methodology-frameworks';
 import type { MethodologyFramework } from '@/modules/methodology/model/methodology-frameworks';
 import { SectionHeader } from '@/shared/components/SectionHeader';
-
-const CALCULATOR_IDS = new Set(['prism', 'ecv-standard', 'ecv-gate-specific', 'productivity-index', 'npvi', 'fuzzy-payoff']);
-
-const CATEGORY_BADGE_CLASS: Record<string, string> = {
-  cooper: 'border-navy-800/30 text-navy-800 dark:border-slate-400 dark:text-slate-300',
-  complementary: 'border-amber-500/30 text-amber-700 dark:text-amber-400',
-};
+import { CALCULATOR_IDS } from './calculators/CalculatorSection';
+import { CATEGORY_BADGE_CLASS } from './category-badge';
 
 const CATEGORY_LABEL: Record<string, string> = {
   cooper: 'Cooper',
