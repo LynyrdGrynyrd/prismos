@@ -64,5 +64,3 @@ export const IdeaModelSchema = z.object({
 });
 
 export type IdeaModel = z.output<typeof IdeaModelSchema>;
-
-export type IdeaModelInput = z.infer<typeof IdeaModelSchema>;
