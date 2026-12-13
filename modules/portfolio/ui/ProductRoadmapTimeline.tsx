@@ -168,14 +168,10 @@ export function ProductRoadmapTimeline({ projects }: Props) {
   const projected = positioned.filter((p) => !p.isLaunched);
   const late = projected.filter((p) => p.endMs < now);
   const next = projected.filter((p) => p.endMs >= now).sort((a, b) => a.endMs - b.endMs)[0];
-  const title =
-    late.length === 1
-      ? `${late[0]!.project.name} Is Past Its Target Launch`
-      : late.length > 1
-        ? `${late.length} Projects Are Past Their Target Launch`
-        : next
-          ? `Next Launch: ${next.project.name}, ${quarterLabel(new Date(next.endMs))}`
-          : `${positioned.length - projected.length} Launched, None Projected`;
+  let title = `${positioned.length - projected.length} Launched, None Projected`;
+  if (late.length === 1) title = `${late[0]!.project.name} Is Past Its Target Launch`;
+  else if (late.length > 1) title = `${late.length} Projects Are Past Their Target Launch`;
+  else if (next) title = `Next Launch: ${next.project.name}, ${quarterLabel(new Date(next.endMs))}`;
 
   return (
     <ChartFrame
@@ -189,13 +185,12 @@ export function ProductRoadmapTimeline({ projects }: Props) {
           { label: 'Launch' },
           { label: 'Status' },
         ],
-        rows: positioned.map((p) => [
-          p.project.name,
-          LANE_LABELS[laneOf(p.project)],
-          DATE.format(p.startMs),
-          DATE.format(p.endMs),
-          p.isLaunched ? 'Launched' : p.endMs < now ? 'Past target' : 'Projected',
-        ]),
+        rows: positioned.map((p) => {
+          let status = 'Projected';
+          if (p.isLaunched) status = 'Launched';
+          else if (p.endMs < now) status = 'Past target';
+          return [p.project.name, LANE_LABELS[laneOf(p.project)], DATE.format(p.startMs), DATE.format(p.endMs), status];
+        }),
       }}
     >
       {/* Focusable so keyboard users can scroll the timeline when it overflows on small screens. */}

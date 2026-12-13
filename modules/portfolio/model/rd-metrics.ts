@@ -31,7 +31,9 @@ export const KILL_RATE_BAND = { low: 30, high: 50 } as const;
 /** Where a kill rate falls against `KILL_RATE_BAND`: one verdict for the tile's tone, icon and hint. */
 export function killRateVerdict(killRate: number): 'low' | 'healthy' | 'high' {
   const percent = Math.round(killRate * 100);
-  return percent < KILL_RATE_BAND.low ? 'low' : percent > KILL_RATE_BAND.high ? 'high' : 'healthy';
+  if (percent < KILL_RATE_BAND.low) return 'low';
+  if (percent > KILL_RATE_BAND.high) return 'high';
+  return 'healthy';
 }
 
 /**
