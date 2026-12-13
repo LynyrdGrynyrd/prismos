@@ -13,7 +13,7 @@ import type { PrismProject } from '@/modules/projects/model';
 import { calculatePortfolioBalance } from '@/modules/strategy/model';
 import type { StrategicBucket } from '@/modules/strategy/model';
 import { useGateReviews } from '@/modules/gates/ui/GateConditions';
-import { todayIso } from '@/shared/lib/format-utils';
+import { formatPercent, todayIso } from '@/shared/lib/format-utils';
 
 /** Slate with no value; else emerald from `emeraldFrom`, amber from `amberFrom`, rose below. */
 function percentTone(percent: number | null, emeraldFrom: number, amberFrom: number): KpiCardProps['tone'] {
@@ -109,7 +109,7 @@ export function Phase2KpiCards({
       : [{
           key: 'kill',
           title: 'Kill Rate',
-          value: `${(killRate * 100).toFixed(0)}%`,
+          value: formatPercent(killRate * 100, 0),
           tone: killRateTone,
           hint: killRateHint,
           citations: CITATIONS.killRate,
@@ -119,7 +119,7 @@ export function Phase2KpiCards({
       : [{
           key: 'hit',
           title: 'Hit Rate',
-          value: `${(hitRate * 100).toFixed(0)}%`,
+          value: formatPercent(hitRate * 100, 0),
           tone: hitRateTone,
           hint: 'Projects meeting financial objectives (Cooper: >50% strong)',
           citations: CITATIONS.hitRate,
@@ -129,7 +129,7 @@ export function Phase2KpiCards({
       : [{
           key: 'on-time',
           title: 'On-Time Gate Rate',
-          value: `${(onTimeGateRate * 100).toFixed(0)}%`,
+          value: formatPercent(onTimeGateRate * 100, 0),
           tone: onTimeTone,
           citations: CITATIONS.onTimeGateRate,
         }]),
@@ -147,7 +147,7 @@ export function Phase2KpiCards({
       : [{
           key: 'npvi',
           title: 'NPVI',
-          value: `${npviPercent.toFixed(0)}%`,
+          value: formatPercent(npviPercent, 0),
           tone: npviTone,
           hint: `Revenue from products launched in the last ${npviLookbackYears} years (best-in-class: 25-32%)`,
           citations: CITATIONS.npvi,
@@ -157,7 +157,7 @@ export function Phase2KpiCards({
       : [{
           key: 'projected-npvi',
           title: 'Projected NPVI',
-          value: `${projectedNpviPercent.toFixed(0)}%`,
+          value: formatPercent(projectedNpviPercent, 0),
           tone: projectedNpviTone,
           hint: `Active projects launching in the next ${npviLookbackYears} years (best-in-class: 25-32%)`,
           citations: CITATIONS.projectedNpvi,
