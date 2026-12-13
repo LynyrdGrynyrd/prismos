@@ -127,6 +127,43 @@ export const projects = sqliteTable('projects', {
   okrIds: text('okrIds'),
   /** JSON: string[], the key results the project serves (S-07) */
   keyResultIds: text('keyResultIds'),
+  /** ISO 8601, when the project was killed (G-05) */
+  killedAt: text('killedAt'),
+  /** ISO 8601, when the project was completed (G-05) */
+  completedAt: text('completedAt'),
+  sponsor: text('sponsor'),
+  lead: text('lead'),
+  /** JSON: PrismStakeholder[] */
+  stakeholders: text('stakeholders'),
+  vocEvidenceNotes: text('vocEvidenceNotes'),
+  /** TechnologyNewness */
+  technologyNewness: text('technologyNewness'),
+  /** MarketNewness */
+  marketNewness: text('marketNewness'),
+  /** ISO 8601, the last stage change */
+  stageChangedAt: text('stageChangedAt'),
+  /** YYYY-MM-DD */
+  nextGateDate: text('nextGateDate'),
+  /** YYYY-MM-DD */
+  targetLaunchDate: text('targetLaunchDate'),
+  /** YYYY-MM-DD */
+  actualLaunchDate: text('actualLaunchDate'),
+  /** JSON: gate number to YYYY-MM-DD */
+  projectedGateDates: text('projectedGateDates'),
+  hitRateMet: integer('hitRateMet', { mode: 'boolean' }),
+  postLaunchReviewComplete: integer('postLaunchReviewComplete', { mode: 'boolean' }),
+  /** JSON: ProjectCharter */
+  charter: text('charter'),
+  /** JSON: CustomerQualification[] */
+  customerQualifications: text('customerQualifications'),
+  /** Manufacturing Readiness Level, 1-10 */
+  mrl: integer('mrl'),
+  /** ScaleUpStage */
+  scaleUpStage: text('scaleUpStage'),
+  /** JSON: EndMarket[] */
+  endMarkets: text('endMarkets'),
+  /** JSON: SustainabilityAttribute[] */
+  sustainability: text('sustainability'),
   createdAt: integer('createdAt'),
   updatedAt: integer('updatedAt'),
 });
@@ -141,6 +178,16 @@ export const ideas = sqliteTable('ideas', {
   promotedToProjectId: text('promotedToProjectId'),
   /** JSON: string[] */
   tags: text('tags'),
+  /** Quick triage score, 0-10 */
+  score: real('score'),
+  declineReason: text('declineReason'),
+  prismEvaluationId: text('prismEvaluationId'),
+  reviewNotes: text('reviewNotes'),
+  /** ISO 8601 */
+  reviewedAt: text('reviewedAt'),
+  reviewedBy: text('reviewedBy'),
+  createdAt: integer('createdAt'),
+  updatedAt: integer('updatedAt'),
 });
 
 export const portfolios = sqliteTable('portfolios', {
@@ -199,6 +246,7 @@ export const scenarios = sqliteTable('scenarios', {
   resourceUnit: text('resourceUnit'),
   resourceConstraint: real('resourceConstraint'),
   createdAt: integer('createdAt'),
+  updatedAt: integer('updatedAt'),
 });
 
 export const scenarioProjects = sqliteTable(
@@ -326,6 +374,13 @@ export const postLaunchReviews = sqliteTable('postLaunchReviews', {
   ecoCheck: text('ecoCheck'),
   reviewDate: text('reviewDate'),
   createdAt: integer('createdAt'),
+  updatedAt: integer('updatedAt'),
+  retrospectiveNotes: text('retrospectiveNotes'),
+  teamDeliveredAsPromised: integer('teamDeliveredAsPromised', { mode: 'boolean' }),
+  /** The ECV the approving gate saw */
+  gateApprovedEcv: real('gateApprovedEcv'),
+  /** The gate number (1-5) that approved that ECV */
+  gateApprovedAt: integer('gateApprovedAt'),
 });
 
 export const settings = sqliteTable('settings', {

@@ -1,0 +1,1 @@
+ALTER TABLE `postLaunchReviews` ADD `gateApprovedEcv` real;

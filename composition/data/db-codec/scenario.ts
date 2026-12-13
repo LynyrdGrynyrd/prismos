@@ -12,11 +12,10 @@ export const scenarioCodec: EntityCodec<Scenario, typeof scenarios> = {
     resourceUnit: { column: 'resourceUnit', encoding: 'value' },
     resourceConstraint: { column: 'resourceConstraint', encoding: 'value' },
     createdAt: { column: 'createdAt', encoding: 'epochMs', ifNull: nowIso },
+    updatedAt: { column: 'updatedAt', encoding: 'epochMs', ifNull: nowIso },
   },
   noColumn: {
     // Rows of scenarioProjects; the DAL supplies them.
     includedProjectIds: null,
-    // X-04 adds this column.
-    updatedAt: ({ createdAt }) => createdAt,
   },
 };

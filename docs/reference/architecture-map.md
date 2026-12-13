@@ -59,7 +59,7 @@ API routes: `app/api/dal/` (the DB-mode DAL over HTTP), `app/api/auth/[...all]/r
 
 ## Adding stored data
 
-**A field** on a stored record ships in one change with its column: the schema key, a nullable column in `db/schema.ts`, its own migration (`npx drizzle-kit generate --name add_<table>_<field>`) and a codec entry in `composition/data/db-codec/`. `composition/data/db-codec/__tests__/codec-parity.test.ts` fails until the codec has it. Its frozen list of fields with no column may shrink, never grow.
+**A field** on a stored record ships in one change with its column: the schema key, a nullable column in `db/schema.ts`, its own migration (`npx drizzle-kit generate --name add_<table>_<field>`) and a codec entry in `composition/data/db-codec/`. `composition/data/db-codec/__tests__/codec-parity.test.ts` fails until the codec has it: every key has a column unless it is stored outside the row (child rows, listed in the test).
 
 **An entity:**
 

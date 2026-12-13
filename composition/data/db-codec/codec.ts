@@ -1,8 +1,8 @@
 /**
  * How each stored record maps to the columns of its table, one field map per entity
  * (`project.ts`, `idea.ts`, ...). The Drizzle DAL reads, creates and updates rows only through
- * these maps. `__tests__/codec-parity.test.ts` fails when a schema key has neither a column nor
- * a place in the entity's `noColumn` list.
+ * these maps. `__tests__/codec-parity.test.ts` fails when a schema key has no column and is not
+ * stored outside the row.
  */
 
 import type { InferInsertModel, InferSelectModel, Table } from 'drizzle-orm';
@@ -39,9 +39,9 @@ export interface EntityCodec<T, TTable extends Table> {
   /** Schema key to column. The parity test checks the keys against the schema. */
   fields: Readonly<Record<string, Field<InferSelectModel<TTable>>>>;
   /**
-   * Schema keys with no column. `null` reads back absent (or as the DAL supplies it); a function
-   * gives the value read back, from the fields decoded so far. The parity test lets this list
-   * shrink, never grow.
+   * Schema keys stored outside the entity's row (child rows, or inside another column). `null`
+   * reads back absent or as the DAL supplies it; a function gives the value read back, from the
+   * fields decoded so far. The parity test fails on any other key here.
    */
   noColumn: Readonly<Record<string, NoColumnFill>>;
 }

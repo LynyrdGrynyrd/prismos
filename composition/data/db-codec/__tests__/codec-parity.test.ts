@@ -24,27 +24,6 @@ const CODECS = [
   scorecardRaterCodec,
 ];
 
-/**
- * Schema keys with no column yet. X-04 adds their columns and empties this list. It may shrink,
- * never grow: a new field ships with its column, its migration and its codec entry.
- */
-const NO_COLUMN_YET: Readonly<Record<string, readonly string[]>> = {
-  projects: [
-    'sponsor', 'lead', 'stakeholders', 'vocEvidenceNotes', 'technologyNewness', 'marketNewness',
-    'killedAt', 'completedAt', 'stageChangedAt', 'nextGateDate', 'targetLaunchDate',
-    'actualLaunchDate', 'projectedGateDates', 'hitRateMet', 'postLaunchReviewComplete', 'charter',
-    'customerQualifications', 'mrl', 'scaleUpStage', 'endMarkets', 'sustainability',
-  ],
-  ideas: [
-    'score', 'declineReason', 'prismEvaluationId', 'reviewNotes', 'reviewedAt', 'reviewedBy',
-    'createdAt', 'updatedAt',
-  ],
-  postLaunchReviews: [
-    'retrospectiveNotes', 'teamDeliveredAsPromised', 'gateApprovedEcv', 'gateApprovedAt', 'updatedAt',
-  ],
-  scenarios: ['updatedAt'],
-};
-
 /** Stored, but outside the entity's own row. */
 const STORED_ELSEWHERE: Readonly<Record<string, readonly string[]>> = {
   scenarios: ['includedProjectIds'], // scenarioProjects rows
@@ -61,14 +40,10 @@ describe.each(CODECS)('$entity codec', (codec) => {
     );
   });
 
-  it('has no column only for the frozen fields', () => {
-    const frozen = [...(NO_COLUMN_YET[codec.entity] ?? []), ...(STORED_ELSEWHERE[codec.entity] ?? [])];
-    expect(Object.keys(codec.noColumn).sort()).toEqual(frozen.sort());
+  // Every key has a column since X-04: a new field ships with its column, migration and codec entry.
+  it('has no column only for fields stored outside its row', () => {
+    expect(Object.keys(codec.noColumn).sort()).toEqual([...(STORED_ELSEWHERE[codec.entity] ?? [])].sort());
   });
-});
-
-it('the frozen list only shrinks (39 fields when X-03 landed)', () => {
-  expect(Object.values(NO_COLUMN_YET).flat().length).toBeLessThanOrEqual(39);
 });
 
 it('reads back every mapped field of each demo project (epoch-ms dates as the same instant)', () => {
