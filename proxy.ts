@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { getAuthenticatedUserForMiddleware } from '@/platform/auth/auth-session-middleware';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
 // Pages a visitor reaches before having a session: the two-factor step comes after the password (X-05).
@@ -62,7 +61,10 @@ export default async function proxy(req: NextRequest) {
     return applySecurityHeaders(NextResponse.next({ request: { headers: requestHeaders } }), csp);
   }
 
-  const user = await getAuthenticatedUserForMiddleware(req);
+  // Proxy runs on Node in Next 16, so it asks Better Auth directly, as the API routes do. Loaded on
+  // demand, so a localStorage build never loads the auth and database code.
+  const { getAuthenticatedUser } = await import('@/platform/auth/auth-session');
+  const user = await getAuthenticatedUser(req.headers);
   if (!user) {
     const signInUrl = new URL('/sign-in', req.url);
     signInUrl.searchParams.set('callbackUrl', `${req.nextUrl.pathname}${req.nextUrl.search}`);
