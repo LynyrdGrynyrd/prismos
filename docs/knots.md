@@ -2,6 +2,34 @@
 
 Where the code fights itself, and what has been done about it. A run maps the knots from the import graph, untangles the worst one at a time on a branch, runs `npm run verify` after each, and rolls back any that fail. The next run starts from the rolled-back knots, then the left-out list below, worst first.
 
+## Run 3 of 2026-12-13: the fixes held for the owner (branch `claude/fixes-1797184011`, off main 5d97a77)
+
+The owner said to do all of it with the defaults proposed. Each fix has a test that failed without it.
+
+### Fixed
+
+- Load Sample Data counts objectives and scorecards as data to lose, and it and the replace-all dialog load reviews and scenarios only when no page has (the export's guard), so an edit still saving is not dropped (`composition/data/ui/ExploreDemoData.tsx`, `ReplaceAllDialog.tsx`).
+- A passkey the server refuses to delete stays listed, with an error (`platform/auth/ui/PasskeyEnrollDialog.tsx`).
+- The storage error banner names objectives and scorecards; a shared key without a name fails the typecheck.
+- The post-launch review form's errors use the theme's error color, and the review date has an error line.
+- Every page title ends " | PrismOS" (`app/__tests__/page-titles.test.ts`).
+- NPVI: the methodology calculator called over 40% best-in-class (3M's target, report 08); the dashboard and report 04 use 25-32%. Both band with `npviBand` (`modules/portfolio/model/npvi.ts`): best-in-class from 25%, average from 20%, under-performing below.
+- Test-only props are gone: `ProjectGridView`'s filters and store fallback (the page filters; its filter tests moved to `PipelinePageContent.test.tsx`), `PortfolioKpiCards`' projects and ideas (`kpis` is required), `Phase2KpiCards`' metrics (its tests mock `calculateRdMetrics`).
+- `Checklist` and `ProjectTagsCard` share `radioArrowIndex` (`shared/lib/radio-arrow.ts`). `ScoreButtonGroup` is a toolbar whose arrows move focus only, so it keeps its own keys.
+- `toggleTheme` is deleted: next-themes switches the theme.
+
+### Kept, with the reason
+
+- `calculateGateHealth` and `buildEcvTimeSeries`: the gates spec (G-01, done) names them as the code that reads gate reviews.
+- `calculateRiskReturnAgile` and `calculateTechProbability`: cited Cooper formulas that report 12 counts as covered.
+- `assertWeightIntegrity` runs in its unit test on every CI run. The weights are constants, so a startup call would add nothing; its doc now says so.
+- The store's `theme` field duplicates next-themes but is part of the saved UI settings (stored data): the owner's call.
+- The VBS, SPARK and gate review tests take at most 1.5 s on an idle machine. They neared 5 s only when six worktree copies ran at once; skipping user-event's keystroke pause saved about 25% and was not kept.
+
+### Still open
+
+- Knot 3 (below): a session check in the proxy that loads no database driver.
+
 ## Run 2 of 2026-12-13: the whole codebase (branch `claude/simplify-1797170780`, on top of run 1)
 
 The owner asked for a simplification pass over every production file. Five workers each took one area, each in its own worktree: prism and strategy; projects, gates and qualification; financials, portfolio, scenarios and ideas; the data layer, API routes and runtime; pages, auth, shared code, methodology and onboarding. Each batch was merged on its own, and `npm run verify` passed after every merge, so nothing was rolled back. The same rules as run 1 held: no behavior, user-visible text, public interface or stored data changed. AGENTS.md won where the pasted brief disagreed: no import extensions, and no repo-wide return types or arrow-to-function rewrites.
