@@ -56,8 +56,6 @@ export const PortfolioSchema = z.object({
 
 export type Portfolio = z.output<typeof PortfolioSchema>;
 
-export type PortfolioInput = z.infer<typeof PortfolioSchema>;
-
 /** The portfolio record to save when none exists yet. */
 export function makeEmptyPortfolio(settings: Portfolio['settings']): Portfolio {
   const now = new Date().toISOString();

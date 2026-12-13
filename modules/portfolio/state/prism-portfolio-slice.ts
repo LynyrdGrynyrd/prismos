@@ -93,11 +93,14 @@ interface AnalyticsState {
   gridlockThreshold: number;
 }
 
+/** No revenue entered yet, and the gridlock warning past 10 active projects. */
+const DEFAULT_ANALYTICS: AnalyticsState = { portfolioRevenue: 0, gridlockThreshold: 10 };
+
 function loadAnalyticsFromStorage(): AnalyticsState {
-  if (typeof window === 'undefined') return { portfolioRevenue: 0, gridlockThreshold: 10 };
+  if (typeof window === 'undefined') return DEFAULT_ANALYTICS;
   try {
     const raw = window.localStorage.getItem(ANALYTICS_KEY);
-    if (!raw) return { portfolioRevenue: 0, gridlockThreshold: 10 };
+    if (!raw) return DEFAULT_ANALYTICS;
     const parsed = JSON.parse(raw) as unknown;
     if (
       parsed !== null &&
@@ -109,9 +112,9 @@ function loadAnalyticsFromStorage(): AnalyticsState {
     ) {
       return parsed as AnalyticsState;
     }
-    return { portfolioRevenue: 0, gridlockThreshold: 10 };
+    return DEFAULT_ANALYTICS;
   } catch {
-    return { portfolioRevenue: 0, gridlockThreshold: 10 };
+    return DEFAULT_ANALYTICS;
   }
 }
 
@@ -188,8 +191,7 @@ export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPort
 
   return {
     portfolioSettings: DEFAULT_SETTINGS,
-    portfolioRevenue: 0,
-    gridlockThreshold: 10,
+    ...DEFAULT_ANALYTICS,
 
     loadPortfolioSettings: async () => {
       const analytics = loadAnalyticsFromStorage();
