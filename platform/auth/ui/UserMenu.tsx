@@ -14,7 +14,6 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu';
 import { Button } from '@/shared/ui/button';
-import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
 export function UserMenu() {
   const router = useRouter();
@@ -23,13 +22,13 @@ export function UserMenu() {
   if (!session?.user) return null;
 
   const { name, email, image } = session.user;
-  const initial = name ? name.charAt(0).toUpperCase() : email ? email.charAt(0).toUpperCase() : '?';
+  const initialSource = name || email;
+  const initial = initialSource ? initialSource.charAt(0).toUpperCase() : '?';
 
+  // The sidebar mounts this menu only when auth is on, so every sign-out clears the shared data.
   async function handleSignOut() {
     await authClient.signOut();
-    if (isAuthEnabled()) {
-      clearSharedPrismosData();
-    }
+    clearSharedPrismosData();
     router.push('/sign-in');
     toast.success('Signed out');
   }
