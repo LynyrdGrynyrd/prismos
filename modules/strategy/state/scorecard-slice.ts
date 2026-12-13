@@ -34,7 +34,8 @@ function saveInOrder(scorecardId: string, write: (dal: DataAccessLayer) => Promi
   writes.set(scorecardId, next);
 }
 
-const sameRaters = (record: ScorecardRecord): ScorecardRecord => ({
+/** A plain copy of a draft record, still whole once the Immer producer has finished. */
+const plainCopy = (record: ScorecardRecord): ScorecardRecord => ({
   ...record,
   raters: record.raters.map((rater) => ({ ...rater, scores: { ...rater.scores } })),
 });
@@ -79,7 +80,7 @@ export const createScorecardSlice: StateCreator<AppStore, [], [], ScorecardSlice
         if (index === -1) scorecard.raters.push(rater);
         else scorecard.raters[index] = rater;
         scorecard.updatedAt = now;
-        saved = sameRaters(scorecard);
+        saved = plainCopy(scorecard);
       }),
     );
     if (saved) {
@@ -96,7 +97,7 @@ export const createScorecardSlice: StateCreator<AppStore, [], [], ScorecardSlice
         if (!scorecard) return;
         scorecard.raters = scorecard.raters.filter((rater) => rater.id !== raterId);
         scorecard.updatedAt = new Date().toISOString();
-        saved = sameRaters(scorecard);
+        saved = plainCopy(scorecard);
       }),
     );
     if (saved) {
