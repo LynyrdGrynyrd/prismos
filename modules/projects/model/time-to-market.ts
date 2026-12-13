@@ -15,7 +15,8 @@ export interface PortfolioTtmStats {
   benchmarkFasterPercent: number;
 }
 
-function daysBetween(fromIso: string, toIso: string): number {
+/** Whole days from one ISO date or timestamp to another, as `new Date` parses each (a date-only string is UTC midnight). */
+export function daysBetween(fromIso: string, toIso: string): number {
   const diff = new Date(toIso).getTime() - new Date(fromIso).getTime();
   return Math.round(diff / 86_400_000);
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { toast } from 'sonner';
 import { AlertTriangle, Plus, CheckSquare, Check, Trash2 } from 'lucide-react';
@@ -17,7 +17,7 @@ import { conditionStatus, linkedCustomer, projectConditions } from '@/modules/ga
 import { DEFAULT_GATE_DELIVERABLES, isGoDecision } from '@/modules/gates/model/gate-review';
 import type { GateCondition, GateReviewDecision, GateDeliverable, GateReviewAttendee } from '@/modules/gates/model/gate-review';
 import { gatesFor, getStageLabel, LCA_STATUS_LABELS, LcaStatusSchema, QualificationStageSchema, qualificationStepStatus } from '@/modules/projects/model';
-import type { LcaStatus, StageGateStage } from '@/modules/projects/model';
+import type { LcaStatus, PrismProjectStatus, StageGateStage } from '@/modules/projects/model';
 import { labelize, todayIso } from '@/shared/lib/format-utils';
 import { FIELD_LABELS, getCanvasCompletionStatus, hasBriefRequirements } from '@/modules/prism/ui/canvas-validation';
 import { GATE_REVIEW_DECISION_META, GATE_REVIEW_DECISION_ORDER } from './gate-review-meta';
@@ -43,6 +43,22 @@ interface FormValues {
 
 /** The "Met when" choice for a condition no customer stage meets. */
 const MARKED_MET = 'marked-met';
+
+/** What the decision toast says of a project the decision stopped; any other is now in a stage. */
+const STOPPED_EFFECT: Partial<Record<PrismProjectStatus, string>> = {
+  killed: 'Project killed.',
+  'on-hold': 'Project on hold.',
+  completed: 'Project complete.',
+};
+
+/** A field's error, announced as it appears. */
+function FieldError({ id, children }: { id?: string; children: ReactNode }) {
+  return (
+    <p id={id} className="text-xs text-destructive" role="alert">
+      {children}
+    </p>
+  );
+}
 
 function buildInitialDeliverables(gateNumber: number): GateDeliverable[] {
   const gate = gateNumber as 1 | 2 | 3 | 4 | 5;
@@ -257,13 +273,8 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
     } else {
       const { status, stage } = review.after;
       const effect =
-        status === 'killed'
-          ? 'Project killed.'
-          : status === 'on-hold'
-            ? 'Project on hold.'
-            : status === 'completed'
-              ? 'Project complete.'
-              : `${values.decision === 'recycle' ? 'Back to' : 'Now in'} ${getStageLabel(stage, project?.processVariant)}.`;
+        STOPPED_EFFECT[status] ??
+        `${values.decision === 'recycle' ? 'Back to' : 'Now in'} ${getStageLabel(stage, project?.processVariant)}.`;
       toast.success(`Gate ${review.gateNumber}: ${GATE_REVIEW_DECISION_META[values.decision].label}. ${effect}`);
     }
     onClose?.();
@@ -338,9 +349,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
           )}
         />
         {errors.decision && (
-          <p className="text-xs text-destructive" role="alert">
-            {errors.decision.message}
-          </p>
+          <FieldError>{errors.decision.message}</FieldError>
         )}
       </fieldset>
 
@@ -356,9 +365,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
             })}
           />
           {errors.nextGateDate && (
-            <p className="text-xs text-destructive" role="alert">
-              {errors.nextGateDate.message}
-            </p>
+            <FieldError>{errors.nextGateDate.message}</FieldError>
           )}
         </div>
       )}
@@ -367,50 +374,47 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 text-sm font-medium">Open Conditions</legend>
           <ul aria-label="Open conditions" className="flex flex-col gap-1.5">
-            {carried.map(({ condition, review, status }) => (
-              <li key={condition.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                <ConditionStatusLabel status={status} />
-                <ConditionText condition={condition} project={project} />
-                {status === 'met' ? null : restated(condition.id) ? (
-                  <span className="text-xs font-medium text-muted-foreground">Restated</span>
-                ) : (
-                  <>
-                    {!linkedCustomer(condition, project) && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="h-6 px-2 text-xs"
-                        aria-label={`Mark met: ${condition.text}`}
-                        onClick={() => {
-                          markGateConditionMet(review.id, condition.id);
-                          clearErrors('root.carried');
-                        }}
-                      >
-                        Mark met
-                      </Button>
-                    )}
-                    {isConditional && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="h-6 px-2 text-xs"
-                        aria-label={`Restate: ${condition.text}`}
-                        onClick={() => restate(condition)}
-                      >
-                        Restate
-                      </Button>
-                    )}
-                  </>
-                )}
-              </li>
-            ))}
+            {carried.map(({ condition, review, status }) => {
+              const isRestated = status !== 'met' && restated(condition.id);
+              const stillOpen = status !== 'met' && !isRestated;
+              return (
+                <li key={condition.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                  <ConditionStatusLabel status={status} />
+                  <ConditionText condition={condition} project={project} />
+                  {isRestated && <span className="text-xs font-medium text-muted-foreground">Restated</span>}
+                  {stillOpen && !linkedCustomer(condition, project) && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-6 px-2 text-xs"
+                      aria-label={`Mark met: ${condition.text}`}
+                      onClick={() => {
+                        markGateConditionMet(review.id, condition.id);
+                        clearErrors('root.carried');
+                      }}
+                    >
+                      Mark met
+                    </Button>
+                  )}
+                  {stillOpen && isConditional && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-6 px-2 text-xs"
+                      aria-label={`Restate: ${condition.text}`}
+                      onClick={() => restate(condition)}
+                    >
+                      Restate
+                    </Button>
+                  )}
+                </li>
+              );
+            })}
           </ul>
           {errors.root?.['carried'] && (
-            <p className="text-xs text-destructive" role="alert">
-              {errors.root['carried'].message}
-            </p>
+            <FieldError>{errors.root['carried'].message}</FieldError>
           )}
         </fieldset>
       )}
@@ -497,9 +501,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
             </ul>
           )}
           {errors.root?.['conditions'] && (
-            <p className="text-xs text-destructive" role="alert">
-              {errors.root['conditions'].message}
-            </p>
+            <FieldError>{errors.root['conditions'].message}</FieldError>
           )}
         </fieldset>
       )}
@@ -569,9 +571,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
           aria-describedby={errors.rationale ? 'rationale-error' : undefined}
         />
         {errors.rationale && (
-          <p id="rationale-error" className="text-xs text-destructive" role="alert">
-            {errors.rationale.message}
-          </p>
+          <FieldError id="rationale-error">{errors.rationale.message}</FieldError>
         )}
       </div>
 

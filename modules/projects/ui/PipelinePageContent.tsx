@@ -14,10 +14,6 @@ import { AddPrismProjectModal } from './AddPrismProjectModal';
 import type { InnovationType, PrismProjectStatus, StageGateStage } from '@/modules/projects/model';
 import { isProductProject } from '@/modules/projects/model';
 
-/**
- * Pipeline page client component — grid view only for Phase 1.
- * No kanban view (Phase 2).
- */
 export function PipelinePageContent({
   initialStage,
   initialType,
@@ -103,21 +99,25 @@ export function PipelinePageContent({
     });
   }, [prismProjects, searchQuery, stageFilter, innovationTypeFilter, statusFilter]);
 
+  const addProject = (
+    <AddPrismProjectModal
+      open={addModalOpen}
+      onOpenChange={setAddModalOpen}
+      trigger={
+        <Button>
+          <Plus className="mr-2 h-4 w-4" />
+          Add Project
+        </Button>
+      }
+    />
+  );
+
   // An empty portfolio offers its one next step; filters and views have nothing to show.
   if (prismProjects.length === 0) {
     return (
       <div id="tour-pipeline-grid" className="flex flex-col items-center gap-3 py-12 text-center">
         <p className="text-sm font-medium">No projects yet</p>
-        <AddPrismProjectModal
-          open={addModalOpen}
-          onOpenChange={setAddModalOpen}
-          trigger={
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Add Project
-            </Button>
-          }
-        />
+        {addProject}
       </div>
     );
   }
@@ -154,16 +154,7 @@ export function PipelinePageContent({
             <Download className="mr-2 h-4 w-4" />
             Export CSV
           </Button>
-          <AddPrismProjectModal
-            open={addModalOpen}
-            onOpenChange={setAddModalOpen}
-            trigger={
-              <Button>
-                <Plus className="mr-2 h-4 w-4" />
-                Add Project
-              </Button>
-            }
-          />
+          {addProject}
         </div>
       </div>
 

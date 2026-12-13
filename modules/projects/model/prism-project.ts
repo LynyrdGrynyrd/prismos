@@ -60,7 +60,7 @@ export const InnovationTypeSchema = z.enum([
 export type InnovationType = z.infer<typeof InnovationTypeSchema>;
 
 /**
- * Stage-Gate process variant.
+ * The stage-gate process variant.
  * - 'full': Full 5-stage process for large/complex projects
  * - 'lite': 3-stage accelerated process for smaller projects
  * - 'xpress': Express path for very low-risk/incremental projects
@@ -203,11 +203,6 @@ export const PrismStakeholderSchema = z.object({
 export type PrismStakeholder = z.output<typeof PrismStakeholderSchema>;
 
 // ---------------------------------------------------------------------------
-// Project Financials
-// ---------------------------------------------------------------------------
-
-
-// ---------------------------------------------------------------------------
 // Project Canvas
 // ---------------------------------------------------------------------------
 
@@ -288,7 +283,7 @@ export const PrismProjectSchema = z.object({
    */
   trl: z.number().int().min(1).max(9),
   /**
-   * Stage-Gate process variant. Gates and criteria differ per variant.
+   * The stage-gate process variant. Gates and criteria differ per variant.
    * Do NOT omit — affects gate evaluation logic.
    */
   processVariant: ProcessVariantSchema,
@@ -375,8 +370,3 @@ export const StoredPrismProjectSchema = PrismProjectSchema.extend({ archivedAt: 
       ? { ...project, killedAt: archivedAt }
       : project,
 );
-
-export type PrismProjectInput = z.infer<typeof PrismProjectSchema>;
-
-// Re-export evaluation types for convenience
-export type { PrismEvaluationModel } from './prism-evaluation';

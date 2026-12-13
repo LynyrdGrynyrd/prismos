@@ -89,8 +89,8 @@ describe('prism-project-write', () => {
     localStorage._store['prismos-prism-projects'] = JSON.stringify([makeProject('proj-1', 'First Draft')]);
     setDAL(localStorageDAL);
 
-    persistPrismProjectUpdate('proj-1', makeProject('proj-1', 'Draft A'), vi.fn());
-    persistPrismProjectUpdate('proj-1', makeProject('proj-1', 'Draft B'), vi.fn());
+    persistPrismProjectUpdate(makeProject('proj-1', 'Draft A'));
+    persistPrismProjectUpdate(makeProject('proj-1', 'Draft B'));
 
     vi.advanceTimersByTime(749);
     expect(localStorage.setItem).not.toHaveBeenCalled();
@@ -270,9 +270,9 @@ describe('prism-project-write', () => {
     };
     setDAL(dal);
 
-    persistPrismProjectUpdate('proj-1', makeProject('proj-1', 'Draft A'), vi.fn());
-    persistPrismProjectUpdate('proj-1', makeProject('proj-1', 'Draft B'), vi.fn());
-    persistPrismProjectUpdate('proj-2', makeProject('proj-2', 'Draft C'), vi.fn());
+    persistPrismProjectUpdate(makeProject('proj-1', 'Draft A'));
+    persistPrismProjectUpdate(makeProject('proj-1', 'Draft B'));
+    persistPrismProjectUpdate(makeProject('proj-2', 'Draft C'));
 
     expect(update).not.toHaveBeenCalled();
 

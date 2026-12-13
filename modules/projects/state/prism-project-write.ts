@@ -12,10 +12,7 @@ const PRISM_PERSIST_DEBOUNCE_MS = 750;
 
 let flushListenersRegistered = false;
 
-const pendingProjectUpdates = new Map<string, {
-  project: PrismProject;
-  onError: (error: unknown) => void;
-}>();
+const pendingProjectUpdates = new Map<string, PrismProject>();
 let dalWriteTimer: ReturnType<typeof setTimeout> | null = null;
 
 /**
@@ -99,53 +96,23 @@ export function updateProject(
       saved = editProject(state, projectId, (project) => edit(project, state));
     }),
   );
-  persistPrismProjectUpdate(projectId, saved, dalWriteError);
+  persistPrismProjectUpdate(saved);
 }
 
-export function persistPrismProjectUpdate(
-  projectId: string,
-  updated: PrismProject | undefined,
-  onError: (error: unknown) => void,
-): void {
-  if (updated) {
-    queueProjectDALWrite(projectId, updated, onError);
-  }
-}
-
-export function flushQueuedPrismProjectWrites(): void {
-  flushProjectDALWrites();
-}
-
-/** Drop a queued update for a project that is being deleted. */
-export function cancelQueuedPrismProjectWrite(projectId: string): void {
-  pendingProjectUpdates.delete(projectId);
-}
-
-export function resetPrismProjectWriteQueueForTests(): void {
-  if (dalWriteTimer) {
-    clearTimeout(dalWriteTimer);
-    dalWriteTimer = null;
-  }
-
-  pendingProjectUpdates.clear();
-}
-
-function queueProjectDALWrite(
-  projectId: string,
-  updated: PrismProject,
-  onError: (error: unknown) => void,
-): void {
-  pendingProjectUpdates.set(projectId, { project: updated, onError });
+/** Queue the save of a project `editProject` returned; undefined (nothing changed) saves nothing. */
+export function persistPrismProjectUpdate(updated: PrismProject | undefined): void {
+  if (!updated) return;
+  pendingProjectUpdates.set(updated.id, updated);
   ensureFlushListenersRegistered();
 
   if (dalWriteTimer) {
     clearTimeout(dalWriteTimer);
   }
 
-  dalWriteTimer = setTimeout(flushProjectDALWrites, PRISM_PERSIST_DEBOUNCE_MS);
+  dalWriteTimer = setTimeout(flushQueuedPrismProjectWrites, PRISM_PERSIST_DEBOUNCE_MS);
 }
 
-function flushProjectDALWrites(): void {
+export function flushQueuedPrismProjectWrites(): void {
   if (dalWriteTimer) {
     clearTimeout(dalWriteTimer);
     dalWriteTimer = null;
@@ -163,10 +130,24 @@ function flushProjectDALWrites(): void {
   pendingProjectUpdates.clear();
 
   void Promise.all(
-    writes.map(([projectId, { project, onError }]) =>
-      dal.projects.update(projectId, project).catch(onError),
+    writes.map(([projectId, project]) =>
+      dal.projects.update(projectId, project).catch(dalWriteError),
     ),
   );
+}
+
+/** Drop a queued update for a project that is being deleted. */
+export function cancelQueuedPrismProjectWrite(projectId: string): void {
+  pendingProjectUpdates.delete(projectId);
+}
+
+export function resetPrismProjectWriteQueueForTests(): void {
+  if (dalWriteTimer) {
+    clearTimeout(dalWriteTimer);
+    dalWriteTimer = null;
+  }
+
+  pendingProjectUpdates.clear();
 }
 
 function handleVisibilityFlush(): void {

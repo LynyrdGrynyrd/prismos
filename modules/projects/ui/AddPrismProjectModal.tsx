@@ -37,16 +37,21 @@ import {
 import { Textarea } from '@/shared/ui/textarea';
 import { useStore } from '@/composition/store';
 import { labelize } from '@/shared/lib/format-utils';
-import { ProcessVariantSchema, StageGateStageSchema, TrackTypeSchema, trackFitsVariant, type PrismProject } from '@/modules/projects/model/prism-project';
-
-const INNOVATION_TYPES = ['incremental', 'adjacent', 'transformational', 'radical'] as const;
+import {
+  InnovationTypeSchema,
+  ProcessVariantSchema,
+  StageGateStageSchema,
+  TrackTypeSchema,
+  trackFitsVariant,
+  type PrismProject,
+} from '@/modules/projects/model/prism-project';
 
 const AddPrismProjectSchema = z
   .object({
     name: z.string().trim().min(1, 'Name is required'),
     description: z.string().trim().min(1, 'Description is required'),
     stage: StageGateStageSchema,
-    innovationType: z.enum(INNOVATION_TYPES),
+    innovationType: InnovationTypeSchema,
     processVariant: ProcessVariantSchema,
     trackType: TrackTypeSchema,
     trl: z.number().int().min(1).max(9),
@@ -325,7 +330,7 @@ export function AddPrismProjectModal({
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            {INNOVATION_TYPES.map((t) => (
+                            {InnovationTypeSchema.options.map((t) => (
                               <SelectItem key={t} value={t}>
                                 {labelize(t)}
                               </SelectItem>

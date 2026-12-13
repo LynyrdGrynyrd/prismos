@@ -34,15 +34,11 @@ import type { PrismProject } from '@/modules/projects/model/prism-project';
 import { isProductProject } from '@/modules/projects/model/project-lifecycle';
 import { getStageLabel } from '@/modules/projects/model/stage-gate-linker';
 import { Badge } from '@/shared/ui/badge';
-import { currentEvaluation } from '@/modules/projects/model/prism-evaluation';
+import { currentEvaluation, type PrismCalculations } from '@/modules/projects/model/prism-evaluation';
 import { PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
 import { ConditionsBadge } from '@/modules/gates/ui/GateConditions';
 import { PROJECT_STATUS_TONE } from '@/modules/projects/ui/status-tone';
-
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
 
 type SortField =
   | 'name'
@@ -71,10 +67,6 @@ export interface ProjectGridViewProps {
   /** Offered when the filters leave no project. */
   onClearFilters?: () => void;
 }
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 
 const COLUMN_TOOLTIPS: Record<string, string> = {
   'PRISM Score': 'Weighted score from Cooper\'s 7-criterion PRISM model (0-100)',
@@ -112,10 +104,6 @@ function getSortValue(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Column definitions
-// ---------------------------------------------------------------------------
-
 // `wrap` lets a long label take two lines rather than push PI off the card.
 const COLUMNS: { key: SortField; label: string; align?: 'right'; wrap?: true }[] = [
   { key: 'name', label: 'Name' },
@@ -129,9 +117,13 @@ const COLUMNS: { key: SortField; label: string; align?: 'right'; wrap?: true }[]
   { key: 'pi', label: 'PI', align: 'right' },
 ];
 
-// ---------------------------------------------------------------------------
-// Component
-// ---------------------------------------------------------------------------
+const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const;
+
+/** The PRISM total, or how many of the 7 criteria are scored while it is incomplete. */
+function prismScoreLabel(calc: PrismCalculations | undefined): string {
+  if (!calc) return NO_VALUE;
+  return calc.totalScore === null ? `${calc.scoredCriteria} of 7` : calc.totalScore.toFixed(1);
+}
 
 export function ProjectGridView({
   projects,
@@ -167,7 +159,6 @@ export function ProjectGridView({
 
     let result = prismProjects;
 
-    // Text search
     if (searchQuery.trim()) {
       const q = searchQuery.trim().toLowerCase();
       result = result.filter(
@@ -179,7 +170,6 @@ export function ProjectGridView({
       );
     }
 
-    // Multi-select filters
     if (stageFilter.length > 0) {
       result = result.filter((p) => stageFilter.includes(p.stage));
     }
@@ -196,13 +186,12 @@ export function ProjectGridView({
   }, [projects, prismProjects, searchQuery, stageFilter, innovationTypeFilter, statusFilter]);
 
   const sorted = useMemo(() => {
-    return [...filtered].sort((a, b) => {
+    return filtered.toSorted((a, b) => {
       const aVal = getSortValue(a, sortField);
       const bVal = getSortValue(b, sortField);
 
-      if (aVal === null || bVal === null) {
-        return aVal === bVal ? 0 : aVal === null ? 1 : -1;
-      }
+      if (aVal === null) return bVal === null ? 0 : 1;
+      if (bVal === null) return -1;
       if (typeof aVal === 'number' && typeof bVal === 'number') {
         return sortDirection === 'asc' ? aVal - bVal : bVal - aVal;
       }
@@ -229,62 +218,57 @@ export function ProjectGridView({
     );
   }
 
+  const ActiveSortIcon = sortDirection === 'asc' ? ArrowUp : ArrowDown;
+
   return (
     <TooltipProvider>
       <div className="rounded-xl border border-border/60 bg-card shadow-sm">
         <Table>
           <TableHeader>
             <TableRow>
-              {COLUMNS.map((col) => (
-                <TableHead
-                  key={col.key}
-                  className={`relative select-none ${col.wrap ? '' : 'whitespace-nowrap'} border-b-2 border-border uppercase text-xs tracking-wide font-semibold ${col.align === 'right' ? 'text-right' : ''}`}
-                  role="columnheader"
-                  // Named by its label alone: from content, the info button's name would join it.
-                  aria-label={col.label}
-                  aria-sort={
-                    sortField === col.key
-                      ? sortDirection === 'asc'
-                        ? 'ascending'
-                        : 'descending'
-                      : 'none'
-                  }
-                >
-                  <span className="inline-flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => handleSort(col.key)}
-                      // The ::before layer stretches the click target over the whole header cell.
-                      className="inline-flex items-center gap-1 rounded-sm uppercase tracking-wide before:absolute before:inset-0 before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      {col.label}
-                      {sortField === col.key ? (
-                        sortDirection === 'asc' ? (
-                          <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+              {COLUMNS.map((col) => {
+                const isSorted = sortField === col.key;
+                return (
+                  <TableHead
+                    key={col.key}
+                    className={`relative select-none ${col.wrap ? '' : 'whitespace-nowrap'} border-b-2 border-border uppercase text-xs tracking-wide font-semibold ${col.align === 'right' ? 'text-right' : ''}`}
+                    role="columnheader"
+                    // Named by its label alone: from content, the info button's name would join it.
+                    aria-label={col.label}
+                    aria-sort={isSorted ? ARIA_SORT[sortDirection] : 'none'}
+                  >
+                    <span className="inline-flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleSort(col.key)}
+                        // The ::before layer stretches the click target over the whole header cell.
+                        className="inline-flex items-center gap-1 rounded-sm uppercase tracking-wide before:absolute before:inset-0 before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {col.label}
+                        {isSorted ? (
+                          <ActiveSortIcon className="h-3.5 w-3.5" aria-hidden="true" />
                         ) : (
-                          <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
-                        )
-                      ) : (
-                        <ArrowUpDown className="h-3.5 w-3.5 opacity-40" aria-hidden="true" />
+                          <ArrowUpDown className="h-3.5 w-3.5 opacity-40" aria-hidden="true" />
+                        )}
+                      </button>
+                      {COLUMN_TOOLTIPS[col.label] && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <button
+                              type="button"
+                              aria-label={`About ${col.label}`}
+                              className="relative z-10 rounded-sm p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              <Info className="h-3 w-3 opacity-60" aria-hidden="true" />
+                            </button>
+                          </TooltipTrigger>
+                          <TooltipContent>{COLUMN_TOOLTIPS[col.label]}</TooltipContent>
+                        </Tooltip>
                       )}
-                    </button>
-                    {COLUMN_TOOLTIPS[col.label] && (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <button
-                            type="button"
-                            aria-label={`About ${col.label}`}
-                            className="relative z-10 rounded-sm p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                          >
-                            <Info className="h-3 w-3 opacity-60" aria-hidden="true" />
-                          </button>
-                        </TooltipTrigger>
-                        <TooltipContent>{COLUMN_TOOLTIPS[col.label]}</TooltipContent>
-                      </Tooltip>
-                    )}
-                  </span>
-                </TableHead>
-              ))}
+                    </span>
+                  </TableHead>
+                );
+              })}
             </TableRow>
           </TableHeader>
         <TableBody>
@@ -327,7 +311,7 @@ export function ProjectGridView({
                 </TableCell>
                 <TableCell className="text-right py-2 tabular-nums">{isProductProject(project) ? project.trl : NO_VALUE}</TableCell>
                 <TableCell className="text-right py-2 tabular-nums">
-                  {!calc ? NO_VALUE : calc.totalScore === null ? `${calc.scoredCriteria} of 7` : calc.totalScore.toFixed(1)}
+                  {prismScoreLabel(calc)}
                 </TableCell>
                 <TableCell className="text-right py-2 tabular-nums">
                   {!calc || calc.ps === null ? NO_VALUE : formatPs(calc.ps)}

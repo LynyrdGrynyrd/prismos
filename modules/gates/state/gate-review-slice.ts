@@ -11,7 +11,7 @@ import { byRecorded, isGoDecision, type GateProjectState, type GateReviewRecord 
 import type { LcaStatus, PrismProject, StageGateStage } from '@/modules/projects/model';
 import type { AppStore } from '@/composition/store/index';
 import { getDAL } from '@/composition/store/dal-provider';
-import { dalWriteError, editProject, persist, persistPrismProjectUpdate } from '@/modules/projects/state';
+import { editProject, persist, persistPrismProjectUpdate } from '@/modules/projects/state';
 
 /** A decision as the form gives it; the slice adds the gate, the project states and the snapshot. */
 export type GateDecisionInput = Omit<
@@ -132,7 +132,7 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
       const review = recorded;
       persist((dal) => dal.gateReviews.create(review));
     }
-    if (savedProject) persistPrismProjectUpdate(savedProject.id, savedProject, dalWriteError);
+    persistPrismProjectUpdate(savedProject);
     return recorded;
   },
 
@@ -187,7 +187,7 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
       }),
     );
     persist((dal) => dal.gateReviews.delete(id));
-    if (savedProject) persistPrismProjectUpdate(savedProject.id, savedProject, dalWriteError);
+    persistPrismProjectUpdate(savedProject);
     return true;
   },
 

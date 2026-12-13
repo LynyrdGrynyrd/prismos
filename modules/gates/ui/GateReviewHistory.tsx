@@ -1,7 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { useShallow } from 'zustand/shallow';
+import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Check, ChevronDown, ChevronUp, ClipboardList, CornerDownRight, Users, X } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
@@ -24,7 +23,7 @@ import { conditionStatus, linkedCustomer, projectConditions } from '@/modules/ga
 import { byRecorded, type GateProjectState, type GateReviewRecord } from '@/modules/gates/model/gate-review';
 import { getStageLabel, type PrismProject, type ProcessVariant } from '@/modules/projects/model';
 import { GATE_REVIEW_DECISION_META } from './gate-review-meta';
-import { ConditionStatusLabel, ConditionText } from './GateConditions';
+import { ConditionStatusLabel, ConditionText, useGateReviews } from './GateConditions';
 
 interface Props {
   projectId: string;
@@ -300,26 +299,12 @@ function ReviewCard({
 }
 
 export function GateReviewHistory({ projectId, disabled = false }: Props) {
-  const { allReviews, isGateReviewsHydrated, loadGateReviews } = useStore(
-    useShallow((s) => ({
-      allReviews: s.gateReviews,
-      isGateReviewsHydrated: s.isGateReviewsHydrated,
-      loadGateReviews: s.loadGateReviews,
-    })),
-  );
-
-  useEffect(() => {
-    if (!isGateReviewsHydrated) {
-      void loadGateReviews();
-    }
-  }, [isGateReviewsHydrated, loadGateReviews]);
-
+  const { reviews: allReviews, hydrated } = useGateReviews();
   const reviews = useMemo(
     () =>
       allReviews
         .filter((r) => r.projectId === projectId)
-        .slice()
-        .sort((a, b) => new Date(b.reviewDate).getTime() - new Date(a.reviewDate).getTime()),
+        .toSorted((a, b) => new Date(b.reviewDate).getTime() - new Date(a.reviewDate).getTime()),
     [allReviews, projectId],
   );
   const project = useStore((s) => s.prismProjects.find((p) => p.id === projectId)) ?? {};
@@ -331,20 +316,13 @@ export function GateReviewHistory({ projectId, disabled = false }: Props) {
   // The latest by when it was recorded, from the store's order, as deleteGateReview decides it.
   const latestId = allReviews.filter((r) => r.projectId === projectId).toSorted(byRecorded).at(-1)?.id;
 
-  if (!isGateReviewsHydrated) {
+  if (!hydrated || reviews.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-10 text-center">
         <ClipboardList className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
-        <p className="text-sm font-medium text-muted-foreground">Loading gate reviews...</p>
-      </div>
-    );
-  }
-
-  if (reviews.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-10 text-center">
-        <ClipboardList className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
-        <p className="text-sm font-medium text-muted-foreground">No gate reviews recorded yet</p>
+        <p className="text-sm font-medium text-muted-foreground">
+          {hydrated ? 'No gate reviews recorded yet' : 'Loading gate reviews...'}
+        </p>
       </div>
     );
   }
