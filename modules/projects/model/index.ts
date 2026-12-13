@@ -7,7 +7,7 @@ export { AI_ADOPTION_NO_ECV, END_MARKET_LABELS, LCA_STATUS_LABELS, PROCESS_VARIA
 export { ACTIVE_PROJECT_STATUSES, deriveFinancials, isActiveProject, isProductProject, nextGateNumber, reviewedGate } from './project-lifecycle';
 export { STAGES, closingGate, gatesFor, openingGate, stagesFor } from './stage-gate-map';
 export { getStageLabel } from './stage-gate-linker';
-export { calculatePortfolioTtm } from './time-to-market';
+export { calculatePortfolioTtm, daysBetween } from './time-to-market';
 export { moveQualificationStage, qualificationStepStatus, stagesSkippedBy } from './qualification-history';
 export { mrlLag } from './trl';
 export { STAGE1_PASTED_MAX, STAGE1_REVIEWED_MAX, STAGE1_STEPS, Stage1FindingSchema, Stage1ResearchSchema } from './stage1-research';
