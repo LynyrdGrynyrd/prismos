@@ -2,6 +2,48 @@
 
 Where the code fights itself, and what has been done about it. A run maps the knots from the import graph, untangles the worst one at a time on a branch, runs `npm run verify` after each, and rolls back any that fail. The next run starts from the rolled-back knots, then the left-out list below, worst first.
 
+## Run 2 of 2026-12-13: the whole codebase (branch `claude/simplify-1797170780`, on top of run 1)
+
+The owner asked for a simplification pass over every production file. Five workers each took one area, each in its own worktree: prism and strategy; projects, gates and qualification; financials, portfolio, scenarios and ideas; the data layer, API routes and runtime; pages, auth, shared code, methodology and onboarding. Each batch was merged on its own, and `npm run verify` passed after every merge, so nothing was rolled back. The same rules as run 1 held: no behavior, user-visible text, public interface or stored data changed. AGENTS.md won where the pasted brief disagreed: no import extensions, and no repo-wide return types or arrow-to-function rewrites.
+
+### Fixed (the left-out list of run 1)
+
+- 11. The localStorage DAL works directly; its dead members are gone.
+- 12. The API DAL builds its requests with shared helpers. Every method's requests and results were compared before and after.
+- 13. One role schema in `platform/auth/auth-user.ts`; the rest derive from it.
+- 14. One DB-mode check (`platform/runtime/env-check.ts`) that loads no libsql; `isDbModeEnabled` and the unused DAL flags are gone.
+- 15. The project save queue takes the id from the project; `flushQueuedPrismProjectWrites` is the real flush.
+- 16. `monteCarloAtGate()` holds the G-09 rule for the Monte Carlo tab and the optimizer.
+- 17. The prompt context's unreachable branch is gone; all 95 demo prompts are byte-identical.
+- 19. VBS and SPARK forwarders only tests used, and the dead R&D metrics state, are deleted.
+- 20. The dead newness-grid lookup and the portfolio-on-a-page filter are gone; the matrix uses the model's grid.
+- 21. One shell for the public auth pages; `/auth/mfa-setup` has one `<main>`.
+- 22. `extractSecret` loses its try/catch.
+- 23. `formatSigned`, `formatCurrencyCompact`, `formatCurrency` and `formatPercent` replace their local copies; the output is byte-identical.
+
+Also: one confirm dialog for Discontinue and Mark Complete; one `daysBetween`; value realization uses `calculateRevenueVariance`; one `EcvResult` for the two ECV calculators; z.ZodType in place of three duck-typed schemas; the charter download leaves the projects model; nested ternaries flattened; `bulkCreate`, `calculatePortfolioBudgetHealth`, `stageColor`, `priorityColor`, `parseFormattedNumber`, evaluation actions and other code nothing called are deleted with their tests.
+
+### Kept on purpose
+
+- 18. The criterion accordion: the two copies render different markup.
+- 22. The MFA dialog's "No backup codes were returned" branch: harmless, and removing it would leave an empty box.
+- The methodology ECV calculator's own Pt, the five calculators' clipboard code, PasskeyEnrollDialog's date format and PrismIdeaCard's dates: switching them changes what users see.
+- `vbsDisagreements` and `sparkDisagreements`: a demo test uses them.
+- The repeated permission, `routeDal()` and 503 preamble in the 16 DAL routes, and the debounced autosave in two PRISM cards: a shared piece would need more than it saves.
+
+### Your call
+
+- Test-only code that a spec or report names: `buildEcvTimeSeries` and `calculateGateHealth` (`docs/specs/gates.md`), `calculateRiskReturnAgile` and `calculateTechProbability` (report 12), and `assertWeightIntegrity`, whose doc says to call it at startup.
+- `NPVI_BENCHMARK_LOW/HIGH` wait on the NPVI band decision.
+- The dead `toggleTheme` store action: a U-39 test uses it to trigger a save.
+- Under heavy load, the VBS and SPARK scorecard tests and two GateReviewForm tests come close to Vitest's 5-second limit.
+
+### Left for the next run
+
+- KPI cards and ProjectGridView take props production never passes, and only tests use them.
+- Checklist and ProjectTagsCard repeat the arrow-key logic of ScoreButtonGroup.
+- The post-launch review form's error lines stay inline (their color is your call).
+
 ## Run of 2026-12-13 (branch `claude/untangle-1797166085`, off main 005d34a)
 
 24 knots found; the 10 worst untangled. Behavior is unchanged: no public interface (API routes, page URLs, the export format, localStorage keys, the database schema, environment variables) and no stored data was touched.
