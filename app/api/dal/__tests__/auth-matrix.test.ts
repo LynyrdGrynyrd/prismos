@@ -14,6 +14,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UserRole } from '@/platform/auth/permissions';
+import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 
 // ---------------------------------------------------------------------------
 // Hoist the auth mock so the mock factory can reference it.
@@ -155,7 +156,7 @@ import {
   PUT as settingsPUT,
 } from '@/app/api/dal/settings/route';
 import { POST as replaceAllPOST } from '@/app/api/dal/replace-all/route';
-import { DEMO_IDEAS, DEMO_PORTFOLIO, DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
+import { DEMO_GATE_REVIEWS, DEMO_IDEAS, DEMO_PORTFOLIO, DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -197,6 +198,16 @@ const SCORECARD = {
   createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z',
 };
 
+// Records the other write routes accept (X-06 parses every body), so a call that has the permission reaches the DAL.
+const PROJECT = makeProject();
+const IDEA = DEMO_IDEAS[0]!;
+const GATE_REVIEW = DEMO_GATE_REVIEWS[0]!;
+const POST_LAUNCH_REVIEW = {
+  id: 'r1', projectId: 'p1', reviewType: 'final', metFinancialObjectives: true, reviewedBy: 'Ana Ruiz',
+  reviewedAt: '2026-12-01T00:00:00.000Z', createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z',
+};
+const SCENARIO = { id: 's1', name: 'Scenario A', includedProjectIds: [], createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z' };
+
 function makeCtx(id = 'test-id') {
   return { params: Promise.resolve({ id }) };
 }
@@ -222,7 +233,7 @@ const MATRIX: RouteCase[] = [
     buildReq: () =>
       new Request('http://localhost/api/dal/projects', {
         method: 'POST',
-        body: json({ name: 'Test' }),
+        body: json(PROJECT),
         headers: { 'Content-Type': 'application/json' },
       }),
     expected: { director: 201, evaluator: 403, viewer: 403, anon: 401 },
@@ -240,7 +251,7 @@ const MATRIX: RouteCase[] = [
     buildReq: () =>
       new Request('http://localhost/api/dal/projects/p1', {
         method: 'PATCH',
-        body: json({ name: 'Updated' }),
+        body: json({ ...PROJECT, id: 'p1' }),
         headers: { 'Content-Type': 'application/json' },
       }),
     ctx: makeCtx('p1'),
@@ -269,7 +280,7 @@ const MATRIX: RouteCase[] = [
     buildReq: () =>
       new Request('http://localhost/api/dal/ideas', {
         method: 'POST',
-        body: json({ title: 'New idea' }),
+        body: json(IDEA),
         headers: { 'Content-Type': 'application/json' },
       }),
     expected: { director: 201, evaluator: 201, viewer: 201, anon: 401 },
@@ -280,7 +291,7 @@ const MATRIX: RouteCase[] = [
     buildReq: () =>
       new Request('http://localhost/api/dal/ideas/i1', {
         method: 'PATCH',
-        body: json({ title: 'Updated' }),
+        body: json({ ...IDEA, id: 'i1' }),
         headers: { 'Content-Type': 'application/json' },
       }),
     ctx: makeCtx('i1'),
@@ -310,7 +321,7 @@ const MATRIX: RouteCase[] = [
     buildReq: () =>
       new Request('http://localhost/api/dal/gate-reviews', {
         method: 'POST',
-        body: json({ projectId: 'p1' }),
+        body: json(GATE_REVIEW),
         headers: { 'Content-Type': 'application/json' },
       }),
     expected: { director: 201, evaluator: 201, viewer: 403, anon: 401 },
@@ -321,7 +332,7 @@ const MATRIX: RouteCase[] = [
     buildReq: () =>
       new Request('http://localhost/api/dal/gate-reviews/gr1', {
         method: 'PATCH',
-        body: json({}),
+        body: json({ ...GATE_REVIEW, id: 'gr1' }),
         headers: { 'Content-Type': 'application/json' },
       }),
     ctx: makeCtx('gr1'),
@@ -351,7 +362,7 @@ const MATRIX: RouteCase[] = [
     buildReq: () =>
       new Request('http://localhost/api/dal/scenarios', {
         method: 'POST',
-        body: json({ name: 'Scenario A' }),
+        body: json(SCENARIO),
         headers: { 'Content-Type': 'application/json' },
       }),
     expected: { director: 201, evaluator: 403, viewer: 403, anon: 401 },
@@ -362,7 +373,7 @@ const MATRIX: RouteCase[] = [
     buildReq: () =>
       new Request('http://localhost/api/dal/scenarios/s1', {
         method: 'PATCH',
-        body: json({}),
+        body: json(SCENARIO),
         headers: { 'Content-Type': 'application/json' },
       }),
     ctx: makeCtx('s1'),
@@ -395,7 +406,7 @@ const MATRIX: RouteCase[] = [
     buildReq: () =>
       new Request('http://localhost/api/dal/post-launch-reviews', {
         method: 'POST',
-        body: json({ projectId: 'p1' }),
+        body: json(POST_LAUNCH_REVIEW),
         headers: { 'Content-Type': 'application/json' },
       }),
     expected: { director: 201, evaluator: 403, viewer: 403, anon: 401 },
@@ -406,7 +417,7 @@ const MATRIX: RouteCase[] = [
     buildReq: () =>
       new Request('http://localhost/api/dal/post-launch-reviews/pl1', {
         method: 'PATCH',
-        body: json({}),
+        body: json({ ...POST_LAUNCH_REVIEW, id: 'pl1' }),
         headers: { 'Content-Type': 'application/json' },
       }),
     ctx: makeCtx('pl1'),
@@ -436,7 +447,7 @@ const MATRIX: RouteCase[] = [
     buildReq: () =>
       new Request('http://localhost/api/dal/portfolio', {
         method: 'PUT',
-        body: json({}),
+        body: json(DEMO_PORTFOLIO),
         headers: { 'Content-Type': 'application/json' },
       }),
     expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },

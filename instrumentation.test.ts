@@ -97,10 +97,18 @@ describe('register', () => {
     await expectExit('BETTER_AUTH_URL is required when PRISMOS_DB is set');
   });
 
+  it('exits in DB mode with an auth URL that is not https outside localhost (X-06)', async () => {
+    vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'unused.db')}`);
+    vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
+    vi.stubEnv('BETTER_AUTH_URL', 'http://prismos.example.com');
+    await expectExit('BETTER_AUTH_URL must be an https URL');
+  });
+
   it('migrates the database before the server answers', async () => {
     vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'prismos.db')}`);
     vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
     vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
+    vi.stubEnv('PRISMOS_OWNER_EMAIL', 'owner@example.test');
     vi.spyOn(console, 'log').mockImplementation(() => {});
 
     await register();
@@ -118,6 +126,7 @@ describe('register', () => {
     vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'race.db')}`);
     vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
     vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
+    vi.stubEnv('PRISMOS_OWNER_EMAIL', 'owner@example.test');
     vi.spyOn(console, 'log').mockImplementation(() => {});
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     const exit = vi.spyOn(process, 'exit').mockImplementation((code) => {
@@ -131,5 +140,16 @@ describe('register', () => {
     const { getDbClient } = await import('@/db/client');
     const tables = await getDbClient()?.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'projects'");
     expect(tables?.rows).toHaveLength(1);
+  });
+
+  it('exits on a database with no account and no owner email, after migrating it (X-06)', async () => {
+    (await import('@/db/client')).getDbClient()?.close();
+    vi.resetModules();
+    vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'ownerless.db')}`);
+    vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
+    vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
+    vi.stubEnv('PRISMOS_OWNER_EMAIL', '');
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    await expectExit('PRISMOS_OWNER_EMAIL is required until the first account exists');
   });
 });

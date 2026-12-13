@@ -52,8 +52,8 @@ jobs:
         run: |
           secret=$(openssl rand -base64 32)
           echo "::add-mask::$secret"
-          PRISMOS_DB="file:$RUNNER_TEMP/prismos-e2e.db" BETTER_AUTH_SECRET="$secret" HOSTNAME=localhost PORT=3015 \
-            nohup npm start > "$RUNNER_TEMP/server.log" 2>&1 &
+          PRISMOS_DB="file:$RUNNER_TEMP/prismos-e2e.db" BETTER_AUTH_SECRET="$secret" PRISMOS_OWNER_EMAIL=owner@example.test \
+            HOSTNAME=localhost PORT=3015 nohup npm start > "$RUNNER_TEMP/server.log" 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:3015/api/ready && exit 0; sleep 1; done
           cat "$RUNNER_TEMP/server.log"
           exit 1
@@ -66,6 +66,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       BETTER_AUTH_URL: http://localhost:3000
+      PRISMOS_OWNER_EMAIL: owner@example.test
     steps:
       - uses: actions/checkout@v5
       - name: Generate a throwaway auth secret

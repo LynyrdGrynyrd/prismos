@@ -81,6 +81,15 @@ export const passkey = sqliteTable('passkey', {
   createdAt: integer('createdAt', { mode: 'timestamp_ms' }),
 });
 
+/** Better Auth's rate-limit counters (rateLimit storage 'database'), shared by every instance (X-06). */
+export const rateLimit = sqliteTable('rateLimit', {
+  id: text('id').primaryKey(),
+  key: text('key').unique().notNull(),
+  count: integer('count').notNull(),
+  /** Epoch ms of the window's last request. */
+  lastRequest: integer('lastRequest').notNull(),
+});
+
 export const twoFactor = sqliteTable('twoFactor', {
   id: text('id').primaryKey(),
   userId: text('userId')

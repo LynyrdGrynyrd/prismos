@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from '@/shared/lib/zod';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { authClient } from '@/platform/auth/auth-client';
+import { safeCallbackUrl } from '@/platform/auth/safe-callback-url';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { Button } from '@/shared/ui/button';
@@ -50,8 +51,7 @@ export function SignInForm() {
         toast.error(error.message ?? 'Sign in failed. Check your credentials.');
         return;
       }
-      const callbackUrl = searchParams.get('callbackUrl') ?? '/';
-      router.push(callbackUrl);
+      router.push(safeCallbackUrl(searchParams.get('callbackUrl')));
     } catch {
       toast.error('Sign in failed. Check your credentials.');
     } finally {
@@ -66,8 +66,7 @@ export function SignInForm() {
         toast.error(error.message ?? 'Passkey authentication failed.');
         return;
       }
-      const callbackUrl = searchParams.get('callbackUrl') ?? '/';
-      router.push(callbackUrl);
+      router.push(safeCallbackUrl(searchParams.get('callbackUrl')));
     } catch {
       toast.error('Passkey authentication failed.');
     }

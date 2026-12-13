@@ -19,6 +19,8 @@ const project = {
   trl: 4,
   processVariant: 'full',
   trackType: 'commercial',
+  sponsor: 'Smoke Sponsor',
+  lead: 'Smoke Lead',
   teamMembers: [],
   stakeholders: [],
   prismEvaluations: [],

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createDrizzleDAL } from '@/composition/data/dal-server';
+import { parseBody } from '@/composition/data/api/parse-body';
 import { getDb } from '@/db/client';
 import { requireAuth, requirePermission } from '@/app/api/dal/_helpers';
 import { ScorecardRecordSchema } from '@/modules/strategy/model';
@@ -26,8 +27,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (error) return error;
   const dal = getDal();
   if (!dal) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });
-  const parsed = ScorecardRecordSchema.safeParse(await req.json());
-  if (!parsed.success) return NextResponse.json({ error: 'Invalid scorecard' }, { status: 400 });
+  const parsed = await parseBody(req, ScorecardRecordSchema);
+  if ('error' in parsed) return parsed.error;
   const { id } = await params;
   // The record keeps the id in its URL: the adapters would disagree on a changed one.
   if (parsed.data.id !== id) return NextResponse.json({ error: 'The record id does not match the URL' }, { status: 400 });

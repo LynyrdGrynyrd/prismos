@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createDrizzleDAL } from '@/composition/data/dal-server';
+import { parseBody } from '@/composition/data/api/parse-body';
+import { GateReviewRecordSchema } from '@/modules/gates/model/gate-review';
 import { getDb } from '@/db/client';
 import { requirePermission } from '@/app/api/dal/_helpers';
 
@@ -15,8 +17,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const dal = getDal();
   if (!dal) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });
   const { id } = await params;
-  const body = await req.json();
-  await dal.gateReviews.update(id, body);
+  const body = await parseBody(req, GateReviewRecordSchema);
+  if ('error' in body) return body.error;
+  // The record keeps the id in its URL: the adapters would disagree on a changed one.
+  if (body.data.id !== id) return NextResponse.json({ error: 'The record id does not match the URL' }, { status: 400 });
+  await dal.gateReviews.update(id, body.data);
   return NextResponse.json({ ok: true });
 }
 

@@ -1,6 +1,6 @@
 /**
  * Startup environment validation for DB mode, run by prepareDbMode (db-startup.ts) before migrations.
- * Throws when a variable DB mode needs is missing.
+ * Throws when a variable DB mode needs is missing or unusable.
  */
 export function validateEnv(): void {
   const dbUrl = process.env.PRISMOS_DB;
@@ -10,7 +10,20 @@ export function validateEnv(): void {
     throw new Error('BETTER_AUTH_SECRET is required when PRISMOS_DB is set. Generate one: openssl rand -base64 32');
   }
 
-  if (!process.env.BETTER_AUTH_URL) {
-    throw new Error('BETTER_AUTH_URL is required when PRISMOS_DB is set. Example: https://your-domain.com');
+  readAuthUrl();
+}
+
+/**
+ * BETTER_AUTH_URL as DB mode needs it (X-06): set, and https outside localhost, since passkeys need
+ * a secure origin and are bound to its host. Throws otherwise, so the server stops at start.
+ */
+export function readAuthUrl(): URL {
+  const value = process.env.BETTER_AUTH_URL;
+  if (!value) throw new Error('BETTER_AUTH_URL is required when PRISMOS_DB is set. Example: https://your-domain.com');
+  const url = URL.canParse(value) ? new URL(value) : null;
+  const local = url?.hostname === 'localhost' || url?.hostname === '127.0.0.1' || url?.hostname === '[::1]';
+  if (!url || !(url.protocol === 'https:' || (local && url.protocol === 'http:'))) {
+    throw new Error('BETTER_AUTH_URL must be an https URL, such as https://your-domain.com (http only on localhost, 127.0.0.1 or [::1]).');
   }
+  return url;
 }
