@@ -259,3 +259,4 @@ Not published by Cooper, so PrismOS cannot implement them:
 - [ESG/Sustainability Scoring](24-esg-sustainability-scoring.md): Eco-Stage-Gate and the VBS sustainability items
 - Cross-reference (2026-12-12): the October 2024 PDI version of Eco-Stage-Gate is summarized in [sources/cooper-2024-ecostage-gate-pdi.md](sources/cooper-2024-ecostage-gate-pdi.md). Its Table 2 is the Strategy-Reward-Win scorecard; the eco-design items per stage are in its Figures 1a and 1b.
 - Cross-reference (2026-12-12): SPARK and the RAPID track (C13) are built (S-11, S-12); what PrismOS took and left out is in [wiki/spark-rapid.md](wiki/spark-rapid.md).
+- Cross-reference (2026-12-13): the Stage 1 prompt pack (C10) is built (P-06). It quotes Table 1's tasks 3, 5, 6 and 7 from N3, now quoted in [sources/cooper-brem-2026-stage-gate-agentic-reinventing-npd.md](sources/cooper-brem-2026-stage-gate-agentic-reinventing-npd.md); the order of the steps and the review tick are PrismOS conventions.

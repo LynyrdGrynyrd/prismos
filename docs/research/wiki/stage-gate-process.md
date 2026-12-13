@@ -110,6 +110,7 @@ Cooper's vision for autonomous AI agents in NPD:
 - Gates remain human-controlled decision points
 - Companies like Siemens, Dassault, GE, Autodesk building integrated agentic platforms
 - Design -> simulation -> optimization -> prototype -> testing as continuous loop
+- Stage 1 in practice (Cooper & Brem, Jun 2026): the AI-INSIGHT agent runs 15 tools (Table 1); "After each task is completed, the agent pauses and awaits the team's review and challenges before proceeding to the next task." The team picks the tasks, and VoC results "must be verified by humans".
 
 ### PDMA Handbook Insights
 
@@ -138,7 +139,7 @@ Key additions from the 4th Edition (2023):
 | Portfolio on a Page view | Not built | Matrix view recommended by PDMA |
 | Agile sprint management within stages | Not built | Sprint entities, backlog, burndown |
 | 5-level governance roles | Not built | Requires enterprise auth + permissions |
-| Agentic AI workflows | Not built | Future architecture consideration |
+| Agentic AI workflows | Partly built (P-06) | Stage 1 research steps: Table 1 tasks 3, 7, 5 and 6 as prompts for any AI, each reviewed by the team before the next; no agent runs them |
 
 ## Sources
 

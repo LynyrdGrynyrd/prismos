@@ -157,6 +157,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
   - Component (vitest-axe): step 2's Copy stays disabled until step 1 is ticked; the flow works by keyboard.
 - Depends on: P-03 (prompt changes); P-05.
 - Effort: M.
+- Status: done (wave B31). The Table 1 descriptions are quoted from the Jun 2026 PDF (`docs/research/sources/cooper-brem-2026-stage-gate-agentic-reinventing-npd.md`). The step catalogue and the `stage1` schema are in `modules/projects/model/stage1-research.ts` (the evaluation owns the field); `generateStage1Prompt` is in `modules/prism/model/prompt-pack.ts`, and `formatReviewedFindings` in `prompt-generator.ts` feeds both a step's prompt (earlier steps only) and the PRISM prompt's "STAGE 1 EVIDENCE" section; the PRISM prompt is `prism-score/5`. Only ticked findings with text count. The dialog (`PromptGeneratorModal`) has "PRISM score" and "Stage 1 research" tabs in theme tokens; `Stage1ResearchPanel` lists the four steps, each with Copy prompt, AI answer, Reviewed findings and "Reviewed by the team". Editing ticked findings re-dates the tick, emptying them takes it off, and un-ticking a step locks the later ones without clearing them. Findings save as they are typed through `saveStage1Finding`, which refuses a text over 20,000 characters with a toast. AI-adoption projects have no PRISM dialog, so no Stage 1 steps. The terminal styling is gone; "PROMPT ENGINE v1.0" was already removed.
 
 ### P-07. 65-point gate line and one cut-off in the prompt
 - Tier: 1

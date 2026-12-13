@@ -9,6 +9,8 @@ import {
   DialogTitle,
 } from '@/shared/ui/dialog';
 import { Button } from '@/shared/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
+import { Stage1ResearchPanel } from './Stage1ResearchPanel';
 import { generatePrismPrompt, copyToClipboard, PRISM_PROMPT_VERSION } from '@/modules/prism/model/prompt-generator';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
@@ -69,50 +71,55 @@ export function PromptGeneratorModal({ open, onOpenChange, project, evaluationId
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[640px] p-0 gap-0 overflow-hidden bg-[#0d1f35] border-slate-700" aria-describedby={undefined}>
+      <DialogContent className="max-w-[720px] gap-3" aria-describedby={undefined}>
         <DialogHeader className="sr-only">
           <DialogTitle>AI Prompt Generator</DialogTitle>
         </DialogHeader>
-
-        {/* Terminal header bar */}
-        <div className="bg-[#0a1628] px-4 py-2 flex items-center justify-between gap-2 border-b border-slate-700/50">
-          <span className="text-xs uppercase tracking-widest text-slate-500 font-mono">
-            &gt;_ PRISM PROMPT {PRISM_PROMPT_VERSION}
-          </span>
-          <Button
-            size="sm"
-            onClick={handleCopy}
-            className="bg-amber-500 text-[#0d1f35] hover:bg-amber-400 h-7 px-3 text-xs font-mono font-semibold gap-1.5"
-          >
-            {copied ? (
-              <>
-                <Check className="h-3.5 w-3.5" />
-                Copied
-              </>
-            ) : (
-              <>
-                <ClipboardCopy className="h-3.5 w-3.5" />
-                Copy to Clipboard
-              </>
+        <Tabs defaultValue="prism" className="flex flex-col gap-3">
+          <TabsList>
+            <TabsTrigger value="prism">PRISM score</TabsTrigger>
+            <TabsTrigger value="stage1" disabled={evaluationId === null}>
+              Stage 1 research
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="prism" className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                PRISM PROMPT {PRISM_PROMPT_VERSION}
+              </span>
+              <Button size="sm" onClick={handleCopy} className="gap-1.5">
+                {copied ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <ClipboardCopy className="h-3.5 w-3.5" aria-hidden="true" />
+                    Copy to Clipboard
+                  </>
+                )}
+              </Button>
+            </div>
+            {showWarning && (
+              <div className="flex items-start gap-2 rounded-md border border-amber-600/40 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>
+                  Project brief is incomplete — AI results may be less accurate. Fill it in on the
+                  project detail page.
+                </span>
+              </div>
             )}
-          </Button>
-        </div>
-
-        {/* Incomplete canvas warning */}
-        {showWarning && (
-          <div className="flex items-start gap-2 bg-yellow-900/30 border-b border-yellow-700/40 px-4 py-2.5 text-yellow-300 text-xs font-mono">
-            <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0 text-yellow-400" />
-            <span>
-              Project brief is incomplete — AI results may be less accurate. Fill it in on the
-              project detail page.
-            </span>
-          </div>
-        )}
-
-        {/* Prompt body */}
-        <div className="font-mono text-sm text-amber-400 leading-relaxed p-4 max-h-[60vh] overflow-auto whitespace-pre-wrap">
-          {prompt}
-        </div>
+            <div className="max-h-[55vh] overflow-auto whitespace-pre-wrap rounded-md border bg-muted p-3 font-mono text-sm leading-relaxed text-foreground">
+              {prompt}
+            </div>
+          </TabsContent>
+          {evaluationId !== null && (
+            <TabsContent value="stage1" className="max-h-[65vh] overflow-y-auto pr-1">
+              <Stage1ResearchPanel project={project} evaluationId={evaluationId} />
+            </TabsContent>
+          )}
+        </Tabs>
       </DialogContent>
     </Dialog>
   );

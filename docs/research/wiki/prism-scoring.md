@@ -199,13 +199,13 @@ PRISM descends from Cooper's NewProd (1981): 48 variables, 13 factors, multiple 
 | AI-PRISM workflow | Shipped | Canvas, Prompt Generator, AI Rater |
 | Debate zone threshold | Shipped | sigma > 1.5 (PrismOS convention, not Cooper spec) |
 | Strengths/weaknesses chart | Shipped | Diverging bar chart per Cooper Figure 2 |
-| AI jury (CORE): one vote per model, consensus, team gap | Planned | P-03 |
-| AI-PRISM output: per-factor SD, bear case, risk register | Planned | P-04 |
-| AI audit trail: model, prompt version, inputs | Planned | P-05 |
-| Stage 1 prompt pack | Planned | P-06 |
-| 65-point gate line | Planned | P-07 |
-| Ps model provenance and the 2026 gap in the app | Planned | P-09 |
-| VBS implementation | Planned | S-09, with the 2023 published weights |
+| AI jury (CORE): one vote per model, consensus, team gap | Shipped | P-03 |
+| AI-PRISM output: per-factor SD, bear case, risk register | Shipped | P-04 |
+| AI audit trail: model, prompt version, inputs | Shipped | P-05 |
+| Stage 1 research steps | Shipped | P-06: Table 1 tasks 3, 7, 5 and 6 as prompts, each reviewed by the team before the next; reviewed findings go into the PRISM prompt as evidence (`prism-score/5`) |
+| 65-point gate line | Shipped | P-07 |
+| Ps model provenance and the 2026 gap in the app | Shipped | P-09 |
+| VBS implementation | Shipped | S-09, with the 2023 published weights |
 | Source Quality Rating | Not built | The tool's weights are proprietary (report 30, C11) |
 | Bayesian gate updating of Ps | Not built | Recommended for Phase 5 |
 

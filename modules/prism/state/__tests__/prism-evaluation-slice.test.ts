@@ -356,6 +356,26 @@ describe('prism-evaluation-slice — AI audit trail (P-05)', () => {
   });
 });
 
+describe('prism-evaluation-slice — Stage 1 research (P-06)', () => {
+  beforeEach(() => setupProjectInStore(true));
+
+  const storedProject = () => useStore.getState().prismProjects.find((p) => p.id === 'proj-eval-1')!;
+
+  it("saves a step's finding on the evaluation, and it survives a read back", () => {
+    const finding = { pasted: 'AI answer', reviewed: 'Team findings', reviewedAt: '2026-12-13T09:00:00.000Z' };
+    expect(useStore.getState().saveStage1Finding('proj-eval-1', 'eval-1', 'market', finding)).toBe(true);
+    expect(getEvaluation()!.stage1).toEqual({ market: finding });
+    expect(PrismProjectSchema.parse(storedProject()).prismEvaluations[0]!.stage1).toEqual({ market: finding });
+  });
+
+  it('refuses a finding over 20,000 characters and keeps the one before', () => {
+    const finding = { pasted: 'AI answer', reviewed: '', reviewedAt: null };
+    useStore.getState().saveStage1Finding('proj-eval-1', 'eval-1', 'market', finding);
+    expect(useStore.getState().saveStage1Finding('proj-eval-1', 'eval-1', 'market', { ...finding, pasted: 'x'.repeat(20_001) })).toBe(false);
+    expect(getEvaluation()!.stage1?.market).toEqual(finding);
+  });
+});
+
 // ---------------------------------------------------------------------------
 // removePrismRater
 // ---------------------------------------------------------------------------

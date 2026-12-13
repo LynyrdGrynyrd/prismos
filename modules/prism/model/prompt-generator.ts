@@ -11,8 +11,8 @@
  */
 
 import { PRISM_CRITERIA, PRISM_GATE_CUTOFF } from './prism-criteria';
-import type { PrismProject } from '@/modules/projects/model';
-import { currentEvaluation, isPrismComplete } from '@/modules/projects/model';
+import type { PrismProject, Stage1StepId } from '@/modules/projects/model';
+import { STAGE1_STEPS, currentEvaluation, isPrismComplete } from '@/modules/projects/model';
 import { formatPercent } from '@/shared/lib/format-utils';
 
 // ---------------------------------------------------------------------------
@@ -40,7 +40,7 @@ export function formatPs(ps: number): string {
  * Ps, so the AI scores on its own and the AI jury compares two independent views
  * (roadmap P-03).
  */
-function formatProjectContext(project: PrismProject, { forAiScoring = false } = {}): string {
+export function formatProjectContext(project: PrismProject, { forAiScoring = false } = {}): string {
   const f = project.financials;
   const latestEval = currentEvaluation(project);
 
@@ -119,6 +119,22 @@ ${forAiScoring ? '' : `\nCurrent PRISM Score\n-------------------\n${prismBlock}
 `.trim();
 }
 
+/**
+ * The Stage 1 findings the team has reviewed on the current evaluation, in step order, or null
+ * when there are none; with `before`, only the steps that run before it (P-06).
+ */
+export function formatReviewedFindings(project: PrismProject, before?: Stage1StepId): string | null {
+  const research = currentEvaluation(project)?.stage1;
+  const end = before === undefined ? STAGE1_STEPS.length : STAGE1_STEPS.findIndex((step) => step.id === before);
+  const blocks = STAGE1_STEPS.slice(0, end).flatMap((step) => {
+    const finding = research?.[step.id];
+    return finding?.reviewedAt && finding.reviewed.trim()
+      ? [`${step.label} (reviewed by the team ${finding.reviewedAt.slice(0, 10)}):\n${finding.reviewed.trim()}`]
+      : [];
+  });
+  return blocks.length > 0 ? blocks.join('\n\n') : null;
+}
+
 // ---------------------------------------------------------------------------
 // Helper: format PRISM criteria reference block
 // ---------------------------------------------------------------------------
@@ -158,7 +174,7 @@ function formatPrismCriteriaReference(): string {
  * The scoring prompt's version, printed in its header and stored with every copy and run (P-05).
  * Bump it when the prompt's instructions or output format change.
  */
-export const PRISM_PROMPT_VERSION = 'prism-score/4';
+export const PRISM_PROMPT_VERSION = 'prism-score/5';
 
 /**
  * Generates a structured PRISM scoring prompt for any LLM.
@@ -169,10 +185,16 @@ export const PRISM_PROMPT_VERSION = 'prism-score/4';
  *
  * @see Cooper, R.G. (2025). "AI-PRISM: Using AI to Score New-Product Projects." PDMA kHUB.
  * @see docs/research/05-ai-in-npd.md — 10-run reliability method.
+ * @see Cooper, R.G. & Brem, A.M. (2026). "Stage-Gate Agentic." Product Development Institute, Table 1: AI-PRISM
+ * "Integrates all prior tasks", so the team's reviewed Stage 1 findings go in as evidence (P-06).
  */
 export function generatePrismPrompt(project: PrismProject): string {
   const criteriaRef = formatPrismCriteriaReference();
   const projectCtx = formatProjectContext(project, { forAiScoring: true });
+  const findings = formatReviewedFindings(project);
+  const evidence = findings
+    ? `\nSTAGE 1 EVIDENCE\n================\nThe project team ran these Stage 1 research tasks with AI and reviewed the findings. Weigh them with your own research; they do not replace it.\n\n${findings}\n`
+    : '';
 
   return `Prompt version: ${PRISM_PROMPT_VERSION}
 
@@ -187,7 +209,7 @@ IMPORTANT: Do not limit your analysis to the information provided below. Conduct
 Apply Cooper's PRISM framework rigorously as an objective outside evaluator, not as a promoter of the project.
 
 ${projectCtx}
-
+${evidence}
 ${criteriaRef}
 
 SCORING INSTRUCTIONS

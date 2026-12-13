@@ -20,6 +20,12 @@ Cooper and Brem set out the three-stage agentic model, add "dynamic gating" betw
 ### AI-INSIGHT tools and process (Table 1)
 - 15 tools. Two are new compared with the May list: tool 6, Source of Supply Assessment (manufacturability, component and material availability, sourcing options, risks), and tool 13, Risk Registry, a risk log "with likelihood, impact, & required mitigating actions for each identified risk." Tool 15, AI-PRISM, scores "7 factors & 20 sub-factors" and gives a bear case.
 - "After each task is completed, the agent pauses and awaits the team's review and challenges before proceeding to the next task."
+- Table 1's "Abbreviated Description" of the four tasks P-06 turns into prompts, verbatim (p. 4):
+  - 3, Market Assessment: "Analyzes market size, growth, segments, drivers, barriers, & long-term potential for the target category."
+  - 5, Technical Assessment: "Outlines the likely technical solution, feasibility, key risks, & mitigation options versus industry practice & in-house capabilities."
+  - 6, Source of Supply Assessment: "Evaluates manufacturability, component & material availability, sourcing options, and related risks & mitigations."
+  - 7, Voice of the Customer: "Builds user personae and derives their problems, needs, preferences, & “ideal product” expectations, plus an integrated VoC summary."
+- The team picks the tasks: "AI-INSIGHT then asks us which of the 14 assessments or tasks in Table 1 above we wish to undertake". Table 1 numbers the tools; it sets no required order.
 - Stage 1 took "about two hours", including the team's dialogue. The report is "almost 100 pages". Some results, "such as the VoC, must be verified by humans".
 - AI-INSIGHT runs on Perplexity Pro, which gives access to "OpenAI GPT-5, Anthropic Claude, Sonnet 4, Google Gemini Pro-class models, Sonar, Kimi K2.6, and DALLE". Which model produced the AI-PRISM scores is not shown.
 
