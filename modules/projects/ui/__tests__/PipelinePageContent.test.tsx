@@ -43,6 +43,30 @@ describe('PipelinePageContent', () => {
     expect(rowNames()).toEqual([expect.stringContaining('Alpha')]);
   });
 
+  it('leaves an AI-adoption project out of an innovation-type filter (S-12)', () => {
+    const copilot = { ...PROJECTS[0]!, id: 'ai', name: 'Formulation Copilot', trackType: 'ai-adoption' as const, processVariant: 'rapid' as const };
+    useStore.setState({ prismProjects: [...PROJECTS, copilot] });
+    render(<PipelinePageContent initialType="incremental" />);
+
+    expect(rowNames()).toEqual([expect.stringContaining('Alpha'), expect.stringContaining('Gamma')]);
+  });
+
+  it('filters by status', () => {
+    useStore.setState({ prismProjects: [...PROJECTS, makeProject({ id: 'k', name: 'Killed One', status: 'killed' })] });
+    render(<PipelinePageContent initialStatuses={['killed']} />);
+
+    expect(rowNames()).toEqual([expect.stringContaining('Killed One')]);
+  });
+
+  it('filters by search query', async () => {
+    useStore.setState({ prismProjects: PROJECTS });
+    render(<PipelinePageContent />);
+
+    await userEvent.type(screen.getByPlaceholderText('Search projects...'), 'alp');
+
+    expect(rowNames()).toEqual([expect.stringContaining('Alpha')]);
+  });
+
   it('offers Clear filters when the filters leave no project (U-12)', async () => {
     useStore.setState({ prismProjects: PROJECTS });
     render(<PipelinePageContent initialStage="launch" />);

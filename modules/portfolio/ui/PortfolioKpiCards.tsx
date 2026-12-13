@@ -1,26 +1,21 @@
 'use client';
 
 import Link from 'next/link';
-import { generatePortfolioKpis } from '@/modules/portfolio/model/portfolio-analytics';
+import type { generatePortfolioKpis } from '@/modules/portfolio/model/portfolio-analytics';
 import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
 import { KpiCard } from '@/shared/components/KpiCard';
 import { CITATIONS } from '@/shared/components/CitationLink';
 import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import type { GridlockResult } from '@/modules/portfolio/model/gridlock';
-import type { PrismProject } from '@/modules/projects/model';
-import type { IdeaModel } from '@/modules/ideas/model';
 import { aiAdoptionNote } from '@/modules/projects/ui/product-scope';
 
 interface PortfolioKpiCardsProps {
-  projects?: PrismProject[];
-  ideas?: IdeaModel[];
-  kpis?: ReturnType<typeof generatePortfolioKpis>;
+  kpis: ReturnType<typeof generatePortfolioKpis>;
   /** Whole-portfolio capacity check; the Active tile warns only when over capacity. */
   gridlock?: GridlockResult;
 }
 
-export function PortfolioKpiCards({ projects, ideas, kpis: precomputedKpis, gridlock }: PortfolioKpiCardsProps) {
-  const kpis = precomputedKpis ?? generatePortfolioKpis(projects ?? [], ideas ?? []);
+export function PortfolioKpiCards({ kpis, gridlock }: PortfolioKpiCardsProps) {
 
   const overCapacity = gridlock !== undefined && gridlock.severity !== 'ok';
   let activeTone: 'slate' | 'amber' | 'rose' = 'slate';

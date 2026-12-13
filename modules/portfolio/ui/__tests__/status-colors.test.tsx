@@ -51,8 +51,9 @@ function scored(status: PrismProjectStatus): PrismProject {
 }
 
 function gridBadgeTier(status: PrismProjectStatus): string | undefined {
-  store.prismProjects = [scored(status)];
-  const { unmount } = render(<ProjectGridView searchQuery="" stageFilter={[]} innovationTypeFilter={[]} statusFilter={[]} />);
+  const project = scored(status);
+  store.prismProjects = [project];
+  const { unmount } = render(<ProjectGridView projects={[project]} />);
   const row = screen.getByText('Test Project').closest('tr')!;
   const classes = within(row).getByText(labelize(status)).className.split(' ');
   unmount();

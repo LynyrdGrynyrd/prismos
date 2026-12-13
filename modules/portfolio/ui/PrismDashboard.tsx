@@ -94,12 +94,7 @@ export function PrismDashboard({ banner }: { banner?: ReactNode }) {
 
       <SectionErrorBoundary fallbackLabel="KPI Cards">
         <div id="tour-kpi-cards">
-          <PortfolioKpiCards
-            projects={filteredProjects}
-            ideas={prismIdeas}
-            kpis={portfolioKpis}
-            gridlock={gridlock}
-          />
+          <PortfolioKpiCards kpis={portfolioKpis} gridlock={gridlock} />
         </div>
       </SectionErrorBoundary>
 
