@@ -97,6 +97,17 @@ export function formatNumberWithCommas(value: number | string | null | undefined
   return fraction ? `${formattedWhole}.${fraction}` : formattedWhole;
 }
 
+const SIGNED_ONE_DECIMAL = new Intl.NumberFormat('en-US', {
+  signDisplay: 'exceptZero',
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+/** A difference or an impact to one decimal, with its sign: "+1.5", "-0.3", "0.0". */
+export function formatSigned(value: number): string {
+  return SIGNED_ONE_DECIMAL.format(value);
+}
+
 export function formatPercent(value: number, decimals = 1): string {
   return `${value.toFixed(decimals)}%`;
 }

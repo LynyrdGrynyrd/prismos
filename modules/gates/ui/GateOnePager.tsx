@@ -10,7 +10,7 @@ import { latestSparkResult, okrLabels, sparkGatekeeperMeans, sparkScoredCount, s
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
 import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
-import { formatCurrencyShort, formatDate, formatResources, labelize, NO_VALUE, todayIso } from '@/shared/lib/format-utils';
+import { formatCurrencyShort, formatDate, formatResources, formatSigned, labelize, NO_VALUE, todayIso } from '@/shared/lib/format-utils';
 import { byRecorded, GateReviewDecisionSchema } from '@/modules/gates/model/gate-review';
 import { conditionStatus, projectConditions } from '@/modules/gates/model/gate-conditions';
 import { ConditionStatusLabel, ConditionText, useGateReviews } from './GateConditions';
@@ -20,15 +20,10 @@ import { ECO_CHECK_ITEMS } from '@/modules/gates/model/eco-design';
 import { RAPID_GATE_CRITERIA } from '@/modules/gates/model/rapid-criteria';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 
-const SIGNED = new Intl.NumberFormat('en-US', {
-  signDisplay: 'exceptZero',
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
 
 /** "Product Advantage (+8.4)", or "Product Advantage (+8.4) and …" for a tie. */
 function naming(rows: CriterionImpact[]): string {
-  return rows.map((r) => `${r.name} (${SIGNED.format(r.impact)})`).join(' and ');
+  return rows.map((r) => `${r.name} (${formatSigned(r.impact)})`).join(' and ');
 }
 
 /** A scorecard's total out of 100, or how many of its criteria are scored so far. */

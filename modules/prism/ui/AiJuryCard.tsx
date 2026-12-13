@@ -19,7 +19,7 @@ import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
-import { formatDate, NO_VALUE } from '@/shared/lib/format-utils';
+import { formatDate, formatSigned, NO_VALUE } from '@/shared/lib/format-utils';
 import { cn } from '@/shared/lib/utils';
 import { useStore } from '@/composition/store';
 import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
@@ -38,7 +38,6 @@ export interface AiJuryCardProps {
   psModel: PsModelConfig;
 }
 
-const SIGNED = new Intl.NumberFormat('en-US', { signDisplay: 'exceptZero', minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /** The finding: the consensus against the team, or why there is none. */
 function juryTitle(jury: AiJury, teamTotal: number | null, scoredCriteria: number): string {
@@ -287,7 +286,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
           </TableRow>
           <TableRow>
             <TableCell className="font-medium">Gap (team − consensus)</TableCell>
-            <TableCell className="text-right tabular-nums">{jury.gap === null ? NO_VALUE : SIGNED.format(jury.gap)}</TableCell>
+            <TableCell className="text-right tabular-nums">{jury.gap === null ? NO_VALUE : formatSigned(jury.gap)}</TableCell>
             <TableCell className="text-right">{NO_VALUE}</TableCell>
             <TableCell>
               {jury.gapFlagged ? (

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
+  formatSigned,
   formatCurrencyShort,
   formatCurrencyTick,
   formatCurrency,
@@ -81,6 +82,12 @@ describe('formatCurrency', () => {
 
   it('formats zero', () => {
     expect(formatCurrency(0)).toBe('$0');
+  });
+});
+
+describe('formatSigned', () => {
+  it('shows one decimal and a sign, except on zero', () => {
+    expect([1.25, -0.3, 0, 12].map(formatSigned)).toEqual(['+1.3', '-0.3', '0.0', '+12.0']);
   });
 });
 

@@ -20,14 +20,10 @@ import { rankCriteriaByImpact } from '@/modules/prism/model/prism-calculator';
 import { isPrismComplete } from '@/modules/projects/model';
 import type { PrismCalculations } from '@/modules/projects/model';
 import { SectionHeader } from '@/shared/components/SectionHeader';
+import { formatSigned } from '@/shared/lib/format-utils';
 
 const AND = new Intl.ListFormat('en', { type: 'conjunction' });
-const SIGNED = new Intl.NumberFormat('en-US', {
-  signDisplay: 'exceptZero',
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-const formatImpact = (value: unknown) => SIGNED.format(Number(value));
+const formatImpact = (value: unknown) => formatSigned(Number(value));
 // A custom shape keeps zero-width bars in the series, so a neutral criterion still
 // gets its "0.0" label; Recharts drops a zero bar and its label otherwise.
 const impactBar = (props: BarShapeProps) => <Rectangle {...props} />;

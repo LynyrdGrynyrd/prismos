@@ -12,18 +12,13 @@ import {
   rankCriteriaByImpact,
 } from '@/modules/prism/model';
 import { currentEvaluation, isPrismComplete, type PrismProject } from '@/modules/projects/model';
-import { formatCurrency, formatCurrencyShort, formatDate, formatResources, labelize, NO_VALUE } from '@/shared/lib/format-utils';
+import { formatCurrency, formatCurrencyShort, formatDate, formatResources, formatSigned, labelize, NO_VALUE } from '@/shared/lib/format-utils';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { PageHeader } from '@/shared/components/PageHeader';
 
 /** The worked example is the flagship at Gate 4, so its ECV is Gate 4's formula. */
 const GATE = 4;
 
-const SIGNED = new Intl.NumberFormat('en-US', {
-  signDisplay: 'exceptZero',
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
 
 
 const firstCitation = (id: string) => METHODOLOGY_FRAMEWORKS.find((f) => f.id === id)?.citations[0]?.text;
@@ -165,7 +160,7 @@ export function CaseStudy({ project, reviews }: { project: PrismProject; reviews
             <h3 id="case-strengths" className="mb-1 font-semibold">Top Strengths by Weighted Impact</h3>
             <ol aria-labelledby="case-strengths" className="list-decimal pl-5">
               {strengths.map((r) => (
-                <li key={r.id}>{`${r.name} (${SIGNED.format(r.impact)})`}</li>
+                <li key={r.id}>{`${r.name} (${formatSigned(r.impact)})`}</li>
               ))}
             </ol>
           </div>
