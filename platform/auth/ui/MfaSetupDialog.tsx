@@ -13,6 +13,7 @@ import {
 } from '@/shared/ui/dialog';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
+import { Label } from '@/shared/ui/label';
 
 interface MfaSetupDialogProps {
   open: boolean;
@@ -26,6 +27,7 @@ export function MfaSetupDialog({ open, onOpenChange }: MfaSetupDialogProps) {
   const [totpUri, setTotpUri] = useState('');
   const [backupCodes, setBackupCodes] = useState<string[]>([]);
   const [verifyCode, setVerifyCode] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
   function extractSecret(uri: string): string {
@@ -40,7 +42,8 @@ export function MfaSetupDialog({ open, onOpenChange }: MfaSetupDialogProps) {
   async function enableTwoFactor() {
     setLoading(true);
     try {
-      const result = await authClient.twoFactor.enable({ password: '' });
+      // Better Auth turns two-factor on only with the account's password (X-05).
+      const result = await authClient.twoFactor.enable({ password });
       if (result?.data?.method === 'totp') {
         setTotpUri(result.data.totpURI);
         setStep('verify');
@@ -92,6 +95,7 @@ export function MfaSetupDialog({ open, onOpenChange }: MfaSetupDialogProps) {
     setTotpUri('');
     setBackupCodes([]);
     setVerifyCode('');
+    setPassword('');
     onOpenChange(false);
   }
 
@@ -106,17 +110,21 @@ export function MfaSetupDialog({ open, onOpenChange }: MfaSetupDialogProps) {
                 Add an extra layer of security to your account using a TOTP authenticator app.
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-2">
-              <p className="text-sm text-muted-foreground">
-                Use Google Authenticator, Authy, or any TOTP-compatible app. Click below to
-                generate your secret key.
-              </p>
+            <div className="flex flex-col gap-2 py-2">
+              <Label htmlFor="mfa-password">Current password</Label>
+              <Input
+                id="mfa-password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={handleClose}>
                 Cancel
               </Button>
-              <Button onClick={enableTwoFactor} disabled={loading}>
+              <Button onClick={enableTwoFactor} disabled={loading || !password}>
                 {loading ? 'Generating...' : 'Generate Secret'}
               </Button>
             </DialogFooter>

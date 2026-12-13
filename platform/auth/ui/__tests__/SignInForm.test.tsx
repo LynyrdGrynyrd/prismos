@@ -127,6 +127,16 @@ describe('SignInForm', () => {
       });
     });
 
+    it('leaves the navigation to the two-factor page when the account has two-factor on (X-05)', async () => {
+      mockSignInEmail.mockResolvedValue({ data: { twoFactorRedirect: true, twoFactorMethods: ['totp'] }, error: null });
+      renderForm();
+
+      await fillAndSubmit('user@example.com', 'password123');
+
+      await waitFor(() => expect(mockSignInEmail).toHaveBeenCalled());
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+
     it('goes to the dashboard, not another site, when callbackUrl points off-site (X-06)', async () => {
       mockSearchParamsGet.mockImplementation((key: string) => (key === 'callbackUrl' ? '//evil.example' : null));
       mockSignInEmail.mockResolvedValue({});

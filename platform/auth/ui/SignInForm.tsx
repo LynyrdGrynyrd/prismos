@@ -43,7 +43,7 @@ export function SignInForm() {
   async function onSubmit(data: SignInFormData) {
     setIsLoading(true);
     try {
-      const { error } = await authClient.signIn.email({
+      const { data: signedIn, error } = await authClient.signIn.email({
         email: data.email,
         password: data.password,
       });
@@ -51,6 +51,8 @@ export function SignInForm() {
         toast.error(error.message ?? 'Sign in failed. Check your credentials.');
         return;
       }
+      // Two-factor accounts go on to the code page (auth-client's onTwoFactorRedirect).
+      if (signedIn && 'twoFactorRedirect' in signedIn) return;
       router.push(safeCallbackUrl(searchParams.get('callbackUrl')));
     } catch {
       toast.error('Sign in failed. Check your credentials.');
