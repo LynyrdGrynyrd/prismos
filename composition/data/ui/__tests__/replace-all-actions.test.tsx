@@ -311,7 +311,7 @@ describe('replace-all actions', () => {
       postLaunchReviews: [],
       scenarios: [],
     });
-    useStore.setState({ gateReviews: [] });
+    useStore.setState({ gateReviews: [], isGateReviewsHydrated: false });
     const user = userEvent.setup();
     render(<DataManagementTab />);
 
@@ -558,7 +558,14 @@ describe('Load Sample Data', () => {
     await replaceAll({ ...empty, scenarios: EVERY_OTHER_ENTITY.scenarios });
     const state = useStore.getState();
     await Promise.all([state.loadPrismData(), state.loadPortfolioSettings()]);
-    useStore.setState({ gateReviews: [], postLaunchReviews: [], scenarios: [] });
+    useStore.setState({
+      gateReviews: [],
+      postLaunchReviews: [],
+      scenarios: [],
+      isGateReviewsHydrated: false,
+      isPostLaunchReviewsHydrated: false,
+      isScenariosHydrated: false,
+    });
     vi.mocked(replaceAll).mockClear();
     const user = userEvent.setup();
     renderButton();
@@ -566,6 +573,36 @@ describe('Load Sample Data', () => {
     await user.click(screen.getByRole('button', { name: 'Load Sample Data' }));
 
     expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    expect(replaceAll).not.toHaveBeenCalled();
+  });
+
+  // A scorecard needs its project, so objectives are the one kind that can stand alone.
+  it('asks first when the only data is an objective', async () => {
+    await replaceAll({ ...empty, objectives: EVERY_OTHER_ENTITY.objectives });
+    await loadStore();
+    vi.mocked(replaceAll).mockClear();
+    const user = userEvent.setup();
+    renderButton();
+
+    await user.click(screen.getByRole('button', { name: 'Load Sample Data' }));
+
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    expect(replaceAll).not.toHaveBeenCalled();
+  });
+
+  it('keeps a loaded review list as it is, with an edit still being saved', async () => {
+    await replaceAll(empty);
+    await loadStore();
+    vi.mocked(replaceAll).mockClear();
+    // In the store, not yet in storage: a review whose save has not finished.
+    useStore.setState({ gateReviews: EVERY_OTHER_ENTITY.gateReviews });
+    const user = userEvent.setup();
+    renderButton();
+
+    await user.click(screen.getByRole('button', { name: 'Load Sample Data' }));
+
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    expect(useStore.getState().gateReviews).toEqual(EVERY_OTHER_ENTITY.gateReviews);
     expect(replaceAll).not.toHaveBeenCalled();
   });
 });

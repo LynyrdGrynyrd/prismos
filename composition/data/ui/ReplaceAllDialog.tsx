@@ -91,10 +91,15 @@ export function ReplaceAllDialog({ request, onClose }: { request: ReplaceAllRequ
 
 /** Reads the store only while the dialog is open. */
 function ReplaceAllDialogContent({ request, onConfirm }: { request: ReplaceAllRequest; onConfirm: () => void }) {
-  // These load only on the pages that show them, so load them here or their counts read 0.
+  // These load only on the pages that show them, so load them here or their counts read 0. A
+  // loaded one is not reloaded: that could drop an edit still being saved.
   useEffect(() => {
     const state = useStore.getState();
-    void Promise.all([state.loadGateReviews(), state.loadScenarios(), state.loadPostLaunchReviews()]);
+    void Promise.all([
+      state.isGateReviewsHydrated || state.loadGateReviews(),
+      state.isPostLaunchReviewsHydrated || state.loadPostLaunchReviews(),
+      state.isScenariosHydrated || state.loadScenarios(),
+    ]);
   }, []);
   const current = useStore(
     useShallow(
