@@ -18,7 +18,7 @@ import { getStageLabel } from '@/modules/projects/model/stage-gate-linker';
 import { isActiveProject, isProductProject, nextGateNumber } from '@/modules/projects/model/project-lifecycle';
 import { PROCESS_VARIANT_LABELS, TRACK_TYPE_LABELS } from '@/modules/projects/model/project-labels';
 import { allowedStageMoves, closingGate, stagesFor } from '@/modules/projects/model/stage-gate-map';
-import type { PrismProject, PrismProjectStatus, StageGateStage, InnovationType, ScaleUpStage } from '@/modules/projects/model/prism-project';
+import type { PrismProject, StageGateStage, InnovationType, ScaleUpStage } from '@/modules/projects/model/prism-project';
 import { InnovationTypeSchema, ProcessVariantSchema, TrackTypeSchema, ScaleUpStageSchema, trackFitsVariant } from '@/modules/projects/model/prism-project';
 import { ProjectStatusActions } from '@/modules/projects/ui/ProjectStatusActions';
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
@@ -82,10 +82,10 @@ export function ProjectSummaryCards({
     name: ['stage', 'status', 'processVariant', 'innovationType', 'trackType', 'trl', 'mrl', 'scaleUpStage'],
   });
 
-const nextGate = isActiveProject(project) ? closingGate(project.processVariant, project.stage) : null;
-const draftGateNumber = nextGateNumber(project, watchedStage, watchedProcessVariant);
-// The track picks the variant (AI adoption runs on RAPID, S-12); an AI tool has no innovation type or readiness levels.
-const product = isProductProject({ trackType: isEditing ? watchedTrackType : project.trackType });
+  const nextGate = isActiveProject(project) ? closingGate(project.processVariant, project.stage) : null;
+  const draftGateNumber = nextGateNumber(project, watchedStage, watchedProcessVariant);
+  // The track picks the variant (AI adoption runs on RAPID, S-12); an AI tool has no innovation type or readiness levels.
+  const product = isProductProject({ trackType: isEditing ? watchedTrackType : project.trackType });
 
   // Radix Select reports '' when its options change under it (they follow the track); only real values land.
   function setTrack(value: string) {
@@ -101,12 +101,6 @@ const product = isProductProject({ trackType: isEditing ? watchedTrackType : pro
     const variant = ProcessVariantSchema.safeParse(value);
     if (variant.success) form.setValue('processVariant', variant.data);
   }
-
-  function applyDraftStatusPatch(patch: Partial<PrismProject>) {
-  if (patch.status !== undefined) {
-    form.setValue('status', patch.status as PrismProjectStatus, { shouldDirty: true });
-  }
-}
 
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -185,7 +179,7 @@ const product = isProductProject({ trackType: isEditing ? watchedTrackType : pro
                 status={watchedStatus}
                 stage={watchedStage}
                 killedAt={project.killedAt}
-                onUpdate={applyDraftStatusPatch}
+                onStatusChange={(status) => form.setValue('status', status, { shouldDirty: true })}
               />
             </div>
           )}

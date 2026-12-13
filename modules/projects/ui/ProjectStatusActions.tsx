@@ -19,7 +19,7 @@ interface ProjectStatusActionsProps {
   status: PrismProject['status'];
   stage: PrismProject['stage'];
   killedAt?: string | undefined;
-  onUpdate: (patch: Partial<PrismProject>) => void;
+  onStatusChange: (status: PrismProject['status']) => void;
 }
 
 /** A status change behind a confirm dialog: the trigger and the confirm button carry the same label. */
@@ -59,7 +59,7 @@ export function ProjectStatusActions({
   status,
   stage,
   killedAt,
-  onUpdate,
+  onStatusChange,
 }: ProjectStatusActionsProps) {
   const [mountedAt] = useState(() => Date.now());
 
@@ -74,7 +74,7 @@ export function ProjectStatusActions({
       variant="destructive"
       title="Discontinue project?"
       description="This project will be discontinued. You can restore it within 30 days."
-      onConfirm={() => onUpdate({ status: 'killed' })}
+      onConfirm={() => onStatusChange('killed')}
     />
   );
   const markComplete = launched && (
@@ -83,7 +83,7 @@ export function ProjectStatusActions({
       variant="outline"
       title="Mark project as complete?"
       description="This marks the project as successfully completed. You can reopen it if needed."
-      onConfirm={() => onUpdate({ status: 'completed' })}
+      onConfirm={() => onStatusChange('completed')}
     />
   );
 
@@ -91,10 +91,10 @@ export function ProjectStatusActions({
     <div className="flex flex-wrap gap-2">
       {status === 'active' && (
         <>
-          <Button variant="outline" size="sm" onClick={() => onUpdate({ status: 'on-hold' })}>
+          <Button variant="outline" size="sm" onClick={() => onStatusChange('on-hold')}>
             Put On Hold
           </Button>
-          <Button variant="outline" size="sm" onClick={() => onUpdate({ status: 'red-flag' })}>
+          <Button variant="outline" size="sm" onClick={() => onStatusChange('red-flag')}>
             Raise Red Flag
           </Button>
           {discontinue}
@@ -104,7 +104,7 @@ export function ProjectStatusActions({
 
       {status === 'on-hold' && (
         <>
-          <Button variant="outline" size="sm" onClick={() => onUpdate({ status: 'active' })}>
+          <Button variant="outline" size="sm" onClick={() => onStatusChange('active')}>
             Reactivate
           </Button>
           {discontinue}
@@ -113,7 +113,7 @@ export function ProjectStatusActions({
 
       {status === 'red-flag' && (
         <>
-          <Button variant="outline" size="sm" onClick={() => onUpdate({ status: 'active' })}>
+          <Button variant="outline" size="sm" onClick={() => onStatusChange('active')}>
             Reactivate
           </Button>
           {discontinue}
@@ -127,14 +127,14 @@ export function ProjectStatusActions({
           size="sm"
           disabled={restoreExpired}
           title={restoreExpired ? 'Restore window expired' : undefined}
-          onClick={() => onUpdate({ status: 'active' })}
+          onClick={() => onStatusChange('active')}
         >
           Restore
         </Button>
       )}
 
       {status === 'completed' && (
-        <Button variant="outline" size="sm" onClick={() => onUpdate({ status: 'active' })}>
+        <Button variant="outline" size="sm" onClick={() => onStatusChange('active')}>
           Reopen
         </Button>
       )}
