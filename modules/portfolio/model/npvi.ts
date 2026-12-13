@@ -10,6 +10,23 @@ import { calculateNpvi } from '@/modules/financials/model';
  */
 export const NPVI_BENCHMARK_LOW = 0.25;
 export const NPVI_BENCHMARK_HIGH = 0.32;
+/** Below this the program under-performs (report 02: "NPVI below 20% typically signals an under-performing ... pipeline"). */
+export const NPVI_AVERAGE_LOW = 0.2;
+
+export type NpviBand = 'best-in-class' | 'average' | 'under-performing';
+
+/**
+ * Where an NPVI percent, as the screen shows it, sits against the benchmark: best-in-class from 25%,
+ * average from 20%, under-performing below. The dashboard and the methodology calculator both band
+ * with it, so one NPVI never reads two ways.
+ *
+ * @see Cooper, R.G. (2024). Portfolio benchmarks. PDMA.
+ */
+export function npviBand(percent: number): NpviBand {
+  if (percent >= NPVI_BENCHMARK_LOW * 100) return 'best-in-class';
+  if (percent >= NPVI_AVERAGE_LOW * 100) return 'average';
+  return 'under-performing';
+}
 
 /**
  * A product's annual revenue, approximated by its most recent positive cash flow: the amount in

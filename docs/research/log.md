@@ -80,3 +80,7 @@ The PDF of Cooper & Brem (Jun 2026) was downloaded from bobcooper.ca (`sources/p
 ## [2026-12-13] update | Stage 1 research steps implemented (P-06)
 
 No new source. The prompt dialog has a Stage 1 research tab: Table 1 tasks 3, 7, 5 and 6 as prompts, each ending after its task, with the team's reviewed findings unlocking the next and going into the PRISM prompt as evidence. Cross-reference appended to report 30; the prism-scoring and stage-gate-process wiki pages updated (the prism-scoring build table also caught up on P-03, P-04, P-05, P-07, P-09 and S-09, all shipped).
+
+## [2026-12-13] update | One NPVI band for the dashboard and the calculator
+
+No new source. The methodology calculator called over 40% best-in-class (3M's company target, report 08) where report 04 and the dashboard use 25-32%. Both now band with `npviBand` (`modules/portfolio/model/npvi.ts`): best-in-class from 25%, average from 20%, under-performing below. The ecv-formulas wiki page's stale 22-28% is updated.
