@@ -13,12 +13,9 @@ import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/pri
 import type { StrategicBucket } from '@/modules/strategy/model';
 import type { PsModelConfig } from '@/modules/prism/model';
 import { DEFAULT_PS_MODEL, rederivePrismResults } from '@/modules/prism/model';
-import { calculateRdMetrics } from '@/modules/portfolio/model/rd-metrics';
-import type { RdMetrics } from '@/modules/portfolio/model/rd-metrics-schema';
 import type { AppStore } from '@/composition/store/index';
 import { getDAL } from '@/composition/store/dal-provider';
 import { persist } from '@/modules/projects/state';
-import { todayIso } from '@/shared/lib/format-utils';
 
 // ---------------------------------------------------------------------------
 // localStorage keys
@@ -134,8 +131,6 @@ function saveAnalyticsToStorage(state: AnalyticsState): void {
 export interface PrismPortfolioSlice {
   /** Portfolio-level settings for PrismOS (discount rate, Ps model, strategic buckets). */
   portfolioSettings: PortfolioSettings;
-  /** Cached R&D metrics result; null until recomputeRdMetrics() is called. */
-  rdMetrics: RdMetrics | null;
   /** Total portfolio revenue in $; used for R&D intensity metric. */
   portfolioRevenue: number;
   /** Gridlock threshold: max active projects before gridlock warning. */
@@ -146,8 +141,6 @@ export interface PrismPortfolioSlice {
   setPortfolioRevenue: (n: number) => void;
   /** Set gridlock threshold and persist to localStorage. */
   setGridlockThreshold: (n: number) => void;
-  /** Recompute R&D metrics from current prismProjects + portfolioRevenue state. */
-  recomputeRdMetrics: () => void;
   /**
    * Replace the full set of strategic bucket targets.
    * The `buckets` array replaces `portfolioSettings.strategicBuckets` entirely.
@@ -195,7 +188,6 @@ export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPort
 
   return {
     portfolioSettings: DEFAULT_SETTINGS,
-    rdMetrics: null,
     portfolioRevenue: 0,
     gridlockThreshold: 10,
 
@@ -226,21 +218,6 @@ export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPort
           saveAnalyticsToStorage({ portfolioRevenue: state.portfolioRevenue, gridlockThreshold: n });
         }),
       );
-    },
-
-    recomputeRdMetrics: () => {
-      const state = get();
-      const projects = state.prismProjects;
-      const totalRdSpend = projects.reduce(
-        (acc, p) => {
-          const actual = p.financials.actualCostByStage;
-          if (actual == null) return acc;
-          return acc + Object.values(actual).reduce((s, v) => s + v, 0);
-        },
-        0,
-      );
-      const metrics = calculateRdMetrics(projects, state.portfolioRevenue, totalRdSpend, state.gateReviews, todayIso());
-      set({ rdMetrics: metrics });
     },
 
     updateBucketTargets: (buckets) => {
