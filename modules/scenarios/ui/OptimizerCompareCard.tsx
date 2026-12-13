@@ -67,7 +67,7 @@ export function OptimizerCompareCard({ projects }: Props) {
   const [runState, setRunState] = useState<RunState | null>(null);
 
   const totalAvailable = useMemo(
-    () => projects.reduce((sum, p) => sum + (p.financials.resourcesRemaining ?? 0), 0),
+    () => projects.reduce((sum, p) => sum + p.financials.resourcesRemaining, 0),
     [projects],
   );
 
@@ -80,14 +80,14 @@ export function OptimizerCompareCard({ projects }: Props) {
   const budgetValid = parsedBudget !== null && Number.isFinite(parsedBudget) && parsedBudget > 0;
 
   const handleRun = async () => {
-    if (!budgetValid) return;
+    if (!budgetValid || parsedBudget === null) return;
     setRunState({ kind: 'loading', algorithm });
     try {
       const constraints: OptimizationConstraint[] = [
-        { version: 1, type: 'budget', max: parsedBudget! },
+        { version: 1, type: 'budget', max: parsedBudget },
       ];
 
-      const greedyIds = optimizePortfolio(projects, parsedBudget!);
+      const greedyIds = optimizePortfolio(projects, parsedBudget);
       const greedyAgg = calculateScenarioResult(projects, greedyIds);
       const greedy: GreedyTotals = {
         selectedIds: greedyIds,

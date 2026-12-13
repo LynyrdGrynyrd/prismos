@@ -7,7 +7,7 @@
  */
 
 import { z } from '@/shared/lib/zod';
-import { InnovationTypeSchema, type InnovationType } from '@/modules/projects/model';
+import { InnovationTypeSchema } from '@/modules/projects/model';
 
 export const OptimizationConstraintSchema = z.discriminatedUnion('type', [
   z.object({
@@ -78,8 +78,6 @@ export interface MilpResult {
   totalCost: number;
   /** Constraint that drove infeasibility, when status === 'infeasible'. */
   bindingConstraint?: OptimizationConstraint;
-  /** Best feasible solution found before timeout, when status === 'timeout'. */
-  bestFeasible?: { selectedProjectIds: string[]; totalEcv: number; totalCost: number };
   diagnostics: MilpDiagnostics;
 }
 
@@ -94,6 +92,3 @@ export interface MilpResult {
  */
 export const ScenarioAlgorithmSchema = z.enum(['greedy', 'milp', 'milp-scenario-mean']);
 export type ScenarioAlgorithm = z.infer<typeof ScenarioAlgorithmSchema>;
-
-// Re-export InnovationType so other files can avoid a separate import
-export type { InnovationType };

@@ -16,11 +16,7 @@ import { solve, type Model, type Constraint as YalpsConstraint } from 'yalps';
 import { monteCarloAtGate } from '@/modules/financials/model';
 import type { PrismProject } from '@/modules/projects/model';
 import { isActiveProject } from '@/modules/projects/model';
-import type {
-  MilpDiagnostics,
-  MilpResult,
-  OptimizationConstraint,
-} from './optimizer-types';
+import type { MilpResult, OptimizationConstraint } from './optimizer-types';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -46,16 +42,8 @@ function isFundable(p: PrismProject): p is FundableProject {
   );
 }
 
-function fundableProjects(projects: PrismProject[]): FundableProject[] {
-  return projects.filter(isFundable);
-}
-
 function findBudgetConstraint(constraints: readonly OptimizationConstraint[]): OptimizationConstraint | undefined {
   return constraints.find((c) => c.type === 'budget');
-}
-
-function emptyDiagnostics(runtimeMs: number): MilpDiagnostics {
-  return { runtimeMs, gapVsLpRelaxation: null };
 }
 
 function emptyResult(status: MilpResult['status'], runtimeMs: number, bindingConstraint?: OptimizationConstraint): MilpResult {
@@ -64,7 +52,7 @@ function emptyResult(status: MilpResult['status'], runtimeMs: number, bindingCon
     selectedProjectIds: [],
     totalEcv: 0,
     totalCost: 0,
-    diagnostics: emptyDiagnostics(runtimeMs),
+    diagnostics: { runtimeMs, gapVsLpRelaxation: null },
     ...(bindingConstraint ? { bindingConstraint } : {}),
   };
 }
@@ -157,11 +145,8 @@ function lpRelaxationBound(model: Model): number | null {
     const variables = { ...(model.variables as Record<string, Record<string, number>>) };
     const constraints = { ...(model.constraints as Record<string, { min?: number; max?: number; equal?: number }>) };
     const upperBoundKey = '_lp_relax_upper_';
-    const binaryIds: string[] = Array.isArray(model.binaries)
-      ? (model.binaries as string[])
-      : model.binaries
-        ? Array.from(model.binaries as Iterable<string>)
-        : [];
+    // `binaries: true` would mean every variable, but buildModel always lists the project ids.
+    const binaryIds = model.binaries === undefined || typeof model.binaries === 'boolean' ? [] : Array.from(model.binaries);
     for (const id of binaryIds) {
       const v = variables[id];
       if (!v) continue;
@@ -188,7 +173,7 @@ function lpRelaxationBound(model: Model): number | null {
  *
  * Cascade states: `no-projects` (zero fundable after killed/completed filter),
  * `infeasible` (with `bindingConstraint` heuristic — usually budget too
- * tight), `timeout` (with `bestFeasible` of the best portfolio found so far),
+ * tight), `timeout` (YALPS timed out or cycled; nothing is selected),
  * `optimal`.
  */
 export function optimizePortfolioMilp(
@@ -196,7 +181,7 @@ export function optimizePortfolioMilp(
   constraints: readonly OptimizationConstraint[],
 ): MilpResult {
   const start = performance.now();
-  const fundable = fundableProjects(projects);
+  const fundable = projects.filter(isFundable);
 
   if (fundable.length === 0) {
     return emptyResult('no-projects', performance.now() - start);

@@ -19,8 +19,15 @@ import { SectionHeader } from '@/shared/components/SectionHeader';
 
 /** A change from the baseline, as the card's hint: a trend icon and the signed value, never color alone. */
 function Delta({ text, positive }: { text: string; positive: boolean | null }) {
-  const Icon = positive === true ? TrendingUp : positive === false ? TrendingDown : Minus;
-  const color = positive === true ? 'text-emerald-600 dark:text-emerald-400' : positive === false ? 'text-rose-600 dark:text-rose-400' : 'text-muted-foreground';
+  let Icon = Minus;
+  let color = 'text-muted-foreground';
+  if (positive === true) {
+    Icon = TrendingUp;
+    color = 'text-emerald-600 dark:text-emerald-400';
+  } else if (positive === false) {
+    Icon = TrendingDown;
+    color = 'text-rose-600 dark:text-rose-400';
+  }
   return (
     <span className="flex items-center gap-1 font-medium text-foreground">
       <Icon className={`h-3 w-3 shrink-0 ${color}`} aria-hidden="true" />
@@ -150,7 +157,7 @@ export function ScenarioMetrics({
                   ? `$${(result.aggregateRov / 1_000_000).toFixed(1)}M`
                   : `$${(result.aggregateRov / 1_000).toFixed(0)}K`}
               </p>
-              {delta?.deltaRov !== null && delta?.deltaRov !== undefined && (
+              {delta?.deltaRov != null && (
                 <Badge
                   variant="outline"
                   className={`text-xs mt-1 ${delta.deltaRov >= 0 ? 'text-green-700 border-green-300' : 'text-red-700 border-red-300'}`}
