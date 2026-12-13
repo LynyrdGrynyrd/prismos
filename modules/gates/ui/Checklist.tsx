@@ -5,6 +5,7 @@ import { AlertTriangle, Check, Minus, type LucideIcon } from 'lucide-react';
 import { Input } from '@/shared/ui/input';
 import { NO_VALUE } from '@/shared/lib/format-utils';
 import { ChecklistAnswerSchema, type ChecklistAnswer, type ChecklistItem } from '@/modules/gates/model/checklist';
+import { radioArrowIndex } from '@/shared/lib/radio-arrow';
 
 const ANSWER: Record<ChecklistAnswer, { label: string; Icon: LucideIcon; iconClass: string }> = {
   yes: { label: 'Yes', Icon: Check, iconClass: 'text-emerald-600 dark:text-emerald-400' },
@@ -69,10 +70,10 @@ export function ChecklistFieldset({
   };
   const options = ChecklistAnswerSchema.options;
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, id: string, index: number) => {
-    const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
-    if (step === 0) return;
+    const to = radioArrowIndex(event.key, index, options.length);
+    if (to === null) return;
     event.preventDefault();
-    const next = options[(index + step + options.length) % options.length]!;
+    const next = options[to]!;
     choose(id, next);
     buttons.current[`${id}:${next}`]?.focus();
   };
