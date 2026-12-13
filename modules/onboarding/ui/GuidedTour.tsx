@@ -69,9 +69,6 @@ export function useGuidedTour() {
               'Every project in one table. Sort any column by click or keyboard, filter by stage, type or status, or switch to Portfolio on a Page.',
             side: 'over',
             align: 'center',
-            onNextClick: () => {
-              driverObj.moveNext();
-            },
           },
         },
         {
@@ -81,9 +78,6 @@ export function useGuidedTour() {
               `Cooper's PRISM rates ${PRISM_CRITERIA.length} criteria (${SUB_FACTOR_COUNT} sub-factors) on 1-10 buttons. The score and its Ps appear once all ${PRISM_CRITERIA.length} are scored; Ps is an approximation from published validation data.`,
             side: 'over',
             align: 'center',
-            onNextClick: () => {
-              driverObj.moveNext();
-            },
           },
         },
         {
