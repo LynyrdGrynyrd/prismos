@@ -12,7 +12,7 @@ import { aiAdoptionNote } from '@/modules/projects/ui/product-scope';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 import { BarList } from '@/shared/components/charts/BarList';
 import { isActiveProject } from '@/modules/projects/model';
-import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
+import { formatCurrencyShort, formatPercent, NO_VALUE } from '@/shared/lib/format-utils';
 import type { ScenarioResult } from '@/modules/scenarios/model/scenario';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 
@@ -171,7 +171,7 @@ export function ScenarioMetrics({
               <div>
                 <p className="text-xs text-muted-foreground mb-0.5">Weighted Success Factor</p>
                 <p className="text-lg font-bold">
-                  {(result.weightedSuccessFactor * 100).toFixed(0)}%
+                  {formatPercent(result.weightedSuccessFactor * 100, 0)}
                 </p>
               </div>
             )}
