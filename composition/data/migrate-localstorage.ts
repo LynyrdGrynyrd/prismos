@@ -1,5 +1,5 @@
 import type { DataAccessLayer } from './dal';
-import { localStorageDAL, objectivesDAL, portfolioDAL, portfolioSettingsDAL, postLaunchReviewsDAL, scorecardsDAL, upgradeLegacyGateDecisions } from './dal-client';
+import { localStorageDAL, readLegacyPortfolioSettings, upgradeLegacyGateDecisions } from './dal-client';
 import { moveLegacyOkrs } from './move-legacy-okrs';
 import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
 
@@ -73,8 +73,8 @@ export async function migrateLocalStorageToDb(dal: DataAccessLayer): Promise<Mig
   await copy('idea', await localStorageDAL.ideas.list(), () => dal.ideas.list(), (idea) => dal.ideas.create(idea));
 
   // The portfolio, or one built from the settings an older version kept on their own.
-  const legacySettings = portfolioSettingsDAL.get();
-  const portfolio = portfolioDAL.get() ?? (legacySettings ? makeMigratedPortfolio(legacySettings) : null);
+  const legacySettings = readLegacyPortfolioSettings();
+  const portfolio = (await localStorageDAL.portfolio.get()) ?? (legacySettings ? makeMigratedPortfolio(legacySettings) : null);
   if (portfolio) {
     try {
       await dal.portfolio.upsert(portfolio);
@@ -87,11 +87,10 @@ export async function migrateLocalStorageToDb(dal: DataAccessLayer): Promise<Mig
 
   await copy('gate review', await localStorageDAL.gateReviews.list(), () => dal.gateReviews.list(), (review) => dal.gateReviews.create(review));
   await copy('scenario', await localStorageDAL.scenarios.list(), () => dal.scenarios.list(), (scenario) => dal.scenarios.create(scenario));
-  // Read as the localStorage DAL reads them, so one saved before G-06 gets its type.
-  await copy('post-launch review', postLaunchReviewsDAL.list(), () => dal.postLaunchReviews.list(), (review) => dal.postLaunchReviews.create(review));
+  await copy('post-launch review', await localStorageDAL.postLaunchReviews.list(), () => dal.postLaunchReviews.list(), (review) => dal.postLaunchReviews.create(review));
   // Objectives after the portfolio they belong to; scorecards after their projects.
-  await copy('objective', objectivesDAL.list(), () => dal.objectives.list(), (objective) => dal.objectives.create(objective));
-  await copy('scorecard', scorecardsDAL.list(), () => dal.scorecards.list(), (scorecard) => dal.scorecards.create(scorecard));
+  await copy('objective', await localStorageDAL.objectives.list(), () => dal.objectives.list(), (objective) => dal.objectives.create(objective));
+  await copy('scorecard', await localStorageDAL.scorecards.list(), () => dal.scorecards.list(), (scorecard) => dal.scorecards.create(scorecard));
 
   // Does NOT migrate prismos-ui-settings — those stay in localStorage (device-local)
 
