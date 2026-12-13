@@ -55,17 +55,18 @@ export function Stage1ResearchPanel({ project, evaluationId }: { project: PrismP
               <h3 className="text-sm font-semibold">
                 {index + 1}. {step.label}
               </h3>
-              {locked ? (
+              {locked && (
                 <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                   <Lock className="h-3 w-3" aria-hidden="true" />
                   Locked
                 </span>
-              ) : reviewed ? (
+              )}
+              {!locked && reviewed && (
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
                   <Check className="h-3 w-3" aria-hidden="true" />
                   Reviewed
                 </span>
-              ) : null}
+              )}
               <Button
                 size="sm"
                 variant="outline"
