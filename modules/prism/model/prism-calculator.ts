@@ -425,6 +425,8 @@ export function rankCriteriaByImpact(mainScores: Record<string, number>): {
 /**
  * The criteria whose every sub-factor has a score in `raterScores`: a group's, one rater's or one
  * run's. PRISM shows no total or Ps until this is all seven (7 of 7, P-02).
+ *
+ * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4).
  */
 export function scoredCriteria(raterScores: readonly PrismRaterScores[]): CriterionDefinition[] {
   const scored = new Set(
@@ -433,7 +435,11 @@ export function scoredCriteria(raterScores: readonly PrismRaterScores[]): Criter
   return PRISM_CRITERIA.filter((c) => c.subFactors.every((sf) => scored.has(`${c.id}/${sf.id}`)));
 }
 
-/** One rater's scored criteria, and its own total and Ps once all seven are scored (null before). */
+/**
+ * One rater's scored criteria, and its own total and Ps once all seven are scored (null before).
+ *
+ * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4).
+ */
 export function raterResult(
   rater: PrismRater,
   raterScores: readonly PrismRaterScores[],

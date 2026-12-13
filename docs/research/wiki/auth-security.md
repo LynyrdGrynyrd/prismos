@@ -64,7 +64,7 @@ Browser -> Caddy TLS -> Next.js Middleware (auth check) -> App / API Routes
 
 8. **TOTP secrets stored as plaintext in SQLite**: If database file is stolen, attacker can generate valid TOTP codes for all users. Encrypt at application level using key from BETTER_AUTH_SECRET.
 
-9. **No cookie cache**: Every request triggers DB lookup via middleware fetch. Enable cookie cache with JWE strategy (5-minute maxAge).
+9. **No cookie cache**: Every page request triggers a DB session lookup in the proxy (`proxy.ts` calls Better Auth's `getSession` directly; before Dec 2026 it fetched `/api/auth/get-session`). Enable cookie cache with JWE strategy (5-minute maxAge).
 
 10. **Session token not rotated**: Token is static for session lifetime. Mitigated by HttpOnly+Secure+SameSite but periodic rotation would reduce stolen-token window.
 

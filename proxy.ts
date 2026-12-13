@@ -64,7 +64,11 @@ export default async function proxy(req: NextRequest) {
   // Proxy runs on Node in Next 16, so it asks Better Auth directly, as the API routes do. Loaded on
   // demand, so a localStorage build never loads the auth and database code.
   const { getAuthenticatedUser } = await import('@/platform/auth/auth-session');
-  const user = await getAuthenticatedUser(req.headers);
+  // A session lookup that fails (database down) logs the error and sends the user to sign-in.
+  const user = await getAuthenticatedUser(req.headers).catch((error: unknown) => {
+    console.error('[proxy] Session lookup failed; treating the request as signed out.', error);
+    return null;
+  });
   if (!user) {
     const signInUrl = new URL('/sign-in', req.url);
     signInUrl.searchParams.set('callbackUrl', `${req.nextUrl.pathname}${req.nextUrl.search}`);

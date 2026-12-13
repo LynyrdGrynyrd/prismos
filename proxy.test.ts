@@ -64,6 +64,20 @@ describe('proxy auth protection', () => {
     expect(csp).toContain("style-src-attr 'unsafe-inline'");
   });
 
+  it('logs a failed session lookup and redirects to sign-in', async () => {
+    vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
+    const failure = new Error('database is down');
+    mockGetAuthenticatedUser.mockRejectedValue(failure);
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const response = await proxy(new NextRequest('http://localhost/dashboard'));
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get('location')).toBe('http://localhost/sign-in?callbackUrl=%2Fdashboard');
+    expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('[proxy] Session lookup failed'), failure);
+    consoleError.mockRestore();
+  });
+
   it('redirects even when a stale session cookie is present', async () => {
     vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
     mockGetAuthenticatedUser.mockResolvedValue(null);

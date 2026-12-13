@@ -17,22 +17,34 @@ export async function copyToClipboard(text: string): Promise<boolean> {
     }
   }
 
-  // Legacy fallback: create a temporary textarea and execCommand
+  // Legacy fallback (no Clipboard API, e.g. plain HTTP): select a hidden span and set
+  // the data in the copy event. Never focus a textarea: a dialog's focus trap takes
+  // focus back, and execCommand then copies nothing yet reports success.
+  const span = document.createElement('span');
+  span.textContent = text;
+  span.style.position = 'fixed';
+  span.style.top = '0';
+  span.style.opacity = '0';
+  span.style.whiteSpace = 'pre';
+  span.style.userSelect = 'text';
+  const onCopy = (event: ClipboardEvent) => {
+    event.clipboardData?.setData('text/plain', text);
+    event.preventDefault();
+  };
+  const selection = document.getSelection();
+  document.body.appendChild(span);
+  document.addEventListener('copy', onCopy);
   try {
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    // Prevent scroll to bottom of page in MS Edge
-    textarea.style.position = 'fixed';
-    textarea.style.top = '0';
-    textarea.style.left = '0';
-    textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.focus();
-    textarea.select();
-    const success = document.execCommand('copy');
-    document.body.removeChild(textarea);
-    return success;
+    const range = document.createRange();
+    range.selectNodeContents(span);
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+    return document.execCommand('copy');
   } catch {
     return false;
+  } finally {
+    document.removeEventListener('copy', onCopy);
+    selection?.removeAllRanges();
+    span.remove();
   }
 }

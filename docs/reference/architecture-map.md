@@ -65,7 +65,7 @@ API routes: `app/api/dal/` (the DB-mode DAL over HTTP), `app/api/auth/[...all]/r
 **An entity:**
 
 1. A Zod schema in the owning module's `model/`; the type is `z.output` of it.
-2. `DataAccessLayer` methods in `composition/data/dal.ts`: `list`, `listByProject` when it has a `projectId`, `get`, `create`, `update`, `delete`. Implement them in all three adapters; the localStorage key goes beside the others in `composition/data/dal-client.ts`.
+2. `DataAccessLayer` methods in `composition/data/dal.ts`: `list`, `listByProject` when it has a `projectId`, `get`, `create`, `update`, `delete`. Implement them in all three adapters. The localStorage key goes in `STORAGE_KEYS` (`platform/storage/client-storage.ts`), with its name in the storage error banner's `LABELS` (`composition/data/ui/StorageErrorBanner.tsx`).
 3. A table in `db/schema.ts` with one migration, and a codec in `composition/data/db-codec/<entity>.ts` listed in the parity test's `CODECS`.
 4. `app/api/dal/<entity>/route.ts` and `app/api/dal/<entity>/[id]/route.ts`, each checking `requirePermission` (`app/api/dal/_helpers.ts`; a read asks for `view:all`) and taking the server DAL from `routeDal()` (`app/api/dal/_route-dal.ts`).
 5. Contract cases in `app/api/dal/__tests__/dal-contract.test.ts`. Its coverage test fails on an entity with none.
