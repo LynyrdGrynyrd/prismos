@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Database } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { Button } from '@/shared/ui/button';
+import { demoSnapshot } from '@/composition/data/replace-all-snapshot';
 import { applyReplaceAll, ReplaceAllDialog, type ReplaceAllRequest } from './ReplaceAllDialog';
 
 /**
@@ -26,16 +27,7 @@ export function ExploreDemoData() {
     const next: ReplaceAllRequest = {
       title: `Replace all data with ${demo.label}?`,
       confirmLabel: 'Replace all data',
-      snapshot: {
-        projects: demo.projects,
-        ideas: demo.ideas,
-        portfolio: demo.portfolio,
-        gateReviews: demo.gateReviews,
-        postLaunchReviews: [],
-        scenarios: [],
-        objectives: demo.objectives,
-        scorecards: demo.scorecards,
-      },
+      snapshot: demoSnapshot(demo),
       done: `${demo.label} loaded`,
       failed: 'Failed to load demo data.',
     };

@@ -1,6 +1,7 @@
 'use client';
 
 import { replaceAll } from '@/composition/data/replace-all';
+import { demoSnapshot } from '@/composition/data/replace-all-snapshot';
 import { getDAL, isDbModeEnabled } from '@/composition/store/dal-provider';
 
 /** Settings key recording that demo data has been seeded once. */
@@ -30,14 +31,5 @@ export async function seedFirstVisit(): Promise<void> {
 
   const { DEMO_SETS } = await import('./demo-sets');
   const [demo] = DEMO_SETS;
-  await replaceAll({
-    projects: demo.projects,
-    ideas: demo.ideas,
-    portfolio: demo.portfolio,
-    gateReviews: demo.gateReviews,
-    postLaunchReviews: [],
-    scenarios: [],
-    objectives: demo.objectives,
-    scorecards: demo.scorecards,
-  });
+  await replaceAll(demoSnapshot(demo));
 }

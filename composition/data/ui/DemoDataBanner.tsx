@@ -10,7 +10,7 @@ import { ExploreDemoData } from '@/composition/data/ui/ExploreDemoData';
 import { useGuidedTour } from '@/modules/onboarding/ui/GuidedTour';
 import { AddPrismProjectModal } from '@/modules/projects/ui/AddPrismProjectModal';
 import { focusPageHeading } from '@/shared/lib/focus';
-import { makeEmptyPortfolio } from '@/modules/portfolio/model/prism-portfolio';
+import { csvSnapshot, emptySnapshot, jsonSnapshot } from '@/composition/data/replace-all-snapshot';
 import { findDemoSet } from '@/composition/demo/demo-set-index';
 import { importFromJson } from '@/composition/data/import-export';
 import { importProjectsFromCsv } from '@/composition/data/csv-import';
@@ -47,20 +47,10 @@ export function DemoDataBanner() {
   }
 
   function handleStartFresh(): void {
-    // OKRs are the demo's content, so they go; buckets and gate templates are configuration and stay.
-    const { okrs: _okrs, ...settings } = portfolioSettings;
     setRequest({
       title: 'Start fresh with an empty portfolio?',
       confirmLabel: 'Start fresh',
-      snapshot: {
-        projects: [],
-        ideas: [],
-        portfolio: makeEmptyPortfolio(settings),
-        gateReviews: [],
-        postLaunchReviews: [],
-        scenarios: [],
-        objectives: [],
-      },
+      snapshot: emptySnapshot(portfolioSettings),
       options: { forgetBrowserData: true },
       done: 'Started fresh',
       failed: 'Failed to clear the demo data.',
@@ -89,18 +79,7 @@ export function DemoDataBanner() {
         setRequest({
           title: `Replace all data with ${file.name}?`,
           confirmLabel: 'Replace all data',
-          snapshot: {
-            projects: result.projects,
-            ideas: [],
-            // Under the id the new projects and the kept objectives carry.
-            portfolio: { ...makeEmptyPortfolio(portfolioSettings), id: portfolioId },
-            gateReviews: [],
-            postLaunchReviews: [],
-            scenarios: [],
-            // The file carries only projects; the objectives stay, without links to the new projects.
-            // The scorecards belong to the projects it replaces, so they go (the snapshot's default).
-            objectives: useStore.getState().objectives,
-          },
+          snapshot: csvSnapshot(result.projects, portfolioId, portfolioSettings, useStore.getState().objectives),
           done: 'Imported from CSV',
           failed: 'Import failed.',
         });
@@ -116,16 +95,7 @@ export function DemoDataBanner() {
       setRequest({
         title: `Replace all data with ${file.name}?`,
         confirmLabel: 'Replace all data',
-        snapshot: {
-          projects: data.projects,
-          ideas: data.ideas,
-          portfolio: data.portfolio ?? makeEmptyPortfolio(portfolioSettings),
-          gateReviews: data.gateReviews,
-          postLaunchReviews: data.postLaunchReviews,
-          scenarios: data.scenarios,
-          objectives: data.objectives,
-          scorecards: data.scorecards,
-        },
+        snapshot: jsonSnapshot(data, portfolioSettings),
         ...(data.analytics && { analytics: data.analytics }),
         done: 'Imported',
         failed: 'Import failed.',

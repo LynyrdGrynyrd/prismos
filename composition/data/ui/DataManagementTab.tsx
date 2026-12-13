@@ -12,7 +12,7 @@ import { readImportFile } from '@/composition/data/read-import-file';
 import { downloadCsv } from '@/shared/lib/download-csv';
 import { DEMO_SETS, type DemoSet } from '@/composition/demo/demo-sets';
 import { ReplaceAllDialog, type ReplaceAllRequest } from '@/composition/data/ui/ReplaceAllDialog';
-import { makeEmptyPortfolio } from '@/modules/portfolio/model/prism-portfolio';
+import { csvSnapshot, demoSnapshot, emptySnapshot, jsonSnapshot } from '@/composition/data/replace-all-snapshot';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
 
@@ -80,16 +80,7 @@ export function DataManagementTab() {
         setRequest({
           title: `Replace all data with ${file.name}?`,
           confirmLabel: 'Replace all data',
-          snapshot: {
-            projects: result.projects,
-            ideas: result.ideas,
-            portfolio: result.portfolio ?? makeEmptyPortfolio(portfolioSettings),
-            gateReviews: result.gateReviews,
-            postLaunchReviews: result.postLaunchReviews,
-            scenarios: result.scenarios,
-            objectives: result.objectives,
-            scorecards: result.scorecards,
-          },
+          snapshot: jsonSnapshot(result, portfolioSettings),
           ...(result.analytics && { analytics: result.analytics }),
           done: 'Imported',
           failed: 'Import failed.',
@@ -122,18 +113,7 @@ export function DataManagementTab() {
         setRequest({
           title: `Replace all data with ${file.name}?`,
           confirmLabel: 'Replace all data',
-          snapshot: {
-            projects: result.projects,
-            ideas: [],
-            // Under the id the new projects and the kept objectives carry.
-            portfolio: { ...makeEmptyPortfolio(portfolioSettings), id: portfolioId },
-            gateReviews: [],
-            postLaunchReviews: [],
-            scenarios: [],
-            // The file carries only projects; the objectives stay, without links to the new projects.
-            // The scorecards belong to the projects it replaces, so they go (the snapshot's default).
-            objectives: useStore.getState().objectives,
-          },
+          snapshot: csvSnapshot(result.projects, portfolioId, portfolioSettings, useStore.getState().objectives),
           done: 'Imported from CSV',
           failed: 'Import failed.',
         });
@@ -148,36 +128,17 @@ export function DataManagementTab() {
     setRequest({
       title: `Replace all data with ${demo.label}?`,
       confirmLabel: 'Replace all data',
-      snapshot: {
-        projects: demo.projects,
-        ideas: demo.ideas,
-        portfolio: demo.portfolio,
-        gateReviews: demo.gateReviews,
-        postLaunchReviews: [],
-        scenarios: [],
-        objectives: demo.objectives,
-        scorecards: demo.scorecards,
-      },
+      snapshot: demoSnapshot(demo),
       done: `${demo.label} loaded`,
       failed: 'Failed to load demo data.',
     });
   }, []);
 
   const handleClearAll = useCallback(() => {
-    // OKRs are portfolio content, so they go; buckets and gate templates are configuration and stay.
-    const { okrs: _okrs, ...settings } = portfolioSettings;
     setRequest({
       title: 'Clear all portfolio data?',
       confirmLabel: 'Yes, clear everything',
-      snapshot: {
-        projects: [],
-        ideas: [],
-        portfolio: makeEmptyPortfolio(settings),
-        gateReviews: [],
-        postLaunchReviews: [],
-        scenarios: [],
-        objectives: [],
-      },
+      snapshot: emptySnapshot(portfolioSettings),
       options: { forgetBrowserData: true },
       done: 'All portfolio data cleared',
       failed: 'Failed to clear portfolio data.',
