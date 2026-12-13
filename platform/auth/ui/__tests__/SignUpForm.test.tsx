@@ -41,16 +41,35 @@ describe('SignUpForm', () => {
     mockToastError.mockReset();
   });
 
-  it('redirects home after sign-up', async () => {
+  it('lands on the dashboard after sign-up (X-05)', async () => {
     mockSignUpEmail.mockResolvedValue({ data: { user: {} }, error: null });
     render(<SignUpForm />);
 
     await fillAndSubmit();
 
     await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith('/');
+      expect(mockPush).toHaveBeenCalledWith('/dashboard');
     });
     expect(mockToastError).not.toHaveBeenCalled();
+  });
+
+  // X-05: the token comes only from the invite link, and travels in a header the server hook reads.
+  it('has no invite token field', () => {
+    render(<SignUpForm />);
+    expect(screen.queryByLabelText(/invite|token/i)).not.toBeInTheDocument();
+  });
+
+  it("sends the invite link's token in a header, not in the account", async () => {
+    mockSignUpEmail.mockResolvedValue({ data: { user: {} }, error: null });
+    render(<SignUpForm inviteToken="link-token" />);
+
+    await fillAndSubmit();
+
+    await waitFor(() => expect(mockSignUpEmail).toHaveBeenCalledTimes(1));
+    expect(mockSignUpEmail).toHaveBeenCalledWith(
+      { name: 'Second', email: 'second@example.com', password: 'password123' },
+      { headers: { 'x-prismos-invite': 'link-token' } },
+    );
   });
 
   // Better Auth's client resolves with { data: null, error } on a 4xx; it does not throw.

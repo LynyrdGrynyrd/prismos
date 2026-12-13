@@ -47,4 +47,34 @@ describe('sign-up in DB mode', () => {
       statusCode: 403,
     });
   });
+
+  // X-05: after the owner, an account comes only through a director's invite link.
+  describe('through an invite', () => {
+    const withInvite = (token: string) => new Headers({ 'x-prismos-invite': token });
+
+    it('takes the role the invite names, and the invite records who used it', async () => {
+      const { getDb } = await import('@/db/client');
+      const { createInvite } = await import('../invites');
+      const invite = await createInvite(getDb()!, 'evaluator', null);
+      const result = await auth.api.signUpEmail({ body: body('invited@example.test'), headers: withInvite(invite.token) });
+      expect(result.user).toMatchObject({ email: 'invited@example.test', role: 'evaluator' });
+      const rows = await getDb()!.select().from((await import('@/db/schema')).inviteTokens);
+      expect(rows.find((row) => row.id === invite.id)).toMatchObject({ usedBy: result.user.id });
+    });
+
+    it('refuses a link that was used already', async () => {
+      const { getDb } = await import('@/db/client');
+      const { createInvite } = await import('../invites');
+      const invite = await createInvite(getDb()!, 'viewer', null);
+      await auth.api.signUpEmail({ body: body('once@example.test'), headers: withInvite(invite.token) });
+      await expect(auth.api.signUpEmail({ body: body('twice@example.test'), headers: withInvite(invite.token) })).rejects.toMatchObject({ statusCode: 403 });
+    });
+
+    it('refuses an expired link', async () => {
+      const { getDb } = await import('@/db/client');
+      const { createInvite } = await import('../invites');
+      const invite = await createInvite(getDb()!, 'viewer', null, Date.now() - 8 * 24 * 60 * 60 * 1000);
+      await expect(auth.api.signUpEmail({ body: body('late@example.test'), headers: withInvite(invite.token) })).rejects.toMatchObject({ statusCode: 403 });
+    });
+  });
 });

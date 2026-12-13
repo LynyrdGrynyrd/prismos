@@ -1,0 +1,1 @@
+ALTER TABLE `inviteTokens` ADD `revokedAt` integer;

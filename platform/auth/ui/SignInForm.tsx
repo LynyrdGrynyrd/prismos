@@ -51,9 +51,13 @@ export function SignInForm() {
         toast.error(error.message ?? 'Sign in failed. Check your credentials.');
         return;
       }
-      // Two-factor accounts go on to the code page (auth-client's onTwoFactorRedirect).
-      if (signedIn && 'twoFactorRedirect' in signedIn) return;
-      router.push(safeCallbackUrl(searchParams.get('callbackUrl')));
+      const callbackUrl = searchParams.get('callbackUrl');
+      // A two-factor account finishes on the code page, which keeps where it was going (X-05).
+      if (signedIn && 'twoFactorRedirect' in signedIn) {
+        router.push(callbackUrl ? `/sign-in/two-factor?callbackUrl=${encodeURIComponent(callbackUrl)}` : '/sign-in/two-factor');
+        return;
+      }
+      router.push(safeCallbackUrl(callbackUrl));
     } catch {
       toast.error('Sign in failed. Check your credentials.');
     } finally {

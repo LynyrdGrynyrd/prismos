@@ -7,6 +7,8 @@ import { count } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { user } from '@/db/schema';
 import { readAuthUrl } from '@/platform/runtime/env-check';
+import { INVITE_HEADER } from './invite-header';
+import { claimInvite, recordInviteUser } from './invites';
 
 const db = getDb();
 
@@ -29,18 +31,31 @@ export const auth = db && url
       databaseHooks: {
         user: {
           create: {
-            // Invites are not built (the invites route answers 501), so only the first account may
-            // sign up, and it becomes the director who runs the deployment. It must be the owner's
-            // (PRISMOS_OWNER_EMAIL, X-06), so whoever reaches a fresh deployment first cannot take it;
-            // two sign-ups with that email at once meet the unique email index. The check is here,
-            // not in the form, because anyone can POST to the endpoint.
-            before: async (newUser) => {
+            // The first account is the owner's (PRISMOS_OWNER_EMAIL, X-06) and becomes the director,
+            // so whoever reaches a fresh deployment first cannot take it; two sign-ups with that
+            // email at once meet the unique email index. After it, an account comes only through a
+            // director's invite link (X-05): its token arrives in a header, and claiming it is one
+            // conditional update, so a link works once. The checks are here, not in the form,
+            // because anyone can POST to the endpoint.
+            before: async (newUser, context) => {
               const [row] = await db.select({ n: count() }).from(user);
-              const owner = process.env.PRISMOS_OWNER_EMAIL?.trim().toLowerCase();
-              if (!row || row.n > 0 || !owner || newUser.email.trim().toLowerCase() !== owner) {
-                throw new APIError('FORBIDDEN', { message: 'Sign-up is closed.' });
+              if (!row) throw new APIError('FORBIDDEN', { message: 'Sign-up is closed.' });
+              if (row.n === 0) {
+                const owner = process.env.PRISMOS_OWNER_EMAIL?.trim().toLowerCase();
+                if (!owner || newUser.email.trim().toLowerCase() !== owner) {
+                  throw new APIError('FORBIDDEN', { message: 'Sign-up is closed.' });
+                }
+                return { data: { ...newUser, role: 'director' } };
               }
-              return { data: { ...newUser, role: 'director' } };
+              const token = context?.headers?.get(INVITE_HEADER);
+              if (!token) throw new APIError('FORBIDDEN', { message: 'Sign-up is closed.' });
+              const invite = await claimInvite(db, token);
+              if (!invite) throw new APIError('FORBIDDEN', { message: 'This invite is not valid.' });
+              return { data: { ...newUser, role: invite.role } };
+            },
+            after: async (createdUser, context) => {
+              const token = context?.headers?.get(INVITE_HEADER);
+              if (token) await recordInviteUser(db, token, createdUser.id);
             },
           },
         },

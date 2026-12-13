@@ -401,10 +401,15 @@ export const settings = sqliteTable('settings', {
 
 export const inviteTokens = sqliteTable('inviteTokens', {
   id: text('id').primaryKey(),
+  /** SHA-256 (hex) of the invite token; the token itself is shown once and never stored (X-05). */
   token: text('token').unique().notNull(),
   role: text('role').notNull().default('evaluator'),
   createdBy: text('createdBy').references(() => user.id),
   usedBy: text('usedBy').references(() => user.id),
   expiresAt: integer('expiresAt'),
+  /** Epoch ms, when the invite was redeemed; claimed before usedBy exists (X-05) */
+  usedAt: integer('usedAt'),
+  /** Epoch ms, when a director revoked it (X-05) */
+  revokedAt: integer('revokedAt'),
   createdAt: integer('createdAt'),
 });

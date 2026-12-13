@@ -2,11 +2,17 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockLoadPrismData, mockReplaceAll } = vi.hoisted(() => ({
+const { mockLoadPrismData, mockReplaceAll, auth } = vi.hoisted(() => ({
   mockLoadPrismData: vi.fn(),
   mockReplaceAll: vi.fn(),
+  auth: { enabled: false, role: null as string | null },
+}));
+
+vi.mock('@/platform/runtime/auth-flag', () => ({ isAuthEnabled: () => auth.enabled }));
+vi.mock('@/platform/auth/auth-client', () => ({
+  authClient: { useSession: () => ({ data: auth.role ? { user: { role: auth.role } } : null }) },
 }));
 
 // Mock next-themes
@@ -79,6 +85,35 @@ describe('SettingsTabs', () => {
   beforeEach(() => {
     mockLoadPrismData.mockReset();
     mockReplaceAll.mockReset();
+    auth.enabled = false;
+    auth.role = null;
+  });
+
+  it.each([
+    [false, 'director', false],
+    [true, 'evaluator', false],
+    [true, 'viewer', false],
+    [true, null, false],
+    [true, 'director', true],
+  ])('with auth %s and role %s, shows the Team tab: %s (X-05)', (enabled, role, shown) => {
+    auth.enabled = enabled;
+    auth.role = role;
+    render(<SettingsTabs />);
+    expect(screen.queryByRole('tab', { name: 'Team' }) !== null).toBe(shown);
+  });
+
+  it('opens the invite controls on the Team tab for a director (X-05)', async () => {
+    auth.enabled = true;
+    auth.role = 'director';
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('[]')));
+    const user = userEvent.setup();
+    render(<SettingsTabs />);
+
+    await user.click(screen.getByRole('tab', { name: 'Team' }));
+
+    expect(screen.getByRole('button', { name: 'Create invite' })).toBeInTheDocument();
+    expect(await screen.findByText('None')).toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 
   it('renders all four tab triggers in a named tab list', () => {

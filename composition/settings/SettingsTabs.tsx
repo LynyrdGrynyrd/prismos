@@ -7,17 +7,32 @@ import { DataManagementTab } from '@/composition/data/ui/DataManagementTab';
 import { DisplayTab } from './DisplayTab';
 import { PrismRecalibrationTab } from '@/modules/prism/ui/PrismRecalibrationTab';
 import { AboutTab } from './AboutTab';
+import { TeamTab } from '@/platform/auth/ui/TeamTab';
+import { authClient } from '@/platform/auth/auth-client';
+import { getUserRole } from '@/platform/auth/permissions';
+import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
 // ---------------------------------------------------------------------------
 // Main component
 // ---------------------------------------------------------------------------
 
 export function SettingsTabs() {
+  return isAuthEnabled() ? <SignedInSettingsTabs /> : <SettingsTabsView team={false} />;
+}
+
+/** A director manages invites on the Team tab (X-05); the API refuses everyone else too. */
+function SignedInSettingsTabs() {
+  const { data: session } = authClient.useSession();
+  return <SettingsTabsView team={session?.user ? getUserRole(session.user) === 'director' : false} />;
+}
+
+function SettingsTabsView({ team }: { team: boolean }) {
+  const labels = team ? [...tabLabels, ['team', 'Team'] as const] : tabLabels;
   return (
     <div className="space-y-6">
       <Tabs defaultValue="portfolio">
         <TabsList aria-label="Settings sections" className="flex h-auto w-full flex-wrap justify-start gap-2 bg-transparent p-0">
-          {tabLabels.map(([value, label]) => (
+          {labels.map(([value, label]) => (
             <TabsTrigger
               key={value}
               value={value}
@@ -47,6 +62,12 @@ export function SettingsTabs() {
         <TabsContent value="about" className="mt-6">
           <AboutTab />
         </TabsContent>
+
+        {team && (
+          <TabsContent value="team" className="mt-6">
+            <TeamTab />
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   );
