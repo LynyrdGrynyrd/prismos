@@ -6,7 +6,7 @@
  * New Products." IEEE Engineering Management Review, 51(1), Table 2.
  */
 
-import { DISAGREEMENT_SD, disagreements, gatekeeperMeans, scoredCount, teamScoresVisible, type ScorecardScores, type ScoringRater } from './scorecard-raters';
+import { disagreements, gatekeeperMeans, scoredCount, type ScorecardScores, type ScoringRater } from './scorecard-raters';
 
 export const VBS_FACTORS = [
   {
@@ -44,21 +44,12 @@ export type VbsFactorId = (typeof VBS_FACTORS)[number]['id'];
 export type VbsItemId = (typeof VBS_FACTORS)[number]['items'][number]['id'];
 export const VBS_ITEM_IDS: readonly VbsItemId[] = VBS_FACTORS.flatMap((factor) => factor.items.map((item) => item.id));
 
-/** Scores by item id, 0-10; an item not yet scored is absent. */
-export type VbsScores = ScorecardScores;
-
-/** A rater as the VBS reads one: the paper's average evaluator is the gatekeepers' mean. */
-export type VbsRater = ScoringRater;
-
-/** An SD above this on the 0-10 scale means the gatekeepers do not agree (2023). */
-export const VBS_DISAGREEMENT_SD = DISAGREEMENT_SD;
-
 /**
  * A factor's score, Σ weight × item score (0-10), or null until each of its items is scored.
  *
  * @see Cooper & Sommer (2023), IEEE EMR 51(1), Table 2.
  */
-export function vbsFactorScore(factorId: VbsFactorId, scores: VbsScores): number | null {
+export function vbsFactorScore(factorId: VbsFactorId, scores: ScorecardScores): number | null {
   const factor = VBS_FACTORS.find((f) => f.id === factorId)!;
   let sum = 0;
   for (const item of factor.items) {
@@ -75,7 +66,7 @@ export function vbsFactorScore(factorId: VbsFactorId, scores: VbsScores): number
  *
  * @see Cooper & Sommer (2023), IEEE EMR 51(1): "not a compensatory or additive model".
  */
-export function vbsTotal(scores: VbsScores): number | null {
+export function vbsTotal(scores: ScorecardScores): number | null {
   const factors = VBS_FACTORS.map((factor) => vbsFactorScore(factor.id, scores));
   if (factors.some((score) => score === null)) return null;
   const [s, r, w] = factors as [number, number, number];
@@ -87,7 +78,7 @@ export function vbsTotal(scores: VbsScores): number | null {
  *
  * @see Cooper & Sommer (2023), IEEE EMR 51(1), Table 2.
  */
-export function vbsScoredCount(scores: VbsScores): number {
+export function vbsScoredCount(scores: ScorecardScores): number {
   return scoredCount(scores, VBS_ITEM_IDS);
 }
 
@@ -96,7 +87,7 @@ export function vbsScoredCount(scores: VbsScores): number {
  *
  * @see Cooper & Sommer (2023), IEEE EMR 51(1).
  */
-export function vbsGatekeeperMeans(raters: readonly VbsRater[]): VbsScores {
+export function vbsGatekeeperMeans(raters: readonly ScoringRater[]): ScorecardScores {
   return gatekeeperMeans(raters, VBS_ITEM_IDS);
 }
 
@@ -105,17 +96,8 @@ export function vbsGatekeeperMeans(raters: readonly VbsRater[]): VbsScores {
  *
  * @see Cooper & Sommer (2023), IEEE EMR 51(1).
  */
-export function vbsDisagreements(raters: readonly VbsRater[]): VbsItemId[] {
+export function vbsDisagreements(raters: readonly ScoringRater[]): VbsItemId[] {
   return disagreements(raters, VBS_ITEM_IDS);
-}
-
-/**
- * Team scores show once every gatekeeper has scored all ten items (`teamScoresVisible`).
- *
- * @see Cooper & Sommer (2023), IEEE EMR 51(1).
- */
-export function vbsTeamScoresVisible(raters: readonly VbsRater[]): boolean {
-  return teamScoresVisible(raters, VBS_ITEM_IDS);
 }
 
 export type VbsBand = 'below-60' | '60-65' | '65-plus';

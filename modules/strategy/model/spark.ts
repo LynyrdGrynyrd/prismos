@@ -12,7 +12,7 @@
  * @see Cooper, R.G. (2025). "Making Go/Kill Decisions for AI in NPD: The SPARK Model." IEEE Engineering
  *   Management Review, 53(5), Table 1.
  */
-import { disagreements, gatekeeperMeans, scoredCount, teamScoresVisible, type ScorecardScores, type ScoringRater } from './scorecard-raters';
+import { disagreements, gatekeeperMeans, scoredCount, type ScorecardScores, type ScoringRater } from './scorecard-raters';
 import type { ScorecardRecord } from './scorecards';
 
 export const SPARK_CRITERIA = [
@@ -78,15 +78,6 @@ export function sparkGatekeeperMeans(raters: readonly ScoringRater[]): Scorecard
  */
 export function sparkDisagreements(raters: readonly ScoringRater[]): SparkCriterionId[] {
   return disagreements(raters, SPARK_ITEM_IDS);
-}
-
-/**
- * Team scores show once every gatekeeper has scored all seven criteria (`teamScoresVisible`).
- *
- * @see Cooper (2025), IEEE EMR 53(5) (senior managers "independently rate the project").
- */
-export function sparkTeamScoresVisible(raters: readonly ScoringRater[]): boolean {
-  return teamScoresVisible(raters, SPARK_ITEM_IDS);
 }
 
 /**

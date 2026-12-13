@@ -6,9 +6,9 @@ import {
   sparkGatekeeperMeans,
   sparkPositive,
   sparkScoredCount,
-  sparkTeamScoresVisible,
   sparkTotal,
 } from '../spark';
+import { teamScoresVisible } from '../scorecard-raters';
 
 /** docs/specs/strategy.md, S-11; Cooper (2025), IEEE EMR 53(5), Table 1. */
 const scores = (values: number[]) => Object.fromEntries(SPARK_ITEM_IDS.map((id, i) => [id, values[i]!]));
@@ -42,8 +42,8 @@ describe('SPARK (S-11)', () => {
     // 2×6 + 2×7 + 1.5×6 + 1.5×5 + 9 + 6 + 7
     expect(sparkTotal(means)).toBe(64.5);
     expect(sparkDisagreements(raters)).toEqual(['alignment']);
-    expect(sparkTeamScoresVisible(raters)).toBe(true);
-    expect(sparkTeamScoresVisible([{ role: 'gatekeeper', scores: { alignment: 9 } }])).toBe(false);
+    expect(teamScoresVisible(raters, SPARK_ITEM_IDS)).toBe(true);
+    expect(teamScoresVisible([{ role: 'gatekeeper', scores: { alignment: 9 } }], SPARK_ITEM_IDS)).toBe(false);
   });
 
   it('calls 65 or above positive, read at one decimal', () => {
