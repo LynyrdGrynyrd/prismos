@@ -4,7 +4,7 @@ import { SectionErrorBoundary } from '@/shared/components/error-boundary';
 import { PageHeader } from '@/shared/components/PageHeader';
 
 export const metadata = {
-  title: 'Scenario Sandbox — PrismOS',
+  title: 'Scenario Sandbox | PrismOS',
   description: 'What-if portfolio analysis using PI-ranked optimization.',
 };
 
