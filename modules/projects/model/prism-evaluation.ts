@@ -6,6 +6,7 @@
  */
 
 import { z } from '@/shared/lib/zod';
+import { Stage1ResearchSchema } from './stage1-research';
 import type { TrackType } from './prism-project';
 
 // ---------------------------------------------------------------------------
@@ -232,6 +233,8 @@ export const PrismEvaluationModelSchema = z.object({
   prompts: z.array(PrismPromptRecordSchema).exactOptional(),
   /** The sub-factor wording the scores answer (`PRISM_CRITERIA_VERSION`); absent is the earlier wording. */
   criteriaVersion: z.number().int().exactOptional(),
+  /** Stage 1 research the team ran and reviewed before scoring (P-06). */
+  stage1: Stage1ResearchSchema.exactOptional(),
   createdAt: z.string(), // ISO 8601
   updatedAt: z.string(),
 });

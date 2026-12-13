@@ -72,3 +72,11 @@ No new source. The Value-Based Scorecard is in the product with the 2023 Table 2
 ## [2026-12-12] update | SPARK and the RAPID track implemented (S-11, S-12)
 
 No new source. The AI-adoption track runs on a RAPID process variant with the 2026 paper's stages and gates, carries no ECV (Cooper publishes no RAPID formula), and is scored with SPARK at the 2025 Table 1 weights in place of PRISM. New wiki page `wiki/spark-rapid.md`; cross-references appended to reports 05 and 30. The SPARK 0/5/10 anchors (PrismOS wording of each Table 1 statement) and the SD > 2.0 Disagreement flag are PrismOS conventions; the RAPID gate criteria are PrismOS wording of the 2026 paper.
+
+## [2026-12-13] update | Stage-Gate Agentic Table 1, verbatim (P-06)
+
+The PDF of Cooper & Brem (Jun 2026) was downloaded from bobcooper.ca (`sources/pdfs/`, gitignored, listed in the inventory). The source summary `sources/cooper-brem-2026-stage-gate-agentic-reinventing-npd.md` now quotes Table 1's descriptions of tasks 3, 5, 6 and 7, which P-06's Stage 1 prompts quote, and notes that the team picks which tasks to run. The owner's upload of "A Jury of AI Judges" (Nov 2026) matched the existing summary (N15).
+
+## [2026-12-13] update | Stage 1 research steps implemented (P-06)
+
+No new source. The prompt dialog has a Stage 1 research tab: Table 1 tasks 3, 7, 5 and 6 as prompts, each ending after its task, with the team's reviewed findings unlocking the next and going into the PRISM prompt as evidence. Cross-reference appended to report 30; the prism-scoring and stage-gate-process wiki pages updated (the prism-scoring build table also caught up on P-03, P-04, P-05, P-07, P-09 and S-09, all shipped).

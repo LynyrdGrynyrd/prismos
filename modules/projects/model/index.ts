@@ -10,3 +10,5 @@ export { getStageLabel } from './stage-gate-linker';
 export { calculatePortfolioTtm } from './time-to-market';
 export { moveQualificationStage, qualificationStepStatus, stagesSkippedBy } from './qualification-history';
 export { mrlLag } from './trl';
+export { STAGE1_PASTED_MAX, STAGE1_REVIEWED_MAX, STAGE1_STEPS, Stage1FindingSchema, Stage1ResearchSchema } from './stage1-research';
+export type { Stage1Finding, Stage1Research, Stage1Step, Stage1StepId } from './stage1-research';
