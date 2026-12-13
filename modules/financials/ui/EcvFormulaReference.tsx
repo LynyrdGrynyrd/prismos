@@ -52,6 +52,9 @@ const GATE_FORMULAS: GateFormula[] = [
   },
 ];
 
+/** Gate 1 has no ECV formula; a gate outside 1-5 shows it too. */
+const TOO_EARLY_FORMULA = GATE_FORMULAS.find((f) => f.gate === 1)!;
+
 // ---------------------------------------------------------------------------
 // Props
 // ---------------------------------------------------------------------------
@@ -77,8 +80,7 @@ export const EcvFormulaReference = memo(function EcvFormulaReference({
 }: EcvFormulaReferenceProps) {
   const [expanded, setExpanded] = useState(false);
 
-  const GATE_1_FORMULA = GATE_FORMULAS.find((f) => f.gate === 1)!;
-  const activeFormula = GATE_FORMULAS.find((f) => f.gate === gateNumber) ?? GATE_1_FORMULA;
+  const activeFormula = GATE_FORMULAS.find((f) => f.gate === gateNumber) ?? TOO_EARLY_FORMULA;
 
   const pd = financials.probabilityDevelopmentSuccess;
   const pv = financials.probabilityValidationSuccess;
