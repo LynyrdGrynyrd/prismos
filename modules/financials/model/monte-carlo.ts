@@ -1,5 +1,6 @@
 import type { DistributionConfig, MonteCarloConfig, MonteCarloResult, HistogramBin } from './monte-carlo-schema';
 import type { ProjectFinancials } from './project-financials';
+import { calculateEcvForGate } from './financial-calculator';
 
 /**
  * Samples a value from a triangular or uniform distribution using the inverse CDF method.
@@ -87,45 +88,6 @@ export function buildHistogram(samples: number[], binCount = 30): HistogramBin[]
 }
 
 /**
- * Computes the gate-specific ECV formula for a single Monte Carlo iteration.
- * Probabilities and value are passed in as already-sampled scalars.
- *
- * Gate formulas (Cooper, 2023):
- *   G5: S × Pc − C
- *   G4: S × Pc × Pv − C × Pv − V
- *   G3: S × Ps − C × Pt − V × Pd − D
- *   G2: S × Ps × Pf − C × Pt × Pf − V × Pd × Pf − D × Pf − F
- *   G1: 0 (too early to compute)
- *
- * Where Pt = Pd × Pv, Ps = Pc × Pt.
- *
- * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
- */
-function computeEcvIteration(
-  gateNumber: number,
-  s: number,
-  pc: number,
-  pd: number,
-  pv: number,
-  pf: number,
-  c: number,
-  v: number,
-  d: number,
-  f: number,
-): number {
-  const pt = pd * pv;
-  const ps = pc * pt;
-
-  switch (gateNumber) {
-    case 5: return s * pc - c;
-    case 4: return s * pc * pv - c * pv - v;
-    case 3: return s * ps - c * pt - v * pd - d;
-    case 2: return s * ps * pf - c * pt * pf - v * pd * pf - d * pf - f;
-    default: return 0;
-  }
-}
-
-/**
  * Runs a Monte Carlo simulation for ECV uncertainty at a given gate.
  *
  * Pc, Pd, and Pv are sampled independently on each iteration using their
@@ -162,18 +124,8 @@ export function runMonteCarloEcv(
     const sampledPf = pfDistribution ? sampleDistribution(pfDistribution) : pfFixed;
     const sampledS = saleValueDistribution ? sampleDistribution(saleValueDistribution) : pvFixed;
 
-    ecvSamples[i] = computeEcvIteration(
-      gateNumber,
-      sampledS,
-      sampledPc,
-      sampledPd,
-      sampledPv,
-      sampledPf,
-      c,
-      v,
-      d,
-      f,
-    );
+    // The gate's own ECV formula; Gate 1 has none, so its samples are 0.
+    ecvSamples[i] = calculateEcvForGate(gateNumber, sampledS, sampledPc, sampledPd, sampledPv, sampledPf, c, v, d, f) ?? 0;
   }
 
   const sorted = [...ecvSamples].sort((a, b) => a - b);

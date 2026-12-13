@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { sampleDistribution, runMonteCarloEcv, buildHistogram, percentile } from '../monte-carlo';
+import { calculateEcvForGate } from '../financial-calculator';
 import type { DistributionConfig, MonteCarloConfig } from '../monte-carlo-schema';
 import type { ProjectFinancials } from '../project-financials';
 
@@ -165,6 +166,22 @@ describe('runMonteCarloEcv', () => {
     });
     const result = runMonteCarloEcv(5, financials, config);
     expect(result.p50).toBeCloseTo(expected, -2);
+  });
+
+  // One ECV formula: with no spread, every sample is the gate's own ECV (Gate 1 has none, so 0).
+  it.each([2, 3, 4, 5])('Gate %i: with no spread, every sample is calculateEcvForGate', (gate) => {
+    const financials = makeFinancials();
+    const fixed = (value: number) => ({ type: 'uniform' as const, min: value, max: value });
+    const config = makeConfig({ iterations: 50, pcDistribution: fixed(0.7), pdDistribution: fixed(0.8), pvDistribution: fixed(0.9), pfDistribution: fixed(0.6) });
+    const expected = calculateEcvForGate(gate, financials.pv, 0.7, 0.8, 0.9, 0.6, 800_000, 500_000, 1_000_000, 200_000);
+    expect(new Set(runMonteCarloEcv(gate, financials, config).ecvSamples)).toEqual(new Set([expected]));
+  });
+
+  it('Gate 3 Robo-Picker: with no spread, every sample is $1,112,500', () => {
+    const financials = makeFinancials({ pv: 8_000_000, commercializationCost: 500_000, validationCost: 700_000, devCost: 600_000 });
+    const fixed = (value: number) => ({ type: 'uniform' as const, min: value, max: value });
+    const config = makeConfig({ iterations: 10, pcDistribution: fixed(0.6), pdDistribution: fixed(0.625), pvDistribution: fixed(0.8) });
+    for (const sample of runMonteCarloEcv(3, financials, config).ecvSamples) expect(sample).toBeCloseTo(1_112_500, 2);
   });
 
   it('Gate 1: all samples are 0', () => {
