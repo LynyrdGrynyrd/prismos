@@ -235,19 +235,8 @@ function isFilled(value: string | undefined | null): boolean {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
-function isProjectFieldFilled(project: PrismProject, key: RequiredProjectField): boolean {
-  return isFilled(project[key]);
-}
-
-function isCanvasFieldFilled(canvas: ProjectCanvas | undefined, key: RequiredCanvasField): boolean {
-  if (!canvas) return false;
-  return isFilled(canvas[key]);
-}
-
 function isFieldFilled(project: PrismProject, field: RequiredField): boolean {
-  return field.source === 'project'
-    ? isProjectFieldFilled(project, field.key)
-    : isCanvasFieldFilled(project.canvas, field.key);
+  return isFilled(field.source === 'project' ? project[field.key] : project.canvas?.[field.key]);
 }
 
 /**
@@ -293,19 +282,4 @@ export function getCanvasCompletionStatus(
     filled,
     scope,
   };
-}
-
-/**
- * Required fields for a given gate. Defaults to commercial+full for
- * back-compat (B-1 callers); pass (track, variant) for variant-specific
- * requirements (B-1.5).
- */
-export function getRequiredCanvasFields(
-  gateNumber: number,
-  trackType: TrackType = 'commercial',
-  variant: ProcessVariant = 'full',
-): readonly RequiredField[] {
-  const table = VARIANT_REQUIREMENTS[trackType][variant];
-  if (!table) return [];
-  return requirementsAt(table, gateNumber);
 }
