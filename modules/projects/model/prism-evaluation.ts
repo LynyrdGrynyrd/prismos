@@ -248,8 +248,6 @@ export const PrismEvaluationModelSchema = z.object({
 
 export type PrismEvaluationModel = z.output<typeof PrismEvaluationModelSchema>;
 
-export type PrismEvaluationModelInput = z.infer<typeof PrismEvaluationModelSchema>;
-
 /** Whether any rater has scored any sub-factor on the evaluation. */
 export function isScored(evaluation: Pick<PrismEvaluationModel, 'raterScores'>): boolean {
   return evaluation.raterScores.some((rater) => rater.criterionScores.some((criterion) => criterion.subFactorScores.length > 0));

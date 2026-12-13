@@ -203,11 +203,6 @@ export const PrismStakeholderSchema = z.object({
 export type PrismStakeholder = z.output<typeof PrismStakeholderSchema>;
 
 // ---------------------------------------------------------------------------
-// Project Financials
-// ---------------------------------------------------------------------------
-
-
-// ---------------------------------------------------------------------------
 // Project Canvas
 // ---------------------------------------------------------------------------
 
@@ -375,8 +370,3 @@ export const StoredPrismProjectSchema = PrismProjectSchema.extend({ archivedAt: 
       ? { ...project, killedAt: archivedAt }
       : project,
 );
-
-export type PrismProjectInput = z.infer<typeof PrismProjectSchema>;
-
-// Re-export evaluation types for convenience
-export type { PrismEvaluationModel } from './prism-evaluation';
