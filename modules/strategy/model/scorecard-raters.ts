@@ -18,7 +18,7 @@ export interface ScoringRater {
 }
 
 /** An SD above this on the 0-10 scale means the gatekeepers do not agree (2023). */
-export const DISAGREEMENT_SD = 2;
+const DISAGREEMENT_SD = 2;
 
 /** How many of `itemIds` have a score. */
 export function scoredCount(scores: ScorecardScores, itemIds: readonly string[]): number {

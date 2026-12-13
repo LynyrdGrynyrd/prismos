@@ -1,7 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { useStore } from '@/composition/store';
+import { describe, expect, it } from 'vitest';
 import { NewnessRiskMatrix } from '../NewnessRiskMatrix';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import type { PrismProject, TechnologyNewness, MarketNewness } from '@/modules/projects/model';
@@ -16,10 +15,6 @@ function withNewness(
 }
 
 describe('NewnessRiskMatrix', () => {
-  beforeEach(() => {
-    useStore.setState({ prismProjects: [] });
-  });
-
   it('renders empty-state CTA when fewer than 2 classified projects', () => {
     render(<NewnessRiskMatrix projects={[]} />);
     expect(screen.getByText(/Set Technology Newness and Market Newness/i)).toBeInTheDocument();
@@ -125,19 +120,6 @@ describe('NewnessRiskMatrix', () => {
       ['lr-2', 'Base', 'Familiar', 'Low Risk'],
       ['hr', 'New', 'New', 'Very High Risk'],
     ]);
-  });
-
-  it('falls back to store projects when no projects prop supplied', () => {
-    useStore.setState({
-      prismProjects: [
-        withNewness('s-1', 'base', 'base'),
-        withNewness('s-2', 'new', 'new'),
-      ],
-    });
-    render(<NewnessRiskMatrix />);
-    expect(
-      screen.getByRole('img', { name: /newness risk matrix/i }),
-    ).toBeInTheDocument();
   });
 
   it('leaves killed and completed projects off the matrix', () => {

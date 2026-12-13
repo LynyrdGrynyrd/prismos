@@ -6,13 +6,11 @@
  */
 
 import type { DataAccessLayer } from '@/composition/data/dal';
-import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
 let _dal: DataAccessLayer | null = null;
-let _initialized = false;
 
 export function getDAL(): DataAccessLayer {
-  if (!_dal) throw new Error('DAL not initialized. Call initDAL() in StoreProvider first.');
+  if (!_dal) throw new Error('DAL not initialized. Call setDAL() in StoreProvider first.');
   return _dal;
 }
 
@@ -27,18 +25,8 @@ export function tryGetDAL(): DataAccessLayer | null {
 
 export function setDAL(dal: DataAccessLayer): void {
   _dal = dal;
-  _initialized = true;
-}
-
-export function isDALInitialized(): boolean {
-  return _initialized;
-}
-
-export function isDbModeEnabled(): boolean {
-  return isAuthEnabled();
 }
 
 export function resetDALForTests(): void {
   _dal = null;
-  _initialized = false;
 }

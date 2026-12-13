@@ -12,7 +12,7 @@
 
 import { PRISM_CRITERIA, PRISM_GATE_CUTOFF } from './prism-criteria';
 import type { PrismProject, Stage1StepId } from '@/modules/projects/model';
-import { STAGE1_STEPS, currentEvaluation, isPrismComplete } from '@/modules/projects/model';
+import { STAGE1_STEPS, currentEvaluation } from '@/modules/projects/model';
 import { formatDate, formatPercent } from '@/shared/lib/format-utils';
 
 // ---------------------------------------------------------------------------
@@ -35,43 +35,19 @@ export function formatPs(ps: number): string {
 // ---------------------------------------------------------------------------
 
 /**
- * The project as a prompt sees it. For AI scoring (`forAiScoring`) it leaves out the
- * team's own judgments: Pc, Pt, the ECV and PI built from them, and the PRISM score and
- * Ps, so the AI scores on its own and the AI jury compares two independent views
- * (roadmap P-03).
+ * The project as a prompt sees it. It leaves out the team's own judgments: Pc, Pt, the ECV and PI
+ * built from them, and the PRISM score and Ps, so the AI scores on its own and the AI jury compares
+ * two independent views (roadmap P-03).
  */
-export function formatProjectContext(project: PrismProject, { forAiScoring = false } = {}): string {
+export function formatProjectContext(project: PrismProject): string {
   const f = project.financials;
-  const latestEval = currentEvaluation(project);
 
   const financialBlock = [
-    forAiScoring ? null : f.ecv === null ? '  - ECV: N/A (Gate 1, scorecard only)' : `  - ECV: $${f.ecv.toLocaleString()}`,
     `  - Present Value (S): $${f.pv.toLocaleString()}`,
     `  - Development Cost (D): $${f.devCost.toLocaleString()}`,
     `  - Commercialization Cost (C): $${f.commercializationCost.toLocaleString()}`,
     `  - Resources Remaining: $${f.resourcesRemaining.toLocaleString()} (${f.resourcesRemainingUnit})`,
-    !forAiScoring && f.productivityIndex !== undefined
-      ? `  - Productivity Index (PI): ${f.productivityIndex.toFixed(2)}`
-      : null,
-    forAiScoring ? null : `  - Pc (commercial success probability): ${(f.probabilityCommercialSuccess * 100).toFixed(1)}%`,
-    !forAiScoring && f.probabilityTechnicalSuccess !== undefined
-      ? `  - Pt (technical success probability): ${(f.probabilityTechnicalSuccess * 100).toFixed(1)}%`
-      : null,
-  ]
-    .filter(Boolean)
-    .join('\n');
-
-  const latestCalc = latestEval?.calculations;
-  const prismBlock =
-    latestEval && latestCalc
-      ? [
-          isPrismComplete(latestCalc)
-            ? `  - PRISM Total Score: ${latestCalc.totalScore.toFixed(1)} / 100\n  - Ps (overall success probability): ${latestCalc.ps.toFixed(1)}%`
-            : `  - PRISM: ${latestCalc.scoredCriteria} of 7 criteria scored, so no total score or Ps yet`,
-          `  - Evaluation name: "${latestEval.name}"`,
-          `  - Scored: ${latestEval.updatedAt.slice(0, 10)}`,
-        ].join('\n')
-      : '  - No PRISM evaluation on record yet.';
+  ].join('\n');
 
   const canvas = project.canvas;
   const canvasBlock = canvas
@@ -115,7 +91,6 @@ ${canvasBlock ? `\nProject Canvas\n--------------\n${canvasBlock}` : ''}
 Financial Model
 ---------------
 ${financialBlock}
-${forAiScoring ? '' : `\nCurrent PRISM Score\n-------------------\n${prismBlock}`}
 `.trim();
 }
 
@@ -193,7 +168,7 @@ export const PRISM_PROMPT_VERSION = 'prism-score/5';
  */
 export function generatePrismPrompt(project: PrismProject): string {
   const criteriaRef = formatPrismCriteriaReference();
-  const projectCtx = formatProjectContext(project, { forAiScoring: true });
+  const projectCtx = formatProjectContext(project);
   const findings = formatReviewedFindings(project);
   const evidence = findings
     ? `\nSTAGE 1 EVIDENCE\n================\nThe project team ran these Stage 1 research tasks with AI and reviewed the findings. Weigh them with your own research; they do not replace it.\n\n${findings}\n`
@@ -362,47 +337,4 @@ After your narrative response above, please also return your evaluation as JSON 
 \`\`\`
 
 "factorSd" and "totalSd" are your own uncertainty: one standard deviation around each criterion score (0–10) and around the total (0–100). Lists hold at most 10 items and "risks" at most 20; each text is at most 4,000 characters, and the whole JSON at most 40,000. Do not include a total score or Ps.`;
-}
-
-// ---------------------------------------------------------------------------
-// 2. copyToClipboard
-// ---------------------------------------------------------------------------
-
-/**
- * Copies text to the system clipboard.
- *
- * Uses the modern navigator.clipboard.writeText API with a fallback to the
- * legacy document.execCommand approach for older browsers.
- *
- * @returns Promise<boolean> — true on success, false on failure.
- */
-export async function copyToClipboard(text: string): Promise<boolean> {
-  // Modern clipboard API (requires secure context: HTTPS or localhost)
-  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      // Fall through to legacy approach
-    }
-  }
-
-  // Legacy fallback: create a temporary textarea and execCommand
-  try {
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    // Prevent scroll to bottom of page in MS Edge
-    textarea.style.position = 'fixed';
-    textarea.style.top = '0';
-    textarea.style.left = '0';
-    textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.focus();
-    textarea.select();
-    const success = document.execCommand('copy');
-    document.body.removeChild(textarea);
-    return success;
-  } catch {
-    return false;
-  }
 }

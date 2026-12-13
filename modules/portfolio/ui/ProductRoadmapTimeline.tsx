@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useIsMobile } from '@/shared/hooks/use-mobile';
-import { useStore } from '@/composition/store';
 import { isProductProject, type InnovationType, type PrismProject } from '@/modules/projects/model';
 import { INNOVATION_TYPE_COLOR } from '@/modules/projects/ui/chart-colors';
 import { ChartFrame } from '@/shared/components/ChartFrame';
@@ -10,9 +9,7 @@ import { ChartFrame } from '@/shared/components/ChartFrame';
 const DATE = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 interface Props {
-  projects?: PrismProject[];
-  /** Pixel width per quarter (default 80). */
-  quarterWidth?: number;
+  projects: PrismProject[];
 }
 
 interface PositionedProject {
@@ -22,6 +19,8 @@ interface PositionedProject {
   isLaunched: boolean;
 }
 
+/** Pixel width per quarter. */
+const QUARTER_WIDTH = 80;
 const ROW_HEIGHT = 32;
 const ROW_GAP = 6;
 const HEADER_HEIGHT = 28;
@@ -55,9 +54,7 @@ function quarterLabel(date: Date): string {
   return `Q${Math.floor(date.getMonth() / 3) + 1} '${String(date.getFullYear()).slice(-2)}`;
 }
 
-export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
-  const storeProjects = useStore((s) => s.prismProjects);
-  const all = projects ?? storeProjects;
+export function ProductRoadmapTimeline({ projects }: Props) {
   // Read once per mount: the title and today line need a stable "now".
   const [now] = useState(() => Date.now());
   const narrow = useIsMobile();
@@ -68,7 +65,7 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
   const userScrolled = useRef(false);
 
   const positioned = useMemo<PositionedProject[]>(() => {
-    return all
+    return projects
       .filter((p) => Boolean(p.targetLaunchDate) || Boolean(p.actualLaunchDate))
       .map((p) => {
         const launch = p.actualLaunchDate ?? p.targetLaunchDate!;
@@ -80,11 +77,9 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
         };
       })
       .filter((p) => p.endMs > p.startMs);
-  }, [all]);
+  }, [projects]);
 
-  // All layout math memoized — Math.min/max spreads + grouping + row walk
-  // were running on every render before. Recompute only when projects or
-  // quarter-width change.
+  // Layout depends on the projects and the label column, not on scrolling.
   const layout = useMemo(() => {
     if (positioned.length === 0) return null;
 
@@ -105,12 +100,12 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
     quarters.push(nextQuarter(quarters[quarters.length - 1]!));
 
     const totalRangeMs = quarters[quarters.length - 1]!.getTime() - quarters[0]!.getTime();
-    const chartWidth = quarters.length * quarterWidth;
+    const chartWidth = quarters.length * QUARTER_WIDTH;
     const firstQuarterMs = quarters[0]!.getTime();
     // The last entry closes the range: time spans the gaps between quarter lines,
     // one fewer than the quarters. chartWidth keeps room for the closing label.
     const xForMs = (ms: number) =>
-      ((ms - firstQuarterMs) / totalRangeMs) * (quarters.length - 1) * quarterWidth;
+      ((ms - firstQuarterMs) / totalRangeMs) * (quarters.length - 1) * QUARTER_WIDTH;
 
     const grouped: Record<Lane, PositionedProject[]> = {
       incremental: [],
@@ -146,7 +141,7 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
       svgHeight: yCursor + 8,
       totalWidth: labelCol + chartWidth + PADDING_X * 2,
     };
-  }, [positioned, quarterWidth, labelCol]);
+  }, [positioned, labelCol]);
 
   // Open on now: today's line a third of the way in, when the timeline is wider than its box.
   const todayInRange =
@@ -173,14 +168,10 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
   const projected = positioned.filter((p) => !p.isLaunched);
   const late = projected.filter((p) => p.endMs < now);
   const next = projected.filter((p) => p.endMs >= now).sort((a, b) => a.endMs - b.endMs)[0];
-  const title =
-    late.length === 1
-      ? `${late[0]!.project.name} Is Past Its Target Launch`
-      : late.length > 1
-        ? `${late.length} Projects Are Past Their Target Launch`
-        : next
-          ? `Next Launch: ${next.project.name}, ${quarterLabel(new Date(next.endMs))}`
-          : `${positioned.length - projected.length} Launched, None Projected`;
+  let title = `${positioned.length - projected.length} Launched, None Projected`;
+  if (late.length === 1) title = `${late[0]!.project.name} Is Past Its Target Launch`;
+  else if (late.length > 1) title = `${late.length} Projects Are Past Their Target Launch`;
+  else if (next) title = `Next Launch: ${next.project.name}, ${quarterLabel(new Date(next.endMs))}`;
 
   return (
     <ChartFrame
@@ -194,13 +185,12 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
           { label: 'Launch' },
           { label: 'Status' },
         ],
-        rows: positioned.map((p) => [
-          p.project.name,
-          LANE_LABELS[laneOf(p.project)],
-          DATE.format(p.startMs),
-          DATE.format(p.endMs),
-          p.isLaunched ? 'Launched' : p.endMs < now ? 'Past target' : 'Projected',
-        ]),
+        rows: positioned.map((p) => {
+          let status = 'Projected';
+          if (p.isLaunched) status = 'Launched';
+          else if (p.endMs < now) status = 'Past target';
+          return [p.project.name, LANE_LABELS[laneOf(p.project)], DATE.format(p.startMs), DATE.format(p.endMs), status];
+        }),
       }}
     >
       {/* Focusable so keyboard users can scroll the timeline when it overflows on small screens. */}
@@ -224,7 +214,7 @@ export function ProductRoadmapTimeline({ projects, quarterWidth = 80 }: Props) {
         >
           {/* Quarter header */}
           {quarters.map((q, idx) => {
-            const x = labelCol + idx * quarterWidth + PADDING_X;
+            const x = labelCol + idx * QUARTER_WIDTH + PADDING_X;
             return (
               <g key={`q-${q.getTime()}`}>
                 <line

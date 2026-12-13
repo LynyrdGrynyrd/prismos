@@ -9,7 +9,7 @@ import {
 } from '@/modules/portfolio/model/rd-metrics';
 import { calculateFuzzyPayoff } from '@/modules/financials/model/fuzzy-payoff';
 import { detectGridlock } from '@/modules/portfolio/model/gridlock';
-import { calculateBudgetVariance, calculatePortfolioBudgetHealth } from '@/modules/projects/model/budget-variance';
+import { calculateBudgetVariance } from '@/modules/projects/model/budget-variance';
 import { buildNewnessMatrixPoints, summarizeRiskDistribution } from '@/modules/portfolio/model/newness-matrix';
 import { calculateProjectTtm, calculatePortfolioTtm } from '@/modules/projects/model/time-to-market';
 import {
@@ -57,12 +57,6 @@ describe('Empty portfolio: all functions return zeroed/null results', () => {
     const result = detectGridlock([], 10);
     expect(result.severity).toBe('ok');
     expect(result.activeCount).toBe(0);
-  });
-
-  it('calculatePortfolioBudgetHealth → all zeros', () => {
-    const result = calculatePortfolioBudgetHealth([]);
-    expect(result.overBudgetCount).toBe(0);
-    expect(result.portfolioVariancePercent).toBeNull();
   });
 
   it('buildNewnessMatrixPoints → empty array', () => {
@@ -194,10 +188,6 @@ describe('Fixture data integrity: all functions accept PHASE2_FIXTURE_PROJECTS w
     for (const p of PHASE2_FIXTURE_PROJECTS) {
       expect(() => calculateBudgetVariance(p)).not.toThrow();
     }
-  });
-
-  it('calculatePortfolioBudgetHealth', () => {
-    expect(() => calculatePortfolioBudgetHealth(PHASE2_FIXTURE_PROJECTS)).not.toThrow();
   });
 
   it('buildNewnessMatrixPoints', () => {

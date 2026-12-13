@@ -10,14 +10,14 @@ import {
   TableHeader,
   TableRow,
 } from '@/shared/ui/table';
-import { useStore } from '@/composition/store';
 import { StageGateStageSchema } from '@/modules/projects/model';
 import type { StageGateStage, PrismProject } from '@/modules/projects/model';
 import { getStageLabel, stagesFor } from '@/modules/projects/model';
 
 const STAGE_ORDER: StageGateStage[] = StageGateStageSchema.options;
 
-function formatDate(iso: string): string {
+/** "Mar 26": the month the project entered its current stage. */
+function formatMonthYear(iso: string): string {
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
 }
 
@@ -44,7 +44,7 @@ function ProjectRow({ project }: { readonly project: PrismProject }) {
               key={stage}
               className="bg-navy-800/10 font-medium text-center text-xs"
             >
-              {project.stageChangedAt ? formatDate(project.stageChangedAt) : <span aria-label="current stage">&#x25CF;</span>}
+              {project.stageChangedAt ? formatMonthYear(project.stageChangedAt) : <span aria-label="current stage">&#x25CF;</span>}
             </TableCell>
           );
         }
@@ -83,38 +83,12 @@ function KilledProjectRow({ project }: { readonly project: PrismProject }) {
 }
 
 interface PortfolioOnAPageViewProps {
-  projects?: PrismProject[];
-  searchQuery?: string;
-  stageFilter?: string[];
-  innovationTypeFilter?: string[];
-  statusFilter?: string[];
+  /** The projects to show, already filtered by the pipeline page. */
+  projects: PrismProject[];
 }
 
-export function PortfolioOnAPageView({
-  projects,
-  searchQuery = '',
-  stageFilter = [],
-  innovationTypeFilter = [],
-  statusFilter = [],
-}: PortfolioOnAPageViewProps) {
-  const storeProjects = useStore((s) => s.prismProjects);
-  const prismProjects = projects ?? storeProjects;
-
-  const filtered = projects ?? prismProjects.filter((p) => {
-    if (
-      searchQuery &&
-      !p.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
-      !p.description.toLowerCase().includes(searchQuery.toLowerCase())
-    ) {
-      return false;
-    }
-    if (stageFilter.length > 0 && !stageFilter.includes(p.stage)) return false;
-    if (innovationTypeFilter.length > 0 && !innovationTypeFilter.includes(p.innovationType)) return false;
-    if (statusFilter.length > 0 && !statusFilter.includes(p.status)) return false;
-    return true;
-  });
-
-  const active = filtered
+export function PortfolioOnAPageView({ projects }: PortfolioOnAPageViewProps) {
+  const active = projects
     .filter((p) => p.status !== 'killed')
     .sort((a, b) => {
       if (a.innovationType < b.innovationType) return -1;
@@ -122,7 +96,7 @@ export function PortfolioOnAPageView({
       return STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage);
     });
 
-  const killed = filtered.filter((p) => p.status === 'killed');
+  const killed = projects.filter((p) => p.status === 'killed');
 
   return (
     <div className="overflow-x-auto rounded-md border">

@@ -48,6 +48,20 @@ export function calculatePV(
 // 2. Gate-Specific ECV (PRIMARY — use this for all portfolio calculations)
 // ---------------------------------------------------------------------------
 
+/** The name for the ECV's Ps = Pc × Pt, so it never reads as the PRISM estimate. */
+export const PS_PC_PT_LABEL = 'Ps (Pc × Pt)';
+
+/**
+ * The ECV's derived probabilities: technical success Pt = Pd × Pv, and overall success
+ * Ps = Pc × Pt. Ps here is never PRISM's Ps estimate.
+ *
+ * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
+ */
+export function derivedSuccess(pc: number, pd: number, pv: number): { pt: number; ps: number } {
+  const pt = pd * pv;
+  return { pt, ps: pc * pt };
+}
+
 /**
  * Gate-specific Expected Commercial Value — the PRIMARY ECV function.
  *
@@ -82,9 +96,6 @@ export function calculatePV(
  * @see docs/research/02-ecv-financial-models.md (in-repo gate formula reference)
  * @see docs/research/sources/cooper-2023-ecv-high-uncertainty.md
  */
-/** The name for the ECV's Ps = Pc × Pt, so it never reads as the PRISM estimate. */
-export const PS_PC_PT_LABEL = 'Ps (Pc × Pt)';
-
 export function calculateEcvForGate(
   gateNumber: number,
   s: number,
@@ -97,8 +108,7 @@ export function calculateEcvForGate(
   d: number,
   f: number,
 ): number | null {
-  const pt = pd * pv;     // Pt = Pd × Pv
-  const ps = pc * pt;     // Ps = Pc × Pt
+  const { pt, ps } = derivedSuccess(pc, pd, pv);
 
   switch (gateNumber) {
     case 5:
@@ -506,8 +516,7 @@ export function calculateAllFinancials(
   const pvValue = calculatePV(cashFlows, discountRate);
 
   // 2. Derived probabilities
-  const pt = pd * pv;
-  const ps = pc * pt;
+  const { pt, ps } = derivedSuccess(pc, pd, pv);
 
   // 3. Gate-specific ECV (primary)
   // Null at Gate 1: no ECV, and therefore no productivity index either.

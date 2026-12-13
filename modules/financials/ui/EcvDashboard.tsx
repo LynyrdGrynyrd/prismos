@@ -16,18 +16,6 @@ import { AI_ADOPTION_NO_ECV } from '@/modules/projects/model';
 // Helpers
 // ---------------------------------------------------------------------------
 
-/** Gate label for display. */
-function gateLabel(gate: number): string {
-  const labels: Record<number, string> = {
-    1: 'Gate 1',
-    2: 'Gate 2',
-    3: 'Gate 3',
-    4: 'Gate 4',
-    5: 'Gate 5',
-  };
-  return labels[gate] ?? `Gate ${gate}`;
-}
-
 /** Pick tone for positive/negative/null values. */
 function valueTone(value: number | undefined | null): 'success' | 'danger' | 'neutral' {
   if (value === undefined || value === null) return 'neutral';
@@ -158,10 +146,10 @@ export const EcvDashboard = memo(function EcvDashboard({
       <div className="grid gap-4 @sm:grid-cols-2">
         {/* Primary: Gate-specific ECV */}
         <EcvMetricCard
-          title={`Gate-Specific ECV (${gateLabel(gateNumber)})`}
+          title={`Gate-Specific ECV (Gate ${gateNumber})`}
           value={fmt(ecv, true)}
           tone={valueTone(ecv)}
-          hint={`Active formula: ${gateLabel(gateNumber)}`}
+          hint={`Active formula: Gate ${gateNumber}`}
           primary
         />
 

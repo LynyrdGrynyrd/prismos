@@ -6,6 +6,13 @@
  */
 
 import type { DataAccessLayer } from './dal';
+import type { PrismProject } from '@/modules/projects/model/prism-project';
+import type { IdeaModel } from '@/modules/ideas/model/idea-model';
+import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
+import type { Scenario } from '@/modules/scenarios/model/scenario';
+import type { Objective } from '@/modules/strategy/model/objectives';
+import type { ScorecardRecord } from '@/modules/strategy/model/scorecards';
+import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 
 async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
   const res = await fetch(url, init);
@@ -13,248 +20,86 @@ async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
   return res;
 }
 
+function jsonRequest(method: 'POST' | 'PATCH' | 'PUT', body: unknown): RequestInit {
+  return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+}
+
+/** List, create, update and delete on a record type's route; `itemUrl` names one record. */
+function recordRequests<T>(base: string, itemUrl = (id: string) => `${base}/${id}`) {
+  return {
+    list: async (): Promise<T[]> => (await apiFetch(base)).json(),
+    create: async (record: T): Promise<T> => (await apiFetch(base, jsonRequest('POST', record))).json(),
+    update: async (id: string, record: T): Promise<void> => {
+      await apiFetch(itemUrl(id), jsonRequest('PATCH', record));
+    },
+    delete: async (id: string): Promise<void> => {
+      await apiFetch(itemUrl(id), { method: 'DELETE' });
+    },
+  };
+}
+
+/** GET /:id, on the routes that have one: null on a 404. */
+async function getById<T>(url: string): Promise<T | null> {
+  const res = await fetch(url);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`DAL API error ${res.status}`);
+  return res.json();
+}
+
+/** The routes without GET /:id: the record is found in the whole list. */
+async function findInList<T extends { id: string }>(list: () => Promise<T[]>, id: string): Promise<T | null> {
+  return (await list()).find((record) => record.id === id) ?? null;
+}
+
+async function listByProject<T>(base: string, projectId: string): Promise<T[]> {
+  return (await apiFetch(`${base}?projectId=${encodeURIComponent(projectId)}`)).json();
+}
+
 export function createApiDAL(): DataAccessLayer {
+  const ideas = recordRequests<IdeaModel>('/api/dal/ideas');
+  const gateReviews = recordRequests<GateReviewRecord>('/api/dal/gate-reviews');
+  const scenarios = recordRequests<Scenario>('/api/dal/scenarios');
+  const postLaunchReviews = recordRequests<PostLaunchReview>('/api/dal/post-launch-reviews');
+  // Scorecard ids are URL-encoded; the other routes take the id as it is.
+  const scorecardUrl = (id: string) => `/api/dal/scorecards/${encodeURIComponent(id)}`;
+
   return {
     projects: {
-      list: async () => {
-        const res = await apiFetch('/api/dal/projects');
-        return res.json();
-      },
-      get: async (id) => {
-        const res = await fetch(`/api/dal/projects/${id}`);
-        if (res.status === 404) return null;
-        if (!res.ok) throw new Error(`DAL API error ${res.status}`);
-        return res.json();
-      },
-      create: async (project) => {
-        const res = await apiFetch('/api/dal/projects', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(project),
-        });
-        return res.json();
-      },
-      update: async (id, record) => {
-        await apiFetch(`/api/dal/projects/${id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(record),
-        });
-      },
-      delete: async (id) => {
-        await apiFetch(`/api/dal/projects/${id}`, { method: 'DELETE' });
-      },
-      bulkCreate: async (projects) => {
-        for (const p of projects) {
-          await apiFetch('/api/dal/projects', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(p),
-          });
-        }
-      },
+      ...recordRequests<PrismProject>('/api/dal/projects'),
+      get: async (id) => getById(`/api/dal/projects/${id}`),
     },
 
     ideas: {
-      list: async () => {
-        const res = await apiFetch('/api/dal/ideas');
-        return res.json();
-      },
-      get: async (id) => {
-        const ideas = await (async () => {
-          const res = await apiFetch('/api/dal/ideas');
-          return res.json();
-        })();
-        return ideas.find((idea: { id: string }) => idea.id === id) ?? null;
-      },
-      create: async (idea) => {
-        const res = await apiFetch('/api/dal/ideas', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(idea),
-        });
-        return res.json();
-      },
-      update: async (id, record) => {
-        await apiFetch(`/api/dal/ideas/${id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(record),
-        });
-      },
-      delete: async (id) => {
-        await apiFetch(`/api/dal/ideas/${id}`, { method: 'DELETE' });
-      },
+      ...ideas,
+      get: async (id) => findInList(ideas.list, id),
     },
 
     gateReviews: {
-      list: async () => {
-        const res = await apiFetch('/api/dal/gate-reviews');
-        return res.json();
-      },
-      get: async (id) => {
-        const reviews = await (async () => {
-          const res = await apiFetch('/api/dal/gate-reviews');
-          return res.json();
-        })();
-        return reviews.find((review: { id: string }) => review.id === id) ?? null;
-      },
-      listByProject: async (projectId) => {
-        const res = await apiFetch(`/api/dal/gate-reviews?projectId=${encodeURIComponent(projectId)}`);
-        return res.json();
-      },
-      create: async (review) => {
-        const res = await apiFetch('/api/dal/gate-reviews', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(review),
-        });
-        return res.json();
-      },
-      update: async (id, record) => {
-        await apiFetch(`/api/dal/gate-reviews/${id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(record),
-        });
-      },
-      delete: async (id) => {
-        await apiFetch(`/api/dal/gate-reviews/${id}`, { method: 'DELETE' });
-      },
+      ...gateReviews,
+      get: async (id) => findInList(gateReviews.list, id),
+      listByProject: async (projectId) => listByProject('/api/dal/gate-reviews', projectId),
     },
 
     scenarios: {
-      list: async () => {
-        const res = await apiFetch('/api/dal/scenarios');
-        return res.json();
-      },
-      get: async (id) => {
-        const scenarios = await (async () => {
-          const res = await apiFetch('/api/dal/scenarios');
-          return res.json();
-        })();
-        return scenarios.find((scenario: { id: string }) => scenario.id === id) ?? null;
-      },
-      create: async (scenario) => {
-        const res = await apiFetch('/api/dal/scenarios', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(scenario),
-        });
-        return res.json();
-      },
-      update: async (id, record) => {
-        await apiFetch(`/api/dal/scenarios/${id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(record),
-        });
-      },
-      delete: async (id) => {
-        await apiFetch(`/api/dal/scenarios/${id}`, { method: 'DELETE' });
-      },
+      ...scenarios,
+      get: async (id) => findInList(scenarios.list, id),
     },
 
     objectives: {
-      list: async () => {
-        const res = await apiFetch('/api/dal/objectives');
-        return res.json();
-      },
-      get: async (id) => {
-        const res = await fetch(`/api/dal/objectives/${id}`);
-        if (res.status === 404) return null;
-        if (!res.ok) throw new Error(`DAL API error ${res.status}`);
-        return res.json();
-      },
-      create: async (objective) => {
-        const res = await apiFetch('/api/dal/objectives', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(objective),
-        });
-        return res.json();
-      },
-      update: async (id, record) => {
-        await apiFetch(`/api/dal/objectives/${id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(record),
-        });
-      },
-      delete: async (id) => {
-        await apiFetch(`/api/dal/objectives/${id}`, { method: 'DELETE' });
-      },
+      ...recordRequests<Objective>('/api/dal/objectives'),
+      get: async (id) => getById(`/api/dal/objectives/${id}`),
     },
 
     scorecards: {
-      list: async () => {
-        const res = await apiFetch('/api/dal/scorecards');
-        return res.json();
-      },
-      listByProject: async (projectId) => {
-        const res = await apiFetch(`/api/dal/scorecards?projectId=${encodeURIComponent(projectId)}`);
-        return res.json();
-      },
-      get: async (id) => {
-        const res = await fetch(`/api/dal/scorecards/${encodeURIComponent(id)}`);
-        if (res.status === 404) return null;
-        if (!res.ok) throw new Error(`DAL API error ${res.status}`);
-        return res.json();
-      },
-      create: async (scorecard) => {
-        const res = await apiFetch('/api/dal/scorecards', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(scorecard),
-        });
-        return res.json();
-      },
-      update: async (id, record) => {
-        await apiFetch(`/api/dal/scorecards/${encodeURIComponent(id)}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(record),
-        });
-      },
-      delete: async (id) => {
-        await apiFetch(`/api/dal/scorecards/${encodeURIComponent(id)}`, { method: 'DELETE' });
-      },
+      ...recordRequests<ScorecardRecord>('/api/dal/scorecards', scorecardUrl),
+      listByProject: async (projectId) => listByProject('/api/dal/scorecards', projectId),
+      get: async (id) => getById(scorecardUrl(id)),
     },
 
     postLaunchReviews: {
-      list: async () => {
-        const res = await apiFetch('/api/dal/post-launch-reviews');
-        return res.json();
-      },
-      get: async (id) => {
-        const reviews = await (async () => {
-          const res = await apiFetch('/api/dal/post-launch-reviews');
-          return res.json();
-        })();
-        return reviews.find((review: { id: string }) => review.id === id) ?? null;
-      },
-      listByProject: async (projectId) => {
-        const res = await apiFetch(`/api/dal/post-launch-reviews?projectId=${encodeURIComponent(projectId)}`);
-        return res.json();
-      },
-      create: async (review) => {
-        const res = await apiFetch('/api/dal/post-launch-reviews', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(review),
-        });
-        return res.json();
-      },
-      update: async (id, record) => {
-        await apiFetch(`/api/dal/post-launch-reviews/${id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(record),
-        });
-      },
-      delete: async (id) => {
-        await apiFetch(`/api/dal/post-launch-reviews/${id}`, { method: 'DELETE' });
-      },
+      ...postLaunchReviews,
+      get: async (id) => findInList(postLaunchReviews.list, id),
+      listByProject: async (projectId) => listByProject('/api/dal/post-launch-reviews', projectId),
     },
 
     portfolio: {
@@ -263,35 +108,20 @@ export function createApiDAL(): DataAccessLayer {
         if (!res.ok) return null;
         return res.json();
       },
-      upsert: async (settings) => {
-        await apiFetch('/api/dal/portfolio', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(settings),
-        });
+      upsert: async (portfolio) => {
+        await apiFetch('/api/dal/portfolio', jsonRequest('PUT', portfolio));
       },
     },
 
     settings: {
-      get: async (key) => {
-        const res = await apiFetch(`/api/dal/settings?key=${encodeURIComponent(key)}`);
-        return res.json();
-      },
+      get: async (key) => (await apiFetch(`/api/dal/settings?key=${encodeURIComponent(key)}`)).json(),
       set: async (key, value) => {
-        await apiFetch('/api/dal/settings', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ key, value }),
-        });
+        await apiFetch('/api/dal/settings', jsonRequest('PUT', { key, value }));
       },
     },
 
     replaceAll: async (snapshot) => {
-      await apiFetch('/api/dal/replace-all', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(snapshot),
-      });
+      await apiFetch('/api/dal/replace-all', jsonRequest('POST', snapshot));
     },
   };
 }

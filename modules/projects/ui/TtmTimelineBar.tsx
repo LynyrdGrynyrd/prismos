@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { useStore } from '@/composition/store';
-import { calculateProjectTtm } from '@/modules/projects/model/time-to-market';
+import { calculateProjectTtm, daysBetween } from '@/modules/projects/model/time-to-market';
 
 interface Props {
   projectId: string;
@@ -51,9 +51,7 @@ export function TtmTimelineBar({ projectId }: Props) {
   }
 
   // In-progress with target date
-  const today = new Date();
-  const start = new Date(project.createdAt);
-  const elapsedDays = Math.max(0, Math.round((today.getTime() - start.getTime()) / 86_400_000));
+  const elapsedDays = Math.max(0, daysBetween(project.createdAt, new Date().toISOString()));
   const progressRatio = elapsedDays / ttm.projectedDays;
   const isBehind = progressRatio > 1;
   const cappedPct = Math.min(progressRatio * 100, 100);

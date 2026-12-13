@@ -4,13 +4,12 @@ import type { LibSQLDatabase } from 'drizzle-orm/libsql';
 import type * as schema from '@/db/schema';
 import { inviteTokens } from '@/db/schema';
 import { z } from '@/shared/lib/zod';
+import { normalizeRole, UserRoleSchema, type UserRole } from './auth-user';
 
 /** How long an invite link works (X-05; a PrismOS convention). */
 export const INVITE_DAYS = 7;
 
-export const InviteRoleSchema = z.enum(['director', 'evaluator', 'viewer']);
-export type InviteRole = z.output<typeof InviteRoleSchema>;
-export const InviteRequestSchema = z.object({ role: InviteRoleSchema });
+export const InviteRequestSchema = z.object({ role: UserRoleSchema });
 
 type Db = LibSQLDatabase<typeof schema>;
 
@@ -36,7 +35,7 @@ const open = (now: number) =>
  * A new invite. The token, 32 random bytes in base64url, is returned once for the link; only its
  * SHA-256 is stored, so the database cannot give a working link away.
  */
-export async function createInvite(db: Db, role: InviteRole, createdBy: string | null, now = Date.now()) {
+export async function createInvite(db: Db, role: UserRole, createdBy: string | null, now = Date.now()) {
   const token = randomBytes(32).toString('base64url');
   const invite = { id: randomUUID(), role, expiresAt: now + INVITE_DAYS * 24 * 60 * 60 * 1000, createdAt: now };
   await db.insert(inviteTokens).values({ ...invite, token: hash(token), createdBy });
@@ -50,7 +49,7 @@ export async function listOpenInvites(db: Db, now = Date.now()) {
     .from(inviteTokens)
     .where(open(now));
   return rows
-    .map((row) => ({ ...row, role: InviteRoleSchema.catch('viewer').parse(row.role) }))
+    .map((row) => ({ ...row, role: normalizeRole(row.role) }))
     .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
 }
 
@@ -70,7 +69,7 @@ export async function findOpenInvite(db: Db, token: string, now = Date.now()) {
     .select({ id: inviteTokens.id, role: inviteTokens.role })
     .from(inviteTokens)
     .where(and(eq(inviteTokens.token, hash(token)), open(now)));
-  return row ? { id: row.id, role: InviteRoleSchema.catch('viewer').parse(row.role) } : null;
+  return row ? { id: row.id, role: normalizeRole(row.role) } : null;
 }
 
 /**
@@ -84,7 +83,7 @@ export async function claimInvite(db: Db, token: string, now = Date.now()) {
     .set({ usedAt: now })
     .where(and(eq(inviteTokens.token, hash(token)), open(now)))
     .returning({ id: inviteTokens.id, role: inviteTokens.role });
-  return row ? { id: row.id, role: InviteRoleSchema.catch('viewer').parse(row.role) } : null;
+  return row ? { id: row.id, role: normalizeRole(row.role) } : null;
 }
 
 /** Names the user a claimed invite created. */

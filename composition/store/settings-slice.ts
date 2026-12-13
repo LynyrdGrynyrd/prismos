@@ -13,10 +13,6 @@ import { z } from '@/shared/lib/zod';
 import type { StateCreator } from 'zustand';
 import type { AppStore } from './index';
 
-// ---------------------------------------------------------------------------
-// localStorage key + schema
-// ---------------------------------------------------------------------------
-
 const STORAGE_KEY = 'prismos-ui-settings';
 /**
  * The welcome card's own key before U-18. It hid only that card, while the strip also carries the
@@ -37,10 +33,6 @@ const DEFAULT_UI_SETTINGS: UiSettings = {
   theme: 'light',
   welcomeDismissed: false,
 };
-
-// ---------------------------------------------------------------------------
-// localStorage helpers
-// ---------------------------------------------------------------------------
 
 function loadUiSettings(): UiSettings {
   if (typeof window === 'undefined') return DEFAULT_UI_SETTINGS;
@@ -81,10 +73,6 @@ function saveUiSettings(settings: UiSettings): void {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Slice interface
-// ---------------------------------------------------------------------------
-
 export interface SettingsSlice {
   /** Current UI theme. Applied via className on <html> or <body>. */
   theme: 'light' | 'dark';
@@ -97,10 +85,6 @@ export interface SettingsSlice {
   /** Hide the first-visit strip for good and persist. */
   dismissWelcome: () => void;
 }
-
-// ---------------------------------------------------------------------------
-// Slice creator
-// ---------------------------------------------------------------------------
 
 export const createSettingsSlice: StateCreator<AppStore, [], [], SettingsSlice> = (set) => ({
   theme: DEFAULT_UI_SETTINGS.theme,

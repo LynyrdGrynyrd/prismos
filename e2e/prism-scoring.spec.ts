@@ -248,3 +248,28 @@ test.describe('AI audit trail', () => {
     await expect(page.getByRole('row', { name: /Scale-up yield/ }).last()).toContainText('MediumHighPilot run first.');
   });
 });
+
+// Plain HTTP has no Clipboard API. The fallback must still copy from inside a dialog's focus trap,
+// not just show Copied.
+test.describe('Copy without the Clipboard API', () => {
+  test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
+
+  test('the prompt dialog puts the prompt on the clipboard', async ({ page }) => {
+    await page.addInitScript(() => {
+      const real = navigator.clipboard;
+      Object.assign(window, { realClipboard: real });
+      Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+    });
+
+    await page.goto('/pipeline/proj-hffr-pa6/prism');
+    await page.evaluate(() => (window as unknown as { realClipboard: Clipboard }).realClipboard.writeText('before'));
+    await page.getByRole('button', { name: 'Generate AI Prompt' }).click();
+    const dialog = page.getByRole('dialog');
+    const promptText = await dialog.locator('.whitespace-pre-wrap').innerText();
+    await dialog.getByRole('button', { name: 'Copy to Clipboard' }).click();
+    await expect(dialog.getByRole('button', { name: 'Copied' })).toBeVisible();
+    await expect(dialog).toBeVisible();
+    const copied = await page.evaluate(() => (window as unknown as { realClipboard: Clipboard }).realClipboard.readText());
+    expect(copied.trim()).toBe(promptText.trim());
+  });
+});

@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { calculateBudgetVariance, calculatePortfolioBudgetHealth } from '../budget-variance';
+import { calculateBudgetVariance } from '../budget-variance';
 import {
-  PHASE2_FIXTURE_PROJECTS,
   COMPLETED_HIT_PROJECT,
   OVER_BUDGET_PROJECT,
 } from '@/composition/testing/fixtures/phase2-projects';
@@ -99,51 +98,5 @@ describe('calculateBudgetVariance', () => {
   it('projectId is preserved in result', () => {
     const result = calculateBudgetVariance(OVER_BUDGET_PROJECT);
     expect(result.projectId).toBe(OVER_BUDGET_PROJECT.id);
-  });
-});
-
-describe('calculatePortfolioBudgetHealth', () => {
-  it('empty portfolio → all zeros, null portfolioVariancePercent', () => {
-    const result = calculatePortfolioBudgetHealth([]);
-    expect(result.overBudgetCount).toBe(0);
-    expect(result.underBudgetCount).toBe(0);
-    expect(result.onBudgetCount).toBe(0);
-    expect(result.noDataCount).toBe(0);
-    expect(result.portfolioVariancePercent).toBeNull();
-    expect(result.totalPlanned).toBe(0);
-    expect(result.totalActual).toBe(0);
-  });
-
-  it('mixed statuses → correct counts', () => {
-    const projects = [
-      makeProject('over', { s: 100_000 }, { s: 115_000 }), // 15% over
-      makeProject('under', { s: 100_000 }, { s: 80_000 }),  // 20% under
-      makeProject('on', { s: 100_000 }, { s: 103_000 }),    // 3% on-budget
-      makeProject('nodata', undefined, undefined),
-    ];
-    const result = calculatePortfolioBudgetHealth(projects);
-    expect(result.overBudgetCount).toBe(1);
-    expect(result.underBudgetCount).toBe(1);
-    expect(result.onBudgetCount).toBe(1);
-    expect(result.noDataCount).toBe(1);
-  });
-
-  it('portfolio variance is aggregate across all projects with data', () => {
-    const projects = [
-      makeProject('a', { s: 100_000 }, { s: 110_000 }),
-      makeProject('b', { s: 100_000 }, { s: 90_000 }),
-    ];
-    const result = calculatePortfolioBudgetHealth(projects);
-    // total planned = 200k, total actual = 200k → 0%
-    expect(result.portfolioVariancePercent).toBeCloseTo(0);
-    expect(result.totalPlanned).toBe(200_000);
-    expect(result.totalActual).toBe(200_000);
-  });
-
-  it('fixture data runs without throwing and has correct noDataCount', () => {
-    const result = calculatePortfolioBudgetHealth(PHASE2_FIXTURE_PROJECTS);
-    expect(() => calculatePortfolioBudgetHealth(PHASE2_FIXTURE_PROJECTS)).not.toThrow();
-    // Projects without plannedCostByStage: p1-discovery, p2-scoping, p6-killed, p8-veryhigh
-    expect(result.noDataCount).toBeGreaterThan(0);
   });
 });

@@ -19,17 +19,17 @@ import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
-import { formatDate, NO_VALUE } from '@/shared/lib/format-utils';
+import { formatDate, formatSigned, NO_VALUE } from '@/shared/lib/format-utils';
 import { cn } from '@/shared/lib/utils';
 import { useStore } from '@/composition/store';
 import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { calculateAiJury, CORE_STUDY_MODELS, JURY_AGREEMENT_BAND, JURY_GAP_FLAG, type AiJury } from '@/modules/prism/model/ai-jury';
-import { calculateCriterionScore, calculatePs, calculateTotalPrismScore } from '@/modules/prism/model/prism-calculator';
+import { calculateCriterionScore, raterResult, scoredCriteria } from '@/modules/prism/model/prism-calculator';
 import { PRISM_CRITERIA, PRISM_GATE_CUTOFF } from '@/modules/prism/model/prism-criteria';
 import type { PsModelConfig } from '@/modules/prism/model/ps-model';
 import { promptOf } from '@/modules/prism/model/prompt-records';
-import { copyToClipboard } from '@/modules/prism/model/prompt-generator';
-import type { AiRunOutput, PrismEvaluationModel, PrismRater, PrismRaterScores, RiskLevel } from '@/modules/projects/model';
+import { copyToClipboard } from '@/shared/lib/clipboard';
+import { AI_MODEL_NAME_MAX, type AiRunOutput, type PrismEvaluationModel, type PrismRater, type PrismRaterScores, type RiskLevel } from '@/modules/projects/model';
 
 export interface AiJuryCardProps {
   projectId: string;
@@ -38,13 +38,13 @@ export interface AiJuryCardProps {
   psModel: PsModelConfig;
 }
 
-const SIGNED = new Intl.NumberFormat('en-US', { signDisplay: 'exceptZero', minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /** The finding: the consensus against the team, or why there is none. */
 function juryTitle(jury: AiJury, teamTotal: number | null, scoredCriteria: number): string {
   if (jury.votes.length === 0) {
     const runs = jury.noModel.length + jury.incomplete.length;
-    return runs === 0 ? 'No AI Runs Yet' : `${runs} AI Run${runs === 1 ? '' : 's'}, None in the Jury Yet`;
+    if (runs === 0) return 'No AI Runs Yet';
+    return `${runs} AI Run${runs === 1 ? '' : 's'}, None in the Jury Yet`;
   }
   if (jury.votes.length === 1) return '1 Model So Far: A Jury Needs 2';
   if (jury.consensus === null) {
@@ -85,7 +85,6 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
       return next;
     });
   const runProps = (rater: PrismRater) => ({ rater, evaluation, open: openRuns.has(rater.id), onToggle: () => toggleRun(rater.id) });
-  const runTotal = (rater: PrismRater) => calculateTotalPrismScore([rater], evaluation.raterScores);
 
   // Rows are keyed by rater, so a model named "Team" keeps its own row.
   const points = [
@@ -103,6 +102,13 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
   const lo = Math.max(0, Math.floor((Math.min(...values) - 5) / 10) * 10);
   const hi = Math.min(100, Math.ceil((Math.max(...values) + 5) / 10) * 10);
   const ticks = Array.from({ length: (hi - lo) / 10 + 1 }, (_, i) => lo + i * 10);
+  // Under 2 models there is no jury to agree; 2 or more that disagree have no consensus.
+  const noConsensus = jury.median === null ? NO_VALUE : (
+    <span className="inline-flex items-center gap-1">
+      {warningIcon}
+      <span>No consensus</span>
+    </span>
+  );
 
   // A size container as wide as the visible table, so an open run fits the screen (100cqw).
   return (
@@ -192,38 +198,43 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
           </TableRow>
         </TableHeader>
         <TableBody>
-          {jury.votes.map((v) => (
-            <RunRows key={v.raterId} {...runProps(ratersById.get(v.raterId)!)} label={v.model} nameClassName="font-medium">
-              <TableCell className="text-right tabular-nums">{v.total.toFixed(1)}</TableCell>
-              <TableCell className="text-right tabular-nums">{formatPs(v.ps)}</TableCell>
-              <TableCell>
-                {jury.median === null ? NO_VALUE : v.inBand ? 'Yes' : (
-                  <span className="flex items-center gap-1">
-                    {warningIcon}
-                    <span>Outside band</span>
-                  </span>
-                )}
-              </TableCell>
-            </RunRows>
-          ))}
+          {jury.votes.map((v) => {
+            const inBand = v.inBand ? 'Yes' : (
+              <span className="flex items-center gap-1">
+                {warningIcon}
+                <span>Outside band</span>
+              </span>
+            );
+            return (
+              <RunRows key={v.raterId} {...runProps(ratersById.get(v.raterId)!)} label={v.model} nameClassName="font-medium">
+                <TableCell className="text-right tabular-nums">{v.total.toFixed(1)}</TableCell>
+                <TableCell className="text-right tabular-nums">{formatPs(v.ps)}</TableCell>
+                <TableCell>{jury.median === null ? NO_VALUE : inBand}</TableCell>
+              </RunRows>
+            );
+          })}
           {jury.superseded.map((id) => {
             const rater = ratersById.get(id)!;
-            const total = runTotal(rater);
+            // A superseded run was a complete vote, so it has a total.
+            const { total, ps } = raterResult(rater, evaluation.raterScores, psModel);
             return (
               <RunRows key={id} {...runProps(rater)} label={rater.name} className="text-muted-foreground">
-                <TableCell className="text-right tabular-nums">{total.toFixed(1)}</TableCell>
-                <TableCell className="text-right tabular-nums">{formatPs(calculatePs(total, psModel))}</TableCell>
+                <TableCell className="text-right tabular-nums">{total === null ? NO_VALUE : total.toFixed(1)}</TableCell>
+                <TableCell className="text-right tabular-nums">{ps === null ? NO_VALUE : formatPs(ps)}</TableCell>
                 <TableCell>Superseded</TableCell>
               </RunRows>
             );
           })}
-          {jury.incomplete.map((id) => (
-            <RunRows key={id} {...runProps(ratersById.get(id)!)} label={ratersById.get(id)!.name} className="text-muted-foreground">
-              <TableCell className="text-right">{NO_VALUE}</TableCell>
-              <TableCell className="text-right">{NO_VALUE}</TableCell>
-              <TableCell>Not in jury: not every sub-factor scored</TableCell>
-            </RunRows>
-          ))}
+          {jury.incomplete.map((id) => {
+            const rater = ratersById.get(id)!;
+            return (
+              <RunRows key={id} {...runProps(rater)} label={rater.name} className="text-muted-foreground">
+                <TableCell className="text-right">{NO_VALUE}</TableCell>
+                <TableCell className="text-right">{NO_VALUE}</TableCell>
+                <TableCell>Not in jury: not every sub-factor scored</TableCell>
+              </RunRows>
+            );
+          })}
           {jury.noModel.map((id) => {
             const rater = ratersById.get(id)!;
             return (
@@ -246,12 +257,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
           <TableRow className="border-t-2">
             <TableCell className="font-medium">Consensus</TableCell>
             <TableCell className="text-right tabular-nums">
-              {jury.consensus !== null ? jury.consensus.toFixed(1) : jury.median === null ? NO_VALUE : (
-                <span className="inline-flex items-center gap-1">
-                  {warningIcon}
-                  <span>No consensus</span>
-                </span>
-              )}
+              {jury.consensus === null ? noConsensus : jury.consensus.toFixed(1)}
             </TableCell>
             <TableCell className="text-right tabular-nums">
               {jury.consensusPs === null ? NO_VALUE : formatPs(jury.consensusPs)}
@@ -280,7 +286,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
           </TableRow>
           <TableRow>
             <TableCell className="font-medium">Gap (team − consensus)</TableCell>
-            <TableCell className="text-right tabular-nums">{jury.gap === null ? NO_VALUE : SIGNED.format(jury.gap)}</TableCell>
+            <TableCell className="text-right tabular-nums">{jury.gap === null ? NO_VALUE : formatSigned(jury.gap)}</TableCell>
             <TableCell className="text-right">{NO_VALUE}</TableCell>
             <TableCell>
               {jury.gapFlagged ? (
@@ -372,7 +378,7 @@ const LEVEL_TEXT: Record<RiskLevel, string> = { low: 'Low', medium: 'Medium', hi
  * @see Cooper, R.G. & Brem, A. (2026). "Stage-Gate Agentic." Table 1, tools 13 and 15.
  */
 function AiRunDetails({ rater, raterScores, output }: { rater: PrismRater; raterScores: PrismRaterScores[]; output: AiRunOutput }) {
-  const scored = raterScores.find((rs) => rs.raterId === rater.id)?.criterionScores ?? [];
+  const scored = scoredCriteria(raterScores.filter((rs) => rs.raterId === rater.id));
   const reasoning = output.reasoning;
   const list = (title: string, items: string[] | undefined, Tag: 'ul' | 'ol' = 'ul') =>
     items && (
@@ -404,7 +410,7 @@ function AiRunDetails({ rater, raterScores, output }: { rater: PrismRater; rater
         </TableHeader>
         <TableBody>
           {PRISM_CRITERIA.map((c) => {
-            const complete = scored.find((cs) => cs.criterionId === c.id)?.subFactorScores.length === c.subFactors.length;
+            const complete = scored.includes(c);
             const sd = output.factorSd?.[c.id];
             return (
               <TableRow key={c.id}>
@@ -477,7 +483,7 @@ function SetModelForm({ raterName, listId, onSet }: { raterName: string; listId:
         aria-label={`Model for ${raterName}`}
         list={listId}
         value={model}
-        maxLength={80}
+        maxLength={AI_MODEL_NAME_MAX}
         onChange={(e) => setModel(e.target.value)}
         className="h-7 w-36 text-xs"
       />

@@ -10,6 +10,7 @@ import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
+import { copyToClipboard } from '@/shared/lib/clipboard';
 
 const ROLES: readonly [UserRole, string][] = [
   ['evaluator', 'Evaluator'],
@@ -83,12 +84,8 @@ export function TeamTab() {
   }
 
   async function copyLink(value: string) {
-    try {
-      await navigator.clipboard.writeText(value);
-      toast.success('Invite link copied');
-    } catch {
-      toast.error('Could not copy the link.');
-    }
+    if (await copyToClipboard(value)) toast.success('Invite link copied');
+    else toast.error('Could not copy the link.');
   }
 
   return (
@@ -121,7 +118,7 @@ export function TeamTab() {
 
       <section aria-labelledby="team-open" className="flex flex-col gap-2">
         <SectionHeader id="team-open" title="Open invites" />
-        {invites === null ? null : invites.length === 0 ? (
+        {invites !== null && (invites.length === 0 ? (
           <p className="text-sm">None</p>
         ) : (
           <Table aria-label="Open invites">
@@ -157,7 +154,7 @@ export function TeamTab() {
               })}
             </TableBody>
           </Table>
-        )}
+        ))}
       </section>
     </div>
   );

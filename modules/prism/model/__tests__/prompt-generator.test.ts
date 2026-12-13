@@ -6,7 +6,6 @@
  * - PRISM prompt contains all 7 criteria names and IDs
  * - Ps disclaimer appears in PRISM prompt
  * - Existing evaluation scores appear in PRISM prompt when passed
- * - copyToClipboard returns boolean (navigator not available in vitest jsdom)
  *
  * @see docs/research/05-ai-in-npd.md — AI-PRISM prompt engineering guidance.
  */
@@ -14,7 +13,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   generatePrismPrompt,
-  copyToClipboard,
   PS_DISCLAIMER,
 } from '../prompt-generator';
 import { PRISM_GATE_CUTOFF } from '../prism-criteria';
@@ -190,28 +188,6 @@ describe('generatePrismPrompt', () => {
         expect(prompt).toContain(sf.id);
       }
     }
-  });
-});
-
-// ---------------------------------------------------------------------------
-// copyToClipboard
-// ---------------------------------------------------------------------------
-
-describe('copyToClipboard', () => {
-  it('returns a boolean (true or false)', async () => {
-    // In vitest's jsdom environment, navigator.clipboard is not available,
-    // so the function falls back to the legacy path or returns false.
-    const result = await copyToClipboard('test text');
-    expect(typeof result).toBe('boolean');
-  });
-
-  it('does not throw on empty string', async () => {
-    await expect(copyToClipboard('')).resolves.not.toThrow();
-  });
-
-  it('does not throw on long text', async () => {
-    const longText = 'a'.repeat(10000);
-    await expect(copyToClipboard(longText)).resolves.not.toThrow();
   });
 });
 

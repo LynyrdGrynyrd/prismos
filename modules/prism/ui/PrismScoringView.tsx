@@ -95,9 +95,9 @@ export interface PrismScoringViewProps {
 }
 
 /**
- * Composed PRISM scoring view — scoring form on left/top, results on right/bottom.
+ * Composed PRISM scoring view: the Individual tab has the scoring form on the left or top and the
+ * results on the right or bottom; the Group tab has the GroupScoringPanel.
  * Wires up the PrismOS Zustand store (prism-evaluation-slice) for data flow.
- * Individual mode only for Phase 1 (no GroupScoringPanel, no ScenarioManager).
  *
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4).
  */
@@ -147,7 +147,6 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
         />
       ) : null}
 
-      {/* Mode tabs */}
       <Tabs value={mode} onValueChange={(v) => setMode(v as 'individual' | 'group')}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <TabsList aria-label="Scoring mode">
@@ -168,7 +167,6 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
 
         {mode === 'group' ? <GroupModeCallout /> : null}
 
-        {/* Individual tab */}
         <TabsContent value="individual" className="mt-4">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
             <PrismScoringForm
@@ -186,7 +184,6 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
           </div>
         </TabsContent>
 
-        {/* Group tab */}
         <TabsContent value="group" className="mt-4">
           {activeEvalId ? (
             <GroupScoringPanel projectId={projectId} evaluationId={activeEvalId} />

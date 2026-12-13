@@ -1,3 +1,4 @@
+import { daysBetween } from '@/modules/projects/model';
 import type { PostLaunchReview } from './post-launch-review';
 
 /**
@@ -56,10 +57,7 @@ export function calculateTimeVariance(
   actualDate: string,
   targetDate: string,
 ): { daysDelta: number; onTime: boolean } {
-  const actual = new Date(actualDate).getTime();
-  const target = new Date(targetDate).getTime();
-  const MS_PER_DAY = 1000 * 60 * 60 * 24;
-  const daysDelta = Math.round((actual - target) / MS_PER_DAY);
+  const daysDelta = daysBetween(targetDate, actualDate);
   return { daysDelta, onTime: daysDelta <= 0 };
 }
 

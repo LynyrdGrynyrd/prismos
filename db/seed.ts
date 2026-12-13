@@ -9,7 +9,8 @@
  * Requires: PRISMOS_DB env var pointing to a migrated database.
  */
 
-import { getDb, isDbMode } from './client';
+import { getDb } from './client';
+import { isDbMode } from '@/platform/runtime/env-check';
 import { createDrizzleDAL } from '@/composition/data/dal-server';
 import { DEMO_GATE_REVIEWS, DEMO_PORTFOLIO, DEMO_PROJECTS, DEMO_IDEAS } from '@/composition/demo/demo-portfolio';
 

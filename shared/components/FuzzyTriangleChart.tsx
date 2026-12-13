@@ -1,12 +1,5 @@
+import { formatCurrency, formatCurrencyCompact } from '@/shared/lib/format-utils';
 import { ChartFrame } from './ChartFrame';
-
-const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
-const COMPACT = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  notation: 'compact',
-  maximumFractionDigits: 2,
-});
 
 const W = 300;
 const H = 100;
@@ -24,6 +17,13 @@ export interface FuzzyTriangleChartProps {
   optimistic: number;
   /** Share of the triangle's area above $0: calculateFuzzyPayoff's positiveAreaFraction. */
   share: number;
+}
+
+/** The chart's finding: the share of the pay-off area above $0, held to 1-99% unless the whole range sits on one side. */
+function shareTitle(share: number): string {
+  if (share >= 1) return 'The Whole Pay-Off Range Is Above $0';
+  if (share <= 0) return 'The Whole Pay-Off Range Is at or Below $0';
+  return `${Math.min(99, Math.max(1, Math.round(share * 100)))}% of the Pay-Off Area Is Above $0`;
 }
 
 /**
@@ -73,23 +73,16 @@ export function FuzzyTriangleChart({ pessimistic, mostLikely, optimistic, share 
   const zeroLabelBelow = zeroX - leftX > LABEL_ROOM && rightX - zeroX > LABEL_ROOM;
   const zeroLabelAbove = !zeroLabelBelow && Math.abs(zeroX - peakX) > LABEL_ROOM;
 
-  const title =
-    share >= 1
-      ? 'The Whole Pay-Off Range Is Above $0'
-      : share <= 0
-        ? 'The Whole Pay-Off Range Is at or Below $0'
-        : `${Math.min(99, Math.max(1, Math.round(share * 100)))}% of the Pay-Off Area Is Above $0`;
-
   return (
     <ChartFrame
-      title={title}
+      title={shareTitle(share)}
       subtitle="NPV pay-off, pessimistic to optimistic ($)"
       table={{
         columns: [{ label: 'Scenario' }, { label: 'NPV', numeric: true }],
         rows: [
-          ['Pessimistic', USD.format(pessimistic)],
-          ['Most likely', USD.format(mostLikely)],
-          ['Optimistic', USD.format(optimistic)],
+          ['Pessimistic', formatCurrency(pessimistic)],
+          ['Most likely', formatCurrency(mostLikely)],
+          ['Optimistic', formatCurrency(optimistic)],
         ],
       }}
     >
@@ -120,13 +113,13 @@ export function FuzzyTriangleChart({ pessimistic, mostLikely, optimistic, share 
           </text>
         )}
         <text x={leftX} y={BASE_Y + 14} fontSize={10} textAnchor="middle" fill="var(--color-foreground)">
-          {COMPACT.format(pessimistic)}
+          {formatCurrencyCompact(pessimistic)}
         </text>
         <text x={peakX} y={APEX_Y - 4} fontSize={10} textAnchor="middle" fill="var(--color-foreground)">
-          {COMPACT.format(mostLikely)}
+          {formatCurrencyCompact(mostLikely)}
         </text>
         <text x={rightX} y={BASE_Y + 14} fontSize={10} textAnchor="middle" fill="var(--color-foreground)">
-          {COMPACT.format(optimistic)}
+          {formatCurrencyCompact(optimistic)}
         </text>
       </svg>
     </ChartFrame>

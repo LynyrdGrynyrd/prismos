@@ -19,14 +19,47 @@ interface ProjectStatusActionsProps {
   status: PrismProject['status'];
   stage: PrismProject['stage'];
   killedAt?: string | undefined;
-  onUpdate: (patch: Partial<PrismProject>) => void;
+  onStatusChange: (status: PrismProject['status']) => void;
+}
+
+/** A status change behind a confirm dialog: the trigger and the confirm button carry the same label. */
+function ConfirmStatusChange({
+  label,
+  variant,
+  title,
+  description,
+  onConfirm,
+}: {
+  label: string;
+  variant: 'destructive' | 'outline';
+  title: string;
+  description: string;
+  onConfirm: () => void;
+}) {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button variant={variant} size="sm">{label}</Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={onConfirm}>{label}</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
 }
 
 export function ProjectStatusActions({
   status,
   stage,
   killedAt,
-  onUpdate,
+  onStatusChange,
 }: ProjectStatusActionsProps) {
   const [mountedAt] = useState(() => Date.now());
 
@@ -35,154 +68,56 @@ export function ProjectStatusActions({
     : false;
   const launched = stage === 'launch' || stage === 'post-launch';
 
+  const discontinue = (
+    <ConfirmStatusChange
+      label="Discontinue"
+      variant="destructive"
+      title="Discontinue project?"
+      description="This project will be discontinued. You can restore it within 30 days."
+      onConfirm={() => onStatusChange('killed')}
+    />
+  );
+  const markComplete = launched && (
+    <ConfirmStatusChange
+      label="Mark Complete"
+      variant="outline"
+      title="Mark project as complete?"
+      description="This marks the project as successfully completed. You can reopen it if needed."
+      onConfirm={() => onStatusChange('completed')}
+    />
+  );
+
   return (
     <div className="flex flex-wrap gap-2">
       {status === 'active' && (
         <>
-          <Button variant="outline" size="sm" onClick={() => onUpdate({ status: 'on-hold' })}>
+          <Button variant="outline" size="sm" onClick={() => onStatusChange('on-hold')}>
             Put On Hold
           </Button>
-          <Button variant="outline" size="sm" onClick={() => onUpdate({ status: 'red-flag' })}>
+          <Button variant="outline" size="sm" onClick={() => onStatusChange('red-flag')}>
             Raise Red Flag
           </Button>
-
-          {/* Discontinue */}
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="destructive" size="sm">Discontinue</Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Discontinue project?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This project will be discontinued. You can restore it within 30 days.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() => {
-                    onUpdate({ status: 'killed' });
-                  }}
-                >
-                  Discontinue
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-
-          {launched && (
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="outline" size="sm">Mark Complete</Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Mark project as complete?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    This marks the project as successfully completed. You can reopen it if needed.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={() =>
-                      onUpdate({ status: 'completed' })
-                    }
-                  >
-                    Mark Complete
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          )}
+          {discontinue}
+          {markComplete}
         </>
       )}
 
       {status === 'on-hold' && (
         <>
-          <Button variant="outline" size="sm" onClick={() => onUpdate({ status: 'active' })}>
+          <Button variant="outline" size="sm" onClick={() => onStatusChange('active')}>
             Reactivate
           </Button>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="destructive" size="sm">Discontinue</Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Discontinue project?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This project will be discontinued. You can restore it within 30 days.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() => {
-                    onUpdate({ status: 'killed' });
-                  }}
-                >
-                  Discontinue
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          {discontinue}
         </>
       )}
 
       {status === 'red-flag' && (
         <>
-          <Button variant="outline" size="sm" onClick={() => onUpdate({ status: 'active' })}>
+          <Button variant="outline" size="sm" onClick={() => onStatusChange('active')}>
             Reactivate
           </Button>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="destructive" size="sm">Discontinue</Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Discontinue project?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This project will be discontinued. You can restore it within 30 days.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() => {
-                    onUpdate({ status: 'killed' });
-                  }}
-                >
-                  Discontinue
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-          {launched && (
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="outline" size="sm">Mark Complete</Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Mark project as complete?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    This marks the project as successfully completed. You can reopen it if needed.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={() =>
-                      onUpdate({ status: 'completed' })
-                    }
-                  >
-                    Mark Complete
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          )}
+          {discontinue}
+          {markComplete}
         </>
       )}
 
@@ -192,14 +127,14 @@ export function ProjectStatusActions({
           size="sm"
           disabled={restoreExpired}
           title={restoreExpired ? 'Restore window expired' : undefined}
-          onClick={() => onUpdate({ status: 'active' })}
+          onClick={() => onStatusChange('active')}
         >
           Restore
         </Button>
       )}
 
       {status === 'completed' && (
-        <Button variant="outline" size="sm" onClick={() => onUpdate({ status: 'active' })}>
+        <Button variant="outline" size="sm" onClick={() => onStatusChange('active')}>
           Reopen
         </Button>
       )}

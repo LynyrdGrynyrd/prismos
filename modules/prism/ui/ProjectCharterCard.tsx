@@ -19,7 +19,7 @@ import { useStore } from '@/composition/store';
 import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import { ProjectCharterSchema } from '@/modules/projects/model';
 import type { ProjectCharter } from '@/modules/projects/model';
-import { downloadCharterHtml } from '@/modules/projects/model';
+import { downloadCharterHtml } from '@/modules/projects/ui/download-charter';
 
 interface Props {
   projectId: string;

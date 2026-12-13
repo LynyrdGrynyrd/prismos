@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   CANVAS_GATE_REQUIREMENTS,
   getCanvasCompletionStatus,
-  getRequiredCanvasFields,
 } from '../canvas-validation';
 import type { ProcessVariant, TrackType } from '@/modules/projects/model';
 import {
@@ -38,24 +37,28 @@ describe('CANVAS_GATE_REQUIREMENTS', () => {
   });
 });
 
-describe('getRequiredCanvasFields', () => {
+describe('getCanvasCompletionStatus — the gate read for a gate number (commercial full)', () => {
+  // Nothing filled, so every required field is missing.
+  const blank = makeProject({ name: '', description: '', canvasCompleteness: 'empty' });
+  const required = (gate: number) => getCanvasCompletionStatus(blank, gate).missing;
+
   it('returns Gate 1 requirements for gate=1', () => {
-    expect(getRequiredCanvasFields(1)).toBe(CANVAS_GATE_REQUIREMENTS[1]);
+    expect(required(1)).toEqual(CANVAS_GATE_REQUIREMENTS[1]);
   });
 
   it('clamps gate < 1 to 1', () => {
-    expect(getRequiredCanvasFields(0)).toBe(CANVAS_GATE_REQUIREMENTS[1]);
-    expect(getRequiredCanvasFields(-5)).toBe(CANVAS_GATE_REQUIREMENTS[1]);
+    expect(required(0)).toEqual(CANVAS_GATE_REQUIREMENTS[1]);
+    expect(required(-5)).toEqual(CANVAS_GATE_REQUIREMENTS[1]);
   });
 
   it('clamps gate > 5 to 5', () => {
-    expect(getRequiredCanvasFields(6)).toBe(CANVAS_GATE_REQUIREMENTS[5]);
-    expect(getRequiredCanvasFields(99)).toBe(CANVAS_GATE_REQUIREMENTS[5]);
+    expect(required(6)).toEqual(CANVAS_GATE_REQUIREMENTS[5]);
+    expect(required(99)).toEqual(CANVAS_GATE_REQUIREMENTS[5]);
   });
 
   it('rounds non-integer gates', () => {
-    expect(getRequiredCanvasFields(2.4)).toBe(CANVAS_GATE_REQUIREMENTS[2]);
-    expect(getRequiredCanvasFields(2.6)).toBe(CANVAS_GATE_REQUIREMENTS[3]);
+    expect(required(2.4)).toEqual(CANVAS_GATE_REQUIREMENTS[2]);
+    expect(required(2.6)).toEqual(CANVAS_GATE_REQUIREMENTS[3]);
   });
 });
 

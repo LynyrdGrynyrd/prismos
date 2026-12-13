@@ -37,29 +37,24 @@ export function calculateScenarioResult(
     .filter((p) => isActiveProject(p) && !includedSet.has(p.id))
     .map((p) => p.id);
 
-  // FPOM aggregation: ROV sum + weighted success factor (weight = |ROV|)
-  const fpomProjects = included.filter(
-    (p) =>
-      p.financials.fuzzyPayoff?.rov !== undefined &&
-      p.financials.fuzzyPayoff?.positiveAreaFraction !== undefined,
-  );
+  // FPOM aggregation: ROV sum + weighted success factor (weight = |ROV|), over the projects
+  // whose stored pay-off has both.
+  const fpom = included.flatMap((p) => {
+    const { rov, positiveAreaFraction } = p.financials.fuzzyPayoff ?? {};
+    return rov === undefined || positiveAreaFraction === undefined ? [] : [{ rov, positiveAreaFraction }];
+  });
 
   let aggregateRov: number | null = null;
   let weightedSuccessFactor: number | null = null;
 
-  if (fpomProjects.length > 0) {
-    aggregateRov = fpomProjects.reduce(
-      (sum, p) => sum + (p.financials.fuzzyPayoff!.rov ?? 0),
-      0,
-    );
+  if (fpom.length > 0) {
+    aggregateRov = fpom.reduce((sum, { rov }) => sum + rov, 0);
 
     let weightedSum = 0;
     let totalWeight = 0;
-    for (const p of fpomProjects) {
-      const rov = p.financials.fuzzyPayoff!.rov ?? 0;
-      const sf = p.financials.fuzzyPayoff!.positiveAreaFraction ?? 0;
+    for (const { rov, positiveAreaFraction } of fpom) {
       const weight = Math.abs(rov);
-      weightedSum += sf * weight;
+      weightedSum += positiveAreaFraction * weight;
       totalWeight += weight;
     }
     weightedSuccessFactor = totalWeight === 0 ? null : weightedSum / totalWeight;

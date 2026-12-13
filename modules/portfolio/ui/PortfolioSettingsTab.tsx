@@ -11,7 +11,7 @@ import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { PS_DISCLAIMER, psModelLabel } from '@/modules/prism/model';
 import { CITATIONS, CitationLink } from '@/shared/components/CitationLink';
-import { NO_VALUE } from '@/shared/lib/format-utils';
+import { formatPercent, NO_VALUE } from '@/shared/lib/format-utils';
 
 /** One form and one Save for every portfolio setting on this tab; bucket targets are on /strategy. */
 export function PortfolioSettingsTab() {
@@ -45,16 +45,12 @@ export function PortfolioSettingsTab() {
     const revenueValue = parseFloat(revenue);
     const capacityValue = parseInt(capacity, 10);
 
-    const error =
-      Number.isNaN(rate) || rate < 0 || rate > 1
-        ? 'Discount rate must be between 0% and 100%'
-        : Number.isNaN(years) || years < 1 || years > 20
-          ? 'Lookback period must be between 1 and 20 years'
-          : Number.isNaN(revenueValue) || revenueValue < 0
-            ? 'Annual portfolio revenue must be a non-negative number'
-            : Number.isNaN(capacityValue) || capacityValue < 1
-              ? 'Pipeline capacity must be at least 1'
-              : null;
+    // The first entry out of range is the one the toast names.
+    let error: string | null = null;
+    if (Number.isNaN(rate) || rate < 0 || rate > 1) error = 'Discount rate must be between 0% and 100%';
+    else if (Number.isNaN(years) || years < 1 || years > 20) error = 'Lookback period must be between 1 and 20 years';
+    else if (Number.isNaN(revenueValue) || revenueValue < 0) error = 'Annual portfolio revenue must be a non-negative number';
+    else if (Number.isNaN(capacityValue) || capacityValue < 1) error = 'Pipeline capacity must be at least 1';
     if (error) {
       toast.error(error);
       return;
@@ -136,7 +132,7 @@ export function PortfolioSettingsTab() {
           <div className="space-y-1.5">
             <p className="text-sm font-medium">R&amp;D intensity (specialty chemicals: 2–5%)</p>
             <p className="text-2xl font-bold tabular-nums">
-              {rdIntensity !== null ? `${(rdIntensity * 100).toFixed(1)}%` : NO_VALUE}
+              {rdIntensity !== null ? formatPercent(rdIntensity * 100) : NO_VALUE}
             </p>
           </div>
         </CardContent>

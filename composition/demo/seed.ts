@@ -1,7 +1,9 @@
 'use client';
 
 import { replaceAll } from '@/composition/data/replace-all';
-import { getDAL, isDbModeEnabled } from '@/composition/store/dal-provider';
+import { demoSnapshot } from '@/composition/data/replace-all-snapshot';
+import { getDAL } from '@/composition/store/dal-provider';
+import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
 /** Settings key recording that demo data has been seeded once. */
 export const DEMO_SEEDED_SETTING = 'prismos-demo-seeded';
@@ -13,7 +15,7 @@ export const DEMO_SEEDED_SETTING = 'prismos-demo-seeded';
  * `npm run db:seed`, and its settings route refuses this flag. The demo data loads only here.
  */
 export async function seedFirstVisit(): Promise<void> {
-  if (isDbModeEnabled()) return;
+  if (isAuthEnabled()) return;
   const dal = getDAL();
   if (await dal.settings.get(DEMO_SEEDED_SETTING)) return;
   await dal.settings.set(DEMO_SEEDED_SETTING, true);
@@ -30,14 +32,5 @@ export async function seedFirstVisit(): Promise<void> {
 
   const { DEMO_SETS } = await import('./demo-sets');
   const [demo] = DEMO_SETS;
-  await replaceAll({
-    projects: demo.projects,
-    ideas: demo.ideas,
-    portfolio: demo.portfolio,
-    gateReviews: demo.gateReviews,
-    postLaunchReviews: [],
-    scenarios: [],
-    objectives: demo.objectives,
-    scorecards: demo.scorecards,
-  });
+  await replaceAll(demoSnapshot(demo));
 }

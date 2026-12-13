@@ -1,20 +1,13 @@
 import { NextResponse } from 'next/server';
-import { createDrizzleDAL } from '@/composition/data/dal-server';
 import { parseBody } from '@/composition/data/api/parse-body';
 import { GateReviewRecordSchema } from '@/modules/gates/model/gate-review';
-import { getDb } from '@/db/client';
 import { requirePermission } from '@/app/api/dal/_helpers';
-
-function getDal() {
-  const db = getDb();
-  if (!db) return null;
-  return createDrizzleDAL(db);
-}
+import { routeDal } from '@/app/api/dal/_route-dal';
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { error } = await requirePermission(req, 'run:prism');
   if (error) return error;
-  const dal = getDal();
+  const dal = routeDal();
   if (!dal) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });
   const { id } = await params;
   const body = await parseBody(req, GateReviewRecordSchema);
@@ -28,7 +21,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { error } = await requirePermission(req, 'run:prism');
   if (error) return error;
-  const dal = getDal();
+  const dal = routeDal();
   if (!dal) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });
   const { id } = await params;
   await dal.gateReviews.delete(id);

@@ -83,7 +83,7 @@ export const ProjectFinancialsSchema = z.object({
 
   /**
    * Pt = Pd × Pv = probability of technical success (DERIVED, not entered).
-   * Computed by calculateTechProbability() in modules/financials/model/financial-calculator.ts.
+   * Computed by derivedSuccess() in modules/financials/model/financial-calculator.ts.
    * Cached here for display and audit.
    */
   probabilityTechnicalSuccess: z.number().min(0).max(1).exactOptional(),

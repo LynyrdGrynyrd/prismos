@@ -8,13 +8,3 @@ export const BudgetVarianceSummarySchema = z.object({
   status: z.enum(['on-budget', 'over-budget', 'under-budget', 'no-data']),
 });
 export type BudgetVarianceSummary = z.infer<typeof BudgetVarianceSummarySchema>;
-export const PortfolioBudgetHealthSchema = z.object({
-  totalPlanned: z.number(),
-  totalActual: z.number(),
-  overBudgetCount: z.number().int(),
-  underBudgetCount: z.number().int(),
-  onBudgetCount: z.number().int(),
-  noDataCount: z.number().int(),
-  portfolioVariancePercent: z.number().nullable(),
-});
-export type PortfolioBudgetHealth = z.infer<typeof PortfolioBudgetHealthSchema>;

@@ -14,6 +14,7 @@ import {
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
+import { copyToClipboard } from '@/shared/lib/clipboard';
 
 interface MfaSetupDialogProps {
   open: boolean;
@@ -22,6 +23,11 @@ interface MfaSetupDialogProps {
 
 type Step = 'qr' | 'verify' | 'backup';
 
+/** The base32 secret of an otpauth:// URI, or the whole URI when it names none. */
+function extractSecret(uri: string): string {
+  return uri.match(/secret=([A-Z2-7]+)/i)?.[1] ?? uri;
+}
+
 export function MfaSetupDialog({ open, onOpenChange }: MfaSetupDialogProps) {
   const [step, setStep] = useState<Step>('qr');
   const [totpUri, setTotpUri] = useState('');
@@ -29,15 +35,6 @@ export function MfaSetupDialog({ open, onOpenChange }: MfaSetupDialogProps) {
   const [verifyCode, setVerifyCode] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-
-  function extractSecret(uri: string): string {
-    try {
-      const match = uri.match(/secret=([A-Z2-7]+)/i);
-      return match?.[1] ?? uri;
-    } catch {
-      return uri;
-    }
-  }
 
   async function enableTwoFactor() {
     setLoading(true);
@@ -80,12 +77,9 @@ export function MfaSetupDialog({ open, onOpenChange }: MfaSetupDialogProps) {
     }
   }
 
-  function copyBackupCodes() {
-    navigator.clipboard.writeText(backupCodes.join('\n')).then(() => {
-      toast.success('Backup codes copied to clipboard');
-    }).catch(() => {
-      toast.error('Failed to copy codes');
-    });
+  async function copyBackupCodes() {
+    if (await copyToClipboard(backupCodes.join('\n'))) toast.success('Backup codes copied to clipboard');
+    else toast.error('Failed to copy codes');
   }
 
   function handleClose() {
@@ -195,7 +189,7 @@ export function MfaSetupDialog({ open, onOpenChange }: MfaSetupDialogProps) {
             </div>
             <DialogFooter>
               {backupCodes.length > 0 && (
-                <Button variant="outline" onClick={copyBackupCodes}>
+                <Button variant="outline" onClick={() => void copyBackupCodes()}>
                   Copy Codes
                 </Button>
               )}

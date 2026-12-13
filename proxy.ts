@@ -62,7 +62,13 @@ export default async function proxy(req: NextRequest) {
     return applySecurityHeaders(NextResponse.next({ request: { headers: requestHeaders } }), csp);
   }
 
-  const user = await getAuthenticatedUserForMiddleware(req);
+  // Asked over HTTP, never through Better Auth directly: Netlify bundles the proxy as an edge
+  // function and fails the build on the database driver's native addon. A lookup that fails logs
+  // the error and sends the user to sign-in.
+  const user = await getAuthenticatedUserForMiddleware(req).catch((error: unknown) => {
+    console.error('[proxy] Session lookup failed; treating the request as signed out.', error);
+    return null;
+  });
   if (!user) {
     const signInUrl = new URL('/sign-in', req.url);
     signInUrl.searchParams.set('callbackUrl', `${req.nextUrl.pathname}${req.nextUrl.search}`);

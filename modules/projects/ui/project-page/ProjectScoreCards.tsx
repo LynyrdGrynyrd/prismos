@@ -3,7 +3,7 @@
 import { useId } from 'react';
 import { AlertTriangle, TrendingDown, TrendingUp } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
-import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
+import { formatCurrencyShort, formatSigned, NO_VALUE } from '@/shared/lib/format-utils';
 import {
   calculateAiJury,
   PS_DISCLAIMER,
@@ -16,17 +16,12 @@ import {
 import { currentEvaluation, isPrismComplete } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 
-const SIGNED = new Intl.NumberFormat('en-US', {
-  signDisplay: 'exceptZero',
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
 
 function impactRow(row: CriterionImpact) {
   return (
     <li key={row.id} className="flex items-center justify-between">
       <span className="text-muted-foreground">{row.name}</span>
-      <span className="font-semibold tabular-nums">{SIGNED.format(row.impact)}</span>
+      <span className="font-semibold tabular-nums">{formatSigned(row.impact)}</span>
     </li>
   );
 }

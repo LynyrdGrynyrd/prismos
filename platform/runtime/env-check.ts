@@ -1,10 +1,22 @@
 /**
+ * The database PRISMOS_DB names, or null in localStorage mode (unset, empty or 'localStorage').
+ * This file does not load libsql, so a localStorage deployment can ask without loading it.
+ */
+export function databaseUrl(): string | null {
+  const value = process.env.PRISMOS_DB;
+  return value && value !== 'localStorage' ? value : null;
+}
+
+export function isDbMode(): boolean {
+  return databaseUrl() !== null;
+}
+
+/**
  * Startup environment validation for DB mode, run by prepareDbMode (db-startup.ts) before migrations.
  * Throws when a variable DB mode needs is missing or unusable.
  */
 export function validateEnv(): void {
-  const dbUrl = process.env.PRISMOS_DB;
-  if (!dbUrl || dbUrl === 'localStorage') return;
+  if (!isDbMode()) return;
 
   if (!process.env.BETTER_AUTH_SECRET) {
     throw new Error('BETTER_AUTH_SECRET is required when PRISMOS_DB is set. Generate one: openssl rand -base64 32');

@@ -10,7 +10,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   rankByProductivityIndex,
-  detectPipelineGridlock,
   calculateGateHealth,
   buildEcvTimeSeries,
   generateBubbleChartData,
@@ -183,91 +182,6 @@ describe('rankByProductivityIndex', () => {
     expect(result[1]!.pi).toBeNull();
     expect(result[0]!.rank).toBe(1);
     expect(result[1]!.rank).toBe(2);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// 3. detectPipelineGridlock
-// ---------------------------------------------------------------------------
-
-describe('detectPipelineGridlock', () => {
-  it('returns not overloaded when project list is empty', () => {
-    const result = detectPipelineGridlock([], 1000, 'dollars');
-    expect(result.overloaded).toBe(false);
-    expect(result.killCandidates).toEqual([]);
-    expect(result.totalDemand).toBe(0);
-  });
-
-  it('returns not overloaded when total demand ≤ available resources', () => {
-    const projects = [
-      makeProject('p1', { ecv: 500, resourcesRemaining: 400 }),
-      makeProject('p2', { ecv: 300, resourcesRemaining: 300 }),
-    ];
-    const result = detectPipelineGridlock(projects, 1000, 'dollars');
-    expect(result.overloaded).toBe(false);
-    expect(result.totalDemand).toBe(700);
-    expect(result.utilization).toBeCloseTo(0.7, 3);
-  });
-
-  it('returns overloaded and identifies kill candidates when demand > supply', () => {
-    // 3 projects: total demand = 1500, supply = 1000 → overloaded by 500
-    const projects = [
-      makeProject('p1', { ecv: 500, resourcesRemaining: 600, pi: 1.0 }),  // highest PI
-      makeProject('p2', { ecv: 300, resourcesRemaining: 500, pi: 0.6 }),  // medium PI
-      makeProject('p3', { ecv: 100, resourcesRemaining: 400, pi: 0.25 }), // lowest PI → kill first
-    ];
-    const result = detectPipelineGridlock(projects, 1000, 'dollars');
-    expect(result.overloaded).toBe(true);
-    expect(result.totalDemand).toBe(1500);
-    // Kill p3 (400) → demand = 1100 → still over; kill p2 (500) → demand = 600 → ok
-    expect(result.killCandidates).toContain('p3');
-    expect(result.killCandidates[0]).toBe('p3');
-  });
-
-  it('excludes projects with mismatched resourcesRemainingUnit', () => {
-    const projects = [
-      makeProject('p1', { ecv: 500, resourcesRemaining: 800, resourcesRemainingUnit: 'dollars' }),
-      makeProject('p2', { ecv: 300, resourcesRemaining: 800, resourcesRemainingUnit: 'person-days' }),
-    ];
-    // Only dollars-unit projects counted vs dollars supply=1000
-    const result = detectPipelineGridlock(projects, 1000, 'dollars');
-    expect(result.totalDemand).toBe(800);
-    expect(result.overloaded).toBe(false);
-  });
-
-  it('excludes killed and completed projects from gridlock calculation', () => {
-    const projects = [
-      makeProject('p1', { status: 'killed', ecv: 500, resourcesRemaining: 2000 }),
-      makeProject('p2', { status: 'completed', ecv: 300, resourcesRemaining: 2000 }),
-      makeProject('p3', { status: 'active', ecv: 100, resourcesRemaining: 400 }),
-    ];
-    const result = detectPipelineGridlock(projects, 1000, 'dollars');
-    expect(result.totalDemand).toBe(400);
-    expect(result.overloaded).toBe(false);
-  });
-
-  it('utilization = 0 when availableResources = 0 (guard: utilization uses availableResources as denominator)', () => {
-    const projects = [makeProject('p1', { resourcesRemaining: 500 })];
-    const result = detectPipelineGridlock(projects, 0, 'dollars');
-    // Implementation: utilization = 0 when availableResources <= 0 (division guard)
-    // overloaded = totalDemand > 0 (which is true), but killCandidates is empty
-    // because availableResources <= 0 short-circuits the kill-candidate calculation
-    expect(result.overloaded).toBe(true);
-    expect(result.utilization).toBe(0);
-    expect(result.killCandidates).toEqual([]);
-  });
-
-  it('null-PI projects are killed first (most indefensible)', () => {
-    // p2 has productivityIndex=undefined → null PI in gridlock ranking → kill candidate first
-    const p2 = { ...makeProject('p2', { ecv: 0, resourcesRemaining: 500 }), financials: applyPatch(makeFinancials(0, 500, 'dollars'), { productivityIndex: undefined }) };
-    const projects = [
-      makeProject('p1', { ecv: 500, resourcesRemaining: 600, pi: 0.8 }),
-      p2,
-    ];
-    const result = detectPipelineGridlock(projects, 800, 'dollars');
-    // total demand = 1100 > supply 800 → overloaded; null-PI p2 kills first
-    expect(result.overloaded).toBe(true);
-    expect(result.killCandidates[0]).toBe('p2');
   });
 });
 
@@ -644,11 +558,6 @@ describe('projects without an ECV (Gate 1)', () => {
   it('rankByProductivityIndex gives them no PI', () => {
     const ranked = rankByProductivityIndex([makeProject('a', { ecv: 500 }), gateOne('g1')]);
     expect(ranked.find((r) => r.projectId === 'g1')?.pi).toBeNull();
-  });
-
-  it('detectPipelineGridlock gives them no PI, so they are named first', () => {
-    const result = detectPipelineGridlock([makeProject('a', { ecv: 500 }), gateOne('g1')], 1500, 'dollars');
-    expect(result.killCandidates[0]).toBe('g1');
   });
 });
 

@@ -74,10 +74,6 @@ export function useFinancialModelingSession(projectId: string) {
     }));
   }, []);
 
-  const handleUpdate = useCallback((patch: Partial<ProjectFinancials>) => {
-    mergePendingPatch(patch);
-  }, [mergePendingPatch]);
-
   const handleAddCashFlow = useCallback((cashFlow: { year: number; amount: number }) => {
     if (!financials) return;
 
@@ -135,7 +131,7 @@ export function useFinancialModelingSession(projectId: string) {
     financials,
     handleAddCashFlow,
     handleRemoveCashFlow,
-    handleUpdate,
+    handleUpdate: mergePendingPatch,
     project,
   };
 }

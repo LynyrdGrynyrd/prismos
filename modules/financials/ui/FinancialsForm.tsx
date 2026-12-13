@@ -26,7 +26,7 @@ import {
   FormMessage,
 } from '@/shared/ui/form';
 import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
-import { PS_PC_PT_LABEL } from '@/modules/financials/model';
+import { PS_PC_PT_LABEL, derivedSuccess } from '@/modules/financials/model';
 
 // ---------------------------------------------------------------------------
 // Form schema — input fields only (no derived values)
@@ -49,6 +49,23 @@ const FinancialsFormSchema = z.object({
 // Inputs arrive as raw form values; z.coerce turns them into numbers.
 type FinancialsFormInput = z.input<typeof FinancialsFormSchema>;
 type FinancialsFormValues = z.output<typeof FinancialsFormSchema>;
+
+/** The form's fields, read from the stored financials. */
+function formValues(financials: ProjectFinancials): FinancialsFormInput {
+  return {
+    devCost: financials.devCost,
+    commercializationCost: financials.commercializationCost,
+    validationCost: financials.validationCost,
+    feasibilityCost: financials.feasibilityCost,
+    discountRate: financials.discountRate,
+    probabilityDevelopmentSuccess: financials.probabilityDevelopmentSuccess,
+    probabilityValidationSuccess: financials.probabilityValidationSuccess,
+    probabilityCommercialSuccess: financials.probabilityCommercialSuccess,
+    probabilityFeasibilitySuccess: financials.probabilityFeasibilitySuccess,
+    resourcesRemaining: financials.resourcesRemaining,
+    resourcesRemainingUnit: financials.resourcesRemainingUnit,
+  };
+}
 
 // ---------------------------------------------------------------------------
 // Props
@@ -77,36 +94,12 @@ export const FinancialsForm = memo(function FinancialsForm({
 }: FinancialsFormProps) {
   const form = useForm<FinancialsFormInput, unknown, FinancialsFormValues>({
     resolver: zodResolver(FinancialsFormSchema),
-    defaultValues: {
-      devCost: financials.devCost,
-      commercializationCost: financials.commercializationCost,
-      validationCost: financials.validationCost,
-      feasibilityCost: financials.feasibilityCost,
-      discountRate: financials.discountRate,
-      probabilityDevelopmentSuccess: financials.probabilityDevelopmentSuccess,
-      probabilityValidationSuccess: financials.probabilityValidationSuccess,
-      probabilityCommercialSuccess: financials.probabilityCommercialSuccess,
-      probabilityFeasibilitySuccess: financials.probabilityFeasibilitySuccess,
-      resourcesRemaining: financials.resourcesRemaining,
-      resourcesRemainingUnit: financials.resourcesRemainingUnit,
-    },
+    defaultValues: formValues(financials),
   });
 
   // Sync form when financials change externally
   useEffect(() => {
-    form.reset({
-      devCost: financials.devCost,
-      commercializationCost: financials.commercializationCost,
-      validationCost: financials.validationCost,
-      feasibilityCost: financials.feasibilityCost,
-      discountRate: financials.discountRate,
-      probabilityDevelopmentSuccess: financials.probabilityDevelopmentSuccess,
-      probabilityValidationSuccess: financials.probabilityValidationSuccess,
-      probabilityCommercialSuccess: financials.probabilityCommercialSuccess,
-      probabilityFeasibilitySuccess: financials.probabilityFeasibilitySuccess,
-      resourcesRemaining: financials.resourcesRemaining,
-      resourcesRemainingUnit: financials.resourcesRemainingUnit,
-    });
+    form.reset(formValues(financials));
   }, [financials, form]);
 
   const handleFieldBlur = useCallback(() => {
@@ -117,12 +110,11 @@ export const FinancialsForm = memo(function FinancialsForm({
     }
   }, [form, onUpdate]);
 
-  // Derived values for display
-  const pd = financials.probabilityDevelopmentSuccess;
-  const pv = financials.probabilityValidationSuccess;
-  const pc = financials.probabilityCommercialSuccess;
-  const pt = pd * pv;
-  const ps = pc * pt;
+  const { pt, ps } = derivedSuccess(
+    financials.probabilityCommercialSuccess,
+    financials.probabilityDevelopmentSuccess,
+    financials.probabilityValidationSuccess,
+  );
 
   return (
     <Card>

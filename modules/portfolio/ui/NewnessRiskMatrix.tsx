@@ -1,8 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useStore } from '@/composition/store';
-import { buildNewnessMatrixPoints, summarizeRiskDistribution } from '@/modules/portfolio/model/newness-matrix';
+import { buildNewnessMatrixPoints, classifyProjectRisk, summarizeRiskDistribution } from '@/modules/portfolio/model/newness-matrix';
 import type { NewnessMatrixPoint } from '@/modules/portfolio/model/newness-matrix';
 import { isActiveProject, isProductProject } from '@/modules/projects/model';
 import { activeAiAdoptionCount, aiAdoptionNote } from '@/modules/projects/ui/product-scope';
@@ -18,29 +17,11 @@ import type { PrismProject, TechnologyNewness, MarketNewness } from '@/modules/p
 const TECH_ROWS: TechnologyNewness[] = ['new', 'familiar', 'base']; // top → bottom
 const MARKET_COLS: MarketNewness[] = ['base', 'familiar', 'new']; // left → right
 
-const TECH_LABELS: Record<TechnologyNewness, string> = {
+/** Both axes run base, familiar, new. */
+const NEWNESS_LABELS: Record<TechnologyNewness | MarketNewness, string> = {
   base: 'Base',
   familiar: 'Familiar',
   new: 'New',
-};
-
-const MARKET_LABELS: Record<MarketNewness, string> = {
-  base: 'Base',
-  familiar: 'Familiar',
-  new: 'New',
-};
-
-const RISK_ZONE_CELL_MAP: Record<TechnologyNewness, Record<MarketNewness, RiskZone>> = {
-  base:     { base: 'low',    familiar: 'low',    new: 'medium'    },
-  familiar: { base: 'low',    familiar: 'medium', new: 'high'      },
-  new:      { base: 'medium', familiar: 'high',   new: 'very-high' },
-};
-
-const RISK_ZONE_LABELS: Record<RiskZone, string> = {
-  low: 'Low Risk',
-  medium: 'Medium Risk',
-  high: 'High Risk',
-  'very-high': 'Very High Risk',
 };
 
 // Risk is ordered, so the cells take one ramp: a tint of the text color that
@@ -90,14 +71,12 @@ function jitter(index: number, total: number, cellW: number, cellH: number): { d
 // ---------------------------------------------------------------------------
 
 interface NewnessRiskMatrixProps {
-  projects?: PrismProject[];
+  projects: PrismProject[];
 }
 
 export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
-  const storeProjects = useStore(s => s.prismProjects);
-  const resolvedProjects = projects ?? storeProjects;
   // Killed and completed projects no longer carry portfolio risk; an AI tool carries no product newness.
-  const prismProjects = resolvedProjects.filter(p => isActiveProject(p) && isProductProject(p));
+  const prismProjects = projects.filter(p => isActiveProject(p) && isProductProject(p));
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null);
 
@@ -157,7 +136,7 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
         [
           distribution.unclassified > 0 &&
             `${distribution.unclassified} active ${distribution.unclassified === 1 ? 'project' : 'projects'} without both newness ratings ${distribution.unclassified === 1 ? 'is' : 'are'} not plotted.`,
-          aiAdoptionNote(activeAiAdoptionCount(resolvedProjects)),
+          aiAdoptionNote(activeAiAdoptionCount(projects)),
         ].filter(Boolean).join(' ') || undefined
       }
       table={{
@@ -170,9 +149,9 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
         ],
         rows: allPoints.map(p => [
           p.projectName,
-          TECH_LABELS[p.technologyNewness],
-          MARKET_LABELS[p.marketNewness],
-          RISK_ZONE_LABELS[p.riskZone],
+          NEWNESS_LABELS[p.technologyNewness],
+          NEWNESS_LABELS[p.marketNewness],
+          p.label,
           formatResources(p.resourcesRemaining, unit.get(p.projectId) ?? 'dollars'),
         ]),
       }}
@@ -206,7 +185,8 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
               {/* Grid cells */}
               {TECH_ROWS.map((tech, rowIdx) =>
                 MARKET_COLS.map((market, colIdx) => {
-                  const zone = RISK_ZONE_CELL_MAP[tech][market];
+                  // The model's matrix has a cell for every pair of ratings.
+                  const cell = classifyProjectRisk(tech, market)!;
                   const x = Y_LABEL_W + colIdx * CELL_W;
                   const y = rowIdx * CELL_H;
                   const cellPoints = cellMap.get(`${tech}:${market}`) ?? [];
@@ -220,7 +200,7 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
                         width={CELL_W}
                         height={CELL_H}
                         fill="var(--color-foreground)"
-                        fillOpacity={RISK_ZONE_SHADE[zone]}
+                        fillOpacity={RISK_ZONE_SHADE[cell.riskZone]}
                         stroke="hsl(var(--border))"
                         strokeWidth={1}
                       />
@@ -232,7 +212,7 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
                         fill="hsl(var(--muted-foreground))"
                         aria-hidden="true"
                       >
-                        {RISK_ZONE_LABELS[zone]}
+                        {cell.label}
                       </text>
   
                       {/* Project bubbles */}
@@ -286,7 +266,7 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
                   fill="hsl(var(--muted-foreground))"
                   aria-hidden="true"
                 >
-                  {TECH_LABELS[tech]}
+                  {NEWNESS_LABELS[tech]}
                 </text>
               ))}
   
@@ -302,7 +282,7 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
                   fill="hsl(var(--muted-foreground))"
                   aria-hidden="true"
                 >
-                  {MARKET_LABELS[market]}
+                  {NEWNESS_LABELS[market]}
                 </text>
               ))}
             </svg>

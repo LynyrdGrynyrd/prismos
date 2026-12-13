@@ -5,7 +5,8 @@ import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { calculateEcvForGate } from '@/modules/financials/model';
-import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
+import { formatCurrencyShort } from '@/shared/lib/format-utils';
+import { EcvResult } from './EcvResult';
 
 type Gate = 2 | 3 | 4 | 5;
 
@@ -163,8 +164,6 @@ export function EcvGateCalculator() {
     return pc * derivedPt;
   }, [derivedPt, parsed]);
 
-  const isPositive = ecv !== null && ecv >= 0;
-
   function handleCopy() {
     const lines = FIELDS_BY_GATE[gate].map(f => `${f.label}: ${values[f.id]}`);
     lines.push(`ECV (${GATE_LABELS[gate]}): ${ecv !== null ? formatCurrencyShort(ecv) : 'N/A'}`);
@@ -239,28 +238,7 @@ export function EcvGateCalculator() {
         </div>
       )}
 
-      {/* Result */}
-      <div className="flex items-center justify-between rounded-lg border px-5 py-4">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            {GATE_LABELS[gate]} — Expected Commercial Value
-          </p>
-          <p
-            className={`mt-1 text-3xl font-bold tabular-nums ${
-              ecv === null
-                ? 'text-muted-foreground'
-                : isPositive
-                ? 'text-green-600 dark:text-green-400'
-                : 'text-red-600 dark:text-red-400'
-            }`}
-          >
-            {ecv === null ? NO_VALUE : formatCurrencyShort(ecv)}
-          </p>
-        </div>
-        <Button variant="outline" size="sm" onClick={handleCopy}>
-          Copy Values
-        </Button>
-      </div>
+      <EcvResult label={`${GATE_LABELS[gate]} — Expected Commercial Value`} ecv={ecv} onCopy={handleCopy} />
     </div>
   );
 }

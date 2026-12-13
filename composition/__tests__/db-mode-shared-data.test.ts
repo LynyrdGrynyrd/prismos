@@ -75,7 +75,6 @@ function makeMockDal(): DataAccessLayer {
       create: vi.fn(async (project) => project),
       update: vi.fn(async () => undefined),
       delete: vi.fn(async () => undefined),
-      bulkCreate: vi.fn(async () => undefined),
     },
     ideas: {
       list: vi.fn(async () => [DEMO_IDEAS[0]!]),

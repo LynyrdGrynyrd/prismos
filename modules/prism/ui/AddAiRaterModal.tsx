@@ -30,13 +30,13 @@ import { Textarea } from '@/shared/ui/textarea';
 import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
 import { ScoreAnchors } from '@/shared/components/ScoreAnchors';
 import { cn } from '@/shared/lib/utils';
-import { calculatePs, calculateTotalPrismScore } from '@/modules/prism/model/prism-calculator';
+import { raterResult } from '@/modules/prism/model/prism-calculator';
 import { CORE_STUDY_MODELS } from '@/modules/prism/model/ai-jury';
 import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { useStore } from '@/composition/store';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 import type { CriterionDefinition } from '@/modules/prism/model/prism-criteria';
-import { AiRunOutputSchema, AiScoresJsonSchema } from '@/modules/projects/model';
+import { AI_MODEL_NAME_MAX, AI_RUN_PASTE_MAX, AiRunOutputSchema, AiScoresJsonSchema } from '@/modules/projects/model';
 import type { AiRunOutput, PrismRater, PrismRaterScores, CriterionScore } from '@/modules/projects/model';
 import { AI_RUN_OUTPUT_SECTION_LABELS, parseAiRunOutput, type AiRunOutputSection } from '@/modules/prism/model/ai-run-output';
 import type { PsModelConfig } from '@/modules/prism/model/ps-model';
@@ -100,25 +100,19 @@ function buildCriterionScores(scores: Record<string, number>): CriterionScore[] 
 // Helper: compute live Ps from a flat scores map + psModel
 // ---------------------------------------------------------------------------
 
-function computeLivePs(
-  scores: Record<string, number>,
-  raterId: string,
-  psModel: PsModelConfig,
-): number | null {
-  // No Ps until 7 of 7: a missing sub-factor would count as 0.
-  if (!ALL_SUB_FACTOR_IDS.every((id) => scores[id] !== undefined)) return null;
-  // The run's own total: calculateAllPrism reads human raters only, so it gives an AI run no score.
-  const total = calculateTotalPrismScore(
-    [{ id: raterId, name: 'preview', type: 'ai-generated' }],
-    [{ raterId, criterionScores: buildCriterionScores(scores) }],
-  );
-  return calculatePs(total, psModel);
+const PREVIEW_RATER_ID = '__ai-rater-preview__';
+
+function computeLivePs(scores: Record<string, number>, psModel: PsModelConfig): number | null {
+  // The run's own Ps, null until 7 of 7: calculateAllPrism reads human raters only, so it gives an
+  // AI run no score.
+  return raterResult(
+    { id: PREVIEW_RATER_ID, name: 'preview', type: 'ai-generated' },
+    [{ raterId: PREVIEW_RATER_ID, criterionScores: buildCriterionScores(scores) }],
+    psModel,
+  ).ps;
 }
 
 const NO_PROMPT = 'none';
-
-/** The longest paste a run keeps (P-05); the browser cuts a longer one off. */
-const PASTE_MAX = 50_000;
 
 const TIME = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
 
@@ -138,7 +132,6 @@ export function AddAiRaterModal({
   projectId,
   evaluationId,
 }: AddAiRaterModalProps) {
-  // Store selectors
   const { prismProjects, portfolioSettings, addPrismRaterWithScores } = useStore(
     useShallow((s) => ({
       prismProjects: s.prismProjects,
@@ -165,9 +158,9 @@ export function AddAiRaterModal({
     : '';
   const [raterName, setRaterName] = useState('');
 
-  // Active tab
   const [activeTab, setActiveTab] = useState<'paste' | 'manual'>('paste');
-  const promptId = promptChoice ?? (activeTab === 'paste' ? (evaluation && latestPrompt(evaluation)?.id) : undefined) ?? NO_PROMPT;
+  const pasteDefault = activeTab === 'paste' && evaluation ? latestPrompt(evaluation)?.id : undefined;
+  const promptId = promptChoice ?? pasteDefault ?? NO_PROMPT;
 
   // --- Tab 1: Paste JSON state ---
   const [jsonText, setJsonText] = useState('');
@@ -178,7 +171,6 @@ export function AddAiRaterModal({
   const [manualScores, setManualScores] = useState<Record<string, number>>({});
   const [openAccordions, setOpenAccordions] = useState<string[]>([PRISM_CRITERIA[0]!.id]);
 
-  // Unified scores for live Ps computation
   const activeScores: Record<string, number> = useMemo(() => {
     if (activeTab === 'paste' && parseStatus.kind === 'success') {
       return parseStatus.scores;
@@ -189,10 +181,8 @@ export function AddAiRaterModal({
     return {};
   }, [activeTab, parseStatus, manualScores]);
 
-  // Live Ps
-  const previewRaterId = '__ai-rater-preview__';
   const livePs = useMemo(
-    () => computeLivePs(activeScores, previewRaterId, portfolioSettings.psModel),
+    () => computeLivePs(activeScores, portfolioSettings.psModel),
     [activeScores, portfolioSettings.psModel],
   );
 
@@ -210,22 +200,18 @@ export function AddAiRaterModal({
     }, 300);
   }, []);
 
-  // Cleanup timer on unmount
   useEffect(() => {
     return () => {
       if (parseTimerRef.current) clearTimeout(parseTimerRef.current);
     };
   }, []);
 
-  // Can save?
   const canSave = useMemo(() => {
     if (modelName === '') return false;
     if (activeTab === 'paste') return parseStatus.kind === 'success';
-    // Manual: require at least one score
     return Object.keys(manualScores).length > 0;
   }, [modelName, activeTab, parseStatus, manualScores]);
 
-  // Save handler
   const handleSave = useCallback(() => {
     const scoresToSave =
       activeTab === 'paste' && parseStatus.kind === 'success'
@@ -279,7 +265,6 @@ export function AddAiRaterModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[90vh] w-full max-w-2xl flex-col gap-0 overflow-hidden p-0">
-        {/* Header */}
         <DialogHeader className="border-b px-6 py-4">
           <div className="flex items-center justify-between gap-4 pr-6">
             <DialogTitle className="text-lg font-semibold">Add AI Rater</DialogTitle>
@@ -304,7 +289,7 @@ export function AddAiRaterModal({
               value={model}
               onChange={(e) => setModel(e.target.value)}
               className="h-8 text-sm"
-              maxLength={80}
+              maxLength={AI_MODEL_NAME_MAX}
               required
               aria-required="true"
             />
@@ -342,7 +327,6 @@ export function AddAiRaterModal({
           </div>
         </DialogHeader>
 
-        {/* Body */}
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
           <Tabs
             value={activeTab}
@@ -357,14 +341,13 @@ export function AddAiRaterModal({
               </TabsTrigger>
             </TabsList>
 
-            {/* Tab 1: Paste JSON */}
             <TabsContent value="paste" className="space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="ai-json-paste">Paste AI JSON response</Label>
                 <Textarea
                   id="ai-json-paste"
-                  // The stored copy keeps at most 50,000 characters (P-05).
-                  maxLength={PASTE_MAX}
+                  // The stored copy keeps at most AI_RUN_PASTE_MAX characters (P-05).
+                  maxLength={AI_RUN_PASTE_MAX}
                   value={jsonText}
                   onChange={(e) => handleJsonChange(e.target.value)}
                   placeholder={'{"scores": {"PA1": 8, "PA2": 7, ...}, "reasoning": {...}}'}
@@ -373,11 +356,9 @@ export function AddAiRaterModal({
                 />
               </div>
 
-              {/* Parse status feedback */}
               <ParseStatusDisplay status={parseStatus} />
             </TabsContent>
 
-            {/* Tab 2: Manual Entry */}
             <TabsContent value="manual" className="space-y-3">
               {PRISM_CRITERIA.map((criterion) => (
                 <ManualCriterionAccordion
@@ -399,7 +380,6 @@ export function AddAiRaterModal({
           </Tabs>
         </div>
 
-        {/* Footer */}
         <DialogFooter className="border-t px-6 py-4">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
@@ -447,7 +427,6 @@ function ParseStatusDisplay({ status }: { status: ParseStatus }) {
     );
   }
 
-  // success
   return (
     <div id="ai-json-status" className="space-y-3" aria-live="polite">
       <div className="flex items-center gap-2 text-sm font-medium text-green-700 dark:text-green-400">
@@ -477,6 +456,8 @@ function ParseStatusDisplay({ status }: { status: ParseStatus }) {
 // ScorePreviewTable — compact grid showing parsed scores by criterion
 // ---------------------------------------------------------------------------
 
+const SCORE_COLUMNS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
 function ScorePreviewTable({ scores }: { scores: Record<string, number> }) {
   return (
     <div className="overflow-hidden rounded-md border text-xs">
@@ -484,7 +465,7 @@ function ScorePreviewTable({ scores }: { scores: Record<string, number> }) {
         <thead>
           <tr className="border-b bg-muted/50">
             <th className="px-3 py-2 text-left font-semibold">Criterion</th>
-            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+            {SCORE_COLUMNS.map((n) => (
               <th key={n} className="w-7 px-1 py-2 text-center font-normal text-muted-foreground">
                 {n}
               </th>
@@ -507,7 +488,7 @@ function ScorePreviewTable({ scores }: { scores: Record<string, number> }) {
                     <span className="text-muted-foreground">{sf.id}</span>
                     <span className="ml-1 hidden sm:inline">{sf.name}</span>
                   </td>
-                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+                  {SCORE_COLUMNS.map((n) => (
                     <td key={n} className="px-1 py-1.5 text-center">
                       {val === n ? (
                         <span
@@ -622,7 +603,6 @@ function parseAiJson(
     return;
   }
 
-  // Parse JSON
   let parsed: unknown;
   try {
     parsed = JSON.parse(trimmed);
@@ -630,14 +610,13 @@ function parseAiJson(
     setStatus({
       kind: 'error',
       message:
-        text.length >= PASTE_MAX
-          ? 'Cut off at 50,000 characters: ask the model for a shorter answer.'
+        text.length >= AI_RUN_PASTE_MAX
+          ? `Cut off at ${AI_RUN_PASTE_MAX.toLocaleString('en-US')} characters: ask the model for a shorter answer.`
           : 'Invalid JSON — check for missing commas, unquoted keys, or trailing commas.',
     });
     return;
   }
 
-  // Validate with Zod schema
   const result = AiScoresJsonSchema.safeParse(parsed);
   if (!result.success) {
     const firstIssue = result.error.issues[0];

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { sampleDistribution, runMonteCarloEcv, buildHistogram, percentile } from '../monte-carlo';
-import type { DistributionConfig, MonteCarloConfig } from '../monte-carlo-schema';
+import { sampleDistribution, runMonteCarloEcv, buildHistogram, percentile, monteCarloAtGate } from '../monte-carlo';
+import { calculateEcvForGate } from '../financial-calculator';
+import type { DistributionConfig, MonteCarloConfig, StoredMonteCarlo } from '../monte-carlo-schema';
 import type { ProjectFinancials } from '../project-financials';
 
 // ---------------------------------------------------------------------------
@@ -167,6 +168,22 @@ describe('runMonteCarloEcv', () => {
     expect(result.p50).toBeCloseTo(expected, -2);
   });
 
+  // One ECV formula: with no spread, every sample is the gate's own ECV (Gate 1 has none, so 0).
+  it.each([2, 3, 4, 5])('Gate %i: with no spread, every sample is calculateEcvForGate', (gate) => {
+    const financials = makeFinancials();
+    const fixed = (value: number) => ({ type: 'uniform' as const, min: value, max: value });
+    const config = makeConfig({ iterations: 50, pcDistribution: fixed(0.7), pdDistribution: fixed(0.8), pvDistribution: fixed(0.9), pfDistribution: fixed(0.6) });
+    const expected = calculateEcvForGate(gate, financials.pv, 0.7, 0.8, 0.9, 0.6, 800_000, 500_000, 1_000_000, 200_000);
+    expect(new Set(runMonteCarloEcv(gate, financials, config).ecvSamples)).toEqual(new Set([expected]));
+  });
+
+  it('Gate 3 Robo-Picker: with no spread, every sample is $1,112,500', () => {
+    const financials = makeFinancials({ pv: 8_000_000, commercializationCost: 500_000, validationCost: 700_000, devCost: 600_000 });
+    const fixed = (value: number) => ({ type: 'uniform' as const, min: value, max: value });
+    const config = makeConfig({ iterations: 10, pcDistribution: fixed(0.6), pdDistribution: fixed(0.625), pvDistribution: fixed(0.8) });
+    for (const sample of runMonteCarloEcv(3, financials, config).ecvSamples) expect(sample).toBeCloseTo(1_112_500, 2);
+  });
+
   it('Gate 1: all samples are 0', () => {
     const result = runMonteCarloEcv(1, makeFinancials(), makeConfig({ iterations: 1_000 }));
     expect(result.ecvSamples.every(v => v === 0)).toBe(true);
@@ -253,5 +270,35 @@ describe('percentile', () => {
     expect(percentile([42], 0)).toBe(42);
     expect(percentile([42], 0.5)).toBe(42);
     expect(percentile([42], 1)).toBe(42);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// monteCarloAtGate
+// ---------------------------------------------------------------------------
+
+describe('monteCarloAtGate (G-09)', () => {
+  const summary = (gateNumber?: number): StoredMonteCarlo => ({
+    config: makeConfig(),
+    ...(gateNumber === undefined ? {} : { gateNumber }),
+    p10: 1, p50: 2, p90: 3, mean: 2, probabilityPositive: 0.9, computedAt: '2026-12-01T00:00:00Z',
+  });
+
+  it('keeps a summary run at the project gate', () => {
+    const mc = summary(3);
+    expect(monteCarloAtGate(mc, 3)).toBe(mc);
+  });
+
+  it('drops a summary run at another gate', () => {
+    expect(monteCarloAtGate(summary(3), 4)).toBeUndefined();
+  });
+
+  it('counts a summary saved without its gate as run at the project gate', () => {
+    const mc = summary();
+    expect(monteCarloAtGate(mc, 4)).toBe(mc);
+  });
+
+  it('has nothing to keep when no summary is stored', () => {
+    expect(monteCarloAtGate(undefined, 3)).toBeUndefined();
   });
 });

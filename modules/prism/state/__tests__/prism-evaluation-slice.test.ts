@@ -162,96 +162,6 @@ describe('prism-evaluation-slice — createEvaluation', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// deleteEvaluation
-// ---------------------------------------------------------------------------
-
-describe('prism-evaluation-slice — deleteEvaluation', () => {
-  beforeEach(() => {
-    setupProjectInStore(true);
-  });
-
-  it('removes the evaluation from the project', () => {
-    useStore.getState().deleteEvaluation('proj-eval-1', 'eval-1');
-
-    const project = useStore.getState().prismProjects[0]!;
-    expect(project.prismEvaluations).toHaveLength(0);
-  });
-
-  it('is a no-op for unknown evaluation ID (logs warn)', () => {
-    const spy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-
-    useStore.getState().deleteEvaluation('proj-eval-1', 'nonexistent-eval');
-
-    const project = useStore.getState().prismProjects[0]!;
-    expect(project.prismEvaluations).toHaveLength(1);
-    spy.mockRestore();
-  });
-
-  it('is a no-op for unknown project ID', () => {
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-
-    useStore.getState().deleteEvaluation('nonexistent-proj', 'eval-1');
-
-    const project = useStore.getState().prismProjects[0]!;
-    expect(project.prismEvaluations).toHaveLength(1);
-    spy.mockRestore();
-  });
-});
-
-// ---------------------------------------------------------------------------
-// addPrismRater
-// ---------------------------------------------------------------------------
-
-describe('prism-evaluation-slice — addPrismRater', () => {
-  beforeEach(() => {
-    setupProjectInStore(true);
-  });
-
-  it('adds a rater to the evaluation', () => {
-    useStore.getState().addPrismRater('proj-eval-1', 'eval-1', RATER_ALICE);
-
-    const eval_ = getEvaluation();
-    expect(eval_?.raters).toHaveLength(1);
-    expect(eval_?.raters[0]!.name).toBe('Alice');
-  });
-
-  it('prevents duplicate rater IDs (logs warn)', () => {
-    const spy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    useStore.getState().addPrismRater('proj-eval-1', 'eval-1', RATER_ALICE);
-    useStore.getState().addPrismRater('proj-eval-1', 'eval-1', RATER_ALICE);
-
-    const eval_ = getEvaluation();
-    expect(eval_?.raters).toHaveLength(1);
-    spy.mockRestore();
-  });
-
-  it('adds multiple distinct raters', () => {
-    useStore.getState().addPrismRater('proj-eval-1', 'eval-1', RATER_ALICE);
-    useStore.getState().addPrismRater('proj-eval-1', 'eval-1', RATER_BOB);
-
-    const eval_ = getEvaluation();
-    expect(eval_?.raters).toHaveLength(2);
-  });
-
-  it('triggers recalculation after adding a rater', () => {
-    useStore.getState().addPrismRater('proj-eval-1', 'eval-1', RATER_ALICE);
-
-    const eval_ = getEvaluation();
-    // calculations should still be an object (recalculate ran without throwing)
-    expect(eval_?.calculations).toBeDefined();
-  });
-
-  it('updates evaluation updatedAt', () => {
-    const before = getEvaluation()?.updatedAt;
-
-    useStore.getState().addPrismRater('proj-eval-1', 'eval-1', RATER_ALICE);
-
-    const after = getEvaluation()?.updatedAt;
-    expect(after).not.toBe(before);
-  });
-});
-
 describe('prism-evaluation-slice — addPrismRaterWithScores', () => {
   beforeEach(() => {
     setupProjectInStore(true);
@@ -309,6 +219,17 @@ describe('prism-evaluation-slice — addPrismRaterWithScores', () => {
     const eval_ = getEvaluation();
     expect(eval_?.raters).toHaveLength(0);
     expect(eval_?.raterScores).toHaveLength(0);
+    spy.mockRestore();
+  });
+
+  it('prevents duplicate rater IDs (logs warn)', () => {
+    const spy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const scores: PrismRaterScores = { raterId: 'rater-alice', criterionScores: [] };
+    useStore.getState().addPrismRaterWithScores('proj-eval-1', 'eval-1', RATER_ALICE, scores);
+    useStore.getState().addPrismRaterWithScores('proj-eval-1', 'eval-1', RATER_ALICE, scores);
+
+    const eval_ = getEvaluation();
+    expect(eval_?.raters).toHaveLength(1);
     spy.mockRestore();
   });
 });
@@ -437,159 +358,6 @@ describe('prism-evaluation-slice — removePrismRater', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// setRaterScores
-// ---------------------------------------------------------------------------
-
-describe('prism-evaluation-slice — setRaterScores', () => {
-  beforeEach(() => {
-    setupProjectInStore(false);
-    useStore.setState({
-      prismProjects: [
-        { ...BASE_PROJECT, prismEvaluations: [{ ...BASE_EVALUATION, raters: [RATER_ALICE] }] },
-      ],
-    });
-  });
-
-  it('inserts a new rater score record', () => {
-    const scores: PrismRaterScores = {
-      raterId: 'rater-alice',
-      criterionScores: [
-        {
-          criterionId: 'PA',
-          subFactorScores: [
-            { subFactorId: 'PA1', score: 9 },
-            { subFactorId: 'PA2', score: 8 },
-            { subFactorId: 'PA3', score: 8 },
-          ],
-        },
-      ],
-    };
-
-    useStore.getState().setRaterScores('proj-eval-1', 'eval-1', scores);
-
-    const eval_ = getEvaluation();
-    expect(eval_?.raterScores).toHaveLength(1);
-    expect(eval_?.raterScores[0]!.raterId).toBe('rater-alice');
-  });
-
-  it('replaces an existing rater score record', () => {
-    const existing: PrismRaterScores = {
-      raterId: 'rater-alice',
-      criterionScores: [
-        { criterionId: 'PA', subFactorScores: [{ subFactorId: 'PA1', score: 3 }] },
-      ],
-    };
-    const updated: PrismRaterScores = {
-      raterId: 'rater-alice',
-      criterionScores: [
-        { criterionId: 'PA', subFactorScores: [{ subFactorId: 'PA1', score: 9 }] },
-      ],
-    };
-
-    useStore.getState().setRaterScores('proj-eval-1', 'eval-1', existing);
-    useStore.getState().setRaterScores('proj-eval-1', 'eval-1', updated);
-
-    const eval_ = getEvaluation();
-    // Should still only have one record
-    expect(eval_?.raterScores).toHaveLength(1);
-    expect(eval_?.raterScores[0]!.criterionScores[0]!.subFactorScores[0]!.score).toBe(9);
-  });
-
-  it('triggers recalculation after setting scores', () => {
-    const scores: PrismRaterScores = { raterId: 'rater-alice', criterionScores: [] };
-    useStore.getState().setRaterScores('proj-eval-1', 'eval-1', scores);
-
-    expect(getEvaluation()?.calculations).toBeDefined();
-  });
-});
-
-// ---------------------------------------------------------------------------
-// updatePrismRaterScore (single sub-factor update — hot path)
-// ---------------------------------------------------------------------------
-
-describe('prism-evaluation-slice — updatePrismRaterScore', () => {
-  beforeEach(() => {
-    setupProjectInStore(false);
-    useStore.setState({
-      prismProjects: [
-        { ...BASE_PROJECT, prismEvaluations: [{ ...BASE_EVALUATION, raters: [RATER_ALICE] }] },
-      ],
-    });
-  });
-
-  it('creates a new rater score record if none exists', () => {
-    useStore.getState().updatePrismRaterScore('proj-eval-1', 'eval-1', 'rater-alice', 'PA', 'PA1', 8);
-
-    const eval_ = getEvaluation();
-    const raterScore = eval_?.raterScores.find((rs) => rs.raterId === 'rater-alice');
-    expect(raterScore).toBeDefined();
-  });
-
-  it('creates a new criterion score record if none exists', () => {
-    useStore.getState().updatePrismRaterScore('proj-eval-1', 'eval-1', 'rater-alice', 'PA', 'PA1', 8);
-
-    const eval_ = getEvaluation();
-    const raterScore = eval_?.raterScores.find((rs) => rs.raterId === 'rater-alice');
-    const criterionScore = raterScore?.criterionScores.find((cs) => cs.criterionId === 'PA');
-    expect(criterionScore).toBeDefined();
-  });
-
-  it('stores the sub-factor score', () => {
-    useStore.getState().updatePrismRaterScore('proj-eval-1', 'eval-1', 'rater-alice', 'PA', 'PA1', 8);
-
-    const eval_ = getEvaluation();
-    const raterScore = eval_?.raterScores.find((rs) => rs.raterId === 'rater-alice');
-    const csPA = raterScore?.criterionScores.find((cs) => cs.criterionId === 'PA');
-    const sfPA1 = csPA?.subFactorScores.find((sf) => sf.subFactorId === 'PA1');
-    expect(sfPA1?.score).toBe(8);
-  });
-
-  it('overwrites an existing sub-factor score', () => {
-    useStore.getState().updatePrismRaterScore('proj-eval-1', 'eval-1', 'rater-alice', 'PA', 'PA1', 5);
-    useStore.getState().updatePrismRaterScore('proj-eval-1', 'eval-1', 'rater-alice', 'PA', 'PA1', 9);
-
-    const eval_ = getEvaluation();
-    const raterScore = eval_?.raterScores.find((rs) => rs.raterId === 'rater-alice');
-    const sfPA1 = raterScore?.criterionScores
-      .find((cs) => cs.criterionId === 'PA')
-      ?.subFactorScores.find((sf) => sf.subFactorId === 'PA1');
-    expect(sfPA1?.score).toBe(9);
-  });
-
-  it('recalculates after score update — totalScore changes when scores are non-zero', () => {
-    // Score all 7 criteria uniformly to produce a non-zero totalScore
-    const criteria = [
-      ['PA', 'PA1'], ['PA', 'PA2'], ['PA', 'PA3'],
-      ['MA', 'MA1'], ['MA', 'MA2'], ['MA', 'MA3'],
-      ['LMS', 'LMS1'], ['LMS', 'LMS2'], ['LMS', 'LMS3'],
-      ['LTS', 'LTS1'], ['LTS', 'LTS2'], ['LTS', 'LTS3'],
-      ['CNL', 'CNL1'], ['CNL', 'CNL2'], ['CNL', 'CNL3'],
-      ['TF', 'TF1'], ['TF', 'TF2'], ['TF', 'TF3'],
-      ['EF', 'EF1'], ['EF', 'EF2'],
-    ] as [string, string][];
-
-    for (const [criterionId, subFactorId] of criteria) {
-      useStore.getState().updatePrismRaterScore(
-        'proj-eval-1', 'eval-1', 'rater-alice', criterionId, subFactorId, 8,
-      );
-    }
-
-    const eval_ = getEvaluation();
-    expect(eval_?.calculations.totalScore).toBeGreaterThan(0);
-    expect(eval_?.calculations.ps).toBeGreaterThan(0);
-  });
-
-  it('recalculation updates the updatedAt timestamp on the evaluation', () => {
-    const before = getEvaluation()?.updatedAt;
-
-    useStore.getState().updatePrismRaterScore('proj-eval-1', 'eval-1', 'rater-alice', 'PA', 'PA1', 8);
-
-    const after = getEvaluation()?.updatedAt;
-    expect(after).not.toBe(before);
-  });
-});
-
 describe('prism-evaluation-slice — updatePrismRaterScoresBatch', () => {
   beforeEach(() => {
     setupProjectInStore(false);
@@ -615,6 +383,27 @@ describe('prism-evaluation-slice — updatePrismRaterScoresBatch', () => {
     expect(
       raterScore?.criterionScores.find((record) => record.criterionId === 'MA')?.subFactorScores[0]?.score,
     ).toBe(7);
+  });
+
+  it('overwrites a sub-factor score saved by an earlier write', () => {
+    useStore.getState().updatePrismRaterScoresBatch('proj-eval-1', 'eval-1', 'rater-alice', [{ criterionId: 'PA', subFactorId: 'PA1', score: 5 }]);
+    useStore.getState().updatePrismRaterScoresBatch('proj-eval-1', 'eval-1', 'rater-alice', [{ criterionId: 'PA', subFactorId: 'PA1', score: 9 }]);
+
+    const eval_ = getEvaluation();
+    const raterScore = eval_?.raterScores.find((rs) => rs.raterId === 'rater-alice');
+    const sfPA1 = raterScore?.criterionScores
+      .find((cs) => cs.criterionId === 'PA')
+      ?.subFactorScores.find((sf) => sf.subFactorId === 'PA1');
+    expect(sfPA1?.score).toBe(9);
+  });
+
+  it('recalculation updates the updatedAt timestamp on the evaluation', () => {
+    const before = getEvaluation()?.updatedAt;
+
+    useStore.getState().updatePrismRaterScoresBatch('proj-eval-1', 'eval-1', 'rater-alice', [{ criterionId: 'PA', subFactorId: 'PA1', score: 8 }]);
+
+    const after = getEvaluation()?.updatedAt;
+    expect(after).not.toBe(before);
   });
 
   it('uses the last score when the batch contains repeated sub-factor updates', () => {

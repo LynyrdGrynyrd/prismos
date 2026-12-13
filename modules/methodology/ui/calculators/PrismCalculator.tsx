@@ -18,9 +18,9 @@ import {
   PS_DISCLAIMER,
   PS_PRISM_LABEL,
   calculateAllPrism,
-  copyToClipboard,
   formatPs,
 } from '@/modules/prism/model';
+import { copyToClipboard } from '@/shared/lib/clipboard';
 import { getPsTone } from '@/modules/prism/ui/PsDisplay';
 import { isPrismComplete } from '@/modules/projects/model';
 

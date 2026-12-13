@@ -1,15 +1,11 @@
 import { NextResponse } from 'next/server';
-
-/** A Zod schema, duck-typed as in db-codec/codec.ts. */
-interface BodySchema<T> {
-  safeParse(data: unknown): { success: true; data: T } | { success: false; error: { issues: readonly { path: readonly PropertyKey[] }[] } };
-}
+import type { z } from '@/shared/lib/zod';
 
 /**
  * Reads a DAL write route's JSON body and parses it with the record's schema (X-06). A body that
  * is not JSON, or one the schema rejects, gets a 400 naming the failing fields, never their values.
  */
-export async function parseBody<T>(req: Request, schema: BodySchema<T>): Promise<{ data: T } | { error: NextResponse }> {
+export async function parseBody<T>(req: Request, schema: z.ZodType<T>): Promise<{ data: T } | { error: NextResponse }> {
   let json: unknown;
   try {
     json = await req.json();

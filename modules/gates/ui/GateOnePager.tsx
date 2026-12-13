@@ -10,7 +10,7 @@ import { latestSparkResult, okrLabels, sparkGatekeeperMeans, sparkScoredCount, s
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
 import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
-import { formatCurrencyShort, formatDate, formatResources, labelize, NO_VALUE, todayIso } from '@/shared/lib/format-utils';
+import { formatCurrencyShort, formatDate, formatResources, formatSigned, labelize, NO_VALUE, todayIso } from '@/shared/lib/format-utils';
 import { byRecorded, GateReviewDecisionSchema } from '@/modules/gates/model/gate-review';
 import { conditionStatus, projectConditions } from '@/modules/gates/model/gate-conditions';
 import { ConditionStatusLabel, ConditionText, useGateReviews } from './GateConditions';
@@ -20,16 +20,16 @@ import { ECO_CHECK_ITEMS } from '@/modules/gates/model/eco-design';
 import { RAPID_GATE_CRITERIA } from '@/modules/gates/model/rapid-criteria';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 
-const SIGNED = new Intl.NumberFormat('en-US', {
-  signDisplay: 'exceptZero',
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-
 
 /** "Product Advantage (+8.4)", or "Product Advantage (+8.4) and …" for a tie. */
 function naming(rows: CriterionImpact[]): string {
-  return rows.map((r) => `${r.name} (${SIGNED.format(r.impact)})`).join(' and ');
+  return rows.map((r) => `${r.name} (${formatSigned(r.impact)})`).join(' and ');
+}
+
+/** A scorecard's total out of 100, or how many of its criteria are scored so far. */
+function scorecardLabel(total: number | null, scored: number, criteria: number): string {
+  if (total !== null) return `${total.toFixed(1)} of 100`;
+  return scored > 0 ? `${scored} of ${criteria} scored` : 'Not scored';
 }
 
 /** A box to tick on paper, or ticked when the decision is recorded. */
@@ -109,30 +109,27 @@ export function GateOnePager({ projectId }: { projectId: string }) {
   // Until this gate's SPARK is complete, the last complete one stands, as the gate monitor reads it.
   const standingSpark = sparkResult === null ? latestSparkResult(scorecards, project.id, gate) : null;
 
+  // Without an ECV, a product is at Gate 1, too early for one; an AI-adoption project has none at any gate.
+  const noEcv = product ? 'Not computed at Gate 1' : AI_ADOPTION_NO_ECV;
+  const noPi = product ? 'Not computed' : NO_VALUE;
+
   const numbers = [
-    {
-      term: `ECV (Gate ${gate})`,
-      value: ecv !== null ? formatCurrencyShort(ecv) : product ? 'Not computed at Gate 1' : AI_ADOPTION_NO_ECV,
-    },
-    {
-      term: `PI (Gate ${gate})`,
-      value: productivityIndex !== undefined ? productivityIndex.toFixed(2) : product ? 'Not computed' : NO_VALUE,
-    },
+    { term: `ECV (Gate ${gate})`, value: ecv !== null ? formatCurrencyShort(ecv) : noEcv },
+    { term: `PI (Gate ${gate})`, value: productivityIndex !== undefined ? productivityIndex.toFixed(2) : noPi },
     ...(product
       ? [
           { term: PS_PRISM_LABEL, value: complete ? formatPs(complete.ps) : partial ? NO_VALUE : 'Not scored' },
           { term: 'PRISM score', value: complete ? `${complete.totalScore.toFixed(1)} of 100` : (partial ?? 'Not scored') },
           {
             term: `VBS (Gate ${gate})`,
-            value: vbsResult !== null ? `${vbsResult.toFixed(1)} of 100` : vbsScored > 0 ? `${vbsScored} of 10 scored` : 'Not scored',
+            value: scorecardLabel(vbsResult, vbsScored, 10),
           },
         ]
       : [
           ...(standingSpark ? [{ term: `SPARK (Gate ${standingSpark.gateNumber})`, value: `${standingSpark.total.toFixed(1)} of 100` }] : []),
           {
             term: `SPARK (Gate ${gate})`,
-            value:
-              sparkResult !== null ? `${sparkResult.toFixed(1)} of 100` : sparkScored > 0 ? `${sparkScored} of 7 scored` : 'Not scored',
+            value: scorecardLabel(sparkResult, sparkScored, 7),
           },
         ]),
     { term: 'Resources remaining', value: formatResources(resourcesRemaining, resourcesRemainingUnit) },
@@ -284,7 +281,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
       {(supplyReview || supplyCheckItems(gate, project.processVariant).length > 0) && (
       <section aria-labelledby="one-pager-supply" aria-busy={!hydrated}>
         <SectionHeader id="one-pager-supply" title="Supply and Vulnerability" />
-        {!hydrated ? null : supplyReview ? (
+        {hydrated && (supplyReview ? (
           <>
             <p className="mb-1 text-xs text-muted-foreground">
               Gate {supplyReview.gateNumber} review · {formatDate(supplyReview.reviewDate)}
@@ -293,14 +290,14 @@ export function GateOnePager({ projectId }: { projectId: string }) {
           </>
         ) : (
           <p>No supply check recorded.</p>
-        )}
+        ))}
       </section>
       )}
 
       {(ecoReview || product) && (
       <section aria-labelledby="one-pager-eco" aria-busy={!hydrated}>
         <SectionHeader id="one-pager-eco" title="Eco-design" />
-        {!hydrated ? null : ecoReview ? (
+        {hydrated && (ecoReview ? (
           <>
             <p className="mb-1 text-xs text-muted-foreground">
               Gate {ecoReview.gateNumber} review · {formatDate(ecoReview.reviewDate)}
@@ -309,7 +306,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
           </>
         ) : (
           <p>No eco-design check recorded.</p>
-        )}
+        ))}
       </section>
       )}
 

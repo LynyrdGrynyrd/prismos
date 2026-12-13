@@ -10,34 +10,29 @@ import { rederivePrism } from '@/composition/store/rederive-prism';
 import { seedFirstVisit } from '@/composition/demo/seed';
 import { moveLegacyOkrs } from '@/composition/data/move-legacy-okrs';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
+import { STORAGE_KEYS } from '@/platform/storage/client-storage';
 
 /** Installs the DAL and loads the store. It renders its children at once; HydrationGate holds back data-driven content. */
 export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     async function init() {
       try {
-        // Initialize DAL
         const dal = createDAL();
         setDAL(dal);
 
         // Migration check: localStorage → DB on first DB-mode boot
-        const isDbMode = isAuthEnabled();
-        if (isDbMode && typeof window !== 'undefined') {
-          const migrationDone = await dal.settings.get('prismos-migration-done');
-          if (!migrationDone) {
-            const hasLocalData = localStorage.getItem('prismos-prism-projects');
-            if (hasLocalData) {
-              const { migrateLocalStorageToDb } = await import('@/composition/data/migrate-localstorage');
-              const { migrated, failed } = await migrateLocalStorageToDb(dal);
-              if (migrated > 0) {
-                toast.success(`Migrated ${migrated} records to database`);
-              }
-              if (failed > 0) {
-                toast.error(`${failed} records could not be copied to the database. They stay in this browser; reload to try again.`);
-              }
-            } else {
-              await dal.settings.set('prismos-migration-done', true);
+        if (isAuthEnabled() && !(await dal.settings.get('prismos-migration-done'))) {
+          if (localStorage.getItem(STORAGE_KEYS.projects)) {
+            const { migrateLocalStorageToDb } = await import('@/composition/data/migrate-localstorage');
+            const { migrated, failed } = await migrateLocalStorageToDb(dal);
+            if (migrated > 0) {
+              toast.success(`Migrated ${migrated} records to database`);
             }
+            if (failed > 0) {
+              toast.error(`${failed} records could not be copied to the database. They stay in this browser; reload to try again.`);
+            }
+          } else {
+            await dal.settings.set('prismos-migration-done', true);
           }
         }
 

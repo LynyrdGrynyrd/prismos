@@ -38,28 +38,6 @@ export interface PrismFinancialSlice {
   updateFinancials: (projectId: string, patch: Partial<ProjectFinancials>) => void;
 
   /**
-   * Append a cash flow entry to a PrismOS project's financials and recalculate.
-   * Year 0 = launch year.
-   *
-   * Note: named `addProjectCashFlow` to avoid conflict with the legacy PrismSlice `addCashFlow`.
-   */
-  addProjectCashFlow: (projectId: string, cashFlow: { year: number; amount: number }) => void;
-
-  /**
-   * Remove a cash flow by year from a PrismOS project's financials and recalculate.
-   * If multiple entries exist for the same year, all matching entries are removed.
-   *
-   * Note: named `removeProjectCashFlow` to avoid conflict with the legacy PrismSlice `removeCashFlow`.
-   */
-  removeProjectCashFlow: (projectId: string, year: number) => void;
-
-  /**
-   * Replace the full cashFlows array for a project and recalculate.
-   * Used for bulk updates (e.g., importing from CSV or pasting a table).
-   */
-  setCashFlows: (projectId: string, cashFlows: { year: number; amount: number }[]) => void;
-
-  /**
    * Compute and store Fuzzy Pay-Off results on a project's financials.
    * Calls calculateFuzzyPayoff() and caches ROV, positiveAreaFraction, possibilisticMean.
    * Then recalculates all derived financials.
@@ -89,21 +67,6 @@ export const createPrismFinancialSlice: StateCreator<AppStore, [], [], PrismFina
   updateFinancials: (projectId, patch) =>
     updateProject(set, projectId, (project) => {
       Object.assign(project.financials, patch);
-    }),
-
-  addProjectCashFlow: (projectId, cashFlow) =>
-    updateProject(set, projectId, (project) => {
-      project.financials.cashFlows.push(cashFlow);
-    }),
-
-  removeProjectCashFlow: (projectId, year) =>
-    updateProject(set, projectId, (project) => {
-      project.financials.cashFlows = project.financials.cashFlows.filter((cf) => cf.year !== year);
-    }),
-
-  setCashFlows: (projectId, cashFlows) =>
-    updateProject(set, projectId, (project) => {
-      project.financials.cashFlows = cashFlows;
     }),
 
   updateFuzzyPayoff: (projectId, inputs) => {

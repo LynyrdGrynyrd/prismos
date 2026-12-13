@@ -25,11 +25,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { cn } from '@/shared/lib/utils';
 import { calculateAiJury } from '@/modules/prism/model/ai-jury';
-import {
-  calculateCriterionScore,
-  calculatePs,
-  calculateTotalPrismScore,
-} from '@/modules/prism/model/prism-calculator';
+import { calculateCriterionScore, raterResult } from '@/modules/prism/model/prism-calculator';
 import { useStore } from '@/composition/store';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 import { PS_DISCLAIMER, formatPs } from '@/modules/prism/model';
@@ -82,15 +78,7 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
         scores[criterion.id] = calculateCriterionScore([rater], raterScores, criterion.id);
       }
       // No total or Ps until this rater has scored every sub-factor.
-      const own = new Set(
-        raterScores
-          .filter((rs) => rs.raterId === rater.id)
-          .flatMap((rs) => rs.criterionScores.flatMap((cs) => cs.subFactorScores.map((sf) => `${cs.criterionId}/${sf.subFactorId}`))),
-      );
-      const scoredCriteria = PRISM_CRITERIA.filter((c) => c.subFactors.every((sf) => own.has(`${c.id}/${sf.id}`))).length;
-      const total = calculateTotalPrismScore([rater], raterScores);
-      const ps = calculatePs(total, psModel);
-      return { rater, scores, scoredCriteria, total, ps };
+      return { rater, scores, result: raterResult(rater, raterScores, psModel) };
     });
   }, [raters, raterScores, psModel]);
 
@@ -189,7 +177,7 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
           </CardHeader>
           <CardContent className="pt-0">
             <Accordion type="multiple" className="space-y-1">
-              {perRaterCriterionScores.map(({ rater, scores, scoredCriteria, total, ps: raterPs }) => (
+              {perRaterCriterionScores.map(({ rater, scores, result }) => (
                 <AccordionItem
                   key={rater.id}
                   value={rater.id}
@@ -204,10 +192,10 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
                       )}
                       <span className="font-medium">{rater.name}</span>
                       <span className="ml-1 text-xs text-muted-foreground">
-                        {scoredCriteria === PRISM_CRITERIA.length ? (
-                          <>Total {total.toFixed(1)} &rarr; Ps {formatPs(raterPs)}</>
+                        {result.total !== null ? (
+                          <>Total {result.total.toFixed(1)} &rarr; Ps {formatPs(result.ps)}</>
                         ) : (
-                          `${scoredCriteria} of ${PRISM_CRITERIA.length} scored`
+                          `${result.scored.length} of ${PRISM_CRITERIA.length} scored`
                         )}
                       </span>
                     </div>

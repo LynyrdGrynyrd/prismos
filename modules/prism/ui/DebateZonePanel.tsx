@@ -3,10 +3,10 @@
 import { AlertTriangle } from 'lucide-react';
 import type { JuryCriterionGap } from '@/modules/prism/model/ai-jury';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
+import { formatSigned } from '@/shared/lib/format-utils';
 
 const CRITERION_NAMES: Record<string, string> = Object.fromEntries(PRISM_CRITERIA.map((c) => [c.id, c.name]));
 
-const SIGNED = new Intl.NumberFormat('en-US', { signDisplay: 'exceptZero', minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /** Each criterion the team scored, against the AI jury's consensus (P-03). */
 export function DebateZonePanel({ gaps }: { gaps: JuryCriterionGap[] }) {
@@ -51,7 +51,7 @@ export function DebateZonePanel({ gaps }: { gaps: JuryCriterionGap[] }) {
                   <span className="text-xs w-8 text-right tabular-nums">{consensus.toFixed(1)}</span>
                 </div>
                 <span className="text-xs text-muted-foreground w-16 shrink-0 text-right tabular-nums">
-                  Gap {SIGNED.format(gap)}
+                  Gap {formatSigned(gap)}
                 </span>
               </div>
             </div>

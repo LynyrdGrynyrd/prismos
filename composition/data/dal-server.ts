@@ -8,12 +8,12 @@
  * ./db-codec (JSON text for arrays and objects; Zod validates every row read).
  */
 
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, type Table } from 'drizzle-orm';
 import type { ResultSet } from '@libsql/client';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import * as schema from '@/db/schema';
 import type { DataAccessLayer } from './dal';
-import { decodeRow, encodeRecord } from './db-codec/codec';
+import { decodeRow, encodeRecord, type EntityCodec } from './db-codec/codec';
 import { projectCodec } from './db-codec/project';
 import { ideaCodec } from './db-codec/idea';
 import { portfolioCodec } from './db-codec/portfolio';
@@ -25,13 +25,10 @@ import { scorecardCodec, scorecardRaterCodec } from './db-codec/scorecard';
 import type { KeyResult, Objective, ScorecardRater, ScorecardRecord } from '@/modules/strategy/model';
 
 // ---------------------------------------------------------------------------
-// Helpers (settings values; entity rows go through ./db-codec)
+// Helpers
 // ---------------------------------------------------------------------------
 
-function jsonWrite(value: unknown): string {
-  return JSON.stringify(value);
-}
-
+/** A setting's value; a value that is not JSON reads as null. */
 function jsonRead<T>(text: string | null | undefined): T | null {
   if (!text) return null;
   try {
@@ -43,6 +40,11 @@ function jsonRead<T>(text: string | null | undefined): T | null {
 
 function isPresent<T>(value: T | null): value is T {
   return value !== null;
+}
+
+/** The records the rows hold; a row the schema rejects is dropped (decodeRow logs it). */
+function decodeRows<T, TTable extends Table>(codec: EntityCodec<T, TTable>, rows: Record<string, unknown>[]): T[] {
+  return rows.map((row) => decodeRow(codec, row)).filter(isPresent);
 }
 
 // ---------------------------------------------------------------------------
@@ -135,8 +137,7 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
     // -----------------------------------------------------------------------
     projects: {
       async list() {
-        const rows = await db.select().from(schema.projects);
-        return rows.map((row) => decodeRow(projectCodec, row)).filter(isPresent);
+        return decodeRows(projectCodec, await db.select().from(schema.projects));
       },
 
       async get(id) {
@@ -147,12 +148,6 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
       async create(project) {
         await db.insert(schema.projects).values(encodeRecord(projectCodec, project));
         return project;
-      },
-
-      async bulkCreate(projects) {
-        for (const project of projects) {
-          await this.create(project);
-        }
       },
 
       async update(id, project) {
@@ -170,8 +165,7 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
     // -----------------------------------------------------------------------
     ideas: {
       async list() {
-        const rows = await db.select().from(schema.ideas);
-        return rows.map((row) => decodeRow(ideaCodec, row)).filter(isPresent);
+        return decodeRows(ideaCodec, await db.select().from(schema.ideas));
       },
 
       async get(id) {
@@ -385,16 +379,11 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
     // -----------------------------------------------------------------------
     gateReviews: {
       async list() {
-        const rows = await db.select().from(schema.gateReviews);
-        return rows.map((row) => decodeRow(gateReviewCodec, row)).filter(isPresent);
+        return decodeRows(gateReviewCodec, await db.select().from(schema.gateReviews));
       },
 
       async listByProject(projectId) {
-        const rows = await db
-          .select()
-          .from(schema.gateReviews)
-          .where(eq(schema.gateReviews.projectId, projectId));
-        return rows.map((row) => decodeRow(gateReviewCodec, row)).filter(isPresent);
+        return decodeRows(gateReviewCodec, await db.select().from(schema.gateReviews).where(eq(schema.gateReviews.projectId, projectId)));
       },
 
       async get(id) {
@@ -422,16 +411,14 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
     // -----------------------------------------------------------------------
     postLaunchReviews: {
       async list() {
-        const rows = await db.select().from(schema.postLaunchReviews);
-        return rows.map((row) => decodeRow(postLaunchReviewCodec, row)).filter(isPresent);
+        return decodeRows(postLaunchReviewCodec, await db.select().from(schema.postLaunchReviews));
       },
 
       async listByProject(projectId) {
-        const rows = await db
-          .select()
-          .from(schema.postLaunchReviews)
-          .where(eq(schema.postLaunchReviews.projectId, projectId));
-        return rows.map((row) => decodeRow(postLaunchReviewCodec, row)).filter(isPresent);
+        return decodeRows(
+          postLaunchReviewCodec,
+          await db.select().from(schema.postLaunchReviews).where(eq(schema.postLaunchReviews.projectId, projectId)),
+        );
       },
 
       async get(id) {
@@ -469,8 +456,7 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
           .select()
           .from(schema.settings)
           .where(eq(schema.settings.key, key));
-        if (!rows[0]?.value) return null;
-        return jsonRead(rows[0].value);
+        return jsonRead(rows[0]?.value);
       },
 
       async set(key, value) {
@@ -479,7 +465,7 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
           .from(schema.settings)
           .where(eq(schema.settings.key, key));
 
-        const serialized = jsonWrite(value);
+        const serialized = JSON.stringify(value);
         if (existing[0]) {
           await db
             .update(schema.settings)

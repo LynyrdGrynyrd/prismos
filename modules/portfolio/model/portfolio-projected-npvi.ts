@@ -16,15 +16,15 @@
 import type { PrismProject } from '@/modules/projects/model';
 import { isActiveProject } from '@/modules/projects/model';
 import { calculateNpvi } from '@/modules/financials/model';
+import { latestPositiveCashFlow } from './npvi';
 
 /**
  * Compute projected portfolio NPVI from active (un-launched) projects.
  *
  * A project counts toward the projection when status ∈ {active, on-hold,
  * red-flag} AND it has a planned launch date (`targetLaunchDate` or
- * `projectedGateDates['5']`). Annual revenue is approximated by the highest
- * positive cashflow on the project's financials (mirrors `calculatePortfolioNpvi`'s
- * historical convention so the two metrics are directly comparable).
+ * `projectedGateDates['5']`). Annual revenue is the latest positive cash flow,
+ * as `calculatePortfolioNpvi` reads it, so the two metrics are directly comparable.
  *
  * Projects without any planned launch date contribute 0 to the projection but
  * remain part of `totalAnnualSales` so the metric isn't artificially inflated
@@ -46,18 +46,10 @@ export function calculateProjectedPortfolioNpvi(
       isActiveProject(p) &&
       Boolean(p.targetLaunchDate ?? p.projectedGateDates?.['5']),
     )
-    .map((p) => {
-      const launchDate = (p.targetLaunchDate ?? p.projectedGateDates?.['5']) as string;
-      let annualRevenue = 0;
-      let maxYear = -Infinity;
-      for (const cf of p.financials.cashFlows ?? []) {
-        if (cf.amount > 0 && cf.year > maxYear) {
-          maxYear = cf.year;
-          annualRevenue = cf.amount;
-        }
-      }
-      return { launchDate, annualRevenue };
-    })
+    .map((p) => ({
+      launchDate: (p.targetLaunchDate ?? p.projectedGateDates?.['5']) as string,
+      annualRevenue: latestPositiveCashFlow(p.financials.cashFlows),
+    }))
     // Window: launches that fall AFTER referenceDate (forward) AND before referenceDate + lookback.
     // We feed `calculateNpvi` with `referenceDate = horizonEnd` and the same `lookbackYears`,
     // so its `cutoffDate = horizonEnd − lookback = referenceDate` — i.e., it counts launches

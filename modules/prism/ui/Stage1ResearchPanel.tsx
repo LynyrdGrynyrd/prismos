@@ -4,9 +4,9 @@ import { useState } from 'react';
 import { Check, ClipboardCopy, Lock } from 'lucide-react';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
-import { copyToClipboard } from '@/modules/prism/model/prompt-generator';
+import { copyToClipboard } from '@/shared/lib/clipboard';
 import { generateStage1Prompt } from '@/modules/prism/model/prompt-pack';
-import { STAGE1_STEPS, type PrismProject, type Stage1Finding, type Stage1Step } from '@/modules/projects/model';
+import { STAGE1_PASTED_MAX, STAGE1_REVIEWED_MAX, STAGE1_STEPS, type PrismProject, type Stage1Finding, type Stage1Step } from '@/modules/projects/model';
 import { Button } from '@/shared/ui/button';
 import { Checkbox } from '@/shared/ui/checkbox';
 import { Label } from '@/shared/ui/label';
@@ -29,7 +29,9 @@ export function Stage1ResearchPanel({ project, evaluationId }: { project: PrismP
   // No maxLength on the fields: the browser would cut a long paste silently. The save refuses it instead.
   function save(step: Stage1Step, finding: Stage1Finding) {
     if (!saveStage1Finding(project.id, evaluationId, step.id, finding)) {
-      toast.error(`${step.label} not saved: an AI answer takes up to 20,000 characters, reviewed findings up to 10,000.`);
+      toast.error(
+        `${step.label} not saved: an AI answer takes up to ${STAGE1_PASTED_MAX.toLocaleString('en-US')} characters, reviewed findings up to ${STAGE1_REVIEWED_MAX.toLocaleString('en-US')}.`,
+      );
     }
   }
 
@@ -53,17 +55,18 @@ export function Stage1ResearchPanel({ project, evaluationId }: { project: PrismP
               <h3 className="text-sm font-semibold">
                 {index + 1}. {step.label}
               </h3>
-              {locked ? (
+              {locked && (
                 <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                   <Lock className="h-3 w-3" aria-hidden="true" />
                   Locked
                 </span>
-              ) : reviewed ? (
+              )}
+              {!locked && reviewed && (
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
                   <Check className="h-3 w-3" aria-hidden="true" />
                   Reviewed
                 </span>
-              ) : null}
+              )}
               <Button
                 size="sm"
                 variant="outline"

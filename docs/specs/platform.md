@@ -32,7 +32,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
        - The two label maps → `modules/projects/model/project-labels.ts`.
      - (e) `git mv data/constants.ts modules/prism/model/ps-model.ts`, so history follows DEFAULT_PS_MODEL (:61) and DEBATE_ZONE_THRESHOLD (:99).
        - The PRISM_CRITERIA re-export (:8-16) goes.
-       - Per the SPLIT row, TRL_LABELS → projects/model/trl.ts, GATE_ECV_FORMULA_DESCRIPTIONS → financials/model/ecv-formula-text.ts and NPVI_BENCHMARK_* → portfolio/model/npvi.ts.
+       - Per the SPLIT row, TRL_LABELS → projects/model/trl.ts, GATE_ECV_FORMULA_DESCRIPTIONS → financials/model/ecv-formula-text.ts and NPVI_BENCHMARK_* → portfolio/model/npvi.ts. (TRL_LABELS and the ecv-formula-text file were deleted on 2026-12-13: nothing called them.)
      - (f) Fixtures → `composition/testing/fixtures/`. dal-contract.test → `app/api/dal/__tests__/`.
      - (g) Rule amendments, written into the ADR:
        - state may import the `state/index.ts` of earlier modules.
@@ -393,14 +393,14 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
   - `@radix-ui/react-avatar` and `cmdk`: `git grep -nE "react-avatar|cmdk" -- ':!package-lock.json'` gives only package.json:33,50; `npm ls` shows both at the top level only.
   - `generatePortfolioAnalysisPrompt` (prompt-generator.ts:438) and `generateGateReviewPrompt` (:564): `git grep -nE "generatePortfolioAnalysisPrompt|generateGateReviewPrompt" -- ':!docs'` gives only the definitions and prompt-generator.test.ts (:19-20, :204-360, :416-417), as P-06 notes. Deleting the second also removes the "Go with conditions" text at :650 that G-10 lists.
   - RP_CANVAS_GATE3 is not unused. CANVAS_BY_KIND reads it (canvas-fixtures.ts:73), and it is the regression case at canvas-validation.test.ts:243-249. Only its `export` goes.
-- Change: delete each item and its test cases; `npm uninstall @radix-ui/react-avatar cmdk`. AGENTS.md's "a label inside a fill uses its `-ink`" becomes "add an `-ink` token when a label sits inside a fill". Also zero callers but not on the owner's list, so kept for the next list: stageColor (format-utils.ts:82), priorityColor (:109), TRL_LABELS, GATE_ECV_FORMULA_DESCRIPTIONS, NPVI_BENCHMARK_LOW/HIGH (Phase2KpiCards.tsx:163,173 hard-code "25-32%").
+- Change: delete each item and its test cases; `npm uninstall @radix-ui/react-avatar cmdk`. AGENTS.md's "a label inside a fill uses its `-ink`" becomes "add an `-ink` token when a label sits inside a fill". Also zero callers but not on the owner's list, so kept for the next list: stageColor (format-utils.ts:82), priorityColor (:109), TRL_LABELS, GATE_ECV_FORMULA_DESCRIPTIONS, NPVI_BENCHMARK_LOW/HIGH (Phase2KpiCards.tsx:163,173 hard-code "25-32%"). (2026-12-13: all but NPVI_BENCHMARK_LOW/HIGH, which wait on the NPVI band decision, are deleted; `docs/knots.md`.)
 - Data: none.
 - UI: none; the screenshot sweep is identical.
 - Checks: each proof command, run in the PR before and after; verify and e2e green; screenshots unchanged.
 - Built (backlog wave B2), where it differs from the above:
   - The funnel keeps `filterType`: PrismDashboard.tsx passes it, and it builds the bars' `?stage=&type=` links (U-26). The other three charts lose it.
   - value-realization `hitRate` was already gone.
-  - With the gate review prompt gone, `formatProjectContext` (prompt-generator.ts) has one caller, which always passes `forAiScoring: true`. Its other branch is kept for the next list, with `recomputeRdMetrics` and `rdMetrics` in prism-portfolio-slice.ts (no callers).
+  - With the gate review prompt gone, `formatProjectContext` (prompt-generator.ts) has one caller, which always passes `forAiScoring: true`. Its other branch is kept for the next list, with `recomputeRdMetrics` and `rdMetrics` in prism-portfolio-slice.ts (no callers). (2026-12-13: the option, its other branch, `rdMetrics` and `recomputeRdMetrics` are gone; every prompt is byte-identical.)
 - Depends on: X-01.
 - Effort: S
 

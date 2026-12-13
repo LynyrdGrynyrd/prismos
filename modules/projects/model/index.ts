@@ -1,5 +1,4 @@
-export { downloadCharterHtml } from './charter-export';
-export { AiRunOutputSchema, AiRunSchema, AiScoresJsonSchema, PRISM_CRITERIA_VERSION, RiskLevelSchema, PrismEvaluationModelSchema, PrismPromptRecordSchema, PrismRaterSchema, PsModelTypeSchema, currentEvaluation, isPrismComplete, isScored } from './prism-evaluation';
+export { AI_MODEL_NAME_MAX, AI_RUN_PASTE_MAX, PROMPT_RECORD_MAX, AiRunOutputSchema, AiRunSchema, AiScoresJsonSchema, PRISM_CRITERIA_VERSION, RiskLevelSchema, PrismEvaluationModelSchema, PrismPromptRecordSchema, PrismRaterSchema, PsModelTypeSchema, currentEvaluation, isPrismComplete, isScored } from './prism-evaluation';
 export type { AiRun, AiRunOutput, CompletePrismCalculations, CriterionScore, PrismCalculations, PrismEvaluationModel, PrismPromptRecord, PrismRater, PrismRaterScores, PsModelType, RiskLevel } from './prism-evaluation';
 export { InnovationTypeSchema, LabTrialResultSchema, LcaStatusSchema, PrismProjectSchema, PrismProjectStatusSchema, ProjectCanvasSchema, ProjectCharterSchema, QualificationStageSchema, StageGateStageSchema, trackFitsVariant } from './prism-project';
 export type { CustomerQualification, EndMarket, InnovationType, LabTrial, LabTrialResult, LcaStatus, MarketNewness, PrismProject, PrismProjectStatus, ProcessVariant, ProjectCanvas, ProjectCharter, QualificationStage, StageGateStage, TechnologyNewness, TrackType } from './prism-project';
@@ -7,7 +6,7 @@ export { AI_ADOPTION_NO_ECV, END_MARKET_LABELS, LCA_STATUS_LABELS, PROCESS_VARIA
 export { ACTIVE_PROJECT_STATUSES, deriveFinancials, isActiveProject, isProductProject, nextGateNumber, reviewedGate } from './project-lifecycle';
 export { STAGES, closingGate, gatesFor, openingGate, stagesFor } from './stage-gate-map';
 export { getStageLabel } from './stage-gate-linker';
-export { calculatePortfolioTtm } from './time-to-market';
+export { calculatePortfolioTtm, daysBetween } from './time-to-market';
 export { moveQualificationStage, qualificationStepStatus, stagesSkippedBy } from './qualification-history';
 export { mrlLag } from './trl';
 export { STAGE1_PASTED_MAX, STAGE1_REVIEWED_MAX, STAGE1_STEPS, Stage1FindingSchema, Stage1ResearchSchema } from './stage1-research';

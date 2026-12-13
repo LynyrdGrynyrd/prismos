@@ -17,6 +17,7 @@ import { describe, it, expect } from 'vitest';
 import {
   calculatePV,
   calculateEcvForGate,
+  derivedSuccess,
   calculateEcvStandard,
   calculateEcvTwoFactor,
   calculateRmFactor,
@@ -87,6 +88,14 @@ describe('calculatePV', () => {
 // ---------------------------------------------------------------------------
 // 2. calculateEcvForGate — MANDATORY Robo-Picker fixture + gate-specific formulas
 // ---------------------------------------------------------------------------
+
+describe('derivedSuccess: Pt = Pd × Pv, Ps = Pc × Pt', () => {
+  it('Robo-Picker: Pt = 0.5 and Ps = 0.3', () => {
+    const { pt, ps } = derivedSuccess(0.6, 0.625, 0.8);
+    expect(pt).toBeCloseTo(0.5, 10);
+    expect(ps).toBeCloseTo(0.3, 10);
+  });
+});
 
 describe('calculateEcvForGate — Robo-Picker ECV fixture (Cooper, 2019/2025)', () => {
   // MANDATORY FIXTURE: Robo-Picker Gate 3

@@ -13,7 +13,15 @@ import type { PrismProject } from '@/modules/projects/model';
 import { calculatePortfolioBalance } from '@/modules/strategy/model';
 import type { StrategicBucket } from '@/modules/strategy/model';
 import { useGateReviews } from '@/modules/gates/ui/GateConditions';
-import { todayIso } from '@/shared/lib/format-utils';
+import { formatPercent, todayIso } from '@/shared/lib/format-utils';
+
+/** Slate with no value; else emerald from `emeraldFrom`, amber from `amberFrom`, rose below. */
+function percentTone(percent: number | null, emeraldFrom: number, amberFrom: number): KpiCardProps['tone'] {
+  if (percent === null) return 'slate';
+  if (percent >= emeraldFrom) return 'emerald';
+  if (percent >= amberFrom) return 'amber';
+  return 'rose';
+}
 
 interface Phase2KpiCardsProps {
   projects: PrismProject[];
@@ -63,61 +71,31 @@ export function Phase2KpiCards({
   const killVerdict = killRateVerdict(killRate);
   const killRateTone: KpiCardProps['tone'] = killVerdict === 'healthy' ? 'emerald' : 'amber';
   const killBand = `${KILL_RATE_BAND.low}-${KILL_RATE_BAND.high}% band (PrismOS convention)`;
-  const killRateHint =
-    killVerdict === 'healthy' ? `In the ${killBand}` : `${killVerdict === 'low' ? 'Below' : 'Above'} the ${killBand}`;
+  const killRateHint = {
+    low: `Below the ${killBand}`,
+    healthy: `In the ${killBand}`,
+    high: `Above the ${killBand}`,
+  }[killVerdict];
 
   // Each band reads the whole percent the tile shows, as Kill Rate does.
-  const shown = (fraction: number) => Math.round(fraction * 100);
-  const onTimeTone: KpiCardProps['tone'] =
-    onTimeGateRate === null
-      ? 'slate'
-      : shown(onTimeGateRate) > 60
-        ? 'emerald'
-        : shown(onTimeGateRate) >= 40
-          ? 'amber'
-          : 'rose';
+  const shown = (fraction: number | null) => (fraction === null ? null : Math.round(fraction * 100));
+  // Over 60% is emerald: on a whole percent, 61 and up.
+  const onTimeTone = percentTone(shown(onTimeGateRate), 61, 40);
 
   // Hit-rate bands: Cooper benchmark "best-in-class >50% meet financial
   // objectives" (Winning at New Products 5th ed.). Below 30% indicates
   // systemic over-optimism; 30-50% acceptable; >50% strong.
-  const hitRateTone: KpiCardProps['tone'] =
-    hitRate === null
-      ? 'slate'
-      : shown(hitRate) >= 50
-        ? 'emerald'
-        : shown(hitRate) >= 30
-          ? 'amber'
-          : 'rose';
+  const hitRateTone = percentTone(shown(hitRate), 50, 30);
 
   // PrismOS convention, not Cooper's: 80+ emerald, 50-79 amber, below 50 rose.
-  const balanceTone: KpiCardProps['tone'] = balance === null
-    ? 'slate'
-    : balance.scorePercent >= 80
-      ? 'emerald'
-      : balance.scorePercent >= 50
-        ? 'amber'
-        : 'rose';
+  const balanceTone = percentTone(balance?.scorePercent ?? null, 80, 50);
 
   // NPVI bands (IRI/Cooper 2024): <20% under-performing, 20-25 average, 25-32 best-in-class
-  const npviPercent = npvi === null ? null : shown(npvi);
-  const npviTone: KpiCardProps['tone'] =
-    npviPercent === null
-      ? 'slate'
-      : npviPercent >= 25
-        ? 'emerald'
-        : npviPercent >= 20
-          ? 'amber'
-          : 'rose';
+  const npviPercent = shown(npvi);
+  const npviTone = percentTone(npviPercent, 25, 20);
 
-  const projectedNpviPercent = projectedNpvi === null ? null : shown(projectedNpvi);
-  const projectedNpviTone: KpiCardProps['tone'] =
-    projectedNpviPercent === null
-      ? 'slate'
-      : projectedNpviPercent >= 25
-        ? 'emerald'
-        : projectedNpviPercent >= 20
-          ? 'amber'
-          : 'rose';
+  const projectedNpviPercent = shown(projectedNpvi);
+  const projectedNpviTone = percentTone(projectedNpviPercent, 25, 20);
 
   // TTM has no target to meet (Cooper notes top-quartile firms launch ~40% faster than median, but
   // gives no industry anchor), so it carries no status: slate, with no icon.
@@ -131,7 +109,7 @@ export function Phase2KpiCards({
       : [{
           key: 'kill',
           title: 'Kill Rate',
-          value: `${(killRate * 100).toFixed(0)}%`,
+          value: formatPercent(killRate * 100, 0),
           tone: killRateTone,
           hint: killRateHint,
           citations: CITATIONS.killRate,
@@ -141,7 +119,7 @@ export function Phase2KpiCards({
       : [{
           key: 'hit',
           title: 'Hit Rate',
-          value: `${(hitRate * 100).toFixed(0)}%`,
+          value: formatPercent(hitRate * 100, 0),
           tone: hitRateTone,
           hint: 'Projects meeting financial objectives (Cooper: >50% strong)',
           citations: CITATIONS.hitRate,
@@ -151,7 +129,7 @@ export function Phase2KpiCards({
       : [{
           key: 'on-time',
           title: 'On-Time Gate Rate',
-          value: `${(onTimeGateRate * 100).toFixed(0)}%`,
+          value: formatPercent(onTimeGateRate * 100, 0),
           tone: onTimeTone,
           citations: CITATIONS.onTimeGateRate,
         }]),
@@ -169,7 +147,7 @@ export function Phase2KpiCards({
       : [{
           key: 'npvi',
           title: 'NPVI',
-          value: `${npviPercent.toFixed(0)}%`,
+          value: formatPercent(npviPercent, 0),
           tone: npviTone,
           hint: `Revenue from products launched in the last ${npviLookbackYears} years (best-in-class: 25-32%)`,
           citations: CITATIONS.npvi,
@@ -179,7 +157,7 @@ export function Phase2KpiCards({
       : [{
           key: 'projected-npvi',
           title: 'Projected NPVI',
-          value: `${projectedNpviPercent.toFixed(0)}%`,
+          value: formatPercent(projectedNpviPercent, 0),
           tone: projectedNpviTone,
           hint: `Active projects launching in the next ${npviLookbackYears} years (best-in-class: 25-32%)`,
           citations: CITATIONS.projectedNpvi,

@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { BarChart2, Save, Trash2 } from 'lucide-react';
 import { useStore } from '@/composition/store';
-import { runMonteCarloEcv } from '@/modules/financials/model/monte-carlo';
+import { monteCarloAtGate, runMonteCarloEcv } from '@/modules/financials/model/monte-carlo';
 import type { DistributionConfig, MonteCarloConfig, MonteCarloResult } from '@/modules/financials/model/monte-carlo-schema';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
@@ -14,15 +14,11 @@ import { NoEcvForAiAdoption, TooEarlyForEcv } from './EcvDashboard';
 import { isProductProject } from '@/modules/projects/model';
 import { MonteCarloHistogram } from './MonteCarloHistogram';
 import { SectionHeader } from '@/shared/components/SectionHeader';
+import { formatCurrency, formatPercent } from '@/shared/lib/format-utils';
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-const fmtUSD = (n: number) =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
-
-const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 
 function clamp01(n: number) {
   return Math.max(0, Math.min(1, n));
@@ -64,12 +60,9 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
 
   const financials = project?.financials;
   const gateNumber = project?.gateNumber ?? 3;
-  const storedMC = financials?.monteCarlo;
-  // A summary counts only at the gate it was run at (G-09), as the optimizer's `ecvAt` reads it;
-  // elsewhere neither its results nor its inputs show.
-  const savedMC = storedMC !== undefined && (storedMC.gateNumber ?? gateNumber) === gateNumber ? storedMC : undefined;
+  const savedMC = monteCarloAtGate(financials?.monteCarlo, gateNumber);
 
-  // Point estimates from financials (fall back to 0.7 if zero)
+  // Point estimates from financials (0.7 while there is no project to read)
   const pcPE = clamp01(financials?.probabilityCommercialSuccess ?? 0.7);
   const pdPE = clamp01(financials?.probabilityDevelopmentSuccess ?? 0.7);
   const pvPE = clamp01(financials?.probabilityValidationSuccess ?? 0.7);
@@ -195,37 +188,37 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
             <Card>
               <CardContent className="pt-4">
                 <div className="text-xs text-muted-foreground mb-1">P10 (downside)</div>
-                <div className="text-lg font-semibold tabular-nums">{fmtUSD(result.p10)}</div>
+                <div className="text-lg font-semibold tabular-nums">{formatCurrency(result.p10)}</div>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="pt-4">
                 <div className="text-xs text-muted-foreground mb-1">P50 (median)</div>
-                <div className="text-lg font-bold tabular-nums">{fmtUSD(result.p50)}</div>
+                <div className="text-lg font-bold tabular-nums">{formatCurrency(result.p50)}</div>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="pt-4">
                 <div className="text-xs text-muted-foreground mb-1">P90 (upside)</div>
-                <div className="text-lg font-semibold tabular-nums">{fmtUSD(result.p90)}</div>
+                <div className="text-lg font-semibold tabular-nums">{formatCurrency(result.p90)}</div>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="pt-4">
                 <div className="text-xs text-muted-foreground mb-1">Mean ECV</div>
-                <div className="text-lg font-semibold tabular-nums">{fmtUSD(result.mean)}</div>
+                <div className="text-lg font-semibold tabular-nums">{formatCurrency(result.mean)}</div>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="pt-4">
                 <div className="text-xs text-muted-foreground mb-1">Std Dev</div>
-                <div className="text-lg font-semibold tabular-nums">{fmtUSD(result.stdDev)}</div>
+                <div className="text-lg font-semibold tabular-nums">{formatCurrency(result.stdDev)}</div>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="pt-4">
                 <div className="text-xs text-muted-foreground mb-1">P(ECV &gt; 0)</div>
-                <div className="text-lg font-semibold tabular-nums">{pct(result.probabilityPositive)}</div>
+                <div className="text-lg font-semibold tabular-nums">{formatPercent(result.probabilityPositive * 100)}</div>
               </CardContent>
             </Card>
           </div>
@@ -233,7 +226,7 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
           {/* Interpretation */}
           <p className="text-sm text-muted-foreground">
             There is a 90% chance the ECV exceeds{' '}
-            <span className="font-medium text-foreground">{fmtUSD(result.p10)}</span>.
+            <span className="font-medium text-foreground">{formatCurrency(result.p10)}</span>.
           </p>
 
           {/* Save / Clear */}
@@ -266,23 +259,23 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <div>
                 <div className="text-xs text-muted-foreground">P10</div>
-                <div className="text-base font-semibold tabular-nums">{fmtUSD(savedMC.p10)}</div>
+                <div className="text-base font-semibold tabular-nums">{formatCurrency(savedMC.p10)}</div>
               </div>
               <div>
                 <div className="text-xs text-muted-foreground">P50</div>
-                <div className="text-base font-bold tabular-nums">{fmtUSD(savedMC.p50)}</div>
+                <div className="text-base font-bold tabular-nums">{formatCurrency(savedMC.p50)}</div>
               </div>
               <div>
                 <div className="text-xs text-muted-foreground">P90</div>
-                <div className="text-base font-semibold tabular-nums">{fmtUSD(savedMC.p90)}</div>
+                <div className="text-base font-semibold tabular-nums">{formatCurrency(savedMC.p90)}</div>
               </div>
               <div>
                 <div className="text-xs text-muted-foreground">Mean</div>
-                <div className="text-base font-semibold tabular-nums">{fmtUSD(savedMC.mean)}</div>
+                <div className="text-base font-semibold tabular-nums">{formatCurrency(savedMC.mean)}</div>
               </div>
               <div>
                 <div className="text-xs text-muted-foreground">P(ECV &gt; 0)</div>
-                <div className="text-base font-semibold tabular-nums">{pct(savedMC.probabilityPositive)}</div>
+                <div className="text-base font-semibold tabular-nums">{formatPercent(savedMC.probabilityPositive * 100)}</div>
               </div>
             </div>
             <p className="text-xs text-muted-foreground">

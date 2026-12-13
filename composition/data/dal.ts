@@ -20,7 +20,6 @@ export interface DataAccessLayer {
     create(project: PrismProject): Promise<PrismProject>;
     update(id: string, project: PrismProject): Promise<void>;
     delete(id: string): Promise<void>;
-    bulkCreate(projects: PrismProject[]): Promise<void>;
   };
   ideas: {
     list(): Promise<IdeaModel[]>;

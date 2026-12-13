@@ -23,7 +23,7 @@ import type { PrismProject } from '@/modules/projects/model/prism-project';
 export function ProjectDangerZone({ project }: { project: PrismProject }) {
   const router = useRouter();
   const deleteProject = useStore((state) => state.deleteProject);
-const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
 
   return (
     <div className="bg-red-50/40 border border-red-200/60 rounded-lg p-4 mt-6 dark:bg-red-950/20 dark:border-red-800/30">

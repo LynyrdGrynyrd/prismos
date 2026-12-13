@@ -1,14 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockRequireAuth, mockRequirePermission, mockList, mockCreate } = vi.hoisted(() => ({
-  mockRequireAuth: vi.fn(),
+const { mockRequirePermission, mockList, mockCreate } = vi.hoisted(() => ({
   mockRequirePermission: vi.fn(),
   mockList: vi.fn(),
   mockCreate: vi.fn(),
 }));
 
 vi.mock('@/app/api/dal/_helpers', () => ({
-  requireAuth: mockRequireAuth,
   requirePermission: mockRequirePermission,
 }));
 
@@ -29,18 +27,18 @@ import { GET, POST } from './route';
 
 describe('app/api/dal/projects route', () => {
   beforeEach(() => {
-    mockRequireAuth.mockReset();
     mockRequirePermission.mockReset();
     mockList.mockReset();
     mockCreate.mockReset();
   });
 
   it('GET returns 401 when auth is missing', async () => {
-    mockRequireAuth.mockResolvedValue(null);
+    mockRequirePermission.mockResolvedValue({ user: null, error: Response.json({ error: 'Unauthorized' }, { status: 401 }) });
 
     const response = await GET(new Request('http://localhost/api/dal/projects'));
 
     expect(response.status).toBe(401);
+    expect(mockRequirePermission).toHaveBeenCalledWith(expect.any(Request), 'view:all');
   });
 
   it('POST returns 403 when permission is denied', async () => {

@@ -20,7 +20,3 @@ export const NEWNESS_MATRIX: NewnessMatrixCell[] = [
   { technologyNewness: 'new', marketNewness: 'familiar', riskZone: 'high', label: 'High Risk' },
   { technologyNewness: 'new', marketNewness: 'new', riskZone: 'very-high', label: 'Very High Risk' },
 ];
-
-export function classifyRisk(tech: TechnologyNewness, market: MarketNewness): NewnessMatrixCell {
-  return NEWNESS_MATRIX.find(c => c.technologyNewness === tech && c.marketNewness === market)!;
-}

@@ -25,8 +25,6 @@ interface CitationLinkProps {
   label?: string;
   /** className for the trigger affordance */
   className?: string;
-  /** Inline (next to text) vs block (own line). Default: inline. */
-  inline?: boolean;
 }
 
 /**
@@ -42,7 +40,6 @@ export function CitationLink({
   citations,
   label = 'source',
   className,
-  inline = true,
 }: CitationLinkProps) {
   // Controlled, so a tap opens it as well as hover and focus (U-09).
   const [open, setOpen] = useState(false);
@@ -64,8 +61,7 @@ export function CitationLink({
             }}
             className={cn(
               // The ::after square is the 44px hit area; the icon and the layout stay as they were.
-              "relative inline-flex items-center gap-1 rounded text-[10px] font-medium text-muted-foreground after:absolute after:-inset-4 after:content-[''] hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-              inline ? 'ml-1.5' : 'mt-1',
+              "relative inline-flex items-center gap-1 rounded text-[10px] font-medium text-muted-foreground after:absolute after:-inset-4 after:content-[''] hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ml-1.5",
               className,
             )}
           >

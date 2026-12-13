@@ -1,11 +1,11 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { calculateEcvStandard } from '@/modules/financials/model';
-import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
+import { formatCurrencyShort } from '@/shared/lib/format-utils';
+import { EcvResult } from './EcvResult';
 
 export function EcvStandardCalculator() {
   const [pts, setPts] = useState('0.5');
@@ -35,8 +35,6 @@ export function EcvStandardCalculator() {
     ].join('\n');
     void navigator.clipboard.writeText(text);
   }
-
-  const isPositive = ecv !== null && ecv >= 0;
 
   return (
     <div className="space-y-6">
@@ -119,28 +117,7 @@ export function EcvStandardCalculator() {
         </div>
       </div>
 
-      {/* Result */}
-      <div className="flex items-center justify-between rounded-lg border px-5 py-4">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Expected Commercial Value
-          </p>
-          <p
-            className={`mt-1 text-3xl font-bold tabular-nums ${
-              ecv === null
-                ? 'text-muted-foreground'
-                : isPositive
-                ? 'text-green-600 dark:text-green-400'
-                : 'text-red-600 dark:text-red-400'
-            }`}
-          >
-            {ecv === null ? NO_VALUE : formatCurrencyShort(ecv)}
-          </p>
-        </div>
-        <Button variant="outline" size="sm" onClick={handleCopy}>
-          Copy Values
-        </Button>
-      </div>
+      <EcvResult label="Expected Commercial Value" ecv={ecv} onCopy={handleCopy} />
     </div>
   );
 }

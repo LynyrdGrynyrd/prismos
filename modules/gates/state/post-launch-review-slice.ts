@@ -15,7 +15,7 @@ import type { StateCreator } from 'zustand';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import type { AppStore } from '@/composition/store/index';
 import { getDAL } from '@/composition/store/dal-provider';
-import { dalWriteError, editProject, persist, persistPrismProjectUpdate } from '@/modules/projects/state';
+import { editProject, persist, persistPrismProjectUpdate } from '@/modules/projects/state';
 
 let postLaunchReviewLoadPromise: Promise<void> | null = null;
 
@@ -92,7 +92,7 @@ export const createPostLaunchReviewSlice: StateCreator<AppStore, [], [], PostLau
     );
 
     persist((dal) => dal.postLaunchReviews.create(newReview));
-    persistPrismProjectUpdate(review.projectId, updatedProject, dalWriteError);
+    persistPrismProjectUpdate(updatedProject);
   },
 
   updatePostLaunchReview: (id, patch) => {
@@ -126,11 +126,10 @@ export const createPostLaunchReviewSlice: StateCreator<AppStore, [], [], PostLau
       const review = updated;
       persist((dal) => dal.postLaunchReviews.update(id, review));
     }
-    persistPrismProjectUpdate(updated?.projectId ?? '', updatedProject, dalWriteError);
+    persistPrismProjectUpdate(updatedProject);
   },
 
   deletePostLaunchReview: (id) => {
-    let deletedProjectId: string | undefined;
     let updatedProject: AppStore['prismProjects'][number] | undefined;
 
     set(
@@ -140,7 +139,6 @@ export const createPostLaunchReviewSlice: StateCreator<AppStore, [], [], PostLau
 
         // The last review resets the flags; the last Final review reopens the project it completed.
         if (review) {
-          deletedProjectId = review.projectId;
           const remainingForProject = state.postLaunchReviews.filter((r) => r.projectId === review.projectId);
           const reopen = review.reviewType === 'final' && !remainingForProject.some((r) => r.reviewType === 'final');
           if (remainingForProject.length === 0 || reopen) {
@@ -157,6 +155,6 @@ export const createPostLaunchReviewSlice: StateCreator<AppStore, [], [], PostLau
     );
 
     persist((dal) => dal.postLaunchReviews.delete(id));
-    persistPrismProjectUpdate(deletedProjectId ?? '', updatedProject, dalWriteError);
+    persistPrismProjectUpdate(updatedProject);
   },
 });

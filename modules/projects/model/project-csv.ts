@@ -45,8 +45,8 @@ function csvRow(cells: (string | number | null | undefined)[]): string {
  * numbers, ISO dates. A list (tags, end markets, sustainability, OKR and key-result ids) is one
  * cell joined with ";". An unset value is an empty cell; a count is 0.
  *
- * `latestPrismScore` and `latestPs` are taken from the most recent PRISM evaluation
- * (by `updatedAt` descending). Empty if no evaluations exist.
+ * `latestPrismScore` and `latestPs` come from the current PRISM evaluation (`currentEvaluation`:
+ * the latest, none for an AI-adoption project). Empty without one, or until it is complete.
  *
  * ECV and PI come from `project.financials` (pre-calculated by the store slice).
  */

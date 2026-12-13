@@ -103,16 +103,16 @@ export function ScenarioPageContent() {
   }
 
   function handleLoadScenario(id: string) {
-      if (id === '__new__') {
-        setActiveScenarioId(null);
-        setScenarioName('My Scenario');
-        setLocalIncludedIds(activeProjects.map((project) => project.id));
-      } else {
-        const s = scenarios.find((sc) => sc.id === id);
-        if (s) {
-        setActiveScenarioId(s.id);
-        setScenarioName(s.name);
-      }
+    if (id === '__new__') {
+      setActiveScenarioId(null);
+      setScenarioName('My Scenario');
+      setLocalIncludedIds(activeProjects.map((project) => project.id));
+      return;
+    }
+    const s = scenarios.find((sc) => sc.id === id);
+    if (s) {
+      setActiveScenarioId(s.id);
+      setScenarioName(s.name);
     }
   }
 
