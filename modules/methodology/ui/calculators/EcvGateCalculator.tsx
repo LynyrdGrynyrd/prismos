@@ -238,7 +238,6 @@ export function EcvGateCalculator() {
         </div>
       )}
 
-      {/* Result */}
       <EcvResult label={`${GATE_LABELS[gate]} — Expected Commercial Value`} ecv={ecv} onCopy={handleCopy} />
     </div>
   );

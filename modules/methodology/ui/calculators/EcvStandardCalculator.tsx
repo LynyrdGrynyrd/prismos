@@ -117,7 +117,6 @@ export function EcvStandardCalculator() {
         </div>
       </div>
 
-      {/* Result */}
       <EcvResult label="Expected Commercial Value" ecv={ecv} onCopy={handleCopy} />
     </div>
   );

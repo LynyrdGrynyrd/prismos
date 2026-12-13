@@ -56,7 +56,6 @@ function FrameworkCard({ framework }: { framework: MethodologyFramework }) {
 export function MethodologyHub() {
   return (
     <div className="space-y-8">
-      {/* Cooper Frameworks */}
       <section>
         <div className="mb-4 flex items-center gap-2">
           <BookOpen className="h-5 w-5 text-navy-800 dark:text-slate-300" />
@@ -70,7 +69,6 @@ export function MethodologyHub() {
         </div>
       </section>
 
-      {/* Complementary Frameworks */}
       <section>
         <div className="mb-4 flex items-center gap-2">
           <FlaskConical className="h-5 w-5 text-amber-600 dark:text-amber-400" />

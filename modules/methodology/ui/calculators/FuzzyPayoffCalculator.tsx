@@ -96,7 +96,6 @@ export function FuzzyPayoffCalculator() {
         </p>
       )}
 
-      {/* Triangle visualization */}
       {result && (
         <FuzzyTriangleChart
           pessimistic={pessimistic}

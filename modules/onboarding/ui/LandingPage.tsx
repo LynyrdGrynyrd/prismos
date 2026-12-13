@@ -180,8 +180,6 @@ export function LandingPage({ frameworkCount }: { frameworkCount: number }) {
           </Badge>
         </div>
       </section>
-
-      {/* Footer */}
       </main>
 
       <footer className="border-t">

@@ -115,7 +115,6 @@ export function ProductivityIndexCalculator() {
         </div>
       )}
 
-      {/* Copy Button */}
       <Button
         onClick={handleCopy}
         variant="outline"
