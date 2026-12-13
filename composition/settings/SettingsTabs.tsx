@@ -12,10 +12,6 @@ import { authClient } from '@/platform/auth/auth-client';
 import { getUserRole } from '@/platform/auth/permissions';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
-// ---------------------------------------------------------------------------
-// Main component
-// ---------------------------------------------------------------------------
-
 export function SettingsTabs() {
   return isAuthEnabled() ? <SignedInSettingsTabs /> : <SettingsTabsView team={false} />;
 }

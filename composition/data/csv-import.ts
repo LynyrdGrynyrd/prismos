@@ -70,19 +70,11 @@ const COLUMNS = [
   'prob_feasibility',
 ] as const;
 
-// ---------------------------------------------------------------------------
-// Helper: safe numeric parse with fallback
-// ---------------------------------------------------------------------------
-
-function num(value: string | undefined, fallback: number): number {
+function numberOr(value: string | undefined, fallback: number): number {
   if (!value) return fallback;
   const n = parseFloat(value);
   return isNaN(n) ? fallback : n;
 }
-
-// ---------------------------------------------------------------------------
-// Main export
-// ---------------------------------------------------------------------------
 
 /**
  * Parse a CSV in the prismos-import-template.csv layout into PrismProject objects.
@@ -144,9 +136,9 @@ export function importProjectsFromCsv(
       ? [{ id: crypto.randomUUID(), name: lead, role: 'Project Lead', allocationPercent: 100 }]
       : [];
 
-    const revenue = num(cell('expected_revenue'), 0);
-    const gateNumber = Math.max(1, Math.min(5, Math.round(num(cell('gate_number'), 1))));
-    const trl = Math.max(1, Math.min(9, Math.round(num(cell('trl'), 1))));
+    const revenue = numberOr(cell('expected_revenue'), 0);
+    const gateNumber = Math.max(1, Math.min(5, Math.round(numberOr(cell('gate_number'), 1))));
+    const trl = Math.max(1, Math.min(9, Math.round(numberOr(cell('trl'), 1))));
 
     const project: PrismProject = {
       id: crypto.randomUUID(),
@@ -168,17 +160,17 @@ export function importProjectsFromCsv(
       prismEvaluations: [],
       tags: [],
       financials: {
-        devCost: num(cell('development_cost'), 0),
-        commercializationCost: num(cell('commercialization_cost'), 0),
-        validationCost: num(cell('validation_cost'), 0),
-        feasibilityCost: num(cell('feasibility_cost'), 0),
+        devCost: numberOr(cell('development_cost'), 0),
+        commercializationCost: numberOr(cell('commercialization_cost'), 0),
+        validationCost: numberOr(cell('validation_cost'), 0),
+        feasibilityCost: numberOr(cell('feasibility_cost'), 0),
         discountRate: 0.05,
         cashFlows: revenue ? [{ year: 0, amount: revenue }] : [],
-        probabilityDevelopmentSuccess: num(cell('prob_technical_success'), 0.5),
-        probabilityValidationSuccess: num(cell('prob_market_validation'), 0.5),
-        probabilityCommercialSuccess: num(cell('prob_commercial_success'), 0.5),
-        probabilityFeasibilitySuccess: num(cell('prob_feasibility'), 0.5),
-        resourcesRemaining: num(cell('resources_remaining'), 0),
+        probabilityDevelopmentSuccess: numberOr(cell('prob_technical_success'), 0.5),
+        probabilityValidationSuccess: numberOr(cell('prob_market_validation'), 0.5),
+        probabilityCommercialSuccess: numberOr(cell('prob_commercial_success'), 0.5),
+        probabilityFeasibilitySuccess: numberOr(cell('prob_feasibility'), 0.5),
+        resourcesRemaining: numberOr(cell('resources_remaining'), 0),
         resourcesRemainingUnit: 'dollars',
         pv: revenue,
         ecv: 0,
