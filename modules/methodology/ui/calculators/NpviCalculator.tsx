@@ -7,12 +7,12 @@ import { Label } from '@/shared/ui/label';
 import { Badge } from '@/shared/ui/badge';
 import { formatPercent, NO_VALUE } from '@/shared/lib/format-utils';
 import { npviBand, NPVI_AVERAGE_LOW, NPVI_BENCHMARK_HIGH, NPVI_BENCHMARK_LOW, type NpviBand } from '@/modules/portfolio/model';
-import { TrendingUp } from 'lucide-react';
+import { AlertTriangle, CheckCircle, XCircle, type LucideIcon } from 'lucide-react';
 
-const BAND: Record<NpviBand, { label: string; color: string }> = {
-  'best-in-class': { label: 'Best-in-class', color: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' },
-  average: { label: 'Average', color: 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200' },
-  'under-performing': { label: 'Under-performing', color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' },
+const BAND: Record<NpviBand, { label: string; color: string; Icon: LucideIcon }> = {
+  'best-in-class': { label: 'Best-in-class', color: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200', Icon: CheckCircle },
+  average: { label: 'Average', color: 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200', Icon: AlertTriangle },
+  'under-performing': { label: 'Under-performing', color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200', Icon: XCircle },
 };
 
 const pct = (share: number) => Math.round(share * 100);
@@ -29,8 +29,9 @@ export function NpviCalculator() {
     return (revenue / sales);
   }, [totalSales, newProductRevenue]);
 
-  // Banded on the percent shown (one decimal), so 24.96% shows 25.0% and is best-in-class.
-  const benchmarkLevel = npvi === null ? null : BAND[npviBand(Math.round(npvi * 1000) / 10)];
+  // Banded on the percent shown, as formatPercent prints it: 24.96% shows 25.0% and is best-in-class,
+  // 24.95% shows 24.9% and is average.
+  const benchmarkLevel = npvi === null ? null : BAND[npviBand(Number((npvi * 100).toFixed(1)))];
 
   function handleCopy() {
     const text = [
@@ -129,7 +130,7 @@ export function NpviCalculator() {
               Performance Benchmark
             </p>
             <Badge className={`${benchmarkLevel.color} flex w-fit gap-2 px-3 py-1.5`}>
-              <TrendingUp className="h-3 w-3" />
+              <benchmarkLevel.Icon className="h-3 w-3" aria-hidden="true" />
               {benchmarkLevel.label}
             </Badge>
           </div>

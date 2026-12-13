@@ -11,12 +11,17 @@ function pages(dir: string): string[] {
   });
 }
 
+// The landing page keeps the root layout's title, the product's name and line.
+const LANDING = join('app', '(public)', 'page.tsx');
+
 describe('page titles', () => {
-  it('end in " | PrismOS" on every page', () => {
-    const titles = pages('app').flatMap((file) =>
+  it('end in " | PrismOS" on every page, and every page but the landing page names itself', () => {
+    const files = pages('app');
+    const titles = files.flatMap((file) =>
       [...readFileSync(file, 'utf8').matchAll(/title: ['`]([^'`]+)['`]/g)].map((m) => ({ file, title: m[1] ?? '' })),
     );
     expect(titles.length).toBeGreaterThan(10);
     expect(titles.filter(({ title }) => !title.endsWith(' | PrismOS'))).toEqual([]);
+    expect(files.filter((file) => file !== LANDING && !titles.some((t) => t.file === file))).toEqual([]);
   });
 });

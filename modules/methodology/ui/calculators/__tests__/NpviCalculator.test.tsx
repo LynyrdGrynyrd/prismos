@@ -25,4 +25,16 @@ describe('NpviCalculator', () => {
     await user.type(revenue, '7500000');
     expect(band()).toHaveTextContent('Under-performing');
   });
+
+  it('bands the percent it shows: 24.95% shows 24.9% and is average', async () => {
+    const user = userEvent.setup();
+    render(<NpviCalculator />);
+    await user.clear(screen.getByLabelText('Total Annual Sales'));
+    await user.type(screen.getByLabelText('Total Annual Sales'), '20000');
+    await user.clear(screen.getByLabelText(/Revenue from New Products/));
+    await user.type(screen.getByLabelText(/Revenue from New Products/), '4990');
+
+    expect(screen.getByText('24.9%')).toBeInTheDocument();
+    expect(band()).toHaveTextContent('Average');
+  });
 });

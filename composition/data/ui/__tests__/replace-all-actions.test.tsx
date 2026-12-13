@@ -590,6 +590,37 @@ describe('Load Sample Data', () => {
     expect(replaceAll).not.toHaveBeenCalled();
   });
 
+  it('asks first when an earlier load failed and left a stored review out of the store', async () => {
+    await replaceAll({ ...empty, gateReviews: EVERY_OTHER_ENTITY.gateReviews });
+    await loadStore();
+    // A failed load leaves the list empty and marked loaded.
+    useStore.setState({ gateReviews: [], isGateReviewsHydrated: true });
+    vi.mocked(replaceAll).mockClear();
+    const user = userEvent.setup();
+    renderButton();
+
+    await user.click(screen.getByRole('button', { name: 'Load Sample Data' }));
+
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    expect(replaceAll).not.toHaveBeenCalled();
+  });
+
+  it('asks first when it cannot read what is stored', async () => {
+    await replaceAll(empty);
+    await loadStore();
+    vi.mocked(replaceAll).mockClear();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const list = vi.spyOn(localStorageDAL.scenarios, 'list').mockRejectedValue(new Error('storage unreadable'));
+    onTestFinished(() => list.mockRestore());
+    const user = userEvent.setup();
+    renderButton();
+
+    await user.click(screen.getByRole('button', { name: 'Load Sample Data' }));
+
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    expect(replaceAll).not.toHaveBeenCalled();
+  });
+
   it('keeps a loaded review list as it is, with an edit still being saved', async () => {
     await replaceAll(empty);
     await loadStore();

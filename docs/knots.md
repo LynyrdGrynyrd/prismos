@@ -8,12 +8,12 @@ The owner said to do all of it with the defaults proposed. Each fix has a test t
 
 ### Fixed
 
-- Load Sample Data counts objectives and scorecards as data to lose, and it and the replace-all dialog load reviews and scenarios only when no page has (the export's guard), so an edit still saving is not dropped (`composition/data/ui/ExploreDemoData.tsx`, `ReplaceAllDialog.tsx`).
+- Load Sample Data counts objectives and scorecards as data to lose. It and the replace-all dialog count reviews and scenarios from storage (`storedPageLoadedCounts`, `composition/data/ui/ReplaceAllDialog.tsx`) instead of reloading the store, so an edit still saving is kept and a failed earlier load cannot hide records; storage that cannot be read makes Load Sample Data ask.
 - A passkey the server refuses to delete stays listed, with an error (`platform/auth/ui/PasskeyEnrollDialog.tsx`).
 - The storage error banner names objectives and scorecards; a shared key without a name fails the typecheck.
 - The post-launch review form's errors use the theme's error color, and the review date has an error line.
-- Every page title ends " | PrismOS" (`app/__tests__/page-titles.test.ts`).
-- NPVI: the methodology calculator called over 40% best-in-class (3M's target, report 08); the dashboard and report 04 use 25-32%. Both band with `npviBand` (`modules/portfolio/model/npvi.ts`): best-in-class from 25%, average from 20%, under-performing below.
+- Every page title ends " | PrismOS", and every page but the landing page names itself; sign-in, two-factor, sign-up and security settings had none (`app/__tests__/page-titles.test.ts`).
+- NPVI: the methodology calculator called over 40% best-in-class (3M's target, report 08); the dashboard and report 04 use 25-32%. Both band with `npviBand` (`modules/portfolio/model/npvi.ts`) on the percent shown: best-in-class from 25%, average from 20%, under-performing below. The NPVI methodology text says the same, and each band has its own icon.
 - Test-only props are gone: `ProjectGridView`'s filters and store fallback (the page filters; its filter tests moved to `PipelinePageContent.test.tsx`), `PortfolioKpiCards`' projects and ideas (`kpis` is required), `Phase2KpiCards`' metrics (its tests mock `calculateRdMetrics`).
 - `Checklist` and `ProjectTagsCard` share `radioArrowIndex` (`shared/lib/radio-arrow.ts`). `ScoreButtonGroup` is a toolbar whose arrows move focus only, so it keeps its own keys.
 - `toggleTheme` is deleted: next-themes switches the theme.

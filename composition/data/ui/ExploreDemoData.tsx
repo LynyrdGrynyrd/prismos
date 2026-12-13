@@ -5,7 +5,7 @@ import { Database } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { Button } from '@/shared/ui/button';
 import { demoSnapshot } from '@/composition/data/replace-all-snapshot';
-import { applyReplaceAll, ReplaceAllDialog, type ReplaceAllRequest } from './ReplaceAllDialog';
+import { applyReplaceAll, ReplaceAllDialog, storedPageLoadedCounts, type ReplaceAllRequest } from './ReplaceAllDialog';
 
 /**
  * The first-visit strip's Load Sample Data button, shown over an empty portfolio. It loads the
@@ -16,17 +16,18 @@ export function ExploreDemoData() {
   const [request, setRequest] = useState<ReplaceAllRequest | null>(null);
 
   async function handleClick(): Promise<void> {
-    // These load only on the pages that show them, so load them here or they count as empty.
-    // Reloading one that is already loaded could drop an edit still being saved, as in the export.
-    const loading = useStore.getState();
-    await Promise.all([
-      loading.isGateReviewsHydrated || loading.loadGateReviews(),
-      loading.isPostLaunchReviewsHydrated || loading.loadPostLaunchReviews(),
-      loading.isScenariosHydrated || loading.loadScenarios(),
-    ]);
+    // Storage that cannot be read counts as data to lose: ask.
+    const stored = await storedPageLoadedCounts().then(
+      ({ gateReviews, postLaunchReviews, scenarios }) => gateReviews + postLaunchReviews + scenarios,
+      (error: unknown) => {
+        console.error('[ExploreDemoData] Stored reviews and scenarios could not be counted; asking first.', error);
+        return 1;
+      },
+    );
     const s = useStore.getState();
     const isEmpty =
-      s.prismProjects.length +
+      stored +
+        s.prismProjects.length +
         s.prismIdeas.length +
         s.gateReviews.length +
         s.postLaunchReviews.length +

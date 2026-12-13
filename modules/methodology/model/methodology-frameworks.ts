@@ -325,7 +325,7 @@ Cooper's solution is a three-layer gate architecture: (1) must-meet criteria tha
       'Percentage of annual sales from new products launched in the last 5 years.',
     theory: `The New Product Vitality Index (NPVI) measures the output effectiveness of an organization's entire innovation program. It answers: "What fraction of our revenue comes from products we launched in the last five years?" This is a lagging indicator — it measures the cumulative result of all portfolio decisions, gate reviews, and resource allocations.
 
-The industry benchmark for top performers is 25-32% of annual sales from new products launched within 5 years. Companies below 15% are typically under-investing in innovation or suffering from pipeline gridlock. NPVI requires launch date and revenue data per product, making it a portfolio-level metric rather than a project-level one.`,
+The industry benchmark for top performers is 25-32% of annual sales from new products launched within 5 years. Companies below 20% are typically under-investing in innovation or suffering from pipeline gridlock. NPVI requires launch date and revenue data per product, making it a portfolio-level metric rather than a project-level one.`,
     formula: {
       main: 'NPVI = \\frac{\\text{Revenue from new products (5yr)}}{\\text{Total annual revenue}} \\times 100\\%',
       variables: [
@@ -333,7 +333,7 @@ The industry benchmark for top performers is 25-32% of annual sales from new pro
         { symbol: 'Revenue_total', description: 'Total annual revenue across all products', unit: '$' },
         { symbol: 'NPVI', description: 'New Product Vitality Index', unit: '%' },
       ],
-      notes: 'Top performers: 25–32%. Average: 15–25%. Laggards: <15%. NPVI is a lagging indicator — low scores today reflect portfolio decisions made 2–5 years ago.',
+      notes: 'Best-in-class: 25–32%. Average: 20–25%. Under-performing: <20%. NPVI is a lagging indicator — low scores today reflect portfolio decisions made 2–5 years ago.',
     },
     citations: [
       {

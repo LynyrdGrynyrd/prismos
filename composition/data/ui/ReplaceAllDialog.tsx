@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
 import { reloadSharedData } from '@/composition/store/reload-shared-data';
+import { getDAL } from '@/composition/store/dal-provider';
 import { replaceAll, type ReplaceAllOptions } from '@/composition/data/replace-all';
 import type { ReplaceAllSnapshotInput } from '@/composition/data/replace-all-snapshot';
 import {
@@ -43,6 +44,22 @@ const ENTITIES = [
 ] as const;
 
 type Counts = Record<(typeof ENTITIES)[number]['key'], number>;
+type PageLoadedCounts = Pick<Counts, 'gateReviews' | 'postLaunchReviews' | 'scenarios'>;
+
+/**
+ * How many reviews and scenarios storage holds. They load only on the pages that show them, and a
+ * failed load leaves the store's list empty, so the store alone can read 0. Reading storage leaves
+ * the store alone: reloading it could drop an edit still being saved.
+ */
+export async function storedPageLoadedCounts(): Promise<PageLoadedCounts> {
+  const dal = getDAL();
+  const [gateReviews, postLaunchReviews, scenarios] = await Promise.all([
+    dal.gateReviews.list(),
+    dal.postLaunchReviews.list(),
+    dal.scenarios.list(),
+  ]);
+  return { gateReviews: gateReviews.length, postLaunchReviews: postLaunchReviews.length, scenarios: scenarios.length };
+}
 
 /**
  * Replaces all shared data, reloads the store from the DAL and toasts the counts. The dialog
@@ -91,15 +108,16 @@ export function ReplaceAllDialog({ request, onClose }: { request: ReplaceAllRequ
 
 /** Reads the store only while the dialog is open. */
 function ReplaceAllDialogContent({ request, onConfirm }: { request: ReplaceAllRequest; onConfirm: () => void }) {
-  // These load only on the pages that show them, so load them here or their counts read 0. A
-  // loaded one is not reloaded: that could drop an edit still being saved.
+  const [stored, setStored] = useState<Partial<PageLoadedCounts>>({});
   useEffect(() => {
-    const state = useStore.getState();
-    void Promise.all([
-      state.isGateReviewsHydrated || state.loadGateReviews(),
-      state.isPostLaunchReviewsHydrated || state.loadPostLaunchReviews(),
-      state.isScenariosHydrated || state.loadScenarios(),
-    ]);
+    let open = true;
+    storedPageLoadedCounts().then(
+      (counts) => open && setStored(counts),
+      (error: unknown) => console.error('[ReplaceAllDialog] Stored reviews and scenarios could not be counted.', error),
+    );
+    return () => {
+      open = false;
+    };
   }, []);
   const current = useStore(
     useShallow(
@@ -134,7 +152,7 @@ function ReplaceAllDialogContent({ request, onConfirm }: { request: ReplaceAllRe
               {ENTITIES.map(({ key, label }) => (
                 <tr key={key}>
                   <th scope="row" className="font-normal">{label}</th>
-                  <td className="text-right">{current[key]}</td>
+                  <td className="text-right">{Math.max(current[key], stored[key as keyof PageLoadedCounts] ?? 0)}</td>
                   <td className="text-right">{added(request, key)}</td>
                 </tr>
               ))}

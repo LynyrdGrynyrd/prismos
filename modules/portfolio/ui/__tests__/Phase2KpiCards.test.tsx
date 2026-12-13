@@ -252,6 +252,14 @@ describe('every tile bands the whole percent it shows (U-21)', () => {
 });
 
 describe('NPVI tile: the shared band, on the whole percent it shows', () => {
+  // The launch must stay inside the 5-year lookback whatever today is.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-09T12:00:00') });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   function launchedEarning(amount: number) {
     const base = makeProject({ gate: 5 });
     return {
