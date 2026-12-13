@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createDrizzleDAL } from '@/composition/data/dal-server';
+import { parseBody } from '@/composition/data/api/parse-body';
+import { PortfolioSchema } from '@/modules/portfolio/model/prism-portfolio';
 import { getDb } from '@/db/client';
 import { requireAuth, requirePermission } from '@/app/api/dal/_helpers';
 
@@ -23,7 +25,8 @@ export async function PUT(req: Request) {
   if (error) return error;
   const dal = getDal();
   if (!dal) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });
-  const body = await req.json();
-  await dal.portfolio.upsert(body);
+  const body = await parseBody(req, PortfolioSchema);
+  if ('error' in body) return body.error;
+  await dal.portfolio.upsert(body.data);
   return NextResponse.json({ ok: true });
 }

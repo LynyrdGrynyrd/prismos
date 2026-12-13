@@ -101,7 +101,7 @@ describe('SignInForm', () => {
   });
 
   describe('successful sign-in redirect', () => {
-    it('redirects to / by default when no callbackUrl is present', async () => {
+    it('redirects to the dashboard when no callbackUrl is present', async () => {
       mockSearchParamsGet.mockReturnValue(null);
       mockSignInEmail.mockResolvedValue({});
       renderForm();
@@ -109,7 +109,7 @@ describe('SignInForm', () => {
       await fillAndSubmit('user@example.com', 'password123');
 
       await waitFor(() => {
-        expect(mockPush).toHaveBeenCalledWith('/');
+        expect(mockPush).toHaveBeenCalledWith('/dashboard');
       });
     });
 
@@ -124,6 +124,18 @@ describe('SignInForm', () => {
 
       await waitFor(() => {
         expect(mockPush).toHaveBeenCalledWith('/portfolio');
+      });
+    });
+
+    it('goes to the dashboard, not another site, when callbackUrl points off-site (X-06)', async () => {
+      mockSearchParamsGet.mockImplementation((key: string) => (key === 'callbackUrl' ? '//evil.example' : null));
+      mockSignInEmail.mockResolvedValue({});
+      renderForm();
+
+      await fillAndSubmit('user@example.com', 'password123');
+
+      await waitFor(() => {
+        expect(mockPush).toHaveBeenCalledWith('/dashboard');
       });
     });
 
@@ -205,7 +217,7 @@ describe('SignInForm', () => {
       expect(mockPush).not.toHaveBeenCalled();
     });
 
-    it('redirects to / by default after passkey sign-in', async () => {
+    it('redirects to the dashboard by default after passkey sign-in', async () => {
       mockSearchParamsGet.mockReturnValue(null);
       mockSignInPasskey.mockResolvedValue({});
       renderForm();
@@ -213,7 +225,7 @@ describe('SignInForm', () => {
       await userEvent.setup().click(screen.getByRole('button', { name: /passkey/i }));
 
       await waitFor(() => {
-        expect(mockPush).toHaveBeenCalledWith('/');
+        expect(mockPush).toHaveBeenCalledWith('/dashboard');
       });
     });
 

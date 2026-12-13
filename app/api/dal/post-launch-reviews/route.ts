@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createDrizzleDAL } from '@/composition/data/dal-server';
+import { parseBody } from '@/composition/data/api/parse-body';
+import { PostLaunchReviewSchema } from '@/modules/gates/model/post-launch-review';
 import { getDb } from '@/db/client';
 import { requireAuth, requirePermission } from '@/app/api/dal/_helpers';
 
@@ -27,7 +29,8 @@ export async function POST(req: Request) {
   if (error) return error;
   const dal = getDal();
   if (!dal) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });
-  const body = await req.json();
-  const review = await dal.postLaunchReviews.create(body);
+  const body = await parseBody(req, PostLaunchReviewSchema);
+  if ('error' in body) return body.error;
+  const review = await dal.postLaunchReviews.create(body.data);
   return NextResponse.json(review, { status: 201 });
 }

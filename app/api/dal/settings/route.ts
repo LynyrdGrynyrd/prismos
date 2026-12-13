@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
 import { createDrizzleDAL } from '@/composition/data/dal-server';
+import { parseBody } from '@/composition/data/api/parse-body';
+import { z } from '@/shared/lib/zod';
 import { getDb } from '@/db/client';
 import { requireAuth, requirePermission } from '@/app/api/dal/_helpers';
 
 const ALLOWED_SETTINGS_KEYS = new Set(['prismos-migration-done']);
+const SettingSchema = z.object({ key: z.string(), value: z.unknown() });
 
 function getDal() {
   const db = getDb();
@@ -31,7 +34,9 @@ export async function PUT(req: Request) {
   if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
   const dal = getDal();
   if (!dal) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });
-  const body = await req.json() as { key: string; value: unknown };
+  const parsed = await parseBody(req, SettingSchema);
+  if ('error' in parsed) return parsed.error;
+  const body = parsed.data;
   if (!ALLOWED_SETTINGS_KEYS.has(body.key)) {
     return NextResponse.json({ error: 'Forbidden settings key' }, { status: 403 });
   }
