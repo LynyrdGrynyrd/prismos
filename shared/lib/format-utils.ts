@@ -20,15 +20,17 @@ export function formatCurrencyShort(amount: number): string {
   return `${sign}$${absolute.toLocaleString()}`;
 }
 
+const TICK_UNITS: readonly (readonly [divisor: number, suffix: string])[] = [
+  [1_000_000_000, 'B'],
+  [1_000_000, 'M'],
+  [1_000, 'K'],
+];
+
 /** Axis tick: "$6M", "-$2M", "$1.5M", "$250K". Drops a trailing ".0" so round ticks read round. */
 export function formatCurrencyTick(amount: number): string {
   const absolute = Math.abs(amount);
   const sign = amount < 0 ? '-' : '';
-  const [divisor, suffix] =
-    absolute >= 1_000_000_000 ? [1_000_000_000, 'B']
-    : absolute >= 1_000_000 ? [1_000_000, 'M']
-    : absolute >= 1_000 ? [1_000, 'K']
-    : [1, ''];
+  const [divisor, suffix] = TICK_UNITS.find(([unit]) => absolute >= unit) ?? [1, ''];
   return `${sign}$${Number((absolute / divisor).toFixed(1))}${suffix}`;
 }
 
