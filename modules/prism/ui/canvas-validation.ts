@@ -5,7 +5,7 @@
  * Source for variants (lite/xpress/TD): PrismOS-interpreted compression of the Full schema —
  * Cooper has not published exact per-variant requirement tables. See docs/research/03-stage-gate-process.md.
  *
- * Co-located with ProjectCanvas.tsx per AGENTS.md "Locality of Behavior".
+ * Co-located with ProjectCanvas.tsx: AGENTS.md keeps feature-local helpers with the feature.
  */
 
 import type { PrismProject, ProcessVariant, ProjectCanvas, TrackType } from '@/modules/projects/model';

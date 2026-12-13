@@ -130,31 +130,12 @@ export function calculateWeightRecalibration(projects: PrismProject[]): Recalibr
       }
     }
 
-    const confidence = confidenceFor(highTotal, lowTotal);
-    const sampleSize = highTotal + lowTotal;
-
-    if (confidence === 'insufficient') {
-      return {
-        criterionId: criterion.id,
-        criterionName: criterion.name,
-        currentWeight: criterion.weight,
-        suggestedWeight: null,
-        predictiveAccuracy: null,
-        sampleSize,
-        highBucketSize: highTotal,
-        lowBucketSize: lowTotal,
-        highHitRate: highTotal > 0 ? highHit / highTotal : null,
-        lowHitRate: lowTotal > 0 ? lowHit / lowTotal : null,
-        confidence,
-      };
-    }
-
-    const highHitRate = highHit / highTotal;
-    const lowHitRate = lowHit / lowTotal;
-    const predictiveAccuracy = highHitRate - lowHitRate;
-    const suggestedWeight = clampWeight(
-      criterion.weight * (1 + predictiveAccuracy * ADJUSTMENT_FACTOR),
-    );
+    const highHitRate = highTotal > 0 ? highHit / highTotal : null;
+    const lowHitRate = lowTotal > 0 ? lowHit / lowTotal : null;
+    // With either bucket empty the confidence is insufficient, and there is no suggestion.
+    const predictiveAccuracy = highHitRate === null || lowHitRate === null ? null : highHitRate - lowHitRate;
+    const suggestedWeight =
+      predictiveAccuracy === null ? null : clampWeight(criterion.weight * (1 + predictiveAccuracy * ADJUSTMENT_FACTOR));
 
     return {
       criterionId: criterion.id,
@@ -162,12 +143,12 @@ export function calculateWeightRecalibration(projects: PrismProject[]): Recalibr
       currentWeight: criterion.weight,
       suggestedWeight,
       predictiveAccuracy,
-      sampleSize,
+      sampleSize: highTotal + lowTotal,
       highBucketSize: highTotal,
       lowBucketSize: lowTotal,
       highHitRate,
       lowHitRate,
-      confidence,
+      confidence: confidenceFor(highTotal, lowTotal),
     };
   });
 
