@@ -13,7 +13,7 @@ test.describe('DB mode', () => {
     await page.getByLabel('Email').fill('owner@example.test');
     await page.getByLabel('Password').fill('db-mode-e2e-password-9');
     await page.getByRole('button', { name: 'Create Account' }).click();
-    await expect(page).not.toHaveURL(/sign-up/);
+    await expect(page, 'needs an empty database: sign-up closes after its first account').not.toHaveURL(/sign-up/);
 
     await page.goto('/pipeline');
     await page.getByRole('button', { name: 'Add Project' }).click();

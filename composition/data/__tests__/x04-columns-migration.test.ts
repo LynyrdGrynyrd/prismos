@@ -53,7 +53,13 @@ beforeAll(async () => {
   await older.insertOlderRow('ideas', encodeRecord(ideaCodec, idea));
   await older.insertOlderRow('ideas', { ...encodeRecord(ideaCodec, { ...idea, id: 'idea-undated' }), submittedAt: null });
   await older.insertOlderRow('postLaunchReviews', encodeRecord(postLaunchReviewCodec, review));
+  await older.insertOlderRow('postLaunchReviews', {
+    ...encodeRecord(postLaunchReviewCodec, { ...review, id: 'review-undated' }),
+    createdAt: null,
+    reviewDate: null,
+  });
   await older.insertOlderRow('scenarios', encodeRecord(scenarioCodec, scenario));
+  await older.insertOlderRow('scenarios', { ...encodeRecord(scenarioCodec, { ...scenario, id: 'scenario-undated' }), createdAt: null });
   await older.migrateToCurrent();
 });
 
@@ -72,7 +78,9 @@ describe(`migrations ${MIGRATION} to 0051 (X-04)`, () => {
 
     const undated = await dal.ideas.get('idea-undated');
     expect(undated?.createdAt).toBeDefined();
+    expect(undated?.submittedAt).toBe(undated?.createdAt);
     expect(undated?.updatedAt).toBe(undated?.createdAt);
+    await new Promise((resolve) => setTimeout(resolve, 5));
     expect(await dal.ideas.get('idea-undated')).toEqual(undated);
   });
 
@@ -80,5 +88,18 @@ describe(`migrations ${MIGRATION} to 0051 (X-04)`, () => {
     const dal = createDrizzleDAL(older.db);
     expect((await dal.postLaunchReviews.get('review-before'))?.updatedAt).toBe(created);
     expect((await dal.scenarios.get('scenario-before'))?.updatedAt).toBe(created);
+  });
+
+  it('dates a post-launch review and a scenario saved with no creation date once, at the migration', async () => {
+    const dal = createDrizzleDAL(older.db);
+    const undatedReview = await dal.postLaunchReviews.get('review-undated');
+    const undatedScenario = await dal.scenarios.get('scenario-undated');
+    expect(undatedReview?.updatedAt).toBe(undatedReview?.createdAt);
+    expect(undatedReview?.reviewedAt).toBe(undatedReview?.createdAt);
+    expect(undatedScenario?.updatedAt).toBe(undatedScenario?.createdAt);
+
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(await dal.postLaunchReviews.get('review-undated')).toEqual(undatedReview);
+    expect(await dal.scenarios.get('scenario-undated')).toEqual(undatedScenario);
   });
 });
