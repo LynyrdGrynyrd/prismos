@@ -32,7 +32,7 @@ Sources: "Cooper C1-C18" are the feature candidates and N1-N36 the source invent
        - The two label maps → `modules/projects/model/project-labels.ts`.
      - (e) `git mv data/constants.ts modules/prism/model/ps-model.ts`, so history follows DEFAULT_PS_MODEL (:61) and DEBATE_ZONE_THRESHOLD (:99).
        - The PRISM_CRITERIA re-export (:8-16) goes.
-       - Per the SPLIT row, TRL_LABELS → projects/model/trl.ts, GATE_ECV_FORMULA_DESCRIPTIONS → financials/model/ecv-formula-text.ts and NPVI_BENCHMARK_* → portfolio/model/npvi.ts.
+       - Per the SPLIT row, TRL_LABELS → projects/model/trl.ts, GATE_ECV_FORMULA_DESCRIPTIONS → financials/model/ecv-formula-text.ts and NPVI_BENCHMARK_* → portfolio/model/npvi.ts. (TRL_LABELS and the ecv-formula-text file were deleted on 2026-12-13: nothing called them.)
      - (f) Fixtures → `composition/testing/fixtures/`. dal-contract.test → `app/api/dal/__tests__/`.
      - (g) Rule amendments, written into the ADR:
        - state may import the `state/index.ts` of earlier modules.
