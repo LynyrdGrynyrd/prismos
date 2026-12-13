@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Check, ClipboardCopy, Lock } from 'lucide-react';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
-import { copyToClipboard } from '@/modules/prism/model/prompt-generator';
+import { copyToClipboard } from '@/shared/lib/clipboard';
 import { generateStage1Prompt } from '@/modules/prism/model/prompt-pack';
 import { STAGE1_STEPS, type PrismProject, type Stage1Finding, type Stage1Step } from '@/modules/projects/model';
 import { Button } from '@/shared/ui/button';

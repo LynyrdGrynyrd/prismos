@@ -14,6 +14,7 @@ import {
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
+import { copyToClipboard } from '@/shared/lib/clipboard';
 
 interface MfaSetupDialogProps {
   open: boolean;
@@ -80,12 +81,9 @@ export function MfaSetupDialog({ open, onOpenChange }: MfaSetupDialogProps) {
     }
   }
 
-  function copyBackupCodes() {
-    navigator.clipboard.writeText(backupCodes.join('\n')).then(() => {
-      toast.success('Backup codes copied to clipboard');
-    }).catch(() => {
-      toast.error('Failed to copy codes');
-    });
+  async function copyBackupCodes() {
+    if (await copyToClipboard(backupCodes.join('\n'))) toast.success('Backup codes copied to clipboard');
+    else toast.error('Failed to copy codes');
   }
 
   function handleClose() {
@@ -195,7 +193,7 @@ export function MfaSetupDialog({ open, onOpenChange }: MfaSetupDialogProps) {
             </div>
             <DialogFooter>
               {backupCodes.length > 0 && (
-                <Button variant="outline" onClick={copyBackupCodes}>
+                <Button variant="outline" onClick={() => void copyBackupCodes()}>
                   Copy Codes
                 </Button>
               )}

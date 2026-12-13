@@ -11,7 +11,8 @@ import {
 import { Button } from '@/shared/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
 import { Stage1ResearchPanel } from './Stage1ResearchPanel';
-import { generatePrismPrompt, copyToClipboard, PRISM_PROMPT_VERSION } from '@/modules/prism/model/prompt-generator';
+import { generatePrismPrompt, PRISM_PROMPT_VERSION } from '@/modules/prism/model/prompt-generator';
+import { copyToClipboard } from '@/shared/lib/clipboard';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
 import type { PrismProject } from '@/modules/projects/model';

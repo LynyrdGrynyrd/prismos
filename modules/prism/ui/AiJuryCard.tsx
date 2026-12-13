@@ -28,7 +28,7 @@ import { calculateCriterionScore, raterResult, scoredCriteria } from '@/modules/
 import { PRISM_CRITERIA, PRISM_GATE_CUTOFF } from '@/modules/prism/model/prism-criteria';
 import type { PsModelConfig } from '@/modules/prism/model/ps-model';
 import { promptOf } from '@/modules/prism/model/prompt-records';
-import { copyToClipboard } from '@/modules/prism/model/prompt-generator';
+import { copyToClipboard } from '@/shared/lib/clipboard';
 import type { AiRunOutput, PrismEvaluationModel, PrismRater, PrismRaterScores, RiskLevel } from '@/modules/projects/model';
 
 export interface AiJuryCardProps {

@@ -10,6 +10,7 @@ import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
+import { copyToClipboard } from '@/shared/lib/clipboard';
 
 const ROLES: readonly [UserRole, string][] = [
   ['evaluator', 'Evaluator'],
@@ -83,12 +84,8 @@ export function TeamTab() {
   }
 
   async function copyLink(value: string) {
-    try {
-      await navigator.clipboard.writeText(value);
-      toast.success('Invite link copied');
-    } catch {
-      toast.error('Could not copy the link.');
-    }
+    if (await copyToClipboard(value)) toast.success('Invite link copied');
+    else toast.error('Could not copy the link.');
   }
 
   return (
