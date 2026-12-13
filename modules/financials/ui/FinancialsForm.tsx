@@ -26,7 +26,7 @@ import {
   FormMessage,
 } from '@/shared/ui/form';
 import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
-import { PS_PC_PT_LABEL } from '@/modules/financials/model';
+import { PS_PC_PT_LABEL, derivedSuccess } from '@/modules/financials/model';
 
 // ---------------------------------------------------------------------------
 // Form schema — input fields only (no derived values)
@@ -121,8 +121,7 @@ export const FinancialsForm = memo(function FinancialsForm({
   const pd = financials.probabilityDevelopmentSuccess;
   const pv = financials.probabilityValidationSuccess;
   const pc = financials.probabilityCommercialSuccess;
-  const pt = pd * pv;
-  const ps = pc * pt;
+  const { pt, ps } = derivedSuccess(pc, pd, pv);
 
   return (
     <Card>

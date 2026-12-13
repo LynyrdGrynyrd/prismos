@@ -5,7 +5,7 @@ import { ChevronDown, ChevronRight, BookOpen } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Button } from '@/shared/ui/button';
 import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
-import { PS_PC_PT_LABEL } from '@/modules/financials/model';
+import { PS_PC_PT_LABEL, derivedSuccess } from '@/modules/financials/model';
 import { NO_VALUE } from '@/shared/lib/format-utils';
 
 // ---------------------------------------------------------------------------
@@ -84,8 +84,7 @@ export const EcvFormulaReference = memo(function EcvFormulaReference({
   const pv = financials.probabilityValidationSuccess;
   const pc = financials.probabilityCommercialSuccess;
   const pf = financials.probabilityFeasibilitySuccess;
-  const pt = pd * pv;
-  const ps = pc * pt;
+  const { pt, ps } = derivedSuccess(pc, pd, pv);
   const s = financials.pv; // S = payoff = PV of future revenues
 
   return (
