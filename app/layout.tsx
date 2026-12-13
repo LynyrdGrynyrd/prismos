@@ -19,24 +19,16 @@ const playfair = Playfair_Display({
   weight: ['400', '500', '600', '700'],
 });
 
+const title = 'PrismOS — Open-Source Innovation Portfolio Management';
+const description =
+  "Score projects with Cooper's PRISM model, calculate Expected Commercial Value, manage innovation portfolios. Free, open-source, MIT licensed.";
+
 export const metadata: Metadata = {
   metadataBase: siteUrl(),
-  title: 'PrismOS — Open-Source Innovation Portfolio Management',
-  description:
-    "Score projects with Cooper's PRISM model, calculate Expected Commercial Value, manage innovation portfolios. Free, open-source, MIT licensed.",
-  openGraph: {
-    title: 'PrismOS — Open-Source Innovation Portfolio Management',
-    description:
-      "Score projects with Cooper's PRISM model, calculate Expected Commercial Value, manage innovation portfolios. Free, open-source, MIT licensed.",
-    type: 'website',
-    url: '/',
-  },
-  twitter: {
-    card: 'summary',
-    title: 'PrismOS — Open-Source Innovation Portfolio Management',
-    description:
-      "Score projects with Cooper's PRISM model, calculate Expected Commercial Value, manage innovation portfolios. Free, open-source, MIT licensed.",
-  },
+  title,
+  description,
+  openGraph: { title, description, type: 'website', url: '/' },
+  twitter: { card: 'summary', title, description },
 };
 
 export default async function RootLayout({

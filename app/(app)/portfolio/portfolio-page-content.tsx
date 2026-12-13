@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import type { ReactNode } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { Phase2KpiCards } from '@/modules/portfolio/ui/Phase2KpiCards';
 import { ValueRealizationDashboard } from '@/modules/gates/ui/ValueRealizationDashboard';
@@ -11,6 +12,15 @@ import { SectionHeader } from '@/shared/components/SectionHeader';
 
 function PortfolioPanelSkeleton({ heightClass }: { heightClass: string }) {
   return <div className={`${heightClass} animate-pulse rounded-md bg-muted/50`} />;
+}
+
+function PortfolioPanel({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="rounded-lg border bg-card p-4">
+      <SectionHeader title={title} className="mb-4" />
+      {children}
+    </div>
+  );
 }
 
 const StrategicBucketsChart = dynamic(
@@ -75,36 +85,30 @@ export function PortfolioPageContent() {
 
       <ValueRealizationDashboard />
 
-      <div className="rounded-lg border bg-card p-4">
-        <SectionHeader title="Strategic Buckets" className="mb-4" />
+      <PortfolioPanel title="Strategic Buckets">
         <StrategicBucketsChart />
-      </div>
+      </PortfolioPanel>
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <div className="rounded-lg border bg-card p-4">
-          <SectionHeader title="End Markets" className="mb-4" />
+        <PortfolioPanel title="End Markets">
           <EndMarketEcvChart projects={prismProjects} />
-        </div>
-        <div className="rounded-lg border bg-card p-4">
-          <SectionHeader title="OKR Coverage" className="mb-4" />
+        </PortfolioPanel>
+        <PortfolioPanel title="OKR Coverage">
           <OkrCoverage projects={prismProjects} objectives={objectives} />
-        </div>
+        </PortfolioPanel>
       </div>
 
-      <div className="rounded-lg border bg-card p-4">
-        <SectionHeader title="Product Roadmap Timeline" className="mb-4" />
+      <PortfolioPanel title="Product Roadmap Timeline">
         <ProductRoadmapTimeline projects={prismProjects} />
-      </div>
+      </PortfolioPanel>
 
-      <div className="rounded-lg border bg-card p-4">
-        <SectionHeader title="Newness / Risk Matrix" className="mb-4" />
+      <PortfolioPanel title="Newness / Risk Matrix">
         <NewnessRiskMatrix projects={prismProjects} />
-      </div>
+      </PortfolioPanel>
 
-      <div className="rounded-lg border bg-card p-4">
-        <SectionHeader title="Portfolio Map" className="mb-4" />
+      <PortfolioPanel title="Portfolio Map">
         <PortfolioBubbleChart projects={prismProjects} />
-      </div>
+      </PortfolioPanel>
     </div>
   );
 }
