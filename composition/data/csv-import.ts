@@ -4,6 +4,7 @@
  * No external dependencies: a hand-rolled RFC 4180 parser.
  */
 
+import type { z } from '@/shared/lib/zod';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 import {
   StageGateStageSchema,
@@ -126,27 +127,17 @@ export function importProjectsFromCsv(
       continue;
     }
 
-    // Validate enums with fallbacks
-    const stageRaw = cell('stage') || 'discovery';
-    const stageParsed = StageGateStageSchema.safeParse(stageRaw);
-    if (!stageParsed.success) {
-      console.warn(`[csv-import] Row ${lineNum}: unknown stage "${stageRaw}" — defaulting to "discovery".`);
-    }
-    const stage = stageParsed.success ? stageParsed.data : 'discovery';
-
-    const statusRaw = cell('status') || 'active';
-    const statusParsed = PrismProjectStatusSchema.safeParse(statusRaw);
-    if (!statusParsed.success) {
-      console.warn(`[csv-import] Row ${lineNum}: unknown status "${statusRaw}" — defaulting to "active".`);
-    }
-    const status = statusParsed.success ? statusParsed.data : 'active';
-
-    const innovationRaw = cell('innovation_type') || 'incremental';
-    const innovationParsed = InnovationTypeSchema.safeParse(innovationRaw);
-    if (!innovationParsed.success) {
-      console.warn(`[csv-import] Row ${lineNum}: unknown innovation_type "${innovationRaw}" — defaulting to "incremental".`);
-    }
-    const innovationType = innovationParsed.success ? innovationParsed.data : 'incremental';
+    // An enum cell's value, or its default when the cell is blank or holds an unknown value (with a warning).
+    const choice = <T extends string>(column: 'stage' | 'status' | 'innovation_type', schema: z.ZodType<T>, fallback: T): T => {
+      const raw = cell(column) || fallback;
+      const parsed = schema.safeParse(raw);
+      if (parsed.success) return parsed.data;
+      console.warn(`[csv-import] Row ${lineNum}: unknown ${column} "${raw}" — defaulting to "${fallback}".`);
+      return fallback;
+    };
+    const stage = choice('stage', StageGateStageSchema, 'discovery');
+    const status = choice('status', PrismProjectStatusSchema, 'active');
+    const innovationType = choice('innovation_type', InnovationTypeSchema, 'incremental');
 
     const lead = cell('lead');
     const teamMembers = lead
