@@ -6,6 +6,22 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { auth as Auth } from '../auth';
 
+// A test sets failRecord to make the next recordInviteUser call fail, as a database error would.
+const failRecord = vi.hoisted(() => ({ next: false }));
+vi.mock('../invites', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../invites')>();
+  return {
+    ...actual,
+    recordInviteUser: async (...args: Parameters<typeof actual.recordInviteUser>) => {
+      if (failRecord.next) {
+        failRecord.next = false;
+        throw new Error('database is locked');
+      }
+      return actual.recordInviteUser(...args);
+    },
+  };
+});
+
 // DB mode against a throwaway SQLite file, migrated the way register() (instrumentation.ts) migrates a deployment.
 const dir = mkdtempSync(path.join(tmpdir(), 'prismos-auth-'));
 let auth: NonNullable<typeof Auth>;
@@ -68,6 +84,23 @@ describe('sign-up in DB mode', () => {
       const invite = await createInvite(getDb()!, 'viewer', null);
       await auth.api.signUpEmail({ body: body('once@example.test'), headers: withInvite(invite.token) });
       await expect(auth.api.signUpEmail({ body: body('twice@example.test'), headers: withInvite(invite.token) })).rejects.toMatchObject({ statusCode: 403 });
+    });
+
+    it('keeps the account when recording its invite fails: it signs in, and the invite opens again', async () => {
+      const { getDb } = await import('@/db/client');
+      const { createInvite, findOpenInvite } = await import('../invites');
+      const invite = await createInvite(getDb()!, 'viewer', null);
+      failRecord.next = true;
+      const reported = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      const result = await auth.api.signUpEmail({ body: body('unrecorded@example.test'), headers: withInvite(invite.token) });
+
+      expect(result.user).toMatchObject({ role: 'viewer' });
+      expect(reported).toHaveBeenCalledOnce();
+      reported.mockRestore();
+      const signedIn = await auth.api.signInEmail({ body: { email: 'unrecorded@example.test', password: 'correct-horse-battery-9' } });
+      expect(signedIn.user.email).toBe('unrecorded@example.test');
+      expect(await findOpenInvite(getDb()!, invite.token, Date.now() + 61_000)).not.toBeNull();
     });
 
     it('refuses an expired link', async () => {

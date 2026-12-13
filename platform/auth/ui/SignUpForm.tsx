@@ -18,6 +18,7 @@ import {
   CardFooter,
   CardHeader,
 } from '@/shared/ui/card';
+import { PageHeader } from '@/shared/components/PageHeader';
 
 const signUpSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -66,8 +67,8 @@ export function SignUpForm({ inviteToken }: { inviteToken?: string }) {
 
   return (
     <Card className="w-full max-w-md">
-      <CardHeader className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Create an account</h1>
+      <CardHeader>
+        <PageHeader title="Create an account" />
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">

@@ -66,4 +66,20 @@ describe('TwoFactorForm', () => {
     await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('Invalid code. Try again.'));
     expect(mockPush).not.toHaveBeenCalled();
   });
+
+  // Better Auth ends the challenge after too many tries or after 10 minutes; no code works after it.
+  it.each(['TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE', 'INVALID_TWO_FACTOR_COOKIE'])(
+    'sends the user back to sign in, keeping callbackUrl, on %s',
+    async (code) => {
+      mockVerifyTotp.mockResolvedValue({ data: null, error: { code, message: code, status: 401 } });
+      const user = userEvent.setup();
+      render(<TwoFactorForm />);
+
+      await user.type(screen.getByLabelText('Authenticator code'), '000000');
+      await user.click(screen.getByRole('button', { name: 'Verify' }));
+
+      await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/sign-in?callbackUrl=%2Fpipeline'));
+      expect(mockToastError).toHaveBeenCalledWith('This sign-in has ended. Sign in again.');
+    },
+  );
 });

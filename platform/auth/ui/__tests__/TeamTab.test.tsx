@@ -68,6 +68,20 @@ describe('TeamTab', () => {
     expect(calls.find((call) => call.method === 'DELETE')?.url).toBe('/api/dal/invites/inv-1');
   });
 
+  it('takes the link off the screen when its invite is revoked', async () => {
+    const user = userEvent.setup();
+    render(<TeamTab />);
+    await user.click(await screen.findByRole('button', { name: 'Create invite' }));
+    await screen.findByLabelText('Invite link');
+
+    await user.click(await screen.findByRole('button', { name: 'Revoke the Viewer invite that expires Dec 18, 2026' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Revoke the Viewer/ })).toBeNull());
+    expect(screen.getByLabelText('Invite link')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Revoke the Evaluator invite that expires Dec 20, 2026' }));
+    await waitFor(() => expect(screen.queryByLabelText('Invite link')).toBeNull());
+  });
+
   it.each([
     ['Revoke the Viewer invite that expires Dec 18, 2026', 'DELETE'],
     ['Create invite', 'POST'],

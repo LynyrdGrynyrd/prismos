@@ -46,6 +46,8 @@ export function MfaSetupDialog({ open, onOpenChange }: MfaSetupDialogProps) {
       const result = await authClient.twoFactor.enable({ password });
       if (result?.data?.method === 'totp') {
         setTotpUri(result.data.totpURI);
+        // Shown once the code is verified; verifying returns no codes (X-05).
+        setBackupCodes(result.data.backupCodes);
         setStep('verify');
       } else {
         toast.error(result?.error?.message ?? 'Failed to enable 2FA');
@@ -68,10 +70,6 @@ export function MfaSetupDialog({ open, onOpenChange }: MfaSetupDialogProps) {
       if (result.error) {
         toast.error('Invalid code. Try again.');
         return;
-      }
-      const data = result?.data as { backupCodes?: unknown } | undefined;
-      if (data?.backupCodes && Array.isArray(data.backupCodes)) {
-        setBackupCodes(data.backupCodes as string[]);
       }
       setStep('backup');
       toast.success('Two-factor authentication enabled!');

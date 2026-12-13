@@ -6,6 +6,7 @@ import { findOpenInvite } from '@/platform/auth/invites';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import { SignUpForm } from '@/platform/auth/ui/SignUpForm';
 import { Card, CardFooter, CardHeader } from '@/shared/ui/card';
+import { PageHeader } from '@/shared/components/PageHeader';
 
 /** The owner's first account, or an invite link `/sign-up?token=…` (X-05): a bad token shows no form. */
 export default async function SignUpPage({
@@ -26,7 +27,7 @@ export default async function SignUpPage({
       ) : (
         <Card className="w-full max-w-md">
           <CardHeader>
-            <h1 className="text-2xl font-bold tracking-tight">This invite is not valid.</h1>
+            <PageHeader title="This invite is not valid." />
           </CardHeader>
           <CardFooter className="justify-center">
             <Link href="/sign-in" className="text-sm text-primary underline underline-offset-4">

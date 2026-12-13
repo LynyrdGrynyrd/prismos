@@ -38,7 +38,7 @@ async function fetchOpenInvites(): Promise<OpenInvite[] | null> {
 export function TeamTab() {
   const [role, setRole] = useState<UserRole>('evaluator');
   const [invites, setInvites] = useState<OpenInvite[] | null>(null);
-  const [link, setLink] = useState<string | null>(null);
+  const [created, setCreated] = useState<{ id: string; link: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function load() {
@@ -62,8 +62,8 @@ export function TeamTab() {
         toast.error('Could not create the invite.');
         return;
       }
-      const { token } = (await response.json()) as { token: string };
-      setLink(`${window.location.origin}/sign-up?token=${token}`);
+      const { id, token } = (await response.json()) as { id: string; token: string };
+      setCreated({ id, link: `${window.location.origin}/sign-up?token=${token}` });
       await load();
     } finally {
       setBusy(false);
@@ -75,6 +75,7 @@ export function TeamTab() {
     try {
       const response = await fetch(`/api/dal/invites/${id}`, { method: 'DELETE' });
       if (!response.ok) toast.error('Could not revoke the invite.');
+      else if (created?.id === id) setCreated(null);
       await load();
     } finally {
       setBusy(false);
@@ -105,12 +106,12 @@ export function TeamTab() {
         <Button className="self-start" onClick={() => void create()} disabled={busy}>
           Create invite
         </Button>
-        {link && (
+        {created && (
           <div className="flex flex-col gap-2">
             <Label htmlFor="invite-link">Invite link</Label>
             <div className="flex gap-2">
-              <Input id="invite-link" readOnly value={link} onFocus={(event) => event.target.select()} />
-              <Button variant="outline" onClick={() => void copyLink(link)}>
+              <Input id="invite-link" readOnly value={created.link} onFocus={(event) => event.target.select()} />
+              <Button variant="outline" onClick={() => void copyLink(created.link)}>
                 Copy
               </Button>
             </div>

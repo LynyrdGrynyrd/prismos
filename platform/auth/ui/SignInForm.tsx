@@ -18,6 +18,7 @@ import {
   CardFooter,
   CardHeader,
 } from '@/shared/ui/card';
+import { PageHeader } from '@/shared/components/PageHeader';
 
 const signInSchema = z.object({
   email: z.string().email('Invalid email'),
@@ -80,8 +81,8 @@ export function SignInForm() {
 
   return (
     <Card className="w-full max-w-md">
-      <CardHeader className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Sign in</h1>
+      <CardHeader>
+        <PageHeader title="Sign in" />
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">

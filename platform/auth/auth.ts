@@ -54,9 +54,16 @@ export const auth = db && url
               if (!invite) throw new APIError('FORBIDDEN', { message: 'This invite is not valid.' });
               return { data: { ...newUser, role: invite.role } };
             },
+            // The user exists now; a failure here would leave it without its password, so it is
+            // reported and the claim lapses, which opens the invite again (platform/auth/invites.ts).
             after: async (createdUser, context) => {
               const token = context?.headers?.get(INVITE_HEADER);
-              if (token) await recordInviteUser(db, token, createdUser.id);
+              if (!token) return;
+              try {
+                await recordInviteUser(db, token, createdUser.id);
+              } catch (error) {
+                console.error('[auth] Could not record the user an invite created; the invite opens again in a minute.', error);
+              }
             },
           },
         },

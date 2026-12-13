@@ -7,7 +7,7 @@ import { drizzle } from 'drizzle-orm/libsql';
 import { migrate } from 'drizzle-orm/libsql/migrator';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import * as schema from '@/db/schema';
-import { claimInvite, createInvite, findOpenInvite, listOpenInvites, revokeInvite } from '../invites';
+import { claimInvite, createInvite, findOpenInvite, listOpenInvites, recordInviteUser, revokeInvite } from '../invites';
 
 // X-05: a director's invite is a link with a role that works once, for 7 days, until revoked.
 const dir = mkdtempSync(path.join(tmpdir(), 'prismos-invites-'));
@@ -40,6 +40,24 @@ describe('invites', () => {
     expect(await claimInvite(db, invite.token, now)).toEqual({ id: invite.id, role: 'viewer' });
     expect(await claimInvite(db, invite.token, now)).toBeNull();
     expect(await findOpenInvite(db, invite.token, now)).toBeNull();
+  });
+
+  it('opens again a minute after a claim whose sign-up never created its user', async () => {
+    const invite = await createInvite(db, 'evaluator', null, now);
+    expect(await claimInvite(db, invite.token, now)).not.toBeNull();
+    expect(await claimInvite(db, invite.token, now + 30_000)).toBeNull();
+    expect(await findOpenInvite(db, invite.token, now + 61_000)).toEqual({ id: invite.id, role: 'evaluator' });
+    expect((await listOpenInvites(db, now + 61_000)).map((open) => open.id)).toContain(invite.id);
+    expect(await claimInvite(db, invite.token, now + 61_000)).not.toBeNull();
+  });
+
+  it('stays used once its sign-up has named the user', async () => {
+    await client.execute({ sql: 'INSERT INTO user (id, name, email, emailVerified, createdAt, updatedAt) VALUES (?, ?, ?, 0, ?, ?)', args: ['invitee-1', 'Invitee', 'invitee@example.test', now, now] });
+    const invite = await createInvite(db, 'viewer', null, now);
+    await claimInvite(db, invite.token, now);
+    await recordInviteUser(db, invite.token, 'invitee-1');
+    expect(await claimInvite(db, invite.token, now + 7 * DAY - 1)).toBeNull();
+    expect(await revokeInvite(db, invite.id, now + 61_000)).toBe(false);
   });
 
   it('refuses an expired, a revoked or an unknown token', async () => {

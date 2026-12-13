@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { and, eq, gt, isNull } from 'drizzle-orm';
+import { and, eq, gt, isNull, lt, or } from 'drizzle-orm';
 import type { LibSQLDatabase } from 'drizzle-orm/libsql';
 import type * as schema from '@/db/schema';
 import { inviteTokens } from '@/db/schema';
@@ -16,8 +16,21 @@ type Db = LibSQLDatabase<typeof schema>;
 
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 
-/** An open invite: not used, not revoked, not expired. */
-const open = (now: number) => and(isNull(inviteTokens.usedAt), isNull(inviteTokens.revokedAt), gt(inviteTokens.expiresAt, now));
+/**
+ * How long a claim holds an invite before its sign-up names the user. Better Auth inserts the user
+ * after the claim, outside any transaction, so a sign-up that fails in between leaves a claim with
+ * no user; after this, the invite is open again.
+ */
+const CLAIM_MS = 60_000;
+
+/** An open invite: no user yet and no live claim, not revoked, not expired. */
+const open = (now: number) =>
+  and(
+    isNull(inviteTokens.usedBy),
+    or(isNull(inviteTokens.usedAt), lt(inviteTokens.usedAt, now - CLAIM_MS)),
+    isNull(inviteTokens.revokedAt),
+    gt(inviteTokens.expiresAt, now),
+  );
 
 /**
  * A new invite. The token, 32 random bytes in base64url, is returned once for the link; only its
@@ -62,7 +75,8 @@ export async function findOpenInvite(db: Db, token: string, now = Date.now()) {
 
 /**
  * Claims an open invite for a sign-up, or returns null. One conditional update, so two sign-ups
- * with the same link cannot both claim it. `usedBy` follows once the user exists (recordInviteUser).
+ * with the same link cannot both claim it. `usedBy` follows once the user exists (recordInviteUser);
+ * until then the claim lasts CLAIM_MS.
  */
 export async function claimInvite(db: Db, token: string, now = Date.now()) {
   const [row] = await db

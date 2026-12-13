@@ -62,4 +62,23 @@ describe('MfaSetupDialog', () => {
 
     await waitFor(() => expect(mockEnable).toHaveBeenCalledWith({ password: 'correct-horse-battery-9' }));
   });
+
+  // X-05: Better Auth returns the backup codes when two-factor is enabled; verifying returns none.
+  it('shows the backup codes from enabling once the code is verified', async () => {
+    mockEnable.mockResolvedValue({
+      data: { method: 'totp', totpURI: 'otpauth://totp/PrismOS?secret=JBSWY3DPEHPK3PXP', backupCodes: ['abcde-12345', 'fghij-67890'] },
+      error: null,
+    });
+    mockVerifyTotp.mockResolvedValue({ data: { token: 'session-token', user: {} }, error: null });
+    const user = userEvent.setup();
+    render(<MfaSetupDialog open onOpenChange={() => {}} />);
+
+    await user.type(screen.getByLabelText('Current password'), 'correct-horse-battery-9');
+    await user.click(screen.getByRole('button', { name: /generate secret/i }));
+    await user.type(await screen.findByLabelText(/verification code/i), '123456');
+    await user.click(screen.getByRole('button', { name: /verify & enable/i }));
+
+    expect(await screen.findByText('abcde-12345')).toBeInTheDocument();
+    expect(screen.getByText('fghij-67890')).toBeInTheDocument();
+  });
 });
