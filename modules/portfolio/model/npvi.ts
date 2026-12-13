@@ -12,6 +12,22 @@ export const NPVI_BENCHMARK_LOW = 0.25;
 export const NPVI_BENCHMARK_HIGH = 0.32;
 
 /**
+ * A product's annual revenue, approximated by its most recent positive cash flow: the amount in
+ * the latest year that has one. Cash flows are not sorted by year. 0 when none is positive.
+ */
+export function latestPositiveCashFlow(cashFlows: readonly { year: number; amount: number }[]): number {
+  let annualRevenue = 0;
+  let maxYear = -Infinity;
+  for (const cf of cashFlows) {
+    if (cf.amount > 0 && cf.year > maxYear) {
+      maxYear = cf.year;
+      annualRevenue = cf.amount;
+    }
+  }
+  return annualRevenue;
+}
+
+/**
  * Portfolio NPVI wrapper — derives launchedProducts from PrismProject[] and
  * delegates to calculateNpvi.
  *
@@ -30,21 +46,9 @@ export function calculatePortfolioNpvi(
 ): number | null {
   const launched = projects
     .filter((p) => p.status === 'completed' && Boolean(p.actualLaunchDate))
-    .map((p) => {
-      // "Most recent positive cashflow" = highest year with amount > 0.
-      // cashFlows is NOT guaranteed sorted by year — scan for the max.
-      let annualRevenue = 0;
-      let maxYear = -Infinity;
-      for (const cf of p.financials.cashFlows ?? []) {
-        if (cf.amount > 0 && cf.year > maxYear) {
-          maxYear = cf.year;
-          annualRevenue = cf.amount;
-        }
-      }
-      return {
-        launchDate: p.actualLaunchDate as string,
-        annualRevenue,
-      };
-    });
+    .map((p) => ({
+      launchDate: p.actualLaunchDate as string,
+      annualRevenue: latestPositiveCashFlow(p.financials.cashFlows),
+    }));
   return calculateNpvi(launched, totalAnnualSales, lookbackYears);
 }
