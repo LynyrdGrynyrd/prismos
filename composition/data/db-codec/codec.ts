@@ -6,6 +6,7 @@
  */
 
 import type { InferInsertModel, InferSelectModel, Table } from 'drizzle-orm';
+import type { z } from '@/shared/lib/zod';
 
 /**
  * How a schema value sits in its column:
@@ -22,15 +23,8 @@ export interface Field<Row> {
   ifNull?: () => unknown;
 }
 
-interface Issue {
-  path: readonly PropertyKey[];
-}
-
-/** A Zod object schema, duck-typed as in dal-client.ts (Next bundles its own copy of Zod). */
-interface RecordSchema<T> {
-  shape: Record<string, unknown>;
-  safeParse(data: unknown): { success: true; data: T } | { success: false; error: { issues: readonly Issue[] } };
-}
+/** A Zod object schema whose output is the record. */
+type RecordSchema<T> = z.ZodType<T> & Pick<z.ZodObject, 'shape'>;
 
 export interface EntityCodec<T, TTable extends Table> {
   /** The DataAccessLayer key, used in logs. */
