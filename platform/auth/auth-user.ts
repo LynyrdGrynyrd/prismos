@@ -1,14 +1,16 @@
-export type AuthenticatedRole = 'director' | 'evaluator' | 'viewer';
+import { z } from '@/shared/lib/zod';
+
+export const UserRoleSchema = z.enum(['director', 'evaluator', 'viewer']);
+export type UserRole = z.output<typeof UserRoleSchema>;
 
 export interface AuthenticatedUser {
   userId: string;
-  role: AuthenticatedRole;
+  role: UserRole;
 }
 
-export function normalizeRole(role: unknown): AuthenticatedRole {
-  if (role === 'director' || role === 'evaluator' || role === 'viewer') {
-    return role;
-  }
+const roleOrViewer = UserRoleSchema.catch('viewer');
 
-  return 'viewer';
+/** A stored role as itself; anything else, a missing role included, as the least privileged. */
+export function normalizeRole(role: unknown): UserRole {
+  return roleOrViewer.parse(role);
 }

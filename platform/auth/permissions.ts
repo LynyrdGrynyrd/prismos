@@ -1,4 +1,6 @@
-export type UserRole = 'director' | 'evaluator' | 'viewer';
+import { normalizeRole, type UserRole } from './auth-user';
+
+export type { UserRole };
 
 export type Permission =
   | 'view:all'
@@ -32,11 +34,5 @@ export function hasPermission(role: UserRole, permission: Permission): boolean {
 }
 
 export function getUserRole(user: { role?: string } | Record<string, unknown>): UserRole {
-  const role = typeof user === 'object' && user !== null && 'role' in user ? user.role : undefined;
-
-  if (role === 'director' || role === 'evaluator' || role === 'viewer') {
-    return role;
-  }
-
-  return 'viewer';
+  return normalizeRole('role' in user ? user.role : undefined);
 }
