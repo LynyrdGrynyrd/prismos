@@ -12,15 +12,12 @@ import { Label } from '@/shared/ui/label';
 import { Badge } from '@/shared/ui/badge';
 import { FuzzyTriangleChart } from '@/shared/components/FuzzyTriangleChart';
 import { SectionHeader } from '@/shared/components/SectionHeader';
+import { formatCurrency, formatPercent } from '@/shared/lib/format-utils';
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-const fmtUSD = (n: number) =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
-
-const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 const fmtInput = (n: number) => n.toLocaleString('en-US');
 const parseInput = (v: string) => parseFloat(v.replace(/[^-\d.]/g, '')) || 0;
 
@@ -102,7 +99,7 @@ export function FuzzyPayoffTab({ projectId }: FuzzyPayoffTabProps) {
         <CardContent className="space-y-4">
           {ecv !== 0 && !stored && (
             <p className="text-xs text-muted-foreground">
-              Pre-populated from ECV ({fmtUSD(ecv)}). Adjust as needed.
+              Pre-populated from ECV ({formatCurrency(ecv)}). Adjust as needed.
             </p>
           )}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -191,21 +188,21 @@ export function FuzzyPayoffTab({ projectId }: FuzzyPayoffTabProps) {
             <Card className="col-span-2 sm:col-span-2 bg-navy-800/5 dark:bg-slate-800/40">
               <CardContent className="pt-4">
                 <div className="text-xs text-muted-foreground mb-1">Real Option Value (ROV)</div>
-                <div className="text-2xl font-bold">{fmtUSD(result.rov)}</div>
+                <div className="text-2xl font-bold">{formatCurrency(result.rov)}</div>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="pt-4">
                 <div className="text-xs text-muted-foreground mb-1">Success Factor</div>
                 <div className="text-xl font-semibold">
-                  {pct(result.positiveAreaFraction)}
+                  {formatPercent(result.positiveAreaFraction * 100)}
                 </div>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="pt-4">
                 <div className="text-xs text-muted-foreground mb-1">Possibilistic Mean</div>
-                <div className="text-xl font-semibold">{fmtUSD(result.possibilisticMean)}</div>
+                <div className="text-xl font-semibold">{formatCurrency(result.possibilisticMean)}</div>
               </CardContent>
             </Card>
           </div>
@@ -214,13 +211,13 @@ export function FuzzyPayoffTab({ projectId }: FuzzyPayoffTabProps) {
             <Card>
               <CardContent className="pt-4">
                 <div className="text-xs text-muted-foreground mb-1">&alpha; (downside spread)</div>
-                <div className="text-lg font-semibold">{fmtUSD(result.alpha)}</div>
+                <div className="text-lg font-semibold">{formatCurrency(result.alpha)}</div>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="pt-4">
                 <div className="text-xs text-muted-foreground mb-1">&beta; (upside spread)</div>
-                <div className="text-lg font-semibold">{fmtUSD(result.beta)}</div>
+                <div className="text-lg font-semibold">{formatCurrency(result.beta)}</div>
               </CardContent>
             </Card>
           </div>
