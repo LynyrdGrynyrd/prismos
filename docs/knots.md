@@ -46,13 +46,12 @@ Also: one confirm dialog for Discontinue and Mark Complete; one `daysBetween`; v
 
 ## Run of 2026-12-13 (branch `claude/untangle-1797166085`, off main 005d34a)
 
-24 knots found; the 10 worst untangled. Behavior is unchanged: no public interface (API routes, page URLs, the export format, localStorage keys, the database schema, environment variables) and no stored data was touched.
+24 knots found; the 10 worst tried: 9 untangled, 1 rolled back. Behavior is unchanged: no public interface (API routes, page URLs, the export format, localStorage keys, the database schema, environment variables) and no stored data was touched.
 
 ### Fixed
 
 1. Monte Carlo kept its own copy of the gate ECV formulas. It now calls `calculateEcvForGate` (`modules/financials/model/monte-carlo.ts`); tests pin every gate's samples to it and Gate 3 to the Robo-Picker $1,112,500.
 2. One rater's 7-of-7, total and Ps were worked out in 5 places. `scoredCriteria` and `raterResult` (`modules/prism/model/prism-calculator.ts`) do it once.
-3. The proxy checked the session over HTTP against its own server. Next 16 runs `proxy.ts` on Node, so it calls `getAuthenticatedUser` (`platform/auth/auth-session.ts`) on demand; the middleware copy is gone.
 4. Replace-all snapshots were built by hand in 4 places. `demoSnapshot`, `emptySnapshot`, `csvSnapshot` and `jsonSnapshot` live in `composition/data/replace-all-snapshot.ts`.
 5. localStorage key strings were typed in 4 places. `STORAGE_KEYS` (`platform/storage/client-storage.ts`) names each once.
 6. 16 DAL routes repeated `getDal()`, and `requireAuth` only forwarded. `routeDal()` (`app/api/dal/_route-dal.ts`) builds the server DAL; reads ask `requirePermission(req, 'view:all')`.
@@ -63,7 +62,9 @@ Also: one confirm dialog for Discontinue and Mark Complete; one `daysBetween`; v
 
 ### Rolled back
 
-None: every knot passed `npm run verify` on the first run. Knots 3 and 6 also passed the DB-mode e2e; 4, 5 and 7 the e2e specs for their flows.
+3. The proxy checks the session over HTTP against its own server (`platform/auth/auth-session-middleware.ts`). Calling `getAuthenticatedUser` directly passed `npm run verify` and the DB-mode e2e, but the Netlify deploy failed: Netlify bundles `proxy.ts` as an edge function, and `@netlify/plugin-nextjs` stops the build on any native addon in its traced files ("Usage of unsupported C++ Addon(s) found in Node.js Middleware"), here libsql's. Rolled back after the merge review; `proxy.ts` says why. The next try needs a session check that loads no database driver, or a host that runs the proxy on Node.
+
+Every other knot passed `npm run verify` on the first run. Knot 6 also passed the DB-mode e2e; 4, 5 and 7 the e2e specs for their flows.
 
 ### Left in place inside fixed knots
 

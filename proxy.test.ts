@@ -5,8 +5,8 @@ const { mockGetAuthenticatedUser } = vi.hoisted(() => ({
   mockGetAuthenticatedUser: vi.fn(),
 }));
 
-vi.mock('@/platform/auth/auth-session', () => ({
-  getAuthenticatedUser: mockGetAuthenticatedUser,
+vi.mock('@/platform/auth/auth-session-middleware', () => ({
+  getAuthenticatedUserForMiddleware: mockGetAuthenticatedUser,
 }));
 
 import proxy, { config } from './proxy';
@@ -92,7 +92,7 @@ describe('proxy auth protection', () => {
 
     expect(response.status).toBe(307);
     expect(response.headers.get('location')).toBe('http://localhost/sign-in?callbackUrl=%2Fportfolio');
-    expect(mockGetAuthenticatedUser).toHaveBeenCalledWith(request.headers);
+    expect(mockGetAuthenticatedUser).toHaveBeenCalledWith(request);
   });
 
   it('allows the request through when the session is verified', async () => {

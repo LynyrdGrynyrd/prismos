@@ -25,8 +25,8 @@ export const auth = db && url
       // Limits live in the database, so every instance on it counts the same attempts (X-06). The
       // client's address is read from PRISMOS_TRUSTED_IP_HEADER, the header the proxy in front sets;
       // unset, Better Auth reads a single-address x-forwarded-for, as it did before. A shared limit
-      // for every client would let anyone lock all sign-ins out. get-session is never limited: every
-      // signed-in page reads it (useSession), and a 429 there reads as signed out (X-05).
+      // for every client would let anyone lock all sign-ins out. get-session is never limited: the
+      // proxy reads it for every page and prefetch, and a 429 there reads as signed out (X-05).
       rateLimit: { enabled: true, storage: 'database', customRules: { '/get-session': false } },
       ...(trustedIpHeader ? { advanced: { ipAddress: { ipAddressHeaders: [trustedIpHeader] } } } : {}),
       databaseHooks: {

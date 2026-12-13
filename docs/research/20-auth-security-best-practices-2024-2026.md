@@ -565,4 +565,3 @@ For high-assurance deployments, verify authenticator attestation via FIDO Metada
 ## Related Reports
 
 - [ISO 56000 Updates](22-iso56000-updates-2024-2026.md) — ISO 56001 Clause 7 (Support) and Clause 9 (Performance Evaluation) require documented information control and audit trails that depend on secure authentication
-- Cross-reference (2026-12-13): the middleware session check above is gone. `proxy.ts` now runs on Node (Next 16) and calls `getAuthenticatedUser` (`platform/auth/auth-session.ts`) directly instead of fetching `/api/auth/get-session`.

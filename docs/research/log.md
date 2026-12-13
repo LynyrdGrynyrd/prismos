@@ -80,7 +80,3 @@ The PDF of Cooper & Brem (Jun 2026) was downloaded from bobcooper.ca (`sources/p
 ## [2026-12-13] update | Stage 1 research steps implemented (P-06)
 
 No new source. The prompt dialog has a Stage 1 research tab: Table 1 tasks 3, 7, 5 and 6 as prompts, each ending after its task, with the team's reviewed findings unlocking the next and going into the PRISM prompt as evidence. Cross-reference appended to report 30; the prism-scoring and stage-gate-process wiki pages updated (the prism-scoring build table also caught up on P-03, P-04, P-05, P-07, P-09 and S-09, all shipped).
-
-## [2026-12-13] update | The proxy asks Better Auth directly
-
-No new source. `proxy.ts` runs on Node in Next 16, so it calls Better Auth's `getSession` itself instead of fetching `/api/auth/get-session` (the old `auth-session-middleware.ts` is gone); a failed lookup is logged and treated as signed out. Cross-reference appended to report 20; the auth-security wiki page's cookie-cache item updated.
