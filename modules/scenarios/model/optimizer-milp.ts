@@ -13,6 +13,7 @@
 // docs/architecture/dependency-audit.md.
 import { solve, type Model, type Constraint as YalpsConstraint } from 'yalps';
 
+import { monteCarloAtGate } from '@/modules/financials/model';
 import type { PrismProject } from '@/modules/projects/model';
 import { isActiveProject } from '@/modules/projects/model';
 import type {
@@ -256,9 +257,9 @@ export function optimizePortfolioMilpScenarioMean(
     }));
 
   const ecvAt = (p: PrismProject, percentile: 'p10' | 'p50' | 'p90'): number | null => {
-    const mc = p.financials.monteCarlo;
-    if (!mc || p.financials.ecv === null || (mc.gateNumber ?? p.gateNumber) !== p.gateNumber) return p.financials.ecv;
-    return mc[percentile] ?? p.financials.ecv;
+    const mc = monteCarloAtGate(p.financials.monteCarlo, p.gateNumber);
+    if (mc === undefined || p.financials.ecv === null) return p.financials.ecv;
+    return mc[percentile];
   };
 
   return {

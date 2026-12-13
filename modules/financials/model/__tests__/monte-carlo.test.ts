@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { sampleDistribution, runMonteCarloEcv, buildHistogram, percentile } from '../monte-carlo';
+import { sampleDistribution, runMonteCarloEcv, buildHistogram, percentile, monteCarloAtGate } from '../monte-carlo';
 import { calculateEcvForGate } from '../financial-calculator';
-import type { DistributionConfig, MonteCarloConfig } from '../monte-carlo-schema';
+import type { DistributionConfig, MonteCarloConfig, StoredMonteCarlo } from '../monte-carlo-schema';
 import type { ProjectFinancials } from '../project-financials';
 
 // ---------------------------------------------------------------------------
@@ -270,5 +270,35 @@ describe('percentile', () => {
     expect(percentile([42], 0)).toBe(42);
     expect(percentile([42], 0.5)).toBe(42);
     expect(percentile([42], 1)).toBe(42);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// monteCarloAtGate
+// ---------------------------------------------------------------------------
+
+describe('monteCarloAtGate (G-09)', () => {
+  const summary = (gateNumber?: number): StoredMonteCarlo => ({
+    config: makeConfig(),
+    ...(gateNumber === undefined ? {} : { gateNumber }),
+    p10: 1, p50: 2, p90: 3, mean: 2, probabilityPositive: 0.9, computedAt: '2026-12-01T00:00:00Z',
+  });
+
+  it('keeps a summary run at the project gate', () => {
+    const mc = summary(3);
+    expect(monteCarloAtGate(mc, 3)).toBe(mc);
+  });
+
+  it('drops a summary run at another gate', () => {
+    expect(monteCarloAtGate(summary(3), 4)).toBeUndefined();
+  });
+
+  it('counts a summary saved without its gate as run at the project gate', () => {
+    const mc = summary();
+    expect(monteCarloAtGate(mc, 4)).toBe(mc);
+  });
+
+  it('has nothing to keep when no summary is stored', () => {
+    expect(monteCarloAtGate(undefined, 3)).toBeUndefined();
   });
 });

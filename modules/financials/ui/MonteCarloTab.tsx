@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { BarChart2, Save, Trash2 } from 'lucide-react';
 import { useStore } from '@/composition/store';
-import { runMonteCarloEcv } from '@/modules/financials/model/monte-carlo';
+import { monteCarloAtGate, runMonteCarloEcv } from '@/modules/financials/model/monte-carlo';
 import type { DistributionConfig, MonteCarloConfig, MonteCarloResult } from '@/modules/financials/model/monte-carlo-schema';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
@@ -64,10 +64,7 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
 
   const financials = project?.financials;
   const gateNumber = project?.gateNumber ?? 3;
-  const storedMC = financials?.monteCarlo;
-  // A summary counts only at the gate it was run at (G-09), as the optimizer's `ecvAt` reads it;
-  // elsewhere neither its results nor its inputs show.
-  const savedMC = storedMC !== undefined && (storedMC.gateNumber ?? gateNumber) === gateNumber ? storedMC : undefined;
+  const savedMC = monteCarloAtGate(financials?.monteCarlo, gateNumber);
 
   // Point estimates from financials (fall back to 0.7 if zero)
   const pcPE = clamp01(financials?.probabilityCommercialSuccess ?? 0.7);
