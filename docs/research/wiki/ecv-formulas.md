@@ -1,6 +1,6 @@
 # Expected Commercial Value (ECV) Formulas
 
-> Synthesized from Reports 02, 16. Last updated: 2026-04-10.
+> Synthesized from Reports 02, 16. Last updated: 2026-12-13.
 
 ## Summary
 
@@ -11,7 +11,7 @@ Expected Commercial Value (ECV) is Cooper's gold-standard financial model for ne
 - **Gate-specific formulas**: ECV changes at each gate (1-5); using a single "standard ECV" is wrong
 - **Pc vs. Ps distinction is critical**: Ps = Pc x Pt; confusing them causes a 2x ECV error
 - **Productivity Index (PI) = ECV / resources remaining** -- uses future costs only, never sunk costs
-- **NPVI benchmark**: 22-28% of annual sales from products launched in last 5 years
+- **NPVI benchmark**: best-in-class 25-32% of annual sales from products launched in the last 5 years (report 04, IRI 2020 + Cooper 2024); 20-25% average, below 20% under-performing
 - **ECV formulas unchanged** across all 2024-2026 Cooper publications
 - **FPOM requires only 3 inputs** (pessimistic/most-likely/optimistic NPV) and produces Real Option Value
 - **Robo-Picker** is the canonical test fixture for all ECV calculations
@@ -103,7 +103,7 @@ PI should be tracked dynamically. A declining PI mid-stage is a red flag warrant
 NPVI = % of annual sales from new products launched in the last 5 years
 ```
 
-Benchmarks: IRI 2020 average 22.4%, APQC 2002 benchmark 28%. Below 20% signals under-performing innovation pipeline.
+Benchmarks: IRI 2020 average 22.4%, APQC 2002 benchmark 28%. Best-in-class is 25-32% (report 04, which superseded the older 22-28% on 2026-04-25); below 20% signals an under-performing innovation pipeline. 3M's 40% (report 08) is one company's target, not an industry band. The dashboard and the methodology calculator band NPVI with `npviBand` (`modules/portfolio/model/npvi.ts`).
 
 ### Fuzzy Pay-Off Method (FPOM)
 

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getDb } from '@/db/client';
@@ -7,6 +8,8 @@ import { AuthPageShell } from '@/platform/auth/ui/AuthPageShell';
 import { SignUpForm } from '@/platform/auth/ui/SignUpForm';
 import { Card, CardFooter, CardHeader } from '@/shared/ui/card';
 import { PageHeader } from '@/shared/components/PageHeader';
+
+export const metadata: Metadata = { title: 'Create Account | PrismOS' };
 
 /** The owner's first account, or an invite link `/sign-up?token=…` (X-05): a bad token shows no form. */
 export default async function SignUpPage({

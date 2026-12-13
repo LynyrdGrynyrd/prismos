@@ -6,7 +6,16 @@ import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { Badge } from '@/shared/ui/badge';
 import { formatPercent, NO_VALUE } from '@/shared/lib/format-utils';
-import { TrendingUp } from 'lucide-react';
+import { npviBand, NPVI_AVERAGE_LOW, NPVI_BENCHMARK_HIGH, NPVI_BENCHMARK_LOW, type NpviBand } from '@/modules/portfolio/model';
+import { AlertTriangle, CheckCircle, XCircle, type LucideIcon } from 'lucide-react';
+
+const BAND: Record<NpviBand, { label: string; color: string; Icon: LucideIcon }> = {
+  'best-in-class': { label: 'Best-in-class', color: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200', Icon: CheckCircle },
+  average: { label: 'Average', color: 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200', Icon: AlertTriangle },
+  'under-performing': { label: 'Under-performing', color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200', Icon: XCircle },
+};
+
+const pct = (share: number) => Math.round(share * 100);
 
 export function NpviCalculator() {
   const [totalSales, setTotalSales] = useState('50000000');
@@ -20,14 +29,9 @@ export function NpviCalculator() {
     return (revenue / sales);
   }, [totalSales, newProductRevenue]);
 
-  const benchmarkLevel = useMemo(() => {
-    if (npvi === null) return null;
-    const percentage = npvi * 100;
-    if (percentage > 40) return { label: 'Best-in-class', color: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' };
-    if (percentage >= 25) return { label: 'Top Performer', color: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200' };
-    if (percentage >= 15) return { label: 'Average', color: 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200' };
-    return { label: 'Laggard', color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' };
-  }, [npvi]);
+  // Banded on the percent shown, as formatPercent prints it: 24.96% shows 25.0% and is best-in-class,
+  // 24.95% shows 24.9% and is average.
+  const benchmarkLevel = npvi === null ? null : BAND[npviBand(Number((npvi * 100).toFixed(1)))];
 
   function handleCopy() {
     const text = [
@@ -126,7 +130,7 @@ export function NpviCalculator() {
               Performance Benchmark
             </p>
             <Badge className={`${benchmarkLevel.color} flex w-fit gap-2 px-3 py-1.5`}>
-              <TrendingUp className="h-3 w-3" />
+              <benchmarkLevel.Icon className="h-3 w-3" aria-hidden="true" />
               {benchmarkLevel.label}
             </Badge>
           </div>
@@ -136,10 +140,9 @@ export function NpviCalculator() {
         <div className="rounded-md bg-slate-50 px-4 py-3 text-xs dark:bg-slate-900">
           <p className="font-medium text-slate-900 dark:text-slate-100 mb-2">Industry Benchmarks (Cooper, 2024):</p>
           <ul className="space-y-1 text-slate-700 dark:text-slate-300">
-            <li>• <strong>Best-in-class:</strong> &gt;40%</li>
-            <li>• <strong>Top Performer:</strong> 25–40%</li>
-            <li>• <strong>Average:</strong> 15–25%</li>
-            <li>• <strong>Laggard:</strong> &lt;15%</li>
+            <li>• <strong>Best-in-class:</strong> {pct(NPVI_BENCHMARK_LOW)}–{pct(NPVI_BENCHMARK_HIGH)}%</li>
+            <li>• <strong>Average:</strong> {pct(NPVI_AVERAGE_LOW)}–{pct(NPVI_BENCHMARK_LOW)}%</li>
+            <li>• <strong>Under-performing:</strong> &lt;{pct(NPVI_AVERAGE_LOW)}%</li>
           </ul>
         </div>
       </div>

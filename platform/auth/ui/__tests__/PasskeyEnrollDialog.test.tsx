@@ -41,4 +41,20 @@ describe('PasskeyEnrollDialog', () => {
     });
     expect(mockToastSuccess).not.toHaveBeenCalled();
   });
+
+  it('keeps a passkey the server refuses to delete, and says so', async () => {
+    const listed = [{ id: 'pk-1', name: 'Laptop', createdAt: '2026-12-01T00:00:00.000Z' }];
+    vi.mocked(fetch).mockImplementation(async (input) =>
+      String(input).includes('delete-passkey')
+        ? new Response('{"message":"Forbidden"}', { status: 403 })
+        : new Response(JSON.stringify(listed), { status: 200 }),
+    );
+    render(<PasskeyEnrollDialog open onOpenChange={() => {}} />);
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Remove passkey Laptop' }));
+
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('Failed to remove passkey.'));
+    expect(mockToastSuccess).not.toHaveBeenCalled();
+    expect(screen.getByText('Laptop')).toBeInTheDocument();
+  });
 });

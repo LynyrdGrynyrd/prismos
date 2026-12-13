@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
@@ -300,6 +300,22 @@ describe('PostLaunchReviewForm', () => {
     await waitFor(() => {
       expect(screen.getByText(/Reviewer name is required/)).toBeInTheDocument();
     });
+    expect(mockAddPostLaunchReview).not.toHaveBeenCalled();
+  });
+
+  it('says the review date is required when it is cleared, in the theme\'s error color', async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.type(screen.getByLabelText(/Reviewer Name/), 'Jane Reviewer');
+    fireEvent.change(screen.getByLabelText(/Review Date/), { target: { value: '' } });
+    await user.click(screen.getByRole('button', { name: /submit review/i }));
+
+    const error = await screen.findByText('Review date is required');
+    expect(error).toHaveAttribute('role', 'alert');
+    expect(screen.getByLabelText(/Review Date/)).toHaveAccessibleDescription('Review date is required');
+    // The token has a dark variant; a hard-coded red does not.
+    expect(error).toHaveClass('text-destructive');
     expect(mockAddPostLaunchReview).not.toHaveBeenCalled();
   });
 

@@ -253,7 +253,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
               )}
             />
             {errors.reviewType && (
-              <p className="text-xs text-red-600" role="alert">
+              <p className="text-xs text-destructive" role="alert">
                 {errors.reviewType.message}
               </p>
             )}
@@ -394,7 +394,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
               )}
             />
             {errors.metFinancialObjectives && (
-              <p className="text-xs text-red-600" role="alert">
+              <p className="text-xs text-destructive" role="alert">
                 {errors.metFinancialObjectives.message}
               </p>
             )}
@@ -486,7 +486,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
                 aria-describedby={errors.reviewedBy ? 'reviewedBy-error' : undefined}
               />
               {errors.reviewedBy && (
-                <p id="reviewedBy-error" className="text-xs text-red-600" role="alert">
+                <p id="reviewedBy-error" className="text-xs text-destructive" role="alert">
                   {errors.reviewedBy.message}
                 </p>
               )}
@@ -498,8 +498,14 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
               <Input
                 id="reviewedAt"
                 type="date"
+                aria-describedby={errors.reviewedAt ? 'reviewedAt-error' : undefined}
                 {...register('reviewedAt')}
               />
+              {errors.reviewedAt && (
+                <p id="reviewedAt-error" className="text-xs text-destructive" role="alert">
+                  {errors.reviewedAt.message}
+                </p>
+              )}
             </div>
           </div>
 

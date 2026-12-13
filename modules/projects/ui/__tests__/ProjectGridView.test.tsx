@@ -135,12 +135,7 @@ describe('ProjectGridView', () => {
 
   it('renders all projects in a table', () => {
     render(
-      <ProjectGridView
-        searchQuery=""
-        stageFilter={[]}
-        innovationTypeFilter={[]}
-        statusFilter={[]}
-      />,
+      <ProjectGridView projects={mockProjects} />,
     );
 
     expect(screen.getByText('Alpha Project')).toBeInTheDocument();
@@ -149,12 +144,7 @@ describe('ProjectGridView', () => {
 
   it('renders all column headers', () => {
     render(
-      <ProjectGridView
-        searchQuery=""
-        stageFilter={[]}
-        innovationTypeFilter={[]}
-        statusFilter={[]}
-      />,
+      <ProjectGridView projects={mockProjects} />,
     );
 
     for (const label of ['Name', 'Stage', 'Innovation Type', 'Status', 'TRL', 'PRISM Score', 'Ps (PRISM estimate)', 'ECV', 'PI']) {
@@ -164,12 +154,7 @@ describe('ProjectGridView', () => {
 
   it('displays StatusBadge with icon for project status (never color-only)', () => {
     render(
-      <ProjectGridView
-        searchQuery=""
-        stageFilter={[]}
-        innovationTypeFilter={[]}
-        statusFilter={[]}
-      />,
+      <ProjectGridView projects={mockProjects} />,
     );
 
     // Active project has a status badge with an SVG icon
@@ -187,12 +172,7 @@ describe('ProjectGridView', () => {
 
   it('shows PRISM score and Ps for evaluated projects, — for unevaluated', () => {
     render(
-      <ProjectGridView
-        searchQuery=""
-        stageFilter={[]}
-        innovationTypeFilter={[]}
-        statusFilter={[]}
-      />,
+      <ProjectGridView projects={mockProjects} />,
     );
 
     // Alpha has evaluation
@@ -208,12 +188,7 @@ describe('ProjectGridView', () => {
 
   it('color-codes positive ECV green and negative ECV red (with icon)', () => {
     render(
-      <ProjectGridView
-        searchQuery=""
-        stageFilter={[]}
-        innovationTypeFilter={[]}
-        statusFilter={[]}
-      />,
+      <ProjectGridView projects={mockProjects} />,
     );
 
     // Positive ECV — green with TrendingUp icon
@@ -237,12 +212,7 @@ describe('ProjectGridView', () => {
     });
     try {
       render(
-        <ProjectGridView
-          searchQuery=""
-          stageFilter={[]}
-          innovationTypeFilter={[]}
-          statusFilter={[]}
-        />,
+        <ProjectGridView projects={mockProjects} />,
       );
 
       const row = screen.getByText('Gate One Project').closest('tr')!;
@@ -269,7 +239,7 @@ describe('ProjectGridView', () => {
     });
     try {
       const { container } = render(
-        <ProjectGridView searchQuery="" stageFilter={[]} innovationTypeFilter={[]} statusFilter={[]} />,
+        <ProjectGridView projects={mockProjects} />,
       );
 
       const row = screen.getByText('Formulation Copilot').closest('tr')!;
@@ -284,55 +254,9 @@ describe('ProjectGridView', () => {
     }
   });
 
-  it('leaves an AI-adoption project out of an innovation-type filter (S-12)', () => {
-    mockProjects.push({ ...mockProjects[0]!, id: 'p-ai', name: 'Formulation Copilot', trackType: 'ai-adoption', processVariant: 'rapid' });
-    try {
-      render(
-        <ProjectGridView searchQuery="" stageFilter={[]} innovationTypeFilter={[mockProjects[0]!.innovationType]} statusFilter={[]} />,
-      );
-      expect(screen.getByText(mockProjects[0]!.name)).toBeInTheDocument();
-      expect(screen.queryByText('Formulation Copilot')).toBeNull();
-    } finally {
-      mockProjects.pop();
-    }
-  });
-
-  it('filters by status', () => {
-    render(
-      <ProjectGridView
-        searchQuery=""
-        stageFilter={[]}
-        innovationTypeFilter={[]}
-        statusFilter={['killed']}
-      />,
-    );
-
-    expect(screen.queryByText('Alpha Project')).not.toBeInTheDocument();
-    expect(screen.getByText('Beta Project')).toBeInTheDocument();
-  });
-
-  it('filters by search query', () => {
-    render(
-      <ProjectGridView
-        searchQuery="Alpha"
-        stageFilter={[]}
-        innovationTypeFilter={[]}
-        statusFilter={[]}
-      />,
-    );
-
-    expect(screen.getByText('Alpha Project')).toBeInTheDocument();
-    expect(screen.queryByText('Beta Project')).not.toBeInTheDocument();
-  });
-
   it('shows empty state when no projects match', () => {
     render(
-      <ProjectGridView
-        searchQuery="zzz-no-match"
-        stageFilter={[]}
-        innovationTypeFilter={[]}
-        statusFilter={[]}
-      />,
+      <ProjectGridView projects={[]} />,
     );
 
     expect(screen.getByText('No projects match your filters')).toBeInTheDocument();
@@ -341,7 +265,7 @@ describe('ProjectGridView', () => {
 
   it('offers Clear filters in the empty state when the page can clear them (U-12)', async () => {
     const onClearFilters = vi.fn();
-    render(<ProjectGridView searchQuery="zzz-no-match" onClearFilters={onClearFilters} />);
+    render(<ProjectGridView projects={[]} onClearFilters={onClearFilters} />);
 
     await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
     expect(onClearFilters).toHaveBeenCalledOnce();
@@ -349,12 +273,7 @@ describe('ProjectGridView', () => {
 
   it('does not contain any kanban-related elements', () => {
     const { container } = render(
-      <ProjectGridView
-        searchQuery=""
-        stageFilter={[]}
-        innovationTypeFilter={[]}
-        statusFilter={[]}
-      />,
+      <ProjectGridView projects={mockProjects} />,
     );
 
     // No kanban text or kanban-related elements
@@ -365,12 +284,7 @@ describe('ProjectGridView', () => {
   it('sorts by clicking column headers', async () => {
     const user = userEvent.setup();
     render(
-      <ProjectGridView
-        searchQuery=""
-        stageFilter={[]}
-        innovationTypeFilter={[]}
-        statusFilter={[]}
-      />,
+      <ProjectGridView projects={mockProjects} />,
     );
 
     // Default sort by name asc: Alpha first, Beta second
@@ -439,12 +353,7 @@ describe('ProjectGridView', () => {
   it('sorts from the keyboard: each header holds a button, and its info is a button of its own (U-02)', async () => {
     const user = userEvent.setup();
     render(
-      <ProjectGridView
-        searchQuery=""
-        stageFilter={[]}
-        innovationTypeFilter={[]}
-        statusFilter={[]}
-      />,
+      <ProjectGridView projects={mockProjects} />,
     );
 
     const sort = screen.getByRole('button', { name: 'PRISM Score' });
@@ -458,12 +367,7 @@ describe('ProjectGridView', () => {
 
   it('passes vitest-axe accessibility check', async () => {
     const { container } = render(
-      <ProjectGridView
-        searchQuery=""
-        stageFilter={[]}
-        innovationTypeFilter={[]}
-        statusFilter={[]}
-      />,
+      <ProjectGridView projects={mockProjects} />,
     );
 
     const results = await axe(container);

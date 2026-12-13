@@ -10,6 +10,7 @@ import { EndMarketEcvChart } from '../EndMarketEcvChart';
 import { InnovationTypePieChart } from '../InnovationTypePieChart';
 import { NewnessRiskMatrix } from '../NewnessRiskMatrix';
 import { PortfolioBubbleChart } from '../PortfolioBubbleChart';
+import { generatePortfolioKpis } from '@/modules/portfolio/model/portfolio-analytics';
 import { PortfolioKpiCards } from '../PortfolioKpiCards';
 import { PrismDashboard } from '../PrismDashboard';
 import { ProductRoadmapTimeline } from '../ProductRoadmapTimeline';
@@ -91,7 +92,7 @@ describe('product charts with an AI-adoption project', () => {
   });
 
   it('Average Ps says it leaves the AI-adoption project out, while the active count keeps it', () => {
-    render(<PortfolioKpiCards projects={[product, aiTool]} ideas={[]} />);
+    render(<PortfolioKpiCards kpis={generatePortfolioKpis([product, aiTool], [])} />);
     const psTile = screen.getByText('Average Ps (PRISM estimate)').closest('[class*="card"]') as HTMLElement;
     expect(within(psTile).getByText(NOTE)).toBeInTheDocument();
     const activeTile = screen.getByText('Active Projects').closest('[class*="card"]') as HTMLElement;

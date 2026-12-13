@@ -12,7 +12,6 @@ import {
   Info,
   Bot,
 } from 'lucide-react';
-import { useStore } from '@/composition/store';
 import { Button } from '@/shared/ui/button';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { formatCurrencyShort, labelize, NO_VALUE } from '@/shared/lib/format-utils';
@@ -54,16 +53,8 @@ type SortField =
 type SortDirection = 'asc' | 'desc';
 
 export interface ProjectGridViewProps {
-  /** Pre-filtered projects from a route owner. */
-  projects?: PrismProject[];
-  /** Filters: stage values to include (empty = all). */
-  stageFilter?: string[];
-  /** Filters: innovationType values to include (empty = all). */
-  innovationTypeFilter?: string[];
-  /** Filters: status values to include (empty = all). */
-  statusFilter?: string[];
-  /** Text search query. */
-  searchQuery?: string;
+  /** The projects to list, already filtered by the page. */
+  projects: PrismProject[];
   /** Offered when the filters leave no project. */
   onClearFilters?: () => void;
 }
@@ -125,17 +116,8 @@ function prismScoreLabel(calc: PrismCalculations | undefined): string {
   return calc.totalScore === null ? `${calc.scoredCriteria} of 7` : calc.totalScore.toFixed(1);
 }
 
-export function ProjectGridView({
-  projects,
-  stageFilter = [],
-  innovationTypeFilter = [],
-  statusFilter = [],
-  searchQuery = '',
-  onClearFilters,
-}: ProjectGridViewProps) {
+export function ProjectGridView({ projects, onClearFilters }: ProjectGridViewProps) {
   const router = useRouter();
-  const storeProjects = useStore((state) => state.prismProjects);
-  const prismProjects = projects ?? storeProjects;
 
   const [sortField, setSortField] = useState<SortField>('name');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
@@ -152,41 +134,8 @@ export function ProjectGridView({
     [sortField],
   );
 
-  const filtered = useMemo(() => {
-    if (projects) {
-      return projects;
-    }
-
-    let result = prismProjects;
-
-    if (searchQuery.trim()) {
-      const q = searchQuery.trim().toLowerCase();
-      result = result.filter(
-        (p) =>
-          p.name.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q) ||
-          p.lead.toLowerCase().includes(q) ||
-          p.sponsor.toLowerCase().includes(q),
-      );
-    }
-
-    if (stageFilter.length > 0) {
-      result = result.filter((p) => stageFilter.includes(p.stage));
-    }
-    if (innovationTypeFilter.length > 0) {
-      result = result.filter((p) =>
-        isProductProject(p) && innovationTypeFilter.includes(p.innovationType),
-      );
-    }
-    if (statusFilter.length > 0) {
-      result = result.filter((p) => statusFilter.includes(p.status));
-    }
-
-    return result;
-  }, [projects, prismProjects, searchQuery, stageFilter, innovationTypeFilter, statusFilter]);
-
   const sorted = useMemo(() => {
-    return filtered.toSorted((a, b) => {
+    return projects.toSorted((a, b) => {
       const aVal = getSortValue(a, sortField);
       const bVal = getSortValue(b, sortField);
 
@@ -202,7 +151,7 @@ export function ProjectGridView({
       });
       return sortDirection === 'asc' ? cmp : -cmp;
     });
-  }, [filtered, sortField, sortDirection]);
+  }, [projects, sortField, sortDirection]);
 
   if (sorted.length === 0) {
     return (

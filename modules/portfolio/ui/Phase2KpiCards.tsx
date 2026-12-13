@@ -2,18 +2,20 @@
 
 import { useMemo } from 'react';
 import { KILL_RATE_BAND, calculateRdMetrics, killRateVerdict } from '@/modules/portfolio/model/rd-metrics';
-import { calculatePortfolioNpvi } from '@/modules/portfolio/model/npvi';
+import { calculatePortfolioNpvi, npviBand, NPVI_BENCHMARK_HIGH, NPVI_BENCHMARK_LOW, type NpviBand } from '@/modules/portfolio/model/npvi';
 import { calculateProjectedPortfolioNpvi } from '@/modules/portfolio/model/portfolio-projected-npvi';
 import { calculatePortfolioTtm } from '@/modules/projects/model';
 import { KpiCard } from '@/shared/components/KpiCard';
 import type { KpiCardProps } from '@/shared/components/KpiCard';
 import { CITATIONS } from '@/shared/components/CitationLink';
-import type { RdMetrics } from '@/modules/portfolio/model/rd-metrics-schema';
 import type { PrismProject } from '@/modules/projects/model';
 import { calculatePortfolioBalance } from '@/modules/strategy/model';
 import type { StrategicBucket } from '@/modules/strategy/model';
 import { useGateReviews } from '@/modules/gates/ui/GateConditions';
 import { formatPercent, todayIso } from '@/shared/lib/format-utils';
+
+const NPVI_TONE: Record<NpviBand, KpiCardProps['tone']> = { 'best-in-class': 'emerald', average: 'amber', 'under-performing': 'rose' };
+const NPVI_BEST_IN_CLASS = `${Math.round(NPVI_BENCHMARK_LOW * 100)}-${Math.round(NPVI_BENCHMARK_HIGH * 100)}%`;
 
 /** Slate with no value; else emerald from `emeraldFrom`, amber from `amberFrom`, rose below. */
 function percentTone(percent: number | null, emeraldFrom: number, amberFrom: number): KpiCardProps['tone'] {
@@ -30,7 +32,6 @@ interface Phase2KpiCardsProps {
   strategicBuckets?: StrategicBucket[];
   /** Lookback window in years for NPVI. Defaults to portfolioSettings.npviLookbackYears via parent. */
   npviLookbackYears?: number;
-  metrics?: RdMetrics;
 }
 
 export function Phase2KpiCards({
@@ -38,15 +39,13 @@ export function Phase2KpiCards({
   portfolioRevenue,
   strategicBuckets = [],
   npviLookbackYears = 5,
-  metrics: precomputedMetrics,
 }: Phase2KpiCardsProps) {
   const { reviews, hydrated } = useGateReviews();
   const metrics = useMemo(() => {
-    if (precomputedMetrics) return precomputedMetrics;
     const computed = calculateRdMetrics(projects, portfolioRevenue, 0, reviews, todayIso());
     // The on-time rate reads the gate reviews: none until they load.
     return hydrated ? computed : { ...computed, onTimeGateRate: null };
-  }, [precomputedMetrics, projects, portfolioRevenue, reviews, hydrated]);
+  }, [projects, portfolioRevenue, reviews, hydrated]);
 
   const balance = useMemo(
     () => calculatePortfolioBalance(projects, strategicBuckets),
@@ -90,12 +89,12 @@ export function Phase2KpiCards({
   // PrismOS convention, not Cooper's: 80+ emerald, 50-79 amber, below 50 rose.
   const balanceTone = percentTone(balance?.scorePercent ?? null, 80, 50);
 
-  // NPVI bands (IRI/Cooper 2024): <20% under-performing, 20-25 average, 25-32 best-in-class
+  // NPVI bands (IRI/Cooper 2024), shared with the methodology calculator.
   const npviPercent = shown(npvi);
-  const npviTone = percentTone(npviPercent, 25, 20);
+  const npviTone = npviPercent === null ? 'slate' : NPVI_TONE[npviBand(npviPercent)];
 
   const projectedNpviPercent = shown(projectedNpvi);
-  const projectedNpviTone = percentTone(projectedNpviPercent, 25, 20);
+  const projectedNpviTone = projectedNpviPercent === null ? 'slate' : NPVI_TONE[npviBand(projectedNpviPercent)];
 
   // TTM has no target to meet (Cooper notes top-quartile firms launch ~40% faster than median, but
   // gives no industry anchor), so it carries no status: slate, with no icon.
@@ -149,7 +148,7 @@ export function Phase2KpiCards({
           title: 'NPVI',
           value: formatPercent(npviPercent, 0),
           tone: npviTone,
-          hint: `Revenue from products launched in the last ${npviLookbackYears} years (best-in-class: 25-32%)`,
+          hint: `Revenue from products launched in the last ${npviLookbackYears} years (best-in-class: ${NPVI_BEST_IN_CLASS})`,
           citations: CITATIONS.npvi,
         }]),
     ...(projectedNpviPercent === null
@@ -159,7 +158,7 @@ export function Phase2KpiCards({
           title: 'Projected NPVI',
           value: formatPercent(projectedNpviPercent, 0),
           tone: projectedNpviTone,
-          hint: `Active projects launching in the next ${npviLookbackYears} years (best-in-class: 25-32%)`,
+          hint: `Active projects launching in the next ${npviLookbackYears} years (best-in-class: ${NPVI_BEST_IN_CLASS})`,
           citations: CITATIONS.projectedNpvi,
         }]),
     ...(ttm.medianActualDays === null

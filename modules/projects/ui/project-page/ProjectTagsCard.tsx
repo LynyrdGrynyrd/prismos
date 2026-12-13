@@ -15,6 +15,7 @@ import { EndMarketSchema, LcaStatusSchema, SustainabilityAttributeSchema } from 
 import { okrLabels, servesObjective } from '@/modules/strategy/model';
 import { EDIT_FIELD_CLASS } from './use-project-edit-form';
 import type { EditFormValues } from './use-project-edit-form';
+import { radioArrowIndex } from '@/shared/lib/radio-arrow';
 
 /**
  * One row of tags as toggle buttons. Keeps the options' order, and keeps
@@ -92,10 +93,9 @@ function SingleChoice<T extends string>({
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const chosen = options.findIndex((o) => o.value === value);
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
-    if (step === 0) return;
+    const next = radioArrowIndex(event.key, index, options.length);
+    if (next === null) return;
     event.preventDefault();
-    const next = (index + step + options.length) % options.length;
     onChange(options[next]!.value);
     buttons.current[next]?.focus();
   };

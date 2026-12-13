@@ -80,11 +80,16 @@ export function PasskeyEnrollDialog({ open, onOpenChange }: PasskeyEnrollDialogP
   async function deletePasskey(id: string) {
     setDeleting(id);
     try {
-      await fetch(`/api/auth/passkey/delete-passkey`, {
+      const res = await fetch(`/api/auth/passkey/delete-passkey`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id }),
       });
+      // fetch resolves on a refusal too: only a 2xx removed the passkey.
+      if (!res.ok) {
+        toast.error('Failed to remove passkey.');
+        return;
+      }
       toast.success('Passkey removed.');
       setPasskeys((prev) => prev.filter((pk) => pk.id !== id));
     } catch {
