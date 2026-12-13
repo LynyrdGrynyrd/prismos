@@ -46,8 +46,8 @@ export function FuzzyPayoffTab({ projectId }: FuzzyPayoffTabProps) {
   );
 
   // Derive initial values: prefer stored fuzzyPayoff, then suggest from ECV
-  const ecv = project?.financials?.ecv ?? 0;
-  const stored = project?.financials?.fuzzyPayoff;
+  const ecv = project?.financials.ecv ?? 0;
+  const stored = project?.financials.fuzzyPayoff;
 
   const [pessimistic, setPessimistic] = useState<number>(
     stored ? stored.npvPessimistic : ecv * 0.5,

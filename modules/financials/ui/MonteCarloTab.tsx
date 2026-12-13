@@ -62,7 +62,7 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
   const gateNumber = project?.gateNumber ?? 3;
   const savedMC = monteCarloAtGate(financials?.monteCarlo, gateNumber);
 
-  // Point estimates from financials (fall back to 0.7 if zero)
+  // Point estimates from financials (0.7 while there is no project to read)
   const pcPE = clamp01(financials?.probabilityCommercialSuccess ?? 0.7);
   const pdPE = clamp01(financials?.probabilityDevelopmentSuccess ?? 0.7);
   const pvPE = clamp01(financials?.probabilityValidationSuccess ?? 0.7);
