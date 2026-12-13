@@ -28,14 +28,10 @@ import {
 import { approvedBaseline, type PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import { POST_LAUNCH_ECO_CHECK_ITEMS } from '@/modules/gates/model/eco-design';
 import { ChecklistFieldset, checklistEntries, type ChecklistDraft } from './Checklist';
-import { todayIso } from '@/shared/lib/format-utils';
+import { formatPercent, todayIso } from '@/shared/lib/format-utils';
 import { applyPatch } from '@/shared/lib/patch';
 
 type NewPostLaunchReview = Omit<PostLaunchReview, 'id' | 'createdAt' | 'updatedAt'>;
-
-// ---------------------------------------------------------------------------
-// Form schema
-// ---------------------------------------------------------------------------
 
 const PostLaunchReviewFormSchema = z.object({
   projectedRevenue12m: z.string().optional(),
@@ -65,19 +61,17 @@ function parseOptionalNumber(value: string | undefined): number | undefined {
 
 const REVIEWER_KEY = 'prismos-reviewer-name';
 
-// ---------------------------------------------------------------------------
-// Props
-// ---------------------------------------------------------------------------
+/** Days late or early: "On time", "3d early", "5d late". */
+function scheduleVarianceLabel(daysDelta: number): string {
+  if (daysDelta === 0) return 'On time';
+  return daysDelta < 0 ? `${Math.abs(daysDelta)}d early` : `${daysDelta}d late`;
+}
 
 interface Props {
   projectId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
-
-// ---------------------------------------------------------------------------
-// Component
-// ---------------------------------------------------------------------------
 
 export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
   const { project, gateReviews, addPostLaunchReview } = useStore(
@@ -207,12 +201,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
       actualTotalCost: parseOptionalNumber(values.actualTotalCost),
       targetLaunchDate: values.targetLaunchDate || undefined,
       actualLaunchDate: values.actualLaunchDate || undefined,
-      teamDeliveredAsPromised:
-        values.teamDeliveredAsPromised === 'true'
-          ? true
-          : values.teamDeliveredAsPromised === 'false'
-          ? false
-          : undefined,
+      teamDeliveredAsPromised: values.teamDeliveredAsPromised ? values.teamDeliveredAsPromised === 'true' : undefined,
       gateApprovedEcv,
       gateApprovedAt: baseline !== null && gateApprovedEcv === baseline.ecv ? baseline.gate : undefined,
       lessonsLearned: values.lessonsLearned || undefined,
@@ -345,7 +334,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
               {variances.revenue && variances.revenue.variancePercent != null && (
                 <VarianceCard
                   label="Revenue Variance"
-                  value={`${(variances.revenue.variancePercent * 100).toFixed(1)}%`}
+                  value={formatPercent(variances.revenue.variancePercent * 100)}
                   positive={variances.revenue.variancePercent >= 0}
                   icon={
                     variances.revenue.variancePercent >= 0
@@ -357,7 +346,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
               {variances.cost && variances.cost.variancePercent != null && (
                 <VarianceCard
                   label="Cost Variance"
-                  value={`${(variances.cost.variancePercent * 100).toFixed(1)}%`}
+                  value={formatPercent(variances.cost.variancePercent * 100)}
                   positive={variances.cost.variancePercent <= 0}
                   icon={
                     variances.cost.variancePercent <= 0
@@ -369,13 +358,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
               {variances.time && (
                 <VarianceCard
                   label="Schedule Variance"
-                  value={
-                    variances.time.daysDelta === 0
-                      ? 'On time'
-                      : variances.time.daysDelta < 0
-                      ? `${Math.abs(variances.time.daysDelta)}d early`
-                      : `${variances.time.daysDelta}d late`
-                  }
+                  value={scheduleVarianceLabel(variances.time.daysDelta)}
                   positive={variances.time.onTime}
                   icon={<Clock className="h-4 w-4" aria-hidden="true" />}
                 />
@@ -540,10 +523,6 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Variance card sub-component
-// ---------------------------------------------------------------------------
-
 interface VarianceCardProps {
   label: string;
   value: string;
@@ -554,18 +533,14 @@ interface VarianceCardProps {
 function VarianceCard({ label, value, positive, icon }: VarianceCardProps) {
   return (
     <Card
-      className={`${
+      className={
         positive
           ? 'border-emerald-300 bg-emerald-50 dark:border-emerald-700 dark:bg-emerald-950'
           : 'border-red-300 bg-red-50 dark:border-red-700 dark:bg-red-950'
-      }`}
+      }
     >
       <CardContent className="flex flex-col items-center gap-1 p-3 text-center">
-        <span
-          className={`${positive ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'}`}
-        >
-          {icon}
-        </span>
+        <span className={positive ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'}>{icon}</span>
         <span className="text-xs text-muted-foreground">{label}</span>
         <span
           className={`text-sm font-semibold ${
