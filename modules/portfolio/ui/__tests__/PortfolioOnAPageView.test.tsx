@@ -62,22 +62,6 @@ describe('PortfolioOnAPageView', () => {
     expect(completeMarks.length).toBeGreaterThan(0);
   });
 
-  it('respects search query filter when no explicit projects array supplied', () => {
-    // When `projects` IS supplied, filter logic is skipped (per component contract)
-    render(
-      <PortfolioOnAPageView
-        projects={[
-          project({ id: 'gamma', name: 'Gamma' }),
-          project({ id: 'delta', name: 'Delta' }),
-        ]}
-        searchQuery="gamma"
-      />,
-    );
-    // Both should render — explicit projects bypass internal filter
-    expect(screen.getByText('Gamma')).toBeInTheDocument();
-    expect(screen.getByText('Delta')).toBeInTheDocument();
-  });
-
   it('sorts active projects by innovationType then by stage order', () => {
     render(
       <PortfolioOnAPageView

@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useStore } from '@/composition/store';
 import { buildNewnessMatrixPoints, classifyProjectRisk, summarizeRiskDistribution } from '@/modules/portfolio/model/newness-matrix';
 import type { NewnessMatrixPoint } from '@/modules/portfolio/model/newness-matrix';
 import { isActiveProject, isProductProject } from '@/modules/projects/model';
@@ -72,14 +71,12 @@ function jitter(index: number, total: number, cellW: number, cellH: number): { d
 // ---------------------------------------------------------------------------
 
 interface NewnessRiskMatrixProps {
-  projects?: PrismProject[];
+  projects: PrismProject[];
 }
 
 export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
-  const storeProjects = useStore(s => s.prismProjects);
-  const resolvedProjects = projects ?? storeProjects;
   // Killed and completed projects no longer carry portfolio risk; an AI tool carries no product newness.
-  const prismProjects = resolvedProjects.filter(p => isActiveProject(p) && isProductProject(p));
+  const prismProjects = projects.filter(p => isActiveProject(p) && isProductProject(p));
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null);
 
@@ -139,7 +136,7 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
         [
           distribution.unclassified > 0 &&
             `${distribution.unclassified} active ${distribution.unclassified === 1 ? 'project' : 'projects'} without both newness ratings ${distribution.unclassified === 1 ? 'is' : 'are'} not plotted.`,
-          aiAdoptionNote(activeAiAdoptionCount(resolvedProjects)),
+          aiAdoptionNote(activeAiAdoptionCount(projects)),
         ].filter(Boolean).join(' ') || undefined
       }
       table={{
