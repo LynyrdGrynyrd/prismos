@@ -9,7 +9,7 @@ jobs:
   quality:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with:
           node-version: '^22.22.2'  # jsdom 31's floor on Node 22 (package.json engines)
@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-24.04  # Playwright 1.58 has no Chromium build for ubuntu-latest (26.04)
     needs: quality
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with:
           node-version: '^22.22.2'  # jsdom 31's floor on Node 22 (package.json engines)
@@ -40,7 +40,7 @@ jobs:
       BETTER_AUTH_URL: http://localhost:3015
       PLAYWRIGHT_BASE_URL: http://localhost:3015
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with:
           node-version: '^22.22.2'  # jsdom 31's floor on Node 22 (package.json engines)
@@ -68,7 +68,7 @@ jobs:
       BETTER_AUTH_URL: http://localhost:3000
       PRISMOS_OWNER_EMAIL: owner@example.test
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Generate a throwaway auth secret
         run: |
           secret=$(openssl rand -base64 32)
