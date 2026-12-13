@@ -28,7 +28,7 @@ TASK: ${step.taskName} (Cooper & Brem 2026, Table 1, task ${step.task})
 
 Research beyond the project brief. Cite a source for each fact you use (publisher or site, title, and link where there is one), and say which figures are your own estimates.
 ${step.id === 'customerVoice' ? `\n${SIMULATED_VOC}\n` : ''}
-${formatProjectContext(project, { forAiScoring: true })}
+${formatProjectContext(project)}
 ${earlier ? `\nFINDINGS THE TEAM HAS REVIEWED\n==============================\n${earlier}\n` : ''}
 Stop after this task.
 `;
