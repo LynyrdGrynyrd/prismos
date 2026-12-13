@@ -15,7 +15,7 @@ import { generatePrismPrompt, PRISM_PROMPT_VERSION } from '@/modules/prism/model
 import { copyToClipboard } from '@/shared/lib/clipboard';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
-import type { PrismProject } from '@/modules/projects/model';
+import { PROMPT_RECORD_MAX, type PrismProject } from '@/modules/projects/model';
 
 // ---------------------------------------------------------------------------
 // Canvas completeness check
@@ -63,7 +63,7 @@ export function PromptGeneratorModal({ open, onOpenChange, project, evaluationId
     if (success) {
       // Keep the copy, so a run pasted from it shows exactly what it answered (P-05).
       if (evaluationId && !recordPrismPrompt(project.id, evaluationId, prompt)) {
-        toast.error('Copied, but too long to keep with the AI runs (over 60,000 characters).');
+        toast.error(`Copied, but too long to keep with the AI runs (over ${PROMPT_RECORD_MAX.toLocaleString('en-US')} characters).`);
       }
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);

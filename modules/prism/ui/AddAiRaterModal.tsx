@@ -36,7 +36,7 @@ import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { useStore } from '@/composition/store';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 import type { CriterionDefinition } from '@/modules/prism/model/prism-criteria';
-import { AiRunOutputSchema, AiScoresJsonSchema } from '@/modules/projects/model';
+import { AI_MODEL_NAME_MAX, AI_RUN_PASTE_MAX, AiRunOutputSchema, AiScoresJsonSchema } from '@/modules/projects/model';
 import type { AiRunOutput, PrismRater, PrismRaterScores, CriterionScore } from '@/modules/projects/model';
 import { AI_RUN_OUTPUT_SECTION_LABELS, parseAiRunOutput, type AiRunOutputSection } from '@/modules/prism/model/ai-run-output';
 import type { PsModelConfig } from '@/modules/prism/model/ps-model';
@@ -116,8 +116,6 @@ function computeLivePs(
 
 const NO_PROMPT = 'none';
 
-/** The longest paste a run keeps (P-05); the browser cuts a longer one off. */
-const PASTE_MAX = 50_000;
 
 const TIME = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
 
@@ -303,7 +301,7 @@ export function AddAiRaterModal({
               value={model}
               onChange={(e) => setModel(e.target.value)}
               className="h-8 text-sm"
-              maxLength={80}
+              maxLength={AI_MODEL_NAME_MAX}
               required
               aria-required="true"
             />
@@ -362,8 +360,8 @@ export function AddAiRaterModal({
                 <Label htmlFor="ai-json-paste">Paste AI JSON response</Label>
                 <Textarea
                   id="ai-json-paste"
-                  // The stored copy keeps at most 50,000 characters (P-05).
-                  maxLength={PASTE_MAX}
+                  // The stored copy keeps at most AI_RUN_PASTE_MAX characters (P-05).
+                  maxLength={AI_RUN_PASTE_MAX}
                   value={jsonText}
                   onChange={(e) => handleJsonChange(e.target.value)}
                   placeholder={'{"scores": {"PA1": 8, "PA2": 7, ...}, "reasoning": {...}}'}
@@ -629,8 +627,8 @@ function parseAiJson(
     setStatus({
       kind: 'error',
       message:
-        text.length >= PASTE_MAX
-          ? 'Cut off at 50,000 characters: ask the model for a shorter answer.'
+        text.length >= AI_RUN_PASTE_MAX
+          ? `Cut off at ${AI_RUN_PASTE_MAX.toLocaleString('en-US')} characters: ask the model for a shorter answer.`
           : 'Invalid JSON — check for missing commas, unquoted keys, or trailing commas.',
     });
     return;

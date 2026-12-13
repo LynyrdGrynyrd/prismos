@@ -29,7 +29,7 @@ import { PRISM_CRITERIA, PRISM_GATE_CUTOFF } from '@/modules/prism/model/prism-c
 import type { PsModelConfig } from '@/modules/prism/model/ps-model';
 import { promptOf } from '@/modules/prism/model/prompt-records';
 import { copyToClipboard } from '@/shared/lib/clipboard';
-import type { AiRunOutput, PrismEvaluationModel, PrismRater, PrismRaterScores, RiskLevel } from '@/modules/projects/model';
+import { AI_MODEL_NAME_MAX, type AiRunOutput, type PrismEvaluationModel, type PrismRater, type PrismRaterScores, type RiskLevel } from '@/modules/projects/model';
 
 export interface AiJuryCardProps {
   projectId: string;
@@ -477,7 +477,7 @@ function SetModelForm({ raterName, listId, onSet }: { raterName: string; listId:
         aria-label={`Model for ${raterName}`}
         list={listId}
         value={model}
-        maxLength={80}
+        maxLength={AI_MODEL_NAME_MAX}
         onChange={(e) => setModel(e.target.value)}
         className="h-7 w-36 text-xs"
       />

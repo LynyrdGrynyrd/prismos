@@ -73,6 +73,13 @@ export type AiRunOutput = z.output<typeof AiRunOutputSchema>;
  * @see Cooper, R.G. (2026), keynote report N14: "build governance and audit trails before extending AI's
  *   decision rights" (reporter's paraphrase); N1: the "AI gatekeeper" never has a vote.
  */
+/** The longest AI output a run keeps as pasted (P-05); the paste box cuts a longer one off. */
+export const AI_RUN_PASTE_MAX = 50_000;
+/** The longest AI model name a run keeps. */
+export const AI_MODEL_NAME_MAX = 80;
+/** The longest scoring prompt kept with the AI runs (P-05). */
+export const PROMPT_RECORD_MAX = 60_000;
+
 export const AiRunSchema = z.object({
   source: z.enum(['paste', 'manual']),
   /** The stored prompt this run answers, or null when none was chosen. */
@@ -81,7 +88,7 @@ export const AiRunSchema = z.object({
   /** ISO 8601, when the run was saved. */
   pastedAt: z.string(),
   /** The output exactly as pasted; absent for manual entry. */
-  rawOutput: z.string().max(50_000).exactOptional(),
+  rawOutput: z.string().max(AI_RUN_PASTE_MAX).exactOptional(),
   /** The sections parsed from the pasted output (P-04); absent when it had none. */
   output: AiRunOutputSchema.exactOptional(),
 });
@@ -92,7 +99,7 @@ export const PrismRaterSchema = z.object({
   name: z.string(),
   type: z.enum(['human', 'ai-generated']),
   /** The AI model that made an 'ai-generated' run, e.g. "Claude". Runs saved before P-03 have none. */
-  model: z.string().trim().min(1).max(80).exactOptional(),
+  model: z.string().trim().min(1).max(AI_MODEL_NAME_MAX).exactOptional(),
   /** ISO 8601 timestamp when scores were submitted. */
   scoredAt: z.string().exactOptional(),
   /** An AI run's audit record (P-05); runs saved before it have none. */
@@ -106,7 +113,7 @@ export const PrismPromptRecordSchema = z.object({
   id: z.string(),
   kind: z.literal('prism-score'),
   version: z.string(),
-  text: z.string().max(60_000),
+  text: z.string().max(PROMPT_RECORD_MAX),
   /** ISO 8601, when it was copied. */
   copiedAt: z.string(),
 });
