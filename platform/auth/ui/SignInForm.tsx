@@ -18,6 +18,7 @@ import {
   CardFooter,
   CardHeader,
 } from '@/shared/ui/card';
+import { PageHeader } from '@/shared/components/PageHeader';
 
 const signInSchema = z.object({
   email: z.string().email('Invalid email'),
@@ -43,7 +44,7 @@ export function SignInForm() {
   async function onSubmit(data: SignInFormData) {
     setIsLoading(true);
     try {
-      const { error } = await authClient.signIn.email({
+      const { data: signedIn, error } = await authClient.signIn.email({
         email: data.email,
         password: data.password,
       });
@@ -51,7 +52,13 @@ export function SignInForm() {
         toast.error(error.message ?? 'Sign in failed. Check your credentials.');
         return;
       }
-      router.push(safeCallbackUrl(searchParams.get('callbackUrl')));
+      const callbackUrl = searchParams.get('callbackUrl');
+      // A two-factor account finishes on the code page, which keeps where it was going (X-05).
+      if (signedIn && 'twoFactorRedirect' in signedIn) {
+        router.push(callbackUrl ? `/sign-in/two-factor?callbackUrl=${encodeURIComponent(callbackUrl)}` : '/sign-in/two-factor');
+        return;
+      }
+      router.push(safeCallbackUrl(callbackUrl));
     } catch {
       toast.error('Sign in failed. Check your credentials.');
     } finally {
@@ -74,8 +81,8 @@ export function SignInForm() {
 
   return (
     <Card className="w-full max-w-md">
-      <CardHeader className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Sign in</h1>
+      <CardHeader>
+        <PageHeader title="Sign in" />
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">

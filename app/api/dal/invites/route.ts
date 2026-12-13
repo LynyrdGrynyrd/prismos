@@ -1,16 +1,25 @@
 import { NextResponse } from 'next/server';
+import { parseBody } from '@/composition/data/api/parse-body';
+import { getDb } from '@/db/client';
 import { requireDirector } from '@/app/api/dal/_helpers';
+import { InviteRequestSchema, createInvite, listOpenInvites } from '@/platform/auth/invites';
 
+/** The open invites (X-05), for a director; never their tokens. */
 export async function GET(req: Request) {
   const { error } = await requireDirector(req);
   if (error) return error;
-  // TODO: implement invite listing
-  return NextResponse.json([]);
+  const db = getDb();
+  if (!db) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });
+  return NextResponse.json(await listOpenInvites(db));
 }
 
+/** A new invite, for a director. Its token is in this response alone: only its hash is stored. */
 export async function POST(req: Request) {
-  const { error } = await requireDirector(req);
+  const { user, error } = await requireDirector(req);
   if (error) return error;
-  // TODO: implement invite creation
-  return NextResponse.json({ error: 'Not implemented' }, { status: 501 });
+  const db = getDb();
+  if (!db) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });
+  const body = await parseBody(req, InviteRequestSchema);
+  if ('error' in body) return body.error;
+  return NextResponse.json(await createInvite(db, body.data.role, user.userId), { status: 201 });
 }

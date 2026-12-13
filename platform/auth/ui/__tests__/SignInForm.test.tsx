@@ -127,6 +127,19 @@ describe('SignInForm', () => {
       });
     });
 
+    it.each([
+      [null, '/sign-in/two-factor'],
+      ['/projects/p 1', '/sign-in/two-factor?callbackUrl=%2Fprojects%2Fp%201'],
+    ])('sends a two-factor account with callbackUrl %s to the code page (X-05)', async (callbackUrl, page) => {
+      mockSearchParamsGet.mockImplementation((key: string) => (key === 'callbackUrl' ? callbackUrl : null));
+      mockSignInEmail.mockResolvedValue({ data: { twoFactorRedirect: true, twoFactorMethods: ['totp'] }, error: null });
+      renderForm();
+
+      await fillAndSubmit('user@example.com', 'password123');
+
+      await waitFor(() => expect(mockPush).toHaveBeenCalledExactlyOnceWith(page));
+    });
+
     it('goes to the dashboard, not another site, when callbackUrl points off-site (X-06)', async () => {
       mockSearchParamsGet.mockImplementation((key: string) => (key === 'callbackUrl' ? '//evil.example' : null));
       mockSignInEmail.mockResolvedValue({});

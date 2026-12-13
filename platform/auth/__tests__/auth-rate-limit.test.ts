@@ -59,3 +59,15 @@ it("keeps a limit per address without PRISMOS_TRUSTED_IP_HEADER: one shared limi
   for (let attempt = 0; attempt < 3; attempt++) expect((await signIn(instance, '192.0.2.1')).status).toBe(200);
   expect((await signIn(instance, '192.0.2.2')).status).toBe(200);
 });
+
+it('never limits get-session: the proxy reads it for every page and prefetch, and a 429 there signs the user out', async () => {
+  const [first] = instances as [NonNullable<typeof Auth>];
+  const statuses = new Set<number>();
+  for (let read = 0; read < 101; read++) {
+    const response = await first.handler(
+      new Request('http://localhost:3000/api/auth/get-session', { headers: { 'x-forwarded-for': '203.0.113.50' } }),
+    );
+    statuses.add(response.status);
+  }
+  expect([...statuses]).toEqual([200]);
+});

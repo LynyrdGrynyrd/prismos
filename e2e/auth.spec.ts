@@ -31,7 +31,8 @@ test.describe('localStorage mode (no auth)', () => {
   });
 });
 
-// The auth pages exist only in a build with NEXT_PUBLIC_AUTH_ENABLED=true (set it for Playwright too).
+// The auth pages exist only in a build with NEXT_PUBLIC_AUTH_ENABLED=true (set it for Playwright too);
+// CI's db-e2e job runs them. They create no account, so db-mode.spec.ts's first sign-up stays the owner.
 test.describe('auth UI components', () => {
   test.skip(!isAuthEnabled(), 'needs a build with NEXT_PUBLIC_AUTH_ENABLED=true');
 
@@ -43,19 +44,19 @@ test.describe('auth UI components', () => {
     await expect(page.getByRole('link', { name: /sign up/i })).toBeVisible();
   });
 
-  test('sign-up form has name, email, password, and invite token fields', async ({ page }) => {
+  test('sign-up form has name, email and password, and no invite field (X-05)', async ({ page }) => {
     await page.goto('/sign-up');
     await expect(page.getByLabel(/name/i)).toBeVisible();
     await expect(page.getByLabel(/email/i)).toBeVisible();
     await expect(page.getByLabel(/password/i)).toBeVisible();
-    await expect(page.getByLabel(/invite|token/i)).toBeVisible();
+    await expect(page.getByLabel(/invite|token/i)).toHaveCount(0);
     await expect(page.getByRole('link', { name: /sign in/i })).toBeVisible();
   });
 
-  test('sign-up with token pre-filled from URL', async ({ page }) => {
+  test('a link with an unknown invite shows no form (X-05)', async ({ page }) => {
     await page.goto('/sign-up?token=test-invite-token');
-    const tokenInput = page.getByLabel(/invite|token/i);
-    await expect(tokenInput).toHaveValue('test-invite-token');
+    await expect(page.getByRole('heading', { level: 1, name: 'This invite is not valid.' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Create Account' })).toHaveCount(0);
   });
 
   test('sign-in form shows validation errors on empty submit', async ({ page }) => {
@@ -89,7 +90,7 @@ test.describe('runtime endpoints', () => {
     expect(response.ok()).toBeTruthy();
     const body = await response.json();
     expect(body.status).toBe('ok');
-    expect(body.mode).toBe('localStorage');
+    expect(body.mode).toBe(isAuthEnabled() ? 'db' : 'localStorage');
   });
 
   test('ready endpoint returns safe readiness diagnostics', async ({ request }) => {
@@ -98,10 +99,7 @@ test.describe('runtime endpoints', () => {
     const body = await response.json();
     expect(body.status).toBe('ready');
     expect(body.app).toBe('prismos');
-    expect(body.mode).toBe('localStorage');
+    expect(body.mode).toBe(isAuthEnabled() ? 'db' : 'localStorage');
     expect(JSON.stringify(body)).not.toMatch(/secret|token|password|key/i);
   });
 });
-
-// TODO: DB-mode auth flow tests (sign-up → sign-in → session) require a running database.
-// Set PRISMOS_DB and NEXT_PUBLIC_AUTH_ENABLED to enable and add full flow tests here.

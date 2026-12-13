@@ -1,0 +1,164 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import type { UserRole } from '@/platform/auth/permissions';
+import { SectionHeader } from '@/shared/components/SectionHeader';
+import { formatDate } from '@/shared/lib/format-utils';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Label } from '@/shared/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
+
+const ROLES: readonly [UserRole, string][] = [
+  ['evaluator', 'Evaluator'],
+  ['viewer', 'Viewer'],
+  ['director', 'Director'],
+];
+const roleLabel = (role: string) => ROLES.find(([value]) => value === role)?.[1] ?? role;
+
+interface OpenInvite {
+  id: string;
+  role: string;
+  expiresAt: number;
+}
+
+async function fetchOpenInvites(): Promise<OpenInvite[] | null> {
+  const response = await fetch('/api/dal/invites');
+  if (response.ok) return (await response.json()) as OpenInvite[];
+  toast.error('Could not load the open invites.');
+  return null;
+}
+
+/**
+ * Settings › Team, for a director in DB mode (X-05): invite someone by link with a role, see the
+ * open invites, revoke one. A link is shown once: only its token's hash is stored.
+ */
+export function TeamTab() {
+  const [role, setRole] = useState<UserRole>('evaluator');
+  const [invites, setInvites] = useState<OpenInvite[] | null>(null);
+  const [created, setCreated] = useState<{ id: string; link: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function load() {
+    const list = await fetchOpenInvites();
+    if (list) setInvites(list);
+  }
+
+  useEffect(() => {
+    void fetchOpenInvites().then((list) => list && setInvites(list));
+  }, []);
+
+  async function create() {
+    setBusy(true);
+    try {
+      const response = await fetch('/api/dal/invites', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role }),
+      });
+      if (!response.ok) {
+        toast.error('Could not create the invite.');
+        return;
+      }
+      const { id, token } = (await response.json()) as { id: string; token: string };
+      setCreated({ id, link: `${window.location.origin}/sign-up?token=${token}` });
+      await load();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function revoke(id: string) {
+    setBusy(true);
+    try {
+      const response = await fetch(`/api/dal/invites/${id}`, { method: 'DELETE' });
+      if (!response.ok) toast.error('Could not revoke the invite.');
+      else if (created?.id === id) setCreated(null);
+      await load();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copyLink(value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success('Invite link copied');
+    } catch {
+      toast.error('Could not copy the link.');
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-8">
+      <section aria-labelledby="team-invite" className="flex flex-col gap-4">
+        <SectionHeader id="team-invite" title="Invite someone" />
+        <RadioGroup aria-label="Role" value={role} onValueChange={(value) => setRole(value as UserRole)} className="flex flex-wrap gap-4">
+          {ROLES.map(([value, label]) => (
+            <div key={value} className="flex items-center gap-2">
+              <RadioGroupItem value={value} id={`invite-role-${value}`} />
+              <Label htmlFor={`invite-role-${value}`}>{label}</Label>
+            </div>
+          ))}
+        </RadioGroup>
+        <Button className="self-start" onClick={() => void create()} disabled={busy}>
+          Create invite
+        </Button>
+        {created && (
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="invite-link">Invite link</Label>
+            <div className="flex gap-2">
+              <Input id="invite-link" readOnly value={created.link} onFocus={(event) => event.target.select()} />
+              <Button variant="outline" onClick={() => void copyLink(created.link)}>
+                Copy
+              </Button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section aria-labelledby="team-open" className="flex flex-col gap-2">
+        <SectionHeader id="team-open" title="Open invites" />
+        {invites === null ? null : invites.length === 0 ? (
+          <p className="text-sm">None</p>
+        ) : (
+          <Table aria-label="Open invites">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Role</TableHead>
+                <TableHead>Expires</TableHead>
+                <TableHead>
+                  <span className="sr-only">Revoke</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {invites.map((invite) => {
+                const expires = formatDate(new Date(invite.expiresAt).toISOString());
+                return (
+                  <TableRow key={invite.id}>
+                    <TableCell>{roleLabel(invite.role)}</TableCell>
+                    <TableCell>{expires}</TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={`Revoke the ${roleLabel(invite.role)} invite that expires ${expires}`}
+                        disabled={busy}
+                        onClick={() => void revoke(invite.id)}
+                      >
+                        Revoke
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        )}
+      </section>
+    </div>
+  );
+}

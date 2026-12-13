@@ -1,0 +1,1 @@
+ALTER TABLE `inviteTokens` ADD `usedAt` integer;

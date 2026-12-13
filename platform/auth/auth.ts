@@ -7,6 +7,8 @@ import { count } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { user } from '@/db/schema';
 import { readAuthUrl } from '@/platform/runtime/env-check';
+import { INVITE_HEADER } from './invite-header';
+import { claimInvite, recordInviteUser } from './invites';
 
 const db = getDb();
 
@@ -23,24 +25,45 @@ export const auth = db && url
       // Limits live in the database, so every instance on it counts the same attempts (X-06). The
       // client's address is read from PRISMOS_TRUSTED_IP_HEADER, the header the proxy in front sets;
       // unset, Better Auth reads a single-address x-forwarded-for, as it did before. A shared limit
-      // for every client would let anyone lock all sign-ins out.
-      rateLimit: { enabled: true, storage: 'database' },
+      // for every client would let anyone lock all sign-ins out. get-session is never limited: the
+      // proxy reads it for every page and prefetch, and a 429 there reads as signed out (X-05).
+      rateLimit: { enabled: true, storage: 'database', customRules: { '/get-session': false } },
       ...(trustedIpHeader ? { advanced: { ipAddress: { ipAddressHeaders: [trustedIpHeader] } } } : {}),
       databaseHooks: {
         user: {
           create: {
-            // Invites are not built (the invites route answers 501), so only the first account may
-            // sign up, and it becomes the director who runs the deployment. It must be the owner's
-            // (PRISMOS_OWNER_EMAIL, X-06), so whoever reaches a fresh deployment first cannot take it;
-            // two sign-ups with that email at once meet the unique email index. The check is here,
-            // not in the form, because anyone can POST to the endpoint.
-            before: async (newUser) => {
+            // The first account is the owner's (PRISMOS_OWNER_EMAIL, X-06) and becomes the director,
+            // so whoever reaches a fresh deployment first cannot take it; two sign-ups with that
+            // email at once meet the unique email index. After it, an account comes only through a
+            // director's invite link (X-05): its token arrives in a header, and claiming it is one
+            // conditional update, so a link works once. The checks are here, not in the form,
+            // because anyone can POST to the endpoint.
+            before: async (newUser, context) => {
               const [row] = await db.select({ n: count() }).from(user);
-              const owner = process.env.PRISMOS_OWNER_EMAIL?.trim().toLowerCase();
-              if (!row || row.n > 0 || !owner || newUser.email.trim().toLowerCase() !== owner) {
-                throw new APIError('FORBIDDEN', { message: 'Sign-up is closed.' });
+              if (!row) throw new APIError('FORBIDDEN', { message: 'Sign-up is closed.' });
+              if (row.n === 0) {
+                const owner = process.env.PRISMOS_OWNER_EMAIL?.trim().toLowerCase();
+                if (!owner || newUser.email.trim().toLowerCase() !== owner) {
+                  throw new APIError('FORBIDDEN', { message: 'Sign-up is closed.' });
+                }
+                return { data: { ...newUser, role: 'director' } };
               }
-              return { data: { ...newUser, role: 'director' } };
+              const token = context?.headers?.get(INVITE_HEADER);
+              if (!token) throw new APIError('FORBIDDEN', { message: 'Sign-up is closed.' });
+              const invite = await claimInvite(db, token);
+              if (!invite) throw new APIError('FORBIDDEN', { message: 'This invite is not valid.' });
+              return { data: { ...newUser, role: invite.role } };
+            },
+            // The user exists now; a failure here would leave it without its password, so it is
+            // reported and the claim lapses, which opens the invite again (platform/auth/invites.ts).
+            after: async (createdUser, context) => {
+              const token = context?.headers?.get(INVITE_HEADER);
+              if (!token) return;
+              try {
+                await recordInviteUser(db, token, createdUser.id);
+              } catch (error) {
+                console.error('[auth] Could not record the user an invite created; the invite opens again in a minute.', error);
+              }
             },
           },
         },

@@ -31,6 +31,14 @@ vi.mock('@/db/client', () => ({
   getDb: vi.fn(() => ({})),
 }));
 
+// Invites run on the database; stubbed so status codes come from auth checks alone.
+vi.mock('@/platform/auth/invites', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/platform/auth/invites')>()),
+  createInvite: vi.fn().mockResolvedValue({ id: 'inv1', token: 't', role: 'evaluator', expiresAt: 0, createdAt: 0 }),
+  listOpenInvites: vi.fn().mockResolvedValue([]),
+  revokeInvite: vi.fn().mockResolvedValue(true),
+}));
+
 // Minimal DAL stub – every method succeeds with an empty/stub value so
 // status codes come from auth checks alone, not from DAL errors.
 vi.mock('@/composition/data/dal-server', () => ({
@@ -151,6 +159,7 @@ import {
   GET as invitesGET,
   POST as invitesPOST,
 } from '@/app/api/dal/invites/route';
+import { DELETE as inviteByIdDELETE } from '@/app/api/dal/invites/[id]/route';
 import {
   GET as settingsGET,
   PUT as settingsPUT,
@@ -551,15 +560,22 @@ const MATRIX: RouteCase[] = [
     expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
   },
   {
-    label: 'POST /invites  (director only – stub returns 501)',
+    label: 'POST /invites  (director only)',
     handler: invitesPOST,
     buildReq: () =>
       new Request('http://localhost/api/dal/invites', {
         method: 'POST',
-        body: json({}),
+        body: json({ role: 'evaluator' }),
         headers: { 'Content-Type': 'application/json' },
       }),
-    expected: { director: 501, evaluator: 403, viewer: 403, anon: 401 },
+    expected: { director: 201, evaluator: 403, viewer: 403, anon: 401 },
+  },
+  {
+    label: 'DELETE /invites/[id]  (director only)',
+    handler: inviteByIdDELETE,
+    buildReq: () => new Request('http://localhost/api/dal/invites/inv1', { method: 'DELETE' }),
+    ctx: makeCtx('inv1'),
+    expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
   },
 
   // ── replace-all ───────────────────────────────────────────────────────────

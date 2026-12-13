@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from '@/shared/lib/zod';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { authClient } from '@/platform/auth/auth-client';
+import { INVITE_HEADER } from '@/platform/auth/invite-header';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { Button } from '@/shared/ui/button';
@@ -17,19 +18,19 @@ import {
   CardFooter,
   CardHeader,
 } from '@/shared/ui/card';
+import { PageHeader } from '@/shared/components/PageHeader';
 
 const signUpSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   email: z.string().email('Invalid email'),
   password: z.string().min(8, 'Password must be at least 8 characters'),
-  inviteToken: z.string().optional(),
 });
 
 type SignUpFormData = z.infer<typeof signUpSchema>;
 
-export function SignUpForm() {
+/** Sign-up: the owner's first account, or an account through a director's invite link (X-05). */
+export function SignUpForm({ inviteToken }: { inviteToken?: string }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [isLoading, setIsLoading] = useState(false);
 
   const {
@@ -42,24 +43,21 @@ export function SignUpForm() {
       name: '',
       email: '',
       password: '',
-      inviteToken: searchParams.get('token') ?? '',
     },
   });
 
   async function onSubmit(data: SignUpFormData) {
     setIsLoading(true);
     try {
-      const { error } = await authClient.signUp.email({
-        name: data.name,
-        email: data.email,
-        password: data.password,
-        ...(data.inviteToken ? { inviteToken: data.inviteToken } : {}),
-      });
+      const { error } = await authClient.signUp.email(
+        { name: data.name, email: data.email, password: data.password },
+        inviteToken ? { headers: { [INVITE_HEADER]: inviteToken } } : undefined,
+      );
       if (error) {
         toast.error(error.message ?? 'Sign up failed.');
         return;
       }
-      router.push('/');
+      router.push('/dashboard');
     } catch {
       toast.error('Sign up failed.');
     } finally {
@@ -69,8 +67,8 @@ export function SignUpForm() {
 
   return (
     <Card className="w-full max-w-md">
-      <CardHeader className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Create an account</h1>
+      <CardHeader>
+        <PageHeader title="Create an account" />
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -111,19 +109,6 @@ export function SignUpForm() {
             {errors.password && (
               <p className="text-sm text-destructive">{errors.password.message}</p>
             )}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="inviteToken">Invite Token</Label>
-            <Input
-              id="inviteToken"
-              type="text"
-              placeholder="Paste invite token here"
-              {...register('inviteToken')}
-            />
-            <p className="text-xs text-muted-foreground">
-              Leave blank if you are the first user. Otherwise, paste the invite link from
-              your administrator.
-            </p>
           </div>
           <Button type="submit" className="w-full" disabled={isLoading}>
             {isLoading ? 'Creating account...' : 'Create Account'}
