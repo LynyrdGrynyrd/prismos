@@ -35,12 +35,9 @@ export function OkrCoverage({ projects, objectives }: { projects: PrismProject[]
   const coverage = calculateOkrCoverage(projects, objectives);
   const uncovered = coverage.filter((c) => c.projectCount === 0);
   const most = Math.max(...coverage.map((c) => c.projectCount));
-  const title =
-    uncovered.length === 0
-      ? 'Every Objective Has a Project Behind It'
-      : uncovered.length === 1
-        ? `“${uncovered[0]!.objective.title}” Has No Project Behind It`
-        : `${uncovered.length} of ${objectives.length} Objectives Have No Project Behind Them`;
+  let title = `${uncovered.length} of ${objectives.length} Objectives Have No Project Behind Them`;
+  if (uncovered.length === 0) title = 'Every Objective Has a Project Behind It';
+  else if (uncovered.length === 1) title = `“${uncovered[0]!.objective.title}” Has No Project Behind It`;
 
   return (
     <ChartFrame

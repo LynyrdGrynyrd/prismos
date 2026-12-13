@@ -1,8 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { useWatch } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, CheckCircle2, ChevronDown, FileText } from 'lucide-react';
 import { useShallow } from 'zustand/shallow';
@@ -142,6 +141,7 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
       project.gateNumber,
     );
   }, [project, normalizedCanvas]);
+  const briefApplies = completionStatus !== null && hasBriefRequirements(completionStatus);
 
   const missingCanvasKeys = useMemo(() => {
     if (!completionStatus) return new Set<string>();
@@ -263,9 +263,9 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
           </div>
         </div>
 
-        {!open && (!hasContent || (completionStatus && hasBriefRequirements(completionStatus))) && (
+        {!open && (!hasContent || briefApplies) && (
           <p className="flex items-center gap-1.5 text-xs italic text-muted-foreground">
-            {completionStatus && hasBriefRequirements(completionStatus) && (completionStatus.complete ? (
+            {briefApplies && (completionStatus.complete ? (
               <CheckCircle2 aria-hidden className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
             ) : (
               <AlertCircle aria-hidden className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
@@ -303,7 +303,7 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
                               Required for Gate {project.gateNumber}
                             </span>
                           )}
-                          {!missingCanvasKeys.has(field.name) && completionStatus && hasBriefRequirements(completionStatus) && Boolean(rhfField.value?.trim()) && (
+                          {!missingCanvasKeys.has(field.name) && briefApplies && Boolean(rhfField.value?.trim()) && (
                             <span
                               role="status"
                               className="inline-flex items-center gap-1 text-[10px] font-sans not-italic font-medium text-emerald-600 dark:text-emerald-400"

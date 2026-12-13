@@ -8,7 +8,7 @@ import { useStore } from '@/composition/store';
 import { calculateWeightRecalibration } from '@/modules/prism/model/weight-recalibration';
 import { CitationLink } from '@/shared/components/CitationLink';
 import type { CriterionRecalibration, RecalibrationConfidence } from '@/modules/prism/model/weight-recalibration';
-import { NO_VALUE } from '@/shared/lib/format-utils';
+import { NO_VALUE, formatPercent } from '@/shared/lib/format-utils';
 
 const CONFIDENCE_LABEL: Record<RecalibrationConfidence, string> = {
   high: 'High',
@@ -43,6 +43,7 @@ function DirectionIcon({ delta }: { delta: number }) {
 
 function CriterionRow({ row }: { row: CriterionRecalibration }) {
   const { confidence, currentWeight, suggestedWeight, predictiveAccuracy, sampleSize, highBucketSize, lowBucketSize, highHitRate, lowHitRate } = row;
+  const ConfidenceIcon = CONFIDENCE_ICON[confidence];
 
   return (
     <tr className="border-b last:border-b-0">
@@ -67,16 +68,13 @@ function CriterionRow({ row }: { row: CriterionRecalibration }) {
         ) : (
           <span className={predictiveAccuracy < 0 ? 'text-rose-600' : 'text-foreground'}>
             {predictiveAccuracy >= 0 ? '+' : ''}
-            {(predictiveAccuracy * 100).toFixed(0)}%
+            {formatPercent(predictiveAccuracy * 100, 0)}
           </span>
         )}
       </td>
       <td className="py-2 pr-3 align-top">
         <Badge variant="outline" className={`inline-flex items-center gap-1 text-[10px] ${CONFIDENCE_BADGE[confidence]}`}>
-          {(() => {
-            const Icon = CONFIDENCE_ICON[confidence];
-            return <Icon aria-hidden className="h-3 w-3" />;
-          })()}
+          <ConfidenceIcon aria-hidden className="h-3 w-3" />
           {CONFIDENCE_LABEL[confidence]}
         </Badge>
       </td>
@@ -84,7 +82,7 @@ function CriterionRow({ row }: { row: CriterionRecalibration }) {
         n={sampleSize} ({highBucketSize}H / {lowBucketSize}L)
         {highHitRate !== null && lowHitRate !== null && (
           <span className="ml-1.5">
-            · hit: H {(highHitRate * 100).toFixed(0)}% vs L {(lowHitRate * 100).toFixed(0)}%
+            · hit: H {formatPercent(highHitRate * 100, 0)} vs L {formatPercent(lowHitRate * 100, 0)}
           </span>
         )}
       </td>

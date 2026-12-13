@@ -30,22 +30,9 @@ export interface PrismEvaluationSlice {
   /**
    * Create a new named PRISM evaluation session for a project.
    * The evaluation is appended to the project's `prismEvaluations` array.
-   * Calculations are initialised immediately (empty scores → all zeros).
+   * Calculations are worked out at once: no total or Ps until 7 of 7 are scored.
    */
   createEvaluation: (projectId: string, evaluation: PrismEvaluationModel) => void;
-
-  /**
-   * Delete a PRISM evaluation by ID from a project's evaluations array.
-   */
-  deleteEvaluation: (projectId: string, evaluationId: string) => void;
-
-  /**
-   * Add a rater to a PrismOS evaluation session.
-   * Triggers recalculation with the current scores (rater has no scores yet → no change to totals).
-   *
-   * Note: named `addPrismRater` to avoid conflict with the legacy PrismSlice `addRater` action.
-   */
-  addPrismRater: (projectId: string, evaluationId: string, rater: PrismRater) => void;
 
   /**
    * Add a rater together with their full score set in one evaluation write.
@@ -81,39 +68,7 @@ export interface PrismEvaluationSlice {
   saveStage1Finding: (projectId: string, evaluationId: string, stepId: Stage1StepId, finding: Stage1Finding) => boolean;
 
   /**
-   * Set or overwrite the full score set for a rater in an evaluation session.
-   * Triggers recalculation.
-   */
-  setRaterScores: (
-    projectId: string,
-    evaluationId: string,
-    raterScores: PrismRaterScores,
-  ) => void;
-
-  /**
-   * Update a single sub-factor score for a specific rater.
-   * Triggers recalculation — this is the hot path for the scoring UI.
-   *
-   * Note: named `updatePrismRaterScore` to avoid conflict with the legacy PrismSlice `updateRaterScore`.
-   *
-   * @param projectId     - Project containing the evaluation.
-   * @param evaluationId  - Evaluation session ID.
-   * @param raterId       - Rater whose score is being updated.
-   * @param criterionId   - Parent criterion of the sub-factor.
-   * @param subFactorId   - Sub-factor being scored.
-   * @param score         - New score (0-10, discrete; enforced by UI layer).
-   */
-  updatePrismRaterScore: (
-    projectId: string,
-    evaluationId: string,
-    raterId: string,
-    criterionId: string,
-    subFactorId: string,
-    score: number,
-  ) => void;
-
-  /**
-   * Update multiple sub-factor scores for the same rater in one evaluation write.
+   * Update sub-factor scores (0-10) for one rater in one evaluation write: the scoring form's hot path.
    * Recalculates once and persists the project once for the batch.
    */
   updatePrismRaterScoresBatch: (
@@ -132,32 +87,10 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
 
   createEvaluation: (projectId, evaluation) =>
     updateProject(set, projectId, (project, state) => {
-      // Compute initial calculations (will be all-zero until raters score)
       project.prismEvaluations.push({
         ...evaluation,
         calculations: calculateAllPrism(evaluation, state.portfolioSettings.psModel),
       });
-    }),
-
-  deleteEvaluation: (projectId, evaluationId) =>
-    updateProject(set, projectId, (project) => {
-      const index = project.prismEvaluations.findIndex((e) => e.id === evaluationId);
-      if (index === -1) {
-        console.warn(`[prism-evaluation-slice] deleteEvaluation: evaluation ${evaluationId} not found`);
-        return;
-      }
-      project.prismEvaluations.splice(index, 1);
-    }),
-
-  addPrismRater: (projectId, evaluationId, rater) =>
-    updateEvaluation(set, projectId, evaluationId, (evaluation) => {
-      // Prevent duplicate rater IDs
-      if (evaluation.raters.some((r) => r.id === rater.id)) {
-        console.warn(`[prism-evaluation-slice] addRater: rater ${rater.id} already exists`);
-        return false;
-      }
-      evaluation.raters.push(rater);
-      return true;
     }),
 
   addPrismRaterWithScores: (projectId, evaluationId, rater, raterScores) =>
@@ -169,7 +102,7 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
         return false;
       }
       if (evaluation.raters.some((candidate) => candidate.id === rater.id)) {
-        console.warn(`[prism-evaluation-slice] addRater: rater ${rater.id} already exists`);
+        console.warn(`[prism-evaluation-slice] addPrismRaterWithScores: rater ${rater.id} already exists`);
         return false;
       }
       evaluation.raters.push(rater);
@@ -223,16 +156,6 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
     });
     return saved;
   },
-
-  setRaterScores: (projectId, evaluationId, raterScores) =>
-    updateEvaluation(set, projectId, evaluationId, (evaluation) => {
-      upsertRaterScores(evaluation, raterScores);
-    }),
-
-  updatePrismRaterScore: (projectId, evaluationId, raterId, criterionId, subFactorId, score) =>
-    updateEvaluation(set, projectId, evaluationId, (evaluation) => {
-      applyPrismRaterScoreUpdates(evaluation, raterId, [{ criterionId, subFactorId, score }]);
-    }),
 
   updatePrismRaterScoresBatch: (projectId, evaluationId, raterId, updates) => {
     if (updates.length === 0) return;

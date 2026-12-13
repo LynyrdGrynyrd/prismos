@@ -7,13 +7,11 @@ import {
   vbsFactorScore,
   vbsGatekeeperMeans,
   vbsScoredCount,
-  vbsTeamScoresVisible,
   vbsTotal,
-  type VbsRater,
-  type VbsScores,
 } from '../vbs';
+import { teamScoresVisible, type ScorecardScores, type ScoringRater } from '../scorecard-raters';
 
-const all = (score: number): VbsScores => Object.fromEntries(VBS_ITEM_IDS.map((id) => [id, score]));
+const all = (score: number): ScorecardScores => Object.fromEntries(VBS_ITEM_IDS.map((id) => [id, score]));
 
 describe('VBS weights (Cooper & Sommer 2023, Table 2)', () => {
   it('has 2, 2 and 6 items, with S and R weights summing to 1 and W to 0.999 as printed', () => {
@@ -53,8 +51,8 @@ describe('vbsTotal', () => {
 });
 
 describe('the gatekeepers', () => {
-  const gatekeeper = (scores: VbsScores): VbsRater => ({ role: 'gatekeeper', scores });
-  const team = (scores: VbsScores): VbsRater => ({ role: 'team', scores });
+  const gatekeeper = (scores: ScorecardScores): ScoringRater => ({ role: 'gatekeeper', scores });
+  const team = (scores: ScorecardScores): ScoringRater => ({ role: 'team', scores });
 
   it("averages an item once every gatekeeper has scored it, leaving the team's scores out", () => {
     const means = vbsGatekeeperMeans([gatekeeper({ S1: 8, S2: 4 }), gatekeeper({ S1: 6 }), team({ S1: 0, S2: 0, R1: 10 })]);
@@ -82,9 +80,9 @@ describe('the gatekeepers', () => {
 
   it('shows team scores only once every gatekeeper has scored all ten items', () => {
     const { W6: _missing, ...nine } = all(5);
-    expect(vbsTeamScoresVisible([gatekeeper(all(5)), gatekeeper(nine), team(all(9))])).toBe(false);
-    expect(vbsTeamScoresVisible([gatekeeper(all(5)), gatekeeper(all(6)), team({})])).toBe(true);
-    expect(vbsTeamScoresVisible([team(all(9))])).toBe(false);
+    expect(teamScoresVisible([gatekeeper(all(5)), gatekeeper(nine), team(all(9))], VBS_ITEM_IDS)).toBe(false);
+    expect(teamScoresVisible([gatekeeper(all(5)), gatekeeper(all(6)), team({})], VBS_ITEM_IDS)).toBe(true);
+    expect(teamScoresVisible([team(all(9))], VBS_ITEM_IDS)).toBe(false);
   });
 });
 

@@ -58,6 +58,12 @@ export function getPsTone(ps: number): {
 // Component
 // ---------------------------------------------------------------------------
 
+const MODEL_LABEL: Record<PrismCalculations['psModel'], string> = {
+  lookup: 'Lookup table model',
+  linear: 'Linear model',
+  logistic: 'Logistic model',
+};
+
 /**
  * Probability of Success (Ps) display — large percentage with color + icon encoding.
  *
@@ -72,15 +78,6 @@ export function getPsTone(ps: number): {
 export function PsDisplay({ calculations }: PsDisplayProps) {
   const { ps, psModel } = calculations;
   const tone = ps === null ? null : { ...getPsTone(Math.round(ps)), value: formatPs(ps) };
-
-  let modelLabel: string;
-  if (psModel === 'lookup') {
-    modelLabel = 'Lookup table model';
-  } else if (psModel === 'linear') {
-    modelLabel = 'Linear model';
-  } else {
-    modelLabel = 'Logistic model';
-  }
 
   return (
     <Card>
@@ -104,7 +101,7 @@ export function PsDisplay({ calculations }: PsDisplayProps) {
         )}
 
         <p className="mt-2 text-xs text-muted-foreground">
-          {modelLabel}
+          {MODEL_LABEL[psModel]}
         </p>
 
         <p className="mt-3 text-xs italic text-muted-foreground" data-testid="ps-disclaimer">

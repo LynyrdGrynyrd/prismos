@@ -44,11 +44,8 @@ export function calculateBucketAllocation(projects: PrismProject[], buckets: Str
   const notOnHold = product.filter((p) => p.status !== 'on-hold');
   const inBucket = notOnHold.filter((p) => bucketByType.has(p.innovationType.toLowerCase()));
   const withResources = inBucket.filter((p) => p.financials.resourcesRemaining > 0);
-  const unit: ResourceUnit = (withResources.length > 0 ? withResources : inBucket).some(
-    (p) => p.financials.resourcesRemainingUnit === 'dollars',
-  )
-    ? 'dollars'
-    : 'person-days';
+  const unitBasis = withResources.length > 0 ? withResources : inBucket;
+  const unit: ResourceUnit = unitBasis.some((p) => p.financials.resourcesRemainingUnit === 'dollars') ? 'dollars' : 'person-days';
   const counted = inBucket.filter((p) => p.financials.resourcesRemainingUnit === unit);
   const total = counted.reduce((sum, p) => sum + p.financials.resourcesRemaining, 0);
 

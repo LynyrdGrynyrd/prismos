@@ -44,7 +44,8 @@ const SIGNED = new Intl.NumberFormat('en-US', { signDisplay: 'exceptZero', minim
 function juryTitle(jury: AiJury, teamTotal: number | null, scoredCriteria: number): string {
   if (jury.votes.length === 0) {
     const runs = jury.noModel.length + jury.incomplete.length;
-    return runs === 0 ? 'No AI Runs Yet' : `${runs} AI Run${runs === 1 ? '' : 's'}, None in the Jury Yet`;
+    if (runs === 0) return 'No AI Runs Yet';
+    return `${runs} AI Run${runs === 1 ? '' : 's'}, None in the Jury Yet`;
   }
   if (jury.votes.length === 1) return '1 Model So Far: A Jury Needs 2';
   if (jury.consensus === null) {
@@ -102,6 +103,13 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
   const lo = Math.max(0, Math.floor((Math.min(...values) - 5) / 10) * 10);
   const hi = Math.min(100, Math.ceil((Math.max(...values) + 5) / 10) * 10);
   const ticks = Array.from({ length: (hi - lo) / 10 + 1 }, (_, i) => lo + i * 10);
+  // Under 2 models there is no jury to agree; 2 or more that disagree have no consensus.
+  const noConsensus = jury.median === null ? NO_VALUE : (
+    <span className="inline-flex items-center gap-1">
+      {warningIcon}
+      <span>No consensus</span>
+    </span>
+  );
 
   // A size container as wide as the visible table, so an open run fits the screen (100cqw).
   return (
@@ -191,20 +199,21 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
           </TableRow>
         </TableHeader>
         <TableBody>
-          {jury.votes.map((v) => (
-            <RunRows key={v.raterId} {...runProps(ratersById.get(v.raterId)!)} label={v.model} nameClassName="font-medium">
-              <TableCell className="text-right tabular-nums">{v.total.toFixed(1)}</TableCell>
-              <TableCell className="text-right tabular-nums">{formatPs(v.ps)}</TableCell>
-              <TableCell>
-                {jury.median === null ? NO_VALUE : v.inBand ? 'Yes' : (
-                  <span className="flex items-center gap-1">
-                    {warningIcon}
-                    <span>Outside band</span>
-                  </span>
-                )}
-              </TableCell>
-            </RunRows>
-          ))}
+          {jury.votes.map((v) => {
+            const inBand = v.inBand ? 'Yes' : (
+              <span className="flex items-center gap-1">
+                {warningIcon}
+                <span>Outside band</span>
+              </span>
+            );
+            return (
+              <RunRows key={v.raterId} {...runProps(ratersById.get(v.raterId)!)} label={v.model} nameClassName="font-medium">
+                <TableCell className="text-right tabular-nums">{v.total.toFixed(1)}</TableCell>
+                <TableCell className="text-right tabular-nums">{formatPs(v.ps)}</TableCell>
+                <TableCell>{jury.median === null ? NO_VALUE : inBand}</TableCell>
+              </RunRows>
+            );
+          })}
           {jury.superseded.map((id) => {
             const rater = ratersById.get(id)!;
             // A superseded run was a complete vote, so it has a total.
@@ -217,13 +226,16 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
               </RunRows>
             );
           })}
-          {jury.incomplete.map((id) => (
-            <RunRows key={id} {...runProps(ratersById.get(id)!)} label={ratersById.get(id)!.name} className="text-muted-foreground">
-              <TableCell className="text-right">{NO_VALUE}</TableCell>
-              <TableCell className="text-right">{NO_VALUE}</TableCell>
-              <TableCell>Not in jury: not every sub-factor scored</TableCell>
-            </RunRows>
-          ))}
+          {jury.incomplete.map((id) => {
+            const rater = ratersById.get(id)!;
+            return (
+              <RunRows key={id} {...runProps(rater)} label={rater.name} className="text-muted-foreground">
+                <TableCell className="text-right">{NO_VALUE}</TableCell>
+                <TableCell className="text-right">{NO_VALUE}</TableCell>
+                <TableCell>Not in jury: not every sub-factor scored</TableCell>
+              </RunRows>
+            );
+          })}
           {jury.noModel.map((id) => {
             const rater = ratersById.get(id)!;
             return (
@@ -246,12 +258,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
           <TableRow className="border-t-2">
             <TableCell className="font-medium">Consensus</TableCell>
             <TableCell className="text-right tabular-nums">
-              {jury.consensus !== null ? jury.consensus.toFixed(1) : jury.median === null ? NO_VALUE : (
-                <span className="inline-flex items-center gap-1">
-                  {warningIcon}
-                  <span>No consensus</span>
-                </span>
-              )}
+              {jury.consensus === null ? noConsensus : jury.consensus.toFixed(1)}
             </TableCell>
             <TableCell className="text-right tabular-nums">
               {jury.consensusPs === null ? NO_VALUE : formatPs(jury.consensusPs)}

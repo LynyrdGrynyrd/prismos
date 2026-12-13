@@ -31,27 +31,25 @@ export function usePrismScoringSession(projectId: string) {
   const activeEvalId = (project && currentEvaluation(project)?.id) ?? null;
 
   useEffect(() => {
-    if (!project) return;
+    if (!project || project.prismEvaluations.length > 0) return;
 
-    if (project.prismEvaluations.length === 0) {
-      const now = new Date().toISOString();
-      const raterId = crypto.randomUUID();
-      const evalId = crypto.randomUUID();
+    const now = new Date().toISOString();
+    const raterId = crypto.randomUUID();
+    const evalId = crypto.randomUUID();
 
-      const newEval: PrismEvaluationModel = {
-        id: evalId,
-        projectId,
-        name: 'Initial Evaluation',
-        mode: 'individual',
-        raters: [{ id: raterId, name: 'Primary Rater', type: 'human' }],
-        raterScores: [],
-        calculations: EMPTY_CALCULATIONS,
-        criteriaVersion: PRISM_CRITERIA_VERSION,
-        createdAt: now,
-        updatedAt: now,
-      };
-      createEvaluation(projectId, newEval);
-    }
+    const newEval: PrismEvaluationModel = {
+      id: evalId,
+      projectId,
+      name: 'Initial Evaluation',
+      mode: 'individual',
+      raters: [{ id: raterId, name: 'Primary Rater', type: 'human' }],
+      raterScores: [],
+      calculations: EMPTY_CALCULATIONS,
+      criteriaVersion: PRISM_CRITERIA_VERSION,
+      createdAt: now,
+      updatedAt: now,
+    };
+    createEvaluation(projectId, newEval);
   }, [project, projectId, createEvaluation]);
 
   const evaluation = useMemo(
