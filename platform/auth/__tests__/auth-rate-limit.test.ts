@@ -52,3 +52,10 @@ it('refuses the 4th sign-in in 10 seconds from one address, across two instances
   expect(statuses).toEqual([200, 200, 200, 429]);
   expect((await signIn(first, '198.51.100.9')).status).toBe(200);
 });
+
+it("keeps a limit per address without PRISMOS_TRUSTED_IP_HEADER: one shared limit would let anyone lock every sign-in out", async () => {
+  vi.stubEnv('PRISMOS_TRUSTED_IP_HEADER', '');
+  const instance = await startInstance();
+  for (let attempt = 0; attempt < 3; attempt++) expect((await signIn(instance, '192.0.2.1')).status).toBe(200);
+  expect((await signIn(instance, '192.0.2.2')).status).toBe(200);
+});

@@ -31,7 +31,7 @@ describe('the auth URL in DB mode', () => {
     await expect(import('../auth')).rejects.toThrow('BETTER_AUTH_URL must be an https URL');
   });
 
-  it.each([['https://prismos.example.com'], ['http://localhost:3000'], ['http://127.0.0.1:3015']])('accepts %s', async (url) => {
+  it.each([['https://prismos.example.com'], ['http://localhost:3000'], ['http://127.0.0.1:3015'], ['http://[::1]:3000']])('accepts %s', async (url) => {
     vi.stubEnv('BETTER_AUTH_URL', url);
     const { auth } = await import('../auth');
     expect(auth).not.toBeNull();

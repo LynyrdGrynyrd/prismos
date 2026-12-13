@@ -251,7 +251,7 @@ const MATRIX: RouteCase[] = [
     buildReq: () =>
       new Request('http://localhost/api/dal/projects/p1', {
         method: 'PATCH',
-        body: json(PROJECT),
+        body: json({ ...PROJECT, id: 'p1' }),
         headers: { 'Content-Type': 'application/json' },
       }),
     ctx: makeCtx('p1'),
@@ -291,7 +291,7 @@ const MATRIX: RouteCase[] = [
     buildReq: () =>
       new Request('http://localhost/api/dal/ideas/i1', {
         method: 'PATCH',
-        body: json(IDEA),
+        body: json({ ...IDEA, id: 'i1' }),
         headers: { 'Content-Type': 'application/json' },
       }),
     ctx: makeCtx('i1'),
@@ -332,7 +332,7 @@ const MATRIX: RouteCase[] = [
     buildReq: () =>
       new Request('http://localhost/api/dal/gate-reviews/gr1', {
         method: 'PATCH',
-        body: json(GATE_REVIEW),
+        body: json({ ...GATE_REVIEW, id: 'gr1' }),
         headers: { 'Content-Type': 'application/json' },
       }),
     ctx: makeCtx('gr1'),
@@ -417,7 +417,7 @@ const MATRIX: RouteCase[] = [
     buildReq: () =>
       new Request('http://localhost/api/dal/post-launch-reviews/pl1', {
         method: 'PATCH',
-        body: json(POST_LAUNCH_REVIEW),
+        body: json({ ...POST_LAUNCH_REVIEW, id: 'pl1' }),
         headers: { 'Content-Type': 'application/json' },
       }),
     ctx: makeCtx('pl1'),

@@ -21,9 +21,9 @@ export function readAuthUrl(): URL {
   const value = process.env.BETTER_AUTH_URL;
   if (!value) throw new Error('BETTER_AUTH_URL is required when PRISMOS_DB is set. Example: https://your-domain.com');
   const url = URL.canParse(value) ? new URL(value) : null;
-  const local = url?.hostname === 'localhost' || url?.hostname === '127.0.0.1';
+  const local = url?.hostname === 'localhost' || url?.hostname === '127.0.0.1' || url?.hostname === '[::1]';
   if (!url || !(url.protocol === 'https:' || (local && url.protocol === 'http:'))) {
-    throw new Error('BETTER_AUTH_URL must be an https URL, such as https://your-domain.com (http only on localhost).');
+    throw new Error('BETTER_AUTH_URL must be an https URL, such as https://your-domain.com (http only on localhost, 127.0.0.1 or [::1]).');
   }
   return url;
 }

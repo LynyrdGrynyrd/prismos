@@ -28,9 +28,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             const hasLocalData = localStorage.getItem('prismos-prism-projects');
             if (hasLocalData) {
               const { migrateLocalStorageToDb } = await import('@/composition/data/migrate-localstorage');
-              const migrated = await migrateLocalStorageToDb(dal);
+              const { migrated, failed } = await migrateLocalStorageToDb(dal);
               if (migrated > 0) {
                 toast.success(`Migrated ${migrated} records to database`);
+              }
+              if (failed > 0) {
+                toast.error(`${failed} records could not be copied to the database. They stay in this browser; reload to try again.`);
               }
             } else {
               await dal.settings.set('prismos-migration-done', true);

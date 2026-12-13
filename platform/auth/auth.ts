@@ -21,11 +21,11 @@ export const auth = db && url
       database: drizzleAdapter(db, { provider: 'sqlite' }),
       emailAndPassword: { enabled: true },
       // Limits live in the database, so every instance on it counts the same attempts (X-06). The
-      // client's address comes only from a header a proxy in front sets, replacing the client's
-      // (PRISMOS_TRUSTED_IP_HEADER); without one, each path shares one limit rather than trust a
-      // header anyone can send.
+      // client's address is read from PRISMOS_TRUSTED_IP_HEADER, the header the proxy in front sets;
+      // unset, Better Auth reads a single-address x-forwarded-for, as it did before. A shared limit
+      // for every client would let anyone lock all sign-ins out.
       rateLimit: { enabled: true, storage: 'database' },
-      advanced: { ipAddress: { ipAddressHeaders: trustedIpHeader ? [trustedIpHeader] : [] } },
+      ...(trustedIpHeader ? { advanced: { ipAddress: { ipAddressHeaders: [trustedIpHeader] } } } : {}),
       databaseHooks: {
         user: {
           create: {

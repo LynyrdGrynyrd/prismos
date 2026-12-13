@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEMO_GATE_REVIEWS, DEMO_IDEAS } from '@/composition/demo/demo-portfolio';
+import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 
 // X-06 (D3): every DAL write route reads its body through one parser. A body that is not JSON, or
 // a record its schema rejects, gets a 400 and never reaches the database.
@@ -70,13 +72,26 @@ describe('DAL write bodies (X-06)', () => {
     expect(dalCalls.count).toBe(0);
   });
 
-  // An empty snapshot is a valid replace-all: every key defaults to none, so older exports import.
-  it.each(ROUTES.filter(([name]) => name !== 'POST /replace-all'))('%s answers 400 to a record its schema rejects, naming the fields', async (_name, handler, method) => {
+  it.each(ROUTES)('%s answers 400 to a record its schema rejects, naming the fields', async (_name, handler, method) => {
     const response = await send(handler, method, '{}');
     expect(response.status).toBe(400);
     const body = (await response.json()) as { error: string; paths: string[] };
     expect(body.error).toBe('The request body is not a valid record.');
     expect(body.paths.length).toBeGreaterThan(0);
+    expect(dalCalls.count).toBe(0);
+  });
+
+  // A PATCH writes the record onto the row its URL names, so the two ids must agree.
+  it.each([
+    ['PATCH /projects/:id', project.PATCH, makeProject({ id: 'other' })],
+    ['PATCH /ideas/:id', idea.PATCH, { ...DEMO_IDEAS[0]!, id: 'other' }],
+    ['PATCH /gate-reviews/:id', gateReview.PATCH, { ...DEMO_GATE_REVIEWS[0]!, id: 'other' }],
+    ['PATCH /post-launch-reviews/:id', postLaunchReview.PATCH, { id: 'other', projectId: 'p1', reviewType: 'final', metFinancialObjectives: true, reviewedBy: 'Ana', reviewedAt: '2026-12-01T00:00:00.000Z', createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z' }],
+    ['PATCH /scenarios/:id', scenario.PATCH, { id: 'other', name: 'S', includedProjectIds: [], createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z' }],
+  ] as const)('%s refuses a record whose id is not the one in the URL', async (_name, handler, record) => {
+    const response = await send(handler as Handler, 'PATCH', JSON.stringify(record));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'The record id does not match the URL' });
     expect(dalCalls.count).toBe(0);
   });
 });

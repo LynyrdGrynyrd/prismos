@@ -8,8 +8,9 @@ PrismOS ships in two modes:
 ## DB mode status
 
 - The first account must use the email in `PRISMOS_OWNER_EMAIL`, and it becomes the director; the server will not start on an empty database without that variable. Every later sign-up gets "Sign-up is closed.": invites are not built yet, so a deployment has one account. Email addresses are not verified (there is no mail server).
-- Sign-in, sign-up and password changes are limited to 3 tries in 10 seconds per client address, counted in the database so every instance shares the count. The address comes from `PRISMOS_TRUSTED_IP_HEADER`, which only a proxy that replaces the client's header may set (Caddy in `docker-compose.yml` does); without it, all clients share one count per path.
-- Every DAL write checks its body: one that is not JSON, or a record that does not parse, gets a 400 naming the failing fields. Sign-in returns only to a page of the app.
+- Sign-in, sign-up and password changes are limited to 3 tries in 10 seconds per client address, counted in the database so every instance shares the count. The address comes from `PRISMOS_TRUSTED_IP_HEADER` when it is set (Caddy in `docker-compose.yml` sets `x-forwarded-for`), otherwise from a single-address `X-Forwarded-For`. Put the server behind a proxy that replaces that header: one exposed directly would let a client name any address.
+- Every DAL write checks its body: one that is not JSON, a record that does not parse, or a PATCH whose record id differs from its URL gets a 400 naming the problem. Sign-in returns only to a page of the app.
+- The first DB-mode boot copies this browser's data record by record. A record the server refuses stays in the browser with an error message, the rest are copied, and the next boot tries again.
 - Two-factor setup does not work: the setup dialog does not ask for the account password, which Better Auth requires.
 - Passkeys have not been tested since the Better Auth 1.7 upgrade.
 - Every field of a project, idea, gate review, post-launch review and scenario has its own column (X-04: migrations 0017 to 0051 in `drizzle/`), so a record reads back as it was saved. Portfolio settings are kept, and objectives with their key results are stored as their own records; the migrations move OKRs an older version kept in the settings into them (`drizzle/0012_move_legacy_okrs.sql`). Value-Based Scorecards are stored in their own tables (migrations 0014 to 0016).
@@ -80,7 +81,7 @@ Point an external uptime check at `/api/health` and have it alert unless it answ
 | `BETTER_AUTH_SECRET` | DB mode | Random 32-byte base64 string |
 | `BETTER_AUTH_URL` | DB mode | Public URL of your deployment (no trailing slash), `https://` except on localhost. The server will not start without it; passkeys are bound to its host. |
 | `PRISMOS_OWNER_EMAIL` | DB mode, until the first account | The email the first account must use; that account becomes the director. |
-| `PRISMOS_TRUSTED_IP_HEADER` | Behind a proxy | The header carrying the client's address, such as `x-forwarded-for`, for sign-in rate limits. Set it only when a proxy in front replaces whatever the client sent. |
+| `PRISMOS_TRUSTED_IP_HEADER` | Behind a proxy | The header your proxy sets to the client's address, such as `cf-connecting-ip` or `x-real-ip`, for sign-in rate limits. Unset, a single-address `x-forwarded-for` is read. |
 | `PRISMOS_SITE_URL` | Public deploy | Public URL of the deployment, with `https://` and no trailing slash, for share-card links. Read at run time. Unset, it is `http://localhost:3000`; a value that is not an http(s) URL is logged and ignored. |
 | `NEXT_PUBLIC_AUTH_ENABLED` | DB mode | `true` at build time. It switches the UI to sign-in and the API data layer. Any other value, `false` included, leaves auth off and the auth pages answer 404. |
 

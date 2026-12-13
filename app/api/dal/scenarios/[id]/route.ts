@@ -19,6 +19,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const { id } = await params;
   const body = await parseBody(req, ScenarioSchema);
   if ('error' in body) return body.error;
+  // The record keeps the id in its URL: the adapters would disagree on a changed one.
+  if (body.data.id !== id) return NextResponse.json({ error: 'The record id does not match the URL' }, { status: 400 });
   await dal.scenarios.update(id, body.data);
   return NextResponse.json({ ok: true });
 }
