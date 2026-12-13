@@ -56,7 +56,7 @@ After the deploy, with `BASE` set to the site's URL:
 
 - [ ] `curl -s $BASE/api/health` shows `"mode":"localStorage"` and `"authEnabled":false`.
 - [ ] The header, robots and share-card rows of step 2 give the same results, and og:url is the site's URL.
-- [ ] A fresh browser window opens the dashboard with the sample data, and Pipeline lists 10 projects.
+- [ ] A fresh browser window opens the dashboard with the sample data, and Pipeline lists 11 projects.
 - [ ] `PLAYWRIGHT_BASE_URL=$BASE npx playwright test e2e/production-smoke.spec.ts e2e/walkthrough.spec.ts` passes.
 - [ ] The owner times one dry run of `docs/showcase/walkthrough.md`: under 2:15.
 
