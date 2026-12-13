@@ -20,6 +20,8 @@ import {
   rankCriteriaByImpact,
   calculateAllPrism,
   assertWeightIntegrity,
+  raterResult,
+  scoredCriteria,
 } from '../prism-calculator';
 import { PRISM_CRITERIA } from '../prism-criteria';
 import type { PrismRater, PrismRaterScores } from '@/modules/projects/model';
@@ -827,6 +829,26 @@ describe('calculateAllPrism: no total or Ps until 7 of 7 criteria are scored', (
 // ---------------------------------------------------------------------------
 // 8. assertWeightIntegrity
 // ---------------------------------------------------------------------------
+
+describe('raterResult and scoredCriteria: one rater, 7 of 7 (P-02)', () => {
+  const rater = makeRater('r1');
+  const full = makeUniformRaterScores('r1', 6);
+
+  it("gives a rater's own total and Ps once every sub-factor has a score", () => {
+    const others = makeUniformRaterScores('r2', 2);
+    const result = raterResult(rater, [others, full], DEFAULT_PS_MODEL);
+    expect(result.scored).toHaveLength(PRISM_CRITERIA.length);
+    expect(result.total).toBe(calculateTotalPrismScore([rater], [full]));
+    expect(result.ps).toBe(calculatePs(calculateTotalPrismScore([rater], [full]), DEFAULT_PS_MODEL));
+  });
+
+  it('gives no total or Ps while one sub-factor is missing, and counts only complete criteria', () => {
+    const [first, ...rest] = full.criterionScores;
+    const partial = { raterId: 'r1', criterionScores: [{ ...first!, subFactorScores: first!.subFactorScores.slice(1) }, ...rest] };
+    expect(raterResult(rater, [partial], DEFAULT_PS_MODEL)).toEqual({ scored: PRISM_CRITERIA.slice(1), total: null, ps: null });
+    expect(scoredCriteria([])).toEqual([]);
+  });
+});
 
 describe('assertWeightIntegrity', () => {
   it('does not throw for valid PRISM_CRITERIA weights', () => {

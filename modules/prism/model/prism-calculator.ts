@@ -514,6 +514,30 @@ export function rankCriteriaByImpact(mainScores: Record<string, number>): {
   };
 }
 
+/**
+ * The criteria whose every sub-factor has a score in `raterScores`: a group's, one rater's or one
+ * run's. PRISM shows no total or Ps until this is all seven (7 of 7, P-02).
+ */
+export function scoredCriteria(raterScores: readonly PrismRaterScores[]): CriterionDefinition[] {
+  const scored = new Set(
+    raterScores.flatMap((rs) => rs.criterionScores.flatMap((cs) => cs.subFactorScores.map((sf) => `${cs.criterionId}/${sf.subFactorId}`))),
+  );
+  return PRISM_CRITERIA.filter((c) => c.subFactors.every((sf) => scored.has(`${c.id}/${sf.id}`)));
+}
+
+/** One rater's scored criteria, and its own total and Ps once all seven are scored (null before). */
+export function raterResult(
+  rater: PrismRater,
+  raterScores: readonly PrismRaterScores[],
+  psModel: PsModelConfig,
+): { scored: CriterionDefinition[] } & ({ total: number; ps: number } | { total: null; ps: null }) {
+  const own = raterScores.filter((rs) => rs.raterId === rater.id);
+  const scored = scoredCriteria(own);
+  if (scored.length < PRISM_CRITERIA.length) return { scored, total: null, ps: null };
+  const total = calculateTotalPrismScore([rater], own);
+  return { scored, total, ps: calculatePs(total, psModel) };
+}
+
 // ---------------------------------------------------------------------------
 // 7. calculateAllPrism
 // ---------------------------------------------------------------------------
@@ -541,12 +565,7 @@ export function calculateAllPrism(
   const raters = evaluation.raters.filter((r) => r.type === 'human');
   const humanIds = new Set(raters.map((r) => r.id));
   const raterScores = evaluation.raterScores.filter((rs) => humanIds.has(rs.raterId));
-  const humanScored = new Set(
-    raterScores.flatMap((rs) =>
-      rs.criterionScores.flatMap((cs) => cs.subFactorScores.map((sf) => `${cs.criterionId}/${sf.subFactorId}`)),
-    ),
-  );
-  const scored = PRISM_CRITERIA.filter((c) => c.subFactors.every((sf) => humanScored.has(`${c.id}/${sf.id}`)));
+  const scored = scoredCriteria(raterScores);
 
   const mainScores = Object.fromEntries(scored.map((c) => [c.id, calculateCriterionScore(raters, raterScores, c.id)]));
   const totalScore = scored.length === PRISM_CRITERIA.length ? calculateTotalPrismScore(raters, raterScores) : null;

@@ -5,7 +5,7 @@
 
 import type { PrismEvaluationModel } from '@/modules/projects/model';
 import { PRISM_CRITERIA } from './prism-criteria';
-import { calculateCriterionScore, calculatePs, calculateTotalPrismScore } from './prism-calculator';
+import { calculateCriterionScore, calculatePs, raterResult } from './prism-calculator';
 import { DEBATE_ZONE_THRESHOLD, type PsModelConfig } from './ps-model';
 
 /**
@@ -112,14 +112,12 @@ export function calculateAiJury(
       continue;
     }
     const rs = scoresById.get(rater.id);
-    const scored = new Set(
-      rs?.criterionScores.flatMap((cs) => cs.subFactorScores.map((sf) => `${cs.criterionId}/${sf.subFactorId}`)),
-    );
-    if (!rs || !PRISM_CRITERIA.every((c) => c.subFactors.every((sf) => scored.has(`${c.id}/${sf.id}`)))) {
+    const result = raterResult(rater, rs ? [rs] : [], psModel);
+    if (!rs || result.total === null) {
       incomplete.push(rater.id);
       continue;
     }
-    const total = calculateTotalPrismScore([rater], [rs]);
+    const { total, ps } = result;
     const key = rater.model.toLowerCase();
     const earlier = latest.get(key);
     if (earlier) superseded.push(earlier.raterId);
@@ -127,7 +125,7 @@ export function calculateAiJury(
       raterId: rater.id,
       model: rater.model,
       total,
-      ps: calculatePs(total, psModel),
+      ps,
       inBand: false,
       criterionScores: Object.fromEntries(PRISM_CRITERIA.map((c) => [c.id, calculateCriterionScore([rater], [rs], c.id)])),
     });

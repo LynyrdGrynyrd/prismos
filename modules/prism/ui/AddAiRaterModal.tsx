@@ -30,7 +30,7 @@ import { Textarea } from '@/shared/ui/textarea';
 import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
 import { ScoreAnchors } from '@/shared/components/ScoreAnchors';
 import { cn } from '@/shared/lib/utils';
-import { calculatePs, calculateTotalPrismScore } from '@/modules/prism/model/prism-calculator';
+import { raterResult } from '@/modules/prism/model/prism-calculator';
 import { CORE_STUDY_MODELS } from '@/modules/prism/model/ai-jury';
 import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { useStore } from '@/composition/store';
@@ -105,14 +105,13 @@ function computeLivePs(
   raterId: string,
   psModel: PsModelConfig,
 ): number | null {
-  // No Ps until 7 of 7: a missing sub-factor would count as 0.
-  if (!ALL_SUB_FACTOR_IDS.every((id) => scores[id] !== undefined)) return null;
-  // The run's own total: calculateAllPrism reads human raters only, so it gives an AI run no score.
-  const total = calculateTotalPrismScore(
-    [{ id: raterId, name: 'preview', type: 'ai-generated' }],
+  // The run's own Ps, null until 7 of 7: calculateAllPrism reads human raters only, so it gives an
+  // AI run no score.
+  return raterResult(
+    { id: raterId, name: 'preview', type: 'ai-generated' },
     [{ raterId, criterionScores: buildCriterionScores(scores) }],
-  );
-  return calculatePs(total, psModel);
+    psModel,
+  ).ps;
 }
 
 const NO_PROMPT = 'none';

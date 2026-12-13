@@ -24,7 +24,7 @@ import { cn } from '@/shared/lib/utils';
 import { useStore } from '@/composition/store';
 import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { calculateAiJury, CORE_STUDY_MODELS, JURY_AGREEMENT_BAND, JURY_GAP_FLAG, type AiJury } from '@/modules/prism/model/ai-jury';
-import { calculateCriterionScore, calculatePs, calculateTotalPrismScore } from '@/modules/prism/model/prism-calculator';
+import { calculateCriterionScore, raterResult, scoredCriteria } from '@/modules/prism/model/prism-calculator';
 import { PRISM_CRITERIA, PRISM_GATE_CUTOFF } from '@/modules/prism/model/prism-criteria';
 import type { PsModelConfig } from '@/modules/prism/model/ps-model';
 import { promptOf } from '@/modules/prism/model/prompt-records';
@@ -85,7 +85,6 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
       return next;
     });
   const runProps = (rater: PrismRater) => ({ rater, evaluation, open: openRuns.has(rater.id), onToggle: () => toggleRun(rater.id) });
-  const runTotal = (rater: PrismRater) => calculateTotalPrismScore([rater], evaluation.raterScores);
 
   // Rows are keyed by rater, so a model named "Team" keeps its own row.
   const points = [
@@ -208,11 +207,12 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
           ))}
           {jury.superseded.map((id) => {
             const rater = ratersById.get(id)!;
-            const total = runTotal(rater);
+            // A superseded run was a complete vote, so it has a total.
+            const { total, ps } = raterResult(rater, evaluation.raterScores, psModel);
             return (
               <RunRows key={id} {...runProps(rater)} label={rater.name} className="text-muted-foreground">
-                <TableCell className="text-right tabular-nums">{total.toFixed(1)}</TableCell>
-                <TableCell className="text-right tabular-nums">{formatPs(calculatePs(total, psModel))}</TableCell>
+                <TableCell className="text-right tabular-nums">{total === null ? NO_VALUE : total.toFixed(1)}</TableCell>
+                <TableCell className="text-right tabular-nums">{ps === null ? NO_VALUE : formatPs(ps)}</TableCell>
                 <TableCell>Superseded</TableCell>
               </RunRows>
             );
@@ -372,7 +372,7 @@ const LEVEL_TEXT: Record<RiskLevel, string> = { low: 'Low', medium: 'Medium', hi
  * @see Cooper, R.G. & Brem, A. (2026). "Stage-Gate Agentic." Table 1, tools 13 and 15.
  */
 function AiRunDetails({ rater, raterScores, output }: { rater: PrismRater; raterScores: PrismRaterScores[]; output: AiRunOutput }) {
-  const scored = raterScores.find((rs) => rs.raterId === rater.id)?.criterionScores ?? [];
+  const scored = scoredCriteria(raterScores.filter((rs) => rs.raterId === rater.id));
   const reasoning = output.reasoning;
   const list = (title: string, items: string[] | undefined, Tag: 'ul' | 'ol' = 'ul') =>
     items && (
@@ -404,7 +404,7 @@ function AiRunDetails({ rater, raterScores, output }: { rater: PrismRater; rater
         </TableHeader>
         <TableBody>
           {PRISM_CRITERIA.map((c) => {
-            const complete = scored.find((cs) => cs.criterionId === c.id)?.subFactorScores.length === c.subFactors.length;
+            const complete = scored.includes(c);
             const sd = output.factorSd?.[c.id];
             return (
               <TableRow key={c.id}>
