@@ -14,6 +14,7 @@ beforeAll(async () => {
   vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'auth.db')}`);
   vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
   vi.stubEnv('BETTER_AUTH_URL', 'http://localhost:3000');
+  vi.stubEnv('PRISMOS_OWNER_EMAIL', 'First@Example.test');
   const { runMigrations } = await import('@/db/migrate');
   await runMigrations();
   const mod = await import('../auth');
@@ -31,6 +32,11 @@ afterAll(async () => {
 const body = (email: string) => ({ name: email, email, password: 'correct-horse-battery-9' });
 
 describe('sign-up in DB mode', () => {
+  // X-06 (D1): while no account exists, only the owner's email can create the first one.
+  it("refuses a first account that is not the owner's", async () => {
+    await expect(auth.api.signUpEmail({ body: body('intruder@example.test') })).rejects.toMatchObject({ statusCode: 403 });
+  });
+
   it('makes the first account a director', async () => {
     const result = await auth.api.signUpEmail({ body: body('first@example.test') });
     expect(result.user).toMatchObject({ email: 'first@example.test', role: 'director' });

@@ -14,7 +14,6 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UserRole } from '@/platform/auth/permissions';
-import { DEMO_GATE_REVIEWS, DEMO_IDEAS, DEMO_PORTFOLIO } from '@/composition/demo/demo-portfolio';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 
 // ---------------------------------------------------------------------------
@@ -157,7 +156,7 @@ import {
   PUT as settingsPUT,
 } from '@/app/api/dal/settings/route';
 import { POST as replaceAllPOST } from '@/app/api/dal/replace-all/route';
-import { DEMO_IDEAS, DEMO_PORTFOLIO, DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
+import { DEMO_GATE_REVIEWS, DEMO_IDEAS, DEMO_PORTFOLIO, DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
 
 // ---------------------------------------------------------------------------
 // Helpers
