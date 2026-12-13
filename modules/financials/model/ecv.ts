@@ -48,7 +48,6 @@ export const EcvFormulaVariantSchema = z.enum([
   'two-factor',
   'agile',
 ]);
-export type EcvFormulaVariant = z.infer<typeof EcvFormulaVariantSchema>;
 
 // ---------------------------------------------------------------------------
 // Gate ECV snapshot (stored at time of gate decision)
@@ -115,8 +114,3 @@ export const AgileEcvInputsSchema = z.object({
   /** C = total project cost. */
   cost: z.number(),
 });
-
-export type AgileEcvInputs = z.output<typeof AgileEcvInputsSchema>;
-
-export type EcvSnapshotInput = z.infer<typeof EcvSnapshotSchema>;
-export type AgileEcvInputsInput = z.infer<typeof AgileEcvInputsSchema>;
