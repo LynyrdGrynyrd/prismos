@@ -40,12 +40,10 @@ export function rankByProductivityIndex(projects: PrismProject[]): {
   const active = projects.filter(isActiveProject);
 
   const withPi = active.map((p) => {
-    const pi =
-      p.financials.productivityIndex != null
-        ? p.financials.productivityIndex
-        : p.financials.ecv !== null && p.financials.resourcesRemaining > 0
-          ? p.financials.ecv / p.financials.resourcesRemaining
-          : null;
+    const { productivityIndex, ecv, resourcesRemaining } = p.financials;
+    let pi: number | null = null;
+    if (productivityIndex != null) pi = productivityIndex;
+    else if (ecv !== null && resourcesRemaining > 0) pi = ecv / resourcesRemaining;
     return { projectId: p.id, projectName: p.name, pi };
   });
 
@@ -58,83 +56,6 @@ export function rankByProductivityIndex(projects: PrismProject[]): {
   });
 
   return sorted.map((item, idx) => ({ ...item, rank: idx + 1 }));
-}
-
-// ---------------------------------------------------------------------------
-// 3. detectPipelineGridlock
-// ---------------------------------------------------------------------------
-
-/**
- * Detects portfolio gridlock — the condition where total resource demand
- * across active projects exceeds available supply.
- *
- * Kill candidates are the lowest-PI active projects whose removal would
- * bring total demand within available supply. They are returned in kill
- * priority order (lowest PI first).
- *
- * Only projects whose resourcesRemainingUnit matches `resourceUnit` are
- * counted against the supply. Unit mismatches are excluded from demand
- * (treated as zero demand for this calculation).
- *
- * @see Cooper, R.G. (2004). "Portfolio Management for New Products." Basic Books.
- * @see docs/research/04-portfolio-management.md — gridlock detection algorithm
- */
-export function detectPipelineGridlock(
-  projects: PrismProject[],
-  availableResources: number,
-  resourceUnit: 'dollars' | 'person-days',
-): {
-  utilization: number;
-  overloaded: boolean;
-  killCandidates: string[];
-  totalDemand: number;
-} {
-  const active = projects.filter(isActiveProject);
-
-  const unitMatched = active.filter(
-    (p) => p.financials.resourcesRemainingUnit === resourceUnit,
-  );
-
-  const totalDemand = unitMatched.reduce(
-    (sum, p) => sum + p.financials.resourcesRemaining,
-    0,
-  );
-
-  const utilization = availableResources > 0 ? totalDemand / availableResources : 0;
-  const overloaded = totalDemand > availableResources;
-
-  if (!overloaded || availableResources <= 0) {
-    return { utilization, overloaded, killCandidates: [], totalDemand };
-  }
-
-  // Identify kill candidates: lowest PI first, until demand ≤ supply
-  // Build PI list for unit-matched projects
-  const ranked = unitMatched
-    .map((p) => {
-      const pi =
-        p.financials.productivityIndex != null
-          ? p.financials.productivityIndex
-          : p.financials.ecv !== null && p.financials.resourcesRemaining > 0
-            ? p.financials.ecv / p.financials.resourcesRemaining
-            : null;
-      return { id: p.id, pi, demand: p.financials.resourcesRemaining };
-    })
-    .sort((a, b) => {
-      if (a.pi === null && b.pi === null) return 0;
-      if (a.pi === null) return -1; // null PI = kill first
-      if (b.pi === null) return 1;
-      return a.pi - b.pi; // ascending = lowest PI = kill first
-    });
-
-  const killCandidates: string[] = [];
-  let runningDemand = totalDemand;
-  for (const candidate of ranked) {
-    if (runningDemand <= availableResources) break;
-    killCandidates.push(candidate.id);
-    runningDemand -= candidate.demand;
-  }
-
-  return { utilization, overloaded, killCandidates, totalDemand };
 }
 
 // ---------------------------------------------------------------------------
