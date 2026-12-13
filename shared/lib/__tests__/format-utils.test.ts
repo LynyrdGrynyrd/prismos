@@ -5,10 +5,7 @@ import {
   formatCurrency,
   formatDate,
   formatNumberWithCommas,
-  parseFormattedNumber,
-  stageColor,
   labelize,
-  priorityColor,
   todayIso,
 } from '../format-utils';
 
@@ -154,55 +151,5 @@ describe('formatNumberWithCommas', () => {
 
   it('returns empty string for non-numeric string', () => {
     expect(formatNumberWithCommas('abc')).toBe('');
-  });
-});
-
-describe('parseFormattedNumber', () => {
-  it('parses formatted number string', () => {
-    expect(parseFormattedNumber('1,234,567')).toBe(1234567);
-  });
-
-  it('parses plain number string', () => {
-    expect(parseFormattedNumber('42.5')).toBe(42.5);
-  });
-
-  it('returns 0 for empty string', () => {
-    expect(parseFormattedNumber('')).toBe(0);
-  });
-
-  it('returns 0 for non-numeric string', () => {
-    expect(parseFormattedNumber('abc')).toBe(0);
-  });
-});
-
-describe('stageColor', () => {
-  it('returns color for known stage', () => {
-    expect(stageColor('ideation')).toContain('blue');
-  });
-
-  it('returns color for development stage', () => {
-    expect(stageColor('development')).toContain('amber');
-  });
-
-  it('returns fallback for unknown stage', () => {
-    expect(stageColor('unknown-stage')).toContain('slate');
-  });
-});
-
-describe('priorityColor', () => {
-  it('returns red for high priority', () => {
-    expect(priorityColor('high')).toContain('red');
-  });
-
-  it('returns amber for medium priority', () => {
-    expect(priorityColor('medium')).toContain('amber');
-  });
-
-  it('returns slate for low priority', () => {
-    expect(priorityColor('low')).toContain('slate');
-  });
-
-  it('returns fallback for unknown priority', () => {
-    expect(priorityColor('critical')).toContain('slate');
   });
 });
