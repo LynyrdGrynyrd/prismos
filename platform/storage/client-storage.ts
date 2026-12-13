@@ -1,15 +1,18 @@
+/** Each kind of shared record's localStorage key, for the localStorage DAL and whatever reports on it. */
+export const STORAGE_KEYS = {
+  projects: 'prismos-prism-projects',
+  ideas: 'prismos-prism-ideas',
+  portfolio: 'prismos-prism-portfolio',
+  portfolioSettings: 'prismos-portfolio-settings',
+  gateReviews: 'prismos-gate-reviews',
+  scenarios: 'prismos-scenarios',
+  postLaunchReviews: 'prismos-post-launch-reviews',
+  objectives: 'prismos-objectives',
+  scorecards: 'prismos-scorecards',
+} as const;
+
 /** Shared portfolio data: the localStorage DAL's keys. */
-export const SHARED_DATA_KEYS = [
-  'prismos-prism-projects',
-  'prismos-prism-ideas',
-  'prismos-prism-portfolio',
-  'prismos-portfolio-settings',
-  'prismos-gate-reviews',
-  'prismos-scenarios',
-  'prismos-post-launch-reviews',
-  'prismos-objectives',
-  'prismos-scorecards',
-] as const;
+export const SHARED_DATA_KEYS = Object.values(STORAGE_KEYS);
 
 /** Per-browser data that Clear All and Start Fresh also remove. */
 export const BROWSER_DATA_KEYS = ['prismos-reviewer-name', 'prismos-portfolio-analytics'] as const;

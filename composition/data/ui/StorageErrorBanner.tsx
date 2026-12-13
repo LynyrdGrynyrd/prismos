@@ -5,17 +5,18 @@ import { AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { getStorageFailures, resetStoredData, subscribeStorageFailures } from '@/composition/data/dal-client';
 import { reloadSharedData } from '@/composition/store/reload-shared-data';
+import { STORAGE_KEYS } from '@/platform/storage/client-storage';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
 
 const LABELS: Record<string, string> = {
-  'prismos-prism-projects': 'projects',
-  'prismos-prism-ideas': 'ideas',
-  'prismos-prism-portfolio': 'portfolio details',
-  'prismos-portfolio-settings': 'portfolio settings',
-  'prismos-gate-reviews': 'gate reviews',
-  'prismos-scenarios': 'scenarios',
-  'prismos-post-launch-reviews': 'post-launch reviews',
+  [STORAGE_KEYS.projects]: 'projects',
+  [STORAGE_KEYS.ideas]: 'ideas',
+  [STORAGE_KEYS.portfolio]: 'portfolio details',
+  [STORAGE_KEYS.portfolioSettings]: 'portfolio settings',
+  [STORAGE_KEYS.gateReviews]: 'gate reviews',
+  [STORAGE_KEYS.scenarios]: 'scenarios',
+  [STORAGE_KEYS.postLaunchReviews]: 'post-launch reviews',
 };
 
 const NO_FAILURES: ReturnType<typeof getStorageFailures> = [];

@@ -29,6 +29,7 @@ import type { ScorecardRecord } from '@/modules/strategy/model/scorecards';
 import { ScorecardRecordSchema } from '@/modules/strategy/model/scorecards';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import { StoredPostLaunchReviewSchema, withReviewType } from '@/modules/gates/model/post-launch-review';
+import { STORAGE_KEYS } from '@/platform/storage/client-storage';
 import type { DataAccessLayer } from './dal';
 import { ReplaceAllSnapshotSchema, type ReplaceAllSnapshot } from './replace-all-snapshot';
 
@@ -52,15 +53,6 @@ type ZodPostLaunchReview = PostLaunchReview;
 // localStorage keys — must match slice constants exactly
 // ---------------------------------------------------------------------------
 
-const PROJECTS_KEY = 'prismos-prism-projects';
-const IDEAS_KEY = 'prismos-prism-ideas';
-const PORTFOLIO_KEY = 'prismos-prism-portfolio';
-const PORTFOLIO_SETTINGS_KEY = 'prismos-portfolio-settings';
-const GATE_REVIEWS_KEY = 'prismos-gate-reviews';
-const SCENARIOS_KEY = 'prismos-scenarios';
-const OBJECTIVES_KEY = 'prismos-objectives';
-const SCORECARDS_KEY = 'prismos-scorecards';
-const POST_LAUNCH_REVIEWS_KEY = 'prismos-post-launch-reviews';
 const APP_SETTINGS_KEY = 'prismos-app-settings';
 
 // ---------------------------------------------------------------------------
@@ -215,8 +207,8 @@ function writeObject<T>(key: string, value: T): void {
  * cannot be written yet, block the projects key like any unreadable data.
  */
 export function upgradeLegacyGateDecisions(): void {
-  if (typeof window === 'undefined' || failures.has(PROJECTS_KEY)) return;
-  const raw = readRaw(PROJECTS_KEY);
+  if (typeof window === 'undefined' || failures.has(STORAGE_KEYS.projects)) return;
+  const raw = readRaw(STORAGE_KEYS.projects);
   if (!raw?.includes('"gateDecisions"')) return;
   let items: unknown;
   try {
@@ -233,22 +225,22 @@ export function upgradeLegacyGateDecisions(): void {
     if (!carriesDecisions(item)) continue;
     const parsed = LegacyProjectDecisionsSchema.safeParse(item);
     if (!parsed.success) {
-      console.warn(`[dal-client] Gate decisions in "${PROJECTS_KEY}" could not be read.`, parsed.error.issues);
-      recordFailure(PROJECTS_KEY, raw, readArray(PROJECTS_KEY, StoredPrismProjectSchema));
+      console.warn(`[dal-client] Gate decisions in "${STORAGE_KEYS.projects}" could not be read.`, parsed.error.issues);
+      recordFailure(STORAGE_KEYS.projects, raw, readArray(STORAGE_KEYS.projects, StoredPrismProjectSchema));
       return;
     }
     legacy.push(parsed.data);
   }
   if (legacy.length === 0) return;
 
-  const reviews = readArray(GATE_REVIEWS_KEY, GateReviewRecordSchema);
-  if (failures.has(GATE_REVIEWS_KEY)) {
-    recordFailure(PROJECTS_KEY, raw, readArray(PROJECTS_KEY, StoredPrismProjectSchema));
+  const reviews = readArray(STORAGE_KEYS.gateReviews, GateReviewRecordSchema);
+  if (failures.has(STORAGE_KEYS.gateReviews)) {
+    recordFailure(STORAGE_KEYS.projects, raw, readArray(STORAGE_KEYS.projects, StoredPrismProjectSchema));
     return;
   }
-  writeArray(GATE_REVIEWS_KEY, [...reviews, ...reviewsFromLegacyProjects(legacy, reviews)]);
+  writeArray(STORAGE_KEYS.gateReviews, [...reviews, ...reviewsFromLegacyProjects(legacy, reviews)]);
   writeArray(
-    PROJECTS_KEY,
+    STORAGE_KEYS.projects,
     items.map((item: unknown) => {
       if (!carriesDecisions(item)) return item;
       const { gateDecisions: _moved, ...project } = item;
@@ -268,24 +260,24 @@ export function upgradeLegacyGateDecisions(): void {
  * saved over, like any unreadable data.
  */
 function readPostLaunchReviews(): ZodPostLaunchReview[] {
-  const stored = readArray(POST_LAUNCH_REVIEWS_KEY, StoredPostLaunchReviewSchema);
+  const stored = readArray(STORAGE_KEYS.postLaunchReviews, StoredPostLaunchReviewSchema);
   const legacy = stored.some((review) => review.reviewType === undefined);
   const completed = new Set(legacy ? readProjects().filter((p) => p.status === 'completed').map((p) => p.id) : []);
   const reviews = stored.map((review) => withReviewType(review, completed));
-  if (!legacy || failures.has(POST_LAUNCH_REVIEWS_KEY)) return reviews;
-  if (failures.has(PROJECTS_KEY)) recordFailure(POST_LAUNCH_REVIEWS_KEY, readRaw(POST_LAUNCH_REVIEWS_KEY) ?? '', reviews);
-  else writeArray(POST_LAUNCH_REVIEWS_KEY, reviews);
+  if (!legacy || failures.has(STORAGE_KEYS.postLaunchReviews)) return reviews;
+  if (failures.has(STORAGE_KEYS.projects)) recordFailure(STORAGE_KEYS.postLaunchReviews, readRaw(STORAGE_KEYS.postLaunchReviews) ?? '', reviews);
+  else writeArray(STORAGE_KEYS.postLaunchReviews, reviews);
   return reviews;
 }
 
 function readProjects(): ZodProject[] {
   upgradeLegacyGateDecisions();
-  return readArray(PROJECTS_KEY, StoredPrismProjectSchema);
+  return readArray(STORAGE_KEYS.projects, StoredPrismProjectSchema);
 }
 
 function readGateReviews(): ZodGateReview[] {
   upgradeLegacyGateDecisions();
-  return readArray(GATE_REVIEWS_KEY, GateReviewRecordSchema);
+  return readArray(STORAGE_KEYS.gateReviews, GateReviewRecordSchema);
 }
 
 // ---------------------------------------------------------------------------
@@ -303,13 +295,13 @@ export const projectsDAL = {
 
   create(item: ZodProject): void {
     const existing = readProjects();
-    writeArray(PROJECTS_KEY, [...existing, item]);
+    writeArray(STORAGE_KEYS.projects, [...existing, item]);
   },
 
   update(id: string, record: ZodProject): void {
     const existing = readProjects();
     writeArray(
-      PROJECTS_KEY,
+      STORAGE_KEYS.projects,
       existing.map(p => (p.id === id ? record : p)),
     );
   },
@@ -320,15 +312,15 @@ export const projectsDAL = {
     const projects = readProjects();
     const gateReviews = readGateReviews();
     const postLaunchReviews = readPostLaunchReviews();
-    const scenarios = readArray(SCENARIOS_KEY, ScenarioSchema);
-    const scorecards = readArray(SCORECARDS_KEY, ScorecardRecordSchema);
-    assertWritable(PROJECTS_KEY, GATE_REVIEWS_KEY, POST_LAUNCH_REVIEWS_KEY, SCENARIOS_KEY, SCORECARDS_KEY);
-    writeArray(PROJECTS_KEY, projects.filter(p => p.id !== id));
-    writeArray(SCORECARDS_KEY, scorecards.filter(s => s.projectId !== id));
-    writeArray(GATE_REVIEWS_KEY, gateReviews.filter(r => r.projectId !== id));
-    writeArray(POST_LAUNCH_REVIEWS_KEY, postLaunchReviews.filter(r => r.projectId !== id));
+    const scenarios = readArray(STORAGE_KEYS.scenarios, ScenarioSchema);
+    const scorecards = readArray(STORAGE_KEYS.scorecards, ScorecardRecordSchema);
+    assertWritable(STORAGE_KEYS.projects, STORAGE_KEYS.gateReviews, STORAGE_KEYS.postLaunchReviews, STORAGE_KEYS.scenarios, STORAGE_KEYS.scorecards);
+    writeArray(STORAGE_KEYS.projects, projects.filter(p => p.id !== id));
+    writeArray(STORAGE_KEYS.scorecards, scorecards.filter(s => s.projectId !== id));
+    writeArray(STORAGE_KEYS.gateReviews, gateReviews.filter(r => r.projectId !== id));
+    writeArray(STORAGE_KEYS.postLaunchReviews, postLaunchReviews.filter(r => r.projectId !== id));
     writeArray(
-      SCENARIOS_KEY,
+      STORAGE_KEYS.scenarios,
       scenarios.map(s => ({
         ...s,
         includedProjectIds: s.includedProjectIds.filter(projectId => projectId !== id),
@@ -338,17 +330,17 @@ export const projectsDAL = {
 
   bulkCreate(items: ZodProject[]): void {
     const existing = readProjects();
-    writeArray(PROJECTS_KEY, [...existing, ...items]);
+    writeArray(STORAGE_KEYS.projects, [...existing, ...items]);
   },
 
   /** Replace entire array — used by demo-data loader and import. */
   replaceAll(items: ZodProject[]): void {
-    writeArray(PROJECTS_KEY, items);
+    writeArray(STORAGE_KEYS.projects, items);
   },
 
   /** Low-level write used by financial-calculator cross-slice updates. */
   writeRaw(projects: ZodProject[]): void {
-    writeArray(PROJECTS_KEY, projects);
+    writeArray(STORAGE_KEYS.projects, projects);
   },
 };
 
@@ -358,38 +350,38 @@ export const projectsDAL = {
 
 export const ideasDAL = {
   list(): ZodIdea[] {
-    return readArray(IDEAS_KEY, IdeaModelSchema);
+    return readArray(STORAGE_KEYS.ideas, IdeaModelSchema);
   },
 
   get(id: string): ZodIdea | null {
-    return readArray(IDEAS_KEY, IdeaModelSchema).find((idea) => idea.id === id) ?? null;
+    return readArray(STORAGE_KEYS.ideas, IdeaModelSchema).find((idea) => idea.id === id) ?? null;
   },
 
   create(item: ZodIdea): void {
-    const existing = readArray(IDEAS_KEY, IdeaModelSchema);
-    writeArray(IDEAS_KEY, [...existing, item]);
+    const existing = readArray(STORAGE_KEYS.ideas, IdeaModelSchema);
+    writeArray(STORAGE_KEYS.ideas, [...existing, item]);
   },
 
   update(id: string, record: ZodIdea): void {
-    const existing = readArray(IDEAS_KEY, IdeaModelSchema);
+    const existing = readArray(STORAGE_KEYS.ideas, IdeaModelSchema);
     writeArray(
-      IDEAS_KEY,
+      STORAGE_KEYS.ideas,
       existing.map(i => (i.id === id ? record : i)),
     );
   },
 
   delete(id: string): void {
-    const existing = readArray(IDEAS_KEY, IdeaModelSchema);
-    writeArray(IDEAS_KEY, existing.filter(i => i.id !== id));
+    const existing = readArray(STORAGE_KEYS.ideas, IdeaModelSchema);
+    writeArray(STORAGE_KEYS.ideas, existing.filter(i => i.id !== id));
   },
 
   bulkCreate(items: ZodIdea[]): void {
-    const existing = readArray(IDEAS_KEY, IdeaModelSchema);
-    writeArray(IDEAS_KEY, [...existing, ...items]);
+    const existing = readArray(STORAGE_KEYS.ideas, IdeaModelSchema);
+    writeArray(STORAGE_KEYS.ideas, [...existing, ...items]);
   },
 
   replaceAll(items: ZodIdea[]): void {
-    writeArray(IDEAS_KEY, items);
+    writeArray(STORAGE_KEYS.ideas, items);
   },
 };
 
@@ -399,11 +391,11 @@ export const ideasDAL = {
 
 export const portfolioDAL = {
   get(): ZodPortfolio | null {
-    return readObject(PORTFOLIO_KEY, PortfolioSchema);
+    return readObject(STORAGE_KEYS.portfolio, PortfolioSchema);
   },
 
   upsert(value: ZodPortfolio): void {
-    writeObject(PORTFOLIO_KEY, value);
+    writeObject(STORAGE_KEYS.portfolio, value);
   },
 };
 
@@ -413,11 +405,11 @@ export const portfolioDAL = {
 
 export const portfolioSettingsDAL = {
   get(): ZodPortfolioSettings | null {
-    return readObject(PORTFOLIO_SETTINGS_KEY, PortfolioSettingsSchema);
+    return readObject(STORAGE_KEYS.portfolioSettings, PortfolioSettingsSchema);
   },
 
   upsert(value: ZodPortfolioSettings): void {
-    writeObject(PORTFOLIO_SETTINGS_KEY, value);
+    writeObject(STORAGE_KEYS.portfolioSettings, value);
   },
 };
 
@@ -440,25 +432,25 @@ export const gateReviewsDAL = {
 
   create(item: ZodGateReview): void {
     const existing = readGateReviews();
-    writeArray(GATE_REVIEWS_KEY, [...existing, item]);
+    writeArray(STORAGE_KEYS.gateReviews, [...existing, item]);
   },
 
   update(id: string, record: ZodGateReview): void {
     const existing = readGateReviews();
     writeArray(
-      GATE_REVIEWS_KEY,
+      STORAGE_KEYS.gateReviews,
       existing.map(r => (r.id === id ? record : r)),
     );
   },
 
   delete(id: string): void {
     const existing = readGateReviews();
-    writeArray(GATE_REVIEWS_KEY, existing.filter(r => r.id !== id));
+    writeArray(STORAGE_KEYS.gateReviews, existing.filter(r => r.id !== id));
   },
 
   bulkCreate(items: ZodGateReview[]): void {
     const existing = readGateReviews();
-    writeArray(GATE_REVIEWS_KEY, [...existing, ...items]);
+    writeArray(STORAGE_KEYS.gateReviews, [...existing, ...items]);
   },
 };
 
@@ -468,34 +460,34 @@ export const gateReviewsDAL = {
 
 export const scenariosDAL = {
   list(): ZodScenario[] {
-    return readArray(SCENARIOS_KEY, ScenarioSchema);
+    return readArray(STORAGE_KEYS.scenarios, ScenarioSchema);
   },
 
   get(id: string): ZodScenario | null {
-    return readArray(SCENARIOS_KEY, ScenarioSchema).find((scenario) => scenario.id === id) ?? null;
+    return readArray(STORAGE_KEYS.scenarios, ScenarioSchema).find((scenario) => scenario.id === id) ?? null;
   },
 
   create(item: ZodScenario): void {
-    const existing = readArray(SCENARIOS_KEY, ScenarioSchema);
-    writeArray(SCENARIOS_KEY, [...existing, item]);
+    const existing = readArray(STORAGE_KEYS.scenarios, ScenarioSchema);
+    writeArray(STORAGE_KEYS.scenarios, [...existing, item]);
   },
 
   update(id: string, record: ZodScenario): void {
-    const existing = readArray(SCENARIOS_KEY, ScenarioSchema);
+    const existing = readArray(STORAGE_KEYS.scenarios, ScenarioSchema);
     writeArray(
-      SCENARIOS_KEY,
+      STORAGE_KEYS.scenarios,
       existing.map(s => (s.id === id ? record : s)),
     );
   },
 
   delete(id: string): void {
-    const existing = readArray(SCENARIOS_KEY, ScenarioSchema);
-    writeArray(SCENARIOS_KEY, existing.filter(s => s.id !== id));
+    const existing = readArray(STORAGE_KEYS.scenarios, ScenarioSchema);
+    writeArray(STORAGE_KEYS.scenarios, existing.filter(s => s.id !== id));
   },
 
   bulkCreate(items: ZodScenario[]): void {
-    const existing = readArray(SCENARIOS_KEY, ScenarioSchema);
-    writeArray(SCENARIOS_KEY, [...existing, ...items]);
+    const existing = readArray(STORAGE_KEYS.scenarios, ScenarioSchema);
+    writeArray(STORAGE_KEYS.scenarios, [...existing, ...items]);
   },
 };
 
@@ -505,26 +497,26 @@ export const scenariosDAL = {
 
 export const objectivesDAL = {
   list(): Objective[] {
-    return readArray(OBJECTIVES_KEY, ObjectiveSchema);
+    return readArray(STORAGE_KEYS.objectives, ObjectiveSchema);
   },
 
   get(id: string): Objective | null {
-    return readArray(OBJECTIVES_KEY, ObjectiveSchema).find((objective) => objective.id === id) ?? null;
+    return readArray(STORAGE_KEYS.objectives, ObjectiveSchema).find((objective) => objective.id === id) ?? null;
   },
 
   create(item: Objective): void {
-    const stored = readArray(OBJECTIVES_KEY, ObjectiveSchema);
+    const stored = readArray(STORAGE_KEYS.objectives, ObjectiveSchema);
     // As the database's key does, so two tabs moving the same OKRs store each one once.
     if (stored.some((objective) => objective.id === item.id)) throw new Error(`Objective ${item.id} is already stored`);
-    writeArray(OBJECTIVES_KEY, [...stored, item]);
+    writeArray(STORAGE_KEYS.objectives, [...stored, item]);
   },
 
   update(id: string, record: Objective): void {
-    writeArray(OBJECTIVES_KEY, readArray(OBJECTIVES_KEY, ObjectiveSchema).map((o) => (o.id === id ? record : o)));
+    writeArray(STORAGE_KEYS.objectives, readArray(STORAGE_KEYS.objectives, ObjectiveSchema).map((o) => (o.id === id ? record : o)));
   },
 
   delete(id: string): void {
-    writeArray(OBJECTIVES_KEY, readArray(OBJECTIVES_KEY, ObjectiveSchema).filter((o) => o.id !== id));
+    writeArray(STORAGE_KEYS.objectives, readArray(STORAGE_KEYS.objectives, ObjectiveSchema).filter((o) => o.id !== id));
   },
 };
 
@@ -545,32 +537,32 @@ function assertScorecardFree(stored: readonly ScorecardRecord[], item: Scorecard
 
 export const scorecardsDAL = {
   list(): ScorecardRecord[] {
-    return readArray(SCORECARDS_KEY, ScorecardRecordSchema);
+    return readArray(STORAGE_KEYS.scorecards, ScorecardRecordSchema);
   },
 
   listByProject(projectId: string): ScorecardRecord[] {
-    return readArray(SCORECARDS_KEY, ScorecardRecordSchema).filter((scorecard) => scorecard.projectId === projectId);
+    return readArray(STORAGE_KEYS.scorecards, ScorecardRecordSchema).filter((scorecard) => scorecard.projectId === projectId);
   },
 
   get(id: string): ScorecardRecord | null {
-    return readArray(SCORECARDS_KEY, ScorecardRecordSchema).find((scorecard) => scorecard.id === id) ?? null;
+    return readArray(STORAGE_KEYS.scorecards, ScorecardRecordSchema).find((scorecard) => scorecard.id === id) ?? null;
   },
 
   create(item: ScorecardRecord): void {
-    const stored = readArray(SCORECARDS_KEY, ScorecardRecordSchema);
+    const stored = readArray(STORAGE_KEYS.scorecards, ScorecardRecordSchema);
     assertScorecardFree(stored, item, null);
-    writeArray(SCORECARDS_KEY, [...stored, item]);
+    writeArray(STORAGE_KEYS.scorecards, [...stored, item]);
   },
 
   update(id: string, record: ScorecardRecord): void {
-    const stored = readArray(SCORECARDS_KEY, ScorecardRecordSchema);
+    const stored = readArray(STORAGE_KEYS.scorecards, ScorecardRecordSchema);
     if (!stored.some((scorecard) => scorecard.id === id)) return;
     assertScorecardFree(stored, record, id);
-    writeArray(SCORECARDS_KEY, stored.map((scorecard) => (scorecard.id === id ? record : scorecard)));
+    writeArray(STORAGE_KEYS.scorecards, stored.map((scorecard) => (scorecard.id === id ? record : scorecard)));
   },
 
   delete(id: string): void {
-    writeArray(SCORECARDS_KEY, readArray(SCORECARDS_KEY, ScorecardRecordSchema).filter((scorecard) => scorecard.id !== id));
+    writeArray(STORAGE_KEYS.scorecards, readArray(STORAGE_KEYS.scorecards, ScorecardRecordSchema).filter((scorecard) => scorecard.id !== id));
   },
 };
 
@@ -594,25 +586,25 @@ export const postLaunchReviewsDAL = {
 
   create(item: ZodPostLaunchReview): void {
     const existing = readPostLaunchReviews();
-    writeArray(POST_LAUNCH_REVIEWS_KEY, [...existing, item]);
+    writeArray(STORAGE_KEYS.postLaunchReviews, [...existing, item]);
   },
 
   update(id: string, record: ZodPostLaunchReview): void {
     const existing = readPostLaunchReviews();
     writeArray(
-      POST_LAUNCH_REVIEWS_KEY,
+      STORAGE_KEYS.postLaunchReviews,
       existing.map(r => (r.id === id ? record : r)),
     );
   },
 
   delete(id: string): void {
     const existing = readPostLaunchReviews();
-    writeArray(POST_LAUNCH_REVIEWS_KEY, existing.filter(r => r.id !== id));
+    writeArray(STORAGE_KEYS.postLaunchReviews, existing.filter(r => r.id !== id));
   },
 
   bulkCreate(items: ZodPostLaunchReview[]): void {
     const existing = readPostLaunchReviews();
-    writeArray(POST_LAUNCH_REVIEWS_KEY, [...existing, ...items]);
+    writeArray(STORAGE_KEYS.postLaunchReviews, [...existing, ...items]);
   },
 };
 
@@ -783,27 +775,27 @@ export const localStorageDAL = {
   },
   /** All or nothing: copy the raw keys, write, re-read every key strictly, and put the copies back on any error. */
   replaceAll: async (snapshot: ReplaceAllSnapshot) => {
-    const keys = [PROJECTS_KEY, IDEAS_KEY, PORTFOLIO_KEY, GATE_REVIEWS_KEY, SCENARIOS_KEY, POST_LAUNCH_REVIEWS_KEY, OBJECTIVES_KEY, SCORECARDS_KEY];
+    const keys = [STORAGE_KEYS.projects, STORAGE_KEYS.ideas, STORAGE_KEYS.portfolio, STORAGE_KEYS.gateReviews, STORAGE_KEYS.scenarios, STORAGE_KEYS.postLaunchReviews, STORAGE_KEYS.objectives, STORAGE_KEYS.scorecards];
     const copies = keys.map((key) => [key, window.localStorage.getItem(key)] as const);
     const reread = (key: string): unknown => JSON.parse(window.localStorage.getItem(key) ?? 'null');
     try {
-      writeArray(PROJECTS_KEY, snapshot.projects);
-      writeArray(IDEAS_KEY, snapshot.ideas);
-      writeObject(PORTFOLIO_KEY, snapshot.portfolio);
-      writeArray(GATE_REVIEWS_KEY, snapshot.gateReviews);
-      writeArray(SCENARIOS_KEY, snapshot.scenarios);
-      writeArray(POST_LAUNCH_REVIEWS_KEY, snapshot.postLaunchReviews);
-      writeArray(OBJECTIVES_KEY, snapshot.objectives);
-      writeArray(SCORECARDS_KEY, snapshot.scorecards);
+      writeArray(STORAGE_KEYS.projects, snapshot.projects);
+      writeArray(STORAGE_KEYS.ideas, snapshot.ideas);
+      writeObject(STORAGE_KEYS.portfolio, snapshot.portfolio);
+      writeArray(STORAGE_KEYS.gateReviews, snapshot.gateReviews);
+      writeArray(STORAGE_KEYS.scenarios, snapshot.scenarios);
+      writeArray(STORAGE_KEYS.postLaunchReviews, snapshot.postLaunchReviews);
+      writeArray(STORAGE_KEYS.objectives, snapshot.objectives);
+      writeArray(STORAGE_KEYS.scorecards, snapshot.scorecards);
       ReplaceAllSnapshotSchema.parse({
-        projects: reread(PROJECTS_KEY),
-        ideas: reread(IDEAS_KEY),
-        portfolio: reread(PORTFOLIO_KEY),
-        gateReviews: reread(GATE_REVIEWS_KEY),
-        scenarios: reread(SCENARIOS_KEY),
-        postLaunchReviews: reread(POST_LAUNCH_REVIEWS_KEY),
-        objectives: reread(OBJECTIVES_KEY),
-        scorecards: reread(SCORECARDS_KEY),
+        projects: reread(STORAGE_KEYS.projects),
+        ideas: reread(STORAGE_KEYS.ideas),
+        portfolio: reread(STORAGE_KEYS.portfolio),
+        gateReviews: reread(STORAGE_KEYS.gateReviews),
+        scenarios: reread(STORAGE_KEYS.scenarios),
+        postLaunchReviews: reread(STORAGE_KEYS.postLaunchReviews),
+        objectives: reread(STORAGE_KEYS.objectives),
+        scorecards: reread(STORAGE_KEYS.scorecards),
       });
     } catch (error) {
       for (const [key, value] of copies) {

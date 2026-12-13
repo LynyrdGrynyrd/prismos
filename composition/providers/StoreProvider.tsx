@@ -10,6 +10,7 @@ import { rederivePrism } from '@/composition/store/rederive-prism';
 import { seedFirstVisit } from '@/composition/demo/seed';
 import { moveLegacyOkrs } from '@/composition/data/move-legacy-okrs';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
+import { STORAGE_KEYS } from '@/platform/storage/client-storage';
 
 /** Installs the DAL and loads the store. It renders its children at once; HydrationGate holds back data-driven content. */
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -25,7 +26,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (isDbMode && typeof window !== 'undefined') {
           const migrationDone = await dal.settings.get('prismos-migration-done');
           if (!migrationDone) {
-            const hasLocalData = localStorage.getItem('prismos-prism-projects');
+            const hasLocalData = localStorage.getItem(STORAGE_KEYS.projects);
             if (hasLocalData) {
               const { migrateLocalStorageToDb } = await import('@/composition/data/migrate-localstorage');
               const { migrated, failed } = await migrateLocalStorageToDb(dal);
