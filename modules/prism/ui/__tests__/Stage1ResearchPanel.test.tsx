@@ -94,11 +94,24 @@ describe('Stage1ResearchPanel (P-06)', () => {
     expect(store.saveStage1Finding).toHaveBeenLastCalledWith('p1', 'e1', 'market', { ...drafted, reviewed: '', reviewedAt: null });
   });
 
-  it('says so when a text is too long to save', async () => {
+  it('refuses a paste over the limit with a message, rather than cutting it silently', async () => {
     store.saveStage1Finding.mockReturnValueOnce(false);
     const user = userEvent.setup();
     render(<Stage1ResearchPanel project={project()} evaluationId="e1" />);
-    await user.type(step('1. Market').getByLabelText('AI answer'), 'A');
-    expect(toast.error).toHaveBeenCalledWith('Market not saved: keep each text under 20,000 characters.');
+    await user.click(step('1. Market').getByLabelText('AI answer'));
+    await user.paste('x'.repeat(20_001));
+    expect(store.saveStage1Finding).toHaveBeenLastCalledWith('p1', 'e1', 'market', { pasted: 'x'.repeat(20_001), reviewed: '', reviewedAt: null });
+    expect(toast.error).toHaveBeenCalledWith('Market not saved: an AI answer takes up to 20,000 characters, reviewed findings up to 10,000.');
+  });
+
+  it('shows a reviewed step after an unticked one as locked, since its findings no longer count', () => {
+    render(
+      <Stage1ResearchPanel
+        project={project({ customerVoice: { pasted: '', reviewed: 'Personae', reviewedAt: '2026-12-13T09:00:00.000Z' } })}
+        evaluationId="e1"
+      />,
+    );
+    expect(step('2. Customer voice').getByText('Locked')).toBeVisible();
+    expect(step('2. Customer voice').queryByText('Reviewed')).toBeNull();
   });
 });

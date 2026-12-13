@@ -77,7 +77,7 @@ export interface PrismEvaluationSlice {
    * project fail its parse on the next load.
    */
   recordPrismPrompt: (projectId: string, evaluationId: string, text: string) => boolean;
-  /** Save one Stage 1 step's finding on the evaluation (P-06); false, and nothing saved, over 20,000 characters. */
+  /** Save one Stage 1 step's finding on the evaluation (P-06); false when nothing was saved: a text over its cap, or no such evaluation. */
   saveStage1Finding: (projectId: string, evaluationId: string, stepId: Stage1StepId, finding: Stage1Finding) => boolean;
 
   /**
@@ -213,10 +213,15 @@ export const createPrismEvaluationSlice: StateCreator<AppStore, [], [], PrismEva
   saveStage1Finding: (projectId, evaluationId, stepId, finding) => {
     const parsed = Stage1FindingSchema.safeParse(finding);
     if (!parsed.success) return false;
-    updateEvaluation(set, projectId, evaluationId, (evaluation) => {
+    // Research is not a score: no recalculation, and the evaluation keeps its date.
+    let saved = false;
+    updateProject(set, projectId, (project) => {
+      const evaluation = project.prismEvaluations.find((candidate) => candidate.id === evaluationId);
+      if (!evaluation) return;
       evaluation.stage1 = { ...evaluation.stage1, [stepId]: parsed.data };
+      saved = true;
     });
-    return true;
+    return saved;
   },
 
   setRaterScores: (projectId, evaluationId, raterScores) =>

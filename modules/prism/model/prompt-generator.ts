@@ -13,7 +13,7 @@
 import { PRISM_CRITERIA, PRISM_GATE_CUTOFF } from './prism-criteria';
 import type { PrismProject, Stage1StepId } from '@/modules/projects/model';
 import { STAGE1_STEPS, currentEvaluation, isPrismComplete } from '@/modules/projects/model';
-import { formatPercent } from '@/shared/lib/format-utils';
+import { formatDate, formatPercent } from '@/shared/lib/format-utils';
 
 // ---------------------------------------------------------------------------
 // Ps disclaimer — required near any Ps output (CLAUDE.md mandate)
@@ -121,17 +121,20 @@ ${forAiScoring ? '' : `\nCurrent PRISM Score\n-------------------\n${prismBlock}
 
 /**
  * The Stage 1 findings the team has reviewed on the current evaluation, in step order, or null
- * when there are none; with `before`, only the steps that run before it (P-06).
+ * when there are none; with `before`, only the steps that run before it (P-06). A step counts only
+ * while every step before it is reviewed, as the panel locks the steps after an unticked one.
+ * Customer voice keeps its simulated mark: Cooper and Brem say VoC "must be verified by humans".
  */
 export function formatReviewedFindings(project: PrismProject, before?: Stage1StepId): string | null {
   const research = currentEvaluation(project)?.stage1;
   const end = before === undefined ? STAGE1_STEPS.length : STAGE1_STEPS.findIndex((step) => step.id === before);
-  const blocks = STAGE1_STEPS.slice(0, end).flatMap((step) => {
+  const blocks: string[] = [];
+  for (const step of STAGE1_STEPS.slice(0, end)) {
     const finding = research?.[step.id];
-    return finding?.reviewedAt && finding.reviewed.trim()
-      ? [`${step.label} (reviewed by the team ${finding.reviewedAt.slice(0, 10)}):\n${finding.reviewed.trim()}`]
-      : [];
-  });
+    if (!finding?.reviewedAt || !finding.reviewed.trim()) break;
+    const simulated = step.id === 'customerVoice' ? 'simulated by AI, not yet checked with real customers; ' : '';
+    blocks.push(`${step.label} (${simulated}reviewed by the team ${formatDate(finding.reviewedAt)}):\n${finding.reviewed.trim()}`);
+  }
   return blocks.length > 0 ? blocks.join('\n\n') : null;
 }
 

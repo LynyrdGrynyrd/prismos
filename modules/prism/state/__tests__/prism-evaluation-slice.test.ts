@@ -368,6 +368,18 @@ describe('prism-evaluation-slice — Stage 1 research (P-06)', () => {
     expect(PrismProjectSchema.parse(storedProject()).prismEvaluations[0]!.stage1).toEqual({ market: finding });
   });
 
+  it("leaves the evaluation's scores and date alone: research is not a score", () => {
+    const before = getEvaluation()!;
+    useStore.getState().saveStage1Finding('proj-eval-1', 'eval-1', 'market', { pasted: 'A', reviewed: '', reviewedAt: null });
+    expect(getEvaluation()!.updatedAt).toBe(before.updatedAt);
+    expect(getEvaluation()!.calculations).toBe(before.calculations);
+  });
+
+  it('reports nothing saved for an evaluation that is not there', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(useStore.getState().saveStage1Finding('proj-eval-1', 'no-such-eval', 'market', { pasted: 'A', reviewed: '', reviewedAt: null })).toBe(false);
+  });
+
   it('refuses a finding over 20,000 characters and keeps the one before', () => {
     const finding = { pasted: 'AI answer', reviewed: '', reviewedAt: null };
     useStore.getState().saveStage1Finding('proj-eval-1', 'eval-1', 'market', finding);

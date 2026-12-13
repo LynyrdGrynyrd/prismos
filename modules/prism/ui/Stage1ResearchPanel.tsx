@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
 import { copyToClipboard } from '@/modules/prism/model/prompt-generator';
 import { generateStage1Prompt } from '@/modules/prism/model/prompt-pack';
-import { STAGE1_STEPS, STAGE1_TEXT_MAX, type PrismProject, type Stage1Finding, type Stage1Step } from '@/modules/projects/model';
+import { STAGE1_STEPS, type PrismProject, type Stage1Finding, type Stage1Step } from '@/modules/projects/model';
 import { Button } from '@/shared/ui/button';
 import { Checkbox } from '@/shared/ui/checkbox';
 import { Label } from '@/shared/ui/label';
@@ -26,9 +26,10 @@ export function Stage1ResearchPanel({ project, evaluationId }: { project: PrismP
   const [copiedStep, setCopiedStep] = useState<string | null>(null);
   const research = project.prismEvaluations.find((evaluation) => evaluation.id === evaluationId)?.stage1;
 
+  // No maxLength on the fields: the browser would cut a long paste silently. The save refuses it instead.
   function save(step: Stage1Step, finding: Stage1Finding) {
     if (!saveStage1Finding(project.id, evaluationId, step.id, finding)) {
-      toast.error(`${step.label} not saved: keep each text under 20,000 characters.`);
+      toast.error(`${step.label} not saved: an AI answer takes up to 20,000 characters, reviewed findings up to 10,000.`);
     }
   }
 
@@ -83,7 +84,6 @@ export function Stage1ResearchPanel({ project, evaluationId }: { project: PrismP
             <Textarea
               id={`${id}-pasted`}
               rows={3}
-              maxLength={STAGE1_TEXT_MAX}
               disabled={locked}
               value={finding.pasted}
               onChange={(event) => save(step, { ...finding, pasted: event.target.value })}
@@ -92,7 +92,6 @@ export function Stage1ResearchPanel({ project, evaluationId }: { project: PrismP
             <Textarea
               id={`${id}-reviewed`}
               rows={3}
-              maxLength={STAGE1_TEXT_MAX}
               disabled={locked}
               value={finding.reviewed}
               // An edit to ticked findings is the team's review too; emptying them takes the tick off.
