@@ -7,11 +7,7 @@ import { Input } from '@/shared/ui/input';
 import { Button } from '@/shared/ui/button';
 import { Copy, Check } from 'lucide-react';
 import { FuzzyTriangleChart } from '@/shared/components/FuzzyTriangleChart';
-
-const fmt = (n: number) =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 2 }).format(n);
-
-const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
+import { formatCurrencyCompact, formatPercent } from '@/shared/lib/format-utils';
 
 /** Format a number with commas for display in inputs */
 const fmtInput = (n: number) => n.toLocaleString('en-US');
@@ -39,12 +35,12 @@ export function FuzzyPayoffCalculator() {
   const handleCopy = () => {
     if (!result) return;
     const text = [
-      `Pessimistic NPV: ${fmt(pessimistic)}`,
-      `Most-Likely NPV: ${fmt(mostLikely)}`,
-      `Optimistic NPV: ${fmt(optimistic)}`,
-      `ROV: ${fmt(result.rov)}`,
-      `Success Factor: ${pct(result.positiveAreaFraction)}`,
-      `Possibilistic Mean: ${fmt(result.possibilisticMean)}`,
+      `Pessimistic NPV: ${formatCurrencyCompact(pessimistic)}`,
+      `Most-Likely NPV: ${formatCurrencyCompact(mostLikely)}`,
+      `Optimistic NPV: ${formatCurrencyCompact(optimistic)}`,
+      `ROV: ${formatCurrencyCompact(result.rov)}`,
+      `Success Factor: ${formatPercent(result.positiveAreaFraction * 100)}`,
+      `Possibilistic Mean: ${formatCurrencyCompact(result.possibilisticMean)}`,
       `Case: ${CASE_LABELS[result.case] ?? result.case}`,
     ].join('\n');
     void navigator.clipboard.writeText(text).then(() => {
@@ -116,15 +112,15 @@ export function FuzzyPayoffCalculator() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="rounded-lg border bg-navy-800/5 dark:bg-slate-800/40 p-3 col-span-2 sm:col-span-2">
               <div className="text-xs text-muted-foreground mb-1">Real Option Value (ROV)</div>
-              <div className="text-2xl font-bold text-navy-800 dark:text-slate-100">{fmt(result.rov)}</div>
+              <div className="text-2xl font-bold text-navy-800 dark:text-slate-100">{formatCurrencyCompact(result.rov)}</div>
             </div>
             <div className="rounded-lg border p-3">
               <div className="text-xs text-muted-foreground mb-1">Success Factor P(A⁺)</div>
-              <div className="text-xl font-semibold">{pct(result.positiveAreaFraction)}</div>
+              <div className="text-xl font-semibold">{formatPercent(result.positiveAreaFraction * 100)}</div>
             </div>
             <div className="rounded-lg border p-3">
               <div className="text-xs text-muted-foreground mb-1">Possibilistic Mean</div>
-              <div className="text-xl font-semibold">{fmt(result.possibilisticMean)}</div>
+              <div className="text-xl font-semibold">{formatCurrencyCompact(result.possibilisticMean)}</div>
             </div>
           </div>
           <div className="flex items-center justify-between gap-3">

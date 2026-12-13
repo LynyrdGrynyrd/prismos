@@ -45,6 +45,18 @@ export function formatCurrency(amount: number): string {
   }).format(amount);
 }
 
+const COMPACT_USD = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  notation: 'compact',
+  maximumFractionDigits: 2,
+});
+
+/** Compact dollars with two decimals: "$15.00M", "-$2.00M", "$1.25K". */
+export function formatCurrencyCompact(amount: number): string {
+  return COMPACT_USD.format(amount);
+}
+
 /** Today in the user's time zone, as YYYY-MM-DD, the form date-only fields are stored in. */
 export function todayIso(): string {
   const now = new Date();

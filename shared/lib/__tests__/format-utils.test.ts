@@ -3,6 +3,7 @@ import {
   formatCurrencyShort,
   formatCurrencyTick,
   formatCurrency,
+  formatCurrencyCompact,
   formatDate,
   formatNumberWithCommas,
   labelize,
@@ -80,6 +81,13 @@ describe('formatCurrency', () => {
 
   it('formats zero', () => {
     expect(formatCurrency(0)).toBe('$0');
+  });
+});
+
+describe('formatCurrencyCompact', () => {
+  it('prints compact dollars with two decimals', () => {
+    expect([15_000_000, -2_000_000, 1_250, 1_234_567, 0].map(formatCurrencyCompact))
+      .toEqual(['$15.00M', '-$2.00M', '$1.25K', '$1.23M', '$0.00']);
   });
 });
 
