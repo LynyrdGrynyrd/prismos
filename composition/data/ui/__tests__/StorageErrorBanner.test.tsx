@@ -50,4 +50,18 @@ describe('StorageErrorBanner', () => {
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
     expect(window.localStorage.getItem(KEY)).toBe('[]');
   });
+
+  it.each([
+    ['prismos-objectives', 'objectives', () => localStorageDAL.objectives.list()],
+    ['prismos-scorecards', 'scorecards', () => localStorageDAL.scorecards.list()],
+  ] as const)('names %s by what it holds', async (key, label, read) => {
+    render(<StorageErrorBanner />);
+
+    window.localStorage.setItem(key, RAW);
+    await act(async () => {
+      await read();
+    });
+
+    expect(screen.getByRole('alert')).toHaveTextContent(`Saved ${label} could not be read`);
+  });
 });

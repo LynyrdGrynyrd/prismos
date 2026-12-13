@@ -9,6 +9,7 @@ import { STORAGE_KEYS } from '@/platform/storage/client-storage';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
 import { Button } from '@/shared/ui/button';
 
+// Every shared key needs its name here: `satisfies` fails the typecheck when one is missing.
 const LABELS: Record<string, string> = {
   [STORAGE_KEYS.projects]: 'projects',
   [STORAGE_KEYS.ideas]: 'ideas',
@@ -17,7 +18,9 @@ const LABELS: Record<string, string> = {
   [STORAGE_KEYS.gateReviews]: 'gate reviews',
   [STORAGE_KEYS.scenarios]: 'scenarios',
   [STORAGE_KEYS.postLaunchReviews]: 'post-launch reviews',
-};
+  [STORAGE_KEYS.objectives]: 'objectives',
+  [STORAGE_KEYS.scorecards]: 'scorecards',
+} satisfies Record<(typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS], string>;
 
 const NO_FAILURES: ReturnType<typeof getStorageFailures> = [];
 
