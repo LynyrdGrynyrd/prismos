@@ -44,17 +44,28 @@ export function ScoreButtonGroup({
   const scores = Array.from({ length: count }, (_, i) => i + min);
   const tabStop = focused ?? (value !== null && value >= min && value <= 10 ? value : min);
 
+  // The score an arrow, Home or End moves focus to from the button at `index`, or null for any other key.
+  const focusTarget = (key: string, index: number): number | null => {
+    switch (key) {
+      case 'ArrowRight':
+        return min + ((index + 1) % count);
+      case 'ArrowLeft':
+        return min + ((index + count - 1) % count);
+      case 'Home':
+        return min;
+      case 'End':
+        return 10;
+      default:
+        return null;
+    }
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, n: number) => {
     // Browser shortcuts (Ctrl+2, Alt+Left) are not scoring keys.
     if (event.ctrlKey || event.altKey || event.metaKey) return;
-    const digit = /^[0-9]$/.test(event.key) ? Number(event.key) || (min === 0 ? 0 : 10) : null;
-    const index = n - min;
-    const target =
-      event.key === 'ArrowRight' ? min + ((index + 1) % count)
-      : event.key === 'ArrowLeft' ? min + ((index + count - 1) % count)
-      : event.key === 'Home' ? min
-      : event.key === 'End' ? 10
-      : digit;
+    const typed = /^[0-9]$/.test(event.key) ? Number(event.key) : null;
+    const digit = typed === 0 && min === 1 ? 10 : typed;
+    const target = focusTarget(event.key, n - min) ?? digit;
     if (target === null) return;
     event.preventDefault();
     buttons.current[target - min]?.focus();

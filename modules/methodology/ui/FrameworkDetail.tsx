@@ -9,14 +9,10 @@ import { Separator } from '@/shared/ui/separator';
 import type { MethodologyFramework } from '@/modules/methodology/model/methodology-frameworks';
 import { MathDisplay } from '@/shared/components/MathDisplay';
 import { CalculatorSection } from './calculators/CalculatorSection';
+import { CATEGORY_BADGE_CLASS } from './category-badge';
 import { NO_VALUE } from '@/shared/lib/format-utils';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { PageHeader } from '@/shared/components/PageHeader';
-
-const CATEGORY_BADGE_CLASS: Record<string, string> = {
-  cooper: 'border-navy-800/30 text-navy-800 dark:border-slate-400 dark:text-slate-300',
-  complementary: 'border-amber-500/30 text-amber-700 dark:text-amber-400',
-};
 
 const CATEGORY_LABEL: Record<string, string> = {
   cooper: 'Cooper Framework',
@@ -28,7 +24,6 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
 
   return (
     <div className="space-y-6">
-      {/* Back link */}
       <Link
         href="/methodology"
         className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
@@ -37,7 +32,6 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
         Back to Methodology Hub
       </Link>
 
-      {/* Header */}
       <div className="space-y-2">
         <PageHeader
           title={framework.name}
@@ -52,7 +46,6 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
 
       <Separator />
 
-      {/* Theory */}
       <section className="space-y-3">
         <div className="flex items-center gap-2">
           <BookOpen className="h-4 w-4 text-navy-800 dark:text-slate-300" />
@@ -67,18 +60,15 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
         </div>
       </section>
 
-      {/* Formula */}
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Formula / Key Relationships</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* Main equation highlight */}
           <div className="rounded-md bg-slate-50 px-5 dark:bg-slate-900">
             <MathDisplay latex={formula.main} />
           </div>
 
-          {/* Variable definitions table */}
           {formula.variables && formula.variables.length > 0 && (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -109,7 +99,6 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
             </div>
           )}
 
-          {/* Notes */}
           {formula.notes && (
             <p className="text-xs text-muted-foreground leading-relaxed border-t pt-3">
               {formula.notes}
@@ -118,10 +107,8 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
         </CardContent>
       </Card>
 
-      {/* Interactive Calculator (if available for this framework) */}
       <CalculatorSection frameworkId={framework.id} />
 
-      {/* References */}
       <section className="space-y-3">
         <div className="flex items-center gap-2">
           <BookOpen className="h-4 w-4 text-navy-800 dark:text-slate-300" />
@@ -164,7 +151,6 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
         </div>
       </section>
 
-      {/* Try it CTA */}
       <div className="pt-2">
         <Button
           asChild

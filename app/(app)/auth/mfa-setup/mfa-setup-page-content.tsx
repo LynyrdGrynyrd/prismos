@@ -12,7 +12,7 @@ export function MfaSetupPageContent() {
   const [passkeyOpen, setPasskeyOpen] = useState(false);
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
+    <div className="flex min-h-screen items-center justify-center p-6">
       <div className="w-full max-w-sm space-y-6">
         <div className="space-y-1">
           <PageHeader title="Security Settings" />
@@ -52,6 +52,6 @@ export function MfaSetupPageContent() {
         <MfaSetupDialog open={mfaOpen} onOpenChange={setMfaOpen} />
         <PasskeyEnrollDialog open={passkeyOpen} onOpenChange={setPasskeyOpen} />
       </div>
-    </main>
+    </div>
   );
 }

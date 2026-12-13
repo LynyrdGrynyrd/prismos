@@ -59,7 +59,6 @@ describe('UserMenu', () => {
     mockClearSharedData.mockReset();
     mockToastSuccess.mockReset();
     mockUseSession.mockReset();
-    vi.unstubAllEnvs();
   });
 
   describe('rendering', () => {
@@ -85,36 +84,8 @@ describe('UserMenu', () => {
     });
   });
 
-  describe('sign-out in localStorage mode (auth disabled)', () => {
-    it('calls signOut and redirects to /sign-in', async () => {
-      mockSignOut.mockResolvedValue(undefined);
-      // NEXT_PUBLIC_AUTH_ENABLED is not set
-      renderWithSession({ name: 'Alice', email: 'alice@example.com' });
-
-      await userEvent.setup().click(screen.getByLabelText('User menu'));
-      await userEvent.setup().click(screen.getByText('Sign Out'));
-
-      await waitFor(() => {
-        expect(mockSignOut).toHaveBeenCalledTimes(1);
-        expect(mockPush).toHaveBeenCalledWith('/sign-in');
-      });
-    });
-
-    it('does NOT clear shared data when auth is disabled', async () => {
-      mockSignOut.mockResolvedValue(undefined);
-      renderWithSession({ name: 'Alice', email: 'alice@example.com' });
-
-      await userEvent.setup().click(screen.getByLabelText('User menu'));
-      await userEvent.setup().click(screen.getByText('Sign Out'));
-
-      await waitFor(() => expect(mockPush).toHaveBeenCalled());
-      expect(mockClearSharedData).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('sign-out in DB mode (auth enabled)', () => {
+  describe('sign-out', () => {
     it('clears shared browser data and redirects to /sign-in', async () => {
-      vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
       mockSignOut.mockResolvedValue(undefined);
       renderWithSession({ name: 'Alice', email: 'alice@example.com' });
 
@@ -129,7 +100,6 @@ describe('UserMenu', () => {
     });
 
     it('clears data before redirecting (not after)', async () => {
-      vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
       const callOrder: string[] = [];
       mockSignOut.mockImplementation(async () => { callOrder.push('signOut'); });
       mockClearSharedData.mockImplementation(() => { callOrder.push('clear'); });
@@ -144,7 +114,6 @@ describe('UserMenu', () => {
     });
 
     it('shows a success toast after sign-out', async () => {
-      vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
       mockSignOut.mockResolvedValue(undefined);
       renderWithSession({ name: 'Alice', email: 'alice@example.com' });
 

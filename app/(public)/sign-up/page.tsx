@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Suspense } from 'react';
 import { getDb } from '@/db/client';
 import { findOpenInvite } from '@/platform/auth/invites';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
+import { AuthPageShell } from '@/platform/auth/ui/AuthPageShell';
 import { SignUpForm } from '@/platform/auth/ui/SignUpForm';
 import { Card, CardFooter, CardHeader } from '@/shared/ui/card';
 import { PageHeader } from '@/shared/components/PageHeader';
@@ -19,11 +19,9 @@ export default async function SignUpPage({
   const db = getDb();
   const valid = token === undefined || (typeof token === 'string' && db !== null && (await findOpenInvite(db, token)) !== null);
   return (
-    <main id="main-content" className="flex min-h-screen items-center justify-center bg-background">
+    <AuthPageShell>
       {valid ? (
-        <Suspense>
-          <SignUpForm {...(typeof token === 'string' ? { inviteToken: token } : {})} />
-        </Suspense>
+        <SignUpForm {...(typeof token === 'string' ? { inviteToken: token } : {})} />
       ) : (
         <Card className="w-full max-w-md">
           <CardHeader>
@@ -36,6 +34,6 @@ export default async function SignUpPage({
           </CardFooter>
         </Card>
       )}
-    </main>
+    </AuthPageShell>
   );
 }

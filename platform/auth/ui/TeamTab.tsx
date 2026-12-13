@@ -118,7 +118,7 @@ export function TeamTab() {
 
       <section aria-labelledby="team-open" className="flex flex-col gap-2">
         <SectionHeader id="team-open" title="Open invites" />
-        {invites === null ? null : invites.length === 0 ? (
+        {invites !== null && (invites.length === 0 ? (
           <p className="text-sm">None</p>
         ) : (
           <Table aria-label="Open invites">
@@ -154,7 +154,7 @@ export function TeamTab() {
               })}
             </TableBody>
           </Table>
-        )}
+        ))}
       </section>
     </div>
   );
