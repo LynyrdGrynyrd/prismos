@@ -1,23 +1,16 @@
 import { NextResponse } from 'next/server';
-import { createDrizzleDAL } from '@/composition/data/dal-server';
 import { parseBody } from '@/composition/data/api/parse-body';
 import { z } from '@/shared/lib/zod';
-import { getDb } from '@/db/client';
-import { requireAuth, requirePermission } from '@/app/api/dal/_helpers';
+import { requirePermission } from '@/app/api/dal/_helpers';
+import { routeDal } from '@/app/api/dal/_route-dal';
 
 const ALLOWED_SETTINGS_KEYS = new Set(['prismos-migration-done']);
 const SettingSchema = z.object({ key: z.string(), value: z.unknown() });
 
-function getDal() {
-  const db = getDb();
-  if (!db) return null;
-  return createDrizzleDAL(db);
-}
-
 export async function GET(req: Request) {
-  const user = await requireAuth(req);
-  if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
-  const dal = getDal();
+  const { error } = await requirePermission(req, 'view:all');
+  if (error) return error;
+  const dal = routeDal();
   if (!dal) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });
   const { searchParams } = new URL(req.url);
   const key = searchParams.get('key');
@@ -30,9 +23,9 @@ export async function GET(req: Request) {
 }
 
 export async function PUT(req: Request) {
-  const user = await requireAuth(req);
-  if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
-  const dal = getDal();
+  const { error } = await requirePermission(req, 'view:all');
+  if (error) return error;
+  const dal = routeDal();
   if (!dal) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });
   const parsed = await parseBody(req, SettingSchema);
   if ('error' in parsed) return parsed.error;
@@ -41,8 +34,8 @@ export async function PUT(req: Request) {
     return NextResponse.json({ error: 'Forbidden settings key' }, { status: 403 });
   }
   if (body.key !== 'prismos-migration-done') {
-    const { error } = await requirePermission(req, 'manage:settings');
-    if (error) return error;
+    const { error: forbidden } = await requirePermission(req, 'manage:settings');
+    if (forbidden) return forbidden;
   }
   await dal.settings.set(body.key, body.value);
   return NextResponse.json({ ok: true });

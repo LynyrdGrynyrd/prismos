@@ -1,14 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockRequireAuth, mockRequirePermission, mockGet, mockSet } = vi.hoisted(() => ({
-  mockRequireAuth: vi.fn(),
+const { mockRequirePermission, mockGet, mockSet } = vi.hoisted(() => ({
   mockRequirePermission: vi.fn(),
   mockGet: vi.fn(),
   mockSet: vi.fn(),
 }));
 
 vi.mock('@/app/api/dal/_helpers', () => ({
-  requireAuth: mockRequireAuth,
   requirePermission: mockRequirePermission,
 }));
 
@@ -29,14 +27,13 @@ import { GET, PUT } from './route';
 
 describe('app/api/dal/settings route', () => {
   beforeEach(() => {
-    mockRequireAuth.mockReset();
     mockRequirePermission.mockReset();
     mockGet.mockReset();
     mockSet.mockReset();
   });
 
   it('GET rejects non-allowlisted keys', async () => {
-    mockRequireAuth.mockResolvedValue({ userId: 'u1', role: 'director' });
+    mockRequirePermission.mockResolvedValue({ user: { userId: 'u1', role: 'director' }, error: null });
 
     const response = await GET(new Request('http://localhost/api/dal/settings?key=unknown'));
 
@@ -45,7 +42,10 @@ describe('app/api/dal/settings route', () => {
   });
 
   it('PUT allows migration flag updates for authenticated users without manage:settings', async () => {
-    mockRequireAuth.mockResolvedValue({ userId: 'u1', role: 'viewer' });
+    // Signed in (every role has view:all); manage:settings is never asked for.
+    mockRequirePermission.mockImplementation(async (_req: Request, permission: string) =>
+      permission === 'view:all' ? { user: { userId: 'u1', role: 'viewer' }, error: null } : { user: null, error: Response.json({ error: 'Forbidden' }, { status: 403 }) },
+    );
 
     const response = await PUT(new Request('http://localhost/api/dal/settings', {
       method: 'PUT',
@@ -55,6 +55,6 @@ describe('app/api/dal/settings route', () => {
 
     expect(response.status).toBe(200);
     expect(mockSet).toHaveBeenCalledWith('prismos-migration-done', true);
-    expect(mockRequirePermission).not.toHaveBeenCalled();
+    expect(mockRequirePermission).not.toHaveBeenCalledWith(expect.anything(), 'manage:settings');
   });
 });

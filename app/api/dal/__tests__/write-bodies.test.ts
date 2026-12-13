@@ -8,7 +8,7 @@ const dalCalls = vi.hoisted(() => ({ count: 0 }));
 
 vi.mock('@/app/api/dal/_helpers', () => {
   const allowed = async () => ({ user: { userId: 'u1', role: 'director' }, error: null });
-  return { requireAuth: async () => ({ userId: 'u1', role: 'director' }), requirePermission: allowed, requireDirector: allowed };
+  return { requirePermission: allowed, requireDirector: allowed };
 });
 vi.mock('@/db/client', () => ({ getDb: () => ({}) }));
 vi.mock('@/composition/data/dal-server', () => ({
