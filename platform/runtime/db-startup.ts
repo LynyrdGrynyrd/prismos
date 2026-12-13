@@ -1,4 +1,4 @@
-import { validateEnv } from '@/platform/runtime/env-check';
+import { isDbMode, validateEnv } from '@/platform/runtime/env-check';
 
 /**
  * Checks DB mode's environment and migrates the database, from register() in instrumentation.ts.
@@ -6,10 +6,8 @@ import { validateEnv } from '@/platform/runtime/env-check';
  * check or migration exits instead. Node runtime only: the Edge runtime has no process.exit.
  */
 export async function prepareDbMode(): Promise<void> {
-  // Read here rather than through isDbMode, whose module loads libsql's native binary:
-  // a localStorage deployment never loads it.
-  const dbUrl = process.env.PRISMOS_DB;
-  if (!dbUrl || dbUrl === 'localStorage') return;
+  // db/migrate and db/client load libsql's native binary, so they are imported only in DB mode.
+  if (!isDbMode()) return;
   try {
     validateEnv();
     const { runMigrations } = await import('@/db/migrate');
