@@ -23,8 +23,9 @@ Every app page is a thin `page.tsx` that renders one component. The `(app)` layo
 | `/scenarios` | `modules/scenarios/ui/ScenarioPageContent.tsx` |
 | `/methodology` | `modules/methodology/ui/MethodologyHub.tsx` |
 | `/methodology/[frameworkId]` | `modules/methodology/ui/FrameworkDetail.tsx` |
-| `/settings` | `composition/settings/SettingsTabs.tsx` |
-| `/sign-in`, `/sign-up` | `platform/auth/ui/SignInForm.tsx`, `platform/auth/ui/SignUpForm.tsx` (DB mode) |
+| `/settings` | `composition/settings/SettingsTabs.tsx`; in DB mode a director also gets the Team tab, `platform/auth/ui/TeamTab.tsx` (invites, X-05) |
+| `/sign-in`, `/sign-up` | `platform/auth/ui/SignInForm.tsx`, `platform/auth/ui/SignUpForm.tsx` (DB mode); the sign-up page checks an invite link's token first (`platform/auth/invites.ts`) |
+| `/sign-in/two-factor` | `platform/auth/ui/TwoFactorForm.tsx` (DB mode): the code step of a two-factor sign-in |
 | `/auth/mfa-setup` | `platform/auth/ui/MfaSetupDialog.tsx`, `platform/auth/ui/PasskeyEnrollDialog.tsx` (DB mode) |
 
 The four `/pipeline/[id]` views each open with `modules/projects/ui/ProjectHeader.tsx`: the Pipeline link, the project name as the h1, the Project nav (Overview, PRISM, Financials, One-pager) and that page's actions. It is screen only; each view still handles an unknown id itself.

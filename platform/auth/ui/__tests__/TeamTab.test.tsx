@@ -67,4 +67,29 @@ describe('TeamTab', () => {
     await waitFor(() => expect(screen.getByText('None')).toBeVisible());
     expect(calls.find((call) => call.method === 'DELETE')?.url).toBe('/api/dal/invites/inv-1');
   });
+
+  it.each([
+    ['Revoke the Viewer invite that expires Dec 18, 2026', 'DELETE'],
+    ['Create invite', 'POST'],
+  ])('ignores a second click on %s while its request runs', async (name, method) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method) await held;
+      return respond(url, init);
+    }));
+    const user = userEvent.setup();
+    render(<TeamTab />);
+    const button = await screen.findByRole('button', { name });
+
+    await user.click(button);
+    await user.click(button);
+    release();
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Create invite' })).toBeEnabled());
+    expect(calls.filter((call) => call.method === method)).toHaveLength(1);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
 });

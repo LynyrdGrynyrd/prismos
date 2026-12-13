@@ -20,7 +20,7 @@ PrismOS turns Cooper's published research — the PRISM scoring model (RTM 2025)
 - **AI Prompt Generation** -- Generate structured prompts for LLM-assisted project evaluation. Copy to clipboard and paste into any AI tool.
 - **Guided Tour** -- Opt-in walkthrough of all major features for new users.
 - **Zero Infrastructure** -- Runs entirely in the browser with localStorage by default. No account, no database, no credit card.
-- **Optional Self-Hosted Mode (experimental)** -- Opt-in DB+Auth mode (Drizzle ORM + libsql/SQLite, Better Auth). One account per deployment until invites are built; see `docs/self-hosting.md`.
+- **Optional Self-Hosted Mode (experimental)** -- Opt-in DB+Auth mode (Drizzle ORM + libsql/SQLite, Better Auth). The owner's account first, then others by a director's invite link; see `docs/self-hosting.md`.
 
 ## Quick Start
 

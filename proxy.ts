@@ -3,7 +3,8 @@ import type { NextRequest } from 'next/server';
 import { getAuthenticatedUserForMiddleware } from '@/platform/auth/auth-session-middleware';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
-const PUBLIC_AUTH_ROUTES = new Set(['/sign-in', '/sign-up']);
+// Pages a visitor reaches before having a session: the two-factor step comes after the password (X-05).
+const PUBLIC_AUTH_ROUTES = new Set(['/sign-in', '/sign-in/two-factor', '/sign-up']);
 
 function createNonce() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));

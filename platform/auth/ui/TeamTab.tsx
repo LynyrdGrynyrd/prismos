@@ -39,7 +39,7 @@ export function TeamTab() {
   const [role, setRole] = useState<UserRole>('evaluator');
   const [invites, setInvites] = useState<OpenInvite[] | null>(null);
   const [link, setLink] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   async function load() {
     const list = await fetchOpenInvites();
@@ -51,7 +51,7 @@ export function TeamTab() {
   }, []);
 
   async function create() {
-    setCreating(true);
+    setBusy(true);
     try {
       const response = await fetch('/api/dal/invites', {
         method: 'POST',
@@ -66,14 +66,19 @@ export function TeamTab() {
       setLink(`${window.location.origin}/sign-up?token=${token}`);
       await load();
     } finally {
-      setCreating(false);
+      setBusy(false);
     }
   }
 
   async function revoke(id: string) {
-    const response = await fetch(`/api/dal/invites/${id}`, { method: 'DELETE' });
-    if (!response.ok) toast.error('Could not revoke the invite.');
-    await load();
+    setBusy(true);
+    try {
+      const response = await fetch(`/api/dal/invites/${id}`, { method: 'DELETE' });
+      if (!response.ok) toast.error('Could not revoke the invite.');
+      await load();
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function copyLink(value: string) {
@@ -97,7 +102,7 @@ export function TeamTab() {
             </div>
           ))}
         </RadioGroup>
-        <Button className="self-start" onClick={() => void create()} disabled={creating}>
+        <Button className="self-start" onClick={() => void create()} disabled={busy}>
           Create invite
         </Button>
         {link && (
@@ -140,6 +145,7 @@ export function TeamTab() {
                         variant="outline"
                         size="sm"
                         aria-label={`Revoke the ${roleLabel(invite.role)} invite that expires ${expires}`}
+                        disabled={busy}
                         onClick={() => void revoke(invite.id)}
                       >
                         Revoke

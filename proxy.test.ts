@@ -108,6 +108,19 @@ describe('proxy auth protection', () => {
     expect(mockGetAuthenticatedUser).not.toHaveBeenCalled();
   });
 
+  it.each(['/sign-up?token=abc', '/sign-in/two-factor?callbackUrl=%2Fpipeline'])(
+    'lets %s through without a session: sign-up by link and the two-factor step come before one (X-05)',
+    async (url) => {
+      vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
+      mockGetAuthenticatedUser.mockResolvedValue(null);
+
+      const response = await proxy(new NextRequest(`http://localhost${url}`));
+
+      expect(response.headers.get('x-middleware-next')).toBe('1');
+      expect(mockGetAuthenticatedUser).not.toHaveBeenCalled();
+    },
+  );
+
   it('keeps auth and DAL APIs out of the matcher', () => {
     expect(config.matcher).toEqual([
       '/((?!api/auth|api/dal|api/health|api/ready|_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',

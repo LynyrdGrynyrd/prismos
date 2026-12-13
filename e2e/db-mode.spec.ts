@@ -1,17 +1,41 @@
-import { test, expect } from '@playwright/test';
+import { createHmac } from 'node:crypto';
+import { test, expect, type Page } from '@playwright/test';
 
 import { isAuthEnabled } from '../platform/runtime/auth-flag';
 
-// docs/specs/platform.md, X-04: in DB mode a project keeps every field through a save and a reload.
-// Runs in CI's db-e2e job, against a DB-mode build on an empty database: its first sign-up is the owner.
+const OWNER = 'owner@example.test';
+const PASSWORD = 'db-mode-e2e-password-9';
+
+async function signIn(page: Page, email: string, path = '/sign-in') {
+  await page.goto(path);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+}
+
+/** RFC 6238 (SHA-1, 30 s, 6 digits): the code an authenticator app shows for a base32 secret. */
+function totp(secret: string) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const bits = [...secret.replace(/=+$/, '').toUpperCase()].map((char) => alphabet.indexOf(char).toString(2).padStart(5, '0')).join('');
+  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((byte) => parseInt(byte, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const hmac = createHmac('sha1', key).update(counter).digest();
+  const offset = hmac.readUInt8(hmac.length - 1) & 0xf;
+  return String((hmac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0');
+}
+
+// docs/specs/platform.md, X-04 and X-05. Runs in CI's db-e2e job, in order, against a DB-mode build on
+// an empty database: the first test's sign-up is the owner, and the later ones sign in as the owner.
 test.describe('DB mode', () => {
   test.skip(!isAuthEnabled(), 'needs a DB-mode build with NEXT_PUBLIC_AUTH_ENABLED=true');
+  test.describe.configure({ mode: 'serial' });
 
   test('a project keeps its sponsor, lead, end market and discontinue after a reload', async ({ page }) => {
     await page.goto('/sign-up');
     await page.getByLabel('Name').fill('E2E Owner');
-    await page.getByLabel('Email').fill('owner@example.test');
-    await page.getByLabel('Password').fill('db-mode-e2e-password-9');
+    await page.getByLabel('Email').fill(OWNER);
+    await page.getByLabel('Password').fill(PASSWORD);
     await page.getByRole('button', { name: 'Create Account' }).click();
     await expect(page, 'needs an empty database: sign-up closes after its first account').not.toHaveURL(/sign-up/);
 
@@ -41,5 +65,74 @@ test.describe('DB mode', () => {
     await expect(main.getByText('Sponsor:', { exact: true }).locator('..')).toHaveText('Sponsor: E2E Sponsor');
     await expect(main.getByText('Lead:', { exact: true }).locator('..')).toHaveText('Lead: E2E Lead');
     await expect(main.getByText('Packaging', { exact: true })).toBeVisible();
+  });
+
+  test('a director invites an evaluator by link, which works once; a revoked link does not', async ({ page, browser }) => {
+    await signIn(page, OWNER);
+    await expect(page).toHaveURL(/\/dashboard/);
+    await page.goto('/settings');
+    await page.getByRole('tab', { name: 'Team' }).click();
+    const panel = page.getByRole('tabpanel');
+    await panel.getByRole('button', { name: 'Create invite' }).click();
+    await expect(panel.getByLabel('Invite link')).toHaveValue(/\/sign-up\?token=/);
+    const link = await panel.getByLabel('Invite link').inputValue();
+    await expect(panel.getByRole('table', { name: 'Open invites' })).toContainText('Evaluator');
+
+    const guest = await browser.newContext();
+    const invitee = await guest.newPage();
+    await invitee.goto(link);
+    await invitee.getByLabel('Name').fill('E2E Evaluator');
+    await invitee.getByLabel('Email').fill('evaluator@example.test');
+    await invitee.getByLabel('Password').fill(PASSWORD);
+    await invitee.getByRole('button', { name: 'Create Account' }).click();
+    await expect(invitee).toHaveURL(/\/dashboard/);
+    const session: unknown = await (await invitee.request.get('/api/auth/get-session')).json();
+    expect(session, JSON.stringify(session)).toHaveProperty('user.role', 'evaluator');
+    await guest.close();
+
+    const stranger = await browser.newContext();
+    const reuse = await stranger.newPage();
+    await reuse.goto(link);
+    await expect(reuse.getByRole('heading', { level: 1, name: 'This invite is not valid.' })).toBeVisible();
+    await expect(reuse.getByRole('button', { name: 'Create Account' })).toHaveCount(0);
+
+    await page.reload();
+    await page.getByRole('tab', { name: 'Team' }).click();
+    await expect(panel.getByText('None', { exact: true })).toBeVisible();
+    await panel.getByRole('radio', { name: 'Viewer' }).click();
+    await panel.getByRole('button', { name: 'Create invite' }).click();
+    await expect(panel.getByLabel('Invite link')).toHaveValue(/\/sign-up\?token=/);
+    const revoked = await panel.getByLabel('Invite link').inputValue();
+    await panel.getByRole('button', { name: /^Revoke the Viewer invite/ }).click();
+    await expect(panel.getByText('None', { exact: true })).toBeVisible();
+    await reuse.goto(revoked);
+    await expect(reuse.getByRole('heading', { level: 1, name: 'This invite is not valid.' })).toBeVisible();
+    await stranger.close();
+  });
+
+  test('two-factor: enable it with a code, sign out, and sign in with a code back to where it was going', async ({ page }) => {
+    await signIn(page, OWNER);
+    await expect(page).toHaveURL(/\/dashboard/);
+    await page.goto('/auth/mfa-setup');
+    await page.getByRole('button', { name: /Two-Factor Authentication/ }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Current password').fill(PASSWORD);
+    await dialog.getByRole('button', { name: 'Generate Secret' }).click();
+    const secret = (await dialog.getByText('TOTP Secret', { exact: true }).locator('xpath=following-sibling::p').textContent()) ?? '';
+    expect(secret).toMatch(/^[A-Z2-7]+=*$/);
+    await dialog.getByLabel('Verification Code').fill(totp(secret));
+    await dialog.getByRole('button', { name: 'Verify & Enable' }).click();
+    await expect(dialog.getByRole('heading', { name: 'Save Your Backup Codes' })).toBeVisible();
+
+    await page.goto('/dashboard');
+    await page.getByRole('button', { name: 'User menu' }).click();
+    await page.getByRole('menuitem', { name: 'Sign Out' }).click();
+    await expect(page).toHaveURL(/\/sign-in/);
+
+    await signIn(page, OWNER, '/sign-in?callbackUrl=%2Fpipeline');
+    await expect(page).toHaveURL(/\/sign-in\/two-factor\?callbackUrl=%2Fpipeline/);
+    await page.getByLabel('Authenticator code').fill(totp(secret));
+    await page.getByRole('button', { name: 'Verify', exact: true }).click();
+    await expect(page).toHaveURL(/\/pipeline/);
   });
 });
