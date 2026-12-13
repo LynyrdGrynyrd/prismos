@@ -23,13 +23,11 @@ export const postLaunchReviewCodec: EntityCodec<PostLaunchReview, typeof postLau
     reviewedBy: { column: 'reviewerName', encoding: 'value', ifNull: () => '' },
     reviewedAt: { column: 'reviewDate', encoding: 'value', ifNull: nowIso },
     createdAt: { column: 'createdAt', encoding: 'epochMs', ifNull: nowIso },
+    updatedAt: { column: 'updatedAt', encoding: 'epochMs', ifNull: nowIso },
+    retrospectiveNotes: { column: 'retrospectiveNotes', encoding: 'value' },
+    teamDeliveredAsPromised: { column: 'teamDeliveredAsPromised', encoding: 'value' },
+    gateApprovedEcv: { column: 'gateApprovedEcv', encoding: 'value' },
+    gateApprovedAt: { column: 'gateApprovedAt', encoding: 'value' },
   },
-  // X-04 adds these columns.
-  noColumn: {
-    retrospectiveNotes: null,
-    teamDeliveredAsPromised: null,
-    gateApprovedEcv: null,
-    gateApprovedAt: null,
-    updatedAt: ({ createdAt }) => createdAt,
-  },
+  noColumn: {},
 };

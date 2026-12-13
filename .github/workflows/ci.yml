@@ -32,6 +32,36 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
 
+  db-e2e:
+    runs-on: ubuntu-24.04  # Playwright 1.58 has no Chromium build for ubuntu-latest (26.04)
+    needs: quality
+    env:
+      NEXT_PUBLIC_AUTH_ENABLED: 'true'
+      BETTER_AUTH_URL: http://localhost:3015
+      PLAYWRIGHT_BASE_URL: http://localhost:3015
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '^22.22.2'  # jsdom 31's floor on Node 22 (package.json engines)
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Start a DB-mode server on an empty database
+        run: |
+          secret=$(openssl rand -base64 32)
+          echo "::add-mask::$secret"
+          PRISMOS_DB="file:$RUNNER_TEMP/prismos-e2e.db" BETTER_AUTH_SECRET="$secret" HOSTNAME=localhost PORT=3015 \
+            nohup npm start > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:3015/api/ready && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/server.log"
+          exit 1
+      - run: npx playwright test e2e/db-mode.spec.ts
+      - name: Server log
+        if: failure()
+        run: cat "$RUNNER_TEMP/server.log"
+
   docker-smoke:
     runs-on: ubuntu-24.04
     env:

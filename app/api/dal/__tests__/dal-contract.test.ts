@@ -36,11 +36,11 @@ import { createApiDAL } from '@/composition/data/dal-api';
 import { createDrizzleDAL } from '@/composition/data/dal-server';
 import * as dbSchema from '@/db/schema';
 import { DEMO_IDEAS, DEMO_PORTFOLIO, DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
-import type { PrismProject } from '@/modules/projects/model/prism-project';
-import type { IdeaModel } from '@/modules/ideas/model/idea-model';
+import { PrismProjectSchema, type PrismProject } from '@/modules/projects/model/prism-project';
+import { IdeaModelSchema, type IdeaModel } from '@/modules/ideas/model/idea-model';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
-import type { Scenario } from '@/modules/scenarios/model/scenario';
-import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
+import { ScenarioSchema, type Scenario } from '@/modules/scenarios/model/scenario';
+import { PostLaunchReviewSchema, type PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import type { Portfolio } from '@/modules/portfolio/model/prism-portfolio';
 import type { Objective, ScorecardRecord } from '@/modules/strategy/model';
 import { GET as projectsGet, POST as projectsPost } from '@/app/api/dal/projects/route';
@@ -243,6 +243,94 @@ const scorecardA: ScorecardRecord = {
   ],
   createdAt: '2026-12-02T09:00:00.000Z',
   updatedAt: '2026-12-02T11:00:00.000Z',
+};
+
+// Every schema key set, each to a value its column must keep, so a dropped column shows (X-04).
+const fullProject: PrismProject = {
+  ...clone(projectA),
+  id: 'contract-project-full',
+  status: 'killed',
+  sponsor: 'VP Materials',
+  lead: 'Priya Nair',
+  stakeholders: [{ id: 'sh-1', name: 'Plant manager', role: 'Operations', influence: 'high' }],
+  vocEvidenceNotes: 'Twelve converter interviews',
+  technologyNewness: 'familiar',
+  marketNewness: 'new',
+  killedAt: '2026-05-02T14:30:00.000Z',
+  completedAt: '2026-05-03T09:15:00.000Z',
+  stageChangedAt: '2026-04-20T09:00:00.000Z',
+  nextGateDate: '2026-09-01',
+  gateReviewRequestedAt: '2026-04-25',
+  targetLaunchDate: '2027-03-01',
+  actualLaunchDate: '2027-03-15',
+  projectedGateDates: { '4': '2026-09-01', '5': '2027-01-15' },
+  hitRateMet: true,
+  postLaunchReviewComplete: false,
+  canvas: clone(COMPLETE_CANVAS),
+  charter: {
+    marketProblem: 'Film converters lose 4% to haze rejects',
+    targetSegment: 'Food packaging converters',
+    proposedSolution: 'Low-haze recycled-content grade',
+    valueProposition: 'Recycled content at virgin clarity',
+    estimatedResources: '2 FTE, $400k',
+    pathToMarket: 'Direct to the top five converters',
+    hseNotes: 'No new hazards',
+  },
+  customerQualifications: [
+    {
+      id: 'cq-1',
+      customer: 'Tier 1 film converter',
+      stage: 'plant-trial',
+      trials: [{ id: 'lt-1', date: '2026-03-02', grade: 'Grade A', result: 'pass', note: 'Met haze spec' }],
+      stageHistory: [
+        { stage: 'sample-request', at: '2026-01-10T00:00:00.000Z', skipped: false },
+        { stage: 'lab-trial', skipped: true },
+      ],
+    },
+  ],
+  mrl: 6,
+  scaleUpStage: 'pilot',
+  endMarkets: ['packaging', 'healthcare'],
+  sustainability: ['recycled-content', 'design-for-recycling'],
+  lcaStatus: 'preliminary',
+  okrIds: ['okr-1'],
+  keyResultIds: ['kr-1'],
+};
+
+const fullIdea: IdeaModel = {
+  id: 'contract-idea-full',
+  title: 'Low-haze recycled film',
+  description: 'A recycled-content grade at virgin clarity',
+  submittedBy: 'Lee Park',
+  submittedAt: '2026-04-01T08:00:00.000Z',
+  status: 'declined',
+  score: 7.5,
+  promotedToProjectId: 'contract-project-full',
+  declineReason: 'Overlaps an active project',
+  prismEvaluationId: 'eval-idea-1',
+  reviewNotes: 'Revisit after the pilot',
+  reviewedAt: '2026-04-12T09:30:00.000Z',
+  reviewedBy: 'Ana Ruiz',
+  tags: ['film', 'recycled'],
+  createdAt: '2026-04-01T08:00:00.000Z',
+  updatedAt: '2026-04-12T09:30:00.000Z',
+};
+
+const fullPostLaunchReview: PostLaunchReview = {
+  ...clone(postLaunchReviewA),
+  id: 'contract-post-launch-full',
+  retrospectiveNotes: 'The pilot ran two months long',
+  teamDeliveredAsPromised: false,
+  gateApprovedEcv: 1_112_500,
+  gateApprovedAt: 3,
+  ecoCheck: [{ item: 'ecological-benefits', answer: 'yes', note: 'LCA shows 30% less CO2e' }],
+  updatedAt: '2026-04-15T16:45:00.000Z',
+};
+
+const fullScenario: Scenario = {
+  ...clone(scenarioA),
+  id: 'contract-scenario-full',
+  updatedAt: '2026-04-15T16:45:00.000Z',
 };
 
 function normalizeProject(project: PrismProject | null) {
@@ -503,6 +591,18 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     expect((await dal.projects.list()).map((project) => project.id)).toEqual([projectB.id]);
   });
 
+  contract('projects', 'round-trips every field of a fully populated project, and clears an absent one (X-04)', async () => {
+    const { dal } = harness;
+    expect(Object.keys(fullProject).sort()).toEqual(Object.keys(PrismProjectSchema.shape).sort());
+
+    await dal.projects.create(clone(fullProject));
+    expect(await dal.projects.get(fullProject.id)).toStrictEqual(fullProject);
+
+    const { killedAt: _killedAt, completedAt: _completedAt, ...revived } = { ...clone(fullProject), status: 'active' as const };
+    await dal.projects.update(fullProject.id, revived);
+    expect(await dal.projects.get(fullProject.id)).toStrictEqual(revived);
+  });
+
   contract('projects', "round-trips an evaluation's criteria version, and its absence (P-14)", async () => {
     const { dal } = harness;
     const [scored] = clone(projectA).prismEvaluations;
@@ -570,6 +670,23 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
 
     await dal.gateReviews.delete(gateReviewA.id);
     expect(await dal.gateReviews.get(gateReviewA.id)).toBeNull();
+  });
+
+  contract('ideas', 'round-trips every field of a fully populated idea (X-04)', async () => {
+    const { dal } = harness;
+    expect(Object.keys(fullIdea).sort()).toEqual(Object.keys(IdeaModelSchema.shape).sort());
+
+    await dal.ideas.create(clone(fullIdea));
+    expect(await dal.ideas.get(fullIdea.id)).toStrictEqual(fullIdea);
+  });
+
+  contract('scenarios', 'round-trips every field of a fully populated scenario (X-04)', async () => {
+    const { dal } = harness;
+    expect(Object.keys(fullScenario).sort()).toEqual(Object.keys(ScenarioSchema.shape).sort());
+
+    await dal.projects.create(clone(projectA));
+    await dal.scenarios.create(clone(fullScenario));
+    expect(await dal.scenarios.get(fullScenario.id)).toStrictEqual(fullScenario);
   });
 
   contract('scenarios', 'round-trips scenarios', async () => {
@@ -678,6 +795,15 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     const stored = await dal.projects.get(projectA.id);
     expect(stored).not.toHaveProperty('okrIds');
     expect(stored).not.toHaveProperty('keyResultIds');
+  });
+
+  contract('postLaunchReviews', 'round-trips every field of a fully populated post-launch review (X-04)', async () => {
+    const { dal } = harness;
+    expect(Object.keys(fullPostLaunchReview).sort()).toEqual(Object.keys(PostLaunchReviewSchema.shape).sort());
+
+    await dal.projects.create(clone(projectA));
+    await dal.postLaunchReviews.create(clone(fullPostLaunchReview));
+    expect(await dal.postLaunchReviews.get(fullPostLaunchReview.id)).toStrictEqual(fullPostLaunchReview);
   });
 
   contract('postLaunchReviews', 'round-trips post-launch reviews, including listByProject and get', async () => {

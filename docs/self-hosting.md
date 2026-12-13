@@ -10,7 +10,7 @@ PrismOS ships in two modes:
 - The first account to sign up becomes the director. Every later sign-up gets "Sign-up is closed.": invites are not built yet, so a deployment has one account.
 - Two-factor setup does not work: the setup dialog does not ask for the account password, which Better Auth requires.
 - Passkeys have not been tested since the Better Auth 1.7 upgrade.
-- A project keeps only its core fields: name, description, stage, gate, status, TRL, process variant, track, innovation type, team, tags, financials, PRISM evaluations and canvas. Sponsor, lead, stakeholders, newness, charter, dates, customer qualifications, MRL, scale-up stage, end markets and sustainability are lost on save; OKR and key-result links are kept (S-04, S-07). Portfolio settings are kept, and objectives with their key results are stored as their own records; `npm run db:migrate` moves OKRs an older version kept in the settings into them (`drizzle/0012_move_legacy_okrs.sql`). Value-Based Scorecards are stored in their own tables (migrations 0014 to 0016 in `drizzle/`).
+- Every field of a project, idea, gate review, post-launch review and scenario has its own column (X-04: migrations 0017 to 0051 in `drizzle/`), so a record reads back as it was saved. Portfolio settings are kept, and objectives with their key results are stored as their own records; the migrations move OKRs an older version kept in the settings into them (`drizzle/0012_move_legacy_okrs.sql`). Value-Based Scorecards are stored in their own tables (migrations 0014 to 0016).
 
 ---
 

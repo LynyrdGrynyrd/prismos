@@ -190,7 +190,7 @@ Picked a few items at a time, in no set order. An item still waits for what it d
 |-|-|-|
 | [X-13](specs/platform.md) | Delete unused code after a zero-caller proof (done) | S |
 | [X-15](specs/platform.md) | Hygiene: Vitest config, Node engines, calendar dates (done) | S |
-| [X-04](specs/platform.md) | DB mode: columns for the 39 existing fields | L |
+| [X-04](specs/platform.md) | DB mode: columns for the 39 existing fields (done) | L |
 | [X-05](specs/platform.md) | Auth flows: MFA enable, TOTP sign-in, sign-up, invites | L |
 | [X-06](specs/platform.md) | DB-mode hardening: first account, write bodies, redirect, rate limit, auth URL | M |
 | [X-07](specs/platform.md) | A working Docker image, health check and backups (done) | M |

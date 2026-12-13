@@ -120,6 +120,251 @@
       "when": 1797096074509,
       "tag": "0016_add_scorecardScores",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1797122963387,
+      "tag": "0017_add_projects_killedAt",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1797122978985,
+      "tag": "0018_add_projects_completedAt",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1797122979701,
+      "tag": "0019_add_projects_sponsor",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1797122980344,
+      "tag": "0020_add_projects_lead",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1797122981095,
+      "tag": "0021_add_projects_stakeholders",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1797122981799,
+      "tag": "0022_add_projects_vocEvidenceNotes",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1797122982609,
+      "tag": "0023_add_projects_technologyNewness",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1797122983294,
+      "tag": "0024_add_projects_marketNewness",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1797122983934,
+      "tag": "0025_add_projects_stageChangedAt",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1797122984670,
+      "tag": "0026_add_projects_nextGateDate",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "6",
+      "when": 1797122999395,
+      "tag": "0027_add_projects_targetLaunchDate",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "6",
+      "when": 1797123000023,
+      "tag": "0028_add_projects_actualLaunchDate",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1797123000755,
+      "tag": "0029_add_projects_projectedGateDates",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1797123001548,
+      "tag": "0030_add_projects_hitRateMet",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "6",
+      "when": 1797123002396,
+      "tag": "0031_add_projects_postLaunchReviewComplete",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1797123003097,
+      "tag": "0032_add_projects_charter",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1797123003836,
+      "tag": "0033_add_projects_customerQualifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1797123004493,
+      "tag": "0034_add_projects_mrl",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "6",
+      "when": 1797123005218,
+      "tag": "0035_add_projects_scaleUpStage",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1797123006002,
+      "tag": "0036_add_projects_endMarkets",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "6",
+      "when": 1797123006755,
+      "tag": "0037_add_projects_sustainability",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "6",
+      "when": 1797123039623,
+      "tag": "0038_add_ideas_score",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "6",
+      "when": 1797123040395,
+      "tag": "0039_add_ideas_declineReason",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "6",
+      "when": 1797123041241,
+      "tag": "0040_add_ideas_prismEvaluationId",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "6",
+      "when": 1797123041977,
+      "tag": "0041_add_ideas_reviewNotes",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "6",
+      "when": 1797123042691,
+      "tag": "0042_add_ideas_reviewedAt",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "6",
+      "when": 1797123043519,
+      "tag": "0043_add_ideas_reviewedBy",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "6",
+      "when": 1797123044168,
+      "tag": "0044_add_ideas_createdAt",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "6",
+      "when": 1797123044912,
+      "tag": "0045_add_ideas_updatedAt",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "6",
+      "when": 1797123045655,
+      "tag": "0046_add_postLaunchReviews_updatedAt",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1797123046433,
+      "tag": "0047_add_postLaunchReviews_retrospectiveNotes",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "6",
+      "when": 1797123047200,
+      "tag": "0048_add_postLaunchReviews_teamDeliveredAsPromised",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "6",
+      "when": 1797123047927,
+      "tag": "0049_add_postLaunchReviews_gateApprovedEcv",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "6",
+      "when": 1797123048686,
+      "tag": "0050_add_postLaunchReviews_gateApprovedAt",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "6",
+      "when": 1797123049409,
+      "tag": "0051_add_scenarios_updatedAt",
+      "breakpoints": true
     }
   ]
 }
