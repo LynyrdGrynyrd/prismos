@@ -10,7 +10,7 @@ import type { DataAccessLayer } from '@/composition/data/dal';
 let _dal: DataAccessLayer | null = null;
 
 export function getDAL(): DataAccessLayer {
-  if (!_dal) throw new Error('DAL not initialized. Call initDAL() in StoreProvider first.');
+  if (!_dal) throw new Error('DAL not initialized. Call setDAL() in StoreProvider first.');
   return _dal;
 }
 

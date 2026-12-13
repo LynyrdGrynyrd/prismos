@@ -93,21 +93,3 @@ ${sectionsHtml}
 </body>
 </html>`;
 }
-
-/**
- * Trigger an HTML download in the browser. Pure DOM side effects — never call
- * during SSR.
- */
-export function downloadCharterHtml(project: PrismProject): void {
-  if (typeof window === 'undefined') return;
-  const html = formatCharterHtml(project);
-  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${project.name.replace(/[^a-z0-9-_]+/gi, '-').toLowerCase()}-charter.html`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-}

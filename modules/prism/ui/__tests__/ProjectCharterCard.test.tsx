@@ -14,7 +14,7 @@ vi.mock('@/modules/projects/state/prism-project-write', () => ({
   flushQueuedPrismProjectWrites: mockFlushQueuedPrismProjectWrites,
 }));
 
-vi.mock('@/modules/projects/model/charter-export', () => ({
+vi.mock('@/modules/projects/ui/download-charter', () => ({
   downloadCharterHtml: mockDownloadCharterHtml,
 }));
 
