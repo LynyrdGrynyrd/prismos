@@ -211,7 +211,6 @@ describe('prism-project-write', () => {
         create: vi.fn(),
         update,
         delete: vi.fn(),
-        bulkCreate: vi.fn(),
       },
       ideas: {
         list: vi.fn(),

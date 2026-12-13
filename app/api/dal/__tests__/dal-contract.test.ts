@@ -571,7 +571,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     await harness.cleanup?.();
   });
 
-  contract('projects', 'round-trips projects, including bulkCreate', async () => {
+  contract('projects', 'round-trips projects', async () => {
     const { dal } = harness;
 
     expect(await dal.projects.list()).toEqual([]);
@@ -582,7 +582,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
     await dal.projects.update(projectA.id, { ...clone(projectA), name: 'Contract Project A Updated' });
     expect((await dal.projects.get(projectA.id))?.name).toBe('Contract Project A Updated');
 
-    await dal.projects.bulkCreate([clone(projectB)]);
+    for (const project of [clone(projectB)]) await dal.projects.create(project);
     expect((await dal.projects.list()).map((project) => project.id)).toEqual([projectA.id, projectB.id]);
 
     await dal.projects.delete(projectA.id);
@@ -649,7 +649,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
   contract('gateReviews', 'round-trips gate reviews, including listByProject and get', async () => {
     const { dal } = harness;
 
-    await dal.projects.bulkCreate([clone(projectA), clone(projectB)]);
+    for (const project of [clone(projectA), clone(projectB)]) await dal.projects.create(project);
     await dal.gateReviews.create(clone(gateReviewA));
     await dal.gateReviews.create(clone(gateReviewB));
 
@@ -691,7 +691,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
   contract('scenarios', 'round-trips scenarios', async () => {
     const { dal } = harness;
 
-    await dal.projects.bulkCreate([clone(projectA), clone(projectB)]);
+    for (const project of [clone(projectA), clone(projectB)]) await dal.projects.create(project);
     await dal.scenarios.create(clone(scenarioA));
     expect(normalizeScenario(await dal.scenarios.get(scenarioA.id))).toEqual(normalizeScenario(scenarioA));
 
@@ -734,7 +734,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
 
   contract('scorecards', "round-trips a scorecard with its raters' scores, in order, and lists it by project", async () => {
     const { dal } = harness;
-    await dal.projects.bulkCreate([clone(projectA), clone(projectB)]);
+    for (const project of [clone(projectA), clone(projectB)]) await dal.projects.create(project);
 
     expect(await dal.scorecards.list()).toEqual([]);
     await dal.scorecards.create(clone(scorecardA));
@@ -808,7 +808,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
   contract('postLaunchReviews', 'round-trips post-launch reviews, including listByProject and get', async () => {
     const { dal } = harness;
 
-    await dal.projects.bulkCreate([clone(projectA), clone(projectB)]);
+    for (const project of [clone(projectA), clone(projectB)]) await dal.projects.create(project);
     await dal.postLaunchReviews.create(clone(postLaunchReviewA));
     await dal.postLaunchReviews.create(clone(postLaunchReviewB));
 
@@ -845,7 +845,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
       updatedAt: '2026-04-10T00:00:00.000Z',
     };
 
-    await dal.projects.bulkCreate([clone(projectA)]);
+    for (const project of [clone(projectA)]) await dal.projects.create(project);
     await dal.postLaunchReviews.create(clone(minimal));
     expect(normalizePostLaunchReview(await dal.postLaunchReviews.get(minimal.id))).toEqual(normalizePostLaunchReview(minimal));
   });
@@ -853,7 +853,7 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
   contract('projects', 'deleting a project deletes its gate reviews, post-launch reviews, scorecards and scenario links', async () => {
     const { dal } = harness;
 
-    await dal.projects.bulkCreate([clone(projectA), clone(projectB)]);
+    for (const project of [clone(projectA), clone(projectB)]) await dal.projects.create(project);
     await dal.gateReviews.create(clone(gateReviewA));
     await dal.gateReviews.create(clone(gateReviewB));
     await dal.postLaunchReviews.create(clone(postLaunchReviewA));
@@ -1059,7 +1059,7 @@ describe('Drizzle DAL invalid rows', () => {
   it('list() drops a row the schema rejects and logs its entity, id and paths, never values', async () => {
     const db = await createTestDb();
     const dal = createDrizzleDAL(db);
-    await dal.projects.bulkCreate([clone(projectA), clone(projectB)]);
+    for (const project of [clone(projectA), clone(projectB)]) await dal.projects.create(project);
     await db
       .update(dbSchema.projects)
       .set({ stage: 'not-a-stage', financials: '{not json' })
@@ -1081,7 +1081,7 @@ describe('Drizzle DAL replaceAll', () => {
   it('rolls back every delete and insert when one insert fails', async () => {
     const dal = createDrizzleDAL(await createTestDb());
     await dal.portfolio.upsert(clone(portfolioA));
-    await dal.projects.bulkCreate([clone(projectA), clone(projectB)]);
+    for (const project of [clone(projectA), clone(projectB)]) await dal.projects.create(project);
     await dal.gateReviews.create(clone(gateReviewA));
 
     await expect(

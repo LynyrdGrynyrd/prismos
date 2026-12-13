@@ -67,11 +67,6 @@ export function createApiDAL(): DataAccessLayer {
     projects: {
       ...recordRequests<PrismProject>('/api/dal/projects'),
       get: async (id) => getById(`/api/dal/projects/${id}`),
-      bulkCreate: async (projects) => {
-        for (const project of projects) {
-          await apiFetch('/api/dal/projects', jsonRequest('POST', project));
-        }
-      },
     },
 
     ideas: {

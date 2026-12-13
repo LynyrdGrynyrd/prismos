@@ -1,5 +1,5 @@
 import type { PrismProject } from './prism-project';
-import type { BudgetVarianceSummary, PortfolioBudgetHealth } from './budget-tracking';
+import type { BudgetVarianceSummary } from './budget-tracking';
 
 function sumRecord(record: Record<string, number>): number {
   return Object.values(record).reduce((acc, v) => acc + v, 0);
@@ -36,37 +36,4 @@ export function calculateBudgetVariance(project: PrismProject): BudgetVarianceSu
   }
 
   return { projectId: project.id, totalPlanned, totalActual, varianceAbsolute, variancePercent, status };
-}
-
-export function calculatePortfolioBudgetHealth(projects: PrismProject[]): PortfolioBudgetHealth {
-  const summaries = projects.map(calculateBudgetVariance);
-
-  let totalPlanned = 0;
-  let totalActual = 0;
-  let overBudgetCount = 0;
-  let underBudgetCount = 0;
-  let onBudgetCount = 0;
-  let noDataCount = 0;
-
-  for (const s of summaries) {
-    if (s.totalPlanned != null) totalPlanned += s.totalPlanned;
-    if (s.totalActual != null) totalActual += s.totalActual;
-    if (s.status === 'over-budget') overBudgetCount++;
-    else if (s.status === 'under-budget') underBudgetCount++;
-    else if (s.status === 'on-budget') onBudgetCount++;
-    else noDataCount++;
-  }
-
-  const portfolioVariancePercent =
-    totalPlanned !== 0 ? ((totalActual - totalPlanned) / totalPlanned) * 100 : null;
-
-  return {
-    totalPlanned,
-    totalActual,
-    overBudgetCount,
-    underBudgetCount,
-    onBudgetCount,
-    noDataCount,
-    portfolioVariancePercent,
-  };
 }

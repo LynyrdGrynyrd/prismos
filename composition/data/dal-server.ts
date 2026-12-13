@@ -150,12 +150,6 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
         return project;
       },
 
-      async bulkCreate(projects) {
-        for (const project of projects) {
-          await this.create(project);
-        }
-      },
-
       async update(id, project) {
         const { id: _id, ...values } = encodeRecord(projectCodec, project);
         await db.update(schema.projects).set(values).where(eq(schema.projects.id, id));

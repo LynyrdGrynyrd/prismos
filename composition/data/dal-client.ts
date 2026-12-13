@@ -362,9 +362,6 @@ export const localStorageDAL = {
         })),
       );
     },
-    bulkCreate: async (projects: PrismProject[]) => {
-      writeArray(STORAGE_KEYS.projects, [...readProjects(), ...projects]);
-    },
   },
   ideas: recordStore(STORAGE_KEYS.ideas, readIdeas),
   portfolio: {
