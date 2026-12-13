@@ -535,8 +535,9 @@ export function rederivePrismResults(projects: PrismProject[], psModel: PsModelC
  * Throws an Error if either check fails, with a descriptive message identifying
  * which criterion or sub-factor sum is wrong.
  *
- * Call this once at application startup (e.g., in StoreProvider or a top-level
- * invariant check) to catch accidental edits to PRISM_CRITERIA early.
+ * The weights are constants, so the unit test that calls this on every CI run
+ * (`__tests__/prism-calculator.test.ts`) catches an edit to PRISM_CRITERIA before
+ * it ships; a call at startup would add nothing.
  *
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4).
  *      PA(2.8)+MA(1.8)+LMS(1.4)+LTS(1.4)+CNL(1.4)+TF(0.8)+EF(0.4) = 10.0

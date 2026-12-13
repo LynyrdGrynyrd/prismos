@@ -80,8 +80,6 @@ export interface SettingsSlice {
   welcomeDismissed: boolean;
   /** Load UI settings from localStorage (or use defaults). Call on first mount. */
   loadUiSettings: () => void;
-  /** Toggle between light and dark theme and persist. */
-  toggleTheme: () => void;
   /** Hide the first-visit strip for good and persist. */
   dismissWelcome: () => void;
 }
@@ -93,15 +91,6 @@ export const createSettingsSlice: StateCreator<AppStore, [], [], SettingsSlice> 
   loadUiSettings: () => {
     const settings = loadUiSettings();
     set({ theme: settings.theme, welcomeDismissed: settings.welcomeDismissed });
-  },
-
-  toggleTheme: () => {
-    set(
-      produce((state: SettingsSlice) => {
-        state.theme = state.theme === 'light' ? 'dark' : 'light';
-        saveUiSettings({ theme: state.theme, welcomeDismissed: state.welcomeDismissed });
-      }),
-    );
   },
 
   dismissWelcome: () => {

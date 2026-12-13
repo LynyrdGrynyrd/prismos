@@ -34,20 +34,6 @@ describe('SettingsSlice', () => {
     useStore.setState({ theme: 'light', welcomeDismissed: false });
   });
 
-  it('toggleTheme switches from light to dark', () => {
-    expect(useStore.getState().theme).toBe('light');
-    useStore.getState().toggleTheme();
-    expect(useStore.getState().theme).toBe('dark');
-  });
-
-  it('toggleTheme persists to localStorage', () => {
-    useStore.getState().toggleTheme();
-    expect(localStorageMock.setItem).toHaveBeenCalledWith(
-      'prismos-ui-settings',
-      expect.stringContaining('"theme":"dark"'),
-    );
-  });
-
   it('loadUiSettings hydrates from localStorage', () => {
     localStorageMock.setItem('prismos-ui-settings', JSON.stringify({ theme: 'dark', welcomeDismissed: true }));
     useStore.getState().loadUiSettings();
@@ -59,8 +45,8 @@ describe('SettingsSlice', () => {
     useStore.getState().loadUiSettings();
     expect(useStore.getState()).toMatchObject({ theme: 'dark', welcomeDismissed: true });
     expect(useStore.getState()).not.toHaveProperty('tourCompleted');
-    useStore.getState().toggleTheme();
-    expect(JSON.parse(localStorageMock.getItem('prismos-ui-settings') ?? '{}')).toEqual({ theme: 'light', welcomeDismissed: true });
+    useStore.getState().dismissWelcome();
+    expect(JSON.parse(localStorageMock.getItem('prismos-ui-settings') ?? '{}')).toEqual({ theme: 'dark', welcomeDismissed: true });
   });
 
   it('shows the welcome strip until dismissWelcome, which persists the choice (U-18)', () => {
