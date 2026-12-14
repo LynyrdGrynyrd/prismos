@@ -97,9 +97,10 @@ export const FinancialsForm = memo(function FinancialsForm({
     defaultValues: formValues(financials),
   });
 
-  // Sync form when financials change externally
+  // Take in new financials (a save coming back, an undo, an import), but keep any field the user is
+  // still typing: a save of one field can return while the next is being typed.
   useEffect(() => {
-    form.reset(formValues(financials));
+    form.reset(formValues(financials), { keepDirtyValues: true });
   }, [financials, form]);
 
   const handleFieldBlur = useCallback(() => {
