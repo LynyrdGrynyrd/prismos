@@ -6,6 +6,7 @@
  */
 
 import type { DataAccessLayer } from './dal';
+import { BASE_VERSION_HEADER } from './api/base-version';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
@@ -14,9 +15,17 @@ import type { Objective } from '@/modules/strategy/model/objectives';
 import type { ScorecardRecord } from '@/modules/strategy/model/scorecards';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 
+/**
+ * Throws on an answer that is not OK. The error carries the `status` (401 signed out, 403 refused,
+ * 409 changed elsewhere) and, on a 409, the stored record as `current`, for the project write queue.
+ */
 async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
   const res = await fetch(url, init);
-  if (!res.ok) throw new Error(`DAL API error ${res.status}: ${url}`);
+  if (!res.ok) {
+    const body: unknown = res.status === 409 ? await res.json().catch(() => null) : null;
+    const current = typeof body === 'object' && body !== null && 'current' in body ? { current: body.current } : {};
+    throw Object.assign(new Error(`DAL API error ${res.status}: ${url}`), { status: res.status, ...current });
+  }
   return res;
 }
 
@@ -34,6 +43,60 @@ function recordRequests<T>(base: string, itemUrl = (id: string) => `${base}/${id
     },
     delete: async (id: string): Promise<void> => {
       await apiFetch(itemUrl(id), { method: 'DELETE' });
+    },
+  };
+}
+
+/**
+ * Project requests that send the `updatedAt` of the stored copy each save was made from, so the
+ * server refuses a save over someone else's change (D-05). A project's saves go one at a time:
+ * each one's base is the version the one before it stored.
+ */
+function projectRequests(): DataAccessLayer['projects'] {
+  const base = '/api/dal/projects';
+  const requests = recordRequests<PrismProject>(base);
+  const versions = new Map<string, string>();
+  const saving = new Map<string, Promise<void>>();
+
+  return {
+    ...requests,
+    list: async () => {
+      const projects = await requests.list();
+      for (const project of projects) versions.set(project.id, project.updatedAt);
+      return projects;
+    },
+    get: async (id) => {
+      const project = await getById<PrismProject>(`${base}/${id}`);
+      if (project) versions.set(id, project.updatedAt);
+      return project;
+    },
+    create: async (project) => {
+      const created = await requests.create(project);
+      versions.set(project.id, project.updatedAt);
+      return created;
+    },
+    update: (id, project) => {
+      // The save before this one has reported its own failure; this one still goes.
+      const previous = (saving.get(id) ?? Promise.resolve()).catch(() => undefined);
+      const save = previous.then(async () => {
+        const version = versions.get(id);
+        const headers = { 'Content-Type': 'application/json', ...(version === undefined ? {} : { [BASE_VERSION_HEADER]: version }) };
+        try {
+          await apiFetch(`${base}/${id}`, { method: 'PATCH', headers, body: JSON.stringify(project) });
+          versions.set(id, project.updatedAt);
+        } catch (error) {
+          // The stored copy a 409 sends back is the base for the next save.
+          if (typeof error === 'object' && error !== null && 'current' in error) {
+            const { current } = error;
+            if (typeof current === 'object' && current !== null && 'updatedAt' in current && typeof current.updatedAt === 'string') {
+              versions.set(id, current.updatedAt);
+            }
+          }
+          throw error;
+        }
+      });
+      saving.set(id, save);
+      return save;
     },
   };
 }
@@ -64,10 +127,7 @@ export function createApiDAL(): DataAccessLayer {
   const scorecardUrl = (id: string) => `/api/dal/scorecards/${encodeURIComponent(id)}`;
 
   return {
-    projects: {
-      ...recordRequests<PrismProject>('/api/dal/projects'),
-      get: async (id) => getById(`/api/dal/projects/${id}`),
-    },
+    projects: projectRequests(),
 
     ideas: {
       ...ideas,
