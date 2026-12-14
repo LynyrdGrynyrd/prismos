@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { axe } from 'vitest-axe';
 import { useStore } from '@/composition/store';
 import { PrismRecalibrationTab } from '../PrismRecalibrationTab';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
@@ -105,6 +106,41 @@ describe('PrismRecalibrationTab', () => {
     render(<PrismRecalibrationTab />);
 
     expect(screen.getAllByText('Med').length).toBeGreaterThan(0);
+  });
+
+  describe('table layout (C-16, C-22, C-33)', () => {
+    function withSuggestions() {
+      const projects: PrismProject[] = [];
+      for (let i = 0; i < 5; i++) {
+        projects.push(project({ id: `h${i}`, postLaunchReviewComplete: true, hitRateMet: true, paScore: 9 }));
+        projects.push(project({ id: `l${i}`, postLaunchReviewComplete: true, hitRateMet: false, paScore: 2 }));
+      }
+      useStore.setState({ prismProjects: projects });
+      return render(<PrismRecalibrationTab />);
+    }
+
+    it('titles the suggestions as a section, in the one heading rhythm (C-16)', () => {
+      withSuggestions();
+      expect(screen.getByRole('heading', { level: 2, name: 'Per-criterion suggestions' })).toBeInTheDocument();
+    });
+
+    it('scrolls the table in a region the keyboard can reach (C-22)', async () => {
+      const { container } = withSuggestions();
+      const region = screen.getByRole('region', { name: 'Per-criterion suggestions' });
+      expect(region).toHaveAttribute('tabindex', '0');
+      expect(region).toHaveClass('overflow-x-auto', 'focus-visible:ring-2');
+      expect(region).toContainElement(screen.getByRole('table'));
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    it('lines the table up with the card title and sets badges in text-xs (C-33)', () => {
+      withSuggestions();
+      expect(screen.getByRole('columnheader', { name: /Criterion/i })).toHaveClass('pl-6');
+      expect(screen.getAllByRole('cell')[0]).toHaveClass('pl-6');
+      const badge = screen.getAllByText('Med')[0]!;
+      expect(badge).toHaveClass('text-xs');
+      expect(badge).not.toHaveClass('text-[10px]');
+    });
   });
 
   it('shows direction icon "Suggested increase" when suggested > current', () => {

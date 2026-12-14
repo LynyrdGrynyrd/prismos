@@ -2,11 +2,12 @@
 
 import { useMemo } from 'react';
 import { AlertCircle, ArrowDown, ArrowRight, ArrowUp, CheckCircle2, HelpCircle, Info, MinusCircle } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Badge } from '@/shared/ui/badge';
 import { useStore } from '@/composition/store';
 import { calculateWeightRecalibration } from '@/modules/prism/model/weight-recalibration';
 import { CitationLink } from '@/shared/components/CitationLink';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 import type { CriterionRecalibration, RecalibrationConfidence } from '@/modules/prism/model/weight-recalibration';
 import { NO_VALUE, formatPercent } from '@/shared/lib/format-utils';
 
@@ -47,7 +48,7 @@ function CriterionRow({ row }: { row: CriterionRecalibration }) {
 
   return (
     <tr className="border-b last:border-b-0">
-      <td className="py-2 pr-3 align-top">
+      <td className="py-2 pl-6 pr-3 align-top">
         <div className="font-medium">{row.criterionName}</div>
         <div className="text-xs text-muted-foreground">{row.criterionId}</div>
       </td>
@@ -73,12 +74,12 @@ function CriterionRow({ row }: { row: CriterionRecalibration }) {
         )}
       </td>
       <td className="py-2 pr-3 align-top">
-        <Badge variant="outline" className={`inline-flex items-center gap-1 text-[10px] ${CONFIDENCE_BADGE[confidence]}`}>
+        <Badge variant="outline" className={`inline-flex items-center gap-1 text-xs ${CONFIDENCE_BADGE[confidence]}`}>
           <ConfidenceIcon aria-hidden className="h-3 w-3" />
           {CONFIDENCE_LABEL[confidence]}
         </Badge>
       </td>
-      <td className="py-2 align-top text-xs text-muted-foreground">
+      <td className="py-2 pr-6 align-top text-xs text-muted-foreground">
         n={sampleSize} ({highBucketSize}H / {lowBucketSize}L)
         {highHitRate !== null && lowHitRate !== null && (
           <span className="ml-1.5">
@@ -107,25 +108,23 @@ export function PrismRecalibrationTab() {
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            Per-criterion suggestions
-            <CitationLink
-              citations={[
-                {
-                  source: 'PrismOS-original synthesis (not Cooper-published)',
-                  note: 'Adjustment factor 0.5×, bucket thresholds ≥7 / ≤4, conservative smoothing.',
-                },
-                {
-                  source: 'docs/research/wiki/data-flywheel.md',
-                  note: 'Conceptual basis: post-launch outcomes feed back into scoring weights.',
-                },
-              ]}
-              label="design notes"
-            />
-          </CardTitle>
+        <CardHeader className="flex flex-row items-center gap-2">
+          <SectionHeader title="Per-criterion suggestions" className="mb-0 flex-1" />
+          <CitationLink
+            citations={[
+              {
+                source: 'PrismOS-original synthesis (not Cooper-published)',
+                note: 'Adjustment factor 0.5×, bucket thresholds ≥7 / ≤4, conservative smoothing.',
+              },
+              {
+                source: 'docs/research/wiki/data-flywheel.md',
+                note: 'Conceptual basis: post-launch outcomes feed back into scoring weights.',
+              },
+            ]}
+            label="design notes"
+          />
         </CardHeader>
-        <CardContent className="overflow-x-auto p-0">
+        <CardContent className="p-0">
           {!result.hasAnySuggestion ? (
             <div className="flex items-start gap-2 p-6 text-sm text-muted-foreground">
               <AlertCircle aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
@@ -135,23 +134,31 @@ export function PrismRecalibrationTab() {
               </span>
             </div>
           ) : (
-            <table className="w-full text-sm">
-              <thead className="border-b text-xs uppercase tracking-wide text-muted-foreground">
-                <tr>
-                  <th scope="col" className="py-2 pr-3 text-left font-medium">Criterion</th>
-                  <th scope="col" className="py-2 pr-3 text-right font-medium">Current</th>
-                  <th scope="col" className="py-2 pr-3 text-right font-medium">Suggested</th>
-                  <th scope="col" className="py-2 pr-3 text-right font-medium">Predictive Δ</th>
-                  <th scope="col" className="py-2 pr-3 text-left font-medium">Confidence</th>
-                  <th scope="col" className="py-2 text-left font-medium">Sample</th>
-                </tr>
-              </thead>
-              <tbody>
-                {result.criteria.map((row) => (
-                  <CriterionRow key={row.criterionId} row={row} />
-                ))}
-              </tbody>
-            </table>
+            // Scrolls sideways on a phone: a named region with a tab stop lets the keyboard scroll it (C-22).
+            <div
+              role="region"
+              aria-label="Per-criterion suggestions"
+              tabIndex={0}
+              className="overflow-x-auto rounded-b-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            >
+              <table className="w-full text-sm">
+                <thead className="border-b text-xs uppercase tracking-wide text-muted-foreground">
+                  <tr>
+                    <th scope="col" className="py-2 pl-6 pr-3 text-left font-medium">Criterion</th>
+                    <th scope="col" className="py-2 pr-3 text-right font-medium">Current</th>
+                    <th scope="col" className="py-2 pr-3 text-right font-medium">Suggested</th>
+                    <th scope="col" className="py-2 pr-3 text-right font-medium">Predictive Δ</th>
+                    <th scope="col" className="py-2 pr-3 text-left font-medium">Confidence</th>
+                    <th scope="col" className="py-2 pr-6 text-left font-medium">Sample</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {result.criteria.map((row) => (
+                    <CriterionRow key={row.criterionId} row={row} />
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </CardContent>
       </Card>
