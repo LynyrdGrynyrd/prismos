@@ -31,6 +31,8 @@ interface Props {
   projectId: string;
   gateNumber: number;
   onClose?: () => void;
+  /** Cancel; closes like a recorded review when left out. */
+  onCancel?: () => void;
 }
 
 interface FormValues {
@@ -72,7 +74,7 @@ function buildInitialDeliverables(gateNumber: number): GateDeliverable[] {
   }));
 }
 
-export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
+export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onClose }: Props) {
   const recordGateDecision = useStore((s) => s.recordGateDecision);
   const markGateConditionMet = useStore((s) => s.markGateConditionMet);
   const project = useStore((s) => s.prismProjects.find((p) => p.id === projectId));
@@ -752,8 +754,8 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
 
       {/* Actions */}
       <div className="flex items-center justify-end gap-2 pt-2">
-        {onClose && (
-          <Button type="button" variant="ghost" onClick={onClose}>
+        {onCancel && (
+          <Button type="button" variant="ghost" onClick={onCancel}>
             Cancel
           </Button>
         )}

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
@@ -96,6 +96,48 @@ describe('GateReviewsSection', () => {
       await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Undo decision' }));
       await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
       await waitFor(() => expect(title()).toHaveFocus());
+    });
+  });
+
+  describe('a draft is not lost by accident (B-18)', () => {
+    // Radix listens once the dialog has mounted, and dismisses on the click that follows.
+    const clickOutside = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      fireEvent.pointerDown(document.body, { button: 0 });
+      fireEvent.click(document.body);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    };
+    it('stays open on a click outside, and asks before Escape or Cancel throws the draft away', async () => {
+      const user = userEvent.setup();
+      show(makeProject());
+      await user.click(newReview()!);
+      let dialog = await screen.findByRole('dialog');
+      await user.click(within(dialog).getByRole('radio', { name: 'Hold' }));
+      await user.type(within(dialog).getByLabelText(/Rationale/), 'Wait for the second source.');
+
+      await clickOutside();
+      expect(screen.getByRole('dialog', { name: 'Gate 4 Review' })).toBeInTheDocument();
+
+      await user.keyboard('{Escape}');
+      const confirm = await screen.findByRole('alertdialog', { name: 'Discard this gate review?' });
+      await user.click(within(confirm).getByRole('button', { name: 'Keep editing' }));
+      dialog = screen.getByRole('dialog', { name: 'Gate 4 Review' });
+      expect(within(dialog).getByLabelText(/Rationale/)).toHaveValue('Wait for the second source.');
+      expect(within(dialog).getByRole('radio', { name: 'Hold' })).toHaveAttribute('aria-checked', 'true');
+
+      await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+      await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    });
+
+    it('closes at once, and on a click outside, when nothing was entered', async () => {
+      const user = userEvent.setup();
+      show(makeProject());
+      await user.click(newReview()!);
+      await screen.findByRole('dialog');
+      await clickOutside();
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(screen.queryByRole('alertdialog')).toBeNull();
     });
   });
 });

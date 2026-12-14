@@ -365,6 +365,7 @@ describe('PostLaunchReviewForm eco-design check (G-13)', () => {
     await user.click(yes);
     expect(yes).toHaveAttribute('aria-checked', 'true');
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard' }));
     expect(within(group('Environmental impact tracked')).getByRole('radio', { name: 'Yes' })).toHaveAttribute('aria-checked', 'false');
   });
 
@@ -387,5 +388,53 @@ describe('PostLaunchReviewForm eco-design check (G-13)', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() => expect(opener).toHaveFocus());
+  });
+
+  describe('a draft is not lost by accident (B-18)', () => {
+    // Radix listens once the dialog has mounted, and dismisses on the click that follows.
+    const clickOutside = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      fireEvent.pointerDown(document.body, { button: 0 });
+      fireEvent.click(document.body);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    };
+    function Opener() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>Complete Post-Launch Review</button>
+          <PostLaunchReviewForm projectId="proj-pl" open={open} onOpenChange={setOpen} />
+        </>
+      );
+    }
+
+    it('stays open on a click outside, and asks before Escape throws the draft away', async () => {
+      const user = userEvent.setup();
+      render(<Opener />);
+      await user.click(screen.getByRole('button', { name: 'Complete Post-Launch Review' }));
+      await user.type(await screen.findByLabelText('Lessons Learned'), 'Qualify the second source sooner.');
+
+      await clickOutside();
+      expect(screen.getByRole('dialog', { name: 'Post-Launch Review' })).toBeInTheDocument();
+
+      await user.keyboard('{Escape}');
+      const confirm = await screen.findByRole('alertdialog', { name: 'Discard this post-launch review?' });
+      await user.click(within(confirm).getByRole('button', { name: 'Keep editing' }));
+      expect(screen.getByLabelText('Lessons Learned')).toHaveValue('Qualify the second source sooner.');
+
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
+      await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    });
+
+    it('closes at once when nothing was entered', async () => {
+      const user = userEvent.setup();
+      render(<Opener />);
+      await user.click(screen.getByRole('button', { name: 'Complete Post-Launch Review' }));
+      await screen.findByRole('dialog');
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
   });
 });
