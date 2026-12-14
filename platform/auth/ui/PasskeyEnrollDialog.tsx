@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import { authClient } from '@/platform/auth/auth-client';
 import { toast } from 'sonner';
 import {
@@ -10,6 +10,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogTrigger,
 } from '@/shared/ui/dialog';
 import { Button } from '@/shared/ui/button';
 import { AlertTriangle, KeyRound, Trash2 } from 'lucide-react';
@@ -30,9 +31,11 @@ async function fetchPasskeys(): Promise<Passkey[]> {
 interface PasskeyEnrollDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The button that opens the dialog; focus returns to it on close (D-10). */
+  trigger?: ReactNode;
 }
 
-export function PasskeyEnrollDialog({ open, onOpenChange }: PasskeyEnrollDialogProps) {
+export function PasskeyEnrollDialog({ open, onOpenChange, trigger }: PasskeyEnrollDialogProps) {
   const [passkeys, setPasskeys] = useState<Passkey[]>([]);
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -114,6 +117,7 @@ export function PasskeyEnrollDialog({ open, onOpenChange }: PasskeyEnrollDialogP
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
+      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Passkey Enrollment</DialogTitle>

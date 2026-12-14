@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { authClient } from '@/platform/auth/auth-client';
 import { toast } from 'sonner';
 import {
@@ -10,6 +10,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogTrigger,
 } from '@/shared/ui/dialog';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
@@ -19,6 +20,8 @@ import { copyToClipboard } from '@/shared/lib/clipboard';
 interface MfaSetupDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The button that opens the dialog; focus returns to it on close (D-10). */
+  trigger?: ReactNode;
 }
 
 type Step = 'qr' | 'verify' | 'backup';
@@ -28,7 +31,7 @@ function extractSecret(uri: string): string {
   return uri.match(/secret=([A-Z2-7]+)/i)?.[1] ?? uri;
 }
 
-export function MfaSetupDialog({ open, onOpenChange }: MfaSetupDialogProps) {
+export function MfaSetupDialog({ open, onOpenChange, trigger }: MfaSetupDialogProps) {
   const [step, setStep] = useState<Step>('qr');
   const [totpUri, setTotpUri] = useState('');
   const [backupCodes, setBackupCodes] = useState<string[]>([]);
@@ -92,7 +95,8 @@ export function MfaSetupDialog({ open, onOpenChange }: MfaSetupDialogProps) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={handleClose}>
+    <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : handleClose())}>
+      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent className="sm:max-w-md">
         {step === 'qr' && (
           <>
