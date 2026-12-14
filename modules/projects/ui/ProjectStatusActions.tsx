@@ -14,6 +14,9 @@ import {
   AlertDialogTrigger,
 } from '@/shared/ui/alert-dialog';
 import { Button } from '@/shared/ui/button';
+import { formatDate } from '@/shared/lib/format-utils';
+
+const RESTORE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
 interface ProjectStatusActionsProps {
   status: PrismProject['status'];
@@ -75,9 +78,11 @@ export function ProjectStatusActions({
     onStatusChange(next);
   };
 
-  const restoreExpired = killedAt
-    ? mountedAt - new Date(killedAt).getTime() > 30 * 24 * 60 * 60 * 1000
-    : false;
+  // When the 30-day restore window closed, once it has.
+  const restoreClosedAt =
+    killedAt && mountedAt - new Date(killedAt).getTime() > RESTORE_WINDOW_MS
+      ? new Date(new Date(killedAt).getTime() + RESTORE_WINDOW_MS).toISOString()
+      : null;
   const launched = stage === 'launch' || stage === 'post-launch';
 
   const discontinue = (
@@ -134,15 +139,15 @@ export function ProjectStatusActions({
       )}
 
       {status === 'killed' && (
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={restoreExpired}
-          title={restoreExpired ? 'Restore window expired' : undefined}
-          onClick={() => change('active')}
-        >
-          Restore
-        </Button>
+        <>
+          <Button variant="outline" size="sm" disabled={restoreClosedAt !== null} onClick={() => change('active')}>
+            Restore
+          </Button>
+          {/* On screen, not in a title: a disabled button takes no focus and touch shows no title (B-20). */}
+          {restoreClosedAt !== null && (
+            <p className="basis-full text-xs text-muted-foreground">Restore window closed {formatDate(restoreClosedAt)}</p>
+          )}
+        </>
       )}
 
       {status === 'completed' && (

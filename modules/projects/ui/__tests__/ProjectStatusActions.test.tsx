@@ -34,3 +34,23 @@ describe('ProjectStatusActions focus (B-09)', () => {
     expect(screen.getByRole('button', { name: 'Reopen' })).toHaveFocus();
   });
 });
+
+describe('ProjectStatusActions restore window (B-20)', () => {
+  it('says on screen when the restore window closed, not only in a title', () => {
+    // Noon UTC: Apr 17 in every time zone from UTC-11 to UTC+11.
+    render(<ProjectStatusActions status="killed" stage="development" killedAt="2026-03-18T12:00:00.000Z" onStatusChange={() => {}} />);
+
+    const restore = screen.getByRole('button', { name: 'Restore' });
+    expect(restore).toBeDisabled();
+    expect(restore).not.toHaveAttribute('title');
+    expect(screen.getByText('Restore window closed Apr 17, 2026')).toBeVisible();
+  });
+
+  it('offers Restore with no note inside the window', () => {
+    render(<ProjectStatusActions status="killed" stage="development" killedAt={new Date().toISOString()} onStatusChange={() => {}} />);
+
+    expect(screen.getByRole('button', { name: 'Restore' })).toBeEnabled();
+    expect(screen.queryByText(/Restore window closed/)).toBeNull();
+  });
+});
+
