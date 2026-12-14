@@ -82,10 +82,11 @@ export function ScenarioMetrics({
     [allProjects],
   );
 
-  const utilizationPct =
+  // With no active resources there is nothing to use: no share, not 0% (A-31).
+  const utilizationDisplay =
     totalActiveResources > 0
-      ? ((result.totalResources / totalActiveResources) * 100).toFixed(0)
-      : '0';
+      ? `${((result.totalResources / totalActiveResources) * 100).toFixed(0)}%`
+      : NO_VALUE;
 
   const ecvDisplay = formatCurrencyShort(result.totalEcv);
 
@@ -141,7 +142,7 @@ export function ScenarioMetrics({
             ) : undefined
           }
         />
-        <KpiCard title="Resource Utilization" value={`${utilizationPct}%`} tone="slate" index={3} />
+        <KpiCard title="Resource Utilization" value={utilizationDisplay} tone="slate" index={3} />
       </div>
       {result.projectsWithoutEcv > 0 && (
         <p className="text-xs text-muted-foreground">

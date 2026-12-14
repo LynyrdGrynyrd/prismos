@@ -47,6 +47,13 @@ describe('ScenarioMetrics', () => {
     expect(screen.getByText('Portfolio PI excludes 1 project without an ECV.')).toBeInTheDocument();
   });
 
+  it('shows no resource utilization when no active project has resources to use (A-31)', () => {
+    render(<ScenarioMetrics includedProjectIds={[]} allProjects={[]} />);
+    const card = screen.getByText('Resource Utilization').closest('div')!.parentElement!;
+    expect(card).toHaveTextContent('—');
+    expect(card).not.toHaveTextContent('0%');
+  });
+
   it('names a tie', () => {
     render(<ScenarioMetrics includedProjectIds={['a', 'b']} allProjects={MIX} />);
     expect(screen.getByRole('heading', { name: 'Incremental and Radical Tie at 1 Project Each' })).toBeInTheDocument();
