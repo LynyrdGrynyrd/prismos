@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { optimizePortfolio } from '@/modules/scenarios/model/scenario-engine';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Button } from '@/shared/ui/button';
@@ -40,6 +41,8 @@ export function ScenarioProjectList({
 }: ScenarioProjectListProps) {
   const [constraintInput, setConstraintInput] = useState('');
   const [showOptimize, setShowOptimize] = useState(false);
+  const [constraintError, setConstraintError] = useState(false);
+  const optimizeToggle = useRef<HTMLButtonElement>(null);
 
   const grouped = GROUP_ORDER.reduce<Record<Group, typeof activeProjects>>(
     (acc, group) => {
@@ -53,11 +56,21 @@ export function ScenarioProjectList({
 
   function handleOptimize() {
     const constraint = parseFloat(constraintInput);
-    if (isNaN(constraint) || constraint <= 0) return;
+    // Say why nothing ran (A-20).
+    if (isNaN(constraint) || constraint <= 0) {
+      setConstraintError(true);
+      return;
+    }
     const optimized = optimizePortfolio(activeProjects, constraint);
     onSetAll(optimized);
     setShowOptimize(false);
     setConstraintInput('');
+    setConstraintError(false);
+    // The panel closes under the focus: hand it back to its toggle and say what changed (A-14).
+    optimizeToggle.current?.focus();
+    toast.success(
+      `${optimized.length} of ${activeProjects.length} ${activeProjects.length === 1 ? 'project' : 'projects'} selected within ${formatCurrencyShort(constraint)}.`,
+    );
   }
 
   return (
@@ -75,6 +88,7 @@ export function ScenarioProjectList({
               None
             </Button>
             <Button
+              ref={optimizeToggle}
               variant="outline"
               size="sm"
               onClick={() => setShowOptimize((v) => !v)}
@@ -88,22 +102,34 @@ export function ScenarioProjectList({
           </div>
         </div>
         {showOptimize && (
-          <div id="optimize-panel" className="flex items-center gap-2">
-            <Label htmlFor="resource-constraint" className="sr-only">
-              Resource constraint in dollars
-            </Label>
-            <Input
-              id="resource-constraint"
-              type="number"
-              min={0}
-              placeholder="Resource constraint ($)"
-              value={constraintInput}
-              onChange={(e) => setConstraintInput(e.target.value)}
-              className="h-8 text-sm"
-            />
-            <Button size="sm" onClick={handleOptimize} className="h-8 shrink-0">
-              Run
-            </Button>
+          <div id="optimize-panel" className="flex flex-col gap-1">
+            <div className="flex items-center gap-2">
+              <Label htmlFor="resource-constraint" className="sr-only">
+                Resource constraint in dollars
+              </Label>
+              <Input
+                id="resource-constraint"
+                type="number"
+                min={0}
+                placeholder="Resource constraint ($)"
+                value={constraintInput}
+                onChange={(e) => {
+                  setConstraintInput(e.target.value);
+                  setConstraintError(false);
+                }}
+                className="h-8 text-sm"
+                aria-invalid={constraintError}
+                aria-describedby={constraintError ? 'resource-constraint-error' : undefined}
+              />
+              <Button size="sm" onClick={handleOptimize} className="h-8 shrink-0">
+                Run
+              </Button>
+            </div>
+            {constraintError && (
+              <p id="resource-constraint-error" role="alert" className="text-xs text-destructive">
+                Enter an amount above $0.
+              </p>
+            )}
           </div>
         )}
       </CardHeader>

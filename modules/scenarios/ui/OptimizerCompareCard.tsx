@@ -88,9 +88,12 @@ export function OptimizerCompareCard({ projects }: Props) {
 
   const parsedBudget = budget === '' ? null : Number(budget);
   const budgetValid = parsedBudget !== null && Number.isFinite(parsedBudget) && parsedBudget > 0;
+  // A typed budget Run cannot use says why (A-20).
+  const budgetError = budget !== '' && !budgetValid;
+  const loading = runState?.kind === 'loading';
 
   const handleRun = async () => {
-    if (!budgetValid || parsedBudget === null) return;
+    if (!budgetValid || parsedBudget === null || loading) return;
     setRunState({ kind: 'loading', algorithm });
     try {
       const constraints: OptimizationConstraint[] = [
@@ -151,6 +154,8 @@ export function OptimizerCompareCard({ projects }: Props) {
               onChange={(e) => setBudget(e.target.value)}
               placeholder={`e.g. ${Math.floor(totalAvailable / 2)}`}
               className="h-9 w-40 text-sm"
+              aria-invalid={budgetError}
+              aria-describedby={budgetError ? 'optimizer-budget-error' : undefined}
             />
           </div>
           <div className="space-y-1">
@@ -169,13 +174,15 @@ export function OptimizerCompareCard({ projects }: Props) {
               </SelectContent>
             </Select>
           </div>
+          {/* Busy, not disabled, while it runs: a disabled button drops the focus it holds (A-14). */}
           <Button
             onClick={handleRun}
-            disabled={!budgetValid || runState?.kind === 'loading'}
+            disabled={!budgetValid}
+            aria-disabled={loading || undefined}
             size="sm"
-            className="h-9 gap-1.5"
+            className="h-9 gap-1.5 aria-disabled:opacity-50"
           >
-            {runState?.kind === 'loading' ? (
+            {loading ? (
               <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
             ) : (
               <ArrowRight aria-hidden className="h-3.5 w-3.5" />
@@ -183,6 +190,11 @@ export function OptimizerCompareCard({ projects }: Props) {
             Run
           </Button>
         </div>
+        {budgetError && (
+          <p id="optimizer-budget-error" className="text-xs text-destructive">
+            Enter a budget above $0.
+          </p>
+        )}
 
         {projects.length === 0 && (
           <EmptyState message="No active projects to optimize. Add a project with a positive ECV first." />

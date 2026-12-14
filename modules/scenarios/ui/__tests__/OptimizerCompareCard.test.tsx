@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { OptimizerCompareCard } from '../OptimizerCompareCard';
 import { GREEDY_COUNTEREXAMPLE_PROJECTS } from '@/modules/scenarios/model/__tests__/optimizer-projects';
 
@@ -57,6 +57,46 @@ describe('OptimizerCompareCard', () => {
   // covered at the unit level (modules/scenarios/model/__tests__/optimizer-milp.test.ts, 17 tests).
   // Card-level UI integration tests cover the surface that doesn't depend on
   // the Radix Select interaction.
+
+  it('says why Run is off when the typed budget is not above zero (A-20)', () => {
+    render(<OptimizerCompareCard projects={GREEDY_COUNTEREXAMPLE_PROJECTS} />);
+    const budget = screen.getByLabelText('Budget');
+    fireEvent.change(budget, { target: { value: '-100' } });
+    expect(screen.getByRole('button', { name: /^Run$/ })).toBeDisabled();
+    expect(budget).toHaveAttribute('aria-invalid', 'true');
+    expect(budget).toHaveAccessibleDescription('Enter a budget above $0.');
+    fireEvent.change(budget, { target: { value: '10' } });
+    expect(budget).toHaveAttribute('aria-invalid', 'false');
+    expect(screen.queryByText('Enter a budget above $0.')).toBeNull();
+  });
+
+  it('keeps Run focusable while the MILP runs, so focus stays on it (A-14)', async () => {
+    const user = userEvent.setup();
+    render(<OptimizerCompareCard projects={GREEDY_COUNTEREXAMPLE_PROJECTS} />);
+    await chooseAlgorithm(user, /^MILP \(exact optimum\)$/);
+    await user.type(screen.getByLabelText('Budget'), '10');
+    const run = screen.getByRole('button', { name: /^Run$/ });
+    run.focus();
+    // Hold the run at its yield to the browser, so the busy state can be seen.
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(run);
+      await act(async () => {
+        await vi.dynamicImportSettled();
+      });
+      expect(run).toHaveAttribute('aria-disabled', 'true');
+      expect(run).not.toBeDisabled();
+      expect(run).toHaveFocus();
+      await act(async () => {
+        await vi.runAllTimersAsync();
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await screen.findByText('MILP optimum')).toBeInTheDocument();
+    expect(run).not.toHaveAttribute('aria-disabled');
+    expect(run).toHaveFocus();
+  });
 
   it('greedy-only mode does not call MILP and does not show the +ECV callout', async () => {
     render(<OptimizerCompareCard projects={GREEDY_COUNTEREXAMPLE_PROJECTS} />);
