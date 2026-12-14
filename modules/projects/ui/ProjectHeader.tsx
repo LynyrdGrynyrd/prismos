@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react';
+'use client';
+
+import { useEffect, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
@@ -15,6 +17,16 @@ const PAGES = [
 export type ProjectPage = (typeof PAGES)[number]['key'];
 
 /**
+ * Names the browser tab. The route's metadata cannot: projects load in the browser, so every
+ * project page was "Project Detail | PrismOS" alike (B-27).
+ */
+export function useDocumentTitle(title: string) {
+  useEffect(() => {
+    document.title = `${title} | PrismOS`;
+  }, [title]);
+}
+
+/**
  * The header over every project page: the way back to the pipeline, the project name and
  * links to the project's four pages, with the page's actions at the right. Screen only.
  */
@@ -27,6 +39,9 @@ export function ProjectHeader({
   current: ProjectPage;
   actions?: ReactNode;
 }) {
+  const label = PAGES.find((page) => page.key === current)!.label;
+  const pageName = current === 'prism' && !isProductProject(project) ? 'SPARK' : label;
+  useDocumentTitle(current === 'overview' ? project.name : `${project.name} · ${pageName}`);
   return (
     <div className="flex flex-col gap-2 print:hidden">
       <Button asChild variant="ghost" size="sm" className="-ml-2 self-start">
