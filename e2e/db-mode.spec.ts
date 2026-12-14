@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 
 import { isAuthEnabled } from '../platform/runtime/auth-flag';
 
@@ -30,6 +30,8 @@ function totp(secret: string) {
 test.describe('DB mode', () => {
   test.skip(!isAuthEnabled(), 'needs a DB-mode build with NEXT_PUBLIC_AUTH_ENABLED=true');
   test.describe.configure({ mode: 'serial' });
+  // The invited evaluator's session, kept so a later test needs no sign-in: sign-ins are rate limited.
+  let evaluatorSession: Awaited<ReturnType<BrowserContext['storageState']>> | undefined;
 
   test('a project keeps its sponsor, lead, end market and discontinue after a reload', async ({ page }) => {
     await page.goto('/sign-up');
@@ -88,6 +90,7 @@ test.describe('DB mode', () => {
     await expect(invitee).toHaveURL(/\/dashboard/);
     const session: unknown = await (await invitee.request.get('/api/auth/get-session')).json();
     expect(session, JSON.stringify(session)).toHaveProperty('user.role', 'evaluator');
+    evaluatorSession = await guest.storageState();
     await guest.close();
 
     const stranger = await browser.newContext();
@@ -108,6 +111,38 @@ test.describe('DB mode', () => {
     await reuse.goto(revoked);
     await expect(reuse.getByRole('heading', { level: 1, name: 'This invite is not valid.' })).toBeVisible();
     await stranger.close();
+  });
+
+  // D-01: PRISM scores live on the project, whose save took edit:projects, so an evaluator's scores
+  // were refused (403) and lost on reload.
+  test('an evaluator scores PRISM, and the score survives a reload', async ({ browser }) => {
+    if (!evaluatorSession) throw new Error('runs after the invite test, which signs the evaluator up');
+    const context = await browser.newContext({ storageState: evaluatorSession });
+    const page = await context.newPage();
+    const refused: string[] = [];
+    page.on('response', (response) => {
+      if (response.url().includes('/api/dal/') && response.status() >= 400) refused.push(`${response.status()} ${response.url()}`);
+    });
+    const projects: { id: string; name: string; prismEvaluations: { raterScores: unknown[] }[] }[] = await (
+      await page.request.get('/api/dal/projects')
+    ).json();
+    const id = projects.find((project) => project.name === 'E2E Low-Haze Film')?.id;
+    expect(id).toBeTruthy();
+
+    await page.goto(`/pipeline/${id}/prism`);
+    const score = page.getByRole('toolbar', { name: / score$/ }).first().getByRole('button', { name: 'Score 7 of 10' });
+    await score.click();
+    await expect
+      .poll(async () => {
+        const stored: { prismEvaluations: { raterScores: unknown[] }[] } = await (await page.request.get(`/api/dal/projects/${id}`)).json();
+        return stored.prismEvaluations.at(-1)?.raterScores.length ?? 0;
+      })
+      .toBeGreaterThan(0);
+
+    await page.reload();
+    await expect(score).toHaveAttribute('aria-pressed', 'true');
+    expect(refused).toEqual([]);
+    await context.close();
   });
 
   test('two-factor: enable it with a code, sign out, and sign in with a code back to where it was going', async ({ page }) => {
