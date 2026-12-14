@@ -104,10 +104,14 @@ export function csvSnapshot(
 
 /** A JSON export, all of it, with an empty portfolio when the file has none. */
 export function jsonSnapshot(data: ImportedData, portfolioSettings: Portfolio['settings']): ReplaceAllSnapshotInput {
+  const portfolio = data.portfolio ?? makeEmptyPortfolio(portfolioSettings);
+  const { settings } = portfolio;
+  // An older file kept revenue and the gridlock threshold beside the portfolio; they are settings now (D-20).
+  const holdsAnalytics = settings.portfolioRevenue !== undefined || settings.gridlockThreshold !== undefined;
   return {
     projects: data.projects,
     ideas: data.ideas,
-    portfolio: data.portfolio ?? makeEmptyPortfolio(portfolioSettings),
+    portfolio: data.analytics && !holdsAnalytics ? { ...portfolio, settings: { ...settings, ...data.analytics } } : portfolio,
     gateReviews: data.gateReviews,
     postLaunchReviews: data.postLaunchReviews,
     scenarios: data.scenarios,

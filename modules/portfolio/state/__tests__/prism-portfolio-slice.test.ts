@@ -39,3 +39,45 @@ describe('settings saves say whether they were stored (C-17)', () => {
     await expect(useStore.getState().updateNpviLookbackYears(7)).resolves.toBe(false);
   });
 });
+
+describe('revenue and the gridlock threshold are shared portfolio settings (D-20)', () => {
+  const upsert = vi.fn<(portfolio: Portfolio) => Promise<void>>();
+  const stored = (settings: Partial<Portfolio['settings']>): Portfolio => ({
+    id: 'p',
+    name: 'P',
+    description: '',
+    createdAt: '2026-12-14T00:00:00.000Z',
+    updatedAt: '2026-12-14T00:00:00.000Z',
+    strategicBuckets: [],
+    settings: { ...useStore.getState().portfolioSettings, ...settings },
+  });
+  const useDal = (record: Portfolio | null) =>
+    setDAL({ portfolio: { upsert, get: () => Promise.resolve(record) } } as unknown as DataAccessLayer);
+
+  beforeEach(() => {
+    upsert.mockReset();
+    upsert.mockResolvedValue(undefined);
+    window.localStorage.clear();
+  });
+  afterEach(() => resetDALForTests());
+
+  it('saves each one on the portfolio record, for every browser to read', async () => {
+    useDal(null);
+    await expect(useStore.getState().setPortfolioRevenue(50_000_000)).resolves.toBe(true);
+    await expect(useStore.getState().setGridlockThreshold(14)).resolves.toBe(true);
+    expect(upsert.mock.calls.at(-1)?.[0].settings).toMatchObject({ portfolioRevenue: 50_000_000, gridlockThreshold: 14 });
+    expect(useStore.getState()).toMatchObject({ portfolioRevenue: 50_000_000, gridlockThreshold: 14 });
+  });
+
+  it('loads them from the record, and ignores what this browser kept before', async () => {
+    window.localStorage.setItem('prismos-portfolio-analytics', JSON.stringify({ portfolioRevenue: 9, gridlockThreshold: 3 }));
+    useDal(stored({ portfolioRevenue: 2_000_000, gridlockThreshold: 7 }));
+    await useStore.getState().loadPortfolioSettings();
+    expect(useStore.getState()).toMatchObject({ portfolioRevenue: 2_000_000, gridlockThreshold: 7 });
+
+    const { portfolioRevenue: _revenue, gridlockThreshold: _threshold, ...plain } = stored({}).settings;
+    useDal({ ...stored({}), settings: plain });
+    await useStore.getState().loadPortfolioSettings();
+    expect(useStore.getState()).toMatchObject({ portfolioRevenue: 0, gridlockThreshold: 10 });
+  });
+});

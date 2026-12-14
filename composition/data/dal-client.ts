@@ -27,8 +27,8 @@ import type { ScorecardRecord } from '@/modules/strategy/model/scorecards';
 import { ScorecardRecordSchema } from '@/modules/strategy/model/scorecards';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import { StoredPostLaunchReviewSchema, withReviewType } from '@/modules/gates/model/post-launch-review';
-import type { z } from '@/shared/lib/zod';
-import { STORAGE_KEYS } from '@/platform/storage/client-storage';
+import { z } from '@/shared/lib/zod';
+import { LEGACY_ANALYTICS_KEY, STORAGE_KEYS } from '@/platform/storage/client-storage';
 import type { DataAccessLayer } from './dal';
 import { ReplaceAllSnapshotSchema, type ReplaceAllSnapshot } from './replace-all-snapshot';
 
@@ -165,6 +165,30 @@ function readObject<T>(key: string, schema: z.ZodType<T>): T | null {
   console.warn(`[dal-client] Invalid object in "${key}".`, r.error.issues);
   recordFailure(key, raw, null);
   return null;
+}
+
+const LegacyAnalyticsSchema = z.object({
+  portfolioRevenue: z.number().min(0),
+  gridlockThreshold: z.number().int().min(1),
+});
+
+/**
+ * Settings that hold neither revenue nor the gridlock threshold take the values this browser kept
+ * before D-20; the next settings save writes them to the record. An unreadable old value is skipped.
+ */
+function withLegacyAnalytics(portfolio: Portfolio): Portfolio {
+  const { settings } = portfolio;
+  if (settings.portfolioRevenue !== undefined || settings.gridlockThreshold !== undefined) return portfolio;
+  const raw = readRaw(LEGACY_ANALYTICS_KEY);
+  if (!raw) return portfolio;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return portfolio;
+  }
+  const legacy = LegacyAnalyticsSchema.safeParse(parsed);
+  return legacy.success ? { ...portfolio, settings: { ...settings, ...legacy.data } } : portfolio;
 }
 
 function writeObject<T>(key: string, value: T): void {
@@ -365,7 +389,10 @@ export const localStorageDAL = {
   },
   ideas: recordStore(STORAGE_KEYS.ideas, readIdeas),
   portfolio: {
-    get: async () => readObject(STORAGE_KEYS.portfolio, PortfolioSchema),
+    get: async () => {
+      const portfolio = readObject(STORAGE_KEYS.portfolio, PortfolioSchema);
+      return portfolio && withLegacyAnalytics(portfolio);
+    },
     upsert: async (portfolio: Portfolio) => {
       writeObject(STORAGE_KEYS.portfolio, portfolio);
     },

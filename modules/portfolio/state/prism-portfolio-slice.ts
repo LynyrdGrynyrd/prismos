@@ -1,9 +1,8 @@
 /**
  * PrismOS Prism Portfolio Slice — portfolio-level settings for the PrismOS data model.
  *
- * Settings are stored on the portfolio record and saved through the DAL.
- * Revenue and gridlock threshold are per-browser analytics inputs kept in
- * localStorage under `prismos-portfolio-analytics`.
+ * Settings are stored on the portfolio record and saved through the DAL, revenue and the
+ * gridlock threshold with the rest, so every browser on a shared portfolio reads the same (D-20).
  */
 
 import { produce } from 'immer';
@@ -16,12 +15,6 @@ import { DEFAULT_PS_MODEL, rederivePrismResults } from '@/modules/prism/model';
 import type { AppStore } from '@/composition/store/index';
 import { getDAL } from '@/composition/store/dal-provider';
 import { persist } from '@/modules/projects/state';
-
-// ---------------------------------------------------------------------------
-// localStorage keys
-// ---------------------------------------------------------------------------
-
-const ANALYTICS_KEY = 'prismos-portfolio-analytics';
 
 // ---------------------------------------------------------------------------
 // Default settings
@@ -84,50 +77,9 @@ const DEFAULT_SETTINGS: PortfolioSettings = {
   },
 };
 
-// ---------------------------------------------------------------------------
-// localStorage helpers
-// ---------------------------------------------------------------------------
-
-interface AnalyticsState {
-  portfolioRevenue: number;
-  gridlockThreshold: number;
-}
-
-/** No revenue entered yet, and the gridlock warning past 10 active projects. */
-const DEFAULT_ANALYTICS: AnalyticsState = { portfolioRevenue: 0, gridlockThreshold: 10 };
-
-function loadAnalyticsFromStorage(): AnalyticsState {
-  if (typeof window === 'undefined') return DEFAULT_ANALYTICS;
-  try {
-    const raw = window.localStorage.getItem(ANALYTICS_KEY);
-    if (!raw) return DEFAULT_ANALYTICS;
-    const parsed = JSON.parse(raw) as unknown;
-    if (
-      parsed !== null &&
-      typeof parsed === 'object' &&
-      'portfolioRevenue' in parsed &&
-      'gridlockThreshold' in parsed &&
-      typeof parsed.portfolioRevenue === 'number' &&
-      typeof parsed.gridlockThreshold === 'number'
-    ) {
-      return parsed as AnalyticsState;
-    }
-    return DEFAULT_ANALYTICS;
-  } catch {
-    return DEFAULT_ANALYTICS;
-  }
-}
-
-/** Whether the write was stored. */
-function saveAnalyticsToStorage(state: AnalyticsState): boolean {
-  if (typeof window === 'undefined') return true;
-  try {
-    window.localStorage.setItem(ANALYTICS_KEY, JSON.stringify(state));
-    return true;
-  } catch (error) {
-    console.error('[prism-portfolio-slice] Failed to write analytics to localStorage.', error);
-    return false;
-  }
+/** Revenue and the gridlock threshold the settings hold: none entered reads as $0 and 10 projects. */
+function analyticsOf(settings: PortfolioSettings): { portfolioRevenue: number; gridlockThreshold: number } {
+  return { portfolioRevenue: settings.portfolioRevenue ?? 0, gridlockThreshold: settings.gridlockThreshold ?? 10 };
 }
 
 // ---------------------------------------------------------------------------
@@ -143,10 +95,10 @@ export interface PrismPortfolioSlice {
   gridlockThreshold: number;
   /** Load portfolio settings from the portfolio record through the DAL. */
   loadPortfolioSettings: () => Promise<void>;
-  /** Set portfolio revenue and persist to localStorage. Returns whether it was stored. */
-  setPortfolioRevenue: (n: number) => boolean;
-  /** Set gridlock threshold and persist to localStorage. Returns whether it was stored. */
-  setGridlockThreshold: (n: number) => boolean;
+  /** Set portfolio revenue on the portfolio settings; resolves to whether the record was saved. */
+  setPortfolioRevenue: (n: number) => Promise<boolean>;
+  /** Set the gridlock threshold on the portfolio settings; resolves to whether the record was saved. */
+  setGridlockThreshold: (n: number) => Promise<boolean>;
   /**
    * Replace the full set of strategic bucket targets.
    * The `buckets` array replaces `portfolioSettings.strategicBuckets` entirely.
@@ -206,27 +158,30 @@ export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPort
 
   return {
     portfolioSettings: DEFAULT_SETTINGS,
-    ...DEFAULT_ANALYTICS,
+    ...analyticsOf(DEFAULT_SETTINGS),
 
     loadPortfolioSettings: async () => {
-      const analytics = loadAnalyticsFromStorage();
+      let settings = DEFAULT_SETTINGS;
       try {
-        const portfolio = await getDAL().portfolio.get();
-        set({ portfolioSettings: portfolio?.settings ?? DEFAULT_SETTINGS, ...analytics });
+        settings = (await getDAL().portfolio.get())?.settings ?? DEFAULT_SETTINGS;
       } catch (err) {
         console.error('[prism-portfolio-slice] DAL load failed.', err);
-        set({ portfolioSettings: DEFAULT_SETTINGS, ...analytics });
       }
+      set({ portfolioSettings: settings, ...analyticsOf(settings) });
     },
 
     setPortfolioRevenue: (n) => {
       set({ portfolioRevenue: n });
-      return saveAnalyticsToStorage({ portfolioRevenue: n, gridlockThreshold: get().gridlockThreshold });
+      return saveSettings((settings) => {
+        settings.portfolioRevenue = n;
+      });
     },
 
     setGridlockThreshold: (n) => {
       set({ gridlockThreshold: n });
-      return saveAnalyticsToStorage({ portfolioRevenue: get().portfolioRevenue, gridlockThreshold: n });
+      return saveSettings((settings) => {
+        settings.gridlockThreshold = n;
+      });
     },
 
     updateBucketTargets: (buckets) =>

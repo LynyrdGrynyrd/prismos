@@ -491,8 +491,8 @@ describe('replace-all actions', () => {
       ...EVERY_OTHER_ENTITY,
     });
     await loadStore();
-    useStore.getState().setPortfolioRevenue(250_000_000);
-    useStore.getState().setGridlockThreshold(12);
+    await useStore.getState().setPortfolioRevenue(250_000_000);
+    await useStore.getState().setGridlockThreshold(12);
     const shared = () => {
       const s = useStore.getState();
       return {
@@ -539,7 +539,10 @@ describe('replace-all actions', () => {
     await user.click(screen.getByTestId('clear-all-btn'));
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Yes, clear everything' }));
     await waitFor(() => expect(useStore.getState().prismProjects).toHaveLength(0));
-    expect(useStore.getState().portfolioRevenue).toBe(0);
+    // Revenue is a portfolio setting (D-20): Clear All keeps it, as it keeps the buckets.
+    expect(useStore.getState().portfolioRevenue).toBe(250_000_000);
+    // A change after the backup, so the import has to bring the file's back.
+    await useStore.getState().setPortfolioRevenue(1);
 
     await user.upload(screen.getByTestId('import-file-input'), backup);
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Replace all data' }));

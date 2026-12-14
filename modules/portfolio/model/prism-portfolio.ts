@@ -36,6 +36,10 @@ export const PortfolioSettingsSchema = z.object({
   ),
   /** Business objectives that projects link to through `okrIds`. */
   okrs: z.array(OkrSchema).exactOptional(),
+  /** Annual portfolio revenue in $, for R&D intensity and NPVI; absent reads as 0, none entered (D-20). */
+  portfolioRevenue: z.number().min(0).exactOptional(),
+  /** Active projects past which the dashboard warns of gridlock; absent reads as 10 (D-20). */
+  gridlockThreshold: z.number().int().min(1).exactOptional(),
 });
 
 export type PortfolioSettings = z.output<typeof PortfolioSettingsSchema>;

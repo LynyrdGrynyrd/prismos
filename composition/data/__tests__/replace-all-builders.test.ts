@@ -40,4 +40,14 @@ describe('replace-all snapshot builders', () => {
     expect(jsonSnapshot(data, settings).portfolio.name).toBe('PrismOS Portfolio');
     expect(jsonSnapshot({ ...data, portfolio: demo.portfolio }, settings).portfolio).toBe(demo.portfolio);
   });
+
+  it("folds an older file's analytics into the portfolio settings it brings (D-20)", () => {
+    const data = { projects: [], ideas: [], portfolio: demo.portfolio, gateReviews: [], postLaunchReviews: [], scenarios: [], objectives: [], scorecards: [] };
+    const analytics = { portfolioRevenue: 40_000_000, gridlockThreshold: 12 };
+    expect(jsonSnapshot({ ...data, analytics }, settings).portfolio.settings).toMatchObject(analytics);
+    expect(jsonSnapshot({ ...data, portfolio: null, analytics }, settings).portfolio.settings).toMatchObject(analytics);
+    // A file whose settings hold them already keeps its own.
+    const own = { ...demo.portfolio, settings: { ...demo.portfolio.settings, portfolioRevenue: 1, gridlockThreshold: 2 } };
+    expect(jsonSnapshot({ ...data, portfolio: own, analytics }, settings).portfolio.settings).toMatchObject({ portfolioRevenue: 1, gridlockThreshold: 2 });
+  });
 });

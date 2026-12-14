@@ -14,8 +14,14 @@ export const STORAGE_KEYS = {
 /** Shared portfolio data: the localStorage DAL's keys. */
 export const SHARED_DATA_KEYS = Object.values(STORAGE_KEYS);
 
+/**
+ * Revenue and the gridlock threshold as a browser kept them before they joined the portfolio
+ * settings (D-20); the localStorage DAL still reads it for settings that have neither.
+ */
+export const LEGACY_ANALYTICS_KEY = 'prismos-portfolio-analytics';
+
 /** Per-browser data that Clear All and Start Fresh also remove. */
-export const BROWSER_DATA_KEYS = ['prismos-reviewer-name', 'prismos-portfolio-analytics'] as const;
+export const BROWSER_DATA_KEYS = ['prismos-reviewer-name', LEGACY_ANALYTICS_KEY] as const;
 
 /** Every localStorage key PrismOS uses. A test fails when the source names a prismos- key missing here. */
 export const PRISMOS_KEYS = [
