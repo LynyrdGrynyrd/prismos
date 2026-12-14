@@ -32,16 +32,18 @@ import { PS_PC_PT_LABEL, derivedSuccess } from '@/modules/financials/model';
 // Form schema — input fields only (no derived values)
 // ---------------------------------------------------------------------------
 
+const PROBABILITY = 'Enter 0 to 1, e.g. 0.7';
+
 const FinancialsFormSchema = z.object({
   devCost: z.coerce.number<string | number>().min(0, 'Must be >= 0'),
   commercializationCost: z.coerce.number<string | number>().min(0, 'Must be >= 0'),
   validationCost: z.coerce.number<string | number>().min(0, 'Must be >= 0'),
   feasibilityCost: z.coerce.number<string | number>().min(0, 'Must be >= 0'),
   discountRate: z.coerce.number<string | number>().min(0, 'Must be >= 0').max(1, 'Must be <= 1'),
-  probabilityDevelopmentSuccess: z.coerce.number<string | number>().min(0).max(1, 'Must be 0-1'),
-  probabilityValidationSuccess: z.coerce.number<string | number>().min(0).max(1, 'Must be 0-1'),
-  probabilityCommercialSuccess: z.coerce.number<string | number>().min(0).max(1, 'Must be 0-1'),
-  probabilityFeasibilitySuccess: z.coerce.number<string | number>().min(0).max(1, 'Must be 0-1'),
+  probabilityDevelopmentSuccess: z.coerce.number<string | number>().min(0, PROBABILITY).max(1, PROBABILITY),
+  probabilityValidationSuccess: z.coerce.number<string | number>().min(0, PROBABILITY).max(1, PROBABILITY),
+  probabilityCommercialSuccess: z.coerce.number<string | number>().min(0, PROBABILITY).max(1, PROBABILITY),
+  probabilityFeasibilitySuccess: z.coerce.number<string | number>().min(0, PROBABILITY).max(1, PROBABILITY),
   resourcesRemaining: z.coerce.number<string | number>().min(0, 'Must be >= 0'),
   resourcesRemainingUnit: z.enum(['dollars', 'person-days']),
 });
@@ -98,20 +100,29 @@ export const FinancialsForm = memo(function FinancialsForm({
   });
 
   // Take in new financials (a save coming back, an undo, an import), but keep any field the user is
-  // still typing: a save of one field can return while the next is being typed.
+  // still typing, and an invalid field's text and message: a save of one field can return while the
+  // next is being typed.
   useEffect(() => {
-    form.reset(formValues(financials), { keepDirtyValues: true });
+    form.reset(formValues(financials), { keepDirtyValues: true, keepErrors: true });
   }, [financials, form]);
 
   const handleFieldBlur = useCallback(() => {
     const values = form.getValues();
     const result = FinancialsFormSchema.safeParse(values);
-    if (result.success) {
-      // Saved fields hold numbers again: a plain number input's "0.5" would otherwise stay an edit, and
-      // the reset above would never give it a later stored value.
-      form.reset(result.data);
-      onUpdate(result.data);
+    const invalid = new Set(result.success ? [] : result.error.issues.map((issue) => issue.path[0]));
+    // Save the valid fields: one bad field must not hold back the rest.
+    const patch = FinancialsFormSchema.exactPartial().parse(
+      Object.fromEntries(Object.entries(values).filter(([name]) => !invalid.has(name))),
+    );
+    for (const name of FinancialsFormSchema.keyof().options) {
+      const value = patch[name];
+      // Saved fields hold numbers again and are no longer edits: a plain number input's "0.5" would
+      // otherwise stay one, and the reset above would never give it a later stored value.
+      if (value !== undefined) form.resetField(name, { defaultValue: value });
     }
+    // An invalid field keeps what was typed and shows why.
+    if (!result.success) void form.trigger(FinancialsFormSchema.keyof().options.filter((name) => invalid.has(name)));
+    onUpdate(patch);
   }, [form, onUpdate]);
 
   const { pt, ps } = derivedSuccess(

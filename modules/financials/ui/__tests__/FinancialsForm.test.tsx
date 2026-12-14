@@ -130,4 +130,37 @@ describe('FinancialsForm', () => {
 
     expect(pd).toHaveValue(0.3);
   });
+
+  // B-01: one invalid field made the whole form fail to parse, so no field saved and nothing said why.
+  it('shows an invalid field\'s error and still saves the valid fields', async () => {
+    const user = userEvent.setup();
+    const onUpdate = vi.fn();
+    const { rerender } = render(<FinancialsForm financials={baseFinancials} onUpdate={onUpdate} />);
+    const pc = screen.getByLabelText(/Pc \(commercial success\)/);
+    await user.clear(pc);
+    await user.type(pc, '70');
+    await user.tab();
+
+    expect(pc).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText('Enter 0 to 1, e.g. 0.7')).toBeInTheDocument();
+    expect(onUpdate).not.toHaveBeenCalledWith(expect.objectContaining({ probabilityCommercialSuccess: 70 }));
+
+    const commercialization = screen.getByLabelText('Commercialization Cost (C)');
+    await user.clear(commercialization);
+    await user.type(commercialization, '250');
+    await user.tab();
+    expect(onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ commercializationCost: 250 }));
+    expect(onUpdate.mock.lastCall?.[0]).not.toHaveProperty('probabilityCommercialSuccess');
+
+    // The save comes back; the invalid field keeps what was typed and its message.
+    rerender(<FinancialsForm financials={{ ...baseFinancials, commercializationCost: 250 }} onUpdate={onUpdate} />);
+    expect(pc).toHaveValue(70);
+    expect(screen.getByText('Enter 0 to 1, e.g. 0.7')).toBeInTheDocument();
+
+    await user.clear(pc);
+    await user.type(pc, '0.7');
+    await user.tab();
+    expect(onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ probabilityCommercialSuccess: 0.7 }));
+    expect(pc).not.toHaveAttribute('aria-invalid', 'true');
+  });
 });
