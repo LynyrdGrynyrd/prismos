@@ -7,7 +7,6 @@ import { z } from '@/shared/lib/zod';
 import { useRouter } from 'next/navigation';
 import { authClient } from '@/platform/auth/auth-client';
 import { INVITE_HEADER } from '@/platform/auth/invite-header';
-import { toast } from 'sonner';
 import Link from 'next/link';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
@@ -22,7 +21,7 @@ import { PageHeader } from '@/shared/components/PageHeader';
 
 const signUpSchema = z.object({
   name: z.string().min(1, 'Name is required'),
-  email: z.string().email('Invalid email'),
+  email: z.string().min(1, 'Email is required').email('Invalid email'),
   password: z.string().min(8, 'Password must be at least 8 characters'),
 });
 
@@ -32,6 +31,8 @@ type SignUpFormData = z.infer<typeof signUpSchema>;
 export function SignUpForm({ inviteToken }: { inviteToken?: string }) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  // A refused sign-up stays on the form, announced, until the next try (D-08).
+  const [formError, setFormError] = useState<string | null>(null);
 
   const {
     register,
@@ -48,18 +49,19 @@ export function SignUpForm({ inviteToken }: { inviteToken?: string }) {
 
   async function onSubmit(data: SignUpFormData) {
     setIsLoading(true);
+    setFormError(null);
     try {
       const { error } = await authClient.signUp.email(
         { name: data.name, email: data.email, password: data.password },
         inviteToken ? { headers: { [INVITE_HEADER]: inviteToken } } : undefined,
       );
       if (error) {
-        toast.error(error.message ?? 'Sign up failed.');
+        setFormError(error.message ?? 'Sign up failed.');
         return;
       }
       router.push('/dashboard');
     } catch {
-      toast.error('Sign up failed.');
+      setFormError('Sign up failed.');
     } finally {
       setIsLoading(false);
     }
@@ -79,10 +81,12 @@ export function SignUpForm({ inviteToken }: { inviteToken?: string }) {
               type="text"
               placeholder="Your name"
               autoComplete="name"
+              aria-invalid={Boolean(errors.name)}
+              aria-describedby={errors.name ? 'name-error' : undefined}
               {...register('name')}
             />
             {errors.name && (
-              <p className="text-sm text-destructive">{errors.name.message}</p>
+              <p id="name-error" className="text-sm text-destructive">{errors.name.message}</p>
             )}
           </div>
           <div className="space-y-2">
@@ -92,10 +96,12 @@ export function SignUpForm({ inviteToken }: { inviteToken?: string }) {
               type="email"
               placeholder="you@example.com"
               autoComplete="email"
+              aria-invalid={Boolean(errors.email)}
+              aria-describedby={errors.email ? 'email-error' : undefined}
               {...register('email')}
             />
             {errors.email && (
-              <p className="text-sm text-destructive">{errors.email.message}</p>
+              <p id="email-error" className="text-sm text-destructive">{errors.email.message}</p>
             )}
           </div>
           <div className="space-y-2">
@@ -104,12 +110,19 @@ export function SignUpForm({ inviteToken }: { inviteToken?: string }) {
               id="password"
               type="password"
               autoComplete="new-password"
+              aria-invalid={Boolean(errors.password)}
+              aria-describedby={errors.password ? 'password-error' : undefined}
               {...register('password')}
             />
             {errors.password && (
-              <p className="text-sm text-destructive">{errors.password.message}</p>
+              <p id="password-error" className="text-sm text-destructive">{errors.password.message}</p>
             )}
           </div>
+          {formError && (
+            <p role="alert" className="text-sm text-destructive">
+              {formError}
+            </p>
+          )}
           <Button type="submit" className="w-full" disabled={isLoading}>
             {isLoading ? 'Creating account...' : 'Create Account'}
           </Button>

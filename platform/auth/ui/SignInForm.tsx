@@ -7,7 +7,6 @@ import { z } from '@/shared/lib/zod';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { authClient } from '@/platform/auth/auth-client';
 import { safeCallbackUrl } from '@/platform/auth/safe-callback-url';
-import { toast } from 'sonner';
 import Link from 'next/link';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
@@ -20,9 +19,10 @@ import {
 } from '@/shared/ui/card';
 import { PageHeader } from '@/shared/components/PageHeader';
 
+// Sign-in checks only that the fields are filled: the server judges the password (D-08).
 const signInSchema = z.object({
-  email: z.string().email('Invalid email'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+  email: z.string().min(1, 'Email is required').email('Invalid email'),
+  password: z.string().min(1, 'Password is required'),
 });
 
 type SignInFormData = z.infer<typeof signInSchema>;
@@ -31,6 +31,8 @@ export function SignInForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isLoading, setIsLoading] = useState(false);
+  // A refused sign-in stays on the form, announced, until the next try (D-08).
+  const [formError, setFormError] = useState<string | null>(null);
 
   const {
     register,
@@ -43,13 +45,14 @@ export function SignInForm() {
 
   async function onSubmit(data: SignInFormData) {
     setIsLoading(true);
+    setFormError(null);
     try {
       const { data: signedIn, error } = await authClient.signIn.email({
         email: data.email,
         password: data.password,
       });
       if (error) {
-        toast.error(error.message ?? 'Sign in failed. Check your credentials.');
+        setFormError(error.message ?? 'Sign in failed. Check your credentials.');
         return;
       }
       const callbackUrl = searchParams.get('callbackUrl');
@@ -60,22 +63,23 @@ export function SignInForm() {
       }
       router.push(safeCallbackUrl(callbackUrl));
     } catch {
-      toast.error('Sign in failed. Check your credentials.');
+      setFormError('Sign in failed. Check your credentials.');
     } finally {
       setIsLoading(false);
     }
   }
 
   async function signInWithPasskey() {
+    setFormError(null);
     try {
       const { error } = await authClient.signIn.passkey();
       if (error) {
-        toast.error(error.message ?? 'Passkey authentication failed.');
+        setFormError(error.message ?? 'Passkey authentication failed.');
         return;
       }
       router.push(safeCallbackUrl(searchParams.get('callbackUrl')));
     } catch {
-      toast.error('Passkey authentication failed.');
+      setFormError('Passkey authentication failed.');
     }
   }
 
@@ -93,10 +97,12 @@ export function SignInForm() {
               type="email"
               placeholder="you@example.com"
               autoComplete="email"
+              aria-invalid={Boolean(errors.email)}
+              aria-describedby={errors.email ? 'email-error' : undefined}
               {...register('email')}
             />
             {errors.email && (
-              <p className="text-sm text-destructive">{errors.email.message}</p>
+              <p id="email-error" className="text-sm text-destructive">{errors.email.message}</p>
             )}
           </div>
           <div className="space-y-2">
@@ -105,12 +111,19 @@ export function SignInForm() {
               id="password"
               type="password"
               autoComplete="current-password"
+              aria-invalid={Boolean(errors.password)}
+              aria-describedby={errors.password ? 'password-error' : undefined}
               {...register('password')}
             />
             {errors.password && (
-              <p className="text-sm text-destructive">{errors.password.message}</p>
+              <p id="password-error" className="text-sm text-destructive">{errors.password.message}</p>
             )}
           </div>
+          {formError && (
+            <p role="alert" className="text-sm text-destructive">
+              {formError}
+            </p>
+          )}
           <Button type="submit" className="w-full" disabled={isLoading}>
             {isLoading ? 'Signing in...' : 'Sign In'}
           </Button>

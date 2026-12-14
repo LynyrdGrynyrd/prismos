@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { axe } from 'vitest-axe';
 
 const { mockPush, mockSignUpEmail, mockToastError } = vi.hoisted(() => ({
   mockPush: vi.fn(),
@@ -82,10 +83,24 @@ describe('SignUpForm', () => {
 
     await fillAndSubmit();
 
-    await waitFor(() => {
-      expect(mockToastError).toHaveBeenCalledWith('Sign-up is closed.');
-    });
+    // D-08: on the form, announced, not in a toast that goes away.
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sign-up is closed.');
+    expect(mockToastError).not.toHaveBeenCalled();
     expect(mockPush).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: /create account/i })).not.toBeDisabled();
+  });
+
+  // D-08: each message is tied to its field, so a screen reader reads it with the field.
+  it('marks each empty field invalid and describes it by its message', async () => {
+    const { container } = render(<main><SignUpForm /></main>);
+    await userEvent.setup().click(screen.getByRole('button', { name: /create account/i }));
+
+    const name = screen.getByLabelText('Name');
+    await waitFor(() => expect(name).toHaveAttribute('aria-invalid', 'true'));
+    expect(name).toHaveAccessibleDescription('Name is required');
+    expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('Email is required');
+    expect(screen.getByLabelText('Password')).toHaveAccessibleDescription('Password must be at least 8 characters');
+    expect(mockSignUpEmail).not.toHaveBeenCalled();
+    expect(await axe(container)).toHaveNoViolations();
   });
 });

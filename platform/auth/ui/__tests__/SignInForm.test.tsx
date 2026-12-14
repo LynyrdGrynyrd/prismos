@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { axe } from 'vitest-axe';
 
 // ---------------------------------------------------------------------------
 // Mocks
@@ -81,22 +82,28 @@ describe('SignInForm', () => {
   });
 
   describe('validation', () => {
-    it('shows error when submitting empty form', async () => {
-      renderForm();
+    // D-08: each message is tied to its field, so a screen reader reads it with the field.
+    it('marks each empty field invalid and describes it by its message', async () => {
+      const { container } = render(<main><SignInForm /></main>);
       await userEvent.setup().click(screen.getByRole('button', { name: /^sign in$/i }));
-      await waitFor(() => {
-        expect(screen.getByText(/invalid email/i)).toBeInTheDocument();
-      });
+
+      const email = await screen.findByLabelText('Email');
+      await waitFor(() => expect(email).toHaveAttribute('aria-invalid', 'true'));
+      expect(email).toHaveAccessibleDescription('Email is required');
+      const password = screen.getByLabelText('Password');
+      expect(password).toHaveAttribute('aria-invalid', 'true');
+      expect(password).toHaveAccessibleDescription('Password is required');
       expect(mockSignInEmail).not.toHaveBeenCalled();
+      expect(await axe(container)).toHaveNoViolations();
     });
 
-    it('shows error for password shorter than 8 characters', async () => {
+    // D-08: the server judges the password; sign-in has no length rule of its own.
+    it('sends a short password to the server', async () => {
+      mockSearchParamsGet.mockReturnValue(null);
+      mockSignInEmail.mockResolvedValue({});
       renderForm();
       await fillAndSubmit('user@example.com', 'short');
-      await waitFor(() => {
-        expect(screen.getByText(/at least 8 characters/i)).toBeInTheDocument();
-      });
-      expect(mockSignInEmail).not.toHaveBeenCalled();
+      await waitFor(() => expect(mockSignInEmail).toHaveBeenCalledWith({ email: 'user@example.com', password: 'short' }));
     });
   });
 
@@ -179,24 +186,20 @@ describe('SignInForm', () => {
 
       await fillAndSubmit('user@example.com', 'wrongpassword');
 
-      await waitFor(() => {
-        expect(mockToastError).toHaveBeenCalledWith('Invalid email or password');
-      });
+      // D-08: on the form, announced, not in a toast that goes away.
+      expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password');
+      expect(mockToastError).not.toHaveBeenCalled();
       expect(mockPush).not.toHaveBeenCalled();
     });
 
-    it('shows error toast on sign-in failure', async () => {
+    it('shows a thrown sign-in failure on the form', async () => {
       mockSearchParamsGet.mockReturnValue(null);
       mockSignInEmail.mockRejectedValue(new Error('Invalid credentials'));
       renderForm();
 
       await fillAndSubmit('user@example.com', 'wrongpassword');
 
-      await waitFor(() => {
-        expect(mockToastError).toHaveBeenCalledWith(
-          'Sign in failed. Check your credentials.',
-        );
-      });
+      expect(await screen.findByRole('alert')).toHaveTextContent('Sign in failed. Check your credentials.');
       expect(mockPush).not.toHaveBeenCalled();
     });
 
@@ -224,9 +227,7 @@ describe('SignInForm', () => {
 
       await userEvent.setup().click(screen.getByRole('button', { name: /passkey/i }));
 
-      await waitFor(() => {
-        expect(mockToastError).toHaveBeenCalledWith('Authentication cancelled');
-      });
+      expect(await screen.findByRole('alert')).toHaveTextContent('Authentication cancelled');
       expect(mockPush).not.toHaveBeenCalled();
     });
 
@@ -256,16 +257,14 @@ describe('SignInForm', () => {
       });
     });
 
-    it('shows error toast on passkey failure', async () => {
+    it('shows a thrown passkey failure on the form', async () => {
       mockSearchParamsGet.mockReturnValue(null);
       mockSignInPasskey.mockRejectedValue(new Error('passkey fail'));
       renderForm();
 
       await userEvent.setup().click(screen.getByRole('button', { name: /passkey/i }));
 
-      await waitFor(() => {
-        expect(mockToastError).toHaveBeenCalledWith('Passkey authentication failed.');
-      });
+      expect(await screen.findByRole('alert')).toHaveTextContent('Passkey authentication failed.');
       expect(mockPush).not.toHaveBeenCalled();
     });
   });
