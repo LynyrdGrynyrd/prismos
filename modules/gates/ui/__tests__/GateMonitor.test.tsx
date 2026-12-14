@@ -8,7 +8,10 @@ import { gateSnapshot } from '@/modules/gates/model/decision-outcome';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 import { PS_DISCLAIMER } from '@/modules/prism/model';
 import type { PrismProject } from '@/modules/projects/model';
+import { toast } from 'sonner';
 import { GateMonitorCard, GateMonitorPanel } from '../GateMonitor';
+
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 /** Gate 3, in development: Gate 4 was due Nov 30. */
 const late = makeProject({ id: 'cpe', name: 'Chemically Recycled PE', projectedGateDates: { '4': '2026-11-30' } });
@@ -62,9 +65,34 @@ describe('GateMonitorCard (G-11)', () => {
     setStore([late]);
     render(<GateMonitorCard projects={[late]} />);
 
-    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole('button', { name: 'Request gate review' }));
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole('button', { name: 'Request gate review for Chemically Recycled PE' }));
 
     expect(updatePrismProject).toHaveBeenCalledWith('cpe', { gateReviewRequestedAt: '2026-12-10' });
+  });
+
+  it('focuses the request it made, and offers Undo (A-07)', async () => {
+    // The store saves the request, so the row shows it as on the page.
+    updatePrismProject.mockImplementation((id: string, patch: Partial<PrismProject>) =>
+      useStore.setState((state) => ({ prismProjects: state.prismProjects.map((p) => (p.id === id ? { ...p, ...patch } : p)) })),
+    );
+    setStore([late]);
+    function Live() {
+      const projects = useStore((s) => s.prismProjects);
+      return <GateMonitorCard projects={projects} />;
+    }
+    render(<Live />);
+
+    screen.getByRole('button', { name: 'Request gate review for Chemically Recycled PE' }).focus();
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).keyboard('{Enter}');
+
+    expect(screen.getByText('Review requested Dec 10, 2026').parentElement).toHaveFocus();
+    const [message, options] = vi.mocked(toast.success).mock.calls.at(-1)!;
+    expect(message).toBe('Gate review requested for Chemically Recycled PE.');
+    const action = (options as { action: { label: string; onClick: () => void } }).action;
+    expect(action.label).toBe('Undo');
+    action.onClick();
+    expect(updatePrismProject).toHaveBeenLastCalledWith('cpe', { gateReviewRequestedAt: undefined });
+    updatePrismProject.mockReset();
   });
 
   it('shows a request already made instead of the button', () => {
@@ -73,7 +101,7 @@ describe('GateMonitorCard (G-11)', () => {
     render(<GateMonitorCard projects={[requested]} />);
 
     expect(screen.getByText('Review requested Dec 8, 2026')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Request gate review' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Request gate review/ })).toBeNull();
   });
 
   it('says so when no project needs a review', () => {
@@ -113,7 +141,7 @@ describe('GateMonitorPanel (G-11)', () => {
       'ECV down 44% from plan',
       'Gate 4 date passed',
     ]);
-    expect(screen.getByRole('button', { name: 'Request gate review' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Request gate review for Chemically Recycled PE' })).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 
