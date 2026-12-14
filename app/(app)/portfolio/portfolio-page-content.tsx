@@ -16,7 +16,8 @@ function PortfolioPanelSkeleton({ heightClass }: { heightClass: string }) {
 
 function PortfolioPanel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="rounded-lg border bg-card p-4">
+    // A printed card stays whole on its page, as the dashboard's do (A-22).
+    <div className="rounded-lg border bg-card p-4 break-inside-avoid">
       <SectionHeader title={title} className="mb-4" />
       {children}
     </div>
