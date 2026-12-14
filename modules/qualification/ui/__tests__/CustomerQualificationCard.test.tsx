@@ -42,6 +42,8 @@ describe('CustomerQualificationCard', () => {
     const rows = within(screen.getByRole('table', { name: 'Pouch Converter trials' })).getAllByRole('row');
     expect(rows[1]).toHaveTextContent(/May 12, 2026.*FG-218.*Pass/);
     expect(rows[2]).toHaveTextContent(/Mar 3, 2026.*FG-210.*Fail.*Odor above spec/);
+    // A trial with no note shows — in its Note cell, not a blank (B-29).
+    expect(within(rows[1]!).getAllByRole('cell')[3]).toHaveTextContent(/^—$/);
     expect(screen.queryByRole('table', { name: 'Brand Owner trials' })).not.toBeInTheDocument();
   });
 

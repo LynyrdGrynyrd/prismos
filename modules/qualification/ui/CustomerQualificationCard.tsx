@@ -24,7 +24,7 @@ import {
   AlertDialogTrigger,
 } from '@/shared/ui/alert-dialog';
 import { useStore } from '@/composition/store';
-import { formatDate, labelize } from '@/shared/lib/format-utils';
+import { formatDate, labelize, NO_VALUE } from '@/shared/lib/format-utils';
 import {
   LabTrialResultSchema,
   QualificationStageSchema,
@@ -389,7 +389,7 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
                                   {labelize(trial.result)}
                                 </span>
                               </TableCell>
-                              <TableCell className="text-muted-foreground">{trial.note}</TableCell>
+                              <TableCell className="text-muted-foreground">{trial.note ?? NO_VALUE}</TableCell>
                               <TableCell className="w-10 text-right">
                                 {/* Asks first, as removing a customer does (B-21). */}
                                 <AlertDialog>

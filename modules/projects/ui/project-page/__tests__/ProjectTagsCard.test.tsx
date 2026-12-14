@@ -29,6 +29,14 @@ describe('ProjectTagsCard', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Markets & Goals' })).toBeInTheDocument();
   });
 
+  it('shows — for a tag row with nothing set, not "Not set" (B-29)', () => {
+    render(<Editing project={makeProject()} isEditing={false} />);
+    for (const term of ['End markets', 'Sustainability', 'LCA status', 'OKRs']) {
+      expect(screen.getByText(term, { selector: 'dt' }).nextElementSibling).toHaveTextContent(/^—$/);
+    }
+    expect(screen.queryByText('Not set')).toBeNull();
+  });
+
   it('wraps a long chip label inside the card instead of running past it (B-13)', () => {
     render(<Editing project={makeProject({ okrIds: ['okr-a'], keyResultIds: ['kr-1'], endMarkets: ['packaging'] })} />);
 

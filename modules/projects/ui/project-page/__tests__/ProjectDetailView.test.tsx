@@ -618,14 +618,14 @@ describe('ProjectDetailView', () => {
       expect(savedPatch()).toHaveProperty('endMarkets', ['packaging', 'electrical-electronics']);
     });
 
-    it('shows the LCA status, or Not set (G-13)', () => {
+    it('shows the LCA status, or — when it is not set (G-13, B-29)', () => {
       useStore.setState({ prismProjects: [{ ...TAGGED, lcaStatus: 'preliminary' }] });
       const { unmount } = render(<ProjectDetailView projectId="proj-1" />);
       expect(screen.getByText('LCA status', { selector: 'dt' }).nextElementSibling).toHaveTextContent('Preliminary');
       unmount();
       useStore.setState({ prismProjects: [TAGGED] });
       render(<ProjectDetailView projectId="proj-1" />);
-      expect(screen.getByText('LCA status', { selector: 'dt' }).nextElementSibling).toHaveTextContent('Not set');
+      expect(screen.getByText('LCA status', { selector: 'dt' }).nextElementSibling).toHaveTextContent(/^—$/);
     });
 
     it('saves one LCA status, and clears it when clicked again (G-13)', async () => {

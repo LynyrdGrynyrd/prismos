@@ -17,6 +17,7 @@ import { EDIT_FIELD_CLASS } from './use-project-edit-form';
 import type { EditFormValues } from './use-project-edit-form';
 import { radioArrowIndex } from '@/shared/lib/radio-arrow';
 import { SectionHeader } from '@/shared/components/SectionHeader';
+import { NO_VALUE } from '@/shared/lib/format-utils';
 
 /** A chip wraps a long label inside its card rather than run past it (B-13). */
 const CHIP_CLASS = 'h-auto min-h-7 max-w-full whitespace-normal rounded-full px-3 py-1 text-left text-xs';
@@ -252,7 +253,7 @@ export function ProjectTagsCard({
               <div key={term} className="contents">
                 <dt className="font-medium">{term}</dt>
                 <dd>
-                  {values.length > 0 ? values.join(' · ') : <span className="text-muted-foreground">Not set</span>}
+                  {values.length > 0 ? values.join(' · ') : <span className="text-muted-foreground">{NO_VALUE}</span>}
                 </dd>
               </div>
             ))}
