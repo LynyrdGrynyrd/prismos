@@ -110,7 +110,13 @@ export function MfaSetupDialog({ open, onOpenChange, trigger }: MfaSetupDialogPr
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : handleClose())}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       {/* The password step has no description (D-23); the later steps' descriptions are instructions. */}
-      <DialogContent className="sm:max-w-md" {...(step === 'qr' ? { 'aria-describedby': undefined } : {})}>
+      <DialogContent
+        className="sm:max-w-md"
+        {...(step === 'qr' ? { 'aria-describedby': undefined } : {})}
+        // The backup codes are shown once: a stray Escape or click outside must not lose them (D-26).
+        onEscapeKeyDown={(event) => step === 'backup' && event.preventDefault()}
+        onInteractOutside={(event) => step === 'backup' && event.preventDefault()}
+      >
         {step === 'qr' && (
           <form className="grid gap-4" onSubmit={submit(enableTwoFactor)}>
             <DialogHeader>

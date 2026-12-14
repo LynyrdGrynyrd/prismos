@@ -150,4 +150,30 @@ describe('MfaSetupDialog', () => {
     expect(await screen.findByText('JBSW')).toBeInTheDocument();
     expect(mockEnable).toHaveBeenCalledTimes(1);
   });
+
+  // D-26: the codes are shown once, so only an explicit Done (or the close button) ends the step.
+  it('keeps the backup codes open on Escape and a click outside, and closes on Done', async () => {
+    mockEnable.mockResolvedValue({
+      data: { method: 'totp', totpURI: 'otpauth://totp/PrismOS?secret=JBSWY3DPEHPK3PXP', backupCodes: ['abcde-12345'] },
+      error: null,
+    });
+    mockVerifyTotp.mockResolvedValue({ data: { token: 'session-token', user: {} }, error: null });
+    const onOpenChange = vi.fn();
+    const user = userEvent.setup();
+    render(<MfaSetupDialog open onOpenChange={onOpenChange} />);
+
+    await user.type(screen.getByLabelText('Current password'), 'correct-horse-battery-9{Enter}');
+    await user.type(await screen.findByLabelText(/verification code/i), '123456{Enter}');
+    expect(await screen.findByText('abcde-12345')).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    const overlay = screen.getByRole('dialog').previousElementSibling;
+    if (!overlay) throw new Error('the dialog has no overlay');
+    await user.click(overlay);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByText('abcde-12345')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
 });
