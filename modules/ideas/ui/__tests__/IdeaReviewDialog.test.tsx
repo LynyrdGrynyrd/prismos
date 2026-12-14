@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { localStorageDAL } from '@/composition/data/dal-client';
@@ -128,5 +128,43 @@ describe('IdeaReviewDialog decline (C-09)', () => {
     await user.click(screen.getByRole('button', { name: 'Decline' }));
 
     expect(screen.getByRole('textbox', { name: /Reason for declining/ })).toHaveValue('Not a fit');
+  });
+});
+
+describe('IdeaReviewDialog score (C-10)', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    resetDALForTests();
+    setDAL(localStorageDAL);
+  });
+
+  afterEach(() => resetDALForTests());
+
+  it('shows an older decimal score as the nearest whole score, and saves what it shows', async () => {
+    const idea = { ...IDEA, score: 7.2 };
+    useStore.setState({ prismProjects: [], prismIdeas: [idea] });
+    const user = userEvent.setup();
+    render(<IdeaReviewDialog idea={idea} open onOpenChange={() => {}} />);
+
+    const group = screen.getByRole('toolbar', { name: 'Score (0–10)' });
+    expect(within(group).getByRole('button', { name: 'Score 7 of 10' })).toHaveAttribute('aria-pressed', 'true');
+    // One Tab stop for the group, the shared ScoreButtonGroup.
+    expect(within(group).getAllByRole('button').filter((button) => button.tabIndex === 0)).toHaveLength(1);
+    expect(screen.queryByText('Score recommended before promoting')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    expect(useStore.getState().prismIdeas[0]?.score).toBe(7);
+  });
+
+  it('clears the score when the pressed one is pressed again', async () => {
+    const idea = { ...IDEA, score: 4 };
+    useStore.setState({ prismProjects: [], prismIdeas: [idea] });
+    const user = userEvent.setup();
+    render(<IdeaReviewDialog idea={idea} open onOpenChange={() => {}} />);
+
+    await user.click(screen.getByRole('button', { name: 'Score 4 of 10' }));
+
+    expect(screen.getByRole('button', { name: 'Score 4 of 10' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByText('Score recommended before promoting')).toBeInTheDocument();
   });
 });

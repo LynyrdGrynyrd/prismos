@@ -32,4 +32,16 @@ describe('SubmitIdeaModal', () => {
     expect(submittedBy).toHaveAccessibleDescription('Submitted By is required.');
     expect(await axe(screen.getByRole('dialog'))).toHaveNoViolations();
   });
+
+  it('takes a whole score, the scale Review Idea scores on (C-10)', async () => {
+    const user = userEvent.setup();
+    render(<SubmitIdeaModal open onOpenChange={vi.fn()} />);
+    const score = screen.getByRole('spinbutton', { name: /Initial Score/ });
+    expect(score).toHaveAttribute('step', '1');
+
+    await user.type(score, '7.5');
+    await user.click(screen.getByRole('button', { name: 'Submit Idea' }));
+
+    expect(score).toHaveAccessibleDescription('Score must be a whole number from 0 to 10.');
+  });
 });

@@ -14,7 +14,8 @@ export function useIdeaReviewDraft(idea: IdeaModel) {
   const [title, setTitle] = useState(idea.title);
   const [description, setDescription] = useState(idea.description);
   const [reviewerName, setReviewerName] = useState(() => localStorage.getItem(REVIEWER_KEY) ?? '');
-  const [score, setScore] = useState<number | undefined>(idea.score);
+  // The review scores in whole numbers; an older decimal score shows as the nearest one (C-10).
+  const [score, setScore] = useState<number | undefined>(idea.score === undefined ? undefined : Math.round(idea.score));
   const [reviewNotes, setReviewNotes] = useState(idea.reviewNotes ?? '');
   const [tags, setTags] = useState<string[]>(idea.tags ?? []);
   const [tagInput, setTagInput] = useState('');

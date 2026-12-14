@@ -59,7 +59,8 @@ export function SubmitIdeaModal({ open, onOpenChange }: SubmitIdeaModalProps) {
     if (!submittedBy.trim()) next.submittedBy = 'Submitted By is required.';
     if (scoreRaw !== '') {
       const n = Number(scoreRaw);
-      if (Number.isNaN(n) || n < 0 || n > 10) next.score = 'Score must be between 0 and 10.';
+      // Whole numbers, the scale Review Idea scores on (C-10).
+      if (!Number.isInteger(n) || n < 0 || n > 10) next.score = 'Score must be a whole number from 0 to 10.';
     }
     setErrors(next);
     const first = (Object.keys(FIELD_IDS) as Field[]).find((field) => next[field]);
@@ -197,8 +198,8 @@ export function SubmitIdeaModal({ open, onOpenChange }: SubmitIdeaModalProps) {
               type="number"
               min={0}
               max={10}
-              step={0.1}
-              placeholder="e.g., 7.5"
+              step={1}
+              placeholder="e.g., 7"
               value={scoreRaw}
               onChange={(e) => setScoreRaw(e.target.value)}
             />

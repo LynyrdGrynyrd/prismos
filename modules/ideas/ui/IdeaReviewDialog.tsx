@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { AlertTriangle } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { Button } from '@/shared/ui/button';
+import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
 import { Input } from '@/shared/ui/input';
 import { Textarea } from '@/shared/ui/textarea';
 import {
@@ -231,30 +232,16 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
             />
           </div>
 
-          {/* Score: 0-10 discrete button group */}
+          {/* Score: 0-10 discrete button group, the shared one (C-10) */}
           <div className="space-y-1.5">
-            <label className="block text-sm font-medium">
-              Score (0–10)
-            </label>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Idea score 0 to 10">
-              {Array.from({ length: 11 }, (_, i) => i).map((n) => (
-                <Button
-                  key={n}
-                  type="button"
-                  size="sm"
-                  variant={score === n ? 'default' : 'outline'}
-                  className={
-                    score === n
-                      ? 'bg-navy-800 hover:bg-navy-800/90 text-white min-w-9'
-                      : 'min-w-9'
-                  }
-                  onClick={() => setScore(score === n ? undefined : n)}
-                  aria-pressed={score === n}
-                >
-                  {n}
-                </Button>
-              ))}
-            </div>
+            <p className="text-sm font-medium">Score (0–10)</p>
+            <ScoreButtonGroup
+              min={0}
+              label="Score (0–10)"
+              value={score ?? null}
+              // Pressing the score again clears it.
+              onChange={(n) => setScore(score === n ? undefined : n)}
+            />
           </div>
 
           {/* Reviewer Notes */}
