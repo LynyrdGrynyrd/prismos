@@ -109,10 +109,6 @@ export function LandingPage({ frameworkCount }: { frameworkCount: number }) {
           </p>
         </div>
 
-        <p className="text-sm text-muted-foreground">
-          No signup. No credit card. Just innovation math.
-        </p>
-
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button size="lg" asChild>
             <Link href="/dashboard">

@@ -147,6 +147,7 @@ export function EcvGateCalculator() {
             size="sm"
             disabled
             aria-pressed={false}
+            aria-describedby="ecvg-gate1-note"
             className="cursor-default opacity-50"
           >
             Gate 1
@@ -163,9 +164,10 @@ export function EcvGateCalculator() {
             </Button>
           ))}
         </div>
-        <p className="text-xs text-muted-foreground">
-          Gate 1: Too early for ECV — use PRISM scorecard only
-        </p>
+        {/* Why Gate 1 is off, for the button alone rather than as helper text (C-27). */}
+        <span id="ecvg-gate1-note" className="sr-only">
+          Too early for ECV: use the PRISM scorecard only.
+        </span>
       </div>
 
       {/* Active formula */}

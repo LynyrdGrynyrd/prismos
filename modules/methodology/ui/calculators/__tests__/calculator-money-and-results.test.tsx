@@ -53,3 +53,17 @@ describe('calculator print (C-31)', () => {
     expect(screen.getByRole('button', { name: button })).toHaveClass('print:hidden');
   });
 });
+
+describe('calculator helper text (C-27)', () => {
+  it('the PI calculator has no inner title or tagline', () => {
+    render(<ProductivityIndexCalculator />);
+    expect(screen.queryByRole('heading', { name: 'Productivity Index Calculator' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/PI ranks projects/)).not.toBeInTheDocument();
+  });
+
+  it('ECV Gate-Specific says why Gate 1 is off on the button, not in a paragraph', () => {
+    render(<EcvGateCalculator />);
+    expect(screen.getByRole('button', { name: 'Gate 1' })).toHaveAccessibleDescription('Too early for ECV: use the PRISM scorecard only.');
+    expect(screen.queryByText(/Gate 1: Too early/)).not.toBeInTheDocument();
+  });
+});

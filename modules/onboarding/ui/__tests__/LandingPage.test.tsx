@@ -29,12 +29,10 @@ describe('LandingPage', () => {
     expect(screen.getByText('Interactive reference for 13 innovation frameworks')).toBeInTheDocument();
   });
 
-  it('shows the no-signup subtext', () => {
+  it('has no tagline under the hero (C-27)', () => {
     render(<LandingPage frameworkCount={13} />);
 
-    expect(
-      screen.getByText(/no signup\. no credit card\. just innovation math\./i),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/no signup/i)).not.toBeInTheDocument();
   });
 
   it('has Launch App CTA linking to /dashboard', () => {
