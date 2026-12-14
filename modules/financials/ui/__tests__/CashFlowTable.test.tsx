@@ -64,6 +64,11 @@ describe('CashFlowTable (U-24)', () => {
     expect(onRemove).toHaveBeenCalledWith(2);
   });
 
+  it('titles itself as a section (B-19)', () => {
+    render(<CashFlowTable cashFlows={[]} pv={0} onAddCashFlow={vi.fn()} onRemoveCashFlow={vi.fn()} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Cash Flow Projections' })).toBeInTheDocument();
+  });
+
   it('passes vitest-axe WCAG AA audit', async () => {
     const { container } = render(
       <CashFlowTable cashFlows={[{ year: 1, amount: 500000 }]} pv={476190} onAddCashFlow={vi.fn()} onRemoveCashFlow={vi.fn()} />,

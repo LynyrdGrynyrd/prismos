@@ -739,6 +739,17 @@ describe('ProjectDetailView', () => {
     });
   });
 
+  // B-19, B-29: card titles were styled divs, and an unset date read "Not set".
+  it('titles its cards as sections, and shows — for an unset date', () => {
+    render(<ProjectDetailView projectId="proj-1" />);
+
+    for (const name of ['Team', 'Key Dates', 'Time to Market']) {
+      expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
+    }
+    expect(screen.getByText('Target Launch:').parentElement).toHaveTextContent('Target Launch: —');
+    expect(screen.queryByText('Not set')).toBeNull();
+  });
+
   it('shows the key dates on their own day west of UTC', () => {
     vi.stubEnv('TZ', 'America/New_York');
     try {

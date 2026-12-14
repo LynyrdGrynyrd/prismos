@@ -4,8 +4,8 @@ import { memo, useCallback, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from '@/shared/lib/zod';
-import { DollarSign } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { MoneyInput } from '@/shared/components/MoneyInput';
@@ -19,7 +19,6 @@ import {
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -134,10 +133,7 @@ export const FinancialsForm = memo(function FinancialsForm({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <DollarSign className="h-5 w-5" aria-hidden="true" />
-          Financial Inputs
-        </CardTitle>
+        <SectionHeader title="Financial Inputs" className="mb-0" />
       </CardHeader>
       <CardContent>
         <Form {...form}>
@@ -213,9 +209,6 @@ export const FinancialsForm = memo(function FinancialsForm({
                   <FormControl>
                     <Input type="number" min={0} max={1} step={0.01} {...field} />
                   </FormControl>
-                  <FormDescription>
-                    Risk-free rate (e.g., 0.05 = 5%). Cooper specifies probabilities carry the project risk.
-                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -259,14 +252,11 @@ export const FinancialsForm = memo(function FinancialsForm({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>
-                        Pc (commercial success)
+                        Pc (commercial success, not Ps)
                       </FormLabel>
                       <FormControl>
                         <Input type="number" min={0} max={1} step={0.01} {...field} />
                       </FormControl>
-                      <FormDescription>
-                        Probability of commercial success <strong>given</strong> technical success. This is NOT Ps.
-                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -327,9 +317,6 @@ export const FinancialsForm = memo(function FinancialsForm({
                       <FormControl>
                         <MoneyInput {...field} />
                       </FormControl>
-                      <FormDescription>
-                        Go-forward costs only — sunk costs excluded.
-                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}

@@ -5,7 +5,7 @@ import { Pencil } from 'lucide-react';
 import { useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Button } from '@/shared/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
 import { Textarea } from '@/shared/ui/textarea';
 import { Label } from '@/shared/ui/label';
@@ -18,7 +18,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/shared/ui/alert-dialog';
-import { formatDate } from '@/shared/lib/format-utils';
+import { NO_VALUE, formatDate } from '@/shared/lib/format-utils';
 import { useStore } from '@/composition/store';
 import { ProjectCanvas } from '@/modules/prism/ui/ProjectCanvas';
 import { ProjectCharterCard } from '@/modules/prism/ui/ProjectCharterCard';
@@ -39,6 +39,7 @@ import { ProjectScoreCards } from './ProjectScoreCards';
 import { ProjectTagsCard } from './ProjectTagsCard';
 import { ProjectDangerZone } from './ProjectDangerZone';
 import { EDIT_FIELD_CLASS, required, useProjectEditForm } from './use-project-edit-form';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 
 export function ProjectDetailView({ projectId }: { projectId: string }) {
   const project = useStore((state) =>
@@ -170,9 +171,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
         <BudgetVarianceCard projectId={project.id} />
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Time to Market
-            </CardTitle>
+            <SectionHeader title="Time to Market" className="mb-0" />
           </CardHeader>
           <CardContent>
             <TtmTimelineBar projectId={project.id} />
@@ -185,9 +184,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       {/* Team info */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Team
-          </CardTitle>
+          <SectionHeader title="Team" className="mb-0" />
         </CardHeader>
         <CardContent className="space-y-2">
           {isEditing ? (
@@ -258,9 +255,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       {/* Key Dates */}
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Key Dates
-          </CardTitle>
+          <SectionHeader title="Key Dates" className="mb-0" />
         </CardHeader>
         <CardContent>
           {isEditing ? (
@@ -294,13 +289,13 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
                 <span className="font-medium">Next Gate Review:</span>{' '}
                 {project.nextGateDate
                   ? formatDate(project.nextGateDate)
-                  : <span className="text-muted-foreground">Not set</span>}
+                  : <span className="text-muted-foreground">{NO_VALUE}</span>}
               </div>
               <div>
                 <span className="font-medium">Target Launch:</span>{' '}
                 {project.targetLaunchDate
                   ? formatDate(project.targetLaunchDate)
-                  : <span className="text-muted-foreground">Not set</span>}
+                  : <span className="text-muted-foreground">{NO_VALUE}</span>}
               </div>
             </div>
           )}
