@@ -3,8 +3,6 @@
 import { authClient } from '@/platform/auth/auth-client';
 import { clearSharedPrismosData } from '@/platform/storage/client-storage';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { toast } from 'sonner';
 import { LogOut, Shield } from 'lucide-react';
 import {
   DropdownMenu,
@@ -17,7 +15,6 @@ import {
 import { Button } from '@/shared/ui/button';
 
 export function UserMenu() {
-  const router = useRouter();
   const { data: session } = authClient.useSession();
 
   if (!session?.user) return null;
@@ -28,12 +25,12 @@ export function UserMenu() {
   // The button's name starts with the name it shows, so voice control can say it (D-17).
   const menuLabel = initialSource ? `${initialSource}, account menu` : 'Account menu';
 
-  // The sidebar mounts this menu only when auth is on, so every sign-out clears the shared data.
+  // The sidebar mounts this menu only when auth is on, so every sign-out clears the shared data. Sign-in
+  // loads as a new page, so nothing of this user's portfolio stays in memory for Back to show (D-06).
   async function handleSignOut() {
     await authClient.signOut();
     clearSharedPrismosData();
-    router.push('/sign-in');
-    toast.success('Signed out');
+    window.location.replace(new URL('/sign-in', window.location.origin));
   }
 
   return (
