@@ -32,6 +32,7 @@ import {
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 import { isProductProject } from '@/modules/projects/model/project-lifecycle';
 import { getStageLabel } from '@/modules/projects/model/stage-gate-linker';
+import { STAGES } from '@/modules/projects/model/stage-gate-map';
 import { Badge } from '@/shared/ui/badge';
 import { currentEvaluation, type PrismCalculations } from '@/modules/projects/model/prism-evaluation';
 import { PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
@@ -75,8 +76,9 @@ function getSortValue(
   switch (field) {
     case 'name':
       return project.name.toLowerCase();
+    // In process order, not by the stored key's spelling (B-15).
     case 'stage':
-      return project.stage;
+      return STAGES.indexOf(project.stage);
     // An AI tool has no innovation type or TRL (S-12): it sorts last, as a missing score does.
     case 'innovationType':
       return isProductProject(project) ? project.innovationType : null;
@@ -88,10 +90,11 @@ function getSortValue(
       return currentEvaluation(project)?.calculations.totalScore ?? null;
     case 'ps':
       return currentEvaluation(project)?.calculations.ps ?? null;
+    // No ECV (Gate 1, AI adoption) or PI shows NO_VALUE and sorts last, as the PRISM columns do (B-15).
     case 'ecv':
-      return project.financials.ecv ?? -Infinity;
+      return project.financials.ecv ?? null;
     case 'pi':
-      return project.financials.productivityIndex ?? -Infinity;
+      return project.financials.productivityIndex ?? null;
   }
 }
 

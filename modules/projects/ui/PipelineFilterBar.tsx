@@ -11,7 +11,12 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu';
 import { Input } from '@/shared/ui/input';
-import { labelize } from '@/shared/lib/format-utils';
+
+/** A filter choice: the value filtered on and the name shown, in the order listed. */
+export interface FilterOption {
+  value: string;
+  label: string;
+}
 
 export interface PipelineFilterBarProps {
   searchQuery: string;
@@ -22,9 +27,9 @@ export interface PipelineFilterBarProps {
   onInnovationTypeFilterChange: (values: string[]) => void;
   statusFilter: string[];
   onStatusFilterChange: (values: string[]) => void;
-  stages?: string[];
-  innovationTypes?: string[];
-  statuses?: string[];
+  stages?: FilterOption[];
+  innovationTypes?: FilterOption[];
+  statuses?: FilterOption[];
   onClearFilters: () => void;
 }
 
@@ -35,7 +40,7 @@ function FilterDropdown({
   onToggle,
 }: {
   label: string;
-  options: string[];
+  options: FilterOption[];
   selected: string[];
   onToggle: (value: string) => void;
 }) {
@@ -54,11 +59,13 @@ function FilterDropdown({
         <DropdownMenuSeparator />
         {options.map((option) => (
           <DropdownMenuCheckboxItem
-            key={option}
-            checked={selected.includes(option)}
-            onCheckedChange={() => onToggle(option)}
+            key={option.value}
+            checked={selected.includes(option.value)}
+            onCheckedChange={() => onToggle(option.value)}
+            // Stays open, so several values take one opening (B-15).
+            onSelect={(event) => event.preventDefault()}
           >
-            {labelize(option)}
+            {option.label}
           </DropdownMenuCheckboxItem>
         ))}
       </DropdownMenuContent>

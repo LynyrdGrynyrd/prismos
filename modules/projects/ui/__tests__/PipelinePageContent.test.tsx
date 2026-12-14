@@ -130,4 +130,43 @@ describe('PipelinePageContent', () => {
     expect(screen.getByRole('button', { name: 'Portfolio on a Page view' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getAllByRole('row').length).toBeGreaterThan(3);
   });
+
+  describe('stage filter (B-15)', () => {
+    const copilot = makeProject({ id: 'ai', name: 'Formulation Copilot', stage: 'development', trackType: 'ai-adoption', processVariant: 'rapid' });
+    const STAGED = [
+      makeProject({ id: 'pl', name: 'Post', stage: 'post-launch' }),
+      ...PROJECTS,
+      copilot,
+      makeProject({ id: 'dc', name: 'Disco', stage: 'discovery' }),
+    ];
+
+    it('lists stages in process order, named as the table names them, and keeps the menu open', async () => {
+      const user = userEvent.setup();
+      useStore.setState({ prismProjects: STAGED });
+      render(<PipelinePageContent />);
+
+      await user.click(screen.getAllByRole('button', { name: 'Stage' }).find((b) => b.getAttribute('aria-haspopup') === 'menu')!);
+      const items = () => screen.getAllByRole('menuitemcheckbox');
+      expect(items().map((i) => i.textContent)).toEqual([
+        'Discovery',
+        'Scoping',
+        'Development',
+        'Acquisition and Testing (Stage 2)',
+        'Post-Launch',
+      ]);
+
+      await user.click(items()[2]!);
+      await user.click(items()[0]!);
+      expect(screen.getByRole('menu')).toBeInTheDocument();
+      expect(items()[2]).toHaveAttribute('aria-checked', 'true');
+      expect(items()[0]).toHaveAttribute('aria-checked', 'true');
+    });
+
+    it('filters Development apart from a RAPID project in the same stored stage', () => {
+      useStore.setState({ prismProjects: STAGED });
+      render(<PipelinePageContent initialStage="development" />);
+
+      expect(rowNames()).toEqual([expect.stringContaining('Alpha'), expect.stringContaining('Beta')]);
+    });
+  });
 });
