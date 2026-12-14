@@ -2,12 +2,11 @@
 
 import { useState } from 'react';
 import { Button } from '@/shared/ui/button';
-import { Input } from '@/shared/ui/input';
-import { Label } from '@/shared/ui/label';
 import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
 import { calculateProductivityIndex } from '@/modules/financials/model';
 import { Copy } from 'lucide-react';
 import { copyValues } from './copy-values';
+import { CalculatorField, positiveAmountError } from './CalculatorField';
 
 // 700 in light and 400 in dark pass 4.5:1 as text on the card (C-12); the 600s did not.
 const POOR = 'text-red-700 dark:text-red-400';
@@ -15,10 +14,16 @@ const FAIR = 'text-amber-700 dark:text-amber-400';
 const GOOD = 'text-green-700 dark:text-green-400';
 
 export function ProductivityIndexCalculator() {
-  const [ecv, setEcv] = useState(2000000);
-  const [resourcesRemaining, setResourcesRemaining] = useState(500000);
+  const [ecvText, setEcvText] = useState('2000000');
+  const [resourcesText, setResourcesText] = useState('500000');
+  const ecv = parseFloat(ecvText);
+  const resourcesRemaining = parseFloat(resourcesText);
 
-  const pi = calculateProductivityIndex(ecv, resourcesRemaining);
+  // ECV may be negative; the investment still to be made must be above $0 to divide by (C-13).
+  const resourcesError = positiveAmountError(resourcesText);
+  const pi = resourcesError !== null || isNaN(ecv) || isNaN(resourcesRemaining)
+    ? null
+    : calculateProductivityIndex(ecv, resourcesRemaining);
 
   const getLabel = (ratio: number | null): string => {
     if (ratio === null) return 'Invalid';
@@ -36,7 +41,8 @@ export function ProductivityIndexCalculator() {
   };
 
   const handleCopy = () => {
-    const text = `ECV: ${formatCurrencyShort(ecv)}, Resources Remaining: ${formatCurrencyShort(resourcesRemaining)}, PI: ${pi === null ? NO_VALUE : `${pi.toFixed(1)}x`}`;
+    const amount = (n: number) => (isNaN(n) ? NO_VALUE : formatCurrencyShort(n));
+    const text = `ECV: ${amount(ecv)}, Resources Remaining: ${amount(resourcesRemaining)}, PI: ${pi === null ? NO_VALUE : `${pi.toFixed(1)}x`}`;
     void copyValues(text);
   };
 
@@ -52,42 +58,23 @@ export function ProductivityIndexCalculator() {
       </div>
 
       <div className="space-y-4">
-        {/* ECV Input */}
-        <div className="space-y-2">
-          <Label htmlFor="ecv" className="text-sm font-medium text-slate-900 dark:text-slate-50">
-            Expected Commercial Value (ECV)
-          </Label>
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-slate-500">$</span>
-            <Input
-              id="ecv"
-              type="number"
-              value={ecv}
-              onChange={(e) => setEcv(Number(e.target.value))}
-              className="flex-1"
-            />
-          </div>
-        </div>
-
-        {/* Resources Remaining Input */}
-        <div className="space-y-2">
-          <Label
-            htmlFor="resources"
-            className="text-sm font-medium text-slate-900 dark:text-slate-50"
-          >
-            Resources Remaining
-          </Label>
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-slate-500">$</span>
-            <Input
-              id="resources"
-              type="number"
-              value={resourcesRemaining}
-              onChange={(e) => setResourcesRemaining(Number(e.target.value))}
-              className="flex-1"
-            />
-          </div>
-        </div>
+        <CalculatorField
+          id="ecv"
+          label="Expected Commercial Value (ECV)"
+          value={ecvText}
+          onChange={setEcvText}
+          error={null}
+          money
+        />
+        <CalculatorField
+          id="resources"
+          label="Resources Remaining"
+          value={resourcesText}
+          onChange={setResourcesText}
+          error={resourcesError}
+          money
+          min={0}
+        />
       </div>
 
       {/* Formula Display */}
@@ -98,11 +85,11 @@ export function ProductivityIndexCalculator() {
       </div>
 
       {/* Result */}
-      {pi !== null && (
-        <div className="space-y-2">
-          <div className={`text-3xl font-bold ${getColor(pi)}`}>
-            {pi.toFixed(1)}x
-          </div>
+      <div className="space-y-2">
+        <div className={`text-3xl font-bold ${getColor(pi)}`}>
+          {pi === null ? NO_VALUE : `${pi.toFixed(1)}x`}
+        </div>
+        {pi !== null && (
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs text-slate-600 dark:text-slate-400">Rating</p>
@@ -115,8 +102,8 @@ export function ProductivityIndexCalculator() {
               <p>Resources: {formatCurrencyShort(resourcesRemaining)}</p>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       <Button
         onClick={handleCopy}
