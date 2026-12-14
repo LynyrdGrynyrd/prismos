@@ -2,13 +2,21 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import { useStore } from '@/composition/store';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import { FinancialModelingView } from '../FinancialModelingView';
 
 describe('FinancialModelingView', () => {
   beforeEach(() => useStore.setState({ prismProjects: [] }));
+
+  it('shows the inputs read-only to a role that may not change the project (D-02)', () => {
+    useStore.setState({ prismProjects: [makeProject()], viewerRole: 'evaluator' });
+    onTestFinished(() => useStore.setState({ viewerRole: null }));
+    render(<FinancialModelingView projectId="proj-1" />);
+    expect(screen.getByLabelText('Development Cost (D)')).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Add Row/ })).toBeDisabled();
+  });
 
   it('names a missing project in a level-1 heading, with a way back (U-13)', async () => {
     const { container } = render(<FinancialModelingView projectId="proj-missing" />);

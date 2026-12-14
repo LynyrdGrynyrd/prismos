@@ -145,6 +145,27 @@ test.describe('DB mode', () => {
     await context.close();
   });
 
+  test('an evaluator gets no edit control the API would refuse (D-02)', async ({ browser }) => {
+    if (!evaluatorSession) throw new Error('runs after the invite test, which signs the evaluator up');
+    const context = await browser.newContext({ storageState: evaluatorSession });
+    const page = await context.newPage();
+
+    await page.goto('/pipeline');
+    const row = page.getByRole('row', { name: /^E2E Low-Haze Film / });
+    await expect(row).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add Project' })).toHaveCount(0);
+
+    await row.click();
+    await expect(page.getByRole('heading', { level: 1, name: 'E2E Low-Haze Film' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Edit project' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Add customer' })).toHaveCount(0);
+
+    await page.goto('/strategy');
+    await expect(page.getByRole('heading', { name: 'Objectives' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add Objective' })).toHaveCount(0);
+    await context.close();
+  });
+
   test('two-factor: enable it with a code, sign out, and sign in with a code back to where it was going', async ({ page }) => {
     await signIn(page, OWNER);
     await expect(page).toHaveURL(/\/dashboard/);

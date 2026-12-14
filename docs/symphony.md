@@ -21,7 +21,7 @@ npm run harness:doctor
 npm run harness:workflow
 ```
 
-`harness:doctor` reports whether live-dispatch dependencies are present. It warns, rather than fails, when `LINEAR_API_KEY` is absent so CI and local non-live checks can still run.
+`harness:doctor` reports whether live-dispatch dependencies are present. It warns, rather than fails, when `LINEAR_API_KEY` is absent or `codex` is not on the PATH, so CI and local non-live checks can still run. When the Chromium this Playwright expects is missing but another build sits beside it, it names that one for `PLAYWRIGHT_CHROMIUM_PATH`.
 
 ## Linear Model
 

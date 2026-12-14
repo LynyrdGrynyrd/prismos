@@ -307,6 +307,16 @@ describe('replace-all actions', () => {
     expect(replaceAll).not.toHaveBeenCalled();
   });
 
+  it('shows a member who is not a director the export only (D-02)', () => {
+    useStore.setState({ viewerRole: 'evaluator' });
+    onTestFinished(() => useStore.setState({ viewerRole: null }));
+    render(<DataManagementTab />);
+    expect(screen.getByRole('button', { name: /Export JSON/ })).toBeInTheDocument();
+    for (const name of [/Import JSON/, /Clear All Data/, /^Load /]) {
+      expect(screen.queryByRole('button', { name })).toBeNull();
+    }
+  });
+
   it('in DB mode the Danger Zone says Clear All deletes the team\'s data on the server (D-07)', () => {
     vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
     onTestFinished(() => {

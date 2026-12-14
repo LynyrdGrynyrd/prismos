@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { useStore } from '@/composition/store';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
@@ -68,6 +68,14 @@ describe('GateMonitorCard (G-11)', () => {
     await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole('button', { name: 'Request gate review for Chemically Recycled PE' }));
 
     expect(updatePrismProject).toHaveBeenCalledWith('cpe', { gateReviewRequestedAt: '2026-12-10' });
+  });
+
+  it('offers no request to a role that may not change the project (D-02)', () => {
+    setStore([late]);
+    useStore.setState({ viewerRole: 'viewer' });
+    onTestFinished(() => useStore.setState({ viewerRole: null }));
+    render(<GateMonitorCard projects={[late]} />);
+    expect(screen.queryByRole('button', { name: /Request gate review/ })).toBeNull();
   });
 
   it('focuses the request it made, and offers Undo (A-07)', async () => {

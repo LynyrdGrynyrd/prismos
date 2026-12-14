@@ -15,6 +15,7 @@ import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
 import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
 import { isProductProject } from '@/modules/projects/model';
 import { useStore } from '@/composition/store';
+import { allows } from '@/platform/auth/permissions';
 
 function PrismPanelSkeleton({
   title,
@@ -120,6 +121,8 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
     usePrismScoringSession(projectId);
   const [promptModalOpen, setPromptModalOpen] = useState(false);
   const [addAiOpen, setAddAiOpen] = useState(false);
+  // Scores, AI raters and group sessions are PRISM work: run:prism in DB mode (D-02).
+  const canScore = useStore((s) => allows(s.viewerRole, 'run:prism'));
   const [mode, setMode] = useState<'individual' | 'group'>('individual');
 
   if (!project) return <ProjectNotFound />;
@@ -133,7 +136,8 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
           open={promptModalOpen}
           onOpenChange={setPromptModalOpen}
           project={project}
-          evaluationId={activeEvalId}
+          // A role without run:prism copies the prompt but keeps nothing with the evaluation (D-02).
+          evaluationId={canScore ? activeEvalId : null}
         />
       ) : null}
 
@@ -149,7 +153,7 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
       <Tabs
         value={mode}
         onValueChange={(v) => {
-          if (v === 'group') ensureEvaluation();
+          if (v === 'group' && canScore) ensureEvaluation();
           setMode(v as 'individual' | 'group');
         }}
       >
@@ -159,18 +163,20 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
             <TabsTrigger value="group">Group</TabsTrigger>
           </TabsList>
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                ensureEvaluation();
-                setAddAiOpen(true);
-              }}
-              className="font-normal"
-            >
-              <Bot className="mr-2 h-4 w-4" />
-              Add AI Rater
-            </Button>
+            {canScore && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  ensureEvaluation();
+                  setAddAiOpen(true);
+                }}
+                className="font-normal"
+              >
+                <Bot className="mr-2 h-4 w-4" />
+                Add AI Rater
+              </Button>
+            )}
             <Button variant="outline" size="sm" onClick={() => setPromptModalOpen(true)} className="font-normal">
               <Sparkles className="mr-2 h-4 w-4" />
               Generate AI Prompt
@@ -180,13 +186,16 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
 
         <TabsContent value="individual" className="mt-4">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-            <PrismScoringForm
-              calculations={calculations}
-              scores={scores}
-              onScoreChange={handleScoreChange}
-              portfolioScores={portfolioScores}
-              {...(earlierWordingUpdatedAt && { earlierWordingUpdatedAt })}
-            />
+            {/* Read-only to a role without run:prism (D-02). */}
+            <fieldset disabled={!canScore} className="min-w-0">
+              <PrismScoringForm
+                calculations={calculations}
+                scores={scores}
+                onScoreChange={handleScoreChange}
+                portfolioScores={portfolioScores}
+                {...(earlierWordingUpdatedAt && { earlierWordingUpdatedAt })}
+              />
+            </fieldset>
             <div className="space-y-4">
               <PsDisplay calculations={calculations} />
               <ImpactChart calculations={calculations} />
@@ -197,9 +206,11 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
 
         <TabsContent value="group" className="mt-4">
           {activeEvalId ? (
-            <GroupScoringPanel projectId={projectId} evaluationId={activeEvalId} />
+            <fieldset disabled={!canScore} className="min-w-0">
+              <GroupScoringPanel projectId={projectId} evaluationId={activeEvalId} />
+            </fieldset>
           ) : (
-            <p className="text-sm text-muted-foreground">Loading evaluation...</p>
+            <p className="text-sm text-muted-foreground">{canScore ? 'Loading evaluation...' : 'No scores yet.'}</p>
           )}
         </TabsContent>
       </Tabs>

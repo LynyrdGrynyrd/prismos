@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
   portfolioSettings: {},
   welcomeDismissed: false,
   dismissWelcome: vi.fn(),
+  viewerRole: null as 'director' | 'evaluator' | 'viewer' | null,
 }));
 
 vi.mock('@/composition/store', () => ({
@@ -28,6 +29,7 @@ describe('DemoDataBanner, the first-visit strip (U-18)', () => {
     state.prismProjects = [{ id: 'p1' }];
     state.welcomeDismissed = false;
     state.dismissWelcome.mockReset();
+    state.viewerRole = null;
   });
 
   it.each([
@@ -65,6 +67,30 @@ describe('DemoDataBanner, the first-visit strip (U-18)', () => {
       expect(within(strip).getByRole('button', { name })).toBeInTheDocument();
     }
     expect(within(strip).queryByRole('button', { name: 'Start Fresh' })).not.toBeInTheDocument();
+  });
+
+  it('over sample data, a viewer gets the tour and the case study but none of the data actions (D-02)', () => {
+    state.viewerRole = 'viewer';
+    render(<DemoDataBanner />);
+    const strip = screen.getByRole('status');
+    expect(within(strip).getByRole('button', { name: 'Take a Tour' })).toBeInTheDocument();
+    expect(within(strip).getByRole('link', { name: 'Case Study' })).toBeInTheDocument();
+    for (const name of ['Start Fresh', 'Import']) {
+      expect(within(strip).queryByRole('button', { name })).not.toBeInTheDocument();
+    }
+    expect(within(strip).queryByRole('link', { name: 'Template for CSV import' })).not.toBeInTheDocument();
+  });
+
+  it('over an empty portfolio, an evaluator gets neither sample data nor Add Project (D-02)', () => {
+    state.viewerRole = 'evaluator';
+    state.prismPortfolio = { id: 'my-portfolio' };
+    state.prismProjects = [];
+    render(<DemoDataBanner />);
+    const strip = screen.getByRole('status');
+    expect(within(strip).getByRole('button', { name: 'Take a Tour' })).toBeInTheDocument();
+    for (const name of ['Load Sample Data', 'Add Project']) {
+      expect(within(strip).queryByRole('button', { name })).not.toBeInTheDocument();
+    }
   });
 
   it('shows nothing over the visitor’s own data', () => {

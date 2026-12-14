@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { useStore } from '@/composition/store';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
@@ -22,6 +22,13 @@ const newReview = () => screen.queryByRole('button', { name: 'New Review' });
 
 describe('GateReviewsSection', () => {
   beforeEach(() => useStore.setState({ prismProjects: [], gateReviews: [] }));
+
+  it('offers no New Review to a role that may not record a decision (D-02)', () => {
+    useStore.setState({ viewerRole: 'evaluator' });
+    onTestFinished(() => useStore.setState({ viewerRole: null }));
+    show(makeProject({ stage: 'testing', gateNumber: 4 }));
+    expect(newReview()).toBeNull();
+  });
 
   it('offers a review of the gate that closes the stage', () => {
     show(makeProject({ stage: 'testing', gateNumber: 4 }));

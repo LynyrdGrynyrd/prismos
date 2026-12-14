@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { Plus } from 'lucide-react';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
+import { allows } from '@/platform/auth/permissions';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { Button } from '@/shared/ui/button';
 import { BucketTargetsCard } from './BucketTargetsCard';
@@ -15,6 +16,7 @@ export function StrategyPage() {
   const { objectives, projects } = useStore(
     useShallow((s) => ({ objectives: s.objectives, projects: s.prismProjects })),
   );
+  const canEdit = useStore((s) => allows(s.viewerRole, 'edit:portfolio-config'));
   const addButton = useRef<HTMLButtonElement>(null);
   // A link to /strategy#objective-… opened in a new tab or reloaded arrives before the cards do,
   // after the browser's own fragment scroll: scroll once they are there (S-08).
@@ -32,14 +34,16 @@ export function StrategyPage() {
       <section aria-labelledby="strategy-objectives" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <SectionHeader id="strategy-objectives" title="Objectives" className="mb-0 flex-1" />
-          <ObjectiveDialog
-            trigger={
-              <Button ref={addButton}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Add Objective
-              </Button>
-            }
-          />
+          {canEdit && (
+            <ObjectiveDialog
+              trigger={
+                <Button ref={addButton}>
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Add Objective
+                </Button>
+              }
+            />
+          )}
         </div>
         {objectives.length === 0 ? (
           <p className="text-sm text-muted-foreground">No objectives yet.</p>

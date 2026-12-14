@@ -8,6 +8,7 @@ import { createGateReviewSlice, type GateReviewSlice } from '@/modules/gates/sta
 import { createScenarioSlice, type ScenarioSlice } from '@/modules/scenarios/state/scenario-slice';
 import { createPostLaunchReviewSlice, type PostLaunchReviewSlice } from '@/modules/gates/state/post-launch-review-slice';
 import { createObjectiveSlice, createScorecardSlice, type ObjectiveSlice, type ScorecardSlice } from '@/modules/strategy/state';
+import type { UserRole } from '@/platform/auth/permissions';
 
 export type AppStore = PrismPortfolioSlice &
   PrismEvaluationSlice &
@@ -20,6 +21,8 @@ export type AppStore = PrismPortfolioSlice &
   ObjectiveSlice &
   ScorecardSlice & {
     isHydrated: boolean;
+    /** The signed-in member's role in DB mode, loaded with the data; null in localStorage mode (D-02). */
+    viewerRole: UserRole | null;
     /**
      * Deletes a project and everything that points at it. The DAL's delete already removes the
      * stored gate reviews, post-launch reviews, scorecards and scenario links (DB mode cascades them); this
@@ -40,6 +43,7 @@ export const useStore = create<AppStore>()((...args) => ({
   ...createObjectiveSlice(...args),
   ...createScorecardSlice(...args),
   isHydrated: false,
+  viewerRole: null,
   deleteProject: (id) => {
     const [set, get] = args;
     const { deletePrismProject, updatePrismIdea, prismIdeas } = get();

@@ -16,6 +16,7 @@ import {
 } from '@/shared/ui/form';
 import { Textarea } from '@/shared/ui/textarea';
 import { useStore } from '@/composition/store';
+import { allows } from '@/platform/auth/permissions';
 import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import { ProjectCharterSchema } from '@/modules/projects/model';
 import type { ProjectCharter } from '@/modules/projects/model';
@@ -61,6 +62,7 @@ function hasContent(charter?: Partial<ProjectCharter>): boolean {
 }
 
 export function ProjectCharterCard({ projectId }: Props) {
+  const canEdit = useStore((state) => allows(state.viewerRole, 'edit:projects'));
   const { project, updatePrismProject } = useStore(
     useShallow((state) => ({
       project: state.prismProjects.find((p) => p.id === projectId),
@@ -166,29 +168,32 @@ export function ProjectCharterCard({ projectId }: Props) {
       {open && (
         <CardContent className="pt-0">
           <Form {...form}>
-            <form className="space-y-4">
-              {FIELDS.map((field) => (
-                <FormField
-                  key={field.name}
-                  control={form.control}
-                  name={field.name}
-                  render={({ field: rhfField }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                        {field.label}
-                      </FormLabel>
-                      <FormControl>
-                        <Textarea
-                          {...rhfField}
-                          rows={3}
-                          placeholder={field.placeholder}
-                          className="resize-none text-sm"
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-              ))}
+            <form>
+              {/* Read-only to a role without edit:projects (D-02); Download stays open. */}
+              <fieldset disabled={!canEdit} className="min-w-0 space-y-4">
+                {FIELDS.map((field) => (
+                  <FormField
+                    key={field.name}
+                    control={form.control}
+                    name={field.name}
+                    render={({ field: rhfField }) => (
+                      <FormItem>
+                        <FormLabel className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                          {field.label}
+                        </FormLabel>
+                        <FormControl>
+                          <Textarea
+                            {...rhfField}
+                            rows={3}
+                            placeholder={field.placeholder}
+                            className="resize-none text-sm"
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                ))}
+              </fieldset>
             </form>
           </Form>
         </CardContent>

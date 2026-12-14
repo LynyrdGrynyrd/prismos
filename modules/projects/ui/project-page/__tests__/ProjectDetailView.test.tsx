@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { useStore } from '@/composition/store';
 import { makeObjective } from '@/composition/testing/fixtures/objectives';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
@@ -211,6 +211,15 @@ describe('ProjectDetailView', () => {
     fireEvent.click(screen.getByRole('link', { name: 'PRISM' }));
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('shows Edit and the review controls only to a role that may change the project (D-02)', () => {
+    useStore.setState({ viewerRole: 'evaluator', prismProjects: [{ ...BASE_PROJECT, stage: 'post-launch' }] });
+    onTestFinished(() => useStore.setState({ viewerRole: null }));
+    render(<ProjectDetailView projectId="proj-1" />);
+
+    expect(screen.queryByRole('button', { name: 'Edit project' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Complete Post-Launch Review' })).toBeNull();
   });
 
   describe('edit mode focus (U-04)', () => {

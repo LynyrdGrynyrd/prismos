@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
+import { allows } from '@/platform/auth/permissions';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
@@ -15,6 +16,7 @@ const FIELD_ERROR = 'Enter a target from 0 to 100.';
 export function BucketTargetsCard() {
   const savedBuckets = useStore((s) => s.portfolioSettings.strategicBuckets);
   const updateBucketTargets = useStore((s) => s.updateBucketTargets);
+  const canEdit = useStore((s) => allows(s.viewerRole, 'edit:portfolio-config'));
   // Raw text per bucket, so a field can be cleared while typing; parsed on Save.
   const [inputs, setInputs] = useState<Record<string, string>>(() =>
     Object.fromEntries(savedBuckets.map((b) => [b.id, String(b.targetAllocationPercent)])),
@@ -60,7 +62,8 @@ export function BucketTargetsCard() {
       <Card>
         <CardContent className="flex flex-col gap-4 pt-6">
           {/* One label column for every row, so the inputs line up (A-32). */}
-          <div className="grid grid-cols-[max-content_auto] items-center gap-x-3 gap-y-4">
+          {/* Read-only to a role without edit:portfolio-config (D-02). */}
+          <fieldset disabled={!canEdit} className="grid min-w-0 grid-cols-[max-content_auto] items-center gap-x-3 gap-y-4">
             {savedBuckets.map((bucket, i) => {
               const id = `bucket-${bucket.id}`;
               return (
@@ -88,7 +91,7 @@ export function BucketTargetsCard() {
                 </div>
               );
             })}
-          </div>
+          </fieldset>
           <p
             className={`flex items-center gap-1.5 text-sm font-medium ${sumIs100 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}
             aria-live="polite"
@@ -100,9 +103,11 @@ export function BucketTargetsCard() {
             )}
             Total: {totalText}{sumIs100 ? '' : ' (must be 100%)'}
           </p>
-          <Button type="submit" className="self-start">
-            Save
-          </Button>
+          {canEdit && (
+            <Button type="submit" className="self-start">
+              Save
+            </Button>
+          )}
         </CardContent>
       </Card>
     </form>

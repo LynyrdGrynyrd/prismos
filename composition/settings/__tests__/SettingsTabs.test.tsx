@@ -34,6 +34,7 @@ vi.mock('@/composition/store', () => {
     objectives: [],
     scorecards: [],
     prismPortfolio: null,
+    viewerRole: null,
     portfolioSettings: {
       defaultDiscountRate: 0.05,
       npviLookbackYears: 5,

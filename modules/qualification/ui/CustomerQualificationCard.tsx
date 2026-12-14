@@ -24,6 +24,7 @@ import {
   AlertDialogTrigger,
 } from '@/shared/ui/alert-dialog';
 import { useStore } from '@/composition/store';
+import { allows } from '@/platform/auth/permissions';
 import { formatDate, labelize, NO_VALUE } from '@/shared/lib/format-utils';
 import {
   LabTrialResultSchema,
@@ -192,6 +193,8 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
       updatePrismProject: state.updatePrismProject,
     })),
   );
+  // Every change saves the project, which takes edit:projects, as the API has it (D-02).
+  const canEdit = useStore((state) => allows(state.viewerRole, 'edit:projects'));
   const [adding, setAdding] = useState(false);
   const [loggingFor, setLoggingFor] = useState<string | null>(null);
   // A move that asks first: forward over stages not reached, or back (B-21).
@@ -237,7 +240,7 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
     <Card ref={card}>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-2">
         <SectionHeader title="Customer Qualification" className="mb-0 flex-1" />
-        {!adding && (
+        {canEdit && !adding && (
           <Button data-focus-key="add-customer" size="sm" variant="outline" onClick={() => setAdding(true)}>
             <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
             Add customer
@@ -282,7 +285,7 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-semibold">{q.customer}</h3>
                     <div className="flex items-center gap-1">
-                      {loggingFor !== q.id && (
+                      {canEdit && loggingFor !== q.id && (
                         <Button
                           data-focus-key={`log:${q.id}`}
                           size="sm"
@@ -294,25 +297,27 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
                           Log trial
                         </Button>
                       )}
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button data-focus-key={`remove:${q.id}`} size="icon" variant="ghost" className="h-8 w-8" aria-label={`Remove ${q.customer}`}>
-                            <Trash2 className="h-4 w-4" aria-hidden="true" />
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Remove {q.customer}?</AlertDialogTitle>
-                            <AlertDialogDescription>Its trial log goes too.</AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => save(qualifications.filter((other) => other.id !== q.id))}>
-                              Remove
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
+                      {canEdit && (
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button data-focus-key={`remove:${q.id}`} size="icon" variant="ghost" className="h-8 w-8" aria-label={`Remove ${q.customer}`}>
+                              <Trash2 className="h-4 w-4" aria-hidden="true" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Remove {q.customer}?</AlertDialogTitle>
+                              <AlertDialogDescription>Its trial log goes too.</AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => save(qualifications.filter((other) => other.id !== q.id))}>
+                                Remove
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      )}
                     </div>
                   </div>
 
@@ -329,6 +334,7 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
                             // A reached stage says so in words, not only with its check icon and fill (B-21).
                             aria-label={`${labelize(stage)}${status === 'not-reached' ? '' : ` (${status})`}`}
                             className="h-7 rounded-full px-3 text-xs"
+                            disabled={!canEdit}
                             onClick={() => {
                               // Linked gate conditions read the stage: a move back or over stages asks first.
                               const skipped = stagesSkippedBy(q, stage);
@@ -392,42 +398,44 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
                               <TableCell className="text-muted-foreground">{trial.note ?? NO_VALUE}</TableCell>
                               <TableCell className="w-10 text-right">
                                 {/* Asks first, as removing a customer does (B-21). */}
-                                <AlertDialog>
-                                  <AlertDialogTrigger asChild>
-                                    <Button
-                                      data-focus-key={`trial:${trial.id}`}
-                                      size="icon"
-                                      variant="ghost"
-                                      className="h-7 w-7"
-                                      aria-label={`Remove ${trial.grade} trial of ${date}`}
-                                    >
-                                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                                    </Button>
-                                  </AlertDialogTrigger>
-                                  <AlertDialogContent
-                                    onCloseAutoFocus={(event) => {
-                                      // Back to the trial, or once it is gone to Log trial (the customer's
-                                      // Remove while its trial form is open), not <body> (B-09).
-                                      event.preventDefault();
-                                      if (!focusControl(`trial:${trial.id}`) && !focusControl(`log:${q.id}`)) focusControl(`remove:${q.id}`);
-                                    }}
-                                  >
-                                    <AlertDialogHeader>
-                                      <AlertDialogTitle>Remove the {trial.grade} trial of {date}?</AlertDialogTitle>
-                                      <AlertDialogDescription>{q.customer} loses it from its trial log.</AlertDialogDescription>
-                                    </AlertDialogHeader>
-                                    <AlertDialogFooter>
-                                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                      <AlertDialogAction
-                                        onClick={() =>
-                                          change(q.id, (prev) => ({ ...prev, trials: prev.trials.filter((t) => t.id !== trial.id) }))
-                                        }
+                                {canEdit && (
+                                  <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                      <Button
+                                        data-focus-key={`trial:${trial.id}`}
+                                        size="icon"
+                                        variant="ghost"
+                                        className="h-7 w-7"
+                                        aria-label={`Remove ${trial.grade} trial of ${date}`}
                                       >
-                                        Remove
-                                      </AlertDialogAction>
-                                    </AlertDialogFooter>
-                                  </AlertDialogContent>
-                                </AlertDialog>
+                                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                                      </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent
+                                      onCloseAutoFocus={(event) => {
+                                        // Back to the trial, or once it is gone to Log trial (the customer's
+                                        // Remove while its trial form is open), not <body> (B-09).
+                                        event.preventDefault();
+                                        if (!focusControl(`trial:${trial.id}`) && !focusControl(`log:${q.id}`)) focusControl(`remove:${q.id}`);
+                                      }}
+                                    >
+                                      <AlertDialogHeader>
+                                        <AlertDialogTitle>Remove the {trial.grade} trial of {date}?</AlertDialogTitle>
+                                        <AlertDialogDescription>{q.customer} loses it from its trial log.</AlertDialogDescription>
+                                      </AlertDialogHeader>
+                                      <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                        <AlertDialogAction
+                                          onClick={() =>
+                                            change(q.id, (prev) => ({ ...prev, trials: prev.trials.filter((t) => t.id !== trial.id) }))
+                                          }
+                                        >
+                                          Remove
+                                        </AlertDialogAction>
+                                      </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                  </AlertDialog>
+                                )}
                               </TableCell>
                             </TableRow>
                           );

@@ -19,6 +19,7 @@ import { GateReviewForm } from './GateReviewForm';
 import { DiscardDraftConfirm } from './DiscardDraftConfirm';
 import { ReviewRequested } from './GateMonitor';
 import { SectionHeader } from '@/shared/components/SectionHeader';
+import { allows } from '@/platform/auth/permissions';
 
 export function GateReviewsSection({
   projectId,
@@ -31,6 +32,8 @@ export function GateReviewsSection({
   disabled?: boolean;
 }) {
   const [dialogOpen, setDialogOpen] = useState(false);
+  // A decision moves the project: only a role with edit:projects records or undoes one (D-02, D-03).
+  const canDecide = useStore((s) => allows(s.viewerRole, 'edit:projects'));
   // Once anything is entered, a stray click outside leaves the review open, and Escape, the close
   // button or Cancel ask before the draft goes (B-18).
   const [touched, setTouched] = useState(false);
@@ -93,7 +96,7 @@ export function GateReviewsSection({
             </Badge>
           )}
         </div>
-        {gate !== null && (
+        {gate !== null && canDecide && (
           <Dialog open={dialogOpen} onOpenChange={openChange}>
             <DialogTrigger asChild>
               <Button ref={trigger} size="sm" variant="outline" disabled={disabled || !reviewsLoaded}>
@@ -131,7 +134,7 @@ export function GateReviewsSection({
         onDiscard={() => setDialogOpen(false)}
         returnFocus={() => (content.current?.isConnected ? content.current.focus() : trigger.current?.focus())}
       />
-      <GateReviewHistory projectId={projectId} disabled={disabled} onFocusLost={keepFocus} />
+      <GateReviewHistory projectId={projectId} disabled={disabled || !canDecide} onFocusLost={keepFocus} />
     </div>
   );
 }

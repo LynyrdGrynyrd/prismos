@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { useStore } from '@/composition/store';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import type { Scenario } from '@/modules/scenarios/model/scenario';
@@ -73,5 +73,18 @@ describe('ScenarioPageContent', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
     expect(screen.getByLabelText('Scenario name')).toHaveValue('My Scenario');
     await waitFor(() => expect(screen.getByLabelText('Scenario name')).toHaveFocus());
+  });
+
+  it('lets a role without edit:projects try scenarios but not save or delete them (D-02)', async () => {
+    const user = userEvent.setup();
+    useStore.setState({ viewerRole: 'evaluator' });
+    onTestFinished(() => useStore.setState({ viewerRole: null }));
+    render(<ScenarioPageContent />);
+    await loadSaved(user);
+
+    await user.click(screen.getByRole('checkbox', { name: /^Beta/ }));
+    expect(screen.getByRole('checkbox', { name: /^Beta/ })).not.toBeChecked();
+    expect(screen.queryByRole('textbox', { name: 'Scenario name' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^(Save|Update|Delete)$/ })).toBeNull();
   });
 });

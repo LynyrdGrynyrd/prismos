@@ -14,6 +14,8 @@ import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
 import { isProductProject } from '@/modules/projects/model';
 // Static: its chunk is 4 KiB, and a dynamic import kept a skeleton up for ~300 ms (U-32).
 import { MonteCarloTab } from './MonteCarloTab';
+import { allows } from '@/platform/auth/permissions';
+import { useStore } from '@/composition/store';
 
 function FinancialTabSkeleton({
   title,
@@ -72,6 +74,7 @@ export interface FinancialModelingViewProps {
 export function FinancialModelingView({ projectId }: FinancialModelingViewProps) {
   const { financials, handleAddCashFlow, handleRemoveCashFlow, handleUpdate, project } =
     useFinancialModelingSession(projectId);
+  const canEdit = useStore((s) => allows(s.viewerRole, 'edit:projects'));
 
   if (!project) return <ProjectNotFound />;
 
@@ -94,7 +97,8 @@ export function FinancialModelingView({ projectId }: FinancialModelingViewProps)
         {/* ECV Analysis tab */}
         <TabsContent value="ecv" className="mt-6">
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-            <div className="space-y-6">
+            {/* Read-only to a role the API refuses project changes from (D-02). */}
+            <fieldset disabled={!canEdit} className="min-w-0 space-y-6">
               <FinancialsForm
                 financials={financials}
                 onUpdate={handleUpdate}
@@ -105,7 +109,7 @@ export function FinancialModelingView({ projectId }: FinancialModelingViewProps)
                 onAddCashFlow={handleAddCashFlow}
                 onRemoveCashFlow={handleRemoveCashFlow}
               />
-            </div>
+            </fieldset>
             <div className="space-y-6">
               {isProductProject(project) ? (
                 <>

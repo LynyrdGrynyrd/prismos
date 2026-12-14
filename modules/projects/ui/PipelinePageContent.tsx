@@ -14,6 +14,7 @@ import { AddPrismProjectModal } from './AddPrismProjectModal';
 import type { InnovationType, PrismProject, PrismProjectStatus, StageGateStage } from '@/modules/projects/model';
 import { getStageLabel, isProductProject, STAGES } from '@/modules/projects/model';
 import { labelize } from '@/shared/lib/format-utils';
+import { allows } from '@/platform/auth/permissions';
 
 /**
  * The stage a project filters by: its stored stage, apart for RAPID, which names its stages
@@ -123,7 +124,9 @@ export function PipelinePageContent({
     });
   }, [prismProjects, searchQuery, stageFilter, innovationTypeFilter, statusFilter]);
 
-  const addProject = (
+  // Adding a project takes edit:projects in DB mode (D-02).
+  const canAdd = useStore((s) => allows(s.viewerRole, 'edit:projects'));
+  const addProject = canAdd && (
     <AddPrismProjectModal
       open={addModalOpen}
       onOpenChange={setAddModalOpen}

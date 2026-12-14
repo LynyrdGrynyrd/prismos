@@ -18,11 +18,13 @@ import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader } from '@/shared/ui/card';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
+import { allows } from '@/platform/auth/permissions';
 
 export function DataManagementTab() {
   const prismProjects = useStore((s) => s.prismProjects);
   const prismPortfolio = useStore((s) => s.prismPortfolio);
   const portfolioSettings = useStore((s) => s.portfolioSettings);
+  const canReplace = useStore((s) => allows(s.viewerRole, 'manage:settings'));
   const fileInputRef = useRef<HTMLInputElement>(null);
   const csvFileInputRef = useRef<HTMLInputElement>(null);
   const [request, setRequest] = useState<ReplaceAllRequest | null>(null);
@@ -167,95 +169,100 @@ export function DataManagementTab() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <SectionHeader title="Import" className="mb-0" />
-          <CardDescription>
-            Replaces all current data.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".json"
-            onChange={handleImportJson}
-            className="hidden"
-            data-testid="import-file-input"
-          />
-          <input
-            ref={csvFileInputRef}
-            type="file"
-            accept=".csv"
-            onChange={handleImportCsv}
-            className="hidden"
-            data-testid="import-csv-file-input"
-          />
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              onClick={() => csvFileInputRef.current?.click()}
-              data-testid="import-csv-btn"
-            >
-              <FileSpreadsheet className="mr-2 h-4 w-4" />
-              Import CSV
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => fileInputRef.current?.click()}
-              data-testid="import-json-btn"
-            >
-              <Upload className="mr-2 h-4 w-4" />
-              Import JSON
-            </Button>
-            <Button variant="ghost" size="sm" asChild>
-              <a href="/prismos-import-template.csv" download="prismos-import-template.csv">
-                <Download className="mr-2 h-4 w-4" />
-                Download Template
-              </a>
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+      {/* Replacing the data is a director's: the API refuses everyone else (D-02). */}
+      {canReplace && (
+        <>
+          <Card>
+            <CardHeader>
+              <SectionHeader title="Import" className="mb-0" />
+              <CardDescription>
+                Replaces all current data.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json"
+                onChange={handleImportJson}
+                className="hidden"
+                data-testid="import-file-input"
+              />
+              <input
+                ref={csvFileInputRef}
+                type="file"
+                accept=".csv"
+                onChange={handleImportCsv}
+                className="hidden"
+                data-testid="import-csv-file-input"
+              />
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => csvFileInputRef.current?.click()}
+                  data-testid="import-csv-btn"
+                >
+                  <FileSpreadsheet className="mr-2 h-4 w-4" />
+                  Import CSV
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => fileInputRef.current?.click()}
+                  data-testid="import-json-btn"
+                >
+                  <Upload className="mr-2 h-4 w-4" />
+                  Import JSON
+                </Button>
+                <Button variant="ghost" size="sm" asChild>
+                  <a href="/prismos-import-template.csv" download="prismos-import-template.csv">
+                    <Download className="mr-2 h-4 w-4" />
+                    Download Template
+                  </a>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
 
-      <Card>
-        <CardHeader>
-          <SectionHeader title="Demo Data" className="mb-0" />
-          <CardDescription>
-            Replaces all current data.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-3">
-          {DEMO_SETS.map((demo) => (
-            <Button
-              key={demo.id}
-              variant="outline"
-              onClick={() => handleLoadDemo(demo)}
-              data-testid={`load-demo-${demo.id}`}
-            >
-              <Database className="mr-2 h-4 w-4" />
-              Load {demo.label}
-            </Button>
-          ))}
-        </CardContent>
-      </Card>
+          <Card>
+            <CardHeader>
+              <SectionHeader title="Demo Data" className="mb-0" />
+              <CardDescription>
+                Replaces all current data.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-wrap gap-3">
+              {DEMO_SETS.map((demo) => (
+                <Button
+                  key={demo.id}
+                  variant="outline"
+                  onClick={() => handleLoadDemo(demo)}
+                  data-testid={`load-demo-${demo.id}`}
+                >
+                  <Database className="mr-2 h-4 w-4" />
+                  Load {demo.label}
+                </Button>
+              ))}
+            </CardContent>
+          </Card>
 
-      <Card>
-        <CardHeader>
-          <SectionHeader title="Danger Zone" className="mb-0" />
-          <CardDescription>
-            {isAuthEnabled()
-              ? "Permanently delete the team's portfolio data on the server."
-              : 'Permanently delete all portfolio data from this browser.'}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button variant="destructive" onClick={handleClearAll} data-testid="clear-all-btn">
-            <Trash2 className="mr-2 h-4 w-4" />
-            Clear All Data
-          </Button>
-        </CardContent>
-      </Card>
+          <Card>
+            <CardHeader>
+              <SectionHeader title="Danger Zone" className="mb-0" />
+              <CardDescription>
+                {isAuthEnabled()
+                  ? "Permanently delete the team's portfolio data on the server."
+                  : 'Permanently delete all portfolio data from this browser.'}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button variant="destructive" onClick={handleClearAll} data-testid="clear-all-btn">
+                <Trash2 className="mr-2 h-4 w-4" />
+                Clear All Data
+              </Button>
+            </CardContent>
+          </Card>
+        </>
+      )}
 
       <ReplaceAllDialog request={request} onClose={() => setRequest(null)} />
     </div>
