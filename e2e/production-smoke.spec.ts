@@ -56,6 +56,24 @@ test.describe('Production smoke', () => {
     await expect(page.locator('.katex-error')).toHaveCount(0);
   });
 
+  // A server and browser that format a number differently fail hydration (React #418): C-03 on Fuzzy Pay-Off.
+  test('every methodology page hydrates without a page error', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(`${page.url()}: ${error.message}`));
+
+    await page.goto('/methodology');
+    const hrefs = await page.locator('main a[href^="/methodology/"]').evaluateAll((links) =>
+      [...new Set(links.map((link) => link.getAttribute('href') ?? ''))],
+    );
+    expect(hrefs).toContain('/methodology/fuzzy-payoff');
+
+    for (const href of hrefs) {
+      await page.goto(href);
+      await page.waitForLoadState('networkidle');
+    }
+    expect(errors).toEqual([]);
+  });
+
   test('dashboard renders interactive content', async ({ page }) => {
     await page.goto('/dashboard');
     await expect(page.getByRole('button').first()).toBeVisible();
