@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { ProjectCanvas } from '../ProjectCanvas';
 import { useStore } from '@/composition/store';
@@ -140,6 +140,15 @@ describe('ProjectCanvas', () => {
       },
     });
     expect(mockFlushQueuedPrismProjectWrites).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the brief read-only to a role without edit:projects (D-02)', () => {
+    useStore.setState({ viewerRole: 'viewer' });
+    onTestFinished(() => useStore.setState({ viewerRole: null }));
+    render(<ProjectCanvas projectId="proj-canvas-1" />);
+    const fields = screen.getAllByRole('textbox');
+    expect(fields.length).toBeGreaterThan(0);
+    for (const field of fields) expect(field).toBeDisabled();
   });
 });
 

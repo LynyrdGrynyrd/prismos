@@ -4,6 +4,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { AlertTriangle, Plus, Trash2 } from 'lucide-react';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
+import { allows } from '@/platform/auth/permissions';
 import { reviewedGate, type PrismProject } from '@/modules/projects/model';
 import {
   disagreements,
@@ -152,6 +153,8 @@ export function ScorecardPanel({
       removeScorecardRater: s.removeScorecardRater,
     })),
   );
+  // Scorecards save through a route that takes run:prism (D-02).
+  const canScore = useStore((s) => allows(s.viewerRole, 'run:prism'));
   const raters = scorecard?.raters ?? [];
   const [chosenId, setChosenId] = useState<string | null>(null);
   const selected = raters.find((rater) => rater.id === chosenId) ?? raters[0];
@@ -213,13 +216,15 @@ export function ScorecardPanel({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-4">
-          <AddRaterForm
-            onAdd={(name, role) => {
-              const id = crypto.randomUUID();
-              saveScorecardRater(project.id, kind, gate, { id, name, role, scores: {}, scoredAt: new Date().toISOString() });
-              setChosenId(id);
-            }}
-          />
+          {canScore && (
+            <AddRaterForm
+              onAdd={(name, role) => {
+                const id = crypto.randomUUID();
+                saveScorecardRater(project.id, kind, gate, { id, name, role, scores: {}, scoredAt: new Date().toISOString() });
+                setChosenId(id);
+              }}
+            />
+          )}
 
           {raters.length > 0 && (
             <div role="group" aria-label="Raters" className="flex flex-wrap items-center gap-2">
@@ -248,47 +253,52 @@ export function ScorecardPanel({
                     </h3>
                     {blind && <p className="text-sm">Scores hidden until gatekeepers finish</p>}
                   </div>
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button variant="ghost" size="sm" aria-label={`Remove ${selected.name}`}>
-                        <Trash2 className="h-4 w-4" aria-hidden="true" />
-                        Remove
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Remove {selected.name} and their scores?</AlertDialogTitle>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                          onClick={() => {
-                            removeScorecardRater(scorecard.id, selected.id);
-                            setChosenId(null);
-                          }}
-                        >
-                          Remove Rater
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
+                  {canScore && (
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button variant="ghost" size="sm" aria-label={`Remove ${selected.name}`}>
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          Remove
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Remove {selected.name} and their scores?</AlertDialogTitle>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction
+                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                            onClick={() => {
+                              removeScorecardRater(scorecard.id, selected.id);
+                              setChosenId(null);
+                            }}
+                          >
+                            Remove Rater
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  )}
                 </div>
 
-                {sections.map((section) =>
-                  section.name ? (
-                    <fieldset key={section.id} className="flex flex-col gap-4">
-                      <legend className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                        {section.name}
-                      </legend>
-                      {section.items.map(row)}
-                    </fieldset>
-                  ) : (
-                    <div key={section.id} className="flex flex-col gap-4">
-                      {section.items.map(row)}
-                    </div>
-                  ),
-                )}
+                {/* Read-only to a role without run:prism (D-02). */}
+                <fieldset disabled={!canScore} className="flex min-w-0 flex-col gap-5">
+                  {sections.map((section) =>
+                    section.name ? (
+                      <fieldset key={section.id} className="flex flex-col gap-4">
+                        <legend className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                          {section.name}
+                        </legend>
+                        {section.items.map(row)}
+                      </fieldset>
+                    ) : (
+                      <div key={section.id} className="flex flex-col gap-4">
+                        {section.items.map(row)}
+                      </div>
+                    ),
+                  )}
+                </fieldset>
               </CardContent>
             </Card>
           ) : (

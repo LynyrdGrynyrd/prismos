@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import { localStorageDAL } from '@/composition/data/dal-client';
 import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
 import { useStore } from '@/composition/store';
@@ -45,6 +45,15 @@ describe('VbsScorecard (S-09)', () => {
   });
 
   afterEach(() => resetDALForTests());
+
+  it('shows a viewer the scores and result, with no way to add, score or remove a rater (D-02)', () => {
+    useStore.setState({ scorecards: [scorecard([rater('g1', 'gatekeeper', all(7))])], viewerRole: 'viewer' });
+    onTestFinished(() => useStore.setState({ viewerRole: null }));
+    render(<VbsScorecard project={PROJECT} />);
+    expect(total()).toHaveTextContent('70');
+    expect(screen.queryByRole('button', { name: /^Add|^Remove/ })).toBeNull();
+    for (const button of screen.getAllByRole('button', { name: /Score \d+ of 10/ })) expect(button).toBeDisabled();
+  });
 
   it('adds a gatekeeper, scores all ten items, and shows the total, its band and the factors', async () => {
     const user = userEvent.setup();

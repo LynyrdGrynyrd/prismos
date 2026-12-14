@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { useStore } from '@/composition/store';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import type { CustomerQualification, PrismProject } from '@/modules/projects/model';
@@ -303,5 +303,15 @@ describe('CustomerQualificationCard', () => {
       await user.keyboard('{Escape}');
       await waitFor(() => expect(within(steps).getByRole('button', { name: 'Spec Approval' })).toHaveFocus());
     });
+  });
+
+  it('shows a role without edit:projects the customers and stages, with no way to change them (D-02)', () => {
+    useStore.setState({ viewerRole: 'evaluator' });
+    onTestFinished(() => useStore.setState({ viewerRole: null }));
+    render(<CustomerQualificationCard projectId="proj-1" />);
+    expect(screen.getByRole('heading', { name: 'Pouch Converter' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Add customer|Log trial|Remove/ })).toBeNull();
+    const stages = within(screen.getByRole('list', { name: 'Pouch Converter qualification stage' })).getAllByRole('button');
+    for (const stage of stages) expect(stage).toBeDisabled();
   });
 });

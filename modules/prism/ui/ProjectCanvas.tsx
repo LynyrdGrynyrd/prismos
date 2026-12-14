@@ -18,6 +18,7 @@ import {
 import { Textarea } from '@/shared/ui/textarea';
 import { Button } from '@/shared/ui/button';
 import { useStore } from '@/composition/store';
+import { allows } from '@/platform/auth/permissions';
 import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import { isProductProject, PROCESS_VARIANT_LABELS, ProjectCanvasSchema } from '@/modules/projects/model';
 import type { ProjectCanvas } from '@/modules/projects/model';
@@ -89,6 +90,7 @@ const CANVAS_FIELDS: {
 // ---------------------------------------------------------------------------
 
 export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
+  const canEdit = useStore((state) => allows(state.viewerRole, 'edit:projects'));
   const { project, updatePrismProject } = useStore(
     useShallow((state) => ({
       project: state.prismProjects.find((candidate) => candidate.id === projectId),
@@ -271,55 +273,58 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
       {open && (
         <CardContent className="pt-0">
           <Form {...form}>
-            <form className="space-y-0">
-              {CANVAS_FIELDS.map((field, index) => (
-                <div key={field.name}>
-                  {index > 0 && (
-                    <div className="border-t border-border/50 my-4" />
-                  )}
-
-                  <FormField
-                    control={form.control}
-                    name={field.name}
-                    render={({ field: rhfField }) => (
-                      <FormItem>
-                        <div className="flex items-center gap-2">
-                          <FormLabel className="font-display italic text-sm text-foreground/80 tracking-normal">
-                            {field.label}
-                          </FormLabel>
-                          {missingCanvasKeys.has(field.name) && (
-                            <span
-                              role="status"
-                              className="inline-flex items-center gap-1 text-xs font-sans not-italic font-medium text-amber-700 dark:text-amber-400"
-                            >
-                              <AlertCircle aria-hidden className="h-3 w-3" />
-                              Required for Gate {project.gateNumber}
-                            </span>
-                          )}
-                          {!missingCanvasKeys.has(field.name) && briefApplies && Boolean(rhfField.value?.trim()) && (
-                            <span
-                              role="status"
-                              className="inline-flex items-center gap-1 text-xs font-sans not-italic font-medium text-emerald-700 dark:text-emerald-400"
-                            >
-                              <CheckCircle2 aria-hidden className="h-3 w-3" />
-                              Complete
-                            </span>
-                          )}
-                        </div>
-                        <FormControl>
-                          <Textarea
-                            {...rhfField}
-                            placeholder={field.placeholder}
-                            rows={3}
-                            className="mt-1 resize-none border-0 bg-transparent px-0 text-sm shadow-none focus-visible:ring-0 placeholder:text-muted-foreground/50"
-                          />
-                        </FormControl>
-                        <FormMessage className="text-xs" />
-                      </FormItem>
+            <form>
+              {/* Read-only to a role without edit:projects (D-02). */}
+              <fieldset disabled={!canEdit} className="min-w-0">
+                {CANVAS_FIELDS.map((field, index) => (
+                  <div key={field.name}>
+                    {index > 0 && (
+                      <div className="border-t border-border/50 my-4" />
                     )}
-                  />
-                </div>
-              ))}
+
+                    <FormField
+                      control={form.control}
+                      name={field.name}
+                      render={({ field: rhfField }) => (
+                        <FormItem>
+                          <div className="flex items-center gap-2">
+                            <FormLabel className="font-display italic text-sm text-foreground/80 tracking-normal">
+                              {field.label}
+                            </FormLabel>
+                            {missingCanvasKeys.has(field.name) && (
+                              <span
+                                role="status"
+                                className="inline-flex items-center gap-1 text-xs font-sans not-italic font-medium text-amber-700 dark:text-amber-400"
+                              >
+                                <AlertCircle aria-hidden className="h-3 w-3" />
+                                Required for Gate {project.gateNumber}
+                              </span>
+                            )}
+                            {!missingCanvasKeys.has(field.name) && briefApplies && Boolean(rhfField.value?.trim()) && (
+                              <span
+                                role="status"
+                                className="inline-flex items-center gap-1 text-xs font-sans not-italic font-medium text-emerald-700 dark:text-emerald-400"
+                              >
+                                <CheckCircle2 aria-hidden className="h-3 w-3" />
+                                Complete
+                              </span>
+                            )}
+                          </div>
+                          <FormControl>
+                            <Textarea
+                              {...rhfField}
+                              placeholder={field.placeholder}
+                              rows={3}
+                              className="mt-1 resize-none border-0 bg-transparent px-0 text-sm shadow-none focus-visible:ring-0 placeholder:text-muted-foreground/50"
+                            />
+                          </FormControl>
+                          <FormMessage className="text-xs" />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                ))}
+              </fieldset>
             </form>
           </Form>
         </CardContent>

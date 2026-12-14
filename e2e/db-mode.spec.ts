@@ -158,6 +158,7 @@ test.describe('DB mode', () => {
     await row.click();
     await expect(page.getByRole('heading', { level: 1, name: 'E2E Low-Haze Film' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Edit project' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Add customer' })).toHaveCount(0);
 
     await page.goto('/strategy');
     await expect(page.getByRole('heading', { name: 'Objectives' })).toBeVisible();

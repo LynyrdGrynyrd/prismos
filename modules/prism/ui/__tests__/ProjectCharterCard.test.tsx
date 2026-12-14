@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { ProjectCharterCard } from '../ProjectCharterCard';
 import { useStore } from '@/composition/store';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
@@ -124,5 +124,16 @@ describe('ProjectCharterCard', () => {
         charter: expect.objectContaining({ marketProblem: 'Unsaved draft version.' }),
       }),
     );
+  });
+
+  it('shows the charter read-only to a role without edit:projects, and still downloads it (D-02)', () => {
+    setProject({
+      charter: { marketProblem: 'A real market gap.', targetSegment: '', proposedSolution: '', valueProposition: '', estimatedResources: '', pathToMarket: '', hseNotes: '' },
+    });
+    useStore.setState({ viewerRole: 'viewer' });
+    onTestFinished(() => useStore.setState({ viewerRole: null }));
+    render(<ProjectCharterCard projectId="p1" />);
+    expect(screen.getByLabelText('Market Problem')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Download HTML' })).toBeEnabled();
   });
 });
