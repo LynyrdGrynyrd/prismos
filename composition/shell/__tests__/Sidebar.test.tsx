@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
-import { SidebarProvider } from '@/shared/ui/sidebar';
+import { SidebarProvider, SidebarTrigger } from '@/shared/ui/sidebar';
 
 import { AppSidebar } from '../Sidebar';
 
@@ -25,5 +26,45 @@ describe('AppSidebar', () => {
     );
 
     expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/dashboard');
+  });
+
+  describe('on a phone, where the sidebar is a sheet', () => {
+    const wide = window.innerWidth;
+    beforeEach(() => {
+      vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 375 });
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: wide });
+    });
+
+    async function openSheet() {
+      const user = userEvent.setup();
+      render(
+        <SidebarProvider>
+          <SidebarTrigger />
+          <AppSidebar />
+        </SidebarProvider>,
+      );
+      await user.click(screen.getByRole('button', { name: 'Toggle Sidebar' }));
+      return { user, sheet: screen.getByRole('dialog') };
+    }
+
+    it('closes the sheet when a page is chosen (A-03)', async () => {
+      const { user, sheet } = await openSheet();
+      // jsdom cannot navigate; the click is what matters here.
+      const strategy = within(sheet).getByRole('link', { name: 'Strategy' });
+      strategy.addEventListener('click', (event) => event.preventDefault());
+      await user.click(strategy);
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    });
+
+    it('closes the sheet on the first Escape: no hidden tooltip takes it (A-04)', async () => {
+      const { user, sheet } = await openSheet();
+      within(sheet).getByRole('link', { name: 'Dashboard' }).focus();
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    });
   });
 });

@@ -26,6 +26,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  useSidebar,
 } from '@/shared/ui/sidebar';
 import { BrandMark } from '@/shared/components/BrandMark';
 
@@ -51,12 +52,15 @@ const UserMenu = dynamic(() => import('@/platform/auth/ui/UserMenu').then((mod) 
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const { isMobile, setOpenMobile } = useSidebar();
+  // On a phone the sidebar is a sheet over the page: choosing a page closes it (A-03).
+  const closeSheet = () => setOpenMobile(false);
 
   return (
     <Sidebar collapsible="icon" variant="sidebar">
       <SidebarHeader>
         {/* Named for when the sidebar collapses to icons and the name is hidden. */}
-        <Link href="/dashboard" aria-label="PrismOS" className="flex items-center gap-2 px-2 py-2">
+        <Link href="/dashboard" aria-label="PrismOS" onClick={closeSheet} className="flex items-center gap-2 px-2 py-2">
           <BrandMark className="h-8 w-8" />
           <span className="font-semibold text-sm group-data-[collapsible=icon]:hidden">
             PrismOS
@@ -80,10 +84,11 @@ export function AppSidebar() {
                       <SidebarMenuButton
                         asChild
                         isActive={isActive}
-                        tooltip={item.title}
+                        // The sheet always shows names; a hidden tooltip there would take the first Escape (A-04).
+                        {...(isMobile ? {} : { tooltip: item.title })}
                         aria-label={item.title}
                       >
-                        <Link href={item.href}>
+                        <Link href={item.href} onClick={closeSheet}>
                           <Icon />
                           <span>{item.title}</span>
                         </Link>
