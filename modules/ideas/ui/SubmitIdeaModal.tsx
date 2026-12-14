@@ -16,6 +16,8 @@ import { Textarea } from '@/shared/ui/textarea';
 import { Label } from '@/shared/ui/label';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import { focusPageHeading } from '@/shared/lib/focus';
+import { authClient } from '@/platform/auth/auth-client';
+import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
 type Field = 'title' | 'description' | 'submittedBy' | 'score';
 type FieldErrors = Partial<Record<Field, string>>;
@@ -40,7 +42,18 @@ interface SubmitIdeaModalProps {
   onOpenChange: (open: boolean) => void;
 }
 
-export function SubmitIdeaModal({ open, onOpenChange }: SubmitIdeaModalProps) {
+export function SubmitIdeaModal(props: SubmitIdeaModalProps) {
+  return isAuthEnabled() ? <SignedInSubmitIdeaModal {...props} /> : <SubmitIdeaDialog {...props} signedInName={null} />;
+}
+
+/** In DB mode the signed-in member submits under their own name, not a typed one (D-27). */
+function SignedInSubmitIdeaModal(props: SubmitIdeaModalProps) {
+  const { data: session } = authClient.useSession();
+  const name = session?.user ? session.user.name || session.user.email : null;
+  return <SubmitIdeaDialog {...props} signedInName={name} />;
+}
+
+function SubmitIdeaDialog({ open, onOpenChange, signedInName }: SubmitIdeaModalProps & { signedInName: string | null }) {
   const addPrismIdea = useStore((s) => s.addPrismIdea);
 
   const [title, setTitle] = useState('');
@@ -50,13 +63,14 @@ export function SubmitIdeaModal({ open, onOpenChange }: SubmitIdeaModalProps) {
   const [scoreRaw, setScoreRaw] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
   const opener = useRef<HTMLElement | null>(null);
+  const submitter = signedInName ?? submittedBy;
 
   /** Shows each error under its field and focuses the first invalid one. */
   function validate(): boolean {
     const next: FieldErrors = {};
     if (!title.trim()) next.title = 'Title is required.';
     if (!description.trim()) next.description = 'Description is required.';
-    if (!submittedBy.trim()) next.submittedBy = 'Submitted By is required.';
+    if (!submitter.trim()) next.submittedBy = 'Submitted By is required.';
     if (scoreRaw !== '') {
       const n = Number(scoreRaw);
       // Whole numbers, the scale Review Idea scores on (C-10).
@@ -81,7 +95,7 @@ export function SubmitIdeaModal({ open, onOpenChange }: SubmitIdeaModalProps) {
       id: crypto.randomUUID(),
       title: title.trim(),
       description: description.trim(),
-      submittedBy: submittedBy.trim(),
+      submittedBy: submitter.trim(),
       submittedAt: now,
       status: 'submitted',
       ...(tags.length > 0 ? { tags } : {}),
@@ -172,7 +186,8 @@ export function SubmitIdeaModal({ open, onOpenChange }: SubmitIdeaModalProps) {
               required
               {...errorProps('submittedBy', errors)}
               placeholder="Your name"
-              value={submittedBy}
+              value={submitter}
+              readOnly={signedInName !== null}
               onChange={(e) => setSubmittedBy(e.target.value)}
             />
             {errors.submittedBy && (
