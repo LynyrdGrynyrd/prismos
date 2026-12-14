@@ -37,6 +37,16 @@ describe('ScenarioMetrics', () => {
     expect(screen.getByText('Excludes 1 AI-adoption project.')).toBeInTheDocument();
   });
 
+  it('leaves a project without an ECV out of the portfolio PI and says so (A-15)', () => {
+    const gate1: PrismProject = { ...makeProject({ gate: 1 }), id: 'g1', financials: { ...makeProject({ gate: 1 }).financials, ecv: null } };
+    const priced = [withEcv('a', 300_000), withEcv('b', 100_000)];
+    const resources = priced.reduce((sum, p) => sum + p.financials.resourcesRemaining, 0);
+    render(<ScenarioMetrics includedProjectIds={['a', 'b', 'g1']} allProjects={[...priced, gate1]} />);
+    const pi = screen.getByText('Portfolio PI').closest('div')!.parentElement!;
+    expect(pi).toHaveTextContent((400_000 / resources).toFixed(2));
+    expect(screen.getByText('Portfolio PI excludes 1 project without an ECV.')).toBeInTheDocument();
+  });
+
   it('names a tie', () => {
     render(<ScenarioMetrics includedProjectIds={['a', 'b']} allProjects={MIX} />);
     expect(screen.getByRole('heading', { name: 'Incremental and Radical Tie at 1 Project Each' })).toBeInTheDocument();

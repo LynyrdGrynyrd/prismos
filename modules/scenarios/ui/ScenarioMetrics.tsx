@@ -143,6 +143,11 @@ export function ScenarioMetrics({
         />
         <KpiCard title="Resource Utilization" value={`${utilizationPct}%`} tone="slate" index={3} />
       </div>
+      {result.projectsWithoutEcv > 0 && (
+        <p className="text-xs text-muted-foreground">
+          Portfolio PI excludes {result.projectsWithoutEcv} {result.projectsWithoutEcv === 1 ? 'project' : 'projects'} without an ECV.
+        </p>
+      )}
 
       {result.aggregateRov !== null && (
         <Card className="border-border/60 shadow-sm">

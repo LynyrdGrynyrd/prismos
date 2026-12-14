@@ -18,12 +18,14 @@ export const ScenarioResultSchema = z.object({
   totalEcv: z.number(),
   /** Aggregate resources remaining for included projects. */
   totalResources: z.number(),
-  /** Portfolio-level PI (total ECV / total resources). */
+  /** Portfolio-level PI: total ECV / resources remaining, over the included projects with an ECV. */
   portfolioPi: z.number().nullable(),
   /** Innovation type balance: { incremental: N, adjacent: N, transformational: N }. */
   innovationBalance: z.record(z.string(), z.number()),
   /** Number of active projects in scenario. */
   projectCount: z.number(),
+  /** Included projects with no ECV (Gate 1, AI adoption), which the portfolio PI leaves out. */
+  projectsWithoutEcv: z.number(),
   /** Projects excluded from baseline. */
   excludedProjectIds: z.array(z.string()),
   /** If FPOM data available: aggregate ROV, weighted success factor. */
