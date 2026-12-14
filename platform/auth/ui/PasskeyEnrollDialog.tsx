@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import { authClient } from '@/platform/auth/auth-client';
 import { toast } from 'sonner';
 import {
@@ -8,11 +8,12 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
   DialogFooter,
+  DialogTrigger,
 } from '@/shared/ui/dialog';
 import { Button } from '@/shared/ui/button';
 import { AlertTriangle, KeyRound, Trash2 } from 'lucide-react';
+import { PENDING_CLASS, usePending } from './use-pending';
 
 interface Passkey {
   id: string;
@@ -30,11 +31,13 @@ async function fetchPasskeys(): Promise<Passkey[]> {
 interface PasskeyEnrollDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The button that opens the dialog; focus returns to it on close (D-10). */
+  trigger?: ReactNode;
 }
 
-export function PasskeyEnrollDialog({ open, onOpenChange }: PasskeyEnrollDialogProps) {
+export function PasskeyEnrollDialog({ open, onOpenChange, trigger }: PasskeyEnrollDialogProps) {
   const [passkeys, setPasskeys] = useState<Passkey[]>([]);
-  const [loading, setLoading] = useState(false);
+  const { pending: loading, run } = usePending();
   const [deleting, setDeleting] = useState<string | null>(null);
 
   const isLocalhost =
@@ -60,21 +63,20 @@ export function PasskeyEnrollDialog({ open, onOpenChange }: PasskeyEnrollDialogP
     };
   }, [open]);
 
-  async function registerPasskey() {
-    setLoading(true);
-    try {
-      const { error } = await authClient.passkey.addPasskey();
-      if (error) {
-        toast.error(error.message ?? 'Passkey registration failed.');
-        return;
+  function registerPasskey() {
+    return run(async () => {
+      try {
+        const { error } = await authClient.passkey.addPasskey();
+        if (error) {
+          toast.error(error.message ?? 'Passkey registration failed.');
+          return;
+        }
+        toast.success('Passkey registered!');
+        await refreshPasskeys();
+      } catch {
+        toast.error('Passkey registration failed.');
       }
-      toast.success('Passkey registered!');
-      await refreshPasskeys();
-    } catch {
-      toast.error('Passkey registration failed.');
-    } finally {
-      setLoading(false);
-    }
+    });
   }
 
   async function deletePasskey(id: string) {
@@ -114,12 +116,10 @@ export function PasskeyEnrollDialog({ open, onOpenChange }: PasskeyEnrollDialogP
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
+      <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>Passkey Enrollment</DialogTitle>
-          <DialogDescription>
-            Register a passkey for passwordless sign-in using biometrics or a hardware key.
-          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
@@ -134,9 +134,9 @@ export function PasskeyEnrollDialog({ open, onOpenChange }: PasskeyEnrollDialogP
           )}
 
           <Button
-            onClick={registerPasskey}
-            disabled={loading}
-            className="w-full"
+            onClick={() => void registerPasskey()}
+            aria-disabled={loading}
+            className={`w-full ${PENDING_CLASS}`}
             variant="outline"
           >
             <KeyRound className="mr-2 h-4 w-4" aria-hidden="true" />

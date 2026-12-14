@@ -119,7 +119,6 @@ describe('proxy auth protection', () => {
     expect(csp).toContain("script-src 'self' 'nonce-");
     expect(csp).toContain("style-src 'self'");
     expect(csp).toContain("style-src-attr 'unsafe-inline'");
-    expect(mockGetAuthenticatedUser).not.toHaveBeenCalled();
   });
 
   it.each(['/sign-up?token=abc', '/sign-in/two-factor?callbackUrl=%2Fpipeline'])(
@@ -131,9 +130,32 @@ describe('proxy auth protection', () => {
       const response = await proxy(new NextRequest(`http://localhost${url}`));
 
       expect(response.headers.get('x-middleware-next')).toBe('1');
-      expect(mockGetAuthenticatedUser).not.toHaveBeenCalled();
     },
   );
+
+  it('does not look up a session for the two-factor step, which comes before one', async () => {
+    vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
+
+    await proxy(new NextRequest('http://localhost/sign-in/two-factor?callbackUrl=%2Fpipeline'));
+
+    expect(mockGetAuthenticatedUser).not.toHaveBeenCalled();
+  });
+
+  // D-16: sign-in and sign-up showed their forms to a signed-in visitor.
+  it.each([
+    ['/sign-in?callbackUrl=%2Fpipeline', 'http://localhost/pipeline'],
+    ['/sign-up', 'http://localhost/dashboard'],
+    ['/sign-in?callbackUrl=https%3A%2F%2Fevil.example', 'http://localhost/dashboard'],
+  ])('sends a signed-in visitor on from %s to %s', async (url, location) => {
+    vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
+    mockGetAuthenticatedUser.mockResolvedValue({ id: 'u1', role: 'director' });
+
+    const response = await proxy(new NextRequest(`http://localhost${url}`));
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get('location')).toBe(location);
+    expect(response.headers.get('content-security-policy')).toContain("script-src 'self' 'nonce-");
+  });
 
   it('keeps auth and DAL APIs out of the matcher', () => {
     expect(config.matcher).toEqual([

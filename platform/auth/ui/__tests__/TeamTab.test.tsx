@@ -54,7 +54,7 @@ describe('TeamTab', () => {
     await user.click(screen.getByRole('radio', { name: 'Evaluator' }));
     await user.click(screen.getByRole('button', { name: 'Create invite' }));
 
-    expect(await screen.findByLabelText('Invite link')).toHaveValue(`${window.location.origin}/sign-up?token=link-token`);
+    expect(await screen.findByLabelText('Evaluator invite link')).toHaveValue(`${window.location.origin}/sign-up?token=link-token`);
     expect(calls.find((call) => call.method === 'POST')).toEqual({ method: 'POST', url: '/api/dal/invites', body: JSON.stringify({ role: 'evaluator' }) });
     await waitFor(() => expect(screen.getByRole('table', { name: 'Open invites' })).toHaveTextContent('Evaluator'));
   });
@@ -72,14 +72,14 @@ describe('TeamTab', () => {
     const user = userEvent.setup();
     render(<TeamTab />);
     await user.click(await screen.findByRole('button', { name: 'Create invite' }));
-    await screen.findByLabelText('Invite link');
+    await screen.findByLabelText(/invite link/i);
 
     await user.click(await screen.findByRole('button', { name: 'Revoke the Viewer invite that expires Dec 18, 2026' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: /Revoke the Viewer/ })).toBeNull());
-    expect(screen.getByLabelText('Invite link')).toBeInTheDocument();
+    expect(screen.getByLabelText(/invite link/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Revoke the Evaluator invite that expires Dec 20, 2026' }));
-    await waitFor(() => expect(screen.queryByLabelText('Invite link')).toBeNull());
+    await waitFor(() => expect(screen.queryByLabelText(/invite link/i)).toBeNull());
   });
 
   it.each([
@@ -105,5 +105,74 @@ describe('TeamTab', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Create invite' })).toBeEnabled());
     expect(calls.filter((call) => call.method === method)).toHaveLength(1);
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  // D-11: `disabled` while busy dropped keyboard focus to <body>.
+  it('keeps Create invite focused while it runs', async () => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method) await held;
+      return respond(url, init);
+    }));
+    const user = userEvent.setup();
+    render(<TeamTab />);
+    await screen.findByRole('table', { name: 'Open invites' });
+    const button = screen.getByRole('button', { name: 'Create invite' });
+
+    button.focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'));
+    expect(button).toBeEnabled();
+    expect(button).toHaveFocus();
+    release();
+    await screen.findByLabelText(/invite link/i);
+  });
+
+  it('moves focus to the next Revoke after a revoke, and to Create invite after the last one', async () => {
+    open = [
+      { id: 'inv-1', role: 'viewer', expiresAt: Date.parse('2026-12-18T12:00:00Z'), createdAt: 2 },
+      { id: 'inv-2', role: 'director', expiresAt: Date.parse('2026-12-19T12:00:00Z'), createdAt: 1 },
+    ];
+    const user = userEvent.setup();
+    render(<TeamTab />);
+
+    await user.click(await screen.findByRole('button', { name: 'Revoke the Viewer invite that expires Dec 18, 2026' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Revoke the Director invite that expires Dec 19, 2026' })).toHaveFocus());
+
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Create invite' })).toHaveFocus());
+    expect(screen.getByText('None')).toBeVisible();
+  });
+
+  // D-12: creating and revoking an invite are announced (sonner is a polite live region).
+  it('announces a created invite and focuses its link, and announces a revoke', async () => {
+    const user = userEvent.setup();
+    render(<TeamTab />);
+    await screen.findByRole('table', { name: 'Open invites' });
+
+    await user.click(screen.getByRole('radio', { name: 'Evaluator' }));
+    await user.click(screen.getByRole('button', { name: 'Create invite' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Evaluator invite created'));
+    expect(screen.getByLabelText(/invite link/i)).toHaveFocus();
+
+    await user.click(await screen.findByRole('button', { name: 'Revoke the Evaluator invite that expires Dec 20, 2026' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Invite revoked'));
+  });
+
+  // D-19: the one-time link says which role it grants, whatever the role radio says now.
+  it('labels the link with the role it was created for', async () => {
+    const user = userEvent.setup();
+    render(<TeamTab />);
+    await screen.findByRole('table', { name: 'Open invites' });
+
+    await user.click(screen.getByRole('radio', { name: 'Evaluator' }));
+    await user.click(screen.getByRole('button', { name: 'Create invite' }));
+    await screen.findByLabelText('Evaluator invite link');
+    await user.click(screen.getByRole('radio', { name: 'Director' }));
+
+    expect(screen.getByLabelText('Evaluator invite link')).toHaveValue(`${window.location.origin}/sign-up?token=link-token`);
   });
 });

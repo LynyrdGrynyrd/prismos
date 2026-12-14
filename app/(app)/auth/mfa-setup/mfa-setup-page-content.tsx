@@ -12,45 +12,30 @@ export function MfaSetupPageContent() {
   const [passkeyOpen, setPasskeyOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-sm space-y-6">
-        <div className="space-y-1">
-          <PageHeader title="Security Settings" />
-          <p className="text-sm text-muted-foreground">
-            Strengthen your account with two-factor authentication and passkeys.
-          </p>
-        </div>
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Security" />
+      <div className="flex max-w-sm flex-col gap-3">
+        <MfaSetupDialog
+          open={mfaOpen}
+          onOpenChange={setMfaOpen}
+          trigger={
+            <Button variant="outline" className="w-full justify-start gap-3">
+              <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
+              Two-Factor Authentication
+            </Button>
+          }
+        />
 
-        <div className="space-y-3">
-          <Button
-            variant="outline"
-            className="w-full justify-start gap-3"
-            onClick={() => setMfaOpen(true)}
-          >
-            <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <div className="text-left">
-              <p className="font-medium">Two-Factor Authentication</p>
-              <p className="text-xs text-muted-foreground">Set up TOTP via authenticator app</p>
-            </div>
-          </Button>
-
-          <Button
-            variant="outline"
-            className="w-full justify-start gap-3"
-            onClick={() => setPasskeyOpen(true)}
-          >
-            <KeyRound className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <div className="text-left">
-              <p className="font-medium">Passkeys</p>
-              <p className="text-xs text-muted-foreground">
-                Passwordless sign-in with biometrics or hardware key
-              </p>
-            </div>
-          </Button>
-        </div>
-
-        <MfaSetupDialog open={mfaOpen} onOpenChange={setMfaOpen} />
-        <PasskeyEnrollDialog open={passkeyOpen} onOpenChange={setPasskeyOpen} />
+        <PasskeyEnrollDialog
+          open={passkeyOpen}
+          onOpenChange={setPasskeyOpen}
+          trigger={
+            <Button variant="outline" className="w-full justify-start gap-3">
+              <KeyRound className="h-5 w-5 shrink-0" aria-hidden="true" />
+              Passkeys
+            </Button>
+          }
+        />
       </div>
     </div>
   );

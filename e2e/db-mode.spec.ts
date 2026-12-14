@@ -160,7 +160,7 @@ test.describe('DB mode', () => {
     await expect(dialog.getByRole('heading', { name: 'Save Your Backup Codes' })).toBeVisible();
 
     await page.goto('/dashboard');
-    await page.getByRole('button', { name: 'User menu' }).click();
+    await page.getByRole('button', { name: /account menu/ }).click();
     await page.getByRole('menuitem', { name: 'Sign Out' }).click();
     await expect(page).toHaveURL(/\/sign-in/);
 

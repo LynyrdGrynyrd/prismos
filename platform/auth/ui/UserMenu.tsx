@@ -2,8 +2,7 @@
 
 import { authClient } from '@/platform/auth/auth-client';
 import { clearSharedPrismosData } from '@/platform/storage/client-storage';
-import { useRouter } from 'next/navigation';
-import { toast } from 'sonner';
+import Link from 'next/link';
 import { LogOut, Shield } from 'lucide-react';
 import {
   DropdownMenu,
@@ -16,7 +15,6 @@ import {
 import { Button } from '@/shared/ui/button';
 
 export function UserMenu() {
-  const router = useRouter();
   const { data: session } = authClient.useSession();
 
   if (!session?.user) return null;
@@ -24,13 +22,15 @@ export function UserMenu() {
   const { name, email, image } = session.user;
   const initialSource = name || email;
   const initial = initialSource ? initialSource.charAt(0).toUpperCase() : '?';
+  // The button's name starts with the name it shows, so voice control can say it (D-17).
+  const menuLabel = initialSource ? `${initialSource}, account menu` : 'Account menu';
 
-  // The sidebar mounts this menu only when auth is on, so every sign-out clears the shared data.
+  // The sidebar mounts this menu only when auth is on, so every sign-out clears the shared data. Sign-in
+  // loads as a new page, so nothing of this user's portfolio stays in memory for Back to show (D-06).
   async function handleSignOut() {
     await authClient.signOut();
     clearSharedPrismosData();
-    router.push('/sign-in');
-    toast.success('Signed out');
+    window.location.replace(new URL('/sign-in', window.location.origin));
   }
 
   return (
@@ -40,7 +40,7 @@ export function UserMenu() {
           variant="ghost"
           size="sm"
           className="w-full justify-start gap-2 px-2 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:justify-center"
-          aria-label="User menu"
+          aria-label={menuLabel}
         >
           {image ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -50,12 +50,13 @@ export function UserMenu() {
               className="h-6 w-6 rounded-full object-cover shrink-0"
             />
           ) : (
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">
+            // Its own text color: the sidebar's white text on bg-muted was 1.10:1 in light (D-18).
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-foreground text-xs font-semibold">
               {initial}
             </span>
           )}
           <span className="truncate text-sm group-data-[collapsible=icon]:hidden">
-            {name ?? email}
+            {initialSource}
           </span>
         </Button>
       </DropdownMenuTrigger>
@@ -69,11 +70,12 @@ export function UserMenu() {
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        {/* One name for the page in the menu, its heading and its title (D-24). */}
         <DropdownMenuItem asChild>
-          <a href="/auth/mfa-setup" className="flex items-center gap-2 cursor-pointer">
+          <Link href="/auth/mfa-setup" className="flex items-center gap-2 cursor-pointer">
             <Shield className="h-4 w-4" />
-            MFA Settings
-          </a>
+            Security
+          </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem

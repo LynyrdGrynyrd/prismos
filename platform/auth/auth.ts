@@ -9,6 +9,7 @@ import { user } from '@/db/schema';
 import { readAuthUrl } from '@/platform/runtime/env-check';
 import { INVITE_HEADER } from './invite-header';
 import { claimInvite, recordInviteUser } from './invites';
+import { generateBackupCodes } from './backup-codes';
 
 const db = getDb();
 
@@ -82,7 +83,7 @@ export const auth = db && url
           rpID: url.hostname,
           rpName: 'PrismOS',
         }),
-        twoFactor({ issuer: 'PrismOS' }),
+        twoFactor({ issuer: 'PrismOS', backupCodeOptions: { customBackupCodesGenerate: generateBackupCodes } }),
       ],
     })
   : null;
