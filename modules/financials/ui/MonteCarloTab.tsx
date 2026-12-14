@@ -24,13 +24,18 @@ function clamp01(n: number) {
   return Math.max(0, Math.min(1, n));
 }
 
+/** To 4 decimals: 0.7 - 0.15 is 0.5499999999999999 in floating point (B-26). */
+function round4(n: number) {
+  return Math.round(n * 1e4) / 1e4;
+}
+
 function defaultDist(pointEstimate: number): DistributionConfig {
   const pe = clamp01(pointEstimate);
   return {
     type: 'triangular',
-    min: clamp01(pe - 0.15),
+    min: round4(clamp01(pe - 0.15)),
     mode: pe,
-    max: clamp01(pe + 0.15),
+    max: round4(clamp01(pe + 0.15)),
   };
 }
 

@@ -96,6 +96,40 @@ describe('MonteCarloTab', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Probability Distributions' })).toBeInTheDocument();
   });
 
+  describe('probability inputs (B-26)', () => {
+    const field = (container: HTMLElement, id: string) => container.querySelector(`#${id}`) as HTMLInputElement;
+
+    it('shows the default bounds without floating-point noise', () => {
+      const { container } = render(<MonteCarloTab projectId="proj-mc" />);
+      // 0.7 - 0.15 and 0.8 + 0.15 in floating point.
+      expect(field(container, 'pd-development-success-min').value).toBe('0.55');
+      expect(field(container, 'pv-validation-success-max').value).toBe('0.95');
+      expect(field(container, 'pc-commercial-success-min').value).toBe('0.45');
+    });
+
+    it('says a value outside 0 to 1 is out of range, and leaves the other fields alone', async () => {
+      const user = userEvent.setup();
+      const { container } = render(<MonteCarloTab projectId="proj-mc" />);
+      const min = field(container, 'pc-commercial-success-min');
+
+      await user.clear(min);
+      await user.type(min, '99999999');
+      await user.tab();
+
+      expect(min).toHaveValue(99999999);
+      expect(min).toHaveAttribute('aria-invalid', 'true');
+      expect(min).toHaveAccessibleDescription('Enter 0 to 1');
+      expect(field(container, 'pc-commercial-success-mode').value).toBe('0.6');
+      expect(field(container, 'pc-commercial-success-max').value).toBe('0.75');
+
+      await user.clear(min);
+      await user.type(min, '0.5');
+      await user.tab();
+      expect(min).toHaveAttribute('aria-invalid', 'false');
+      expect(min.value).toBe('0.5');
+    });
+  });
+
   it('renders distribution config forms for Pc, Pd, Pv', () => {
     render(<MonteCarloTab projectId="proj-mc" />);
     expect(screen.getByText(/Pc — Commercial Success/)).toBeInTheDocument();
