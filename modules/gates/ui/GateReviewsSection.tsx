@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Plus } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Badge } from '@/shared/ui/badge';
@@ -30,6 +30,14 @@ export function GateReviewsSection({
   disabled?: boolean;
 }) {
   const [dialogOpen, setDialogOpen] = useState(false);
+  const title = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  // A Kill or a last Go takes New Review away, an undo its own button: focus the title, not <body>.
+  const keepFocus = (event: Event, opener: HTMLElement | null) => {
+    if (opener?.isConnected) return;
+    event.preventDefault();
+    title.current?.focus();
+  };
   const project = useStore((s) => s.prismProjects.find((p) => p.id === projectId));
   // The form takes the open conditions to carry when it opens, so it waits for the reviews.
   const reviewsLoaded = useStore((s) => s.isGateReviewsHydrated);
@@ -43,7 +51,9 @@ export function GateReviewsSection({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-1 flex-wrap items-center gap-2">
-          <SectionHeader title="Gate Reviews" className="mb-0 flex-1" />
+          <div ref={title} tabIndex={-1} className="flex-1 rounded-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+            <SectionHeader title="Gate Reviews" className="mb-0" />
+          </div>
           {showCanvasIncompleteBadge && canvasStatus && (
             <Badge
               variant="outline"
@@ -69,12 +79,15 @@ export function GateReviewsSection({
         {gate !== null && (
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger asChild>
-              <Button size="sm" variant="outline" disabled={disabled || !reviewsLoaded}>
+              <Button ref={trigger} size="sm" variant="outline" disabled={disabled || !reviewsLoaded}>
                 <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
                 New Review
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+            <DialogContent
+              className="max-h-[90vh] overflow-y-auto sm:max-w-lg"
+              onCloseAutoFocus={(event) => keepFocus(event, trigger.current)}
+            >
               <DialogHeader>
                 <DialogTitle>Gate {gate} Review</DialogTitle>
               </DialogHeader>
@@ -83,7 +96,7 @@ export function GateReviewsSection({
           </Dialog>
         )}
       </div>
-      <GateReviewHistory projectId={projectId} disabled={disabled} />
+      <GateReviewHistory projectId={projectId} disabled={disabled} onFocusLost={keepFocus} />
     </div>
   );
 }

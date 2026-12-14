@@ -107,6 +107,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
   const [ecoDraft, setEcoDraft] = useState<ChecklistDraft>({});
   const [lcaStatus, setLcaStatus] = useState<LcaStatus | undefined>(project?.lcaStatus);
   const decisionButtons = useRef<Partial<Record<GateReviewDecision, HTMLButtonElement | null>>>({});
+  const conditionField = useRef<HTMLInputElement>(null);
 
   const {
     register,
@@ -182,6 +183,8 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
     setConditionDue('');
     setConditionLink(MARKED_MET);
     setRestatingId(null);
+    // Add condition disables as the fields clear: focus the first field for the next one.
+    conditionField.current?.focus();
     // A condition answers "add at least one"; a restated one may settle the open conditions.
     clearErrors('root.conditions');
     clearErrors('root.carried');
@@ -443,6 +446,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
             <div className="flex flex-col gap-1 sm:col-span-2">
               <Label htmlFor="condition-text" className="text-xs">Condition</Label>
               <Input
+                ref={conditionField}
                 id="condition-text"
                 value={conditionText}
                 onChange={(e) => setConditionText(e.target.value)}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Check, ChevronDown, ChevronUp, ClipboardList, CornerDownRight, Users, X } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
@@ -25,10 +25,14 @@ import { getStageLabel, type PrismProject, type ProcessVariant } from '@/modules
 import { GATE_REVIEW_DECISION_META } from './gate-review-meta';
 import { ConditionStatusLabel, ConditionText, useGateReviews } from './GateConditions';
 
+/** Where focus goes when a dialog closes and the control that opened it has gone. */
+type FocusLost = (event: Event, opener: HTMLElement | null) => void;
+
 interface Props {
   projectId: string;
   /** While the project form is in edit mode: its save would overwrite an undo's effect. */
   disabled?: boolean;
+  onFocusLost?: FocusLost | undefined;
 }
 
 /** Undo the latest decision, after a confirm: the review goes and the project returns to `before`. */
@@ -37,24 +41,27 @@ function UndoDecision({
   before,
   variant,
   disabled,
+  onFocusLost,
 }: {
   review: GateReviewRecord;
   before: GateProjectState;
   variant: ProcessVariant | undefined;
   disabled: boolean;
+  onFocusLost: FocusLost | undefined;
 }) {
   const deleteGateReview = useStore((s) => s.deleteGateReview);
+  const trigger = useRef<HTMLButtonElement>(null);
   const label = GATE_REVIEW_DECISION_META[review.decision].label;
   const statusChange =
     review.after && review.after.status !== before.status ? ` Its status goes back to ${labelize(before.status)}.` : '';
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button size="sm" variant="outline" className="h-7 shrink-0 text-xs" disabled={disabled}>
+        <Button ref={trigger} size="sm" variant="outline" className="h-7 shrink-0 text-xs" disabled={disabled}>
           Undo decision
         </Button>
       </AlertDialogTrigger>
-      <AlertDialogContent>
+      <AlertDialogContent onCloseAutoFocus={(event) => onFocusLost?.(event, trigger.current)}>
         <AlertDialogHeader>
           <AlertDialogTitle>
             Undo the Gate {review.gateNumber} {label}?
@@ -132,10 +139,12 @@ function ReviewCard({
   disabled,
   project,
   homes,
+  onFocusLost,
 }: {
   review: GateReviewRecord;
   latest: boolean;
   disabled: boolean;
+  onFocusLost: FocusLost | undefined;
   project: Pick<PrismProject, 'customerQualifications'> & { processVariant?: ProcessVariant };
   homes: ReadonlyMap<string, GateReviewRecord>;
 }) {
@@ -216,7 +225,7 @@ function ReviewCard({
               )}
             </div>
 
-            {latest && review.before && <UndoDecision review={review} before={review.before} variant={project.processVariant} disabled={disabled} />}
+            {latest && review.before && <UndoDecision review={review} before={review.before} variant={project.processVariant} disabled={disabled} onFocusLost={onFocusLost} />}
             <button
               type="button"
               onClick={() => setExpanded((v) => !v)}
@@ -298,7 +307,7 @@ function ReviewCard({
   );
 }
 
-export function GateReviewHistory({ projectId, disabled = false }: Props) {
+export function GateReviewHistory({ projectId, disabled = false, onFocusLost }: Props) {
   const { reviews: allReviews, hydrated } = useGateReviews();
   const reviews = useMemo(
     () =>
@@ -337,7 +346,7 @@ export function GateReviewHistory({ projectId, disabled = false }: Props) {
       <div className="space-y-0" aria-label="Gate review history" role="list">
         {reviews.map((review) => (
           <div key={review.id} role="listitem">
-            <ReviewCard review={review} latest={review.id === latestId} disabled={disabled} project={project} homes={homes} />
+            <ReviewCard review={review} latest={review.id === latestId} disabled={disabled} project={project} homes={homes} onFocusLost={onFocusLost} />
           </div>
         ))}
       </div>

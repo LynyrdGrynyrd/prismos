@@ -1,11 +1,17 @@
-import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { useStore } from '@/composition/store';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import { makeProject as makeCanvasProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import type { PrismProject } from '@/modules/projects/model';
+import { resetPrismProjectWriteQueueForTests } from '@/modules/projects/state';
 import { GateReviewsSection } from '../GateReviewsSection';
+
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+const { recordGateDecision, deleteGateReview } = useStore.getState();
 
 function show(project: PrismProject, disabled = false) {
   useStore.setState({ prismProjects: [project], gateReviews: [], isGateReviewsHydrated: true, loadGateReviews: vi.fn() });
@@ -65,5 +71,31 @@ describe('GateReviewsSection', () => {
   it('hides New Review where no gate closes the stage', () => {
     show(makeProject({ stage: 'launch', gateNumber: 5 }));
     expect(newReview()).toBeNull();
+  });
+
+  describe('focus after a decision (B-09)', () => {
+    afterEach(() => resetPrismProjectWriteQueueForTests());
+    const title = () => screen.getByRole('heading', { name: 'Gate Reviews' }).parentElement!;
+
+    it('moves focus to the section title when a Kill takes New Review away, and back after Undo', async () => {
+      const user = userEvent.setup();
+      useStore.setState({ recordGateDecision, deleteGateReview });
+      show(makeProject());
+
+      await user.click(newReview()!);
+      const dialog = await screen.findByRole('dialog');
+      await user.click(within(dialog).getByRole('radio', { name: 'Kill' }));
+      await user.type(within(dialog).getByLabelText(/Rationale/), 'No customer pull for this grade.');
+      await user.click(within(dialog).getByRole('button', { name: 'Record Review' }));
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(newReview()).toBeNull();
+      await waitFor(() => expect(title()).toHaveFocus());
+
+      await user.click(screen.getByRole('button', { name: 'Undo decision' }));
+      await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Undo decision' }));
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+      await waitFor(() => expect(title()).toHaveFocus());
+    });
   });
 });

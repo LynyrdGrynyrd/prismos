@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 import {
   AlertDialog,
@@ -62,6 +62,18 @@ export function ProjectStatusActions({
   onStatusChange,
 }: ProjectStatusActionsProps) {
   const [mountedAt] = useState(() => Date.now());
+  // A change swaps the buttons out from under the one pressed: focus the new first one, not <body>.
+  const actions = useRef<HTMLDivElement>(null);
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    actions.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+  }, [status]);
+  const change = (next: PrismProject['status']) => {
+    refocus.current = true;
+    onStatusChange(next);
+  };
 
   const restoreExpired = killedAt
     ? mountedAt - new Date(killedAt).getTime() > 30 * 24 * 60 * 60 * 1000
@@ -74,7 +86,7 @@ export function ProjectStatusActions({
       variant="destructive"
       title="Discontinue project?"
       description="This project will be discontinued. You can restore it within 30 days."
-      onConfirm={() => onStatusChange('killed')}
+      onConfirm={() => change('killed')}
     />
   );
   const markComplete = launched && (
@@ -83,18 +95,18 @@ export function ProjectStatusActions({
       variant="outline"
       title="Mark project as complete?"
       description="This marks the project as successfully completed. You can reopen it if needed."
-      onConfirm={() => onStatusChange('completed')}
+      onConfirm={() => change('completed')}
     />
   );
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div ref={actions} className="flex flex-wrap gap-2">
       {status === 'active' && (
         <>
-          <Button variant="outline" size="sm" onClick={() => onStatusChange('on-hold')}>
+          <Button variant="outline" size="sm" onClick={() => change('on-hold')}>
             Put On Hold
           </Button>
-          <Button variant="outline" size="sm" onClick={() => onStatusChange('red-flag')}>
+          <Button variant="outline" size="sm" onClick={() => change('red-flag')}>
             Raise Red Flag
           </Button>
           {discontinue}
@@ -104,7 +116,7 @@ export function ProjectStatusActions({
 
       {status === 'on-hold' && (
         <>
-          <Button variant="outline" size="sm" onClick={() => onStatusChange('active')}>
+          <Button variant="outline" size="sm" onClick={() => change('active')}>
             Reactivate
           </Button>
           {discontinue}
@@ -113,7 +125,7 @@ export function ProjectStatusActions({
 
       {status === 'red-flag' && (
         <>
-          <Button variant="outline" size="sm" onClick={() => onStatusChange('active')}>
+          <Button variant="outline" size="sm" onClick={() => change('active')}>
             Reactivate
           </Button>
           {discontinue}
@@ -127,14 +139,14 @@ export function ProjectStatusActions({
           size="sm"
           disabled={restoreExpired}
           title={restoreExpired ? 'Restore window expired' : undefined}
-          onClick={() => onStatusChange('active')}
+          onClick={() => change('active')}
         >
           Restore
         </Button>
       )}
 
       {status === 'completed' && (
-        <Button variant="outline" size="sm" onClick={() => onStatusChange('active')}>
+        <Button variant="outline" size="sm" onClick={() => change('active')}>
           Reopen
         </Button>
       )}

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
+import { useState } from 'react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import type { PrismProject } from '@/modules/projects/model';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
@@ -365,5 +366,26 @@ describe('PostLaunchReviewForm eco-design check (G-13)', () => {
     expect(yes).toHaveAttribute('aria-checked', 'true');
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(within(group('Environmental impact tracked')).getByRole('radio', { name: 'Yes' })).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('returns focus to the button that opened it when it closes (B-09)', async () => {
+    const user = userEvent.setup();
+    function Opener() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>Complete Post-Launch Review</button>
+          <PostLaunchReviewForm projectId="proj-pl" open={open} onOpenChange={setOpen} />
+        </>
+      );
+    }
+    render(<Opener />);
+    const opener = screen.getByRole('button', { name: 'Complete Post-Launch Review' });
+
+    await user.click(opener);
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(opener).toHaveFocus());
   });
 });

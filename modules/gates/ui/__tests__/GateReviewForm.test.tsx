@@ -217,6 +217,19 @@ describe('GateReviewForm decision', () => {
       expect(add.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
+    it('focuses the Condition field after Add condition, as the button disables (B-09)', async () => {
+      render(<GateReviewForm projectId="p1" gateNumber={3} />);
+      await pickConditionalGo();
+      await userEvent.type(screen.getByLabelText('Condition'), 'Feedstock contract signed');
+      await userEvent.type(screen.getByLabelText('Owner'), 'Ingrid');
+      await userEvent.type(screen.getByLabelText('Due date'), '2027-01-31');
+      screen.getByRole('button', { name: 'Add condition' }).focus();
+      await userEvent.keyboard('{Enter}');
+
+      expect(screen.getByRole('button', { name: 'Add condition' })).toBeDisabled();
+      expect(screen.getByLabelText('Condition')).toHaveFocus();
+    });
+
     it('records the conditions and moves the project as a Go', async () => {
       render(<GateReviewForm projectId="p1" gateNumber={3} />);
       await pickConditionalGo();

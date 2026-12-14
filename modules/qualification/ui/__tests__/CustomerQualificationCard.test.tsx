@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -198,5 +198,62 @@ describe('CustomerQualificationCard', () => {
   it('has no axe violations', async () => {
     const { container } = render(<CustomerQualificationCard projectId="proj-1" />);
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  describe('focus after an action (B-09)', () => {
+    // Saves land in the store, so the card re-renders as it does on the page.
+    beforeEach(() => {
+      useStore.setState({
+        updatePrismProject: vi.fn((id: string, patch: Partial<PrismProject>) =>
+          useStore.setState((state) => ({
+            prismProjects: state.prismProjects.map((p) => (p.id === id ? { ...p, ...patch } : p)),
+          })),
+        ),
+      });
+    });
+
+    it('opens the trial form on its first field, and Cancel returns to Log trial', async () => {
+      const user = userEvent.setup();
+      render(<CustomerQualificationCard projectId="proj-1" />);
+
+      await user.click(screen.getByRole('button', { name: 'Log trial for Brand Owner' }));
+      const form = screen.getByRole('form', { name: 'Log trial for Brand Owner' });
+      expect(within(form).getByLabelText('Date')).toHaveFocus();
+
+      await user.click(within(form).getByRole('button', { name: 'Cancel' }));
+      expect(screen.getByRole('button', { name: 'Log trial for Brand Owner' })).toHaveFocus();
+    });
+
+    it('returns to Add customer when the add form closes', async () => {
+      const user = userEvent.setup();
+      render(<CustomerQualificationCard projectId="proj-1" />);
+
+      await user.click(screen.getByRole('button', { name: 'Add customer' }));
+      await user.click(within(screen.getByRole('form', { name: 'Add customer' })).getByRole('button', { name: 'Cancel' }));
+      expect(screen.getByRole('button', { name: 'Add customer' })).toHaveFocus();
+
+      await user.click(screen.getByRole('button', { name: 'Add customer' }));
+      await user.type(screen.getByRole('textbox', { name: 'Customer' }), 'Tray Maker{Enter}');
+      expect(screen.getByRole('button', { name: 'Add customer' })).toHaveFocus();
+    });
+
+    it('focuses Log trial once a trial is removed', async () => {
+      const user = userEvent.setup();
+      render(<CustomerQualificationCard projectId="proj-1" />);
+
+      await user.click(screen.getByRole('button', { name: 'Remove FG-210 trial of Mar 3, 2026' }));
+      expect(screen.getByRole('button', { name: 'Log trial for Pouch Converter' })).toHaveFocus();
+    });
+
+    it('returns focus to the stage when the skip dialog closes', async () => {
+      const user = userEvent.setup();
+      render(<CustomerQualificationCard projectId="proj-1" />);
+      const steps = screen.getByRole('list', { name: 'Brand Owner qualification stage' });
+
+      await user.click(within(steps).getByRole('button', { name: 'Spec Approval' }));
+      await screen.findByRole('alertdialog');
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(within(steps).getByRole('button', { name: 'Spec Approval' })).toHaveFocus());
+    });
   });
 });

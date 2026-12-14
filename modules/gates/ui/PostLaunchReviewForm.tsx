@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from '@/shared/lib/zod';
@@ -93,6 +93,8 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
     setEcoDraft({});
     onOpenChange(false);
   };
+  // Opened from a plain button, not a DialogTrigger: Radix would return focus to <body> (B-09).
+  const opener = useRef<HTMLElement | null>(null);
 
   const savedReviewer =
     typeof window !== 'undefined'
@@ -216,7 +218,17 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+      <DialogContent
+        className="max-h-[90vh] max-w-2xl overflow-y-auto"
+        onOpenAutoFocus={() => {
+          opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        }}
+        onCloseAutoFocus={(event) => {
+          if (!opener.current?.isConnected) return;
+          event.preventDefault();
+          opener.current.focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Post-Launch Review</DialogTitle>
           {project && (

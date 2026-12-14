@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from '@/shared/lib/zod';
@@ -115,7 +115,7 @@ function TrialForm({
             <FormItem>
               <FormLabel className="text-xs">Date</FormLabel>
               <FormControl>
-                <Input {...field} type="date" className="h-8 text-sm" />
+                <Input {...field} type="date" autoFocus className="h-8 text-sm" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -195,6 +195,22 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
   const [adding, setAdding] = useState(false);
   const [loggingFor, setLoggingFor] = useState<string | null>(null);
   const [jump, setJump] = useState<{ id: string; customer: string; target: QualificationStage; skipped: QualificationStage[] } | null>(null);
+  // An action that removes the focused control sends focus to the control named by its
+  // data-focus-key once it renders, not to <body> (B-09).
+  const card = useRef<HTMLDivElement>(null);
+  const pendingFocus = useRef<string | null>(null);
+  const focusControl = (key: string) =>
+    Array.from(card.current?.querySelectorAll<HTMLElement>('[data-focus-key]') ?? [])
+      .find((element) => element.dataset['focusKey'] === key)
+      ?.focus();
+  const focusNext = (key: string) => {
+    pendingFocus.current = key;
+  };
+  useEffect(() => {
+    if (pendingFocus.current === null) return;
+    focusControl(pendingFocus.current);
+    pendingFocus.current = null;
+  });
 
   if (!project) return null;
   const qualifications = project.customerQualifications ?? [];
@@ -207,11 +223,11 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
     change(id, (prev) => moveQualificationStage(prev, target, new Date().toISOString()));
 
   return (
-    <Card>
+    <Card ref={card}>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-2">
         <SectionHeader title="Customer Qualification" className="mb-0 flex-1" />
         {!adding && (
-          <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
+          <Button data-focus-key="add-customer" size="sm" variant="outline" onClick={() => setAdding(true)}>
             <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
             Add customer
           </Button>
@@ -220,7 +236,10 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
       <CardContent className="flex flex-col gap-4">
         {adding && (
           <AddCustomerForm
-            onCancel={() => setAdding(false)}
+            onCancel={() => {
+              focusNext('add-customer');
+              setAdding(false);
+            }}
             onAdd={(customer) => {
               save([
                 ...qualifications,
@@ -232,6 +251,7 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
                   stageHistory: [{ stage: 'sample-request', at: new Date().toISOString(), skipped: false }],
                 },
               ]);
+              focusNext('add-customer');
               setAdding(false);
             }}
           />
@@ -253,6 +273,7 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
                     <div className="flex items-center gap-1">
                       {loggingFor !== q.id && (
                         <Button
+                          data-focus-key={`log:${q.id}`}
                           size="sm"
                           variant="outline"
                           className="h-8"
@@ -264,7 +285,7 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
                       )}
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
-                          <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Remove ${q.customer}`}>
+                          <Button data-focus-key={`remove:${q.id}`} size="icon" variant="ghost" className="h-8 w-8" aria-label={`Remove ${q.customer}`}>
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </Button>
                         </AlertDialogTrigger>
@@ -290,6 +311,7 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
                       return (
                         <li key={stage}>
                           <Button
+                            data-focus-key={`stage:${q.id}:${stage}`}
                             size="sm"
                             variant={i === current ? 'default' : status === 'reached' ? 'secondary' : 'outline'}
                             aria-current={i === current ? 'step' : undefined}
@@ -313,9 +335,13 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
                   {loggingFor === q.id && (
                     <TrialForm
                       customer={q.customer}
-                      onCancel={() => setLoggingFor(null)}
+                      onCancel={() => {
+                        focusNext(`log:${q.id}`);
+                        setLoggingFor(null);
+                      }}
                       onLog={(trial) => {
                         change(q.id, (prev) => ({ ...prev, trials: [...prev.trials, { id: crypto.randomUUID(), ...trial }] }));
+                        focusNext(`log:${q.id}`);
                         setLoggingFor(null);
                       }}
                     />
@@ -353,9 +379,11 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
                                   variant="ghost"
                                   className="h-7 w-7"
                                   aria-label={`Remove ${trial.grade} trial of ${date}`}
-                                  onClick={() =>
-                                    change(q.id, (prev) => ({ ...prev, trials: prev.trials.filter((t) => t.id !== trial.id) }))
-                                  }
+                                  onClick={() => {
+                                    // The Log trial button, or the customer's Remove while its trial form is open.
+                                    focusNext(loggingFor === q.id ? `remove:${q.id}` : `log:${q.id}`);
+                                    change(q.id, (prev) => ({ ...prev, trials: prev.trials.filter((t) => t.id !== trial.id) }));
+                                  }}
                                 >
                                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                                 </Button>
@@ -374,7 +402,13 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
 
         <AlertDialog open={jump !== null} onOpenChange={(open) => !open && setJump(null)}>
           {jump && (
-            <AlertDialogContent>
+            <AlertDialogContent
+              onCloseAutoFocus={(event) => {
+                // Opened from a stage, not a trigger: Radix would focus <body>.
+                event.preventDefault();
+                focusControl(`stage:${jump.id}:${jump.target}`);
+              }}
+            >
               <AlertDialogHeader>
                 <AlertDialogTitle>
                   Skip {new Intl.ListFormat('en', { type: 'conjunction' }).format(jump.skipped.map(labelize))}?
