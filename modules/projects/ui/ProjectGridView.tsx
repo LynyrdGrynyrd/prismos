@@ -207,9 +207,10 @@ export function ProjectGridView({ projects, onClearFilters }: ProjectGridViewPro
                       >
                         {col.label}
                         {isSorted ? (
-                          <ActiveSortIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                          <ActiveSortIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         ) : (
-                          <ArrowUpDown className="h-3.5 w-3.5 opacity-40" aria-hidden="true" />
+                          // shrink-0: in the one header that wraps (Ps) the icon was squeezed to 9px (B-33).
+                          <ArrowUpDown className="h-3.5 w-3.5 shrink-0 opacity-40" aria-hidden="true" />
                         )}
                       </button>
                       {COLUMN_TOOLTIPS[col.label] && (

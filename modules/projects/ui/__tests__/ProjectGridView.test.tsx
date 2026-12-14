@@ -396,6 +396,15 @@ describe('ProjectGridView', () => {
     expect(screen.getAllByText(/condition/)).toHaveLength(1);
   });
 
+  it('keeps every sort icon its full size, in a wrapping header too (B-33)', async () => {
+    const user = userEvent.setup();
+    render(<ProjectGridView projects={mockProjects} />);
+    await user.click(screen.getByRole('button', { name: 'Ps (PRISM estimate)' }));
+    const icons = screen.getAllByRole('columnheader').map((header) => within(header).getAllByRole('button')[0]!.querySelector('svg')!);
+    expect(icons).toHaveLength(9);
+    for (const icon of icons) expect(icon).toHaveClass('shrink-0');
+  });
+
   it('sorts from the keyboard: each header holds a button, and its info is a button of its own (U-02)', async () => {
     const user = userEvent.setup();
     render(
