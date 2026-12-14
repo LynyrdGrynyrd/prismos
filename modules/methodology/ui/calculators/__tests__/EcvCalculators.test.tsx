@@ -14,7 +14,7 @@ describe('ECV calculator results', () => {
     fireEvent.change(screen.getByLabelText('PV — Present Value'), { target: { value: '0' } });
     expect(screen.getByText('-$1.1M')).toHaveClass('text-red-600');
 
-    fireEvent.change(screen.getByLabelText('Pts — Probability of Success (0–1)'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Pts — Overall Probability of Success (0–1)'), { target: { value: '' } });
     expect(screen.getByText(NO_VALUE)).toHaveClass('text-muted-foreground');
   });
 
@@ -36,5 +36,15 @@ describe('ECV calculator results', () => {
 
     expect(within(group).getByRole('button', { name: 'Gate 4' })).toHaveAttribute('aria-pressed', 'true');
     expect(within(group).getByRole('button', { name: 'Gate 3' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('defines Pts as the page does: the overall probability of success (C-23)', async () => {
+    const user = userEvent.setup();
+    render(<EcvStandardCalculator />);
+    expect(screen.getByLabelText('Pts — Overall Probability of Success (0–1)')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Copy Values' }));
+
+    expect(await navigator.clipboard.readText()).toContain('Pts (overall probability of success): 0.5');
   });
 });

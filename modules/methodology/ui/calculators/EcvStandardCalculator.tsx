@@ -36,7 +36,7 @@ export function EcvStandardCalculator() {
 
   function handleCopy() {
     const text = [
-      `Pts (probability): ${pts}`,
+      `Pts (overall probability of success): ${pts}`,
       `PV (present value): $${pv}`,
       `D (development cost): $${devCost}`,
       `C (commercialization cost): $${commCost}`,
@@ -56,7 +56,7 @@ export function EcvStandardCalculator() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <CalculatorField
           id="ecv-pts"
-          label="Pts — Probability of Success (0–1)"
+          label="Pts — Overall Probability of Success (0–1)"
           value={pts}
           onChange={setPts}
           error={errors.pts}

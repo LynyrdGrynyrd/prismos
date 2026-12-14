@@ -116,7 +116,8 @@ The core insight is that the investor does not commit the full project budget at
       main: 'ECV = P_{ts} \\times PV - (D + C)',
       variables: [
         { symbol: 'PV', description: 'Present Value of future revenues', unit: '$' },
-        { symbol: 'Pts', description: 'Probability of technical success', unit: '0–1' },
+        // The one success probability: technical and commercial together, as calculateEcvStandard reads it (C-23).
+        { symbol: 'Pts', description: 'Overall probability of success (technical and commercial)', unit: '0–1' },
         { symbol: 'D', description: 'Development cost', unit: '$' },
         { symbol: 'C', description: 'Commercialization cost', unit: '$' },
       ],

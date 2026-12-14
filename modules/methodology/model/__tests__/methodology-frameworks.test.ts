@@ -33,3 +33,10 @@ describe('the Ps disclaimer in framework texts (C-36)', () => {
     for (const text of texts) expect(text).not.toMatch(/undisclosed|not disclosed|Ps is an approximation/i);
   });
 });
+
+describe('the ECV Standard entry (C-23)', () => {
+  it('defines Pts as the overall probability of success, as calculateEcvStandard does', () => {
+    const pts = getFrameworkById('ecv-standard')!.formula.variables!.find((v) => v.symbol === 'Pts');
+    expect(pts?.description).toBe('Overall probability of success (technical and commercial)');
+  });
+});
