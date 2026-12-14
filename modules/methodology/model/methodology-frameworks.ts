@@ -5,6 +5,8 @@
  * app feature. Used by both the hub page and individual framework pages.
  */
 
+import { PS_DISCLAIMER } from '@/modules/prism/model';
+
 export type FrameworkCategory = 'cooper' | 'complementary';
 
 export interface FormulaVariable {
@@ -80,7 +82,8 @@ PrismOS's conversion reproduces Cooper's 2025 data: his 2025 AI-PRISM runs fall 
         { symbol: 'EF', description: 'Environmental Factors', unit: 'weight 0.4' },
         { symbol: 'Ps', description: 'Probability of success (0–100%)', unit: 'output' },
       ],
-      notes: 'Weights sum to 10.0. Score → Ps conversion via calibrated lookup table (Cooper, 2025). Ps is an approximation — the exact algorithm is undisclosed.',
+      // The one disclaimer wording, as the calculator below shows it (C-36).
+      notes: `Weights sum to 10.0. Score → Ps conversion via calibrated lookup table (Cooper, 2025). ${PS_DISCLAIMER}`,
     },
     citations: [
       {

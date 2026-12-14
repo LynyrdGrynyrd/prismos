@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getFrameworkById } from '../methodology-frameworks';
+import { PS_DISCLAIMER } from '@/modules/prism/model';
+import { getFrameworkById, METHODOLOGY_FRAMEWORKS } from '../methodology-frameworks';
 
 describe('the PRISM methodology entry (P-09)', () => {
   const theory = getFrameworkById('prism')!.theory;
@@ -19,5 +20,16 @@ describe('the PRISM methodology entry (P-09)', () => {
   it('shows Ps as a whole percent', () => {
     expect(theory).toContain('71.26 gives 80%, where the 2025 conversion gives 65%');
     expect(theory).not.toMatch(/\d+\.\d+%/);
+  });
+});
+
+describe('the Ps disclaimer in framework texts (C-36)', () => {
+  it('gives the PRISM formula notes PS_DISCLAIMER, not a hand-typed wording', () => {
+    expect(getFrameworkById('prism')!.formula.notes).toContain(PS_DISCLAIMER);
+  });
+
+  it('has no other wording of the disclaimer in any framework', () => {
+    const texts = METHODOLOGY_FRAMEWORKS.flatMap((f) => [f.theory, f.formula.notes ?? '']).map((text) => text.replaceAll(PS_DISCLAIMER, ''));
+    for (const text of texts) expect(text).not.toMatch(/undisclosed|not disclosed|Ps is an approximation/i);
   });
 });
