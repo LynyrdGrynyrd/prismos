@@ -104,3 +104,14 @@ describe('FrameworkDetail headings (C-16)', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Formula / Key Relationships' })).toBeInTheDocument();
   });
 });
+
+describe('FrameworkDetail variables table (C-22)', () => {
+  it('scrolls in a named region the keyboard can reach', () => {
+    const framework = METHODOLOGY_FRAMEWORKS.find((f) => f.id === 'strategic-buckets')!;
+    render(<FrameworkDetail framework={framework} />);
+    const region = screen.getByRole('region', { name: 'Variables' });
+    expect(region).toHaveAttribute('tabindex', '0');
+    expect(region).toHaveClass('overflow-x-auto', 'focus-visible:ring-2');
+    expect(region.querySelector('table')).not.toBeNull();
+  });
+});

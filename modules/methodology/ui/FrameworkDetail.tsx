@@ -70,7 +70,13 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
             </div>
 
             {formula.variables && formula.variables.length > 0 && (
-              <div className="overflow-x-auto">
+              // A wide table scrolls in its own region; focusable so the keyboard can scroll it, as MathDisplay (C-22).
+              <div
+                role="region"
+                aria-label="Variables"
+                tabIndex={0}
+                className="overflow-x-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
