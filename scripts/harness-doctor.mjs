@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -110,11 +110,17 @@ function checkPlaywright() {
     return;
   }
 
-  const dryRun = run('npx', ['playwright', 'install', '--dry-run', 'chromium']);
-  if (dryRun.status === 0) {
-    pass('Playwright chromium install plan', 'available');
+  // The browser must be on disk: an install plan alone said "available" while test:e2e could not launch.
+  const configured = process.env.PLAYWRIGHT_CHROMIUM_PATH;
+  const bundled = run('node', ['-e', "process.stdout.write(require('@playwright/test').chromium.executablePath())"]);
+  const executable = configured || bundled.stdout.trim();
+  if (executable && existsSync(executable)) {
+    pass('Playwright chromium', configured ? `PLAYWRIGHT_CHROMIUM_PATH ${configured}` : executable);
   } else {
-    warn('Could not dry-run Playwright chromium install; run `npx playwright install chromium` before live e2e dispatch.');
+    fail(
+      'Playwright chromium',
+      `${executable || 'no path'} is missing: run \`npx playwright install chromium\`, or set PLAYWRIGHT_CHROMIUM_PATH to a Chromium already installed`,
+    );
   }
 }
 

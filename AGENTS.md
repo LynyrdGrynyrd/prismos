@@ -17,7 +17,7 @@ Climb only as far as the change needs, and read the output yourself.
 1. `npx vitest run <path>`: the tests next to your change.
 2. `npm run verify:fast`: lint (with the house rules below), the docs path check, typecheck, all unit tests.
 3. `npm run verify`: adds the production build.
-4. `npm run test:e2e`: Playwright against a production build. Required when routes, UI flows, persistence or auth change.
+4. `npm run test:e2e`: Playwright against a production build. Required when routes, UI flows, persistence or auth change. `npm run test:e2e:db` runs the auth and DB-mode specs as CI does: a build with auth on, an empty database. In a container whose Chromium doesn't match Playwright (`npm run harness:doctor` says so), set `PLAYWRIGHT_CHROMIUM_PATH` to it.
 5. UI work: open the page in a production build and try to break it (empty input, double submit, refresh). A console error is a failure.
 
 A new test must fail without your change: break the code once and watch it go red.
@@ -55,6 +55,7 @@ These rules protect financial results. A mistake here is a wrong ECV shown to a 
 - **Absent, never undefined.** `exactOptionalPropertyTypes` is on and optional schema fields use `.exactOptional()`: a field holds a value or its key is absent. To clear one, drop the key: `delete` in an Immer producer, a rest destructure, a conditional spread, or `applyPatch` (`shared/lib/patch.ts`). The DAL's `update(id, record)` takes the whole record and replaces the stored one.
 - **Store.** One slice per file in a module's `state/`; the root store is `composition/store/index.ts`. Mutate only inside Immer producers. Select with `useShallow` when a selector returns a new object or array.
 - **CSP.** `proxy.ts` (Next 16's name for middleware) sends a nonce CSP, which needs every page rendered per request. `app/layout.tsx` reads the nonce for that reason, so keep it.
+- **Deploy.** Netlify deploys `main` to production (prism-os.netlify.app) on every merge, so merging a PR ships it; each PR gets a deploy preview, reported as the `prism-os` checks. Netlify runs `proxy.ts` as an edge function and fails the build on a native addon in its trace, so the proxy must not load Better Auth or the database (knot 3 in `docs/knots.md`).
 - **DB mode** (Drizzle + libsql, Better Auth) is experimental; `docs/self-hosting.md` lists what works. localStorage mode is the default and the one to keep working. A new stored field or entity follows "Adding stored data" in `docs/reference/architecture-map.md`. A schema change needs a migration in `drizzle/` (`npx drizzle-kit generate`), applied with `npm run db:migrate` or by the server as it starts (`register()` in `instrumentation.ts`). When drizzle-kit rebuilds a SQLite table, its `INSERT ... SELECT` reads the new column names from the old table: check it by migrating a copy of an older database (`drizzle/0001_better_auth_1_7.sql` shows the fix). Better Auth answers 500 on the first auth request when its tables don't match.
 
 ## UI rules
@@ -93,7 +94,7 @@ Urban Institute and Jonathan Schwabish practice. Bar lists (`BarList`, `shared/c
 
 ## Dependencies
 
-Bundled code must be MIT-compatible: MIT, ISC, BSD, Apache-2.0, Unlicense or CC0. GPL, AGPL, statically linked LGPL and CC-BY-NC are out. Check with `npm view <pkg> license`, and log each decision in `docs/architecture/dependency-audit.md`. Known rejections: shepherd.js (AGPL, so the tour uses driver.js), glpk.js (GPL, so the optimizer uses yalps), and jest-axe (the project uses vitest-axe). Lint rejects them.
+Bundled code must be MIT-compatible: MIT, ISC, BSD, Apache-2.0, Unlicense or CC0. GPL, AGPL, statically linked LGPL and CC-BY-NC are out. Check with `npm view <pkg> license`, and log each decision in `docs/architecture/dependency-audit.md`. Known rejections: shepherd.js (AGPL, so the tour uses driver.js), glpk.js (GPL, so the optimizer uses yalps), and jest-axe (the project uses vitest-axe). Lint rejects them. Bump the `@radix-ui/*` primitives together: mixed versions ship two copies of their shared internals, and a Select inside a dialog stops working from the keyboard.
 
 ## Must never happen
 

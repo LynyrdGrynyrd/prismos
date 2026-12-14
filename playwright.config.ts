@@ -2,6 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 // Set to a running deployment's URL to test it instead of a local build (docs/showcase/deploy-checklist.md).
 const deployed = process.env.PLAYWRIGHT_BASE_URL;
+// A Chromium that doesn't match this Playwright version, such as one an agent's container ships.
+const chromiumPath = process.env.PLAYWRIGHT_CHROMIUM_PATH;
 
 export default defineConfig({
   testDir: './e2e',
@@ -18,7 +20,7 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: { ...devices['Desktop Chrome'], ...(chromiumPath ? { launchOptions: { executablePath: chromiumPath } } : {}) },
     },
   ],
   // Tests run against a production build: dev mode renders differently and

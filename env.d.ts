@@ -18,5 +18,6 @@ declare namespace NodeJS {
     readonly VERCEL_GIT_COMMIT_SHA?: string;
     readonly CI?: string;
     readonly PLAYWRIGHT_BASE_URL?: string;
+    readonly PLAYWRIGHT_CHROMIUM_PATH?: string;
   }
 }
