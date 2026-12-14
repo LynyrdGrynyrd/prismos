@@ -17,6 +17,9 @@ import { EDIT_FIELD_CLASS } from './use-project-edit-form';
 import type { EditFormValues } from './use-project-edit-form';
 import { radioArrowIndex } from '@/shared/lib/radio-arrow';
 
+/** A chip wraps a long label inside its card rather than run past it (B-13). */
+const CHIP_CLASS = 'h-auto min-h-7 max-w-full whitespace-normal rounded-full px-3 py-1 text-left text-xs';
+
 /**
  * One row of tags as toggle buttons. Keeps the options' order, and keeps
  * selected values that are not among the options (an OKR since removed).
@@ -47,7 +50,7 @@ function TagToggles<T extends string>({
               size="sm"
               variant={on ? 'default' : 'outline'}
               aria-pressed={on}
-              className="h-7 rounded-full px-3 text-xs"
+              className={CHIP_CLASS}
               onClick={() =>
                 onChange(
                   (on ? selected.filter((v) => v !== option.value) : [...selected, option.value]).sort(
@@ -119,7 +122,7 @@ function SingleChoice<T extends string>({
               tabIndex={(chosen === -1 ? index === 0 : on) ? 0 : -1}
               onClick={() => onChange(on ? undefined : option.value)}
               onKeyDown={(event) => onKeyDown(event, index)}
-              className="h-7 rounded-full px-3 text-xs"
+              className={CHIP_CLASS}
             >
               {on && <Check className="mr-1 h-3 w-3" aria-hidden="true" />}
               {option.label}
