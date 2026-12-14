@@ -8,9 +8,11 @@ import type { z } from '@/shared/lib/zod';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 import {
   StageGateStageSchema,
+  PrismProjectSchema,
   PrismProjectStatusSchema,
   InnovationTypeSchema,
 } from '@/modules/projects/model/prism-project';
+import { openingGate } from '@/modules/projects/model/stage-gate-map';
 
 // ---------------------------------------------------------------------------
 // CSV parser (RFC 4180: quoted commas, doubled quotes and line breaks)
@@ -69,6 +71,9 @@ const COLUMNS = [
   'prob_market_validation',
   'prob_feasibility',
 ] as const;
+
+const PROBABILITY_COLUMNS = ['prob_technical_success', 'prob_commercial_success', 'prob_market_validation', 'prob_feasibility'] as const;
+const AMOUNT_COLUMNS = ['development_cost', 'validation_cost', 'commercialization_cost', 'feasibility_cost', 'resources_remaining'] as const;
 
 function numberOr(value: string | undefined, fallback: number): number {
   if (!value) return fallback;
@@ -136,8 +141,23 @@ export function importProjectsFromCsv(
       ? [{ id: crypto.randomUUID(), name: lead, role: 'Project Lead', allocationPercent: 100 }]
       : [];
 
+    // A value the project cannot hold stops the import here, before the confirm, naming the cell (C-19).
+    for (const column of PROBABILITY_COLUMNS) {
+      const value = cell(column);
+      if (value && !(Number(value) >= 0 && Number(value) <= 1)) return { error: `Row ${lineNum}: ${column} must be a number from 0 to 1.` };
+    }
+    for (const column of AMOUNT_COLUMNS) {
+      const value = cell(column);
+      if (value && !(Number(value) >= 0)) return { error: `Row ${lineNum}: ${column} must be an amount of 0 or more.` };
+    }
+    // The gate picks the ECV formula, so it must be the one that opens the stage; blank takes that one.
+    const opening = openingGate('full', stage);
+    const gateNumber = cell('gate_number') ? Number(cell('gate_number')) : opening;
+    if (gateNumber !== opening) {
+      return { error: `Row ${lineNum}: gate_number ${cell('gate_number')} does not open the ${stage} stage; Gate ${opening} does.` };
+    }
+
     const revenue = numberOr(cell('expected_revenue'), 0);
-    const gateNumber = Math.max(1, Math.min(5, Math.round(numberOr(cell('gate_number'), 1))));
     const trl = Math.max(1, Math.min(9, Math.round(numberOr(cell('trl'), 1))));
 
     const project: PrismProject = {
@@ -179,7 +199,9 @@ export function importProjectsFromCsv(
       updatedAt: now,
     };
 
-    projects.push(project);
+    const parsed = PrismProjectSchema.safeParse(project);
+    if (!parsed.success) return { error: `Row ${lineNum}: ${parsed.error.issues[0]?.path.join('.') ?? 'a value'} is not valid.` };
+    projects.push(parsed.data);
   }
 
   return projects.length > 0 ? { projects } : noProjects;
