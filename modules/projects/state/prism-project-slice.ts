@@ -20,7 +20,7 @@ import type { AppStore } from '@/composition/store/index';
 import { getDAL } from '@/composition/store/dal-provider';
 import { applyPatch } from '@/shared/lib/patch';
 import type { Patch } from '@/shared/lib/patch';
-import { cancelQueuedPrismProjectWrite, persist, updateProject } from './prism-project-write';
+import { cancelQueuedPrismProjectWrite, onRefusedSave, persist, rememberStoredProjects, updateProject } from './prism-project-write';
 
 function withDerivedFinancials(project: PrismProject): PrismProject {
   return { ...project, financials: deriveFinancials(project) };
@@ -78,6 +78,16 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
   loadPrismData: () => {
     if (_loadPromise) return _loadPromise;
 
+    // A refused save puts back the stored copy this load notes (D-04).
+    onRefusedSave((stored) =>
+      set(
+        produce((state: PrismProjectSlice) => {
+          const index = state.prismProjects.findIndex((project) => project.id === stored.id);
+          if (index !== -1) state.prismProjects[index] = withDerivedFinancials(stored);
+        }),
+      ),
+    );
+
     _loadPromise = (async () => {
       const dal = getDAL();
 
@@ -89,7 +99,9 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
         ]);
 
         // Stored derived values (PV, ECV, PI...) can be stale; the formulas are the source of truth.
-        set({ prismProjects: prismProjects.map(withDerivedFinancials), prismIdeas, prismPortfolio });
+        const derived = prismProjects.map(withDerivedFinancials);
+        rememberStoredProjects(derived);
+        set({ prismProjects: derived, prismIdeas, prismPortfolio });
       } catch (err) {
         console.error('[prism-project-slice] DAL load failed.', err);
         toast.error('Failed to load saved data.');
@@ -109,7 +121,10 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
         state.prismProjects.push(withCalcs);
       }),
     );
-    persist((dal) => dal.projects.create(withCalcs));
+    persist(async (dal) => {
+      await dal.projects.create(withCalcs);
+      rememberStoredProjects([withCalcs]);
+    });
   },
 
   updatePrismProject: (id, patch) =>

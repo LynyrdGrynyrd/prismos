@@ -14,6 +14,9 @@ import {
   updateProject,
 } from '../prism-project-write';
 
+const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
+vi.mock('sonner', () => ({ toast }));
+
 function makeLocalStorageMock() {
   const store: Record<string, string> = {};
   return {
@@ -281,5 +284,89 @@ describe('prism-project-write', () => {
     expect(update).toHaveBeenCalledTimes(2);
     expect(update).toHaveBeenCalledWith('proj-1', expect.objectContaining({ name: 'Draft B' }));
     expect(update).toHaveBeenCalledWith('proj-2', expect.objectContaining({ name: 'Draft C' }));
+  });
+
+  // D-04, D-09, D-05: a refused save said "Project updated", kept the unsaved value on screen,
+  // and lost it on reload.
+  describe('a refused save', () => {
+    function refuseWith(error: unknown): void {
+      setDAL({ ...localStorageDAL, projects: { ...localStorageDAL.projects, update: vi.fn().mockRejectedValue(error) } });
+    }
+
+    function editAndSave(): Promise<boolean> {
+      updateProject(useStore.setState, 'proj-1', (project) => {
+        project.name = 'Renamed';
+      });
+      return flushQueuedPrismProjectWrites();
+    }
+
+    beforeEach(async () => {
+      toast.error.mockReset();
+      localStorage._store['prismos-prism-projects'] = JSON.stringify([makeProject('proj-1', 'Stored')]);
+      setDAL(localStorageDAL);
+      // The load notes the stored copies and sets how a refused save puts one back.
+      await useStore.getState().loadPrismData();
+    });
+
+    it('puts the stored copy back and says the change was undone', async () => {
+      refuseWith(Object.assign(new Error('DAL API error 500'), { status: 500 }));
+
+      expect(await editAndSave()).toBe(false);
+
+      expect(useStore.getState().prismProjects[0]).toMatchObject({ name: 'Stored' });
+      expect(toast.error).toHaveBeenCalledWith('“Stored” could not be saved, so the change was undone.');
+    });
+
+    it('names a refusal for the role', async () => {
+      refuseWith(Object.assign(new Error('DAL API error 403'), { status: 403 }));
+
+      await editAndSave();
+
+      expect(toast.error).toHaveBeenCalledWith('Your role cannot change “Stored”, so the change was undone.');
+    });
+
+    it('offers to sign in when the session has ended', async () => {
+      refuseWith(Object.assign(new Error('DAL API error 401'), { status: 401 }));
+
+      await editAndSave();
+
+      expect(toast.error).toHaveBeenCalledWith(
+        'You were signed out, so “Stored” was not saved and the change was undone.',
+        expect.objectContaining({ action: expect.objectContaining({ label: 'Sign in' }) }),
+      );
+    });
+
+    it('shows the version someone else saved', async () => {
+      const theirs = { ...makeProject('proj-1', 'Theirs'), updatedAt: '2026-12-14T09:00:00.000Z' };
+      refuseWith(Object.assign(new Error('DAL API error 409'), { status: 409, current: theirs }));
+
+      await editAndSave();
+
+      expect(useStore.getState().prismProjects[0]).toMatchObject({ name: 'Theirs', updatedAt: theirs.updatedAt });
+      expect(toast.error).toHaveBeenCalledWith('Someone else changed “Theirs”, so your change was not saved. Their version is shown.');
+    });
+
+    it('drops a later edit that built on the refused one', async () => {
+      const update = vi.fn().mockRejectedValueOnce(Object.assign(new Error('DAL API error 500'), { status: 500 })).mockResolvedValue(undefined);
+      setDAL({ ...localStorageDAL, projects: { ...localStorageDAL.projects, update } });
+
+      const saving = editAndSave();
+      updateProject(useStore.setState, 'proj-1', (project) => {
+        project.description = 'Built on the rename';
+      });
+      await saving;
+      vi.advanceTimersByTime(750);
+      await Promise.resolve();
+
+      expect(update).toHaveBeenCalledTimes(1);
+      expect(useStore.getState().prismProjects[0]).toMatchObject({ name: 'Stored', description: 'Description for Stored' });
+    });
+
+    it('resolves true when every save went through', async () => {
+      setDAL({ ...localStorageDAL, projects: { ...localStorageDAL.projects, update: vi.fn().mockResolvedValue(undefined) } });
+
+      expect(await editAndSave()).toBe(true);
+      expect(toast.error).not.toHaveBeenCalled();
+    });
   });
 });

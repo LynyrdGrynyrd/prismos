@@ -12,6 +12,13 @@ import { calculateAllFinancials } from '@/modules/financials/model';
 import { applyPatch } from '@/shared/lib/patch';
 
 const router = vi.hoisted(() => ({ push: vi.fn() }));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock('sonner', () => ({ toast }));
+const flush = vi.hoisted(() => vi.fn(async () => true));
+vi.mock('@/modules/projects/state', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/modules/projects/state')>()),
+  flushQueuedPrismProjectWrites: flush,
+}));
 vi.mock('next/navigation', () => ({
   useRouter: () => router,
 }));
@@ -144,6 +151,24 @@ describe('ProjectDetailView', () => {
     expect(field).toHaveAttribute('aria-invalid', 'true');
     expect(field).toHaveFocus();
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
+  });
+
+  // D-04: "Project updated" showed before the save had gone through, also when it was refused.
+  it('says "Project updated" only once the save has gone through', async () => {
+    toast.success.mockClear();
+    const user = userEvent.setup();
+    render(<ProjectDetailView projectId="proj-1" />);
+
+    flush.mockResolvedValueOnce(false);
+    await user.click(screen.getByRole('button', { name: 'Edit project' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(flush).toHaveBeenCalled());
+    expect(toast.success).not.toHaveBeenCalledWith('Project updated');
+
+    flush.mockResolvedValueOnce(true);
+    await user.click(screen.getByRole('button', { name: 'Edit project' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Project updated'));
   });
 
   it('saves a name without its surrounding spaces', async () => {

@@ -33,6 +33,7 @@ import { TeamMemberEditor } from '@/modules/projects/ui/TeamMemberEditor';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
 import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
 import { isActiveProject } from '@/modules/projects/model';
+import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import { ProjectSummaryCards } from './ProjectSummaryCards';
 import { ProjectScoreCards } from './ProjectScoreCards';
 import { ProjectTagsCard } from './ProjectTagsCard';
@@ -83,7 +84,10 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
     };
     updatePrismProject(project.id, patch);
     stopEditing();
-    toast.success('Project updated');
+    // Say so once the save is through; a refused one says why itself (D-04).
+    void flushQueuedPrismProjectWrites().then((saved) => {
+      if (saved) toast.success('Project updated');
+    });
   });
 
   return (
