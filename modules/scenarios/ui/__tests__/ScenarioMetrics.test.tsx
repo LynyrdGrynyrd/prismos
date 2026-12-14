@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import type { InnovationType, PrismProject } from '@/modules/projects/model';
 import { ScenarioMetrics } from '../ScenarioMetrics';
+import { calculateScenarioResult } from '@/modules/scenarios/model/scenario-engine';
 
 function withEcv(id: string, ecv: number): PrismProject {
   const project = makeProject({ gate: 3 });
@@ -52,6 +53,17 @@ describe('ScenarioMetrics', () => {
     const card = screen.getByText('Resource Utilization').closest('div')!.parentElement!;
     expect(card).toHaveTextContent('—');
     expect(card).not.toHaveTextContent('0%');
+  });
+
+  it('says one type has every project instead of saying it leads (A-38)', () => {
+    render(<ScenarioMetrics includedProjectIds={['b', 'c']} allProjects={MIX} />);
+    expect(screen.getByRole('heading', { name: 'All 2 Projects Are Incremental' })).toBeInTheDocument();
+  });
+
+  it('writes a change of one project in the singular (A-38)', () => {
+    const baseline = calculateScenarioResult(MIX, ['a', 'b', 'c']);
+    render(<ScenarioMetrics includedProjectIds={['a', 'b']} allProjects={MIX} baseline={baseline} />);
+    expect(screen.getByText('-1 project')).toBeInTheDocument();
   });
 
   it('names a tie', () => {

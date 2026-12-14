@@ -18,6 +18,16 @@ describe('InnovationTypePieChart', () => {
     expect(screen.getByRole('heading', { name: 'Incremental Leads: 2 of 3 Projects' })).toBeInTheDocument();
   });
 
+  it('says one type has every project instead of saying it leads (A-38)', () => {
+    render(<InnovationTypePieChart projects={projects.slice(0, 2) as never} />);
+    expect(screen.getByRole('heading', { name: 'All 2 Projects Are Incremental' })).toBeInTheDocument();
+  });
+
+  it('says what the one project is instead of "1 of 1 Projects" (A-38)', () => {
+    render(<InnovationTypePieChart projects={projects.slice(2) as never} />);
+    expect(screen.getByRole('heading', { name: 'The One Project Is Adjacent' })).toBeInTheDocument();
+  });
+
   it('names a tie instead of picking one type', () => {
     const tied = [...projects, { id: '4', status: 'active', innovationType: 'adjacent', financials: { ecv: 1 } }];
     render(<InnovationTypePieChart projects={tied as never} />);

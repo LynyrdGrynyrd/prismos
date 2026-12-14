@@ -102,10 +102,10 @@ export function ScenarioMetrics({
   const typedCount = innovationBarData.reduce((sum, d) => sum + d.count, 0);
   const mostOfType = Math.max(0, ...innovationBarData.map((d) => d.count));
   const leadingTypes = innovationBarData.filter((d) => d.count === mostOfType).map((d) => d.name);
-  const balanceTitle =
-    leadingTypes.length > 1
-      ? `${AND.format(leadingTypes)} Tie at ${mostOfType} ${mostOfType === 1 ? 'Project' : 'Projects'} Each`
-      : `${leadingTypes[0]} Leads: ${mostOfType} of ${typedCount} Projects`;
+  let balanceTitle = `${leadingTypes[0]} Leads: ${mostOfType} of ${typedCount} Projects`;
+  // One type has them all: it does not lead "1 of 1 Projects" (A-38).
+  if (innovationBarData.length === 1) balanceTitle = typedCount === 1 ? `The One Project Is ${leadingTypes[0]}` : `All ${typedCount} Projects Are ${leadingTypes[0]}`;
+  else if (leadingTypes.length > 1) balanceTitle = `${AND.format(leadingTypes)} Tie at ${mostOfType} ${mostOfType === 1 ? 'Project' : 'Projects'} Each`;
 
   return (
     <div className="space-y-4">
@@ -136,7 +136,7 @@ export function ScenarioMetrics({
           hint={
             delta ? (
               <Delta
-                text={`${delta.deltaProjectCount > 0 ? '+' : ''}${delta.deltaProjectCount} projects`}
+                text={`${delta.deltaProjectCount > 0 ? '+' : ''}${delta.deltaProjectCount} ${Math.abs(delta.deltaProjectCount) === 1 ? 'project' : 'projects'}`}
                 positive={deltaDirection(delta.deltaProjectCount)}
               />
             ) : undefined

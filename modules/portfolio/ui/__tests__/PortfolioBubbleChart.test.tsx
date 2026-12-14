@@ -53,6 +53,14 @@ function bubbles() {
 }
 
 describe('PortfolioBubbleChart', () => {
+  it('names the one project on the map instead of counting "of 1 Projects" (A-38)', () => {
+    const { unmount } = render(<PortfolioBubbleChart projects={[projects[0]] as never} />);
+    expect(screen.getByRole('heading', { name: 'Alpha Is a Pearl' })).toBeInTheDocument();
+    unmount();
+    render(<PortfolioBubbleChart projects={[projects[1]] as never} />);
+    expect(screen.getByRole('heading', { name: 'Beta Is Not a Pearl' })).toBeInTheDocument();
+  });
+
   it('counts Pearls by Ps and ECV, not by PRISM score', () => {
     render(<PortfolioBubbleChart projects={projects as never} />);
 

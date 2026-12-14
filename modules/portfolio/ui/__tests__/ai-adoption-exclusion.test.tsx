@@ -47,19 +47,19 @@ describe('product charts with an AI-adoption project', () => {
 
   it('innovation mix counts product projects only', () => {
     render(<InnovationTypePieChart projects={[product, aiTool]} />);
-    expect(screen.getByRole('heading', { name: 'Incremental Leads: 1 of 1 Projects' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'The One Project Is Incremental' })).toBeInTheDocument();
     expect(screen.getByText(NOTE)).toBeInTheDocument();
   });
 
   it('stage funnel under a type filter does not count an AI-adoption project of that hidden type', () => {
     render(<PrismStageFunnelChart projects={[product, aiTool]} filterType="incremental" />);
-    expect(screen.getByRole('heading', { name: '1 Active, Most in Development' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '1 Active, in Development' })).toBeInTheDocument();
     expect(screen.queryByText(NOTE)).toBeNull();
   });
 
   it('stage funnel counts product projects only, and passes axe', async () => {
     const { container } = render(<PrismStageFunnelChart projects={[product, aiTool]} />);
-    expect(screen.getByRole('heading', { name: '1 Active, Most in Development' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '1 Active, in Development' })).toBeInTheDocument();
     expect(screen.getByText(NOTE)).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
@@ -118,6 +118,6 @@ describe('product charts with an AI-adoption project', () => {
     const activeTile = screen.getByText('Active Projects').closest('[class*="card"]') as HTMLElement;
     expect(within(activeTile).getByText('1')).toBeInTheDocument();
     // Under a type filter the funnel does not count it either.
-    expect(screen.getByRole('figure', { name: /^1 Active, Most in / })).not.toHaveTextContent('AI-adoption');
+    expect(screen.getByRole('figure', { name: /^1 Active, in / })).not.toHaveTextContent('AI-adoption');
   });
 });

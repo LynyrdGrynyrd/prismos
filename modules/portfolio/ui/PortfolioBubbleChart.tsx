@@ -202,10 +202,10 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
   const notPlotted = projects.filter((p) => isActiveProject(p) && isProductProject(p)).length - bubbleData.length;
   const aiNote = aiAdoptionNote(activeAiAdoptionCount(projects));
   const pearls = bubbleData.filter((d) => d.quadrant === 'Pearl').length;
-  const title =
-    bubbleData.length === 0
-      ? 'No Scored Projects to Map'
-      : `${pearls} of ${bubbleData.length} Projects ${pearls === 1 ? 'Is a Pearl' : 'Are Pearls'}`;
+  let title = `${pearls} of ${bubbleData.length} Projects ${pearls === 1 ? 'Is a Pearl' : 'Are Pearls'}`;
+  if (bubbleData.length === 0) title = 'No Scored Projects to Map';
+  // One project on the map: name it, not "1 of 1 Projects" (A-38).
+  else if (bubbleData.length === 1) title = `${bubbleData[0]!.name} ${pearls === 1 ? 'Is a Pearl' : 'Is Not a Pearl'}`;
   const notes = (
     <>
       {notPlotted > 0 &&
