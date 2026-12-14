@@ -91,13 +91,15 @@ export function NpviCalculator() {
         </div>
 
         <div className="space-y-2.5">
-          <Label>Lookback Period</Label>
-          <div className="flex gap-2">
+          <p id="npvi-lookback-label" className="text-sm font-medium leading-none">Lookback Period</p>
+          {/* Toggle buttons in a named group: the selected period is pressed, not only filled (C-14). */}
+          <div role="group" aria-labelledby="npvi-lookback-label" className="flex gap-2">
             {[3, 5, 10].map(years => (
               <Button
                 key={years}
                 variant={lookbackYears === years ? 'default' : 'outline'}
                 size="sm"
+                aria-pressed={lookbackYears === years}
                 onClick={() => setLookbackYears(years)}
               >
                 {years} years

@@ -176,12 +176,14 @@ export function EcvGateCalculator() {
 
       {/* Gate selector */}
       <div className="space-y-2">
-        <Label>Gate</Label>
-        <div className="flex flex-wrap gap-2">
+        <p id="ecvg-gate-label" className="text-sm font-medium leading-none">Gate</p>
+        {/* Toggle buttons in a named group: the selected gate is pressed, not only filled (C-14). */}
+        <div role="group" aria-labelledby="ecvg-gate-label" className="flex flex-wrap gap-2">
           <Button
             variant="outline"
             size="sm"
             disabled
+            aria-pressed={false}
             className="cursor-default opacity-50"
           >
             Gate 1
@@ -191,6 +193,7 @@ export function EcvGateCalculator() {
               key={g}
               variant={gate === g ? 'default' : 'outline'}
               size="sm"
+              aria-pressed={gate === g}
               onClick={() => setGate(g)}
             >
               Gate {g}
