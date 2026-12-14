@@ -192,7 +192,7 @@ describe('ProjectCanvas — stage-gated warnings (B-1)', () => {
     render(<ProjectCanvas projectId="proj-canvas-1" />);
 
     // emerald-600 / amber-600 at 10px measured 3.49:1 on the light card.
-    const labels = [screen.getAllByText('Complete')[0], screen.getAllByText(/Required for Gate 3/)[0]];
+    const labels = [screen.getAllByText('Complete')[0]!, screen.getAllByText(/Required for Gate 3/)[0]!];
     for (const label of labels) {
       expect(label).toHaveClass('text-xs');
       expect(label.className).not.toMatch(/text-\[10px\]|text-(emerald|amber)-600/);

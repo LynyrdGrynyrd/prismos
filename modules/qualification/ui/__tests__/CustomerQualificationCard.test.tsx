@@ -6,7 +6,7 @@ import { useStore } from '@/composition/store';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import type { CustomerQualification, PrismProject } from '@/modules/projects/model';
 import { CustomerQualificationCard } from '../CustomerQualificationCard';
-import { applyPatch } from '@/shared/lib/patch';
+import { applyPatch, type Patch } from '@/shared/lib/patch';
 
 const QUALIFICATIONS: CustomerQualification[] = [
   {
@@ -204,9 +204,9 @@ describe('CustomerQualificationCard', () => {
     // Saves land in the store, so the card re-renders as it does on the page.
     beforeEach(() => {
       useStore.setState({
-        updatePrismProject: vi.fn((id: string, patch: Partial<PrismProject>) =>
+        updatePrismProject: vi.fn((id: string, patch: Patch<PrismProject>) =>
           useStore.setState((state) => ({
-            prismProjects: state.prismProjects.map((p) => (p.id === id ? { ...p, ...patch } : p)),
+            prismProjects: state.prismProjects.map((p) => (p.id === id ? applyPatch({ ...p }, patch) : p)),
           })),
         ),
       });
