@@ -16,6 +16,11 @@ import { SectionHeader } from '@/shared/components/SectionHeader';
 import { PageHeader } from '@/shared/components/PageHeader';
 
 const SECTION = 'break-inside-avoid';
+/** A ranking column after the name: a gap so neighbouring values never run together (A-19). */
+const COL = 'py-1 pl-3';
+
+/** A true minus sign: in tabular figures a hyphen keeps a digit's width and reads "- 0.31" (A-23). */
+const minus = (text: string) => text.replace(/^-/, '\u2212');
 
 /**
  * The portfolio review pack: active projects ranked by productivity index
@@ -46,7 +51,7 @@ export function PortfolioReview() {
     { term: 'Active projects', value: String(active.length) },
     {
       term: 'Pipeline ECV',
-      value: formatCurrencyShort(active.reduce((sum, p) => sum + (p.financials.ecv ?? 0), 0)),
+      value: minus(formatCurrencyShort(active.reduce((sum, p) => sum + (p.financials.ecv ?? 0), 0))),
     },
     { term: 'Red flags', value: String(active.filter((p) => p.status === 'red-flag').length) },
     { term: 'On hold', value: String(active.filter((p) => p.status === 'on-hold').length) },
@@ -94,11 +99,11 @@ export function PortfolioReview() {
                   <tr>
                     <th scope="col" className="py-1 pr-2 text-right font-medium">#</th>
                     <th scope="col" className="py-1 font-medium">Project</th>
-                    <th scope="col" className="py-1 font-medium">Gate</th>
-                    <th scope="col" className="py-1 font-medium">Status</th>
-                    <th scope="col" className="py-1 text-right font-medium">ECV</th>
-                    <th scope="col" className="py-1 text-right font-medium">Remaining</th>
-                    <th scope="col" className="py-1 text-right font-medium">PI</th>
+                    <th scope="col" className={`${COL} font-medium`}>Gate</th>
+                    <th scope="col" className={`${COL} font-medium`}>Status</th>
+                    <th scope="col" className={`${COL} text-right font-medium`}>ECV</th>
+                    <th scope="col" className={`${COL} text-right font-medium`}>Remaining</th>
+                    <th scope="col" className={`${COL} text-right font-medium`}>PI</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -106,15 +111,15 @@ export function PortfolioReview() {
                     <tr key={project.id} className="border-t">
                       <td className="py-1 pr-2 text-right tabular-nums">{rank}</td>
                       <td className="py-1">{project.name}</td>
-                      <td className="py-1">{project.gateNumber}</td>
-                      <td className="py-1">{labelize(project.status)}</td>
-                      <td className="py-1 text-right tabular-nums">
-                        {project.financials.ecv === null ? NO_VALUE : formatCurrencyShort(project.financials.ecv)}
+                      <td className={COL}>{project.gateNumber}</td>
+                      <td className={COL}>{labelize(project.status)}</td>
+                      <td className={`${COL} text-right tabular-nums`}>
+                        {project.financials.ecv === null ? NO_VALUE : minus(formatCurrencyShort(project.financials.ecv))}
                       </td>
-                      <td className="py-1 text-right tabular-nums">
+                      <td className={`${COL} text-right tabular-nums`}>
                         {formatResources(project.financials.resourcesRemaining, project.financials.resourcesRemainingUnit)}
                       </td>
-                      <td className="py-1 text-right tabular-nums">{pi === null ? NO_VALUE : pi.toFixed(2)}</td>
+                      <td className={`${COL} text-right tabular-nums`}>{pi === null ? NO_VALUE : minus(pi.toFixed(2))}</td>
                     </tr>
                   ))}
                 </tbody>
