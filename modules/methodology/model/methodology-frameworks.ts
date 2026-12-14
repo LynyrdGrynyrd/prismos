@@ -494,8 +494,9 @@ FPOM complements ECV in the Cooper framework by handling early-stage projects wh
       },
     ],
     year: 2009,
-    tryItHref: '/methodology/fuzzy-payoff#calculator',
-    tryItLabel: 'Try the calculator',
+    // The calculator sits just above the call to action; a project's Fuzzy Pay-Off tab is the next step (C-30).
+    tryItHref: '/pipeline',
+    tryItLabel: 'Value a project',
   },
   {
     id: 'innovation-ambition-matrix',

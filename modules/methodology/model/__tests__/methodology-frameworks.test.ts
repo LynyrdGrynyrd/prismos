@@ -40,3 +40,9 @@ describe('the ECV Standard entry (C-23)', () => {
     expect(pts?.description).toBe('Overall probability of success (technical and commercial)');
   });
 });
+
+describe('the frameworks\' calls to action (C-30)', () => {
+  it.each(METHODOLOGY_FRAMEWORKS.map((f) => [f.id, f] as const))('%s leads to an app page, not back to its own page', (id, framework) => {
+    expect(framework.tryItHref.startsWith(`/methodology/${id}`)).toBe(false);
+  });
+});
