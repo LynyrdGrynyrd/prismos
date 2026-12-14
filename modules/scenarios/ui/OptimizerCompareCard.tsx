@@ -16,7 +16,7 @@ import {
 } from '@/shared/ui/select';
 import { CitationLink } from '@/shared/components/CitationLink';
 import { calculateScenarioResult, optimizePortfolio } from '@/modules/scenarios/model/scenario-engine';
-import { formatCurrencyShort } from '@/shared/lib/format-utils';
+import { formatCurrency, formatCurrencyShort } from '@/shared/lib/format-utils';
 import type { PrismProject } from '@/modules/projects/model';
 import type { MilpResult, OptimizationConstraint, ScenarioAlgorithm } from '@/modules/scenarios/model/optimizer-types';
 
@@ -75,6 +75,16 @@ export function OptimizerCompareCard({ projects }: Props) {
     () => new Map(projects.map((p) => [p.id, p])),
     [projects],
   );
+
+  // The smallest budget that funds anything: the cheapest project the optimizers can value (A-11).
+  const cheapestFundable = useMemo(() => {
+    const costs = projects.flatMap((p) =>
+      p.financials.ecv !== null && Number.isFinite(p.financials.ecv) && p.financials.resourcesRemaining > 0
+        ? [p.financials.resourcesRemaining]
+        : [],
+    );
+    return costs.length > 0 ? Math.min(...costs) : null;
+  }, [projects]);
 
   const parsedBudget = budget === '' ? null : Number(budget);
   const budgetValid = parsedBudget !== null && Number.isFinite(parsedBudget) && parsedBudget > 0;
@@ -185,6 +195,7 @@ export function OptimizerCompareCard({ projects }: Props) {
             milp={runState.milp}
             scenarioMean={runState.scenarioMean}
             projectsById={projectsById}
+            cheapestFundable={cheapestFundable}
           />
         )}
 
@@ -214,9 +225,10 @@ interface CompareGridProps {
   milp: MilpResult | undefined;
   scenarioMean?: ScenarioMean | undefined;
   projectsById: Map<string, PrismProject>;
+  cheapestFundable: number | null;
 }
 
-function CompareGrid({ algorithm, greedy, milp, scenarioMean, projectsById }: CompareGridProps) {
+function CompareGrid({ algorithm, greedy, milp, scenarioMean, projectsById, cheapestFundable }: CompareGridProps) {
   if (milp?.status === 'no-projects') {
     return <EmptyState message="No projects are currently fundable (all are killed, completed, or have invalid financials)." />;
   }
@@ -225,8 +237,8 @@ function CompareGrid({ algorithm, greedy, milp, scenarioMean, projectsById }: Co
       <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
         <AlertCircle aria-hidden className="mr-1 inline h-3.5 w-3.5" />
         No feasible portfolio at this budget — every project&apos;s cost exceeds it.
-        {milp.bindingConstraint?.type === 'budget' && (
-          <span> Try a budget ≥ ${formatCurrencyShort(milp.bindingConstraint.max)}.</span>
+        {milp.bindingConstraint?.type === 'budget' && cheapestFundable !== null && (
+          <span> Try a budget of at least {formatCurrency(cheapestFundable)}.</span>
         )}
       </div>
     );

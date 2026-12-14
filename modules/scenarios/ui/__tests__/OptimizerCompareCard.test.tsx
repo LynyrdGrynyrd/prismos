@@ -1,9 +1,35 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { OptimizerCompareCard } from '../OptimizerCompareCard';
 import { GREEDY_COUNTEREXAMPLE_PROJECTS } from '@/modules/scenarios/model/__tests__/optimizer-projects';
 
+/** Picks an algorithm in the Radix Select. */
+async function chooseAlgorithm(user: ReturnType<typeof userEvent.setup>, name: RegExp) {
+  await user.click(screen.getByRole('combobox', { name: 'Algorithm' }));
+  await user.click(screen.getByRole('option', { name }));
+}
+
 describe('OptimizerCompareCard', () => {
+  // Radix Select calls these, and jsdom lacks them.
+  beforeAll(() => {
+    Element.prototype.hasPointerCapture = () => false;
+    Element.prototype.releasePointerCapture = () => undefined;
+    Element.prototype.scrollIntoView = () => undefined;
+  });
+
+  it('suggests the cheapest fundable project as the budget to try when none fits (A-11)', async () => {
+    const user = userEvent.setup();
+    render(<OptimizerCompareCard projects={GREEDY_COUNTEREXAMPLE_PROJECTS} />);
+    await chooseAlgorithm(user, /^MILP \(exact optimum\)$/);
+    await user.type(screen.getByLabelText('Budget'), '1');
+    await user.click(screen.getByRole('button', { name: /^Run$/ }));
+    // Costs are 7, 5 and 5: a budget of 5 funds one project.
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "No feasible portfolio at this budget — every project's cost exceeds it. Try a budget of at least $5.",
+    );
+  });
+
   it('cites Cooper on the algorithm label, with no framing paragraph (U-23)', () => {
     render(<OptimizerCompareCard projects={GREEDY_COUNTEREXAMPLE_PROJECTS} />);
     expect(screen.queryByText(/practitioner standard/i)).not.toBeInTheDocument();
