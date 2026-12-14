@@ -300,10 +300,10 @@ export function ProductRoadmapTimeline({ projects }: Props) {
                   height={ROW_HEIGHT - 12}
                   rx={4}
                   ry={4}
-                  fill={color}
-                  fillOpacity={isLaunched ? 1 : 0.55}
+                  // A projected bar is a dashed outline in full color: a faded fill fell under 3:1 (A-10).
+                  fill={isLaunched ? color : 'var(--color-card)'}
                   stroke={color}
-                  strokeWidth={isLaunched ? 0 : 1.5}
+                  strokeWidth={isLaunched ? 0 : 2}
                   strokeDasharray={isLaunched ? undefined : '4 3'}
                 >
                   <title>

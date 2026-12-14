@@ -231,7 +231,6 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
                             cy={cy}
                             r={r}
                             fill={HIGH_RISK.has(point.riskZone) ? 'var(--viz-emphasis)' : 'var(--viz-context)'}
-                            fillOpacity={0.85}
                             stroke={isHovered ? 'var(--color-foreground)' : 'var(--color-card)'}
                             strokeWidth={2}
                             style={{ cursor: 'pointer' }}

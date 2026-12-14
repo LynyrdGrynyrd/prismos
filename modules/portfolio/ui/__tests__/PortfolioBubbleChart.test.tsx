@@ -61,6 +61,12 @@ describe('PortfolioBubbleChart', () => {
     expect(screen.getByRole('heading', { name: 'Beta Is Not a Pearl' })).toBeInTheDocument();
   });
 
+  // A-10: bubbles at 80% fill measured 2.4-2.8:1 against the card; marks need 3:1.
+  it('draws its bubbles at full strength', () => {
+    const { container } = render(<PortfolioBubbleChart projects={projects as never} />);
+    expect(container.querySelectorAll('circle[fill-opacity]')).toHaveLength(0);
+  });
+
   it('counts Pearls by Ps and ECV, not by PRISM score', () => {
     render(<PortfolioBubbleChart projects={projects as never} />);
 

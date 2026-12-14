@@ -304,7 +304,6 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
                 cy={b.cy}
                 r={b.r}
                 fill={b.fill}
-                fillOpacity={0.8}
                 stroke={b.id === focused || b.id === hovered ? 'var(--color-foreground)' : 'var(--color-card)'}
                 strokeWidth={2}
               />

@@ -32,6 +32,25 @@ describe('ProductRoadmapTimeline', () => {
     expect(screen.queryByRole('button', { name: 'Table' })).toBeNull();
   });
 
+  // A-10: projected bars at 55% fill measured 1.5-2.5:1 against the card; marks need 3:1.
+  it('draws a projected bar as a full-strength dashed outline, a launched one solid', () => {
+    render(
+      <ProductRoadmapTimeline
+        projects={[
+          withDates('projected', 'incremental', '2024-01-01T00:00:00Z', '2027-06-30'),
+          withDates('launched', 'adjacent', '2023-01-01T00:00:00Z', '2024-06-30', '2024-06-30'),
+        ]}
+      />,
+    );
+    const bars = timeline().querySelectorAll('rect[stroke-dasharray]');
+    expect(bars.length).toBeGreaterThan(0);
+    for (const bar of bars) {
+      expect(bar.getAttribute('fill')).toBe('var(--color-card)');
+      expect(bar.getAttribute('fill-opacity')).toBeNull();
+    }
+    expect(timeline().querySelectorAll('rect[fill-opacity]')).toHaveLength(0);
+  });
+
   it('renders the SVG roadmap when at least one project has a launch date', () => {
     render(
       <ProductRoadmapTimeline

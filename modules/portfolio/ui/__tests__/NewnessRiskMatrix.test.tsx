@@ -33,6 +33,12 @@ describe('NewnessRiskMatrix', () => {
     );
   });
 
+  // A-10: context bubbles at 85% fill measured 2.6:1 against the card; marks need 3:1.
+  it('draws its project bubbles at full strength', () => {
+    const { container } = render(<NewnessRiskMatrix projects={[withNewness('a', 'base', 'base'), withNewness('b', 'new', 'new')]} />);
+    expect(container.querySelectorAll('circle[fill-opacity]')).toHaveLength(0);
+  });
+
   it('names its SVG with the chart title (A-27)', () => {
     render(<NewnessRiskMatrix projects={[withNewness('a', 'base', 'base'), withNewness('b', 'new', 'new')]} />);
     expect(screen.getByRole('img', { name: '1 of 2 Projects Sits in a High-Risk Zone' }).tagName).toBe('svg');

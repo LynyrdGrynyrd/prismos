@@ -8,7 +8,7 @@ import type { InnovationType } from '@/modules/projects/model/prism-project';
  * instead of four unrelated hues. The values are CSS variables in
  * app/globals.css, so the theme switch needs no JavaScript. Both ramps pass the
  * dataviz ordinal checks (monotone lightness, step gaps >= 0.06, light end
- * >= 2:1 against the card surface).
+ * >= 3:1 against the card surface, the floor for marks).
  */
 export const INNOVATION_TYPE_COLOR: Record<InnovationType, { fill: string }> = {
   incremental: { fill: 'var(--viz-incremental)' },
