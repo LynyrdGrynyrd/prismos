@@ -130,7 +130,8 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
               <span className="text-muted-foreground font-mono text-xs mt-0.5 shrink-0">
                 [{i + 1}]
               </span>
-              <div>
+              {/* A long URL wraps instead of widening the page on a phone (C-21). */}
+              <div className="min-w-0 [overflow-wrap:anywhere]">
                 <p>{c.text}</p>
                 {c.doi && (
                   <a

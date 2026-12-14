@@ -115,3 +115,12 @@ describe('FrameworkDetail variables table (C-22)', () => {
     expect(region.querySelector('table')).not.toBeNull();
   });
 });
+
+describe('FrameworkDetail references (C-21)', () => {
+  it('wraps a long reference URL inside the page', () => {
+    const framework = METHODOLOGY_FRAMEWORKS.find((f) => f.id === 'design-thinking')!;
+    render(<FrameworkDetail framework={framework} />);
+    const link = screen.getByRole('link', { name: /^https:\/\/ssir\.org/ });
+    expect(link.parentElement).toHaveClass('min-w-0', '[overflow-wrap:anywhere]');
+  });
+});
