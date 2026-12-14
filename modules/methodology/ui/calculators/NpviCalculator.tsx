@@ -110,9 +110,10 @@ export function NpviCalculator() {
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               New Product Vitality Index
             </p>
-            <p className="mt-1 text-3xl font-bold tabular-nums text-blue-600 dark:text-blue-400">
+            {/* Announced as it changes with an input (C-32). */}
+            <output aria-live="polite" className="mt-1 block text-3xl font-bold tabular-nums text-blue-600 dark:text-blue-400">
               {npvi !== null ? formatPercent(npvi * 100) : NO_VALUE}
-            </p>
+            </output>
           </div>
           <Button variant="outline" size="sm" onClick={handleCopy}>
             Copy Values

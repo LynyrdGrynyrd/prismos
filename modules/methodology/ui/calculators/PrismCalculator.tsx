@@ -91,16 +91,19 @@ export function PrismCalculator() {
     <div className="flex flex-col gap-6">
       {/* Summary */}
       <div className="flex flex-col gap-1">
-        <p className="text-3xl font-bold text-foreground">
-          Total PRISM Score: {total.toFixed(1)} / 100
-        </p>
-        <p className={cn('flex flex-wrap items-center gap-x-2 text-xl font-semibold', tone.color)}>
-          <tone.Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-          <span>
-            {PS_PRISM_LABEL}: {formatPs(ps)}
-          </span>
-          <span className="text-sm font-medium">{tone.label}</span>
-        </p>
+        {/* Announced as it changes with a score (C-32). */}
+        <div aria-live="polite" className="flex flex-col gap-1">
+          <p className="text-3xl font-bold text-foreground">
+            Total PRISM Score: {total.toFixed(1)} / 100
+          </p>
+          <p className={cn('flex flex-wrap items-center gap-x-2 text-xl font-semibold', tone.color)}>
+            <tone.Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span>
+              {PS_PRISM_LABEL}: {formatPs(ps)}
+            </span>
+            <span className="text-sm font-medium">{tone.label}</span>
+          </p>
+        </div>
         <p className="text-xs text-muted-foreground">{PS_DISCLAIMER}</p>
       </div>
 

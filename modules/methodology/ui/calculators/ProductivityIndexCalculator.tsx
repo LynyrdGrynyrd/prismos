@@ -86,9 +86,10 @@ export function ProductivityIndexCalculator() {
 
       {/* Result */}
       <div className="space-y-2">
-        <div className={`text-3xl font-bold ${getColor(pi)}`}>
+        {/* Announced as it changes with an input (C-32). */}
+        <output aria-live="polite" className={`block text-3xl font-bold ${getColor(pi)}`}>
           {pi === null ? NO_VALUE : `${pi.toFixed(1)}x`}
-        </div>
+        </output>
         {pi !== null && (
           <div className="flex items-center justify-between">
             <div>

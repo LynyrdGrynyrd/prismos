@@ -2,6 +2,7 @@
 
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
+import { MoneyInput } from '@/shared/components/MoneyInput';
 
 export const PROBABILITY_ERROR = 'Enter a probability from 0 to 1.';
 export const AMOUNT_ERROR = 'Enter an amount of $0 or more.';
@@ -30,7 +31,7 @@ export interface CalculatorFieldProps {
   onChange: (value: string) => void;
   /** Shown under the field and tied to it; the calculator shows NO_VALUE while any field has one (C-13). */
   error: string | null;
-  /** A dollar amount, shown after a $. */
+  /** A dollar amount: shown after a $ and grouped as "8,000,000", as in the project forms (C-32). */
   money?: boolean;
   min?: number | undefined;
   max?: number | undefined;
@@ -40,6 +41,7 @@ export interface CalculatorFieldProps {
 
 /** One calculator input with its label and its error. */
 export function CalculatorField({ id, label, value, onChange, error, money = false, min, max, step, placeholder }: CalculatorFieldProps) {
+  const errorProps = error ? { 'aria-invalid': true, 'aria-describedby': `${id}-error` } : {};
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id}>{label}</Label>
@@ -47,18 +49,27 @@ export function CalculatorField({ id, label, value, onChange, error, money = fal
         {money && (
           <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground">$</span>
         )}
-        <Input
-          id={id}
-          type="number"
-          {...(min !== undefined && { min })}
-          {...(max !== undefined && { max })}
-          {...(step !== undefined && { step })}
-          {...(placeholder !== undefined && { placeholder })}
-          {...(error && { 'aria-invalid': true, 'aria-describedby': `${id}-error` })}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          className={money ? 'pl-6' : undefined}
-        />
+        {money ? (
+          <MoneyInput
+            id={id}
+            {...errorProps}
+            value={value}
+            onChange={(amount) => onChange(String(amount))}
+            className="pl-6"
+          />
+        ) : (
+          <Input
+            id={id}
+            type="number"
+            {...(min !== undefined && { min })}
+            {...(max !== undefined && { max })}
+            {...(step !== undefined && { step })}
+            {...(placeholder !== undefined && { placeholder })}
+            {...errorProps}
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+          />
+        )}
       </div>
       {error && (
         <p id={`${id}-error`} className="text-xs text-destructive">

@@ -1,0 +1,42 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { EcvGateCalculator } from '../EcvGateCalculator';
+import { EcvStandardCalculator } from '../EcvStandardCalculator';
+import { NpviCalculator } from '../NpviCalculator';
+import { PrismCalculator } from '../PrismCalculator';
+import { ProductivityIndexCalculator } from '../ProductivityIndexCalculator';
+
+/** Money reads as in the project forms, and each result is announced as it changes (C-32). */
+describe('calculator money inputs and results', () => {
+  it.each([
+    ['ECV Standard', EcvStandardCalculator, 'PV — Present Value', '5,000,000', '$1.4M'],
+    ['ECV Gate-Specific', EcvGateCalculator, 'S — Payoff (PV of revenues)', '8,000,000', '$1.1M'],
+    ['Productivity Index', ProductivityIndexCalculator, 'Expected Commercial Value (ECV)', '2,000,000', '4.0x'],
+    ['NPVI', NpviCalculator, 'Total Annual Sales', '50,000,000', '30.0%'],
+  ] as const)('%s groups its money digits and announces its result', (_name, Calculator, field, grouped, result) => {
+    render(<Calculator />);
+    expect(screen.getByLabelText(field)).toHaveValue(grouped);
+    const output = screen.getByText(result);
+    expect(output.tagName).toBe('OUTPUT');
+    expect(output).toHaveAttribute('aria-live', 'polite');
+  });
+
+  it('a typed amount still drives the result', async () => {
+    const user = userEvent.setup();
+    render(<EcvStandardCalculator />);
+    const pv = screen.getByLabelText('PV — Present Value');
+
+    await user.clear(pv);
+    await user.type(pv, '6,000,000');
+    await user.tab();
+
+    expect(pv).toHaveValue('6,000,000');
+    expect(screen.getByText('$1.9M')).toBeInTheDocument();
+  });
+
+  it('PRISM announces the total and Ps as a score changes', () => {
+    render(<PrismCalculator />);
+    expect(screen.getByText(/^Total PRISM Score:/).closest('[aria-live="polite"]')).not.toBeNull();
+  });
+});
