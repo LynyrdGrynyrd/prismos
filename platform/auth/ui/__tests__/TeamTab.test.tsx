@@ -146,4 +146,19 @@ describe('TeamTab', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Create invite' })).toHaveFocus());
     expect(screen.getByText('None')).toBeVisible();
   });
+
+  // D-12: creating and revoking an invite are announced (sonner is a polite live region).
+  it('announces a created invite and focuses its link, and announces a revoke', async () => {
+    const user = userEvent.setup();
+    render(<TeamTab />);
+    await screen.findByRole('table', { name: 'Open invites' });
+
+    await user.click(screen.getByRole('radio', { name: 'Evaluator' }));
+    await user.click(screen.getByRole('button', { name: 'Create invite' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Evaluator invite created'));
+    expect(screen.getByLabelText('Invite link')).toHaveFocus();
+
+    await user.click(await screen.findByRole('button', { name: 'Revoke the Evaluator invite that expires Dec 20, 2026' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Invite revoked'));
+  });
 });

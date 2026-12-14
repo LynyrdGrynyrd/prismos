@@ -45,6 +45,7 @@ export function TeamTab() {
   const { pending: busy, run } = usePending();
   const createButton = useRef<HTMLButtonElement>(null);
   const openList = useRef<HTMLElement>(null);
+  const linkField = useRef<HTMLInputElement>(null);
 
   /** Reloads the list; `focusRow` then focuses that row's Revoke, or Create invite when none is left (D-11). */
   async function load(focusRow?: number) {
@@ -60,6 +61,11 @@ export function TeamTab() {
     void fetchOpenInvites().then((list) => list && setInvites(list));
   }, []);
 
+  // A new link takes focus, so it is read out and selected for copying (D-12).
+  useEffect(() => {
+    if (created) linkField.current?.focus();
+  }, [created]);
+
   function create() {
     return run(async () => {
       const response = await fetch('/api/dal/invites', {
@@ -73,6 +79,7 @@ export function TeamTab() {
       }
       const { id, token } = (await response.json()) as { id: string; token: string };
       setCreated({ id, link: `${window.location.origin}/sign-up?token=${token}` });
+      toast.success(`${roleLabel(role)} invite created`);
       await load();
     });
   }
@@ -87,6 +94,7 @@ export function TeamTab() {
         return;
       }
       if (created?.id === id) setCreated(null);
+      toast.success('Invite revoked');
       await load(row);
     });
   }
@@ -115,7 +123,7 @@ export function TeamTab() {
           <div className="flex flex-col gap-2">
             <Label htmlFor="invite-link">Invite link</Label>
             <div className="flex gap-2">
-              <Input id="invite-link" readOnly value={created.link} onFocus={(event) => event.target.select()} />
+              <Input ref={linkField} id="invite-link" readOnly value={created.link} onFocus={(event) => event.target.select()} />
               <Button variant="outline" onClick={() => void copyLink(created.link)}>
                 Copy
               </Button>
