@@ -36,7 +36,7 @@ async function fetchOpenInvites(): Promise<OpenInvite[] | null> {
 export function TeamTab() {
   const [role, setRole] = useState<UserRole>('evaluator');
   const [invites, setInvites] = useState<OpenInvite[] | null>(null);
-  const [created, setCreated] = useState<{ id: string; link: string } | null>(null);
+  const [created, setCreated] = useState<{ id: string; role: UserRole; link: string } | null>(null);
   const { pending: busy, run } = usePending();
   const createButton = useRef<HTMLButtonElement>(null);
   const openList = useRef<HTMLElement>(null);
@@ -73,7 +73,7 @@ export function TeamTab() {
         return;
       }
       const { id, token } = (await response.json()) as { id: string; token: string };
-      setCreated({ id, link: `${window.location.origin}/sign-up?token=${token}` });
+      setCreated({ id, role, link: `${window.location.origin}/sign-up?token=${token}` });
       toast.success(`${roleLabel(role)} invite created`);
       await load();
     });
@@ -116,7 +116,8 @@ export function TeamTab() {
         </Button>
         {created && (
           <div className="flex flex-col gap-2">
-            <Label htmlFor="invite-link">Invite link</Label>
+            {/* Named for the role it grants: the radio above may have moved on since (D-19). */}
+            <Label htmlFor="invite-link">{roleLabel(created.role)} invite link</Label>
             <div className="flex gap-2">
               <Input ref={linkField} id="invite-link" readOnly value={created.link} onFocus={(event) => event.target.select()} />
               <Button variant="outline" onClick={() => void copyLink(created.link)}>
