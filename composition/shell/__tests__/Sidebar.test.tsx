@@ -28,6 +28,21 @@ describe('AppSidebar', () => {
     expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/dashboard');
   });
 
+  it('drops the brand link\'s side padding on the collapsed rail, so the tile fits (A-34)', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    render(
+      <SidebarProvider defaultOpen={false}>
+        <AppSidebar />
+      </SidebarProvider>,
+    );
+    const brand = screen.getByRole('link', { name: 'PrismOS' });
+    expect(brand.closest('[data-collapsible]')).toHaveAttribute('data-collapsible', 'icon');
+    expect(brand).toHaveClass('px-2', 'group-data-[collapsible=icon]:px-0');
+  });
+
   describe('on a phone, where the sidebar is a sheet', () => {
     const wide = window.innerWidth;
     beforeEach(() => {

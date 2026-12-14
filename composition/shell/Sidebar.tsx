@@ -59,8 +59,14 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon" variant="sidebar">
       <SidebarHeader>
-        {/* Named for when the sidebar collapses to icons and the name is hidden. */}
-        <Link href="/dashboard" aria-label="PrismOS" onClick={closeSheet} className="flex items-center gap-2 px-2 py-2">
+        {/* Named for when the sidebar collapses to icons and the name is hidden. Collapsed, the rail is
+            3rem: the 2rem tile fits only without the link's side padding (A-34). */}
+        <Link
+          href="/dashboard"
+          aria-label="PrismOS"
+          onClick={closeSheet}
+          className="flex items-center gap-2 px-2 py-2 group-data-[collapsible=icon]:px-0"
+        >
           <BrandMark className="h-8 w-8" />
           <span className="font-semibold text-sm group-data-[collapsible=icon]:hidden">
             PrismOS
