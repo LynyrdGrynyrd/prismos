@@ -231,6 +231,14 @@ describe('StrategyPage (S-06)', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add Objective' })).toHaveFocus());
   });
 
+  it('lets Edit and Delete wrap under a long objective title instead of squeezing it (A-32)', () => {
+    render(<StrategyPage />);
+    const title = within(card('Win in vehicle electrification')).getByRole('heading', { name: 'Win in vehicle electrification' });
+    // The title claims 12rem before the buttons may share its row.
+    expect(title.parentElement).toHaveClass('flex-1', 'basis-48');
+    expect(title.parentElement!.parentElement).toHaveClass('flex-wrap');
+  });
+
   it('closes an untouched objective form on Escape without asking', async () => {
     const user = userEvent.setup();
     render(<StrategyPage />);

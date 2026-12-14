@@ -95,7 +95,8 @@ export function ObjectiveCard({
     // The target of the coverage card's links (S-08); scroll-mt clears the sticky header.
     <Card id={objectiveAnchorId(objective.id)} role="article" aria-labelledby={headingId} className="scroll-mt-20">
       <CardHeader className="flex flex-row flex-wrap items-start gap-2 space-y-0">
-        <div className="min-w-0 flex-1">
+        {/* Edit and Delete wrap below the title before it gets narrower than 12rem (A-32). */}
+        <div className="min-w-0 flex-1 basis-48">
           <h3 id={headingId} className="font-semibold leading-snug">
             {objective.title}
           </h3>
