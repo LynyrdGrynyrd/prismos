@@ -80,6 +80,13 @@ export function Phase2KpiCards({
   const shown = (fraction: number | null) => (fraction === null ? null : Math.round(fraction * 100));
   // Over 60% is emerald: on a whole percent, 61 and up.
   const onTimeTone = percentTone(shown(onTimeGateRate), 61, 40);
+  // A tile that flags its value says what mark it missed, as Kill Rate does (A-29).
+  const onTimeHint = {
+    emerald: 'Above the 60% mark (PrismOS convention)',
+    amber: 'At or below the 60% mark (PrismOS convention)',
+    rose: 'Below the 40% floor (PrismOS convention)',
+    slate: undefined,
+  }[onTimeTone];
 
   // Hit-rate bands: Cooper benchmark "best-in-class >50% meet financial
   // objectives" (Winning at New Products 5th ed.). Below 30% indicates
@@ -88,6 +95,12 @@ export function Phase2KpiCards({
 
   // PrismOS convention, not Cooper's: 80+ emerald, 50-79 amber, below 50 rose.
   const balanceTone = percentTone(balance?.scorePercent ?? null, 80, 50);
+  const balanceHint = {
+    emerald: 'At or above the 80% mark (PrismOS convention)',
+    amber: 'Below the 80% mark (PrismOS convention)',
+    rose: 'Below the 50% floor (PrismOS convention)',
+    slate: undefined,
+  }[balanceTone];
 
   // NPVI bands (IRI/Cooper 2024), shared with the methodology calculator.
   const npviPercent = shown(npvi);
@@ -130,6 +143,7 @@ export function Phase2KpiCards({
           title: 'On-Time Gate Rate',
           value: formatPercent(onTimeGateRate * 100, 0),
           tone: onTimeTone,
+          hint: onTimeHint,
           citations: CITATIONS.onTimeGateRate,
         }]),
     ...(balance === null
@@ -139,6 +153,7 @@ export function Phase2KpiCards({
           title: 'Pipeline Balance',
           value: `${balance.scorePercent}%`,
           tone: balanceTone,
+          hint: balanceHint,
           citations: CITATIONS.strategicBuckets,
         }]),
     ...(npviPercent === null

@@ -287,3 +287,42 @@ describe('NPVI tile: the shared band, on the whole percent it shows', () => {
     expect(tile()).toHaveClass('border-l-warm-rose-600');
   });
 });
+
+describe('On-Time Gate Rate and Pipeline Balance say what mark they missed (A-29)', () => {
+  const tile = (title: string) => screen.getByText(title).closest('.border-l-4')!;
+
+  it('reads a 44% on-time rate as at or below the 60% mark, and 70% as above it', () => {
+    setMetrics(metrics({ onTimeGateRate: 0.44 }));
+    const { unmount } = render(<Phase2KpiCards projects={[]} portfolioRevenue={1_000_000} />);
+    expect(tile('On-Time Gate Rate')).toHaveTextContent('Needs attention');
+    expect(tile('On-Time Gate Rate')).toHaveTextContent('At or below the 60% mark (PrismOS convention)');
+    unmount();
+
+    setMetrics(metrics({ onTimeGateRate: 0.7 }));
+    render(<Phase2KpiCards projects={[]} portfolioRevenue={1_000_000} />);
+    expect(tile('On-Time Gate Rate')).toHaveTextContent('Above the 60% mark (PrismOS convention)');
+  });
+
+  it('reads a perfect balance as at the 80% mark, and a missed bucket as below the floor', () => {
+    setMetrics(metrics());
+    const project = makeProject({ gate: 3 });
+    const { unmount } = render(
+      <Phase2KpiCards projects={[project]} portfolioRevenue={1_000_000} strategicBuckets={[{ id: 'b1', name: 'Incremental', targetAllocationPercent: 100 }]} />,
+    );
+    expect(tile('Pipeline Balance')).toHaveTextContent('At or above the 80% mark (PrismOS convention)');
+    unmount();
+
+    render(
+      <Phase2KpiCards
+        projects={[project]}
+        portfolioRevenue={1_000_000}
+        strategicBuckets={[
+          { id: 'b1', name: 'Incremental', targetAllocationPercent: 0 },
+          { id: 'b2', name: 'Radical', targetAllocationPercent: 100 },
+        ]}
+      />,
+    );
+    expect(tile('Pipeline Balance')).toHaveTextContent('Off track');
+    expect(tile('Pipeline Balance')).toHaveTextContent('Below the 50% floor (PrismOS convention)');
+  });
+});
