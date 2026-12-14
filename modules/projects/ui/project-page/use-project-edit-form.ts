@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import type {
   PrismProject,
@@ -40,6 +41,11 @@ export interface EditFormValues {
   keyResultIds: string[];
 }
 
+/** A text field that must hold more than spaces, as when adding a project (AddPrismProjectModal). */
+export function required(message: string) {
+  return { validate: (value: string) => value.trim() !== '' || message };
+}
+
 function editValues(project: PrismProject): EditFormValues {
   return {
     name: project.name,
@@ -68,10 +74,13 @@ function editValues(project: PrismProject): EditFormValues {
 /**
  * The project page's edit form and its mode. `startEditing` resets the form from the project
  * and opens it in one render; `stopEditing` closes it and gives focus back to the Edit button,
- * which takes `editButtonRef`. Leaving with unsaved changes asks the browser to warn.
+ * which takes `editButtonRef`. Leaving with unsaved changes asks the browser to warn, and an
+ * in-app link sets `leaveTo` instead of going, for the page to confirm with `leave` or `stay`.
  */
 export function useProjectEditForm(project: PrismProject | undefined) {
+  const router = useRouter();
   const [isEditing, setIsEditing] = useState(false);
+  const [leaveTo, setLeaveTo] = useState<string | null>(null);
   const focusEditButton = useRef(false);
   const form = useForm<EditFormValues>({ defaultValues: project ? editValues(project) : {} });
 
@@ -92,12 +101,36 @@ export function useProjectEditForm(project: PrismProject | undefined) {
   const isDirty = form.formState.isDirty;
   useEffect(() => {
     if (!isEditing || !isDirty) return;
-    const handler = (e: BeforeUnloadEvent) => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
     };
-    window.addEventListener('beforeunload', handler);
-    return () => window.removeEventListener('beforeunload', handler);
+    // In-app links (the project tabs, the sidebar) change the page without unloading it. Capture
+    // runs before React's handlers, so the link's own navigation never starts.
+    const onClick = (event: MouseEvent) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest('a') : null;
+      if (!link || !link.hasAttribute('href') || (link.target && link.target !== '_self')) return;
+      const url = new URL(link.href);
+      if (url.origin !== window.location.origin || url.pathname === window.location.pathname) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setLeaveTo(url.pathname + url.search + url.hash);
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    document.addEventListener('click', onClick, true);
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      document.removeEventListener('click', onClick, true);
+    };
   }, [isEditing, isDirty]);
 
-  return { form, isEditing, startEditing, stopEditing, editButtonRef };
+  const leave = () => {
+    if (leaveTo === null) return;
+    setLeaveTo(null);
+    setIsEditing(false);
+    router.push(leaveTo);
+  };
+  const stay = () => setLeaveTo(null);
+
+  return { form, isEditing, startEditing, stopEditing, editButtonRef, leaveTo, leave, stay };
 }
