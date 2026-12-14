@@ -163,12 +163,12 @@ test.describe('Persistence', () => {
     expect(await storedRaw()).toBe(raw);
 
     // C-02: Reset asks first, and Cancel keeps the unread value.
-    await banner.getByRole('button', { name: 'Reset this data' }).click();
+    await banner.getByRole('button', { name: 'Reset projects' }).click();
     const confirm = page.getByRole('alertdialog', { name: 'Delete the saved projects?' });
     await confirm.getByRole('button', { name: 'Cancel' }).click();
     expect(await storedRaw()).toBe(raw);
 
-    await banner.getByRole('button', { name: 'Reset this data' }).click();
+    await banner.getByRole('button', { name: 'Reset projects' }).click();
     await confirm.getByRole('button', { name: 'Delete and reset' }).click();
     // While the dialog is open the banner is outside the accessibility tree: wait for the reset itself.
     await expect.poll(storedRaw).toBe('[]');

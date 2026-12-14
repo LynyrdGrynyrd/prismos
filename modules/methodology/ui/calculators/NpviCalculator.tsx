@@ -2,12 +2,14 @@
 
 import { useMemo, useState } from 'react';
 import { Button } from '@/shared/ui/button';
-import { Input } from '@/shared/ui/input';
-import { Label } from '@/shared/ui/label';
 import { Badge } from '@/shared/ui/badge';
 import { formatPercent, NO_VALUE } from '@/shared/lib/format-utils';
 import { npviBand, NPVI_AVERAGE_LOW, NPVI_BENCHMARK_HIGH, NPVI_BENCHMARK_LOW, type NpviBand } from '@/modules/portfolio/model';
 import { AlertTriangle, CheckCircle, XCircle, type LucideIcon } from 'lucide-react';
+import { copyValues } from './copy-values';
+import { amountError, CalculatorField, positiveAmountError } from './CalculatorField';
+
+const OVER_SALES_ERROR = 'Enter no more than total annual sales.';
 
 const BAND: Record<NpviBand, { label: string; color: string; Icon: LucideIcon }> = {
   'best-in-class': { label: 'Best-in-class', color: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200', Icon: CheckCircle },
@@ -22,12 +24,18 @@ export function NpviCalculator() {
   const [newProductRevenue, setNewProductRevenue] = useState('15000000');
   const [lookbackYears, setLookbackYears] = useState(5);
 
+  // Sales above $0 to divide by, and new-product revenue a part of them: at most 100% (C-13).
+  const salesError = positiveAmountError(totalSales);
+  const revenueError =
+    amountError(newProductRevenue) ??
+    (parseFloat(newProductRevenue) > parseFloat(totalSales) ? OVER_SALES_ERROR : null);
+
   const npvi = useMemo(() => {
     const sales = parseFloat(totalSales);
     const revenue = parseFloat(newProductRevenue);
-    if (isNaN(sales) || isNaN(revenue) || sales === 0) return null;
+    if (salesError !== null || revenueError !== null || isNaN(sales) || isNaN(revenue)) return null;
     return (revenue / sales);
-  }, [totalSales, newProductRevenue]);
+  }, [salesError, revenueError, totalSales, newProductRevenue]);
 
   // Banded on the percent shown, as formatPercent prints it: 24.96% shows 25.0% and is best-in-class,
   // 24.95% shows 24.9% and is average.
@@ -37,10 +45,10 @@ export function NpviCalculator() {
     const text = [
       `Total Annual Sales: $${totalSales}`,
       `Revenue from New Products (${lookbackYears}y): $${newProductRevenue}`,
-      `NPVI: ${npvi !== null ? formatPercent(npvi * 100) : 'N/A'}`,
-      `Benchmark: ${benchmarkLevel?.label ?? 'N/A'}`,
+      `NPVI: ${npvi !== null ? formatPercent(npvi * 100) : NO_VALUE}`,
+      `Benchmark: ${benchmarkLevel?.label ?? NO_VALUE}`,
     ].join('\n');
-    void navigator.clipboard.writeText(text);
+    void copyValues(text);
   }
 
   return (
@@ -52,52 +60,40 @@ export function NpviCalculator() {
 
       {/* Inputs */}
       <div className="space-y-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="npvi-total-sales">Total Annual Sales</Label>
-          <div className="relative">
-            <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted-foreground text-sm">
-              $
-            </span>
-            <Input
-              id="npvi-total-sales"
-              type="number"
-              min="0"
-              step="1000000"
-              value={totalSales}
-              onChange={e => setTotalSales(e.target.value)}
-              className="pl-6"
-              placeholder="50000000"
-            />
-          </div>
-        </div>
+        <CalculatorField
+          id="npvi-total-sales"
+          label="Total Annual Sales"
+          value={totalSales}
+          onChange={setTotalSales}
+          error={salesError}
+          money
+          min={0}
+          step={1000000}
+          placeholder="50000000"
+        />
 
-        <div className="space-y-1.5">
-          <Label htmlFor="npvi-new-product">Revenue from New Products ({lookbackYears}-Year Lookback)</Label>
-          <div className="relative">
-            <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted-foreground text-sm">
-              $
-            </span>
-            <Input
-              id="npvi-new-product"
-              type="number"
-              min="0"
-              step="1000000"
-              value={newProductRevenue}
-              onChange={e => setNewProductRevenue(e.target.value)}
-              className="pl-6"
-              placeholder="15000000"
-            />
-          </div>
-        </div>
+        <CalculatorField
+          id="npvi-new-product"
+          label={`Revenue from New Products (${lookbackYears}-Year Lookback)`}
+          value={newProductRevenue}
+          onChange={setNewProductRevenue}
+          error={revenueError}
+          money
+          min={0}
+          step={1000000}
+          placeholder="15000000"
+        />
 
         <div className="space-y-2.5">
-          <Label>Lookback Period</Label>
-          <div className="flex gap-2">
+          <p id="npvi-lookback-label" className="text-sm font-medium leading-none">Lookback Period</p>
+          {/* Toggle buttons in a named group: the selected period is pressed, not only filled (C-14). */}
+          <div role="group" aria-labelledby="npvi-lookback-label" className="flex gap-2">
             {[3, 5, 10].map(years => (
               <Button
                 key={years}
                 variant={lookbackYears === years ? 'default' : 'outline'}
                 size="sm"
+                aria-pressed={lookbackYears === years}
                 onClick={() => setLookbackYears(years)}
               >
                 {years} years
@@ -114,11 +110,12 @@ export function NpviCalculator() {
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               New Product Vitality Index
             </p>
-            <p className="mt-1 text-3xl font-bold tabular-nums text-blue-600 dark:text-blue-400">
+            {/* Announced as it changes with an input (C-32). */}
+            <output aria-live="polite" className="mt-1 block text-3xl font-bold tabular-nums text-blue-600 dark:text-blue-400">
               {npvi !== null ? formatPercent(npvi * 100) : NO_VALUE}
-            </p>
+            </output>
           </div>
-          <Button variant="outline" size="sm" onClick={handleCopy}>
+          <Button variant="outline" size="sm" className="print:hidden" onClick={handleCopy}>
             Copy Values
           </Button>
         </div>

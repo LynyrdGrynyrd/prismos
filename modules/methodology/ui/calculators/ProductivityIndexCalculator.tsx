@@ -2,18 +2,28 @@
 
 import { useState } from 'react';
 import { Button } from '@/shared/ui/button';
-import { Input } from '@/shared/ui/input';
-import { Label } from '@/shared/ui/label';
-import { formatCurrencyShort } from '@/shared/lib/format-utils';
+import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
 import { calculateProductivityIndex } from '@/modules/financials/model';
-import { Copy, Check } from 'lucide-react';
+import { Copy } from 'lucide-react';
+import { copyValues } from './copy-values';
+import { CalculatorField, positiveAmountError } from './CalculatorField';
+
+// 700 in light and 400 in dark pass 4.5:1 as text on the card (C-12); the 600s did not.
+const POOR = 'text-red-700 dark:text-red-400';
+const FAIR = 'text-amber-700 dark:text-amber-400';
+const GOOD = 'text-green-700 dark:text-green-400';
 
 export function ProductivityIndexCalculator() {
-  const [ecv, setEcv] = useState(2000000);
-  const [resourcesRemaining, setResourcesRemaining] = useState(500000);
-  const [copied, setCopied] = useState(false);
+  const [ecvText, setEcvText] = useState('2000000');
+  const [resourcesText, setResourcesText] = useState('500000');
+  const ecv = parseFloat(ecvText);
+  const resourcesRemaining = parseFloat(resourcesText);
 
-  const pi = calculateProductivityIndex(ecv, resourcesRemaining);
+  // ECV may be negative; the investment still to be made must be above $0 to divide by (C-13).
+  const resourcesError = positiveAmountError(resourcesText);
+  const pi = resourcesError !== null || isNaN(ecv) || isNaN(resourcesRemaining)
+    ? null
+    : calculateProductivityIndex(ecv, resourcesRemaining);
 
   const getLabel = (ratio: number | null): string => {
     if (ratio === null) return 'Invalid';
@@ -24,67 +34,39 @@ export function ProductivityIndexCalculator() {
   };
 
   const getColor = (ratio: number | null): string => {
-    if (ratio === null) return 'text-gray-500';
-    if (ratio < 0.5) return 'text-red-600';
-    if (ratio < 1) return 'text-amber-600';
-    return 'text-green-600';
+    if (ratio === null) return 'text-muted-foreground';
+    if (ratio < 0.5) return POOR;
+    if (ratio < 1) return FAIR;
+    return GOOD;
   };
 
   const handleCopy = () => {
-    const text = `ECV: ${formatCurrencyShort(ecv)}, Resources Remaining: ${formatCurrencyShort(resourcesRemaining)}, PI: ${pi?.toFixed(1)}x`;
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    const amount = (n: number) => (isNaN(n) ? NO_VALUE : formatCurrencyShort(n));
+    const text = `ECV: ${amount(ecv)}, Resources Remaining: ${amount(resourcesRemaining)}, PI: ${pi === null ? NO_VALUE : `${pi.toFixed(1)}x`}`;
+    void copyValues(text);
   };
 
   return (
-    <div className="space-y-6 rounded-lg border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-950">
-      <div>
-        <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-50">
-          Productivity Index Calculator
-        </h3>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-          PI ranks projects by expected value per dollar of remaining investment.
-        </p>
-      </div>
-
+    // Laid out as the other calculators: no card of its own, title or tagline inside the section's card (C-27).
+    <div className="space-y-6">
       <div className="space-y-4">
-        {/* ECV Input */}
-        <div className="space-y-2">
-          <Label htmlFor="ecv" className="text-sm font-medium text-slate-900 dark:text-slate-50">
-            Expected Commercial Value (ECV)
-          </Label>
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-slate-500">$</span>
-            <Input
-              id="ecv"
-              type="number"
-              value={ecv}
-              onChange={(e) => setEcv(Number(e.target.value))}
-              className="flex-1"
-            />
-          </div>
-        </div>
-
-        {/* Resources Remaining Input */}
-        <div className="space-y-2">
-          <Label
-            htmlFor="resources"
-            className="text-sm font-medium text-slate-900 dark:text-slate-50"
-          >
-            Resources Remaining
-          </Label>
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-slate-500">$</span>
-            <Input
-              id="resources"
-              type="number"
-              value={resourcesRemaining}
-              onChange={(e) => setResourcesRemaining(Number(e.target.value))}
-              className="flex-1"
-            />
-          </div>
-        </div>
+        <CalculatorField
+          id="ecv"
+          label="Expected Commercial Value (ECV)"
+          value={ecvText}
+          onChange={setEcvText}
+          error={null}
+          money
+        />
+        <CalculatorField
+          id="resources"
+          label="Resources Remaining"
+          value={resourcesText}
+          onChange={setResourcesText}
+          error={resourcesError}
+          money
+          min={0}
+        />
       </div>
 
       {/* Formula Display */}
@@ -95,11 +77,12 @@ export function ProductivityIndexCalculator() {
       </div>
 
       {/* Result */}
-      {pi !== null && (
-        <div className="space-y-2">
-          <div className={`text-3xl font-bold ${getColor(pi)}`}>
-            {pi.toFixed(1)}x
-          </div>
+      <div className="space-y-2">
+        {/* Announced as it changes with an input (C-32). */}
+        <output aria-live="polite" className={`block text-3xl font-bold ${getColor(pi)}`}>
+          {pi === null ? NO_VALUE : `${pi.toFixed(1)}x`}
+        </output>
+        {pi !== null && (
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs text-slate-600 dark:text-slate-400">Rating</p>
@@ -112,26 +95,17 @@ export function ProductivityIndexCalculator() {
               <p>Resources: {formatCurrencyShort(resourcesRemaining)}</p>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       <Button
         onClick={handleCopy}
         variant="outline"
         size="sm"
-        className="w-full"
+        className="w-full print:hidden"
       >
-        {copied ? (
-          <>
-            <Check className="h-4 w-4 mr-2" />
-            Copied
-          </>
-        ) : (
-          <>
-            <Copy className="h-4 w-4 mr-2" />
-            Copy Values
-          </>
-        )}
+        <Copy className="h-4 w-4 mr-2" aria-hidden="true" />
+        Copy Values
       </Button>
 
       {/* Legend */}
@@ -141,16 +115,16 @@ export function ProductivityIndexCalculator() {
         </p>
         <ul className="space-y-1 text-xs text-slate-600 dark:text-slate-400">
           <li>
-            <span className="text-red-600">●</span> Poor: &lt; 0.5x
+            <span className={POOR}>●</span> Poor: &lt; 0.5x
           </li>
           <li>
-            <span className="text-amber-600">●</span> Fair: 0.5 – 1.0x
+            <span className={FAIR}>●</span> Fair: 0.5 – 1.0x
           </li>
           <li>
-            <span className="text-green-600">●</span> Good: 1.0 – 3.0x
+            <span className={GOOD}>●</span> Good: 1.0 – 3.0x
           </li>
           <li>
-            <span className="text-green-600">●</span> Best-in-class: &gt; 3.0x
+            <span className={GOOD}>●</span> Best-in-class: &gt; 3.0x
           </li>
         </ul>
       </div>

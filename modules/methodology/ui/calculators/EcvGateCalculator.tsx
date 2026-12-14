@@ -2,11 +2,11 @@
 
 import { useMemo, useState } from 'react';
 import { Button } from '@/shared/ui/button';
-import { Input } from '@/shared/ui/input';
-import { Label } from '@/shared/ui/label';
 import { calculateEcvForGate } from '@/modules/financials/model';
-import { formatCurrencyShort } from '@/shared/lib/format-utils';
+import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
 import { EcvResult } from './EcvResult';
+import { copyValues } from './copy-values';
+import { amountError, CalculatorField, probabilityError } from './CalculatorField';
 
 type Gate = 2 | 3 | 4 | 5;
 
@@ -65,49 +65,6 @@ const DEFAULTS: Record<FieldId, string> = {
   'ecvg-f':  '200000',
 };
 
-function CurrencyInput({ field, value, onChange }: { field: FieldConfig; value: string; onChange: (v: string) => void }) {
-  return (
-    <div className="relative">
-      <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted-foreground text-sm">$</span>
-      <Input
-        id={field.id}
-        type="number"
-        min={field.min}
-        step={field.step}
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        className="pl-6"
-        placeholder={field.placeholder}
-      />
-    </div>
-  );
-}
-
-function FieldRow({ field, value, onChange }: { field: FieldConfig; value: string; onChange: (v: string) => void }) {
-  return (
-    <div
-      className="space-y-1.5"
-      style={{ animation: 'fadeIn 200ms ease' }}
-    >
-      <Label htmlFor={field.id}>{field.label}</Label>
-      {field.isCurrency ? (
-        <CurrencyInput field={field} value={value} onChange={onChange} />
-      ) : (
-        <Input
-          id={field.id}
-          type="number"
-          min={field.min}
-          max={field.max}
-          step={field.step}
-          value={value}
-          onChange={e => onChange(e.target.value)}
-          placeholder={field.placeholder}
-        />
-      )}
-    </div>
-  );
-}
-
 export function EcvGateCalculator() {
   const [gate, setGate] = useState<Gate>(3);
   const [values, setValues] = useState<Record<FieldId, string>>(DEFAULTS);
@@ -115,6 +72,12 @@ export function EcvGateCalculator() {
   function setValue(id: FieldId, v: string) {
     setValues(prev => ({ ...prev, [id]: v }));
   }
+
+  // Only the gate's own fields count: a hidden field cannot be fixed (C-13).
+  const errors = Object.fromEntries(
+    FIELDS_BY_GATE[gate].map((f) => [f.id, f.isCurrency ? amountError(values[f.id]) : probabilityError(values[f.id])]),
+  ) as Partial<Record<FieldId, string | null>>;
+  const invalid = Object.values(errors).some((error) => error !== null);
 
   const parsed = useMemo(
     // parseFloat gives NaN for blank or invalid input; the memos below check for it.
@@ -134,7 +97,7 @@ export function EcvGateCalculator() {
     const f  = parsed['ecvg-f'];
 
     const required = FIELDS_BY_GATE[gate].map(f => parsed[f.id]);
-    if (required.some(n => isNaN(n))) return null;
+    if (invalid || required.some(n => isNaN(n))) return null;
 
     // Pass zeroed-out values for unused params — calculateEcvForGate ignores them per gate
     return calculateEcvForGate(
@@ -149,14 +112,14 @@ export function EcvGateCalculator() {
       isNaN(d)  ? 0 : d,
       isNaN(f)  ? 0 : f,
     );
-  }, [gate, parsed]);
+  }, [gate, invalid, parsed]);
 
   const derivedPt = useMemo(() => {
     const pd = parsed['ecvg-pd'];
     const pv = parsed['ecvg-pv'];
-    if (gate < 3 || isNaN(pd) || isNaN(pv)) return null;
+    if (gate < 3 || invalid || isNaN(pd) || isNaN(pv)) return null;
     return pd * pv;
-  }, [gate, parsed]);
+  }, [gate, invalid, parsed]);
 
   const derivedPs = useMemo(() => {
     const pc = parsed['ecvg-pc'];
@@ -166,8 +129,8 @@ export function EcvGateCalculator() {
 
   function handleCopy() {
     const lines = FIELDS_BY_GATE[gate].map(f => `${f.label}: ${values[f.id]}`);
-    lines.push(`ECV (${GATE_LABELS[gate]}): ${ecv !== null ? formatCurrencyShort(ecv) : 'N/A'}`);
-    void navigator.clipboard.writeText(lines.join('\n'));
+    lines.push(`ECV (${GATE_LABELS[gate]}): ${ecv !== null ? formatCurrencyShort(ecv) : NO_VALUE}`);
+    void copyValues(lines.join('\n'));
   }
 
   return (
@@ -176,12 +139,15 @@ export function EcvGateCalculator() {
 
       {/* Gate selector */}
       <div className="space-y-2">
-        <Label>Gate</Label>
-        <div className="flex flex-wrap gap-2">
+        <p id="ecvg-gate-label" className="text-sm font-medium leading-none">Gate</p>
+        {/* Toggle buttons in a named group: the selected gate is pressed, not only filled (C-14). */}
+        <div role="group" aria-labelledby="ecvg-gate-label" className="flex flex-wrap gap-2">
           <Button
             variant="outline"
             size="sm"
             disabled
+            aria-pressed={false}
+            aria-describedby="ecvg-gate1-note"
             className="cursor-default opacity-50"
           >
             Gate 1
@@ -191,15 +157,17 @@ export function EcvGateCalculator() {
               key={g}
               variant={gate === g ? 'default' : 'outline'}
               size="sm"
+              aria-pressed={gate === g}
               onClick={() => setGate(g)}
             >
               Gate {g}
             </Button>
           ))}
         </div>
-        <p className="text-xs text-muted-foreground">
-          Gate 1: Too early for ECV — use PRISM scorecard only
-        </p>
+        {/* Why Gate 1 is off, for the button alone rather than as helper text (C-27). */}
+        <span id="ecvg-gate1-note" className="sr-only">
+          Too early for ECV: use the PRISM scorecard only.
+        </span>
       </div>
 
       {/* Active formula */}
@@ -210,12 +178,20 @@ export function EcvGateCalculator() {
       {/* Conditional inputs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {FIELDS_BY_GATE[gate].map(field => (
-          <FieldRow
-            key={field.id}
-            field={field}
-            value={values[field.id] ?? ''}
-            onChange={v => setValue(field.id, v)}
-          />
+          <div key={field.id} style={{ animation: 'fadeIn 200ms ease' }}>
+            <CalculatorField
+              id={field.id}
+              label={field.label}
+              value={values[field.id]}
+              onChange={v => setValue(field.id, v)}
+              error={errors[field.id] ?? null}
+              money={field.isCurrency}
+              min={field.min}
+              max={field.max}
+              step={field.step}
+              placeholder={field.placeholder}
+            />
+          </div>
         ))}
       </div>
 

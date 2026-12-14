@@ -5,6 +5,8 @@
  * app feature. Used by both the hub page and individual framework pages.
  */
 
+import { PS_DISCLAIMER } from '@/modules/prism/model';
+
 export type FrameworkCategory = 'cooper' | 'complementary';
 
 export interface FormulaVariable {
@@ -80,7 +82,8 @@ PrismOS's conversion reproduces Cooper's 2025 data: his 2025 AI-PRISM runs fall 
         { symbol: 'EF', description: 'Environmental Factors', unit: 'weight 0.4' },
         { symbol: 'Ps', description: 'Probability of success (0–100%)', unit: 'output' },
       ],
-      notes: 'Weights sum to 10.0. Score → Ps conversion via calibrated lookup table (Cooper, 2025). Ps is an approximation — the exact algorithm is undisclosed.',
+      // The one disclaimer wording, as the calculator below shows it (C-36).
+      notes: `Weights sum to 10.0. Score → Ps conversion via calibrated lookup table (Cooper, 2025). ${PS_DISCLAIMER}`,
     },
     citations: [
       {
@@ -113,7 +116,8 @@ The core insight is that the investor does not commit the full project budget at
       main: 'ECV = P_{ts} \\times PV - (D + C)',
       variables: [
         { symbol: 'PV', description: 'Present Value of future revenues', unit: '$' },
-        { symbol: 'Pts', description: 'Probability of technical success', unit: '0–1' },
+        // The one success probability: technical and commercial together, as calculateEcvStandard reads it (C-23).
+        { symbol: 'Pts', description: 'Overall probability of success (technical and commercial)', unit: '0–1' },
         { symbol: 'D', description: 'Development cost', unit: '$' },
         { symbol: 'C', description: 'Commercialization cost', unit: '$' },
       ],
@@ -490,8 +494,9 @@ FPOM complements ECV in the Cooper framework by handling early-stage projects wh
       },
     ],
     year: 2009,
-    tryItHref: '/methodology/fuzzy-payoff#calculator',
-    tryItLabel: 'Try the calculator',
+    // The calculator sits just above the call to action; a project's Fuzzy Pay-Off tab is the next step (C-30).
+    tryItHref: '/pipeline',
+    tryItLabel: 'Value a project',
   },
   {
     id: 'innovation-ambition-matrix',

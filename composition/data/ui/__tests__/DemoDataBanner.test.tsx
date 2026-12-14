@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
 
@@ -90,6 +90,17 @@ describe('DemoDataBanner, the first-visit strip (U-18)', () => {
     await user.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(state.dismissWelcome).toHaveBeenCalledOnce();
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+  });
+
+  it('in DB mode says the data is the team\'s, on the server, not this browser\'s (D-07)', () => {
+    vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+    });
+    render(<DemoDataBanner />);
+    const strip = screen.getByRole('status');
+    expect(within(strip).getByText('Your team shares this data on the server. Export JSON to keep a copy.')).toBeInTheDocument();
+    expect(within(strip).queryByText(NOTICE)).not.toBeInTheDocument();
   });
 
   it.each([

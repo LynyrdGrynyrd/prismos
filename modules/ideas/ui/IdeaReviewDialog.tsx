@@ -1,9 +1,12 @@
 'use client';
 
+import { useRef } from 'react';
+import { flushSync } from 'react-dom';
 import { toast } from 'sonner';
 import { AlertTriangle } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { Button } from '@/shared/ui/button';
+import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
 import { Input } from '@/shared/ui/input';
 import { Textarea } from '@/shared/ui/textarea';
 import {
@@ -15,17 +18,40 @@ import {
 } from '@/shared/ui/dialog';
 import { createPrismProjectFromIdea } from '@/modules/ideas/state/create-prism-project-from-idea';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
-import { useIdeaReviewDraft } from './useIdeaReviewDraft';
+import { useIdeaReviewDraft, type ReviewErrors, type ReviewField } from './useIdeaReviewDraft';
 import { IdeaReviewTagEditor } from './IdeaReviewTagEditor';
 import { IdeaDeclinePanel } from './IdeaDeclinePanel';
+
+/** Each review field's input id; its error is `${id}-error`. */
+const REVIEW_FIELD_IDS: Record<ReviewField, string> = {
+  title: 'review-title',
+  description: 'review-description',
+  declineReason: 'decline-reason',
+};
+
+/** Ties a field to its error (C-06): announced with the field, and marked invalid. */
+function errorProps(field: ReviewField, errors: ReviewErrors) {
+  return errors[field]
+    ? { 'aria-invalid': true, 'aria-describedby': `${REVIEW_FIELD_IDS[field]}-error` }
+    : {};
+}
+
+/** Focuses the first invalid field and reports whether there was one. */
+function focusInvalid(field: ReviewField | null): boolean {
+  if (field === null) return false;
+  document.getElementById(REVIEW_FIELD_IDS[field])?.focus();
+  return true;
+}
 
 interface IdeaReviewDialogProps {
   idea: IdeaModel;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Where focus goes once the dialog has closed: it has no trigger to return to. */
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
-export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogProps) {
+export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }: IdeaReviewDialogProps) {
   const updatePrismIdea = useStore((s) => s.updatePrismIdea);
   const addPrismProject = useStore((s) => s.addPrismProject);
   const prismPortfolio = useStore((s) => s.prismPortfolio);
@@ -34,6 +60,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
     decliningMode,
     declineReason,
     description,
+    errors,
     handleReviewerNameChange,
     removeTag,
     reviewNotes,
@@ -51,8 +78,9 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
     title,
     validateFields,
   } = useIdeaReviewDraft(idea);
+  const declineButton = useRef<HTMLButtonElement>(null);
 
-  /** The reviewed fields that Save Draft and Promote both write. */
+  /** The reviewed fields that Save Draft, Promote and Decline all write. */
   function reviewedFields() {
     return {
       title: title.trim(),
@@ -65,7 +93,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
   }
 
   function handleSaveDraft() {
-    if (!validateFields()) return;
+    if (focusInvalid(validateFields())) return;
     const now = new Date().toISOString();
     updatePrismIdea(idea.id, {
       ...reviewedFields(),
@@ -77,7 +105,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
   }
 
   function handlePromote() {
-    if (!validateFields()) return;
+    if (focusInvalid(validateFields())) return;
     const { prismIdeas, prismProjects } = useStore.getState();
     const linkedId = prismIdeas.find((i) => i.id === idea.id)?.promotedToProjectId;
     if (prismProjects.some((p) => p.id === linkedId)) {
@@ -112,15 +140,13 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
   }
 
   function handleDeclineConfirm() {
-    if (!declineReason.trim()) {
-      toast.error('Decline reason is required');
-      return;
-    }
+    if (focusInvalid(validateFields(true))) return;
     const now = new Date().toISOString();
+    // The reviewer's edits are part of the decision, as in Save Draft and Promote (C-09).
     updatePrismIdea(idea.id, {
+      ...reviewedFields(),
       status: 'declined',
       declineReason: declineReason.trim(),
-      reviewedBy: reviewerName.trim() || undefined,
       reviewedAt: now,
     });
     toast.success('Idea declined');
@@ -135,7 +161,11 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" aria-describedby={undefined}>
+      <DialogContent
+        className="max-w-2xl max-h-[90vh] overflow-y-auto"
+        aria-describedby={undefined}
+        {...(onCloseAutoFocus && { onCloseAutoFocus })}
+      >
         <DialogHeader>
           <DialogTitle className="font-display text-navy-800 dark:text-slate-100">
             Review Idea
@@ -155,10 +185,17 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
             </label>
             <Input
               id="review-title"
+              required
+              {...errorProps('title', errors)}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Idea title"
             />
+            {errors.title && (
+              <p id="review-title-error" className="text-xs text-destructive">
+                {errors.title}
+              </p>
+            )}
           </div>
 
           {/* Description */}
@@ -168,11 +205,18 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
             </label>
             <Textarea
               id="review-description"
+              required
+              {...errorProps('description', errors)}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Idea description"
               rows={3}
             />
+            {errors.description && (
+              <p id="review-description-error" className="text-xs text-destructive">
+                {errors.description}
+              </p>
+            )}
           </div>
 
           {/* Reviewer Name */}
@@ -188,30 +232,16 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
             />
           </div>
 
-          {/* Score: 0-10 discrete button group */}
+          {/* Score: 0-10 discrete button group, the shared one (C-10) */}
           <div className="space-y-1.5">
-            <label className="block text-sm font-medium">
-              Score (0–10)
-            </label>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Idea score 0 to 10">
-              {Array.from({ length: 11 }, (_, i) => i).map((n) => (
-                <Button
-                  key={n}
-                  type="button"
-                  size="sm"
-                  variant={score === n ? 'default' : 'outline'}
-                  className={
-                    score === n
-                      ? 'bg-navy-800 hover:bg-navy-800/90 text-white min-w-9'
-                      : 'min-w-9'
-                  }
-                  onClick={() => setScore(score === n ? undefined : n)}
-                  aria-pressed={score === n}
-                >
-                  {n}
-                </Button>
-              ))}
-            </div>
+            <p className="text-sm font-medium">Score (0–10)</p>
+            <ScoreButtonGroup
+              min={0}
+              label="Score (0–10)"
+              value={score ?? null}
+              // Pressing the score again clears it.
+              onChange={(n) => setScore(score === n ? undefined : n)}
+            />
           </div>
 
           {/* Reviewer Notes */}
@@ -239,9 +269,14 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
           {decliningMode && (
             <IdeaDeclinePanel
               declineReason={declineReason}
+              error={errors.declineReason}
               onDeclineReasonChange={setDeclineReason}
               onConfirm={handleDeclineConfirm}
-              onCancel={() => setDecliningMode(false)}
+              onCancel={() => {
+                // Cancel leaves with the panel: hand focus back to Decline.
+                flushSync(() => setDecliningMode(false));
+                declineButton.current?.focus();
+              }}
             />
           )}
         </div>
@@ -249,7 +284,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
         <DialogFooter className="flex-col sm:flex-row gap-2 pt-2">
           {/* Promote warning if no score */}
           {score === undefined && (
-            <p className="flex items-center gap-1.5 text-xs text-amber-700 w-full sm:w-auto sm:mr-auto">
+            <p className="flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400 w-full sm:w-auto sm:mr-auto">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               Score recommended before promoting
             </p>
@@ -265,6 +300,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
 
           {!decliningMode && (
             <Button
+              ref={declineButton}
               type="button"
               variant="outline"
               className="border-destructive text-destructive hover:bg-destructive/10"

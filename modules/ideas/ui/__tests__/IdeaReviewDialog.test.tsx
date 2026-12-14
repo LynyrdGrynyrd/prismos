@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { localStorageDAL } from '@/composition/data/dal-client';
@@ -45,5 +45,134 @@ describe('IdeaReviewDialog', () => {
     expect(prismProjects).toHaveLength(1);
     expect(prismIdeas[0]?.promotedToProjectId).toBe(prismProjects[0]?.id);
     expect(toastError).toHaveBeenCalledWith('This idea is already a project');
+  });
+});
+
+describe('IdeaReviewDialog errors (C-06)', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    resetDALForTests();
+    setDAL(localStorageDAL);
+    useStore.setState({ prismProjects: [], prismIdeas: [IDEA] });
+    toastError.mockClear();
+  });
+
+  afterEach(() => resetDALForTests());
+
+  it('shows an empty title under the field, focuses it and promotes nothing', async () => {
+    const user = userEvent.setup();
+    render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} />);
+    const title = screen.getByRole('textbox', { name: 'Title' });
+
+    await user.clear(title);
+    await user.click(screen.getByRole('button', { name: 'Promote to Project' }));
+
+    expect(title).toHaveFocus();
+    expect(title).toHaveAttribute('aria-invalid', 'true');
+    expect(title).toHaveAccessibleDescription('Title cannot be empty.');
+    expect(toastError).not.toHaveBeenCalled();
+    expect(useStore.getState().prismProjects).toEqual([]);
+  });
+
+  it('shows a missing decline reason under the reason and focuses it', async () => {
+    const user = userEvent.setup();
+    render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} />);
+
+    await user.click(screen.getByRole('button', { name: 'Decline' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm Decline' }));
+
+    const reason = screen.getByRole('textbox', { name: /Reason for declining/ });
+    expect(reason).toHaveFocus();
+    expect(reason).toBeRequired();
+    expect(reason).toHaveAccessibleDescription('Decline reason is required.');
+    expect(toastError).not.toHaveBeenCalled();
+    expect(useStore.getState().prismIdeas[0]?.status).toBe('under-review');
+  });
+});
+
+describe('IdeaReviewDialog decline (C-09)', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    resetDALForTests();
+    setDAL(localStorageDAL);
+    useStore.setState({ prismProjects: [], prismIdeas: [IDEA] });
+  });
+
+  afterEach(() => resetDALForTests());
+
+  it("keeps the reviewer's edits with the decline", async () => {
+    const user = userEvent.setup();
+    render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} />);
+
+    await user.clear(screen.getByRole('textbox', { name: 'Title' }));
+    await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Bio-based plasticizer v2');
+    await user.type(screen.getByRole('textbox', { name: 'Reviewer Notes' }), 'Too costly');
+    await user.type(screen.getByRole('textbox', { name: 'Reviewer Name' }), 'Dana');
+    await user.click(screen.getByRole('button', { name: 'Decline' }));
+    await user.type(screen.getByRole('textbox', { name: /Reason for declining/ }), 'Not a fit');
+    await user.click(screen.getByRole('button', { name: 'Confirm Decline' }));
+
+    expect(useStore.getState().prismIdeas[0]).toMatchObject({
+      status: 'declined',
+      title: 'Bio-based plasticizer v2',
+      reviewNotes: 'Too costly',
+      reviewedBy: 'Dana',
+      declineReason: 'Not a fit',
+    });
+  });
+
+  it('starts a second decline from the reason a reopened idea kept', async () => {
+    const user = userEvent.setup();
+    render(<IdeaReviewDialog idea={{ ...IDEA, status: 'submitted', declineReason: 'Not a fit' }} open onOpenChange={() => {}} />);
+
+    await user.click(screen.getByRole('button', { name: 'Decline' }));
+
+    expect(screen.getByRole('textbox', { name: /Reason for declining/ })).toHaveValue('Not a fit');
+  });
+});
+
+describe('IdeaReviewDialog score (C-10)', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    resetDALForTests();
+    setDAL(localStorageDAL);
+  });
+
+  afterEach(() => resetDALForTests());
+
+  it('shows an older decimal score as the nearest whole score, and saves what it shows', async () => {
+    const idea = { ...IDEA, score: 7.2 };
+    useStore.setState({ prismProjects: [], prismIdeas: [idea] });
+    const user = userEvent.setup();
+    render(<IdeaReviewDialog idea={idea} open onOpenChange={() => {}} />);
+
+    const group = screen.getByRole('toolbar', { name: 'Score (0–10)' });
+    expect(within(group).getByRole('button', { name: 'Score 7 of 10' })).toHaveAttribute('aria-pressed', 'true');
+    // One Tab stop for the group, the shared ScoreButtonGroup.
+    expect(within(group).getAllByRole('button').filter((button) => button.tabIndex === 0)).toHaveLength(1);
+    expect(screen.queryByText('Score recommended before promoting')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+    expect(useStore.getState().prismIdeas[0]?.score).toBe(7);
+  });
+
+  it('clears the score when the pressed one is pressed again', async () => {
+    const idea = { ...IDEA, score: 4 };
+    useStore.setState({ prismProjects: [], prismIdeas: [idea] });
+    const user = userEvent.setup();
+    render(<IdeaReviewDialog idea={idea} open onOpenChange={() => {}} />);
+
+    await user.click(screen.getByRole('button', { name: 'Score 4 of 10' }));
+
+    expect(screen.getByRole('button', { name: 'Score 4 of 10' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByText('Score recommended before promoting')).toBeInTheDocument();
+  });
+});
+
+describe('IdeaReviewDialog in the dark theme (C-11)', () => {
+  it('gives the unscored hint a text color that passes on the dark dialog', () => {
+    useStore.setState({ prismProjects: [], prismIdeas: [IDEA] });
+    render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} />);
+    expect(screen.getByText('Score recommended before promoting')).toHaveClass('text-amber-700', 'dark:text-amber-400');
   });
 });

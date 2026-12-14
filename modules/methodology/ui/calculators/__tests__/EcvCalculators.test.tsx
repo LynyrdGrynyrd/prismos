@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { NO_VALUE } from '@/shared/lib/format-utils';
 import { EcvGateCalculator } from '../EcvGateCalculator';
@@ -13,7 +14,7 @@ describe('ECV calculator results', () => {
     fireEvent.change(screen.getByLabelText('PV — Present Value'), { target: { value: '0' } });
     expect(screen.getByText('-$1.1M')).toHaveClass('text-red-600');
 
-    fireEvent.change(screen.getByLabelText('Pts — Probability of Success (0–1)'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Pts — Overall Probability of Success (0–1)'), { target: { value: '' } });
     expect(screen.getByText(NO_VALUE)).toHaveClass('text-muted-foreground');
   });
 
@@ -22,5 +23,28 @@ describe('ECV calculator results', () => {
     expect(screen.getByText('Gate 3 — Development — Expected Commercial Value')).toBeInTheDocument();
     expect(screen.getByText('$1.1M')).toHaveClass('text-green-600');
     expect(screen.getAllByRole('button', { name: 'Copy Values' })).toHaveLength(1);
+  });
+
+  it('exposes the selected gate as pressed, in a group named Gate (C-14)', async () => {
+    const user = userEvent.setup();
+    render(<EcvGateCalculator />);
+    const group = screen.getByRole('group', { name: 'Gate' });
+    expect(within(group).getByRole('button', { name: 'Gate 3' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(group).getByRole('button', { name: 'Gate 4' })).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(within(group).getByRole('button', { name: 'Gate 4' }));
+
+    expect(within(group).getByRole('button', { name: 'Gate 4' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(group).getByRole('button', { name: 'Gate 3' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('defines Pts as the page does: the overall probability of success (C-23)', async () => {
+    const user = userEvent.setup();
+    render(<EcvStandardCalculator />);
+    expect(screen.getByLabelText('Pts — Overall Probability of Success (0–1)')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Copy Values' }));
+
+    expect(await navigator.clipboard.readText()).toContain('Pts (overall probability of success): 0.5');
   });
 });

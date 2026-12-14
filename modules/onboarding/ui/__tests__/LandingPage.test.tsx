@@ -29,12 +29,10 @@ describe('LandingPage', () => {
     expect(screen.getByText('Interactive reference for 13 innovation frameworks')).toBeInTheDocument();
   });
 
-  it('shows the no-signup subtext', () => {
+  it('has no tagline under the hero (C-27)', () => {
     render(<LandingPage frameworkCount={13} />);
 
-    expect(
-      screen.getByText(/no signup\. no credit card\. just innovation math\./i),
-    ).toBeInTheDocument();
+    expect(screen.queryByText(/no signup/i)).not.toBeInTheDocument();
   });
 
   it('has Launch App CTA linking to /dashboard', () => {
@@ -64,13 +62,12 @@ describe('LandingPage', () => {
     );
   });
 
-  it('renders all four feature cards', () => {
+  it('renders all four feature cards, each headed by an h2 (C-16)', () => {
     render(<LandingPage frameworkCount={13} />);
 
-    expect(screen.getByText('PRISM Scoring')).toBeInTheDocument();
-    expect(screen.getByText('ECV Calculator')).toBeInTheDocument();
-    expect(screen.getByText('Portfolio Dashboard')).toBeInTheDocument();
-    expect(screen.getByText('Methodology Hub')).toBeInTheDocument();
+    for (const name of ['PRISM Scoring', 'ECV Calculator', 'Portfolio Dashboard', 'Methodology Hub']) {
+      expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
+    }
   });
 
   it('includes the Cooper citation and Stage-Gate trademark notice', () => {
@@ -88,5 +85,23 @@ describe('LandingPage', () => {
     render(<LandingPage frameworkCount={13} />);
 
     expect(screen.getByText('MIT License')).toBeInTheDocument();
+  });
+
+  it('counts the ECV formulas right, and does not lift the feature cards as if they were links (C-28)', () => {
+    render(<LandingPage frameworkCount={13} />);
+
+    expect(screen.getByText('Gate-specific Expected Commercial Value, a formula for each of Gates 2-5')).toBeInTheDocument();
+    expect(screen.queryByText(/5 formula variants/)).not.toBeInTheDocument();
+    for (const name of ['PRISM Scoring', 'ECV Calculator', 'Portfolio Dashboard', 'Methodology Hub']) {
+      const card = screen.getByRole('heading', { level: 2, name }).closest('.rounded-lg');
+      expect(card?.className).not.toMatch(/hover:/);
+    }
+  });
+
+  it('keeps its sticky header below the skip link, which is z-50 (C-20)', () => {
+    const { container } = render(<LandingPage frameworkCount={13} />);
+    const header = container.querySelector('header');
+    expect(header).toHaveClass('sticky', 'z-40');
+    expect(header).not.toHaveClass('z-50');
   });
 });

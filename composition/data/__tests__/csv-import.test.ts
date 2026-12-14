@@ -26,7 +26,7 @@ describe('importProjectsFromCsv', () => {
 
     expect(alpha).toMatchObject({ name: 'Example Project Alpha', stage: 'discovery', gateNumber: 1, trl: 3 });
     expect(calculateAllFinancials(alpha!.financials, alpha!.gateNumber).pv).toBe(5_000_000);
-    expect(beta).toMatchObject({ name: 'Example Project Beta', stage: 'business-case', gateNumber: 3, trl: 5 });
+    expect(beta).toMatchObject({ name: 'Example Project Beta', stage: 'development', gateNumber: 3, trl: 5 });
     // Gate 3: S × Ps − C × Pt − V × Pd − D, with Pt = 0.5 × 0.7 and Ps = 0.4 × Pt.
     expect(calculateAllFinancials(beta!.financials, beta!.gateNumber).ecv).toBeCloseTo(-920_000, 0);
   });
@@ -89,5 +89,33 @@ describe('importProjectsFromCsv', () => {
     expect(importProjectsFromCsv(`${header}\n,no name\n`, 'portfolio-1')).toEqual(noProjects);
     expect(importProjectsFromCsv('', 'portfolio-1')).toEqual(noProjects);
     expect(importProjectsFromCsv('\uFEFF\r\n', 'portfolio-1')).toEqual(noProjects);
+  });
+
+  // C-19: bad values passed the preview and failed at confirm with a bare "Import failed.", and a
+  // gate was taken as written whatever the stage (the template had business-case at Gate 3).
+  describe('refuses a row it cannot import, naming the row and column', () => {
+    const [header = '', alpha = ''] = TEMPLATE.split(/\r?\n/);
+    const columns = header.split(',');
+    const withCell = (column: string, value: string) => {
+      const cells = alpha.split(',');
+      cells[columns.indexOf(column)] = value;
+      return `${header}\n${cells.join(',')}\n`;
+    };
+
+    it.each([
+      ['prob_technical_success', '7', 'Row 2: prob_technical_success must be a number from 0 to 1.'],
+      ['prob_commercial_success', '-2', 'Row 2: prob_commercial_success must be a number from 0 to 1.'],
+      ['prob_market_validation', '80%', 'Row 2: prob_market_validation must be a number from 0 to 1.'],
+      ['development_cost', '-5', 'Row 2: development_cost must be an amount of 0 or more.'],
+      ['resources_remaining', '"1,000"', 'Row 2: resources_remaining must be an amount of 0 or more.'],
+      ['gate_number', '3', 'Row 2: gate_number 3 does not open the discovery stage; Gate 1 does.'],
+    ])('%s = %s', (column, value, error) => {
+      expect(importProjectsFromCsv(withCell(column, value), 'portfolio-1')).toEqual({ error });
+    });
+
+    it('takes the gate that opens the stage when gate_number is blank', () => {
+      const [project] = projectsOf(withCell('stage', 'testing').replace(/,1,active,/, ',,active,'));
+      expect(project).toMatchObject({ stage: 'testing', gateNumber: 4 });
+    });
   });
 });

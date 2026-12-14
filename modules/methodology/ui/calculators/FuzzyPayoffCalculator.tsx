@@ -4,10 +4,11 @@ import { useState } from 'react';
 import { calculateFuzzyPayoff } from '@/modules/financials/model';
 import { Label } from '@/shared/ui/label';
 import { Button } from '@/shared/ui/button';
-import { Copy, Check } from 'lucide-react';
+import { Copy } from 'lucide-react';
 import { FuzzyTriangleChart } from '@/shared/components/FuzzyTriangleChart';
 import { MoneyInput } from '@/shared/components/MoneyInput';
 import { formatCurrencyCompact, formatPercent } from '@/shared/lib/format-utils';
+import { copyValues } from './copy-values';
 
 const CASE_LABELS: Record<string, string> = {
   'all-positive': 'All-Positive — full upside captured',
@@ -21,7 +22,6 @@ export function FuzzyPayoffCalculator() {
   const [pessimisticInput, setPessimistic] = useState<number | string>(-2_000_000);
   const [mostLikelyInput, setMostLikely] = useState<number | string>(5_000_000);
   const [optimisticInput, setOptimistic] = useState<number | string>(15_000_000);
-  const [copied, setCopied] = useState(false);
 
   const npvs =
     typeof pessimisticInput === 'number' && typeof mostLikelyInput === 'number' && typeof optimisticInput === 'number'
@@ -48,10 +48,7 @@ export function FuzzyPayoffCalculator() {
       `Possibilistic Mean: ${formatCurrencyCompact(result.possibilisticMean)}`,
       `Case: ${CASE_LABELS[result.case] ?? result.case}`,
     ].join('\n');
-    void navigator.clipboard.writeText(text).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
+    void copyValues(text);
   };
 
   return (
@@ -114,7 +111,9 @@ export function FuzzyPayoffCalculator() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="rounded-lg border bg-navy-800/5 dark:bg-slate-800/40 p-3 col-span-2 sm:col-span-2">
               <div className="text-xs text-muted-foreground mb-1">Real Option Value (ROV)</div>
-              <div className="text-2xl font-bold text-navy-800 dark:text-slate-100">{formatCurrencyCompact(result.rov)}</div>
+              <output aria-live="polite" className="block text-2xl font-bold text-navy-800 dark:text-slate-100">
+                {formatCurrencyCompact(result.rov)}
+              </output>
             </div>
             <div className="rounded-lg border p-3">
               <div className="text-xs text-muted-foreground mb-1">Success Factor P(A⁺)</div>
@@ -129,9 +128,9 @@ export function FuzzyPayoffCalculator() {
             <p className="text-sm text-muted-foreground">
               <span className="font-medium">Case:</span> {CASE_LABELS[result.case] ?? result.case}
             </p>
-            <Button variant="outline" size="sm" onClick={handleCopy} className="shrink-0">
-              {copied ? <Check className="h-3.5 w-3.5 mr-1" /> : <Copy className="h-3.5 w-3.5 mr-1" />}
-              {copied ? 'Copied' : 'Copy Values'}
+            <Button variant="outline" size="sm" onClick={handleCopy} className="shrink-0 print:hidden">
+              <Copy className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+              Copy Values
             </Button>
           </div>
         </div>

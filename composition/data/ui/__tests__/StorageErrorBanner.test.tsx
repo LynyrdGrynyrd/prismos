@@ -41,12 +41,12 @@ describe('StorageErrorBanner', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Saved projects could not be read');
     expect(await axe(container)).toHaveNoViolations();
 
-    await user.click(screen.getByRole('button', { name: 'Download raw data' }));
+    await user.click(screen.getByRole('button', { name: 'Download raw projects data' }));
     expect(await blobs[0]?.text()).toBe(RAW);
     expect(window.localStorage.getItem(KEY)).toBe(RAW);
     expect(screen.getByRole('alert')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Reset this data' }));
+    await user.click(screen.getByRole('button', { name: 'Reset projects' }));
     await user.click(screen.getByRole('button', { name: 'Delete and reset' }));
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
     expect(window.localStorage.getItem(KEY)).toBe('[]');
@@ -64,13 +64,13 @@ describe('StorageErrorBanner', () => {
     window.localStorage.setItem(KEY, RAW);
     await act(() => localStorageDAL.projects.list());
 
-    await user.click(screen.getByRole('button', { name: 'Reset this data' }));
+    await user.click(screen.getByRole('button', { name: 'Reset projects' }));
     expect(screen.getByRole('alertdialog', { name: 'Delete the saved projects?' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(window.localStorage.getItem(KEY)).toBe(RAW);
-    expect(screen.getByRole('button', { name: 'Reset this data' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Reset projects' })).toHaveFocus();
 
-    await user.click(screen.getByRole('button', { name: 'Reset this data' }));
+    await user.click(screen.getByRole('button', { name: 'Reset projects' }));
     await user.click(screen.getByRole('button', { name: 'Delete and reset' }));
     await waitFor(() => expect(window.localStorage.getItem(KEY)).toBe('[]'));
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Dashboard' })).toHaveFocus());
@@ -88,5 +88,20 @@ describe('StorageErrorBanner', () => {
     });
 
     expect(screen.getByRole('alert')).toHaveTextContent(`Saved ${label} could not be read`);
+  });
+
+  // C-34: with two keys unreadable, both banners had a "Download raw data" and a "Reset this data".
+  it('names each banner\'s buttons after the data they act on', async () => {
+    render(<StorageErrorBanner />);
+    window.localStorage.setItem(KEY, RAW);
+    window.localStorage.setItem('prismos-objectives', RAW);
+    await act(async () => {
+      await localStorageDAL.projects.list();
+      await localStorageDAL.objectives.list();
+    });
+
+    expect(screen.getByRole('button', { name: 'Reset projects' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reset objectives' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download raw objectives data' })).toBeInTheDocument();
   });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
@@ -8,6 +8,8 @@ import { reloadSharedData } from '@/composition/store/reload-shared-data';
 import { getDAL } from '@/composition/store/dal-provider';
 import { replaceAll, type ReplaceAllOptions } from '@/composition/data/replace-all';
 import type { ReplaceAllSnapshotInput } from '@/composition/data/replace-all-snapshot';
+import { isAuthEnabled } from '@/platform/runtime/auth-flag';
+import { focusPageHeading } from '@/shared/lib/focus';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,6 +33,13 @@ export interface ReplaceAllRequest {
   /** Success toast, before the counts: "Cooper Case Studies loaded". */
   done: string;
   failed: string;
+  /** Styles the confirm button as destructive: nothing comes back in its place (C-35). */
+  destructive?: true;
+}
+
+/** Whose data a replace rewrites: in DB mode the team's, on the server, not this browser's (D-07). */
+export function replacedData(): string {
+  return isAuthEnabled() ? "the team's data" : 'all data';
 }
 
 const ENTITIES = [
@@ -92,14 +101,37 @@ function added(request: ReplaceAllRequest, key: keyof Counts): number {
   return (request.snapshot[key] ?? []).length;
 }
 
-/** Asks before any replacement of all shared data. Cancel has the focus. */
+/**
+ * Asks before any replacement of all shared data. Cancel has the focus. The dialog has no trigger,
+ * so it hands focus back to the control that opened it, or to the page heading once a replace has
+ * removed that control (C-05).
+ */
 export function ReplaceAllDialog({ request, onClose }: { request: ReplaceAllRequest | null; onClose: () => void }) {
+  const opener = useRef<HTMLElement | null>(null);
+
+  function restoreFocus(): void {
+    if (opener.current?.isConnected) opener.current.focus();
+    else focusPageHeading();
+  }
+
   return (
     <AlertDialog open={request !== null} onOpenChange={(open) => !open && onClose()}>
       {request && (
         <ReplaceAllDialogContent
           request={request}
-          onConfirm={() => void applyReplaceAll(request)}
+          onOpenAutoFocus={() => {
+            // Runs before the dialog moves focus, so this is still the opener.
+            opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            restoreFocus();
+          }}
+          onConfirm={() =>
+            void applyReplaceAll(request).then(() => {
+              if (document.activeElement === document.body) restoreFocus();
+            })
+          }
         />
       )}
     </AlertDialog>
@@ -107,7 +139,17 @@ export function ReplaceAllDialog({ request, onClose }: { request: ReplaceAllRequ
 }
 
 /** Reads the store only while the dialog is open. */
-function ReplaceAllDialogContent({ request, onConfirm }: { request: ReplaceAllRequest; onConfirm: () => void }) {
+function ReplaceAllDialogContent({
+  request,
+  onConfirm,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
+}: {
+  request: ReplaceAllRequest;
+  onConfirm: () => void;
+  onOpenAutoFocus: () => void;
+  onCloseAutoFocus: (event: Event) => void;
+}) {
   const [stored, setStored] = useState<Partial<PageLoadedCounts>>({});
   useEffect(() => {
     let open = true;
@@ -134,7 +176,7 @@ function ReplaceAllDialogContent({ request, onConfirm }: { request: ReplaceAllRe
   );
 
   return (
-    <AlertDialogContent>
+    <AlertDialogContent onOpenAutoFocus={onOpenAutoFocus} onCloseAutoFocus={onCloseAutoFocus}>
       <AlertDialogHeader>
         <AlertDialogTitle>{request.title}</AlertDialogTitle>
         <AlertDialogDescription asChild>
@@ -162,7 +204,12 @@ function ReplaceAllDialogContent({ request, onConfirm }: { request: ReplaceAllRe
       </AlertDialogHeader>
       <AlertDialogFooter>
         <AlertDialogCancel>Cancel</AlertDialogCancel>
-        <AlertDialogAction onClick={onConfirm}>{request.confirmLabel}</AlertDialogAction>
+        <AlertDialogAction
+          className={request.destructive ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90' : undefined}
+          onClick={onConfirm}
+        >
+          {request.confirmLabel}
+        </AlertDialogAction>
       </AlertDialogFooter>
     </AlertDialogContent>
   );

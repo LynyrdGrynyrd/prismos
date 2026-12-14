@@ -5,7 +5,7 @@ import { Database } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { Button } from '@/shared/ui/button';
 import { demoSnapshot } from '@/composition/data/replace-all-snapshot';
-import { applyReplaceAll, ReplaceAllDialog, storedPageLoadedCounts, type ReplaceAllRequest } from './ReplaceAllDialog';
+import { applyReplaceAll, ReplaceAllDialog, replacedData, storedPageLoadedCounts, type ReplaceAllRequest } from './ReplaceAllDialog';
 
 /**
  * The first-visit strip's Load Sample Data button, shown over an empty portfolio. It loads the
@@ -37,8 +37,8 @@ export function ExploreDemoData() {
       0;
     const [demo] = (await import('@/composition/demo/demo-sets')).DEMO_SETS;
     const next: ReplaceAllRequest = {
-      title: `Replace all data with ${demo.label}?`,
-      confirmLabel: 'Replace all data',
+      title: `Replace ${replacedData()} with ${demo.label}?`,
+      confirmLabel: `Replace ${replacedData()}`,
       snapshot: demoSnapshot(demo),
       done: `${demo.label} loaded`,
       failed: 'Failed to load demo data.',

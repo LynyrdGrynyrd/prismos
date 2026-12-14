@@ -286,6 +286,107 @@ describe('replace-all actions', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
+  // In DB mode every replace rewrites the whole team's data on the server (D-07).
+  it.each([
+    { name: 'Import JSON', title: "Replace the team's data with portfolio.json?" },
+    { name: 'Load Demo', title: "Replace the team's data with Cooper Case Studies?" },
+    { name: 'Clear All', title: "Clear the team's portfolio data?" },
+    { name: 'Start Fresh', title: "Replace the team's data with an empty portfolio?" },
+  ])('in DB mode $name names the team in the dialog', async ({ name, title }) => {
+    vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+    });
+    const user = userEvent.setup({ applyAccept: false });
+
+    await ACTIONS.find((action) => action.name === name)!.open(user);
+
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByRole('heading', { name: title })).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(replaceAll).not.toHaveBeenCalled();
+  });
+
+  it('in DB mode the Danger Zone says Clear All deletes the team\'s data on the server (D-07)', () => {
+    vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+    });
+    render(<DataManagementTab />);
+    expect(screen.getByText("Permanently delete the team's portfolio data on the server.")).toBeInTheDocument();
+    expect(screen.queryByText(/from this browser/)).not.toBeInTheDocument();
+  });
+
+  it('Escape hands focus back to the button that opened the dialog (C-05)', async () => {
+    const user = userEvent.setup();
+    render(<DataManagementTab />);
+    const opener = screen.getByRole('button', { name: 'Load Cooper Case Studies' });
+
+    await user.click(opener);
+    expect(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(opener).toHaveFocus();
+  });
+
+  it('Clear All confirms with a destructive button, then hands focus back to Clear All (C-05, C-35)', async () => {
+    const user = userEvent.setup();
+    render(<DataManagementTab />);
+    const opener = screen.getByTestId('clear-all-btn');
+
+    await user.click(opener);
+    const confirm = within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Yes, clear everything' });
+    expect(confirm).toHaveClass('bg-destructive');
+    await user.click(confirm);
+
+    await waitFor(() => expect(useStore.getState().prismProjects).toEqual([]));
+    expect(opener).toHaveFocus();
+  });
+
+  it('a replace that removes its opener hands focus to the page heading (C-05); Start fresh confirms as destructive (A-37)', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <h1>Portfolio Dashboard</h1>
+        <DemoDataBanner />
+      </>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Start Fresh' }));
+    expect(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Start fresh' })).toHaveClass('bg-destructive');
+    await user.click(screen.getByRole('button', { name: 'Start fresh' }));
+
+    expect(await screen.findByText('No projects yet.')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus());
+  });
+
+  it("names the export files with today in the user's time zone: 8:30pm on Dec 14 in Los Angeles is Dec 14 (C-29)", async () => {
+    vi.stubEnv('TZ', 'America/Los_Angeles');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-15T04:30:00Z'));
+    const names: string[] = [];
+    const { createObjectURL, revokeObjectURL } = URL;
+    URL.createObjectURL = () => 'blob:export';
+    URL.revokeObjectURL = () => {};
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      names.push(this.download);
+    });
+    onTestFinished(() => {
+      Object.assign(URL, { createObjectURL, revokeObjectURL });
+      click.mockRestore();
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    });
+    const user = userEvent.setup();
+    render(<DataManagementTab />);
+
+    await user.click(screen.getByTestId('export-csv-btn'));
+    await user.click(screen.getByTestId('export-json-btn'));
+
+    await waitFor(() => expect(names).toEqual(['prismos-projects-2026-12-14.csv', 'prismos-export-2026-12-14.json']));
+  });
+
   it('counts stored records that no page has loaded yet', async () => {
     const projectId = materials.projects[0]?.id ?? '';
     await replaceAll({

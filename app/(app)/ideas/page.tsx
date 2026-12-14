@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { HydrationGate } from '@/composition/providers/HydrationGate';
-import { IdeasPageContent } from '@/modules/ideas/ui/IdeasPageContent';
+import { StoredIdeasPageContent } from '@/composition/data/ui/StoredIdeasPageContent';
 import { PageHeader } from '@/shared/components/PageHeader';
 
 export const metadata: Metadata = { title: 'Ideas | PrismOS' };
@@ -10,7 +10,7 @@ export default function IdeasPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Ideas Pipeline" />
       <HydrationGate>
-        <IdeasPageContent />
+        <StoredIdeasPageContent />
       </HydrationGate>
     </div>
   );

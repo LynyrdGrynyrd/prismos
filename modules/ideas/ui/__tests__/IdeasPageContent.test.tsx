@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
@@ -89,7 +89,7 @@ describe('IdeasPageContent', () => {
     const user = userEvent.setup();
     render(<IdeasPageContent />);
 
-    await user.click(screen.getByRole('tab', { name: /declined 1/i }));
+    await user.click(screen.getByRole('button', { name: /declined 1/i }));
 
     expect(screen.getByText('Declined idea')).toBeInTheDocument();
     expect(screen.queryByText('Submitted idea')).not.toBeInTheDocument();
@@ -98,6 +98,21 @@ describe('IdeasPageContent', () => {
 
     expect(updatePrismIdea).toHaveBeenCalledWith('idea-declined', { status: 'submitted' });
     expect(toastSuccess).toHaveBeenCalledWith('Idea reopened');
+  });
+
+  it('filters with toggle buttons in a named group, not tabs without a panel (C-07)', async () => {
+    const user = userEvent.setup();
+    render(<IdeasPageContent />);
+
+    const group = screen.getByRole('group', { name: 'Filter ideas by status' });
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+    expect(within(group).getByRole('button', { name: /^All 3/ })).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(within(group).getByRole('button', { name: /^Declined 1/ }));
+
+    expect(within(group).getByRole('button', { name: /^Declined 1/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(group).getByRole('button', { name: /^All 3/ })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('opens the review dialog from submitted and under-review actions', async () => {

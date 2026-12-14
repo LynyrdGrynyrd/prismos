@@ -97,3 +97,51 @@ describe('FrameworkDetail copy (U-23)', () => {
     },
   );
 });
+
+describe('FrameworkDetail headings (C-16)', () => {
+  it('heads the formula section with an h2, as the other sections', () => {
+    render(<FrameworkDetail framework={METHODOLOGY_FRAMEWORKS[0]!} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Formula / Key Relationships' })).toBeInTheDocument();
+  });
+});
+
+describe('FrameworkDetail variables table (C-22)', () => {
+  it('scrolls in a named region the keyboard can reach', () => {
+    const framework = METHODOLOGY_FRAMEWORKS.find((f) => f.id === 'strategic-buckets')!;
+    render(<FrameworkDetail framework={framework} />);
+    const region = screen.getByRole('region', { name: 'Variables' });
+    expect(region).toHaveAttribute('tabindex', '0');
+    expect(region).toHaveClass('overflow-x-auto', 'focus-visible:ring-2');
+    expect(region.querySelector('table')).not.toBeNull();
+  });
+});
+
+describe('FrameworkDetail references (C-21)', () => {
+  it('wraps a long reference URL inside the page', () => {
+    const framework = METHODOLOGY_FRAMEWORKS.find((f) => f.id === 'design-thinking')!;
+    render(<FrameworkDetail framework={framework} />);
+    const link = screen.getByRole('link', { name: /^https:\/\/ssir\.org/ });
+    expect(link.parentElement).toHaveClass('min-w-0', '[overflow-wrap:anywhere]');
+  });
+});
+
+describe('FrameworkDetail theory (C-25)', () => {
+  it('spaces the Why It Matters paragraphs apart', () => {
+    const framework = METHODOLOGY_FRAMEWORKS.find((f) => f.id === 'prism')!;
+    render(<FrameworkDetail framework={framework} />);
+    const paragraphs = screen.getByRole('heading', { name: 'Why It Matters' }).closest('section')!.querySelectorAll('p');
+    expect(paragraphs.length).toBeGreaterThan(1);
+    const column = paragraphs[0]!.parentElement!;
+    expect(column).toHaveClass('flex', 'flex-col', 'gap-3');
+    expect(column.className).not.toMatch(/\bprose\b/);
+  });
+});
+
+describe('FrameworkDetail print (C-31)', () => {
+  it('keeps the back link and the call to action off the printed page', () => {
+    const framework = METHODOLOGY_FRAMEWORKS.find((f) => f.id === 'prism')!;
+    render(<FrameworkDetail framework={framework} />);
+    expect(screen.getByRole('link', { name: 'Back to Methodology Hub' })).toHaveClass('print:hidden');
+    expect(screen.getByRole('link', { name: framework.tryItLabel }).closest('.print\\:hidden')).not.toBeNull();
+  });
+});

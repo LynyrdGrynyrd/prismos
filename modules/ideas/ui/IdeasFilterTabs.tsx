@@ -10,12 +10,13 @@ interface IdeasFilterTabsProps {
 
 export function IdeasFilterTabs({ activeTab, counts, onTabChange }: IdeasFilterTabsProps) {
   return (
-    <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter ideas by status">
+    // Toggle buttons, as the dashboard's filter chips: no tab panel follows, so no tab roles (C-07).
+    <div className="flex flex-wrap gap-2" role="group" aria-label="Filter ideas by status">
       {IDEA_FILTER_TABS.map(({ key, label }) => (
         <button
           key={key}
-          role="tab"
-          aria-selected={activeTab === key}
+          type="button"
+          aria-pressed={activeTab === key}
           onClick={() => onTabChange(key)}
           className={[
             'inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-medium transition-colors',
