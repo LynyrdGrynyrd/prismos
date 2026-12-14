@@ -234,18 +234,8 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
 
       <AiJuryCard projectId={projectId} evaluationId={evaluationId} evaluation={evaluation} psModel={psModel} />
 
-      {jury.criterionGaps.length > 0 && (
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              Team vs AI Consensus
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <DebateZonePanel gaps={jury.criterionGaps} />
-          </CardContent>
-        </Card>
-      )}
+      {/* A framed chart, titled by its finding, as the AI jury above it (B-17). */}
+      {jury.criterionGaps.length > 0 && <DebateZonePanel gaps={jury.criterionGaps} />}
 
       {addAiOpen ? (
         <AddAiRaterModal
