@@ -79,6 +79,25 @@ describe('DemoDataBanner, the first-visit strip (U-18)', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  // A-06: once dismissed, an empty portfolio had no way to load sample data or add a project.
+  it('still offers sample data and a first project over an empty portfolio once dismissed, with no Dismiss', () => {
+    state.welcomeDismissed = true;
+    state.prismPortfolio = { id: 'my-portfolio' };
+    state.prismProjects = [];
+    render(<DemoDataBanner />);
+    const strip = screen.getByRole('status');
+    for (const name of ['Load Sample Data', 'Add Project']) {
+      expect(within(strip).getByRole('button', { name })).toBeInTheDocument();
+    }
+    expect(within(strip).queryByRole('button', { name: 'Dismiss' })).not.toBeInTheDocument();
+  });
+
+  // A-35: Dismiss hit-tested at 28 px where the other icon buttons take 44.
+  it('gives Dismiss the same enlarged hit area as the dialog Close button', () => {
+    render(<DemoDataBanner />);
+    expect(screen.getByRole('button', { name: 'Dismiss' })).toHaveClass("after:absolute", "after:-inset-2", "after:content-['']");
+  });
+
   it('Dismiss stores the choice and hands focus to the page heading', async () => {
     const user = userEvent.setup();
     render(
