@@ -156,8 +156,9 @@ export function ProductRoadmapTimeline({ projects }: Props) {
   const todayX = layout === null ? 0 : layout.xForMs(now) + PADDING_X;
   useEffect(() => {
     const el = scroller.current;
-    if (el && todayInRange && !userScrolled.current) el.scrollLeft = Math.max(0, todayX - el.clientWidth / 3);
-  }, [todayInRange, todayX]);
+    // The sticky label column covers the region's left edge: today goes a third into what is left.
+    if (el && todayInRange && !userScrolled.current) el.scrollLeft = Math.max(0, todayX - (el.clientWidth - labelCol) / 3);
+  }, [todayInRange, todayX, labelCol]);
 
   // Nothing to plot: the frame and its title say so, with no empty timeline or table (A-28).
   if (!layout) return <ChartFrame title="No Projects With a Launch Date">{null}</ChartFrame>;
@@ -193,53 +194,49 @@ export function ProductRoadmapTimeline({ projects }: Props) {
         }),
       }}
     >
-      {/* The names stay put beside the timeline; only the quarters and bars scroll (A-01). */}
-      <div className="flex items-start">
-        <svg aria-hidden="true" width={labelCol} height={svgHeight} className="shrink-0 text-xs">
-          {rows.map((row, idx) =>
-            row.kind === 'group' ? (
-              <text
-                key={`group-${idx}`}
-                x={PADDING_X}
-                y={row.y + ROW_HEIGHT / 2 + 4}
-                fontWeight={600}
-                fill="currentColor"
-                className="fill-foreground"
-              >
-                {row.label}
-              </text>
-            ) : (
-              <text
-                key={`name-${row.project.project.id}`}
-                x={PADDING_X + 12}
-                y={row.y + ROW_HEIGHT / 2 + 4}
-                fill="currentColor"
-                className="fill-foreground"
-              >
-                {row.project.project.name.length > nameLimit ? (
-                  <>
-                    <title>{row.project.project.name}</title>
-                    {row.project.project.name.slice(0, nameLimit - 2) + '…'}
-                  </>
-                ) : (
-                  row.project.project.name
-                )}
-              </text>
-            ),
-          )}
-        </svg>
-        {/* Focusable so keyboard users can scroll the timeline when it overflows on small screens. */}
-        <div
-          ref={scroller}
-          onWheel={() => (userScrolled.current = true)}
-          onTouchStart={() => (userScrolled.current = true)}
-          onPointerDown={() => (userScrolled.current = true)}
-          onKeyDown={() => (userScrolled.current = true)}
-          className="min-w-0 flex-1 overflow-x-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-          tabIndex={0}
-          role="region"
-          aria-label="Product roadmap"
-        >
+      {/* Focusable so keyboard users can scroll the timeline when it overflows on small screens. */}
+      <div
+        ref={scroller}
+        onWheel={() => (userScrolled.current = true)}
+        onTouchStart={() => (userScrolled.current = true)}
+        onPointerDown={() => (userScrolled.current = true)}
+        onKeyDown={() => (userScrolled.current = true)}
+        className="overflow-x-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        tabIndex={0}
+        role="region"
+        aria-label="Product roadmap"
+      >
+        <div className="flex w-max items-start">
+          {/* The names stick to the left edge while the quarters and bars scroll under them (A-01). */}
+          <svg aria-hidden="true" width={labelCol} height={svgHeight} className="sticky left-0 z-10 shrink-0 bg-card text-xs">
+            {rows.map((row, idx) =>
+              row.kind === 'group' ? (
+                <text
+                  key={`group-${idx}`}
+                  x={PADDING_X}
+                  y={row.y + ROW_HEIGHT / 2 + 4}
+                  fontWeight={600}
+                  fill="currentColor"
+                  className="fill-foreground"
+                >
+                  {row.label}
+                </text>
+              ) : (
+                <g key={`name-${row.project.project.id}`}>
+                  <text x={PADDING_X + 12} y={row.y + ROW_HEIGHT / 2 + 4} fill="currentColor" className="fill-foreground">
+                    {row.project.project.name.length > nameLimit ? (
+                      <>
+                        <title>{row.project.project.name}</title>
+                        {row.project.project.name.slice(0, nameLimit - 2) + '…'}
+                      </>
+                    ) : (
+                      row.project.project.name
+                    )}
+                  </text>
+                </g>
+              ),
+            )}
+          </svg>
           <svg
             role="img"
             aria-label={title}

@@ -58,7 +58,7 @@ describe('ProductRoadmapTimeline', () => {
     expect(screen.getByText('Transformational')).toBeInTheDocument();
   });
 
-  it('keeps lane and project names outside the scrolling timeline, so they stay in view (A-01)', () => {
+  it('pins lane and project names to the left edge of the scrolling timeline, so they stay in view (A-01)', () => {
     render(
       <ProductRoadmapTimeline
         projects={[
@@ -68,13 +68,14 @@ describe('ProductRoadmapTimeline', () => {
       />,
     );
     const scroller = screen.getByRole('region', { name: 'Product roadmap' });
-    for (const name of ['Incremental', 'Radical', 'alpha', 'beta']) {
-      const label = screen.getByText(name);
-      expect(scroller).not.toContainElement(label);
-    }
-    // The bars and the time axis do scroll.
-    expect(scroller).toContainElement(timeline());
-    expect(within(scroller).getAllByText(/^Q\d '\d\d$/).length).toBeGreaterThan(0);
+    const names = screen.getByText('Incremental').closest('svg')!;
+    for (const name of ['Radical', 'alpha', 'beta']) expect(names).toContainElement(screen.getByText(name));
+    // A sticky column, opaque so the bars scroll under it, apart from the scrolling time axis.
+    expect(names).toHaveClass('sticky', 'left-0', 'bg-card');
+    expect(names).toHaveAttribute('aria-hidden', 'true');
+    expect(names).not.toContainElement(timeline());
+    expect(within(timeline()).getAllByText(/^Q\d '\d\d$/).length).toBeGreaterThan(0);
+    expect(scroller).toContainElement(names);
   });
 
   it('omits a group label when no projects belong to that innovation type', () => {
