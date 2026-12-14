@@ -162,9 +162,18 @@ test.describe('Persistence', () => {
     await expect(banner).toBeVisible();
     expect(await storedRaw()).toBe(raw);
 
+    // C-02: Reset asks first, and Cancel keeps the unread value.
     await banner.getByRole('button', { name: 'Reset this data' }).click();
+    const confirm = page.getByRole('alertdialog', { name: 'Delete the saved projects?' });
+    await confirm.getByRole('button', { name: 'Cancel' }).click();
+    expect(await storedRaw()).toBe(raw);
+
+    await banner.getByRole('button', { name: 'Reset this data' }).click();
+    await confirm.getByRole('button', { name: 'Delete and reset' }).click();
+    // While the dialog is open the banner is outside the accessibility tree: wait for the reset itself.
+    await expect.poll(storedRaw).toBe('[]');
     await expect(banner).toBeHidden();
-    expect(await storedProjects(page)).toEqual([]);
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
   });
 
   // NovaBind is stored at the business-case stage, gate 2.
