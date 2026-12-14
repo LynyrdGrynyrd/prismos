@@ -51,7 +51,11 @@ function focusIdeaCard(id: string): void {
 // Page content
 // ---------------------------------------------------------------------------
 
-export function IdeasPageContent() {
+/**
+ * `ideasUnreadable`: the saved ideas could not be read. Saving them is blocked until they are reset
+ * (the storage banner), so the page neither claims there are none nor takes a new one (C-34).
+ */
+export function IdeasPageContent({ ideasUnreadable = false }: { ideasUnreadable?: boolean }) {
   const { prismIdeas, updatePrismIdea } = useStore(
     useShallow((state) => ({
       prismIdeas: state.prismIdeas,
@@ -88,16 +92,18 @@ export function IdeasPageContent() {
 
   return (
     <div className="space-y-6">
-      <IdeasPageHeader onSubmitIdea={handleSubmitIdea} />
+      <IdeasPageHeader onSubmitIdea={handleSubmitIdea} disabled={ideasUnreadable} />
       <IdeasFilterTabs activeTab={activeTab} counts={counts} onTabChange={setActiveTab} />
 
       {filteredIdeas.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-lg border border-dashed py-16 text-center">
           <Lightbulb className="h-10 w-10 text-muted-foreground/40 mb-3" aria-hidden="true" />
           <p className="text-sm text-muted-foreground">
-            {activeTab === 'all'
-              ? 'No ideas yet. Submit the first one!'
-              : `No ideas with status "${activeTab}".`}
+            {ideasUnreadable
+              ? 'Saved ideas could not be read.'
+              : activeTab === 'all'
+                ? 'No ideas yet. Submit the first one!'
+                : `No ideas with status "${activeTab}".`}
           </p>
         </div>
       ) : (
