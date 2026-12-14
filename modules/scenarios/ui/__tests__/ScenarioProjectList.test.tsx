@@ -52,6 +52,13 @@ describe('ScenarioProjectList', () => {
     expect(toast.success).toHaveBeenCalledWith('1 of 2 projects selected within $1.5M.');
   });
 
+  it('prints each tick: the checked box keeps its fill on paper (A-18)', () => {
+    render(<ScenarioProjectList activeProjects={[makeProject({ id: 'a', name: 'A' })]} includedIds={['a']} onToggle={vi.fn()} onSetAll={vi.fn()} />);
+    const box = screen.getByRole('checkbox', { name: /^A/ });
+    expect(box).toBeChecked();
+    expect(box).toHaveClass('[print-color-adjust:exact]');
+  });
+
   it('lists an AI-adoption project under AI Adoption, not under its hidden innovation type (S-12)', () => {
     const tool = { ...makeProject({ id: 'ai', name: 'Copilot' }), trackType: 'ai-adoption' as const, processVariant: 'rapid' as const };
     render(<ScenarioProjectList activeProjects={[makeProject({ name: 'Pigment' }), tool]} includedIds={[]} onToggle={vi.fn()} onSetAll={vi.fn()} />);

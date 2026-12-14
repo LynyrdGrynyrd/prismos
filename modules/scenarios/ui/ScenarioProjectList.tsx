@@ -154,7 +154,8 @@ export function ScenarioProjectList({
                         id={`project-${project.id}`}
                         checked={checked}
                         onCheckedChange={() => onToggle(project.id)}
-                        className="mt-0.5"
+                        // A tick is a filled box: it prints only with its background (A-18).
+                        className="mt-0.5 [print-color-adjust:exact]"
                       />
                       <Label
                         htmlFor={`project-${project.id}`}
