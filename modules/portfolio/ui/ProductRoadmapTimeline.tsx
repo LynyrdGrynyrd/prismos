@@ -79,7 +79,7 @@ export function ProductRoadmapTimeline({ projects }: Props) {
       .filter((p) => p.endMs > p.startMs);
   }, [projects]);
 
-  // Layout depends on the projects and the label column, not on scrolling.
+  // Layout depends on the projects, not on the label column or scrolling.
   const layout = useMemo(() => {
     if (positioned.length === 0) return null;
 
@@ -135,18 +135,17 @@ export function ProductRoadmapTimeline({ projects }: Props) {
 
     return {
       quarters,
-      chartWidth,
       xForMs,
       rows,
       svgHeight: yCursor + 8,
-      totalWidth: labelCol + chartWidth + PADDING_X * 2,
+      timeWidth: chartWidth + PADDING_X * 2,
     };
-  }, [positioned, labelCol]);
+  }, [positioned]);
 
   // Open on now: today's line a third of the way in, when the timeline is wider than its box.
   const todayInRange =
     layout !== null && now >= layout.quarters[0]!.getTime() && now <= layout.quarters[layout.quarters.length - 1]!.getTime();
-  const todayX = layout === null ? 0 : labelCol + layout.xForMs(now) + PADDING_X;
+  const todayX = layout === null ? 0 : layout.xForMs(now) + PADDING_X;
   useEffect(() => {
     const el = scroller.current;
     if (el && todayInRange && !userScrolled.current) el.scrollLeft = Math.max(0, todayX - el.clientWidth / 3);
@@ -162,7 +161,7 @@ export function ProductRoadmapTimeline({ projects }: Props) {
     );
   }
 
-  const { quarters, xForMs, rows, svgHeight, totalWidth } = layout;
+  const { quarters, xForMs, rows, svgHeight, timeWidth } = layout;
 
   // A projected launch whose date has passed leads the title; otherwise the next one does.
   const projected = positioned.filter((p) => !p.isLaunched);
@@ -193,104 +192,110 @@ export function ProductRoadmapTimeline({ projects }: Props) {
         }),
       }}
     >
-      {/* Focusable so keyboard users can scroll the timeline when it overflows on small screens. */}
-      <div
-        ref={scroller}
-        onWheel={() => (userScrolled.current = true)}
-        onTouchStart={() => (userScrolled.current = true)}
-        onPointerDown={() => (userScrolled.current = true)}
-        onKeyDown={() => (userScrolled.current = true)}
-        className="overflow-x-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-        tabIndex={0}
-        role="region"
-        aria-label="Product roadmap"
-      >
-        <svg
-          role="img"
-          aria-label="Product roadmap timeline: project bars by quarter, grouped by innovation type"
-          width={totalWidth}
-          height={svgHeight}
-          className="text-xs"
+      {/* The names stay put beside the timeline; only the quarters and bars scroll (A-01). */}
+      <div className="flex items-start">
+        <svg aria-hidden="true" width={labelCol} height={svgHeight} className="shrink-0 text-xs">
+          {rows.map((row, idx) =>
+            row.kind === 'group' ? (
+              <text
+                key={`group-${idx}`}
+                x={PADDING_X}
+                y={row.y + ROW_HEIGHT / 2 + 4}
+                fontWeight={600}
+                fill="currentColor"
+                className="fill-foreground"
+              >
+                {row.label}
+              </text>
+            ) : (
+              <text
+                key={`name-${row.project.project.id}`}
+                x={PADDING_X + 12}
+                y={row.y + ROW_HEIGHT / 2 + 4}
+                fill="currentColor"
+                className="fill-foreground"
+              >
+                {row.project.project.name.length > nameLimit ? (
+                  <>
+                    <title>{row.project.project.name}</title>
+                    {row.project.project.name.slice(0, nameLimit - 2) + '…'}
+                  </>
+                ) : (
+                  row.project.project.name
+                )}
+              </text>
+            ),
+          )}
+        </svg>
+        {/* Focusable so keyboard users can scroll the timeline when it overflows on small screens. */}
+        <div
+          ref={scroller}
+          onWheel={() => (userScrolled.current = true)}
+          onTouchStart={() => (userScrolled.current = true)}
+          onPointerDown={() => (userScrolled.current = true)}
+          onKeyDown={() => (userScrolled.current = true)}
+          className="min-w-0 flex-1 overflow-x-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          tabIndex={0}
+          role="region"
+          aria-label="Product roadmap"
         >
-          {/* Quarter header */}
-          {quarters.map((q, idx) => {
-            const x = labelCol + idx * QUARTER_WIDTH + PADDING_X;
-            return (
-              <g key={`q-${q.getTime()}`}>
+          <svg
+            role="img"
+            aria-label="Product roadmap timeline: project bars by quarter, grouped by innovation type"
+            width={timeWidth}
+            height={svgHeight}
+            className="text-xs"
+          >
+            {/* Quarter header */}
+            {quarters.map((q, idx) => {
+              const x = idx * QUARTER_WIDTH + PADDING_X;
+              return (
+                <g key={`q-${q.getTime()}`}>
+                  <line
+                    x1={x}
+                    x2={x}
+                    y1={HEADER_HEIGHT - 4}
+                    y2={svgHeight - 4}
+                    stroke="hsl(var(--border))"
+                    strokeWidth={1}
+                    strokeDasharray="2 3"
+                  />
+                  <text x={x + 4} y={HEADER_HEIGHT - 8} fill="currentColor" className="fill-muted-foreground">
+                    {quarterLabel(q)}
+                  </text>
+                </g>
+              );
+            })}
+
+            {todayInRange && (
+              <g>
                 <line
-                  x1={x}
-                  x2={x}
+                  x1={todayX}
+                  x2={todayX}
                   y1={HEADER_HEIGHT - 4}
                   y2={svgHeight - 4}
-                  stroke="hsl(var(--border))"
-                  strokeWidth={1}
-                  strokeDasharray="2 3"
+                  stroke="var(--color-foreground)"
+                  strokeWidth={1.5}
                 />
-                <text x={x + 4} y={HEADER_HEIGHT - 8} fill="currentColor" className="fill-muted-foreground">
-                  {quarterLabel(q)}
+                <text x={todayX + 4} y={svgHeight - 8} fontWeight={600} fill="var(--color-foreground)">
+                  Today
                 </text>
               </g>
-            );
-          })}
-  
-          {todayInRange && (
-            <g>
-              <line
-                x1={todayX}
-                x2={todayX}
-                y1={HEADER_HEIGHT - 4}
-                y2={svgHeight - 4}
-                stroke="var(--color-foreground)"
-                strokeWidth={1.5}
-              />
-              <text x={todayX + 4} y={svgHeight - 8} fontWeight={600} fill="var(--color-foreground)">
-                Today
-              </text>
-            </g>
-          )}
-  
-          {/* Rows */}
-          {rows.map((row, idx) => {
-            if (row.kind === 'group') {
+            )}
+
+            {/* Bars */}
+            {rows.map((row) => {
+              if (row.kind === 'group') return null;
+              const { project, startMs, endMs, isLaunched } = row.project;
+              const xStart = xForMs(startMs) + PADDING_X;
+              const xEnd = xForMs(endMs) + PADDING_X;
+              const barWidth = Math.max(2, xEnd - xStart);
+              // Outside the innovation-type ramp, an AI tool's bar stays gray.
+              const color = isProductProject(project) ? INNOVATION_TYPE_COLOR[project.innovationType].fill : 'var(--viz-context)';
+
               return (
-                <text
-                  key={`group-${idx}`}
-                  x={PADDING_X}
-                  y={row.y + ROW_HEIGHT / 2 + 4}
-                  fontWeight={600}
-                  fill="currentColor"
-                  className="fill-foreground"
-                >
-                  {row.label}
-                </text>
-              );
-            }
-  
-            const { project, startMs, endMs, isLaunched } = row.project;
-            const xStart = labelCol + xForMs(startMs) + PADDING_X;
-            const xEnd = labelCol + xForMs(endMs) + PADDING_X;
-            const barWidth = Math.max(2, xEnd - xStart);
-            // Outside the innovation-type ramp, an AI tool's bar stays gray.
-            const color = isProductProject(project) ? INNOVATION_TYPE_COLOR[project.innovationType].fill : 'var(--viz-context)';
-  
-            return (
-              <g key={`p-${project.id}`}>
-                <text
-                  x={PADDING_X + 12}
-                  y={row.y + ROW_HEIGHT / 2 + 4}
-                  fill="currentColor"
-                  className="fill-foreground"
-                >
-                  {project.name.length > nameLimit ? (
-                    <>
-                      <title>{project.name}</title>
-                      {project.name.slice(0, nameLimit - 2) + '…'}
-                    </>
-                  ) : (
-                    project.name
-                  )}
-                </text>
                 <rect
+                  key={`p-${project.id}`}
                   x={xStart}
                   y={row.y + 6}
                   width={barWidth}
@@ -309,10 +314,10 @@ export function ProductRoadmapTimeline({ projects }: Props) {
                     {isLaunched ? ' (launched)' : ' (projected)'}
                   </title>
                 </rect>
-              </g>
-            );
-          })}
-        </svg>
+              );
+            })}
+          </svg>
+        </div>
       </div>
     </ChartFrame>
   );
