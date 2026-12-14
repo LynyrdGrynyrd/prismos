@@ -2,7 +2,7 @@
 
 > Dated audit (history, not instructions). Reviewer D of the 2026-12-14 UI/UX/AX walk, against a frozen production build of main at aae14ee with auth on and a seeded database. Findings were fixed as the walk went; each one says where. Screenshots stayed in the review session and are not in the repo.
 
-28 findings: 1 critical, 7 high, 13 medium, 7 low; 24 fixed, 4 open or partly fixed.
+28 findings: 1 critical, 7 high, 13 medium, 7 low; 28 fixed, 0 open or partly fixed.
 
 ## Findings
 
@@ -102,14 +102,14 @@
 - Evidence: After two-factor was enabled, the page still reads "Two-Factor Authentication / Set up TOTP via authenticator app" (p11b.json pageAfter). Opening it again and entering the password gives the toast "TOTP is already enabled" on the 'Enable Two-Factor Authentication' step. The UI offers no Disable, no new backup codes and no remaining-code count. A user who lost their codes has no path. The passkey count shows only inside the passkey dialog.
 - Repro: 1. Enable two-factor. 2. Reload /auth/mfa-setup: nothing shows it is on. 3. Open Two-Factor Authentication again → password → Generate Secret: "TOTP is already enabled".
 - Rule: Concrete harm: account recovery and security state are invisible, and the only feedback is an error.
-- Status: open: feature: turning two-factor off and new backup codes (owner decision)
+- Status: fixed in #69 (the Security page says whether two-factor is on; Turn Off and New Backup Codes, each with the password)
 
 **D-15 · medium · The two-factor setup step is titled "Scan or Enter Secret" but shows no QR code, and Back silently replaces the secret**
 - Where: /auth/mfa-setup (two-factor dialog)
 - Evidence: The verify step shows only a 52-character base32 secret, to type into a phone app. No QR code is drawn, although the totpURI is in hand (MfaSetupDialog.tsx:129-139). Pressing Back and then Generate Secret again issues a new secret with no warning (p11b.json secretChangedAfterBack=true), so an authenticator set up from the first secret then fails with 'Invalid code'. The code input has no autocomplete=one-time-code and no inputMode=numeric (MfaSetupDialog.tsx:144-151), and Enter in the password field does nothing because the step is not a form.
 - Repro: 1. /auth/mfa-setup → Two-Factor Authentication → password → Generate Secret. 2. There is no QR code. 3. Back → Generate Secret: the secret differs.
 - Rule: Concrete harm: setting up two-factor on a phone means typing 52 characters by hand, and the step's title promises a scan it does not offer.
-- Status: partly fixed in #62: Enter submits and the secret survives Back; a QR code needs a new dependency (owner decision)
+- Status: fixed in #62 and #69 (Enter submits and the secret survives Back in #62; a QR code in #69)
 
 **D-16 · medium · Sign-up looks open after it has closed: the form shows, the sign-in page links to it, and only the final submit says "Sign-up is closed."**
 - Where: /sign-up, /sign-in
@@ -137,14 +137,14 @@
 - Evidence: The Team tab has only 'Invite someone' and 'Open invites'. After Eve Evaluator signed up, her invite left the list, and the app shows no member list, role or remove action anywhere (p4-team.json, p6.json). Two invites of the same role created on the same day give identical rows and identical Revoke names ("Revoke the Viewer invite that expires Dec 21, 2026"). Once the role radio changes, the one-time 'Invite link' field does not say which role the link grants.
 - Repro: 1. Invite an Evaluator and sign up through the link. 2. Settings > Team: the new member appears nowhere.
 - Rule: Concrete harm: access cannot be withdrawn from a person who leaves, and a director invited by mistake cannot be demoted.
-- Status: partly fixed in #62: the invite link names its role; member management is a feature (owner decision)
+- Status: fixed in #62 and #69 (the invite link names its role in #62; members with role change and removal in #69)
 
 **D-20 · medium · In DB mode, half of the Portfolio settings save only to this browser, under the same Save button and "Settings saved" toast**
 - Where: /settings (Portfolio)
 - Evidence: As the Evaluator, setting Gridlock threshold to 12 and pressing Save sent no request, toasted "Settings saved", and kept 12 after a reload (p7-evaluator.json). Annual portfolio revenue and Gridlock threshold are kept in localStorage 'prismos-portfolio-analytics' (modules/portfolio/state/prism-portfolio-slice.ts:5-6 and 207-223), while the discount rate goes to the team database (PUT /api/dal/portfolio). The director's revenue, and so the R&D intensity, is invisible to every other member, and each member can set different values.
 - Repro: 1. As the director, set Annual portfolio revenue → Save. 2. Sign in as another member on another browser: the revenue reads 0 and R&D intensity reads —.
 - Rule: Concrete harm: team members see different portfolio benchmarks with nothing telling them why.
-- Status: open: DB mode: half the Portfolio settings save to the browser only
+- Status: fixed in #68 (revenue and the gridlock threshold are portfolio settings)
 
 **D-21 · medium · The project brief's "Complete" status text is 3.49:1 (also in localStorage mode)**
 - Where: /pipeline/[id], light theme

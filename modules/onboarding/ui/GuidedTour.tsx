@@ -125,10 +125,16 @@ export function useGuidedTour() {
       driverObj.destroy();
       starter.focus();
       setTimeout(() => {
-        if (!starter.isConnected) focusPageHeading();
+        // Gone, or never focusable (the page heading that a tour opened by link starts from).
+        if (!starter.isConnected || document.activeElement !== starter) focusPageHeading();
       });
     }
 
+    // On a phone the cards fill most of the screen, and driver.js centers them, leaving the first
+    // step's popover no room: start them at the top, so it fits below them (A-36).
+    if (window.matchMedia('(max-width: 639px)').matches) {
+      document.getElementById('tour-kpi-cards')?.scrollIntoView({ block: 'start' });
+    }
     driverObj.drive();
   }, []);
 

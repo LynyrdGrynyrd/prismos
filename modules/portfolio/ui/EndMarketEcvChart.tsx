@@ -73,7 +73,8 @@ function MarketBar({ y, height, payload }: { y: number; height: number; payload:
   );
 }
 
-export function EndMarketEcvChart({ projects }: { projects: PrismProject[] }) {
+/** `compact` rows fit the review pack on two printed pages (A-24). */
+export function EndMarketEcvChart({ projects, compact = false }: { projects: PrismProject[]; compact?: boolean }) {
   const { markets, excluded } = calculateEcvByEndMarket(projects);
   const aiNote = aiAdoptionNote(activeAiAdoptionCount(projects));
   if (markets.length === 0) {
@@ -119,7 +120,7 @@ export function EndMarketEcvChart({ projects }: { projects: PrismProject[] }) {
         rows: rows.map((r) => [r.name, r.projectCount, formatCurrencyShort(r.ecv)]),
       }}
     >
-      <ResponsiveContainer width="100%" height={Math.max(rows.length * 36 + 40, 120)}>
+      <ResponsiveContainer width="100%" height={compact ? Math.max(rows.length * 26 + 40, 100) : Math.max(rows.length * 36 + 40, 120)}>
         <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 56, bottom: 4, left: 8 }} aria-label={title}>
           <XAxis
             type="number"

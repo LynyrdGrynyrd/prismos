@@ -60,7 +60,7 @@ export function PortfolioReview() {
   ];
 
   return (
-    <article className="mx-auto flex max-w-[7.5in] flex-col gap-6 text-sm">
+    <article className="mx-auto flex max-w-[7.5in] flex-col gap-6 text-sm print:gap-3">
       <div className="flex items-center justify-between gap-2 print:hidden">
         <Button asChild variant="ghost" size="sm" className="-ml-2">
           <Link href="/portfolio">
@@ -96,7 +96,7 @@ export function PortfolioReview() {
           <>
             {/* On a phone the table scrolls in its own region; focusable so the keyboard can scroll it. */}
             <div role="region" aria-label="Ranking table" tabIndex={0} className="overflow-x-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring print:overflow-visible">
-              <table className="w-full text-left">
+              <table className="w-full text-left print:[&_td]:py-0.5 print:[&_th]:py-0.5">
                 <thead className="text-xs text-muted-foreground">
                   <tr>
                     <th scope="col" className="py-1 pr-2 text-right font-medium">#</th>
@@ -146,12 +146,13 @@ export function PortfolioReview() {
 
       <section aria-labelledby="review-buckets" className={SECTION}>
         <SectionHeader id="review-buckets" title="Strategic Buckets" />
-        <StrategicBucketsChart />
+        {/* Compact rows: the pack prints on two Letter pages (A-24). */}
+        <StrategicBucketsChart compact />
       </section>
 
       <section aria-labelledby="review-markets" className={SECTION}>
         <SectionHeader id="review-markets" title="End Markets" />
-        <EndMarketEcvChart projects={projects} />
+        <EndMarketEcvChart projects={projects} compact />
       </section>
 
       <section aria-labelledby="review-okrs" className={SECTION}>
@@ -163,7 +164,7 @@ export function PortfolioReview() {
         <section aria-labelledby="review-key-results" className={SECTION}>
           <SectionHeader id="review-key-results" title="Key Results" />
           <div role="region" aria-label="Key results table" tabIndex={0} className="overflow-x-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring print:overflow-visible">
-            <table className="w-full text-left">
+            <table className="w-full text-left print:[&_td]:py-0.5 print:[&_th]:py-0.5">
               <thead className="text-xs text-muted-foreground">
                 <tr>
                   <th scope="col" className="py-1 pr-2 font-medium">Objective</th>

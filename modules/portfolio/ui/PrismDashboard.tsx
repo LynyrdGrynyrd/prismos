@@ -93,7 +93,8 @@ export function PrismDashboard({ banner }: { banner?: ReactNode }) {
       </div>
 
       <SectionErrorBoundary fallbackLabel="KPI Cards">
-        <div id="tour-kpi-cards">
+        {/* scroll-mt clears the sticky header when the tour scrolls the cards to the top (A-36). */}
+        <div id="tour-kpi-cards" className="scroll-mt-16">
           <PortfolioKpiCards kpis={portfolioKpis} gridlock={gridlock} />
         </div>
       </SectionErrorBoundary>
