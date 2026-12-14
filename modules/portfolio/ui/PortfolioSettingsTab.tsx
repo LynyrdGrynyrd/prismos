@@ -86,15 +86,13 @@ export function PortfolioSettingsTab() {
 
     // Write only what changed, so a repeat Save is a no-op.
     const records: Promise<boolean>[] = [];
-    let analyticsSaved = true;
     if (rate !== portfolioSettings.defaultDiscountRate) records.push(updateDiscountRate(rate));
     if (years !== portfolioSettings.npviLookbackYears) records.push(updateNpviLookbackYears(years));
-    if (revenueValue !== portfolioRevenue) analyticsSaved = setPortfolioRevenue(revenueValue) && analyticsSaved;
-    if (capacityValue !== gridlockThreshold) analyticsSaved = setGridlockThreshold(capacityValue) && analyticsSaved;
+    if (revenueValue !== portfolioRevenue) records.push(setPortfolioRevenue(revenueValue));
+    if (capacityValue !== gridlockThreshold) records.push(setGridlockThreshold(capacityValue));
     // "Saved" only once every write is stored; a refused portfolio write has reported itself (C-17).
-    if (!analyticsSaved) toast.error('Save failed — your changes may not persist.');
     void Promise.all(records).then((saved) => {
-      if (analyticsSaved && saved.every(Boolean)) toast.success('Settings saved');
+      if (saved.every(Boolean)) toast.success('Settings saved');
     });
   };
 

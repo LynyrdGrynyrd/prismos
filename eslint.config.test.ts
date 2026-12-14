@@ -60,11 +60,12 @@ describe('house lint rules', () => {
     expect(await ruleIds(code, 'composition/data/replace-all.ts')).not.toContain('no-restricted-imports');
   });
 
-  it('keeps slices off localStorage, except the two per-browser ones', async () => {
+  it('keeps slices off localStorage, except the per-browser UI settings', async () => {
     const code = "export const read = () => window.localStorage.getItem('k') ?? localStorage.getItem('k');\n";
 
     expect(await ruleIds(code, 'modules/projects/state/example-slice.ts')).toEqual(['no-restricted-properties', 'no-restricted-globals']);
     expect(await ruleIds(code, 'composition/store/settings-slice.ts')).toEqual([]);
+    expect(await ruleIds(code, 'modules/portfolio/state/prism-portfolio-slice.ts')).toEqual(['no-restricted-properties', 'no-restricted-globals']);
   });
 });
 

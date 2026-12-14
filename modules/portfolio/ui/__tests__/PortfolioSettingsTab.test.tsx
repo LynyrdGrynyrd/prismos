@@ -20,8 +20,8 @@ const { state, toast } = vi.hoisted(() => {
       // Each resolves (or returns) whether its write was stored.
       updateDiscountRate: vi.fn((_rate: number) => Promise.resolve(true)),
       updateNpviLookbackYears: vi.fn((_years: number) => Promise.resolve(true)),
-      setPortfolioRevenue: vi.fn((_revenue: number) => true),
-      setGridlockThreshold: vi.fn((_threshold: number) => true),
+      setPortfolioRevenue: vi.fn((_revenue: number) => Promise.resolve(true)),
+      setGridlockThreshold: vi.fn((_threshold: number) => Promise.resolve(true)),
     },
     toast: { success: vi.fn(), error: vi.fn() },
   };
@@ -141,14 +141,14 @@ describe('PortfolioSettingsTab', () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
-  it('reports a browser write that failed, and does not say saved (C-17)', async () => {
-    state.setPortfolioRevenue.mockImplementationOnce(() => false);
+  it('does not say saved when the shared revenue write is refused (C-17, D-20)', async () => {
+    state.setPortfolioRevenue.mockImplementationOnce(() => Promise.resolve(false));
     render(<PortfolioSettingsTab />);
 
     await replace(/portfolio revenue/i, '5000000');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(toast.error).toHaveBeenCalledWith('Save failed — your changes may not persist.');
+    expect(state.setPortfolioRevenue).toHaveBeenCalledWith(5_000_000);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(toast.success).not.toHaveBeenCalled();
   });

@@ -118,10 +118,10 @@ const config = defineConfig([
     rules: restrictImports([{ regex: '^@/app(/|$)', message: 'composition/ may not import app/ (ADR 0001).' }]),
   },
   {
-    // Slices save through the DAL. Two known exceptions keep per-browser values: settings-slice (UI
-    // preferences) and prism-portfolio-slice (analytics inputs; whether DB mode should share them is open).
+    // Slices save through the DAL. One exception keeps per-browser values: settings-slice (UI
+    // preferences). Revenue and the gridlock threshold are portfolio settings now (D-20).
     files: ['modules/*/state/**/*.ts', 'composition/store/**/*.ts'],
-    ignores: ['**/__tests__/**', 'composition/store/settings-slice.ts', 'modules/portfolio/state/prism-portfolio-slice.ts'],
+    ignores: ['**/__tests__/**', 'composition/store/settings-slice.ts'],
     rules: {
       'no-restricted-globals': ['error', { name: 'localStorage', message: 'Slices save through the DAL: call persist() or updateProject().' }],
       'no-restricted-properties': ['error', { object: 'window', property: 'localStorage', message: 'Slices save through the DAL: call persist() or updateProject().' }],

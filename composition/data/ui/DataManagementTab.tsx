@@ -86,7 +86,6 @@ export function DataManagementTab() {
           title: `Replace ${replacedData()} with ${file.name}?`,
           confirmLabel: `Replace ${replacedData()}`,
           snapshot: jsonSnapshot(result, portfolioSettings),
-          ...(result.analytics && { analytics: result.analytics }),
           done: 'Imported',
           failed: 'Import failed.',
         });

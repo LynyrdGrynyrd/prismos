@@ -32,6 +32,7 @@ test.describe('DB mode', () => {
   test.describe.configure({ mode: 'serial' });
   // The invited evaluator's session, kept so a later test needs no sign-in: sign-ins are rate limited.
   let evaluatorSession: Awaited<ReturnType<BrowserContext['storageState']>> | undefined;
+  let ownerSession: Awaited<ReturnType<BrowserContext['storageState']>> | undefined;
 
   test('a project keeps its sponsor, lead, end market and discontinue after a reload', async ({ page }) => {
     await page.goto('/sign-up');
@@ -72,6 +73,7 @@ test.describe('DB mode', () => {
   test('a director invites an evaluator by link, which works once; a revoked link does not', async ({ page, browser }) => {
     await signIn(page, OWNER);
     await expect(page).toHaveURL(/\/dashboard/);
+    ownerSession = await page.context().storageState();
     await page.goto('/settings');
     await page.getByRole('tab', { name: 'Team' }).click();
     const panel = page.getByRole('tabpanel');
@@ -164,6 +166,25 @@ test.describe('DB mode', () => {
     await expect(page.getByRole('heading', { name: 'Objectives' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add Objective' })).toHaveCount(0);
     await context.close();
+  });
+
+  test("a director's portfolio revenue and gridlock threshold reach every member's browser (D-20)", async ({ browser }) => {
+    if (!ownerSession || !evaluatorSession) throw new Error('runs after the invite test, which keeps both sessions');
+    const director = await browser.newContext({ storageState: ownerSession });
+    const page = await director.newPage();
+    await page.goto('/settings');
+    await page.getByLabel('Annual portfolio revenue ($)').fill('75000000');
+    await page.getByLabel('Gridlock threshold (active projects)').fill('14');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Settings saved')).toBeVisible();
+    await director.close();
+
+    const member = await browser.newContext({ storageState: evaluatorSession });
+    const memberPage = await member.newPage();
+    await memberPage.goto('/settings');
+    await expect(memberPage.getByLabel('Annual portfolio revenue ($)')).toHaveValue('75000000');
+    await expect(memberPage.getByLabel('Gridlock threshold (active projects)')).toHaveValue('14');
+    await member.close();
   });
 
   test('two-factor: enable it with a code, sign out, and sign in with a code back to where it was going', async ({ page }) => {
