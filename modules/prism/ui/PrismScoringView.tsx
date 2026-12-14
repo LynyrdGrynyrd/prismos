@@ -11,7 +11,6 @@ import { VbsScorecard } from '@/modules/strategy/ui/VbsScorecard';
 import { PrismScoringForm } from './PrismScoringForm';
 import { PsDisplay } from './PsDisplay';
 import { usePrismScoringSession } from './use-prism-scoring-session';
-import { GroupModeCallout } from './GroupModeCallout';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
 import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
 import { isProductProject } from '@/modules/projects/model';
@@ -164,8 +163,6 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
             </Button>
           </div>
         </div>
-
-        {mode === 'group' ? <GroupModeCallout /> : null}
 
         <TabsContent value="individual" className="mt-4">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">

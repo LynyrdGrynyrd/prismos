@@ -127,11 +127,6 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
     pendingCanvasRef.current = normalizedCanvas;
   }, [normalizedCanvas]);
 
-  const hasContent = useMemo(
-    () => hasCanvasContent(normalizedCanvas),
-    [normalizedCanvas],
-  );
-
   // Gate-driven completion status. Recomputed on canvas/gate changes only —
   // the validator returns same-reference results for unsupported / undefined
   // scopes so React.memo'd children won't re-render needlessly.
@@ -153,10 +148,9 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
     );
   }, [completionStatus]);
 
+  // A status line only where a gate asks for the brief; no line of helper text elsewhere (B-28).
   const ctaCopy = useMemo(() => {
-    if (!project || !completionStatus || !hasBriefRequirements(completionStatus)) {
-      return 'Complete your project brief to improve AI-PRISM scoring accuracy.';
-    }
+    if (!project || !completionStatus || !hasBriefRequirements(completionStatus)) return null;
     if (completionStatus.complete) {
       return 'Project brief complete — ready for gate review.';
     }
@@ -262,7 +256,7 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
           </div>
         </div>
 
-        {!open && (!hasContent || briefApplies) && (
+        {!open && briefApplies && ctaCopy && (
           <p className="flex items-center gap-1.5 text-xs italic text-muted-foreground">
             {briefApplies && (completionStatus.complete ? (
               <CheckCircle2 aria-hidden className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />

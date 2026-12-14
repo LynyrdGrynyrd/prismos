@@ -35,6 +35,8 @@ describe('GateReviewForm — canvas warning surface (B-1)', () => {
     // Two of three Gate-3-only canvas fields missing in PARTIAL fixture
     expect(screen.getByText(/Technical approach/)).toBeInTheDocument();
     expect(screen.getByText(/Competitive landscape/)).toBeInTheDocument();
+    // What is missing, and no helper text after it (B-28).
+    expect(screen.queryByText(/recommended|informs PRISM/)).toBeNull();
   });
 
   it('does NOT render warning when canvas is complete at the current gate', () => {

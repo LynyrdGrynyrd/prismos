@@ -31,6 +31,15 @@ describe('PrismScoringView', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it('shows no Group Mode callout of helper text on the Group tab (B-28)', async () => {
+    const user = userEvent.setup();
+    useStore.setState({ prismProjects: [makeProject({ id: 'p1' })] });
+    render(<PrismScoringView projectId="p1" />);
+
+    await user.click(await screen.findByRole('tab', { name: 'Group' }));
+    expect(screen.queryByText(/enables multi-rater PRISM evaluation/)).toBeNull();
+  });
+
   it.each(['Generate AI Prompt', 'Add AI Rater'])('returns focus to %s when its dialog closes (B-10)', async (name) => {
     const user = userEvent.setup();
     useStore.setState({ prismProjects: [makeProject({ id: 'p1' })] });

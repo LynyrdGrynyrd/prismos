@@ -298,9 +298,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onCl
           <div>
             <p className="font-medium">Project brief incomplete for Gate {gate}.</p>
             <p className="mt-0.5 text-xs text-amber-800 dark:text-amber-300">
-              Missing: {canvasStatus.missing.map((f) => FIELD_LABELS[f.key]).join(', ')}. The brief
-              informs PRISM scoring — completing it before the gate review is recommended but not
-              required.
+              Missing: {canvasStatus.missing.map((f) => FIELD_LABELS[f.key]).join(', ')}.
             </p>
           </div>
         </div>

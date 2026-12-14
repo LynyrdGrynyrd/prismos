@@ -206,6 +206,14 @@ describe('ProjectCanvas — stage-gated warnings (B-1)', () => {
     expect(labels[1]).toHaveClass('text-amber-700');
   });
 
+  it('shows no line of helper text on a collapsed brief no gate asks for (B-28)', () => {
+    setProject({ gateNumber: 3, trackType: 'technology-development', canvas: {} });
+    render(<ProjectCanvas projectId="proj-canvas-1" />);
+
+    expect(screen.getByRole('button', { name: 'Toggle project brief' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText(/AI-PRISM|improve .* accuracy/)).toBeNull();
+  });
+
   it('does NOT render warnings for unsupported track (technology-development)', () => {
     setProject({ gateNumber: 3, trackType: 'technology-development' });
     render(<ProjectCanvas projectId="proj-canvas-1" />);
