@@ -125,7 +125,8 @@ export function PipelinePageContent({
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
-        <div className="flex items-center gap-2">
+        {/* Wraps on a phone: unwrapped, justify-end pushed the view toggle off the left edge (B-12). */}
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <div className="flex items-center rounded-md border">
             <Button
               variant={viewMode === 'grid' ? 'default' : 'ghost'}

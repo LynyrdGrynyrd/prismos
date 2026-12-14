@@ -107,4 +107,13 @@ describe('PipelinePageContent', () => {
     rerender(<PipelinePageContent />);
     expect(rowNames()).toHaveLength(3);
   });
+
+  it('lets the toolbar wrap on a phone, so the view toggle stays on screen (B-12)', () => {
+    useStore.setState({ prismProjects: PROJECTS });
+    render(<PipelinePageContent />);
+
+    const toolbar = screen.getByRole('button', { name: 'Export CSV' }).parentElement!;
+    expect(toolbar).toContainElement(screen.getByRole('button', { name: 'Grid view' }));
+    expect(toolbar).toHaveClass('flex-wrap');
+  });
 });
