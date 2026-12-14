@@ -6,7 +6,7 @@ import { DEFAULT_PS_MODEL } from '@/modules/prism/model/ps-model';
 import { calculateAllFinancials } from '@/modules/financials/model/financial-calculator';
 import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
 import { calculateAiJury } from '@/modules/prism/model/ai-jury';
-import { openingGate } from '@/modules/projects/model/stage-gate-map';
+import { gatesFor, openingGate } from '@/modules/projects/model/stage-gate-map';
 import { calculateBucketAllocation, calculatePortfolioBalance } from '@/modules/strategy/model';
 import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';
 import { PortfolioSchema } from '@/modules/portfolio/model/prism-portfolio';
@@ -120,6 +120,12 @@ describe('demo sets', () => {
     },
   );
 
+  it.each(DEMO_SETS)('$label puts every project at a gate its process variant has (A-16)', ({ projects }) => {
+    for (const project of projects) {
+      expect(gatesFor(project.processVariant), `${project.id} (${project.processVariant})`).toContain(project.gateNumber);
+    }
+  });
+
   it('leaves the Robo-Picker Gate 3 fixture at $1,112,500', () => {
     const roboPicker = cooper.projects.find((p) => p.id === 'proj-robo-picker')!;
     expect(calculateAllFinancials(roboPicker.financials, roboPicker.gateNumber).ecv).toBeCloseTo(1_112_500, 0);
@@ -179,7 +185,6 @@ describe('specialty-materials demo', () => {
     'proj-long-glass-pp',
     'proj-strain-pigment',
     'proj-low-voc-interior',
-    'proj-thermal-shield',
   ]);
 
   it('puts each project at the gate that opens its stage in its variant', () => {
