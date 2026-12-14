@@ -74,6 +74,13 @@ describe('SignInForm', () => {
       expect(screen.getByRole('button', { name: /^sign in$/i })).toBeInTheDocument();
     });
 
+    // D-22: the divider's label sits on the card, so it takes the card's color, not the page's.
+    it('draws the Or label on the card color', () => {
+      renderForm();
+      expect(screen.getByText('Or')).toHaveClass('bg-card');
+      expect(screen.getByText('Or')).not.toHaveClass('bg-background');
+    });
+
     it('renders the passkey button', () => {
       renderForm();
       expect(screen.getByRole('button', { name: /passkey/i })).toBeInTheDocument();
