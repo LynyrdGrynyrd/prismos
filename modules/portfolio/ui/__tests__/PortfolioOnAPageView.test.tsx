@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { PortfolioOnAPageView } from '../PortfolioOnAPageView';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
@@ -47,6 +48,30 @@ describe('PortfolioOnAPageView', () => {
     expect(screen.getByText('Dead Project')).toBeInTheDocument();
     // Killed project row gets the discontinued icon
     expect(screen.getByLabelText(/discontinued/i)).toBeInTheDocument();
+  });
+
+  it('opens any project from the keyboard: each row is headed by a link to it (B-14)', async () => {
+    const { container } = render(
+      <PortfolioOnAPageView
+        projects={[
+          project({ id: 'live', name: 'Alive Project', status: 'active' }),
+          project({ id: 'dead', name: 'Dead Project', status: 'killed' }),
+        ]}
+      />,
+    );
+    await userEvent.tab();
+    expect(screen.getByRole('link', { name: 'Alive Project' })).toHaveFocus();
+    expect(screen.getByRole('link', { name: 'Alive Project' })).toHaveAttribute('href', '/pipeline/live');
+    expect(screen.getByRole('link', { name: /Dead Project/ })).toHaveAttribute('href', '/pipeline/dead');
+    expect(screen.getByRole('rowheader', { name: 'Alive Project' })).toBeInTheDocument();
+    expect(container.querySelectorAll('td[scope]')).toHaveLength(0);
+  });
+
+  it('dims a discontinued row with a text token, not opacity, so its name keeps AA contrast (B-14)', () => {
+    render(<PortfolioOnAPageView projects={[project({ id: 'dead', name: 'Dead Project', status: 'killed' })]} />);
+    const row = screen.getByRole('row', { name: /Dead Project/ });
+    expect(row.className).not.toMatch(/opacity-/);
+    expect(screen.getByRole('rowheader', { name: /Dead Project/ })).toHaveClass('text-muted-foreground');
   });
 
   it('marks past stages with a check icon', () => {
