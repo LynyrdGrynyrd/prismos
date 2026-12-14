@@ -116,4 +116,18 @@ describe('PipelinePageContent', () => {
     expect(toolbar).toContainElement(screen.getByRole('button', { name: 'Grid view' }));
     expect(toolbar).toHaveClass('flex-wrap');
   });
+
+  it('says no project matches in the Page view too, and offers Clear filters (B-14)', async () => {
+    useStore.setState({ prismProjects: PROJECTS });
+    render(<PipelinePageContent />);
+    await userEvent.click(screen.getByRole('button', { name: 'Portfolio on a Page view' }));
+
+    await userEvent.type(screen.getByPlaceholderText('Search projects...'), 'zzzz');
+    expect(screen.getByText('No projects match your filters')).toBeInTheDocument();
+    expect(screen.queryByText('No projects yet.')).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(screen.getByRole('button', { name: 'Portfolio on a Page view' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getAllByRole('row').length).toBeGreaterThan(3);
+  });
 });

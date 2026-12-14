@@ -175,7 +175,8 @@ export function PipelinePageContent({
       />
 
       <div id="tour-pipeline-grid">
-        {viewMode === 'grid' ? (
+        {/* With no match, either view says so and offers Clear filters, not "No projects yet" (B-14). */}
+        {viewMode === 'grid' || filteredProjects.length === 0 ? (
           <ProjectGridView projects={filteredProjects} onClearFilters={handleClearFilters} />
         ) : (
           <PortfolioOnAPageView projects={filteredProjects} />
