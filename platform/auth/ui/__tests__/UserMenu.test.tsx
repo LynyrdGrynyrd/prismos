@@ -69,8 +69,19 @@ describe('UserMenu', () => {
 
     it('renders the user initial from name when a session exists', () => {
       renderWithSession({ name: 'Alice Director', email: 'alice@example.com' });
-      expect(screen.getByLabelText('User menu')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /account menu/ })).toBeInTheDocument();
       expect(screen.getByText('A')).toBeInTheDocument();
+    });
+
+    // D-17 (WCAG 2.5.3): the accessible name holds the name shown on the button.
+    it.each([
+      [{ name: 'Alice Director', email: 'alice@example.com' }, 'Alice Director'],
+      [{ name: '', email: 'bob@example.com' }, 'bob@example.com'],
+      [{ email: 'bob@example.com' }, 'bob@example.com'],
+    ])('names the button after the user it shows (%o)', (user, shown) => {
+      renderWithSession(user);
+      const button = screen.getByRole('button', { name: `${shown}, account menu` });
+      expect(button).toHaveTextContent(shown);
     });
 
     it('renders the user initial from email when name is absent', () => {
@@ -89,7 +100,7 @@ describe('UserMenu', () => {
       mockSignOut.mockResolvedValue(undefined);
       renderWithSession({ name: 'Alice', email: 'alice@example.com' });
 
-      await userEvent.setup().click(screen.getByLabelText('User menu'));
+      await userEvent.setup().click(screen.getByRole('button', { name: /account menu/ }));
       await userEvent.setup().click(screen.getByText('Sign Out'));
 
       await waitFor(() => {
@@ -106,7 +117,7 @@ describe('UserMenu', () => {
       mockPush.mockImplementation(() => { callOrder.push('redirect'); });
 
       renderWithSession({ name: 'Alice', email: 'alice@example.com' });
-      await userEvent.setup().click(screen.getByLabelText('User menu'));
+      await userEvent.setup().click(screen.getByRole('button', { name: /account menu/ }));
       await userEvent.setup().click(screen.getByText('Sign Out'));
 
       await waitFor(() => expect(callOrder).toContain('redirect'));
@@ -117,7 +128,7 @@ describe('UserMenu', () => {
       mockSignOut.mockResolvedValue(undefined);
       renderWithSession({ name: 'Alice', email: 'alice@example.com' });
 
-      await userEvent.setup().click(screen.getByLabelText('User menu'));
+      await userEvent.setup().click(screen.getByRole('button', { name: /account menu/ }));
       await userEvent.setup().click(screen.getByText('Sign Out'));
 
       await waitFor(() => {

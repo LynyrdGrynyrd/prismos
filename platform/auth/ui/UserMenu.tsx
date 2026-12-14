@@ -24,6 +24,8 @@ export function UserMenu() {
   const { name, email, image } = session.user;
   const initialSource = name || email;
   const initial = initialSource ? initialSource.charAt(0).toUpperCase() : '?';
+  // The button's name starts with the name it shows, so voice control can say it (D-17).
+  const menuLabel = initialSource ? `${initialSource}, account menu` : 'Account menu';
 
   // The sidebar mounts this menu only when auth is on, so every sign-out clears the shared data.
   async function handleSignOut() {
@@ -40,7 +42,7 @@ export function UserMenu() {
           variant="ghost"
           size="sm"
           className="w-full justify-start gap-2 px-2 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:justify-center"
-          aria-label="User menu"
+          aria-label={menuLabel}
         >
           {image ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -55,7 +57,7 @@ export function UserMenu() {
             </span>
           )}
           <span className="truncate text-sm group-data-[collapsible=icon]:hidden">
-            {name ?? email}
+            {initialSource}
           </span>
         </Button>
       </DropdownMenuTrigger>
