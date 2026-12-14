@@ -70,6 +70,8 @@ describe('OkrCoverage', () => {
     const bars = [...list.querySelectorAll<HTMLElement>('li > span[aria-hidden="true"]')];
     expect(bars.map((bar) => bar.style.width)).toEqual(['100%', '50%']);
     for (const li of within(list).getAllByRole('listitem')) expect(li).toHaveClass('grid-cols-subgrid');
+    // One line per objective from 42rem, so the review pack's 7.5in page keeps its rows short (A-24).
+    expect(list).toHaveClass('@2xl:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto_auto]');
   });
 
   it('says how many key results are measured when not all are, and Not measured when none is', () => {

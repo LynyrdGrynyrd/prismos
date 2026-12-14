@@ -54,11 +54,11 @@ export function OkrCoverage({ projects, objectives }: { projects: PrismProject[]
       <div className="@container">
         <ul
           aria-label={title}
-          className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-3 @3xl:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto_auto]"
+          className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-3 @2xl:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto_auto]"
         >
           {coverage.map(({ objective, projectCount, ecv }) => (
             <li key={objective.id} className="col-span-full grid grid-cols-subgrid items-center gap-y-1">
-              <Link href={`/strategy#${objectiveAnchorId(objective.id)}`} className={`col-span-full text-sm @3xl:col-span-1 ${LINK}`}>
+              <Link href={`/strategy#${objectiveAnchorId(objective.id)}`} className={`col-span-full text-sm @2xl:col-span-1 ${LINK}`}>
                 {objective.title}
               </Link>
               {projectCount === 0 ? (
@@ -78,7 +78,7 @@ export function OkrCoverage({ projects, objectives }: { projects: PrismProject[]
                   </span>
                 </>
               )}
-              <span className="col-span-full text-sm tabular-nums @3xl:col-span-1 @3xl:text-right">{rowProgress(objective)}</span>
+              <span className="col-span-full text-sm tabular-nums @2xl:col-span-1 @2xl:text-right">{rowProgress(objective)}</span>
             </li>
           ))}
         </ul>
