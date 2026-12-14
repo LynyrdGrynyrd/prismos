@@ -6,12 +6,13 @@ import { useStore } from '@/composition/store';
 import { calculateRdIntensity } from '@/modules/portfolio/model/rd-metrics';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { PS_DISCLAIMER, psModelLabel } from '@/modules/prism/model';
 import { CITATIONS, CitationLink } from '@/shared/components/CitationLink';
 import { formatPercent, NO_VALUE } from '@/shared/lib/format-utils';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 
 /** One form and one Save for every portfolio setting on this tab; bucket targets are on /strategy. */
 export function PortfolioSettingsTab() {
@@ -68,7 +69,7 @@ export function PortfolioSettingsTab() {
     <form onSubmit={save} className="space-y-6" noValidate>
       <Card>
         <CardHeader>
-          <CardTitle>Financial Defaults</CardTitle>
+          <SectionHeader title="Financial Defaults" className="mb-0" />
         </CardHeader>
         <CardContent className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-1.5">
@@ -102,7 +103,7 @@ export function PortfolioSettingsTab() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Portfolio Benchmarks</CardTitle>
+          <SectionHeader title="Portfolio Benchmarks" className="mb-0" />
         </CardHeader>
         <CardContent className="grid gap-5 sm:grid-cols-3">
           <div className="space-y-1.5">
@@ -140,7 +141,7 @@ export function PortfolioSettingsTab() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Ps Conversion Model</CardTitle>
+          <SectionHeader title="Ps Conversion Model" className="mb-0" />
         </CardHeader>
         <CardContent>
           <Badge variant="secondary">{psModelLabel(portfolioSettings.psModel.type)}</Badge>

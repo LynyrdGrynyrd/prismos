@@ -91,6 +91,15 @@ describe('PortfolioSettingsTab', () => {
     for (const write of writers) expect(write).not.toHaveBeenCalled();
   });
 
+  it('titles each section with a section heading (C-16)', () => {
+    render(<PortfolioSettingsTab />);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'Financial Defaults',
+      'Portfolio Benchmarks',
+      'Ps Conversion Model',
+    ]);
+  });
+
   it('has no bucket targets: they are on /strategy (S-06)', () => {
     render(<PortfolioSettingsTab />);
     expect(screen.queryByLabelText(/incremental/i)).toBeNull();
