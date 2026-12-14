@@ -36,7 +36,8 @@ export function LandingPage({ frameworkCount }: { frameworkCount: number }) {
       icon: Calculator,
       title: 'ECV Calculator',
       description:
-        'Gate-specific Expected Commercial Value with 5 formula variants',
+        // Gates 2-5 each have a formula; Gate 1 has none (C-28).
+        'Gate-specific Expected Commercial Value, a formula for each of Gates 2-5',
     },
     {
       icon: BarChart3,
@@ -137,10 +138,8 @@ export function LandingPage({ frameworkCount }: { frameworkCount: number }) {
       <section className="container pb-20">
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {features.map((feature) => (
-            <Card
-              key={feature.title}
-              className="transition-all duration-200 hover:shadow-lg hover:border-navy-800/20 hover:-translate-y-0.5"
-            >
+            // Not links, so no hover lift that reads as one (C-28).
+            <Card key={feature.title}>
               <CardHeader className="pb-3">
                 <div className="mb-3.5 flex h-10 w-10 items-center justify-center rounded-lg bg-accent/10">
                   <feature.icon aria-hidden="true" className="h-5 w-5 text-accent" />

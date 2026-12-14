@@ -86,4 +86,15 @@ describe('LandingPage', () => {
 
     expect(screen.getByText('MIT License')).toBeInTheDocument();
   });
+
+  it('counts the ECV formulas right, and does not lift the feature cards as if they were links (C-28)', () => {
+    render(<LandingPage frameworkCount={13} />);
+
+    expect(screen.getByText('Gate-specific Expected Commercial Value, a formula for each of Gates 2-5')).toBeInTheDocument();
+    expect(screen.queryByText(/5 formula variants/)).not.toBeInTheDocument();
+    for (const name of ['PRISM Scoring', 'ECV Calculator', 'Portfolio Dashboard', 'Methodology Hub']) {
+      const card = screen.getByRole('heading', { level: 2, name }).closest('.rounded-lg');
+      expect(card?.className).not.toMatch(/hover:/);
+    }
+  });
 });
