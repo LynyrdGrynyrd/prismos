@@ -1,12 +1,12 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { Button } from '@/shared/ui/button';
-import { SidebarTrigger } from '@/shared/ui/sidebar';
+import { SidebarTrigger, useSidebar } from '@/shared/ui/sidebar';
 import { Separator } from '@/shared/ui/separator';
 import { useStore } from '@/composition/store';
 import { isProductProject } from '@/modules/projects/model';
@@ -99,14 +99,19 @@ function Breadcrumbs() {
   );
 }
 
+const subscribeToNothing = () => () => {};
+
 export function Header() {
   // The server can't know the theme, so the toggle renders the same markup either way and
-  // CSS picks the icon. Reading the theme during render broke hydration in dark mode.
+  // CSS picks the icon. Reading the theme during render broke hydration in dark mode, so the
+  // pressed state joins only once hydrated: false on the server, true after (A-21).
   const { resolvedTheme, setTheme } = useTheme();
+  const hydrated = useSyncExternalStore(subscribeToNothing, () => true, () => false);
+  const { isMobile, open, openMobile } = useSidebar();
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur-sm supports-backdrop-filter:bg-background/60">
-      <SidebarTrigger />
+      <SidebarTrigger aria-expanded={isMobile ? openMobile : open} />
       <Separator orientation="vertical" className="mr-1 h-4" />
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <span className="text-lg font-semibold tracking-tight text-navy-800 dark:text-slate-100 md:hidden">
@@ -121,6 +126,7 @@ export function Header() {
         size="icon"
         onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
         aria-label="Toggle dark mode"
+        aria-pressed={hydrated ? resolvedTheme === 'dark' : undefined}
       >
         <Sun className="hidden size-4 dark:block" />
         <Moon className="size-4 dark:hidden" />
