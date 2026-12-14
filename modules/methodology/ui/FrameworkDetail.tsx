@@ -51,9 +51,8 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
           <BookOpen className="h-4 w-4 text-navy-800 dark:text-slate-300" />
           <SectionHeader title="Why It Matters" className="mb-0 flex-1" />
         </div>
-        <div
-          className="prose prose-slate max-w-none dark:prose-invert border-l-4 border-l-navy-800 pl-4"
-        >
+        {/* No typography plugin is loaded, so prose classes set no spacing: the gap does (C-25). */}
+        <div className="flex flex-col gap-3 border-l-4 border-l-navy-800 pl-4">
           {framework.theory.split('\n\n').map((paragraph, i) => (
             <p key={i}>{paragraph}</p>
           ))}

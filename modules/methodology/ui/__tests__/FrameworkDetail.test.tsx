@@ -124,3 +124,15 @@ describe('FrameworkDetail references (C-21)', () => {
     expect(link.parentElement).toHaveClass('min-w-0', '[overflow-wrap:anywhere]');
   });
 });
+
+describe('FrameworkDetail theory (C-25)', () => {
+  it('spaces the Why It Matters paragraphs apart', () => {
+    const framework = METHODOLOGY_FRAMEWORKS.find((f) => f.id === 'prism')!;
+    render(<FrameworkDetail framework={framework} />);
+    const paragraphs = screen.getByRole('heading', { name: 'Why It Matters' }).closest('section')!.querySelectorAll('p');
+    expect(paragraphs.length).toBeGreaterThan(1);
+    const column = paragraphs[0]!.parentElement!;
+    expect(column).toHaveClass('flex', 'flex-col', 'gap-3');
+    expect(column.className).not.toMatch(/\bprose\b/);
+  });
+});
