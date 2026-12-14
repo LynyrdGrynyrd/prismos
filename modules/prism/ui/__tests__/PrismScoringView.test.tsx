@@ -62,6 +62,14 @@ describe('PrismScoringView', () => {
     expect(screen.queryByRole('button', { name: 'Add AI Rater' })).toBeNull();
   });
 
+  it('makes one evaluation when the Group tab opens, though Radix asks twice', async () => {
+    const user = userEvent.setup();
+    useStore.setState({ prismProjects: [makeProject({ id: 'p1' })] });
+    render(<PrismScoringView projectId="p1" />);
+    await user.click(await screen.findByRole('tab', { name: 'Group' }));
+    await waitFor(() => expect(useStore.getState().prismProjects[0]!.prismEvaluations).toHaveLength(1));
+  });
+
   it('shows no Group Mode callout of helper text on the Group tab (B-28)', async () => {
     const user = userEvent.setup();
     useStore.setState({ prismProjects: [makeProject({ id: 'p1' })] });

@@ -69,10 +69,13 @@ export function usePrismScoringSession(projectId: string) {
   }, [prismProjects, projectId]);
 
   // The first score, AI rater or group session makes the project's first evaluation: a visit writes
-  // nothing (D-01). The store write is synchronous, so the evaluation is there for the next render.
+  // nothing (D-01). It reads the store, not this render: Radix Tabs calls onValueChange on mousedown
+  // and again on focus, before React re-renders, and a second evaluation would follow.
   const ensureEvaluation = useCallback((): { evalId: string; raterId: string | null } | null => {
-    if (!project) return null;
-    if (activeEvalId) return { evalId: activeEvalId, raterId };
+    const live = useStore.getState().prismProjects.find((candidate) => candidate.id === projectId);
+    if (!live) return null;
+    const existing = currentEvaluation(live);
+    if (existing) return { evalId: existing.id, raterId: existing.raters[0]?.id ?? null };
     const now = new Date().toISOString();
     const newEval: PrismEvaluationModel = {
       id: crypto.randomUUID(),
@@ -88,7 +91,7 @@ export function usePrismScoringSession(projectId: string) {
     };
     createEvaluation(projectId, newEval);
     return { evalId: newEval.id, raterId: newEval.raters[0]!.id };
-  }, [activeEvalId, createEvaluation, project, projectId, raterId]);
+  }, [createEvaluation, projectId]);
 
   // The store write is synchronous (it recalculates the evaluation); the DAL queue debounces the save.
   const handleScoreChange = useCallback(
