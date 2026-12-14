@@ -11,10 +11,11 @@ import { importProjectsFromCsv } from '@/composition/data/csv-import';
 import { readImportFile } from '@/composition/data/read-import-file';
 import { downloadCsv } from '@/shared/lib/download-csv';
 import { DEMO_SETS, type DemoSet } from '@/composition/demo/demo-sets';
-import { ReplaceAllDialog, type ReplaceAllRequest } from '@/composition/data/ui/ReplaceAllDialog';
+import { ReplaceAllDialog, replacedData, type ReplaceAllRequest } from '@/composition/data/ui/ReplaceAllDialog';
 import { csvSnapshot, demoSnapshot, emptySnapshot, jsonSnapshot } from '@/composition/data/replace-all-snapshot';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
+import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
 export function DataManagementTab() {
   const prismProjects = useStore((s) => s.prismProjects);
@@ -78,8 +79,8 @@ export function DataManagementTab() {
         }
 
         setRequest({
-          title: `Replace all data with ${file.name}?`,
-          confirmLabel: 'Replace all data',
+          title: `Replace ${replacedData()} with ${file.name}?`,
+          confirmLabel: `Replace ${replacedData()}`,
           snapshot: jsonSnapshot(result, portfolioSettings),
           ...(result.analytics && { analytics: result.analytics }),
           done: 'Imported',
@@ -111,8 +112,8 @@ export function DataManagementTab() {
         }
 
         setRequest({
-          title: `Replace all data with ${file.name}?`,
-          confirmLabel: 'Replace all data',
+          title: `Replace ${replacedData()} with ${file.name}?`,
+          confirmLabel: `Replace ${replacedData()}`,
           snapshot: csvSnapshot(result.projects, portfolioId, portfolioSettings, useStore.getState().objectives),
           done: 'Imported from CSV',
           failed: 'Import failed.',
@@ -126,8 +127,8 @@ export function DataManagementTab() {
 
   const handleLoadDemo = useCallback((demo: DemoSet) => {
     setRequest({
-      title: `Replace all data with ${demo.label}?`,
-      confirmLabel: 'Replace all data',
+      title: `Replace ${replacedData()} with ${demo.label}?`,
+      confirmLabel: `Replace ${replacedData()}`,
       snapshot: demoSnapshot(demo),
       done: `${demo.label} loaded`,
       failed: 'Failed to load demo data.',
@@ -136,7 +137,7 @@ export function DataManagementTab() {
 
   const handleClearAll = useCallback(() => {
     setRequest({
-      title: 'Clear all portfolio data?',
+      title: isAuthEnabled() ? "Clear the team's portfolio data?" : 'Clear all portfolio data?',
       confirmLabel: 'Yes, clear everything',
       snapshot: emptySnapshot(portfolioSettings),
       options: { forgetBrowserData: true },
@@ -240,7 +241,9 @@ export function DataManagementTab() {
         <CardHeader>
           <CardTitle>Danger Zone</CardTitle>
           <CardDescription>
-            Permanently delete all portfolio data from this browser.
+            {isAuthEnabled()
+              ? "Permanently delete the team's portfolio data on the server."
+              : 'Permanently delete all portfolio data from this browser.'}
           </CardDescription>
         </CardHeader>
         <CardContent>

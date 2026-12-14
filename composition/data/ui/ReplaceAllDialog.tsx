@@ -8,6 +8,7 @@ import { reloadSharedData } from '@/composition/store/reload-shared-data';
 import { getDAL } from '@/composition/store/dal-provider';
 import { replaceAll, type ReplaceAllOptions } from '@/composition/data/replace-all';
 import type { ReplaceAllSnapshotInput } from '@/composition/data/replace-all-snapshot';
+import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,6 +32,11 @@ export interface ReplaceAllRequest {
   /** Success toast, before the counts: "Cooper Case Studies loaded". */
   done: string;
   failed: string;
+}
+
+/** Whose data a replace rewrites: in DB mode the team's, on the server, not this browser's (D-07). */
+export function replacedData(): string {
+  return isAuthEnabled() ? "the team's data" : 'all data';
 }
 
 const ENTITIES = [

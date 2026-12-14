@@ -286,6 +286,33 @@ describe('replace-all actions', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
+  // In DB mode every replace rewrites the whole team's data on the server (D-07).
+  it.each([
+    { name: 'Import JSON', title: "Replace the team's data with portfolio.json?" },
+    { name: 'Load Demo', title: "Replace the team's data with Cooper Case Studies?" },
+    { name: 'Clear All', title: "Clear the team's portfolio data?" },
+    { name: 'Start Fresh', title: "Replace the team's data with an empty portfolio?" },
+  ])('in DB mode $name names the team in the dialog', async ({ name, title }) => {
+    vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
+    onTestFinished(() => vi.unstubAllEnvs());
+    const user = userEvent.setup({ applyAccept: false });
+
+    await ACTIONS.find((action) => action.name === name)!.open(user);
+
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByRole('heading', { name: title })).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(replaceAll).not.toHaveBeenCalled();
+  });
+
+  it('in DB mode the Danger Zone says Clear All deletes the team\'s data on the server (D-07)', () => {
+    vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
+    onTestFinished(() => vi.unstubAllEnvs());
+    render(<DataManagementTab />);
+    expect(screen.getByText("Permanently delete the team's portfolio data on the server.")).toBeInTheDocument();
+    expect(screen.queryByText(/from this browser/)).not.toBeInTheDocument();
+  });
+
   it('counts stored records that no page has loaded yet', async () => {
     const projectId = materials.projects[0]?.id ?? '';
     await replaceAll({

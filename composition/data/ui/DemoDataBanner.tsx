@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Compass, Download, Plus, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
-import { ReplaceAllDialog, type ReplaceAllRequest } from '@/composition/data/ui/ReplaceAllDialog';
+import { ReplaceAllDialog, replacedData, type ReplaceAllRequest } from '@/composition/data/ui/ReplaceAllDialog';
 import { ExploreDemoData } from '@/composition/data/ui/ExploreDemoData';
 import { useGuidedTour } from '@/modules/onboarding/ui/GuidedTour';
 import { AddPrismProjectModal } from '@/modules/projects/ui/AddPrismProjectModal';
@@ -16,6 +16,7 @@ import { importFromJson } from '@/composition/data/import-export';
 import { importProjectsFromCsv } from '@/composition/data/csv-import';
 import { readImportFile } from '@/composition/data/read-import-file';
 import { Button } from '@/shared/ui/button';
+import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
 /** The strip's actions: one row of small buttons. */
 const ACTION = 'h-7 gap-1 px-2 text-xs [&_svg]:size-3';
@@ -48,7 +49,7 @@ export function DemoDataBanner() {
 
   function handleStartFresh(): void {
     setRequest({
-      title: 'Start fresh with an empty portfolio?',
+      title: isAuthEnabled() ? "Replace the team's data with an empty portfolio?" : 'Start fresh with an empty portfolio?',
       confirmLabel: 'Start fresh',
       snapshot: emptySnapshot(portfolioSettings),
       options: { forgetBrowserData: true },
@@ -77,8 +78,8 @@ export function DemoDataBanner() {
           return;
         }
         setRequest({
-          title: `Replace all data with ${file.name}?`,
-          confirmLabel: 'Replace all data',
+          title: `Replace ${replacedData()} with ${file.name}?`,
+          confirmLabel: `Replace ${replacedData()}`,
           snapshot: csvSnapshot(result.projects, portfolioId, portfolioSettings, useStore.getState().objectives),
           done: 'Imported from CSV',
           failed: 'Import failed.',
@@ -93,8 +94,8 @@ export function DemoDataBanner() {
       }
 
       setRequest({
-        title: `Replace all data with ${file.name}?`,
-        confirmLabel: 'Replace all data',
+        title: `Replace ${replacedData()} with ${file.name}?`,
+        confirmLabel: `Replace ${replacedData()}`,
         snapshot: jsonSnapshot(data, portfolioSettings),
         ...(data.analytics && { analytics: data.analytics }),
         done: 'Imported',
@@ -111,7 +112,11 @@ export function DemoDataBanner() {
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
         <p>
           <span className="font-medium">{demo ? `Sample data: ${demo.label}.` : 'No projects yet.'}</span>{' '}
-          <span className="text-xs text-muted-foreground">Your data stays in this browser. Export JSON to keep a copy.</span>
+          <span className="text-xs text-muted-foreground">
+            {isAuthEnabled()
+              ? 'Your team shares this data on the server. Export JSON to keep a copy.'
+              : 'Your data stays in this browser. Export JSON to keep a copy.'}
+          </span>
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" className={ACTION} onClick={startTour}>
