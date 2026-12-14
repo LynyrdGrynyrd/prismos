@@ -54,6 +54,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
         useStore.setState({ isHydrated: true });
       } catch (error) {
+        // Signed out since the page was served (D-06): sign in again, on a fresh page, rather than
+        // keep whatever this tab's store holds.
+        if (typeof error === 'object' && error !== null && 'status' in error && error.status === 401) {
+          window.location.replace(new URL(`/sign-in?callbackUrl=${encodeURIComponent(window.location.pathname)}`, window.location.origin));
+          return;
+        }
         console.error('Failed to hydrate store:', error);
         toast.error('Failed to load saved data. Starting fresh.');
         useStore.setState({ isHydrated: true });
