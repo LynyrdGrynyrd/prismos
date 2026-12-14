@@ -297,7 +297,7 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
                           {missingCanvasKeys.has(field.name) && (
                             <span
                               role="status"
-                              className="inline-flex items-center gap-1 text-[10px] font-sans not-italic font-medium text-amber-600 dark:text-amber-400"
+                              className="inline-flex items-center gap-1 text-xs font-sans not-italic font-medium text-amber-700 dark:text-amber-400"
                             >
                               <AlertCircle aria-hidden className="h-3 w-3" />
                               Required for Gate {project.gateNumber}
@@ -306,7 +306,7 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
                           {!missingCanvasKeys.has(field.name) && briefApplies && Boolean(rhfField.value?.trim()) && (
                             <span
                               role="status"
-                              className="inline-flex items-center gap-1 text-[10px] font-sans not-italic font-medium text-emerald-600 dark:text-emerald-400"
+                              className="inline-flex items-center gap-1 text-xs font-sans not-italic font-medium text-emerald-700 dark:text-emerald-400"
                             >
                               <CheckCircle2 aria-hidden className="h-3 w-3" />
                               Complete

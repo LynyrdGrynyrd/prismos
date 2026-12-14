@@ -187,6 +187,20 @@ describe('ProjectCanvas — stage-gated warnings (B-1)', () => {
     expect(completeIndicators.length).toBeGreaterThanOrEqual(4);
   });
 
+  it('draws the brief status labels at a size and shade that pass AA on the card (B-07, D-21)', () => {
+    setProject({ gateNumber: 3 });
+    render(<ProjectCanvas projectId="proj-canvas-1" />);
+
+    // emerald-600 / amber-600 at 10px measured 3.49:1 on the light card.
+    const labels = [screen.getAllByText('Complete')[0], screen.getAllByText(/Required for Gate 3/)[0]];
+    for (const label of labels) {
+      expect(label).toHaveClass('text-xs');
+      expect(label.className).not.toMatch(/text-\[10px\]|text-(emerald|amber)-600/);
+    }
+    expect(labels[0]).toHaveClass('text-emerald-700');
+    expect(labels[1]).toHaveClass('text-amber-700');
+  });
+
   it('does NOT render warnings for unsupported track (technology-development)', () => {
     setProject({ gateNumber: 3, trackType: 'technology-development' });
     render(<ProjectCanvas projectId="proj-canvas-1" />);
