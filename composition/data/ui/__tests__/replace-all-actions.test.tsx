@@ -294,7 +294,9 @@ describe('replace-all actions', () => {
     { name: 'Start Fresh', title: "Replace the team's data with an empty portfolio?" },
   ])('in DB mode $name names the team in the dialog', async ({ name, title }) => {
     vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
-    onTestFinished(() => vi.unstubAllEnvs());
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+    });
     const user = userEvent.setup({ applyAccept: false });
 
     await ACTIONS.find((action) => action.name === name)!.open(user);
@@ -307,7 +309,9 @@ describe('replace-all actions', () => {
 
   it('in DB mode the Danger Zone says Clear All deletes the team\'s data on the server (D-07)', () => {
     vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
-    onTestFinished(() => vi.unstubAllEnvs());
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+    });
     render(<DataManagementTab />);
     expect(screen.getByText("Permanently delete the team's portfolio data on the server.")).toBeInTheDocument();
     expect(screen.queryByText(/from this browser/)).not.toBeInTheDocument();

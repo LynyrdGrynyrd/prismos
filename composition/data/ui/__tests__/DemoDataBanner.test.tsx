@@ -94,7 +94,9 @@ describe('DemoDataBanner, the first-visit strip (U-18)', () => {
 
   it('in DB mode says the data is the team\'s, on the server, not this browser\'s (D-07)', () => {
     vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');
-    onTestFinished(() => vi.unstubAllEnvs());
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+    });
     render(<DemoDataBanner />);
     const strip = screen.getByRole('status');
     expect(within(strip).getByText('Your team shares this data on the server. Export JSON to keep a copy.')).toBeInTheDocument();
