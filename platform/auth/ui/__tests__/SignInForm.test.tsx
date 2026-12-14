@@ -274,6 +274,21 @@ describe('SignInForm', () => {
       expect(mockPush).not.toHaveBeenCalled();
     });
 
+    // D-28: "Auth cancelled" did not say that this device may have no passkey for the site.
+    it.each(['ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY', 'AUTH_CANCELLED'])('says how to go on when the browser ceremony fails (%s)', async (code) => {
+      mockSearchParamsGet.mockReturnValue(null);
+      mockSignInPasskey.mockResolvedValue({
+        data: null,
+        error: { code, message: 'Auth cancelled', status: 400, statusText: 'BAD_REQUEST' },
+      });
+      renderForm();
+
+      await userEvent.setup().click(screen.getByRole('button', { name: /passkey/i }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('No passkey was used. Sign in with your password, or try again.');
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+
     it('redirects to the dashboard by default after passkey sign-in', async () => {
       mockSearchParamsGet.mockReturnValue(null);
       mockSignInPasskey.mockResolvedValue({});

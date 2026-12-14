@@ -28,6 +28,14 @@ const signInSchema = z.object({
 
 type SignInFormData = z.infer<typeof signInSchema>;
 
+/**
+ * The browser fails a cancelled prompt and a missing passkey alike (NotAllowedError), and Better
+ * Auth reports every failed ceremony as "Auth cancelled" with AUTH_CANCELLED or a WebAuthn ERROR_*
+ * code. Say what happened and what to do instead (D-28).
+ */
+const PASSKEY_NOT_USED = 'No passkey was used. Sign in with your password, or try again.';
+const isCeremonyFailure = (code: string | undefined) => code === 'AUTH_CANCELLED' || code?.startsWith('ERROR_') === true;
+
 /** `signUpOpen`: the owner's account does not exist yet, so the sign-up link can lead somewhere (D-16). */
 export function SignInForm({ signUpOpen }: { signUpOpen: boolean }) {
   const router = useRouter();
@@ -75,7 +83,8 @@ export function SignInForm({ signUpOpen }: { signUpOpen: boolean }) {
     try {
       const { error } = await authClient.signIn.passkey();
       if (error) {
-        setFormError(error.message ?? 'Passkey authentication failed.');
+        const code = 'code' in error ? error.code : undefined;
+        setFormError(isCeremonyFailure(code) ? PASSKEY_NOT_USED : (error.message ?? 'Passkey authentication failed.'));
         return;
       }
       router.push(safeCallbackUrl(searchParams.get('callbackUrl')));
