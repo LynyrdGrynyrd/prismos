@@ -12,33 +12,30 @@ export function MfaSetupPageContent() {
   const [passkeyOpen, setPasskeyOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-sm space-y-6">
-        <PageHeader title="Security Settings" />
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Security" />
+      <div className="flex max-w-sm flex-col gap-3">
+        <MfaSetupDialog
+          open={mfaOpen}
+          onOpenChange={setMfaOpen}
+          trigger={
+            <Button variant="outline" className="w-full justify-start gap-3">
+              <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
+              Two-Factor Authentication
+            </Button>
+          }
+        />
 
-        <div className="space-y-3">
-          <MfaSetupDialog
-            open={mfaOpen}
-            onOpenChange={setMfaOpen}
-            trigger={
-              <Button variant="outline" className="w-full justify-start gap-3">
-                <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
-                Two-Factor Authentication
-              </Button>
-            }
-          />
-
-          <PasskeyEnrollDialog
-            open={passkeyOpen}
-            onOpenChange={setPasskeyOpen}
-            trigger={
-              <Button variant="outline" className="w-full justify-start gap-3">
-                <KeyRound className="h-5 w-5 shrink-0" aria-hidden="true" />
-                Passkeys
-              </Button>
-            }
-          />
-        </div>
+        <PasskeyEnrollDialog
+          open={passkeyOpen}
+          onOpenChange={setPasskeyOpen}
+          trigger={
+            <Button variant="outline" className="w-full justify-start gap-3">
+              <KeyRound className="h-5 w-5 shrink-0" aria-hidden="true" />
+              Passkeys
+            </Button>
+          }
+        />
       </div>
     </div>
   );

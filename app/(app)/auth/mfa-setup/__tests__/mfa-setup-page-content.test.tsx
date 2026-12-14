@@ -8,6 +8,7 @@ vi.mock('@/platform/auth/auth-client', () => ({
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 import { MfaSetupPageContent } from '../mfa-setup-page-content';
+import { metadata } from '../page';
 
 describe('MfaSetupPageContent', () => {
   beforeEach(() => {
@@ -59,5 +60,13 @@ describe('MfaSetupPageContent', () => {
     expect(await screen.findByRole('dialog', { name: 'Passkey Enrollment' })).not.toHaveAttribute('aria-describedby');
     expect(warn).not.toHaveBeenCalledWith(expect.stringMatching(/Missing `Description`/));
     warn.mockRestore();
+  });
+
+  // D-24: the page is named Security, as in the user menu, and starts at the top like other app pages.
+  it('heads the page "Security" at the top of the page', () => {
+    const { container } = render(<MfaSetupPageContent />);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Security$/);
+    expect(metadata.title).toBe('Security | PrismOS');
+    expect(container.querySelector('.min-h-screen, .justify-center')).toBeNull();
   });
 });

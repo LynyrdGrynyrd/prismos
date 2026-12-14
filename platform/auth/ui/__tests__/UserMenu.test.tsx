@@ -18,6 +18,14 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 
+vi.mock('next/link', () => ({
+  default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
+    <a data-next-link="" href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+
 vi.mock('@/platform/auth/auth-client', () => ({
   authClient: {
     signOut: mockSignOut,
@@ -37,6 +45,7 @@ vi.mock('lucide-react', () => ({
   Shield: () => null,
 }));
 
+import React from 'react';
 import { UserMenu } from '../UserMenu';
 
 // ---------------------------------------------------------------------------
@@ -100,6 +109,16 @@ describe('UserMenu', () => {
       renderWithSession({});
       expect(screen.getByText('?')).toBeInTheDocument();
     });
+  });
+
+  // D-24: one name for the page, and a client-side link that keeps the app loaded.
+  it('opens the Security page through a Next link', async () => {
+    renderWithSession({ name: 'Alice', email: 'alice@example.com' });
+    await userEvent.setup().click(screen.getByRole('button', { name: /account menu/ }));
+
+    const item = await screen.findByRole('menuitem', { name: 'Security' });
+    expect(item).toHaveAttribute('href', '/auth/mfa-setup');
+    expect(item).toHaveAttribute('data-next-link');
   });
 
   describe('sign-out', () => {

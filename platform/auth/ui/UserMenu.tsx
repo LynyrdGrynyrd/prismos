@@ -2,6 +2,7 @@
 
 import { authClient } from '@/platform/auth/auth-client';
 import { clearSharedPrismosData } from '@/platform/storage/client-storage';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { LogOut, Shield } from 'lucide-react';
@@ -72,11 +73,12 @@ export function UserMenu() {
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        {/* One name for the page in the menu, its heading and its title (D-24). */}
         <DropdownMenuItem asChild>
-          <a href="/auth/mfa-setup" className="flex items-center gap-2 cursor-pointer">
+          <Link href="/auth/mfa-setup" className="flex items-center gap-2 cursor-pointer">
             <Shield className="h-4 w-4" />
-            MFA Settings
-          </a>
+            Security
+          </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
