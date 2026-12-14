@@ -390,6 +390,36 @@ describe('PostLaunchReviewForm eco-design check (G-13)', () => {
     await waitFor(() => expect(opener).toHaveFocus());
   });
 
+  // B-09: a Final review removes the banner that opened the form, and focus fell to <body>.
+  it('focuses the page heading when the button that opened it is gone', async () => {
+    const user = userEvent.setup();
+    function Opener() {
+      const [open, setOpen] = useState(false);
+      const [due, setDue] = useState(true);
+      return (
+        <>
+          <h1>Robo-Picker</h1>
+          {due && <button type="button" onClick={() => setOpen(true)}>Complete Post-Launch Review</button>}
+          <PostLaunchReviewForm
+            projectId="proj-pl"
+            open={open}
+            onOpenChange={(next) => {
+              if (!next) setDue(false);
+              setOpen(next);
+            }}
+          />
+        </>
+      );
+    }
+    render(<Opener />);
+
+    await user.click(screen.getByRole('button', { name: 'Complete Post-Launch Review' }));
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Robo-Picker' })).toHaveFocus());
+  });
+
   describe('a draft is not lost by accident (B-18)', () => {
     // Radix listens once the dialog has mounted, and dismisses on the click that follows.
     const clickOutside = async () => {

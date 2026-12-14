@@ -32,6 +32,7 @@ import { ChecklistFieldset, checklistEntries, type ChecklistDraft } from './Chec
 import { formatPercent, labelize, todayIso } from '@/shared/lib/format-utils';
 import { radioArrowIndex } from '@/shared/lib/radio-arrow';
 import { applyPatch } from '@/shared/lib/patch';
+import { focusPageHeading } from '@/shared/lib/focus';
 
 type NewPostLaunchReview = Omit<PostLaunchReview, 'id' | 'createdAt' | 'updatedAt'>;
 
@@ -238,9 +239,10 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
             opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
           }}
           onCloseAutoFocus={(event) => {
-            if (!opener.current?.isConnected) return;
             event.preventDefault();
-            opener.current.focus();
+            // A Final review removes the banner that opened the form: then the page heading (B-09).
+            if (opener.current?.isConnected) opener.current.focus();
+            else focusPageHeading();
           }}
           onInteractOutside={(event) => {
             if (isDirty || Object.keys(ecoDraft).length > 0) event.preventDefault();

@@ -153,15 +153,10 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       )}
 
       {!isEditing && project.stage === 'post-launch' && isActiveProject(project) && !finalReviewDone && (
-        <>
-          <PostLaunchBanner onOpenReview={() => setPostLaunchReviewOpen(true)} />
-          <PostLaunchReviewForm
-            projectId={projectId}
-            open={postLaunchReviewOpen}
-            onOpenChange={setPostLaunchReviewOpen}
-          />
-        </>
+        <PostLaunchBanner onOpenReview={() => setPostLaunchReviewOpen(true)} />
       )}
+      {/* Outside the banner's condition: a Final review removes the banner, and the form must still close (B-09). */}
+      <PostLaunchReviewForm projectId={projectId} open={postLaunchReviewOpen} onOpenChange={setPostLaunchReviewOpen} />
 
       <ProjectSummaryCards project={project} isEditing={isEditing} form={form} />
 
