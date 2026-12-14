@@ -5,8 +5,9 @@ import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { calculateEcvForGate } from '@/modules/financials/model';
-import { formatCurrencyShort } from '@/shared/lib/format-utils';
+import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
 import { EcvResult } from './EcvResult';
+import { copyValues } from './copy-values';
 
 type Gate = 2 | 3 | 4 | 5;
 
@@ -166,8 +167,8 @@ export function EcvGateCalculator() {
 
   function handleCopy() {
     const lines = FIELDS_BY_GATE[gate].map(f => `${f.label}: ${values[f.id]}`);
-    lines.push(`ECV (${GATE_LABELS[gate]}): ${ecv !== null ? formatCurrencyShort(ecv) : 'N/A'}`);
-    void navigator.clipboard.writeText(lines.join('\n'));
+    lines.push(`ECV (${GATE_LABELS[gate]}): ${ecv !== null ? formatCurrencyShort(ecv) : NO_VALUE}`);
+    void copyValues(lines.join('\n'));
   }
 
   return (

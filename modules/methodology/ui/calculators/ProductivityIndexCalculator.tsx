@@ -4,9 +4,10 @@ import { useState } from 'react';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
-import { formatCurrencyShort } from '@/shared/lib/format-utils';
+import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
 import { calculateProductivityIndex } from '@/modules/financials/model';
-import { Copy, Check } from 'lucide-react';
+import { Copy } from 'lucide-react';
+import { copyValues } from './copy-values';
 
 // 700 in light and 400 in dark pass 4.5:1 as text on the card (C-12); the 600s did not.
 const POOR = 'text-red-700 dark:text-red-400';
@@ -16,7 +17,6 @@ const GOOD = 'text-green-700 dark:text-green-400';
 export function ProductivityIndexCalculator() {
   const [ecv, setEcv] = useState(2000000);
   const [resourcesRemaining, setResourcesRemaining] = useState(500000);
-  const [copied, setCopied] = useState(false);
 
   const pi = calculateProductivityIndex(ecv, resourcesRemaining);
 
@@ -36,10 +36,8 @@ export function ProductivityIndexCalculator() {
   };
 
   const handleCopy = () => {
-    const text = `ECV: ${formatCurrencyShort(ecv)}, Resources Remaining: ${formatCurrencyShort(resourcesRemaining)}, PI: ${pi?.toFixed(1)}x`;
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    const text = `ECV: ${formatCurrencyShort(ecv)}, Resources Remaining: ${formatCurrencyShort(resourcesRemaining)}, PI: ${pi === null ? NO_VALUE : `${pi.toFixed(1)}x`}`;
+    void copyValues(text);
   };
 
   return (
@@ -126,17 +124,8 @@ export function ProductivityIndexCalculator() {
         size="sm"
         className="w-full"
       >
-        {copied ? (
-          <>
-            <Check className="h-4 w-4 mr-2" />
-            Copied
-          </>
-        ) : (
-          <>
-            <Copy className="h-4 w-4 mr-2" />
-            Copy Values
-          </>
-        )}
+        <Copy className="h-4 w-4 mr-2" aria-hidden="true" />
+        Copy Values
       </Button>
 
       {/* Legend */}

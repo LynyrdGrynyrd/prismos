@@ -8,6 +8,7 @@ import { Badge } from '@/shared/ui/badge';
 import { formatPercent, NO_VALUE } from '@/shared/lib/format-utils';
 import { npviBand, NPVI_AVERAGE_LOW, NPVI_BENCHMARK_HIGH, NPVI_BENCHMARK_LOW, type NpviBand } from '@/modules/portfolio/model';
 import { AlertTriangle, CheckCircle, XCircle, type LucideIcon } from 'lucide-react';
+import { copyValues } from './copy-values';
 
 const BAND: Record<NpviBand, { label: string; color: string; Icon: LucideIcon }> = {
   'best-in-class': { label: 'Best-in-class', color: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200', Icon: CheckCircle },
@@ -37,10 +38,10 @@ export function NpviCalculator() {
     const text = [
       `Total Annual Sales: $${totalSales}`,
       `Revenue from New Products (${lookbackYears}y): $${newProductRevenue}`,
-      `NPVI: ${npvi !== null ? formatPercent(npvi * 100) : 'N/A'}`,
-      `Benchmark: ${benchmarkLevel?.label ?? 'N/A'}`,
+      `NPVI: ${npvi !== null ? formatPercent(npvi * 100) : NO_VALUE}`,
+      `Benchmark: ${benchmarkLevel?.label ?? NO_VALUE}`,
     ].join('\n');
-    void navigator.clipboard.writeText(text);
+    void copyValues(text);
   }
 
   return (

@@ -4,8 +4,9 @@ import { useMemo, useState } from 'react';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { calculateEcvStandard } from '@/modules/financials/model';
-import { formatCurrencyShort } from '@/shared/lib/format-utils';
+import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
 import { EcvResult } from './EcvResult';
+import { copyValues } from './copy-values';
 
 export function EcvStandardCalculator() {
   const [pts, setPts] = useState('0.5');
@@ -31,9 +32,9 @@ export function EcvStandardCalculator() {
       `PV (present value): $${pv}`,
       `D (development cost): $${devCost}`,
       `C (commercialization cost): $${commCost}`,
-      `ECV: ${ecv !== null ? formatCurrencyShort(ecv) : 'N/A'}`,
+      `ECV: ${ecv !== null ? formatCurrencyShort(ecv) : NO_VALUE}`,
     ].join('\n');
-    void navigator.clipboard.writeText(text);
+    void copyValues(text);
   }
 
   return (
