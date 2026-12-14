@@ -5,6 +5,7 @@ import { useIsMobile } from '@/shared/hooks/use-mobile';
 import { isProductProject, type InnovationType, type PrismProject } from '@/modules/projects/model';
 import { INNOVATION_TYPE_COLOR } from '@/modules/projects/ui/chart-colors';
 import { ChartFrame } from '@/shared/components/ChartFrame';
+import { formatDate } from '@/shared/lib/format-utils';
 
 const DATE = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 
@@ -17,6 +18,9 @@ interface PositionedProject {
   startMs: number;
   endMs: number;
   isLaunched: boolean;
+  /** As the table and the bar's tooltip show them. */
+  startLabel: string;
+  launchLabel: string;
 }
 
 /** Pixel width per quarter. */
@@ -69,11 +73,15 @@ export function ProductRoadmapTimeline({ projects }: Props) {
       .filter((p) => Boolean(p.targetLaunchDate) || Boolean(p.actualLaunchDate))
       .map((p) => {
         const launch = p.actualLaunchDate ?? p.targetLaunchDate!;
+        const startMs = new Date(p.createdAt).getTime();
         return {
           project: p,
-          startMs: new Date(p.createdAt).getTime(),
+          startMs,
           endMs: new Date(launch).getTime(),
           isLaunched: Boolean(p.actualLaunchDate),
+          startLabel: DATE.format(startMs),
+          // A launch date is a day on the user's calendar (A-26).
+          launchLabel: formatDate(launch),
         };
       })
       .filter((p) => p.endMs > p.startMs);
@@ -151,15 +159,8 @@ export function ProductRoadmapTimeline({ projects }: Props) {
     if (el && todayInRange && !userScrolled.current) el.scrollLeft = Math.max(0, todayX - el.clientWidth / 3);
   }, [todayInRange, todayX]);
 
-  if (!layout) {
-    return (
-      <div className="rounded-md border border-dashed bg-muted/30 p-6 text-center">
-        <p className="text-sm text-muted-foreground">
-          Set a Target Launch Date on at least one project to populate the roadmap.
-        </p>
-      </div>
-    );
-  }
+  // Nothing to plot: the frame and its title say so, with no empty timeline or table (A-28).
+  if (!layout) return <ChartFrame title="No Projects With a Launch Date">{null}</ChartFrame>;
 
   const { quarters, xForMs, rows, svgHeight, timeWidth } = layout;
 
@@ -188,7 +189,7 @@ export function ProductRoadmapTimeline({ projects }: Props) {
           let status = 'Projected';
           if (p.isLaunched) status = 'Launched';
           else if (p.endMs < now) status = 'Past target';
-          return [p.project.name, LANE_LABELS[laneOf(p.project)], DATE.format(p.startMs), DATE.format(p.endMs), status];
+          return [p.project.name, LANE_LABELS[laneOf(p.project)], p.startLabel, p.launchLabel, status];
         }),
       }}
     >
@@ -241,7 +242,7 @@ export function ProductRoadmapTimeline({ projects }: Props) {
         >
           <svg
             role="img"
-            aria-label="Product roadmap timeline: project bars by quarter, grouped by innovation type"
+            aria-label={title}
             width={timeWidth}
             height={svgHeight}
             className="text-xs"
@@ -286,7 +287,7 @@ export function ProductRoadmapTimeline({ projects }: Props) {
             {/* Bars */}
             {rows.map((row) => {
               if (row.kind === 'group') return null;
-              const { project, startMs, endMs, isLaunched } = row.project;
+              const { project, startMs, endMs, isLaunched, startLabel, launchLabel } = row.project;
               const xStart = xForMs(startMs) + PADDING_X;
               const xEnd = xForMs(endMs) + PADDING_X;
               const barWidth = Math.max(2, xEnd - xStart);
@@ -309,9 +310,7 @@ export function ProductRoadmapTimeline({ projects }: Props) {
                   strokeDasharray={isLaunched ? undefined : '4 3'}
                 >
                   <title>
-                    {project.name}: {new Date(startMs).toLocaleDateString()} →{' '}
-                    {new Date(endMs).toLocaleDateString()}
-                    {isLaunched ? ' (launched)' : ' (projected)'}
+                    {`${project.name}: ${startLabel} → ${launchLabel} (${isLaunched ? 'launched' : 'projected'})`}
                   </title>
                 </rect>
               );

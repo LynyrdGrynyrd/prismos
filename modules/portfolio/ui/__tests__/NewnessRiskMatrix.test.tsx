@@ -15,19 +15,42 @@ function withNewness(
 }
 
 describe('NewnessRiskMatrix', () => {
-  it('renders empty-state CTA when fewer than 2 classified projects', () => {
+  it('with nothing to map, keeps its frame and says so in the title, with no instructions (A-28)', () => {
     render(<NewnessRiskMatrix projects={[]} />);
-    expect(screen.getByText(/Set Technology Newness and Market Newness/i)).toBeInTheDocument();
+    expect(screen.getByRole('figure', { name: 'No Project Has Both Newness Ratings' })).toBeInTheDocument();
+    expect(screen.queryByText(/Set Technology Newness and Market Newness/i)).toBeNull();
     expect(screen.queryByText('Bubble area: resources remaining')).not.toBeInTheDocument();
   });
 
-  it('still renders empty state with 1 classified project (needs ≥2)', () => {
+  it('still maps nothing with 1 classified project (needs ≥2), and says so', () => {
     render(
       <NewnessRiskMatrix
-        projects={[withNewness('only-one', 'new', 'new')]}
+        projects={[withNewness('only-one', 'new', 'new'), withNewness('unrated', undefined, undefined)]}
       />,
     );
-    expect(screen.getByText(/Set Technology Newness and Market Newness/i)).toBeInTheDocument();
+    expect(screen.getByRole('figure', { name: 'Only 1 Project Has Both Newness Ratings' })).toHaveTextContent(
+      '1 active project without both newness ratings is not plotted.',
+    );
+  });
+
+  it('names its SVG with the chart title (A-27)', () => {
+    render(<NewnessRiskMatrix projects={[withNewness('a', 'base', 'base'), withNewness('b', 'new', 'new')]} />);
+    expect(screen.getByRole('img', { name: '1 of 2 Projects Sits in a High-Risk Zone' }).tagName).toBe('svg');
+  });
+
+  it('fits all three market columns on a phone (A-27)', () => {
+    const wide = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 375 });
+    try {
+      render(<NewnessRiskMatrix projects={[withNewness('a', 'base', 'base'), withNewness('b', 'new', 'new')]} />);
+      const svg = screen.getByRole('img', { name: '1 of 2 Projects Sits in a High-Risk Zone' });
+      // A 375px screen leaves the card 311px: the rotated title and its gap take 24.
+      expect(Number(svg.getAttribute('width')) + 24).toBeLessThanOrEqual(311);
+      const newColumn = within(svg).getByText('New', { selector: 'text[text-anchor="middle"]' });
+      expect(Number(newColumn.getAttribute('x'))).toBeLessThan(Number(svg.getAttribute('width')));
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: wide });
+    }
   });
 
   it('renders the 3x3 matrix SVG when ≥2 projects are classified', () => {
@@ -39,9 +62,7 @@ describe('NewnessRiskMatrix', () => {
         ]}
       />,
     );
-    expect(
-      screen.getByRole('img', { name: /newness risk matrix.*3x3 grid/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: '1 of 2 Projects Sits in a High-Risk Zone' })).toBeInTheDocument();
     expect(screen.getByText('Bubble area: resources remaining')).toBeInTheDocument();
   });
 

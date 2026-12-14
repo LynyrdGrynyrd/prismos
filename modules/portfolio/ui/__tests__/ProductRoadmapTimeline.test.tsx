@@ -19,10 +19,17 @@ function withDates(
   );
 }
 
+/** The scrolling timeline's SVG, named by the chart's title. */
+function timeline() {
+  return within(screen.getByRole('region', { name: 'Product roadmap' })).getByRole('img');
+}
+
 describe('ProductRoadmapTimeline', () => {
-  it('renders empty-state CTA when no projects have launch dates', () => {
+  it('with no launch dates, keeps its frame and says so in the title, with no instructions (A-28)', () => {
     render(<ProductRoadmapTimeline projects={[withDates('a', 'incremental', '2024-01-01T00:00:00Z')]} />);
-    expect(screen.getByText(/Set a Target Launch Date/i)).toBeInTheDocument();
+    expect(screen.getByRole('figure', { name: 'No Projects With a Launch Date' })).toBeInTheDocument();
+    expect(screen.queryByText(/Set a Target Launch Date/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Table' })).toBeNull();
   });
 
   it('renders the SVG roadmap when at least one project has a launch date', () => {
@@ -33,9 +40,7 @@ describe('ProductRoadmapTimeline', () => {
         ]}
       />,
     );
-    expect(
-      screen.getByRole('img', { name: /product roadmap timeline/i }),
-    ).toBeInTheDocument();
+    expect(timeline()).toBeInTheDocument();
   });
 
   it('groups projects by innovationType (Incremental / Adjacent / Transformational labels)', () => {
@@ -68,7 +73,7 @@ describe('ProductRoadmapTimeline', () => {
       expect(scroller).not.toContainElement(label);
     }
     // The bars and the time axis do scroll.
-    expect(scroller).toContainElement(screen.getByRole('img', { name: /product roadmap timeline/i }));
+    expect(scroller).toContainElement(timeline());
     expect(within(scroller).getAllByText(/^Q\d '\d\d$/).length).toBeGreaterThan(0);
   });
 
@@ -112,7 +117,7 @@ describe('ProductRoadmapTimeline', () => {
         />,
       );
       expect(screen.getByRole('heading', { name: "Next Launch: sooner, Q1 '27" })).toBeInTheDocument();
-      const svg = screen.getByRole('img', { name: /product roadmap timeline/i });
+      const svg = timeline();
       expect(within(svg).getByText('Today')).toBeInTheDocument();
     });
 
@@ -122,7 +127,7 @@ describe('ProductRoadmapTimeline', () => {
           projects={[withDates('mid', 'incremental', '2026-10-15T12:00:00Z', '2027-03-15')]}
         />,
       );
-      const svg = screen.getByRole('img', { name: /product roadmap timeline/i });
+      const svg = timeline();
       // Quarter labels and the Today label sit 4px right of their lines.
       const lineX = (label: string) => Number(within(svg).getByText(label).getAttribute('x')) - 4;
       const bar = svg.querySelector('rect')!;
@@ -131,6 +136,25 @@ describe('ProductRoadmapTimeline', () => {
       expect(lineX('Today')).toBeLessThan(lineX("Q1 '27"));
       expect(barEnd).toBeGreaterThan(lineX("Q1 '27"));
       expect(barEnd).toBeLessThan(lineX("Q2 '27"));
+    });
+
+    it('names its SVG with the chart title (A-27)', () => {
+      render(<ProductRoadmapTimeline projects={[withDates('sooner', 'incremental', '2025-01-01T00:00:00Z', '2027-02-15')]} />);
+      expect(screen.getByRole('img', { name: "Next Launch: sooner, Q1 '27" })).toBe(timeline());
+    });
+
+    it('dates each bar as the table does, on the calendar day stored, west of UTC too (A-26)', () => {
+      vi.stubEnv('TZ', 'America/Los_Angeles');
+      try {
+        render(
+          <ProductRoadmapTimeline
+            projects={[withDates('pcr', 'incremental', '2025-03-10T12:00:00Z', '2027-02-01')]}
+          />,
+        );
+        expect(timeline().querySelector('rect title')?.textContent).toBe('pcr: Mar 10, 2025 → Feb 1, 2027 (projected)');
+      } finally {
+        vi.unstubAllEnvs();
+      }
     });
 
     it('leads with launches past their target date', () => {
@@ -221,7 +245,7 @@ describe('ProductRoadmapTimeline', () => {
         ]}
       />,
     );
-    const svg = screen.getByRole('img', { name: /product roadmap timeline/i });
+    const svg = timeline();
     // Title contains "launched" tag
     expect(svg.outerHTML).toMatch(/\(launched\)/);
   });
@@ -232,7 +256,7 @@ describe('ProductRoadmapTimeline', () => {
         projects={[withDates('a', 'incremental', '2024-01-01T00:00:00Z', '2024-12-31')]}
       />,
     );
-    const svg = screen.getByRole('img', { name: /product roadmap timeline/i });
+    const svg = timeline();
     expect(within(svg).getByText("Q1 '24")).toBeInTheDocument();
   });
 });
