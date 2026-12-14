@@ -98,7 +98,7 @@ describe('Header breadcrumbs', () => {
     nav.pathname = '/auth/mfa-setup';
     render(<Header />);
 
-    expect(crumbs()).toBe('Home/Account/Two-factor setup');
+    expect(crumbs()).toBe('Home/Account/Security');
     expect(screen.queryByRole('link', { name: 'Account' })).not.toBeInTheDocument();
   });
 });

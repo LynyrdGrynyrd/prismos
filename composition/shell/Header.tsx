@@ -27,7 +27,7 @@ const BREADCRUMB_LABELS: Record<string, string> = {
   'one-pager': 'Gate One-Pager',
   review: 'Review',
   auth: 'Account',
-  'mfa-setup': 'Two-factor setup',
+  'mfa-setup': 'Security',
 };
 
 /** Segments that have no page of their own, so their crumb is not a link. */
