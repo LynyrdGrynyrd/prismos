@@ -64,6 +64,53 @@ describe('useGuidedTour', () => {
     );
   });
 
+  it('makes the popover title the dialog heading, not a second banner landmark (A-36)', () => {
+    const { result } = renderHook(() => useGuidedTour());
+    act(() => {
+      result.current.startTour(starter());
+    });
+    const onPopoverRender = vi.mocked(driver).mock.calls[0]?.[0]?.onPopoverRender;
+    const title = document.createElement('header');
+    onPopoverRender?.({ title } as never, {} as never);
+    expect(title).toHaveAttribute('role', 'heading');
+    expect(title).toHaveAttribute('aria-level', '2');
+  });
+
+  it('tells a touch screen to tap a bubble, not hover it (A-36)', () => {
+    const matchMedia = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ matches: query === '(hover: none)' })) as typeof window.matchMedia;
+    try {
+      const { result } = renderHook(() => useGuidedTour());
+      act(() => {
+        result.current.startTour(starter());
+      });
+      const steps = vi.mocked(driver).mock.calls[0]?.[0]?.steps ?? [];
+      expect(steps[1]?.popover?.description).toBe(
+        'Each bubble is a project: Ps (PRISM estimate) across, ECV up, and resources remaining as its area. Tap one to open the project.',
+      );
+    } finally {
+      window.matchMedia = matchMedia;
+    }
+  });
+
+  it('describes an empty map as one waiting for scored projects (A-36)', () => {
+    const map = document.createElement('div');
+    map.id = 'tour-bubble-chart';
+    document.body.appendChild(map);
+    try {
+      const { result } = renderHook(() => useGuidedTour());
+      act(() => {
+        result.current.startTour(starter());
+      });
+      const steps = vi.mocked(driver).mock.calls[0]?.[0]?.steps ?? [];
+      expect(steps[1]?.popover?.description).toBe(
+        'A project with a PRISM score and an ECV appears here as a bubble: Ps (PRISM estimate) across, ECV up, and resources remaining as its area.',
+      );
+    } finally {
+      map.remove();
+    }
+  });
+
   it('walks six steps, describing the pipeline, PRISM, the gate pages and the methodology as they are (U-14)', () => {
     const { result } = renderHook(() => useGuidedTour());
     act(() => {

@@ -25,6 +25,18 @@ const CALCULATOR_COUNT = METHODOLOGY_FRAMEWORKS.filter((f) => CALCULATOR_IDS.has
  */
 export function useGuidedTour() {
   const startTour = useCallback(({ currentTarget: starter }: { currentTarget: HTMLElement }) => {
+    // The map step says what the reader can do with what is on screen (A-36): a touch screen
+    // has no hover, and a map with no bubbles has none to point at.
+    const touch = window.matchMedia('(hover: none)').matches;
+    const map = document.getElementById('tour-bubble-chart');
+    const mapIsEmpty = map !== null && map.querySelector('a') === null;
+    let mapText = `Each bubble is a project: ${PS_PRISM_LABEL} across, ECV up, and resources remaining as its area. ${
+      touch ? 'Tap one to open the project.' : 'Hover for details, or click to open the project.'
+    }`;
+    if (mapIsEmpty) {
+      mapText = `A project with a PRISM score and an ECV appears here as a bubble: ${PS_PRISM_LABEL} across, ECV up, and resources remaining as its area.`;
+    }
+
     const driverObj = driver({
       animate: true,
       overlayColor: '#0f172a',
@@ -39,6 +51,12 @@ export function useGuidedTour() {
       prevBtnText: 'Back',
       doneBtnText: 'Finish',
       popoverClass: 'prismos-tour-popover',
+      // driver.js titles its popover with a <header>, a second banner landmark on the page: it is
+      // the dialog's heading (A-36).
+      onPopoverRender: (popover) => {
+        popover.title.setAttribute('role', 'heading');
+        popover.title.setAttribute('aria-level', '2');
+      },
       onCloseClick: () => close(),
       onDestroyStarted: () => close(),
       steps: [
@@ -56,8 +74,7 @@ export function useGuidedTour() {
           element: '#tour-bubble-chart',
           popover: {
             title: 'Portfolio Map',
-            description:
-              `Each bubble is a project: ${PS_PRISM_LABEL} across, ECV up, and resources remaining as its area. Hover for details, or click to open the project.`,
+            description: mapText,
             side: 'top',
             align: 'center',
           },
