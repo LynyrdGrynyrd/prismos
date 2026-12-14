@@ -81,5 +81,12 @@ describe('AppSidebar', () => {
       await user.keyboard('{Escape}');
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     });
+
+    it('hands focus back to the trigger when the sheet closes (A-04)', async () => {
+      const { user } = await openSheet();
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Toggle Sidebar' })).toHaveFocus());
+    });
   });
 });
