@@ -86,7 +86,8 @@ export function PrismIdeaCard({
     <Card
       id={ideaCardId(idea.id)}
       className={[
-        'flex flex-col',
+        // A long word in a title, tag or reason wraps instead of widening the page (C-08).
+        'flex min-w-0 flex-col [overflow-wrap:anywhere]',
         isUnderReview ? 'cursor-pointer transition-shadow hover:shadow-md' : '',
       ].join(' ')}
       // A mouse shortcut only: the Continue Review button is the keyboard path, so the card
@@ -95,8 +96,10 @@ export function PrismIdeaCard({
     >
       <CardHeader className="pb-2">
         <div className="flex items-start justify-between gap-2">
-          <h2 className="leading-snug font-semibold text-navy-800 dark:text-slate-100">{idea.title}</h2>
-          <StatusBadge status={idea.status} />
+          <h2 className="min-w-0 leading-snug font-semibold text-navy-800 dark:text-slate-100">{idea.title}</h2>
+          <div className="shrink-0">
+            <StatusBadge status={idea.status} />
+          </div>
         </div>
       </CardHeader>
 

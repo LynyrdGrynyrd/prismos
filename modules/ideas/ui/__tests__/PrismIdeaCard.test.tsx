@@ -53,3 +53,16 @@ describe('PrismIdeaCard', () => {
     expect(screen.queryByText(/^Reviewed/)).not.toBeInTheDocument();
   });
 });
+
+describe('PrismIdeaCard long words (C-08)', () => {
+  it('wraps a long title or tag inside the card and keeps the badge whole', () => {
+    const word = 'Polyamide'.repeat(12);
+    const { container } = renderCard({ ...IDEA, title: `Test ${word}`, tags: [word] });
+
+    // jsdom has no layout: the card sets the wrapping that every line inside it inherits.
+    const card = container.firstElementChild;
+    expect(card).toHaveClass('min-w-0', '[overflow-wrap:anywhere]');
+    expect(screen.getByRole('heading', { level: 2 })).toHaveClass('min-w-0');
+    expect(screen.getByText('Submitted').closest('.shrink-0')).not.toBeNull();
+  });
+});
