@@ -106,4 +106,44 @@ describe('TeamTab', () => {
     expect(calls.filter((call) => call.method === method)).toHaveLength(1);
     expect(toast.error).not.toHaveBeenCalled();
   });
+
+  // D-11: `disabled` while busy dropped keyboard focus to <body>.
+  it('keeps Create invite focused while it runs', async () => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method) await held;
+      return respond(url, init);
+    }));
+    const user = userEvent.setup();
+    render(<TeamTab />);
+    await screen.findByRole('table', { name: 'Open invites' });
+    const button = screen.getByRole('button', { name: 'Create invite' });
+
+    button.focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'));
+    expect(button).toBeEnabled();
+    expect(button).toHaveFocus();
+    release();
+    await screen.findByLabelText('Invite link');
+  });
+
+  it('moves focus to the next Revoke after a revoke, and to Create invite after the last one', async () => {
+    open = [
+      { id: 'inv-1', role: 'viewer', expiresAt: Date.parse('2026-12-18T12:00:00Z'), createdAt: 2 },
+      { id: 'inv-2', role: 'director', expiresAt: Date.parse('2026-12-19T12:00:00Z'), createdAt: 1 },
+    ];
+    const user = userEvent.setup();
+    render(<TeamTab />);
+
+    await user.click(await screen.findByRole('button', { name: 'Revoke the Viewer invite that expires Dec 18, 2026' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Revoke the Director invite that expires Dec 19, 2026' })).toHaveFocus());
+
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Create invite' })).toHaveFocus());
+    expect(screen.getByText('None')).toBeVisible();
+  });
 });

@@ -18,6 +18,7 @@ import {
   CardHeader,
 } from '@/shared/ui/card';
 import { PageHeader } from '@/shared/components/PageHeader';
+import { PENDING_CLASS, usePending } from './use-pending';
 
 // Sign-in checks only that the fields are filled: the server judges the password (D-08).
 const signInSchema = z.object({
@@ -30,7 +31,7 @@ type SignInFormData = z.infer<typeof signInSchema>;
 export function SignInForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [isLoading, setIsLoading] = useState(false);
+  const { pending: isLoading, run } = usePending();
   // A refused sign-in stays on the form, announced, until the next try (D-08).
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -44,29 +45,28 @@ export function SignInForm() {
   });
 
   async function onSubmit(data: SignInFormData) {
-    setIsLoading(true);
-    setFormError(null);
-    try {
-      const { data: signedIn, error } = await authClient.signIn.email({
-        email: data.email,
-        password: data.password,
-      });
-      if (error) {
-        setFormError(error.message ?? 'Sign in failed. Check your credentials.');
-        return;
+    await run(async () => {
+      setFormError(null);
+      try {
+        const { data: signedIn, error } = await authClient.signIn.email({
+          email: data.email,
+          password: data.password,
+        });
+        if (error) {
+          setFormError(error.message ?? 'Sign in failed. Check your credentials.');
+          return;
+        }
+        const callbackUrl = searchParams.get('callbackUrl');
+        // A two-factor account finishes on the code page, which keeps where it was going (X-05).
+        if (signedIn && 'twoFactorRedirect' in signedIn) {
+          router.push(callbackUrl ? `/sign-in/two-factor?callbackUrl=${encodeURIComponent(callbackUrl)}` : '/sign-in/two-factor');
+          return;
+        }
+        router.push(safeCallbackUrl(callbackUrl));
+      } catch {
+        setFormError('Sign in failed. Check your credentials.');
       }
-      const callbackUrl = searchParams.get('callbackUrl');
-      // A two-factor account finishes on the code page, which keeps where it was going (X-05).
-      if (signedIn && 'twoFactorRedirect' in signedIn) {
-        router.push(callbackUrl ? `/sign-in/two-factor?callbackUrl=${encodeURIComponent(callbackUrl)}` : '/sign-in/two-factor');
-        return;
-      }
-      router.push(safeCallbackUrl(callbackUrl));
-    } catch {
-      setFormError('Sign in failed. Check your credentials.');
-    } finally {
-      setIsLoading(false);
-    }
+    });
   }
 
   async function signInWithPasskey() {
@@ -124,7 +124,7 @@ export function SignInForm() {
               {formError}
             </p>
           )}
-          <Button type="submit" className="w-full" disabled={isLoading}>
+          <Button type="submit" className={`w-full ${PENDING_CLASS}`} aria-disabled={isLoading}>
             {isLoading ? 'Signing in...' : 'Sign In'}
           </Button>
         </form>

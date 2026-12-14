@@ -14,6 +14,7 @@ import {
 } from '@/shared/ui/dialog';
 import { Button } from '@/shared/ui/button';
 import { AlertTriangle, KeyRound, Trash2 } from 'lucide-react';
+import { PENDING_CLASS, usePending } from './use-pending';
 
 interface Passkey {
   id: string;
@@ -37,7 +38,7 @@ interface PasskeyEnrollDialogProps {
 
 export function PasskeyEnrollDialog({ open, onOpenChange, trigger }: PasskeyEnrollDialogProps) {
   const [passkeys, setPasskeys] = useState<Passkey[]>([]);
-  const [loading, setLoading] = useState(false);
+  const { pending: loading, run } = usePending();
   const [deleting, setDeleting] = useState<string | null>(null);
 
   const isLocalhost =
@@ -63,21 +64,20 @@ export function PasskeyEnrollDialog({ open, onOpenChange, trigger }: PasskeyEnro
     };
   }, [open]);
 
-  async function registerPasskey() {
-    setLoading(true);
-    try {
-      const { error } = await authClient.passkey.addPasskey();
-      if (error) {
-        toast.error(error.message ?? 'Passkey registration failed.');
-        return;
+  function registerPasskey() {
+    return run(async () => {
+      try {
+        const { error } = await authClient.passkey.addPasskey();
+        if (error) {
+          toast.error(error.message ?? 'Passkey registration failed.');
+          return;
+        }
+        toast.success('Passkey registered!');
+        await refreshPasskeys();
+      } catch {
+        toast.error('Passkey registration failed.');
       }
-      toast.success('Passkey registered!');
-      await refreshPasskeys();
-    } catch {
-      toast.error('Passkey registration failed.');
-    } finally {
-      setLoading(false);
-    }
+    });
   }
 
   async function deletePasskey(id: string) {
@@ -138,9 +138,9 @@ export function PasskeyEnrollDialog({ open, onOpenChange, trigger }: PasskeyEnro
           )}
 
           <Button
-            onClick={registerPasskey}
-            disabled={loading}
-            className="w-full"
+            onClick={() => void registerPasskey()}
+            aria-disabled={loading}
+            className={`w-full ${PENDING_CLASS}`}
             variant="outline"
           >
             <KeyRound className="mr-2 h-4 w-4" aria-hidden="true" />

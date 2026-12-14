@@ -81,4 +81,30 @@ describe('MfaSetupDialog', () => {
     expect(await screen.findByText('abcde-12345')).toBeInTheDocument();
     expect(screen.getByText('fghij-67890')).toBeInTheDocument();
   });
+
+  // D-11: `disabled` while busy dropped focus out of the open dialog.
+  it('keeps Generate Secret focused while it runs and after a wrong password', async () => {
+    let release = () => {};
+    mockEnable.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          release = () => resolve({ data: null, error: { message: 'Invalid password' } });
+        }),
+    );
+    const user = userEvent.setup();
+    render(<MfaSetupDialog open onOpenChange={() => {}} />);
+    await user.type(screen.getByLabelText('Current password'), 'wrong-password');
+    const button = screen.getByRole('button', { name: /generate secret/i });
+
+    button.focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'));
+    expect(button).toBeEnabled();
+    await user.keyboard('{Enter}');
+    release();
+
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('Invalid password'));
+    expect(mockEnable).toHaveBeenCalledTimes(1);
+    expect(button).toHaveFocus();
+  });
 });

@@ -16,6 +16,7 @@ import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { copyToClipboard } from '@/shared/lib/clipboard';
+import { PENDING_CLASS, usePending } from './use-pending';
 
 interface MfaSetupDialogProps {
   open: boolean;
@@ -37,47 +38,45 @@ export function MfaSetupDialog({ open, onOpenChange, trigger }: MfaSetupDialogPr
   const [backupCodes, setBackupCodes] = useState<string[]>([]);
   const [verifyCode, setVerifyCode] = useState('');
   const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
+  const { pending: loading, run } = usePending();
 
-  async function enableTwoFactor() {
-    setLoading(true);
-    try {
-      // Better Auth turns two-factor on only with the account's password (X-05).
-      const result = await authClient.twoFactor.enable({ password });
-      if (result?.data?.method === 'totp') {
-        setTotpUri(result.data.totpURI);
-        // Shown once the code is verified; verifying returns no codes (X-05).
-        setBackupCodes(result.data.backupCodes);
-        setStep('verify');
-      } else {
-        toast.error(result?.error?.message ?? 'Failed to enable 2FA');
+  function enableTwoFactor() {
+    return run(async () => {
+      try {
+        // Better Auth turns two-factor on only with the account's password (X-05).
+        const result = await authClient.twoFactor.enable({ password });
+        if (result?.data?.method === 'totp') {
+          setTotpUri(result.data.totpURI);
+          // Shown once the code is verified; verifying returns no codes (X-05).
+          setBackupCodes(result.data.backupCodes);
+          setStep('verify');
+        } else {
+          toast.error(result?.error?.message ?? 'Failed to enable 2FA');
+        }
+      } catch {
+        toast.error('Failed to enable 2FA');
       }
-    } catch {
-      toast.error('Failed to enable 2FA');
-    } finally {
-      setLoading(false);
-    }
+    });
   }
 
-  async function verifyTwoFactor() {
+  function verifyTwoFactor() {
     if (verifyCode.length !== 6) {
       toast.error('Enter a 6-digit code');
-      return;
+      return Promise.resolve();
     }
-    setLoading(true);
-    try {
-      const result = await authClient.twoFactor.verifyTotp({ code: verifyCode });
-      if (result.error) {
+    return run(async () => {
+      try {
+        const result = await authClient.twoFactor.verifyTotp({ code: verifyCode });
+        if (result.error) {
+          toast.error('Invalid code. Try again.');
+          return;
+        }
+        setStep('backup');
+        toast.success('Two-factor authentication enabled!');
+      } catch {
         toast.error('Invalid code. Try again.');
-        return;
       }
-      setStep('backup');
-      toast.success('Two-factor authentication enabled!');
-    } catch {
-      toast.error('Invalid code. Try again.');
-    } finally {
-      setLoading(false);
-    }
+    });
   }
 
   async function copyBackupCodes() {
@@ -120,7 +119,7 @@ export function MfaSetupDialog({ open, onOpenChange, trigger }: MfaSetupDialogPr
               <Button variant="outline" onClick={handleClose}>
                 Cancel
               </Button>
-              <Button onClick={enableTwoFactor} disabled={loading || !password}>
+              <Button onClick={() => void enableTwoFactor()} disabled={!password} aria-disabled={loading} className={PENDING_CLASS}>
                 {loading ? 'Generating...' : 'Generate Secret'}
               </Button>
             </DialogFooter>
@@ -160,7 +159,12 @@ export function MfaSetupDialog({ open, onOpenChange, trigger }: MfaSetupDialogPr
               <Button variant="outline" onClick={() => setStep('qr')}>
                 Back
               </Button>
-              <Button onClick={verifyTwoFactor} disabled={loading || verifyCode.length !== 6}>
+              <Button
+                onClick={() => void verifyTwoFactor()}
+                disabled={verifyCode.length !== 6}
+                aria-disabled={loading}
+                className={PENDING_CLASS}
+              >
                 {loading ? 'Verifying...' : 'Verify & Enable'}
               </Button>
             </DialogFooter>

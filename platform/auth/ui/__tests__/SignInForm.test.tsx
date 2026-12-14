@@ -203,6 +203,34 @@ describe('SignInForm', () => {
       expect(mockPush).not.toHaveBeenCalled();
     });
 
+    // D-11: `disabled` while busy dropped keyboard focus to <body>.
+    it('keeps Sign In focused while it signs in, and ignores a second press', async () => {
+      let release = () => {};
+      mockSignInEmail.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            release = () => resolve({ data: null, error: { message: 'Invalid email or password' } });
+          }),
+      );
+      const user = userEvent.setup();
+      renderForm();
+      await user.type(screen.getByLabelText(/email/i), 'user@example.com');
+      await user.type(screen.getByLabelText(/password/i), 'wrongpassword');
+      const button = screen.getByRole('button', { name: /^sign in$/i });
+
+      button.focus();
+      await user.keyboard('{Enter}');
+      await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'));
+      expect(button).toBeEnabled();
+      await user.keyboard('{Enter}');
+      release();
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password');
+      expect(mockSignInEmail).toHaveBeenCalledTimes(1);
+      expect(button).toHaveFocus();
+      expect(button).toHaveAttribute('aria-disabled', 'false');
+    });
+
     it('re-enables submit button after failed sign-in', async () => {
       mockSearchParamsGet.mockReturnValue(null);
       mockSignInEmail.mockRejectedValue(new Error('fail'));

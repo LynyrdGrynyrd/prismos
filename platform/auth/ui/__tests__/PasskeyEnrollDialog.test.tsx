@@ -57,4 +57,29 @@ describe('PasskeyEnrollDialog', () => {
     expect(mockToastSuccess).not.toHaveBeenCalled();
     expect(screen.getByText('Laptop')).toBeInTheDocument();
   });
+
+  // D-11: `disabled` while busy dropped focus out of the open dialog.
+  it('keeps Register new passkey focused while it runs', async () => {
+    let release = () => {};
+    mockAddPasskey.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          release = () => resolve({ data: null, error: { message: 'Registration cancelled' } });
+        }),
+    );
+    const user = userEvent.setup();
+    render(<PasskeyEnrollDialog open onOpenChange={() => {}} />);
+    const button = screen.getByRole('button', { name: /register new passkey/i });
+
+    button.focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'));
+    expect(button).toBeEnabled();
+    await user.keyboard('{Enter}');
+    release();
+
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('Registration cancelled'));
+    expect(mockAddPasskey).toHaveBeenCalledTimes(1);
+    expect(button).toHaveFocus();
+  });
 });

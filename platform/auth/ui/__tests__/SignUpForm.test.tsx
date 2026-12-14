@@ -103,4 +103,32 @@ describe('SignUpForm', () => {
     expect(mockSignUpEmail).not.toHaveBeenCalled();
     expect(await axe(container)).toHaveNoViolations();
   });
+
+  // D-11: `disabled` while busy dropped keyboard focus to <body>.
+  it('keeps Create Account focused while it runs, and ignores a second press', async () => {
+    let release = () => {};
+    mockSignUpEmail.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          release = () => resolve({ data: null, error: { message: 'Sign-up is closed.' } });
+        }),
+    );
+    const user = userEvent.setup();
+    render(<SignUpForm />);
+    await user.type(screen.getByLabelText(/name/i), 'Second');
+    await user.type(screen.getByLabelText(/email/i), 'second@example.com');
+    await user.type(screen.getByLabelText(/password/i), 'password123');
+    const button = screen.getByRole('button', { name: /create account/i });
+
+    button.focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'));
+    expect(button).toBeEnabled();
+    await user.keyboard('{Enter}');
+    release();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sign-up is closed.');
+    expect(mockSignUpEmail).toHaveBeenCalledTimes(1);
+    expect(button).toHaveFocus();
+  });
 });

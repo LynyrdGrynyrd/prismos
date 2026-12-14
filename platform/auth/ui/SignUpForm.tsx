@@ -18,6 +18,7 @@ import {
   CardHeader,
 } from '@/shared/ui/card';
 import { PageHeader } from '@/shared/components/PageHeader';
+import { PENDING_CLASS, usePending } from './use-pending';
 
 const signUpSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -30,7 +31,7 @@ type SignUpFormData = z.infer<typeof signUpSchema>;
 /** Sign-up: the owner's first account, or an account through a director's invite link (X-05). */
 export function SignUpForm({ inviteToken }: { inviteToken?: string }) {
   const router = useRouter();
-  const [isLoading, setIsLoading] = useState(false);
+  const { pending: isLoading, run } = usePending();
   // A refused sign-up stays on the form, announced, until the next try (D-08).
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -48,23 +49,22 @@ export function SignUpForm({ inviteToken }: { inviteToken?: string }) {
   });
 
   async function onSubmit(data: SignUpFormData) {
-    setIsLoading(true);
-    setFormError(null);
-    try {
-      const { error } = await authClient.signUp.email(
-        { name: data.name, email: data.email, password: data.password },
-        inviteToken ? { headers: { [INVITE_HEADER]: inviteToken } } : undefined,
-      );
-      if (error) {
-        setFormError(error.message ?? 'Sign up failed.');
-        return;
+    await run(async () => {
+      setFormError(null);
+      try {
+        const { error } = await authClient.signUp.email(
+          { name: data.name, email: data.email, password: data.password },
+          inviteToken ? { headers: { [INVITE_HEADER]: inviteToken } } : undefined,
+        );
+        if (error) {
+          setFormError(error.message ?? 'Sign up failed.');
+          return;
+        }
+        router.push('/dashboard');
+      } catch {
+        setFormError('Sign up failed.');
       }
-      router.push('/dashboard');
-    } catch {
-      setFormError('Sign up failed.');
-    } finally {
-      setIsLoading(false);
-    }
+    });
   }
 
   return (
@@ -123,7 +123,7 @@ export function SignUpForm({ inviteToken }: { inviteToken?: string }) {
               {formError}
             </p>
           )}
-          <Button type="submit" className="w-full" disabled={isLoading}>
+          <Button type="submit" className={`w-full ${PENDING_CLASS}`} aria-disabled={isLoading}>
             {isLoading ? 'Creating account...' : 'Create Account'}
           </Button>
         </form>
