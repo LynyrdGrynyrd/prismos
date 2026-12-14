@@ -207,6 +207,47 @@ describe('StrategyPage (S-06)', () => {
     expect(useStore.getState().objectives.find((o) => o.id === 'okr-speed')?.owner).toBe('Sam Ortiz');
   });
 
+  it('asks before Escape or Cancel throws away a filled objective form (A-33)', async () => {
+    const user = userEvent.setup();
+    render(<StrategyPage />);
+
+    await user.click(screen.getByRole('button', { name: 'Add Objective' }));
+    const dialog = screen.getByRole('dialog', { name: 'New Objective' });
+    await fill(dialog, /^Title/, 'Grow in medical devices');
+    await user.keyboard('{Escape}');
+
+    const ask = screen.getByRole('alertdialog', { name: 'Discard your changes?' });
+    await user.click(within(ask).getByRole('button', { name: 'Keep editing' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(within(screen.getByRole('dialog', { name: 'New Objective' })).getAllByLabelText(/^Title/)[0]).toHaveValue(
+      'Grow in medical devices',
+    );
+    await waitFor(() => expect(within(dialog).getAllByLabelText(/^Title/)[0]).toHaveFocus());
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(useStore.getState().objectives).toHaveLength(2);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add Objective' })).toHaveFocus());
+  });
+
+  it('lets Edit and Delete wrap under a long objective title instead of squeezing it (A-32)', () => {
+    render(<StrategyPage />);
+    const title = within(card('Win in vehicle electrification')).getByRole('heading', { name: 'Win in vehicle electrification' });
+    // The title claims 12rem before the buttons may share its row.
+    expect(title.parentElement).toHaveClass('flex-1', 'basis-48');
+    expect(title.parentElement!.parentElement).toHaveClass('flex-wrap');
+  });
+
+  it('closes an untouched objective form on Escape without asking', async () => {
+    const user = userEvent.setup();
+    render(<StrategyPage />);
+    await user.click(screen.getByRole('button', { name: 'Add Objective' }));
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
   it('keeps the dialog open and saves nothing while the title is empty', async () => {
     const user = userEvent.setup();
     render(<StrategyPage />);

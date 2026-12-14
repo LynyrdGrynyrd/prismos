@@ -63,6 +63,17 @@ describe('OkrCoverage', () => {
     expect(link).toHaveClass('underline');
   });
 
+  it('draws every bar on one shared track, so bar length follows the project count (A-02)', () => {
+    render(<OkrCoverage projects={PROJECTS} objectives={OKRS} />);
+    const list = screen.getByRole('list', { name: '“Qualify faster” Has No Project Behind It' });
+    // Each bar is a cell of the list's one grid, not a flex child that shrinks beside its label.
+    const bars = [...list.querySelectorAll<HTMLElement>('li > span[aria-hidden="true"]')];
+    expect(bars.map((bar) => bar.style.width)).toEqual(['100%', '50%']);
+    for (const li of within(list).getAllByRole('listitem')) expect(li).toHaveClass('grid-cols-subgrid');
+    // One line per objective from 42rem, so the review pack's 7.5in page keeps its rows short (A-24).
+    expect(list).toHaveClass('@2xl:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto_auto]');
+  });
+
   it('says how many key results are measured when not all are, and Not measured when none is', () => {
     const partial = makeObjective('okr-p', 'Partly measured', 0, { keyResults: [kr('k1', 0, 10, 10), kr('k2', 0, 10, null), kr('k3', null, 10, 4)] });
     const none = makeObjective('okr-n', 'Unmeasured', 1, { keyResults: [kr('k4', 0, 10, null)] });

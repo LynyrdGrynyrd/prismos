@@ -1,9 +1,35 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { OptimizerCompareCard } from '../OptimizerCompareCard';
 import { GREEDY_COUNTEREXAMPLE_PROJECTS } from '@/modules/scenarios/model/__tests__/optimizer-projects';
 
+/** Picks an algorithm in the Radix Select. */
+async function chooseAlgorithm(user: ReturnType<typeof userEvent.setup>, name: RegExp) {
+  await user.click(screen.getByRole('combobox', { name: 'Algorithm' }));
+  await user.click(screen.getByRole('option', { name }));
+}
+
 describe('OptimizerCompareCard', () => {
+  // Radix Select calls these, and jsdom lacks them.
+  beforeAll(() => {
+    Element.prototype.hasPointerCapture = () => false;
+    Element.prototype.releasePointerCapture = () => undefined;
+    Element.prototype.scrollIntoView = () => undefined;
+  });
+
+  it('suggests the cheapest fundable project as the budget to try when none fits (A-11)', async () => {
+    const user = userEvent.setup();
+    render(<OptimizerCompareCard projects={GREEDY_COUNTEREXAMPLE_PROJECTS} />);
+    await chooseAlgorithm(user, /^MILP \(exact optimum\)$/);
+    await user.type(screen.getByLabelText('Budget'), '1');
+    await user.click(screen.getByRole('button', { name: /^Run$/ }));
+    // Costs are 7, 5 and 5: a budget of 5 funds one project.
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "No feasible portfolio at this budget — every project's cost exceeds it. Try a budget of at least $5.",
+    );
+  });
+
   it('cites Cooper on the algorithm label, with no framing paragraph (U-23)', () => {
     render(<OptimizerCompareCard projects={GREEDY_COUNTEREXAMPLE_PROJECTS} />);
     expect(screen.queryByText(/practitioner standard/i)).not.toBeInTheDocument();
@@ -31,6 +57,70 @@ describe('OptimizerCompareCard', () => {
   // covered at the unit level (modules/scenarios/model/__tests__/optimizer-milp.test.ts, 17 tests).
   // Card-level UI integration tests cover the surface that doesn't depend on
   // the Radix Select interaction.
+
+  it('says why Run is off when the typed budget is not above zero (A-20)', () => {
+    render(<OptimizerCompareCard projects={GREEDY_COUNTEREXAMPLE_PROJECTS} />);
+    const budget = screen.getByLabelText('Budget');
+    fireEvent.change(budget, { target: { value: '-100' } });
+    expect(screen.getByRole('button', { name: /^Run$/ })).toBeDisabled();
+    expect(budget).toHaveAttribute('aria-invalid', 'true');
+    expect(budget).toHaveAccessibleDescription('Enter a budget above $0.');
+    fireEvent.change(budget, { target: { value: '10' } });
+    expect(budget).toHaveAttribute('aria-invalid', 'false');
+    expect(screen.queryByText('Enter a budget above $0.')).toBeNull();
+  });
+
+  it('keeps Run focusable while the MILP runs, so focus stays on it (A-14)', async () => {
+    const user = userEvent.setup();
+    render(<OptimizerCompareCard projects={GREEDY_COUNTEREXAMPLE_PROJECTS} />);
+    await chooseAlgorithm(user, /^MILP \(exact optimum\)$/);
+    await user.type(screen.getByLabelText('Budget'), '10');
+    const run = screen.getByRole('button', { name: /^Run$/ });
+    run.focus();
+    // Hold the run at its yield to the browser, so the busy state can be seen.
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(run);
+      await act(async () => {
+        await vi.dynamicImportSettled();
+      });
+      expect(run).toHaveAttribute('aria-disabled', 'true');
+      expect(run).not.toBeDisabled();
+      expect(run).toHaveFocus();
+      await act(async () => {
+        await vi.runAllTimersAsync();
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await screen.findByText('MILP optimum')).toBeInTheDocument();
+    expect(run).not.toHaveAttribute('aria-disabled');
+    expect(run).toHaveFocus();
+  });
+
+  it('titles the card with the section heading, and states results without taglines (A-30)', async () => {
+    const user = userEvent.setup();
+    render(<OptimizerCompareCard projects={GREEDY_COUNTEREXAMPLE_PROJECTS} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Cooper-extending Optimizer' })).toBeInTheDocument();
+    await chooseAlgorithm(user, /^MILP \(exact optimum\)$/);
+    // A budget of 7 funds P_high alone, which is also the optimum.
+    await user.type(screen.getByLabelText('Budget'), '7');
+    await user.click(screen.getByRole('button', { name: /^Run$/ }));
+    expect(await screen.findByText('Greedy already found the optimum here.')).toBeInTheDocument();
+    expect(screen.queryByText(/at its best/)).toBeNull();
+  });
+
+  it('shows no P10 / P90 spread when no Monte Carlo run makes one (A-30)', async () => {
+    const user = userEvent.setup();
+    render(<OptimizerCompareCard projects={GREEDY_COUNTEREXAMPLE_PROJECTS} />);
+    await chooseAlgorithm(user, /^MILP — Scenario Mean/);
+    await user.type(screen.getByLabelText('Budget'), '10');
+    await user.click(screen.getByRole('button', { name: /^Run$/ }));
+    expect(await screen.findByText('MILP (P50 baseline)')).toBeInTheDocument();
+    expect(screen.queryByText(/^P10:/)).toBeNull();
+    expect(screen.queryByText(/Monte Carlo P10 \/ P50 \/ P90 per-project ECV/)).toBeNull();
+    expect(screen.getByText('P10 and P90 equal P50: no project has a Monte Carlo run at its gate.')).toBeInTheDocument();
+  });
 
   it('greedy-only mode does not call MILP and does not show the +ECV callout', async () => {
     render(<OptimizerCompareCard projects={GREEDY_COUNTEREXAMPLE_PROJECTS} />);

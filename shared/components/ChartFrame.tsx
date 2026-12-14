@@ -65,7 +65,7 @@ export function ChartFrame({ title, subtitle, notes, table, actions, className, 
               size="sm"
               aria-pressed={showTable}
               onClick={() => setShowTable((v) => !v)}
-              className="gap-1.5 aria-pressed:bg-secondary"
+              className="gap-1.5 aria-pressed:bg-secondary aria-pressed:hover:bg-secondary aria-pressed:hover:text-secondary-foreground"
             >
               <Table2 className="h-4 w-4" aria-hidden="true" />
               Table
@@ -75,7 +75,7 @@ export function ChartFrame({ title, subtitle, notes, table, actions, className, 
       </div>
 
       {table && showTable ? (
-        <Table className="text-xs">
+        <Table className="text-xs" scrollLabel={`${title}: table`}>
           <TableHeader>
             <TableRow>
               {table.columns.map((c) => (

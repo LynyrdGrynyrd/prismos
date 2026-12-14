@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import type { InnovationType, PrismProject } from '@/modules/projects/model';
 import { ScenarioMetrics } from '../ScenarioMetrics';
+import { calculateScenarioResult } from '@/modules/scenarios/model/scenario-engine';
 
 function withEcv(id: string, ecv: number): PrismProject {
   const project = makeProject({ gate: 3 });
@@ -35,6 +36,34 @@ describe('ScenarioMetrics', () => {
     render(<ScenarioMetrics includedProjectIds={['a', 'b', 'c', 'ai']} allProjects={[...MIX, tool]} />);
     expect(screen.getByRole('heading', { name: 'Incremental Leads: 2 of 3 Projects' })).toBeInTheDocument();
     expect(screen.getByText('Excludes 1 AI-adoption project.')).toBeInTheDocument();
+  });
+
+  it('leaves a project without an ECV out of the portfolio PI and says so (A-15)', () => {
+    const gate1: PrismProject = { ...makeProject({ gate: 1 }), id: 'g1', financials: { ...makeProject({ gate: 1 }).financials, ecv: null } };
+    const priced = [withEcv('a', 300_000), withEcv('b', 100_000)];
+    const resources = priced.reduce((sum, p) => sum + p.financials.resourcesRemaining, 0);
+    render(<ScenarioMetrics includedProjectIds={['a', 'b', 'g1']} allProjects={[...priced, gate1]} />);
+    const pi = screen.getByText('Portfolio PI').closest('div')!.parentElement!;
+    expect(pi).toHaveTextContent((400_000 / resources).toFixed(2));
+    expect(screen.getByText('Portfolio PI excludes 1 project without an ECV.')).toBeInTheDocument();
+  });
+
+  it('shows no resource utilization when no active project has resources to use (A-31)', () => {
+    render(<ScenarioMetrics includedProjectIds={[]} allProjects={[]} />);
+    const card = screen.getByText('Resource Utilization').closest('div')!.parentElement!;
+    expect(card).toHaveTextContent('—');
+    expect(card).not.toHaveTextContent('0%');
+  });
+
+  it('says one type has every project instead of saying it leads (A-38)', () => {
+    render(<ScenarioMetrics includedProjectIds={['b', 'c']} allProjects={MIX} />);
+    expect(screen.getByRole('heading', { name: 'All 2 Projects Are Incremental' })).toBeInTheDocument();
+  });
+
+  it('writes a change of one project in the singular (A-38)', () => {
+    const baseline = calculateScenarioResult(MIX, ['a', 'b', 'c']);
+    render(<ScenarioMetrics includedProjectIds={['a', 'b']} allProjects={MIX} baseline={baseline} />);
+    expect(screen.getByText('-1 project')).toBeInTheDocument();
   });
 
   it('names a tie', () => {

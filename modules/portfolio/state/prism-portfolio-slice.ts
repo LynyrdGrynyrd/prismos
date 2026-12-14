@@ -118,12 +118,15 @@ function loadAnalyticsFromStorage(): AnalyticsState {
   }
 }
 
-function saveAnalyticsToStorage(state: AnalyticsState): void {
-  if (typeof window === 'undefined') return;
+/** Whether the write was stored. */
+function saveAnalyticsToStorage(state: AnalyticsState): boolean {
+  if (typeof window === 'undefined') return true;
   try {
     window.localStorage.setItem(ANALYTICS_KEY, JSON.stringify(state));
+    return true;
   } catch (error) {
     console.error('[prism-portfolio-slice] Failed to write analytics to localStorage.', error);
+    return false;
   }
 }
 
@@ -140,30 +143,32 @@ export interface PrismPortfolioSlice {
   gridlockThreshold: number;
   /** Load portfolio settings from the portfolio record through the DAL. */
   loadPortfolioSettings: () => Promise<void>;
-  /** Set portfolio revenue and persist to localStorage. */
-  setPortfolioRevenue: (n: number) => void;
-  /** Set gridlock threshold and persist to localStorage. */
-  setGridlockThreshold: (n: number) => void;
+  /** Set portfolio revenue and persist to localStorage. Returns whether it was stored. */
+  setPortfolioRevenue: (n: number) => boolean;
+  /** Set gridlock threshold and persist to localStorage. Returns whether it was stored. */
+  setGridlockThreshold: (n: number) => boolean;
   /**
    * Replace the full set of strategic bucket targets.
    * The `buckets` array replaces `portfolioSettings.strategicBuckets` entirely.
+   * Each settings update resolves to whether the portfolio record was saved; a failed save is
+   * already reported (`persist`), so a caller only holds back its success message.
    */
-  updateBucketTargets: (buckets: StrategicBucket[]) => void;
+  updateBucketTargets: (buckets: StrategicBucket[]) => Promise<boolean>;
   /**
    * Update the default discount rate (decimal, e.g. 0.05 = 5%).
    * Used when initializing new projects' `ProjectFinancials.discountRate`.
    */
-  updateDiscountRate: (rate: number) => void;
+  updateDiscountRate: (rate: number) => Promise<boolean>;
   /**
    * Update the Ps conversion model config.
    * Stored in portfolioSettings.psModel; every PRISM result in the store is re-derived with it.
    */
-  updatePsModel: (config: PsModelConfig) => void;
+  updatePsModel: (config: PsModelConfig) => Promise<boolean>;
   /**
    * Update the NPVI lookback period in years (1-20).
    * Stored in portfolioSettings.npviLookbackYears.
    */
-  updateNpviLookbackYears: (years: number) => void;
+  updateNpviLookbackYears: (years: number) => Promise<boolean>;
 }
 
 // ---------------------------------------------------------------------------
@@ -172,7 +177,7 @@ export interface PrismPortfolioSlice {
 
 export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPortfolioSlice> = (set, get) => {
   /** Apply a settings change, mirror it onto the portfolio record, and save that record. */
-  function saveSettings(mutate: (settings: PortfolioSettings) => void): void {
+  function saveSettings(mutate: (settings: PortfolioSettings) => void): Promise<boolean> {
     set(
       produce((state: PrismPortfolioSlice) => {
         mutate(state.portfolioSettings);
@@ -186,7 +191,17 @@ export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPort
       updatedAt: new Date().toISOString(),
     };
     set({ prismPortfolio: portfolio });
-    persist((dal) => dal.portfolio.upsert(portfolio));
+    // No DAL (unit tests): nothing to save, nothing failed.
+    let saved = Promise.resolve(true);
+    persist((dal) => {
+      const write = dal.portfolio.upsert(portfolio);
+      saved = write.then(
+        () => true,
+        () => false,
+      );
+      return write;
+    });
+    return saved;
   }
 
   return {
@@ -205,47 +220,37 @@ export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPort
     },
 
     setPortfolioRevenue: (n) => {
-      set(
-        produce((state: PrismPortfolioSlice) => {
-          state.portfolioRevenue = n;
-          saveAnalyticsToStorage({ portfolioRevenue: n, gridlockThreshold: state.gridlockThreshold });
-        }),
-      );
+      set({ portfolioRevenue: n });
+      return saveAnalyticsToStorage({ portfolioRevenue: n, gridlockThreshold: get().gridlockThreshold });
     },
 
     setGridlockThreshold: (n) => {
-      set(
-        produce((state: PrismPortfolioSlice) => {
-          state.gridlockThreshold = n;
-          saveAnalyticsToStorage({ portfolioRevenue: state.portfolioRevenue, gridlockThreshold: n });
-        }),
-      );
+      set({ gridlockThreshold: n });
+      return saveAnalyticsToStorage({ portfolioRevenue: get().portfolioRevenue, gridlockThreshold: n });
     },
 
-    updateBucketTargets: (buckets) => {
+    updateBucketTargets: (buckets) =>
       saveSettings((settings) => {
         settings.strategicBuckets = buckets;
-      });
-    },
+      }),
 
-    updateDiscountRate: (rate) => {
+    updateDiscountRate: (rate) =>
       saveSettings((settings) => {
         settings.defaultDiscountRate = rate;
-      });
-    },
+      }),
 
     updatePsModel: (config) => {
-      saveSettings((settings) => {
+      const saved = saveSettings((settings) => {
         settings.psModel = config;
       });
       // Stored Ps came from the old model; the next edit of each project saves the new results.
       set({ prismProjects: rederivePrismResults(get().prismProjects, config) });
+      return saved;
     },
 
-    updateNpviLookbackYears: (years) => {
+    updateNpviLookbackYears: (years) =>
       saveSettings((settings) => {
         settings.npviLookbackYears = years;
-      });
-    },
+      }),
   };
 };

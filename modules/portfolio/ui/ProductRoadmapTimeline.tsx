@@ -5,6 +5,7 @@ import { useIsMobile } from '@/shared/hooks/use-mobile';
 import { isProductProject, type InnovationType, type PrismProject } from '@/modules/projects/model';
 import { INNOVATION_TYPE_COLOR } from '@/modules/projects/ui/chart-colors';
 import { ChartFrame } from '@/shared/components/ChartFrame';
+import { formatDate } from '@/shared/lib/format-utils';
 
 const DATE = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 
@@ -17,6 +18,9 @@ interface PositionedProject {
   startMs: number;
   endMs: number;
   isLaunched: boolean;
+  /** As the table and the bar's tooltip show them. */
+  startLabel: string;
+  launchLabel: string;
 }
 
 /** Pixel width per quarter. */
@@ -69,17 +73,21 @@ export function ProductRoadmapTimeline({ projects }: Props) {
       .filter((p) => Boolean(p.targetLaunchDate) || Boolean(p.actualLaunchDate))
       .map((p) => {
         const launch = p.actualLaunchDate ?? p.targetLaunchDate!;
+        const startMs = new Date(p.createdAt).getTime();
         return {
           project: p,
-          startMs: new Date(p.createdAt).getTime(),
+          startMs,
           endMs: new Date(launch).getTime(),
           isLaunched: Boolean(p.actualLaunchDate),
+          startLabel: DATE.format(startMs),
+          // A launch date is a day on the user's calendar (A-26).
+          launchLabel: formatDate(launch),
         };
       })
       .filter((p) => p.endMs > p.startMs);
   }, [projects]);
 
-  // Layout depends on the projects and the label column, not on scrolling.
+  // Layout depends on the projects, not on the label column or scrolling.
   const layout = useMemo(() => {
     if (positioned.length === 0) return null;
 
@@ -135,34 +143,27 @@ export function ProductRoadmapTimeline({ projects }: Props) {
 
     return {
       quarters,
-      chartWidth,
       xForMs,
       rows,
       svgHeight: yCursor + 8,
-      totalWidth: labelCol + chartWidth + PADDING_X * 2,
+      timeWidth: chartWidth + PADDING_X * 2,
     };
-  }, [positioned, labelCol]);
+  }, [positioned]);
 
   // Open on now: today's line a third of the way in, when the timeline is wider than its box.
   const todayInRange =
     layout !== null && now >= layout.quarters[0]!.getTime() && now <= layout.quarters[layout.quarters.length - 1]!.getTime();
-  const todayX = layout === null ? 0 : labelCol + layout.xForMs(now) + PADDING_X;
+  const todayX = layout === null ? 0 : layout.xForMs(now) + PADDING_X;
   useEffect(() => {
     const el = scroller.current;
-    if (el && todayInRange && !userScrolled.current) el.scrollLeft = Math.max(0, todayX - el.clientWidth / 3);
-  }, [todayInRange, todayX]);
+    // The sticky label column covers the region's left edge: today goes a third into what is left.
+    if (el && todayInRange && !userScrolled.current) el.scrollLeft = Math.max(0, todayX - (el.clientWidth - labelCol) / 3);
+  }, [todayInRange, todayX, labelCol]);
 
-  if (!layout) {
-    return (
-      <div className="rounded-md border border-dashed bg-muted/30 p-6 text-center">
-        <p className="text-sm text-muted-foreground">
-          Set a Target Launch Date on at least one project to populate the roadmap.
-        </p>
-      </div>
-    );
-  }
+  // Nothing to plot: the frame and its title say so, with no empty timeline or table (A-28).
+  if (!layout) return <ChartFrame title="No Projects With a Launch Date">{null}</ChartFrame>;
 
-  const { quarters, xForMs, rows, svgHeight, totalWidth } = layout;
+  const { quarters, xForMs, rows, svgHeight, timeWidth } = layout;
 
   // A projected launch whose date has passed leads the title; otherwise the next one does.
   const projected = positioned.filter((p) => !p.isLaunched);
@@ -189,7 +190,7 @@ export function ProductRoadmapTimeline({ projects }: Props) {
           let status = 'Projected';
           if (p.isLaunched) status = 'Launched';
           else if (p.endMs < now) status = 'Past target';
-          return [p.project.name, LANE_LABELS[laneOf(p.project)], DATE.format(p.startMs), DATE.format(p.endMs), status];
+          return [p.project.name, LANE_LABELS[laneOf(p.project)], p.startLabel, p.launchLabel, status];
         }),
       }}
     >
@@ -205,54 +206,11 @@ export function ProductRoadmapTimeline({ projects }: Props) {
         role="region"
         aria-label="Product roadmap"
       >
-        <svg
-          role="img"
-          aria-label="Product roadmap timeline: project bars by quarter, grouped by innovation type"
-          width={totalWidth}
-          height={svgHeight}
-          className="text-xs"
-        >
-          {/* Quarter header */}
-          {quarters.map((q, idx) => {
-            const x = labelCol + idx * QUARTER_WIDTH + PADDING_X;
-            return (
-              <g key={`q-${q.getTime()}`}>
-                <line
-                  x1={x}
-                  x2={x}
-                  y1={HEADER_HEIGHT - 4}
-                  y2={svgHeight - 4}
-                  stroke="hsl(var(--border))"
-                  strokeWidth={1}
-                  strokeDasharray="2 3"
-                />
-                <text x={x + 4} y={HEADER_HEIGHT - 8} fill="currentColor" className="fill-muted-foreground">
-                  {quarterLabel(q)}
-                </text>
-              </g>
-            );
-          })}
-  
-          {todayInRange && (
-            <g>
-              <line
-                x1={todayX}
-                x2={todayX}
-                y1={HEADER_HEIGHT - 4}
-                y2={svgHeight - 4}
-                stroke="var(--color-foreground)"
-                strokeWidth={1.5}
-              />
-              <text x={todayX + 4} y={svgHeight - 8} fontWeight={600} fill="var(--color-foreground)">
-                Today
-              </text>
-            </g>
-          )}
-  
-          {/* Rows */}
-          {rows.map((row, idx) => {
-            if (row.kind === 'group') {
-              return (
+        <div className="flex w-max items-start">
+          {/* The names stick to the left edge while the quarters and bars scroll under them (A-01). */}
+          <svg aria-hidden="true" width={labelCol} height={svgHeight} className="sticky left-0 z-10 shrink-0 bg-card text-xs">
+            {rows.map((row, idx) =>
+              row.kind === 'group' ? (
                 <text
                   key={`group-${idx}`}
                   x={PADDING_X}
@@ -263,56 +221,99 @@ export function ProductRoadmapTimeline({ projects }: Props) {
                 >
                   {row.label}
                 </text>
+              ) : (
+                <g key={`name-${row.project.project.id}`}>
+                  <text x={PADDING_X + 12} y={row.y + ROW_HEIGHT / 2 + 4} fill="currentColor" className="fill-foreground">
+                    {row.project.project.name.length > nameLimit ? (
+                      <>
+                        <title>{row.project.project.name}</title>
+                        {row.project.project.name.slice(0, nameLimit - 2) + '…'}
+                      </>
+                    ) : (
+                      row.project.project.name
+                    )}
+                  </text>
+                </g>
+              ),
+            )}
+          </svg>
+          <svg
+            role="img"
+            aria-label={title}
+            width={timeWidth}
+            height={svgHeight}
+            className="text-xs"
+          >
+            {/* Quarter header */}
+            {quarters.map((q, idx) => {
+              const x = idx * QUARTER_WIDTH + PADDING_X;
+              return (
+                <g key={`q-${q.getTime()}`}>
+                  <line
+                    x1={x}
+                    x2={x}
+                    y1={HEADER_HEIGHT - 4}
+                    y2={svgHeight - 4}
+                    stroke="hsl(var(--border))"
+                    strokeWidth={1}
+                    strokeDasharray="2 3"
+                  />
+                  <text x={x + 4} y={HEADER_HEIGHT - 8} fill="currentColor" className="fill-muted-foreground">
+                    {quarterLabel(q)}
+                  </text>
+                </g>
               );
-            }
-  
-            const { project, startMs, endMs, isLaunched } = row.project;
-            const xStart = labelCol + xForMs(startMs) + PADDING_X;
-            const xEnd = labelCol + xForMs(endMs) + PADDING_X;
-            const barWidth = Math.max(2, xEnd - xStart);
-            // Outside the innovation-type ramp, an AI tool's bar stays gray.
-            const color = isProductProject(project) ? INNOVATION_TYPE_COLOR[project.innovationType].fill : 'var(--viz-context)';
-  
-            return (
-              <g key={`p-${project.id}`}>
-                <text
-                  x={PADDING_X + 12}
-                  y={row.y + ROW_HEIGHT / 2 + 4}
-                  fill="currentColor"
-                  className="fill-foreground"
-                >
-                  {project.name.length > nameLimit ? (
-                    <>
-                      <title>{project.name}</title>
-                      {project.name.slice(0, nameLimit - 2) + '…'}
-                    </>
-                  ) : (
-                    project.name
-                  )}
+            })}
+
+            {todayInRange && (
+              <g>
+                <line
+                  x1={todayX}
+                  x2={todayX}
+                  y1={HEADER_HEIGHT - 4}
+                  y2={svgHeight - 4}
+                  stroke="var(--color-foreground)"
+                  strokeWidth={1.5}
+                />
+                <text x={todayX + 4} y={svgHeight - 8} fontWeight={600} fill="var(--color-foreground)">
+                  Today
                 </text>
+              </g>
+            )}
+
+            {/* Bars */}
+            {rows.map((row) => {
+              if (row.kind === 'group') return null;
+              const { project, startMs, endMs, isLaunched, startLabel, launchLabel } = row.project;
+              const xStart = xForMs(startMs) + PADDING_X;
+              const xEnd = xForMs(endMs) + PADDING_X;
+              const barWidth = Math.max(2, xEnd - xStart);
+              // Outside the innovation-type ramp, an AI tool's bar stays gray.
+              const color = isProductProject(project) ? INNOVATION_TYPE_COLOR[project.innovationType].fill : 'var(--viz-context)';
+
+              return (
                 <rect
+                  key={`p-${project.id}`}
                   x={xStart}
                   y={row.y + 6}
                   width={barWidth}
                   height={ROW_HEIGHT - 12}
                   rx={4}
                   ry={4}
-                  fill={color}
-                  fillOpacity={isLaunched ? 1 : 0.55}
+                  // A projected bar is a dashed outline in full color: a faded fill fell under 3:1 (A-10).
+                  fill={isLaunched ? color : 'var(--color-card)'}
                   stroke={color}
-                  strokeWidth={isLaunched ? 0 : 1.5}
+                  strokeWidth={isLaunched ? 0 : 2}
                   strokeDasharray={isLaunched ? undefined : '4 3'}
                 >
                   <title>
-                    {project.name}: {new Date(startMs).toLocaleDateString()} →{' '}
-                    {new Date(endMs).toLocaleDateString()}
-                    {isLaunched ? ' (launched)' : ' (projected)'}
+                    {`${project.name}: ${startLabel} → ${launchLabel} (${isLaunched ? 'launched' : 'projected'})`}
                   </title>
                 </rect>
-              </g>
-            );
-          })}
-        </svg>
+              );
+            })}
+          </svg>
+        </div>
       </div>
     </ChartFrame>
   );

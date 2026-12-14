@@ -1,7 +1,11 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { toast } from 'sonner';
 import { describe, expect, it, vi } from 'vitest';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import { ScenarioProjectList } from '../ScenarioProjectList';
+
+vi.mock('sonner', () => ({ toast: { success: vi.fn() } }));
 
 function listWith(ecv: number) {
   const project = makeProject({ name: 'Pigment', financials: { ...makeProject().financials, ecv } });
@@ -17,6 +21,42 @@ describe('ScenarioProjectList', () => {
   it('writes ECV in the short format the pipeline uses', () => {
     listWith(8_124_537);
     expect(screen.getByText('$8.1M ECV')).toBeInTheDocument();
+  });
+
+  it('says why the optimize panel did not run on an amount not above zero (A-20)', async () => {
+    const user = userEvent.setup();
+    const onSetAll = vi.fn();
+    render(<ScenarioProjectList activeProjects={[makeProject()]} includedIds={[]} onToggle={vi.fn()} onSetAll={onSetAll} />);
+    await user.click(screen.getByRole('button', { name: 'Optimize' }));
+    const amount = screen.getByLabelText('Resource constraint in dollars');
+    await user.type(amount, '-5');
+    await user.click(screen.getByRole('button', { name: 'Run' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter an amount above $0.');
+    expect(amount).toHaveAttribute('aria-invalid', 'true');
+    expect(amount).toHaveAccessibleDescription('Enter an amount above $0.');
+    expect(onSetAll).not.toHaveBeenCalled();
+  });
+
+  it('after an optimize run, hands focus back to Optimize and says what it selected (A-14)', async () => {
+    const user = userEvent.setup();
+    const onSetAll = vi.fn();
+    const projects = [makeProject({ id: 'a', name: 'A' }), makeProject({ id: 'b', name: 'B' })];
+    render(<ScenarioProjectList activeProjects={projects} includedIds={[]} onToggle={vi.fn()} onSetAll={onSetAll} />);
+    await user.click(screen.getByRole('button', { name: 'Optimize' }));
+    // Each project has $1M remaining: $1.5M funds one.
+    await user.type(screen.getByLabelText('Resource constraint in dollars'), '1500000');
+    await user.click(screen.getByRole('button', { name: 'Run' }));
+    expect(onSetAll).toHaveBeenCalledWith(['a']);
+    expect(screen.queryByLabelText('Resource constraint in dollars')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Optimize' })).toHaveFocus();
+    expect(toast.success).toHaveBeenCalledWith('1 of 2 projects selected within $1.5M.');
+  });
+
+  it('prints each tick: the checked box keeps its fill on paper (A-18)', () => {
+    render(<ScenarioProjectList activeProjects={[makeProject({ id: 'a', name: 'A' })]} includedIds={['a']} onToggle={vi.fn()} onSetAll={vi.fn()} />);
+    const box = screen.getByRole('checkbox', { name: /^A/ });
+    expect(box).toBeChecked();
+    expect(box).toHaveClass('[print-color-adjust:exact]');
   });
 
   it('lists an AI-adoption project under AI Adoption, not under its hidden innovation type (S-12)', () => {

@@ -5,7 +5,9 @@ import type { ScenarioResult, ScenarioDelta } from './scenario';
 /**
  * Compute aggregate portfolio metrics for a subset of projects.
  *
- * Portfolio PI = total ECV / total resourcesRemaining.
+ * Portfolio PI = total ECV / total resourcesRemaining, both over the included projects that have an
+ * ECV. A Gate 1 or AI-adoption project has no ECV, so no PI: it is left out of the PI, not counted as
+ * worth $0. It still counts in totalResources, which it will spend.
  * If FPOM data is present, aggregates ROV and computes a weighted success factor
  * (weighted by absolute ROV so high-magnitude projects drive the composite).
  *
@@ -23,7 +25,9 @@ export function calculateScenarioResult(
     (sum, p) => sum + p.financials.resourcesRemaining,
     0,
   );
-  const portfolioPi = totalResources === 0 ? null : totalEcv / totalResources;
+  const withEcv = included.filter((p) => p.financials.ecv !== null);
+  const ecvResources = withEcv.reduce((sum, p) => sum + p.financials.resourcesRemaining, 0);
+  const portfolioPi = ecvResources === 0 ? null : totalEcv / ecvResources;
 
   // Innovation type is a product mix: an AI-adoption project has none (S-12).
   const innovationBalance: Record<string, number> = {};
@@ -66,6 +70,7 @@ export function calculateScenarioResult(
     portfolioPi,
     innovationBalance,
     projectCount: included.length,
+    projectsWithoutEcv: included.length - withEcv.length,
     excludedProjectIds,
     aggregateRov,
     weightedSuccessFactor,

@@ -1,11 +1,22 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { useStore } from '@/composition/store';
 import { calculateScenarioResult } from '@/modules/scenarios/model/scenario-engine';
 import { ScenarioMetrics } from './ScenarioMetrics';
 import { ScenarioProjectList } from './ScenarioProjectList';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/shared/ui/alert-dialog';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
@@ -16,7 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/shared/ui/select';
-import { Save, ToggleLeft, ToggleRight } from 'lucide-react';
+import { Save, ToggleLeft, ToggleRight, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { isActiveProject } from '@/modules/projects/model';
 
@@ -38,7 +49,9 @@ export function ScenarioPageContent() {
   const loadScenarios = useStore((s) => s.loadScenarios);
   const createScenario = useStore((s) => s.createScenario);
   const updateScenario = useStore((s) => s.updateScenario);
-  const toggleProjectInScenario = useStore((s) => s.toggleProjectInScenario);
+  const deleteScenario = useStore((s) => s.deleteScenario);
+  // Set by the confirm button: the delete runs once its dialog has closed (A-13).
+  const deleting = useRef(false);
 
   const [scenarioName, setScenarioName] = useState('My Scenario');
   const [activeScenarioId, setActiveScenarioId] = useState<string | null>(null);
@@ -62,7 +75,8 @@ export function ScenarioPageContent() {
     [prismProjects],
   );
 
-  const includedIds = activeScenario ? activeScenario.includedProjectIds : localIncludedIds;
+  // The selection is a draft, a loaded scenario's too: it is stored only on Save or Update (A-12).
+  const includedIds = localIncludedIds;
 
   const baseline = useMemo(() => {
     if (!compareToBaseline) return null;
@@ -71,23 +85,15 @@ export function ScenarioPageContent() {
   }, [activeProjects, compareToBaseline, prismProjects]);
 
   function handleToggle(projectId: string) {
-    if (activeScenario) {
-      toggleProjectInScenario(activeScenario.id, projectId);
-    } else {
-      setLocalIncludedIds((prev) =>
-        prev.includes(projectId)
-          ? prev.filter((id) => id !== projectId)
-          : [...prev, projectId],
-      );
-    }
+    setLocalIncludedIds((prev) =>
+      prev.includes(projectId)
+        ? prev.filter((id) => id !== projectId)
+        : [...prev, projectId],
+    );
   }
 
   function handleSetAll(ids: string[]) {
-    if (activeScenario) {
-      updateScenario(activeScenario.id, { includedProjectIds: ids });
-    } else {
-      setLocalIncludedIds(ids);
-    }
+    setLocalIncludedIds(ids);
   }
 
   function handleSave() {
@@ -102,6 +108,17 @@ export function ScenarioPageContent() {
     }
   }
 
+  /** Deletes the loaded scenario; its selection stays on screen as a new, unsaved one. */
+  function handleDeleted() {
+    if (!activeScenario) return;
+    deleteScenario(activeScenario.id);
+    toast.success(`Scenario "${activeScenario.name}" deleted.`);
+    setActiveScenarioId(null);
+    setScenarioName('My Scenario');
+    // The Delete button goes with the scenario: focus the name field, which stays.
+    document.getElementById('scenario-name')?.focus();
+  }
+
   function handleLoadScenario(id: string) {
     if (id === '__new__') {
       setActiveScenarioId(null);
@@ -113,6 +130,7 @@ export function ScenarioPageContent() {
     if (s) {
       setActiveScenarioId(s.id);
       setScenarioName(s.name);
+      setLocalIncludedIds(s.includedProjectIds);
     }
   }
 
@@ -150,6 +168,40 @@ export function ScenarioPageContent() {
               ))}
             </SelectContent>
           </Select>
+        )}
+        {activeScenario && (
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="outline" size="sm" className="h-9 gap-1.5">
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Delete
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent
+              onCloseAutoFocus={(event) => {
+                if (!deleting.current) return;
+                deleting.current = false;
+                event.preventDefault();
+                handleDeleted();
+              }}
+            >
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete &ldquo;{activeScenario.name}&rdquo;?</AlertDialogTitle>
+                <AlertDialogDescription>The saved scenario is removed; its projects are not changed.</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  onClick={() => {
+                    deleting.current = true;
+                  }}
+                >
+                  Delete Scenario
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         )}
         <Button
           variant="outline"

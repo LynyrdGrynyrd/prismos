@@ -40,6 +40,8 @@ type SidebarContextProps = {
   setOpenMobile: (open: boolean) => void
   isMobile: boolean
   toggleSidebar: () => void
+  /** The trigger the phone sheet hands focus back to: it is not a Radix SheetTrigger (A-04). */
+  triggerRef: React.RefObject<HTMLButtonElement | null>
 }
 
 const SidebarContext = React.createContext<SidebarContextProps | null>(null)
@@ -121,6 +123,7 @@ const SidebarProvider = React.forwardRef<
     // We add a state so that we can do data-state="expanded" or "collapsed".
     // This makes it easier to style the sidebar with Tailwind classes.
     const state = open ? "expanded" : "collapsed"
+    const triggerRef = React.useRef<HTMLButtonElement | null>(null)
 
     const contextValue = React.useMemo<SidebarContextProps>(
       () => ({
@@ -131,6 +134,7 @@ const SidebarProvider = React.forwardRef<
         openMobile,
         setOpenMobile,
         toggleSidebar,
+        triggerRef,
       }),
       [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar]
     )
@@ -181,7 +185,7 @@ const Sidebar = React.forwardRef<
     },
     ref
   ) => {
-    const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+    const { isMobile, state, openMobile, setOpenMobile, triggerRef } = useSidebar()
 
     if (collapsible === "none") {
       return (
@@ -211,6 +215,12 @@ const Sidebar = React.forwardRef<
               } as React.CSSProperties
             }
             side={side}
+            onCloseAutoFocus={(event) => {
+              // Back to the trigger, as a SheetTrigger would; a page chosen in the sheet moves focus on itself.
+              if (!triggerRef.current) return
+              event.preventDefault()
+              triggerRef.current.focus()
+            }}
           >
             <SheetHeader className="sr-only">
               <SheetTitle>Sidebar</SheetTitle>
@@ -273,11 +283,15 @@ const SidebarTrigger = React.forwardRef<
   React.ElementRef<typeof Button>,
   React.ComponentProps<typeof Button>
 >(({ className, onClick, ...props }, ref) => {
-  const { toggleSidebar } = useSidebar()
+  const { toggleSidebar, triggerRef } = useSidebar()
 
   return (
     <Button
-      ref={ref}
+      ref={(node) => {
+        triggerRef.current = node
+        if (typeof ref === "function") ref(node)
+        else if (ref) ref.current = node
+      }}
       data-sidebar="trigger"
       variant="ghost"
       size="icon"

@@ -43,6 +43,20 @@ describe('PrismStageFunnelChart', () => {
     expect(screen.queryByRole('button', { name: 'Table' })).not.toBeInTheDocument();
   });
 
+  it('puts a single project in its stage, not "most" in it (A-38)', () => {
+    render(<PrismStageFunnelChart projects={projects.slice(2) as never} />);
+    expect(screen.getByRole('heading', { name: '1 Active, in Development' })).toBeInTheDocument();
+  });
+
+  it('says "one each" when every stage with a project holds one, not "most" (A-38)', () => {
+    const spread = [
+      { id: 'a', name: 'A', status: 'active', stage: 'discovery' },
+      { id: 'b', name: 'B', status: 'active', stage: 'development' },
+    ];
+    render(<PrismStageFunnelChart projects={spread as never} />);
+    expect(screen.getByRole('heading', { name: '2 Active, One Each in Discovery and Development' })).toBeInTheDocument();
+  });
+
   it('names every stage tied for the most projects', () => {
     const tied = [...projects, { id: '5', name: 'P5', status: 'active', stage: 'development' }];
     render(<PrismStageFunnelChart projects={tied as never} />);

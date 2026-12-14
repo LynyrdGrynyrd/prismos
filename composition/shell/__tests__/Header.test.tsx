@@ -12,8 +12,17 @@ const store = vi.hoisted(() => ({
 }));
 
 vi.mock('next/navigation', () => ({ usePathname: () => nav.pathname }));
-vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: 'light', setTheme: vi.fn() }) }));
-vi.mock('@/shared/ui/sidebar', () => ({ SidebarTrigger: () => <button type="button">Toggle sidebar</button> }));
+const theme = vi.hoisted(() => ({ resolvedTheme: 'light' }));
+const sidebar = vi.hoisted(() => ({ isMobile: false, open: true, openMobile: false }));
+vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: theme.resolvedTheme, setTheme: vi.fn() }) }));
+vi.mock('@/shared/ui/sidebar', () => ({
+  SidebarTrigger: (props: { 'aria-expanded'?: boolean; className?: string }) => (
+    <button type="button" {...props}>
+      Toggle sidebar
+    </button>
+  ),
+  useSidebar: () => sidebar,
+}));
 vi.mock('@/composition/store', () => ({
   useStore: (selector: (s: typeof store) => unknown) => selector(store),
 }));
@@ -38,6 +47,19 @@ describe('Header breadcrumbs', () => {
       '/pipeline/proj-robo-picker',
     );
     expect(screen.getByText('Financials')).toHaveAttribute('aria-current', 'page');
+  });
+
+  // B-32: a 290-character name wrapped to three lines and ran out of the 56px header.
+  it('keeps a long project name to one truncated line, with the whole name in its title', () => {
+    const long = 'Long '.repeat(58).trim();
+    store.prismProjects.push({ id: 'proj-long', name: long, trackType: 'commercial' });
+    nav.pathname = '/pipeline/proj-long';
+    render(<Header />);
+
+    const crumb = screen.getByText(long);
+    expect(crumb).toHaveClass('truncate');
+    expect(crumb).toHaveAttribute('title', long);
+    store.prismProjects.pop();
   });
 
   it('names the scoring page PRISM for a product project and SPARK for an AI-adoption project (S-11)', () => {
@@ -98,7 +120,38 @@ describe('Header breadcrumbs', () => {
     nav.pathname = '/auth/mfa-setup';
     render(<Header />);
 
-    expect(crumbs()).toBe('Home/Account/Two-factor setup');
+    expect(crumbs()).toBe('Home/Account/Security');
     expect(screen.queryByRole('link', { name: 'Account' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Header toggles', () => {
+  it('says whether dark mode is on (A-21)', () => {
+    theme.resolvedTheme = 'dark';
+    const { unmount } = render(<Header />);
+    expect(screen.getByRole('button', { name: 'Toggle dark mode' })).toHaveAttribute('aria-pressed', 'true');
+    unmount();
+
+    theme.resolvedTheme = 'light';
+    render(<Header />);
+    expect(screen.getByRole('button', { name: 'Toggle dark mode' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('says whether the sidebar is open, as a rail on a wide screen and as a sheet on a phone (A-21)', () => {
+    Object.assign(sidebar, { isMobile: false, open: true, openMobile: false });
+    const { unmount } = render(<Header />);
+    expect(screen.getByRole('button', { name: 'Toggle sidebar' })).toHaveAttribute('aria-expanded', 'true');
+    unmount();
+
+    Object.assign(sidebar, { isMobile: true, open: true, openMobile: false });
+    render(<Header />);
+    expect(screen.getByRole('button', { name: 'Toggle sidebar' })).toHaveAttribute('aria-expanded', 'false');
+    Object.assign(sidebar, { isMobile: false, open: true, openMobile: false });
+  });
+
+  it('grows the 28px sidebar trigger to a 44px hit area without changing its look (A-35)', () => {
+    render(<Header />);
+    // 28px plus 8px on each side.
+    expect(screen.getByRole('button', { name: 'Toggle sidebar' })).toHaveClass('relative', 'after:absolute', 'after:-inset-2');
   });
 });

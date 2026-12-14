@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,10 +16,11 @@ const { state, toast } = vi.hoisted(() => {
         psModel: { type: 'lookup' },
         strategicBuckets: [{ id: 'b1', name: 'Incremental', targetAllocationPercent: 100 }],
       },
-      updateDiscountRate: vi.fn(),
-      updateNpviLookbackYears: vi.fn(),
-      setPortfolioRevenue: vi.fn(),
-      setGridlockThreshold: vi.fn(),
+      // Each resolves (or returns) whether its write was stored.
+      updateDiscountRate: vi.fn((_rate: number) => Promise.resolve(true)),
+      updateNpviLookbackYears: vi.fn((_years: number) => Promise.resolve(true)),
+      setPortfolioRevenue: vi.fn((_revenue: number) => true),
+      setGridlockThreshold: vi.fn((_threshold: number) => true),
     },
     toast: { success: vi.fn(), error: vi.fn() },
   };
@@ -77,18 +78,74 @@ describe('PortfolioSettingsTab', () => {
     expect(state.setGridlockThreshold).toHaveBeenCalledWith(12);
     expect(state.updateNpviLookbackYears).not.toHaveBeenCalled();
     expect(state.setPortfolioRevenue).not.toHaveBeenCalled();
-    expect(toast.success).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
   });
 
-  it('saves nothing when any field is invalid', async () => {
+  it('saves nothing when any field is invalid, and says why under the field (C-18)', async () => {
     render(<PortfolioSettingsTab />);
 
     await replace(/discount rate/i, '8');
     await replace(/npvi lookback/i, '40');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(toast.error).toHaveBeenCalledWith('Lookback period must be between 1 and 20 years');
+    const lookback = screen.getByLabelText(/npvi lookback/i);
+    expect(lookback).toHaveAttribute('aria-invalid', 'true');
+    expect(lookback).toHaveAccessibleDescription('Enter whole years from 1 to 20.');
+    expect(lookback).toHaveFocus();
+    expect(screen.getByLabelText(/discount rate/i)).toHaveAttribute('aria-invalid', 'false');
     for (const write of writers) expect(write).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('refuses a part project as the gridlock threshold instead of cutting it to a whole one (C-18)', async () => {
+    render(<PortfolioSettingsTab />);
+
+    await replace(/gridlock/i, '2.7');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    const capacity = screen.getByLabelText(/gridlock/i);
+    expect(capacity).toHaveAccessibleDescription('Enter a whole number of projects, 1 or more.');
+    expect(state.setGridlockThreshold).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
+
+    await replace(/gridlock/i, '3');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(capacity).toHaveAttribute('aria-invalid', 'false');
+    expect(state.setGridlockThreshold).toHaveBeenCalledWith(3);
+  });
+
+  it('says "Settings saved" only when every write was stored (C-17)', async () => {
+    state.updateDiscountRate.mockImplementationOnce(() => Promise.resolve(false));
+    render(<PortfolioSettingsTab />);
+
+    await replace(/discount rate/i, '9');
+    await replace(/gridlock/i, '12');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(state.updateDiscountRate).toHaveBeenCalledWith(0.09);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('reports a browser write that failed, and does not say saved (C-17)', async () => {
+    state.setPortfolioRevenue.mockImplementationOnce(() => false);
+    render(<PortfolioSettingsTab />);
+
+    await replace(/portfolio revenue/i, '5000000');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(toast.error).toHaveBeenCalledWith('Save failed — your changes may not persist.');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('titles each section with a section heading (C-16)', () => {
+    render(<PortfolioSettingsTab />);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'Financial Defaults',
+      'Portfolio Benchmarks',
+      'Ps Conversion Model',
+    ]);
   });
 
   it('has no bucket targets: they are on /strategy (S-06)', () => {

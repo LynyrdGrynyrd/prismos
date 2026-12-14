@@ -72,6 +72,34 @@ describe('PortfolioReview', () => {
     expect(tabular).toEqual([true, false, false, false, true, true, true]);
   });
 
+  it('spaces every ranking column after the name, so values never run together (A-19)', () => {
+    render(<PortfolioReview />);
+    const table = screen.getByRole('table');
+    const [header, row] = within(table).getAllByRole('row');
+    for (const cells of [within(header!).getAllByRole('columnheader'), within(row!).getAllByRole('cell')]) {
+      // #, Project, then Gate, Status, ECV, Remaining, PI
+      expect(cells.map((c) => c.classList.contains('pl-3'))).toEqual([false, false, true, true, true, true, true]);
+    }
+  });
+
+  it('writes a negative ECV and PI with a true minus sign, which tabular figures keep tight (A-23)', () => {
+    render(<PortfolioReview />);
+    const hold = screen.getByRole('cell', { name: 'Project hold' }).closest('tr')!;
+    const cells = within(hold).getAllByRole('cell').map((c) => c.textContent);
+    expect(cells[4]).toBe('\u2212$100K');
+    expect(cells[6]).toBe('\u22120.25');
+  });
+
+  it('says an AI-adoption project has no ECV by design, not "yet" (A-25)', () => {
+    const tool: PrismProject = { ...project('tool', 'active', null), trackType: 'ai-adoption', processVariant: 'rapid' };
+    useStore.setState({ prismProjects: [...PROJECTS, tool] });
+    render(<PortfolioReview />);
+    const row = screen.getByRole('cell', { name: 'Project tool' }).closest('tr')!;
+    expect(within(row).getAllByRole('cell')[4]).toHaveTextContent('Not computed for AI-adoption projects');
+    expect(screen.getByText(/listed last\. \* Not computed for AI-adoption projects\.$/)).toBeInTheDocument();
+    expect(screen.queryByText(/no ECV yet/)).toBeNull();
+  });
+
   it('says so when nothing is active', () => {
     useStore.setState({ prismProjects: [project('done', 'completed', 1, 1)] });
     render(<PortfolioReview />);

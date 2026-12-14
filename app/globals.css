@@ -174,8 +174,9 @@
     --chart-4: 215 14% 34%;           /* slate */
     --chart-5: 347 77% 50%;           /* rose */
     /* Innovation type: one navy ramp, light to dark (modules/projects/ui/chart-colors.ts). */
-    --viz-incremental: #88ade0;
-    --viz-adjacent: #6185b6;
+    /* Light end at 3:1 on the card (#7195c6 3.08, #5b7fb0 4.11), the floor for marks (A-10). */
+    --viz-incremental: #7195c6;
+    --viz-adjacent: #5b7fb0;
     --viz-transformational: #3d5f8d;
     --viz-radical: #1a3b66;
     /* Chart chrome (AGENTS.md "Charts"). Context marks start gray (3.2:1 on the card);

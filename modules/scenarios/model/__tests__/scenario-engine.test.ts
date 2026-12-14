@@ -89,6 +89,29 @@ describe('calculateScenarioResult', () => {
     expect(result.projectCount).toBe(0);
   });
 
+  it('leaves projects without an ECV out of the portfolio PI, on both sides, but not out of resources (A-15)', () => {
+    // A Gate 1 project and an AI-adoption project have no ECV, so no PI (AGENTS.md).
+    const noEcv = (id: string, extra: Partial<PrismProject>): PrismProject => {
+      const base = makeProject(id, { resourcesRemaining: 60_000 });
+      return { ...base, ...extra, financials: { ...base.financials, ecv: null } };
+    };
+    const projects = [
+      makeProject('a', { ecv: 300_000, resourcesRemaining: 100_000 }),
+      makeProject('b', { ecv: 200_000, resourcesRemaining: 100_000 }),
+      noEcv('gate1', { gateNumber: 1, stage: 'scoping' }),
+      noEcv('tool', { trackType: 'ai-adoption', processVariant: 'rapid' }),
+    ];
+    const withAll = calculateScenarioResult(projects, ['a', 'b', 'gate1', 'tool']);
+    // Was 500k / 320k = 1.5625: the two projects without an ECV counted as worth $0.
+    expect(withAll.portfolioPi).toBeCloseTo(500_000 / 200_000);
+    expect(withAll.totalResources).toBe(320_000);
+    expect(withAll.projectsWithoutEcv).toBe(2);
+    // Ticking a project with no ECV in or out leaves the PI where it is.
+    expect(calculateScenarioResult(projects, ['a', 'b']).portfolioPi).toBe(withAll.portfolioPi);
+    // Only projects without an ECV: no PI at all, never 0.
+    expect(calculateScenarioResult(projects, ['gate1', 'tool']).portfolioPi).toBeNull();
+  });
+
   it('include all → matches full portfolio sums', () => {
     const projects = [
       makeProject('a', { ecv: 100_000, resourcesRemaining: 40_000 }),

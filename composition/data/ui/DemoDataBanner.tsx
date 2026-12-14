@@ -24,7 +24,7 @@ const ACTION = 'h-7 gap-1 px-2 text-xs [&_svg]:size-3';
 /**
  * The dashboard's first-visit strip (U-18). Over sample data it names the set and offers the
  * tour, the case study and the data actions; over an empty portfolio, sample data or a first
- * project. Over the visitor's own data, or once dismissed, it shows nothing.
+ * project, even once dismissed. Over the visitor's own data, or sample data once dismissed, it shows nothing.
  */
 export function DemoDataBanner() {
   const prismPortfolio = useStore((s) => s.prismPortfolio);
@@ -38,7 +38,8 @@ export function DemoDataBanner() {
   const [addOpen, setAddOpen] = useState(false);
 
   const demo = prismPortfolio ? findDemoSet(prismPortfolio.id) : undefined;
-  if (welcomeDismissed || (!demo && projectCount > 0)) {
+  // An empty portfolio keeps its way to sample data and a first project, dismissed or not (A-06).
+  if (projectCount > 0 && (welcomeDismissed || !demo)) {
     return null;
   }
 
@@ -173,9 +174,18 @@ export function DemoDataBanner() {
           )}
         </div>
       </div>
-      <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" aria-label="Dismiss" onClick={handleDismiss}>
-        <X className="h-4 w-4" aria-hidden="true" />
-      </Button>
+      {!welcomeDismissed && (
+        <Button
+          variant="ghost"
+          size="icon"
+          // The 44px hit area the dialog Close button has (A-35).
+          className="relative h-7 w-7 shrink-0 after:absolute after:-inset-2 after:content-['']"
+          aria-label="Dismiss"
+          onClick={handleDismiss}
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </Button>
+      )}
       <ReplaceAllDialog request={request} onClose={() => setRequest(null)} />
     </div>
   );

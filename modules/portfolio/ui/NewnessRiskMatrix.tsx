@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useIsMobile } from '@/shared/hooks/use-mobile';
 import { buildNewnessMatrixPoints, classifyProjectRisk, summarizeRiskDistribution } from '@/modules/portfolio/model/newness-matrix';
 import type { NewnessMatrixPoint } from '@/modules/portfolio/model/newness-matrix';
 import { isActiveProject, isProductProject } from '@/modules/projects/model';
@@ -40,6 +41,11 @@ const HIGH_RISK: ReadonlySet<RiskZone> = new Set(['high', 'very-high']);
 const CELL_W = 120;
 const CELL_H = 100;
 const Y_LABEL_W = 70;
+/** On a phone the columns and the tick-label column narrow so all three market columns fit (A-27). */
+const CELL_W_NARROW = 78;
+const Y_LABEL_W_NARROW = 46;
+/** The rotated Y title (16px) and its gap (8px), left of the tick labels. */
+const Y_TITLE_W = 24;
 const X_LABEL_H = 32;
 const MIN_R = 8;
 const MAX_R = 24;
@@ -79,6 +85,9 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
   const prismProjects = projects.filter(p => isActiveProject(p) && isProductProject(p));
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number } | null>(null);
+  const narrow = useIsMobile();
+  const cellW = narrow ? CELL_W_NARROW : CELL_W;
+  const yLabelW = narrow ? Y_LABEL_W_NARROW : Y_LABEL_W;
 
   const allPoints = buildNewnessMatrixPoints(prismProjects);
   const distribution = summarizeRiskDistribution(prismProjects);
@@ -87,24 +96,18 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
   const classified = prismProjects.filter(
     p => p.technologyNewness != null && p.marketNewness != null,
   );
+  const notes =
+    [
+      distribution.unclassified > 0 &&
+        `${distribution.unclassified} active ${distribution.unclassified === 1 ? 'project' : 'projects'} without both newness ratings ${distribution.unclassified === 1 ? 'is' : 'are'} not plotted.`,
+      aiAdoptionNote(activeAiAdoptionCount(projects)),
+    ].filter(Boolean).join(' ') || undefined;
+
+  // Too few to map: the frame and its title say so, with no empty grid or table (A-28).
   if (classified.length < 2) {
-    return (
-      <div className="flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700 dark:border-blue-800 dark:bg-blue-950/30 dark:text-blue-300">
-        <svg
-          aria-hidden="true"
-          className="h-4 w-4 shrink-0"
-          fill="currentColor"
-          viewBox="0 0 20 20"
-        >
-          <path
-            fillRule="evenodd"
-            d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a.75.75 0 000 1.5h.253a.25.25 0 01.244.304l-.459 2.066A1.75 1.75 0 0010.747 15H11a.75.75 0 000-1.5h-.253a.25.25 0 01-.244-.304l.459-2.066A1.75 1.75 0 009.253 9H9z"
-            clipRule="evenodd"
-          />
-        </svg>
-        Set Technology Newness and Market Newness on projects to populate this view.
-      </div>
-    );
+    const title =
+      classified.length === 0 ? 'No Project Has Both Newness Ratings' : 'Only 1 Project Has Both Newness Ratings';
+    return <ChartFrame title={title} notes={notes}>{null}</ChartFrame>;
   }
 
   // Group points by cell key
@@ -116,7 +119,7 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
     cellMap.set(key, existing);
   }
 
-  const svgW = Y_LABEL_W + CELL_W * 3;
+  const svgW = yLabelW + cellW * 3;
   const svgH = CELL_H * 3 + X_LABEL_H;
 
   const hoveredPoint = hoveredId ? allPoints.find(p => p.projectId === hoveredId) : null;
@@ -132,13 +135,7 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
     <ChartFrame
       title={title}
       subtitle="Bubble area: resources remaining"
-      notes={
-        [
-          distribution.unclassified > 0 &&
-            `${distribution.unclassified} active ${distribution.unclassified === 1 ? 'project' : 'projects'} without both newness ratings ${distribution.unclassified === 1 ? 'is' : 'are'} not plotted.`,
-          aiAdoptionNote(activeAiAdoptionCount(projects)),
-        ].filter(Boolean).join(' ') || undefined
-      }
+      notes={notes}
       table={{
         columns: [
           { label: 'Project' },
@@ -176,7 +173,7 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
           <div className="relative">
             <svg
               role="img"
-              aria-label="Newness Risk Matrix: 3x3 grid showing project risk zones by technology and market newness"
+              aria-label={title}
               width={svgW}
               height={svgH}
               className="overflow-visible"
@@ -187,7 +184,7 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
                 MARKET_COLS.map((market, colIdx) => {
                   // The model's matrix has a cell for every pair of ratings.
                   const cell = classifyProjectRisk(tech, market)!;
-                  const x = Y_LABEL_W + colIdx * CELL_W;
+                  const x = yLabelW + colIdx * cellW;
                   const y = rowIdx * CELL_H;
                   const cellPoints = cellMap.get(`${tech}:${market}`) ?? [];
   
@@ -197,7 +194,7 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
                       <rect
                         x={x}
                         y={y}
-                        width={CELL_W}
+                        width={cellW}
                         height={CELL_H}
                         fill="var(--color-foreground)"
                         fillOpacity={RISK_ZONE_SHADE[cell.riskZone]}
@@ -218,9 +215,9 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
                       {/* Project bubbles */}
                       {cellPoints.map((point, idx) => {
                         const r = getRadius(point.resourcesRemaining, allPoints);
-                        const { dx, dy } = jitter(idx, cellPoints.length, CELL_W, CELL_H - LABEL_H);
+                        const { dx, dy } = jitter(idx, cellPoints.length, cellW, CELL_H - LABEL_H);
                         // Inside the cell and below its label (MAX_R fits both ways).
-                        const cx = Math.min(Math.max(x + CELL_W / 2 + dx, x + r), x + CELL_W - r);
+                        const cx = Math.min(Math.max(x + cellW / 2 + dx, x + r), x + cellW - r);
                         const cy = Math.min(
                           Math.max(y + LABEL_H + (CELL_H - LABEL_H) / 2 + dy, y + LABEL_H + r),
                           y + CELL_H - r,
@@ -234,7 +231,6 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
                             cy={cy}
                             r={r}
                             fill={HIGH_RISK.has(point.riskZone) ? 'var(--viz-emphasis)' : 'var(--viz-context)'}
-                            fillOpacity={0.85}
                             stroke={isHovered ? 'var(--color-foreground)' : 'var(--color-card)'}
                             strokeWidth={2}
                             style={{ cursor: 'pointer' }}
@@ -258,7 +254,7 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
               {TECH_ROWS.map((tech, rowIdx) => (
                 <text
                   key={tech}
-                  x={Y_LABEL_W - 6}
+                  x={yLabelW - 6}
                   y={rowIdx * CELL_H + CELL_H / 2}
                   textAnchor="end"
                   dominantBaseline="middle"
@@ -274,7 +270,7 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
               {MARKET_COLS.map((market, colIdx) => (
                 <text
                   key={market}
-                  x={Y_LABEL_W + colIdx * CELL_W + CELL_W / 2}
+                  x={yLabelW + colIdx * cellW + cellW / 2}
                   y={CELL_H * 3 + X_LABEL_H / 2}
                   textAnchor="middle"
                   dominantBaseline="middle"
@@ -304,8 +300,8 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
         {/* X-axis title */}
         <div
           className="mt-1 text-center text-xs font-medium text-muted-foreground"
-          // Under the grid: past the rotated Y title (16px) and its gap (8px), then the tick labels.
-          style={{ marginLeft: 24 + Y_LABEL_W, width: CELL_W * 3 }}
+          // Under the grid: past the rotated Y title and its gap, then the tick labels.
+          style={{ marginLeft: Y_TITLE_W + yLabelW, width: cellW * 3 }}
           aria-hidden="true"
         >
           Market Newness

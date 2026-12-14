@@ -82,10 +82,11 @@ export function ScenarioMetrics({
     [allProjects],
   );
 
-  const utilizationPct =
+  // With no active resources there is nothing to use: no share, not 0% (A-31).
+  const utilizationDisplay =
     totalActiveResources > 0
-      ? ((result.totalResources / totalActiveResources) * 100).toFixed(0)
-      : '0';
+      ? `${((result.totalResources / totalActiveResources) * 100).toFixed(0)}%`
+      : NO_VALUE;
 
   const ecvDisplay = formatCurrencyShort(result.totalEcv);
 
@@ -101,10 +102,10 @@ export function ScenarioMetrics({
   const typedCount = innovationBarData.reduce((sum, d) => sum + d.count, 0);
   const mostOfType = Math.max(0, ...innovationBarData.map((d) => d.count));
   const leadingTypes = innovationBarData.filter((d) => d.count === mostOfType).map((d) => d.name);
-  const balanceTitle =
-    leadingTypes.length > 1
-      ? `${AND.format(leadingTypes)} Tie at ${mostOfType} ${mostOfType === 1 ? 'Project' : 'Projects'} Each`
-      : `${leadingTypes[0]} Leads: ${mostOfType} of ${typedCount} Projects`;
+  let balanceTitle = `${leadingTypes[0]} Leads: ${mostOfType} of ${typedCount} Projects`;
+  // One type has them all: it does not lead "1 of 1 Projects" (A-38).
+  if (innovationBarData.length === 1) balanceTitle = typedCount === 1 ? `The One Project Is ${leadingTypes[0]}` : `All ${typedCount} Projects Are ${leadingTypes[0]}`;
+  else if (leadingTypes.length > 1) balanceTitle = `${AND.format(leadingTypes)} Tie at ${mostOfType} ${mostOfType === 1 ? 'Project' : 'Projects'} Each`;
 
   return (
     <div className="space-y-4">
@@ -135,14 +136,19 @@ export function ScenarioMetrics({
           hint={
             delta ? (
               <Delta
-                text={`${delta.deltaProjectCount > 0 ? '+' : ''}${delta.deltaProjectCount} projects`}
+                text={`${delta.deltaProjectCount > 0 ? '+' : ''}${delta.deltaProjectCount} ${Math.abs(delta.deltaProjectCount) === 1 ? 'project' : 'projects'}`}
                 positive={deltaDirection(delta.deltaProjectCount)}
               />
             ) : undefined
           }
         />
-        <KpiCard title="Resource Utilization" value={`${utilizationPct}%`} tone="slate" index={3} />
+        <KpiCard title="Resource Utilization" value={utilizationDisplay} tone="slate" index={3} />
       </div>
+      {result.projectsWithoutEcv > 0 && (
+        <p className="text-xs text-muted-foreground">
+          Portfolio PI excludes {result.projectsWithoutEcv} {result.projectsWithoutEcv === 1 ? 'project' : 'projects'} without an ECV.
+        </p>
+      )}
 
       {result.aggregateRov !== null && (
         <Card className="border-border/60 shadow-sm">

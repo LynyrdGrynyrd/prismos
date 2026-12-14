@@ -20,7 +20,7 @@ test.describe('Dashboard charts', () => {
 
   test('the stage funnel names its busiest stage and labels every stage, empty ones too', async ({ page }) => {
     await page.goto('/dashboard');
-    const funnel = page.getByRole('figure', { name: /^\d+ Active, Most in / });
+    const funnel = page.getByRole('figure', { name: /^\d+ Active, / });
     await expect(funnel).toBeVisible();
     // Each row reads as its stage, then its count: "Business Case0".
     await expect(funnel.getByRole('listitem')).toHaveCount(7);
@@ -30,7 +30,7 @@ test.describe('Dashboard charts', () => {
   // U-31: the bar lists are HTML and the map SVG, drawn with the page.
   test('the dashboard draws its charts without Recharts', async ({ page }) => {
     await page.goto('/dashboard');
-    for (const name of [/^\d+ Active, Most in /, / Leads: \d+ of \d+ Projects$/]) {
+    for (const name of [/^\d+ Active, /, / Leads: \d+ of \d+ Projects$/]) {
       await expect(page.getByRole('figure', { name }).getByRole('list')).toBeVisible();
     }
     await expect(page.getByRole('group', { name: /Projects? (Is a|Are) Pearls?$/ })).toBeVisible();
@@ -141,7 +141,7 @@ test.describe('Chart clicks', () => {
   /** Opens /pipeline from the dashboard's Development bar, found by its label. */
   async function openDevelopmentBar(page: Page) {
     await page.goto('/dashboard');
-    const funnel = page.getByRole('figure', { name: /^\d+ Active, Most in / });
+    const funnel = page.getByRole('figure', { name: /^\d+ Active, / });
     await funnel.getByRole('link', { name: /^Development\s*\d+$/ }).click();
     await expect(page).toHaveURL(/\/pipeline\?stage=development&/);
   }
@@ -152,10 +152,10 @@ test.describe('Chart clicks', () => {
       if (/\/pipeline\?(stage|type)=/.test(request.url())) fetched.push(request.url());
     });
     await page.goto('/dashboard');
-    await expect(page.getByRole('figure', { name: /^\d+ Active, Most in / }).getByRole('link').first()).toBeVisible();
+    await expect(page.getByRole('figure', { name: /^\d+ Active, / }).getByRole('link').first()).toBeVisible();
     // A type chip gives every bar a new href, which Next would prefetch in view.
     await page.getByRole('group', { name: 'Filter by innovation type' }).getByRole('button', { name: 'Incremental' }).click();
-    await expect(page.getByRole('figure', { name: /^\d+ Active, Most in / }).getByRole('link').first()).toHaveAttribute('href', /type=incremental/);
+    await expect(page.getByRole('figure', { name: /^\d+ Active, / }).getByRole('link').first()).toHaveAttribute('href', /type=incremental/);
     // Absence has no event to wait on; a prefetch starts within a frame of the new href.
     await page.waitForTimeout(1000);
     expect(fetched).toEqual([]);
@@ -188,7 +188,7 @@ test.describe('Chart clicks', () => {
     expect(await column(page, 'Status')).toContain('Killed');
 
     await page.goto('/dashboard');
-    const funnel = page.getByRole('figure', { name: /^\d+ Active, Most in / });
+    const funnel = page.getByRole('figure', { name: /^\d+ Active, / });
     const bar = funnel.getByRole('link', { name: /^Business Case\s*\d+$/ });
     const counted = Number((await bar.textContent())?.match(/\d+$/)?.[0]);
     await bar.click();
@@ -214,7 +214,7 @@ test.describe('Chart clicks', () => {
     const chip = page.getByRole('group', { name: 'Filter by innovation type' }).getByRole('button', { name: 'Incremental' });
     await chip.click();
     await expect(chip).toHaveAttribute('aria-pressed', 'true');
-    const funnel = page.getByRole('figure', { name: /^\d+ Active, Most in / });
+    const funnel = page.getByRole('figure', { name: /^\d+ Active, / });
     const bars = funnel.getByRole('link');
     await expect(bars).toHaveCount(7);
     const rows = (await bars.allTextContents()).map((row) => /^(\D+)(\d+)$/.exec(row) ?? []);

@@ -408,7 +408,8 @@ export const thermalShieldProject: PrismProject = {
   innovationType: 'incremental',
   status: 'active',
   trl: 8,
-  processVariant: 'lite',
+  // Full process: its Gate 4 decision opened Testing. Lite has no Gate 4 (A-16).
+  processVariant: 'full',
   trackType: 'commercial',
   sponsor: 'VP Product Management',
   lead: 'Dr. Elena Vasquez',

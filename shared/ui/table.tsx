@@ -4,9 +4,15 @@ import { cn } from "@/shared/lib/utils"
 
 const Table = React.forwardRef<
   HTMLTableElement,
-  React.HTMLAttributes<HTMLTableElement>
->(({ className, ...props }, ref) => (
-  <div className="relative w-full overflow-auto">
+  React.HTMLAttributes<HTMLTableElement> & {
+    /** Names the scroll area, which then takes keyboard focus: for a table that can be wider than its column (A-08). */
+    scrollLabel?: string
+  }
+>(({ className, scrollLabel, ...props }, ref) => (
+  <div
+    className="relative w-full overflow-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+    {...(scrollLabel === undefined ? {} : { role: "region", "aria-label": scrollLabel, tabIndex: 0 })}
+  >
     <table
       ref={ref}
       className={cn("w-full caption-bottom text-sm", className)}
