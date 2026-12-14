@@ -9,7 +9,8 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./vitest.setup.ts'],
-    exclude: ['node_modules', 'e2e/**'],
+    // Agent worktrees inside the repo hold whole copies of it.
+    exclude: ['node_modules', 'e2e/**', '.claude/worktrees/**'],
   },
   resolve: {
     alias: {

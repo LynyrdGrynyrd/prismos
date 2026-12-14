@@ -69,6 +69,26 @@ describe('useFinancialModelingSession', () => {
     vi.useRealTimers();
   });
 
+  // B-02: removing by year took out every row of that year.
+  it('removes only the cash flow at the given index', () => {
+    const cashFlows = [
+      { year: 3, amount: 3_900_000 },
+      { year: 3, amount: 100_000 },
+      { year: 4, amount: 400 },
+    ];
+    useStore.setState({ prismProjects: [{ ...BASE_PROJECT, financials: { ...ZERO_FINANCIALS, cashFlows } }] });
+    const { result } = renderHook(() => useFinancialModelingSession('proj-fin-1'));
+
+    act(() => {
+      result.current.handleRemoveCashFlow(1);
+    });
+
+    expect(result.current.financials?.cashFlows).toEqual([
+      { year: 3, amount: 3_900_000 },
+      { year: 4, amount: 400 },
+    ]);
+  });
+
   it('reflects optimistic financial edits before the store flush runs', () => {
     const { result } = renderHook(() => useFinancialModelingSession('proj-fin-1'));
 

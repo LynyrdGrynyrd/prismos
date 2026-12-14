@@ -9,6 +9,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
 import { Textarea } from '@/shared/ui/textarea';
 import { Label } from '@/shared/ui/label';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/shared/ui/alert-dialog';
 import { formatDate } from '@/shared/lib/format-utils';
 import { useStore } from '@/composition/store';
 import { ProjectCanvas } from '@/modules/prism/ui/ProjectCanvas';
@@ -28,7 +37,7 @@ import { ProjectSummaryCards } from './ProjectSummaryCards';
 import { ProjectScoreCards } from './ProjectScoreCards';
 import { ProjectTagsCard } from './ProjectTagsCard';
 import { ProjectDangerZone } from './ProjectDangerZone';
-import { EDIT_FIELD_CLASS, useProjectEditForm } from './use-project-edit-form';
+import { EDIT_FIELD_CLASS, required, useProjectEditForm } from './use-project-edit-form';
 
 export function ProjectDetailView({ projectId }: { projectId: string }) {
   const project = useStore((state) =>
@@ -42,14 +51,15 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
 
   const [postLaunchReviewOpen, setPostLaunchReviewOpen] = useState(false);
 
-  const { form, isEditing, startEditing, stopEditing, editButtonRef } = useProjectEditForm(project);
+  const { form, isEditing, startEditing, stopEditing, editButtonRef, leaveTo, leave, stay } = useProjectEditForm(project);
+  const { errors } = form.formState;
   const watchedTeamMembers = useWatch({ control: form.control, name: 'teamMembers' });
 
   if (!project) return <ProjectNotFound />;
 
   const onSave = form.handleSubmit((values) => {
     const patch: Parameters<typeof updatePrismProject>[1] = {
-      name: values.name,
+      name: values.name.trim(),
       description: values.description,
       stage: values.stage,
       status: values.status,
@@ -59,8 +69,8 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       trl: values.trl,
       mrl: values.mrl,
       scaleUpStage: values.scaleUpStage,
-      sponsor: values.sponsor,
-      lead: values.lead,
+      sponsor: values.sponsor.trim(),
+      lead: values.lead.trim(),
       teamMembers: values.teamMembers,
       nextGateDate: values.nextGateDate || undefined,
       targetLaunchDate: values.targetLaunchDate || undefined,
@@ -115,8 +125,15 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
             // Editing just started here, so the caret goes to the first field.
             autoFocus
             className="text-2xl font-bold h-auto py-1 border-0 bg-transparent px-0"
-            {...form.register('name')}
+            aria-invalid={errors.name ? true : undefined}
+            aria-describedby={errors.name ? 'edit-name-error' : undefined}
+            {...form.register('name', required('Name is required'))}
           />
+          {errors.name && (
+            <p id="edit-name-error" className="text-xs text-destructive">
+              {errors.name.message}
+            </p>
+          )}
           <Label htmlFor="edit-description" className="text-xs text-muted-foreground mt-2 mb-1 block">
             Description
           </Label>
@@ -181,13 +198,35 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
                   <Label htmlFor="edit-sponsor" className="text-xs text-muted-foreground mb-1 block">
                     Sponsor
                   </Label>
-                  <Input id="edit-sponsor" className="h-8 text-sm" {...form.register('sponsor')} />
+                  <Input
+                    id="edit-sponsor"
+                    className="h-8 text-sm"
+                    aria-invalid={errors.sponsor ? true : undefined}
+                    aria-describedby={errors.sponsor ? 'edit-sponsor-error' : undefined}
+                    {...form.register('sponsor', required('Sponsor is required'))}
+                  />
+                  {errors.sponsor && (
+                    <p id="edit-sponsor-error" className="mt-1 text-xs text-destructive">
+                      {errors.sponsor.message}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <Label htmlFor="edit-lead" className="text-xs text-muted-foreground mb-1 block">
                     Lead
                   </Label>
-                  <Input id="edit-lead" className="h-8 text-sm" {...form.register('lead')} />
+                  <Input
+                    id="edit-lead"
+                    className="h-8 text-sm"
+                    aria-invalid={errors.lead ? true : undefined}
+                    aria-describedby={errors.lead ? 'edit-lead-error' : undefined}
+                    {...form.register('lead', required('Lead is required'))}
+                  />
+                  {errors.lead && (
+                    <p id="edit-lead-error" className="mt-1 text-xs text-destructive">
+                      {errors.lead.message}
+                    </p>
+                  )}
                 </div>
               </div>
               <div>
@@ -282,6 +321,20 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
 
       {/* Destructive zone — edit mode only */}
       {isEditing && <ProjectDangerZone project={project} />}
+
+      <AlertDialog open={leaveTo !== null} onOpenChange={(open) => !open && stay()}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep editing</AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={leave}>
+              Discard changes
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -51,6 +51,8 @@ const COMPACT_USD = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD',
   notation: 'compact',
+  // Explicit: Node's ICU and Chromium differ on the default minimum, which broke hydration.
+  minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
 

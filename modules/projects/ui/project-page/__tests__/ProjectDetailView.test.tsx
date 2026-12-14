@@ -11,10 +11,9 @@ import { DEMO_SETS } from '@/composition/demo/demo-sets';
 import { calculateAllFinancials } from '@/modules/financials/model';
 import { applyPatch } from '@/shared/lib/patch';
 
+const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({
-    push: vi.fn(),
-  }),
+  useRouter: () => router,
 }));
 
 vi.mock('@/modules/gates/ui/GateReviewHistory', () => ({
@@ -124,6 +123,69 @@ describe('ProjectDetailView', () => {
         stage: 'development',
       }),
     );
+  });
+
+  // B-04: an emptied name saved, leaving a blank heading and a Delete that needed no typing.
+  it.each([
+    ['Project Name', 'Name is required'],
+    ['Sponsor', 'Sponsor is required'],
+    ['Lead', 'Lead is required'],
+  ])('refuses to save an empty %s and says why', async (label, message) => {
+    const user = userEvent.setup();
+    render(<ProjectDetailView projectId="proj-1" />);
+    await user.click(screen.getByRole('button', { name: 'Edit project' }));
+    const field = screen.getByLabelText(label);
+    await user.clear(field);
+    await user.type(field, '   ');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(useStore.getState().updatePrismProject).not.toHaveBeenCalled();
+    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
+  });
+
+  it('saves a name without its surrounding spaces', async () => {
+    const user = userEvent.setup();
+    render(<ProjectDetailView projectId="proj-1" />);
+    await user.click(screen.getByRole('button', { name: 'Edit project' }));
+    await user.clear(screen.getByLabelText('Project Name'));
+    await user.type(screen.getByLabelText('Project Name'), '  Renamed  ');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(useStore.getState().updatePrismProject).toHaveBeenCalledWith('proj-1', expect.objectContaining({ name: 'Renamed' }));
+  });
+
+  // B-05: the project tabs and the sidebar left unsaved edits behind without a word.
+  it('asks before an in-app link leaves unsaved edits', async () => {
+    const user = userEvent.setup();
+    router.push.mockClear();
+    render(<ProjectDetailView projectId="proj-1" />);
+    await user.click(screen.getByRole('button', { name: 'Edit project' }));
+    await user.type(screen.getByLabelText('Project Name'), ' renamed');
+    const prismTab = screen.getByRole('link', { name: 'PRISM' });
+
+    await user.click(prismTab);
+    expect(screen.getByRole('alertdialog', { name: 'Discard unsaved changes?' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Keep editing' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Project Name')).toHaveValue('Drafted Project renamed');
+    expect(router.push).not.toHaveBeenCalled();
+
+    await user.click(prismTab);
+    await user.click(screen.getByRole('button', { name: 'Discard changes' }));
+    expect(router.push).toHaveBeenCalledWith('/pipeline/proj-1/prism');
+    expect(useStore.getState().updatePrismProject).not.toHaveBeenCalled();
+  });
+
+  it('lets a link go without asking when nothing was changed', async () => {
+    const user = userEvent.setup();
+    render(<ProjectDetailView projectId="proj-1" />);
+    await user.click(screen.getByRole('button', { name: 'Edit project' }));
+    fireEvent.click(screen.getByRole('link', { name: 'PRISM' }));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
   describe('edit mode focus (U-04)', () => {

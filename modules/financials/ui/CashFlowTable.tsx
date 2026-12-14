@@ -26,7 +26,8 @@ export interface CashFlowTableProps {
   cashFlows: ProjectFinancials['cashFlows'];
   pv: number;
   onAddCashFlow: (cashFlow: { year: number; amount: number }) => void;
-  onRemoveCashFlow: (year: number) => void;
+  /** Removes the cash flow at this index of `cashFlows`. */
+  onRemoveCashFlow: (index: number) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -47,17 +48,30 @@ export const CashFlowTable = memo(function CashFlowTable({
 }: CashFlowTableProps) {
   const [newYear, setNewYear] = useState<string>('');
   const [newAmount, setNewAmount] = useState<number | string>('');
+  const [error, setError] = useState<{ field: 'year' | 'both'; message: string } | null>(null);
 
-  const sorted = [...cashFlows].sort((a, b) => a.year - b.year);
+  // Each row keeps its place in the stored list, so Remove takes out that row and no other.
+  const sorted = cashFlows.map((cashFlow, index) => ({ ...cashFlow, index })).sort((a, b) => a.year - b.year);
 
   const handleAdd = () => {
-    const year = parseInt(newYear, 10);
-    const amount = typeof newAmount === 'number' ? newAmount : Number.NaN;
-    if (Number.isNaN(year) || Number.isNaN(amount)) return;
+    if (newYear === '' || typeof newAmount !== 'number') {
+      setError({ field: 'both', message: 'Enter a year and an amount.' });
+      return;
+    }
+    const year = Number(newYear);
+    if (!Number.isInteger(year) || year < 0) {
+      setError({ field: 'year', message: 'Enter the year as a whole number, 0 or more.' });
+      return;
+    }
+    if (cashFlows.some((cashFlow) => cashFlow.year === year)) {
+      setError({ field: 'year', message: `Year ${year} already has a cash flow.` });
+      return;
+    }
 
-    onAddCashFlow({ year, amount });
+    onAddCashFlow({ year, amount: newAmount });
     setNewYear('');
     setNewAmount('');
+    setError(null);
   };
 
   return (
@@ -85,14 +99,14 @@ export const CashFlowTable = memo(function CashFlowTable({
               </TableRow>
             ) : (
               sorted.map((cf) => (
-                <TableRow key={cf.year}>
+                <TableRow key={cf.index}>
                   <TableCell className="font-medium tabular-nums">{cf.year}</TableCell>
                   <TableCell className="tabular-nums">{formatCurrency(cf.amount)}</TableCell>
                   <TableCell>
                     <Button
                       variant="ghost"
                       size="icon"
-                      onClick={() => onRemoveCashFlow(cf.year)}
+                      onClick={() => onRemoveCashFlow(cf.index)}
                       aria-label={`Remove year ${cf.year}`}
                     >
                       <Trash2 className="h-4 w-4 text-destructive" />
@@ -122,22 +136,38 @@ export const CashFlowTable = memo(function CashFlowTable({
             <Input
               id="new-cf-year"
               type="number"
+              min={0}
+              step={1}
               placeholder="e.g. 1"
               value={newYear}
               onChange={(e) => setNewYear(e.target.value)}
+              aria-invalid={error !== null || undefined}
+              aria-describedby={error ? 'new-cf-error' : undefined}
             />
           </div>
           <div className="flex-1">
             <label htmlFor="new-cf-amount" className="text-xs font-medium text-muted-foreground">
               Amount ($)
             </label>
-            <MoneyInput id="new-cf-amount" placeholder="e.g. 500,000" value={newAmount} onChange={setNewAmount} />
+            <MoneyInput
+              id="new-cf-amount"
+              placeholder="e.g. 500,000"
+              value={newAmount}
+              onChange={setNewAmount}
+              aria-invalid={error?.field === 'both' || undefined}
+              aria-describedby={error?.field === 'both' ? 'new-cf-error' : undefined}
+            />
           </div>
           <Button onClick={handleAdd} size="sm" className="shrink-0">
             <Plus className="mr-1 h-4 w-4" />
             Add Row
           </Button>
         </div>
+        {error && (
+          <p id="new-cf-error" role="alert" className="mt-2 text-sm text-destructive">
+            {error.message}
+          </p>
+        )}
       </CardContent>
     </Card>
   );

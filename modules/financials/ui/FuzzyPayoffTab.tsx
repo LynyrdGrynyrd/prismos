@@ -1,16 +1,16 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { AlertTriangle, Save, Trash2 } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { calculateFuzzyPayoff } from '@/modules/financials/model/fuzzy-payoff';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
-import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { Badge } from '@/shared/ui/badge';
 import { FuzzyTriangleChart } from '@/shared/components/FuzzyTriangleChart';
+import { MoneyInput } from '@/shared/components/MoneyInput';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { formatCurrency, formatPercent } from '@/shared/lib/format-utils';
 
@@ -18,8 +18,14 @@ import { formatCurrency, formatPercent } from '@/shared/lib/format-utils';
 // Helpers
 // ---------------------------------------------------------------------------
 
-const fmtInput = (n: number) => n.toLocaleString('en-US');
-const parseInput = (v: string) => parseFloat(v.replace(/[^-\d.]/g, '')) || 0;
+type NpvField = number | string;
+
+/** A range around the ECV in whole dollars, ordered for a negative ECV too; empty with no ECV. */
+function suggestedNpvs(ecv: number | null): [NpvField, NpvField, NpvField] {
+  if (!ecv) return ['', '', ''];
+  const [half, double] = [Math.round(ecv * 0.5), Math.round(ecv * 2)];
+  return [Math.min(half, double), Math.round(ecv), Math.max(half, double)];
+}
 
 // ---------------------------------------------------------------------------
 // Props
@@ -45,46 +51,37 @@ export function FuzzyPayoffTab({ projectId }: FuzzyPayoffTabProps) {
     }),
   );
 
-  // Derive initial values: prefer stored fuzzyPayoff, then suggest from ECV
-  const ecv = project?.financials.ecv ?? 0;
+  // Prefer the stored scenarios, else suggest a range around the ECV.
+  const ecv = project?.financials.ecv ?? null;
   const stored = project?.financials.fuzzyPayoff;
+  const [suggestedPessimistic, suggestedMostLikely, suggestedOptimistic] = suggestedNpvs(ecv);
 
-  const [pessimistic, setPessimistic] = useState<number>(
-    stored ? stored.npvPessimistic : ecv * 0.5,
-  );
-  const [mostLikely, setMostLikely] = useState<number>(
-    stored ? stored.npvMostLikely : ecv,
-  );
-  const [optimistic, setOptimistic] = useState<number>(
-    stored ? stored.npvOptimistic : ecv * 2.0,
-  );
+  // A field holds its text until it reads as a number, so "-" and "12." survive typing.
+  const [pessimisticInput, setPessimistic] = useState<NpvField>(stored ? stored.npvPessimistic : suggestedPessimistic);
+  const [mostLikelyInput, setMostLikely] = useState<NpvField>(stored ? stored.npvMostLikely : suggestedMostLikely);
+  const [optimisticInput, setOptimistic] = useState<NpvField>(stored ? stored.npvOptimistic : suggestedOptimistic);
 
+  const npvs =
+    typeof pessimisticInput === 'number' && typeof mostLikelyInput === 'number' && typeof optimisticInput === 'number'
+      ? { npvPessimistic: pessimisticInput, npvMostLikely: mostLikelyInput, npvOptimistic: optimisticInput }
+      : null;
   const isInvalid =
-    optimistic <= pessimistic || mostLikely < pessimistic || mostLikely > optimistic;
-
-  const result = useMemo(() => {
-    if (isInvalid) return null;
-    return calculateFuzzyPayoff({
-      npvPessimistic: pessimistic,
-      npvMostLikely: mostLikely,
-      npvOptimistic: optimistic,
-    });
-  }, [pessimistic, mostLikely, optimistic, isInvalid]);
+    npvs !== null &&
+    (npvs.npvOptimistic <= npvs.npvPessimistic ||
+      npvs.npvMostLikely < npvs.npvPessimistic ||
+      npvs.npvMostLikely > npvs.npvOptimistic);
+  const result = npvs && !isInvalid ? calculateFuzzyPayoff(npvs) : null;
 
   const handleSave = () => {
-    if (isInvalid) return;
-    updateFuzzyPayoff(projectId, {
-      npvPessimistic: pessimistic,
-      npvMostLikely: mostLikely,
-      npvOptimistic: optimistic,
-    });
+    if (!npvs || isInvalid) return;
+    updateFuzzyPayoff(projectId, npvs);
   };
 
   const handleClear = () => {
     clearFuzzyPayoff(projectId);
-    setPessimistic(ecv * 0.5);
-    setMostLikely(ecv);
-    setOptimistic(ecv * 2.0);
+    setPessimistic(suggestedPessimistic);
+    setMostLikely(suggestedMostLikely);
+    setOptimistic(suggestedOptimistic);
   };
 
   const highUncertainty = result && result.positiveAreaFraction < 0.5;
@@ -97,7 +94,7 @@ export function FuzzyPayoffTab({ projectId }: FuzzyPayoffTabProps) {
           <CardTitle className="text-base">NPV Scenario Inputs</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {ecv !== 0 && !stored && (
+          {ecv !== null && ecv !== 0 && !stored && (
             <p className="text-xs text-muted-foreground">
               Pre-populated from ECV ({formatCurrency(ecv)}). Adjust as needed.
             </p>
@@ -105,45 +102,45 @@ export function FuzzyPayoffTab({ projectId }: FuzzyPayoffTabProps) {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="space-y-1.5">
               <Label htmlFor="fpom-pess-tab">Pessimistic NPV ($)</Label>
-              <Input
+              <MoneyInput
                 id="fpom-pess-tab"
-                type="text"
-                inputMode="numeric"
-                value={fmtInput(pessimistic)}
-                onChange={(e) => setPessimistic(parseInput(e.target.value))}
+                value={pessimisticInput}
+                onChange={setPessimistic}
+                aria-invalid={isInvalid || undefined}
+                aria-describedby={isInvalid ? 'fpom-range-error-tab' : undefined}
                 className="tabular-nums"
               />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="fpom-ml-tab">Most-Likely NPV ($)</Label>
-              <Input
+              <MoneyInput
                 id="fpom-ml-tab"
-                type="text"
-                inputMode="numeric"
-                value={fmtInput(mostLikely)}
-                onChange={(e) => setMostLikely(parseInput(e.target.value))}
+                value={mostLikelyInput}
+                onChange={setMostLikely}
+                aria-invalid={isInvalid || undefined}
+                aria-describedby={isInvalid ? 'fpom-range-error-tab' : undefined}
                 className="tabular-nums"
               />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="fpom-opt-tab">Optimistic NPV ($)</Label>
-              <Input
+              <MoneyInput
                 id="fpom-opt-tab"
-                type="text"
-                inputMode="numeric"
-                value={fmtInput(optimistic)}
-                onChange={(e) => setOptimistic(parseInput(e.target.value))}
+                value={optimisticInput}
+                onChange={setOptimistic}
+                aria-invalid={isInvalid || undefined}
+                aria-describedby={isInvalid ? 'fpom-range-error-tab' : undefined}
                 className="tabular-nums"
               />
             </div>
           </div>
           {isInvalid && (
-            <p className="text-sm text-destructive">
-              Pessimistic must be &le; most-likely &le; optimistic.
+            <p id="fpom-range-error-tab" role="alert" className="text-sm text-destructive">
+              Pessimistic must be below optimistic, with most likely between them.
             </p>
           )}
           <div className="flex gap-2 pt-1">
-            <Button onClick={handleSave} disabled={isInvalid} size="sm">
+            <Button onClick={handleSave} disabled={!npvs || isInvalid} size="sm">
               <Save className="h-4 w-4 mr-1.5" />
               Save
             </Button>
@@ -156,16 +153,16 @@ export function FuzzyPayoffTab({ projectId }: FuzzyPayoffTabProps) {
       </Card>
 
       {/* Triangle visualization */}
-      {result && (
+      {result && npvs && (
         <Card>
           <CardHeader>
             <SectionHeader title="Triangular Distribution" className="mb-0" />
           </CardHeader>
           <CardContent>
             <FuzzyTriangleChart
-              pessimistic={pessimistic}
-              mostLikely={mostLikely}
-              optimistic={optimistic}
+              pessimistic={npvs.npvPessimistic}
+              mostLikely={npvs.npvMostLikely}
+              optimistic={npvs.npvOptimistic}
               share={result.positiveAreaFraction}
             />
           </CardContent>
