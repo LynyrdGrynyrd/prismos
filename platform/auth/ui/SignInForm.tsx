@@ -28,7 +28,8 @@ const signInSchema = z.object({
 
 type SignInFormData = z.infer<typeof signInSchema>;
 
-export function SignInForm() {
+/** `signUpOpen`: the owner's account does not exist yet, so the sign-up link can lead somewhere (D-16). */
+export function SignInForm({ signUpOpen }: { signUpOpen: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { pending: isLoading, run } = usePending();
@@ -145,14 +146,16 @@ export function SignInForm() {
           Sign in with Passkey
         </Button>
       </CardContent>
-      <CardFooter className="justify-center">
-        <p className="text-sm text-muted-foreground">
-          Don&apos;t have an account?{' '}
-          <Link href="/sign-up" className="text-primary underline underline-offset-4">
-            Sign up
-          </Link>
-        </p>
-      </CardFooter>
+      {signUpOpen && (
+        <CardFooter className="justify-center">
+          <p className="text-sm text-muted-foreground">
+            Don&apos;t have an account?{' '}
+            <Link href="/sign-up" className="text-primary underline underline-offset-4">
+              Sign up
+            </Link>
+          </p>
+        </CardFooter>
+      )}
     </Card>
   );
 }

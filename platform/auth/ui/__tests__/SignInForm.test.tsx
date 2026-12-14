@@ -44,7 +44,7 @@ import { SignInForm } from '../SignInForm';
 // Helpers
 // ---------------------------------------------------------------------------
 function renderForm() {
-  return render(<SignInForm />);
+  return render(<SignInForm signUpOpen={false} />);
 }
 
 async function fillAndSubmit(email: string, password: string) {
@@ -74,17 +74,25 @@ describe('SignInForm', () => {
       expect(screen.getByRole('button', { name: /^sign in$/i })).toBeInTheDocument();
     });
 
-    it('renders passkey button and sign-up link', () => {
+    it('renders the passkey button', () => {
       renderForm();
       expect(screen.getByRole('button', { name: /passkey/i })).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: /sign up/i })).toBeInTheDocument();
+    });
+
+    // D-16: once an account exists, sign-up takes an invite link, so the page does not offer it.
+    it('links to sign-up only while the owner can still sign up', () => {
+      const { unmount } = renderForm();
+      expect(screen.queryByRole('link', { name: /sign up/i })).toBeNull();
+      unmount();
+      render(<SignInForm signUpOpen />);
+      expect(screen.getByRole('link', { name: /sign up/i })).toHaveAttribute('href', '/sign-up');
     });
   });
 
   describe('validation', () => {
     // D-08: each message is tied to its field, so a screen reader reads it with the field.
     it('marks each empty field invalid and describes it by its message', async () => {
-      const { container } = render(<main><SignInForm /></main>);
+      const { container } = render(<main><SignInForm signUpOpen={false} /></main>);
       await userEvent.setup().click(screen.getByRole('button', { name: /^sign in$/i }));
 
       const email = await screen.findByLabelText('Email');
