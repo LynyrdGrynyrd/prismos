@@ -11,4 +11,11 @@ describe('NotFound', () => {
     expect(metadata.title).toBe('Not Found | PrismOS');
     expect(await axe(container)).toHaveNoViolations();
   });
+
+  it('gives the skip link its main, and the brand a way home (C-24)', () => {
+    render(<NotFound />);
+    expect(screen.getByRole('main')).toHaveAttribute('id', 'main-content');
+    expect(screen.getByRole('banner')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'PrismOS' })).toHaveAttribute('href', '/');
+  });
 });
