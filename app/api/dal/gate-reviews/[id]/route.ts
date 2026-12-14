@@ -5,7 +5,7 @@ import { requirePermission } from '@/app/api/dal/_helpers';
 import { routeDal } from '@/app/api/dal/_route-dal';
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { error } = await requirePermission(req, 'run:prism');
+  const { error } = await requirePermission(req, 'edit:projects');
   if (error) return error;
   const dal = routeDal();
   if (!dal) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });
@@ -19,7 +19,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 }
 
 export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { error } = await requirePermission(req, 'run:prism');
+  const { error } = await requirePermission(req, 'edit:projects');
   if (error) return error;
   const dal = routeDal();
   if (!dal) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });

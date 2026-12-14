@@ -18,7 +18,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const { error } = await requirePermission(req, 'run:prism');
+  const { error } = await requirePermission(req, 'edit:projects');
   if (error) return error;
   const dal = routeDal();
   if (!dal) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });

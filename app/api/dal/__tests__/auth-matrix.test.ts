@@ -324,8 +324,8 @@ const MATRIX: RouteCase[] = [
     expected: { director: 200, evaluator: 200, viewer: 200, anon: 401 },
   },
   {
-    // evaluator has run:prism → director + evaluator allowed, viewer blocked
-    label: 'POST /gate-reviews  (requires run:prism)',
+    // A gate review is a decision that moves the project (D-03): only edit:projects records one.
+    label: 'POST /gate-reviews  (requires edit:projects)',
     handler: gateReviewsPOST,
     buildReq: () =>
       new Request('http://localhost/api/dal/gate-reviews', {
@@ -333,10 +333,10 @@ const MATRIX: RouteCase[] = [
         body: json(GATE_REVIEW),
         headers: { 'Content-Type': 'application/json' },
       }),
-    expected: { director: 201, evaluator: 201, viewer: 403, anon: 401 },
+    expected: { director: 201, evaluator: 403, viewer: 403, anon: 401 },
   },
   {
-    label: 'PATCH /gate-reviews/[id]  (requires run:prism)',
+    label: 'PATCH /gate-reviews/[id]  (requires edit:projects)',
     handler: gateReviewByIdPATCH,
     buildReq: () =>
       new Request('http://localhost/api/dal/gate-reviews/gr1', {
@@ -345,17 +345,17 @@ const MATRIX: RouteCase[] = [
         headers: { 'Content-Type': 'application/json' },
       }),
     ctx: makeCtx('gr1'),
-    expected: { director: 200, evaluator: 200, viewer: 403, anon: 401 },
+    expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
   },
   {
-    label: 'DELETE /gate-reviews/[id]  (requires run:prism)',
+    label: 'DELETE /gate-reviews/[id]  (requires edit:projects)',
     handler: gateReviewByIdDELETE,
     buildReq: () =>
       new Request('http://localhost/api/dal/gate-reviews/gr1', {
         method: 'DELETE',
       }),
     ctx: makeCtx('gr1'),
-    expected: { director: 200, evaluator: 200, viewer: 403, anon: 401 },
+    expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
   },
 
   // ── scenarios ─────────────────────────────────────────────────────────────
