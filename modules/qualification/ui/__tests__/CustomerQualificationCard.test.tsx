@@ -145,7 +145,7 @@ describe('CustomerQualificationCard', () => {
     const lab = within(steps).getByRole('button', { name: 'Lab Trial (skipped)' });
     expect(lab.querySelector('.lucide-check')).toBeNull();
     expect(lab.querySelector('.lucide-skip-forward')).not.toBeNull();
-    expect(within(steps).getByRole('button', { name: 'Sample Request' }).querySelector('.lucide-check')).not.toBeNull();
+    expect(within(steps).getByRole('button', { name: 'Sample Request (reached)' }).querySelector('.lucide-check')).not.toBeNull();
     expect(await axe(container)).toHaveNoViolations();
   });
 
@@ -175,7 +175,52 @@ describe('CustomerQualificationCard', () => {
     render(<CustomerQualificationCard projectId="proj-1" />);
 
     await user.click(screen.getByRole('button', { name: 'Remove FG-210 trial of Mar 3, 2026' }));
+    expect(update()).not.toHaveBeenCalled();
+    await user.click(within(screen.getByRole('alertdialog', { name: 'Remove the FG-210 trial of Mar 3, 2026?' })).getByRole('button', { name: 'Remove' }));
     expect(lastPatch().customerQualifications![0]!.trials.map((t) => t.id)).toEqual(['lt-2']);
+  });
+
+  describe('stage state and confirms (B-21)', () => {
+    it('names each reached stage as reached, for a screen reader too', () => {
+      render(<CustomerQualificationCard projectId="proj-1" />);
+      const steps = screen.getByRole('list', { name: 'Pouch Converter qualification stage' });
+      expect(within(steps).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
+        'Sample Request (reached)',
+        'Lab Trial (reached)',
+        'Plant Trial',
+        'Spec Approval',
+        'First Order',
+      ]);
+      expect(within(steps).getByRole('button', { current: 'step' })).toHaveAccessibleName('Plant Trial');
+    });
+
+    it('asks before moving a customer back, and moves only on confirm', async () => {
+      const user = userEvent.setup();
+      render(<CustomerQualificationCard projectId="proj-1" />);
+      const steps = screen.getByRole('list', { name: 'Pouch Converter qualification stage' });
+
+      await user.click(within(steps).getByRole('button', { name: 'Lab Trial (reached)' }));
+      let dialog = await screen.findByRole('alertdialog', { name: 'Move Pouch Converter back to Lab Trial?' });
+      expect(dialog).toHaveTextContent('Pouch Converter moves from Plant Trial back to Lab Trial.');
+      await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+      expect(update()).not.toHaveBeenCalled();
+
+      await user.click(within(steps).getByRole('button', { name: 'Lab Trial (reached)' }));
+      dialog = await screen.findByRole('alertdialog');
+      await user.click(within(dialog).getByRole('button', { name: 'Move back' }));
+      expect(lastPatch().customerQualifications![0]!.stage).toBe('lab-trial');
+    });
+
+    it('asks before removing a trial, and keeps it on Cancel', async () => {
+      const user = userEvent.setup();
+      render(<CustomerQualificationCard projectId="proj-1" />);
+      const trash = screen.getByRole('button', { name: 'Remove FG-218 trial of May 12, 2026' });
+
+      await user.click(trash);
+      await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }));
+      expect(update()).not.toHaveBeenCalled();
+      await waitFor(() => expect(trash).toHaveFocus());
+    });
   });
 
   it('removes a customer and its trials after confirming', async () => {
@@ -242,7 +287,8 @@ describe('CustomerQualificationCard', () => {
       render(<CustomerQualificationCard projectId="proj-1" />);
 
       await user.click(screen.getByRole('button', { name: 'Remove FG-210 trial of Mar 3, 2026' }));
-      expect(screen.getByRole('button', { name: 'Log trial for Pouch Converter' })).toHaveFocus();
+      await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Log trial for Pouch Converter' })).toHaveFocus());
     });
 
     it('returns focus to the stage when the skip dialog closes', async () => {

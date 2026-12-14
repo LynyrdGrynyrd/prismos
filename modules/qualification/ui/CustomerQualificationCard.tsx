@@ -194,15 +194,26 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
   );
   const [adding, setAdding] = useState(false);
   const [loggingFor, setLoggingFor] = useState<string | null>(null);
-  const [jump, setJump] = useState<{ id: string; customer: string; target: QualificationStage; skipped: QualificationStage[] } | null>(null);
+  // A move that asks first: forward over stages not reached, or back (B-21).
+  const [jump, setJump] = useState<{
+    id: string;
+    customer: string;
+    from: QualificationStage;
+    target: QualificationStage;
+    skipped: QualificationStage[];
+  } | null>(null);
   // An action that removes the focused control sends focus to the control named by its
   // data-focus-key once it renders, not to <body> (B-09).
   const card = useRef<HTMLDivElement>(null);
   const pendingFocus = useRef<string | null>(null);
-  const focusControl = (key: string) =>
-    Array.from(card.current?.querySelectorAll<HTMLElement>('[data-focus-key]') ?? [])
-      .find((element) => element.dataset['focusKey'] === key)
-      ?.focus();
+  /** Focuses the control with this key; false when none is on the page. */
+  const focusControl = (key: string): boolean => {
+    const control = Array.from(card.current?.querySelectorAll<HTMLElement>('[data-focus-key]') ?? []).find(
+      (element) => element.dataset['focusKey'] === key,
+    );
+    control?.focus();
+    return control !== undefined;
+  };
   const focusNext = (key: string) => {
     pendingFocus.current = key;
   };
@@ -315,11 +326,17 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
                             size="sm"
                             variant={i === current ? 'default' : status === 'reached' ? 'secondary' : 'outline'}
                             aria-current={i === current ? 'step' : undefined}
+                            // A reached stage says so in words, not only with its check icon and fill (B-21).
+                            aria-label={`${labelize(stage)}${status === 'not-reached' ? '' : ` (${status})`}`}
                             className="h-7 rounded-full px-3 text-xs"
                             onClick={() => {
+                              // Linked gate conditions read the stage: a move back or over stages asks first.
                               const skipped = stagesSkippedBy(q, stage);
-                              if (skipped.length > 0) setJump({ id: q.id, customer: q.customer, target: stage, skipped });
-                              else move(q.id, stage);
+                              if (skipped.length > 0 || i < current) {
+                                setJump({ id: q.id, customer: q.customer, from: q.stage, target: stage, skipped });
+                              } else {
+                                move(q.id, stage);
+                              }
                             }}
                           >
                             {status === 'reached' && <Check className="mr-1 h-3 w-3" aria-hidden="true" />}
@@ -374,19 +391,43 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
                               </TableCell>
                               <TableCell className="text-muted-foreground">{trial.note}</TableCell>
                               <TableCell className="w-10 text-right">
-                                <Button
-                                  size="icon"
-                                  variant="ghost"
-                                  className="h-7 w-7"
-                                  aria-label={`Remove ${trial.grade} trial of ${date}`}
-                                  onClick={() => {
-                                    // The Log trial button, or the customer's Remove while its trial form is open.
-                                    focusNext(loggingFor === q.id ? `remove:${q.id}` : `log:${q.id}`);
-                                    change(q.id, (prev) => ({ ...prev, trials: prev.trials.filter((t) => t.id !== trial.id) }));
-                                  }}
-                                >
-                                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                                </Button>
+                                {/* Asks first, as removing a customer does (B-21). */}
+                                <AlertDialog>
+                                  <AlertDialogTrigger asChild>
+                                    <Button
+                                      data-focus-key={`trial:${trial.id}`}
+                                      size="icon"
+                                      variant="ghost"
+                                      className="h-7 w-7"
+                                      aria-label={`Remove ${trial.grade} trial of ${date}`}
+                                    >
+                                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                                    </Button>
+                                  </AlertDialogTrigger>
+                                  <AlertDialogContent
+                                    onCloseAutoFocus={(event) => {
+                                      // Back to the trial, or once it is gone to Log trial (the customer's
+                                      // Remove while its trial form is open), not <body> (B-09).
+                                      event.preventDefault();
+                                      if (!focusControl(`trial:${trial.id}`) && !focusControl(`log:${q.id}`)) focusControl(`remove:${q.id}`);
+                                    }}
+                                  >
+                                    <AlertDialogHeader>
+                                      <AlertDialogTitle>Remove the {trial.grade} trial of {date}?</AlertDialogTitle>
+                                      <AlertDialogDescription>{q.customer} loses it from its trial log.</AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                      <AlertDialogAction
+                                        onClick={() =>
+                                          change(q.id, (prev) => ({ ...prev, trials: prev.trials.filter((t) => t.id !== trial.id) }))
+                                        }
+                                      >
+                                        Remove
+                                      </AlertDialogAction>
+                                    </AlertDialogFooter>
+                                  </AlertDialogContent>
+                                </AlertDialog>
                               </TableCell>
                             </TableRow>
                           );
@@ -411,15 +452,21 @@ export function CustomerQualificationCard({ projectId }: { projectId: string }) 
             >
               <AlertDialogHeader>
                 <AlertDialogTitle>
-                  Skip {new Intl.ListFormat('en', { type: 'conjunction' }).format(jump.skipped.map(labelize))}?
+                  {jump.skipped.length > 0
+                    ? `Skip ${new Intl.ListFormat('en', { type: 'conjunction' }).format(jump.skipped.map(labelize))}?`
+                    : `Move ${jump.customer} back to ${labelize(jump.target)}?`}
                 </AlertDialogTitle>
                 <AlertDialogDescription>
-                  {jump.customer} moves to {labelize(jump.target)}.
+                  {jump.skipped.length > 0
+                    ? `${jump.customer} moves to ${labelize(jump.target)}.`
+                    : `${jump.customer} moves from ${labelize(jump.from)} back to ${labelize(jump.target)}.`}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={() => move(jump.id, jump.target)}>Skip and move</AlertDialogAction>
+                <AlertDialogAction onClick={() => move(jump.id, jump.target)}>
+                  {jump.skipped.length > 0 ? 'Skip and move' : 'Move back'}
+                </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           )}
