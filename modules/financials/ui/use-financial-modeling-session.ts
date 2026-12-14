@@ -82,11 +82,11 @@ export function useFinancialModelingSession(projectId: string) {
     });
   }, [financials, mergePendingPatch]);
 
-  const handleRemoveCashFlow = useCallback((year: number) => {
+  const handleRemoveCashFlow = useCallback((index: number) => {
     if (!financials) return;
 
     mergePendingPatch({
-      cashFlows: financials.cashFlows.filter((cashFlow) => cashFlow.year !== year),
+      cashFlows: financials.cashFlows.filter((_, candidate) => candidate !== index),
     });
   }, [financials, mergePendingPatch]);
 
