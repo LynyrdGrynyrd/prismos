@@ -173,6 +173,19 @@ describe('SettingsTabs', () => {
     expect(screen.getByTestId('clear-all-btn')).toBeInTheDocument();
   });
 
+  it.each([
+    ['Data Management', ['Export', 'Import', 'Demo Data', 'Danger Zone']],
+    ['Display', ['Theme']],
+    ['About', ['About PrismOS']],
+  ])('gives the %s tab a heading per section (C-16)', async (tab, headings) => {
+    const user = userEvent.setup();
+    render(<SettingsTabs />);
+
+    await user.click(screen.getByRole('tab', { name: tab }));
+
+    for (const name of headings) expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
+  });
+
   it('renders About tab with version and license', async () => {
     const user = userEvent.setup();
     render(<SettingsTabs />);

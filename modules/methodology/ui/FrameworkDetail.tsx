@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ArrowLeft, ArrowRight, BookOpen } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Card, CardContent } from '@/shared/ui/card';
 import { Separator } from '@/shared/ui/separator';
 import type { MethodologyFramework } from '@/modules/methodology/model/methodology-frameworks';
 import { MathDisplay } from '@/shared/components/MathDisplay';
@@ -60,52 +60,53 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
         </div>
       </section>
 
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">Formula / Key Relationships</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="rounded-md bg-slate-50 px-5 dark:bg-slate-900">
-            <MathDisplay latex={formula.main} />
-          </div>
-
-          {formula.variables && formula.variables.length > 0 && (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    <th className="pb-2 pr-4 w-24">Variable</th>
-                    <th className="pb-2 pr-4">Description</th>
-                    <th className="pb-2 w-28 text-right">Type / Unit</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {formula.variables.map((v, i) => (
-                    <tr
-                      key={v.symbol}
-                      className={`border-b last:border-0 ${i % 2 === 0 ? '' : 'bg-slate-50/60 dark:bg-slate-900/40'}`}
-                    >
-                      <td className="py-2 pr-4 font-mono font-semibold text-navy-800 dark:text-slate-300">
-                        {v.symbol}
-                      </td>
-                      <td className="py-2 pr-4 text-muted-foreground">{v.description}</td>
-                      <td className="py-2 text-right text-xs text-muted-foreground">
-                        {v.unit ?? NO_VALUE}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+      <section>
+        {/* A heading, as the page's other sections have (C-16). */}
+        <SectionHeader title="Formula / Key Relationships" />
+        <Card>
+          <CardContent className="space-y-4 pt-6">
+            <div className="rounded-md bg-slate-50 px-5 dark:bg-slate-900">
+              <MathDisplay latex={formula.main} />
             </div>
-          )}
 
-          {formula.notes && (
-            <p className="text-xs text-muted-foreground leading-relaxed border-t pt-3">
-              {formula.notes}
-            </p>
-          )}
-        </CardContent>
-      </Card>
+            {formula.variables && formula.variables.length > 0 && (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      <th className="pb-2 pr-4 w-24">Variable</th>
+                      <th className="pb-2 pr-4">Description</th>
+                      <th className="pb-2 w-28 text-right">Type / Unit</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {formula.variables.map((v, i) => (
+                      <tr
+                        key={v.symbol}
+                        className={`border-b last:border-0 ${i % 2 === 0 ? '' : 'bg-slate-50/60 dark:bg-slate-900/40'}`}
+                      >
+                        <td className="py-2 pr-4 font-mono font-semibold text-navy-800 dark:text-slate-300">
+                          {v.symbol}
+                        </td>
+                        <td className="py-2 pr-4 text-muted-foreground">{v.description}</td>
+                        <td className="py-2 text-right text-xs text-muted-foreground">
+                          {v.unit ?? NO_VALUE}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {formula.notes && (
+              <p className="text-xs text-muted-foreground leading-relaxed border-t pt-3">
+                {formula.notes}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      </section>
 
       <CalculatorSection frameworkId={framework.id} />
 

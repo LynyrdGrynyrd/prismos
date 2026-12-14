@@ -76,3 +76,12 @@ describe('MethodologyHub', () => {
     expect(screen.getByText(String(COMPLEMENTARY_FRAMEWORKS.length))).toBeInTheDocument();
   });
 });
+
+describe('MethodologyHub headings (C-16)', () => {
+  it('heads each framework card with an h3 under its section', () => {
+    render(<MethodologyHub />);
+    for (const f of METHODOLOGY_FRAMEWORKS) {
+      expect(screen.getByRole('heading', { level: 3, name: f.shortName })).toBeInTheDocument();
+    }
+  });
+});

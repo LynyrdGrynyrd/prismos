@@ -97,3 +97,10 @@ describe('FrameworkDetail copy (U-23)', () => {
     },
   );
 });
+
+describe('FrameworkDetail headings (C-16)', () => {
+  it('heads the formula section with an h2, as the other sections', () => {
+    render(<FrameworkDetail framework={METHODOLOGY_FRAMEWORKS[0]!} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Formula / Key Relationships' })).toBeInTheDocument();
+  });
+});

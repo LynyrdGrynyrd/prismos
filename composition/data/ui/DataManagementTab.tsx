@@ -15,7 +15,8 @@ import { DEMO_SETS, type DemoSet } from '@/composition/demo/demo-sets';
 import { ReplaceAllDialog, replacedData, type ReplaceAllRequest } from '@/composition/data/ui/ReplaceAllDialog';
 import { csvSnapshot, demoSnapshot, emptySnapshot, jsonSnapshot } from '@/composition/data/replace-all-snapshot';
 import { Button } from '@/shared/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Card, CardContent, CardDescription, CardHeader } from '@/shared/ui/card';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
 export function DataManagementTab() {
@@ -152,7 +153,7 @@ export function DataManagementTab() {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Export</CardTitle>
+          <SectionHeader title="Export" className="mb-0" />
         </CardHeader>
         <CardContent className="flex flex-wrap gap-3">
           <Button variant="outline" onClick={() => void handleExportJson()} data-testid="export-json-btn">
@@ -168,7 +169,7 @@ export function DataManagementTab() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Import</CardTitle>
+          <SectionHeader title="Import" className="mb-0" />
           <CardDescription>
             Replaces all current data.
           </CardDescription>
@@ -219,7 +220,7 @@ export function DataManagementTab() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Demo Data</CardTitle>
+          <SectionHeader title="Demo Data" className="mb-0" />
           <CardDescription>
             Replaces all current data.
           </CardDescription>
@@ -241,7 +242,7 @@ export function DataManagementTab() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Danger Zone</CardTitle>
+          <SectionHeader title="Danger Zone" className="mb-0" />
           <CardDescription>
             {isAuthEnabled()
               ? "Permanently delete the team's portfolio data on the server."

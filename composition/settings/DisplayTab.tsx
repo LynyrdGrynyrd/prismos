@@ -3,7 +3,8 @@
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { Button } from '@/shared/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 
 export function DisplayTab() {
   const { resolvedTheme, setTheme } = useTheme();
@@ -12,11 +13,11 @@ export function DisplayTab() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Theme</CardTitle>
+        <SectionHeader id="display-theme" title="Theme" className="mb-0" />
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Toggle buttons: the theme in use is pressed, not only filled (C-14). */}
-        <div role="group" aria-label="Theme" className="flex items-center gap-4">
+        <div role="group" aria-labelledby="display-theme" className="flex items-center gap-4">
           <Button
             variant={isDark ? 'outline' : 'default'}
             size="sm"

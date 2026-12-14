@@ -149,7 +149,10 @@ export function LandingPage({ frameworkCount }: { frameworkCount: number }) {
                 <div className="mb-3.5 flex h-10 w-10 items-center justify-center rounded-lg bg-accent/10">
                   <feature.icon aria-hidden="true" className="h-5 w-5 text-accent" />
                 </div>
-                <CardTitle className="text-lg">{feature.title}</CardTitle>
+                {/* A heading under the page's h1, so the features can be jumped between (C-16). */}
+                <CardTitle className="text-lg">
+                  <h2>{feature.title}</h2>
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 <CardDescription className="text-sm leading-relaxed">

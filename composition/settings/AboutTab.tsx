@@ -2,7 +2,8 @@
 
 import { ExternalLink, Info } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 import { Separator } from '@/shared/ui/separator';
 import { PS_DISCLAIMER } from '@/modules/prism/model';
 import { APP_VERSION } from './settings-constants';
@@ -11,7 +12,7 @@ export function AboutTab() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>About PrismOS</CardTitle>
+        <SectionHeader title="About PrismOS" className="mb-0" />
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid gap-3 text-sm">

@@ -64,13 +64,12 @@ describe('LandingPage', () => {
     );
   });
 
-  it('renders all four feature cards', () => {
+  it('renders all four feature cards, each headed by an h2 (C-16)', () => {
     render(<LandingPage frameworkCount={13} />);
 
-    expect(screen.getByText('PRISM Scoring')).toBeInTheDocument();
-    expect(screen.getByText('ECV Calculator')).toBeInTheDocument();
-    expect(screen.getByText('Portfolio Dashboard')).toBeInTheDocument();
-    expect(screen.getByText('Methodology Hub')).toBeInTheDocument();
+    for (const name of ['PRISM Scoring', 'ECV Calculator', 'Portfolio Dashboard', 'Methodology Hub']) {
+      expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
+    }
   });
 
   it('includes the Cooper citation and Stage-Gate trademark notice', () => {
