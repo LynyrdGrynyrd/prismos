@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { AlertTriangle, CalendarX, CirclePause, Flag, TrendingDown, type LucideIcon } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { monitorProject, type GateSignal } from '@/modules/gates/model/gate-monitor';
@@ -82,16 +83,38 @@ export function ReviewRequested({ date }: { date: string }) {
   );
 }
 
-/** Asks for a gate review, dated today; the next recorded decision clears the request. */
+/**
+ * Asks for a gate review, dated today; the next recorded decision clears the request. The button
+ * gives way to the request's status, which takes focus, and a toast offers Undo (A-07).
+ */
 function RequestGateReview({ project }: { project: PrismProject }) {
   const updatePrismProject = useStore((s) => s.updatePrismProject);
-  if (project.gateReviewRequestedAt !== undefined) return <ReviewRequested date={project.gateReviewRequestedAt} />;
+  const status = useRef<HTMLSpanElement>(null);
+  const [requested, setRequested] = useState(false);
+  useEffect(() => {
+    if (requested) status.current?.focus();
+  }, [requested, project.gateReviewRequestedAt]);
+
+  if (project.gateReviewRequestedAt !== undefined) {
+    return (
+      <span ref={status} tabIndex={-1} className="shrink-0 rounded-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+        <ReviewRequested date={project.gateReviewRequestedAt} />
+      </span>
+    );
+  }
   return (
     <Button
       size="sm"
       variant="outline"
       className="shrink-0"
-      onClick={() => updatePrismProject(project.id, { gateReviewRequestedAt: todayIso() })}
+      aria-label={`Request gate review for ${project.name}`}
+      onClick={() => {
+        setRequested(true);
+        updatePrismProject(project.id, { gateReviewRequestedAt: todayIso() });
+        toast.success(`Gate review requested for ${project.name}.`, {
+          action: { label: 'Undo', onClick: () => updatePrismProject(project.id, { gateReviewRequestedAt: undefined }) },
+        });
+      }}
     >
       Request gate review
     </Button>

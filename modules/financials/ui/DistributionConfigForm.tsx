@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useId, useMemo, useState } from 'react';
 import type { DistributionConfig } from '@/modules/financials/model/monte-carlo-schema';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
@@ -47,6 +47,51 @@ function DistributionPreview({ config }: { config: DistributionConfig }) {
 }
 
 // ---------------------------------------------------------------------------
+// Probability input
+// ---------------------------------------------------------------------------
+
+/**
+ * A probability field (B-26). It shows the value to 4 decimals, so 0.5499999999999999 reads 0.55.
+ * What is typed stays as typed; only a number from 0 to 1 reaches `onValue`, and anything else says
+ * so here instead of being clamped into this field and its neighbours.
+ */
+function ProbabilityInput({ id, label, value, onValue }: { id: string; label: string; value: number; onValue: (v: number) => void }) {
+  const [typed, setTyped] = useState<string | null>(null);
+  const errorId = useId();
+  const parsed = typed === null || typed.trim() === '' ? Number.NaN : Number(typed);
+  const invalid = typed !== null && !(parsed >= 0 && parsed <= 1);
+  return (
+    <div className="space-y-1">
+      <Label htmlFor={id} className="text-xs">{label}</Label>
+      <Input
+        id={id}
+        type="number"
+        min={0}
+        max={1}
+        step={0.01}
+        value={typed ?? String(Math.round(value * 1e4) / 1e4)}
+        aria-invalid={invalid}
+        aria-describedby={invalid ? errorId : undefined}
+        onChange={(e) => {
+          setTyped(e.target.value);
+          const next = e.target.value.trim() === '' ? Number.NaN : Number(e.target.value);
+          if (next >= 0 && next <= 1) onValue(next);
+        }}
+        onBlur={() => {
+          if (!invalid) setTyped(null);
+        }}
+        className="h-7 text-xs tabular-nums"
+      />
+      {invalid && (
+        <p id={errorId} role="alert" className="text-xs text-destructive">
+          Enter 0 to 1
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Props
 // ---------------------------------------------------------------------------
 
@@ -67,9 +112,6 @@ export function DistributionConfigForm({
   value,
   onChange,
 }: DistributionConfigFormProps) {
-  const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
-  const parseP = (v: string) => clamp01(parseFloat(v) || 0);
-
   // Stable ID prefix derived from the label prop (e.g. "pc-commercial-success")
   const idSlug = useMemo(
     () => label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
@@ -90,18 +132,16 @@ export function DistributionConfigForm({
       ? { type: 'triangular', min, max, mode: Math.max(min, Math.min(max, value.mode ?? pointEstimate)) }
       : { type: 'uniform', min, max };
 
-  const handleMin = (v: string) => {
-    const min = parseP(v);
+  const handleMin = (min: number) => {
     onChange(withBounds(min, Math.max(min, value.max)));
   };
 
-  const handleMax = (v: string) => {
-    const max = parseP(v);
+  const handleMax = (max: number) => {
     onChange(withBounds(Math.min(value.min, max), max));
   };
 
-  const handleMode = (v: string) => {
-    onChange({ ...value, mode: parseP(v) });
+  const handleMode = (mode: number) => {
+    onChange({ ...value, mode });
   };
 
   return (
@@ -133,47 +173,11 @@ export function DistributionConfigForm({
 
       {/* Inputs */}
       <div className="grid grid-cols-3 gap-2">
-        <div className="space-y-1">
-          <Label htmlFor={`${idSlug}-min`} className="text-xs">Min</Label>
-          <Input
-            id={`${idSlug}-min`}
-            type="number"
-            min={0}
-            max={1}
-            step={0.01}
-            value={value.min}
-            onChange={(e) => handleMin(e.target.value)}
-            className="h-7 text-xs tabular-nums"
-          />
-        </div>
+        <ProbabilityInput id={`${idSlug}-min`} label="Min" value={value.min} onValue={handleMin} />
         {value.type === 'triangular' && (
-          <div className="space-y-1">
-            <Label htmlFor={`${idSlug}-mode`} className="text-xs">Mode</Label>
-            <Input
-              id={`${idSlug}-mode`}
-              type="number"
-              min={0}
-              max={1}
-              step={0.01}
-              value={value.mode ?? pointEstimate}
-              onChange={(e) => handleMode(e.target.value)}
-              className="h-7 text-xs tabular-nums"
-            />
-          </div>
+          <ProbabilityInput id={`${idSlug}-mode`} label="Mode" value={value.mode ?? pointEstimate} onValue={handleMode} />
         )}
-        <div className="space-y-1">
-          <Label htmlFor={`${idSlug}-max`} className="text-xs">Max</Label>
-          <Input
-            id={`${idSlug}-max`}
-            type="number"
-            min={0}
-            max={1}
-            step={0.01}
-            value={value.max}
-            onChange={(e) => handleMax(e.target.value)}
-            className="h-7 text-xs tabular-nums"
-          />
-        </div>
+        <ProbabilityInput id={`${idSlug}-max`} label="Max" value={value.max} onValue={handleMax} />
       </div>
     </div>
   );

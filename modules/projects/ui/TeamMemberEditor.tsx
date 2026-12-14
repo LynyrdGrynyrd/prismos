@@ -47,14 +47,14 @@ export function TeamMemberEditor({ members, onChange }: TeamMemberEditorProps) {
               placeholder="Name"
               value={member.name}
               onChange={e => updateMember(member.id, 'name', e.target.value)}
-              className="h-8 text-sm border-0 bg-white/50"
+              className="h-8 text-sm"
             />
             <Input
               aria-label={`Team member ${index + 1} role`}
               placeholder="Role"
               value={member.role}
               onChange={e => updateMember(member.id, 'role', e.target.value)}
-              className="h-8 text-sm border-0 bg-white/50"
+              className="h-8 text-sm"
             />
             <Input
               type="number"
@@ -64,7 +64,7 @@ export function TeamMemberEditor({ members, onChange }: TeamMemberEditorProps) {
               placeholder="%"
               value={member.allocationPercent}
               onChange={e => updateMember(member.id, 'allocationPercent', e.target.value)}
-              className="h-8 text-sm border-0 bg-white/50"
+              className="h-8 text-sm"
             />
             <Button
               variant="ghost"

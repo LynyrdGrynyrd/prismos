@@ -11,18 +11,29 @@
  *      New-Product Investment Decisions." PDMA kHUB.
  */
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { Bot, Plus, User, X } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/shared/ui/alert-dialog';
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from '@/shared/ui/accordion';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { cn } from '@/shared/lib/utils';
 import { calculateAiJury } from '@/modules/prism/model/ai-jury';
 import { calculateCriterionScore, raterResult } from '@/modules/prism/model/prism-calculator';
@@ -33,6 +44,7 @@ import type { PrismRater } from '@/modules/projects/model';
 import { AddAiRaterModal } from './AddAiRaterModal';
 import { AiJuryCard } from './AiJuryCard';
 import { DebateZonePanel } from './DebateZonePanel';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 
 // ---------------------------------------------------------------------------
 // Props
@@ -57,6 +69,7 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
   );
 
   const [addAiOpen, setAddAiOpen] = useState(false);
+  const addAiButton = useRef<HTMLButtonElement>(null);
 
   const evaluation = useMemo(() => {
     const project = prismProjects.find((p) => p.id === projectId);
@@ -103,9 +116,11 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
                 ? () => removePrismRater(projectId, evaluationId, rater.id)
                 : undefined
             }
+            onFocusLost={() => addAiButton.current?.focus()}
           />
         ))}
         <Button
+          ref={addAiButton}
           variant="outline"
           size="sm"
           className="h-7 gap-1.5 text-xs"
@@ -120,9 +135,7 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
       <Card>
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between">
-            <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              Consensus Quality
-            </CardTitle>
+            <SectionHeader title="Consensus Quality" className="mb-0 flex-1" />
             <Badge variant="secondary" className="text-xs">
               n={teamRaterCount} team rater{teamRaterCount !== 1 ? 's' : ''}
             </Badge>
@@ -171,9 +184,7 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
       {raters.length > 0 && (
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              Per-Rater Scores
-            </CardTitle>
+            <SectionHeader title="Per-Rater Scores" className="mb-0" />
           </CardHeader>
           <CardContent className="pt-0">
             <Accordion type="multiple" className="space-y-1">
@@ -220,18 +231,8 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
 
       <AiJuryCard projectId={projectId} evaluationId={evaluationId} evaluation={evaluation} psModel={psModel} />
 
-      {jury.criterionGaps.length > 0 && (
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              Team vs AI Consensus
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <DebateZonePanel gaps={jury.criterionGaps} />
-          </CardContent>
-        </Card>
-      )}
+      {/* A framed chart, titled by its finding, as the AI jury above it (B-17). */}
+      {jury.criterionGaps.length > 0 && <DebateZonePanel gaps={jury.criterionGaps} />}
 
       {addAiOpen ? (
         <AddAiRaterModal
@@ -252,10 +253,13 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
 interface RaterBadgeProps {
   rater: PrismRater;
   onRemove?: (() => void) | undefined;
+  /** Where focus goes once the rater, and its remove button, are gone. */
+  onFocusLost: () => void;
 }
 
-function RaterBadge({ rater, onRemove }: RaterBadgeProps) {
+function RaterBadge({ rater, onRemove, onFocusLost }: RaterBadgeProps) {
   const isHuman = rater.type === 'human';
+  const removeButton = useRef<HTMLButtonElement>(null);
   return (
     <div
       className={cn(
@@ -271,15 +275,41 @@ function RaterBadge({ rater, onRemove }: RaterBadgeProps) {
         <Bot className="h-3 w-3" aria-hidden="true" />
       )}
       <span>{rater.name}</span>
+      {/* A run's scores move the AI consensus: removing it asks first, from a 24px target (B-16). */}
       {onRemove && (
-        <button
-          type="button"
-          onClick={onRemove}
-          className="ml-0.5 rounded-full p-0.5 opacity-60 hover:opacity-100"
-          aria-label={`Remove ${rater.name}`}
-        >
-          <X className="h-2.5 w-2.5" aria-hidden="true" />
-        </button>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <button
+              ref={removeButton}
+              type="button"
+              className="-my-1 -mr-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full opacity-60 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label={`Remove ${rater.name}`}
+            >
+              <X className="h-3 w-3" aria-hidden="true" />
+            </button>
+          </AlertDialogTrigger>
+          <AlertDialogContent
+            onCloseAutoFocus={(event) => {
+              if (removeButton.current?.isConnected) return;
+              event.preventDefault();
+              onFocusLost();
+            }}
+          >
+            <AlertDialogHeader>
+              <AlertDialogTitle>Remove {rater.name} and its scores?</AlertDialogTitle>
+              <AlertDialogDescription>Its vote leaves the AI jury.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                onClick={onRemove}
+              >
+                Remove Rater
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       )}
     </div>
   );

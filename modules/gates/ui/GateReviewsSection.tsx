@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState, type SyntheticEvent } from 'react';
 import { AlertCircle, CheckCircle2, Plus } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Badge } from '@/shared/ui/badge';
@@ -16,6 +16,7 @@ import { reviewGate } from '@/modules/gates/model/decision-outcome';
 import { getCanvasCompletionStatus, hasBriefRequirements } from '@/modules/prism/ui/canvas-validation';
 import { GateReviewHistory } from './GateReviewHistory';
 import { GateReviewForm } from './GateReviewForm';
+import { DiscardDraftConfirm } from './DiscardDraftConfirm';
 import { ReviewRequested } from './GateMonitor';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 
@@ -30,6 +31,30 @@ export function GateReviewsSection({
   disabled?: boolean;
 }) {
   const [dialogOpen, setDialogOpen] = useState(false);
+  // Once anything is entered, a stray click outside leaves the review open, and Escape, the close
+  // button or Cancel ask before the draft goes (B-18).
+  const [touched, setTouched] = useState(false);
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  const content = useRef<HTMLDivElement>(null);
+  const openChange = (open: boolean) => {
+    if (open) setTouched(false);
+    if (!open && touched) setConfirmingDiscard(true);
+    else setDialogOpen(open);
+  };
+  // Typing, or choosing a decision, an answer, a checkbox or an option.
+  const touch = (event: SyntheticEvent) => {
+    if (event.type === 'input' || (event.target as Element).closest('[role="radio"], [role="checkbox"], [role="option"]')) {
+      setTouched(true);
+    }
+  };
+  const title = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  // A Kill or a last Go takes New Review away, an undo its own button: focus the title, not <body>.
+  const keepFocus = (event: Event, opener: HTMLElement | null) => {
+    if (opener?.isConnected) return;
+    event.preventDefault();
+    title.current?.focus();
+  };
   const project = useStore((s) => s.prismProjects.find((p) => p.id === projectId));
   // The form takes the open conditions to carry when it opens, so it waits for the reviews.
   const reviewsLoaded = useStore((s) => s.isGateReviewsHydrated);
@@ -43,7 +68,9 @@ export function GateReviewsSection({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-1 flex-wrap items-center gap-2">
-          <SectionHeader title="Gate Reviews" className="mb-0 flex-1" />
+          <div ref={title} tabIndex={-1} className="flex-1 rounded-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+            <SectionHeader title="Gate Reviews" className="mb-0" />
+          </div>
           {showCanvasIncompleteBadge && canvasStatus && (
             <Badge
               variant="outline"
@@ -67,23 +94,44 @@ export function GateReviewsSection({
           )}
         </div>
         {gate !== null && (
-          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+          <Dialog open={dialogOpen} onOpenChange={openChange}>
             <DialogTrigger asChild>
-              <Button size="sm" variant="outline" disabled={disabled || !reviewsLoaded}>
+              <Button ref={trigger} size="sm" variant="outline" disabled={disabled || !reviewsLoaded}>
                 <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
                 New Review
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+            <DialogContent
+              ref={content}
+              className="max-h-[90vh] overflow-y-auto sm:max-w-lg"
+              onCloseAutoFocus={(event) => keepFocus(event, trigger.current)}
+              onInteractOutside={(event) => {
+                if (touched) event.preventDefault();
+              }}
+            >
               <DialogHeader>
                 <DialogTitle>Gate {gate} Review</DialogTitle>
               </DialogHeader>
-              <GateReviewForm projectId={projectId} gateNumber={gate} onClose={() => setDialogOpen(false)} />
+              <div onInput={touch} onClick={touch}>
+                <GateReviewForm
+                  projectId={projectId}
+                  gateNumber={gate}
+                  onClose={() => setDialogOpen(false)}
+                  onCancel={() => openChange(false)}
+                />
+              </div>
             </DialogContent>
           </Dialog>
         )}
       </div>
-      <GateReviewHistory projectId={projectId} disabled={disabled} />
+      <DiscardDraftConfirm
+        open={confirmingDiscard}
+        onOpenChange={setConfirmingDiscard}
+        title="Discard this gate review?"
+        onDiscard={() => setDialogOpen(false)}
+        returnFocus={() => (content.current?.isConnected ? content.current.focus() : trigger.current?.focus())}
+      />
+      <GateReviewHistory projectId={projectId} disabled={disabled} onFocusLost={keepFocus} />
     </div>
   );
 }

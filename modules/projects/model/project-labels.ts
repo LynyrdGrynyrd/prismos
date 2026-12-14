@@ -27,12 +27,12 @@ export const SUSTAINABILITY_LABELS: Record<SustainabilityAttribute, string> = {
   'safer-chemistry': 'Safer Chemistry',
 };
 
-/** RAPID is Cooper's acronym for AI adoption (S-12); the other names read as they always have. */
+/** RAPID (AI adoption, S-12) and TD (technology development) are acronyms; the other names read as words. */
 export const PROCESS_VARIANT_LABELS: Record<ProcessVariant, string> = {
   full: 'Full',
   lite: 'Lite',
   xpress: 'Xpress',
-  td: 'Td',
+  td: 'TD',
   rapid: 'RAPID',
 };
 

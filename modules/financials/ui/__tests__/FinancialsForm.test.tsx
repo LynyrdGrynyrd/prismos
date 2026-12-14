@@ -35,11 +35,20 @@ describe('FinancialsForm', () => {
   it('renders Pc label as "Pc (commercial success)" — never as "Ps"', () => {
     render(<FinancialsForm financials={baseFinancials} onUpdate={vi.fn()} />);
     // The label should contain "commercial"
-    const pcLabel = screen.getByText(/Pc \(commercial success\)/);
+    const pcLabel = screen.getByText(/Pc \(commercial success/);
     expect(pcLabel).toBeInTheDocument();
     // Verify Pc label includes "commercial" not "overall"
     expect(pcLabel.textContent).toContain('commercial');
     expect(pcLabel.textContent).not.toContain('overall');
+  });
+
+  // B-19, B-28: a styled div for a title, and helper text the UI rules forbid; the Pc guard moves into its label.
+  it('titles itself as a section, with no helper text, and its Pc label says it is not Ps', () => {
+    render(<FinancialsForm financials={baseFinancials} onUpdate={vi.fn()} />);
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Financial Inputs' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Pc (commercial success, not Ps)')).toBeInTheDocument();
+    expect(screen.queryByText(/Risk-free rate|This is NOT Ps|sunk costs excluded/)).toBeNull();
   });
 
   it('shows derived Pt = Pd x Pv as read-only', () => {
@@ -136,7 +145,7 @@ describe('FinancialsForm', () => {
     const user = userEvent.setup();
     const onUpdate = vi.fn();
     const { rerender } = render(<FinancialsForm financials={baseFinancials} onUpdate={onUpdate} />);
-    const pc = screen.getByLabelText(/Pc \(commercial success\)/);
+    const pc = screen.getByLabelText(/Pc \(commercial success/);
     await user.clear(pc);
     await user.type(pc, '70');
     await user.tab();

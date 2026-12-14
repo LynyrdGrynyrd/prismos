@@ -6,7 +6,7 @@ import { Check } from 'lucide-react';
 import { useWatch } from 'react-hook-form';
 import type { UseFormReturn } from 'react-hook-form';
 import { Button } from '@/shared/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { useStore } from '@/composition/store';
 import { END_MARKET_LABELS, LCA_STATUS_LABELS, SUSTAINABILITY_LABELS } from '@/modules/projects/model/project-labels';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
@@ -16,6 +16,11 @@ import { okrLabels, servesObjective } from '@/modules/strategy/model';
 import { EDIT_FIELD_CLASS } from './use-project-edit-form';
 import type { EditFormValues } from './use-project-edit-form';
 import { radioArrowIndex } from '@/shared/lib/radio-arrow';
+import { SectionHeader } from '@/shared/components/SectionHeader';
+import { NO_VALUE } from '@/shared/lib/format-utils';
+
+/** A chip wraps a long label inside its card rather than run past it (B-13). */
+const CHIP_CLASS = 'h-auto min-h-7 max-w-full whitespace-normal rounded-full px-3 py-1 text-left text-xs';
 
 /**
  * One row of tags as toggle buttons. Keeps the options' order, and keeps
@@ -47,7 +52,7 @@ function TagToggles<T extends string>({
               size="sm"
               variant={on ? 'default' : 'outline'}
               aria-pressed={on}
-              className="h-7 rounded-full px-3 text-xs"
+              className={CHIP_CLASS}
               onClick={() =>
                 onChange(
                   (on ? selected.filter((v) => v !== option.value) : [...selected, option.value]).sort(
@@ -119,7 +124,7 @@ function SingleChoice<T extends string>({
               tabIndex={(chosen === -1 ? index === 0 : on) ? 0 : -1}
               onClick={() => onChange(on ? undefined : option.value)}
               onKeyDown={(event) => onKeyDown(event, index)}
-              className="h-7 rounded-full px-3 text-xs"
+              className={CHIP_CLASS}
             >
               {on && <Check className="mr-1 h-3 w-3" aria-hidden="true" />}
               {option.label}
@@ -165,9 +170,7 @@ export function ProjectTagsCard({
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {product ? <>Markets &amp; Goals</> : 'Goals'}
-        </CardTitle>
+        <SectionHeader title={product ? 'Markets & Goals' : 'Goals'} className="mb-0" />
       </CardHeader>
       <CardContent>
         {isEditing ? (
@@ -250,7 +253,7 @@ export function ProjectTagsCard({
               <div key={term} className="contents">
                 <dt className="font-medium">{term}</dt>
                 <dd>
-                  {values.length > 0 ? values.join(' · ') : <span className="text-muted-foreground">Not set</span>}
+                  {values.length > 0 ? values.join(' · ') : <span className="text-muted-foreground">{NO_VALUE}</span>}
                 </dd>
               </div>
             ))}

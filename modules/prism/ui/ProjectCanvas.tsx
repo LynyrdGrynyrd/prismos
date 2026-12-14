@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, CheckCircle2, ChevronDown, FileText } from 'lucide-react';
 import { useShallow } from 'zustand/shallow';
 import { Badge } from '@/shared/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import {
   Form,
   FormControl,
@@ -28,6 +28,7 @@ import {
   hasBriefRequirements,
   type RequiredField,
 } from './canvas-validation';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -126,11 +127,6 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
     pendingCanvasRef.current = normalizedCanvas;
   }, [normalizedCanvas]);
 
-  const hasContent = useMemo(
-    () => hasCanvasContent(normalizedCanvas),
-    [normalizedCanvas],
-  );
-
   // Gate-driven completion status. Recomputed on canvas/gate changes only —
   // the validator returns same-reference results for unsupported / undefined
   // scopes so React.memo'd children won't re-render needlessly.
@@ -152,10 +148,9 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
     );
   }, [completionStatus]);
 
+  // A status line only where a gate asks for the brief; no line of helper text elsewhere (B-28).
   const ctaCopy = useMemo(() => {
-    if (!project || !completionStatus || !hasBriefRequirements(completionStatus)) {
-      return 'Complete your project brief to improve AI-PRISM scoring accuracy.';
-    }
+    if (!project || !completionStatus || !hasBriefRequirements(completionStatus)) return null;
     if (completionStatus.complete) {
       return 'Project brief complete — ready for gate review.';
     }
@@ -224,11 +219,9 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
     <Card className="bg-[#fafaf8] dark:bg-slate-900/50 border shadow-sm">
       <CardHeader className="pb-2">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2">
-            <FileText className="h-4 w-4 text-muted-foreground" />
-            <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              Innovation Project Brief
-            </CardTitle>
+          <div className="flex flex-1 items-center gap-2">
+            <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <SectionHeader title="Innovation Project Brief" className="mb-0 flex-1" />
           </div>
 
           {/* Read-only derived badges */}
@@ -263,7 +256,7 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
           </div>
         </div>
 
-        {!open && (!hasContent || briefApplies) && (
+        {!open && briefApplies && ctaCopy && (
           <p className="flex items-center gap-1.5 text-xs italic text-muted-foreground">
             {briefApplies && (completionStatus.complete ? (
               <CheckCircle2 aria-hidden className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -297,7 +290,7 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
                           {missingCanvasKeys.has(field.name) && (
                             <span
                               role="status"
-                              className="inline-flex items-center gap-1 text-[10px] font-sans not-italic font-medium text-amber-600 dark:text-amber-400"
+                              className="inline-flex items-center gap-1 text-xs font-sans not-italic font-medium text-amber-700 dark:text-amber-400"
                             >
                               <AlertCircle aria-hidden className="h-3 w-3" />
                               Required for Gate {project.gateNumber}
@@ -306,7 +299,7 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
                           {!missingCanvasKeys.has(field.name) && briefApplies && Boolean(rhfField.value?.trim()) && (
                             <span
                               role="status"
-                              className="inline-flex items-center gap-1 text-[10px] font-sans not-italic font-medium text-emerald-600 dark:text-emerald-400"
+                              className="inline-flex items-center gap-1 text-xs font-sans not-italic font-medium text-emerald-700 dark:text-emerald-400"
                             >
                               <CheckCircle2 aria-hidden className="h-3 w-3" />
                               Complete

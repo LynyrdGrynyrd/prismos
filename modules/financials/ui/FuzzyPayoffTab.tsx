@@ -6,7 +6,7 @@ import { AlertTriangle, Save, Trash2 } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { calculateFuzzyPayoff } from '@/modules/financials/model/fuzzy-payoff';
 import { Button } from '@/shared/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Label } from '@/shared/ui/label';
 import { Badge } from '@/shared/ui/badge';
 import { FuzzyTriangleChart } from '@/shared/components/FuzzyTriangleChart';
@@ -91,14 +91,9 @@ export function FuzzyPayoffTab({ projectId }: FuzzyPayoffTabProps) {
       {/* Input form */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">NPV Scenario Inputs</CardTitle>
+          <SectionHeader title="NPV Scenario Inputs" className="mb-0" />
         </CardHeader>
         <CardContent className="space-y-4">
-          {ecv !== null && ecv !== 0 && !stored && (
-            <p className="text-xs text-muted-foreground">
-              Pre-populated from ECV ({formatCurrency(ecv)}). Adjust as needed.
-            </p>
-          )}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="space-y-1.5">
               <Label htmlFor="fpom-pess-tab">Pessimistic NPV ($)</Label>

@@ -1,11 +1,17 @@
-import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { useStore } from '@/composition/store';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import { makeProject as makeCanvasProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import type { PrismProject } from '@/modules/projects/model';
+import { resetPrismProjectWriteQueueForTests } from '@/modules/projects/state';
 import { GateReviewsSection } from '../GateReviewsSection';
+
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+const { recordGateDecision, deleteGateReview } = useStore.getState();
 
 function show(project: PrismProject, disabled = false) {
   useStore.setState({ prismProjects: [project], gateReviews: [], isGateReviewsHydrated: true, loadGateReviews: vi.fn() });
@@ -65,5 +71,73 @@ describe('GateReviewsSection', () => {
   it('hides New Review where no gate closes the stage', () => {
     show(makeProject({ stage: 'launch', gateNumber: 5 }));
     expect(newReview()).toBeNull();
+  });
+
+  describe('focus after a decision (B-09)', () => {
+    afterEach(() => resetPrismProjectWriteQueueForTests());
+    const title = () => screen.getByRole('heading', { name: 'Gate Reviews' }).parentElement!;
+
+    it('moves focus to the section title when a Kill takes New Review away, and back after Undo', async () => {
+      const user = userEvent.setup();
+      useStore.setState({ recordGateDecision, deleteGateReview });
+      show(makeProject());
+
+      await user.click(newReview()!);
+      const dialog = await screen.findByRole('dialog');
+      await user.click(within(dialog).getByRole('radio', { name: 'Kill' }));
+      await user.type(within(dialog).getByLabelText(/Rationale/), 'No customer pull for this grade.');
+      await user.click(within(dialog).getByRole('button', { name: 'Record Review' }));
+
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(newReview()).toBeNull();
+      await waitFor(() => expect(title()).toHaveFocus());
+
+      await user.click(screen.getByRole('button', { name: 'Undo decision' }));
+      await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Undo decision' }));
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+      await waitFor(() => expect(title()).toHaveFocus());
+    });
+  });
+
+  describe('a draft is not lost by accident (B-18)', () => {
+    // Radix listens once the dialog has mounted, and dismisses on the click that follows.
+    const clickOutside = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      fireEvent.pointerDown(document.body, { button: 0 });
+      fireEvent.click(document.body);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    };
+    it('stays open on a click outside, and asks before Escape or Cancel throws the draft away', async () => {
+      const user = userEvent.setup();
+      show(makeProject());
+      await user.click(newReview()!);
+      let dialog = await screen.findByRole('dialog');
+      await user.click(within(dialog).getByRole('radio', { name: 'Hold' }));
+      await user.type(within(dialog).getByLabelText(/Rationale/), 'Wait for the second source.');
+
+      await clickOutside();
+      expect(screen.getByRole('dialog', { name: 'Gate 4 Review' })).toBeInTheDocument();
+
+      await user.keyboard('{Escape}');
+      const confirm = await screen.findByRole('alertdialog', { name: 'Discard this gate review?' });
+      await user.click(within(confirm).getByRole('button', { name: 'Keep editing' }));
+      dialog = screen.getByRole('dialog', { name: 'Gate 4 Review' });
+      expect(within(dialog).getByLabelText(/Rationale/)).toHaveValue('Wait for the second source.');
+      expect(within(dialog).getByRole('radio', { name: 'Hold' })).toHaveAttribute('aria-checked', 'true');
+
+      await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+      await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    });
+
+    it('closes at once, and on a click outside, when nothing was entered', async () => {
+      const user = userEvent.setup();
+      show(makeProject());
+      await user.click(newReview()!);
+      await screen.findByRole('dialog');
+      await clickOutside();
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
   });
 });

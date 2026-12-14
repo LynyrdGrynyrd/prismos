@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -28,5 +29,51 @@ describe('PrismScoringView', () => {
     expect(screen.queryByRole('heading', { name: 'Value-Based Scorecard' })).toBeNull();
     expect(useStore.getState().prismProjects[0]!.prismEvaluations).toEqual([]);
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  // D-01: the page made an evaluation on load; now the first score, AI rater or group session does.
+  it('makes no evaluation until one is needed, and the Group tab and Add AI Rater still open on an unscored project', async () => {
+    const user = userEvent.setup();
+    useStore.setState({ prismProjects: [makeProject({ id: 'p1' })] });
+    render(<PrismScoringView projectId="p1" />);
+    await screen.findByRole('tab', { name: 'Group' });
+    expect(useStore.getState().prismProjects[0]!.prismEvaluations).toEqual([]);
+
+    await user.click(screen.getByRole('button', { name: 'Add AI Rater' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(useStore.getState().prismProjects[0]!.prismEvaluations).toHaveLength(1);
+  });
+
+  it('opens the Group tab on an unscored project', async () => {
+    const user = userEvent.setup();
+    useStore.setState({ prismProjects: [makeProject({ id: 'p1' })] });
+    render(<PrismScoringView projectId="p1" />);
+
+    await user.click(await screen.findByRole('tab', { name: 'Group' }));
+    expect(screen.queryByText('Loading evaluation...')).toBeNull();
+  });
+
+  it('shows no Group Mode callout of helper text on the Group tab (B-28)', async () => {
+    const user = userEvent.setup();
+    useStore.setState({ prismProjects: [makeProject({ id: 'p1' })] });
+    render(<PrismScoringView projectId="p1" />);
+
+    await user.click(await screen.findByRole('tab', { name: 'Group' }));
+    expect(screen.queryByText(/enables multi-rater PRISM evaluation/)).toBeNull();
+  });
+
+  it.each(['Generate AI Prompt', 'Add AI Rater'])('returns focus to %s when its dialog closes (B-10)', async (name) => {
+    const user = userEvent.setup();
+    useStore.setState({ prismProjects: [makeProject({ id: 'p1' })] });
+    render(<PrismScoringView projectId="p1" />);
+    const opener = await screen.findByRole('button', { name });
+
+    opener.focus();
+    await user.keyboard('{Enter}');
+    await screen.findByRole('dialog');
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.getByRole('button', { name })).toHaveFocus());
   });
 });

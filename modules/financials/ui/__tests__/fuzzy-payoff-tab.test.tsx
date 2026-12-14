@@ -89,7 +89,9 @@ describe('FuzzyPayoffTab', () => {
   it('pre-populates from ECV when no existing fuzzyPayoff data', () => {
     // ECV = 1000, so pessimistic = 500, mostLikely = 1000, optimistic = 2000
     render(<FuzzyPayoffTab projectId="proj-fpom" />);
-    expect(screen.getByText(/Pre-populated from ECV/)).toBeInTheDocument();
+    // B-28: no "Pre-populated from ECV … Adjust as needed." helper text; B-19: a section title.
+    expect(screen.queryByText(/Pre-populated from ECV/)).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: 'NPV Scenario Inputs' })).toBeInTheDocument();
     expect(screen.getByLabelText(/Pessimistic NPV/)).toHaveValue('500');
     expect(screen.getByLabelText(/Most-Likely NPV/)).toHaveValue('1,000');
     expect(screen.getByLabelText(/Optimistic NPV/)).toHaveValue('2,000');

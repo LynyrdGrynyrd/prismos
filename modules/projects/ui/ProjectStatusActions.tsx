@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 import {
   AlertDialog,
@@ -14,6 +14,9 @@ import {
   AlertDialogTrigger,
 } from '@/shared/ui/alert-dialog';
 import { Button } from '@/shared/ui/button';
+import { formatDate } from '@/shared/lib/format-utils';
+
+const RESTORE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
 interface ProjectStatusActionsProps {
   status: PrismProject['status'];
@@ -62,10 +65,24 @@ export function ProjectStatusActions({
   onStatusChange,
 }: ProjectStatusActionsProps) {
   const [mountedAt] = useState(() => Date.now());
+  // A change swaps the buttons out from under the one pressed: focus the new first one, not <body>.
+  const actions = useRef<HTMLDivElement>(null);
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    actions.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+  }, [status]);
+  const change = (next: PrismProject['status']) => {
+    refocus.current = true;
+    onStatusChange(next);
+  };
 
-  const restoreExpired = killedAt
-    ? mountedAt - new Date(killedAt).getTime() > 30 * 24 * 60 * 60 * 1000
-    : false;
+  // When the 30-day restore window closed, once it has.
+  const restoreClosedAt =
+    killedAt && mountedAt - new Date(killedAt).getTime() > RESTORE_WINDOW_MS
+      ? new Date(new Date(killedAt).getTime() + RESTORE_WINDOW_MS).toISOString()
+      : null;
   const launched = stage === 'launch' || stage === 'post-launch';
 
   const discontinue = (
@@ -74,7 +91,7 @@ export function ProjectStatusActions({
       variant="destructive"
       title="Discontinue project?"
       description="This project will be discontinued. You can restore it within 30 days."
-      onConfirm={() => onStatusChange('killed')}
+      onConfirm={() => change('killed')}
     />
   );
   const markComplete = launched && (
@@ -83,18 +100,18 @@ export function ProjectStatusActions({
       variant="outline"
       title="Mark project as complete?"
       description="This marks the project as successfully completed. You can reopen it if needed."
-      onConfirm={() => onStatusChange('completed')}
+      onConfirm={() => change('completed')}
     />
   );
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div ref={actions} className="flex flex-wrap gap-2">
       {status === 'active' && (
         <>
-          <Button variant="outline" size="sm" onClick={() => onStatusChange('on-hold')}>
+          <Button variant="outline" size="sm" onClick={() => change('on-hold')}>
             Put On Hold
           </Button>
-          <Button variant="outline" size="sm" onClick={() => onStatusChange('red-flag')}>
+          <Button variant="outline" size="sm" onClick={() => change('red-flag')}>
             Raise Red Flag
           </Button>
           {discontinue}
@@ -104,7 +121,7 @@ export function ProjectStatusActions({
 
       {status === 'on-hold' && (
         <>
-          <Button variant="outline" size="sm" onClick={() => onStatusChange('active')}>
+          <Button variant="outline" size="sm" onClick={() => change('active')}>
             Reactivate
           </Button>
           {discontinue}
@@ -113,7 +130,7 @@ export function ProjectStatusActions({
 
       {status === 'red-flag' && (
         <>
-          <Button variant="outline" size="sm" onClick={() => onStatusChange('active')}>
+          <Button variant="outline" size="sm" onClick={() => change('active')}>
             Reactivate
           </Button>
           {discontinue}
@@ -122,19 +139,19 @@ export function ProjectStatusActions({
       )}
 
       {status === 'killed' && (
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={restoreExpired}
-          title={restoreExpired ? 'Restore window expired' : undefined}
-          onClick={() => onStatusChange('active')}
-        >
-          Restore
-        </Button>
+        <>
+          <Button variant="outline" size="sm" disabled={restoreClosedAt !== null} onClick={() => change('active')}>
+            Restore
+          </Button>
+          {/* On screen, not in a title: a disabled button takes no focus and touch shows no title (B-20). */}
+          {restoreClosedAt !== null && (
+            <p className="basis-full text-xs text-muted-foreground">Restore window closed {formatDate(restoreClosedAt)}</p>
+          )}
+        </>
       )}
 
       {status === 'completed' && (
-        <Button variant="outline" size="sm" onClick={() => onStatusChange('active')}>
+        <Button variant="outline" size="sm" onClick={() => change('active')}>
           Reopen
         </Button>
       )}

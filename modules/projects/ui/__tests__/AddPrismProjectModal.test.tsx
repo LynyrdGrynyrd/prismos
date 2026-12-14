@@ -163,6 +163,25 @@ describe('AddPrismProjectModal', () => {
     expect(await axe(document.body)).toHaveNoViolations();
   });
 
+  it('says what a TRL must be in plain words, and keeps a cleared TRL empty (B-23)', async () => {
+    const user = userEvent.setup();
+    render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);
+    const trl = screen.getByRole('spinbutton', { name: 'TRL (1-9)' });
+
+    await user.clear(trl);
+    expect(trl).toHaveValue(null);
+    await user.click(screen.getByRole('button', { name: 'Add Project' }));
+    expect(await screen.findByText('Enter a whole number from 1 to 9')).toBeInTheDocument();
+
+    for (const value of ['2.5', '12', '0']) {
+      await user.clear(trl);
+      await user.type(trl, value);
+      await user.click(screen.getByRole('button', { name: 'Add Project' }));
+      expect(await screen.findByText('Enter a whole number from 1 to 9')).toBeInTheDocument();
+      expect(screen.queryByText(/Too (small|big)|expected/)).toBeNull();
+    }
+  });
+
   it('adds an AI-adoption project even when the TRL it hides was left invalid', async () => {
     const user = userEvent.setup();
     render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);

@@ -5,7 +5,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useShallow } from 'zustand/shallow';
 import { ChevronDown, Download, FileText } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Button } from '@/shared/ui/button';
 import {
   Form,
@@ -20,6 +20,7 @@ import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import { ProjectCharterSchema } from '@/modules/projects/model';
 import type { ProjectCharter } from '@/modules/projects/model';
 import { downloadCharterHtml } from '@/modules/projects/ui/download-charter';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 
 interface Props {
   projectId: string;
@@ -132,11 +133,9 @@ export function ProjectCharterCard({ projectId }: Props) {
     <Card className="bg-white dark:bg-slate-900/50 border shadow-sm">
       <CardHeader className="pb-2">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2">
-            <FileText className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-            <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              Project Charter (PDMA Investment Case)
-            </CardTitle>
+          <div className="flex flex-1 items-center gap-2">
+            <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <SectionHeader title="Project Charter (PDMA Investment Case)" className="mb-0 flex-1" />
           </div>
           <div className="flex items-center gap-1">
             <Button

@@ -618,14 +618,14 @@ describe('ProjectDetailView', () => {
       expect(savedPatch()).toHaveProperty('endMarkets', ['packaging', 'electrical-electronics']);
     });
 
-    it('shows the LCA status, or Not set (G-13)', () => {
+    it('shows the LCA status, or — when it is not set (G-13, B-29)', () => {
       useStore.setState({ prismProjects: [{ ...TAGGED, lcaStatus: 'preliminary' }] });
       const { unmount } = render(<ProjectDetailView projectId="proj-1" />);
       expect(screen.getByText('LCA status', { selector: 'dt' }).nextElementSibling).toHaveTextContent('Preliminary');
       unmount();
       useStore.setState({ prismProjects: [TAGGED] });
       render(<ProjectDetailView projectId="proj-1" />);
-      expect(screen.getByText('LCA status', { selector: 'dt' }).nextElementSibling).toHaveTextContent('Not set');
+      expect(screen.getByText('LCA status', { selector: 'dt' }).nextElementSibling).toHaveTextContent(/^—$/);
     });
 
     it('saves one LCA status, and clears it when clicked again (G-13)', async () => {
@@ -737,6 +737,17 @@ describe('ProjectDetailView', () => {
         'Grow circular sales (Recycled-content sales) · Qualify faster',
       );
     });
+  });
+
+  // B-19, B-29: card titles were styled divs, and an unset date read "Not set".
+  it('titles its cards as sections, and shows — for an unset date', () => {
+    render(<ProjectDetailView projectId="proj-1" />);
+
+    for (const name of ['Team', 'Key Dates', 'Time to Market']) {
+      expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
+    }
+    expect(screen.getByText('Target Launch:').parentElement).toHaveTextContent('Target Launch: —');
+    expect(screen.queryByText('Not set')).toBeNull();
   });
 
   it('shows the key dates on their own day west of UTC', () => {

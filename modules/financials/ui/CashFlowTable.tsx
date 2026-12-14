@@ -2,7 +2,8 @@
 
 import { memo, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { MoneyInput } from '@/shared/components/MoneyInput';
@@ -77,7 +78,7 @@ export const CashFlowTable = memo(function CashFlowTable({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Cash Flow Projections</CardTitle>
+        <SectionHeader title="Cash Flow Projections" className="mb-0" />
       </CardHeader>
       <CardContent>
         <Table>

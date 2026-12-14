@@ -11,7 +11,6 @@ import { VbsScorecard } from '@/modules/strategy/ui/VbsScorecard';
 import { PrismScoringForm } from './PrismScoringForm';
 import { PsDisplay } from './PsDisplay';
 import { usePrismScoringSession } from './use-prism-scoring-session';
-import { GroupModeCallout } from './GroupModeCallout';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
 import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
 import { isProductProject } from '@/modules/projects/model';
@@ -117,7 +116,7 @@ export function PrismScoringView({ projectId }: PrismScoringViewProps) {
 }
 
 function PrismScoring({ projectId }: PrismScoringViewProps) {
-  const { activeEvalId, calculations, earlierWordingUpdatedAt, handleScoreChange, portfolioScores, project, scores } =
+  const { activeEvalId, calculations, earlierWordingUpdatedAt, ensureEvaluation, handleScoreChange, portfolioScores, project, scores } =
     usePrismScoringSession(projectId);
   const [promptModalOpen, setPromptModalOpen] = useState(false);
   const [addAiOpen, setAddAiOpen] = useState(false);
@@ -147,14 +146,28 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
         />
       ) : null}
 
-      <Tabs value={mode} onValueChange={(v) => setMode(v as 'individual' | 'group')}>
+      <Tabs
+        value={mode}
+        onValueChange={(v) => {
+          if (v === 'group') ensureEvaluation();
+          setMode(v as 'individual' | 'group');
+        }}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <TabsList aria-label="Scoring mode">
             <TabsTrigger value="individual">Individual</TabsTrigger>
             <TabsTrigger value="group">Group</TabsTrigger>
           </TabsList>
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setAddAiOpen(true)} className="font-normal">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                ensureEvaluation();
+                setAddAiOpen(true);
+              }}
+              className="font-normal"
+            >
               <Bot className="mr-2 h-4 w-4" />
               Add AI Rater
             </Button>
@@ -164,8 +177,6 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
             </Button>
           </div>
         </div>
-
-        {mode === 'group' ? <GroupModeCallout /> : null}
 
         <TabsContent value="individual" className="mt-4">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">

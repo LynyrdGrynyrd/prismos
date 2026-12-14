@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
 import { PRISM_CRITERIA_VERSION, currentEvaluation, isPrismComplete, isScored } from '@/modules/projects/model';
@@ -30,27 +30,6 @@ export function usePrismScoringSession(projectId: string) {
 
   const activeEvalId = (project && currentEvaluation(project)?.id) ?? null;
 
-  useEffect(() => {
-    if (!project || project.prismEvaluations.length > 0) return;
-
-    const now = new Date().toISOString();
-    const raterId = crypto.randomUUID();
-    const evalId = crypto.randomUUID();
-
-    const newEval: PrismEvaluationModel = {
-      id: evalId,
-      projectId,
-      name: 'Initial Evaluation',
-      mode: 'individual',
-      raters: [{ id: raterId, name: 'Primary Rater', type: 'human' }],
-      raterScores: [],
-      calculations: EMPTY_CALCULATIONS,
-      criteriaVersion: PRISM_CRITERIA_VERSION,
-      createdAt: now,
-      updatedAt: now,
-    };
-    createEvaluation(projectId, newEval);
-  }, [project, projectId, createEvaluation]);
 
   const evaluation = useMemo(
     () => project?.prismEvaluations.find((candidate) => candidate.id === activeEvalId) ?? null,
@@ -89,18 +68,42 @@ export function usePrismScoringSession(projectId: string) {
     return result;
   }, [prismProjects, projectId]);
 
+  // The first score, AI rater or group session makes the project's first evaluation: a visit writes
+  // nothing (D-01). The store write is synchronous, so the evaluation is there for the next render.
+  const ensureEvaluation = useCallback((): { evalId: string; raterId: string | null } | null => {
+    if (!project) return null;
+    if (activeEvalId) return { evalId: activeEvalId, raterId };
+    const now = new Date().toISOString();
+    const newEval: PrismEvaluationModel = {
+      id: crypto.randomUUID(),
+      projectId,
+      name: 'Initial Evaluation',
+      mode: 'individual',
+      raters: [{ id: crypto.randomUUID(), name: 'Primary Rater', type: 'human' }],
+      raterScores: [],
+      calculations: EMPTY_CALCULATIONS,
+      criteriaVersion: PRISM_CRITERIA_VERSION,
+      createdAt: now,
+      updatedAt: now,
+    };
+    createEvaluation(projectId, newEval);
+    return { evalId: newEval.id, raterId: newEval.raters[0]!.id };
+  }, [activeEvalId, createEvaluation, project, projectId, raterId]);
+
   // The store write is synchronous (it recalculates the evaluation); the DAL queue debounces the save.
   const handleScoreChange = useCallback(
     (criterionId: string, subFactorId: string, score: number) => {
-      if (!activeEvalId || !raterId) return;
-      updatePrismRaterScoresBatch(projectId, activeEvalId, raterId, [{ criterionId, subFactorId, score }]);
+      const target = ensureEvaluation();
+      if (!target?.raterId) return;
+      updatePrismRaterScoresBatch(projectId, target.evalId, target.raterId, [{ criterionId, subFactorId, score }]);
     },
-    [activeEvalId, projectId, raterId, updatePrismRaterScoresBatch],
+    [ensureEvaluation, projectId, updatePrismRaterScoresBatch],
   );
 
   return {
     activeEvalId,
     calculations,
+    ensureEvaluation,
     // Scores given against the sub-factor wording before Cooper's carry no version (P-14); an
     // evaluation with no scores yet takes the version with its first one.
     earlierWordingUpdatedAt:

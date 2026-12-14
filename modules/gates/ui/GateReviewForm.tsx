@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { toast } from 'sonner';
 import { AlertTriangle, Plus, CheckSquare, Check, Trash2 } from 'lucide-react';
@@ -19,6 +19,7 @@ import type { GateCondition, GateReviewDecision, GateDeliverable, GateReviewAtte
 import { gatesFor, getStageLabel, LCA_STATUS_LABELS, LcaStatusSchema, QualificationStageSchema, qualificationStepStatus } from '@/modules/projects/model';
 import type { LcaStatus, PrismProjectStatus, StageGateStage } from '@/modules/projects/model';
 import { labelize, todayIso } from '@/shared/lib/format-utils';
+import { radioArrowIndex } from '@/shared/lib/radio-arrow';
 import { FIELD_LABELS, getCanvasCompletionStatus, hasBriefRequirements } from '@/modules/prism/ui/canvas-validation';
 import { GATE_REVIEW_DECISION_META, GATE_REVIEW_DECISION_ORDER } from './gate-review-meta';
 import { ConditionStatusLabel, ConditionText } from './GateConditions';
@@ -30,6 +31,8 @@ interface Props {
   projectId: string;
   gateNumber: number;
   onClose?: () => void;
+  /** Cancel; closes like a recorded review when left out. */
+  onCancel?: () => void;
 }
 
 interface FormValues {
@@ -71,7 +74,7 @@ function buildInitialDeliverables(gateNumber: number): GateDeliverable[] {
   }));
 }
 
-export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
+export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onClose }: Props) {
   const recordGateDecision = useStore((s) => s.recordGateDecision);
   const markGateConditionMet = useStore((s) => s.markGateConditionMet);
   const project = useStore((s) => s.prismProjects.find((p) => p.id === projectId));
@@ -105,6 +108,8 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
   const ecoItems = ecoCheckItems(project?.processVariant ?? 'full', gate);
   const [ecoDraft, setEcoDraft] = useState<ChecklistDraft>({});
   const [lcaStatus, setLcaStatus] = useState<LcaStatus | undefined>(project?.lcaStatus);
+  const decisionButtons = useRef<Partial<Record<GateReviewDecision, HTMLButtonElement | null>>>({});
+  const conditionField = useRef<HTMLInputElement>(null);
 
   const {
     register,
@@ -180,6 +185,8 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
     setConditionDue('');
     setConditionLink(MARKED_MET);
     setRestatingId(null);
+    // Add condition disables as the fields clear: focus the first field for the next one.
+    conditionField.current?.focus();
     // A condition answers "add at least one"; a restated one may settle the open conditions.
     clearErrors('root.conditions');
     clearErrors('root.carried');
@@ -291,9 +298,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
           <div>
             <p className="font-medium">Project brief incomplete for Gate {gate}.</p>
             <p className="mt-0.5 text-xs text-amber-800 dark:text-amber-300">
-              Missing: {canvasStatus.missing.map((f) => FIELD_LABELS[f.key]).join(', ')}. The brief
-              informs PRISM scoring — completing it before the gate review is recommended but not
-              required.
+              Missing: {canvasStatus.missing.map((f) => FIELD_LABELS[f.key]).join(', ')}.
             </p>
           </div>
         </div>
@@ -317,23 +322,38 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">Decision</legend>
         {/* Above the buttons: as the last child it would leave a space-y gap below the group. */}
-        {selectedDecision && <p className="sr-only">Selected: {selectedDecision}</p>}
+        {selectedDecision && (
+          <p className="sr-only">Selected: {GATE_REVIEW_DECISION_META[selectedDecision].label}</p>
+        )}
         <Controller
           name="decision"
           control={control}
           rules={{ required: 'Choose a decision' }}
           render={({ field }) => (
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Gate decision">
-              {GATE_REVIEW_DECISION_ORDER.map((value) => {
+              {GATE_REVIEW_DECISION_ORDER.map((value, index) => {
                 const meta = GATE_REVIEW_DECISION_META[value];
                 const isSelected = field.value === value;
                 return (
                   <button
                     key={value}
+                    ref={(button) => {
+                      decisionButtons.current[value] = button;
+                    }}
                     type="button"
                     role="radio"
                     aria-checked={isSelected}
+                    // One tab stop: the chosen decision, or the first before one is chosen.
+                    tabIndex={(field.value ? isSelected : index === 0) ? 0 : -1}
                     onClick={() => field.onChange(value)}
+                    onKeyDown={(event) => {
+                      const to = radioArrowIndex(event.key, index, GATE_REVIEW_DECISION_ORDER.length);
+                      if (to === null) return;
+                      event.preventDefault();
+                      const next = GATE_REVIEW_DECISION_ORDER[to]!;
+                      field.onChange(next);
+                      decisionButtons.current[next]?.focus();
+                    }}
                     className={`inline-flex items-center gap-1.5 rounded-md border-2 px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
                       isSelected
                         ? meta.buttonClass
@@ -426,6 +446,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
             <div className="flex flex-col gap-1 sm:col-span-2">
               <Label htmlFor="condition-text" className="text-xs">Condition</Label>
               <Input
+                ref={conditionField}
                 id="condition-text"
                 value={conditionText}
                 onChange={(e) => setConditionText(e.target.value)}
@@ -731,8 +752,8 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
 
       {/* Actions */}
       <div className="flex items-center justify-end gap-2 pt-2">
-        {onClose && (
-          <Button type="button" variant="ghost" onClick={onClose}>
+        {onCancel && (
+          <Button type="button" variant="ghost" onClick={onCancel}>
             Cancel
           </Button>
         )}

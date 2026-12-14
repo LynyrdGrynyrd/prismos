@@ -1,4 +1,5 @@
 'use client';
+import type { Ref } from 'react';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
@@ -11,7 +12,12 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu';
 import { Input } from '@/shared/ui/input';
-import { labelize } from '@/shared/lib/format-utils';
+
+/** A filter choice: the value filtered on and the name shown, in the order listed. */
+export interface FilterOption {
+  value: string;
+  label: string;
+}
 
 export interface PipelineFilterBarProps {
   searchQuery: string;
@@ -22,10 +28,12 @@ export interface PipelineFilterBarProps {
   onInnovationTypeFilterChange: (values: string[]) => void;
   statusFilter: string[];
   onStatusFilterChange: (values: string[]) => void;
-  stages?: string[];
-  innovationTypes?: string[];
-  statuses?: string[];
+  stages?: FilterOption[];
+  innovationTypes?: FilterOption[];
+  statuses?: FilterOption[];
   onClearFilters: () => void;
+  /** The search field, which takes focus once Clear filters has gone with the filters. */
+  searchRef?: Ref<HTMLInputElement>;
 }
 
 function FilterDropdown({
@@ -35,7 +43,7 @@ function FilterDropdown({
   onToggle,
 }: {
   label: string;
-  options: string[];
+  options: FilterOption[];
   selected: string[];
   onToggle: (value: string) => void;
 }) {
@@ -54,11 +62,13 @@ function FilterDropdown({
         <DropdownMenuSeparator />
         {options.map((option) => (
           <DropdownMenuCheckboxItem
-            key={option}
-            checked={selected.includes(option)}
-            onCheckedChange={() => onToggle(option)}
+            key={option.value}
+            checked={selected.includes(option.value)}
+            onCheckedChange={() => onToggle(option.value)}
+            // Stays open, so several values take one opening (B-15).
+            onSelect={(event) => event.preventDefault()}
           >
-            {labelize(option)}
+            {option.label}
           </DropdownMenuCheckboxItem>
         ))}
       </DropdownMenuContent>
@@ -79,6 +89,7 @@ export function PipelineFilterBar({
   innovationTypes = [],
   statuses = [],
   onClearFilters,
+  searchRef,
 }: PipelineFilterBarProps) {
   const activeCount =
     stageFilter.length +
@@ -101,6 +112,7 @@ export function PipelineFilterBar({
           <div className="relative min-w-[240px] flex-1 xl:max-w-sm">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
+              ref={searchRef}
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Search projects..."

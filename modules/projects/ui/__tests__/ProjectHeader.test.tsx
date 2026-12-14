@@ -3,6 +3,7 @@ import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
 import { describe, expect, it } from 'vitest';
 import { ProjectHeader } from '../ProjectHeader';
+import { ProjectNotFound } from '../ProjectNotFound';
 
 const PROJECT = { id: 'proj-1', name: 'Clear Barrier Film', trackType: 'commercial' } as const;
 
@@ -48,5 +49,25 @@ describe('ProjectHeader', () => {
     const nav = screen.getByRole('navigation', { name: 'Project' });
     expect(within(nav).getByRole('link', { name: 'SPARK' })).toHaveAttribute('href', '/pipeline/proj-1/prism');
     expect(within(nav).queryByRole('link', { name: 'PRISM' })).toBeNull();
+  });
+
+  it.each([
+    ['overview', 'Clear Barrier Film | PrismOS'],
+    ['prism', 'Clear Barrier Film · PRISM | PrismOS'],
+    ['financials', 'Clear Barrier Film · Financials | PrismOS'],
+    ['one-pager', 'Clear Barrier Film · One-pager | PrismOS'],
+  ] as const)('names the project in the tab title on %s (B-27)', (current, title) => {
+    render(<ProjectHeader project={PROJECT} current={current} />);
+    expect(document.title).toBe(title);
+  });
+
+  it('names SPARK in the tab title of an AI tool (B-27)', () => {
+    render(<ProjectHeader project={{ ...PROJECT, trackType: 'ai-adoption' }} current="prism" />);
+    expect(document.title).toBe('Clear Barrier Film · SPARK | PrismOS');
+  });
+
+  it('titles a missing project as not found (B-27)', () => {
+    render(<ProjectNotFound />);
+    expect(document.title).toBe('Project not found | PrismOS');
   });
 });

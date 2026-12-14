@@ -24,7 +24,6 @@ export const PRISMOS_KEYS = [
   'prismos-app-settings',
   'prismos-ui-settings',
   'prismos-welcome-dismissed',
-  'prismos-group-mode-callout-dismissed',
 ] as const;
 
 export function clearSharedPrismosData(): void {

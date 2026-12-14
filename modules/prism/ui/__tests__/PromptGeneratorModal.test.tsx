@@ -45,4 +45,11 @@ describe('PromptGeneratorModal (P-05)', () => {
     await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalled());
     expect(store.recordPrismPrompt).not.toHaveBeenCalled();
   });
+
+  it('puts the prompt in a focusable region, so the keyboard can scroll it (B-11)', () => {
+    render(<PromptGeneratorModal open onOpenChange={() => {}} project={makeProject()} evaluationId="e1" />);
+    const region = screen.getByRole('region', { name: 'Prompt text' });
+    expect(region).toHaveAttribute('tabindex', '0');
+    expect(region).toHaveTextContent(/^Prompt version: prism-score\/5/);
+  });
 });

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
+import { useState } from 'react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import type { PrismProject } from '@/modules/projects/model';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
@@ -364,6 +365,120 @@ describe('PostLaunchReviewForm eco-design check (G-13)', () => {
     await user.click(yes);
     expect(yes).toHaveAttribute('aria-checked', 'true');
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard' }));
     expect(within(group('Environmental impact tracked')).getByRole('radio', { name: 'Yes' })).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('returns focus to the button that opened it when it closes (B-09)', async () => {
+    const user = userEvent.setup();
+    function Opener() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>Complete Post-Launch Review</button>
+          <PostLaunchReviewForm projectId="proj-pl" open={open} onOpenChange={setOpen} />
+        </>
+      );
+    }
+    render(<Opener />);
+    const opener = screen.getByRole('button', { name: 'Complete Post-Launch Review' });
+
+    await user.click(opener);
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(opener).toHaveFocus());
+  });
+
+  // B-09: a Final review removes the banner that opened the form, and focus fell to <body>.
+  it('focuses the page heading when the button that opened it is gone', async () => {
+    const user = userEvent.setup();
+    function Opener() {
+      const [open, setOpen] = useState(false);
+      const [due, setDue] = useState(true);
+      return (
+        <>
+          <h1>Robo-Picker</h1>
+          {due && <button type="button" onClick={() => setOpen(true)}>Complete Post-Launch Review</button>}
+          <PostLaunchReviewForm
+            projectId="proj-pl"
+            open={open}
+            onOpenChange={(next) => {
+              if (!next) setDue(false);
+              setOpen(next);
+            }}
+          />
+        </>
+      );
+    }
+    render(<Opener />);
+
+    await user.click(screen.getByRole('button', { name: 'Complete Post-Launch Review' }));
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Robo-Picker' })).toHaveFocus());
+  });
+
+  describe('a draft is not lost by accident (B-18)', () => {
+    // Radix listens once the dialog has mounted, and dismisses on the click that follows.
+    const clickOutside = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      fireEvent.pointerDown(document.body, { button: 0 });
+      fireEvent.click(document.body);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    };
+    function Opener() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>Complete Post-Launch Review</button>
+          <PostLaunchReviewForm projectId="proj-pl" open={open} onOpenChange={setOpen} />
+        </>
+      );
+    }
+
+    it('stays open on a click outside, and asks before Escape throws the draft away', async () => {
+      const user = userEvent.setup();
+      render(<Opener />);
+      await user.click(screen.getByRole('button', { name: 'Complete Post-Launch Review' }));
+      await user.type(await screen.findByLabelText('Lessons Learned'), 'Qualify the second source sooner.');
+
+      await clickOutside();
+      expect(screen.getByRole('dialog', { name: 'Post-Launch Review' })).toBeInTheDocument();
+
+      await user.keyboard('{Escape}');
+      const confirm = await screen.findByRole('alertdialog', { name: 'Discard this post-launch review?' });
+      await user.click(within(confirm).getByRole('button', { name: 'Keep editing' }));
+      expect(screen.getByLabelText('Lessons Learned')).toHaveValue('Qualify the second source sooner.');
+
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
+      await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    });
+
+    it('closes at once when nothing was entered', async () => {
+      const user = userEvent.setup();
+      render(<Opener />);
+      await user.click(screen.getByRole('button', { name: 'Complete Post-Launch Review' }));
+      await screen.findByRole('dialog');
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
+  });
+
+  it('chooses the review type on the first arrow from the radio focused as it opens (B-31)', async () => {
+    const user = userEvent.setup();
+    render(<PostLaunchReviewForm projectId="proj-pl" open onOpenChange={vi.fn()} />);
+    const initial = screen.getByRole('radio', { name: 'Initial' });
+    await waitFor(() => expect(initial).toHaveFocus());
+
+    await user.keyboard('{ArrowRight}');
+    const final = screen.getByRole('radio', { name: 'Final' });
+    expect(final).toHaveFocus();
+    expect(final).toHaveAttribute('aria-checked', 'true');
+    await user.keyboard('{ArrowLeft}');
+    expect(initial).toHaveAttribute('aria-checked', 'true');
   });
 });

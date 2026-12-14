@@ -186,123 +186,131 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
           <option key={m} value={m} />
         ))}
       </datalist>
-      <Table className="text-xs">
-        <TableHeader>
-          <TableRow>
-            <TableHead>Rater</TableHead>
-            <TableHead className="text-right">Total</TableHead>
-            <TableHead className="text-right">{PS_PRISM_LABEL}</TableHead>
-            <TableHead>In band</TableHead>
-            <TableHead className="text-right">Stated SD</TableHead>
-            <TableHead>Pasted</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {jury.votes.map((v) => {
-            const inBand = v.inBand ? 'Yes' : (
-              <span className="flex items-center gap-1">
-                {warningIcon}
-                <span>Outside band</span>
-              </span>
-            );
-            return (
-              <RunRows key={v.raterId} {...runProps(ratersById.get(v.raterId)!)} label={v.model} nameClassName="font-medium">
-                <TableCell className="text-right tabular-nums">{v.total.toFixed(1)}</TableCell>
-                <TableCell className="text-right tabular-nums">{formatPs(v.ps)}</TableCell>
-                <TableCell>{jury.median === null ? NO_VALUE : inBand}</TableCell>
-              </RunRows>
-            );
-          })}
-          {jury.superseded.map((id) => {
-            const rater = ratersById.get(id)!;
-            // A superseded run was a complete vote, so it has a total.
-            const { total, ps } = raterResult(rater, evaluation.raterScores, psModel);
-            return (
-              <RunRows key={id} {...runProps(rater)} label={rater.name} className="text-muted-foreground">
-                <TableCell className="text-right tabular-nums">{total === null ? NO_VALUE : total.toFixed(1)}</TableCell>
-                <TableCell className="text-right tabular-nums">{ps === null ? NO_VALUE : formatPs(ps)}</TableCell>
-                <TableCell>Superseded</TableCell>
-              </RunRows>
-            );
-          })}
-          {jury.incomplete.map((id) => {
-            const rater = ratersById.get(id)!;
-            return (
-              <RunRows key={id} {...runProps(rater)} label={rater.name} className="text-muted-foreground">
-                <TableCell className="text-right">{NO_VALUE}</TableCell>
-                <TableCell className="text-right">{NO_VALUE}</TableCell>
-                <TableCell>Not in jury: not every sub-factor scored</TableCell>
-              </RunRows>
-            );
-          })}
-          {jury.noModel.map((id) => {
-            const rater = ratersById.get(id)!;
-            return (
-              <RunRows key={id} {...runProps(rater)} label={rater.name} className="text-muted-foreground">
-                <TableCell className="text-right">{NO_VALUE}</TableCell>
-                <TableCell className="text-right">{NO_VALUE}</TableCell>
-                <TableCell>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span>Not in jury: model not recorded</span>
-                    <SetModelForm
-                      raterName={rater.name}
-                      listId={modelsListId}
-                      onSet={(model) => setPrismRaterModel(projectId, evaluationId, id, model)}
-                    />
-                  </div>
-                </TableCell>
-              </RunRows>
-            );
-          })}
-          <TableRow className="border-t-2">
-            <TableCell className="font-medium">Consensus</TableCell>
-            <TableCell className="text-right tabular-nums">
-              {jury.consensus === null ? noConsensus : jury.consensus.toFixed(1)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-              {jury.consensusPs === null ? NO_VALUE : formatPs(jury.consensusPs)}
-            </TableCell>
-            <TableCell>{NO_VALUE}</TableCell>
-            <TableCell className="text-right">{NO_VALUE}</TableCell>
-            <TableCell>{NO_VALUE}</TableCell>
-          </TableRow>
-          <TableRow>
-            <TableCell className="font-medium">Spread (SD)</TableCell>
-            <TableCell className="text-right tabular-nums">{jury.spread === null ? NO_VALUE : jury.spread.toFixed(1)}</TableCell>
-            <TableCell className="text-right">{NO_VALUE}</TableCell>
-            <TableCell>{NO_VALUE}</TableCell>
-            <TableCell className="text-right">{NO_VALUE}</TableCell>
-            <TableCell>{NO_VALUE}</TableCell>
-          </TableRow>
-          <TableRow>
-            <TableCell className="font-medium">Team</TableCell>
-            <TableCell className="text-right tabular-nums">
-              {teamTotal === null ? `${scoredCriteria} of 7 scored` : teamTotal.toFixed(1)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">{teamPs === null ? NO_VALUE : formatPs(teamPs)}</TableCell>
-            <TableCell>{NO_VALUE}</TableCell>
-            <TableCell className="text-right">{NO_VALUE}</TableCell>
-            <TableCell>{NO_VALUE}</TableCell>
-          </TableRow>
-          <TableRow>
-            <TableCell className="font-medium">Gap (team − consensus)</TableCell>
-            <TableCell className="text-right tabular-nums">{jury.gap === null ? NO_VALUE : formatSigned(jury.gap)}</TableCell>
-            <TableCell className="text-right">{NO_VALUE}</TableCell>
-            <TableCell>
-              {jury.gapFlagged ? (
+      {/* The scroller on a phone, focusable so the keyboard can scroll it (B-11); the Table's own wrapper stays still. */}
+      <div
+        role="region"
+        aria-label="AI jury runs"
+        tabIndex={0}
+        className="overflow-x-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring [&>div]:overflow-visible"
+      >
+        <Table className="text-xs">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Rater</TableHead>
+              <TableHead className="text-right">Total</TableHead>
+              <TableHead className="text-right">{PS_PRISM_LABEL}</TableHead>
+              <TableHead>In band</TableHead>
+              <TableHead className="text-right">Stated SD</TableHead>
+              <TableHead>Pasted</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {jury.votes.map((v) => {
+              const inBand = v.inBand ? 'Yes' : (
                 <span className="flex items-center gap-1">
                   {warningIcon}
-                  <span>Probe the gap</span>
+                  <span>Outside band</span>
                 </span>
-              ) : (
-                NO_VALUE
-              )}
-            </TableCell>
-            <TableCell className="text-right">{NO_VALUE}</TableCell>
-            <TableCell>{NO_VALUE}</TableCell>
-          </TableRow>
-        </TableBody>
-      </Table>
+              );
+              return (
+                <RunRows key={v.raterId} {...runProps(ratersById.get(v.raterId)!)} label={v.model} nameClassName="font-medium">
+                  <TableCell className="text-right tabular-nums">{v.total.toFixed(1)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatPs(v.ps)}</TableCell>
+                  <TableCell>{jury.median === null ? NO_VALUE : inBand}</TableCell>
+                </RunRows>
+              );
+            })}
+            {jury.superseded.map((id) => {
+              const rater = ratersById.get(id)!;
+              // A superseded run was a complete vote, so it has a total.
+              const { total, ps } = raterResult(rater, evaluation.raterScores, psModel);
+              return (
+                <RunRows key={id} {...runProps(rater)} label={rater.name} className="text-muted-foreground">
+                  <TableCell className="text-right tabular-nums">{total === null ? NO_VALUE : total.toFixed(1)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{ps === null ? NO_VALUE : formatPs(ps)}</TableCell>
+                  <TableCell>Superseded</TableCell>
+                </RunRows>
+              );
+            })}
+            {jury.incomplete.map((id) => {
+              const rater = ratersById.get(id)!;
+              return (
+                <RunRows key={id} {...runProps(rater)} label={rater.name} className="text-muted-foreground">
+                  <TableCell className="text-right">{NO_VALUE}</TableCell>
+                  <TableCell className="text-right">{NO_VALUE}</TableCell>
+                  <TableCell>Not in jury: not every sub-factor scored</TableCell>
+                </RunRows>
+              );
+            })}
+            {jury.noModel.map((id) => {
+              const rater = ratersById.get(id)!;
+              return (
+                <RunRows key={id} {...runProps(rater)} label={rater.name} className="text-muted-foreground">
+                  <TableCell className="text-right">{NO_VALUE}</TableCell>
+                  <TableCell className="text-right">{NO_VALUE}</TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span>Not in jury: model not recorded</span>
+                      <SetModelForm
+                        raterName={rater.name}
+                        listId={modelsListId}
+                        onSet={(model) => setPrismRaterModel(projectId, evaluationId, id, model)}
+                      />
+                    </div>
+                  </TableCell>
+                </RunRows>
+              );
+            })}
+            <TableRow className="border-t-2">
+              <TableCell className="font-medium">Consensus</TableCell>
+              <TableCell className="text-right tabular-nums">
+                {jury.consensus === null ? noConsensus : jury.consensus.toFixed(1)}
+              </TableCell>
+              <TableCell className="text-right tabular-nums">
+                {jury.consensusPs === null ? NO_VALUE : formatPs(jury.consensusPs)}
+              </TableCell>
+              <TableCell>{NO_VALUE}</TableCell>
+              <TableCell className="text-right">{NO_VALUE}</TableCell>
+              <TableCell>{NO_VALUE}</TableCell>
+            </TableRow>
+            <TableRow>
+              <TableCell className="font-medium">Spread (SD)</TableCell>
+              <TableCell className="text-right tabular-nums">{jury.spread === null ? NO_VALUE : jury.spread.toFixed(1)}</TableCell>
+              <TableCell className="text-right">{NO_VALUE}</TableCell>
+              <TableCell>{NO_VALUE}</TableCell>
+              <TableCell className="text-right">{NO_VALUE}</TableCell>
+              <TableCell>{NO_VALUE}</TableCell>
+            </TableRow>
+            <TableRow>
+              <TableCell className="font-medium">Team</TableCell>
+              <TableCell className="text-right tabular-nums">
+                {teamTotal === null ? `${scoredCriteria} of 7 scored` : teamTotal.toFixed(1)}
+              </TableCell>
+              <TableCell className="text-right tabular-nums">{teamPs === null ? NO_VALUE : formatPs(teamPs)}</TableCell>
+              <TableCell>{NO_VALUE}</TableCell>
+              <TableCell className="text-right">{NO_VALUE}</TableCell>
+              <TableCell>{NO_VALUE}</TableCell>
+            </TableRow>
+            <TableRow>
+              <TableCell className="font-medium">Gap (team − consensus)</TableCell>
+              <TableCell className="text-right tabular-nums">{jury.gap === null ? NO_VALUE : formatSigned(jury.gap)}</TableCell>
+              <TableCell className="text-right">{NO_VALUE}</TableCell>
+              <TableCell>
+                {jury.gapFlagged ? (
+                  <span className="flex items-center gap-1">
+                    {warningIcon}
+                    <span>Probe the gap</span>
+                  </span>
+                ) : (
+                  NO_VALUE
+                )}
+              </TableCell>
+              <TableCell className="text-right">{NO_VALUE}</TableCell>
+              <TableCell>{NO_VALUE}</TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
+      </div>
     </ChartFrame>
   );
 });

@@ -225,6 +225,26 @@ describe('ProjectGridView', () => {
     }
   });
 
+  it('shows — for the ECV of a project with nothing modelled yet, and no trend icon for an ECV of 0 (B-25)', () => {
+    const alpha = mockProjects[0]!;
+    const blank = { devCost: 0, commercializationCost: 0, validationCost: 0, feasibilityCost: 0, cashFlows: [], ecv: 0 };
+    const projects: PrismProject[] = [
+      { ...alpha, id: 'new', name: 'New Project', financials: { ...alpha.financials, ...blank } },
+      { ...alpha, id: 'zero', name: 'Zero Project', financials: { ...alpha.financials, ecv: 0 } },
+    ];
+    render(<ProjectGridView projects={projects} />);
+
+    const fresh = screen.getByText('New Project').closest('tr')!;
+    expect(within(fresh).queryByText('$0')).toBeNull();
+    expect(within(fresh).getAllByRole('cell')[7]).toHaveTextContent('—');
+    expect(within(fresh).queryByLabelText('positive')).toBeNull();
+
+    const zero = screen.getByText('Zero Project').closest('tr')!;
+    expect(within(zero).getByText('$0')).toBeInTheDocument();
+    expect(within(zero).queryByLabelText('positive')).toBeNull();
+    expect(within(zero).queryByLabelText('negative')).toBeNull();
+  });
+
   it('marks an AI-adoption project RAPID, with its RAPID stage and no innovation type or TRL (S-12)', async () => {
     const { productivityIndex: _pi, ...financials } = mockProjects[0]!.financials;
     mockProjects.push({
@@ -329,6 +349,32 @@ describe('ProjectGridView', () => {
     expect(names()).toEqual(['Low Project', 'Alpha Project', 'Partial Project']);
   });
 
+  it('sorts Stage in process order, and a missing ECV or PI last both ways (B-15)', async () => {
+    const user = userEvent.setup();
+    const alpha = mockProjects[0]!;
+    const { productivityIndex: _pi, ...noPi } = alpha.financials;
+    const projects: PrismProject[] = [
+      { ...alpha, id: 's', name: 'Scoping One', stage: 'scoping', gateNumber: 1, financials: { ...noPi, ecv: null } },
+      { ...alpha, id: 'pl', name: 'Post One', stage: 'post-launch', gateNumber: 5, financials: { ...alpha.financials, ecv: 50, productivityIndex: 0.5 } },
+      { ...alpha, id: 'bc', name: 'Case One', stage: 'business-case', gateNumber: 2, financials: { ...alpha.financials, ecv: -10, productivityIndex: -0.1 } },
+      { ...alpha, id: 'd', name: 'Discovery One', stage: 'discovery', gateNumber: 1, financials: { ...noPi, ecv: null } },
+    ];
+    render(<ProjectGridView projects={projects} />);
+    const names = () => screen.getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell')[0]!.textContent);
+
+    await user.click(screen.getByRole('button', { name: 'Stage' }));
+    expect(names()).toEqual(['Discovery One', 'Scoping One', 'Case One', 'Post One']);
+    await user.click(screen.getByRole('button', { name: 'Stage' }));
+    expect(names()).toEqual(['Post One', 'Case One', 'Scoping One', 'Discovery One']);
+
+    for (const column of ['ECV', 'PI']) {
+      await user.click(screen.getByRole('button', { name: column }));
+      expect(names().slice(0, 2)).toEqual(['Case One', 'Post One']);
+      await user.click(screen.getByRole('button', { name: column }));
+      expect(names().slice(0, 2)).toEqual(['Post One', 'Case One']);
+    }
+  });
+
   it('flags a row whose MRL lags its TRL by 2 or more, with an icon', async () => {
     const alpha = mockProjects[0]!;
     const projects = [
@@ -348,6 +394,15 @@ describe('ProjectGridView', () => {
     const flag = within(screen.getByText('Conditional Project').closest('tr')!).getByText('1 condition overdue');
     expect(flag.querySelector('svg')).not.toBeNull();
     expect(screen.getAllByText(/condition/)).toHaveLength(1);
+  });
+
+  it('keeps every sort icon its full size, in a wrapping header too (B-33)', async () => {
+    const user = userEvent.setup();
+    render(<ProjectGridView projects={mockProjects} />);
+    await user.click(screen.getByRole('button', { name: 'Ps (PRISM estimate)' }));
+    const icons = screen.getAllByRole('columnheader').map((header) => within(header).getAllByRole('button')[0]!.querySelector('svg')!);
+    expect(icons).toHaveLength(9);
+    for (const icon of icons) expect(icon).toHaveClass('shrink-0');
   });
 
   it('sorts from the keyboard: each header holds a button, and its info is a button of its own (U-02)', async () => {

@@ -69,6 +69,11 @@ describe('ProjectCanvas', () => {
     vi.useRealTimers();
   });
 
+  it('titles the brief as a section, in the one heading rhythm (B-19)', () => {
+    render(<ProjectCanvas projectId="proj-canvas-1" />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Innovation Project Brief' })).toBeInTheDocument();
+  });
+
   it('keeps textarea edits local before the debounced flush runs', () => {
     render(<ProjectCanvas projectId="proj-canvas-1" />);
 
@@ -185,6 +190,28 @@ describe('ProjectCanvas — stage-gated warnings (B-1)', () => {
 
     const completeIndicators = screen.getAllByText('Complete');
     expect(completeIndicators.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('draws the brief status labels at a size and shade that pass AA on the card (B-07, D-21)', () => {
+    setProject({ gateNumber: 3 });
+    render(<ProjectCanvas projectId="proj-canvas-1" />);
+
+    // emerald-600 / amber-600 at 10px measured 3.49:1 on the light card.
+    const labels = [screen.getAllByText('Complete')[0]!, screen.getAllByText(/Required for Gate 3/)[0]!];
+    for (const label of labels) {
+      expect(label).toHaveClass('text-xs');
+      expect(label.className).not.toMatch(/text-\[10px\]|text-(emerald|amber)-600/);
+    }
+    expect(labels[0]).toHaveClass('text-emerald-700');
+    expect(labels[1]).toHaveClass('text-amber-700');
+  });
+
+  it('shows no line of helper text on a collapsed brief no gate asks for (B-28)', () => {
+    setProject({ gateNumber: 3, trackType: 'technology-development', canvas: {} });
+    render(<ProjectCanvas projectId="proj-canvas-1" />);
+
+    expect(screen.getByRole('button', { name: 'Toggle project brief' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText(/AI-PRISM|improve .* accuracy/)).toBeNull();
   });
 
   it('does NOT render warnings for unsupported track (technology-development)', () => {

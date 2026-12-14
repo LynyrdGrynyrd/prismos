@@ -35,6 +35,8 @@ describe('GateReviewForm — canvas warning surface (B-1)', () => {
     // Two of three Gate-3-only canvas fields missing in PARTIAL fixture
     expect(screen.getByText(/Technical approach/)).toBeInTheDocument();
     expect(screen.getByText(/Competitive landscape/)).toBeInTheDocument();
+    // What is missing, and no helper text after it (B-28).
+    expect(screen.queryByText(/recommended|informs PRISM/)).toBeNull();
   });
 
   it('does NOT render warning when canvas is complete at the current gate', () => {
@@ -118,7 +120,24 @@ describe('GateReviewForm decision', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Kill' }));
 
     expect(screen.getByRole('radio', { name: 'Kill' })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByText('Selected: kill')).toBeInTheDocument();
+    expect(screen.getByText('Selected: Kill')).toBeInTheDocument();
+  });
+
+  it('gives the decision one tab stop, and the arrows move it (B-08)', async () => {
+    render(<GateReviewForm projectId="p1" gateNumber={3} />);
+    const radios = within(screen.getByRole('radiogroup', { name: 'Gate decision' })).getAllByRole('radio');
+    expect(radios.map((r) => r.tabIndex)).toEqual([0, -1, -1, -1, -1]);
+
+    radios[0]!.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(radios[1]).toHaveFocus();
+    expect(radios[1]).toHaveAttribute('aria-checked', 'true');
+    expect(radios.map((r) => r.tabIndex)).toEqual([-1, 0, -1, -1, -1]);
+    expect(screen.getByText('Selected: Conditional Go')).toBeInTheDocument();
+
+    await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+    expect(radios[4]).toHaveFocus();
+    expect(radios[4]).toHaveAttribute('aria-checked', 'true');
   });
 
   it('a Go needs the next gate date, then moves the project and names the effect', async () => {
@@ -198,6 +217,19 @@ describe('GateReviewForm decision', () => {
       const add = screen.getByRole('button', { name: 'Add condition' });
       const list = screen.getByRole('list', { name: 'Conditions' });
       expect(add.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('focuses the Condition field after Add condition, as the button disables (B-09)', async () => {
+      render(<GateReviewForm projectId="p1" gateNumber={3} />);
+      await pickConditionalGo();
+      await userEvent.type(screen.getByLabelText('Condition'), 'Feedstock contract signed');
+      await userEvent.type(screen.getByLabelText('Owner'), 'Ingrid');
+      await userEvent.type(screen.getByLabelText('Due date'), '2027-01-31');
+      screen.getByRole('button', { name: 'Add condition' }).focus();
+      await userEvent.keyboard('{Enter}');
+
+      expect(screen.getByRole('button', { name: 'Add condition' })).toBeDisabled();
+      expect(screen.getByLabelText('Condition')).toHaveFocus();
     });
 
     it('records the conditions and moves the project as a Go', async () => {

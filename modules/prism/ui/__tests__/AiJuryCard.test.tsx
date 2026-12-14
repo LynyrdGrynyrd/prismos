@@ -134,6 +134,16 @@ describe('AiJuryCard (P-03, P-07)', () => {
     const { container } = renderJury(CORE);
     expect(await axe(container)).toHaveNoViolations();
   });
+
+  it('scrolls the runs table in a region the keyboard can reach (B-11)', () => {
+    renderJury(CORE);
+    const region = screen.getByRole('region', { name: 'AI jury runs' });
+    expect(region).toHaveAttribute('tabindex', '0');
+    expect(region).toHaveClass('overflow-x-auto');
+    expect(within(region).getByRole('columnheader', { name: 'Stated SD' })).toBeInTheDocument();
+    // The Table's own overflow wrapper must not scroll inside it, or the focusable region never does.
+    expect(region).toHaveClass('[&>div]:overflow-visible');
+  });
 });
 
 describe('AiJuryCard audit trail (P-05)', () => {

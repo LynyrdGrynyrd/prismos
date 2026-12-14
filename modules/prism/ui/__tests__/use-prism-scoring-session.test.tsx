@@ -74,6 +74,9 @@ function storedScore(subFactorId: string): number | null | undefined {
     .find((subFactor) => subFactor.subFactorId === subFactorId)?.score;
 }
 
+// The store's own action, kept before the tests below replace it with a mock.
+const createEvaluation = useStore.getState().createEvaluation;
+
 describe('usePrismScoringSession', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -96,13 +99,26 @@ describe('usePrismScoringSession', () => {
     vi.useRealTimers();
   });
 
-  it("starts a project's first evaluation on Cooper's wording (P-14)", () => {
-    const createEvaluation = vi.fn();
-    useStore.setState({ prismProjects: [{ ...BASE_PROJECT, prismEvaluations: [] }], createEvaluation });
+  // D-01: every visit to an unscored project's PRISM page saved an empty evaluation, which an evaluator's
+  // role refused ("Save failed" on load) and which bumped the project for everyone else.
+  it('writes nothing on a visit to an unscored project', () => {
+    const create = vi.fn();
+    useStore.setState({ prismProjects: [{ ...BASE_PROJECT, prismEvaluations: [] }], createEvaluation: create });
 
     renderHook(() => usePrismScoringSession('proj-1'));
 
-    expect(createEvaluation).toHaveBeenCalledWith('proj-1', expect.objectContaining({ criteriaVersion: 2 }));
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("starts a project's first evaluation, on Cooper's wording (P-14), with its first score", () => {
+    useStore.setState({ prismProjects: [{ ...BASE_PROJECT, prismEvaluations: [] }], createEvaluation });
+    const { result } = renderHook(() => usePrismScoringSession('proj-1'));
+
+    act(() => result.current.handleScoreChange('PA', 'PA1', 7));
+
+    const [evaluation] = useStore.getState().prismProjects[0]!.prismEvaluations;
+    expect(evaluation).toMatchObject({ criteriaVersion: 2, name: 'Initial Evaluation' });
+    expect(result.current.scores).toMatchObject({ PA1: 7 });
   });
 
   it('marks a scored evaluation on the earlier wording with its last change, and no other', () => {

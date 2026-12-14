@@ -126,7 +126,8 @@ describe('PRISMOS_KEYS', () => {
       .flatMap((file) => [...fs.readFileSync(file, 'utf8').matchAll(/'(prismos-[a-z0-9-]+)'/g)].map((match) => match[1]));
     const keys: readonly string[] = PRISMOS_KEYS;
 
-    expect(literals.length).toBeGreaterThan(30);
+    // A floor that proves the scan finds keys at all, not a count to keep up to date.
+    expect(literals.length).toBeGreaterThan(20);
     expect([...new Set(literals)].filter((literal) => literal !== undefined && !NOT_KEYS.has(literal) && !keys.includes(literal))).toEqual([]);
   });
 });

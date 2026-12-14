@@ -155,8 +155,16 @@ export function ProjectSummaryCards({
             <>
               <Badge variant="secondary">{getStageLabel(project.stage, project.processVariant)}</Badge>
               <p className="mt-1 text-xs text-muted-foreground">
-                Gate {project.gateNumber}
-                {nextGate !== null && <> &middot; Next: Gate {nextGate}</>} &middot; {PROCESS_VARIANT_LABELS[project.processVariant]} process
+                {/* Before its first gate (discovery) a project has passed none: "Next: Gate 1" alone (B-24). */}
+                {nextGate === project.gateNumber ? (
+                  <>Next: Gate {nextGate}</>
+                ) : (
+                  <>
+                    Gate {project.gateNumber}
+                    {nextGate !== null && <> &middot; Next: Gate {nextGate}</>}
+                  </>
+                )}{' '}
+                &middot; {PROCESS_VARIANT_LABELS[project.processVariant]} process
               </p>
             </>
           )}

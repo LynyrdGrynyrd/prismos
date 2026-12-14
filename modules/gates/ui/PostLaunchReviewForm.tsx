@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from '@/shared/lib/zod';
@@ -27,11 +27,16 @@ import {
 } from '@/modules/gates/model/value-realization';
 import { approvedBaseline, type PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import { POST_LAUNCH_ECO_CHECK_ITEMS } from '@/modules/gates/model/eco-design';
+import { DiscardDraftConfirm } from './DiscardDraftConfirm';
 import { ChecklistFieldset, checklistEntries, type ChecklistDraft } from './Checklist';
-import { formatPercent, todayIso } from '@/shared/lib/format-utils';
+import { formatPercent, labelize, todayIso } from '@/shared/lib/format-utils';
+import { radioArrowIndex } from '@/shared/lib/radio-arrow';
 import { applyPatch } from '@/shared/lib/patch';
+import { focusPageHeading } from '@/shared/lib/focus';
 
 type NewPostLaunchReview = Omit<PostLaunchReview, 'id' | 'createdAt' | 'updatedAt'>;
+
+const REVIEW_TYPES = ['initial', 'final'] as const;
 
 const PostLaunchReviewFormSchema = z.object({
   projectedRevenue12m: z.string().optional(),
@@ -40,7 +45,7 @@ const PostLaunchReviewFormSchema = z.object({
   actualTotalCost: z.string().optional(),
   targetLaunchDate: z.string().optional(),
   actualLaunchDate: z.string().optional(),
-  reviewType: z.enum(['initial', 'final'], { error: 'Choose a review type' }),
+  reviewType: z.enum(REVIEW_TYPES, { error: 'Choose a review type' }),
   metFinancialObjectives: z.enum(['true', 'false'], { error: 'Choose yes or no' }),
   teamDeliveredAsPromised: z.enum(['true', 'false', '']).optional(),
   gateApprovedEcv: z.string().optional(),
@@ -93,6 +98,16 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
     setEcoDraft({});
     onOpenChange(false);
   };
+  // Opened from a plain button, not a DialogTrigger: Radix would return focus to <body> (B-09).
+  const opener = useRef<HTMLElement | null>(null);
+  const content = useRef<HTMLDivElement>(null);
+  // Once anything is entered, a stray click outside leaves the review open, and Escape, the close
+  // button or Cancel ask before the draft goes (B-18).
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  const requestClose = () => {
+    if (isDirty || Object.keys(ecoDraft).length > 0) setConfirmingDiscard(true);
+    else close();
+  };
 
   const savedReviewer =
     typeof window !== 'undefined'
@@ -105,7 +120,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
     handleSubmit,
     reset,
     resetField,
-    formState: { errors, isSubmitting, isSubmitSuccessful },
+    formState: { errors, isDirty, isSubmitting, isSubmitSuccessful },
   } = useForm<FormValues>({
     resolver: zodResolver(PostLaunchReviewFormSchema),
     defaultValues: {
@@ -215,317 +230,348 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
   });
 
   return (
-    <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Post-Launch Review</DialogTitle>
-          {project && (
-            <p className="text-sm text-muted-foreground">{project.name}</p>
-          )}
-        </DialogHeader>
-
-        <form onSubmit={onSubmit} className="space-y-6 pt-2" aria-label="Post-launch review form">
-
-          {/* Review type */}
-          <div className="space-y-2">
-            <Label>
-              Review type <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
-            </Label>
-            <Controller
-              name="reviewType"
-              control={control}
-              render={({ field }) => (
-                <RadioGroup
-                  value={field.value ?? ''}
-                  onValueChange={field.onChange}
-                  className="flex gap-4"
-                  aria-label="Review type"
-                >
-                  <div className="flex items-center gap-2">
-                    <RadioGroupItem value="initial" id="reviewType-initial" />
-                    <Label htmlFor="reviewType-initial">Initial</Label>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <RadioGroupItem value="final" id="reviewType-final" />
-                    <Label htmlFor="reviewType-final">Final</Label>
-                  </div>
-                </RadioGroup>
-              )}
-            />
-            {errors.reviewType && (
-              <p className="text-xs text-destructive" role="alert">
-                {errors.reviewType.message}
-              </p>
+    <>
+      <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : requestClose())}>
+        <DialogContent
+          ref={content}
+          className="max-h-[90vh] max-w-2xl overflow-y-auto"
+          onOpenAutoFocus={() => {
+            opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            // A Final review removes the banner that opened the form: then the page heading (B-09).
+            if (opener.current?.isConnected) opener.current.focus();
+            else focusPageHeading();
+          }}
+          onInteractOutside={(event) => {
+            if (isDirty || Object.keys(ecoDraft).length > 0) event.preventDefault();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>Post-Launch Review</DialogTitle>
+            {project && (
+              <p className="text-sm text-muted-foreground">{project.name}</p>
             )}
-          </div>
+          </DialogHeader>
 
-          {/* Revenue */}
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">Revenue — 12-month ($)</legend>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="projectedRevenue12m">Projected</Label>
-                <Input
-                  id="projectedRevenue12m"
-                  type="number"
-                  step="any"
-                  placeholder="0"
-                  {...register('projectedRevenue12m')}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="actualRevenue12m">Actual</Label>
-                <Input
-                  id="actualRevenue12m"
-                  type="number"
-                  step="any"
-                  placeholder="0"
-                  {...register('actualRevenue12m')}
-                />
-              </div>
-            </div>
-          </fieldset>
+          <form onSubmit={onSubmit} className="space-y-6 pt-2" aria-label="Post-launch review form">
 
-          {/* Cost */}
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">Development Cost ($)</legend>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="projectedTotalCost">Projected</Label>
-                <Input
-                  id="projectedTotalCost"
-                  type="number"
-                  step="any"
-                  placeholder="0"
-                  {...register('projectedTotalCost')}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="actualTotalCost">Actual</Label>
-                <Input
-                  id="actualTotalCost"
-                  type="number"
-                  step="any"
-                  placeholder="0"
-                  {...register('actualTotalCost')}
-                />
-              </div>
-            </div>
-          </fieldset>
-
-          {/* Launch date */}
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">Launch Date</legend>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="targetLaunchDate">Target</Label>
-                <Input id="targetLaunchDate" type="date" {...register('targetLaunchDate')} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="actualLaunchDate">Actual</Label>
-                <Input id="actualLaunchDate" type="date" {...register('actualLaunchDate')} />
-              </div>
-            </div>
-          </fieldset>
-
-          {/* Live variance cards */}
-          {(variances.revenue || variances.cost || variances.time) && (
-            <div className="grid grid-cols-3 gap-3">
-              {variances.revenue && variances.revenue.variancePercent != null && (
-                <VarianceCard
-                  label="Revenue Variance"
-                  value={formatPercent(variances.revenue.variancePercent * 100)}
-                  positive={variances.revenue.variancePercent >= 0}
-                  icon={
-                    variances.revenue.variancePercent >= 0
-                      ? <CheckCircle className="h-4 w-4" aria-hidden="true" />
-                      : <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-                  }
-                />
-              )}
-              {variances.cost && variances.cost.variancePercent != null && (
-                <VarianceCard
-                  label="Cost Variance"
-                  value={formatPercent(variances.cost.variancePercent * 100)}
-                  positive={variances.cost.variancePercent <= 0}
-                  icon={
-                    variances.cost.variancePercent <= 0
-                      ? <CheckCircle className="h-4 w-4" aria-hidden="true" />
-                      : <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-                  }
-                />
-              )}
-              {variances.time && (
-                <VarianceCard
-                  label="Schedule Variance"
-                  value={scheduleVarianceLabel(variances.time.daysDelta)}
-                  positive={variances.time.onTime}
-                  icon={<Clock className="h-4 w-4" aria-hidden="true" />}
-                />
-              )}
-            </div>
-          )}
-
-          {/* Met financial objectives */}
-          <div className="space-y-2">
-            <Label>
-              Met financial objectives?{' '}
-              <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
-            </Label>
-            <Controller
-              name="metFinancialObjectives"
-              control={control}
-              render={({ field }) => (
-                <RadioGroup
-                  value={field.value ?? ''}
-                  onValueChange={field.onChange}
-                  className="flex gap-4"
-                  aria-label="Met financial objectives"
-                >
-                  <div className="flex items-center gap-2">
-                    <RadioGroupItem value="true" id="metFin-yes" />
-                    <Label htmlFor="metFin-yes">Yes</Label>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <RadioGroupItem value="false" id="metFin-no" />
-                    <Label htmlFor="metFin-no">No</Label>
-                  </div>
-                </RadioGroup>
-              )}
-            />
-            {errors.metFinancialObjectives && (
-              <p className="text-xs text-destructive" role="alert">
-                {errors.metFinancialObjectives.message}
-              </p>
-            )}
-          </div>
-
-          {/* Team delivered */}
-          <div className="space-y-2">
-            <Label>Team delivered as promised?</Label>
-            <Controller
-              name="teamDeliveredAsPromised"
-              control={control}
-              render={({ field }) => (
-                <RadioGroup
-                  value={field.value ?? ''}
-                  onValueChange={field.onChange}
-                  className="flex gap-4"
-                  aria-label="Team delivered as promised"
-                >
-                  <div className="flex items-center gap-2">
-                    <RadioGroupItem value="true" id="team-yes" />
-                    <Label htmlFor="team-yes">Yes</Label>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <RadioGroupItem value="false" id="team-no" />
-                    <Label htmlFor="team-no">No</Label>
-                  </div>
-                </RadioGroup>
-              )}
-            />
-          </div>
-
-          {/* Gate approved ECV */}
-          <div className="space-y-1.5">
-            <Label htmlFor="gateApprovedEcv">Gate-Approved ECV ($, optional)</Label>
-            <Input
-              id="gateApprovedEcv"
-              type="number"
-              step="any"
-              placeholder="ECV at Investment Case gate"
-              className="w-60"
-              {...register('gateApprovedEcv')}
-            />
-          </div>
-
-          {/* Lessons learned */}
-          <div className="space-y-1.5">
-            <Label htmlFor="lessonsLearned">Lessons Learned</Label>
-            <Textarea
-              id="lessonsLearned"
-              rows={3}
-              placeholder="What went well? What would you do the same?"
-              {...register('lessonsLearned')}
-            />
-          </div>
-
-          {/* Retrospective notes */}
-          <div className="space-y-1.5">
-            <Label htmlFor="retrospectiveNotes">Retrospective Notes</Label>
-            <Textarea
-              id="retrospectiveNotes"
-              rows={3}
-              placeholder="What would you do differently next time?"
-              {...register('retrospectiveNotes')}
-            />
-          </div>
-
-          {/* Lesson tags */}
-          <div className="space-y-1.5">
-            <Label htmlFor="lessonTagsRaw">Lesson Tags (comma-separated)</Label>
-            <Input
-              id="lessonTagsRaw"
-              placeholder="market-sizing, cost-estimation, timeline"
-              {...register('lessonTagsRaw')}
-            />
-          </div>
-
-          <ChecklistFieldset legend="Eco-design" idPrefix="eco" items={ecoItems} value={ecoDraft} onChange={setEcoDraft} />
-
-          {/* Reviewer */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="reviewedBy">
-                Reviewer Name <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+            {/* Review type */}
+            <div className="space-y-2">
+              <Label>
+                Review type <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
               </Label>
-              <Input
-                id="reviewedBy"
-                placeholder="Your name"
-                {...register('reviewedBy')}
-                aria-describedby={errors.reviewedBy ? 'reviewedBy-error' : undefined}
+              <Controller
+                name="reviewType"
+                control={control}
+                render={({ field }) => (
+                  <RadioGroup
+                    value={field.value ?? ''}
+                    onValueChange={field.onChange}
+                    className="flex gap-4"
+                    aria-label="Review type"
+                  >
+                    {REVIEW_TYPES.map((type, index) => (
+                      <div key={type} className="flex items-center gap-2">
+                        <RadioGroupItem
+                          value={type}
+                          id={`reviewType-${type}`}
+                          // The first arrow on the radio focused as the dialog opens moved focus
+                          // without choosing (B-31): the arrow chooses the radio it moves to.
+                          onKeyDown={(event) => {
+                            const to = radioArrowIndex(event.key, index, REVIEW_TYPES.length);
+                            if (to !== null) field.onChange(REVIEW_TYPES[to]);
+                          }}
+                        />
+                        <Label htmlFor={`reviewType-${type}`}>{labelize(type)}</Label>
+                      </div>
+                    ))}
+                  </RadioGroup>
+                )}
               />
-              {errors.reviewedBy && (
-                <p id="reviewedBy-error" className="text-xs text-destructive" role="alert">
-                  {errors.reviewedBy.message}
+              {errors.reviewType && (
+                <p className="text-xs text-destructive" role="alert">
+                  {errors.reviewType.message}
                 </p>
               )}
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="reviewedAt">
-                Review Date <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+
+            {/* Revenue */}
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium">Revenue — 12-month ($)</legend>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="projectedRevenue12m">Projected</Label>
+                  <Input
+                    id="projectedRevenue12m"
+                    type="number"
+                    step="any"
+                    placeholder="0"
+                    {...register('projectedRevenue12m')}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="actualRevenue12m">Actual</Label>
+                  <Input
+                    id="actualRevenue12m"
+                    type="number"
+                    step="any"
+                    placeholder="0"
+                    {...register('actualRevenue12m')}
+                  />
+                </div>
+              </div>
+            </fieldset>
+
+            {/* Cost */}
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium">Development Cost ($)</legend>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="projectedTotalCost">Projected</Label>
+                  <Input
+                    id="projectedTotalCost"
+                    type="number"
+                    step="any"
+                    placeholder="0"
+                    {...register('projectedTotalCost')}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="actualTotalCost">Actual</Label>
+                  <Input
+                    id="actualTotalCost"
+                    type="number"
+                    step="any"
+                    placeholder="0"
+                    {...register('actualTotalCost')}
+                  />
+                </div>
+              </div>
+            </fieldset>
+
+            {/* Launch date */}
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium">Launch Date</legend>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="targetLaunchDate">Target</Label>
+                  <Input id="targetLaunchDate" type="date" {...register('targetLaunchDate')} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="actualLaunchDate">Actual</Label>
+                  <Input id="actualLaunchDate" type="date" {...register('actualLaunchDate')} />
+                </div>
+              </div>
+            </fieldset>
+
+            {/* Live variance cards */}
+            {(variances.revenue || variances.cost || variances.time) && (
+              <div className="grid grid-cols-3 gap-3">
+                {variances.revenue && variances.revenue.variancePercent != null && (
+                  <VarianceCard
+                    label="Revenue Variance"
+                    value={formatPercent(variances.revenue.variancePercent * 100)}
+                    positive={variances.revenue.variancePercent >= 0}
+                    icon={
+                      variances.revenue.variancePercent >= 0
+                        ? <CheckCircle className="h-4 w-4" aria-hidden="true" />
+                        : <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                    }
+                  />
+                )}
+                {variances.cost && variances.cost.variancePercent != null && (
+                  <VarianceCard
+                    label="Cost Variance"
+                    value={formatPercent(variances.cost.variancePercent * 100)}
+                    positive={variances.cost.variancePercent <= 0}
+                    icon={
+                      variances.cost.variancePercent <= 0
+                        ? <CheckCircle className="h-4 w-4" aria-hidden="true" />
+                        : <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                    }
+                  />
+                )}
+                {variances.time && (
+                  <VarianceCard
+                    label="Schedule Variance"
+                    value={scheduleVarianceLabel(variances.time.daysDelta)}
+                    positive={variances.time.onTime}
+                    icon={<Clock className="h-4 w-4" aria-hidden="true" />}
+                  />
+                )}
+              </div>
+            )}
+
+            {/* Met financial objectives */}
+            <div className="space-y-2">
+              <Label>
+                Met financial objectives?{' '}
+                <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
               </Label>
-              <Input
-                id="reviewedAt"
-                type="date"
-                aria-describedby={errors.reviewedAt ? 'reviewedAt-error' : undefined}
-                {...register('reviewedAt')}
+              <Controller
+                name="metFinancialObjectives"
+                control={control}
+                render={({ field }) => (
+                  <RadioGroup
+                    value={field.value ?? ''}
+                    onValueChange={field.onChange}
+                    className="flex gap-4"
+                    aria-label="Met financial objectives"
+                  >
+                    <div className="flex items-center gap-2">
+                      <RadioGroupItem value="true" id="metFin-yes" />
+                      <Label htmlFor="metFin-yes">Yes</Label>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <RadioGroupItem value="false" id="metFin-no" />
+                      <Label htmlFor="metFin-no">No</Label>
+                    </div>
+                  </RadioGroup>
+                )}
               />
-              {errors.reviewedAt && (
-                <p id="reviewedAt-error" className="text-xs text-destructive" role="alert">
-                  {errors.reviewedAt.message}
+              {errors.metFinancialObjectives && (
+                <p className="text-xs text-destructive" role="alert">
+                  {errors.metFinancialObjectives.message}
                 </p>
               )}
             </div>
-          </div>
 
-          {/* Actions */}
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="ghost" onClick={close}>
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              disabled={isSubmitting || isSubmitSuccessful}
-              className="bg-navy-800 text-white hover:bg-navy-800/90"
-            >
-              <CheckCircle className="mr-2 h-4 w-4" aria-hidden="true" />
-              Submit Review
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+            {/* Team delivered */}
+            <div className="space-y-2">
+              <Label>Team delivered as promised?</Label>
+              <Controller
+                name="teamDeliveredAsPromised"
+                control={control}
+                render={({ field }) => (
+                  <RadioGroup
+                    value={field.value ?? ''}
+                    onValueChange={field.onChange}
+                    className="flex gap-4"
+                    aria-label="Team delivered as promised"
+                  >
+                    <div className="flex items-center gap-2">
+                      <RadioGroupItem value="true" id="team-yes" />
+                      <Label htmlFor="team-yes">Yes</Label>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <RadioGroupItem value="false" id="team-no" />
+                      <Label htmlFor="team-no">No</Label>
+                    </div>
+                  </RadioGroup>
+                )}
+              />
+            </div>
+
+            {/* Gate approved ECV */}
+            <div className="space-y-1.5">
+              <Label htmlFor="gateApprovedEcv">Gate-Approved ECV ($, optional)</Label>
+              <Input
+                id="gateApprovedEcv"
+                type="number"
+                step="any"
+                placeholder="ECV at Investment Case gate"
+                className="w-60"
+                {...register('gateApprovedEcv')}
+              />
+            </div>
+
+            {/* Lessons learned */}
+            <div className="space-y-1.5">
+              <Label htmlFor="lessonsLearned">Lessons Learned</Label>
+              <Textarea
+                id="lessonsLearned"
+                rows={3}
+                placeholder="What went well? What would you do the same?"
+                {...register('lessonsLearned')}
+              />
+            </div>
+
+            {/* Retrospective notes */}
+            <div className="space-y-1.5">
+              <Label htmlFor="retrospectiveNotes">Retrospective Notes</Label>
+              <Textarea
+                id="retrospectiveNotes"
+                rows={3}
+                placeholder="What would you do differently next time?"
+                {...register('retrospectiveNotes')}
+              />
+            </div>
+
+            {/* Lesson tags */}
+            <div className="space-y-1.5">
+              <Label htmlFor="lessonTagsRaw">Lesson Tags (comma-separated)</Label>
+              <Input
+                id="lessonTagsRaw"
+                placeholder="market-sizing, cost-estimation, timeline"
+                {...register('lessonTagsRaw')}
+              />
+            </div>
+
+            <ChecklistFieldset legend="Eco-design" idPrefix="eco" items={ecoItems} value={ecoDraft} onChange={setEcoDraft} />
+
+            {/* Reviewer */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="reviewedBy">
+                  Reviewer Name <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                </Label>
+                <Input
+                  id="reviewedBy"
+                  placeholder="Your name"
+                  {...register('reviewedBy')}
+                  aria-describedby={errors.reviewedBy ? 'reviewedBy-error' : undefined}
+                />
+                {errors.reviewedBy && (
+                  <p id="reviewedBy-error" className="text-xs text-destructive" role="alert">
+                    {errors.reviewedBy.message}
+                  </p>
+                )}
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="reviewedAt">
+                  Review Date <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                </Label>
+                <Input
+                  id="reviewedAt"
+                  type="date"
+                  aria-describedby={errors.reviewedAt ? 'reviewedAt-error' : undefined}
+                  {...register('reviewedAt')}
+                />
+                {errors.reviewedAt && (
+                  <p id="reviewedAt-error" className="text-xs text-destructive" role="alert">
+                    {errors.reviewedAt.message}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Actions */}
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="ghost" onClick={requestClose}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={isSubmitting || isSubmitSuccessful}
+                className="bg-navy-800 text-white hover:bg-navy-800/90"
+              >
+                <CheckCircle className="mr-2 h-4 w-4" aria-hidden="true" />
+                Submit Review
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+      <DiscardDraftConfirm
+        open={confirmingDiscard}
+        onOpenChange={setConfirmingDiscard}
+        title="Discard this post-launch review?"
+        onDiscard={close}
+        returnFocus={() => (content.current?.isConnected ? content.current.focus() : opener.current?.focus())}
+      />
+    </>
   );
 }
 

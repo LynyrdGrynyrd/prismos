@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ClipboardCopy, Check, AlertTriangle } from 'lucide-react';
 import {
   Dialog,
@@ -54,6 +54,8 @@ export interface PromptGeneratorModalProps {
 export function PromptGeneratorModal({ open, onOpenChange, project, evaluationId }: PromptGeneratorModalProps) {
   const [copied, setCopied] = useState(false);
   const recordPrismPrompt = useStore((s) => s.recordPrismPrompt);
+  // Mounted only while open and opened from a plain button: Radix would return focus to <body> (B-10).
+  const opener = useRef<HTMLElement | null>(null);
 
   const prompt = generatePrismPrompt(project);
   const showWarning = isCanvasMostlyEmpty(project);
@@ -72,7 +74,18 @@ export function PromptGeneratorModal({ open, onOpenChange, project, evaluationId
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[720px] gap-3" aria-describedby={undefined}>
+      <DialogContent
+        className="max-w-[720px] gap-3"
+        aria-describedby={undefined}
+        onOpenAutoFocus={() => {
+          opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        }}
+        onCloseAutoFocus={(event) => {
+          if (!opener.current?.isConnected) return;
+          event.preventDefault();
+          opener.current.focus();
+        }}
+      >
         <DialogHeader className="sr-only">
           <DialogTitle>AI Prompt Generator</DialogTitle>
         </DialogHeader>
@@ -111,7 +124,13 @@ export function PromptGeneratorModal({ open, onOpenChange, project, evaluationId
                 </span>
               </div>
             )}
-            <div className="max-h-[55vh] overflow-auto whitespace-pre-wrap rounded-md border bg-muted p-3 font-mono text-sm leading-relaxed text-foreground">
+            {/* Focusable, so the keyboard can scroll the prompt (B-11). */}
+            <div
+              role="region"
+              aria-label="Prompt text"
+              tabIndex={0}
+              className="max-h-[55vh] overflow-auto whitespace-pre-wrap rounded-md border bg-muted p-3 font-mono text-sm leading-relaxed text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            >
               {prompt}
             </div>
           </TabsContent>
