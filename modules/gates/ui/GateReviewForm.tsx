@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { toast } from 'sonner';
 import { AlertTriangle, Plus, CheckSquare, Check, Trash2 } from 'lucide-react';
@@ -19,6 +19,7 @@ import type { GateCondition, GateReviewDecision, GateDeliverable, GateReviewAtte
 import { gatesFor, getStageLabel, LCA_STATUS_LABELS, LcaStatusSchema, QualificationStageSchema, qualificationStepStatus } from '@/modules/projects/model';
 import type { LcaStatus, PrismProjectStatus, StageGateStage } from '@/modules/projects/model';
 import { labelize, todayIso } from '@/shared/lib/format-utils';
+import { radioArrowIndex } from '@/shared/lib/radio-arrow';
 import { FIELD_LABELS, getCanvasCompletionStatus, hasBriefRequirements } from '@/modules/prism/ui/canvas-validation';
 import { GATE_REVIEW_DECISION_META, GATE_REVIEW_DECISION_ORDER } from './gate-review-meta';
 import { ConditionStatusLabel, ConditionText } from './GateConditions';
@@ -105,6 +106,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
   const ecoItems = ecoCheckItems(project?.processVariant ?? 'full', gate);
   const [ecoDraft, setEcoDraft] = useState<ChecklistDraft>({});
   const [lcaStatus, setLcaStatus] = useState<LcaStatus | undefined>(project?.lcaStatus);
+  const decisionButtons = useRef<Partial<Record<GateReviewDecision, HTMLButtonElement | null>>>({});
 
   const {
     register,
@@ -317,23 +319,38 @@ export function GateReviewForm({ projectId, gateNumber, onClose }: Props) {
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">Decision</legend>
         {/* Above the buttons: as the last child it would leave a space-y gap below the group. */}
-        {selectedDecision && <p className="sr-only">Selected: {selectedDecision}</p>}
+        {selectedDecision && (
+          <p className="sr-only">Selected: {GATE_REVIEW_DECISION_META[selectedDecision].label}</p>
+        )}
         <Controller
           name="decision"
           control={control}
           rules={{ required: 'Choose a decision' }}
           render={({ field }) => (
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Gate decision">
-              {GATE_REVIEW_DECISION_ORDER.map((value) => {
+              {GATE_REVIEW_DECISION_ORDER.map((value, index) => {
                 const meta = GATE_REVIEW_DECISION_META[value];
                 const isSelected = field.value === value;
                 return (
                   <button
                     key={value}
+                    ref={(button) => {
+                      decisionButtons.current[value] = button;
+                    }}
                     type="button"
                     role="radio"
                     aria-checked={isSelected}
+                    // One tab stop: the chosen decision, or the first before one is chosen.
+                    tabIndex={(field.value ? isSelected : index === 0) ? 0 : -1}
                     onClick={() => field.onChange(value)}
+                    onKeyDown={(event) => {
+                      const to = radioArrowIndex(event.key, index, GATE_REVIEW_DECISION_ORDER.length);
+                      if (to === null) return;
+                      event.preventDefault();
+                      const next = GATE_REVIEW_DECISION_ORDER[to]!;
+                      field.onChange(next);
+                      decisionButtons.current[next]?.focus();
+                    }}
                     className={`inline-flex items-center gap-1.5 rounded-md border-2 px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
                       isSelected
                         ? meta.buttonClass

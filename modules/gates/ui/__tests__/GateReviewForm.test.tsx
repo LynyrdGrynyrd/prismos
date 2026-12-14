@@ -118,7 +118,24 @@ describe('GateReviewForm decision', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Kill' }));
 
     expect(screen.getByRole('radio', { name: 'Kill' })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByText('Selected: kill')).toBeInTheDocument();
+    expect(screen.getByText('Selected: Kill')).toBeInTheDocument();
+  });
+
+  it('gives the decision one tab stop, and the arrows move it (B-08)', async () => {
+    render(<GateReviewForm projectId="p1" gateNumber={3} />);
+    const radios = within(screen.getByRole('radiogroup', { name: 'Gate decision' })).getAllByRole('radio');
+    expect(radios.map((r) => r.tabIndex)).toEqual([0, -1, -1, -1, -1]);
+
+    radios[0]!.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(radios[1]).toHaveFocus();
+    expect(radios[1]).toHaveAttribute('aria-checked', 'true');
+    expect(radios.map((r) => r.tabIndex)).toEqual([-1, 0, -1, -1, -1]);
+    expect(screen.getByText('Selected: Conditional Go')).toBeInTheDocument();
+
+    await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+    expect(radios[4]).toHaveFocus();
+    expect(radios[4]).toHaveAttribute('aria-checked', 'true');
   });
 
   it('a Go needs the next gate date, then moves the project and names the effect', async () => {
