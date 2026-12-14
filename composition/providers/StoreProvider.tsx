@@ -10,6 +10,7 @@ import { rederivePrism } from '@/composition/store/rederive-prism';
 import { seedFirstVisit } from '@/composition/demo/seed';
 import { moveLegacyOkrs } from '@/composition/data/move-legacy-okrs';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
+import { getUserRole } from '@/platform/auth/permissions';
 import { STORAGE_KEYS } from '@/platform/storage/client-storage';
 
 /** Installs the DAL and loads the store. It renders its children at once; HydrationGate holds back data-driven content. */
@@ -51,6 +52,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         await state.loadObjectives();
         await state.loadScorecards();
         rederivePrism();
+
+        // The pages show a control only to a role the API lets use it (D-02). Loaded here, not on
+        // every page: the auth client stays out of localStorage mode's bundle.
+        if (isAuthEnabled()) {
+          const { authClient } = await import('@/platform/auth/auth-client');
+          const { data } = await authClient.getSession();
+          useStore.setState({ viewerRole: data?.user ? getUserRole(data.user) : null });
+        }
 
         useStore.setState({ isHydrated: true });
       } catch (error) {

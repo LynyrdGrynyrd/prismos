@@ -1,14 +1,17 @@
 import { render, waitFor } from '@testing-library/react';
 import { toast } from 'sonner';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { localStorageDAL } from '@/composition/data/dal-client';
 import { useStore } from '@/composition/store';
 
+const dal = vi.hoisted(() => ({ current: null as unknown }));
+const session = vi.hoisted(() => ({ role: 'viewer' as string | null }));
+
 vi.mock('@/platform/runtime/auth-flag', () => ({ isAuthEnabled: () => true }));
-vi.mock('@/composition/data/dal-factory', () => ({
-  createDAL: () => ({
-    settings: { get: vi.fn().mockRejectedValue(Object.assign(new Error('DAL API error 401'), { status: 401 })) },
-  }),
+vi.mock('@/composition/data/dal-factory', () => ({ createDAL: () => dal.current }));
+vi.mock('@/platform/auth/auth-client', () => ({
+  authClient: { getSession: async () => ({ data: session.role ? { user: { role: session.role } } : null }) },
 }));
 
 import { StoreProvider } from '../StoreProvider';
@@ -16,12 +19,20 @@ import { StoreProvider } from '../StoreProvider';
 describe('StoreProvider in DB mode', () => {
   const location = Object.getOwnPropertyDescriptor(window, 'location');
 
+  beforeEach(() => {
+    useStore.setState({ isHydrated: false, viewerRole: null });
+  });
+
   afterEach(() => {
     if (location) Object.defineProperty(window, 'location', location);
+    vi.restoreAllMocks();
   });
 
   // D-06: a page loaded after sign-out toasted "Starting fresh" and kept the previous user's store.
   it('sends a signed-out visitor to sign in instead of starting fresh', async () => {
+    dal.current = {
+      settings: { get: vi.fn().mockRejectedValue(Object.assign(new Error('DAL API error 401'), { status: 401 })) },
+    };
     const replace = vi.fn();
     Object.defineProperty(window, 'location', {
       configurable: true,
@@ -29,7 +40,6 @@ describe('StoreProvider in DB mode', () => {
     });
     const toastError = vi.spyOn(toast, 'error');
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    useStore.setState({ isHydrated: false });
 
     render(<StoreProvider>{null}</StoreProvider>);
 
@@ -37,5 +47,17 @@ describe('StoreProvider in DB mode', () => {
     expect(String(replace.mock.calls[0]?.[0])).toBe('http://localhost/sign-in?callbackUrl=%2Fpipeline');
     expect(toastError).not.toHaveBeenCalled();
     expect(useStore.getState().isHydrated).toBe(false);
+  });
+
+  // D-02: read-only roles saw every edit control; the pages read the role from the store.
+  it('loads the signed-in role with the data, before the pages show', async () => {
+    window.localStorage.setItem('prismos-app-settings', JSON.stringify({ 'prismos-demo-seeded': true, 'prismos-migration-done': true }));
+    dal.current = localStorageDAL;
+    session.role = 'viewer';
+
+    render(<StoreProvider>{null}</StoreProvider>);
+
+    await waitFor(() => expect(useStore.getState().isHydrated).toBe(true));
+    expect(useStore.getState().viewerRole).toBe('viewer');
   });
 });
