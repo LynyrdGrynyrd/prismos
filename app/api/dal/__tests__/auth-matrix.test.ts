@@ -39,6 +39,14 @@ vi.mock('@/platform/auth/invites', async (importOriginal) => ({
   revokeInvite: vi.fn().mockResolvedValue(true),
 }));
 
+// Members too (D-19).
+vi.mock('@/platform/auth/members', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/platform/auth/members')>()),
+  listMembers: vi.fn().mockResolvedValue([]),
+  setMemberRole: vi.fn().mockResolvedValue(true),
+  removeMember: vi.fn().mockResolvedValue(true),
+}));
+
 // Minimal DAL stub – every method succeeds with an empty/stub value so
 // status codes come from auth checks alone, not from DAL errors.
 vi.mock('@/composition/data/dal-server', () => ({
@@ -160,6 +168,8 @@ import {
   POST as invitesPOST,
 } from '@/app/api/dal/invites/route';
 import { DELETE as inviteByIdDELETE } from '@/app/api/dal/invites/[id]/route';
+import { GET as membersGET } from '@/app/api/dal/members/route';
+import { DELETE as memberByIdDELETE, PATCH as memberByIdPATCH } from '@/app/api/dal/members/[id]/route';
 import {
   GET as settingsGET,
   PUT as settingsPUT,
@@ -575,6 +585,33 @@ const MATRIX: RouteCase[] = [
     handler: inviteByIdDELETE,
     buildReq: () => new Request('http://localhost/api/dal/invites/inv1', { method: 'DELETE' }),
     ctx: makeCtx('inv1'),
+    expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
+  },
+
+  // ── members (D-19) ────────────────────────────────────────────────────────
+  {
+    label: 'GET /members  (director only)',
+    handler: membersGET,
+    buildReq: () => new Request('http://localhost/api/dal/members'),
+    expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
+  },
+  {
+    label: 'PATCH /members/[id]  (director only)',
+    handler: memberByIdPATCH,
+    buildReq: () =>
+      new Request('http://localhost/api/dal/members/m1', {
+        method: 'PATCH',
+        body: json({ role: 'viewer' }),
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    ctx: makeCtx('m1'),
+    expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
+  },
+  {
+    label: 'DELETE /members/[id]  (director only)',
+    handler: memberByIdDELETE,
+    buildReq: () => new Request('http://localhost/api/dal/members/m1', { method: 'DELETE' }),
+    ctx: makeCtx('m1'),
     expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
   },
 

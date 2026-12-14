@@ -15,6 +15,9 @@ const calls: { method: string; url: string; body?: string }[] = [];
 function respond(url: string, init?: RequestInit) {
   const method = init?.method ?? 'GET';
   calls.push({ method, url, ...(typeof init?.body === 'string' ? { body: init.body } : {}) });
+  if (url === '/api/dal/members') {
+    return Response.json([{ id: 'd1', name: 'Dana Director', email: 'dana@example.test', role: 'director', twoFactorEnabled: true, you: true }]);
+  }
   if (method === 'POST') {
     const invite = { id: 'inv-new', role: 'evaluator', expiresAt: Date.parse('2026-12-20T12:00:00Z'), createdAt: Date.now() };
     open = [invite, ...open];
@@ -44,6 +47,12 @@ describe('TeamTab', () => {
     const table = await screen.findByRole('table', { name: 'Open invites' });
     expect(within(table).getByRole('row', { name: /Viewer/ })).toHaveTextContent('Dec 18, 2026');
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('shows the members above the invites (D-19)', async () => {
+    render(<TeamTab />);
+    expect(await screen.findByRole('table', { name: 'Members' })).toHaveTextContent('Dana Director (you)');
+    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Members', 'Invite someone', 'Open invites']);
   });
 
   it('creates an invite for the chosen role and shows its link once', async () => {
