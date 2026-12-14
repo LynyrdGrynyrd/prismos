@@ -124,7 +124,13 @@ export function PromptGeneratorModal({ open, onOpenChange, project, evaluationId
                 </span>
               </div>
             )}
-            <div className="max-h-[55vh] overflow-auto whitespace-pre-wrap rounded-md border bg-muted p-3 font-mono text-sm leading-relaxed text-foreground">
+            {/* Focusable, so the keyboard can scroll the prompt (B-11). */}
+            <div
+              role="region"
+              aria-label="Prompt text"
+              tabIndex={0}
+              className="max-h-[55vh] overflow-auto whitespace-pre-wrap rounded-md border bg-muted p-3 font-mono text-sm leading-relaxed text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            >
               {prompt}
             </div>
           </TabsContent>
