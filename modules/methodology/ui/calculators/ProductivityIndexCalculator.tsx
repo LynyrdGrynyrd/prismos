@@ -8,6 +8,11 @@ import { formatCurrencyShort } from '@/shared/lib/format-utils';
 import { calculateProductivityIndex } from '@/modules/financials/model';
 import { Copy, Check } from 'lucide-react';
 
+// 700 in light and 400 in dark pass 4.5:1 as text on the card (C-12); the 600s did not.
+const POOR = 'text-red-700 dark:text-red-400';
+const FAIR = 'text-amber-700 dark:text-amber-400';
+const GOOD = 'text-green-700 dark:text-green-400';
+
 export function ProductivityIndexCalculator() {
   const [ecv, setEcv] = useState(2000000);
   const [resourcesRemaining, setResourcesRemaining] = useState(500000);
@@ -24,10 +29,10 @@ export function ProductivityIndexCalculator() {
   };
 
   const getColor = (ratio: number | null): string => {
-    if (ratio === null) return 'text-gray-500';
-    if (ratio < 0.5) return 'text-red-600';
-    if (ratio < 1) return 'text-amber-600';
-    return 'text-green-600';
+    if (ratio === null) return 'text-muted-foreground';
+    if (ratio < 0.5) return POOR;
+    if (ratio < 1) return FAIR;
+    return GOOD;
   };
 
   const handleCopy = () => {
@@ -141,16 +146,16 @@ export function ProductivityIndexCalculator() {
         </p>
         <ul className="space-y-1 text-xs text-slate-600 dark:text-slate-400">
           <li>
-            <span className="text-red-600">●</span> Poor: &lt; 0.5x
+            <span className={POOR}>●</span> Poor: &lt; 0.5x
           </li>
           <li>
-            <span className="text-amber-600">●</span> Fair: 0.5 – 1.0x
+            <span className={FAIR}>●</span> Fair: 0.5 – 1.0x
           </li>
           <li>
-            <span className="text-green-600">●</span> Good: 1.0 – 3.0x
+            <span className={GOOD}>●</span> Good: 1.0 – 3.0x
           </li>
           <li>
-            <span className="text-green-600">●</span> Best-in-class: &gt; 3.0x
+            <span className={GOOD}>●</span> Best-in-class: &gt; 3.0x
           </li>
         </ul>
       </div>
