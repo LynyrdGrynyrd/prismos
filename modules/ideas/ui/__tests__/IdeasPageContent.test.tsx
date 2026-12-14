@@ -56,6 +56,7 @@ vi.mock('@/composition/store', () => ({
     selector({
       prismIdeas,
       prismPortfolio: { id: 'portfolio-1' },
+      viewerRole: null,
       updatePrismIdea,
       addPrismProject,
     }),

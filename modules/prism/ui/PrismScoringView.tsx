@@ -136,7 +136,8 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
           open={promptModalOpen}
           onOpenChange={setPromptModalOpen}
           project={project}
-          evaluationId={activeEvalId}
+          // A role without run:prism copies the prompt but keeps nothing with the evaluation (D-02).
+          evaluationId={canScore ? activeEvalId : null}
         />
       ) : null}
 
@@ -152,7 +153,7 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
       <Tabs
         value={mode}
         onValueChange={(v) => {
-          if (v === 'group') ensureEvaluation();
+          if (v === 'group' && canScore) ensureEvaluation();
           setMode(v as 'individual' | 'group');
         }}
       >
@@ -205,9 +206,11 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
 
         <TabsContent value="group" className="mt-4">
           {activeEvalId ? (
-            <GroupScoringPanel projectId={projectId} evaluationId={activeEvalId} />
+            <fieldset disabled={!canScore} className="min-w-0">
+              <GroupScoringPanel projectId={projectId} evaluationId={activeEvalId} />
+            </fieldset>
           ) : (
-            <p className="text-sm text-muted-foreground">Loading evaluation...</p>
+            <p className="text-sm text-muted-foreground">{canScore ? 'Loading evaluation...' : 'No scores yet.'}</p>
           )}
         </TabsContent>
       </Tabs>

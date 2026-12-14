@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import { useStore } from '@/composition/store';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import { PrismScoringView } from '../PrismScoringView';
@@ -55,9 +55,9 @@ describe('PrismScoringView', () => {
 
   it('lets a viewer read the scores but not change them (D-02)', async () => {
     useStore.setState({ prismProjects: [makeProject({ id: 'p1' })], viewerRole: 'viewer' });
+    onTestFinished(() => useStore.setState({ viewerRole: null }));
     render(<PrismScoringView projectId="p1" />);
     const score = (await screen.findAllByRole('button', { name: 'Score 7 of 10' }))[0]!;
-    useStore.setState({ viewerRole: null });
     expect(score).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Add AI Rater' })).toBeNull();
   });
@@ -68,6 +68,30 @@ describe('PrismScoringView', () => {
     render(<PrismScoringView projectId="p1" />);
     await user.click(await screen.findByRole('tab', { name: 'Group' }));
     await waitFor(() => expect(useStore.getState().prismProjects[0]!.prismEvaluations).toHaveLength(1));
+  });
+
+  it('makes no evaluation when a viewer opens the Group tab (D-02)', async () => {
+    const user = userEvent.setup();
+    useStore.setState({ prismProjects: [makeProject({ id: 'p1' })], viewerRole: 'viewer' });
+    onTestFinished(() => useStore.setState({ viewerRole: null }));
+    render(<PrismScoringView projectId="p1" />);
+    await user.click(await screen.findByRole('tab', { name: 'Group' }));
+    expect(useStore.getState().prismProjects[0]!.prismEvaluations).toEqual([]);
+    expect(screen.getByText('No scores yet.')).toBeInTheDocument();
+  });
+
+  it('keeps a viewer’s copied prompt and research out of the evaluation (D-02)', async () => {
+    const user = userEvent.setup();
+    useStore.setState({ prismProjects: [makeProject({ id: 'p1' })] });
+    render(<PrismScoringView projectId="p1" />);
+    await user.click(await screen.findByRole('tab', { name: 'Group' }));
+    await waitFor(() => expect(useStore.getState().prismProjects[0]!.prismEvaluations).toHaveLength(1));
+
+    useStore.setState({ viewerRole: 'viewer' });
+    onTestFinished(() => useStore.setState({ viewerRole: null }));
+    await user.click(screen.getByRole('button', { name: 'Generate AI Prompt' }));
+    const stage1 = await screen.findByRole('tab', { name: 'Stage 1 research' });
+    expect(stage1).toBeDisabled();
   });
 
   it('shows no Group Mode callout of helper text on the Group tab (B-28)', async () => {

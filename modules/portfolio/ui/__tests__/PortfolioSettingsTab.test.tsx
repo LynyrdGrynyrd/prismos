@@ -1,12 +1,13 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { PortfolioSettingsTab } from '../PortfolioSettingsTab';
 
 const { state, toast } = vi.hoisted(() => {
   return {
     state: {
+      viewerRole: null as 'director' | 'evaluator' | 'viewer' | null,
       prismProjects: [],
       portfolioRevenue: 0,
       gridlockThreshold: 10,
@@ -59,6 +60,19 @@ describe('PortfolioSettingsTab', () => {
       expect(screen.getByLabelText(label)).toBeInTheDocument();
     }
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('shows a role without edit:portfolio-config the settings, read-only, with no Save (D-02)', () => {
+    state.viewerRole = 'viewer';
+    onTestFinished(() => {
+      state.viewerRole = null;
+    });
+    render(<PortfolioSettingsTab />);
+    for (const label of [/discount rate/i, /npvi lookback/i, /portfolio revenue/i, /gridlock/i]) {
+      expect(screen.getByLabelText(label)).toBeDisabled();
+    }
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Show 3 sources' })).toBeEnabled();
   });
 
   it('names the Ps model for what it holds and cites its sources (P-09)', () => {

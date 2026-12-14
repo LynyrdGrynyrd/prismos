@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import { localStorageDAL } from '@/composition/data/dal-client';
 import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
 import { useStore } from '@/composition/store';
@@ -335,5 +335,16 @@ describe('StrategyPage (S-06)', () => {
       ['p-glass', ['okr-speed']],
     ]);
     expect(screen.getByRole('button', { name: 'Add Objective' })).toHaveFocus();
+  });
+
+  it('gives a role without edit:portfolio-config no Add, Edit or Delete (D-02)', () => {
+    useStore.setState({ viewerRole: 'evaluator' });
+    onTestFinished(() => useStore.setState({ viewerRole: null }));
+    render(<StrategyPage />);
+    expect(card('Win in vehicle electrification')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add Objective' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^(Edit|Delete) / })).toBeNull();
+    expect(screen.getByLabelText('Incremental (%)')).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
   });
 });

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Compass, Download, Plus, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
+import { allows } from '@/platform/auth/permissions';
 import { ReplaceAllDialog, replacedData, type ReplaceAllRequest } from '@/composition/data/ui/ReplaceAllDialog';
 import { ExploreDemoData } from '@/composition/data/ui/ExploreDemoData';
 import { useGuidedTour } from '@/modules/onboarding/ui/GuidedTour';
@@ -32,6 +33,9 @@ export function DemoDataBanner() {
   const projectCount = useStore((s) => s.prismProjects.length);
   const welcomeDismissed = useStore((s) => s.welcomeDismissed);
   const dismissWelcome = useStore((s) => s.dismissWelcome);
+  // Replacing the data is a director's; adding a project takes edit:projects (D-02).
+  const canReplace = useStore((s) => allows(s.viewerRole, 'manage:settings'));
+  const canAdd = useStore((s) => allows(s.viewerRole, 'edit:projects'));
   const { startTour } = useGuidedTour();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [request, setRequest] = useState<ReplaceAllRequest | null>(null);
@@ -131,45 +135,51 @@ export function DemoDataBanner() {
               <Button variant="outline" size="sm" className={ACTION} asChild>
                 <Link href="/case-study">Case Study</Link>
               </Button>
-              <Button variant="outline" size="sm" className={ACTION} onClick={handleStartFresh}>
-                <Plus aria-hidden="true" />
-                Start Fresh
-              </Button>
-              <Button variant="outline" size="sm" className={ACTION} onClick={() => fileInputRef.current?.click()}>
-                <Upload aria-hidden="true" />
-                Import
-              </Button>
-              <a
-                href="/prismos-import-template.csv"
-                download="prismos-import-template.csv"
-                className="inline-flex h-7 items-center gap-1 px-2 text-xs text-muted-foreground transition-colors hover:text-foreground"
-              >
-                <Download className="size-3" aria-hidden="true" />
-                Template <span className="sr-only">for CSV import</span>
-              </a>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".json,.csv"
-                className="sr-only"
-                aria-hidden="true"
-                tabIndex={-1}
-                onChange={handleImportFile}
-              />
+              {canReplace && (
+                <>
+                <Button variant="outline" size="sm" className={ACTION} onClick={handleStartFresh}>
+                  <Plus aria-hidden="true" />
+                  Start Fresh
+                </Button>
+                <Button variant="outline" size="sm" className={ACTION} onClick={() => fileInputRef.current?.click()}>
+                  <Upload aria-hidden="true" />
+                  Import
+                </Button>
+                <a
+                  href="/prismos-import-template.csv"
+                  download="prismos-import-template.csv"
+                  className="inline-flex h-7 items-center gap-1 px-2 text-xs text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <Download className="size-3" aria-hidden="true" />
+                  Template <span className="sr-only">for CSV import</span>
+                </a>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".json,.csv"
+                  className="sr-only"
+                  aria-hidden="true"
+                  tabIndex={-1}
+                  onChange={handleImportFile}
+                />
+                </>
+              )}
             </>
           ) : (
             <>
-              <ExploreDemoData />
-              <AddPrismProjectModal
-                open={addOpen}
-                onOpenChange={setAddOpen}
-                trigger={
-                  <Button variant="outline" size="sm" className={ACTION}>
-                    <Plus aria-hidden="true" />
-                    Add Project
-                  </Button>
-                }
-              />
+              {canReplace && <ExploreDemoData />}
+              {canAdd && (
+                <AddPrismProjectModal
+                  open={addOpen}
+                  onOpenChange={setAddOpen}
+                  trigger={
+                    <Button variant="outline" size="sm" className={ACTION}>
+                      <Plus aria-hidden="true" />
+                      Add Project
+                    </Button>
+                  }
+                />
+              )}
             </>
           )}
         </div>

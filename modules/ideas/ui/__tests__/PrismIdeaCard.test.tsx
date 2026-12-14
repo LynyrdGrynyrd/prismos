@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { useStore } from '@/composition/store';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
@@ -82,4 +83,17 @@ describe('PrismIdeaCard in the dark theme (C-26)', () => {
     expect(screen.getByText('materials')).toHaveClass('dark:bg-slate-800', 'dark:text-slate-300');
     expect(screen.getByRole('button', { name: 'Start Review' })).toHaveClass('dark:border-slate-500');
   });
+
+  it.each(['submitted', 'under-review', 'declined'] as const)(
+    'gives a role without manage:ideas no review action on a %s idea (D-02)',
+    (status) => {
+      useStore.setState({ viewerRole: 'evaluator' });
+      onTestFinished(() => useStore.setState({ viewerRole: null }));
+      const onOpenReview = vi.fn();
+      render(<PrismIdeaCard idea={{ ...IDEA, status }} onStartReview={vi.fn()} onOpenReview={onOpenReview} onReopen={vi.fn()} />);
+      expect(screen.queryByRole('button', { name: /Start Review|Continue Review|Reopen/ })).toBeNull();
+      screen.getByText(IDEA.title).click();
+      expect(onOpenReview).not.toHaveBeenCalled();
+    },
+  );
 });

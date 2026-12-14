@@ -4,6 +4,7 @@ import { useId, useRef } from 'react';
 import Link from 'next/link';
 import { Check, Minus, Pencil, Trash2 } from 'lucide-react';
 import { useStore } from '@/composition/store';
+import { allows } from '@/platform/auth/permissions';
 import type { PrismProject } from '@/modules/projects/model';
 import { keyResultProgress, objectiveProgress, progressPercent, servesObjective, type KeyResult, type Objective } from '@/modules/strategy/model';
 import {
@@ -84,6 +85,7 @@ export function ObjectiveCard({
   onDeleted: () => void;
 }) {
   const deleteObjective = useStore((s) => s.deleteObjective);
+  const canEdit = useStore((s) => allows(s.viewerRole, 'edit:portfolio-config'));
   const deleting = useRef(false);
   const { progress, measured } = objectiveProgress(objective);
   const linked = projects.filter((project) => servesObjective(project, objective));
@@ -102,52 +104,56 @@ export function ObjectiveCard({
           </h3>
           {meta !== '' && <p className="text-sm text-muted-foreground">{meta}</p>}
         </div>
-        <ObjectiveDialog
-          objective={objective}
-          trigger={
-            <Button variant="ghost" size="sm" aria-label={`Edit ${objective.title}`}>
-              <Pencil className="h-4 w-4" aria-hidden="true" />
-              Edit
-            </Button>
-          }
-        />
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button variant="ghost" size="sm" aria-label={`Delete ${objective.title}`}>
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
-              Delete
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent
-            onCloseAutoFocus={(event) => {
-              // Delete once the dialog has closed, then focus what stays: the card and its trigger go.
-              if (!deleting.current) return;
-              event.preventDefault();
-              deleteObjective(objective.id);
-              onDeleted();
-            }}
-          >
-            <AlertDialogHeader>
-              <AlertDialogTitle>Delete &ldquo;{objective.title}&rdquo;?</AlertDialogTitle>
-              <AlertDialogDescription>
-                {linked.length === 0
-                  ? 'No projects link to it.'
-                  : `${linked.length} project${linked.length === 1 ? ' links' : 's link'} to it; their links are removed.`}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                onClick={() => {
-                  deleting.current = true;
+        {canEdit && (
+          <>
+            <ObjectiveDialog
+              objective={objective}
+              trigger={
+                <Button variant="ghost" size="sm" aria-label={`Edit ${objective.title}`}>
+                  <Pencil className="h-4 w-4" aria-hidden="true" />
+                  Edit
+                </Button>
+              }
+            />
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="ghost" size="sm" aria-label={`Delete ${objective.title}`}>
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  Delete
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent
+                onCloseAutoFocus={(event) => {
+                  // Delete once the dialog has closed, then focus what stays: the card and its trigger go.
+                  if (!deleting.current) return;
+                  event.preventDefault();
+                  deleteObjective(objective.id);
+                  onDeleted();
                 }}
               >
-                Delete Objective
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete &ldquo;{objective.title}&rdquo;?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    {linked.length === 0
+                      ? 'No projects link to it.'
+                      : `${linked.length} project${linked.length === 1 ? ' links' : 's link'} to it; their links are removed.`}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    onClick={() => {
+                      deleting.current = true;
+                    }}
+                  >
+                    Delete Objective
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </>
+        )}
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {total === 0 ? (

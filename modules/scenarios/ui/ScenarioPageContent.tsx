@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { useStore } from '@/composition/store';
+import { allows } from '@/platform/auth/permissions';
 import { calculateScenarioResult } from '@/modules/scenarios/model/scenario-engine';
 import { ScenarioMetrics } from './ScenarioMetrics';
 import { ScenarioProjectList } from './ScenarioProjectList';
@@ -50,6 +51,8 @@ export function ScenarioPageContent() {
   const createScenario = useStore((s) => s.createScenario);
   const updateScenario = useStore((s) => s.updateScenario);
   const deleteScenario = useStore((s) => s.deleteScenario);
+  // Any role may try a scenario; saving one takes edit:projects, as the API has it (D-02).
+  const canSave = useStore((s) => allows(s.viewerRole, 'edit:projects'));
   // Set by the confirm button: the delete runs once its dialog has closed (A-13).
   const deleting = useRef(false);
 
@@ -138,19 +141,23 @@ export function ScenarioPageContent() {
     <div className="space-y-4">
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-3">
-        <Label htmlFor="scenario-name" className="sr-only">Scenario name</Label>
-        <Input
-          id="scenario-name"
-          value={scenarioName}
-          onChange={(e) => setScenarioName(e.target.value)}
-          placeholder="Scenario name"
-          maxLength={200}
-          className="h-9 w-52 text-sm"
-        />
-        <Button size="sm" onClick={handleSave} className="h-9 gap-1.5">
-          <Save className="h-3.5 w-3.5" />
-          {activeScenario ? 'Update' : 'Save'}
-        </Button>
+        {canSave && (
+          <>
+            <Label htmlFor="scenario-name" className="sr-only">Scenario name</Label>
+            <Input
+              id="scenario-name"
+              value={scenarioName}
+              onChange={(e) => setScenarioName(e.target.value)}
+              placeholder="Scenario name"
+              maxLength={200}
+              className="h-9 w-52 text-sm"
+            />
+            <Button size="sm" onClick={handleSave} className="h-9 gap-1.5">
+              <Save className="h-3.5 w-3.5" />
+              {activeScenario ? 'Update' : 'Save'}
+            </Button>
+          </>
+        )}
         {scenarios.length > 0 && (
           <Select
             value={activeScenarioId ?? '__new__'}
@@ -169,7 +176,7 @@ export function ScenarioPageContent() {
             </SelectContent>
           </Select>
         )}
-        {activeScenario && (
+        {canSave && activeScenario && (
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button variant="outline" size="sm" className="h-9 gap-1.5">

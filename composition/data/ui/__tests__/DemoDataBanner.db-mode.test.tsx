@@ -6,6 +6,7 @@ const { mockReplaceAll, state } = vi.hoisted(() => ({
   mockReplaceAll: vi.fn(),
   state: {
     prismPortfolio: { id: 'demo-portfolio-cooper-2025' },
+    viewerRole: 'director',
     portfolioSettings: {
       defaultDiscountRate: 0.05,
       npviLookbackYears: 5,

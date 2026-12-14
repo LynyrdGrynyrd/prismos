@@ -12,6 +12,8 @@ import {
   ThumbsUp,
   UserCheck,
 } from 'lucide-react';
+import { useStore } from '@/composition/store';
+import { allows } from '@/platform/auth/permissions';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/shared/ui/card';
@@ -72,7 +74,9 @@ export function PrismIdeaCard({
     day: 'numeric',
   });
 
-  const isUnderReview = idea.status === 'under-review';
+  // Reviews are a director's (manage:ideas), as the API has it (D-02).
+  const canManage = useStore((s) => allows(s.viewerRole, 'manage:ideas'));
+  const isUnderReview = canManage && idea.status === 'under-review';
   // A decision's record: the reason the decline required, the notes and who decided (C-09).
   const isDecided = idea.status === 'promoted' || idea.status === 'declined';
   const reviewed = [idea.reviewedBy && `by ${idea.reviewedBy}`, idea.reviewedAt && formatDate(idea.reviewedAt)]
@@ -151,7 +155,7 @@ export function PrismIdeaCard({
       </CardContent>
 
       <CardFooter className="flex flex-wrap gap-2 pt-0">
-        {idea.status === 'submitted' && (
+        {canManage && idea.status === 'submitted' && (
           <Button
             size="sm"
             variant="outline"
@@ -165,7 +169,7 @@ export function PrismIdeaCard({
           </Button>
         )}
 
-        {idea.status === 'under-review' && (
+        {isUnderReview && (
           <Button
             size="sm"
             variant="outline"
@@ -188,7 +192,7 @@ export function PrismIdeaCard({
           </Button>
         )}
 
-        {idea.status === 'declined' && (
+        {canManage && idea.status === 'declined' && (
           <Button size="sm" variant="outline" onClick={() => onReopen(idea.id)}>
             <RotateCcw className="mr-1 h-3 w-3" aria-hidden="true" />
             Reopen

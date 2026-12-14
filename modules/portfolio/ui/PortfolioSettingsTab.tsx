@@ -3,6 +3,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
+import { allows } from '@/platform/auth/permissions';
 import { calculateRdIntensity } from '@/modules/portfolio/model/rd-metrics';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
@@ -39,6 +40,7 @@ export function PortfolioSettingsTab() {
   const updateNpviLookbackYears = useStore((s) => s.updateNpviLookbackYears);
   const setPortfolioRevenue = useStore((s) => s.setPortfolioRevenue);
   const setGridlockThreshold = useStore((s) => s.setGridlockThreshold);
+  const canEdit = useStore((s) => allows(s.viewerRole, 'edit:portfolio-config'));
 
   const [discountRate, setDiscountRate] = useState(
     (portfolioSettings.defaultDiscountRate * 100).toFixed(1),
@@ -98,85 +100,88 @@ export function PortfolioSettingsTab() {
 
   return (
     <form onSubmit={save} className="space-y-6" noValidate>
-      <Card>
-        <CardHeader>
-          <SectionHeader title="Financial Defaults" className="mb-0" />
-        </CardHeader>
-        <CardContent className="grid gap-5 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="discount-rate">Discount rate for new projects (%)</Label>
-            <Input
-              id="discount-rate"
-              type="number"
-              min={0}
-              max={100}
-              step={0.1}
-              value={discountRate}
-              onChange={(e) => setDiscountRate(e.target.value)}
-              className="w-28"
-              {...invalid('discount-rate')}
-            />
-            {errors['discount-rate'] && <FieldError field="discount-rate">{errors['discount-rate']}</FieldError>}
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="npvi-lookback">NPVI lookback (years)</Label>
-            <Input
-              id="npvi-lookback"
-              type="number"
-              min={1}
-              max={20}
-              step={1}
-              value={lookbackYears}
-              onChange={(e) => setLookbackYears(e.target.value)}
-              className="w-28"
-              {...invalid('npvi-lookback')}
-            />
-            {errors['npvi-lookback'] && <FieldError field="npvi-lookback">{errors['npvi-lookback']}</FieldError>}
-          </div>
-        </CardContent>
-      </Card>
+      {/* Read-only to a role without edit:portfolio-config (D-02); the Ps sources stay open. */}
+      <fieldset disabled={!canEdit} className="flex min-w-0 flex-col gap-6">
+        <Card>
+          <CardHeader>
+            <SectionHeader title="Financial Defaults" className="mb-0" />
+          </CardHeader>
+          <CardContent className="grid gap-5 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="discount-rate">Discount rate for new projects (%)</Label>
+              <Input
+                id="discount-rate"
+                type="number"
+                min={0}
+                max={100}
+                step={0.1}
+                value={discountRate}
+                onChange={(e) => setDiscountRate(e.target.value)}
+                className="w-28"
+                {...invalid('discount-rate')}
+              />
+              {errors['discount-rate'] && <FieldError field="discount-rate">{errors['discount-rate']}</FieldError>}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="npvi-lookback">NPVI lookback (years)</Label>
+              <Input
+                id="npvi-lookback"
+                type="number"
+                min={1}
+                max={20}
+                step={1}
+                value={lookbackYears}
+                onChange={(e) => setLookbackYears(e.target.value)}
+                className="w-28"
+                {...invalid('npvi-lookback')}
+              />
+              {errors['npvi-lookback'] && <FieldError field="npvi-lookback">{errors['npvi-lookback']}</FieldError>}
+            </div>
+          </CardContent>
+        </Card>
 
-      <Card>
-        <CardHeader>
-          <SectionHeader title="Portfolio Benchmarks" className="mb-0" />
-        </CardHeader>
-        <CardContent className="grid gap-5 sm:grid-cols-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="portfolio-revenue">Annual portfolio revenue ($)</Label>
-            <Input
-              id="portfolio-revenue"
-              type="number"
-              min={0}
-              step={1000000}
-              value={revenue}
-              onChange={(e) => setRevenue(e.target.value)}
-              className="w-44"
-              {...invalid('portfolio-revenue')}
-            />
-            {errors['portfolio-revenue'] && <FieldError field="portfolio-revenue">{errors['portfolio-revenue']}</FieldError>}
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="pipeline-capacity">Gridlock threshold (active projects)</Label>
-            <Input
-              id="pipeline-capacity"
-              type="number"
-              min={1}
-              step={1}
-              value={capacity}
-              onChange={(e) => setCapacity(e.target.value)}
-              className="w-28"
-              {...invalid('pipeline-capacity')}
-            />
-            {errors['pipeline-capacity'] && <FieldError field="pipeline-capacity">{errors['pipeline-capacity']}</FieldError>}
-          </div>
-          <div className="space-y-1.5">
-            <p className="text-sm font-medium">R&amp;D intensity (specialty chemicals: 2–5%)</p>
-            <p className="text-2xl font-bold tabular-nums">
-              {rdIntensity !== null ? formatPercent(rdIntensity * 100) : NO_VALUE}
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+        <Card>
+          <CardHeader>
+            <SectionHeader title="Portfolio Benchmarks" className="mb-0" />
+          </CardHeader>
+          <CardContent className="grid gap-5 sm:grid-cols-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="portfolio-revenue">Annual portfolio revenue ($)</Label>
+              <Input
+                id="portfolio-revenue"
+                type="number"
+                min={0}
+                step={1000000}
+                value={revenue}
+                onChange={(e) => setRevenue(e.target.value)}
+                className="w-44"
+                {...invalid('portfolio-revenue')}
+              />
+              {errors['portfolio-revenue'] && <FieldError field="portfolio-revenue">{errors['portfolio-revenue']}</FieldError>}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="pipeline-capacity">Gridlock threshold (active projects)</Label>
+              <Input
+                id="pipeline-capacity"
+                type="number"
+                min={1}
+                step={1}
+                value={capacity}
+                onChange={(e) => setCapacity(e.target.value)}
+                className="w-28"
+                {...invalid('pipeline-capacity')}
+              />
+              {errors['pipeline-capacity'] && <FieldError field="pipeline-capacity">{errors['pipeline-capacity']}</FieldError>}
+            </div>
+            <div className="space-y-1.5">
+              <p className="text-sm font-medium">R&amp;D intensity (specialty chemicals: 2–5%)</p>
+              <p className="text-2xl font-bold tabular-nums">
+                {rdIntensity !== null ? formatPercent(rdIntensity * 100) : NO_VALUE}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </fieldset>
 
       <Card>
         <CardHeader>
@@ -188,9 +193,11 @@ export function PortfolioSettingsTab() {
         </CardContent>
       </Card>
 
-      <div className="flex justify-end">
-        <Button type="submit">Save</Button>
-      </div>
+      {canEdit && (
+        <div className="flex justify-end">
+          <Button type="submit">Save</Button>
+        </div>
+      )}
     </form>
   );
 }

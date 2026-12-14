@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { useStore } from '@/composition/store';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import { PipelinePageContent } from '../PipelinePageContent';
@@ -27,8 +27,8 @@ describe('PipelinePageContent', () => {
 
   it('offers Add Project only to a role that may add one (D-02)', () => {
     useStore.setState({ prismProjects: [], viewerRole: 'viewer' });
+    onTestFinished(() => useStore.setState({ viewerRole: null }));
     render(<PipelinePageContent />);
-    useStore.setState({ viewerRole: null });
     expect(screen.queryByRole('button', { name: 'Add Project' })).toBeNull();
   });
 

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { useStore } from '@/composition/store';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
@@ -25,8 +25,8 @@ describe('GateReviewsSection', () => {
 
   it('offers no New Review to a role that may not record a decision (D-02)', () => {
     useStore.setState({ viewerRole: 'evaluator' });
+    onTestFinished(() => useStore.setState({ viewerRole: null }));
     show(makeProject({ stage: 'testing', gateNumber: 4 }));
-    useStore.setState({ viewerRole: null });
     expect(newReview()).toBeNull();
   });
 
