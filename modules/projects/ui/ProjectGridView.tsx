@@ -68,6 +68,15 @@ const COLUMN_TOOLTIPS: Record<string, string> = {
   'TRL': 'Technology Readiness Level (1-9)',
 };
 
+/**
+ * The ECV to show: null at Gate 1 and for AI adoption, and while nothing is modelled (no costs and
+ * no cash flows), when its $0 is not a value (B-25).
+ */
+function shownEcv({ financials: f }: PrismProject): number | null {
+  const modelled = f.cashFlows.length > 0 || f.devCost + f.commercializationCost + f.validationCost + f.feasibilityCost > 0;
+  return modelled ? f.ecv : null;
+}
+
 /** Null for a PRISM column the project has no complete evaluation for; it sorts last either way. */
 function getSortValue(
   project: PrismProject,
@@ -92,7 +101,7 @@ function getSortValue(
       return currentEvaluation(project)?.calculations.ps ?? null;
     // No ECV (Gate 1, AI adoption) or PI shows NO_VALUE and sorts last, as the PRISM columns do (B-15).
     case 'ecv':
-      return project.financials.ecv ?? null;
+      return shownEcv(project);
     case 'pi':
       return project.financials.productivityIndex ?? null;
   }
@@ -226,7 +235,7 @@ export function ProjectGridView({ projects, onClearFilters }: ProjectGridViewPro
         <TableBody>
           {sorted.map((project) => {
             const calc = currentEvaluation(project)?.calculations;
-            const ecv = project.financials.ecv;
+            const ecv = shownEcv(project);
             const pi = project.financials.productivityIndex;
 
             return (
@@ -271,13 +280,11 @@ export function ProjectGridView({ projects, onClearFilters }: ProjectGridViewPro
                 <TableCell className="text-right py-2 tabular-nums">
                   {ecv !== null ? (
                     <span
-                      className={`inline-flex items-center gap-1 ${ecv >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}
+                      className={`inline-flex items-center gap-1 ${ecv > 0 ? 'text-emerald-700 dark:text-emerald-400' : ecv < 0 ? 'text-rose-700 dark:text-rose-400' : ''}`}
                     >
-                      {ecv >= 0 ? (
-                        <TrendingUp className="h-3.5 w-3.5" aria-label="positive" />
-                      ) : (
-                        <TrendingDown className="h-3.5 w-3.5" aria-label="negative" />
-                      )}
+                      {/* An ECV of exactly 0 is neither: no trend icon or color (B-25). */}
+                      {ecv > 0 && <TrendingUp className="h-3.5 w-3.5" aria-label="positive" />}
+                      {ecv < 0 && <TrendingDown className="h-3.5 w-3.5" aria-label="negative" />}
                       {formatCurrencyShort(ecv)}
                     </span>
                   ) : (

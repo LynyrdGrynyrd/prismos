@@ -225,6 +225,26 @@ describe('ProjectGridView', () => {
     }
   });
 
+  it('shows — for the ECV of a project with nothing modelled yet, and no trend icon for an ECV of 0 (B-25)', () => {
+    const alpha = mockProjects[0]!;
+    const blank = { devCost: 0, commercializationCost: 0, validationCost: 0, feasibilityCost: 0, cashFlows: [], ecv: 0 };
+    const projects: PrismProject[] = [
+      { ...alpha, id: 'new', name: 'New Project', financials: { ...alpha.financials, ...blank } },
+      { ...alpha, id: 'zero', name: 'Zero Project', financials: { ...alpha.financials, ecv: 0 } },
+    ];
+    render(<ProjectGridView projects={projects} />);
+
+    const fresh = screen.getByText('New Project').closest('tr')!;
+    expect(within(fresh).queryByText('$0')).toBeNull();
+    expect(within(fresh).getAllByRole('cell')[7]).toHaveTextContent('—');
+    expect(within(fresh).queryByLabelText('positive')).toBeNull();
+
+    const zero = screen.getByText('Zero Project').closest('tr')!;
+    expect(within(zero).getByText('$0')).toBeInTheDocument();
+    expect(within(zero).queryByLabelText('positive')).toBeNull();
+    expect(within(zero).queryByLabelText('negative')).toBeNull();
+  });
+
   it('marks an AI-adoption project RAPID, with its RAPID stage and no innovation type or TRL (S-12)', async () => {
     const { productivityIndex: _pi, ...financials } = mockProjects[0]!.financials;
     mockProjects.push({
