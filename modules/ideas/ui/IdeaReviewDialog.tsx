@@ -17,9 +17,30 @@ import {
 } from '@/shared/ui/dialog';
 import { createPrismProjectFromIdea } from '@/modules/ideas/state/create-prism-project-from-idea';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
-import { useIdeaReviewDraft } from './useIdeaReviewDraft';
+import { useIdeaReviewDraft, type ReviewErrors, type ReviewField } from './useIdeaReviewDraft';
 import { IdeaReviewTagEditor } from './IdeaReviewTagEditor';
 import { IdeaDeclinePanel } from './IdeaDeclinePanel';
+
+/** Each review field's input id; its error is `${id}-error`. */
+const REVIEW_FIELD_IDS: Record<ReviewField, string> = {
+  title: 'review-title',
+  description: 'review-description',
+  declineReason: 'decline-reason',
+};
+
+/** Ties a field to its error (C-06): announced with the field, and marked invalid. */
+function errorProps(field: ReviewField, errors: ReviewErrors) {
+  return errors[field]
+    ? { 'aria-invalid': true, 'aria-describedby': `${REVIEW_FIELD_IDS[field]}-error` }
+    : {};
+}
+
+/** Focuses the first invalid field and reports whether there was one. */
+function focusInvalid(field: ReviewField | null): boolean {
+  if (field === null) return false;
+  document.getElementById(REVIEW_FIELD_IDS[field])?.focus();
+  return true;
+}
 
 interface IdeaReviewDialogProps {
   idea: IdeaModel;
@@ -38,6 +59,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
     decliningMode,
     declineReason,
     description,
+    errors,
     handleReviewerNameChange,
     removeTag,
     reviewNotes,
@@ -70,7 +92,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
   }
 
   function handleSaveDraft() {
-    if (!validateFields()) return;
+    if (focusInvalid(validateFields())) return;
     const now = new Date().toISOString();
     updatePrismIdea(idea.id, {
       ...reviewedFields(),
@@ -82,7 +104,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
   }
 
   function handlePromote() {
-    if (!validateFields()) return;
+    if (focusInvalid(validateFields())) return;
     const { prismIdeas, prismProjects } = useStore.getState();
     const linkedId = prismIdeas.find((i) => i.id === idea.id)?.promotedToProjectId;
     if (prismProjects.some((p) => p.id === linkedId)) {
@@ -117,10 +139,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
   }
 
   function handleDeclineConfirm() {
-    if (!declineReason.trim()) {
-      toast.error('Decline reason is required');
-      return;
-    }
+    if (focusInvalid(validateFields(true))) return;
     const now = new Date().toISOString();
     updatePrismIdea(idea.id, {
       status: 'declined',
@@ -164,10 +183,17 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
             </label>
             <Input
               id="review-title"
+              required
+              {...errorProps('title', errors)}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Idea title"
             />
+            {errors.title && (
+              <p id="review-title-error" className="text-xs text-destructive">
+                {errors.title}
+              </p>
+            )}
           </div>
 
           {/* Description */}
@@ -177,11 +203,18 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
             </label>
             <Textarea
               id="review-description"
+              required
+              {...errorProps('description', errors)}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Idea description"
               rows={3}
             />
+            {errors.description && (
+              <p id="review-description-error" className="text-xs text-destructive">
+                {errors.description}
+              </p>
+            )}
           </div>
 
           {/* Reviewer Name */}
@@ -248,6 +281,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
           {decliningMode && (
             <IdeaDeclinePanel
               declineReason={declineReason}
+              error={errors.declineReason}
               onDeclineReasonChange={setDeclineReason}
               onConfirm={handleDeclineConfirm}
               onCancel={() => {

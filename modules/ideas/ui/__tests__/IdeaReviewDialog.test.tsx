@@ -47,3 +47,45 @@ describe('IdeaReviewDialog', () => {
     expect(toastError).toHaveBeenCalledWith('This idea is already a project');
   });
 });
+
+describe('IdeaReviewDialog errors (C-06)', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    resetDALForTests();
+    setDAL(localStorageDAL);
+    useStore.setState({ prismProjects: [], prismIdeas: [IDEA] });
+    toastError.mockClear();
+  });
+
+  afterEach(() => resetDALForTests());
+
+  it('shows an empty title under the field, focuses it and promotes nothing', async () => {
+    const user = userEvent.setup();
+    render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} />);
+    const title = screen.getByRole('textbox', { name: 'Title' });
+
+    await user.clear(title);
+    await user.click(screen.getByRole('button', { name: 'Promote to Project' }));
+
+    expect(title).toHaveFocus();
+    expect(title).toHaveAttribute('aria-invalid', 'true');
+    expect(title).toHaveAccessibleDescription('Title cannot be empty.');
+    expect(toastError).not.toHaveBeenCalled();
+    expect(useStore.getState().prismProjects).toEqual([]);
+  });
+
+  it('shows a missing decline reason under the reason and focuses it', async () => {
+    const user = userEvent.setup();
+    render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} />);
+
+    await user.click(screen.getByRole('button', { name: 'Decline' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm Decline' }));
+
+    const reason = screen.getByRole('textbox', { name: /Reason for declining/ });
+    expect(reason).toHaveFocus();
+    expect(reason).toBeRequired();
+    expect(reason).toHaveAccessibleDescription('Decline reason is required.');
+    expect(toastError).not.toHaveBeenCalled();
+    expect(useStore.getState().prismIdeas[0]?.status).toBe('under-review');
+  });
+});

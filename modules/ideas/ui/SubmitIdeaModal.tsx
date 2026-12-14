@@ -17,7 +17,23 @@ import { Label } from '@/shared/ui/label';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import { focusPageHeading } from '@/shared/lib/focus';
 
-type FieldErrors = Partial<Record<'title' | 'description' | 'submittedBy' | 'score', string>>;
+type Field = 'title' | 'description' | 'submittedBy' | 'score';
+type FieldErrors = Partial<Record<Field, string>>;
+
+/** Each field's input id, in form order; its error is `${id}-error`. */
+const FIELD_IDS: Record<Field, string> = {
+  title: 'idea-title',
+  description: 'idea-description',
+  submittedBy: 'idea-submitted-by',
+  score: 'idea-score',
+};
+
+/** Ties a field to its error (C-06): announced with the field, and marked invalid. */
+function errorProps(field: Field, errors: FieldErrors) {
+  return errors[field]
+    ? { 'aria-invalid': true, 'aria-describedby': `${FIELD_IDS[field]}-error` }
+    : {};
+}
 
 interface SubmitIdeaModalProps {
   open: boolean;
@@ -35,6 +51,7 @@ export function SubmitIdeaModal({ open, onOpenChange }: SubmitIdeaModalProps) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const opener = useRef<HTMLElement | null>(null);
 
+  /** Shows each error under its field and focuses the first invalid one. */
   function validate(): boolean {
     const next: FieldErrors = {};
     if (!title.trim()) next.title = 'Title is required.';
@@ -45,7 +62,9 @@ export function SubmitIdeaModal({ open, onOpenChange }: SubmitIdeaModalProps) {
       if (Number.isNaN(n) || n < 0 || n > 10) next.score = 'Score must be between 0 and 10.';
     }
     setErrors(next);
-    return Object.keys(next).length === 0;
+    const first = (Object.keys(FIELD_IDS) as Field[]).find((field) => next[field]);
+    if (first) document.getElementById(FIELD_IDS[first])?.focus();
+    return first === undefined;
   }
 
   function handleSubmit() {
@@ -114,12 +133,14 @@ export function SubmitIdeaModal({ open, onOpenChange }: SubmitIdeaModalProps) {
             </Label>
             <Input
               id="idea-title"
+              required
+              {...errorProps('title', errors)}
               placeholder="e.g., Self-Healing Pipeline Liner"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
             />
             {errors.title && (
-              <p className="text-xs text-destructive">{errors.title}</p>
+              <p id="idea-title-error" className="text-xs text-destructive">{errors.title}</p>
             )}
           </div>
 
@@ -129,13 +150,15 @@ export function SubmitIdeaModal({ open, onOpenChange }: SubmitIdeaModalProps) {
             </Label>
             <Textarea
               id="idea-description"
+              required
+              {...errorProps('description', errors)}
               placeholder="Describe the idea and the problem it solves..."
               rows={4}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />
             {errors.description && (
-              <p className="text-xs text-destructive">{errors.description}</p>
+              <p id="idea-description-error" className="text-xs text-destructive">{errors.description}</p>
             )}
           </div>
 
@@ -145,12 +168,14 @@ export function SubmitIdeaModal({ open, onOpenChange }: SubmitIdeaModalProps) {
             </Label>
             <Input
               id="idea-submitted-by"
+              required
+              {...errorProps('submittedBy', errors)}
               placeholder="Your name"
               value={submittedBy}
               onChange={(e) => setSubmittedBy(e.target.value)}
             />
             {errors.submittedBy && (
-              <p className="text-xs text-destructive">{errors.submittedBy}</p>
+              <p id="idea-submitted-by-error" className="text-xs text-destructive">{errors.submittedBy}</p>
             )}
           </div>
 
@@ -168,6 +193,7 @@ export function SubmitIdeaModal({ open, onOpenChange }: SubmitIdeaModalProps) {
             <Label htmlFor="idea-score">Initial Score 0-10 (optional)</Label>
             <Input
               id="idea-score"
+              {...errorProps('score', errors)}
               type="number"
               min={0}
               max={10}
@@ -177,7 +203,7 @@ export function SubmitIdeaModal({ open, onOpenChange }: SubmitIdeaModalProps) {
               onChange={(e) => setScoreRaw(e.target.value)}
             />
             {errors.score && (
-              <p className="text-xs text-destructive">{errors.score}</p>
+              <p id="idea-score-error" className="text-xs text-destructive">{errors.score}</p>
             )}
           </div>
         </div>

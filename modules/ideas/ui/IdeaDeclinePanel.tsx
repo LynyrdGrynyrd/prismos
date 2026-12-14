@@ -6,6 +6,8 @@ import { Textarea } from '@/shared/ui/textarea';
 
 interface IdeaDeclinePanelProps {
   declineReason: string;
+  /** Shown under the reason and tied to it (C-06). */
+  error?: string | undefined;
   onCancel: () => void;
   onConfirm: () => void;
   onDeclineReasonChange: (value: string) => void;
@@ -13,6 +15,7 @@ interface IdeaDeclinePanelProps {
 
 export function IdeaDeclinePanel({
   declineReason,
+  error,
   onCancel,
   onConfirm,
   onDeclineReasonChange,
@@ -29,11 +32,18 @@ export function IdeaDeclinePanel({
       <Textarea
         ref={reason}
         id="decline-reason"
+        required
+        {...(error && { 'aria-invalid': true, 'aria-describedby': 'decline-reason-error' })}
         value={declineReason}
         onChange={(event) => onDeclineReasonChange(event.target.value)}
         placeholder="Explain why this idea is being declined..."
         rows={2}
       />
+      {error && (
+        <p id="decline-reason-error" className="text-xs text-destructive">
+          {error}
+        </p>
+      )}
       <div className="flex gap-2">
         <Button
           type="button"
