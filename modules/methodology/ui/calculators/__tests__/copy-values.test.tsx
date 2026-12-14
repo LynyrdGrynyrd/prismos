@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NO_VALUE } from '@/shared/lib/format-utils';
 import { EcvGateCalculator } from '../EcvGateCalculator';
 import { EcvStandardCalculator } from '../EcvStandardCalculator';
+import { FuzzyPayoffCalculator } from '../FuzzyPayoffCalculator';
 import { NpviCalculator } from '../NpviCalculator';
 import { ProductivityIndexCalculator } from '../ProductivityIndexCalculator';
 
@@ -15,6 +16,7 @@ const CALCULATORS = [
   ['ECV Gate-Specific', EcvGateCalculator],
   ['NPVI', NpviCalculator],
   ['Productivity Index', ProductivityIndexCalculator],
+  ['Fuzzy Pay-Off', FuzzyPayoffCalculator],
 ] as const;
 
 /** Copy Values says whether the copy worked, and never copies "N/A" or "undefined" (C-15). */

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { EcvGateCalculator } from '../EcvGateCalculator';
 import { EcvStandardCalculator } from '../EcvStandardCalculator';
 import { NpviCalculator } from '../NpviCalculator';
+import { FuzzyPayoffCalculator } from '../FuzzyPayoffCalculator';
 import { PrismCalculator } from '../PrismCalculator';
 import { ProductivityIndexCalculator } from '../ProductivityIndexCalculator';
 
@@ -35,6 +36,11 @@ describe('calculator money inputs and results', () => {
     expect(screen.getByText('$1.9M')).toBeInTheDocument();
   });
 
+  it('Fuzzy Pay-Off announces the ROV as an NPV changes', () => {
+    render(<FuzzyPayoffCalculator />);
+    expect(screen.getByText('Real Option Value (ROV)').parentElement?.querySelector('output[aria-live="polite"]')).not.toBeNull();
+  });
+
   it('PRISM announces the total and Ps as a score changes', () => {
     render(<PrismCalculator />);
     expect(screen.getByText(/^Total PRISM Score:/).closest('[aria-live="polite"]')).not.toBeNull();
@@ -48,6 +54,7 @@ describe('calculator print (C-31)', () => {
     ['Productivity Index', ProductivityIndexCalculator, 'Copy Values'],
     ['NPVI', NpviCalculator, 'Copy Values'],
     ['PRISM', PrismCalculator, 'Copy All Scores'],
+    ['Fuzzy Pay-Off', FuzzyPayoffCalculator, 'Copy Values'],
   ] as const)('%s keeps its copy button off the printed page', (_name, Calculator, button) => {
     render(<Calculator />);
     expect(screen.getByRole('button', { name: button })).toHaveClass('print:hidden');
