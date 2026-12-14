@@ -17,7 +17,7 @@ export function EcvResult({ label, ecv, onCopy }: { label: string; ecv: number |
           {ecv === null ? NO_VALUE : formatCurrencyShort(ecv)}
         </output>
       </div>
-      <Button variant="outline" size="sm" onClick={onCopy}>
+      <Button variant="outline" size="sm" className="print:hidden" onClick={onCopy}>
         Copy Values
       </Button>
     </div>

@@ -136,3 +136,12 @@ describe('FrameworkDetail theory (C-25)', () => {
     expect(column.className).not.toMatch(/\bprose\b/);
   });
 });
+
+describe('FrameworkDetail print (C-31)', () => {
+  it('keeps the back link and the call to action off the printed page', () => {
+    const framework = METHODOLOGY_FRAMEWORKS.find((f) => f.id === 'prism')!;
+    render(<FrameworkDetail framework={framework} />);
+    expect(screen.getByRole('link', { name: 'Back to Methodology Hub' })).toHaveClass('print:hidden');
+    expect(screen.getByRole('link', { name: framework.tryItLabel }).closest('.print\\:hidden')).not.toBeNull();
+  });
+});

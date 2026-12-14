@@ -115,7 +115,7 @@ export function NpviCalculator() {
               {npvi !== null ? formatPercent(npvi * 100) : NO_VALUE}
             </output>
           </div>
-          <Button variant="outline" size="sm" onClick={handleCopy}>
+          <Button variant="outline" size="sm" className="print:hidden" onClick={handleCopy}>
             Copy Values
           </Button>
         </div>

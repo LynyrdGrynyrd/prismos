@@ -24,9 +24,10 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
 
   return (
     <div className="space-y-6">
+      {/* Screen-only controls stay off the printed page (C-31). */}
       <Link
         href="/methodology"
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground print:hidden"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         Back to Methodology Hub
@@ -158,7 +159,7 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
         </div>
       </section>
 
-      <div className="pt-2">
+      <div className="pt-2 print:hidden">
         <Button
           asChild
           className="w-full bg-navy-800 text-white hover:bg-[#16304f] dark:bg-navy-800 dark:hover:bg-[#16304f]"

@@ -110,7 +110,7 @@ export function ProductivityIndexCalculator() {
         onClick={handleCopy}
         variant="outline"
         size="sm"
-        className="w-full"
+        className="w-full print:hidden"
       >
         <Copy className="h-4 w-4 mr-2" aria-hidden="true" />
         Copy Values

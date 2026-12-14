@@ -142,7 +142,7 @@ export function PrismCalculator() {
 
       {/* Actions */}
       <div className="border-t border-border pt-4">
-        <Button variant="outline" size="sm" onClick={handleCopy}>
+        <Button variant="outline" size="sm" className="print:hidden" onClick={handleCopy}>
           Copy All Scores
         </Button>
       </div>

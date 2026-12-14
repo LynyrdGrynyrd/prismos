@@ -40,3 +40,16 @@ describe('calculator money inputs and results', () => {
     expect(screen.getByText(/^Total PRISM Score:/).closest('[aria-live="polite"]')).not.toBeNull();
   });
 });
+
+describe('calculator print (C-31)', () => {
+  it.each([
+    ['ECV Standard', EcvStandardCalculator, 'Copy Values'],
+    ['ECV Gate-Specific', EcvGateCalculator, 'Copy Values'],
+    ['Productivity Index', ProductivityIndexCalculator, 'Copy Values'],
+    ['NPVI', NpviCalculator, 'Copy Values'],
+    ['PRISM', PrismCalculator, 'Copy All Scores'],
+  ] as const)('%s keeps its copy button off the printed page', (_name, Calculator, button) => {
+    render(<Calculator />);
+    expect(screen.getByRole('button', { name: button })).toHaveClass('print:hidden');
+  });
+});
