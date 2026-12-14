@@ -1,6 +1,7 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { CheckCircle, XCircle } from 'lucide-react';
 import {
   Table,
@@ -13,6 +14,7 @@ import {
 import { StageGateStageSchema } from '@/modules/projects/model';
 import type { StageGateStage, PrismProject } from '@/modules/projects/model';
 import { getStageLabel, stagesFor } from '@/modules/projects/model';
+import { cn } from '@/shared/lib/utils';
 
 const STAGE_ORDER: StageGateStage[] = StageGateStageSchema.options;
 
@@ -21,18 +23,31 @@ function formatMonthYear(iso: string): string {
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
 }
 
+/**
+ * The row's header: a link to the project, which a keyboard reaches. Its ::after covers the row
+ * (which is `relative`), so a click anywhere on the row opens the project too (B-14).
+ */
+function ProjectHeader({ project, className, children }: { readonly project: PrismProject; readonly className?: string; readonly children: ReactNode }) {
+  return (
+    <TableHead scope="row" className={cn('h-auto p-4 whitespace-nowrap', className)}>
+      <Link
+        href={`/pipeline/${project.id}`}
+        className="rounded-sm after:absolute after:inset-0 after:content-[''] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {children}
+      </Link>
+    </TableHead>
+  );
+}
+
 function ProjectRow({ project }: { readonly project: PrismProject }) {
-  const router = useRouter();
   const currentIdx = STAGE_ORDER.indexOf(project.stage);
 
   return (
-    <TableRow
-      className="cursor-pointer hover:bg-muted/50 transition-colors"
-      onClick={() => router.push(`/pipeline/${project.id}`)}
-    >
-      <TableCell scope="row" className="font-medium whitespace-nowrap text-navy-800 dark:text-amber-400">
+    <TableRow className="relative cursor-pointer hover:bg-muted/50 transition-colors">
+      <ProjectHeader project={project} className="text-navy-800 dark:text-amber-400">
         {project.name}
-      </TableCell>
+      </ProjectHeader>
       {STAGE_ORDER.map((stage, idx) => {
         const isCurrent = idx === currentIdx;
         // A stage the process skips (RAPID has no scoping) is never ticked.
@@ -68,13 +83,14 @@ function ProjectRow({ project }: { readonly project: PrismProject }) {
 
 function KilledProjectRow({ project }: { readonly project: PrismProject }) {
   return (
-    <TableRow className="opacity-60">
-      <TableCell scope="row" className="font-medium whitespace-nowrap">
+    // Dimmed with the muted text token: opacity took the name under AA contrast (B-14).
+    <TableRow className="relative cursor-pointer hover:bg-muted/50 transition-colors">
+      <ProjectHeader project={project}>
         <span className="inline-flex items-center gap-1">
           <XCircle className="h-3 w-3 text-destructive shrink-0" aria-label="discontinued" />
           {project.name}
         </span>
-      </TableCell>
+      </ProjectHeader>
       {STAGE_ORDER.map((stage) => (
         <TableCell key={stage} />
       ))}
