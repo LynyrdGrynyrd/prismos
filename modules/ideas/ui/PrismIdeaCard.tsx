@@ -10,11 +10,13 @@ import {
   Tag,
   ThumbsDown,
   ThumbsUp,
+  UserCheck,
 } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/shared/ui/card';
 import type { IdeaModel, IdeaStatus } from '@/modules/ideas/model/idea-model';
+import { formatDate } from '@/shared/lib/format-utils';
 
 /** The card's element id: the page focuses its action after a review or a reopen. */
 export function ideaCardId(id: string): string {
@@ -74,6 +76,11 @@ export function PrismIdeaCard({
   });
 
   const isUnderReview = idea.status === 'under-review';
+  // A decision's record: the reason the decline required, the notes and who decided (C-09).
+  const isDecided = idea.status === 'promoted' || idea.status === 'declined';
+  const reviewed = [idea.reviewedBy && `by ${idea.reviewedBy}`, idea.reviewedAt && formatDate(idea.reviewedAt)]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <Card
@@ -108,6 +115,25 @@ export function PrismIdeaCard({
             {idea.submittedBy} &middot; {submittedDate}
           </span>
         </div>
+
+        {idea.status === 'declined' && idea.declineReason && (
+          <p className="text-sm">
+            <span className="font-medium">Decline reason:</span> {idea.declineReason}
+          </p>
+        )}
+
+        {isDecided && idea.reviewNotes && (
+          <p className="text-sm">
+            <span className="font-medium">Review notes:</span> {idea.reviewNotes}
+          </p>
+        )}
+
+        {isDecided && reviewed !== '' && (
+          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+            <UserCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <span>Reviewed {reviewed}</span>
+          </div>
+        )}
 
         {idea.tags && idea.tags.length > 0 && (
           <div className="flex flex-wrap items-center gap-1" aria-label="Tags">

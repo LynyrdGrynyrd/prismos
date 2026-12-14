@@ -19,7 +19,8 @@ export function useIdeaReviewDraft(idea: IdeaModel) {
   const [tags, setTags] = useState<string[]>(idea.tags ?? []);
   const [tagInput, setTagInput] = useState('');
   const [decliningMode, setDecliningMode] = useState(false);
-  const [declineReason, setDeclineReason] = useState('');
+  // A reopened idea keeps its earlier reason: declining again starts from it (C-09).
+  const [declineReason, setDeclineReason] = useState(idea.declineReason ?? '');
   const [errors, setErrors] = useState<ReviewErrors>({});
 
   const handleReviewerNameChange = (value: string) => {

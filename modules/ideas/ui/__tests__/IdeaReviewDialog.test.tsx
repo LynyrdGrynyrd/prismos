@@ -89,3 +89,44 @@ describe('IdeaReviewDialog errors (C-06)', () => {
     expect(useStore.getState().prismIdeas[0]?.status).toBe('under-review');
   });
 });
+
+describe('IdeaReviewDialog decline (C-09)', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    resetDALForTests();
+    setDAL(localStorageDAL);
+    useStore.setState({ prismProjects: [], prismIdeas: [IDEA] });
+  });
+
+  afterEach(() => resetDALForTests());
+
+  it("keeps the reviewer's edits with the decline", async () => {
+    const user = userEvent.setup();
+    render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} />);
+
+    await user.clear(screen.getByRole('textbox', { name: 'Title' }));
+    await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Bio-based plasticizer v2');
+    await user.type(screen.getByRole('textbox', { name: 'Reviewer Notes' }), 'Too costly');
+    await user.type(screen.getByRole('textbox', { name: 'Reviewer Name' }), 'Dana');
+    await user.click(screen.getByRole('button', { name: 'Decline' }));
+    await user.type(screen.getByRole('textbox', { name: /Reason for declining/ }), 'Not a fit');
+    await user.click(screen.getByRole('button', { name: 'Confirm Decline' }));
+
+    expect(useStore.getState().prismIdeas[0]).toMatchObject({
+      status: 'declined',
+      title: 'Bio-based plasticizer v2',
+      reviewNotes: 'Too costly',
+      reviewedBy: 'Dana',
+      declineReason: 'Not a fit',
+    });
+  });
+
+  it('starts a second decline from the reason a reopened idea kept', async () => {
+    const user = userEvent.setup();
+    render(<IdeaReviewDialog idea={{ ...IDEA, status: 'submitted', declineReason: 'Not a fit' }} open onOpenChange={() => {}} />);
+
+    await user.click(screen.getByRole('button', { name: 'Decline' }));
+
+    expect(screen.getByRole('textbox', { name: /Reason for declining/ })).toHaveValue('Not a fit');
+  });
+});

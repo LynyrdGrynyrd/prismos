@@ -79,7 +79,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
   } = useIdeaReviewDraft(idea);
   const declineButton = useRef<HTMLButtonElement>(null);
 
-  /** The reviewed fields that Save Draft and Promote both write. */
+  /** The reviewed fields that Save Draft, Promote and Decline all write. */
   function reviewedFields() {
     return {
       title: title.trim(),
@@ -141,10 +141,11 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
   function handleDeclineConfirm() {
     if (focusInvalid(validateFields(true))) return;
     const now = new Date().toISOString();
+    // The reviewer's edits are part of the decision, as in Save Draft and Promote (C-09).
     updatePrismIdea(idea.id, {
+      ...reviewedFields(),
       status: 'declined',
       declineReason: declineReason.trim(),
-      reviewedBy: reviewerName.trim() || undefined,
       reviewedAt: now,
     });
     toast.success('Idea declined');
