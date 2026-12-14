@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -28,5 +29,20 @@ describe('PrismScoringView', () => {
     expect(screen.queryByRole('heading', { name: 'Value-Based Scorecard' })).toBeNull();
     expect(useStore.getState().prismProjects[0]!.prismEvaluations).toEqual([]);
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it.each(['Generate AI Prompt', 'Add AI Rater'])('returns focus to %s when its dialog closes (B-10)', async (name) => {
+    const user = userEvent.setup();
+    useStore.setState({ prismProjects: [makeProject({ id: 'p1' })] });
+    render(<PrismScoringView projectId="p1" />);
+    const opener = await screen.findByRole('button', { name });
+
+    opener.focus();
+    await user.keyboard('{Enter}');
+    await screen.findByRole('dialog');
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.getByRole('button', { name })).toHaveFocus());
   });
 });
