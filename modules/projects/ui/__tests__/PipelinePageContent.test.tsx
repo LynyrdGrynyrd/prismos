@@ -25,6 +25,13 @@ describe('PipelinePageContent', () => {
     window.history.replaceState(null, '', '/pipeline');
   });
 
+  it('offers Add Project only to a role that may add one (D-02)', () => {
+    useStore.setState({ prismProjects: [], viewerRole: 'viewer' });
+    render(<PipelinePageContent />);
+    useStore.setState({ viewerRole: null });
+    expect(screen.queryByRole('button', { name: 'Add Project' })).toBeNull();
+  });
+
   it('says an empty portfolio is empty and offers one Add Project button (U-12)', async () => {
     render(<PipelinePageContent />);
 

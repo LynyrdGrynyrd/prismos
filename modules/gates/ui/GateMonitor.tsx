@@ -15,6 +15,7 @@ import { formatCurrencyShort, formatDate, NO_VALUE, todayIso } from '@/shared/li
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { useGateReviews } from './GateConditions';
+import { allows } from '@/platform/auth/permissions';
 
 const SIGNAL_ICON: Record<GateSignal['kind'], { Icon: LucideIcon; color: string }> = {
   'ecv-negative': { Icon: TrendingDown, color: 'var(--viz-warning)' },
@@ -89,6 +90,7 @@ export function ReviewRequested({ date }: { date: string }) {
  */
 function RequestGateReview({ project }: { project: PrismProject }) {
   const updatePrismProject = useStore((s) => s.updatePrismProject);
+  const canEdit = useStore((s) => allows(s.viewerRole, 'edit:projects'));
   const status = useRef<HTMLSpanElement>(null);
   const [requested, setRequested] = useState(false);
   useEffect(() => {
@@ -102,6 +104,8 @@ function RequestGateReview({ project }: { project: PrismProject }) {
       </span>
     );
   }
+  // The request is a change to the project, which the API takes from edit:projects only (D-02).
+  if (!canEdit) return null;
   return (
     <Button
       size="sm"

@@ -23,6 +23,13 @@ const newReview = () => screen.queryByRole('button', { name: 'New Review' });
 describe('GateReviewsSection', () => {
   beforeEach(() => useStore.setState({ prismProjects: [], gateReviews: [] }));
 
+  it('offers no New Review to a role that may not record a decision (D-02)', () => {
+    useStore.setState({ viewerRole: 'evaluator' });
+    show(makeProject({ stage: 'testing', gateNumber: 4 }));
+    useStore.setState({ viewerRole: null });
+    expect(newReview()).toBeNull();
+  });
+
   it('offers a review of the gate that closes the stage', () => {
     show(makeProject({ stage: 'testing', gateNumber: 4 }));
     expect(newReview()).toBeEnabled();

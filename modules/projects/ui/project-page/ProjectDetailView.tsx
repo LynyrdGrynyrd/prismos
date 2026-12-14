@@ -40,6 +40,7 @@ import { ProjectTagsCard } from './ProjectTagsCard';
 import { ProjectDangerZone } from './ProjectDangerZone';
 import { EDIT_FIELD_CLASS, required, useProjectEditForm } from './use-project-edit-form';
 import { SectionHeader } from '@/shared/components/SectionHeader';
+import { allows } from '@/platform/auth/permissions';
 
 export function ProjectDetailView({ projectId }: { projectId: string }) {
   const project = useStore((state) =>
@@ -47,6 +48,8 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
   );
   const updatePrismProject = useStore((state) => state.updatePrismProject);
   const psModel = useStore((state) => state.portfolioSettings.psModel);
+  // Edit and the post-launch review change the project, which the API takes from edit:projects only (D-02).
+  const canEdit = useStore((state) => allows(state.viewerRole, 'edit:projects'));
   const finalReviewDone = useStore((state) =>
     state.postLaunchReviews.some((review) => review.projectId === projectId && review.reviewType === 'final'),
   );
@@ -111,7 +114,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
                 Cancel
               </Button>
             </>
-          ) : (
+          ) : canEdit && (
             <Button ref={editButtonRef} variant="ghost" size="sm" onClick={startEditing} aria-label="Edit project">
               <Pencil className="h-4 w-4 mr-1" />
               Edit
@@ -153,7 +156,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
         project.description && <p className="text-sm text-muted-foreground">{project.description}</p>
       )}
 
-      {!isEditing && project.stage === 'post-launch' && isActiveProject(project) && !finalReviewDone && (
+      {canEdit && !isEditing && project.stage === 'post-launch' && isActiveProject(project) && !finalReviewDone && (
         <PostLaunchBanner onOpenReview={() => setPostLaunchReviewOpen(true)} />
       )}
       {/* Outside the banner's condition: a Final review removes the banner, and the form must still close (B-09). */}

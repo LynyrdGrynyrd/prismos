@@ -53,6 +53,15 @@ describe('PrismScoringView', () => {
     expect(screen.queryByText('Loading evaluation...')).toBeNull();
   });
 
+  it('lets a viewer read the scores but not change them (D-02)', async () => {
+    useStore.setState({ prismProjects: [makeProject({ id: 'p1' })], viewerRole: 'viewer' });
+    render(<PrismScoringView projectId="p1" />);
+    const score = (await screen.findAllByRole('button', { name: 'Score 7 of 10' }))[0]!;
+    useStore.setState({ viewerRole: null });
+    expect(score).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Add AI Rater' })).toBeNull();
+  });
+
   it('shows no Group Mode callout of helper text on the Group tab (B-28)', async () => {
     const user = userEvent.setup();
     useStore.setState({ prismProjects: [makeProject({ id: 'p1' })] });

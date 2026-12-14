@@ -10,6 +10,14 @@ import { FinancialModelingView } from '../FinancialModelingView';
 describe('FinancialModelingView', () => {
   beforeEach(() => useStore.setState({ prismProjects: [] }));
 
+  it('shows the inputs read-only to a role that may not change the project (D-02)', () => {
+    useStore.setState({ prismProjects: [makeProject()], viewerRole: 'evaluator' });
+    render(<FinancialModelingView projectId="proj-1" />);
+    useStore.setState({ viewerRole: null });
+    expect(screen.getByLabelText('Development Cost (D)')).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Add Row/ })).toBeDisabled();
+  });
+
   it('names a missing project in a level-1 heading, with a way back (U-13)', async () => {
     const { container } = render(<FinancialModelingView projectId="proj-missing" />);
     expect(screen.getByRole('heading', { level: 1, name: 'Project not found' })).toBeInTheDocument();

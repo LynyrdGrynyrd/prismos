@@ -70,6 +70,14 @@ describe('GateMonitorCard (G-11)', () => {
     expect(updatePrismProject).toHaveBeenCalledWith('cpe', { gateReviewRequestedAt: '2026-12-10' });
   });
 
+  it('offers no request to a role that may not change the project (D-02)', () => {
+    setStore([late]);
+    useStore.setState({ viewerRole: 'viewer' });
+    render(<GateMonitorCard projects={[late]} />);
+    useStore.setState({ viewerRole: null });
+    expect(screen.queryByRole('button', { name: /Request gate review/ })).toBeNull();
+  });
+
   it('focuses the request it made, and offers Undo (A-07)', async () => {
     // The store saves the request, so the row shows it as on the page.
     updatePrismProject.mockImplementation((id: string, patch: Partial<PrismProject>) =>
