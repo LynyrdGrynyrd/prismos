@@ -73,6 +73,14 @@ describe('ProjectScoreCards', () => {
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
+  it('sizes the ECV to fit a third-width card at tablet width (B-22)', () => {
+    render(<ProjectScoreCards psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [evaluation('eval-1', COMPLETE)], financials: { ...makeProject().financials, ecv: -508_000 } })} />);
+    const ecv = screen.getByLabelText('negative ECV').parentElement!;
+    expect(ecv).toHaveTextContent('-$508K');
+    expect(ecv).toHaveClass('text-3xl', 'lg:text-4xl', 'max-w-full');
+    expect(ecv).not.toHaveClass('text-4xl');
+  });
+
   it('names the PRISM estimate and shows the exact disclaimer', () => {
     render(<ProjectScoreCards psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [evaluation('eval-1', COMPLETE)] })} />);
 

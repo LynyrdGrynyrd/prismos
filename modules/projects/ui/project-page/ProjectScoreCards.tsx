@@ -119,8 +119,9 @@ export function ProjectScoreCards({ project, psModel }: { project: PrismProject;
             </>
           ) : (
             <>
+              {/* text-3xl below lg: at 768 a 4xl "-$508K" ran past its third-width card (B-22). */}
               <p
-                className={`inline-flex items-center gap-1 text-4xl font-black ${project.financials.ecv >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}
+                className={`inline-flex max-w-full items-center gap-1 text-3xl font-black lg:text-4xl ${project.financials.ecv >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}
               >
                 {project.financials.ecv >= 0 ? (
                   <TrendingUp className="h-5 w-5" aria-label="positive ECV" />
