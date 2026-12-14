@@ -112,4 +112,22 @@ describe('FinancialsForm', () => {
     await user.tab();
     expect(onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ devCost: 2000000, commercializationCost: 750000 }));
   });
+
+  // A plain number field hands the form a string ("0.5"); after its save, a later change to the stored
+  // value must still reach the field, not stay behind as if it were an unsaved edit.
+  it('takes a later stored value into a field that was edited and saved', async () => {
+    const user = userEvent.setup();
+    const onUpdate = vi.fn();
+    const { rerender } = render(<FinancialsForm financials={baseFinancials} onUpdate={onUpdate} />);
+    const pd = screen.getByLabelText('Pd (development success)');
+    await user.clear(pd);
+    await user.type(pd, '0.5');
+    await user.tab();
+    expect(onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ probabilityDevelopmentSuccess: 0.5 }));
+
+    rerender(<FinancialsForm financials={{ ...baseFinancials, probabilityDevelopmentSuccess: 0.5 }} onUpdate={onUpdate} />);
+    rerender(<FinancialsForm financials={{ ...baseFinancials, probabilityDevelopmentSuccess: 0.3 }} onUpdate={onUpdate} />);
+
+    expect(pd).toHaveValue(0.3);
+  });
 });

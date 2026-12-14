@@ -107,6 +107,9 @@ export const FinancialsForm = memo(function FinancialsForm({
     const values = form.getValues();
     const result = FinancialsFormSchema.safeParse(values);
     if (result.success) {
+      // Saved fields hold numbers again: a plain number input's "0.5" would otherwise stay an edit, and
+      // the reset above would never give it a later stored value.
+      form.reset(result.data);
       onUpdate(result.data);
     }
   }, [form, onUpdate]);

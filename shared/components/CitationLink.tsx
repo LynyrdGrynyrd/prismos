@@ -63,7 +63,8 @@ export function CitationLink({
               // Radix closes a tooltip on trigger click; a click or tap opens it and keeps it open, and a
               // second tap closes it.
               event.preventDefault();
-              setOpen(!tapClosed.current);
+              // A keyboard click (detail 0) has no pointer down of its own: it always opens.
+              setOpen(!(event.detail > 0 && tapClosed.current));
               tapClosed.current = false;
             }}
             className={cn(
