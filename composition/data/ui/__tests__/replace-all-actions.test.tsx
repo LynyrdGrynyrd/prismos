@@ -313,6 +313,50 @@ describe('replace-all actions', () => {
     expect(screen.queryByText(/from this browser/)).not.toBeInTheDocument();
   });
 
+  it('Escape hands focus back to the button that opened the dialog (C-05)', async () => {
+    const user = userEvent.setup();
+    render(<DataManagementTab />);
+    const opener = screen.getByRole('button', { name: 'Load Cooper Case Studies' });
+
+    await user.click(opener);
+    expect(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(opener).toHaveFocus();
+  });
+
+  it('Clear All confirms with a destructive button, then hands focus back to Clear All (C-05, C-35)', async () => {
+    const user = userEvent.setup();
+    render(<DataManagementTab />);
+    const opener = screen.getByTestId('clear-all-btn');
+
+    await user.click(opener);
+    const confirm = within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Yes, clear everything' });
+    expect(confirm).toHaveClass('bg-destructive');
+    await user.click(confirm);
+
+    await waitFor(() => expect(useStore.getState().prismProjects).toEqual([]));
+    expect(opener).toHaveFocus();
+  });
+
+  it('a replace that removes its opener hands focus to the page heading (C-05)', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <h1>Portfolio Dashboard</h1>
+        <DemoDataBanner />
+      </>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Start Fresh' }));
+    expect(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Start fresh' })).not.toHaveClass('bg-destructive');
+    await user.click(screen.getByRole('button', { name: 'Start fresh' }));
+
+    expect(await screen.findByText('No projects yet.')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus());
+  });
+
   it('counts stored records that no page has loaded yet', async () => {
     const projectId = materials.projects[0]?.id ?? '';
     await replaceAll({

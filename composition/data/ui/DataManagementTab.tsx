@@ -141,6 +141,7 @@ export function DataManagementTab() {
       confirmLabel: 'Yes, clear everything',
       snapshot: emptySnapshot(portfolioSettings),
       options: { forgetBrowserData: true },
+      destructive: true,
       done: 'All portfolio data cleared',
       failed: 'Failed to clear portfolio data.',
     });
