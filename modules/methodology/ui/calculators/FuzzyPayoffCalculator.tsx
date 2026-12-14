@@ -1,18 +1,13 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { calculateFuzzyPayoff } from '@/modules/financials/model';
 import { Label } from '@/shared/ui/label';
-import { Input } from '@/shared/ui/input';
 import { Button } from '@/shared/ui/button';
 import { Copy, Check } from 'lucide-react';
 import { FuzzyTriangleChart } from '@/shared/components/FuzzyTriangleChart';
+import { MoneyInput } from '@/shared/components/MoneyInput';
 import { formatCurrencyCompact, formatPercent } from '@/shared/lib/format-utils';
-
-/** Format a number with commas for display in inputs */
-const fmtInput = (n: number) => n.toLocaleString('en-US');
-/** Parse a comma-formatted string back to number */
-const parseInput = (v: string) => parseFloat(v.replace(/[^-\d.]/g, '')) || 0;
 
 const CASE_LABELS: Record<string, string> = {
   'all-positive': 'All-Positive — full upside captured',
@@ -22,18 +17,28 @@ const CASE_LABELS: Record<string, string> = {
 };
 
 export function FuzzyPayoffCalculator() {
-  const [pessimistic, setPessimistic] = useState(-2_000_000);
-  const [mostLikely, setMostLikely] = useState(5_000_000);
-  const [optimistic, setOptimistic] = useState(15_000_000);
+  // A field holds its text until it reads as a number, so "-" and "12." survive typing.
+  const [pessimisticInput, setPessimistic] = useState<number | string>(-2_000_000);
+  const [mostLikelyInput, setMostLikely] = useState<number | string>(5_000_000);
+  const [optimisticInput, setOptimistic] = useState<number | string>(15_000_000);
   const [copied, setCopied] = useState(false);
 
-  const result = useMemo(() => {
-    if (optimistic <= pessimistic || mostLikely < pessimistic || mostLikely > optimistic) return null;
-    return calculateFuzzyPayoff({ npvPessimistic: pessimistic, npvMostLikely: mostLikely, npvOptimistic: optimistic });
-  }, [pessimistic, mostLikely, optimistic]);
+  const npvs =
+    typeof pessimisticInput === 'number' && typeof mostLikelyInput === 'number' && typeof optimisticInput === 'number'
+      ? { pessimistic: pessimisticInput, mostLikely: mostLikelyInput, optimistic: optimisticInput }
+      : null;
+  const isInvalid =
+    npvs !== null &&
+    (npvs.optimistic <= npvs.pessimistic || npvs.mostLikely < npvs.pessimistic || npvs.mostLikely > npvs.optimistic);
+
+  const result =
+    npvs && !isInvalid
+      ? calculateFuzzyPayoff({ npvPessimistic: npvs.pessimistic, npvMostLikely: npvs.mostLikely, npvOptimistic: npvs.optimistic })
+      : null;
 
   const handleCopy = () => {
-    if (!result) return;
+    if (!result || !npvs) return;
+    const { pessimistic, mostLikely, optimistic } = npvs;
     const text = [
       `Pessimistic NPV: ${formatCurrencyCompact(pessimistic)}`,
       `Most-Likely NPV: ${formatCurrencyCompact(mostLikely)}`,
@@ -49,58 +54,56 @@ export function FuzzyPayoffCalculator() {
     });
   };
 
-  const isInvalid = optimistic <= pessimistic || mostLikely < pessimistic || mostLikely > optimistic;
-
   return (
     <div className="space-y-6">
       {/* Inputs */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="space-y-1.5">
           <Label htmlFor="fpom-pess">Pessimistic NPV ($)</Label>
-          <Input
+          <MoneyInput
             id="fpom-pess"
-            type="text"
-            inputMode="numeric"
-            value={fmtInput(pessimistic)}
-            onChange={(e) => setPessimistic(parseInput(e.target.value))}
+            value={pessimisticInput}
+            onChange={setPessimistic}
+            aria-invalid={isInvalid || undefined}
+            aria-describedby={isInvalid ? 'fpom-range-error' : undefined}
             className="tabular-nums"
           />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="fpom-ml">Most-Likely NPV ($)</Label>
-          <Input
+          <MoneyInput
             id="fpom-ml"
-            type="text"
-            inputMode="numeric"
-            value={fmtInput(mostLikely)}
-            onChange={(e) => setMostLikely(parseInput(e.target.value))}
+            value={mostLikelyInput}
+            onChange={setMostLikely}
+            aria-invalid={isInvalid || undefined}
+            aria-describedby={isInvalid ? 'fpom-range-error' : undefined}
             className="tabular-nums"
           />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="fpom-opt">Optimistic NPV ($)</Label>
-          <Input
+          <MoneyInput
             id="fpom-opt"
-            type="text"
-            inputMode="numeric"
-            value={fmtInput(optimistic)}
-            onChange={(e) => setOptimistic(parseInput(e.target.value))}
+            value={optimisticInput}
+            onChange={setOptimistic}
+            aria-invalid={isInvalid || undefined}
+            aria-describedby={isInvalid ? 'fpom-range-error' : undefined}
             className="tabular-nums"
           />
         </div>
       </div>
 
       {isInvalid && (
-        <p className="text-sm text-destructive">
-          Pessimistic ≤ most-likely ≤ optimistic required.
+        <p id="fpom-range-error" role="alert" className="text-sm text-destructive">
+          Pessimistic must be below optimistic, with most likely between them.
         </p>
       )}
 
-      {result && (
+      {result && npvs && (
         <FuzzyTriangleChart
-          pessimistic={pessimistic}
-          mostLikely={mostLikely}
-          optimistic={optimistic}
+          pessimistic={npvs.pessimistic}
+          mostLikely={npvs.mostLikely}
+          optimistic={npvs.optimistic}
           share={result.positiveAreaFraction}
         />
       )}
