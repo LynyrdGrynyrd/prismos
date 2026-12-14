@@ -44,9 +44,13 @@ export function BucketTargetsCard() {
       toast.error('Bucket targets must sum to 100%');
       return;
     }
-    // Write only what changed, so a repeat Save is a no-op.
+    // Write only what changed, so a repeat Save is a no-op. "Saved" only once it is stored: a
+    // refused write has reported itself (C-17).
     if (savedBuckets.some((b, i) => b.targetAllocationPercent !== values[i])) {
-      updateBucketTargets(savedBuckets.map((b, i) => ({ ...b, targetAllocationPercent: values[i]! })));
+      void updateBucketTargets(savedBuckets.map((b, i) => ({ ...b, targetAllocationPercent: values[i]! }))).then((saved) => {
+        if (saved) toast.success('Bucket targets saved');
+      });
+      return;
     }
     toast.success('Bucket targets saved');
   };

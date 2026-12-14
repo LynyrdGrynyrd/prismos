@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
@@ -14,7 +14,8 @@ const BUCKETS = [
   { id: 'b2', name: 'Adjacent', targetAllocationPercent: 30 },
   { id: 'b3', name: 'Transformational', targetAllocationPercent: 40 },
 ];
-const updateBucketTargets = vi.fn();
+/** Resolves whether the targets were stored. */
+const updateBucketTargets = vi.fn((_buckets: unknown) => Promise.resolve(true));
 
 async function replace(label: string, value: string) {
   const input = screen.getByLabelText(label);
@@ -71,7 +72,18 @@ describe('BucketTargetsCard (S-03, S-06)', () => {
       expect.objectContaining({ id: 'b2', targetAllocationPercent: 30 }),
       expect.objectContaining({ id: 'b3', targetAllocationPercent: 50 }),
     ]);
-    expect(toast.success).toHaveBeenCalledWith('Bucket targets saved');
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Bucket targets saved'));
+  });
+
+  it('does not say saved when the write is refused (C-17)', async () => {
+    updateBucketTargets.mockImplementationOnce(() => Promise.resolve(false));
+    render(<BucketTargetsCard />);
+    await replace('Incremental (%)', '20');
+    await replace('Transformational (%)', '50');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(updateBucketTargets).toHaveBeenCalled();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it('writes nothing when Save finds no change', async () => {

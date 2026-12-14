@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
 import { calculateRdIntensity } from '@/modules/portfolio/model/rd-metrics';
@@ -13,6 +13,21 @@ import { PS_DISCLAIMER, psModelLabel } from '@/modules/prism/model';
 import { CITATIONS, CitationLink } from '@/shared/components/CitationLink';
 import { formatPercent, NO_VALUE } from '@/shared/lib/format-utils';
 import { SectionHeader } from '@/shared/components/SectionHeader';
+
+type Field = 'discount-rate' | 'npvi-lookback' | 'portfolio-revenue' | 'pipeline-capacity';
+const FIELDS: readonly Field[] = ['discount-rate', 'npvi-lookback', 'portfolio-revenue', 'pipeline-capacity'];
+
+/** An empty field is no number, not 0. */
+const toNumber = (text: string) => (text.trim() === '' ? NaN : Number(text));
+
+/** A field's error under it, which the field names as its description (C-18). */
+function FieldError({ field, children }: { field: Field; children: ReactNode }) {
+  return (
+    <p id={`${field}-error`} className="text-xs text-red-600 dark:text-red-400">
+      {children}
+    </p>
+  );
+}
 
 /** One form and one Save for every portfolio setting on this tab; bucket targets are on /strategy. */
 export function PortfolioSettingsTab() {
@@ -31,6 +46,12 @@ export function PortfolioSettingsTab() {
   const [lookbackYears, setLookbackYears] = useState(String(portfolioSettings.npviLookbackYears));
   const [revenue, setRevenue] = useState(String(portfolioRevenue));
   const [capacity, setCapacity] = useState(String(gridlockThreshold));
+  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
+  /** The props that tie a field to its error. */
+  const invalid = (field: Field) => ({
+    'aria-invalid': errors[field] !== undefined,
+    'aria-describedby': errors[field] === undefined ? undefined : `${field}-error`,
+  });
 
   const totalRdSpend = prismProjects.reduce((acc, p) => {
     const actual = p.financials.actualCostByStage;
@@ -41,28 +62,38 @@ export function PortfolioSettingsTab() {
 
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const rate = parseFloat(discountRate) / 100;
-    const years = parseInt(lookbackYears, 10);
-    const revenueValue = parseFloat(revenue);
-    const capacityValue = parseInt(capacity, 10);
+    const rate = toNumber(discountRate) / 100;
+    const years = toNumber(lookbackYears);
+    const revenueValue = toNumber(revenue);
+    const capacityValue = toNumber(capacity);
 
-    // The first entry out of range is the one the toast names.
-    let error: string | null = null;
-    if (Number.isNaN(rate) || rate < 0 || rate > 1) error = 'Discount rate must be between 0% and 100%';
-    else if (Number.isNaN(years) || years < 1 || years > 20) error = 'Lookback period must be between 1 and 20 years';
-    else if (Number.isNaN(revenueValue) || revenueValue < 0) error = 'Annual portfolio revenue must be a non-negative number';
-    else if (Number.isNaN(capacityValue) || capacityValue < 1) error = 'Pipeline capacity must be at least 1';
-    if (error) {
-      toast.error(error);
+    // Each field says what it needs, under itself; counts are whole, never cut to one (C-18).
+    const found: Partial<Record<Field, string>> = {};
+    if (Number.isNaN(rate) || rate < 0 || rate > 1) found['discount-rate'] = 'Enter a rate from 0 to 100.';
+    if (!Number.isInteger(years) || years < 1 || years > 20) found['npvi-lookback'] = 'Enter whole years from 1 to 20.';
+    if (Number.isNaN(revenueValue) || revenueValue < 0) found['portfolio-revenue'] = 'Enter an amount of $0 or more.';
+    if (!Number.isInteger(capacityValue) || capacityValue < 1) {
+      found['pipeline-capacity'] = 'Enter a whole number of projects, 1 or more.';
+    }
+    setErrors(found);
+    const firstBad = FIELDS.find((field) => found[field] !== undefined);
+    if (firstBad) {
+      document.getElementById(firstBad)?.focus();
       return;
     }
 
     // Write only what changed, so a repeat Save is a no-op.
-    if (rate !== portfolioSettings.defaultDiscountRate) updateDiscountRate(rate);
-    if (years !== portfolioSettings.npviLookbackYears) updateNpviLookbackYears(years);
-    if (revenueValue !== portfolioRevenue) setPortfolioRevenue(revenueValue);
-    if (capacityValue !== gridlockThreshold) setGridlockThreshold(capacityValue);
-    toast.success('Settings saved');
+    const records: Promise<boolean>[] = [];
+    let analyticsSaved = true;
+    if (rate !== portfolioSettings.defaultDiscountRate) records.push(updateDiscountRate(rate));
+    if (years !== portfolioSettings.npviLookbackYears) records.push(updateNpviLookbackYears(years));
+    if (revenueValue !== portfolioRevenue) analyticsSaved = setPortfolioRevenue(revenueValue) && analyticsSaved;
+    if (capacityValue !== gridlockThreshold) analyticsSaved = setGridlockThreshold(capacityValue) && analyticsSaved;
+    // "Saved" only once every write is stored; a refused portfolio write has reported itself (C-17).
+    if (!analyticsSaved) toast.error('Save failed — your changes may not persist.');
+    void Promise.all(records).then((saved) => {
+      if (analyticsSaved && saved.every(Boolean)) toast.success('Settings saved');
+    });
   };
 
   return (
@@ -83,7 +114,9 @@ export function PortfolioSettingsTab() {
               value={discountRate}
               onChange={(e) => setDiscountRate(e.target.value)}
               className="w-28"
+              {...invalid('discount-rate')}
             />
+            {errors['discount-rate'] && <FieldError field="discount-rate">{errors['discount-rate']}</FieldError>}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="npvi-lookback">NPVI lookback (years)</Label>
@@ -96,7 +129,9 @@ export function PortfolioSettingsTab() {
               value={lookbackYears}
               onChange={(e) => setLookbackYears(e.target.value)}
               className="w-28"
+              {...invalid('npvi-lookback')}
             />
+            {errors['npvi-lookback'] && <FieldError field="npvi-lookback">{errors['npvi-lookback']}</FieldError>}
           </div>
         </CardContent>
       </Card>
@@ -116,7 +151,9 @@ export function PortfolioSettingsTab() {
               value={revenue}
               onChange={(e) => setRevenue(e.target.value)}
               className="w-44"
+              {...invalid('portfolio-revenue')}
             />
+            {errors['portfolio-revenue'] && <FieldError field="portfolio-revenue">{errors['portfolio-revenue']}</FieldError>}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="pipeline-capacity">Gridlock threshold (active projects)</Label>
@@ -128,7 +165,9 @@ export function PortfolioSettingsTab() {
               value={capacity}
               onChange={(e) => setCapacity(e.target.value)}
               className="w-28"
+              {...invalid('pipeline-capacity')}
             />
+            {errors['pipeline-capacity'] && <FieldError field="pipeline-capacity">{errors['pipeline-capacity']}</FieldError>}
           </div>
           <div className="space-y-1.5">
             <p className="text-sm font-medium">R&amp;D intensity (specialty chemicals: 2–5%)</p>
