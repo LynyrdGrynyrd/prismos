@@ -238,4 +238,16 @@ describe('AddAiRaterModal paste errors', () => {
     type(`{"scores": {"PA1": 8}, "bearCase": "${'x'.repeat(50_000)}`.slice(0, 50_000));
     expect(await screen.findByRole('alert')).toHaveTextContent('Cut off at 50,000 characters: ask the model for a shorter answer.');
   });
+
+  it('says which score is out of range, and how many are missing, in plain words (B-23)', async () => {
+    type(JSON.stringify({ scores: { PA1: 8, PA2: 12 } }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('PA2 (Superior quality or performance vs. competitors): the score must be a number from 0 to 10. 18 of 20 scores are missing.');
+    expect(alert).not.toHaveTextContent(/Schema error|Too big|path:/);
+  });
+
+  it('asks for a scores object when the paste has none (B-23)', async () => {
+    type(JSON.stringify({ PA1: 8 }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Expected a JSON object with a "scores" object of sub-factor scores');
+  });
 });

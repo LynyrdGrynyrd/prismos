@@ -46,6 +46,8 @@ import {
   type PrismProject,
 } from '@/modules/projects/model/prism-project';
 
+const TRL_RANGE = 'Enter a whole number from 1 to 9';
+
 const AddPrismProjectSchema = z
   .object({
     name: z.string().trim().min(1, 'Name is required'),
@@ -54,7 +56,12 @@ const AddPrismProjectSchema = z
     innovationType: InnovationTypeSchema,
     processVariant: ProcessVariantSchema,
     trackType: TrackTypeSchema,
-    trl: z.number().int().min(1).max(9),
+    // In words, not Zod's "Too small: expected number to be >=1" (B-23).
+    trl: z
+      .number({ error: TRL_RANGE })
+      .int(TRL_RANGE)
+      .min(1, TRL_RANGE)
+      .max(9, TRL_RANGE),
     sponsor: z.string().trim().min(1, 'Sponsor is required'),
     lead: z.string().trim().min(1, 'Lead is required'),
   })
@@ -352,8 +359,9 @@ export function AddPrismProjectModal({
                             type="number"
                             min={1}
                             max={9}
-                            value={field.value}
-                            onChange={(e) => field.onChange(Number(e.target.value))}
+                            // Cleared stays empty, not 0; the schema asks for a TRL (B-23).
+                            value={Number.isNaN(field.value) ? '' : field.value}
+                            onChange={(e) => field.onChange(e.target.value === '' ? Number.NaN : Number(e.target.value))}
                           />
                         </FormControl>
                         <FormMessage />

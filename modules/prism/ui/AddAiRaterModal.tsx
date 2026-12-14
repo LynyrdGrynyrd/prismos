@@ -600,6 +600,25 @@ function ManualCriterionAccordion({
 // parseAiJson — validates JSON, checks sub-factor IDs, sets parse status
 // ---------------------------------------------------------------------------
 
+const SUB_FACTOR_NAMES = new Map(PRISM_CRITERIA.flatMap((c) => c.subFactors.map((sf) => [sf.id, sf.name] as const)));
+
+/**
+ * The pasted JSON's first problem in plain words, not Zod's (B-23): which score is out of range,
+ * and how many sub-factor scores are still missing.
+ */
+function schemaErrorMessage(issues: readonly { path: readonly PropertyKey[] }[], parsed: unknown): string {
+  const [where, id] = issues[0]?.path ?? [];
+  const scores = typeof parsed === 'object' && parsed !== null && 'scores' in parsed ? parsed.scores : undefined;
+  if (where !== 'scores' || typeof scores !== 'object' || scores === null) {
+    return 'Expected a JSON object with a "scores" object of sub-factor scores, e.g. {"scores": {"PA1": 8, ...}}.';
+  }
+  const given = Object.keys(scores).filter((key) => SUB_FACTOR_NAMES.has(key)).length;
+  const missing = ALL_SUB_FACTOR_IDS.length - given;
+  const name = typeof id === 'string' ? SUB_FACTOR_NAMES.get(id) : undefined;
+  const score = typeof id === 'string' ? `${id}${name ? ` (${name})` : ''}: the score must be a number from 0 to 10.` : 'Each score must be a number from 0 to 10.';
+  return missing > 0 ? `${score} ${missing} of ${ALL_SUB_FACTOR_IDS.length} scores are missing.` : score;
+}
+
 function parseAiJson(
   text: string,
   setStatus: (s: ParseStatus) => void,
@@ -631,11 +650,7 @@ function parseAiJson(
 
   const result = AiScoresJsonSchema.safeParse(parsed);
   if (!result.success) {
-    const firstIssue = result.error.issues[0];
-    setStatus({
-      kind: 'error',
-      message: `Schema error: ${firstIssue?.message ?? 'unexpected structure'} (path: ${firstIssue?.path.join('.') ?? 'root'})`,
-    });
+    setStatus({ kind: 'error', message: schemaErrorMessage(result.error.issues, parsed) });
     return;
   }
 
