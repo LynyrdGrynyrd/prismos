@@ -100,6 +100,38 @@ test.describe('Keyboard', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Keyboard project' })).toBeFocused();
   });
 
+  // A Select inside a dialog: the dialog's focus trap must let the Select's list hold focus. Radix
+  // primitives on different versions of their shared internals break this (two focus traps).
+  test('picks a stage in the New Project dialog from the keyboard', async ({ page }) => {
+    await page.goto('/pipeline');
+    await page.getByRole('button', { name: 'Add Project' }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'New Project' });
+    // Track, variant, stage, type.
+    const stage = dialog.getByRole('combobox').nth(2);
+    await expect(stage).toHaveText('Discovery');
+    await stage.focus();
+    await page.keyboard.press('Enter');
+    const list = page.getByRole('listbox');
+    await expect(list.getByRole('option', { name: 'Discovery' })).toBeFocused();
+
+    // The open list drops keys until it is placed, so press until the next option has focus.
+    await expect(async () => {
+      await page.keyboard.press('ArrowDown');
+      await expect(list.getByRole('option', { name: 'Scoping' })).toBeFocused({ timeout: 250 });
+    }).toPass({ timeout: 5000 });
+    await page.keyboard.press('Enter');
+    await expect(list).toBeHidden();
+    await expect(dialog).toBeVisible();
+    await expect(stage).toHaveText('Scoping');
+    await expect(stage).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await expect(list).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(list).toBeHidden();
+    await expect(dialog).toBeVisible();
+  });
+
   test('scores with one tab stop per sub-factor and the arrow keys (P-10)', async ({ page }) => {
     await page.goto('/pipeline/proj-hffr-pa6/prism');
     const total = page.getByText('Total PRISM Score').locator('..');
