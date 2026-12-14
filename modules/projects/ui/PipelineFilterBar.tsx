@@ -1,4 +1,5 @@
 'use client';
+import type { Ref } from 'react';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
@@ -31,6 +32,8 @@ export interface PipelineFilterBarProps {
   innovationTypes?: FilterOption[];
   statuses?: FilterOption[];
   onClearFilters: () => void;
+  /** The search field, which takes focus once Clear filters has gone with the filters. */
+  searchRef?: Ref<HTMLInputElement>;
 }
 
 function FilterDropdown({
@@ -86,6 +89,7 @@ export function PipelineFilterBar({
   innovationTypes = [],
   statuses = [],
   onClearFilters,
+  searchRef,
 }: PipelineFilterBarProps) {
   const activeCount =
     stageFilter.length +
@@ -108,6 +112,7 @@ export function PipelineFilterBar({
           <div className="relative min-w-[240px] flex-1 xl:max-w-sm">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
+              ref={searchRef}
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Search projects..."

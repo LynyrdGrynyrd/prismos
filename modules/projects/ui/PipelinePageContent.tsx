@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Download, Plus, LayoutGrid, TableProperties } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
@@ -67,7 +67,10 @@ export function PipelinePageContent({
     downloadCsv('prismos-pipeline.csv', exportProjectsToCsv(prismProjects));
   }, [prismProjects]);
 
+  const search = useRef<HTMLInputElement>(null);
   const handleClearFilters = useCallback(() => {
+    // Clear filters goes with the filters it cleared: focus the search, not <body> (B-30).
+    search.current?.focus();
     setSearchQuery('');
     setStageFilter([]);
     setInnovationTypeFilter([]);
@@ -193,6 +196,7 @@ export function PipelinePageContent({
         innovationTypes={filterOptions.innovationTypes}
         statuses={filterOptions.statuses}
         onClearFilters={handleClearFilters}
+        searchRef={search}
       />
 
       <div id="tour-pipeline-grid">

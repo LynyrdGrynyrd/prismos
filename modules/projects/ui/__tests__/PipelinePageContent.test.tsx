@@ -76,6 +76,21 @@ describe('PipelinePageContent', () => {
     expect(rowNames()).toHaveLength(3);
   });
 
+  it('focuses the search once Clear filters has gone with the filters (B-30)', async () => {
+    const user = userEvent.setup();
+    useStore.setState({ prismProjects: PROJECTS });
+    render(<PipelinePageContent />);
+    const search = screen.getByPlaceholderText('Search projects...');
+
+    await user.type(search, 'zzzzqqq');
+    screen.getByRole('button', { name: 'Clear filters' }).focus();
+    await user.keyboard('{Enter}');
+
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull();
+    expect(search).toHaveFocus();
+    expect(search).toHaveValue('');
+  });
+
   it("drops a chart link's query when Clear filters is pressed", async () => {
     useStore.setState({ prismProjects: PROJECTS });
     window.history.replaceState(null, '', '/pipeline?stage=launch');
