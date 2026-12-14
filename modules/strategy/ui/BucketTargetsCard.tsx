@@ -9,6 +9,8 @@ import { Card, CardContent } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 
+const FIELD_ERROR = 'Enter a target from 0 to 100.';
+
 /** The strategic bucket targets, which must sum to 100%, with their own Save (S-06). */
 export function BucketTargetsCard() {
   const savedBuckets = useStore((s) => s.portfolioSettings.strategicBuckets);
@@ -17,14 +19,28 @@ export function BucketTargetsCard() {
   const [inputs, setInputs] = useState<Record<string, string>>(() =>
     Object.fromEntries(savedBuckets.map((b) => [b.id, String(b.targetAllocationPercent)])),
   );
+  // An empty field is flagged once Save has been tried, not while it is being retyped.
+  const [triedSave, setTriedSave] = useState(false);
 
   const values = savedBuckets.map((b) => parseFloat(inputs[b.id] ?? ''));
   const total = values.reduce((sum, value) => sum + (Number.isNaN(value) ? 0 : value), 0);
-  const totalValid = values.every((value) => value >= 0 && value <= 100) && Math.abs(total - 100) < 0.01;
+  // Each field names its own problem; the total speaks only to the sum (A-17).
+  const inRange = values.map((value) => value >= 0 && value <= 100);
+  const fieldError = values.map((value, i) => !inRange[i] && (triedSave || !Number.isNaN(value)));
+  const sumIs100 = Math.abs(total - 100) < 0.01;
+  // A sum that is not whole shows its decimals, so 100.4 never reads as 100.
+  const totalText = `${Number(total.toFixed(2))}%`;
 
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!totalValid) {
+    setTriedSave(true);
+    const firstBad = inRange.indexOf(false);
+    if (firstBad !== -1) {
+      document.getElementById(`bucket-${savedBuckets[firstBad]!.id}`)?.focus();
+      toast.error('Each bucket target must be from 0 to 100%');
+      return;
+    }
+    if (!sumIs100) {
       toast.error('Bucket targets must sum to 100%');
       return;
     }
@@ -39,33 +55,46 @@ export function BucketTargetsCard() {
     <form onSubmit={save} noValidate className="max-w-md">
       <Card>
         <CardContent className="flex flex-col gap-4 pt-6">
-          {savedBuckets.map((bucket) => (
-            <div key={bucket.id} className="flex items-center gap-3">
-              <Label htmlFor={`bucket-${bucket.id}`} className="min-w-[140px] text-sm">
-                {bucket.name} (%)
-              </Label>
-              <Input
-                id={`bucket-${bucket.id}`}
-                type="number"
-                min={0}
-                max={100}
-                step={1}
-                value={inputs[bucket.id]}
-                onChange={(e) => setInputs((current) => ({ ...current, [bucket.id]: e.target.value }))}
-                className="w-24"
-              />
-            </div>
-          ))}
+          {/* One label column for every row, so the inputs line up (A-32). */}
+          <div className="grid grid-cols-[max-content_auto] items-center gap-x-3 gap-y-4">
+            {savedBuckets.map((bucket, i) => {
+              const id = `bucket-${bucket.id}`;
+              return (
+                <div key={bucket.id} className="col-span-2 grid grid-cols-subgrid items-center gap-y-1">
+                  <Label htmlFor={id} className="text-sm">
+                    {bucket.name} (%)
+                  </Label>
+                  <Input
+                    id={id}
+                    type="number"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={inputs[bucket.id]}
+                    onChange={(e) => setInputs((current) => ({ ...current, [bucket.id]: e.target.value }))}
+                    aria-invalid={fieldError[i]}
+                    aria-describedby={fieldError[i] ? `${id}-error` : undefined}
+                    className="w-24"
+                  />
+                  {fieldError[i] && (
+                    <p id={`${id}-error`} className="col-span-2 text-xs text-red-600 dark:text-red-400">
+                      {FIELD_ERROR}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
           <p
-            className={`flex items-center gap-1.5 text-sm font-medium ${totalValid ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}
+            className={`flex items-center gap-1.5 text-sm font-medium ${sumIs100 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}
             aria-live="polite"
           >
-            {totalValid ? (
+            {sumIs100 ? (
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             ) : (
               <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
             )}
-            Total: {total.toFixed(0)}%{totalValid ? '' : ' (must be 100%)'}
+            Total: {totalText}{sumIs100 ? '' : ' (must be 100%)'}
           </p>
           <Button type="submit" className="self-start">
             Save

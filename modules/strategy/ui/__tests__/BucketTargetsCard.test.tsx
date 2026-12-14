@@ -80,6 +80,46 @@ describe('BucketTargetsCard (S-03, S-06)', () => {
     expect(updateBucketTargets).not.toHaveBeenCalled();
   });
 
+  it('flags each target outside 0-100 on its own field, not as a bad total (A-17)', async () => {
+    render(<BucketTargetsCard />);
+    await replace('Incremental (%)', '105');
+    await replace('Adjacent (%)', '-5');
+    await replace('Transformational (%)', '0');
+    // 105 - 5 + 0 = 100: the sum is fine, the fields are not.
+    expect(screen.getByText(/^Total: 100%$/)).toBeInTheDocument();
+    for (const label of ['Incremental (%)', 'Adjacent (%)']) {
+      expect(screen.getByLabelText(label)).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.getByLabelText(label)).toHaveAccessibleDescription('Enter a target from 0 to 100.');
+    }
+    expect(screen.getByLabelText('Transformational (%)')).toHaveAttribute('aria-invalid', 'false');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(toast.error).toHaveBeenCalledWith('Each bucket target must be from 0 to 100%');
+    expect(screen.getByLabelText('Incremental (%)')).toHaveFocus();
+    expect(updateBucketTargets).not.toHaveBeenCalled();
+  });
+
+  it('shows a total that is not whole with its decimals, so 100.4 does not read as 100 (A-17)', async () => {
+    render(<BucketTargetsCard />);
+    await replace('Incremental (%)', '30.4');
+    expect(screen.getByText('Total: 100.4% (must be 100%)')).toBeInTheDocument();
+  });
+
+  it('flags an emptied field once Save is tried (A-17)', async () => {
+    render(<BucketTargetsCard />);
+    await userEvent.clear(screen.getByLabelText('Adjacent (%)'));
+    expect(screen.getByLabelText('Adjacent (%)')).toHaveAttribute('aria-invalid', 'false');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByLabelText('Adjacent (%)')).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('lines the inputs up in one label column (A-32)', () => {
+    render(<BucketTargetsCard />);
+    const rows = ['Incremental (%)', 'Transformational (%)'].map((label) => screen.getByLabelText(label).parentElement!);
+    for (const row of rows) expect(row).toHaveClass('grid-cols-subgrid');
+    expect(rows[0]!.parentElement).toBe(rows[1]!.parentElement);
+  });
+
   it('passes vitest-axe WCAG AA audit', async () => {
     const { container } = render(<BucketTargetsCard />);
     expect(await axe(container)).toHaveNoViolations();
