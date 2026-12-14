@@ -120,6 +120,14 @@ describe('demo sets', () => {
     },
   );
 
+  it.each(DEMO_SETS)('$label records every gate decision at a gate its project\'s variant has', ({ projects, gateReviews }) => {
+    for (const review of gateReviews) {
+      const project = projects.find((candidate) => candidate.id === review.projectId);
+      expect(project, review.id).toBeDefined();
+      expect(gatesFor(project!.processVariant), `${review.id} on ${project!.id} (${project!.processVariant})`).toContain(review.gateNumber);
+    }
+  });
+
   it.each(DEMO_SETS)('$label puts every project at a gate its process variant has (A-16)', ({ projects }) => {
     for (const project of projects) {
       expect(gatesFor(project.processVariant), `${project.id} (${project.processVariant})`).toContain(project.gateNumber);

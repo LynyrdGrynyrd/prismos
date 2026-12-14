@@ -909,9 +909,10 @@ export const MATERIALS_PROJECTS: PrismProject[] = [
 
 export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
   {
-    id: 'gd-pcr-g4',
+    // The project runs the Lite process (gates 1, 3 and 5): its decision before launch is Gate 3.
+    id: 'gd-pcr-g3',
     projectId: 'proj-pcr-color-concentrate',
-    gateNumber: 4,
+    gateNumber: 3,
     reviewDate: '2026-07-28',
     decision: 'go',
     attendees: [],
