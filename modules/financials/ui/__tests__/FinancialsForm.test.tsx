@@ -93,4 +93,41 @@ describe('FinancialsForm', () => {
     expect(onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ devCost: 2000000, commercializationCost: 300 }));
     expect(devCost).toHaveValue('2,000,000');
   });
+
+  // The save of one field comes back as new financials while the next field is being typed: the
+  // reset that follows must not wipe that typing (e2e money-inputs, lost in 6 of 10 runs).
+  it('keeps a field being typed when the saved financials come back', async () => {
+    const user = userEvent.setup();
+    const onUpdate = vi.fn();
+    const before = { ...baseFinancials, devCost: 1400000 };
+    const { rerender } = render(<FinancialsForm financials={before} onUpdate={onUpdate} />);
+    const devCost = screen.getByLabelText('Development Cost (D)');
+    await user.clear(devCost);
+    await user.type(devCost, '2,000,000');
+
+    rerender(<FinancialsForm financials={{ ...before, commercializationCost: 750000 }} onUpdate={onUpdate} />);
+
+    expect(devCost).toHaveValue('2,000,000');
+    expect(screen.getByLabelText('Commercialization Cost (C)')).toHaveValue('750,000');
+    await user.tab();
+    expect(onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ devCost: 2000000, commercializationCost: 750000 }));
+  });
+
+  // A plain number field hands the form a string ("0.5"); after its save, a later change to the stored
+  // value must still reach the field, not stay behind as if it were an unsaved edit.
+  it('takes a later stored value into a field that was edited and saved', async () => {
+    const user = userEvent.setup();
+    const onUpdate = vi.fn();
+    const { rerender } = render(<FinancialsForm financials={baseFinancials} onUpdate={onUpdate} />);
+    const pd = screen.getByLabelText('Pd (development success)');
+    await user.clear(pd);
+    await user.type(pd, '0.5');
+    await user.tab();
+    expect(onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ probabilityDevelopmentSuccess: 0.5 }));
+
+    rerender(<FinancialsForm financials={{ ...baseFinancials, probabilityDevelopmentSuccess: 0.5 }} onUpdate={onUpdate} />);
+    rerender(<FinancialsForm financials={{ ...baseFinancials, probabilityDevelopmentSuccess: 0.3 }} onUpdate={onUpdate} />);
+
+    expect(pd).toHaveValue(0.3);
+  });
 });

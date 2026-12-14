@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { BookOpen } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shared/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
@@ -43,6 +43,8 @@ export function CitationLink({
 }: CitationLinkProps) {
   // Controlled, so a tap opens it as well as hover and focus (U-09).
   const [open, setOpen] = useState(false);
+  // Whether a touch began on an open tooltip: Radix closes it on pointer down, and the tap leaves it closed.
+  const tapClosed = useRef(false);
   if (citations.length === 0) return null;
 
   const labelText = citations.length === 1 ? `1 ${label}` : `${citations.length} sources`;
@@ -54,10 +56,16 @@ export function CitationLink({
           <button
             type="button"
             aria-label={`Show ${labelText}`}
+            onPointerDown={(event) => {
+              tapClosed.current = event.pointerType === 'touch' && open;
+            }}
             onClick={(event) => {
-              // Radix closes a tooltip on trigger click; a tap here should open it and keep it open.
+              // Radix closes a tooltip on trigger click; a click or tap opens it and keeps it open, and a
+              // second tap closes it.
               event.preventDefault();
-              setOpen(true);
+              // A keyboard click (detail 0) has no pointer down of its own: it always opens.
+              setOpen(!(event.detail > 0 && tapClosed.current));
+              tapClosed.current = false;
             }}
             className={cn(
               // The ::after square is the 44px hit area; the icon and the layout stay as they were.
