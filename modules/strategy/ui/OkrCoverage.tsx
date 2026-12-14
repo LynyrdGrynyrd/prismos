@@ -48,33 +48,41 @@ export function OkrCoverage({ projects, objectives }: { projects: PrismProject[]
         rows: coverage.map((c) => [c.objective.title, c.projectCount, formatCurrencyShort(c.ecv), objectiveProgressText(c.objective)]),
       }}
     >
-      <ul aria-label={title} className="flex flex-col gap-3">
-        {coverage.map(({ objective, projectCount, ecv }) => (
-          <li key={objective.id} className="grid gap-1 sm:grid-cols-[minmax(0,14rem)_1fr_auto] sm:items-center sm:gap-3">
-            <Link href={`/strategy#${objectiveAnchorId(objective.id)}`} className={`text-sm ${LINK}`}>
-              {objective.title}
-            </Link>
-            {projectCount === 0 ? (
-              <span className="inline-flex items-center gap-1.5 text-sm font-medium">
-                <AlertTriangle className="h-4 w-4" style={{ color: 'var(--viz-warning)' }} aria-hidden="true" />
-                No projects
-              </span>
-            ) : (
-              <span className="flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  className="h-3 rounded-r-sm [print-color-adjust:exact]"
-                  style={{ width: `${(projectCount / most) * 60}%`, background: 'var(--viz-context)' }}
-                />
-                <span className="whitespace-nowrap text-sm tabular-nums">
-                  {projectCount} project{projectCount === 1 ? '' : 's'} · {formatCurrencyShort(ecv)}
+      {/* One grid for every row, so all bars share one track and their lengths compare (A-02). The
+          objective and progress take their own columns only when the card is wide enough to leave the
+          bars room. */}
+      <div className="@container">
+        <ul
+          aria-label={title}
+          className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-3 @3xl:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto_auto]"
+        >
+          {coverage.map(({ objective, projectCount, ecv }) => (
+            <li key={objective.id} className="col-span-full grid grid-cols-subgrid items-center gap-y-1">
+              <Link href={`/strategy#${objectiveAnchorId(objective.id)}`} className={`col-span-full text-sm @3xl:col-span-1 ${LINK}`}>
+                {objective.title}
+              </Link>
+              {projectCount === 0 ? (
+                <span className="col-span-2 inline-flex items-center gap-1.5 text-sm font-medium">
+                  <AlertTriangle className="h-4 w-4" style={{ color: 'var(--viz-warning)' }} aria-hidden="true" />
+                  No projects
                 </span>
-              </span>
-            )}
-            <span className="text-sm tabular-nums sm:text-right">{rowProgress(objective)}</span>
-          </li>
-        ))}
-      </ul>
+              ) : (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="h-3 rounded-r-sm [print-color-adjust:exact]"
+                    style={{ width: `${(projectCount / most) * 100}%`, background: 'var(--viz-context)' }}
+                  />
+                  <span className="whitespace-nowrap text-sm tabular-nums">
+                    {projectCount} project{projectCount === 1 ? '' : 's'} · {formatCurrencyShort(ecv)}
+                  </span>
+                </>
+              )}
+              <span className="col-span-full text-sm tabular-nums @3xl:col-span-1 @3xl:text-right">{rowProgress(objective)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </ChartFrame>
   );
 }
