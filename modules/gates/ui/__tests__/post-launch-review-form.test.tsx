@@ -437,4 +437,18 @@ describe('PostLaunchReviewForm eco-design check (G-13)', () => {
       expect(screen.queryByRole('alertdialog')).toBeNull();
     });
   });
+
+  it('chooses the review type on the first arrow from the radio focused as it opens (B-31)', async () => {
+    const user = userEvent.setup();
+    render(<PostLaunchReviewForm projectId="proj-pl" open onOpenChange={vi.fn()} />);
+    const initial = screen.getByRole('radio', { name: 'Initial' });
+    await waitFor(() => expect(initial).toHaveFocus());
+
+    await user.keyboard('{ArrowRight}');
+    const final = screen.getByRole('radio', { name: 'Final' });
+    expect(final).toHaveFocus();
+    expect(final).toHaveAttribute('aria-checked', 'true');
+    await user.keyboard('{ArrowLeft}');
+    expect(initial).toHaveAttribute('aria-checked', 'true');
+  });
 });

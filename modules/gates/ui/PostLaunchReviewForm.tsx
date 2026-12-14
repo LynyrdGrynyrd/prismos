@@ -29,10 +29,13 @@ import { approvedBaseline, type PostLaunchReview } from '@/modules/gates/model/p
 import { POST_LAUNCH_ECO_CHECK_ITEMS } from '@/modules/gates/model/eco-design';
 import { DiscardDraftConfirm } from './DiscardDraftConfirm';
 import { ChecklistFieldset, checklistEntries, type ChecklistDraft } from './Checklist';
-import { formatPercent, todayIso } from '@/shared/lib/format-utils';
+import { formatPercent, labelize, todayIso } from '@/shared/lib/format-utils';
+import { radioArrowIndex } from '@/shared/lib/radio-arrow';
 import { applyPatch } from '@/shared/lib/patch';
 
 type NewPostLaunchReview = Omit<PostLaunchReview, 'id' | 'createdAt' | 'updatedAt'>;
+
+const REVIEW_TYPES = ['initial', 'final'] as const;
 
 const PostLaunchReviewFormSchema = z.object({
   projectedRevenue12m: z.string().optional(),
@@ -41,7 +44,7 @@ const PostLaunchReviewFormSchema = z.object({
   actualTotalCost: z.string().optional(),
   targetLaunchDate: z.string().optional(),
   actualLaunchDate: z.string().optional(),
-  reviewType: z.enum(['initial', 'final'], { error: 'Choose a review type' }),
+  reviewType: z.enum(REVIEW_TYPES, { error: 'Choose a review type' }),
   metFinancialObjectives: z.enum(['true', 'false'], { error: 'Choose yes or no' }),
   teamDeliveredAsPromised: z.enum(['true', 'false', '']).optional(),
   gateApprovedEcv: z.string().optional(),
@@ -267,14 +270,21 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
                     className="flex gap-4"
                     aria-label="Review type"
                   >
-                    <div className="flex items-center gap-2">
-                      <RadioGroupItem value="initial" id="reviewType-initial" />
-                      <Label htmlFor="reviewType-initial">Initial</Label>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <RadioGroupItem value="final" id="reviewType-final" />
-                      <Label htmlFor="reviewType-final">Final</Label>
-                    </div>
+                    {REVIEW_TYPES.map((type, index) => (
+                      <div key={type} className="flex items-center gap-2">
+                        <RadioGroupItem
+                          value={type}
+                          id={`reviewType-${type}`}
+                          // The first arrow on the radio focused as the dialog opens moved focus
+                          // without choosing (B-31): the arrow chooses the radio it moves to.
+                          onKeyDown={(event) => {
+                            const to = radioArrowIndex(event.key, index, REVIEW_TYPES.length);
+                            if (to !== null) field.onChange(REVIEW_TYPES[to]);
+                          }}
+                        />
+                        <Label htmlFor={`reviewType-${type}`}>{labelize(type)}</Label>
+                      </div>
+                    ))}
                   </RadioGroup>
                 )}
               />
