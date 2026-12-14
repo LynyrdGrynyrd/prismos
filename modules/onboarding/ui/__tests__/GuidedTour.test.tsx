@@ -93,6 +93,29 @@ describe('useGuidedTour', () => {
     }
   });
 
+  it('on a phone, starts the KPI cards at the top so the first popover fits below them (A-36)', () => {
+    const matchMedia = window.matchMedia;
+    const cards = document.createElement('div');
+    cards.id = 'tour-kpi-cards';
+    const scrolled = vi.fn();
+    cards.scrollIntoView = scrolled;
+    document.body.appendChild(cards);
+    try {
+      for (const phone of [true, false]) {
+        window.matchMedia = ((query: string) => ({ matches: phone && query === '(max-width: 639px)' })) as typeof window.matchMedia;
+        scrolled.mockClear();
+        const { result } = renderHook(() => useGuidedTour());
+        act(() => {
+          result.current.startTour(starter());
+        });
+        expect(scrolled.mock.calls).toEqual(phone ? [[{ block: 'start' }]] : []);
+      }
+    } finally {
+      window.matchMedia = matchMedia;
+      cards.remove();
+    }
+  });
+
   it('describes an empty map as one waiting for scored projects (A-36)', () => {
     const map = document.createElement('div');
     map.id = 'tour-bubble-chart';

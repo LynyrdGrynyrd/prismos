@@ -2,7 +2,7 @@
 
 > Dated audit (history, not instructions). Reviewer A of the 2026-12-14 UI/UX/AX walk, against a frozen production build of main at aae14ee in localStorage mode. Findings were fixed as the walk went; each one says where. Screenshots stayed in the review session and are not in the repo.
 
-38 findings: 0 critical, 3 high, 18 medium, 17 low; 35 fixed, 3 open or partly fixed.
+38 findings: 0 critical, 3 high, 18 medium, 17 low; 38 fixed, 0 open or partly fixed.
 
 ## Findings
 
@@ -46,7 +46,7 @@
 - Evidence: Dismiss sets welcomeDismissed (persisted). Afterwards getByRole('button', {name:'Take a Tour'}) count is 0 on the dashboard; DemoDataBanner.tsx:117 is the only caller of startTour. On an empty portfolio (Start Fresh, then Dismiss) the dashboard shows only 'No Active Projects' / 'No Scored Projects to Map' with no next step. The strip also hides itself once the user has their own projects (DemoDataBanner.tsx:40), so a user who imports data can never take the tour.
 - Repro: 1. Sample data, /dashboard. 2. Click Start Fresh, confirm. 3. Click Dismiss (X) on the strip. 4. Reload: no tour, no Load Sample Data, no Add Project anywhere on the dashboard.
 - Rule: Empty-state convention (e2e/empty-states.spec.ts U-12: 'an empty portfolio says so and offers the next step'); user harm: onboarding cannot be retaken.
-- Status: partly fixed in #65: an empty portfolio keeps its sample-data strip; a permanent "Take a Tour" entry is an owner decision
+- Status: fixed in #65 and #70 (an empty portfolio keeps its sample-data strip in #65; Take a Tour in the sidebar footer, on every page, in #70)
 
 **A-07 · medium · 'Request gate review' drops focus to <body> and has no undo**
 - Where: /dashboard
@@ -172,7 +172,7 @@
 - Evidence: PDF (Letter, light and dark): page 1 ends after Strategic Buckets, page 2 is ~60% full (End Markets, OKR Coverage), page 3 holds only the Key Results table.
 - Repro: 1. Sample data, /portfolio/review. 2. Print to PDF (Letter).
 - Rule: User harm: a 'one review pack' handout runs to an extra, mostly empty page.
-- Status: open: the review pack prints on 3 pages; 2 needs print-only chart heights
+- Status: fixed in #70 (compact chart rows and tighter print spacing: two Letter pages)
 
 **A-25 · low · AI-adoption project shows ECV '—' and the note blames 'no ECV yet'**
 - Where: /portfolio/review
@@ -256,7 +256,7 @@
 - Evidence: On steps 1-2 (all steps at 375) axe reports landmark-no-duplicate-banner (driver.js renders the title in a <header>). At 375 step 1's popover covers the High Risk and Pending Ideas tiles it describes; step 2 says 'Hover for details' on a touch device. Over an empty portfolio step 2 still describes bubbles on a map that has none.
 - Repro: 1. 375x812, /dashboard, Take a Tour. 2. Run axe on step 1; look at what the popover covers.
 - Rule: axe best-practice landmark-no-duplicate-banner; copy that does not match the screen.
-- Status: partly fixed in #65: the popover title is a heading; at 375 px the first step has no side that clears the KPI block
+- Status: fixed in #65 and #70 (the popover title is a heading and the copy fits touch and empty maps in #65; at 375 px the KPI cards are two across and start at the top, so the popover fits below them, in #70)
 
 **A-37 · low · 'Start fresh' confirm is styled as a primary action, not a destructive one**
 - Where: /dashboard

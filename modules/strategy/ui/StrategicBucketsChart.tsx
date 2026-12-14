@@ -135,9 +135,11 @@ function BucketMark({
 interface StrategicBucketsChartProps {
   projects?: PrismProject[];
   buckets?: StrategicBucket[];
+  /** Shorter rows, so the review pack prints on two Letter pages (A-24). */
+  compact?: boolean;
 }
 
-export function StrategicBucketsChart({ projects, buckets }: StrategicBucketsChartProps) {
+export function StrategicBucketsChart({ projects, buckets, compact = false }: StrategicBucketsChartProps) {
   const storeBuckets = useStore((s) => s.portfolioSettings.strategicBuckets);
   const storeProjects = useStore((s) => s.prismProjects);
   const resolvedBuckets = buckets ?? storeBuckets;
@@ -225,7 +227,7 @@ export function StrategicBucketsChart({ projects, buckets }: StrategicBucketsCha
         }),
       }}
     >
-      <ResponsiveContainer width="100%" height={Math.max(rows.length * 48 + 40, 140)}>
+      <ResponsiveContainer width="100%" height={compact ? Math.max(rows.length * 34 + 40, 110) : Math.max(rows.length * 48 + 40, 140)}>
         <BarChart data={rows} layout="vertical" margin={{ top: 18, right: MARGIN_RIGHT, bottom: 4, left: 8 }} aria-label={title}>
           <XAxis
             type="number"

@@ -28,6 +28,19 @@ describe('AppSidebar', () => {
     expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/dashboard');
   });
 
+  it('offers the guided tour from every page, on the dashboard (A-06)', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    render(
+      <SidebarProvider>
+        <AppSidebar />
+      </SidebarProvider>,
+    );
+    expect(screen.getByRole('link', { name: 'Take a Tour' })).toHaveAttribute('href', '/dashboard?tour');
+  });
+
   it('drops the brand link\'s side padding on the collapsed rail, so the tile fits (A-34)', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
     onTestFinished(() => {

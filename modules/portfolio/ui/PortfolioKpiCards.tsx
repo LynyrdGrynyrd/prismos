@@ -22,7 +22,9 @@ export function PortfolioKpiCards({ kpis, gridlock }: PortfolioKpiCardsProps) {
   if (overCapacity) activeTone = gridlock.severity === 'critical' ? 'rose' : 'amber';
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 print:grid-cols-3">
+    // Two across on a phone too: one column ran taller than the screen, so the tour's first step had
+    // no side to sit beside the cards it describes (A-36).
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5 print:grid-cols-3">
       <KpiCard
         title="Active Projects"
         value={kpis.activeProjects}

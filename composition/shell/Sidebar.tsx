@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import {
   BookOpen,
+  Compass,
   FlaskConical,
   FolderKanban,
   LayoutDashboard,
@@ -108,6 +109,17 @@ export function AppSidebar() {
         </nav>
       </SidebarContent>
       <SidebarFooter>
+        {/* The tour, from every page: it starts on the dashboard (A-06). */}
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild {...(isMobile ? {} : { tooltip: 'Take a Tour' })} aria-label="Take a Tour">
+              <Link href="/dashboard?tour" onClick={closeSheet}>
+                <Compass />
+                <span>Take a Tour</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
         {isAuthEnabled() && (
           <div className="px-2 pb-1">
             <UserMenu />

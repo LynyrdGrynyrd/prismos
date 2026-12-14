@@ -1,6 +1,6 @@
 # Review, 2026-12-14: UI/UX in both modes, and agent experience
 
-> Dated audit (history, not instructions). Four reviewer agents walked frozen production builds of main at aae14ee (#58): A to C in localStorage mode, and D in DB mode, with auth on and a seeded database. Each finding was fixed as the walk went, in PRs #59 to #67, and each one names its PR. A fifth pass checked agent experience from a fresh clone ([ax.md](ax.md)).
+> Dated audit (history, not instructions). Four reviewer agents walked frozen production builds of main at aae14ee (#58): A to C in localStorage mode, and D in DB mode, with auth on and a seeded database. Each finding was fixed, in PRs #59 to #70, and each one names its PR. The first pass left seven; the owner asked for all of them the same day (#68 to #70). A fifth pass checked agent experience from a fresh clone ([ax.md](ax.md)).
 
 Every reviewer used the same method on every page, state and dialog in their area:
 - **Browser and widths:** Chromium at 375, 768 and 1440 px, in light and dark themes; 200% text (a 720 × 450 viewport) and print.
@@ -12,11 +12,11 @@ The main journeys were the beats in `e2e/walkthrough.spec.ts`.
 
 | Report | Area | Findings | Critical | High | Medium | Low | Still open |
 |-|-|-|-|-|-|-|-|
-| [A](dashboard-portfolio.md) | Dashboard, portfolio, strategy, scenarios, the shell | 38 | 0 | 3 | 18 | 17 | 3 |
+| [A](dashboard-portfolio.md) | Dashboard, portfolio, strategy, scenarios, the shell | 38 | 0 | 3 | 18 | 17 | 0 |
 | [B](projects-financials.md) | Pipeline, project page, PRISM, financials, gates | 34 | 1 | 5 | 15 | 13 | 0 |
 | [C](ideas-methodology-settings.md) | Ideas, methodology, settings, data, public pages | 36 | 0 | 2 | 20 | 14 | 0 |
-| [D](db-mode.md) | DB mode: sign-in, roles, invites, two-factor, saving | 28 | 1 | 7 | 13 | 7 | 4 |
-| **Total** | | **136** | **2** | **17** | **66** | **51** | **7** |
+| [D](db-mode.md) | DB mode: sign-in, roles, invites, two-factor, saving | 28 | 1 | 7 | 13 | 7 | 0 |
+| **Total** | | **136** | **2** | **17** | **66** | **51** | **0** |
 
 "Still open" counts both open findings and partly fixed ones.
 
@@ -57,6 +57,9 @@ The main journeys were the beats in `e2e/walkthrough.spec.ts`.
 | #65 | Dashboard, portfolio, scenarios, strategy, the shell | 37, and 2 in part |
 | #66 | Every control follows the signed-in role; one Group-tab evaluation; `harness:doctor` | 1 |
 | #67 | The Portfolio on a Page view from the keyboard; this audit | 1 |
+| #68 | Revenue and the gridlock threshold become shared portfolio settings | 1 |
+| #69 | Two-factor status, Turn Off and New Backup Codes; a QR code at setup; team members | 3 |
+| #70 | Take a Tour on every page; the tour on a phone; the review pack on two pages | 3 |
 
 A finding fixed across two PRs is counted under both.
 
@@ -83,24 +86,22 @@ Three more came up while fixing, none on a reviewer's list:
    - Series colors keep 3:1 in both themes (A-10).
    - Dark-theme inputs are readable (B-06).
 
-## Still open
+## Fixed on the second pass
 
-| ID | Severity | What is left |
-|-|-|-|
-| D-20 | medium | In DB mode, portfolio revenue and the gridlock threshold save only to this browser, under the same Save as the shared settings |
-| D-14 | medium | Two-factor cannot be turned off, and backup codes cannot be renewed |
-| D-15 | medium, part | Two-factor setup shows a secret to type in but no QR code |
-| D-19 | medium, part | The director cannot list members, change a role or remove a member |
-| A-06 | medium, part | An empty portfolio keeps its sample-data strip, but there is no permanent way back to the tour |
-| A-24 | low | The review pack prints on 3 pages, the third with only Key Results |
-| A-36 | low | At 375 px, the tour's first step has no side that clears the KPI block |
+The first pass left these seven, since each needed a migration, a dependency or a feature. The owner asked for all of them:
+
+| ID | Severity | What changed | PR |
+|-|-|-|-|
+| D-20 | medium | Revenue and the gridlock threshold are portfolio settings, shared in DB mode (no table change: the settings column holds them) | #68 |
+| D-14 | medium | The Security page says whether two-factor is on; Turn Off and New Backup Codes, each behind the password | #69 |
+| D-15 | medium | A QR code at setup, beside the key; `uqr` (MIT) encodes it | #69 |
+| D-19 | medium | Members on the Team tab: role change and removal, never your own | #69 |
+| A-06 | medium | Take a Tour in the sidebar footer, on every page; it starts on the dashboard | #70 |
+| A-24 | low | The review pack prints on two Letter pages | #70 |
+| A-36 | low | At 375 px the KPI cards sit two across and start at the top, so the first popover fits below them | #70 |
 
 Also seen in code: `/api/dal/optimize` is a 501 stub with no auth check. It returns nothing, so it is harmless, but it should be removed or gated.
 
 ## Open owner decisions
 
-- **D-20.** Move portfolio revenue and the gridlock threshold into the shared portfolio settings. This needs two stored fields and a migration. Recommended: yes, as the next PR.
-- **D-15.** Draw a QR code for two-factor setup. This needs a QR dependency and a license check, or the typed secret stays.
-- **D-14 and D-19.** Turning off two-factor, renewing backup codes, and managing members are features, not fixes. Put them on the roadmap or leave them out.
-- **A-06.** Where a permanent "Take a Tour" entry should live: the user menu, the sidebar footer or the methodology page.
 - **Project name length.** No cap was added: a schema cap would refuse stored records that are over it. Choose between trimming on save and a migration.
