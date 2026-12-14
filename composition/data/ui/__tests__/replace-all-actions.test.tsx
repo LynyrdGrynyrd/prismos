@@ -344,7 +344,7 @@ describe('replace-all actions', () => {
     expect(opener).toHaveFocus();
   });
 
-  it('a replace that removes its opener hands focus to the page heading (C-05)', async () => {
+  it('a replace that removes its opener hands focus to the page heading (C-05); Start fresh confirms as destructive (A-37)', async () => {
     const user = userEvent.setup();
     render(
       <>
@@ -354,7 +354,7 @@ describe('replace-all actions', () => {
     );
 
     await user.click(screen.getByRole('button', { name: 'Start Fresh' }));
-    expect(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Start fresh' })).not.toHaveClass('bg-destructive');
+    expect(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Start fresh' })).toHaveClass('bg-destructive');
     await user.click(screen.getByRole('button', { name: 'Start fresh' }));
 
     expect(await screen.findByText('No projects yet.')).toBeInTheDocument();

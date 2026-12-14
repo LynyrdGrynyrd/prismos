@@ -53,6 +53,8 @@ export function DemoDataBanner() {
       confirmLabel: 'Start fresh',
       snapshot: emptySnapshot(portfolioSettings),
       options: { forgetBrowserData: true },
+      // It removes every record, as Clear All does (A-37).
+      destructive: true,
       done: 'Started fresh',
       failed: 'Failed to clear the demo data.',
     });
