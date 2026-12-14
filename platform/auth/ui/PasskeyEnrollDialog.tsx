@@ -8,7 +8,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
   DialogFooter,
   DialogTrigger,
 } from '@/shared/ui/dialog';
@@ -118,12 +117,9 @@ export function PasskeyEnrollDialog({ open, onOpenChange, trigger }: PasskeyEnro
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>Passkey Enrollment</DialogTitle>
-          <DialogDescription>
-            Register a passkey for passwordless sign-in using biometrics or a hardware key.
-          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">

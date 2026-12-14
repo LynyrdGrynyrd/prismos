@@ -107,4 +107,23 @@ describe('MfaSetupDialog', () => {
     expect(mockEnable).toHaveBeenCalledTimes(1);
     expect(button).toHaveFocus();
   });
+
+  // D-23: a self-hosted install has no support desk.
+  it('names a real next step when no backup codes came back', async () => {
+    mockEnable.mockResolvedValue({
+      data: { method: 'totp', totpURI: 'otpauth://totp/PrismOS?secret=JBSWY3DPEHPK3PXP', backupCodes: [] },
+      error: null,
+    });
+    mockVerifyTotp.mockResolvedValue({ data: { token: 'session-token', user: {} }, error: null });
+    const user = userEvent.setup();
+    render(<MfaSetupDialog open onOpenChange={() => {}} />);
+
+    await user.type(screen.getByLabelText('Current password'), 'correct-horse-battery-9');
+    await user.click(screen.getByRole('button', { name: /generate secret/i }));
+    await user.type(await screen.findByLabelText(/verification code/i), '123456');
+    await user.click(screen.getByRole('button', { name: /verify & enable/i }));
+
+    expect(await screen.findByText(/no backup codes were returned/i)).toHaveTextContent('Ask a director for help.');
+    expect(screen.queryByText(/support/i)).toBeNull();
+  });
 });

@@ -96,14 +96,12 @@ export function MfaSetupDialog({ open, onOpenChange, trigger }: MfaSetupDialogPr
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : handleClose())}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
-      <DialogContent className="sm:max-w-md">
+      {/* The password step has no description (D-23); the later steps' descriptions are instructions. */}
+      <DialogContent className="sm:max-w-md" {...(step === 'qr' ? { 'aria-describedby': undefined } : {})}>
         {step === 'qr' && (
           <>
             <DialogHeader>
               <DialogTitle>Enable Two-Factor Authentication</DialogTitle>
-              <DialogDescription>
-                Add an extra layer of security to your account using a TOTP authenticator app.
-              </DialogDescription>
             </DialogHeader>
             <div className="flex flex-col gap-2 py-2">
               <Label htmlFor="mfa-password">Current password</Label>
@@ -191,7 +189,7 @@ export function MfaSetupDialog({ open, onOpenChange, trigger }: MfaSetupDialogPr
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  2FA is enabled. No backup codes were returned — contact support if needed.
+                  2FA is enabled. No backup codes were returned. Ask a director for help.
                 </p>
               )}
             </div>
