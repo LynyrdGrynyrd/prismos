@@ -91,6 +91,15 @@ describe('GroupScoringPanel (P-03)', () => {
     expect(screen.queryByRole('group', { name: 'Product Advantage' })).not.toBeInTheDocument();
   });
 
+  it('titles its sections as h2s ahead of the chart titles, so headings keep their order (B-19)', () => {
+    renderPanel([[human('ana'), 8], [human('ben'), 5], [model('c', 'Claude'), 6], [model('g', 'Gemini'), 6]]);
+    const levels = screen.getAllByRole('heading').map((h) => Number(h.tagName.slice(1)));
+    expect(levels[0]).toBe(2);
+    expect(levels.every((level, i) => i === 0 || level <= levels[i - 1]! + 1)).toBe(true);
+    expect(screen.getByRole('heading', { level: 2, name: 'Consensus Quality' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Per-Rater Scores' })).toBeInTheDocument();
+  });
+
   it('asks before removing an AI run, from a 24px button, then focuses Add AI Rater (B-16)', async () => {
     const user = userEvent.setup();
     const { unmount } = renderPanel([[human('ana'), 8], [model('c', 'Claude'), 6], [model('g', 'Gemini'), 6]]);

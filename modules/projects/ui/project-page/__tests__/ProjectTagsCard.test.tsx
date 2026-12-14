@@ -9,15 +9,24 @@ import { useProjectEditForm } from '../use-project-edit-form';
 
 const LONG = 'Grades approved by Tier 1 battery-pack suppliers';
 
-function Editing({ project }: { project: PrismProject }) {
+function Editing({ project, isEditing = true }: { project: PrismProject; isEditing?: boolean }) {
   const { form } = useProjectEditForm(project);
-  return <ProjectTagsCard project={project} isEditing form={form} />;
+  return <ProjectTagsCard project={project} isEditing={isEditing} form={form} />;
 }
 
 describe('ProjectTagsCard', () => {
   beforeEach(() => {
     const result = { id: 'kr-1', title: LONG, unit: '', baseline: null, target: null, current: null, dueDate: null };
     useStore.setState({ objectives: [makeObjective('okr-a', 'Win battery packs', 0, { keyResults: [result] })] });
+  });
+
+  it('titles the card as a section in both modes, in the one heading rhythm (B-19)', () => {
+    const project = makeProject({ endMarkets: ['packaging'] });
+    const { unmount } = render(<Editing project={project} isEditing={false} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Markets & Goals' })).toBeInTheDocument();
+    unmount();
+    render(<Editing project={project} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Markets & Goals' })).toBeInTheDocument();
   });
 
   it('wraps a long chip label inside the card instead of running past it (B-13)', () => {

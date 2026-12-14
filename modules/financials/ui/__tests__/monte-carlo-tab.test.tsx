@@ -91,6 +91,11 @@ describe('MonteCarloTab', () => {
     mockProject = makeProject(3);
   });
 
+  it('titles its inputs as a section, in the one heading rhythm (B-19)', () => {
+    render(<MonteCarloTab projectId="proj-mc" />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Probability Distributions' })).toBeInTheDocument();
+  });
+
   it('renders distribution config forms for Pc, Pd, Pv', () => {
     render(<MonteCarloTab projectId="proj-mc" />);
     expect(screen.getByText(/Pc — Commercial Success/)).toBeInTheDocument();

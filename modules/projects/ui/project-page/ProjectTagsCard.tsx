@@ -6,7 +6,7 @@ import { Check } from 'lucide-react';
 import { useWatch } from 'react-hook-form';
 import type { UseFormReturn } from 'react-hook-form';
 import { Button } from '@/shared/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { useStore } from '@/composition/store';
 import { END_MARKET_LABELS, LCA_STATUS_LABELS, SUSTAINABILITY_LABELS } from '@/modules/projects/model/project-labels';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
@@ -16,6 +16,7 @@ import { okrLabels, servesObjective } from '@/modules/strategy/model';
 import { EDIT_FIELD_CLASS } from './use-project-edit-form';
 import type { EditFormValues } from './use-project-edit-form';
 import { radioArrowIndex } from '@/shared/lib/radio-arrow';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 
 /** A chip wraps a long label inside its card rather than run past it (B-13). */
 const CHIP_CLASS = 'h-auto min-h-7 max-w-full whitespace-normal rounded-full px-3 py-1 text-left text-xs';
@@ -168,9 +169,7 @@ export function ProjectTagsCard({
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {product ? <>Markets &amp; Goals</> : 'Goals'}
-        </CardTitle>
+        <SectionHeader title={product ? 'Markets & Goals' : 'Goals'} className="mb-0" />
       </CardHeader>
       <CardContent>
         {isEditing ? (

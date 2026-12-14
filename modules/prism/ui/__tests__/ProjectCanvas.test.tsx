@@ -69,6 +69,11 @@ describe('ProjectCanvas', () => {
     vi.useRealTimers();
   });
 
+  it('titles the brief as a section, in the one heading rhythm (B-19)', () => {
+    render(<ProjectCanvas projectId="proj-canvas-1" />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Innovation Project Brief' })).toBeInTheDocument();
+  });
+
   it('keeps textarea edits local before the debounced flush runs', () => {
     render(<ProjectCanvas projectId="proj-canvas-1" />);
 

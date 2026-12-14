@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, CheckCircle2, ChevronDown, FileText } from 'lucide-react';
 import { useShallow } from 'zustand/shallow';
 import { Badge } from '@/shared/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import {
   Form,
   FormControl,
@@ -28,6 +28,7 @@ import {
   hasBriefRequirements,
   type RequiredField,
 } from './canvas-validation';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -224,11 +225,9 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
     <Card className="bg-[#fafaf8] dark:bg-slate-900/50 border shadow-sm">
       <CardHeader className="pb-2">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2">
-            <FileText className="h-4 w-4 text-muted-foreground" />
-            <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              Innovation Project Brief
-            </CardTitle>
+          <div className="flex flex-1 items-center gap-2">
+            <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <SectionHeader title="Innovation Project Brief" className="mb-0 flex-1" />
           </div>
 
           {/* Read-only derived badges */}

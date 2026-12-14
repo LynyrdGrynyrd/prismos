@@ -1,11 +1,12 @@
 'use client';
 
 import { MinusCircle, TrendingDown, TrendingUp } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Badge } from '@/shared/ui/badge';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { useProjectBudgetVariance } from './use-budget-variance';
 import { formatCurrencyShort } from '@/shared/lib/format-utils';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 
 interface Props {
   projectId: string;
@@ -46,9 +47,7 @@ export function BudgetVarianceCard({ projectId }: Props) {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Budget Status
-        </CardTitle>
+        <SectionHeader title="Budget Status" className="mb-0" />
       </CardHeader>
       <CardContent className="space-y-3">
         {renderBadge()}

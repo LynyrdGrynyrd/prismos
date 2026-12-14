@@ -39,7 +39,8 @@ describe('ProjectCharterCard', () => {
 
   it('renders the title and a Download HTML button', () => {
     render(<ProjectCharterCard projectId="p1" />);
-    expect(screen.getByText(/Project Charter/i)).toBeInTheDocument();
+    // A section title, in the one heading rhythm (B-19).
+    expect(screen.getByRole('heading', { level: 2, name: 'Project Charter (PDMA Investment Case)' })).toBeInTheDocument();
     // The name is the visible text, so a voice command that reads the button finds it (WCAG 2.5.3).
     expect(screen.getByRole('button', { name: 'Download HTML' })).toBeInTheDocument();
   });

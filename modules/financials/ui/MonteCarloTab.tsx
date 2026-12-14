@@ -7,7 +7,7 @@ import { useStore } from '@/composition/store';
 import { monteCarloAtGate, runMonteCarloEcv } from '@/modules/financials/model/monte-carlo';
 import type { DistributionConfig, MonteCarloConfig, MonteCarloResult } from '@/modules/financials/model/monte-carlo-schema';
 import { Button } from '@/shared/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Badge } from '@/shared/ui/badge';
 import { DistributionConfigForm } from './DistributionConfigForm';
 import { NoEcvForAiAdoption, TooEarlyForEcv } from './EcvDashboard';
@@ -131,7 +131,7 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
       {/* Distribution config */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Probability Distributions</CardTitle>
+          <SectionHeader title="Probability Distributions" className="mb-0" />
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -253,7 +253,7 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
       {!result && savedMC && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Last Saved Results</CardTitle>
+            <SectionHeader title="Last Saved Results" className="mb-0" />
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">

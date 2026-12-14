@@ -23,6 +23,12 @@ describe('BudgetVarianceCard', () => {
     expect(screen.getByText('No Budget Data')).toBeInTheDocument();
   });
 
+  it('titles the card as a section, in the one heading rhythm (B-19)', () => {
+    setProject({});
+    render(<BudgetVarianceCard projectId="p1" />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Budget Status' })).toBeInTheDocument();
+  });
+
   it('renders "On Budget" badge with check icon when variance is within tolerance', () => {
     setProject({
       financials: {

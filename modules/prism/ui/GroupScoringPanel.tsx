@@ -33,7 +33,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/shared/ui/accordion';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { cn } from '@/shared/lib/utils';
 import { calculateAiJury } from '@/modules/prism/model/ai-jury';
 import { calculateCriterionScore, raterResult } from '@/modules/prism/model/prism-calculator';
@@ -44,6 +44,7 @@ import type { PrismRater } from '@/modules/projects/model';
 import { AddAiRaterModal } from './AddAiRaterModal';
 import { AiJuryCard } from './AiJuryCard';
 import { DebateZonePanel } from './DebateZonePanel';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 
 // ---------------------------------------------------------------------------
 // Props
@@ -134,9 +135,7 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
       <Card>
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between">
-            <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              Consensus Quality
-            </CardTitle>
+            <SectionHeader title="Consensus Quality" className="mb-0 flex-1" />
             <Badge variant="secondary" className="text-xs">
               n={teamRaterCount} team rater{teamRaterCount !== 1 ? 's' : ''}
             </Badge>
@@ -185,9 +184,7 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
       {raters.length > 0 && (
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              Per-Rater Scores
-            </CardTitle>
+            <SectionHeader title="Per-Rater Scores" className="mb-0" />
           </CardHeader>
           <CardContent className="pt-0">
             <Accordion type="multiple" className="space-y-1">
