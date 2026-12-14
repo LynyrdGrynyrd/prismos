@@ -10,7 +10,7 @@ import { EndMarketEcvChart } from './EndMarketEcvChart';
 import { OkrCoverage } from '@/modules/strategy/ui/OkrCoverage';
 import { krAmount, krProgressText, krRange } from '@/modules/strategy/ui/objective-text';
 import { rankByProductivityIndex } from '@/modules/portfolio/model/portfolio-analytics';
-import { isActiveProject } from '@/modules/projects/model';
+import { AI_ADOPTION_NO_ECV, isActiveProject, isProductProject } from '@/modules/projects/model';
 import { formatCurrencyShort, formatDate, formatResources, labelize, NO_VALUE } from '@/shared/lib/format-utils';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { PageHeader } from '@/shared/components/PageHeader';
@@ -47,6 +47,8 @@ export function PortfolioReview() {
     const project = byId.get(r.projectId);
     return project ? [{ ...r, project }] : [];
   });
+  // An AI-adoption project never gets an ECV: its cell says so through a footnote (A-25).
+  const anyAiAdoption = ranked.some(({ project }) => !isProductProject(project));
   const numbers = [
     { term: 'Active projects', value: String(active.length) },
     {
@@ -114,7 +116,14 @@ export function PortfolioReview() {
                       <td className={COL}>{project.gateNumber}</td>
                       <td className={COL}>{labelize(project.status)}</td>
                       <td className={`${COL} text-right tabular-nums`}>
-                        {project.financials.ecv === null ? NO_VALUE : minus(formatCurrencyShort(project.financials.ecv))}
+                        {isProductProject(project) ? (
+                          project.financials.ecv === null ? NO_VALUE : minus(formatCurrencyShort(project.financials.ecv))
+                        ) : (
+                          <>
+                            <span aria-hidden="true">{NO_VALUE}*</span>
+                            <span className="sr-only">{AI_ADOPTION_NO_ECV}</span>
+                          </>
+                        )}
                       </td>
                       <td className={`${COL} text-right tabular-nums`}>
                         {formatResources(project.financials.resourcesRemaining, project.financials.resourcesRemainingUnit)}
@@ -126,8 +135,8 @@ export function PortfolioReview() {
               </table>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              PI is ECV ÷ resources remaining. Projects without a PI (no ECV yet, or nothing left to spend) are listed
-              last.
+              PI is ECV ÷ resources remaining. Projects without a PI (no ECV, or nothing left to spend) are listed last.
+              {anyAiAdoption && ` * ${AI_ADOPTION_NO_ECV}.`}
             </p>
           </>
         ) : (
