@@ -47,8 +47,33 @@ describe('StorageErrorBanner', () => {
     expect(screen.getByRole('alert')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Reset this data' }));
+    await user.click(screen.getByRole('button', { name: 'Delete and reset' }));
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
     expect(window.localStorage.getItem(KEY)).toBe('[]');
+  });
+
+  // C-02: one press deleted data the user might have repaired.
+  it('asks before resetting, keeps the data on Cancel, and focuses the page heading after', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <h1>Dashboard</h1>
+        <StorageErrorBanner />
+      </>,
+    );
+    window.localStorage.setItem(KEY, RAW);
+    await act(() => localStorageDAL.projects.list());
+
+    await user.click(screen.getByRole('button', { name: 'Reset this data' }));
+    expect(screen.getByRole('alertdialog', { name: 'Delete the saved projects?' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(window.localStorage.getItem(KEY)).toBe(RAW);
+    expect(screen.getByRole('button', { name: 'Reset this data' })).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Reset this data' }));
+    await user.click(screen.getByRole('button', { name: 'Delete and reset' }));
+    await waitFor(() => expect(window.localStorage.getItem(KEY)).toBe('[]'));
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Dashboard' })).toHaveFocus());
   });
 
   it.each([
