@@ -97,4 +97,11 @@ describe('LandingPage', () => {
       expect(card?.className).not.toMatch(/hover:/);
     }
   });
+
+  it('keeps its sticky header below the skip link, which is z-50 (C-20)', () => {
+    const { container } = render(<LandingPage frameworkCount={13} />);
+    const header = container.querySelector('header');
+    expect(header).toHaveClass('sticky', 'z-40');
+    expect(header).not.toHaveClass('z-50');
+  });
 });

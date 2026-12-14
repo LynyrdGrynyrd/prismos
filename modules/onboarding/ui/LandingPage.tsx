@@ -53,8 +53,8 @@ export function LandingPage({ frameworkCount }: { frameworkCount: number }) {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Nav bar */}
-      <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur-sm supports-backdrop-filter:bg-background/60">
+      {/* Nav bar: below the skip link's z-50, so the focused skip link shows over it (C-20). */}
+      <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur-sm supports-backdrop-filter:bg-background/60">
         <div className="container flex h-14 items-center justify-between">
           <div className="flex items-center gap-2">
             <BrandMark className="h-7 w-7" />
