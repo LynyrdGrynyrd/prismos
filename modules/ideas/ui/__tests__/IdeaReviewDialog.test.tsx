@@ -168,3 +168,11 @@ describe('IdeaReviewDialog score (C-10)', () => {
     expect(screen.getByText('Score recommended before promoting')).toBeInTheDocument();
   });
 });
+
+describe('IdeaReviewDialog in the dark theme (C-11)', () => {
+  it('gives the unscored hint a text color that passes on the dark dialog', () => {
+    useStore.setState({ prismProjects: [], prismIdeas: [IDEA] });
+    render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} />);
+    expect(screen.getByText('Score recommended before promoting')).toHaveClass('text-amber-700', 'dark:text-amber-400');
+  });
+});

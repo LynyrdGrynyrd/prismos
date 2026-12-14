@@ -12,7 +12,7 @@ import {
   ThumbsUp,
   UserCheck,
 } from 'lucide-react';
-import { Badge } from '@/shared/ui/badge';
+import { StatusBadge } from '@/shared/components/StatusBadge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/shared/ui/card';
 import type { IdeaModel, IdeaStatus } from '@/modules/ideas/model/idea-model';
@@ -30,35 +30,32 @@ interface PrismIdeaCardProps {
   onReopen: (id: string) => void;
 }
 
-function StatusBadge({ status }: { status: IdeaStatus }) {
+/** The idea's status in the shared badge's tones, which define a dark theme too (C-26). */
+function IdeaStatusBadge({ status }: { status: IdeaStatus }) {
   switch (status) {
     case 'submitted':
       return (
-        <Badge variant="secondary" className="flex items-center gap-1">
-          <Clock className="h-3 w-3" aria-hidden="true" />
+        <StatusBadge tone="neutral" icon={Clock}>
           Submitted
-        </Badge>
+        </StatusBadge>
       );
     case 'under-review':
       return (
-        <Badge className="flex items-center gap-1 bg-amber-100 text-amber-800 hover:bg-amber-100">
-          <Search className="h-3 w-3" aria-hidden="true" />
+        <StatusBadge tone="warning" icon={Search}>
           Under Review
-        </Badge>
+        </StatusBadge>
       );
     case 'promoted':
       return (
-        <Badge className="flex items-center gap-1 bg-green-100 text-green-800 hover:bg-green-100">
-          <ThumbsUp className="h-3 w-3" aria-hidden="true" />
+        <StatusBadge tone="success" icon={ThumbsUp}>
           Promoted
-        </Badge>
+        </StatusBadge>
       );
     case 'declined':
       return (
-        <Badge className="flex items-center gap-1 bg-red-100 text-red-800 hover:bg-red-100">
-          <ThumbsDown className="h-3 w-3" aria-hidden="true" />
+        <StatusBadge tone="danger" icon={ThumbsDown}>
           Declined
-        </Badge>
+        </StatusBadge>
       );
   }
 }
@@ -98,7 +95,7 @@ export function PrismIdeaCard({
         <div className="flex items-start justify-between gap-2">
           <h2 className="min-w-0 leading-snug font-semibold text-navy-800 dark:text-slate-100">{idea.title}</h2>
           <div className="shrink-0">
-            <StatusBadge status={idea.status} />
+            <IdeaStatusBadge status={idea.status} />
           </div>
         </div>
       </CardHeader>
@@ -144,7 +141,7 @@ export function PrismIdeaCard({
             {idea.tags.map((tag) => (
               <span
                 key={tag}
-                className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700"
+                className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700 dark:bg-slate-800 dark:text-slate-300"
               >
                 {tag}
               </span>
@@ -158,7 +155,7 @@ export function PrismIdeaCard({
           <Button
             size="sm"
             variant="outline"
-            className="border-navy-800 text-navy-800 dark:text-slate-100 hover:bg-navy-800/10"
+            className="border-navy-800 text-navy-800 hover:bg-navy-800/10 dark:border-slate-500 dark:text-slate-100"
             onClick={(event) => {
               event.stopPropagation();
               onStartReview(idea);
@@ -172,7 +169,7 @@ export function PrismIdeaCard({
           <Button
             size="sm"
             variant="outline"
-            className="border-navy-800 text-navy-800 dark:text-slate-100 hover:bg-navy-800/10"
+            className="border-navy-800 text-navy-800 hover:bg-navy-800/10 dark:border-slate-500 dark:text-slate-100"
             onClick={(event) => {
               event.stopPropagation();
               onOpenReview(idea);

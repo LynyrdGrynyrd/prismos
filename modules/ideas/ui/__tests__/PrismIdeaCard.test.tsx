@@ -66,3 +66,20 @@ describe('PrismIdeaCard long words (C-08)', () => {
     expect(screen.getByText('Submitted').closest('.shrink-0')).not.toBeNull();
   });
 });
+
+describe('PrismIdeaCard in the dark theme (C-26)', () => {
+  it.each([
+    ['under-review', 'Under Review', 'dark:bg-amber-950'],
+    ['promoted', 'Promoted', 'dark:bg-emerald-950'],
+    ['declined', 'Declined', 'dark:bg-rose-950'],
+  ] as const)('gives the %s badge a dark fill', (status, label, darkFill) => {
+    renderCard({ ...IDEA, status });
+    expect(screen.getByText(label)).toHaveClass(darkFill);
+  });
+
+  it('gives the tag chips and the review button dark colors', () => {
+    renderCard({ ...IDEA, tags: ['materials'] });
+    expect(screen.getByText('materials')).toHaveClass('dark:bg-slate-800', 'dark:text-slate-300');
+    expect(screen.getByRole('button', { name: 'Start Review' })).toHaveClass('dark:border-slate-500');
+  });
+});

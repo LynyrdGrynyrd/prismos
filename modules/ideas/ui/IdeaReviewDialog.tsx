@@ -284,7 +284,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
         <DialogFooter className="flex-col sm:flex-row gap-2 pt-2">
           {/* Promote warning if no score */}
           {score === undefined && (
-            <p className="flex items-center gap-1.5 text-xs text-amber-700 w-full sm:w-auto sm:mr-auto">
+            <p className="flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400 w-full sm:w-auto sm:mr-auto">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               Score recommended before promoting
             </p>
