@@ -72,13 +72,14 @@ function StorageFailureAlert({ storageKey, raw }: { storageKey: string; raw: str
       <AlertDescription className="flex flex-wrap items-center gap-3">
         <span>Saved {label} could not be read, so changes to them are not saved.</span>
         <span className="ml-auto flex flex-wrap gap-2">
+          {/* Named after the data: with two keys unreadable, two banners show (C-34). */}
           <Button size="sm" variant="outline" onClick={() => download(storageKey, raw)}>
-            Download raw data
+            Download raw {label} data
           </Button>
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button size="sm" variant="outline">
-                Reset this data
+                Reset {label}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent
