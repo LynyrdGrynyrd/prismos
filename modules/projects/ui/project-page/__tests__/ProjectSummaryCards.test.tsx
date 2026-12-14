@@ -1,9 +1,12 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import type { PrismProject } from '@/modules/projects/model';
 import { ProjectSummaryCards } from '../ProjectSummaryCards';
 import { useProjectEditForm } from '../use-project-edit-form';
+
+// useProjectEditForm guards unsaved edits against in-app links, which needs the router.
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 function Reading({ project }: { project: PrismProject }) {
   const { form } = useProjectEditForm(project);

@@ -1,11 +1,14 @@
 import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStore } from '@/composition/store';
 import { makeObjective } from '@/composition/testing/fixtures/objectives';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import type { PrismProject } from '@/modules/projects/model';
 import { ProjectTagsCard } from '../ProjectTagsCard';
 import { useProjectEditForm } from '../use-project-edit-form';
+
+// useProjectEditForm guards unsaved edits against in-app links, which needs the router.
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const LONG = 'Grades approved by Tier 1 battery-pack suppliers';
 
