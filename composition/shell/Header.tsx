@@ -111,7 +111,11 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur-sm supports-backdrop-filter:bg-background/60">
-      <SidebarTrigger aria-expanded={isMobile ? openMobile : open} />
+      {/* The 28px icon keeps its look; an invisible ::after grows the hit area to 44px (U-09, A-35). */}
+      <SidebarTrigger
+        aria-expanded={isMobile ? openMobile : open}
+        className="relative after:absolute after:-inset-2 after:content-['']"
+      />
       <Separator orientation="vertical" className="mr-1 h-4" />
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <span className="text-lg font-semibold tracking-tight text-navy-800 dark:text-slate-100 md:hidden">

@@ -16,7 +16,7 @@ const theme = vi.hoisted(() => ({ resolvedTheme: 'light' }));
 const sidebar = vi.hoisted(() => ({ isMobile: false, open: true, openMobile: false }));
 vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: theme.resolvedTheme, setTheme: vi.fn() }) }));
 vi.mock('@/shared/ui/sidebar', () => ({
-  SidebarTrigger: (props: { 'aria-expanded'?: boolean }) => (
+  SidebarTrigger: (props: { 'aria-expanded'?: boolean; className?: string }) => (
     <button type="button" {...props}>
       Toggle sidebar
     </button>
@@ -134,5 +134,11 @@ describe('Header toggles', () => {
     render(<Header />);
     expect(screen.getByRole('button', { name: 'Toggle sidebar' })).toHaveAttribute('aria-expanded', 'false');
     Object.assign(sidebar, { isMobile: false, open: true, openMobile: false });
+  });
+
+  it('grows the 28px sidebar trigger to a 44px hit area without changing its look (A-35)', () => {
+    render(<Header />);
+    // 28px plus 8px on each side.
+    expect(screen.getByRole('button', { name: 'Toggle sidebar' })).toHaveClass('relative', 'after:absolute', 'after:-inset-2');
   });
 });
