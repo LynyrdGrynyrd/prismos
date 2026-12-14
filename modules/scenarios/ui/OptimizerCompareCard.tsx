@@ -1,8 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { AlertCircle, ArrowRight, Calculator, Info, Loader2 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { AlertCircle, ArrowRight, Info, Loader2 } from 'lucide-react';
+import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from '@/shared/ui/select';
 import { CitationLink } from '@/shared/components/CitationLink';
+import { SectionHeader } from '@/shared/components/SectionHeader';
 import { calculateScenarioResult, optimizePortfolio } from '@/modules/scenarios/model/scenario-engine';
 import { formatCurrency, formatCurrencyShort } from '@/shared/lib/format-utils';
 import type { PrismProject } from '@/modules/projects/model';
@@ -136,10 +137,7 @@ export function OptimizerCompareCard({ projects }: Props) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Calculator aria-hidden className="h-4 w-4" />
-          Cooper-extending Optimizer
-        </CardTitle>
+        <SectionHeader title="Cooper-extending Optimizer" className="mb-0" />
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-end gap-3">
@@ -295,8 +293,7 @@ function CompareGrid({ algorithm, greedy, milp, scenarioMean, projectsById, chea
           </p>
           {milp.diagnostics.gapVsLpRelaxation !== null && milp.diagnostics.gapVsLpRelaxation > 0 && (
             <p className="mt-1 text-xs text-emerald-800/80 dark:text-emerald-300/70">
-              LP-relaxation upper bound: +{formatCurrencyShort(milp.diagnostics.gapVsLpRelaxation)} above MILP integer optimum
-              (the LP gap — informational; tells you how far the binary restriction costs vs continuous fractional funding).
+              LP-relaxation upper bound: +{formatCurrencyShort(milp.diagnostics.gapVsLpRelaxation)} above the MILP optimum.
             </p>
           )}
         </div>
@@ -304,15 +301,14 @@ function CompareGrid({ algorithm, greedy, milp, scenarioMean, projectsById, chea
 
       {milp && milpEcvDelta === 0 && (
         <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300">
-          Greedy already found the optimum here. Cooper&apos;s heuristic is at its best on this portfolio.
+          Greedy already found the optimum here.
         </div>
       )}
 
-      {scenarioMean && (
+      {/* With no Monte Carlo run behind any ECV, P10 and P90 repeat P50: no spread to show (A-30). */}
+      {scenarioMean && hasSpread(scenarioMean) && (
         <div className="rounded-md border bg-muted/30 p-3">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Scenario-mean MILP (uses Monte Carlo P10 / P50 / P90 per-project ECV when available)
-          </p>
+          <p className="mb-2 text-xs font-medium text-muted-foreground">Scenario-mean MILP ECV</p>
           <div className="grid gap-2 sm:grid-cols-3">
             <Badge variant="outline" className="justify-start">P10: {formatCurrencyShort(scenarioMean.p10.totalEcv)}</Badge>
             <Badge variant="outline" className="justify-start">P50: {formatCurrencyShort(scenarioMean.p50.totalEcv)}</Badge>
@@ -320,9 +316,12 @@ function CompareGrid({ algorithm, greedy, milp, scenarioMean, projectsById, chea
           </div>
         </div>
       )}
+      {scenarioMean && !hasSpread(scenarioMean) && (
+        <p className="text-xs text-muted-foreground">P10 and P90 equal P50: no project has a Monte Carlo run at its gate.</p>
+      )}
 
       {milp && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Selected: {milp.selectedProjectIds.map((id) => projectsById.get(id)?.name ?? id).join(', ') || '(none)'}.
           Runtime: {milp.diagnostics.runtimeMs.toFixed(1)}ms.
         </p>
@@ -331,11 +330,16 @@ function CompareGrid({ algorithm, greedy, milp, scenarioMean, projectsById, chea
   );
 }
 
+/** Whether the P10 and P90 portfolios differ from the P50 one in ECV. */
+function hasSpread({ p10, p50, p90 }: ScenarioMean): boolean {
+  return p10.totalEcv !== p50.totalEcv || p90.totalEcv !== p50.totalEcv;
+}
+
 function ResultCard({ label, ecv, cost, count, tone }: { label: string; ecv: number; cost: number; count: number; tone: 'slate' | 'emerald' }) {
   const border = tone === 'emerald' ? 'border-l-emerald-500' : 'border-l-slate-400';
   return (
     <div className={`rounded-md border border-l-4 bg-card p-3 ${border}`}>
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="text-xs font-semibold text-muted-foreground">{label}</p>
       <p className="mt-1 text-2xl font-bold tabular-nums">{formatCurrencyShort(ecv)}</p>
       <p className="text-xs text-muted-foreground">
         {count} project{count === 1 ? '' : 's'} · cost {formatCurrencyShort(cost)}

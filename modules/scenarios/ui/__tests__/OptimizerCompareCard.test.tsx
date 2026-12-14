@@ -98,6 +98,30 @@ describe('OptimizerCompareCard', () => {
     expect(run).toHaveFocus();
   });
 
+  it('titles the card with the section heading, and states results without taglines (A-30)', async () => {
+    const user = userEvent.setup();
+    render(<OptimizerCompareCard projects={GREEDY_COUNTEREXAMPLE_PROJECTS} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Cooper-extending Optimizer' })).toBeInTheDocument();
+    await chooseAlgorithm(user, /^MILP \(exact optimum\)$/);
+    // A budget of 7 funds P_high alone, which is also the optimum.
+    await user.type(screen.getByLabelText('Budget'), '7');
+    await user.click(screen.getByRole('button', { name: /^Run$/ }));
+    expect(await screen.findByText('Greedy already found the optimum here.')).toBeInTheDocument();
+    expect(screen.queryByText(/at its best/)).toBeNull();
+  });
+
+  it('shows no P10 / P90 spread when no Monte Carlo run makes one (A-30)', async () => {
+    const user = userEvent.setup();
+    render(<OptimizerCompareCard projects={GREEDY_COUNTEREXAMPLE_PROJECTS} />);
+    await chooseAlgorithm(user, /^MILP — Scenario Mean/);
+    await user.type(screen.getByLabelText('Budget'), '10');
+    await user.click(screen.getByRole('button', { name: /^Run$/ }));
+    expect(await screen.findByText('MILP (P50 baseline)')).toBeInTheDocument();
+    expect(screen.queryByText(/^P10:/)).toBeNull();
+    expect(screen.queryByText(/Monte Carlo P10 \/ P50 \/ P90 per-project ECV/)).toBeNull();
+    expect(screen.getByText('P10 and P90 equal P50: no project has a Monte Carlo run at its gate.')).toBeInTheDocument();
+  });
+
   it('greedy-only mode does not call MILP and does not show the +ECV callout', async () => {
     render(<OptimizerCompareCard projects={GREEDY_COUNTEREXAMPLE_PROJECTS} />);
     fireEvent.change(screen.getByLabelText('Budget'), { target: { value: '10' } });
