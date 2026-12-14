@@ -23,6 +23,22 @@ describe('TeamMemberEditor', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it('draws its inputs on the theme input surface, not a light-only fill (B-06)', () => {
+    render(<TeamMemberEditor members={MEMBERS} onChange={vi.fn()} />);
+
+    const inputs = [
+      screen.getByRole('textbox', { name: 'Team member 1 name' }),
+      screen.getByRole('textbox', { name: 'Team member 1 role' }),
+      screen.getByRole('spinbutton', { name: 'Team member 1 allocation (%)' }),
+    ];
+    for (const input of inputs) {
+      // bg-white/50 has no dark variant: near-white text on pale gray, 2.63:1 in dark.
+      expect(input.className).not.toMatch(/\bbg-white/);
+      expect(input).toHaveClass('bg-background', 'border-input');
+      expect(input).not.toHaveClass('border-0');
+    }
+  });
+
   it('removes the member its button names (U-05)', async () => {
     const onChange = vi.fn();
     render(<TeamMemberEditor members={MEMBERS} onChange={onChange} />);
