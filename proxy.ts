@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getAuthenticatedUserForMiddleware } from '@/platform/auth/auth-session-middleware';
+import { safeCallbackUrl } from '@/platform/auth/safe-callback-url';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
-// Pages a visitor reaches before having a session: the two-factor step comes after the password (X-05).
-const PUBLIC_AUTH_ROUTES = new Set(['/sign-in', '/sign-in/two-factor', '/sign-up']);
+// Pages for a visitor without a session; a signed-in one is sent on to where they were going (D-16).
+const SIGNED_OUT_ROUTES = new Set(['/sign-in', '/sign-up']);
+// The two-factor step comes after the password and before the session (X-05).
+const TWO_FACTOR_ROUTE = '/sign-in/two-factor';
 
 function createNonce() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -58,7 +61,8 @@ export default async function proxy(req: NextRequest) {
   requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('Content-Security-Policy', csp);
 
-  if (!isAuthEnabled() || PUBLIC_AUTH_ROUTES.has(req.nextUrl.pathname)) {
+  const path = req.nextUrl.pathname;
+  if (!isAuthEnabled() || path === TWO_FACTOR_ROUTE) {
     return applySecurityHeaders(NextResponse.next({ request: { headers: requestHeaders } }), csp);
   }
 
@@ -69,6 +73,11 @@ export default async function proxy(req: NextRequest) {
     console.error('[proxy] Session lookup failed; treating the request as signed out.', error);
     return null;
   });
+  if (SIGNED_OUT_ROUTES.has(path)) {
+    if (!user) return applySecurityHeaders(NextResponse.next({ request: { headers: requestHeaders } }), csp);
+    const next = new URL(safeCallbackUrl(req.nextUrl.searchParams.get('callbackUrl')), req.url);
+    return applySecurityHeaders(NextResponse.redirect(next), csp);
+  }
   if (!user) {
     const signInUrl = new URL('/sign-in', req.url);
     signInUrl.searchParams.set('callbackUrl', `${req.nextUrl.pathname}${req.nextUrl.search}`);
