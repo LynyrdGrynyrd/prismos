@@ -17,6 +17,8 @@ import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { copyToClipboard } from '@/shared/lib/clipboard';
 import { PENDING_CLASS, usePending } from './use-pending';
+import { BackupCodeGrid } from './BackupCodeGrid';
+import { TotpQrCode } from './TotpQrCode';
 
 interface MfaSetupDialogProps {
   open: boolean;
@@ -146,12 +148,13 @@ export function MfaSetupDialog({ open, onOpenChange, trigger }: MfaSetupDialogPr
         {step === 'verify' && (
           <form className="grid gap-4" onSubmit={submit(verifyTwoFactor)}>
             <DialogHeader>
-              <DialogTitle>Add Secret Key</DialogTitle>
+              <DialogTitle>Scan or Add the Key</DialogTitle>
               <DialogDescription>
-                Add this secret key to your authenticator app, then enter the 6-digit code.
+                Scan the QR code with your authenticator app, or type the key, then enter the 6-digit code.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-2">
+              <TotpQrCode uri={totpUri} />
               <div className="rounded-md bg-muted p-3">
                 <p className="text-xs font-medium text-muted-foreground mb-1">TOTP Secret</p>
                 {/* Groups of 4 to type by hand; <wbr> and margins add no characters to a copy (D-15). */}
@@ -202,13 +205,7 @@ export function MfaSetupDialog({ open, onOpenChange, trigger }: MfaSetupDialogPr
             </DialogHeader>
             <div className="space-y-4 py-2">
               {backupCodes.length > 0 ? (
-                <div className="rounded-md bg-muted p-3 grid grid-cols-2 gap-1">
-                  {backupCodes.map((code) => (
-                    <span key={code} className="font-mono text-sm">
-                      {code}
-                    </span>
-                  ))}
-                </div>
+                <BackupCodeGrid codes={backupCodes} />
               ) : (
                 <p className="text-sm text-muted-foreground">
                   2FA is enabled. No backup codes were returned. Ask a director for help.

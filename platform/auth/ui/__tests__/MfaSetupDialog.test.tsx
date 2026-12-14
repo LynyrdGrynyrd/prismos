@@ -134,7 +134,10 @@ describe('MfaSetupDialog', () => {
     render(<MfaSetupDialog open onOpenChange={() => {}} />);
 
     await user.type(screen.getByLabelText('Current password'), 'correct-horse-battery-9{Enter}');
-    expect(await screen.findByRole('heading', { name: 'Add Secret Key' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Scan or Add the Key' })).toBeInTheDocument();
+    // D-15: a QR code of the otpauth:// URI, with the secret beside it to type in.
+    const qr = screen.getByRole('img', { name: 'QR code for your authenticator app' });
+    expect(qr.querySelector('path')?.getAttribute('d')).toMatch(/^M\d+ \d+h1v1h-1z/);
     const secret = screen.getByText('JBSW').parentElement;
     expect(secret).toHaveTextContent(/^JBSWY3DPEHPK3PXP$/);
     expect(secret?.querySelectorAll('span')).toHaveLength(4);

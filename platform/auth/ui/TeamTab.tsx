@@ -13,6 +13,7 @@ import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
 import { copyToClipboard } from '@/shared/lib/clipboard';
 import { ROLES, roleLabel } from './role-labels';
+import { TeamMembers } from './TeamMembers';
 import { PENDING_CLASS, usePending } from './use-pending';
 
 
@@ -30,8 +31,8 @@ async function fetchOpenInvites(): Promise<OpenInvite[] | null> {
 }
 
 /**
- * Settings › Team, for a director in DB mode (X-05): invite someone by link with a role, see the
- * open invites, revoke one. A link is shown once: only its token's hash is stored.
+ * Settings › Team, for a director in DB mode (X-05): the members (D-19); invite someone by link
+ * with a role, see the open invites, revoke one. A link is shown once: only its token's hash is stored.
  */
 export function TeamTab() {
   const [role, setRole] = useState<UserRole>('evaluator');
@@ -101,6 +102,7 @@ export function TeamTab() {
 
   return (
     <div className="flex flex-col gap-8">
+      <TeamMembers />
       <section aria-labelledby="team-invite" className="flex flex-col gap-4">
         <SectionHeader id="team-invite" title="Invite someone" />
         <RadioGroup aria-label="Role" value={role} onValueChange={(value) => setRole(value as UserRole)} className="flex flex-wrap gap-4">

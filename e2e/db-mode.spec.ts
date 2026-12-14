@@ -187,6 +187,30 @@ test.describe('DB mode', () => {
     await member.close();
   });
 
+  test("a director changes a member's role, then removes them, and their session ends (D-19)", async ({ browser }) => {
+    if (!ownerSession || !evaluatorSession) throw new Error('runs after the invite test, which keeps both sessions');
+    const director = await browser.newContext({ storageState: ownerSession });
+    const page = await director.newPage();
+    await page.goto('/settings');
+    await page.getByRole('tab', { name: 'Team' }).click();
+    const members = page.getByRole('table', { name: 'Members' });
+    await expect(members.getByRole('row', { name: /E2E Evaluator/ })).toContainText('evaluator@example.test');
+    await expect(members.getByRole('row', { name: /\(you\)/ })).toContainText(OWNER);
+
+    await members.getByRole('combobox', { name: 'Role for E2E Evaluator' }).click();
+    await page.getByRole('option', { name: 'Viewer' }).click();
+    await expect(page.getByText('E2E Evaluator is now Viewer')).toBeVisible();
+    const member = await browser.newContext({ storageState: evaluatorSession });
+    expect(await (await member.request.get('/api/auth/get-session')).json()).toHaveProperty('user.role', 'viewer');
+
+    await members.getByRole('button', { name: 'Remove E2E Evaluator' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Remove member' }).click();
+    await expect(members.getByRole('row', { name: /E2E Evaluator/ })).toHaveCount(0);
+    expect(await (await member.request.get('/api/auth/get-session')).json()).toBeNull();
+    await member.close();
+    await director.close();
+  });
+
   test('two-factor: enable it with a code, sign out, and sign in with a code back to where it was going', async ({ page }) => {
     await signIn(page, OWNER);
     await expect(page).toHaveURL(/\/dashboard/);
@@ -195,6 +219,8 @@ test.describe('DB mode', () => {
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Current password').fill(PASSWORD);
     await dialog.getByRole('button', { name: 'Generate Secret' }).click();
+    // D-15: a QR code to scan, beside the secret to type.
+    await expect(dialog.getByRole('img', { name: 'QR code for your authenticator app' })).toBeVisible();
     const secret = (await dialog.getByText('TOTP Secret', { exact: true }).locator('xpath=following-sibling::p').textContent()) ?? '';
     expect(secret).toMatch(/^[A-Z2-7]+=*$/);
     await dialog.getByLabel('Verification Code').fill(totp(secret));
@@ -211,5 +237,21 @@ test.describe('DB mode', () => {
     await page.getByLabel('Authenticator code').fill(totp(secret));
     await page.getByRole('button', { name: 'Verify', exact: true }).click();
     await expect(page).toHaveURL(/\/pipeline/);
+
+    // D-14: the page says two-factor is on; new backup codes replace the old ones, and it turns off.
+    await page.goto('/auth/mfa-setup');
+    await expect(page.getByText('Two-factor authentication is on')).toBeVisible();
+    await page.getByRole('button', { name: 'New Backup Codes' }).click();
+    const codes = page.getByRole('dialog');
+    await codes.getByLabel('Current password').fill(PASSWORD);
+    await codes.getByRole('button', { name: 'Make New Codes' }).click();
+    await expect(codes.getByRole('heading', { name: 'Save Your New Backup Codes' })).toBeVisible();
+    await expect(codes.getByText(/^[a-z2-9]{5}-[a-z2-9]{5}$/)).toHaveCount(10);
+    await codes.getByRole('button', { name: 'Done' }).click();
+    await page.getByRole('button', { name: 'Turn Off Two-Factor Authentication' }).click();
+    const off = page.getByRole('dialog');
+    await off.getByLabel('Current password').fill(PASSWORD);
+    await off.getByRole('button', { name: 'Turn Off' }).click();
+    await expect(page.getByText('Two-factor authentication is off')).toBeVisible();
   });
 });
