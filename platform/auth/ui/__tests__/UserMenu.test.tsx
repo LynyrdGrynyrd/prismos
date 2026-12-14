@@ -84,6 +84,13 @@ describe('UserMenu', () => {
       expect(button).toHaveTextContent(shown);
     });
 
+    // D-18: the circle sits in the sidebar, whose text is white in light (1.10:1 on bg-muted); the
+    // initial sets its own color, foreground on muted, about 12:1 in both themes (app/globals.css).
+    it('draws the initial in the foreground color on its muted circle', () => {
+      renderWithSession({ name: 'Dana Owner', email: 'dana@example.com' });
+      expect(screen.getByText('D')).toHaveClass('bg-muted', 'text-foreground');
+    });
+
     it('renders the user initial from email when name is absent', () => {
       renderWithSession({ email: 'bob@example.com' });
       expect(screen.getByText('B')).toBeInTheDocument();

@@ -52,7 +52,8 @@ export function UserMenu() {
               className="h-6 w-6 rounded-full object-cover shrink-0"
             />
           ) : (
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">
+            // Its own text color: the sidebar's white text on bg-muted was 1.10:1 in light (D-18).
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-foreground text-xs font-semibold">
               {initial}
             </span>
           )}
