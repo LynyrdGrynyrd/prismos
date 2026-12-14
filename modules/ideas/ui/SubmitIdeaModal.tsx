@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
 import {
   Dialog,
@@ -14,6 +15,7 @@ import { Input } from '@/shared/ui/input';
 import { Textarea } from '@/shared/ui/textarea';
 import { Label } from '@/shared/ui/label';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
+import { focusPageHeading } from '@/shared/lib/focus';
 
 type FieldErrors = Partial<Record<'title' | 'description' | 'submittedBy' | 'score', string>>;
 
@@ -31,6 +33,7 @@ export function SubmitIdeaModal({ open, onOpenChange }: SubmitIdeaModalProps) {
   const [tagsRaw, setTagsRaw] = useState('');
   const [scoreRaw, setScoreRaw] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
+  const opener = useRef<HTMLElement | null>(null);
 
   function validate(): boolean {
     const next: FieldErrors = {};
@@ -68,6 +71,7 @@ export function SubmitIdeaModal({ open, onOpenChange }: SubmitIdeaModalProps) {
     };
 
     addPrismIdea(idea);
+    toast.success('Idea submitted');
     handleClose();
   }
 
@@ -83,7 +87,20 @@ export function SubmitIdeaModal({ open, onOpenChange }: SubmitIdeaModalProps) {
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-lg" aria-describedby={undefined}>
+      <DialogContent
+        className="sm:max-w-lg"
+        aria-describedby={undefined}
+        onOpenAutoFocus={() => {
+          // Runs before the dialog moves focus, so this is still the button that opened it.
+          opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        }}
+        onCloseAutoFocus={(event) => {
+          // The dialog has no trigger, so Radix has nothing to return focus to (C-04).
+          event.preventDefault();
+          if (opener.current?.isConnected) opener.current.focus();
+          else focusPageHeading();
+        }}
+      >
         <DialogHeader>
           <DialogTitle className="font-display text-navy-800 dark:text-slate-100">
             Submit an Idea

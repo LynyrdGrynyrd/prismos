@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { toast } from 'sonner';
 import { Lightbulb } from 'lucide-react';
 import { useShallow } from 'zustand/shallow';
@@ -9,9 +10,10 @@ import { SubmitIdeaModal } from './SubmitIdeaModal';
 import { IdeaReviewDialog } from './IdeaReviewDialog';
 import { IdeasFilterTabs } from './IdeasFilterTabs';
 import { IdeasPageHeader } from './IdeasPageHeader';
-import { PrismIdeaCard } from './PrismIdeaCard';
+import { ideaCardId, PrismIdeaCard } from './PrismIdeaCard';
 import type { FilterTab } from './ideas-page-constants';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
+import { focusPageHeading } from '@/shared/lib/focus';
 
 function createIdeaCounts(prismIdeas: IdeaModel[]): Record<FilterTab, number> {
   const result: Record<FilterTab, number> = {
@@ -33,6 +35,16 @@ function filterIdeasByTab(prismIdeas: IdeaModel[], activeTab: FilterTab) {
   return activeTab === 'all'
     ? prismIdeas
     : prismIdeas.filter((idea) => idea.status === activeTab);
+}
+
+/**
+ * Focuses the idea card's action, which a status change may have replaced (Start Review becomes
+ * Continue Review), or the page heading once the card has left the filtered list (C-04).
+ */
+function focusIdeaCard(id: string): void {
+  const action = document.getElementById(ideaCardId(id))?.querySelector<HTMLElement>('button, a[href]');
+  if (action) action.focus();
+  else focusPageHeading();
 }
 
 // ---------------------------------------------------------------------------
@@ -58,7 +70,9 @@ export function IdeasPageContent() {
   );
 
   const handleReopen = useCallback((id: string) => {
-    updatePrismIdea(id, { status: 'submitted' });
+    // Reopen replaces itself with Start Review: render that first, then focus it.
+    flushSync(() => updatePrismIdea(id, { status: 'submitted' }));
+    focusIdeaCard(id);
     toast.success('Idea reopened');
   }, [updatePrismIdea]);
 
@@ -108,6 +122,11 @@ export function IdeasPageContent() {
           idea={reviewIdea}
           open={!!reviewIdea}
           onOpenChange={handleReviewOpenChange}
+          onCloseAutoFocus={(event) => {
+            // The dialog has no trigger, and closing it may have replaced the button that opened it.
+            event.preventDefault();
+            focusIdeaCard(reviewIdea.id);
+          }}
         />
       )}
     </div>

@@ -16,6 +16,11 @@ import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/shared/ui/card';
 import type { IdeaModel, IdeaStatus } from '@/modules/ideas/model/idea-model';
 
+/** The card's element id: the page focuses its action after a review or a reopen. */
+export function ideaCardId(id: string): string {
+  return `idea-card-${id}`;
+}
+
 interface PrismIdeaCardProps {
   idea: IdeaModel;
   onStartReview: (idea: IdeaModel) => void;
@@ -72,6 +77,7 @@ export function PrismIdeaCard({
 
   return (
     <Card
+      id={ideaCardId(idea.id)}
       className={[
         'flex flex-col',
         isUnderReview ? 'cursor-pointer transition-shadow hover:shadow-md' : '',

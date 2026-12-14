@@ -1,5 +1,7 @@
 'use client';
 
+import { useRef } from 'react';
+import { flushSync } from 'react-dom';
 import { toast } from 'sonner';
 import { AlertTriangle } from 'lucide-react';
 import { useStore } from '@/composition/store';
@@ -23,9 +25,11 @@ interface IdeaReviewDialogProps {
   idea: IdeaModel;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Where focus goes once the dialog has closed: it has no trigger to return to. */
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
-export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogProps) {
+export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }: IdeaReviewDialogProps) {
   const updatePrismIdea = useStore((s) => s.updatePrismIdea);
   const addPrismProject = useStore((s) => s.addPrismProject);
   const prismPortfolio = useStore((s) => s.prismPortfolio);
@@ -51,6 +55,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
     title,
     validateFields,
   } = useIdeaReviewDraft(idea);
+  const declineButton = useRef<HTMLButtonElement>(null);
 
   /** The reviewed fields that Save Draft and Promote both write. */
   function reviewedFields() {
@@ -135,7 +140,11 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto" aria-describedby={undefined}>
+      <DialogContent
+        className="max-w-2xl max-h-[90vh] overflow-y-auto"
+        aria-describedby={undefined}
+        {...(onCloseAutoFocus && { onCloseAutoFocus })}
+      >
         <DialogHeader>
           <DialogTitle className="font-display text-navy-800 dark:text-slate-100">
             Review Idea
@@ -241,7 +250,11 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
               declineReason={declineReason}
               onDeclineReasonChange={setDeclineReason}
               onConfirm={handleDeclineConfirm}
-              onCancel={() => setDecliningMode(false)}
+              onCancel={() => {
+                // Cancel leaves with the panel: hand focus back to Decline.
+                flushSync(() => setDecliningMode(false));
+                declineButton.current?.focus();
+              }}
             />
           )}
         </div>
@@ -265,6 +278,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange }: IdeaReviewDialogP
 
           {!decliningMode && (
             <Button
+              ref={declineButton}
               type="button"
               variant="outline"
               className="border-destructive text-destructive hover:bg-destructive/10"

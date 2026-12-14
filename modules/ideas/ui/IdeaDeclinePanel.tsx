@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { Button } from '@/shared/ui/button';
 import { Textarea } from '@/shared/ui/textarea';
 
@@ -16,12 +17,17 @@ export function IdeaDeclinePanel({
   onConfirm,
   onDeclineReasonChange,
 }: IdeaDeclinePanelProps) {
+  const reason = useRef<HTMLTextAreaElement>(null);
+  // The Decline button that opened the panel is gone: the reason is the next thing to fill (C-04).
+  useEffect(() => reason.current?.focus(), []);
+
   return (
     <div className="rounded-md border border-destructive/30 bg-destructive/5 p-4 space-y-3">
       <label className="block text-sm font-medium text-destructive" htmlFor="decline-reason">
         Reason for declining (required)
       </label>
       <Textarea
+        ref={reason}
         id="decline-reason"
         value={declineReason}
         onChange={(event) => onDeclineReasonChange(event.target.value)}
