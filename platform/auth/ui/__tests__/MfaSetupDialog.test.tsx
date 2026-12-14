@@ -126,4 +126,28 @@ describe('MfaSetupDialog', () => {
     expect(await screen.findByText(/no backup codes were returned/i)).toHaveTextContent('Ask a director for help.');
     expect(screen.queryByText(/support/i)).toBeNull();
   });
+
+  // D-15: Enter submits each step, the code field is a one-time code, and Back keeps the secret.
+  it('submits each step with Enter and keeps the first secret after Back', async () => {
+    mockVerifyTotp.mockResolvedValue({ data: null, error: { message: 'Invalid code' } });
+    const user = userEvent.setup();
+    render(<MfaSetupDialog open onOpenChange={() => {}} />);
+
+    await user.type(screen.getByLabelText('Current password'), 'correct-horse-battery-9{Enter}');
+    expect(await screen.findByRole('heading', { name: 'Add Secret Key' })).toBeInTheDocument();
+    const secret = screen.getByText('JBSW').parentElement;
+    expect(secret).toHaveTextContent(/^JBSWY3DPEHPK3PXP$/);
+    expect(secret?.querySelectorAll('span')).toHaveLength(4);
+    const code = screen.getByLabelText(/verification code/i);
+    expect(code).toHaveAttribute('autocomplete', 'one-time-code');
+    expect(code).toHaveAttribute('inputmode', 'numeric');
+
+    await user.type(code, '123456{Enter}');
+    await waitFor(() => expect(mockVerifyTotp).toHaveBeenCalledWith({ code: '123456' }));
+
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await user.click(screen.getByRole('button', { name: /generate secret/i }));
+    expect(await screen.findByText('JBSW')).toBeInTheDocument();
+    expect(mockEnable).toHaveBeenCalledTimes(1);
+  });
 });

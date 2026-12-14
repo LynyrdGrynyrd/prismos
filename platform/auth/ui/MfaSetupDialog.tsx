@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type FormEvent, type ReactNode } from 'react';
 import { authClient } from '@/platform/auth/auth-client';
 import { toast } from 'sonner';
 import {
@@ -32,6 +32,14 @@ function extractSecret(uri: string): string {
   return uri.match(/secret=([A-Z2-7]+)/i)?.[1] ?? uri;
 }
 
+/** Each step is a form, so Enter in its field submits it (D-15). */
+function submit(action: () => Promise<void>) {
+  return (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    void action();
+  };
+}
+
 export function MfaSetupDialog({ open, onOpenChange, trigger }: MfaSetupDialogProps) {
   const [step, setStep] = useState<Step>('qr');
   const [totpUri, setTotpUri] = useState('');
@@ -41,6 +49,11 @@ export function MfaSetupDialog({ open, onOpenChange, trigger }: MfaSetupDialogPr
   const { pending: loading, run } = usePending();
 
   function enableTwoFactor() {
+    // Back keeps the secret: enabling again would replace the one already in the authenticator (D-15).
+    if (totpUri) {
+      setStep('verify');
+      return Promise.resolve();
+    }
     return run(async () => {
       try {
         // Better Auth turns two-factor on only with the account's password (X-05).
@@ -99,7 +112,7 @@ export function MfaSetupDialog({ open, onOpenChange, trigger }: MfaSetupDialogPr
       {/* The password step has no description (D-23); the later steps' descriptions are instructions. */}
       <DialogContent className="sm:max-w-md" {...(step === 'qr' ? { 'aria-describedby': undefined } : {})}>
         {step === 'qr' && (
-          <>
+          <form className="grid gap-4" onSubmit={submit(enableTwoFactor)}>
             <DialogHeader>
               <DialogTitle>Enable Two-Factor Authentication</DialogTitle>
             </DialogHeader>
@@ -114,20 +127,20 @@ export function MfaSetupDialog({ open, onOpenChange, trigger }: MfaSetupDialogPr
               />
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={handleClose}>
+              <Button type="button" variant="outline" onClick={handleClose}>
                 Cancel
               </Button>
-              <Button onClick={() => void enableTwoFactor()} disabled={!password} aria-disabled={loading} className={PENDING_CLASS}>
+              <Button type="submit" disabled={!password} aria-disabled={loading} className={PENDING_CLASS}>
                 {loading ? 'Generating...' : 'Generate Secret'}
               </Button>
             </DialogFooter>
-          </>
+          </form>
         )}
 
         {step === 'verify' && (
-          <>
+          <form className="grid gap-4" onSubmit={submit(verifyTwoFactor)}>
             <DialogHeader>
-              <DialogTitle>Scan or Enter Secret</DialogTitle>
+              <DialogTitle>Add Secret Key</DialogTitle>
               <DialogDescription>
                 Add this secret key to your authenticator app, then enter the 6-digit code.
               </DialogDescription>
@@ -135,8 +148,14 @@ export function MfaSetupDialog({ open, onOpenChange, trigger }: MfaSetupDialogPr
             <div className="space-y-4 py-2">
               <div className="rounded-md bg-muted p-3">
                 <p className="text-xs font-medium text-muted-foreground mb-1">TOTP Secret</p>
-                <p className="font-mono text-sm break-all select-all">
-                  {extractSecret(totpUri)}
+                {/* Groups of 4 to type by hand; <wbr> and margins add no characters to a copy (D-15). */}
+                <p className="font-mono text-sm select-all">
+                  {extractSecret(totpUri).match(/.{1,4}/g)?.map((group, index) => (
+                    <Fragment key={index}>
+                      {index > 0 && <wbr />}
+                      <span className="mr-2">{group}</span>
+                    </Fragment>
+                  ))}
                 </p>
               </div>
               <div className="space-y-2">
@@ -146,6 +165,8 @@ export function MfaSetupDialog({ open, onOpenChange, trigger }: MfaSetupDialogPr
                 <Input
                   id="totp-code"
                   placeholder="000000"
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
                   maxLength={6}
                   value={verifyCode}
                   onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, ''))}
@@ -154,19 +175,14 @@ export function MfaSetupDialog({ open, onOpenChange, trigger }: MfaSetupDialogPr
               </div>
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setStep('qr')}>
+              <Button type="button" variant="outline" onClick={() => setStep('qr')}>
                 Back
               </Button>
-              <Button
-                onClick={() => void verifyTwoFactor()}
-                disabled={verifyCode.length !== 6}
-                aria-disabled={loading}
-                className={PENDING_CLASS}
-              >
+              <Button type="submit" disabled={verifyCode.length !== 6} aria-disabled={loading} className={PENDING_CLASS}>
                 {loading ? 'Verifying...' : 'Verify & Enable'}
               </Button>
             </DialogFooter>
-          </>
+          </form>
         )}
 
         {step === 'backup' && (
