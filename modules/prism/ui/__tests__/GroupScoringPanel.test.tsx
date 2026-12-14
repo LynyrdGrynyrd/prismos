@@ -1,5 +1,6 @@
-import { render, screen, within } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useReducer, type ReactNode } from 'react';
 import { axe } from 'vitest-axe';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model';
@@ -88,5 +89,40 @@ describe('GroupScoringPanel (P-03)', () => {
     expect(screen.getByText('Needs 2 team raters')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '1 Model So Far: A Jury Needs 2' })).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Product Advantage' })).not.toBeInTheDocument();
+  });
+
+  it('asks before removing an AI run, from a 24px button, then focuses Add AI Rater (B-16)', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderPanel([[human('ana'), 8], [model('c', 'Claude'), 6], [model('g', 'Gemini'), 6]]);
+    unmount();
+    // The store saves the removal and the panel re-renders, as it does on the page.
+    let refresh = () => {};
+    function Live() {
+      const [, tick] = useReducer((n: number) => n + 1, 0);
+      refresh = tick;
+      return <GroupScoringPanel projectId="p1" evaluationId="e1" />;
+    }
+    store.removePrismRater.mockImplementationOnce((_projectId: string, _evaluationId: string, raterId: string) => {
+      store.prismProjects = store.prismProjects.map((p) => ({
+        ...p,
+        prismEvaluations: p.prismEvaluations.map((e) => ({ ...e, raters: e.raters.filter((r) => r.id !== raterId) })),
+      }));
+      refresh();
+    });
+    render(<Live />);
+
+    const remove = screen.getByRole('button', { name: 'Remove Claude run 1' });
+    expect(remove).toHaveClass('h-6', 'w-6');
+    await user.click(remove);
+    const dialog = await screen.findByRole('alertdialog', { name: 'Remove Claude run 1 and its scores?' });
+    expect(store.removePrismRater).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(store.removePrismRater).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Remove Claude run 1' }));
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove Rater' }));
+    expect(store.removePrismRater).toHaveBeenCalledWith('p1', 'e1', 'c');
+    expect(screen.queryByRole('button', { name: 'Remove Claude run 1' })).toBeNull();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add AI Rater' })).toHaveFocus());
   });
 });
