@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
 import { tabLabels } from './settings-constants';
 import { PortfolioSettingsTab } from '@/modules/portfolio/ui/PortfolioSettingsTab';
@@ -24,9 +25,10 @@ function SignedInSettingsTabs() {
 
 function SettingsTabsView({ team }: { team: boolean }) {
   const labels = team ? [...tabLabels, ['team', 'Team'] as const] : tabLabels;
+  const [tab, setTab] = useState('portfolio');
   return (
     <div className="space-y-6">
-      <Tabs defaultValue="portfolio">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList aria-label="Settings sections" className="flex h-auto w-full flex-wrap justify-start gap-2 bg-transparent p-0">
           {labels.map(([value, label]) => (
             <TabsTrigger
@@ -39,7 +41,8 @@ function SettingsTabsView({ team }: { team: boolean }) {
           ))}
         </TabsList>
 
-        <TabsContent value="portfolio" className="mt-6">
+        {/* Kept mounted while hidden, so an unsaved edit survives a tab switch (C-18). */}
+        <TabsContent value="portfolio" forceMount hidden={tab !== 'portfolio'} className="mt-6">
           <PortfolioSettingsTab />
         </TabsContent>
 

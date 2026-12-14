@@ -137,6 +137,21 @@ describe('SettingsTabs', () => {
     expect(screen.getByRole('tab', { name: 'Portfolio' })).toHaveAttribute('data-state', 'inactive');
   });
 
+  // C-18: Radix unmounts a hidden tab, so an unsaved edit in Portfolio was lost on a switch.
+  it('keeps an unsaved Portfolio edit across a tab switch', async () => {
+    const user = userEvent.setup();
+    render(<SettingsTabs />);
+    const rate = screen.getByLabelText('Discount rate for new projects (%)');
+    await user.clear(rate);
+    await user.type(rate, '9');
+
+    await user.click(screen.getByRole('tab', { name: 'Display' }));
+    expect(screen.queryByLabelText('Discount rate for new projects (%)')).not.toBeVisible();
+    await user.click(screen.getByRole('tab', { name: 'Portfolio' }));
+
+    expect(screen.getByLabelText('Discount rate for new projects (%)')).toHaveValue(9);
+  });
+
   it('passes vitest-axe WCAG AA audit with the filled selected tab', async () => {
     const { container } = render(<SettingsTabs />);
     expect(await axe(container)).toHaveNoViolations();
