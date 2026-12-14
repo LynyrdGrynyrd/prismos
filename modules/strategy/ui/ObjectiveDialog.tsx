@@ -7,6 +7,16 @@ import { Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
 import type { Objective } from '@/modules/strategy/model';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/shared/ui/alert-dialog';
 import { Button } from '@/shared/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/shared/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/shared/ui/form';
@@ -27,7 +37,8 @@ const NUMBER_FIELDS = [
 
 /**
  * Adds an objective, or edits one, with its key results (S-06). The trigger opens it, and focus
- * returns there when it closes.
+ * returns there when it closes. Closing it with changes unsaved (Escape, Cancel, the close button)
+ * asks first (A-33).
  */
 export function ObjectiveDialog({ objective, trigger }: { objective?: Objective; trigger: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -43,11 +54,19 @@ export function ObjectiveDialog({ objective, trigger }: { objective?: Objective;
   const keyResults = useFieldArray({ control: form.control, name: 'keyResults', keyName: 'fieldKey' });
   // Read during render: React Hook Form tracks isDirty only once it has been read.
   const { isDirty } = form.formState;
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const discarding = useRef(false);
+  // Where focus was when the question opened, to go back to on "Keep editing".
+  const editingAt = useRef<HTMLElement | null>(null);
 
   const changeOpen = (next: boolean) => {
     if (next) {
       form.reset(objectiveFields(objective));
       saved.current = false;
+    } else if (isDirty) {
+      editingAt.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setConfirmDiscard(true);
+      return;
     }
     setOpen(next);
   };
@@ -241,7 +260,7 @@ export function ObjectiveDialog({ objective, trigger }: { objective?: Objective;
             </Button>
 
             <DialogFooter>
-              <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+              <Button type="button" variant="ghost" onClick={() => changeOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit">{objective ? 'Save' : 'Add Objective'}</Button>
@@ -249,6 +268,37 @@ export function ObjectiveDialog({ objective, trigger }: { objective?: Objective;
           </form>
         </Form>
       </DialogContent>
+      <AlertDialog open={confirmDiscard} onOpenChange={setConfirmDiscard}>
+        <AlertDialogContent
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            // Discard closes the form once this question has gone; focus then returns to the trigger.
+            if (discarding.current) {
+              discarding.current = false;
+              setOpen(false);
+            } else {
+              editingAt.current?.focus();
+            }
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle>Discard your changes?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {objective ? 'The objective keeps what it had before.' : 'The new objective is not added.'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep editing</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                discarding.current = true;
+              }}
+            >
+              Discard
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }
