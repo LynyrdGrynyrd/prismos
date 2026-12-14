@@ -62,7 +62,7 @@ describe('SignUpForm', () => {
 
   it("sends the invite link's token in a header, not in the account", async () => {
     mockSignUpEmail.mockResolvedValue({ data: { user: {} }, error: null });
-    render(<SignUpForm inviteToken="link-token" />);
+    render(<SignUpForm invite={{ token: 'link-token', role: 'evaluator' }} />);
 
     await fillAndSubmit();
 
@@ -88,6 +88,16 @@ describe('SignUpForm', () => {
     expect(mockToastError).not.toHaveBeenCalled();
     expect(mockPush).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: /create account/i })).not.toBeDisabled();
+  });
+
+  // D-25: an invitee learns the role the link grants before signing up.
+  it.each([
+    [undefined, 'Create an account'],
+    [{ token: 'link-token', role: 'evaluator' as const }, 'Join as Evaluator'],
+    [{ token: 'link-token', role: 'director' as const }, 'Join as Director'],
+  ])('titles the card for invite %o as %s', (invite, title) => {
+    render(<SignUpForm {...(invite ? { invite } : {})} />);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(title);
   });
 
   // D-08: each message is tied to its field, so a screen reader reads it with the field.

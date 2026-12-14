@@ -18,6 +18,8 @@ import {
   CardHeader,
 } from '@/shared/ui/card';
 import { PageHeader } from '@/shared/components/PageHeader';
+import type { UserRole } from '@/platform/auth/permissions';
+import { roleLabel } from './role-labels';
 import { PENDING_CLASS, usePending } from './use-pending';
 
 const signUpSchema = z.object({
@@ -28,8 +30,11 @@ const signUpSchema = z.object({
 
 type SignUpFormData = z.infer<typeof signUpSchema>;
 
-/** Sign-up: the owner's first account, or an account through a director's invite link (X-05). */
-export function SignUpForm({ inviteToken }: { inviteToken?: string }) {
+/**
+ * Sign-up: the owner's first account, or an account through a director's invite link (X-05), whose
+ * role the title names (D-25).
+ */
+export function SignUpForm({ invite }: { invite?: { token: string; role: UserRole } }) {
   const router = useRouter();
   const { pending: isLoading, run } = usePending();
   // A refused sign-up stays on the form, announced, until the next try (D-08).
@@ -54,7 +59,7 @@ export function SignUpForm({ inviteToken }: { inviteToken?: string }) {
       try {
         const { error } = await authClient.signUp.email(
           { name: data.name, email: data.email, password: data.password },
-          inviteToken ? { headers: { [INVITE_HEADER]: inviteToken } } : undefined,
+          invite ? { headers: { [INVITE_HEADER]: invite.token } } : undefined,
         );
         if (error) {
           setFormError(error.message ?? 'Sign up failed.');
@@ -70,7 +75,7 @@ export function SignUpForm({ inviteToken }: { inviteToken?: string }) {
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
-        <PageHeader title="Create an account" />
+        <PageHeader title={invite ? `Join as ${roleLabel(invite.role)}` : 'Create an account'} />
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">

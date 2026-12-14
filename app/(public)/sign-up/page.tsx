@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getDb } from '@/db/client';
 import { findOpenInvite } from '@/platform/auth/invites';
+import type { UserRole } from '@/platform/auth/permissions';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import { AuthPageShell } from '@/platform/auth/ui/AuthPageShell';
 import { isOwnerSignUpOpen } from '@/platform/auth/ui/owner-sign-up';
@@ -25,15 +26,18 @@ export default async function SignUpPage({
   const { token } = await searchParams;
   const db = getDb();
   let refusal: string | null = null;
+  let invite: { token: string; role: UserRole } | null = null;
   if (token === undefined) {
     if (!(await isOwnerSignUpOpen())) refusal = 'Sign-up is by invitation.';
-  } else if (typeof token !== 'string' || db === null || (await findOpenInvite(db, token)) === null) {
-    refusal = 'This invite is not valid.';
+  } else if (typeof token === 'string' && db !== null) {
+    const open = await findOpenInvite(db, token);
+    if (open) invite = { token, role: open.role };
   }
+  if (token !== undefined && invite === null) refusal = 'This invite is not valid.';
   return (
     <AuthPageShell>
       {refusal === null ? (
-        <SignUpForm {...(typeof token === 'string' ? { inviteToken: token } : {})} />
+        <SignUpForm {...(invite ? { invite } : {})} />
       ) : (
         <Card className="w-full max-w-md">
           <CardHeader>

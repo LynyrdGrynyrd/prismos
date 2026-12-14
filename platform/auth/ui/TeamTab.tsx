@@ -12,14 +12,9 @@ import { Label } from '@/shared/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
 import { copyToClipboard } from '@/shared/lib/clipboard';
+import { ROLES, roleLabel } from './role-labels';
 import { PENDING_CLASS, usePending } from './use-pending';
 
-const ROLES: readonly [UserRole, string][] = [
-  ['evaluator', 'Evaluator'],
-  ['viewer', 'Viewer'],
-  ['director', 'Director'],
-];
-const roleLabel = (role: string) => ROLES.find(([value]) => value === role)?.[1] ?? role;
 
 interface OpenInvite {
   id: string;

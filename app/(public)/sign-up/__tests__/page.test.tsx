@@ -11,7 +11,9 @@ vi.mock('@/db/client', () => ({ getDb: () => ({}) }));
 vi.mock('@/platform/auth/invites', () => ({ findOpenInvite: mockFindOpenInvite }));
 vi.mock('@/platform/auth/ui/owner-sign-up', () => ({ isOwnerSignUpOpen: mockOwnerSignUpOpen }));
 vi.mock('@/platform/auth/ui/SignUpForm', () => ({
-  SignUpForm: ({ inviteToken }: { inviteToken?: string }) => <form aria-label="Sign-up form" data-token={inviteToken ?? ''} />,
+  SignUpForm: ({ invite }: { invite?: { token: string; role: string } }) => (
+    <form aria-label="Sign-up form" data-token={invite?.token ?? ''} data-role={invite?.role ?? ''} />
+  ),
 }));
 vi.mock('next/link', () => ({
   default: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) => (
@@ -52,7 +54,9 @@ describe('SignUpPage', () => {
   it('shows the form for an open invite, and no form for a bad one', async () => {
     mockFindOpenInvite.mockImplementation(async (_db: unknown, token: string) => (token === 'good' ? { id: 'inv-1', role: 'evaluator' } : null));
     await renderPage({ token: 'good' });
+    // D-25: the form learns the invite's role, to name it.
     expect(screen.getByRole('form', { name: 'Sign-up form' })).toHaveAttribute('data-token', 'good');
+    expect(screen.getByRole('form', { name: 'Sign-up form' })).toHaveAttribute('data-role', 'evaluator');
 
     await renderPage({ token: 'bad' });
     expect(screen.getByRole('heading', { level: 1, name: 'This invite is not valid.' })).toBeInTheDocument();
