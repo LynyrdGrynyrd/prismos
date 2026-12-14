@@ -357,6 +357,32 @@ describe('replace-all actions', () => {
     await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus());
   });
 
+  it("names the export files with today in the user's time zone: 8:30pm on Dec 14 in Los Angeles is Dec 14 (C-29)", async () => {
+    vi.stubEnv('TZ', 'America/Los_Angeles');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-15T04:30:00Z'));
+    const names: string[] = [];
+    const { createObjectURL, revokeObjectURL } = URL;
+    URL.createObjectURL = () => 'blob:export';
+    URL.revokeObjectURL = () => {};
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      names.push(this.download);
+    });
+    onTestFinished(() => {
+      Object.assign(URL, { createObjectURL, revokeObjectURL });
+      click.mockRestore();
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    });
+    const user = userEvent.setup();
+    render(<DataManagementTab />);
+
+    await user.click(screen.getByTestId('export-csv-btn'));
+    await user.click(screen.getByTestId('export-json-btn'));
+
+    await waitFor(() => expect(names).toEqual(['prismos-projects-2026-12-14.csv', 'prismos-export-2026-12-14.json']));
+  });
+
   it('counts stored records that no page has loaded yet', async () => {
     const projectId = materials.projects[0]?.id ?? '';
     await replaceAll({

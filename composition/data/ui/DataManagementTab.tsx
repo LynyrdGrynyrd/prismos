@@ -10,6 +10,7 @@ import { exportProjectsToCsv } from '@/modules/projects/model/project-csv';
 import { importProjectsFromCsv } from '@/composition/data/csv-import';
 import { readImportFile } from '@/composition/data/read-import-file';
 import { downloadCsv } from '@/shared/lib/download-csv';
+import { todayIso } from '@/shared/lib/format-utils';
 import { DEMO_SETS, type DemoSet } from '@/composition/demo/demo-sets';
 import { ReplaceAllDialog, replacedData, type ReplaceAllRequest } from '@/composition/data/ui/ReplaceAllDialog';
 import { csvSnapshot, demoSnapshot, emptySnapshot, jsonSnapshot } from '@/composition/data/replace-all-snapshot';
@@ -50,14 +51,14 @@ export function DataManagementTab() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `prismos-export-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `prismos-export-${todayIso()}.json`;
     a.click();
     URL.revokeObjectURL(url);
     toast.success('Portfolio exported as JSON');
   }, []);
 
   const handleExportCsv = useCallback(() => {
-    downloadCsv(`prismos-projects-${new Date().toISOString().slice(0, 10)}.csv`, exportProjectsToCsv(prismProjects));
+    downloadCsv(`prismos-projects-${todayIso()}.csv`, exportProjectsToCsv(prismProjects));
     toast.success('Projects exported as CSV');
   }, [prismProjects]);
 
