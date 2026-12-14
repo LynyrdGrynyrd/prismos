@@ -54,7 +54,7 @@ function Breadcrumbs() {
   if (segments.length === 0) return null;
 
   return (
-    <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-muted-foreground">
+    <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
       <Link href="/dashboard" className="hover:text-foreground transition-colors">
         Home
       </Link>
@@ -68,13 +68,15 @@ function Breadcrumbs() {
         else label = (index === 1 ? frameworkName : undefined) ?? BREADCRUMB_LABELS[segment] ?? segment;
 
         const isLast = index === segments.length - 1;
+        // A project name has no length limit: one truncated line, the whole name on hover (B-32).
+        const fit = isProject ? { className: 'block min-w-0 max-w-72 truncate', title: label } : { className: '' };
 
         let crumb: ReactNode;
         if (isProject && !isHydrated) {
           crumb = <span className="inline-block h-4 w-24 animate-pulse rounded-md bg-muted" aria-hidden="true" />;
         } else if (isLast) {
           crumb = (
-            <span className="text-foreground font-medium" aria-current="page">
+            <span className={`text-foreground font-medium ${fit.className}`} aria-current="page" title={fit.title}>
               {label}
             </span>
           );
@@ -82,14 +84,14 @@ function Breadcrumbs() {
           crumb = <span>{label}</span>;
         } else {
           crumb = (
-            <Link href={href} className="hover:text-foreground transition-colors">
+            <Link href={href} className={`hover:text-foreground transition-colors ${fit.className}`} title={fit.title}>
               {label}
             </Link>
           );
         }
 
         return (
-          <span key={href} className="flex items-center gap-1.5">
+          <span key={href} className={`flex items-center gap-1.5 ${isProject ? 'min-w-0' : 'shrink-0'}`}>
             <span className="text-muted-foreground/50">/</span>
             {crumb}
           </span>
@@ -121,7 +123,7 @@ export function Header() {
         <span className="text-lg font-semibold tracking-tight text-navy-800 dark:text-slate-100 md:hidden">
           PrismOS
         </span>
-        <div className="hidden md:block">
+        <div className="hidden min-w-0 md:block">
           <Breadcrumbs />
         </div>
       </div>

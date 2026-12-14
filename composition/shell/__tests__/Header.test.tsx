@@ -49,6 +49,19 @@ describe('Header breadcrumbs', () => {
     expect(screen.getByText('Financials')).toHaveAttribute('aria-current', 'page');
   });
 
+  // B-32: a 290-character name wrapped to three lines and ran out of the 56px header.
+  it('keeps a long project name to one truncated line, with the whole name in its title', () => {
+    const long = 'Long '.repeat(58).trim();
+    store.prismProjects.push({ id: 'proj-long', name: long, trackType: 'commercial' });
+    nav.pathname = '/pipeline/proj-long';
+    render(<Header />);
+
+    const crumb = screen.getByText(long);
+    expect(crumb).toHaveClass('truncate');
+    expect(crumb).toHaveAttribute('title', long);
+    store.prismProjects.pop();
+  });
+
   it('names the scoring page PRISM for a product project and SPARK for an AI-adoption project (S-11)', () => {
     nav.pathname = '/pipeline/proj-robo-picker/prism';
     const { unmount } = render(<Header />);
