@@ -11,7 +11,7 @@ The packet checked PrismOS against Cooper's corpus, tried to reconstruct how PRI
 For PrismOS it settles four things:
 
 1. **The Ps conversion stands.** The shipped lookup table fits Cooper's 2025 examples within 1.22 points. Refits agree once the points are counted one way.
-2. **NewProd's equations reproduce Cooper's printed cases.** A calculator that takes factor scores is honest. A rebuild of the 1992 questionnaire is not, because the step from questions to factors was never published.
+2. **NewProd's equations reproduce Cooper's printed cases within rounding**, once the 1985 printing's misprint is set right, and with one inferred step for 1992 (section 2). A calculator that takes factor scores is honest. A rebuild of the 1992 questionnaire is not, because the step from questions to factors was never published.
 3. **Outcome data needs a long wait.** A fitted calibration slope means little before about 85 resolved projects.
 4. **Every success rate needs its denominator.** "Of launched products" fits beside Pc. Rates from the start of Development disagree by a factor of two, so none ships.
 
@@ -28,10 +28,10 @@ The packet and the builder counted Cooper's 2025 points differently. The verific
 
 - The table's largest miss is 1.22 points (a run scoring 66.4 at Ps 59.0) on either count.
 - The shipped line is the least-squares line on report 14's original 11 rows. Those rows count raters ROB, LEC and RW twice, because two papers print them.
-- The packet's "refit on 17" (1.2191 × score − 22.07) used 16 points: it dropped rater AMB as a copy of RW. AMB scored the same total and Ps but different criteria. The refit is withdrawn.
+- The packet's "refit on 17" (1.2191 × score − 22.07) did use 17 points, but the wrong 17: it took the 18-point set and dropped rater AMB as a copy of RW, so it mixed the two counts. AMB scored the same total and Ps but different criteria. The refit is withdrawn. The verification's recount says it used 16 points; that does not reproduce (16 points give 1.2190 × score − 22.06).
 - Cooper's ten 2025 AI-PRISM runs on two projects, with Project XXX's published mean, fit 1.2125 × score − 21.55 within 0.09 points.
 - The packet's data file gave RW's Environmental Factors score as 7. Only 9 reproduces the published averages (kHUB 8.7, RTM 8.5). Version 2.2 corrects it.
-- His two 2026 SmartFlo examples sit 15.5 and 17.5 points above the line, 49 to 55 times the 2025 RMSE. Report 14's addendum already treats them as a separate regime.
+- His two 2026 SmartFlo examples sit 15.5 and 17.5 points above the line, about 50 times the 2025 RMSE (49 to 55 on the 18-point count, 47 to 53 on the 17). Report 14's addendum already treats them as a separate regime.
 
 PrismOS keeps the table. Splicing the line in below a score of 68 would change 8 of the demo's 18 Ps values by 1 to 4 points and flip three status bands. It would also make Ps fall as the score rises at 68 (67.99 → 60.76, 68.00 → 60.00).
 
@@ -52,12 +52,12 @@ Cooper's NewProd screen rates a project on standardized factors, sums coefficien
 
 The 1985 printing (*JPIM* 2) repeats the 1981 equation with two factors turned around: economic advantage and product scope carry positive signs. It prints the economic coefficient as 0.722.
 
-**The conversion** is published once, in 1981 (p.59, footnote 9): t = PS / 2.73, read on Student's t with 186 degrees of freedom. The 1992 paper prints neither a standard error nor a conversion, so applying the 1981 rule to the 1992 model is an inference.
+**The conversion** is published once, in 1981 (p.59, footnote 9): "the computed t value, using a prediction interval of 2.73, yields the probabilities", so t = PS / 2.73. The footnote gives no degrees of freedom; 186 is the regression's own, from its F(8,186). A normal curve fits the 1985 decimals as well (largest gap 0.06 points, against 0.15 for t on 186), and the two never differ by more than 0.09 points. The 1992 paper prints neither a standard error nor a conversion, so applying the 1981 rule to the 1992 model is an inference.
 
 | Check | Printed | Recomputed | Gap |
 |-|-|-|-|
 | 1985 A.C. motor, mean evaluator, PS from its eight factor scores with 0.772 | 3.32 | 3.318 | 0.002 |
-| The same with the 1985 printing's 0.722 | 3.32 | 3.343 | outside rounding: 0.722 is a misprint |
+| The same with the 1985 printing's 0.722 | 3.32 | 3.343 | +0.023, within rounding on this row; but all four rows run high with 0.722 (+0.023 to +0.039, two beyond the ±0.033 rounding bound) while 0.772 fits all four, and 1981 and the 1988 reprint print 0.772: 0.722 is a misprint |
 | 1985, four PS to probability | 91.3, 93.5, 71.5, 88.8% | 91.21, 93.35, 71.46, 88.73% | at most 0.15 points |
 | 1992 Ceram, four evaluators, PS to probability | 76, 85, 93, 38% | 75.75, 84.68, 93.02, 38.07% | equal as printed whole percents |
 | 1992 Ceram, mean evaluator | 83% | 82.24% | 0.76 points |
@@ -68,7 +68,7 @@ Any divisor from 2.664 to 2.700 would reproduce all five Ceram percents. 2.73 mi
 **What cannot be validated:**
 
 - **The 1992 questions-to-factors step.** Scoring a case needs a 30 × 9 factor-score matrix and the item standardization, and Cooper printed neither. No published case gives item ratings either. So a rebuild that takes factor scores directly is the only stage that can be tested.
-- **Bronnenberg & van Engelen's Table 4** (1988, the Dutch test) prints predicted and actual scores but no factor inputs, so it cannot test a calculator. Its printed best-fit line (0.59, 0.74) does not come from its own rows; least squares gives 0.36 and 0.45.
+- **Bronnenberg & van Engelen's Table 4** (1988, the Dutch test) prints predicted and actual scores but no factor inputs, so it cannot test a calculator. Its printed best-fit line (0.59, 0.74) is not reproduced from its own rows: least squares gives 0.36 and 0.45, and other standard fits give slopes of 0.34 to 0.65.
 - **The "mean weighted evaluator"** weights each evaluator by unpublished confidence weights. For the A.C. motor, the plain mean of the three scores is 3.127, against 3.32 printed.
 
 **Its record is classification, not calibration:**
@@ -79,7 +79,7 @@ Any divisor from 2.664 to 2.700 would reproduce all five Ceram percents. 2.73 mi
 - **Danish test:** 20 of 26 (77%); the paper's figure caption says 73%.
 - **No test of the probabilities themselves.** Nothing checks whether the printed probabilities match how often projects succeed.
 
-**The name.** NEWPROD was a US registered trademark of Cooper's firm (registration 2,245,533, 1999), reported cancelled in 2021; the cancellation was not checked in the USPTO's records. "NewProd 3000" is still sold. PrismOS keeps the name out of product names.
+**The name.** A third-party listing, not checked in the USPTO's records, shows NEWPROD as US registration 2,245,533, held by Cooper's firm from 1999 and cancelled in 2021. "NewProd 3000" is still sold. PrismOS keeps the name out of product names.
 
 **Decision** (owner, 2026-12-15):
 
@@ -100,7 +100,7 @@ PR #83 stores what a gate-outcome ledger needs: each decision freezes Ps, the cr
 
 - **A recalibration slope** needs 85 to 175 resolved projects at a 60% base rate, when the score explains little (Cox-Snell R² 0.10 to 0.05). That is the shrinkage criterion of Riley et al. (2020), *BMJ* 368:m441.
 - **One rater's skill:** a rater who knows the true odds beats the base-rate forecast with 77% power only after 160 resolved forecasts. Among 10 raters, there is a 40% chance that at least one looks skilled by luck.
-- **Cooper's one outcome back-test** checked CORE's classification of 20 projects with known outcomes. CORE was right on 12. Always predicting a kill would also be right on 12 (Fisher exact p 0.65).
+- **Cooper's one outcome back-test of his PRISM-era scoring** checked CORE's classification of 20 projects with known outcomes. CORE was right on 12. Always predicting a kill would also be right on 12 (Fisher exact p 0.65).
 - **Settings › PRISM Recalibration** compares hit rates between two buckets. With 10 projects per bucket, that difference has a 95% half-width of ±0.44. PR #83 removed its confidence tiers and suggests nothing below 10 per bucket.
 
 So at 30 to 60 resolved projects only the overall rate is worth showing: mean Ps against the observed success rate, with its interval.
@@ -110,7 +110,7 @@ So at 30 to 60 resolved projects only the overall rate is worth showing: mean Ps
 | Figure | Denominator | Source | In PrismOS |
 |-|-|-|-|
 | 61.0% succeed | launched products | PDMA CPAS 2012 (Markham & Lee 2013), read from summaries | Pc reference row |
-| 56% chemicals, 61% other materials | launched products | CPAS 2012 sector rows, Lee & Markham (2016) via Rutkowski (2022); secondary-quoted | Pc reference rows |
+| 56% chemicals, 61% other materials | launched products, assumed from the CPAS headline measure (Rutkowski's table prints no denominator, year or sector n) | CPAS 2012 sector rows, Lee & Markham (2016) via Rutkowski (2022); secondary-quoted | Pc reference rows |
 | 59.1% | unweighted mean of the nine CPAS sector rows | Rutkowski (2022) | not used; the CPAS overall rate is 61.0% |
 | 53.2% succeed | projects entering Development | PDI/APQC, Edgett (2011) | hit-rate and kill-rate citations; not a Pc anchor |
 | 60% | unclear: the packet calls it a launched-product rate in one place and a rate from the start of Development in another | Cooper, Edgett & Kleinschmidt (2004), Part I | not used |
@@ -118,12 +118,12 @@ So at 30 to 60 resolved projects only the overall rate is worth showing: mean Ps
 | 59.4% succeed | developed products (about 76% per launched product) | Cooper (1980), via the packet's census | not used |
 
 - **"Of launched products" fits Pc.** Cooper defines Pc as commercial success given technical success, and his ECV tree launches every technically successful project. In practice the rate leans high, since some projects die between technical success and launch (Cooper 1980: 59.4% per developed product, about 76% per launched one).
-- **Rates from the start of Development conflict.** Cooper's 1 in 4 and Edgett's 53.2% differ by 2.1 times. The packet's follow-up proposed a 25% prior with a 10-45% band, which excludes both measured figures (53.2% and 60%). No Pt or Ps anchor ships until the owner chooses one; either could anchor only Ps at Gate 3, never Pc.
-- **Other figures:** the 2012 sector failure rates run from 35% (investment goods) to 45% (consumer goods and services); lane D's 35-49% belongs to PDMA's third best-practices study (2004). Best firms' success is 82.5% or 82.2% in two summaries, and arithmetic cannot choose between them. The follow-up's "16%, about 72 firms" for chemicals is not in its cited source.
+- **Rates from the start of Development conflict.** Cooper's 1 in 4 and Edgett's 53.2% differ by 2.1 times. The packet's follow-up proposed a 25% prior with a 10-45% band, which excludes Edgett's measured 53.2% (and the 2004 study's 60%, if that counts from the start of Development). No Pt or Ps anchor ships until the owner chooses one; either could anchor only Ps at Gate 3, never Pc.
+- **Other figures:** the 2012 sector failure rates run from 35% (investment goods) to 45% (consumer goods and services); lane D's 35-49% belongs to PDMA's third best-practices study (2004). Best firms' success is 82.5% or 82.2% in two summaries, and arithmetic cannot choose between them. The follow-up's "chemicals and materials 16%, about 72-74 firms" is not in its cited source.
 
 ## 5. Citation and packet corrections
 
-Applied to the repository's copies of the registry and the literature pass in this change, except where noted:
+Applied to the repository's copies of the registry and the literature pass in this change (lane C and the master table included), except where noted:
 
 - **FPOM** is Collan, Fullér & Mezei (2009). The registry said "Collan, Fullerton & Luukka".
 - **Dickinson et al. (2001)** is DOI 10.1109/17.969428, pp. 518-527.
@@ -132,11 +132,12 @@ Applied to the repository's copies of the registry and the literature pass in th
 - **Cooper, Edgett & Kleinschmidt (2004):** cite Part I (*RTM* 47(1), 31-43) for performance figures such as the 60% success rate and 18.4-month time to market. Cite Part II (47(3), 50-59) for portfolio methods and buckets.
 - **NewProd's 84%** is split-half cross-validation within the build sample (lane A said "in-sample").
 - **The IDEA protocol** asks three questions for an event probability: lowest, highest, best estimate. Its four-step format is for quantities. Showing a base rate before the first round is a PrismOS addition, not part of IDEA.
-- **Mitchell, Russo & Pennington (1989)** found that outcome certainty, not temporal perspective, changed explanations. No "about 30% more reasons" figure was found. Report 31 quotes the 30%; its corrections section now says so.
+- **Mitchell, Russo & Pennington (1989)** found that outcome certainty, not temporal perspective, changed explanations. No "about 30% more reasons" figure is in the abstract; the full text is paywalled, so the figure is unverified. Report 31 quotes the 30%; its corrections section now says so.
 - **Wong, Siah & Lo:** 13.8% and 6.9% are two estimators on the same data, not a discrepancy.
-- **Cooper & Kleinschmidt (1993):** fit had a moderate influence on outcomes in chemicals, not a null effect.
+- **Cooper & Kleinschmidt (1993):** fit had a moderate influence on outcomes in chemicals, not a null effect. No repository copy cites it; the packet's cross-check 2 arrives already corrected.
 - **Cooper (1980):** 59.4% counts successes per developed product, not per launch.
-- **CORE back-test:** one outcome test exists (section 3). Registry row 34 and the registry's residue list, item A8, now say so.
+- **NewProd is published, not proprietary.** The registry (row 35, residue item A7), lane A and the prism-scoring wiki called its algorithm undisclosed, as does the packet's reverse-engineering plan (§2, kept as received). Cooper printed the equations (1981 Table III, 1992 Table 1) and the conversion (1981 footnote 9); unpublished are the factor-score matrices and the commercial software's data. The registry, lane A and the wiki now say so.
+- **CORE back-test:** one outcome test of Cooper's PRISM-era scoring exists (section 3). Registry row 34 and the registry's residue list, item A8, now say so.
 - **The Gate 2 evidence:** a full-page render of Cooper (2023) p.86 shows the payoff term S × Ps without Pf. The packet's page crop starts below that line, so it was never evidence for the reading. The owner's ruling (PrismOS applies Pf) stands.
 - **Not ingested:** the packet's crops of Tables 1 and 2 carry each other's file names.
 
@@ -172,4 +173,4 @@ In this change:
 - [03 — Stage-Gate Process](03-stage-gate-process.md), [04 — Portfolio Management](04-portfolio-management.md): the 1-in-4 figure
 - [11 — Consulting Reports Survey](11-consulting-reports-survey.md): the 60.2% figure
 - [30 — Cooper in the AI Era](30-cooper-ai-era-2024-2026.md): CORE and the 2026 Ps examples
-- [Cooper equation registry](sources/cooper-equation-registry/REGISTRY.md): every Cooper formula, with the corrections above
+- [Cooper equation registry](sources/cooper-equation-registry/REGISTRY.md): every formula in the 116-paper corpus, with the corrections above; NewProd's printed equations are in section 2

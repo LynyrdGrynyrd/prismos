@@ -288,7 +288,7 @@ The calculator below gives both tables in Cooper's printed wording, read at 300 
     description: "Cooper's 1992 screening equation: nine factors weighted into a product score, then a probability of success.",
     theory: `Cooper built this screen, his NewProd model, in 1981 from 195 industrial new-product projects, 102 of them successes, and refined it in 1992 after firms had used it. A project's standing on each factor is weighted and summed into a product score: positive leans to success, negative to failure.
 
-**From score to probability.** Cooper converted a score with Student's t: t = PS / 2.73 on 186 degrees of freedom, 2.73 being his 1981 regression's standard error. The 1992 paper prints no conversion of its own, so applying the 1981 rule to the 1992 equation is a PrismOS reading. It gives four of the five probabilities Cooper printed for his Ceram case exactly, and the fifth within 0.8 points.
+**From score to probability.** Cooper converted a score as a t value: t = PS / 2.73, 2.73 being his 1981 regression's standard error. He named no degrees of freedom; PrismOS uses the regression's 186, and a normal curve would differ by under 0.1 points. The 1992 paper prints no conversion of its own, so applying the 1981 rule to the 1992 equation is a PrismOS reading. It gives four of the five probabilities Cooper printed for his Ceram case exactly, and the fifth within 0.8 points.
 
 **How PrismOS takes the ratings.** Cooper's evaluators answered 30 questions, which a matrix he never published reduced to the nine factors. PrismOS asks instead for each factor's percentile among new-product projects and reads it as a normal z-score, also a PrismOS reading: Ceram's factor percentiles give a score of 2.55 against the 2.53 Cooper printed.
 
@@ -302,7 +302,7 @@ The calculator below gives both tables in Cooper's printed wording, read at 300 
           unit: 'z-score',
         })),
         { symbol: 'PS', description: 'Product score: positive leans to success, negative to failure', unit: 'score' },
-        { symbol: 'P', description: "Success probability: Student's t at PS / 2.73 on 186 degrees of freedom", unit: '%' },
+        { symbol: 'P', description: "Success probability: Student's t at PS / 2.73, on the regression's 186 degrees of freedom", unit: '%' },
       ],
       notes: `The 1981 equation, from 195 projects: ${SUCCESS_SCREEN_1981.factors.map((factor) => `${factor.name} ${factor.coefficient}`).join(', ')}; constant ${SUCCESS_SCREEN_1981.constant}. ${SUCCESS_SCREEN_DISCLAIMER}`,
     },

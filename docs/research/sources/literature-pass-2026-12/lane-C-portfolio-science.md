@@ -47,7 +47,7 @@
 
 **Headline: there is no causal test of strategic buckets. The evidence stack is (a) correlational benchmarking, (b) two Management Science theory papers that justify buckets on mechanism grounds Cooper never used, and (c) one experiments paper showing buckets distort the very decisions they're meant to guide.**
 
-- **[12] Cooper, Edgett & Kleinschmidt (2004)**, *Research-Technology Management* 47(1):31–44 (APQC, n = 105). Grade B+. DOI not verified this pass.
+- **[12] Cooper, Edgett & Kleinschmidt (2004)**, *Research-Technology Management* 47(3):50–59 (Part II; APQC, n = 105). Grade B+. DOI 10.1080/08956308.2004.11671630. *(Corrected 2026-12-15, report 32: the bucket figures are Part II content; the pass gave Part I's issue.)*
   Buckets are a weak practice overall — only **26.9%** of businesses do them well — but discriminate performance: **41.4% of Best Performers vs. 15.4% of Worst Performers** use them. Self-reported, correlational.
   → **Validates, with the caveat printed on the tin:** "associated with best performers," not "proven to cause performance." PrismOS copy should say exactly that.
 
@@ -97,7 +97,7 @@
 
 - **[18] Borges et al. (2018)**, COG-FPOM (working paper 2017). Grade B−. DOI not located this pass.
   **Documented defect:** the original FPOM can return a **negative real option value** — impossible for an option — because the possibilistic mean weights the distribution's extremes asymmetrically. Centre-of-gravity defuzzification (CoG-FPOM) removes the pathology. Metzger & Schinas (2019) find the two variants rank similarly *provided they are never mixed in one comparison*.
-  → **Warns/fixes a live bug class:** the Cooper-registry pass already flagged an app anomaly (ROV identical to possibilistic mean). Test PrismOS's FPOM with left-heavy fuzzy NPVs; either adopt CoG-FPOM or clamp-and-flag negatives — and never mix variants within one portfolio view.
+  → **Warns/fixes a live bug class:** the Cooper-registry pass already flagged an app anomaly (ROV identical to possibilistic mean). Test PrismOS's FPOM with left-heavy fuzzy NPVs; either adopt CoG-FPOM or clamp-and-flag negatives — and never mix variants within one portfolio view. *(Corrected 2026-12-15, report 32: as implemented, PrismOS's FPOM cannot return a negative ROV for ordered inputs; ROV equals the possibilistic mean when every outcome is positive. The 2009 defect stands as literature only.)*
 
 ---
 

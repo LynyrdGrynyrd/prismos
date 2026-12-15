@@ -4,7 +4,7 @@
 
 ## Summary
 
-The PrismOS data flywheel is an architecture where every gate decision, human score correction, and post-launch outcome becomes labeled training data that improves future scoring accuracy. At ~2,000 tests/year, PrismOS can accumulate enough decision data within 12-18 months to begin meaningful Ps model calibration, creating a defensible competitive advantage through a self-improving scoring system. The concept is central to Report 26 (LLM Agents for NPD Workflows) and connects the AI-PRISM scoring pipeline (Report 05) to portfolio optimization (Report 21) and the undisclosed Ps algorithm reconstruction (Report 14).
+The PrismOS data flywheel is an architecture where every gate decision, human score correction, and post-launch outcome becomes labeled training data that improves future scoring accuracy. At ~2,000 tests/year PrismOS gathers decision data quickly, but Ps calibration needs resolved outcomes: a fitted calibration slope needs 85 to 175 resolved projects (report 32), creating a defensible competitive advantage through a self-improving scoring system. The concept is central to Report 26 (LLM Agents for NPD Workflows) and connects the AI-PRISM scoring pipeline (Report 05) to portfolio optimization (Report 21) and the undisclosed Ps algorithm reconstruction (Report 14).
 
 ## Key Facts
 
@@ -122,4 +122,4 @@ The OpenAI GPT-4o sycophancy incident (April 2025) demonstrated that optimizing 
 - Report 21 -- Portfolio Optimization Algorithms: Section 6 "Bayesian Approaches" -- Beta-Bernoulli updating for gate probabilities
 - Report 14 -- Ps Reconstruction: Cooper's published score-to-Ps examples behind the lookup table that seeds the cold start
 - Report 19 -- Cooper Publications 2024-2026: confirms Ps algorithm remains undisclosed; flywheel is the path to organization-specific calibration
-- Report 32 -- Builder Packet v2.2: how many resolved projects a calibration claim needs, and Cooper's one outcome back-test
+- Report 32 -- Builder Packet v2.2: how many resolved projects a calibration claim needs, and Cooper's one outcome back-test of his PRISM-era scoring

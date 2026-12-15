@@ -98,16 +98,16 @@ Not approved yet. They sit with the UX friction list.
 
 ## Corrections from the builder packet (appended 2026-12-15)
 
-The builder checked the follow-ups to this pass, and the owner's research agent verified each correction against the primary sources ([report 32](32-builder-packet-v2.md)).
+The builder checked this pass and its follow-ups, and the owner's research agent verified the corrections its review covered against the primary sources ([report 32](32-builder-packet-v2.md)). The meta-analysis count and the point on the app's citation notes are the builder's own checks.
 
-- **"53-61%" mixes two denominators.** 61% (PDMA CPAS 2012) counts launched products; Edgett's 53.2% counts projects entering Development. Sections 1 and 3 should read "61% of launched products; 53.2% of projects entering Development". The app's hit rate counts launched products with a post-launch review, so 61% is its comparison.
+- **"53-61%" mixes two denominators.** 61% (PDMA CPAS 2012) counts launched products; Edgett's 53.2% counts projects entering Development. The summary and sections 1 and 3 should read "61% of launched products; 53.2% of projects entering Development". The app's hit rate counts launched products with a post-launch review, so 61% is its comparison.
 - **Success from the start of Development has conflicting anchors.** Cooper's own "1 in 4 development projects succeeds" (*Ivey Business Journal*, 2000) is under half of Edgett's 53.2%. PrismOS shows neither as an anchor.
-- **Section 1's "three separate meta-analyses"** are two meta-analyses (Henard & Szymanski 2001; Evanschitzky et al. 2012) and Maidique & Zirger's empirical studies. Section 2's effect sizes (synergy r ≈ .31, product advantage r ≈ .48) were read from secondary presentations.
+- **The summary's "three separate meta-analyses"** are two meta-analyses (Henard & Szymanski 2001; Evanschitzky et al. 2012) and Maidique & Zirger's empirical studies. Section 2's effect sizes (synergy r ≈ .31, product advantage r ≈ .48) were read from secondary presentations.
 - **The premortem's "about 30% more reasons"** (section 5) was not found in Mitchell, Russo & Pennington (1989). They found that certainty about an outcome, not temporal perspective, changed explanations. The full text is paywalled, so the candidate carries no number.
 - **The Delphi candidate's IDEA form** asks three questions for an event probability: lowest, highest, best estimate. IDEA brings in background information only after the first round, so showing a base rate first would be a PrismOS addition.
 - **Section 6's DOIs are settled.** Of the four lane C DOIs the pass left unverified, section 3 settled only Lorie & Savage. The other three resolve:
   - Cooper, Edgett & Kleinschmidt (2004): Part II, *RTM* 47(3), 50-59, DOI 10.1080/08956308.2004.11671630, for portfolio methods. Part I, 47(1), 31-43, DOI 10.1080/08956308.2004.11671606, holds the performance figures.
-  - Perlitz, Peske & Schrank (1999), *R&D Management* 29(3), 255-270.
+  - Perlitz, Peske & Schrank (1999), *R&D Management* 29(3), 255-270, DOI 10.1111/1467-9310.00135.
   - Borges et al. (2018), *Fuzzy Sets and Systems* 353, 111-123, DOI 10.1016/j.fss.2018.03.008.
 
   Dickinson et al. (2001) is DOI 10.1109/17.969428, pp. 518-527.

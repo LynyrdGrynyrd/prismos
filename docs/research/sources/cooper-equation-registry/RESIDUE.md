@@ -68,6 +68,9 @@ Companion files: `REGISTRY.md` / `REGISTRY.csv` (51 concept rows originally; 56 
   Cooper 1992; Dutch test 83% accurate, Bronnenberg & van Engelen 1988) and DanProd
   exist, but "data and algorithms remain confidential". The Tables 1 & 2 in ECV 2023
   are the published, usable residue of that research programme.
+- Added 2026-12-15 (report 32): outside this corpus, Cooper 1981 Table III and 1992 Table 1
+  print the equations, and 1981 footnote 9 the score-to-probability conversion. Unpublished
+  are the factor-score matrices and the commercial software's data.
 
 ### A8. CORE consensus rule — narrative only
 - The CORE kHUB article (2026) reports means, SDs, correlations and an exploratory

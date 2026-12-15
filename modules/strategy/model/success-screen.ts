@@ -75,15 +75,17 @@ export function screenScore<K extends string>(form: ScreenForm<K>, factorScore: 
   return form.factors.reduce((score, factor) => score + factor.coefficient * factorScore(factor.key), form.constant);
 }
 
-/** The 1981 regression's standard error and degrees of freedom. */
+/** The 1981 regression's standard error, and its residual degrees of freedom, F(8,186): Cooper's footnote names no df. */
 const SCORE_STANDARD_ERROR = 2.73;
 const SCORE_DEGREES_OF_FREEDOM = 186;
 
 /**
- * Probability of success for a product score: Student's t at PS / 2.73 on 186 degrees of
- * freedom. Cooper published this conversion for the 1981 model; applying it to the 1992 model
- * is a PrismOS reading (the 1992 paper prints none), which gives four of its five printed Ceram
- * probabilities exactly and the fifth within 0.8 points.
+ * Probability of success for a product score: Student's t at PS / 2.73. Cooper's 1981 footnote
+ * reads "the computed t value, using a prediction interval of 2.73, yields the probabilities" and
+ * names no degrees of freedom; PrismOS takes the regression's 186. A normal curve would differ by
+ * under 0.09 points. Applying the 1981 rule to the 1992 model is a PrismOS reading (the 1992
+ * paper prints none), which gives four of its five printed Ceram probabilities exactly and the
+ * fifth within 0.8 points.
  *
  * @see Cooper, R.G. (1981). IEEE Transactions on Engineering Management EM-28, 54-61, p.59, footnote 9.
  */

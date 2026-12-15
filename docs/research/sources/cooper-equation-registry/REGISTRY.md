@@ -391,7 +391,7 @@ Extraction lane, 2026-12-14. Corpus: the owner's Cooper article collection (not 
 - **Location:** journal pp.81-82, sec. 5.2 · PDF pp.8-9
 - **Evidence type:** NOT-DISCLOSED
 - **Evidence:** 'NewProd was an early model developed by studying 200 NP successes and failures, using factor analysis and regression analysis to identify the key success-driver factors and their weights [Cooper, 1992]... a Dutch study of NewProd... when making a prediction about commercial success or failure at the beginning of Development, the model is 83% accurate [Bronnenberg and van Engelen, 1988]'
-- **Notes / discrepancies:** The model itself, its factors/weights as an algorithm, and the DanProd variant are proprietary/confidential per the article ('data and algorithms remain confidential'). Ancestor of the Table 1 / Table 2 approach. See RESIDUE.md.
+- **Notes / discrepancies:** The model itself, its factors/weights as an algorithm, and the DanProd variant are proprietary/confidential per the article ('data and algorithms remain confidential'). Ancestor of the Table 1 / Table 2 approach. See RESIDUE.md. **Outside the corpus (added 2026-12-15, report 32):** Cooper 1981 Table III and 1992 Table 1 print the equations, and 1981 footnote 9 the score-to-probability conversion; unpublished are the factor-score matrices and the commercial software's data.
 
 ### 36. Payoff / present value of future earnings (calculation) — `S / PV`
 
