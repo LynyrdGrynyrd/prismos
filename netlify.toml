@@ -4,3 +4,12 @@
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"
+
+# The app turns the image optimizer off (images.unoptimized), but the Next.js plugin routes
+# /_next/image to Netlify's Image CDN regardless. Its rules come after this one, so this answers
+# 404 first, as `next start` does.
+[[redirects]]
+  from = "/_next/image"
+  to = "/404"
+  status = 404
+  force = true
