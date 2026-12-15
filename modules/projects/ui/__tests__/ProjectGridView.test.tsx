@@ -420,6 +420,21 @@ describe('ProjectGridView', () => {
     expect(sort).not.toContainElement(screen.getByRole('button', { name: 'About PRISM Score' }));
   });
 
+  it('a tap or a click on a column\'s info opens its tooltip and keeps it open (U-09)', async () => {
+    const user = userEvent.setup();
+    render(<ProjectGridView projects={mockProjects} />);
+    const about = screen.getByRole('button', { name: 'About PRISM Score' });
+
+    await user.pointer({ keys: '[TouchA]', target: about });
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(/7-criterion PRISM model/);
+
+    await user.pointer({ keys: '[TouchA]', target: about });
+    expect(about).toHaveAttribute('data-state', 'closed');
+
+    await user.click(about);
+    expect(about).toHaveAttribute('data-state', expect.stringMatching(/open/));
+  });
+
   it('passes vitest-axe accessibility check', async () => {
     const { container } = render(
       <ProjectGridView projects={mockProjects} />,

@@ -79,7 +79,7 @@ export type ShouldMeetCriterion = z.output<typeof ShouldMeetCriterionSchema>;
  * inputs, plus Ps and the PRISM score (null unless all 7 criteria are scored), PI and the
  * resources still to be spent.
  *
- * @see Cooper, R.G. (2024). "Maximizing Productivity in Product Innovation." PDMA.
+ * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
  */
 export const GateSnapshotSchema = EcvSnapshotSchema.extend({
   ps: z.number().min(0).max(1).nullable(),

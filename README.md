@@ -4,9 +4,9 @@
 
 **An open-source implementation of Dr. Robert G. Cooper's PRISM, ECV and stage-gate process.** Free. MIT-licensed. No account, no database required to start.
 
-PrismOS turns Cooper's published research — the PRISM scoring model (RTM 2025), gate-specific ECV formulas (PDMA 2023), Strategic Buckets (CEK 2001), and the full stage-gate process — into interactive software any innovation team can use. Every Cooper formula in the codebase has a JSDoc citation traceable back to its source paper, surfaced in the UI as a 📖 affordance next to the metric. Where PrismOS extends Cooper (e.g., the Ps lookup-table approximation, EF criterion ESG-scope extension), it says so out loud — see the [knowledge graph](docs/research/knowledge-graph.md).
+PrismOS turns Cooper's published research — the PRISM scoring model (RTM 2025), gate-specific ECV formulas (IEEE EMR 2023), Strategic Buckets (CEK 2001), and the full stage-gate process — into interactive software any innovation team can use. Every Cooper formula in the codebase has a JSDoc citation traceable back to its source paper, surfaced in the UI as a 📖 affordance next to the metric. Where PrismOS extends Cooper (e.g., the Ps lookup-table approximation, EF criterion ESG-scope extension), it says so out loud — see the [knowledge graph](docs/research/knowledge-graph.md).
 
-> Try it locally with the Robo-Crop case study (from Cooper's RTM 2025 paper) pre-loaded — the math is verifiable line-by-line against the published example.
+> The app opens on a fictional specialty-materials portfolio. To check the math line by line against Cooper's published examples, load **Cooper Case Studies** in Settings → Data Management: it holds the Robo-Crop evaluator scores (RTM 2025) and the Robo-Picker ECV ($1,112,500 at Gate 3).
 
 ![PrismOS Dashboard](docs/screenshots/prismos-02-dashboard.png)
 

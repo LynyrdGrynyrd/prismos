@@ -136,6 +136,7 @@ graph LR
 ## Top hub nodes (by in-degree)
 
 1. **`Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.`** — 22 code citations + R15/R17/R19/R21 + basis of `wiki/prism-scoring` + `wiki/stage-gate-process`. Hub of in-degree ~25.
+   - 2026-12-15: the equation registry (`sources/cooper-equation-registry/`) finds no gate formula, Ps chain or PI in this paper, only the firm-level productivity ratio. Those credits now name the papers that print them: the 2023 ECV paper (IEEE EMR 51(2), Appendix B), the 2019 ECV article (PI = ECV / investment yet to be made) and Cooper & Sommer (2023, RTM 66(3), ranking by PI). The 22 code citations left back claims the registry cannot check (kill rate, schedule discipline, gridlock, R&D intensity).
 2. **`wiki/prism-scoring.md`** — referenced by R01/R05/R14/R19 + index + `prism-calculator.ts`. In-deg ~6.
 3. **`Cooper, R.G. (2025). "Predicting New-Product Success." RTM 68(4).`** — 19 code citations across `prism-calculator.ts`, `data/constants.ts`, `scenario-engine.ts`, `demo-portfolio.ts`. In-deg ~21.
 4. **`Cooper, R.G. (2024). "AI-PRISM." PDMA kHUB.`** — 17 code citations + R05 + R19. In-deg ~19.

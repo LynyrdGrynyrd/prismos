@@ -57,7 +57,7 @@ export function decisionOutcome(
  * PI, the investment still to make, and the PRISM Ps and score (null until 7 of 7 criteria are scored).
  * Reads a settled project, whose financials are already derived for its gate.
  *
- * @see Cooper, R.G. (2024). "Maximizing Productivity in Product Innovation." PDMA (dynamic ECV).
+ * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
  */
 export function gateSnapshot(project: PrismProject, capturedAt: string): GateSnapshot {
   const { financials } = project;

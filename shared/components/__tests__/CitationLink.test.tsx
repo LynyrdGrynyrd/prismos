@@ -110,6 +110,14 @@ describe('CITATIONS library', () => {
     expect(CITATIONS.killRate.some((c) => c.note?.includes('PrismOS'))).toBe(true);
   });
 
+  // The Cooper equation registry places the gate formulas in the 2023 ECV paper's Appendix B and
+  // PI = ECV / investment yet to be made in the 2019 ECV article, not in "Maximizing Productivity".
+  it('ECV and PI cite the papers that print their formulas', () => {
+    expect(CITATIONS.ecv[0]!.source).toMatch(/Expected Commercial Value for New-Product Project Valuation.*Appendix B/);
+    expect(CITATIONS.pi[0]!.source).toMatch(/Cooper \(2019\) "Expected Commercial Value"/);
+    for (const c of [...CITATIONS.ecv, ...CITATIONS.pi]) expect(c.source).not.toMatch(/Maximizing Productivity/);
+  });
+
   it('strategicBuckets cites Cooper/Edgett/Kleinschmidt 2001 (corrected from earlier 2024 misattribution)', () => {
     expect(CITATIONS.strategicBuckets[0]!.source).toMatch(/Cooper.*Edgett.*Kleinschmidt.*2001/);
   });

@@ -1,9 +1,9 @@
 'use client';
 
-import { useRef, useState } from 'react';
 import { BookOpen } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shared/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
+import { useTapTooltip } from '@/shared/hooks/use-tap-tooltip';
 
 // AppShell mounts a single app-wide TooltipProvider so the production dashboard
 // doesn't pay per-card provider cost. The local TooltipProvider below is only
@@ -42,31 +42,19 @@ export function CitationLink({
   className,
 }: CitationLinkProps) {
   // Controlled, so a tap opens it as well as hover and focus (U-09).
-  const [open, setOpen] = useState(false);
-  // Whether a touch began on an open tooltip: Radix closes it on pointer down, and the tap leaves it closed.
-  const tapClosed = useRef(false);
+  const tap = useTapTooltip();
   if (citations.length === 0) return null;
 
   const labelText = citations.length === 1 ? `1 ${label}` : `${citations.length} sources`;
 
   return (
     <TooltipProvider>
-      <Tooltip open={open} onOpenChange={setOpen}>
+      <Tooltip {...tap.root}>
         <TooltipTrigger asChild>
           <button
             type="button"
             aria-label={`Show ${labelText}`}
-            onPointerDown={(event) => {
-              tapClosed.current = event.pointerType === 'touch' && open;
-            }}
-            onClick={(event) => {
-              // Radix closes a tooltip on trigger click; a click or tap opens it and keeps it open, and a
-              // second tap closes it.
-              event.preventDefault();
-              // A keyboard click (detail 0) has no pointer down of its own: it always opens.
-              setOpen(!(event.detail > 0 && tapClosed.current));
-              tapClosed.current = false;
-            }}
+            {...tap.trigger}
             className={cn(
               // The ::after square is the 44px hit area; the icon and the layout stay as they were.
               "relative inline-flex items-center gap-1 rounded text-[10px] font-medium text-muted-foreground after:absolute after:-inset-4 after:content-[''] hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ml-1.5",
@@ -129,14 +117,14 @@ export const CITATIONS = {
   ],
   ecv: [
     {
-      source: 'Cooper (2023) "Maximizing Productivity in Product Innovation" PDMA',
+      source: 'Cooper (2023) "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists" IEEE EMR 51(2), Appendix B',
       note: 'Gate-specific ECV formulas',
     },
     { source: 'Cooper (2019) "Expected Commercial Value" bobcooper.ca' },
   ],
   pi: [
     {
-      source: 'Cooper (2023) "Maximizing Productivity in Product Innovation" PDMA',
+      source: 'Cooper (2019) "Expected Commercial Value" bobcooper.ca, pp. 8-9',
       note: 'PI = ECV / resourcesRemaining (NOT total budget)',
     },
   ],

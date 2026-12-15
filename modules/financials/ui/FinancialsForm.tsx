@@ -106,7 +106,7 @@ export interface FinancialsFormProps {
  * CRITICAL: Pc (commercial) is a SEPARATE input from Ps (overall, derived).
  * Ps = Pc x Pt is displayed read-only. Never confuse them.
  *
- * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
+ * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
  */
 export const FinancialsForm = memo(function FinancialsForm({
   financials,

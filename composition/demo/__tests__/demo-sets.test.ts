@@ -80,6 +80,14 @@ describe('demo sets', () => {
     expect(cnl).toEqual([8, 9, 7]);
   });
 
+  it('gives the flagship team real disagreement: the spread varies and one criterion is a debate zone', () => {
+    const flagship = materials.projects.find((p) => p.id === 'proj-hffr-pa6')!.prismEvaluations[0]!;
+    const { groupStats } = calculateAllPrism(flagship, DEFAULT_PS_MODEL);
+    const spreads = new Set(Object.values(groupStats!.standardDeviations).map((sd) => sd.toFixed(2)));
+    expect(spreads.size).toBeGreaterThanOrEqual(3);
+    expect(groupStats!.debateZones).toEqual(['LMS']);
+  });
+
   it('gives the flagship a sample AI jury of 3 models that leaves its team score alone (P-03)', () => {
     const flagship = materials.projects.find((p) => p.id === 'proj-hffr-pa6')!.prismEvaluations[0]!;
     const runs = flagship.raters.filter((r) => r.type === 'ai-generated');
