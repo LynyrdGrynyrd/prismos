@@ -10,6 +10,7 @@ import { openingGate, stagesFor } from '@/modules/projects/model/stage-gate-map'
 import { getStageLabel } from '@/modules/projects/model/stage-gate-linker';
 import { PROCESS_VARIANT_LABELS, TRACK_TYPE_LABELS } from '@/modules/projects/model/project-labels';
 import { PROJECT_NAME_MAX } from '@/modules/projects/model/prism-project';
+import { TRL_DESCRIPTIONS } from '@/modules/projects/model/trl';
 import { Button } from '@/shared/ui/button';
 import {
   Dialog,
@@ -356,17 +357,22 @@ export function AddPrismProjectModal({
                     name="trl"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>TRL (1-9)</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="number"
-                            min={1}
-                            max={9}
-                            // Cleared stays empty, not 0; the schema asks for a TRL (B-23).
-                            value={Number.isNaN(field.value) ? '' : field.value}
-                            onChange={(e) => field.onChange(e.target.value === '' ? Number.NaN : Number(e.target.value))}
-                          />
-                        </FormControl>
+                        <FormLabel>TRL (Technology Readiness Level, 1-9)</FormLabel>
+                        {/* The project page's list, with each level's description (owner, 2026-12-15). */}
+                        <Select value={String(field.value)} onValueChange={(value) => field.onChange(Number(value))}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {TRL_DESCRIPTIONS.map(({ level, label }) => (
+                              <SelectItem key={level} value={String(level)}>
+                                TRL {level} — {label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                         <FormMessage />
                       </FormItem>
                     )}

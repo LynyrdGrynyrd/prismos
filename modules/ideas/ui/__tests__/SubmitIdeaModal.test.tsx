@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useStore } from '@/composition/store';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
 import { SubmitIdeaModal } from '../SubmitIdeaModal';
@@ -33,15 +34,40 @@ describe('SubmitIdeaModal', () => {
     expect(await axe(screen.getByRole('dialog'))).toHaveNoViolations();
   });
 
-  it('takes a whole score, the scale Review Idea scores on (C-10)', async () => {
-    const user = userEvent.setup();
-    render(<SubmitIdeaModal open onOpenChange={vi.fn()} />);
-    const score = screen.getByRole('spinbutton', { name: /Initial Score/ });
-    expect(score).toHaveAttribute('step', '1');
+  // Owner, 2026-12-15: scores are chosen with the 0-10 buttons Review Idea uses (C-10), not typed.
+  describe('initial score', () => {
+    beforeEach(() => useStore.setState({ prismIdeas: [] }));
 
-    await user.type(score, '7.5');
-    await user.click(screen.getByRole('button', { name: 'Submit Idea' }));
+    async function submit(user: ReturnType<typeof userEvent.setup>) {
+      await user.type(screen.getByRole('textbox', { name: /^Title/ }), 'Recycled filler');
+      await user.type(screen.getByRole('textbox', { name: /^Description/ }), 'Use regrind as filler');
+      await user.type(screen.getByRole('textbox', { name: /^Submitted By/ }), 'Ana');
+      await user.click(screen.getByRole('button', { name: 'Submit Idea' }));
+    }
 
-    expect(score).toHaveAccessibleDescription('Score must be a whole number from 0 to 10.');
+    it('is chosen with the 0-10 buttons', async () => {
+      const user = userEvent.setup();
+      render(<SubmitIdeaModal open onOpenChange={vi.fn()} />);
+      const scores = screen.getByRole('toolbar', { name: /Initial Score/ });
+      expect(screen.queryByRole('spinbutton', { name: /Initial Score/ })).toBeNull();
+
+      await user.click(within(scores).getByRole('button', { name: 'Score 7 of 10' }));
+      await submit(user);
+
+      expect(useStore.getState().prismIdeas[0]?.score).toBe(7);
+    });
+
+    it('is cleared by pressing it again, and an idea can go without one', async () => {
+      const user = userEvent.setup();
+      render(<SubmitIdeaModal open onOpenChange={vi.fn()} />);
+      const seven = within(screen.getByRole('toolbar', { name: /Initial Score/ })).getByRole('button', { name: 'Score 7 of 10' });
+
+      await user.click(seven);
+      await user.click(seven);
+      expect(seven).toHaveAttribute('aria-pressed', 'false');
+      await submit(user);
+
+      expect(useStore.getState().prismIdeas[0]).not.toHaveProperty('score');
+    });
   });
 });

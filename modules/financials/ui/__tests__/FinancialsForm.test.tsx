@@ -142,6 +142,21 @@ describe('FinancialsForm', () => {
     expect(onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ probabilityCommercialSuccess: 0.65, discountRate: 0.08 }));
   });
 
+  // Found on the deploy preview, 2026-12-15: a cleared probability was read as 0 and saved, dropping the ECV.
+  it('says a cleared probability needs a value, and saves nothing for it', async () => {
+    const user = userEvent.setup();
+    const onUpdate = vi.fn();
+    render(<FinancialsForm financials={baseFinancials} onUpdate={onUpdate} />);
+    const pc = screen.getByLabelText('Pc (commercial success, not Ps, %)');
+
+    await user.clear(pc);
+    await user.tab();
+
+    expect(pc).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText('Enter a percent from 0 to 100')).toBeInTheDocument();
+    expect(onUpdate).not.toHaveBeenCalledWith(expect.objectContaining({ probabilityCommercialSuccess: 0 }));
+  });
+
   // A plain number field hands the form a string ("0.5"); after its save, a later change to the stored
   // value must still reach the field, not stay behind as if it were an unsaved edit.
   it('takes a later stored value into a field that was edited and saved', async () => {

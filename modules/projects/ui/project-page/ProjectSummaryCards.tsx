@@ -25,18 +25,7 @@ import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
 import { PROJECT_STATUS_TONE } from '@/modules/projects/ui/status-tone';
 import { EDIT_FIELD_CLASS } from './use-project-edit-form';
 import type { EditFormValues } from './use-project-edit-form';
-
-const TRL_DESCRIPTIONS = [
-  { level: 1, label: 'Basic principles observed' },
-  { level: 2, label: 'Concept formulated' },
-  { level: 3, label: 'Proof of concept' },
-  { level: 4, label: 'Lab validation' },
-  { level: 5, label: 'Relevant environment validation' },
-  { level: 6, label: 'Prototype demo' },
-  { level: 7, label: 'System prototype in operational environment' },
-  { level: 8, label: 'System complete and qualified' },
-  { level: 9, label: 'Proven in operation' },
-];
+import { TRL_DESCRIPTIONS } from '@/modules/projects/model/trl';
 
 /**
  * @see U.S. Department of Defense, Manufacturing Readiness Level (MRL) Deskbook.

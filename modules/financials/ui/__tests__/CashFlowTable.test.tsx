@@ -10,7 +10,7 @@ describe('CashFlowTable (U-24)', () => {
     const user = userEvent.setup();
     const onAdd = vi.fn();
     render(<CashFlowTable cashFlows={[]} pv={0} onAddCashFlow={onAdd} onRemoveCashFlow={vi.fn()} />);
-    await user.type(screen.getByLabelText('Year'), '1');
+    await user.type(screen.getByLabelText('Year after launch'), '1');
     const amount = screen.getByLabelText('Amount ($)');
     await user.type(amount, '500,000');
     await user.tab();
@@ -24,7 +24,7 @@ describe('CashFlowTable (U-24)', () => {
     const user = userEvent.setup();
     const onAdd = vi.fn();
     render(<CashFlowTable cashFlows={[]} pv={0} onAddCashFlow={onAdd} onRemoveCashFlow={vi.fn()} />);
-    await user.type(screen.getByLabelText('Year'), '1');
+    await user.type(screen.getByLabelText('Year after launch'), '1');
     await user.type(screen.getByLabelText('Amount ($)'), '-');
     await user.click(screen.getByRole('button', { name: /Add Row/ }));
     expect(onAdd).not.toHaveBeenCalled();
@@ -34,19 +34,21 @@ describe('CashFlowTable (U-24)', () => {
   // B-02: a second row for a year was accepted, and removing one removed every row of that year.
   it.each([
     ['3', 'Year 3 already has a cash flow.'],
-    ['1.5', 'Enter the year as a whole number, 0 or more.'],
-    ['-2', 'Enter the year as a whole number, 0 or more.'],
+    ['1.5', 'Enter the year after launch as a whole number from 0 to 50.'],
+    ['-2', 'Enter the year after launch as a whole number from 0 to 50.'],
+    // Owner, 2026-12-15: a calendar year was taken, and as the discount exponent it priced the row near $0.
+    ['2027', 'Enter the year after launch as a whole number from 0 to 50.'],
   ])('refuses year %s and says why', async (year, message) => {
     const user = userEvent.setup();
     const onAdd = vi.fn();
     render(<CashFlowTable cashFlows={[{ year: 3, amount: 3900000 }]} pv={0} onAddCashFlow={onAdd} onRemoveCashFlow={vi.fn()} />);
-    await user.type(screen.getByLabelText('Year'), year);
+    await user.type(screen.getByLabelText('Year after launch'), year);
     await user.type(screen.getByLabelText('Amount ($)'), '100000');
     await user.click(screen.getByRole('button', { name: /Add Row/ }));
 
     expect(onAdd).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toHaveTextContent(message);
-    expect(screen.getByLabelText('Year')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Year after launch')).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('removes the one row pressed, by its place in the stored list, even with a repeated year', async () => {

@@ -14,12 +14,13 @@ import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Textarea } from '@/shared/ui/textarea';
 import { Label } from '@/shared/ui/label';
+import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import { focusPageHeading } from '@/shared/lib/focus';
 import { authClient } from '@/platform/auth/auth-client';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
-type Field = 'title' | 'description' | 'submittedBy' | 'score';
+type Field = 'title' | 'description' | 'submittedBy';
 type FieldErrors = Partial<Record<Field, string>>;
 
 /** Each field's input id, in form order; its error is `${id}-error`. */
@@ -27,7 +28,6 @@ const FIELD_IDS: Record<Field, string> = {
   title: 'idea-title',
   description: 'idea-description',
   submittedBy: 'idea-submitted-by',
-  score: 'idea-score',
 };
 
 /** Ties a field to its error (C-06): announced with the field, and marked invalid. */
@@ -60,7 +60,7 @@ function SubmitIdeaDialog({ open, onOpenChange, signedInName }: SubmitIdeaModalP
   const [description, setDescription] = useState('');
   const [submittedBy, setSubmittedBy] = useState('');
   const [tagsRaw, setTagsRaw] = useState('');
-  const [scoreRaw, setScoreRaw] = useState('');
+  const [score, setScore] = useState<number | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
   const opener = useRef<HTMLElement | null>(null);
   const submitter = signedInName ?? submittedBy;
@@ -71,11 +71,6 @@ function SubmitIdeaDialog({ open, onOpenChange, signedInName }: SubmitIdeaModalP
     if (!title.trim()) next.title = 'Title is required.';
     if (!description.trim()) next.description = 'Description is required.';
     if (!submitter.trim()) next.submittedBy = 'Submitted By is required.';
-    if (scoreRaw !== '') {
-      const n = Number(scoreRaw);
-      // Whole numbers, the scale Review Idea scores on (C-10).
-      if (!Number.isInteger(n) || n < 0 || n > 10) next.score = 'Score must be a whole number from 0 to 10.';
-    }
     setErrors(next);
     const first = (Object.keys(FIELD_IDS) as Field[]).find((field) => next[field]);
     if (first) document.getElementById(FIELD_IDS[first])?.focus();
@@ -99,7 +94,7 @@ function SubmitIdeaDialog({ open, onOpenChange, signedInName }: SubmitIdeaModalP
       submittedAt: now,
       status: 'submitted',
       ...(tags.length > 0 ? { tags } : {}),
-      ...(scoreRaw !== '' ? { score: Number(scoreRaw) } : {}),
+      ...(score === null ? {} : { score }),
       createdAt: now,
       updatedAt: now,
     };
@@ -114,7 +109,7 @@ function SubmitIdeaDialog({ open, onOpenChange, signedInName }: SubmitIdeaModalP
     setDescription('');
     setSubmittedBy('');
     setTagsRaw('');
-    setScoreRaw('');
+    setScore(null);
     setErrors({});
     onOpenChange(false);
   }
@@ -206,21 +201,14 @@ function SubmitIdeaDialog({ open, onOpenChange, signedInName }: SubmitIdeaModalP
           </div>
 
           <div className="grid gap-1.5">
-            <Label htmlFor="idea-score">Initial Score 0-10 (optional)</Label>
-            <Input
-              id="idea-score"
-              {...errorProps('score', errors)}
-              type="number"
+            <p className="text-sm font-medium">Initial Score 0–10 (optional)</p>
+            {/* The 0-10 buttons Review Idea scores with (C-10); pressing the score again clears it. */}
+            <ScoreButtonGroup
               min={0}
-              max={10}
-              step={1}
-              placeholder="e.g., 7"
-              value={scoreRaw}
-              onChange={(e) => setScoreRaw(e.target.value)}
+              label="Initial Score 0–10 (optional)"
+              value={score}
+              onChange={(n) => setScore(score === n ? null : n)}
             />
-            {errors.score && (
-              <p id="idea-score-error" className="text-xs text-destructive">{errors.score}</p>
-            )}
           </div>
         </div>
 

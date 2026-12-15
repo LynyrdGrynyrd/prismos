@@ -13,7 +13,8 @@ interface TeamMemberEditorProps {
 export function TeamMemberEditor({ members, onChange }: TeamMemberEditorProps) {
   const updateMember = (id: string, field: keyof PrismTeamMember, value: string | number) => {
     const updated = members.map(m =>
-      m.id === id ? { ...m, [field]: field === 'allocationPercent' ? Number(value) : value } : m
+      // An allocation is a share of a person's time: 0 to 100%.
+      m.id === id ? { ...m, [field]: field === 'allocationPercent' ? Math.min(100, Math.max(0, Number(value))) : value } : m
     );
     onChange(updated);
   };
@@ -37,7 +38,15 @@ export function TeamMemberEditor({ members, onChange }: TeamMemberEditorProps) {
       {members.length === 0 ? (
         <p className="text-sm text-muted-foreground">No team members added yet</p>
       ) : (
-        members.map((member, index) => (
+        <>
+        {/* Column titles for sighted users; each input names its own row and column. */}
+        <div aria-hidden="true" className="grid grid-cols-[1fr_1fr_80px_auto] gap-2 px-3 text-xs font-medium text-muted-foreground">
+          <span>Name</span>
+          <span>Role</span>
+          <span>Allocation (%)</span>
+          <span className="w-8" />
+        </div>
+        {members.map((member, index) => (
           <div
             key={member.id}
             className="bg-muted/40 rounded-lg px-3 py-2 grid grid-cols-[1fr_1fr_80px_auto] gap-2 items-center"
@@ -76,7 +85,8 @@ export function TeamMemberEditor({ members, onChange }: TeamMemberEditorProps) {
               <X className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
-        ))
+        ))}
+        </>
       )}
       <Button
         onClick={addMember}
