@@ -43,6 +43,14 @@ describe('SuccessScreenCalculator', () => {
     expect(result('Success probability')).toBe(shown);
   });
 
+  it('shows a score that rounds to zero as 0.00, not -0.00', async () => {
+    const user = userEvent.setup();
+    render(<SuccessScreenCalculator />);
+    // PS = -0.0010.
+    for (const [i, percentile] of [41, 50, 50, 51, 50, 50, 50, 50, 50].entries()) await user.type(screen.getAllByRole('spinbutton')[i]!, String(percentile));
+    expect(result('Product score')).toBe('0.00');
+  });
+
   it('refuses a percentile outside 1 to 99 and shows no result', async () => {
     const user = userEvent.setup();
     render(<SuccessScreenCalculator />);

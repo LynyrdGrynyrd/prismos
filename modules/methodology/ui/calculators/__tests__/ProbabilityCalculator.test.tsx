@@ -93,14 +93,24 @@ describe('Launched products that succeeded, beside Table 1', () => {
     expect(rowText('This portfolio')).toBe('This portfolio1 of 2Final post-launch reviews');
   });
 
-  it('adds the percent from 30 resolved projects', () => {
-    const ids = Array.from({ length: 30 }, (_, i) => `p${i}`);
+  it.each([
+    [29, 'This portfolio17 of 29Final post-launch reviews'],
+    [30, 'This portfolio18 of 30 (60%)Final post-launch reviews'],
+  ])('adds the percent from 30 resolved projects (%i resolved)', (resolved, shown) => {
+    const ids = Array.from({ length: resolved }, (_, i) => `p${i}`);
     useStore.setState({
       prismProjects: ids.map((id) => project(id)),
-      postLaunchReviews: ids.map((id, i) => review(id, i < 18)),
+      postLaunchReviews: ids.map((id, i) => review(id, i < (resolved === 30 ? 18 : 17))),
     });
     render(<ProbabilityCalculator />);
-    expect(rowText('This portfolio')).toBe('This portfolio18 of 30 (60%)Final post-launch reviews');
+    expect(rowText('This portfolio')).toBe(shown);
+  });
+
+  // The published rows are not Cooper's: they sit above his table's title, not under it.
+  it("puts the rates above Table 1's title", () => {
+    render(<ProbabilityCalculator />);
+    const title = within(screen.getByRole('region', { name: 'Pc, Table 1' })).getByText(/^Table 1\. Probability of Commercial Success/);
+    expect(referenceTable().compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('shows no count with no Final review, or before the reviews have loaded', () => {

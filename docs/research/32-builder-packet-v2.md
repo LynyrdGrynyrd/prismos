@@ -110,7 +110,7 @@ So at 30 to 60 resolved projects only the overall rate is worth showing: mean Ps
 | Figure | Denominator | Source | In PrismOS |
 |-|-|-|-|
 | 61.0% succeed | launched products | PDMA CPAS 2012 (Markham & Lee 2013), read from summaries | Pc reference row |
-| 56% chemicals, 61% other materials | launched products, assumed from the CPAS headline measure (Rutkowski's table prints no denominator, year or sector n) | CPAS 2012 sector rows, Lee & Markham (2016) via Rutkowski (2022); secondary-quoted | Pc reference rows |
+| 56% chemicals, 61% other materials | launched products, assumed from the CPAS headline measure (Rutkowski's table prints no denominator, year or sector n) | CPAS 2012 sector rows, Lee & Markham (2016) via Rutkowski (2022), *Marketing of Scientific and Research Organizations* 45(3), Table 2 (DOI 10.2478/minib-2022-0014); secondary-quoted | Pc reference rows |
 | 59.1% | unweighted mean of the nine CPAS sector rows | Rutkowski (2022) | not used; the CPAS overall rate is 61.0% |
 | 53.2% succeed | projects entering Development | PDI/APQC, Edgett (2011) | hit-rate and kill-rate citations; not a Pc anchor |
 | 60% | unclear: the packet calls it a launched-product rate in one place and a rate from the start of Development in another | Cooper, Edgett & Kleinschmidt (2004), Part I | not used |

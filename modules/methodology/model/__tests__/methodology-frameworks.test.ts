@@ -118,3 +118,13 @@ describe('the method limits from the literature pass', () => {
     expect(sources('gates-with-teeth')).toMatch(/Sethi, R\., & Iqbal, Z\. \(2008\)/);
   });
 });
+
+// Cooper's 1981 paper is 10.1109/TEM.1981.6448587; ...6448589 is Steward's design structure paper.
+describe('Cooper (1981) citation', () => {
+  it('links every citation of the paper to its own DOI', () => {
+    const citations = METHODOLOGY_FRAMEWORKS.flatMap((framework) => framework.citations)
+      .filter((citation) => citation.text.includes('An Empirically Derived New Product Project Selection Model'));
+    expect(citations.length).toBeGreaterThan(1);
+    for (const citation of citations) expect(citation.doi).toBe('10.1109/TEM.1981.6448587');
+  });
+});

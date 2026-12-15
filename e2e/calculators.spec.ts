@@ -42,7 +42,7 @@ test("Cooper's probability tables have a calculator of their own", async ({ page
 test('the Success Screen turns nine factor percentiles into a score and a probability', async ({ page }) => {
   await page.goto('/calculators');
   await page.getByRole('link', { name: 'Success Screen' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Success Screen Calculator');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Success Screen (Cooper 1992) Calculator');
 
   const inputs = page.getByRole('group', { name: 'Percentile among new-product projects' }).getByRole('spinbutton');
   await expect(inputs).toHaveCount(9);

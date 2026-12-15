@@ -119,9 +119,6 @@ test.describe('Post-launch review — PCR color, a lite project at launch', () =
     // Report 32: the Pc reference table counts launched products by their Final review.
     const portfolioRow = page.getByRole('table', { name: 'Launched products that succeeded' }).getByRole('row', { name: /This portfolio/ });
 
-    await page.goto('/calculators/success-probabilities');
-    await expect(portfolioRow).toContainText('—');
-
     await page.goto('/portfolio');
     await expect(medianTtm).toHaveText(/^\d+d$/);
     const before = await medianTtm.textContent();

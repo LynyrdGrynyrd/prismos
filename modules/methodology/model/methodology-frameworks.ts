@@ -67,9 +67,9 @@ const cooperFrameworks: MethodologyFramework[] = [
     category: 'cooper',
     description:
       '7-criterion weighted scorecard predicting new-product success probability.',
-    theory: `PRISM is a seven-criterion, twenty sub-question weighted scorecard for predicting new product success probability. Created by Dr. Robert G. Cooper with AI as co-author, it modernizes Cooper's original NewProd system (1981) — reducing the scoring burden from 48 variables to 20 sub-questions while producing a probability-of-success percentage.
+    theory: `PRISM is a seven-criterion, twenty sub-question weighted scorecard for predicting new product success probability. Created by Dr. Robert G. Cooper with AI as co-author, it modernizes Cooper's original 1981 screening model, reducing the scoring burden from 48 variables to 20 sub-questions while producing a probability-of-success percentage.
 
-Product Advantage is the single highest-weighted factor (weight 2.8 out of 10.0), consistent with Cooper's finding from NewProd that product superiority drives 5x higher success rates. The model scores each criterion 1-10, applies weights, and converts the total weighted score (0-100) to a probability of success (Ps); PrismOS makes that conversion through a lookup table fitted to Cooper's published examples.
+Product Advantage is the single highest-weighted factor (weight 2.8 out of 10.0), consistent with Cooper's finding that product superiority drives 5x higher success rates. The model scores each criterion 1-10, applies weights, and converts the total weighted score (0-100) to a probability of success (Ps); PrismOS makes that conversion through a lookup table fitted to Cooper's published examples.
 
 PrismOS's conversion reproduces Cooper's 2025 data: his 2025 AI-PRISM runs fall on one straight line, and the lookup table matches every point he published before 2026 within 1.22 points. His 2026 AI-PRISM examples report about 15-18 points more Ps at the same score: 71.26 gives 80%, where the 2025 conversion gives 65%. Cooper has disclosed neither the conversion nor the weights he now uses for each project type, so read Ps as a relative index: neither curve matches the success rates in his back-test.`,
     formula: {
@@ -97,7 +97,7 @@ PrismOS's conversion reproduces Cooper's 2025 data: his 2025 AI-PRISM runs fall 
       },
       {
         text: 'Cooper, R.G. (1981). "An Empirically Derived New Product Project Selection Model." IEEE Transactions on Engineering Management, EM-28(3), 54–61.',
-        doi: '10.1109/TEM.1981.6448589',
+        doi: '10.1109/TEM.1981.6448587',
       },
     ],
     year: 2025,
@@ -238,7 +238,7 @@ This is the correct way to compute ECV in a stage-gate context. A single "standa
 
 **Pv, Pf, and any probability the tables do not fit: the modified Delphi.** The project's technical people and invited experts discuss the risks and how they might be overcome, about an hour. Each writes a private estimate, the estimates are posted, and where they differ the group discusses why and votes again, no more than three times. The average is the probability used.
 
-The calculator below gives both tables in Cooper's printed wording, read at 300 dpi, with three printing slips corrected ("probably Insufficient", "distributions system" and "market salesforce knowledge") and the level scores (0, 5 and 10 out of 10) left off the labels. Above Table 1 it lists published success rates of launched products, the outside view that matches Pc: 61% across industries, 56% in chemicals and 61% in other materials (PDMA, 2012), with this portfolio's own count from Final post-launch reviews. They set no Pc.`,
+The calculator below gives both tables in Cooper's printed wording, read at 300 dpi, with three printing slips corrected ("probably Insufficient", "distributions system" and "market salesforce knowledge") and the level scores (0, 5 and 10 out of 10) left off the labels. Above Table 1 it lists published success rates of launched products, the outside view that matches Pc: 61% across industries, 56% in chemicals and 61% in other materials (PDMA, 2012; the sector rows' denominator is assumed from the study's headline measure), with this portfolio's own count from Final post-launch reviews. They set no Pc.`,
     formula: {
       main: 'P_t = 9.0 \\times \\bar{s} + 5.5 \\qquad P_d = \\frac{P_t}{P_v}',
       variables: [
@@ -264,16 +264,16 @@ The calculator below gives both tables in Cooper's printed wording, read at 300 
         doi: '10.1111/1540-5885.840240',
       },
       {
-        text: 'Markham, S.K. & Lee, H. (2013). "Product Development and Management Association\'s 2012 Comparative Performance Assessment Study." Journal of Product Innovation Management, 30(3).',
+        text: 'Markham, S.K. & Lee, H. (2013). "Product Development and Management Association\'s 2012 Comparative Performance Assessment Study." Journal of Product Innovation Management, 30(3), 408–429.',
         doi: '10.1111/jpim.12025',
       },
       {
-        text: 'Lee, H. & Markham, S.K. (2016). "PDMA Comparative Performance Assessment Study (CPAS): Methods and Future Research Directions." Journal of Product Innovation Management, 33(S1), 3–19. Sector rows quoted from Rutkowski (2022).',
+        text: 'Lee, H. & Markham, S.K. (2016). "PDMA Comparative Performance Assessment Study (CPAS): Methods and Future Research Directions." Journal of Product Innovation Management, 33(S1), 3–19. Sector rows quoted from Rutkowski (2022), Table 2.',
         doi: '10.1111/jpim.12358',
       },
       {
-        text: 'Rutkowski, I.P. (2022). "Success and Failure Rates of New Food and Non-Food Products Introduced on the Market." Journal of Marketing and Consumer Behaviour in Emerging Markets, 2022(1), 52–61.',
-        doi: '10.7172/2449-6634.jmcbem.2022.1.4',
+        text: 'Rutkowski, I.P. (2022). "How to Measure the Success or Failure Rate of a New Product Strategy in Competitive Markets." Marketing of Scientific and Research Organizations, 45(3), 27–44. Table 2.',
+        doi: '10.2478/minib-2022-0014',
       },
     ],
     year: 2023,
@@ -283,7 +283,7 @@ The calculator below gives both tables in Cooper's printed wording, read at 300 
   {
     id: 'success-screen',
     name: SUCCESS_SCREEN_LABEL,
-    shortName: 'Success Screen',
+    shortName: SUCCESS_SCREEN_LABEL,
     category: 'cooper',
     description: "Cooper's 1992 screening equation: nine factors weighted into a product score, then a probability of success.",
     theory: `Cooper built this screen, his NewProd model, in 1981 from 195 industrial new-product projects, 102 of them successes, and refined it in 1992 after firms had used it. A project's standing on each factor is weighted and summed into a product score: positive leans to success, negative to failure.
@@ -309,7 +309,7 @@ The calculator below gives both tables in Cooper's printed wording, read at 300 
     citations: [
       {
         text: 'Cooper, R.G. (1981). "An Empirically Derived New Product Project Selection Model." IEEE Transactions on Engineering Management, EM-28(3), 54–61. Table III and footnote 9.',
-        doi: '10.1109/TEM.1981.6448589',
+        doi: '10.1109/TEM.1981.6448587',
       },
       {
         text: 'Cooper, R.G. (1985). "Selecting Winning New Product Projects: Using the NewProd System." Journal of Product Innovation Management, 2(1), 34–44.',

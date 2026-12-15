@@ -80,8 +80,11 @@ export function pcOf({ advantage, leverage }: PcChoice): number | null {
 /** Below 30 resolved projects a success rate is ±0.17 or wider, so the portfolio's row gives counts only (report 32). */
 const PORTFOLIO_PERCENT_MIN = 30;
 
-/** Launched products that succeeded: this portfolio's Final post-launch reviews, then the published rates. */
-function LaunchedSuccessTable() {
+/**
+ * Launched products that succeeded: this portfolio's Final post-launch reviews, then the published
+ * rates. Callers place it above Table 1, apart from Cooper's own table.
+ */
+export function LaunchedSuccessTable() {
   const id = useId();
   const { isHydrated, projects, reviews, isPostLaunchReviewsHydrated, loadPostLaunchReviews } = useStore(
     useShallow((s) => ({
@@ -112,7 +115,7 @@ function LaunchedSuccessTable() {
   ];
 
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-2">
       <p id={id} className="text-sm font-medium">Launched products that succeeded</p>
       <table aria-labelledby={id} className="w-full text-left text-xs">
         <thead className="text-muted-foreground">
@@ -136,11 +139,10 @@ function LaunchedSuccessTable() {
   );
 }
 
-/** Cooper's Table 1 as two choices, and the Pc they give, below the launched-product rates. */
+/** Cooper's Table 1 as two choices, and the Pc they give. */
 export function PcEstimate({ choice, onChange }: { choice: PcChoice; onChange: (choice: PcChoice) => void }) {
   return (
     <div className="space-y-4">
-      <LaunchedSuccessTable />
       <LevelChoice
         label="Product Advantage"
         levels={PRODUCT_ADVANTAGE_LEVELS}
@@ -251,6 +253,7 @@ export function EstimatePcDialog({ open, onOpenChange, onUse }: {
           <DialogTitle>Estimate Pc</DialogTitle>
           <DialogDescription>Cooper (2023), {PC_TABLE_TITLE}</DialogDescription>
         </DialogHeader>
+        <LaunchedSuccessTable />
         <PcEstimate choice={choice} onChange={setChoice} />
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>

@@ -24,7 +24,7 @@ const read = (file: string) => readFileSync(file, 'utf8');
 describe('Success Screen guards', () => {
   it('is used by the calculator and its method page only', () => {
     const users = files
-      .filter((file) => /SUCCESS_SCREEN|screenProbability|screenScore|SuccessScreenCalculator|success-screen'/.test(read(file)))
+      .filter((file) => /SUCCESS_SCREEN|screenProbability|screenScore|SuccessScreenCalculator|success-screen\b/.test(read(file)))
       .map((file) => relative(ROOT, file))
       .sort();
     expect(users).toEqual([
@@ -42,12 +42,22 @@ describe('Success Screen guards', () => {
   });
 
   it('names NewProd only in citations and one method sentence', () => {
-    expect(files.filter((file) => file.endsWith('.tsx') && /\bnewprod\b/i.test(read(file))).map((file) => relative(ROOT, file))).toEqual([]);
-    for (const framework of METHODOLOGY_FRAMEWORKS) {
-      expect(`${framework.name} ${framework.shortName} ${framework.description}`).not.toMatch(/\bnewprod\b/i);
-    }
-    const screen = METHODOLOGY_FRAMEWORKS.find((framework) => framework.id === 'success-screen');
-    expect(screen?.theory.match(/NewProd/g)).toHaveLength(1);
-    expect(JSON.stringify(screen?.formula)).not.toMatch(/\bnewprod\b/i);
+    // Components: any line but a comment or a citation's source or title.
+    const componentHits = files
+      .filter((file) => file.endsWith('.tsx'))
+      .flatMap((file) =>
+        read(file)
+          .split('\n')
+          .filter((line) => !/^\s*(\*|\/\/|\/\*|source:|text:)/.test(line) && /\bnewprod\b/i.test(line))
+          .map(() => relative(ROOT, file)),
+      );
+    expect(componentHits).toEqual([]);
+    // Method pages: every framework's words except its citations hold the name once, in one sentence.
+    const hits = METHODOLOGY_FRAMEWORKS.flatMap((framework) =>
+      [framework.name, framework.shortName, framework.description, framework.theory, JSON.stringify(framework.formula)]
+        .flatMap((words) => words.match(/\bnewprod\b/gi) ?? [])
+        .map(() => framework.id),
+    );
+    expect(hits).toEqual(['success-screen']);
   });
 });

@@ -21,10 +21,14 @@ export const PC_TABLE_TITLE =
  * published: no band, default or Pc is drawn from them.
  *
  * @see Markham, S.K. & Lee, H. (2013). "Product Development and Management Association's 2012
- *   Comparative Performance Assessment Study." JPIM 30(3). DOI 10.1111/jpim.12025.
+ *   Comparative Performance Assessment Study." JPIM 30(3), 408-429. DOI 10.1111/jpim.12025.
  * @see Lee, H. & Markham, S.K. (2016). "PDMA Comparative Performance Assessment Study (CPAS):
  *   Methods and Future Research Directions." JPIM 33(S1), 3-19. DOI 10.1111/jpim.12358. Its sector
- *   rows were not read there: they are quoted from Rutkowski, I.P. (2022), Table 2.
+ *   rows were not read there: they are quoted from Rutkowski, I.P. (2022). "How to Measure the
+ *   Success or Failure Rate of a New Product Strategy in Competitive Markets." Marketing of
+ *   Scientific and Research Organizations 45(3), 27-44, Table 2. DOI 10.2478/minib-2022-0014.
+ *   That table prints no denominator, year or sector n: "of launched products" is assumed from the
+ *   study's headline measure (report 32).
  */
 export const LAUNCHED_SUCCESS_RATES = [
   { label: 'PDMA 2012, all industries', rate: 0.61, source: 'Markham & Lee (2013)' },

@@ -40,8 +40,8 @@ export function SuccessScreenCalculator() {
   const score = complete ? screenScore(SUCCESS_SCREEN_1992, (key) => percentileToZ(parseFloat(textOf(key)))) : null;
 
   return (
-    <div className="space-y-6">
-      <fieldset className="space-y-4">
+    <div className="flex flex-col gap-6">
+      <fieldset>
         <legend className="mb-3 text-sm font-medium">Percentile among new-product projects</legend>
         <div className="grid gap-4 sm:grid-cols-2">
           {SUCCESS_SCREEN_1992.factors.map(({ key, name }) => (
@@ -60,10 +60,10 @@ export function SuccessScreenCalculator() {
         </div>
       </fieldset>
 
-      <div role="group" aria-label="Result" className="space-y-2">
+      <div role="group" aria-label="Result" className="flex flex-col gap-2">
         <dl aria-live="polite" className="grid grid-cols-2 gap-2 text-sm sm:w-80">
           <dt>Product score</dt>
-          <dd className="font-semibold tabular-nums">{score === null ? NO_VALUE : score.toFixed(2)}</dd>
+          <dd className="font-semibold tabular-nums">{score === null ? NO_VALUE : (Math.round(score * 100) / 100 || 0).toFixed(2)}</dd>
           <dt>Success probability</dt>
           <dd className="font-semibold tabular-nums">{score === null ? NO_VALUE : probabilityText(screenProbability(score))}</dd>
         </dl>

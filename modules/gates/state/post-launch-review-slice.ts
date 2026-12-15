@@ -59,7 +59,8 @@ export const createPostLaunchReviewSlice: StateCreator<AppStore, [], [], PostLau
         set({ postLaunchReviews: records, isPostLaunchReviewsHydrated: true });
       } catch (err) {
         console.error('[post-launch-review-slice] DAL load failed.', err);
-        set({ postLaunchReviews: [], isPostLaunchReviewsHydrated: true });
+        // Not loaded: a count built on an empty list would read as fact. The next mount reads again.
+        set({ isPostLaunchReviewsHydrated: false });
       }
     })().finally(() => {
       postLaunchReviewLoadPromise = null;
