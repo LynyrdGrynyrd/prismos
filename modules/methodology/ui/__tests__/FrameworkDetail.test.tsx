@@ -145,3 +145,16 @@ describe('FrameworkDetail print (C-31)', () => {
     expect(screen.getByRole('link', { name: framework.tryItLabel }).closest('.print\\:hidden')).not.toBeNull();
   });
 });
+
+// Theory paragraphs open with a bold lead-in written as **text**: the page showed the asterisks.
+describe('FrameworkDetail theory lead-ins', () => {
+  it('shows a lead-in as bold text', () => {
+    render(<FrameworkDetail framework={METHODOLOGY_FRAMEWORKS.find((f) => f.id === 'success-probabilities')!} />);
+    expect(screen.getByText('Pc, the probability of commercial success given technical success (Table 1).').tagName).toBe('STRONG');
+  });
+
+  it.each(METHODOLOGY_FRAMEWORKS.map((f) => [f.id, f] as const))('%s shows no literal asterisks', (_id, framework) => {
+    const { container } = render(<FrameworkDetail framework={framework} />);
+    expect(container.textContent).not.toContain('**');
+  });
+});

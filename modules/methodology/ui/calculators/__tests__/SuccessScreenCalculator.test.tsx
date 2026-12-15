@@ -35,6 +35,14 @@ describe('SuccessScreenCalculator', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  // A regression's probability is never 0 or 100%: one that rounds there shows as <1% or >99%.
+  it.each([['99', '>99%'], ['1', '<1%']])('shows every factor at the %sth percentile as %s, not certainty', async (percentile, shown) => {
+    const user = userEvent.setup();
+    render(<SuccessScreenCalculator />);
+    for (const input of screen.getAllByRole('spinbutton')) await user.type(input, percentile);
+    expect(result('Success probability')).toBe(shown);
+  });
+
   it('refuses a percentile outside 1 to 99 and shows no result', async () => {
     const user = userEvent.setup();
     render(<SuccessScreenCalculator />);

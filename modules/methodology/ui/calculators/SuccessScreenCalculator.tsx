@@ -20,6 +20,14 @@ function percentileError(text: string): string | null {
   return n < 1 || n > 99 ? PERCENTILE_ERROR : null;
 }
 
+/** A probability as a whole percent. A regression gives neither 0 nor 100%, so one that rounds there shows as <1% or >99%. */
+function probabilityText(probability: number): string {
+  const percent = probability * 100;
+  if (percent >= 99.5) return '>99%';
+  if (percent < 0.5) return '<1%';
+  return formatPercent(percent, 0);
+}
+
 /** Success Screen (Cooper 1992): nine factor percentiles, then the product score and its probability. */
 export function SuccessScreenCalculator() {
   const [percentiles, setPercentiles] = useState<Partial<Record<SuccessScreenFactorKey, string>>>({});
@@ -57,7 +65,7 @@ export function SuccessScreenCalculator() {
           <dt>Product score</dt>
           <dd className="font-semibold tabular-nums">{score === null ? NO_VALUE : score.toFixed(2)}</dd>
           <dt>Success probability</dt>
-          <dd className="font-semibold tabular-nums">{score === null ? NO_VALUE : formatPercent(screenProbability(score) * 100, 0)}</dd>
+          <dd className="font-semibold tabular-nums">{score === null ? NO_VALUE : probabilityText(screenProbability(score))}</dd>
         </dl>
         <p className="text-xs text-muted-foreground">{SUCCESS_SCREEN_DISCLAIMER}</p>
       </div>

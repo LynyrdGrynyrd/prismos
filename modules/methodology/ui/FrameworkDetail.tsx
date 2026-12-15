@@ -54,8 +54,11 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
         </div>
         {/* No typography plugin is loaded, so prose classes set no spacing: the gap does (C-25). */}
         <div className="flex flex-col gap-3 border-l-4 border-l-navy-800 pl-4">
+          {/* A paragraph may open with a lead-in written **like this**: bold, without the asterisks. */}
           {framework.theory.split('\n\n').map((paragraph, i) => (
-            <p key={i}>{paragraph}</p>
+            <p key={i}>
+              {paragraph.split(/\*\*(.+?)\*\*/).map((part, j) => (j % 2 === 1 ? <strong key={j}>{part}</strong> : part))}
+            </p>
           ))}
         </div>
       </section>
