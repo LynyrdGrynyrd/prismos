@@ -4,7 +4,7 @@ Where each route lives, and how data moves. `npm run lint:docs` checks every pat
 
 ## Routes
 
-Every app page is a thin `page.tsx` that renders one component. The `(app)` layout wraps all of them in `composition/shell/AppShell.tsx` and `composition/providers/StoreProvider.tsx`. A page renders its static title itself, so it is in the first HTML, and wraps the data-driven component in `composition/providers/HydrationGate.tsx`, which shows a skeleton until the store has loaded. Detail pages, titled by the project's name, gate everything; methodology and MFA setup read no store and are not gated.
+Every app page is a thin `page.tsx` that renders one component. The `(app)` layout wraps all of them in `composition/shell/AppShell.tsx` and `composition/providers/StoreProvider.tsx`. A page renders its static title itself, so it is in the first HTML, and wraps the data-driven component in `composition/providers/HydrationGate.tsx`, which shows a skeleton until the store has loaded. Detail pages, titled by the project's name, gate everything; methodology, the calculators and MFA setup read no store and are not gated.
 
 | Route | Component |
 |-|-|
@@ -21,6 +21,8 @@ Every app page is a thin `page.tsx` that renders one component. The `(app)` layo
 | `/ideas` | `composition/data/ui/StoredIdeasPageContent.tsx`, which wraps `modules/ideas/ui/IdeasPageContent.tsx` |
 | `/strategy` | `modules/strategy/ui/StrategyPage.tsx`: objectives and key results (`ObjectiveCard`, `ObjectiveDialog`) and the bucket targets (`BucketTargetsCard`) |
 | `/scenarios` | `modules/scenarios/ui/ScenarioPageContent.tsx` |
+| `/calculators` | `modules/methodology/ui/calculators/CalculatorIndex.tsx` |
+| `/calculators/[calculatorId]` | `modules/methodology/ui/calculators/CalculatorPage.tsx` |
 | `/methodology` | `modules/methodology/ui/MethodologyHub.tsx` |
 | `/methodology/[frameworkId]` | `modules/methodology/ui/FrameworkDetail.tsx` |
 | `/settings` | `composition/settings/SettingsTabs.tsx`; in DB mode a director also gets the Team tab, `platform/auth/ui/TeamTab.tsx` (invites, X-05) |

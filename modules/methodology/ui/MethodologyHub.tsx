@@ -5,12 +5,12 @@ import { ArrowRight, BookOpen, Calculator, FlaskConical } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Badge } from '@/shared/ui/badge';
 import {
+  CALCULATOR_IDS,
   COOPER_FRAMEWORKS,
   COMPLEMENTARY_FRAMEWORKS,
 } from '@/modules/methodology/model/methodology-frameworks';
 import type { MethodologyFramework } from '@/modules/methodology/model/methodology-frameworks';
 import { SectionHeader } from '@/shared/components/SectionHeader';
-import { CALCULATOR_IDS } from './calculators/CalculatorSection';
 import { CATEGORY_BADGE_CLASS } from './category-badge';
 
 const CATEGORY_LABEL: Record<string, string> = {

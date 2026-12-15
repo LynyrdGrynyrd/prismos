@@ -4,15 +4,7 @@ import dynamic from 'next/dynamic';
 import { useEffect, useRef } from 'react';
 import { Card, CardContent } from '@/shared/ui/card';
 import { SectionHeader } from '@/shared/components/SectionHeader';
-
-export const CALCULATOR_IDS = new Set([
-  'prism',
-  'ecv-standard',
-  'ecv-gate-specific',
-  'productivity-index',
-  'npvi',
-  'fuzzy-payoff',
-]);
+import { CALCULATOR_IDS } from '@/modules/methodology/model/methodology-frameworks';
 
 const PrismCalculator = dynamic(() => import('./PrismCalculator').then(m => ({ default: m.PrismCalculator })));
 const EcvStandardCalculator = dynamic(() => import('./EcvStandardCalculator').then(m => ({ default: m.EcvStandardCalculator })));
@@ -21,7 +13,7 @@ const ProductivityIndexCalculator = dynamic(() => import('./ProductivityIndexCal
 const NpviCalculator = dynamic(() => import('./NpviCalculator').then(m => ({ default: m.NpviCalculator })));
 const FuzzyPayoffCalculator = dynamic(() => import('./FuzzyPayoffCalculator').then(m => ({ default: m.FuzzyPayoffCalculator })));
 
-function CalculatorWidget({ frameworkId }: { frameworkId: string }) {
+export function CalculatorWidget({ frameworkId }: { frameworkId: string }) {
   switch (frameworkId) {
     case 'prism': return <PrismCalculator />;
     case 'ecv-standard': return <EcvStandardCalculator />;

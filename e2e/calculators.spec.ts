@@ -1,0 +1,22 @@
+import { test, expect } from '@playwright/test';
+
+test('the sidebar opens the calculators, and each one works on its own page', async ({ page }) => {
+  await page.goto('/pipeline');
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Calculators' }).click();
+
+  await expect(page).toHaveURL(/\/calculators$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Calculators');
+
+  await page.getByRole('link', { name: 'ECV Gate-Specific' }).click();
+  await expect(page).toHaveURL(/\/calculators\/ecv-gate-specific$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('ECV Gate-Specific Calculator');
+  await expect(page.getByRole('group', { name: 'Gate' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'How It Works' }).click();
+  await expect(page).toHaveURL(/\/methodology\/ecv-gate-specific$/);
+});
+
+test('a framework with no calculator has no calculator page', async ({ request }) => {
+  expect((await request.get('/calculators/strategic-buckets')).status()).toBe(404);
+  expect((await request.get('/calculators/nope')).status()).toBe(404);
+});

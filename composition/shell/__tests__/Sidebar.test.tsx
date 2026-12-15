@@ -41,6 +41,19 @@ describe('AppSidebar', () => {
     expect(screen.getByRole('link', { name: 'Take a Tour' })).toHaveAttribute('href', '/dashboard?tour');
   });
 
+  it('opens the calculators from every page', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    render(
+      <SidebarProvider>
+        <AppSidebar />
+      </SidebarProvider>,
+    );
+    expect(screen.getByRole('link', { name: 'Calculators' })).toHaveAttribute('href', '/calculators');
+  });
+
   it('drops the brand link\'s side padding on the collapsed rail, so the tile fits (A-34)', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
     onTestFinished(() => {
