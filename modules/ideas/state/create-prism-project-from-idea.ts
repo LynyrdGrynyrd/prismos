@@ -8,6 +8,8 @@ interface CreatePrismProjectFromIdeaOptions {
   submittedBy: string;
   tags?: string[];
   portfolioId?: string | undefined;
+  /** The portfolio's default discount rate (0-1). */
+  discountRate: number;
   createdAt?: string;
   trl?: number;
   canvasDescription?: string;
@@ -20,6 +22,7 @@ export function createPrismProjectFromIdea({
   submittedBy,
   tags,
   portfolioId,
+  discountRate,
   createdAt = new Date().toISOString(),
   trl = 2,
   canvasDescription,
@@ -47,7 +50,7 @@ export function createPrismProjectFromIdea({
       commercializationCost: 0,
       validationCost: 0,
       feasibilityCost: 0,
-      discountRate: 0.05,
+      discountRate,
       cashFlows: [],
       probabilityFeasibilitySuccess: 0.7,
       probabilityDevelopmentSuccess: 0.7,

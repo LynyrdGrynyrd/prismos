@@ -55,6 +55,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
   const updatePrismIdea = useStore((s) => s.updatePrismIdea);
   const addPrismProject = useStore((s) => s.addPrismProject);
   const prismPortfolio = useStore((s) => s.prismPortfolio);
+  const defaultDiscountRate = useStore((s) => s.portfolioSettings.defaultDiscountRate);
   const {
     addTag,
     decliningMode,
@@ -124,6 +125,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
       submittedBy: idea.submittedBy,
       tags,
       portfolioId: prismPortfolio?.id,
+      discountRate: defaultDiscountRate,
       createdAt: now,
       trl: 1,
       canvasDescription: description,

@@ -50,41 +50,53 @@ function DistributionPreview({ config }: { config: DistributionConfig }) {
 // Probability input
 // ---------------------------------------------------------------------------
 
+/** A stored fraction as the percent the field shows, without float noise (0.5499999999999999 shows 55). */
+const toPercent = (fraction: number) => Math.round(fraction * 10000) / 100;
+
 /**
- * A probability field (B-26). It shows the value to 4 decimals, so 0.5499999999999999 reads 0.55.
- * What is typed stays as typed; only a number from 0 to 1 reaches `onValue`, and anything else says
- * so here instead of being clamped into this field and its neighbours.
+ * A probability field typed as a percent (B-26; owner, 2026-12-15). What is typed stays as typed
+ * until the field is left: then a percent from `lo` to `hi` (fractions, 0 to 1 by default) reaches
+ * `onValue` as a fraction, and anything else says so here instead of being clamped into this field
+ * and its neighbours. Taking keystrokes as they come would move the bounds on the way to "50" at "5".
  */
-function ProbabilityInput({ id, label, value, onValue }: { id: string; label: string; value: number; onValue: (v: number) => void }) {
+function ProbabilityInput({ id, label, value, onValue, lo = 0, hi = 1 }: {
+  id: string;
+  label: string;
+  value: number;
+  onValue: (v: number) => void;
+  lo?: number;
+  hi?: number;
+}) {
   const [typed, setTyped] = useState<string | null>(null);
   const errorId = useId();
-  const parsed = typed === null || typed.trim() === '' ? Number.NaN : Number(typed);
-  const invalid = typed !== null && !(parsed >= 0 && parsed <= 1);
+  const inRange = (text: string) => {
+    const percent = text.trim() === '' ? Number.NaN : Number(text);
+    return percent >= toPercent(lo) && percent <= toPercent(hi);
+  };
+  const invalid = typed !== null && !inRange(typed);
   return (
     <div className="space-y-1">
       <Label htmlFor={id} className="text-xs">{label}</Label>
       <Input
         id={id}
         type="number"
-        min={0}
-        max={1}
-        step={0.01}
-        value={typed ?? String(Math.round(value * 1e4) / 1e4)}
+        min={toPercent(lo)}
+        max={toPercent(hi)}
+        step="any"
+        value={typed ?? String(toPercent(value))}
         aria-invalid={invalid}
         aria-describedby={invalid ? errorId : undefined}
-        onChange={(e) => {
-          setTyped(e.target.value);
-          const next = e.target.value.trim() === '' ? Number.NaN : Number(e.target.value);
-          if (next >= 0 && next <= 1) onValue(next);
-        }}
+        onChange={(e) => setTyped(e.target.value)}
         onBlur={() => {
-          if (!invalid) setTyped(null);
+          if (typed === null || invalid) return;
+          onValue(Number(typed) / 100);
+          setTyped(null);
         }}
         className="h-7 text-xs tabular-nums"
       />
       {invalid && (
         <p id={errorId} role="alert" className="text-xs text-destructive">
-          Enter 0 to 1
+          Enter {toPercent(lo)} to {toPercent(hi)}
         </p>
       )}
     </div>
@@ -173,11 +185,18 @@ export function DistributionConfigForm({
 
       {/* Inputs */}
       <div className="grid grid-cols-3 gap-2">
-        <ProbabilityInput id={`${idSlug}-min`} label="Min" value={value.min} onValue={handleMin} />
+        <ProbabilityInput id={`${idSlug}-min`} label="Min (%)" value={value.min} onValue={handleMin} />
         {value.type === 'triangular' && (
-          <ProbabilityInput id={`${idSlug}-mode`} label="Mode" value={value.mode ?? pointEstimate} onValue={handleMode} />
+          <ProbabilityInput
+            id={`${idSlug}-mode`}
+            label="Mode (%)"
+            value={value.mode ?? pointEstimate}
+            onValue={handleMode}
+            lo={value.min}
+            hi={value.max}
+          />
         )}
-        <ProbabilityInput id={`${idSlug}-max`} label="Max" value={value.max} onValue={handleMax} />
+        <ProbabilityInput id={`${idSlug}-max`} label="Max (%)" value={value.max} onValue={handleMax} />
       </div>
     </div>
   );

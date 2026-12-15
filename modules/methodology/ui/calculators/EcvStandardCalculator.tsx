@@ -8,7 +8,8 @@ import { copyValues } from './copy-values';
 import { amountError, CalculatorField, probabilityError } from './CalculatorField';
 
 export function EcvStandardCalculator() {
-  const [pts, setPts] = useState('0.5');
+  // Typed as a percent, as on the project's Financials tab.
+  const [pts, setPts] = useState('50');
   const [pv, setPv] = useState('5000000');
   const [devCost, setDevCost] = useState('800000');
   const [commCost, setCommCost] = useState('300000');
@@ -22,7 +23,7 @@ export function EcvStandardCalculator() {
   const invalid = Object.values(errors).some((error) => error !== null);
 
   const ecv = useMemo(() => {
-    const parsedPts = parseFloat(pts);
+    const parsedPts = parseFloat(pts) / 100;
     const parsedPv = parseFloat(pv);
     const parsedDev = parseFloat(devCost);
     const parsedComm = parseFloat(commCost);
@@ -36,7 +37,7 @@ export function EcvStandardCalculator() {
 
   function handleCopy() {
     const text = [
-      `Pts (overall probability of success): ${pts}`,
+      `Pts (overall probability of success): ${pts}%`,
       `PV (present value): $${pv}`,
       `D (development cost): $${devCost}`,
       `C (commercialization cost): $${commCost}`,
@@ -56,14 +57,14 @@ export function EcvStandardCalculator() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <CalculatorField
           id="ecv-pts"
-          label="Pts — Overall Probability of Success (0–1)"
+          label="Pts — Overall Probability of Success (%)"
           value={pts}
           onChange={setPts}
           error={errors.pts}
           min={0}
-          max={1}
-          step={0.01}
-          placeholder="0.5"
+          max={100}
+          step={0.1}
+          placeholder="50"
         />
         <CalculatorField
           id="ecv-pv"

@@ -182,7 +182,7 @@ test.describe('DB mode', () => {
     const member = await browser.newContext({ storageState: evaluatorSession });
     const memberPage = await member.newPage();
     await memberPage.goto('/settings');
-    await expect(memberPage.getByLabel('Annual portfolio revenue ($)')).toHaveValue('75000000');
+    await expect(memberPage.getByLabel('Annual portfolio revenue ($)')).toHaveValue('75,000,000');
     await expect(memberPage.getByLabel('Gridlock threshold (active projects)')).toHaveValue('14');
     await member.close();
   });

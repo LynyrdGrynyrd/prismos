@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Button } from '@/shared/ui/button';
 import { calculateEcvForGate } from '@/modules/financials/model';
-import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
+import { formatCurrencyShort, formatPercent, NO_VALUE } from '@/shared/lib/format-utils';
 import { EcvResult } from './EcvResult';
 import { copyValues } from './copy-values';
 import { amountError, CalculatorField, probabilityError } from './CalculatorField';
@@ -37,14 +37,16 @@ interface FieldConfig {
 }
 
 const FIELD_S: FieldConfig    = { id: 'ecvg-s',  label: 'S — Payoff (PV of revenues)', isCurrency: true,  min: 0,   step: 100000, placeholder: '8000000' };
-const FIELD_PC: FieldConfig   = { id: 'ecvg-pc', label: 'Pc — Commercial success prob (0–1)', isCurrency: false, min: 0, max: 1, step: 0.01, placeholder: '0.6' };
-const FIELD_PV: FieldConfig   = { id: 'ecvg-pv', label: 'Pv — Validation success prob (0–1)', isCurrency: false, min: 0, max: 1, step: 0.01, placeholder: '0.8' };
-const FIELD_PD: FieldConfig   = { id: 'ecvg-pd', label: 'Pd — Development success prob (0–1)', isCurrency: false, min: 0, max: 1, step: 0.01, placeholder: '0.625' };
-const FIELD_PF: FieldConfig   = { id: 'ecvg-pf', label: 'Pf — Feasibility success prob (0–1)', isCurrency: false, min: 0, max: 1, step: 0.01, placeholder: '0.9' };
+const FIELD_PC: FieldConfig   = { id: 'ecvg-pc', label: 'Pc — Commercial success probability (%)', isCurrency: false, min: 0, max: 100, step: 0.1, placeholder: '60' };
+const FIELD_PV: FieldConfig   = { id: 'ecvg-pv', label: 'Pv — Validation success probability (%)', isCurrency: false, min: 0, max: 100, step: 0.1, placeholder: '80' };
+const FIELD_PD: FieldConfig   = { id: 'ecvg-pd', label: 'Pd — Development success probability (%)', isCurrency: false, min: 0, max: 100, step: 0.1, placeholder: '62.5' };
+const FIELD_PF: FieldConfig   = { id: 'ecvg-pf', label: 'Pf — Feasibility success probability (%)', isCurrency: false, min: 0, max: 100, step: 0.1, placeholder: '90' };
 const FIELD_C: FieldConfig    = { id: 'ecvg-c',  label: 'C — Commercialization cost', isCurrency: true,  min: 0,   step: 10000, placeholder: '500000' };
 const FIELD_V: FieldConfig    = { id: 'ecvg-v',  label: 'V — Validation cost', isCurrency: true,  min: 0,   step: 10000, placeholder: '700000' };
 const FIELD_D: FieldConfig    = { id: 'ecvg-d',  label: 'D — Development cost', isCurrency: true,  min: 0,   step: 10000, placeholder: '600000' };
 const FIELD_F: FieldConfig    = { id: 'ecvg-f',  label: 'F — Feasibility cost', isCurrency: true,  min: 0,   step: 10000, placeholder: '200000' };
+
+const PERCENT_IDS: ReadonlySet<string> = new Set([FIELD_PC.id, FIELD_PV.id, FIELD_PD.id, FIELD_PF.id]);
 
 const FIELDS_BY_GATE: Record<Gate, FieldConfig[]> = {
   5: [FIELD_S, FIELD_PC, FIELD_C],
@@ -55,10 +57,10 @@ const FIELDS_BY_GATE: Record<Gate, FieldConfig[]> = {
 
 const DEFAULTS: Record<FieldId, string> = {
   'ecvg-s':  '8000000',
-  'ecvg-pc': '0.6',
-  'ecvg-pv': '0.8',
-  'ecvg-pd': '0.625',
-  'ecvg-pf': '0.9',
+  'ecvg-pc': '60',
+  'ecvg-pv': '80',
+  'ecvg-pd': '62.5',
+  'ecvg-pf': '90',
   'ecvg-c':  '500000',
   'ecvg-v':  '700000',
   'ecvg-d':  '600000',
@@ -80,8 +82,11 @@ export function EcvGateCalculator() {
   const invalid = Object.values(errors).some((error) => error !== null);
 
   const parsed = useMemo(
-    // parseFloat gives NaN for blank or invalid input; the memos below check for it.
-    () => Object.fromEntries(Object.entries(values).map(([id, v]) => [id, parseFloat(v)])) as Record<FieldId, number>,
+    // parseFloat gives NaN for blank or invalid input; the memos below check for it. A probability is typed as a percent.
+    () =>
+      Object.fromEntries(
+        Object.entries(values).map(([id, v]) => [id, PERCENT_IDS.has(id) ? parseFloat(v) / 100 : parseFloat(v)]),
+      ) as Record<FieldId, number>,
     [values],
   );
 
@@ -202,13 +207,13 @@ export function EcvGateCalculator() {
           {derivedPt !== null && (
             <div className="flex justify-between">
               <span className="font-mono text-muted-foreground">Pt = Pd × Pv</span>
-              <span className="font-semibold tabular-nums">{derivedPt.toFixed(4)}</span>
+              <span className="font-semibold tabular-nums">{formatPercent(derivedPt * 100)}</span>
             </div>
           )}
           {derivedPs !== null && (
             <div className="flex justify-between">
               <span className="font-mono text-muted-foreground">Ps = Pc × Pt</span>
-              <span className="font-semibold tabular-nums">{derivedPs.toFixed(4)}</span>
+              <span className="font-semibold tabular-nums">{formatPercent(derivedPs * 100)}</span>
             </div>
           )}
         </div>

@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { localStorageDAL } from '@/composition/data/dal-client';
 import { useStore } from '@/composition/store';
 import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
@@ -45,6 +45,19 @@ describe('IdeaReviewDialog', () => {
     expect(prismProjects).toHaveLength(1);
     expect(prismIdeas[0]?.promotedToProjectId).toBe(prismProjects[0]?.id);
     expect(toastError).toHaveBeenCalledWith('This idea is already a project');
+  });
+
+  // Owner, 2026-12-15: the Settings discount rate was ignored; every new project got 5%.
+  it("gives the promoted project the portfolio's default discount rate", async () => {
+    const settings = useStore.getState().portfolioSettings;
+    useStore.setState({ portfolioSettings: { ...settings, defaultDiscountRate: 0.08 } });
+    onTestFinished(() => useStore.setState({ portfolioSettings: settings }));
+    const user = userEvent.setup();
+    render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} />);
+
+    await user.click(screen.getByRole('button', { name: 'Promote to Project' }));
+
+    expect(useStore.getState().prismProjects[0]?.financials.discountRate).toBe(0.08);
   });
 });
 

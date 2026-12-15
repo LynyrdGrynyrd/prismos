@@ -242,7 +242,7 @@ describe('PostLaunchReviewForm', () => {
     const user = userEvent.setup();
     renderForm();
 
-    expect(screen.getByLabelText(/Gate-Approved ECV/)).toHaveValue(1_500_000);
+    expect(screen.getByLabelText(/Gate-Approved ECV/)).toHaveValue('1,500,000');
     await user.type(screen.getByLabelText(/Reviewer Name/), 'Jane Reviewer');
     await user.click(screen.getByRole('radio', { name: 'Initial' }));
     await user.click(within(screen.getByRole('radiogroup', { name: /met financial objectives/i })).getByRole('radio', { name: 'No' }));
@@ -256,7 +256,36 @@ describe('PostLaunchReviewForm', () => {
 
   it('leaves the gate-approved ECV empty without a Go', () => {
     renderForm();
-    expect(screen.getByLabelText(/Gate-Approved ECV/)).toHaveValue(null);
+    expect(screen.getByLabelText(/Gate-Approved ECV/)).toHaveValue('');
+  });
+
+  // Owner, 2026-12-15: the dollar fields were plain number boxes, with no thousands separators.
+  it('shows dollar amounts with grouped digits and saves them as numbers', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    const projected = screen.getByLabelText('Projected', { selector: '#projectedRevenue12m' });
+    await user.type(projected, '2500000');
+    await user.tab();
+    expect(projected).toHaveValue('2,500,000');
+    await user.type(screen.getByLabelText('Actual', { selector: '#actualRevenue12m' }), '1,800,000');
+
+    await user.type(screen.getByLabelText(/Reviewer Name/), 'Jane Reviewer');
+    await user.click(screen.getByRole('radio', { name: 'Initial' }));
+    await user.click(within(screen.getByRole('radiogroup', { name: /met financial objectives/i })).getByRole('radio', { name: 'No' }));
+    await user.click(screen.getByRole('button', { name: /submit review/i }));
+
+    await waitFor(() => expect(mockAddPostLaunchReview).toHaveBeenCalledOnce());
+    expect(mockAddPostLaunchReview).toHaveBeenCalledWith(
+      expect.objectContaining({ projectedRevenue12m: 2_500_000, actualRevenue12m: 1_800_000 }),
+    );
+  });
+
+  it("starts from the project's target launch date and planned development cost", () => {
+    mockProject = { ...BASE_PROJECT, targetLaunchDate: '2026-01-15' };
+    renderForm();
+
+    expect(screen.getByLabelText('Target', { selector: '#targetLaunchDate' })).toHaveValue('2026-01-15');
+    expect(screen.getByLabelText('Projected', { selector: '#projectedTotalCost' })).toHaveValue('500');
   });
 
   it('starts a new review when opened again after a submit', async () => {

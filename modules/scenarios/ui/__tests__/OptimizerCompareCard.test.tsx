@@ -22,7 +22,7 @@ describe('OptimizerCompareCard', () => {
     const user = userEvent.setup();
     render(<OptimizerCompareCard projects={GREEDY_COUNTEREXAMPLE_PROJECTS} />);
     await chooseAlgorithm(user, /^MILP \(exact optimum\)$/);
-    await user.type(screen.getByLabelText('Budget'), '1');
+    await user.type(screen.getByLabelText('Budget ($)'), '1');
     await user.click(screen.getByRole('button', { name: /^Run$/ }));
     // Costs are 7, 5 and 5: a budget of 5 funds one project.
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -48,7 +48,7 @@ describe('OptimizerCompareCard', () => {
     const runBtn = screen.getByRole('button', { name: /^Run$/ });
     expect(runBtn).toBeDisabled();
 
-    fireEvent.change(screen.getByLabelText('Budget'), { target: { value: '10' } });
+    fireEvent.change(screen.getByLabelText('Budget ($)'), { target: { value: '10' } });
     expect(runBtn).not.toBeDisabled();
   });
 
@@ -58,9 +58,19 @@ describe('OptimizerCompareCard', () => {
   // Card-level UI integration tests cover the surface that doesn't depend on
   // the Radix Select interaction.
 
+  // Owner, 2026-12-15: the budget was a plain number box with no unit and no thousands separators.
+  it('takes the budget in dollars with grouped digits', async () => {
+    const user = userEvent.setup();
+    render(<OptimizerCompareCard projects={GREEDY_COUNTEREXAMPLE_PROJECTS} />);
+    const budget = screen.getByLabelText('Budget ($)');
+    await user.type(budget, '1000000');
+    await user.tab();
+    expect(budget).toHaveValue('1,000,000');
+  });
+
   it('says why Run is off when the typed budget is not above zero (A-20)', () => {
     render(<OptimizerCompareCard projects={GREEDY_COUNTEREXAMPLE_PROJECTS} />);
-    const budget = screen.getByLabelText('Budget');
+    const budget = screen.getByLabelText('Budget ($)');
     fireEvent.change(budget, { target: { value: '-100' } });
     expect(screen.getByRole('button', { name: /^Run$/ })).toBeDisabled();
     expect(budget).toHaveAttribute('aria-invalid', 'true');
@@ -74,7 +84,7 @@ describe('OptimizerCompareCard', () => {
     const user = userEvent.setup();
     render(<OptimizerCompareCard projects={GREEDY_COUNTEREXAMPLE_PROJECTS} />);
     await chooseAlgorithm(user, /^MILP \(exact optimum\)$/);
-    await user.type(screen.getByLabelText('Budget'), '10');
+    await user.type(screen.getByLabelText('Budget ($)'), '10');
     const run = screen.getByRole('button', { name: /^Run$/ });
     run.focus();
     // Hold the run at its yield to the browser, so the busy state can be seen.
@@ -104,7 +114,7 @@ describe('OptimizerCompareCard', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Cooper-extending Optimizer' })).toBeInTheDocument();
     await chooseAlgorithm(user, /^MILP \(exact optimum\)$/);
     // A budget of 7 funds P_high alone, which is also the optimum.
-    await user.type(screen.getByLabelText('Budget'), '7');
+    await user.type(screen.getByLabelText('Budget ($)'), '7');
     await user.click(screen.getByRole('button', { name: /^Run$/ }));
     expect(await screen.findByText('Greedy already found the optimum here.')).toBeInTheDocument();
     expect(screen.queryByText(/at its best/)).toBeNull();
@@ -114,7 +124,7 @@ describe('OptimizerCompareCard', () => {
     const user = userEvent.setup();
     render(<OptimizerCompareCard projects={GREEDY_COUNTEREXAMPLE_PROJECTS} />);
     await chooseAlgorithm(user, /^MILP — Scenario Mean/);
-    await user.type(screen.getByLabelText('Budget'), '10');
+    await user.type(screen.getByLabelText('Budget ($)'), '10');
     await user.click(screen.getByRole('button', { name: /^Run$/ }));
     expect(await screen.findByText('MILP (P50 baseline)')).toBeInTheDocument();
     expect(screen.queryByText(/^P10:/)).toBeNull();
@@ -124,7 +134,7 @@ describe('OptimizerCompareCard', () => {
 
   it('greedy-only mode does not call MILP and does not show the +ECV callout', async () => {
     render(<OptimizerCompareCard projects={GREEDY_COUNTEREXAMPLE_PROJECTS} />);
-    fireEvent.change(screen.getByLabelText('Budget'), { target: { value: '10' } });
+    fireEvent.change(screen.getByLabelText('Budget ($)'), { target: { value: '10' } });
 
     // Default algorithm is 'greedy' — just hit Run
     fireEvent.click(screen.getByRole('button', { name: /^Run$/ }));

@@ -71,13 +71,14 @@ const AddPrismProjectSchema = z
 
 type FormValues = z.infer<typeof AddPrismProjectSchema>;
 
-function defaultFinancials(): PrismProject['financials'] {
+/** A new project's financials, at the portfolio's default discount rate. */
+function defaultFinancials(discountRate: number): PrismProject['financials'] {
   return {
     devCost: 0,
     commercializationCost: 0,
     validationCost: 0,
     feasibilityCost: 0,
-    discountRate: 0.05,
+    discountRate,
     cashFlows: [],
     probabilityFeasibilitySuccess: 0.5,
     probabilityDevelopmentSuccess: 0.5,
@@ -103,6 +104,7 @@ export function AddPrismProjectModal({
   const router = useRouter();
   const addPrismProject = useStore((s) => s.addPrismProject);
   const prismPortfolio = useStore((s) => s.prismPortfolio);
+  const defaultDiscountRate = useStore((s) => s.portfolioSettings.defaultDiscountRate);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(AddPrismProjectSchema),
@@ -169,7 +171,7 @@ export function AddPrismProjectModal({
                 teamMembers: [],
                 stakeholders: [],
                 prismEvaluations: [],
-                financials: defaultFinancials(),
+                financials: defaultFinancials(defaultDiscountRate),
                 tags: [],
                 createdAt: now,
                 updatedAt: now,

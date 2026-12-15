@@ -37,6 +37,17 @@ describe('ScenarioProjectList', () => {
     expect(onSetAll).not.toHaveBeenCalled();
   });
 
+  // Owner, 2026-12-15: the amount was a plain number box, with no thousands separators.
+  it('groups the digits of the resource constraint', async () => {
+    const user = userEvent.setup();
+    render(<ScenarioProjectList activeProjects={[makeProject()]} includedIds={[]} onToggle={vi.fn()} onSetAll={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Optimize' }));
+    const amount = screen.getByLabelText('Resource constraint in dollars');
+    await user.type(amount, '1500000');
+    await user.tab();
+    expect(amount).toHaveValue('1,500,000');
+  });
+
   it('after an optimize run, hands focus back to Optimize and says what it selected (A-14)', async () => {
     const user = userEvent.setup();
     const onSetAll = vi.fn();

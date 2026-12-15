@@ -14,7 +14,7 @@ describe('FinancialModelingView', () => {
     useStore.setState({ prismProjects: [makeProject()], viewerRole: 'evaluator' });
     onTestFinished(() => useStore.setState({ viewerRole: null }));
     render(<FinancialModelingView projectId="proj-1" />);
-    expect(screen.getByLabelText('Development Cost (D)')).toBeDisabled();
+    expect(screen.getByLabelText('Development Cost (D, $)')).toBeDisabled();
     expect(screen.getByRole('button', { name: /Add Row/ })).toBeDisabled();
   });
 
