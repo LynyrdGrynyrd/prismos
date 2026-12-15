@@ -5,6 +5,7 @@ import { axe } from 'vitest-axe';
 import { toast } from 'sonner';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStore } from '@/composition/store';
+import { PROJECT_NAME_MAX } from '@/modules/projects/model';
 import { AddPrismProjectModal } from '../AddPrismProjectModal';
 
 const push = vi.hoisted(() => vi.fn());
@@ -56,6 +57,12 @@ describe('AddPrismProjectModal', () => {
     }
     expect(useStore.getState().prismProjects).toHaveLength(0);
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('takes no more than PROJECT_NAME_MAX characters of name (B-32)', () => {
+    render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);
+
+    expect(screen.getByRole('textbox', { name: 'Project Name' })).toHaveAttribute('maxLength', String(PROJECT_NAME_MAX));
   });
 
   it('treats spaces as empty', async () => {

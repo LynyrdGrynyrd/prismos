@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { DEMO_SETS } from '@/composition/demo/demo-sets';
 import { calculateAllFinancials } from '@/modules/financials/model/financial-calculator';
 import { exportProjectsToCsv } from '@/modules/projects/model/project-csv';
+import { PROJECT_NAME_MAX } from '@/modules/projects/model';
 
 import { importProjectsFromCsv } from '../csv-import';
 
@@ -29,6 +30,16 @@ describe('importProjectsFromCsv', () => {
     expect(beta).toMatchObject({ name: 'Example Project Beta', stage: 'development', gateNumber: 3, trl: 5 });
     // Gate 3: S × Ps − C × Pt − V × Pd − D, with Pt = 0.5 × 0.7 and Ps = 0.4 × Pt.
     expect(calculateAllFinancials(beta!.financials, beta!.gateNumber).ecv).toBeCloseTo(-920_000, 0);
+  });
+
+  it('cuts a name longer than PROJECT_NAME_MAX (B-32)', () => {
+    const [header = '', row = ''] = TEMPLATE.split(/\r?\n/);
+    const values = row.split(',');
+    values[header.split(',').indexOf('name')] = 'n'.repeat(200);
+
+    const [project] = projectsOf([header, values.join(',')].join('\n'));
+
+    expect(project!.name).toBe('n'.repeat(PROJECT_NAME_MAX));
   });
 
   it('reads columns by header, in any order, with quoted commas, quotes and line breaks', () => {

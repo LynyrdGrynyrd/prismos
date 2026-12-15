@@ -12,7 +12,7 @@
 import { produce } from 'immer';
 import { toast } from 'sonner';
 import type { StateCreator } from 'zustand';
-import type { PrismProject } from '@/modules/projects/model/prism-project';
+import { capProjectName, type PrismProject } from '@/modules/projects/model/prism-project';
 import { deriveFinancials } from '@/modules/projects/model/project-lifecycle';
 import type { IdeaModel } from '@/modules/ideas/model';
 import type { Portfolio } from '@/modules/portfolio/model';
@@ -115,7 +115,7 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
   },
 
   addPrismProject: (project) => {
-    const withCalcs = withDerivedFinancials(project);
+    const withCalcs = withDerivedFinancials({ ...project, name: capProjectName(project.name) });
     set(
       produce((state: PrismProjectSlice) => {
         state.prismProjects.push(withCalcs);

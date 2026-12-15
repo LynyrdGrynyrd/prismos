@@ -32,7 +32,7 @@ import { TtmTimelineBar } from '@/modules/projects/ui/TtmTimelineBar';
 import { TeamMemberEditor } from '@/modules/projects/ui/TeamMemberEditor';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
 import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
-import { isActiveProject } from '@/modules/projects/model';
+import { PROJECT_NAME_MAX, isActiveProject } from '@/modules/projects/model';
 import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import { ProjectSummaryCards } from './ProjectSummaryCards';
 import { ProjectScoreCards } from './ProjectScoreCards';
@@ -133,6 +133,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
             // Editing just started here, so the caret goes to the first field.
             autoFocus
             className="text-2xl font-bold h-auto py-1 border-0 bg-transparent px-0"
+            maxLength={PROJECT_NAME_MAX}
             aria-invalid={errors.name ? true : undefined}
             aria-describedby={errors.name ? 'edit-name-error' : undefined}
             {...form.register('name', required('Name is required'))}

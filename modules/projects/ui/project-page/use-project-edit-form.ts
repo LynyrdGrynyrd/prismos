@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
-import type {
-  PrismProject,
-  PrismProjectStatus,
-  StageGateStage,
-  PrismTeamMember,
-  InnovationType,
-  ProcessVariant,
-  TrackType,
-  ScaleUpStage,
-  EndMarket,
-  SustainabilityAttribute,
-  LcaStatus,
+import {
+  capProjectName,
+  type PrismProject,
+  type PrismProjectStatus,
+  type StageGateStage,
+  type PrismTeamMember,
+  type InnovationType,
+  type ProcessVariant,
+  type TrackType,
+  type ScaleUpStage,
+  type EndMarket,
+  type SustainabilityAttribute,
+  type LcaStatus,
 } from '@/modules/projects/model/prism-project';
 
 export const EDIT_FIELD_CLASS =
@@ -48,7 +49,7 @@ export function required(message: string) {
 
 function editValues(project: PrismProject): EditFormValues {
   return {
-    name: project.name,
+    name: capProjectName(project.name),
     description: project.description,
     stage: project.stage,
     status: project.status,

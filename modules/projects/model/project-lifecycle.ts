@@ -1,6 +1,6 @@
 import { calculateAllFinancials, type ProjectFinancials } from '@/modules/financials/model';
 import { closingGate, openingGate } from './stage-gate-map';
-import { PrismProjectStatusSchema, type PrismProject, type ProcessVariant, type StageGateStage } from './prism-project';
+import { PrismProjectStatusSchema, capProjectName, type PrismProject, type ProcessVariant, type StageGateStage } from './prism-project';
 
 /**
  * A project's derived financials at `gateNumber` (its own gate by default). An AI-adoption
@@ -101,6 +101,7 @@ export function settleProject(
   const nextCompletedAt = statusChanged ? (edited.status === 'completed' ? now : undefined) : completedAt;
   return {
     ...rest,
+    name: capProjectName(rest.name),
     gateNumber,
     ...(nextStageChangedAt === undefined ? {} : { stageChangedAt: nextStageChangedAt }),
     ...(nextKilledAt === undefined ? {} : { killedAt: nextKilledAt }),
