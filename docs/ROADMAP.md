@@ -1,6 +1,6 @@
 # PrismOS roadmap
 
-Updated 2026-12-11. Tier 0 and waves 1 to 5 are built and merged; the deploy waits for the owner's sign-off. Backlog items marked (done) are merged. Each item's evidence, change and checks are in its spec under `docs/specs/`; this page sets the order. The specs cite files at their paths before the module move (X-01); `docs/architecture/adr-0001-module-map.tsv` maps each to its new path. It replaces the phase plan for v0.1 to v2.0, kept as history in [docs/plans/roadmap-phases-v0.1-v2.0.md](plans/roadmap-phases-v0.1-v2.0.md).
+Updated 2026-12-13. Tier 0, waves 1 to 5 and the backlog are built and merged. Main deploys to Netlify on every merge; the release PR runs `docs/showcase/deploy-checklist.md` against the live site and holds the owner's sign-off. Backlog items marked (done) are merged. Each item's evidence, change and checks are in its spec under `docs/specs/`; this page sets the order. The specs cite files at their paths before the module move (X-01); `docs/architecture/adr-0001-module-map.tsv` maps each to its new path. It replaces the phase plan for v0.1 to v2.0, kept as history in [docs/plans/roadmap-phases-v0.1-v2.0.md](plans/roadmap-phases-v0.1-v2.0.md).
 
 | Spec | Ids | Items |
 |-|-|-|
