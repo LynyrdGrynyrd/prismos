@@ -47,7 +47,7 @@ Cooper's NewProd screen rates a project on standardized factors, sums coefficien
 
 | Version | Factors | Coefficients | Constant |
 |-|-|-|-:|
-| 1981 (*IEEE Transactions on Engineering Management* EM-28, Table III; 195 cases, R² 0.42, standard error 2.73) | 8 | superiority 1.744, resource compatibility 1.138, market need 0.801, economic disadvantage −0.772, newness to the firm −0.354, technological compatibility 0.342, market competitiveness −0.301, customness −0.225 | 0.328 |
+| 1981 (*IEEE Transactions on Engineering Management* EM-28(3), Table III; 195 cases, R² 0.42, standard error 2.73) | 8 | superiority 1.744, resource compatibility 1.138, market need 0.801, economic disadvantage −0.772, newness to the firm −0.354, technological compatibility 0.342, market competitiveness −0.301, customness −0.225 | 0.328 |
 | 1992 (*JPIM* 9, Table 1) | 9 | superiority/quality 1.48, economic advantage 0.86, company/project fit 1.19, technological compatibility 0.23, familiarity 0.49, market need 0.70, competitive situation 0.25, defined opportunity 0.30, project definition 0.23 | 0.33 |
 
 The 1985 printing (*JPIM* 2) repeats the 1981 equation with two factors turned around: economic advantage and product scope carry positive signs. It prints the economic coefficient as 0.722.
@@ -114,7 +114,7 @@ So at 30 to 60 resolved projects only the overall rate is worth showing: mean Ps
 | 59.1% | unweighted mean of the nine CPAS sector rows | Rutkowski (2022) | not used; the CPAS overall rate is 61.0% |
 | 53.2% succeed | projects entering Development | PDI/APQC, Edgett (2011) | hit-rate and kill-rate citations; not a Pc anchor |
 | 60% | unclear: the packet calls it a launched-product rate in one place and a rate from the start of Development in another | Cooper, Edgett & Kleinschmidt (2004), Part I | not used |
-| 1 in 4 succeed | development projects | Cooper (2000), *Ivey Business Journal*, p.55 | wiki and reports 03, 04; corrected there |
+| 1 in 4 succeed | development projects | Cooper (2000), *Ivey Business Journal*, p.55 | corrected in the wiki; reports 03 and 04 carry a note |
 | 59.4% succeed | developed products (about 76% per launched product) | Cooper (1980), via the packet's census | not used |
 
 - **"Of launched products" fits Pc.** Cooper defines Pc as commercial success given technical success, and his ECV tree launches every technically successful project. In practice the rate leans high, since some projects die between technical success and launch (Cooper 1980: 59.4% per developed product, about 76% per launched one).
@@ -127,7 +127,7 @@ Applied to the repository's copies of the registry and the literature pass in th
 
 - **FPOM** is Collan, Fullér & Mezei (2009). The registry said "Collan, Fullerton & Luukka".
 - **Dickinson et al. (2001)** is DOI 10.1109/17.969428, pp. 518-527.
-- **Perlitz, Peske & Schrank (1999)** is *R&D Management* 29(3), 255-270.
+- **Perlitz, Peske & Schrank (1999)** is *R&D Management* 29(3), 255-270, DOI 10.1111/1467-9310.00135.
 - **Borges et al. (2018)**, the centre-of-gravity FPOM, is *Fuzzy Sets and Systems* 353, 111-123, DOI 10.1016/j.fss.2018.03.008. The lane C copy gives a 2017 working-paper title; it is left as read and corrected here.
 - **Cooper, Edgett & Kleinschmidt (2004):** cite Part I (*RTM* 47(1), 31-43) for performance figures such as the 60% success rate and 18.4-month time to market. Cite Part II (47(3), 50-59) for portfolio methods and buckets.
 - **NewProd's 84%** is split-half cross-validation within the build sample (lane A said "in-sample").
