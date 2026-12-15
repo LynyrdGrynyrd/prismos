@@ -1,6 +1,8 @@
 [build]
   command = "npm run build"
   publish = ".next"
+  # A change to docs, markdown or tests only skips the build (exit 0); see the script.
+  ignore = "bash ./scripts/netlify-skip-build.sh"
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"
