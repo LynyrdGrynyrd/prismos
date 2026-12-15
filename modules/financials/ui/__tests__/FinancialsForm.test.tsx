@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { FinancialsForm } from '../FinancialsForm';
@@ -206,5 +206,58 @@ describe('FinancialsForm', () => {
     await user.tab();
     expect(onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ probabilityCommercialSuccess: 0.7 }));
     expect(pc).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  // Cooper (2023), Tables 1 and 2: the owner asked how the probabilities are meant to be chosen.
+  describe("estimates from Cooper's tables", () => {
+    it('estimates Pc from Table 1 and uses it', async () => {
+      const user = userEvent.setup();
+      const onUpdate = vi.fn();
+      render(<FinancialsForm financials={baseFinancials} onUpdate={onUpdate} />);
+
+      await user.click(screen.getByRole('button', { name: 'Estimate Pc' }));
+      const dialog = screen.getByRole('dialog', { name: 'Estimate Pc' });
+      await user.click(within(dialog).getByRole('radio', { name: 'Somewhat Superior' }));
+      await user.click(within(dialog).getByRole('radio', { name: 'Moderate Leverage, Somewhat Familiar' }));
+      await user.click(within(dialog).getByRole('button', { name: 'Use 36.9%' }));
+
+      expect(onUpdate).toHaveBeenLastCalledWith({ probabilityCommercialSuccess: 0.369 });
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('estimates Pt from Table 2 and sets Pd = Pt / Pv, with Pv', async () => {
+      const user = userEvent.setup();
+      const onUpdate = vi.fn();
+      render(<FinancialsForm financials={baseFinancials} onUpdate={onUpdate} />);
+
+      await user.click(screen.getByRole('button', { name: 'Estimate Pt' }));
+      const dialog = screen.getByRole('dialog', { name: 'Estimate Pt' });
+      for (const factor of ['Technical Gap', 'Project Complexity', 'Technology Skill Base', 'Availability of People & Facilities']) {
+        await user.click(within(within(dialog).getByRole('toolbar', { name: factor })).getByRole('button', { name: 'Score 5 of 10' }));
+      }
+      expect(within(dialog).getByLabelText('Pv (validation success, %)')).toHaveValue(80);
+      expect(within(dialog).getByText('50.5%')).toBeInTheDocument();
+      expect(within(dialog).getByText('63.1%')).toBeInTheDocument();
+      await user.click(within(dialog).getByRole('button', { name: 'Use Pd and Pv' }));
+
+      const [patch] = onUpdate.mock.lastCall as [{ probabilityDevelopmentSuccess: number; probabilityValidationSuccess: number }];
+      expect(patch.probabilityDevelopmentSuccess).toBeCloseTo(0.63125, 10);
+      expect(patch.probabilityValidationSuccess).toBe(0.8);
+    });
+
+    it('says Pv must be at least Pt, and uses nothing until it is', async () => {
+      const user = userEvent.setup();
+      const onUpdate = vi.fn();
+      render(<FinancialsForm financials={baseFinancials} onUpdate={onUpdate} />);
+
+      await user.click(screen.getByRole('button', { name: 'Estimate Pt' }));
+      const dialog = screen.getByRole('dialog', { name: 'Estimate Pt' });
+      for (const factor of ['Technical Gap', 'Project Complexity', 'Technology Skill Base', 'Availability of People & Facilities']) {
+        await user.click(within(within(dialog).getByRole('toolbar', { name: factor })).getByRole('button', { name: 'Score 10 of 10' }));
+      }
+
+      expect(within(dialog).getByRole('alert')).toHaveTextContent('Pv must be at least Pt (95.5%).');
+      expect(within(dialog).getByRole('button', { name: 'Use Pd and Pv' })).toBeDisabled();
+    });
   });
 });

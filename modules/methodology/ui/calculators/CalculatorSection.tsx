@@ -11,6 +11,7 @@ const EcvStandardCalculator = dynamic(() => import('./EcvStandardCalculator').th
 const EcvGateCalculator = dynamic(() => import('./EcvGateCalculator').then(m => ({ default: m.EcvGateCalculator })));
 const ProductivityIndexCalculator = dynamic(() => import('./ProductivityIndexCalculator').then(m => ({ default: m.ProductivityIndexCalculator })));
 const NpviCalculator = dynamic(() => import('./NpviCalculator').then(m => ({ default: m.NpviCalculator })));
+const ProbabilityCalculator = dynamic(() => import('./ProbabilityCalculator').then(m => ({ default: m.ProbabilityCalculator })));
 const FuzzyPayoffCalculator = dynamic(() => import('./FuzzyPayoffCalculator').then(m => ({ default: m.FuzzyPayoffCalculator })));
 
 export function CalculatorWidget({ frameworkId }: { frameworkId: string }) {
@@ -18,6 +19,7 @@ export function CalculatorWidget({ frameworkId }: { frameworkId: string }) {
     case 'prism': return <PrismCalculator />;
     case 'ecv-standard': return <EcvStandardCalculator />;
     case 'ecv-gate-specific': return <EcvGateCalculator />;
+    case 'success-probabilities': return <ProbabilityCalculator />;
     case 'productivity-index': return <ProductivityIndexCalculator />;
     case 'npvi': return <NpviCalculator />;
     case 'fuzzy-payoff': return <FuzzyPayoffCalculator />;

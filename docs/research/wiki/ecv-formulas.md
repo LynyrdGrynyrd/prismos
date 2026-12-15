@@ -175,6 +175,7 @@ They are complementary: ECV for gate-level portfolio ranking, FPOM as a suppleme
 | Scenario planning optimizer | Shipped (Phase 3) | Greedy-by-PI with fill pass |
 | Robo-Picker test fixture | Shipped | Mandatory regression guard: Gate 3 $1,112,500 and Gate 4 $2,740,000 |
 | Pc vs. Ps field separation | Shipped | Separate `ProjectFinancials` fields |
+| Pc and Pt estimators (Cooper's Tables 1 and 2) | Shipped | Financials tab: Estimate Pc, Estimate Pt (Pd = Pt / Pv); the Success Probabilities calculator |
 | Dynamic ECV tracking over time | Planned | Gate-snapshot ECV evolution |
 | Portfolio-level FPOM with correlations | Not built | Future Phase 5 |
 | Trapezoidal FPOM (4-point) | Not built | Deferred; triangular is sufficient |
