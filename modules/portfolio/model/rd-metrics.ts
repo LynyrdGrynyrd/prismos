@@ -6,21 +6,25 @@
 import type { PrismProject } from '@/modules/projects/model';
 import type { GateReviewRecord } from '@/modules/gates/model';
 import type { RdMetrics } from './rd-metrics-schema';
-import { isActiveProject, openingGate } from '@/modules/projects/model';
+import { STAGES, isActiveProject, openingGate } from '@/modules/projects/model';
+
+const DEVELOPMENT = STAGES.indexOf('development');
 
 /**
- * Kill rates on each side of the gate that opens Development for the project's process variant:
+ * Kill rates on each side of the start of Development (Gate 3 opens it; Gate 2 for RAPID):
  * Cooper wants weak projects killed early, before the big spend, and few killed once Development
  * starts (report 03).
  * - beforeDevelopment: projects killed before Development, of every project.
  * - inDevelopment: projects killed in Development or later, of the projects that reached it
- *   (killed there, launched, or active past that gate); null until one has.
+ *   (in Development or a later stage, or launched); null until one has.
+ * Read from the stage: a kill keeps the stage, so a kill at the gate into Development counts as
+ * early. A stored gate number can predate the per-variant map (owner decision SM-08).
  *
  * @see Edgett, S.J. (2011). New Product Development: Process Benchmarks and Performance Metrics. PDI / APQC. (The average business kills 20.3% of the projects that enter Development; the top quartile 5.0%.)
  * @see docs/research/03-stage-gate-process.md §"Kill Rates and Portfolio Health"
  */
 export function calculateKillRates(projects: readonly PrismProject[]): { beforeDevelopment: number; inDevelopment: number | null } {
-  const reached = projects.filter((p) => p.status === 'completed' || p.gateNumber >= openingGate(p.processVariant, 'development'));
+  const reached = projects.filter((p) => p.status === 'completed' || STAGES.indexOf(p.stage) >= DEVELOPMENT);
   const killedLate = reached.filter((p) => p.status === 'killed').length;
   const killedEarly = projects.filter((p) => p.status === 'killed').length - killedLate;
   return {
@@ -53,7 +57,9 @@ export function calculateHitRate(projects: PrismProject[]): number | null {
  * Arrival at Gate G is the review date of the project's latest Go or Conditional Go at G
  * (PrismOS convention, G-08). A gate the project has not reached counts late once its
  * projected date is before `today`, unless the project is killed or completed; any other
- * gate is skipped. Dates are YYYY-MM-DD. Returns null when no gate counts.
+ * gate is skipped. Whether it has reached a gate is read from its stage, like the kill split:
+ * a stored gate number can predate the per-variant map (owner decision SM-08). Dates are
+ * YYYY-MM-DD. Returns null when no gate counts.
  *
  * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA. §Schedule Discipline.
  */
@@ -79,7 +85,7 @@ export function calculateOnTimeGateRate(
       if (arrival !== null) {
         total++;
         if (arrival <= projectedDate) onTime++;
-      } else if (project.gateNumber < gate && isActiveProject(project) && projectedDate < today) {
+      } else if (openingGate(project.processVariant, project.stage) < gate && isActiveProject(project) && projectedDate < today) {
         total++;
       }
     }

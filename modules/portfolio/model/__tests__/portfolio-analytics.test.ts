@@ -10,7 +10,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   rankByProductivityIndex,
-  calculateGateHealth,
   buildEcvTimeSeries,
   generateBubbleChartData,
   generatePortfolioKpis,
@@ -186,7 +185,7 @@ describe('rankByProductivityIndex', () => {
 });
 
 // ---------------------------------------------------------------------------
-// 4. calculateGateHealth
+// Gate review helpers (buildEcvTimeSeries)
 // ---------------------------------------------------------------------------
 
 function review(id: string, decision: GateReviewRecord['decision'], extras: Partial<GateReviewRecord> = {}): GateReviewRecord {
@@ -204,65 +203,6 @@ function snapshot(gateNumber: number, ecv: number | null): GateSnapshot {
     ps: null, prismScore: null, pi: null, resourcesRemaining: null,
   };
 }
-
-describe('calculateGateHealth', () => {
-  it('returns all zeros with no reviews', () => {
-    const result = calculateGateHealth([]);
-    expect(result.totalGates).toBe(0);
-    expect(result.killRate).toBe(0);
-    expect(result.avgMustMeetPassRate).toBe(0);
-    expect(result.gatesWithTeeth).toBe(false);
-  });
-
-  it('totalGates counts every review, across projects', () => {
-    const result = calculateGateHealth([
-      review('g1', 'go'),
-      review('g2', 'go', { gateNumber: 2 }),
-      review('g3', 'kill', { projectId: 'p2' }),
-    ]);
-    expect(result.totalGates).toBe(3);
-  });
-
-  it('killRate = (kill + recycle) / total gates', () => {
-    const result = calculateGateHealth([review('g1', 'go'), review('g2', 'kill'), review('g3', 'recycle'), review('g4', 'go')]);
-    // 2 kills/recycles out of 4 = 0.50
-    expect(result.killRate).toBeCloseTo(0.5, 5);
-  });
-
-  it('counts a Conditional Go as a Go', () => {
-    const result = calculateGateHealth([review('g1', 'conditional-go'), review('g2', 'kill')]);
-    expect(result.killRate).toBeCloseTo(0.5, 5);
-  });
-
-  it('gatesWithTeeth = true when killRate > 0.20', () => {
-    const result = calculateGateHealth([review('g1', 'kill'), review('g2', 'go'), review('g3', 'go'), review('g4', 'go')]);
-    // killRate = 1/4 = 0.25 > 0.20 → gatesWithTeeth
-    expect(result.gatesWithTeeth).toBe(true);
-  });
-
-  it('gatesWithTeeth = false when killRate ≤ 0.20', () => {
-    const result = calculateGateHealth([review('g1', 'kill'), review('g2', 'go'), review('g3', 'go'), review('g4', 'go'), review('g5', 'go')]);
-    // killRate = 1/5 = 0.20 → NOT > 0.20 → not gatesWithTeeth
-    expect(result.gatesWithTeeth).toBe(false);
-  });
-
-  it('avgMustMeetPassRate = 0 when no review has must-meet criteria', () => {
-    expect(calculateGateHealth([review('g1', 'go')]).avgMustMeetPassRate).toBe(0);
-  });
-
-  it('avgMustMeetPassRate: 2 of 3 criteria met = 0.667', () => {
-    const result = calculateGateHealth([
-      review('g1', 'go', {
-        mustMeet: [
-          { criterion: 'A', met: true },
-          { criterion: 'B', met: true },
-          { criterion: 'C', met: false },
-        ],
-      }),
-    ]);
-    expect(result.avgMustMeetPassRate).toBeCloseTo(2 / 3, 3);
-  });
-});
 
 // ---------------------------------------------------------------------------
 // 5. buildEcvTimeSeries

@@ -132,7 +132,7 @@ Key additions from the 4th Edition (2023):
 | 5-gate process model | Shipped | `gateNumber` field on projects |
 | Process variants (Full/Lite/XPress/TD) | Shipped | `processVariant` field |
 | TD track flag | Shipped | `trackType: 'commercial' \| 'technology-development'` |
-| Gate health dashboard | Shipped | Must-meet/should-meet criteria |
+| Gate reviews and gate monitor | Shipped | Decisions, conditions and deliverables in the review form; ECV, PI, Ps and date signals in the gate monitor |
 | Kill rate metric | Shipped | Portfolio-level KPI |
 | Stage funnel view | Shipped | Pipeline visualization |
 | Ideas pipeline with promote-to-project | Shipped | Basic idea management |

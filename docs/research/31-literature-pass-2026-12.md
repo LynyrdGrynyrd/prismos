@@ -90,6 +90,12 @@ Not approved yet. They sit with the UX friction list.
 - Several lane E results come from laboratory studies; the pass follows field results where the two disagree.
 - Four lane C DOIs were unverified by the pass. Two are settled above; Cooper et al. 2004 and Perlitz et al. 1999 remain unchecked and are not cited in the app.
 
+## Corrections (appended 2026-12-15)
+
+- **The late kill rate now reads the stage.** A kill keeps the project's stage, so a kill at the gate into Development counts before Development. Reading the stored gate number instead flagged a false 13% on the materials demo, whose Low-Emission Interior Compound was killed at Gate 3 but keeps a gate number stored before the per-variant map (owner decision SM-08). The demo now reads 9% before Development and 0% in Development or later.
+- **`calculateGateHealth` was removed** (section 4): no screen used it, and its ">20% of gate decisions" kill rate competed with the split rate.
+- **The on-time gate rate reads the stage the same way.** Long-Glass PP sits in Scoping with a stored Gate 2 and no Gate 2 Go, so its missed Gate 2 was skipped; the demo's rate is 33% (3 of 9), not 38% (3 of 8).
+
 ## Cross-references
 
 - [03 — Stage-Gate Process](03-stage-gate-process.md): per-gate kill rates, the source of the 10% mark

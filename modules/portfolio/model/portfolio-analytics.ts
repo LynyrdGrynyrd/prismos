@@ -59,56 +59,6 @@ export function rankByProductivityIndex(projects: PrismProject[]): {
 }
 
 // ---------------------------------------------------------------------------
-// 4. calculateGateHealth
-// ---------------------------------------------------------------------------
-
-/**
- * Computes gate health metrics across every recorded gate review.
- *
- * - killRate: proportion of decisions that resulted in 'kill' or 'recycle'
- * - avgMustMeetPassRate: mean pass rate of must-meet criteria across all decisions
- * - gatesWithTeeth: killRate > 0.20 — PrismOS heuristic; the "gates with teeth"
- *   concept (Cooper & Edgett 2012, "Best Practices in the Idea-to-Launch Process")
- *   describes the principle, but the 20% numeric threshold is a PrismOS UX choice
- *   not a published Cooper number.
- *
- *
- * @see Cooper, R.G. & Edgett, S.J. (2012). "Best Practices in the Idea-to-Launch Process." Stage-Gate International / PDMA.
- * @see docs/research/03-stage-gate-process.md §"Kill Rates and Portfolio Health"
- */
-export function calculateGateHealth(reviews: readonly GateReviewRecord[]): {
-  totalGates: number;
-  killRate: number;
-  avgMustMeetPassRate: number;
-  gatesWithTeeth: boolean;
-} {
-  const totalGates = reviews.length;
-
-  if (totalGates === 0) {
-    return { totalGates: 0, killRate: 0, avgMustMeetPassRate: 0, gatesWithTeeth: false };
-  }
-
-  const killCount = reviews.filter(
-    (d) => d.decision === 'kill' || d.decision === 'recycle',
-  ).length;
-  const killRate = killCount / totalGates;
-
-  // Must-meet pass rate per decision: (number of criteria met) / (total criteria)
-  const passRates = reviews
-    .filter((r) => r.mustMeet.length > 0)
-    .map((r) => r.mustMeet.filter((c) => c.met).length / r.mustMeet.length);
-  const avgMustMeetPassRate =
-    passRates.length === 0
-      ? 0
-      : passRates.reduce((s, r) => s + r, 0) / passRates.length;
-
-  // Cooper benchmark: kill rate > 20% = "gates with teeth"
-  const gatesWithTeeth = killRate > 0.2;
-
-  return { totalGates, killRate, avgMustMeetPassRate, gatesWithTeeth };
-}
-
-// ---------------------------------------------------------------------------
 // 5. buildEcvTimeSeries
 // ---------------------------------------------------------------------------
 

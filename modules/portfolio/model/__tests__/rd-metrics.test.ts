@@ -25,19 +25,27 @@ function makeProject(overrides: Patch<PrismProject>): PrismProject {
 // Research pass 2026-12-15: one 30-50% band mixed early and late kills. Cooper wants weak projects
 // killed before Development and few after; PDI/APQC measure kills among projects entering it.
 describe('calculateKillRates: split where Development starts', () => {
-  it('counts a kill before the gate that opens Development as early, and one after it as late', () => {
+  it('counts a kill before Development as early, and one in Development or later as late', () => {
     const projects = [
-      makeProject({ id: 'early', status: 'killed', processVariant: 'full', gateNumber: 2 }),
-      makeProject({ id: 'late', status: 'killed', processVariant: 'full', gateNumber: 3 }),
-      makeProject({ id: 'dev', status: 'active', processVariant: 'full', gateNumber: 3 }),
-      makeProject({ id: 'scoping', status: 'active', processVariant: 'full', gateNumber: 1 }),
+      makeProject({ id: 'early', status: 'killed', processVariant: 'full', stage: 'business-case', gateNumber: 2 }),
+      makeProject({ id: 'late', status: 'killed', processVariant: 'full', stage: 'development', gateNumber: 3 }),
+      makeProject({ id: 'dev', status: 'active', processVariant: 'full', stage: 'development', gateNumber: 3 }),
+      makeProject({ id: 'scoping', status: 'active', processVariant: 'full', stage: 'scoping', gateNumber: 1 }),
     ];
     // Early: 1 of 4 projects. Late: 1 of the 2 that reached Development.
     expect(calculateKillRates(projects)).toEqual({ beforeDevelopment: 0.25, inDevelopment: 0.5 });
   });
 
-  it('reads where Development starts from the variant: RAPID opens it at Gate 2', () => {
-    const projects = [makeProject({ id: 'ai', status: 'killed', trackType: 'ai-adoption', processVariant: 'rapid', gateNumber: 2 })];
+  it('reads Development from the stage, not the stored gate: a kill at the gate into Development is early', () => {
+    // Shaped like the materials demo's Low-Emission Interior Compound: Lite, killed at Gate 3 while
+    // still in the business case, with the gate number it was stored with before the per-variant
+    // map (owner decision SM-08 keeps it).
+    const projects = [makeProject({ id: 'voc', status: 'killed', processVariant: 'lite', stage: 'business-case', gateNumber: 3 })];
+    expect(calculateKillRates(projects)).toEqual({ beforeDevelopment: 1, inDevelopment: null });
+  });
+
+  it('counts a RAPID project killed in Development as late (RAPID opens it at Gate 2)', () => {
+    const projects = [makeProject({ id: 'ai', status: 'killed', trackType: 'ai-adoption', processVariant: 'rapid', stage: 'development', gateNumber: 2 })];
     expect(calculateKillRates(projects)).toEqual({ beforeDevelopment: 0, inDevelopment: 1 });
   });
 
@@ -48,14 +56,14 @@ describe('calculateKillRates: split where Development starts', () => {
 
   it('has no late rate until a project reaches Development', () => {
     expect(calculateKillRates([])).toEqual({ beforeDevelopment: 0, inDevelopment: null });
-    const scoping = [makeProject({ id: 's', status: 'active', processVariant: 'full', gateNumber: 1 })];
+    const scoping = [makeProject({ id: 's', status: 'active', processVariant: 'full', stage: 'scoping', gateNumber: 1 })];
     expect(calculateKillRates(scoping).inDevelopment).toBeNull();
   });
 
-  it('reads the materials demo: no early kill, 1 of 8 killed in Development or later', () => {
+  it('reads the materials demo: 1 of 11 killed before Development, none of the 6 that reached it', () => {
     const rates = calculateKillRates(MATERIALS_PROJECTS);
-    expect(rates.beforeDevelopment).toBe(0);
-    expect(rates.inDevelopment).toBeCloseTo(1 / 8);
+    expect(rates.beforeDevelopment).toBeCloseTo(1 / 11);
+    expect(rates.inDevelopment).toBe(0);
   });
 });
 
@@ -128,7 +136,7 @@ describe('calculateOnTimeGateRate (G-08)', () => {
   });
 
   it('does not count a Hold, Kill or Recycle as arrival', () => {
-    const p = makeProject({ id: 'held', status: 'on-hold', gateNumber: 2, projectedGateDates: { '3': '2026-06-01' } });
+    const p = makeProject({ id: 'held', status: 'on-hold', processVariant: 'full', stage: 'business-case', gateNumber: 2, projectedGateDates: { '3': '2026-06-01' } });
     expect(calculateOnTimeGateRate([p], [review('held', 3, '2026-05-01', 'hold')], TODAY)).toBe(0);
   });
 
@@ -138,12 +146,19 @@ describe('calculateOnTimeGateRate (G-08)', () => {
   });
 
   it('skips a gate passed with no Go recorded, a gate still ahead, and the unreached gates of killed or completed projects', () => {
-    const passedUnrecorded = makeProject({ id: 'legacy', status: 'active', gateNumber: 3, projectedGateDates: { '3': '2026-01-01' } });
-    const ahead = makeProject({ id: 'ahead', status: 'active', gateNumber: 2, projectedGateDates: { '3': '2027-01-01' } });
-    const killed = makeProject({ id: 'killed', status: 'killed', gateNumber: 2, projectedGateDates: { '3': '2026-01-01' } });
+    const passedUnrecorded = makeProject({ id: 'legacy', status: 'active', processVariant: 'full', stage: 'development', gateNumber: 3, projectedGateDates: { '3': '2026-01-01' } });
+    const ahead = makeProject({ id: 'ahead', status: 'active', processVariant: 'full', stage: 'business-case', gateNumber: 2, projectedGateDates: { '3': '2027-01-01' } });
+    const killed = makeProject({ id: 'killed', status: 'killed', processVariant: 'full', stage: 'business-case', gateNumber: 2, projectedGateDates: { '3': '2026-01-01' } });
     const completed = makeProject({ id: 'done', status: 'completed', gateNumber: 2, projectedGateDates: { '3': '2026-01-01' } });
 
     expect(calculateOnTimeGateRate([passedUnrecorded, ahead, killed, completed], [], TODAY)).toBeNull();
+  });
+
+  it('reads a gate as passed from the stage, not from a gate number stored before the stage map', () => {
+    // Long-Glass PP is in Scoping with a stored Gate 2 (owner decision SM-08) and no Gate 2 Go:
+    // its Gate 2, projected for 2026-06-30, is missed.
+    expect(calculateOnTimeGateRate([demo('proj-long-glass-pp')], MATERIALS_GATE_REVIEWS, '2026-12-15')).toBe(0);
+    expect(calculateOnTimeGateRate(MATERIALS_PROJECTS, MATERIALS_GATE_REVIEWS, '2026-12-15')).toBeCloseTo(3 / 9);
   });
 
   it('fixture data runs without throwing', () => {
