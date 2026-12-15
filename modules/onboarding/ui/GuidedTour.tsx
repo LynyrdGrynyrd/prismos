@@ -3,8 +3,7 @@
 import { useCallback } from 'react';
 import { driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
-import { METHODOLOGY_FRAMEWORKS } from '@/modules/methodology/model';
-import { CALCULATOR_IDS } from '@/modules/methodology/ui/calculators/CalculatorSection';
+import { CALCULATOR_IDS, METHODOLOGY_FRAMEWORKS } from '@/modules/methodology/model';
 import { PRISM_CRITERIA, PS_PRISM_LABEL } from '@/modules/prism/model';
 import { focusPageHeading } from '@/shared/lib/focus';
 

@@ -25,7 +25,7 @@ vi.mock('next/navigation', () => ({
 
 import { driver } from 'driver.js';
 import { METHODOLOGY_FRAMEWORKS } from '@/modules/methodology/model';
-import { CALCULATOR_IDS } from '@/modules/methodology/ui/calculators/CalculatorSection';
+import { CALCULATOR_IDS } from '@/modules/methodology/model';
 import { PRISM_CRITERIA } from '@/modules/prism/model';
 import { useGuidedTour } from '../GuidedTour';
 

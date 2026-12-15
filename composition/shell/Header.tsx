@@ -18,6 +18,7 @@ const BREADCRUMB_LABELS: Record<string, string> = {
   pipeline: 'Pipeline',
   portfolio: 'Portfolio',
   methodology: 'Methodology',
+  calculators: 'Calculators',
   settings: 'Settings',
   ideas: 'Ideas',
   strategy: 'Strategy',
@@ -49,7 +50,9 @@ function Breadcrumbs() {
       : false,
   );
   const frameworkName =
-    segments[0] === 'methodology' && segments[1] ? getFrameworkById(segments[1])?.shortName : undefined;
+    (segments[0] === 'methodology' || segments[0] === 'calculators') && segments[1]
+      ? getFrameworkById(segments[1])?.shortName
+      : undefined;
 
   if (segments.length === 0) return null;
 

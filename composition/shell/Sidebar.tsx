@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import {
   BookOpen,
+  Calculator,
   Compass,
   FlaskConical,
   FolderKanban,
@@ -44,6 +45,7 @@ const navItems: NavItem[] = [
   { title: 'Portfolio', href: '/portfolio', icon: PieChart },
   { title: 'Strategy', href: '/strategy', icon: Target },
   { title: 'Scenarios', href: '/scenarios', icon: FlaskConical },
+  { title: 'Calculators', href: '/calculators', icon: Calculator },
   { title: 'Methodology', href: '/methodology', icon: BookOpen },
   { title: 'Settings', href: '/settings', icon: Settings },
 ];

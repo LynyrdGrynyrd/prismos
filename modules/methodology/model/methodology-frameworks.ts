@@ -546,5 +546,15 @@ export function getFrameworkById(id: string): MethodologyFramework | undefined {
   return METHODOLOGY_FRAMEWORKS.find((f) => f.id === id);
 }
 
+/** The frameworks with an interactive calculator, in the order the Calculators page lists them. */
+export const CALCULATOR_IDS: ReadonlySet<string> = new Set([
+  'prism',
+  'ecv-standard',
+  'ecv-gate-specific',
+  'productivity-index',
+  'npvi',
+  'fuzzy-payoff',
+]);
+
 export const COOPER_FRAMEWORKS = cooperFrameworks;
 export const COMPLEMENTARY_FRAMEWORKS = complementaryFrameworks;

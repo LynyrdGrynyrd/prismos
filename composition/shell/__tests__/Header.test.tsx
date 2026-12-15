@@ -80,7 +80,14 @@ describe('Header breadcrumbs', () => {
     expect(crumbs()).toBe('Home/Methodology/PRISM');
   });
 
-  it.each(['Dashboard', 'Pipeline', 'Ideas', 'Portfolio', 'Strategy', 'Scenarios', 'Methodology', 'Settings'])(
+  it('shows the framework name on a calculator page', () => {
+    nav.pathname = '/calculators/ecv-gate-specific';
+    render(<Header />);
+
+    expect(crumbs()).toBe('Home/Calculators/ECV Gate-Specific');
+  });
+
+  it.each(['Dashboard', 'Pipeline', 'Ideas', 'Portfolio', 'Strategy', 'Scenarios', 'Calculators', 'Methodology', 'Settings'])(
     'labels the top-level page %s',
     (label) => {
       nav.pathname = `/${label.toLowerCase()}`;
