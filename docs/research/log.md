@@ -84,3 +84,8 @@ No new source. The prompt dialog has a Stage 1 research tab: Table 1 tasks 3, 7,
 ## [2026-12-13] update | One NPVI band for the dashboard and the calculator
 
 No new source. The methodology calculator called over 40% best-in-class (3M's company target, report 08) where report 04 and the dashboard use 25-32%. Both now band with `npviBand` (`modules/portfolio/model/npvi.ts`): best-in-class from 25%, average from 20%, under-performing below. The ecv-formulas wiki page's stale 22-28% is updated.
+
+## [2026-12-15] ingest | Cooper equation registry
+
+The owner had an agent read all 116 Cooper papers and build an equation registry, with Tables 1 and 2 and Appendix B of ECV 2023 read from the page images. Saved as `sources/cooper-equation-registry/` (REGISTRY.md and .csv, RESIDUE.md, ADDENDUM-image-only.md; the owner's name replaced by "the owner"). It corrects report 02 and the ecv-formulas wiki page: the Pc table runs from 3.1% to 88.5%, not 20-30% to 70-80%; two of the four Pt factors were wrong (also in `calculateTechProbability`, now fixed); Pv and Pf have no published method beyond the modified Delphi; FPOM and Monte Carlo are not Cooper methods (code attributions fixed). Owner's ruling on the Gate 2 print discrepancy: keep S x Ps x Pf. The Robo-Picker Gate 4 value ($2.74M) is now a second fixture.
+

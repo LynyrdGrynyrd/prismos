@@ -125,6 +125,9 @@ export function calculateEcvForGate(
 
     case 2:
       // ECV = S × Ps × Pf - C × Pt × Pf - V × Pd × Pf - D × Pf - F
+      // Cooper (2023, Appendix B) prints the payoff term as S × Ps, with no Pf, while every cost term
+      // carries Pf; that reads as a typesetting slip. PrismOS applies Pf to S as well, the form that
+      // equals Pf × (the Gate 3 ECV) − F (owner's ruling, 2026-12-15).
       return s * ps * pf - c * pt * pf - v * pd * pf - d * pf - f;
 
     case 1:
@@ -377,38 +380,37 @@ export function calculateProductivityIndex(
 }
 
 // ---------------------------------------------------------------------------
-// 10. Technical Probability Scoring (Cooper Table 2)
+// 10. Technical Probability Scoring (Cooper 2023, Table 2)
 // ---------------------------------------------------------------------------
 
 /**
- * Technical success probability from 4 scored factors (Cooper Table 2).
+ * Probability of technical success from Cooper's four factors, each scored 1–10, 10 the favourable
+ * end. Pt covers development and validation together, so Pd = Pt / Pv (the paper's worked case:
+ * 0.50 / 0.80 = 62.5%).
  *
- * Formula: clamp(9.0 × Mean(factors) + 5.5, 0, 100)
+ * Formula: clamp(9.0 × Mean(factors) + 5.5, 0, 100). The printed anchors check exactly: a mean of
+ * 1 → 14.5%, 4 → 41.5%, 7 → 68.5%, 10 → 95.5%.
  *
- * Factors are each scored 1–10:
- *   - techGap:         Technical gap (distance between current know-how and requirement)
- *   - complexity:      Program complexity (unknowns, interfaces, interdependencies)
- *   - uncertainty:     Technical uncertainty
- *   - teamCompetency:  R&D team competency / depth of in-house expertise
+ *   - techGap:             Technical Gap
+ *   - complexity:          Project Complexity
+ *   - skillBase:           Technology Skill Base
+ *   - peopleAndFacilities: Availability of People & Facilities
  *
- * A mean score of 5 → 50% probability. Score of 10 → 95.5%.
+ * @param factors - The four factor scores (each 1–10).
+ * @returns Technical success probability as a percentage (0–100).
  *
- * This can auto-populate probabilityTechnicalSuccess without requiring a raw
- * probability estimate from the user.
- *
- * @param factors - Object with techGap, complexity, uncertainty, teamCompetency (each 1–10).
- * @returns Technical success probability as percentage (0–100).
- *
- * @see Cooper, R.G. (2019). "Expected Commercial Value." bobcooper.ca. Table 2.
+ * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High
+ *   Uncertainty Exists." IEEE Engineering Management Review 51(2), 75–87, Table 2 (journal p.83).
+ * @see docs/research/sources/cooper-equation-registry/REGISTRY.md, row 10.
  */
 export function calculateTechProbability(factors: {
   techGap: number;
   complexity: number;
-  uncertainty: number;
-  teamCompetency: number;
+  skillBase: number;
+  peopleAndFacilities: number;
 }): number {
   const mean =
-    (factors.techGap + factors.complexity + factors.uncertainty + factors.teamCompetency) / 4;
+    (factors.techGap + factors.complexity + factors.skillBase + factors.peopleAndFacilities) / 4;
 
   // Formula: 9.0 × Mean + 5.5, clamped to [0, 100]
   const raw = 9.0 * mean + 5.5;
