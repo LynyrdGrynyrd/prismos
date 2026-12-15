@@ -151,10 +151,11 @@ export const FinancialsForm = memo(function FinancialsForm({
     const saved: Partial<ProjectFinancials> = Object.fromEntries(
       Object.entries(patch).map(([name, value]) => [name, PERCENT_FIELDS.has(name) && typeof value === 'number' ? value / 100 : value]),
     );
-    // Every blur saves all the valid fields, so compare: only a changed probability is an entry.
+    // Every blur saves all the valid fields, so compare what the field shows: only a changed
+    // probability is an entry, not a stored value finer than the field's two decimals.
     const entered = PROBABILITY_FIELDS.some((name) => {
-      const value = saved[name];
-      return value !== undefined && Math.abs(value - financials[name]) > 1e-9;
+      const value = patch[name];
+      return value !== undefined && value !== toPercent(financials[name]);
     });
     onUpdate(entered ? { ...saved, probabilitiesSetAt: new Date().toISOString() } : saved);
   }, [financials, form, onUpdate]);

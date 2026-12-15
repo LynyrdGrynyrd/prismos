@@ -56,7 +56,12 @@ function polarized(count: number, highMet = true, lowMet = false) {
 }
 
 const pa = (result: ReturnType<typeof calculateWeightRecalibration>) => result.criteria.find((c) => c.criterionId === 'PA')!;
-const total = (result: ReturnType<typeof calculateWeightRecalibration>) => result.criteria.reduce((sum, c) => sum + (c.suggestedWeight ?? 0), 0);
+/** The suggested set: a criterion without a suggestion enters at its current weight, scaled like the rest. */
+const total = (result: ReturnType<typeof calculateWeightRecalibration>) => {
+  const pa = result.criteria.find((c) => c.criterionId === 'PA')!;
+  const scale = (pa.suggestedWeight ?? pa.currentWeight) / (pa.currentWeight * (1 + (pa.predictiveAccuracy ?? 0) * 0.5));
+  return result.criteria.reduce((sum, c) => sum + (c.suggestedWeight ?? c.currentWeight * scale), 0);
+};
 
 describe('calculateWeightRecalibration', () => {
   it('suggests nothing with no reviewed projects', () => {
@@ -92,6 +97,15 @@ describe('calculateWeightRecalibration', () => {
     expect(total(result)).toBeCloseTo(10, 10);
   });
 
+  // Review of PR 2: scaling gave every criterion a number, even one with no data of its own.
+  it('suggests nothing for a criterion without 10 projects a bucket of its own', () => {
+    const { projects, verdicts } = polarized(MIN_BUCKET);
+    const result = calculateWeightRecalibration(projects, verdicts);
+    // Every fixture scores EF 5, between the buckets.
+    const ef = result.criteria.find((c) => c.criterionId === 'EF')!;
+    expect(ef).toMatchObject({ suggestedWeight: null, predictiveAccuracy: null, highBucketSize: 0, lowBucketSize: 0 });
+  });
+
   it('lowers an inverted criterion (low scores met their objectives)', () => {
     const { projects, verdicts } = polarized(MIN_BUCKET, false, true);
     const result = calculateWeightRecalibration(projects, verdicts);
@@ -106,7 +120,7 @@ describe('calculateWeightRecalibration', () => {
     for (let i = 0; i < MIN_BUCKET; i++) verdicts.set(`h${i}`, false).set(`l${i}`, true);
     const result = calculateWeightRecalibration(projects, verdicts);
     expect(pa(result).predictiveAccuracy).toBeCloseTo(0, 10);
-    for (const c of result.criteria) expect(c.suggestedWeight).toBeCloseTo(c.currentWeight, 10);
+    expect(pa(result).suggestedWeight).toBeCloseTo(pa(result).currentWeight, 10);
   });
 
   it('uses the most-recent evaluation when a project has multiple', () => {

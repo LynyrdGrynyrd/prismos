@@ -24,9 +24,9 @@
  *      clamped to [0.1, 5.0]. The 0.5 adjustment factor is a conservative
  *      smoothing parameter (full adjustment would be too aggressive given
  *      typical small sample sizes).
- *   5. When any criterion has a suggestion, every weight is scaled so the set sums to 10,
- *      as Cooper's PRISM weights do; a criterion without its own suggestion enters at its
- *      current weight.
+ *   5. The suggested weights are scaled so the set sums to 10, as Cooper's PRISM weights do:
+ *      a criterion without its own suggestion enters the sum at its current weight and shows
+ *      no suggestion.
  */
 
 import { PRISM_CRITERIA } from './prism-criteria';
@@ -39,9 +39,9 @@ const HIGH_SCORE_THRESHOLD = 7;
 const LOW_SCORE_THRESHOLD = 4;
 /** PrismOS UX choice (not Cooper-published). Conservative smoothing on per-criterion weight delta. See file header. */
 const ADJUSTMENT_FACTOR = 0.5;
-/** PrismOS UX choice. Floor on suggested weight to prevent zeroing out a criterion on noisy data. */
+/** PrismOS UX choice. Floor on each raw suggestion, before the set is scaled to 10, so noisy data cannot zero a criterion. */
 const WEIGHT_MIN = 0.1;
-/** PrismOS UX choice. Ceiling on suggested weight; matches the practical Cooper weight range. */
+/** PrismOS UX choice. Ceiling on each raw suggestion, before the set is scaled to 10. */
 const WEIGHT_MAX = 5.0;
 /** PrismOS UX choice. Projects each bucket needs before a criterion gets a difference or a suggestion. */
 export const MIN_BUCKET = 10;
@@ -52,7 +52,7 @@ export interface CriterionRecalibration {
   criterionId: string;
   criterionName: string;
   currentWeight: number;
-  /** Suggested weight, scaled with the others to sum to 10; null when no criterion has enough data. */
+  /** Suggested weight, scaled with the others to sum to 10; null until this criterion has 10 projects a bucket. */
   suggestedWeight: number | null;
   /**
    * Predictive accuracy: highHitRate − lowHitRate. Range [-1, 1].
@@ -143,7 +143,7 @@ export function calculateWeightRecalibration(
   const hasAnySuggestion = rows.some(({ row }) => row.predictiveAccuracy !== null);
   const scale = WEIGHT_TOTAL / rows.reduce((sum, { raw }) => sum + raw, 0);
   return {
-    criteria: rows.map(({ row, raw }) => ({ ...row, suggestedWeight: hasAnySuggestion ? raw * scale : null })),
+    criteria: rows.map(({ row, raw }) => ({ ...row, suggestedWeight: row.predictiveAccuracy === null ? null : raw * scale })),
     reviewedProjectCount: reviewed.length,
     hasAnySuggestion,
   };

@@ -239,6 +239,21 @@ describe('FinancialsForm', () => {
       expect(onUpdate.mock.lastCall?.[0]).not.toHaveProperty('probabilitiesSetAt');
     });
 
+    // Review of PR 2: Pd from Estimate Pt (Pt / Pv) has more decimals than the field shows.
+    it('does not stamp a cost save when a stored probability is finer than the field shows', async () => {
+      const user = userEvent.setup();
+      const onUpdate = vi.fn();
+      render(<FinancialsForm financials={{ ...baseFinancials, probabilityDevelopmentSuccess: 0.63125 }} onUpdate={onUpdate} />);
+
+      const dev = screen.getByLabelText(/Development cost/i);
+      await user.clear(dev);
+      await user.type(dev, '900');
+      await user.tab();
+
+      expect(onUpdate).toHaveBeenCalled();
+      expect(onUpdate.mock.lastCall?.[0]).not.toHaveProperty('probabilitiesSetAt');
+    });
+
     it('stamps Pd and Pv taken from the Pt estimate', async () => {
       const user = userEvent.setup();
       const onUpdate = vi.fn();

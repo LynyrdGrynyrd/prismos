@@ -118,6 +118,12 @@ describe('finalReviewVerdicts', () => {
     expect(verdicts).toEqual(new Map([['a', false], ['b', false]]));
   });
 
+  it('orders Final reviews by review date, not by list order or creation time', () => {
+    const later = { ...review('a', 'final', true, '2026-09-01'), createdAt: '2026-01-01' };
+    const earlier = { ...review('a', 'final', false, '2026-03-01'), createdAt: '2026-10-01' };
+    expect(finalReviewVerdicts([later, earlier]).get('a')).toBe(true);
+  });
+
   it('has no verdict without a Final review', () => {
     expect(finalReviewVerdicts([]).size).toBe(0);
   });

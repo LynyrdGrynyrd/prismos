@@ -101,6 +101,21 @@ describe('PrismRecalibrationTab', () => {
     for (const label of ['High', 'Med', 'Low']) expect(screen.queryByText(label)).not.toBeInTheDocument();
   });
 
+  // Review of PR 2: the counts were stated as fact before the reviews had loaded.
+  it('states no count until the post-launch reviews have loaded', () => {
+    useStore.setState({ isPostLaunchReviewsHydrated: false, loadPostLaunchReviews: vi.fn(() => new Promise<void>(() => {})) });
+    render(<PrismRecalibrationTab />);
+    expect(screen.queryByText(/Reviewed projects/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/No project has a Final/)).not.toBeInTheDocument();
+  });
+
+  it('says when Final reviews exist but no reviewed project has a complete scorecard', () => {
+    const unscored = { ...project('a', 9), prismEvaluations: [] };
+    useStore.setState({ prismProjects: [unscored], postLaunchReviews: [review('a', true)] });
+    render(<PrismRecalibrationTab />);
+    expect(screen.getByText('No project with a Final post-launch review has a complete PRISM scorecard yet.')).toBeInTheDocument();
+  });
+
   it('loads the post-launch reviews when they are not loaded yet', () => {
     const loadPostLaunchReviews = vi.fn(async () => {});
     useStore.setState({ isPostLaunchReviewsHydrated: false, loadPostLaunchReviews });

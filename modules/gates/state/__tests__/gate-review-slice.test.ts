@@ -118,15 +118,19 @@ describe('gate-review-slice', () => {
     it('freezes the criterion scores and the Ps model in force with the decision (handoff block 5)', () => {
       const flagship = MATERIALS_PROJECTS.find((p) => p.id === 'proj-hffr-pa6')!;
       lsMock.setItem(PROJECTS_KEY, JSON.stringify([flagship]));
-      useStore.setState({ prismProjects: [flagship] });
+      // A model other than the default, so the test tells the portfolio's from the code's.
+      const psModel = { type: 'linear' as const, linear: { slope: 1.2, intercept: -21 } };
+      const settings = useStore.getState().portfolioSettings;
+      useStore.setState({ prismProjects: [flagship], portfolioSettings: { ...settings, psModel } });
 
       const review = useStore.getState().recordGateDecision(
         makeReviewInput({ projectId: flagship.id, decision: 'hold', rationale: 'Waiting for the plant trial results.' }),
       )!;
 
-      expect(review.snapshot?.psModel).toEqual(useStore.getState().portfolioSettings.psModel);
+      expect(review.snapshot?.psModel).toEqual(psModel);
       expect(Object.keys(review.snapshot?.mainScores ?? {})).toHaveLength(7);
       expect(review.snapshot?.criteriaVersion).toBe(2);
+      useStore.setState({ portfolioSettings: settings });
     });
 
     it('Go keeps the Monte Carlo summary run at the gate it leaves, and Undo makes it current again (G-09)', () => {

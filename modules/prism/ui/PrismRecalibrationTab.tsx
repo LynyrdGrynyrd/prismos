@@ -74,7 +74,11 @@ export function PrismRecalibrationTab() {
   }, [isPostLaunchReviewsHydrated, loadPostLaunchReviews]);
 
   // An outcome is a Final post-launch review's verdict; an Initial review resolves nothing.
-  const result = useMemo(() => calculateWeightRecalibration(projects, finalReviewVerdicts(reviews)), [projects, reviews]);
+  const verdicts = useMemo(() => finalReviewVerdicts(reviews), [reviews]);
+  const result = useMemo(() => calculateWeightRecalibration(projects, verdicts), [projects, verdicts]);
+
+  // No count until the reviews are in: before, it would be stated as fact.
+  if (!isPostLaunchReviewsHydrated) return null;
 
   return (
     <div className="space-y-4">
@@ -109,7 +113,11 @@ export function PrismRecalibrationTab() {
           {result.reviewedProjectCount === 0 ? (
             <div className="flex items-start gap-2 p-6 text-sm text-muted-foreground">
               <AlertCircle aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>No project has a Final post-launch review yet.</span>
+              <span>
+                {verdicts.size === 0
+                  ? 'No project has a Final post-launch review yet.'
+                  : 'No project with a Final post-launch review has a complete PRISM scorecard yet.'}
+              </span>
             </div>
           ) : (
             // Scrolls sideways on a phone: a named region with a tab stop lets the keyboard scroll it (C-22).
