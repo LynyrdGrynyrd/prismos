@@ -16,7 +16,7 @@ import { recycleStages } from '@/modules/gates/model/decision-outcome';
 import { conditionStatus, linkedCustomer, projectConditions } from '@/modules/gates/model/gate-conditions';
 import { DEFAULT_GATE_DELIVERABLES, isGoDecision } from '@/modules/gates/model/gate-review';
 import type { GateCondition, GateReviewDecision, GateDeliverable, GateReviewAttendee } from '@/modules/gates/model/gate-review';
-import { gatesFor, getStageLabel, LCA_STATUS_LABELS, LcaStatusSchema, QualificationStageSchema, qualificationStepStatus } from '@/modules/projects/model';
+import { gatesFor, getStageLabel, isProductProject, LCA_STATUS_LABELS, LcaStatusSchema, QualificationStageSchema, qualificationStepStatus } from '@/modules/projects/model';
 import type { LcaStatus, PrismProjectStatus, StageGateStage } from '@/modules/projects/model';
 import { labelize, todayIso } from '@/shared/lib/format-utils';
 import { radioArrowIndex } from '@/shared/lib/radio-arrow';
@@ -24,6 +24,8 @@ import { FIELD_LABELS, getCanvasCompletionStatus, hasBriefRequirements } from '@
 import { GATE_REVIEW_DECISION_META, GATE_REVIEW_DECISION_ORDER } from './gate-review-meta';
 import { ConditionStatusLabel, ConditionText } from './GateConditions';
 import { ChecklistFieldset, checklistEntries, type ChecklistDraft } from './Checklist';
+import { gateNumbers } from './gate-numbers';
+import { PS_DISCLAIMER } from '@/modules/prism/model';
 import { supplyCheckItems } from '@/modules/gates/model/supply-check';
 import { ecoCheckItems } from '@/modules/gates/model/eco-design';
 
@@ -289,6 +291,24 @@ export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onCl
 
   return (
     <form onSubmit={onSubmit} className="space-y-6" aria-label={`Gate ${gate} review form`}>
+      {/* The project's numbers at this gate, in view while the decision is made (UX review, 2026-12-15). */}
+      {project && (
+        <section aria-labelledby="gate-numbers-label" className="rounded-md border bg-muted/40 p-3">
+          <p id="gate-numbers-label" className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            At Gate {gate}
+          </p>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
+            {gateNumbers(project, gate).map(({ term, value }) => (
+              <div key={term}>
+                <dt className="text-xs text-muted-foreground">{term}</dt>
+                <dd className="font-semibold tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {isProductProject(project) && <p className="mt-2 text-xs italic text-muted-foreground">{PS_DISCLAIMER}</p>}
+        </section>
+      )}
+
       {showCanvasWarning && canvasStatus && (
         <div
           role="status"

@@ -118,3 +118,29 @@ describe('PrismScoringView', () => {
     await waitFor(() => expect(screen.getByRole('button', { name })).toHaveFocus());
   });
 });
+
+// UX review 2026-12-15: a tap saved a score at once, with no way to take it back.
+describe('PrismScoringView — Undo last score', () => {
+  it('takes back the last score tapped, and is off until there is one', async () => {
+    const user = userEvent.setup();
+    useStore.setState({ prismProjects: [makeProject({ id: 'p1', prismEvaluations: [] })], viewerRole: null });
+    render(<PrismScoringView projectId="p1" />);
+
+    const undo = screen.getByRole('button', { name: 'Undo last score' });
+    expect(undo).toBeDisabled();
+    const score = (await screen.findAllByRole('button', { name: 'Score 7 of 10' }))[0]!;
+    await user.click(score);
+    expect(score).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(undo);
+    expect(score).toHaveAttribute('aria-pressed', 'false');
+    expect(undo).toBeDisabled();
+  });
+
+  it('is not offered to a viewer, who cannot score (D-02)', () => {
+    useStore.setState({ prismProjects: [makeProject({ id: 'p1' })], viewerRole: 'viewer' });
+    onTestFinished(() => useStore.setState({ viewerRole: null }));
+    render(<PrismScoringView projectId="p1" />);
+    expect(screen.queryByRole('button', { name: 'Undo last score' })).not.toBeInTheDocument();
+  });
+});

@@ -7,7 +7,11 @@ import { PRISM_CRITERIA } from '../modules/prism/model/prism-criteria';
 interface StoredProject {
   id: string;
   name: string;
-  prismEvaluations: Array<{ raters: unknown[]; calculations: { totalScore: number | null } }>;
+  prismEvaluations: Array<{
+    raters: unknown[];
+    calculations: { totalScore: number | null };
+    raterScores: Array<{ criterionScores: Array<{ subFactorScores: Array<{ score: number }> }> }>;
+  }>;
 }
 
 async function addProject(page: Page, name: string): Promise<string> {
@@ -125,6 +129,27 @@ test.describe('PRISM scoring', () => {
     await page.goto(`/pipeline/${id}`);
     await expect(page.getByText('60.0', { exact: true })).toBeVisible();
     await expect(psCard(page)).toContainText('49%');
+  });
+
+  // UX review 2026-12-15: a tap saved at once, with no way back.
+  test('Undo last score takes a tap back, and the undo survives a reload', async ({ page }) => {
+    const id = await addProject(page, 'E2E Undo PRISM');
+    await page.goto(`/pipeline/${id}/prism`);
+    const first = page.getByRole('toolbar', { name: / score$/ }).first();
+    const undo = page.getByRole('button', { name: 'Undo last score' });
+    await expect(undo).toBeDisabled();
+
+    await first.getByRole('button', { name: 'Score 7 of 10' }).click();
+    await first.getByRole('button', { name: 'Score 4 of 10' }).click();
+    await undo.click();
+    await expect(first.getByRole('button', { name: 'Score 7 of 10' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(undo).toBeDisabled();
+
+    const storedFirst = async () =>
+      (await storedProjects(page)).find((p) => p.id === id)?.prismEvaluations.at(-1)?.raterScores[0]?.criterionScores[0]?.subFactorScores[0]?.score;
+    await expect.poll(storedFirst).toBe(7);
+    await page.reload();
+    await expect(first.getByRole('button', { name: 'Score 7 of 10' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('the project card ranks strengths by weighted impact', async ({ page }) => {
