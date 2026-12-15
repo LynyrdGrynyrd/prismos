@@ -10,7 +10,7 @@ The PrismOS data flywheel is an architecture where every gate decision, human sc
 
 - **Core concept**: Every gate decision + outcome = training data; scoring improves with each cycle
 - **Data volume**: ~2,000 tests/year provides sufficient labeled data for calibration within 12-18 months
-- **Cold start**: Seeded with Cooper's 16 published calibration points (Report 14)
+- **Cold start**: Seeded with the lookup table fitted to Cooper's published 2025 score-to-Ps examples (Report 14), not to outcomes
 - **Ground truth**: Post-launch value realization data (actual vs. projected revenue/cost/timeline) provides the ultimate calibration signal -- available 12-36 months after gate decisions
 - **Seven data signals captured**: AI-PRISM scores (all 10 runs), human gatekeeper scores, gate decisions, human edits to AI scores, debate transcripts, post-launch actuals, cancellation reasons
 - **Anti-sycophancy safeguards required**: Score distribution monitoring, devil's advocate agent, outcome-anchored calibration, blind re-scoring of historical projects
@@ -57,13 +57,13 @@ Better Scoring (Next cycle)
 
 ### Ps Model Calibration Timeline
 
-**Stage 1 -- Cold Start (Months 0-6)**: Seed with Cooper's 16 published calibration points from the PRISM validation data (Report 14). Score projects using the AI-PRISM 10-run method. Capture human corrections. No model updates yet -- accumulate data.
+**Stage 1 -- Cold Start (Months 0-6)**: Start from the lookup table fitted to Cooper's published 2025 examples (Report 14). Score projects using the AI-PRISM 10-run method. Capture human corrections. No model updates yet -- accumulate data.
 
-**Stage 2 -- Calibration (Months 6-18)**: With ~1,000-2,000 scored projects, begin analyzing: Do AI scores predict gate decisions? Where do AI and human scores diverge systematically? Update prompt templates based on systematic biases found. The Ps lookup table remains generic (Cooper's calibration).
+**Stage 2 -- Calibration (Months 6-18)**: With ~1,000-2,000 scored projects, begin analyzing: Do AI scores predict gate decisions? Where do AI and human scores diverge systematically? Update prompt templates based on systematic biases found. The Ps lookup table remains generic (fitted to Cooper's published examples).
 
 **Stage 3 -- Outcome Feedback (Months 18-36)**: Early projects begin reaching post-launch review. Compare PRISM scores at Gate 3 to actual market outcomes. Begin empirical Ps calibration -- the lookup table becomes organization-specific. This is where PrismOS's Phase 3 value realization feature (actual vs. projected revenue/cost/timeline) provides the ground truth.
 
-**Stage 4 -- Continuous Learning (Month 36+)**: Sufficient data for statistical validation. The Ps model is now calibrated to the organization's specific context (industry, risk tolerance, market segment). New projects scored against organization-specific priors, not just Cooper's general calibration.
+**Stage 4 -- Continuous Learning (Month 36+)**: Sufficient data for statistical validation. The Ps model is now calibrated to the organization's specific context (industry, risk tolerance, market segment). New projects scored against organization-specific priors, not just Cooper's general conversion.
 
 ### Post-Launch Value Realization as Ground Truth
 
@@ -120,5 +120,5 @@ The OpenAI GPT-4o sycophancy incident (April 2025) demonstrated that optimizing 
 - Report 26 -- LLM Agents for NPD Workflows: Section 8 "Data Flywheel Architecture" -- primary source for flywheel design, stages, signals, and anti-sycophancy safeguards
 - Report 05 -- AI in NPD: AI-PRISM 10-run reliability method that generates the raw prediction data
 - Report 21 -- Portfolio Optimization Algorithms: Section 6 "Bayesian Approaches" -- Beta-Bernoulli updating for gate probabilities
-- Report 14 -- Ps Reconstruction: 16 published calibration data points that seed the cold start
+- Report 14 -- Ps Reconstruction: Cooper's published score-to-Ps examples behind the lookup table that seeds the cold start
 - Report 19 -- Cooper Publications 2024-2026: confirms Ps algorithm remains undisclosed; flywheel is the path to organization-specific calibration

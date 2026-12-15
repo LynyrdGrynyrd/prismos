@@ -5,7 +5,7 @@
  * `updateProject`, which re-derives PV, ECV and PI for the project's gate after
  * the edit (modules/projects/model/project-lifecycle.ts), so no action computes anything itself.
  *
- * CRITICAL: Pc ≠ Ps. Never pass prismCalculations.ps into probabilityCommercialSuccess.
+ * CRITICAL: Pc ≠ Ps. Never pass PRISM's Ps (PrismCalculations.ps) into probabilityCommercialSuccess.
  * The financials type has separate fields for both.
  *
  * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.

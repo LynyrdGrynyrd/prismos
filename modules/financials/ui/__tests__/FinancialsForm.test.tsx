@@ -261,7 +261,7 @@ describe('FinancialsForm', () => {
 
       await user.click(screen.getByRole('button', { name: 'Estimate Pt' }));
       const dialog = screen.getByRole('dialog', { name: 'Estimate Pt' });
-      for (const factor of ['Technical Gap', 'Project Complexity', 'Technology Skill Base', 'Availability of People & Facilities']) {
+      for (const factor of ['Technical "Gap"', 'Project Complexity', 'Technology Skill Base', 'Availability of People & Facilities']) {
         await user.click(within(within(dialog).getByRole('toolbar', { name: factor })).getByRole('button', { name: 'Score 5 of 10' }));
       }
       await user.click(within(dialog).getByRole('button', { name: 'Use Pd and Pv' }));
@@ -279,7 +279,7 @@ describe('FinancialsForm', () => {
 
       await user.click(screen.getByRole('button', { name: 'Estimate Pc' }));
       const dialog = screen.getByRole('dialog', { name: 'Estimate Pc' });
-      await user.click(within(dialog).getByRole('radio', { name: 'Somewhat Superior' }));
+      await user.click(within(dialog).getByRole('radio', { name: 'Somewhat Superior Product' }));
       await user.click(within(dialog).getByRole('radio', { name: 'Moderate Leverage, Somewhat Familiar' }));
       await user.click(within(dialog).getByRole('button', { name: 'Use 36.9%' }));
 
@@ -294,7 +294,7 @@ describe('FinancialsForm', () => {
 
       await user.click(screen.getByRole('button', { name: 'Estimate Pt' }));
       const dialog = screen.getByRole('dialog', { name: 'Estimate Pt' });
-      for (const factor of ['Technical Gap', 'Project Complexity', 'Technology Skill Base', 'Availability of People & Facilities']) {
+      for (const factor of ['Technical "Gap"', 'Project Complexity', 'Technology Skill Base', 'Availability of People & Facilities']) {
         await user.click(within(within(dialog).getByRole('toolbar', { name: factor })).getByRole('button', { name: 'Score 5 of 10' }));
       }
       expect(within(dialog).getByLabelText('Pv (validation success, %)')).toHaveValue(80);
@@ -307,6 +307,33 @@ describe('FinancialsForm', () => {
       expect(patch.probabilityValidationSuccess).toBe(0.8);
     });
 
+    // Cooper (2023), journal p.83: the printed titles say both tables apply at the beginning of Development.
+    it("titles each dialog with Cooper's printed table title", async () => {
+      const user = userEvent.setup();
+      render(<FinancialsForm financials={baseFinancials} onUpdate={vi.fn()} />);
+
+      await user.click(screen.getByRole('button', { name: 'Estimate Pc' }));
+      expect(screen.getByRole('dialog', { name: 'Estimate Pc' })).toHaveAccessibleDescription(
+        'Cooper (2023), Table 1. Probability of Commercial Success Predicted by Two Factors - Assessed at the Beginning of Development.',
+      );
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+      await user.click(screen.getByRole('button', { name: 'Estimate Pt' }));
+      expect(screen.getByRole('dialog', { name: 'Estimate Pt' })).toHaveAccessibleDescription(
+        'Cooper (2023), Table 2. Probability of Technical Success Predicted by Four Key Factors - Assessed at the Beginning of Development.',
+      );
+    });
+
+    it("lists each Table 1 level's printed bullets", async () => {
+      const user = userEvent.setup();
+      render(<FinancialsForm financials={baseFinancials} onUpdate={vi.fn()} />);
+
+      await user.click(screen.getByRole('button', { name: 'Estimate Pc' }));
+      const dialog = screen.getByRole('dialog', { name: 'Estimate Pc' });
+      expect(within(dialog).getAllByRole('listitem')).toHaveLength(21);
+      expect(within(dialog).getByText('We have little/no market knowledge here')).toBeInTheDocument();
+    });
+
     it('says Pv must be at least Pt, and uses nothing until it is', async () => {
       const user = userEvent.setup();
       const onUpdate = vi.fn();
@@ -314,7 +341,7 @@ describe('FinancialsForm', () => {
 
       await user.click(screen.getByRole('button', { name: 'Estimate Pt' }));
       const dialog = screen.getByRole('dialog', { name: 'Estimate Pt' });
-      for (const factor of ['Technical Gap', 'Project Complexity', 'Technology Skill Base', 'Availability of People & Facilities']) {
+      for (const factor of ['Technical "Gap"', 'Project Complexity', 'Technology Skill Base', 'Availability of People & Facilities']) {
         await user.click(within(within(dialog).getByRole('toolbar', { name: factor })).getByRole('button', { name: 'Score 10 of 10' }));
       }
 

@@ -121,7 +121,7 @@ function lookupPs(score: number): number {
 //   = 22.4 + 16.2 + 5.6 + 5.6 + 12.6 + 5.6 + 3.2 = 71.2 ≈ 71 ✓ Ps=65%
 // LEC: PA=8, MA=8, LMS=4, LTS=6, CNL=6, TF=7, EF=7 → check:
 //   8×2.8 + 8×1.8 + 4×1.4 + 6×1.4 + 6×1.4 + 7×0.8 + 7×0.4
-//   = 22.4 + 14.4 + 5.6 + 8.4 + 8.4 + 5.6 + 2.8 = 67.6 ≈ 68 ✓ Ps=60%
+//   = 22.4 + 14.4 + 5.6 + 8.4 + 8.4 + 5.6 + 2.8 = 67.6 ≈ 68 ✓ Cooper prints Ps=60%; the table gives 59% at 67.6
 // RW:  PA=7, MA=8, LMS=3, LTS=10, CNL=8, TF=6, EF=9 → check:
 //   7×2.8 + 8×1.8 + 3×1.4 + 10×1.4 + 8×1.4 + 6×0.8 + 9×0.4
 //   = 19.6 + 14.4 + 4.2 + 14.0 + 11.2 + 4.8 + 3.6 = 71.8 ≈ 72 ✓ Ps=66%
@@ -693,7 +693,7 @@ export const flexsealProject: PrismProject = {
 
 // ---------------------------------------------------------------------------
 // Project 6: SynFlow Smart Valve — Adjacent/Tech Dev, Stage Discovery
-// Low PRISM score (~52), Gate 1, recently killed after poor scoring
+// Low PRISM score (44), Gate 1, recently killed after poor scoring
 // ---------------------------------------------------------------------------
 
 const SYNFLOW_ID = 'proj-synflow-valve';
@@ -703,7 +703,7 @@ const syn_pa = 4, syn_ma = 5, syn_lms = 3;
 const syn_lts = 6, syn_cnl = 4, syn_tf = 5, syn_ef = 4;
 const synTotal = computeTotal(syn_pa, syn_ma, syn_lms, syn_lts, syn_cnl, syn_tf, syn_ef);
 const synPs = lookupPs(synTotal);
-// total = 4×2.8+5×1.8+3×1.4+6×1.4+4×1.4+5×0.8+4×0.4 = 11.2+9.0+4.2+8.4+5.6+4.0+1.6 = 44.0 → Ps≈22.2%
+// total = 4×2.8+5×1.8+3×1.4+6×1.4+4×1.4+5×0.8+4×0.4 = 11.2+9.0+4.2+8.4+5.6+4.0+1.6 = 44.0 → Ps 31.4%, shown as 31%
 
 export const synflowProject: PrismProject = {
   id: SYNFLOW_ID,
@@ -994,11 +994,11 @@ export const DEMO_PROJECTS: PrismProject[] = [
   roboCropProject,     // transformational — development — active    — PRISM 74/68%  (Cooper RTM 2025)
   roboPickerProject,   // adjacent         — development — active    — PRISM 50/35%  (ECV fixture)
   thermalShieldProject,// incremental      — testing     — active    — PRISM 79/74%
-  novabindProject,     // transformational — business-case — active  — PRISM 67/58%  (neg ECV)
+  novabindProject,     // transformational — business-case — active  — PRISM 62/52%  (neg ECV)
   flexsealProject,     // incremental      — scoping     — on-hold   — PRISM 72/66%
-  synflowProject,      // adjacent         — discovery   — killed    — PRISM 44/22%
+  synflowProject,      // adjacent         — discovery   — killed    — PRISM 44/31%
   cleanburnProject,    // transformational — post-launch — completed — PRISM 85/82%
-  quietflowProject,    // adjacent         — launch      — active    — PRISM 74/67%
+  quietflowProject,    // adjacent         — launch      — active    — PRISM 74/68%
 ];
 
 // ---------------------------------------------------------------------------
@@ -1051,7 +1051,7 @@ export const DEMO_GATE_REVIEWS: GateReviewRecord[] = [
     resourcesCommitted: true,
     committedFtes: 5.0,
     committedBudget: 900000,
-    rationale: 'Approved for Development. PRISM mean Ps 68%. Technology Leverage debate zone (σ=2.24) resolved via additional technical assessment.',
+    rationale: 'Approved for Development. PRISM mean Ps 68%. Debate zones on Leverages Technological Strengths (σ=2.58) and Leverages Marketing Strengths (σ=1.73) resolved via additional technical and market assessment.',
     prismEvaluationId: ROBO_CROP_EVAL_ID,
     snapshot: {
       gateNumber: 2,
@@ -1099,7 +1099,7 @@ export const DEMO_GATE_REVIEWS: GateReviewRecord[] = [
     resourcesCommitted: true,
     committedFtes: 8.0,
     committedBudget: 1800000,
-    rationale: 'Approved for full Development. PRISM group mean Ps 68% (TAM 82%, LEC 60%). Technology Leverage dispersion resolved.',
+    rationale: 'Approved for full Development. PRISM group mean Ps 68% (TAM 82%, LEC 59%). Technology Leverage dispersion resolved.',
     prismEvaluationId: ROBO_CROP_EVAL_ID,
     snapshot: {
       gateNumber: 3,
@@ -1283,12 +1283,12 @@ export const DEMO_GATE_REVIEWS: GateReviewRecord[] = [
       { criterion: 'Market size adequate', met: true },
     ],
     shouldMeet: [
-      { criterion: 'PRISM score ≥ 60', score: 2, notes: 'PRISM Ps only 22% — well below portfolio threshold' },
+      { criterion: 'PRISM score ≥ 60', score: 2, notes: 'PRISM score only 44 — well below portfolio threshold' },
       { criterion: 'Technical feasibility plausible', score: 3 },
       { criterion: 'Strategic fit', score: 3 },
     ],
     resourcesCommitted: false,
-    rationale: 'KILLED. Must-meet criterion failed (core competency misalignment). PRISM Ps=22% confirms poor fit. Resources redirected to Robo-Crop and NovaBind.',
+    rationale: 'KILLED. Must-meet criterion failed (core competency misalignment). PRISM score 44 confirms poor fit. Resources redirected to Robo-Crop and NovaBind.',
     prismEvaluationId: SYNFLOW_EVAL_ID,
     decidedBy: 'CTO',
     createdAt: '2025-09-08',

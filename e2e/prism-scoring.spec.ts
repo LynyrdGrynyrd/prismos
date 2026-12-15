@@ -226,7 +226,7 @@ test.describe('AI audit trail', () => {
     await page.goto('/pipeline/proj-hffr-pa6/prism');
     await page.getByRole('button', { name: 'Generate AI Prompt' }).click();
     const promptDialog = page.getByRole('dialog');
-    await expect(promptDialog).toContainText('PRISM PROMPT prism-score/5');
+    await expect(promptDialog).toContainText('PRISM PROMPT prism-score/6');
     const promptText = await promptDialog.locator('.whitespace-pre-wrap').innerText();
     await promptDialog.getByRole('button', { name: 'Copy to Clipboard' }).click();
     await expect(promptDialog.getByRole('button', { name: 'Copied' })).toBeVisible();
@@ -240,7 +240,7 @@ test.describe('AI audit trail', () => {
     const row = page.getByRole('row').filter({ hasText: /^Mistral/ });
     await row.getByRole('button', { name: 'View prompt for Mistral' }).click();
     const stored = page.getByRole('dialog', { name: 'Prompt answered by Mistral' });
-    await expect(stored).toContainText('Prompt version: prism-score/5');
+    await expect(stored).toContainText('Prompt version: prism-score/6');
     expect((await stored.locator('pre').innerText()).trim()).toBe(promptText.trim());
     await page.keyboard.press('Escape');
 

@@ -157,7 +157,7 @@ export const CITATIONS = {
       source: 'Cooper (2025) "Predicting New-Product Success" RTM 68(4)',
       note: '7 criteria, 20 sub-factors',
     },
-    { source: 'Cooper (2024) "AI-PRISM" PDMA kHUB' },
+    { source: 'Cooper (2025) "AI-PRISM: A New Lens for Predicting New Product Success" PDMA kHUB' },
   ],
   killRate: [
     {
@@ -176,11 +176,11 @@ export const CITATIONS = {
     {
       source: 'Markham & Lee (2013) "PDMA\'s 2012 Comparative Performance Assessment Study" JPIM 30(3)',
       url: 'https://doi.org/10.1111/jpim.12025',
-      note: '61% of launched products succeeded; best firms 82.5%',
+      note: 'Per launched product: 61% succeeded; best firms 82.5%',
     },
     {
       source: 'Edgett (2011) "New Product Development: Process Benchmarks and Performance Metrics" PDI/APQC',
-      note: 'The average business: 53.2% of development projects succeed; top quartile 70.0%',
+      note: 'Per project entering Development, not per launch: the average business succeeds on 53.2%, the top quartile on 70.0%',
     },
   ],
   onTimeGateRate: [

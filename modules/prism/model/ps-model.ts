@@ -10,7 +10,7 @@ import { PsModelTypeSchema } from '@/modules/projects/model';
 
 const PsModelShapeSchema = z.object({
   type: PsModelTypeSchema,
-  /** Linear model: Ps = clamp(0,100, slope × score + intercept). OLS fallback: slope=1.2255, intercept=-22.56. */
+  /** Linear model: Ps = clamp(0,100, slope × score + intercept). Only a stored setting selects it; no screen offers it. */
   linear: z
     .object({
       slope: z.number(),
@@ -82,22 +82,27 @@ export function psModelLabel(type: string): string {
  * - 92 → 90    published: rater EJJ, Project XXX (kHUB, Feb 2025)
  * - 100 → 95   extrapolated ceiling
  *
- * The 2025 line: Cooper's eleven 2025 AI-PRISM runs (three projects, scores 66.4 to 78.8) fit
- * Ps = 1.2125 × score − 21.55 within 0.08 points. This table matches all 18 distinct points he
- * published before 2026 within 1.22 (RMSE 0.38).
+ * The 2025 line: Cooper's ten 2025 AI-PRISM runs on two projects (scores 66.4 to 78.3), with the
+ * published mean of Project XXX's runs (78.8 → 74), fit Ps = 1.2125 × score − 21.55 within 0.09
+ * points. Points are counted two ways, never mixed: the 17 individual ratings and runs he published
+ * in 2025, or those 17 with that mean (18). This table misses none by more than 1.22: RMSE 0.390
+ * over 17, 0.379 over 18.
  *
  * The 2026 gap: his two 2026 SmartFlo examples sit 15 to 18 points above it, 71.26 → 80.3%
  * (this table: 64.89%) and 74.88 → 86.7% (69.14%). Two points cannot show the new curve's shape,
  * so the table stays the 2025 conversion (owner decision, 2026-12-09); read Ps as a relative index.
  *
- * Linear fallback (also included for settings UI):
+ * The linear alternative, which only a stored setting selects (no screen offers it):
  *   Ps (%) = clamp(0, 100, 1.2255 × score - 22.56)
- *   OLS on 11 direct observations: R²=0.9969, RMSE=0.505, max error 0.775pp.
+ *   Least squares on report 14's 11 rows, which count three raters twice (R²=0.9969, RMSE 0.505).
+ *   Over the 17 individual 2025 points it has RMSE 0.332, and their own least-squares line is
+ *   1.2181 × score − 21.98 (RMSE 0.327); over 18, with the mean, 0.323 and 1.2180 × score − 21.97
+ *   (RMSE 0.318). Neither line is a fallback: the table is the model.
  *   @see docs/research/14-ps-reconstruction.md
  *
  * DEPRECATED (DO NOT USE): slope=1.29, intercept=-27.61
  *   These are the old AI-PRISM coefficients. They are less accurate.
- *   The correct OLS fallback is slope=1.2255, intercept=-22.56.
+ *   The linear alternative is slope=1.2255, intercept=-22.56.
  *
  * @see Cooper, R.G. (2025). "AI-PRISM: A New Lens." PDMA kHUB, 28 Feb 2025.
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." Research-Technology Management, 68(4).
@@ -123,7 +128,7 @@ export const DEFAULT_PS_MODEL: PsModelConfig = {
     { score: 100, ps: 95 },    // extrapolated ceiling
   ],
   /**
-   * OLS-fitted linear fallback on 11 direct published observations.
+   * The linear alternative: least squares on report 14's 11 rows (three raters counted twice).
    * Use when: settings.psModel.type === 'linear', or as a transparency reference.
    *
    * NEVER USE: slope=1.29, intercept=-27.61 (deprecated AI-PRISM values).

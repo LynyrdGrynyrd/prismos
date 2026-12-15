@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GATE_2_PAYOFF_NOTE } from '@/modules/financials/model';
 import { PS_DISCLAIMER } from '@/modules/prism/model';
 import { getFrameworkById, METHODOLOGY_FRAMEWORKS } from '../methodology-frameworks';
 
@@ -15,6 +16,11 @@ describe('the PRISM methodology entry (P-09)', () => {
     expect(theory).toContain('15-18 points');
     expect(theory).toContain('project type');
     expect(theory).toContain('relative index');
+  });
+
+  // Cooper's conversion is undisclosed (registry): the fitted table is PrismOS's, not part of his model.
+  it("names PrismOS, not Cooper's model, as what converts the score through the fitted table", () => {
+    expect(theory).toContain("PrismOS makes that conversion through a lookup table fitted to Cooper's published examples");
   });
 
   it('shows Ps as a whole percent', () => {
@@ -38,6 +44,32 @@ describe('the ECV Standard entry (C-23)', () => {
   it('defines Pts as the overall probability of success, as calculateEcvStandard does', () => {
     const pts = getFrameworkById('ecv-standard')!.formula.variables!.find((v) => v.symbol === 'Pts');
     expect(pts?.description).toBe('Overall probability of success (technical and commercial)');
+  });
+});
+
+// Cooper equation registry, 2026-12-15: corrections that change no number.
+describe('the ECV entries, against the registry', () => {
+  const ecvIds = ['ecv-standard', 'ecv-two-factor', 'ecv-gate-specific'];
+
+  it('calls S the present value of future earnings, never of revenues', () => {
+    for (const id of ecvIds) {
+      const payoff = getFrameworkById(id)!.formula.variables!.find((v) => v.symbol === 'S' || v.symbol === 'PV');
+      expect(payoff?.description).toMatch(/^Present value of future earnings/);
+    }
+  });
+
+  it('says the standard form is one-stage, with no option to stop', () => {
+    const theory = getFrameworkById('ecv-standard')!.theory;
+    expect(theory).toContain('one-stage version');
+    expect(theory).not.toMatch(/captures that optionality|real option/);
+  });
+
+  it('does not credit the two-factor form to ECV 2023, which does not print it', () => {
+    expect(getFrameworkById('ecv-two-factor')!.citations.map((c) => c.text).join('\n')).not.toMatch(/2023/);
+  });
+
+  it('notes that Cooper prints the Gate 2 payoff term without Pf', () => {
+    expect(getFrameworkById('ecv-gate-specific')!.formula.notes).toContain(GATE_2_PAYOFF_NOTE);
   });
 });
 
@@ -72,5 +104,17 @@ describe('the method limits from the literature pass', () => {
     expect(notes('gates-with-teeth')).toMatch(/under 10%/);
     expect(notes('gates-with-teeth')).not.toMatch(/overall ~50% attrition/);
     expect(sources('gates-with-teeth')).toMatch(/Edgett.*2011/);
+  });
+
+  // The prose uses short names; only the calculator below reproduces the tables' printed wording.
+  it("Success Probabilities: claims Cooper's printed wording for the calculator's tables only", () => {
+    const theory = getFrameworkById('success-probabilities')!.theory;
+    expect(theory).toContain("The calculator below gives both tables in Cooper's printed wording");
+    expect(theory).not.toMatch(/Every title, label/);
+  });
+
+  it('gates with teeth: one survey found strict gates hurt novel products', () => {
+    expect(notes('gates-with-teeth')).toMatch(/One survey of 120 projects .* \(Sethi & Iqbal 2008\)/);
+    expect(sources('gates-with-teeth')).toMatch(/Sethi, R\., & Iqbal, Z\. \(2008\)/);
   });
 });

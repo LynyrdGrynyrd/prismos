@@ -16,8 +16,9 @@ const aiRater = (id: string, promptId: string | null): PrismRater => ({
 const evaluation = (raters: PrismRater[], prompts: PrismPromptRecord[]): Pick<PrismEvaluationModel, 'raters' | 'prompts'> => ({ raters, prompts });
 
 describe('the prompt version (P-05)', () => {
-  it("is prism-score/5: P-06 can add Stage 1 evidence (P-14 made it /4 with Cooper's wording)", () => {
-    expect(PRISM_PROMPT_VERSION).toBe('prism-score/5');
+  // /6: the conversion is no longer called calibrated (handoff block 3; P-06 made it /5, P-14 /4).
+  it('is prism-score/6', () => {
+    expect(PRISM_PROMPT_VERSION).toBe('prism-score/6');
   });
 });
 

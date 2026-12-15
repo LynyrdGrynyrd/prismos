@@ -2,19 +2,31 @@
  * Cooper's published routes to the ECV probabilities (2023, sec. 5): Table 1 for Pc and Table 2
  * (`calculateTechProbability`) for Pt, both assessed at the beginning of Development. Pv and Pf have
  * no published table; Cooper's method for them is the modified Delphi.
+ *
+ * Every title, name and descriptor here is as printed (journal p.83, read at 300 dpi:
+ * docs/research/sources/cooper-equation-registry/EXACT-READINGS-2023.md, sections 1 and 2), apart from
+ * three printing slips, corrected: "probably Insufficient" (Table 2), "distributions system" and
+ * "market salesforce knowledge" (Table 1). Quotes are straight, as in that transcription.
  */
+
+/** Table 1's printed title. */
+export const PC_TABLE_TITLE =
+  'Table 1. Probability of Commercial Success Predicted by Two Factors - Assessed at the Beginning of Development.';
+
+/** Table 2's printed title. */
+export const PT_TABLE_TITLE =
+  'Table 2. Probability of Technical Success Predicted by Four Key Factors - Assessed at the Beginning of Development.';
 
 /**
  * Table 2's four factors, each scored 1-10 with 10 the favourable end, keyed as
- * `calculateTechProbability` takes them, with Cooper's descriptors at 1, 4, 7 and 10 (journal p.83),
- * read at 300 dpi. Printing slips are corrected: "probably Insufficient" and "&" for "and".
+ * `calculateTechProbability` takes them, with Cooper's descriptors at 1, 4, 7 and 10.
  */
 export const TECH_FACTORS = [
   {
     key: 'techGap',
-    name: 'Technical Gap',
+    name: 'Technical "Gap"',
     anchors: [
-      'Large gap between current practice and objective; must invent new science',
+      'Large gap between current practice & objective; must invent new science',
       '"Order of magnitude" technology change needed',
       'Step change only; short of "order of magnitude"',
       'Incremental improvement; more an engineering repackage',
@@ -26,7 +38,7 @@ export const TECH_FACTORS = [
     anchors: [
       'Difficult to define a solution; many technical hurdles',
       'Can envision a solution, but many technical hurdles',
-      'A technical challenge but "do-able"; can envision a solution and solutions to hurdles',
+      'A technical challenge but "do-able"; can envision a solution & solutions to hurdles',
       'Straightforward technically',
     ],
   },
@@ -34,10 +46,10 @@ export const TECH_FACTORS = [
     key: 'skillBase',
     name: 'Technology Skill Base',
     anchors: [
-      'Technology new to the business or company; (almost) no technology skills in-house',
-      'Some technology experience and skills, but probably insufficient',
+      'Technology new to the business/company; (almost) no technology skills in-house',
+      'Some technology experience & skills, but probably insufficient',
       'Technology is selectively practiced in the business or company',
-      'Technology is widely practiced in the business or company; we have the skills, knowledge and experience',
+      'Technology is widely practiced in business or company; we have the skills, knowledge & experience',
     ],
   },
   {
@@ -46,8 +58,8 @@ export const TECH_FACTORS = [
     anchors: [
       'No appropriate RD&E people or facilities in the business; must hire and/or build',
       'Acknowledged shortage in key RD&E areas',
-      'RD&E resources are available, but are in strong demand; a challenge to access them, so plan and resource in advance',
-      'The right RD&E people and facilities are immediately available',
+      'RD&E resources are available, but are in strong demand; a challenge to access them – must plan & resource in advance',
+      'The right RD&E people & facilities are immediately available',
     ],
   },
 ] as const;
@@ -65,40 +77,61 @@ export const LEVERAGE_LEVELS = ['low', 'moderate', 'high'] as const;
 export type LeverageLevel = (typeof LEVERAGE_LEVELS)[number];
 
 /**
- * Table 1's column and row headings with their descriptions (journal p.83), read at 300 dpi.
- * Printing slips are corrected: "distributions system" and "market salesforce knowledge".
+ * Table 1's column and row headings, each with its bullets. The printed headings also give each
+ * level's score (0, 5 or 10 out of 10); the picker offers only the three levels, so the scores are
+ * left off.
  */
-export const PRODUCT_ADVANTAGE: Record<ProductAdvantageLevel, { label: string; description: string }> = {
+export const PRODUCT_ADVANTAGE: Record<ProductAdvantageLevel, { label: string; bullets: readonly string[] }> = {
   'me-too': {
-    label: 'Me Too',
-    description: 'Essentially the same as the competition; no "wow" factor for the customer. No compelling value proposition. No unique customer benefits.',
+    label: '"Me Too" Product',
+    bullets: ['Essentially the same as the competition; no "wow" factor for customer', 'No compelling value proposition', 'No unique customer benefits'],
   },
   'somewhat-superior': {
-    label: 'Somewhat Superior',
-    description: 'Somewhat different than the competition. A modest value proposition, but no real customer "wow" factor. Has benefits for the customer, not really unique nor strong.',
+    label: 'Somewhat Superior Product',
+    bullets: ['Somewhat different than competition', 'Modest value proposition, but no real customer "wow" factor', 'Has benefits for customer, not really unique nor strong'],
   },
   'customer-energizer': {
-    label: 'Customer Energizer',
-    description: 'Clearly differentiated from competitive products. A strong, compelling value proposition; creates a clear "wow" from the customer. Offers unique benefits to the customer.',
+    label: 'Customer Energizer Product',
+    bullets: ['Clearly differentiated from competitive products', 'A strong compelling value proposition; creates a clear "wow" from customer', 'Offers unique benefits to the customer'],
   },
 };
 
-export const LEVERAGE: Record<LeverageLevel, { label: string; description: string }> = {
+export const LEVERAGE: Record<LeverageLevel, { label: string; bullets: readonly string[] }> = {
   high: {
     label: 'High Leverage, Familiar Area',
-    description: 'Not a new market for us. Have served these customer needs and made these types of products before. Leverages our salesforce and distribution system. We have good market knowledge here.',
+    bullets: [
+      'Not a new market for us',
+      'Have served these customer needs & made these types of products before… very familiar',
+      'Leverages our salesforce & distribution system',
+      'We have good market knowledge here',
+    ],
   },
   moderate: {
     label: 'Moderate Leverage, Somewhat Familiar',
-    description: 'Somewhat of a new market for us. Have not served these exact needs nor made exactly these products before, but similar ones. Somewhat leverages our salesforce and distribution system. We have some market knowledge here.',
+    bullets: [
+      'Somewhat of a new market for us',
+      'Have not served these exact customer needs & nor made exactly these types of products before, but similar ones',
+      'Somewhat leverages our salesforce & distribution system',
+      'We have some market knowledge here',
+    ],
   },
   low: {
     label: 'Low Leverage, New & Unfamiliar Area',
-    description: 'A totally new market for us. Have not served these needs nor made these products before. Does not leverage our salesforce and distribution system. We have little or no market knowledge here.',
+    bullets: [
+      'A totally new market for us',
+      'Have not served these customer needs nor made these types of products before… quite new to us',
+      'Does not leverage our salesforce & distribution system',
+      'We have little/no market knowledge here',
+    ],
   },
 };
 
-/** Table 1's cells, percent. The table's note gives 54.8% as the average: a base rate, not the cells' mean. */
+/**
+ * Table 1's cells, percent. The table's note gives 54.8% as the average probability of success. It is
+ * not the cells' mean (40.5%), and it equals NewProd's model constant converted at t(186), 0.33 / 2.73
+ * → 54.80%: probably a model output, not an observed base rate (a PrismOS reading; Cooper does not say).
+ * Do not cite it as a base rate.
+ */
 const PC_TABLE_PERCENT: Record<LeverageLevel, Record<ProductAdvantageLevel, number>> = {
   high: { 'me-too': 27.0, 'somewhat-superior': 61.6, 'customer-energizer': 88.5 },
   moderate: { 'me-too': 10.7, 'somewhat-superior': 36.9, 'customer-energizer': 71.7 },

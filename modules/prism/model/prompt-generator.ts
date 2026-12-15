@@ -121,8 +121,8 @@ function formatPrismCriteriaReference(): string {
   const lines: string[] = [
     'PRISM CRITERIA REFERENCE (Cooper, 2025)',
     '=======================================',
-    'Score each criterion 0–10. The total weighted score (0–100) maps to Ps via Cooper\'s',
-    'calibrated lookup model.',
+    'Score each criterion 0–10. The total weighted score (0–100) maps to Ps through PrismOS\'s',
+    'lookup table, fitted to Cooper\'s published examples.',
     '',
     'Criterion weights: PA(2.8) + MA(1.8) + LMS(1.4) + LTS(1.4) + CNL(1.4) + TF(0.8) + EF(0.4) = 10.0',
     '',
@@ -152,7 +152,7 @@ function formatPrismCriteriaReference(): string {
  * The scoring prompt's version, printed in its header and stored with every copy and run (P-05).
  * Bump it when the prompt's instructions or output format change.
  */
-export const PRISM_PROMPT_VERSION = 'prism-score/5';
+export const PRISM_PROMPT_VERSION = 'prism-score/6';
 
 /**
  * Generates a structured PRISM scoring prompt for any LLM.

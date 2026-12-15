@@ -7,13 +7,13 @@ import { StoredMonteCarloSchema } from './monte-carlo-schema';
  *
  * CRITICAL PROBABILITY NAMING:
  *   Pc  = probabilityCommercialSuccess  — market success GIVEN technical success (ECV input)
- *   Ps  = probabilityOverallSuccess     — Pc × Pt = PRISM output (DERIVED, do not set directly)
+ *   Ps  = probabilityOverallSuccess     — Pc × Pt (DERIVED, do not set directly); not PRISM's Ps
  *   Pt  = probabilityTechnicalSuccess   — Pd × Pv (DERIVED)
  *   Pd  = probabilityDevelopmentSuccess — development stage success
  *   Pv  = probabilityValidationSuccess  — testing/validation stage success
  *   Pf  = probabilityFeasibilitySuccess — feasibility/scoping stage success
  *
- * Pc ≠ Ps. NEVER plug prismCalculations.ps (which is Ps) into a field that expects Pc.
+ * Pc ≠ Ps. NEVER plug PRISM's Ps (an evaluation's calculations.ps) into a field that expects Pc.
  * That mistake produces a ~2× ECV error.
  *
  * Pc is also called Pcs (alias) in some Cooper papers.
@@ -70,7 +70,7 @@ export const ProjectFinancialsSchema = z.object({
    * ALIAS: Pcs = Pc.
    *
    * WARNING: This is NOT Ps (overall success probability).
-   * Ps = Pc × Pt is the PRISM output stored in prismCalculations.ps.
+   * Ps = Pc × Pt is derived here; PRISM's Ps is a separate estimate from the scorecard.
    * Do NOT confuse: plugging Ps here causes a ~2× ECV error.
    *
    * Used in Gate 2, 3, 4, and 5 ECV formulas.
@@ -97,8 +97,9 @@ export const ProjectFinancialsSchema = z.object({
    * Ps = Pc × Pt = overall probability of success (DERIVED, not entered).
    * Computed from probabilityCommercialSuccess × probabilityTechnicalSuccess.
    *
-   * NOTE: This should match prismCalculations.ps when PRISM has been run.
-   * If they diverge, the PRISM value takes precedence for display.
+   * NOTE: Not PRISM's Ps. The two are different quantities and are not expected to match
+   * (Cooper equation registry, REGISTRY.md: "not the same number, do not merge"); every screen
+   * labels them apart, as PS_PC_PT_LABEL and PS_PRISM_LABEL.
    */
   probabilityOverallSuccess: z.number().min(0).max(1).exactOptional(),
 
@@ -138,7 +139,7 @@ export const ProjectFinancialsSchema = z.object({
   ecvTwoFactor: z.number().exactOptional(),
   /** Agile ECV with RM-Factor (N-iteration model). */
   ecvAgile: z.number().exactOptional(),
-  /** Risk-Return ratio: (P × R - C) / C */
+  /** Risk-Return ratio, Cooper's (P × R − C) / C with P = Ps (Pc × Pt), R = S and C = D + C: (Ps × S − (D + C)) / (D + C). */
   riskReturnRatio: z.number().exactOptional(),
   /**
    * Productivity Index: ECV / resourcesRemaining.

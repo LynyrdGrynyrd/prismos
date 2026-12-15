@@ -4,7 +4,8 @@ import { DEMO_SET_INDEX, findDemoSet } from '../demo-set-index';
 import { DEMO_SETS } from '../demo-sets';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model/ps-model';
 import { calculateAllFinancials } from '@/modules/financials/model/financial-calculator';
-import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
+import { calculateAllPrism, raterResult } from '@/modules/prism/model/prism-calculator';
+import { formatPs } from '@/modules/prism/model';
 import { calculateAiJury } from '@/modules/prism/model/ai-jury';
 import { gatesFor, openingGate } from '@/modules/projects/model/stage-gate-map';
 import { calculateBucketAllocation, calculatePortfolioBalance } from '@/modules/strategy/model';
@@ -302,5 +303,34 @@ describe('specialty-materials demo', () => {
     expect(record.raters.every((rater) => rater.role === 'gatekeeper' && sparkScoredCount(rater.scores) === 7)).toBe(true);
     expect(sparkTotal(sparkGatekeeperMeans(record.raters))).toBeCloseTo(69.83, 2);
     expect(sparkDisagreements(record.raters)).toEqual(['data']);
+  });
+});
+
+// Derived values are never written by hand: a review quotes the PRISM score or Ps the app shows.
+describe('Cooper demo review text', () => {
+  const evaluation = (projectId: string) => cooper.projects.find((p) => p.id === projectId)!.prismEvaluations[0]!;
+  const review = (projectId: string, gate: number) => cooper.gateReviews.find((r) => r.projectId === projectId && r.gateNumber === gate)!;
+
+  it("quotes SynFlow's PRISM score, not a Ps the app never shows", () => {
+    const { rationale, shouldMeet } = review('proj-synflow-valve', 1);
+    const text = [rationale, ...shouldMeet.map((c) => c.notes ?? '')].join('\n');
+    expect(calculateAllPrism(evaluation('proj-synflow-valve'), DEFAULT_PS_MODEL).totalScore).toBe(44);
+    expect(text).toContain('PRISM score 44 confirms poor fit');
+    expect(text).not.toMatch(/22%/);
+  });
+
+  it("quotes Robo-Crop's two debate zones with the spreads the app shows", () => {
+    const stats = calculateAllPrism(evaluation('proj-robo-crop'), DEFAULT_PS_MODEL).groupStats!;
+    expect(stats.debateZones).toEqual(['LMS', 'LTS']);
+    const { rationale } = review('proj-robo-crop', 2);
+    expect(rationale).toContain(`Leverages Technological Strengths (σ=${stats.standardDeviations['LTS']!.toFixed(2)})`);
+    expect(rationale).toContain(`Leverages Marketing Strengths (σ=${stats.standardDeviations['LMS']!.toFixed(2)})`);
+  });
+
+  it("quotes Robo-Crop's group, TAM and LEC Ps as the app shows them", () => {
+    const ev = evaluation('proj-robo-crop');
+    const ps = (name: string) => raterResult(ev.raters.find((r) => r.name === name)!, ev.raterScores, DEFAULT_PS_MODEL).ps!;
+    const group = calculateAllPrism(ev, DEFAULT_PS_MODEL).ps!;
+    expect(review('proj-robo-crop', 3).rationale).toContain(`Ps ${formatPs(group)} (TAM ${formatPs(ps('TAM'))}, LEC ${formatPs(ps('LEC'))})`);
   });
 });

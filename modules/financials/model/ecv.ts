@@ -17,7 +17,7 @@
  *   Pv = probability of validation/testing success
  *   Pd = probability of development success
  *   Pt = Pd × Pv = probability of technical success (derived)
- *   Ps = Pc × Pt = overall probability of success (derived; also output of PRISM)
+ *   Ps = Pc × Pt = overall probability of success (derived; not PRISM's Ps, a separate estimate)
  *   Pf = probability of feasibility success
  *   C  = commercialization cost
  *   V  = validation/testing cost

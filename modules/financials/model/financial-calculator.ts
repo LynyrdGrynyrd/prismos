@@ -52,6 +52,16 @@ export function calculatePV(
 export const PS_PC_PT_LABEL = 'Ps (Pc × Pt)';
 
 /**
+ * Shown wherever the Gate 2 formula is printed: PrismOS's payoff term differs from Cooper's print
+ * (the Gate 2 case of calculateEcvForGate; owner's ruling, 2026-12-15).
+ *
+ * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B, journal p.86.
+ * @see docs/research/sources/cooper-equation-registry/EXACT-READINGS-2023.md (the printed Gate 2 line)
+ */
+export const GATE_2_PAYOFF_NOTE =
+  'Cooper (2023, p.86) prints the Gate 2 payoff term as S × Ps, without Pf. PrismOS applies Pf to it, as Cooper does to the C, V and D terms.';
+
+/**
  * The ECV's derived probabilities: technical success Pt = Pd × Pv, and overall success
  * Ps = Pc × Pt. Ps here is never PRISM's Ps estimate.
  *
@@ -65,7 +75,7 @@ export function derivedSuccess(pc: number, pd: number, pv: number): { pt: number
 /**
  * Gate-specific Expected Commercial Value — the PRIMARY ECV function.
  *
- * Formula changes at each gate (Cooper 2023, Appendix C):
+ * Formula changes at each gate (Cooper 2023, Appendix B, journal p.86):
  *
  *   Gate 5: ECV = S × Pc - C
  *   Gate 4: ECV = S × Pc × Pv - C × Pv - V
@@ -74,14 +84,14 @@ export function derivedSuccess(pc: number, pd: number, pv: number): { pt: number
  *   Gate 2: ECV = S × Ps × Pf - C × Pt × Pf - V × Pd × Pf - D × Pf - F
  *   Gate 1: return null (too early — use PRISM scorecard only)
  *
- * CRITICAL: Pc ≠ Ps. Never plug prismCalculations.ps (Ps) into this function's
+ * CRITICAL: Pc ≠ Ps. Never plug PRISM's Ps (PrismCalculations.ps) into this function's
  * `pc` parameter. That mistake produces a ~2× ECV error.
  *
  * ECV can be negative — this is a valid result indicating the project's expected
  * value is less than its remaining cost. Do NOT guard against negative results.
  *
  * @param gateNumber - Gate number 1–5. Controls formula selection.
- * @param s  - Payoff = PV of future revenues (discounted at risk-free rate).
+ * @param s  - Payoff = PV of the project's future earnings (income stream), discounted at the risk-free rate.
  * @param pc - Probability of commercial success GIVEN technical success (Pc / Pcs). NOT Ps.
  * @param pd - Probability of development stage success.
  * @param pv - Probability of validation/testing stage success.
@@ -125,8 +135,8 @@ export function calculateEcvForGate(
 
     case 2:
       // ECV = S × Ps × Pf - C × Pt × Pf - V × Pd × Pf - D × Pf - F
-      // Cooper (2023, Appendix B) prints the payoff term as S × Ps, with no Pf, while every cost term
-      // carries Pf; that reads as a typesetting slip. PrismOS applies Pf to S as well, the form that
+      // Cooper (2023, Appendix B) prints the payoff term as S × Ps, with no Pf, while the C, V and D terms
+      // carry Pf (F stands alone); that reads as a typesetting slip. PrismOS applies Pf to S as well, the form that
       // equals Pf × (the Gate 3 ECV) − F (owner's ruling, 2026-12-15).
       return s * ps * pf - c * pt * pf - v * pd * pf - d * pf - f;
 
@@ -156,7 +166,7 @@ export function calculateEcvForGate(
  * @param commCost - Commercialization/launch cost (C).
  * @returns Simplified ECV. Can be negative.
  *
- * @see Cooper, R.G. (2024). "AI-PRISM." PDMA kHUB.
+ * @see Cooper, R.G. (2025). "AI-PRISM: A New Lens for Predicting New Product Success." PDMA kHUB, 28 Feb 2025, p.5.
  */
 export function calculateEcvStandard(
   pts: number,
@@ -181,7 +191,7 @@ export function calculateEcvStandard(
  * on the commercial payoff. Preferred over standard ECV when Pc (commercial)
  * and Pt (technical) estimates are available separately.
  *
- * @param pts  - Overall probability of success (Pts, 0–1).
+ * @param pts  - Probability of technical success (Pts = Pt, 0–1). Not the overall Ps.
  * @param pcs  - Probability of commercial success given technical success (Pcs = Pc, 0–1).
  * @param pv   - Present value of future cash flows.
  * @param devCost  - Development cost (D).
@@ -259,7 +269,7 @@ export function calculateRmFactor(
  * Applies the RM-Factor to reduce the effective cost risk across sprint iterations.
  * Higher iteration count with uncertain probability → lower effective cost exposure.
  *
- * @param revenue    - Expected reward / revenue (R).
+ * @param revenue    - Reward if the project succeeds (R): the payoff, usually the PV of future earnings (S).
  * @param probability - Overall probability of project success (P, 0–1).
  * @param cost       - Total project cost (C).
  * @param iterations - Number of planned sprints/iterations (N).
@@ -293,7 +303,7 @@ export function calculateEcvAgile(
  * expected value. Used as a quick portfolio screening metric.
  *
  * @param probability - Project success probability (P, 0–1).
- * @param revenue     - Expected revenue / reward (R).
+ * @param revenue     - Reward if the project succeeds (R): the payoff, usually the PV of future earnings (S).
  * @param cost        - Project cost (C).
  * @returns Risk-Return ratio, or null if cost === 0.
  *
@@ -322,7 +332,7 @@ export function calculateRiskReturnRatio(
  * Scales the risk-return calculation across N sprint iterations.
  *
  * @param probability - Project success probability (P, 0–1).
- * @param revenue     - Expected revenue / reward (R).
+ * @param revenue     - Reward if the project succeeds (R): the payoff, usually the PV of future earnings (S).
  * @param cost        - Total project cost (C).
  * @param iterations  - Number of planned sprints/iterations (N).
  * @returns Agile Risk-Return ratio, or null if cost === 0 or RM_Factor is invalid.
@@ -534,7 +544,7 @@ export function calculateAllFinancials(
       ? (calculateEcvAgile(pvValue, ps, totalCost, plannedIterations) ?? undefined)
       : undefined;
 
-  // 6. Risk-Return Ratio (using total cost = d + c as proxy)
+  // 6. Risk-Return Ratio on D + C, the cost basis the Financials card names: (Ps × S − (D + C)) / (D + C)
   const riskReturnRatioValue = calculateRiskReturnRatio(ps, pvValue, totalCost) ?? undefined;
 
   // 7. Productivity Index

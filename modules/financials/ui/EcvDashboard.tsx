@@ -158,7 +158,7 @@ export const EcvDashboard = memo(function EcvDashboard({
           title="Risk-Return Ratio"
           value={fmt(riskReturnRatio)}
           tone={valueTone(riskReturnRatio)}
-          hint="(P x R - C) / C"
+          hint="(Ps × S − (D + C)) / (D + C)"
         />
 
         {/* Productivity Index */}

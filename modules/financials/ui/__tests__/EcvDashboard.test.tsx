@@ -56,6 +56,12 @@ describe('EcvDashboard', () => {
     expect(screen.getByText(/Productivity Index/)).toBeInTheDocument();
   });
 
+  // The ratio is Cooper's (P × R − C) / C taken on D + C (calculateAllFinancials), so the card says so.
+  it('names the cost basis of the Risk-Return Ratio', () => {
+    render(<EcvDashboard financials={baseFinancials} gateNumber={3} />);
+    expect(screen.getByText('(Ps × S − (D + C)) / (D + C)')).toBeInTheDocument();
+  });
+
   it('PI card explicitly mentions "resources remaining"', () => {
     render(<EcvDashboard financials={baseFinancials} gateNumber={3} />);
     expect(screen.getByText(/resources remaining/)).toBeInTheDocument();

@@ -67,7 +67,7 @@ The Ps (probability of success) conversion used in PrismOS is an approximation b
 
 ## Ps Disclaimer
 
-The PRISM-to-Ps conversion in PrismOS uses a lookup table interpolated from 16 published calibration data points (Cooper, 2025). This is an approximation -- the exact Ps algorithm has not been disclosed. PrismOS is not affiliated with, endorsed by, or connected to Dr. Robert G. Cooper, Stage-Gate International, or ITONICS.
+The PRISM-to-Ps conversion in PrismOS uses a lookup table through 8 points Cooper published in 2025 (3 of them averages) and 3 extrapolated ones, fitted to his examples, never checked against outcomes. This is an approximation -- the exact Ps algorithm has not been disclosed. PrismOS is not affiliated with, endorsed by, or connected to Dr. Robert G. Cooper, Stage-Gate International, or ITONICS.
 
 ## License
 

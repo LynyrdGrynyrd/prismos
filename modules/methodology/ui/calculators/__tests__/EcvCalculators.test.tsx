@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { GATE_2_PAYOFF_NOTE } from '@/modules/financials/model';
 import { NO_VALUE } from '@/shared/lib/format-utils';
 import { EcvGateCalculator } from '../EcvGateCalculator';
 import { EcvStandardCalculator } from '../EcvStandardCalculator';
@@ -16,6 +17,19 @@ describe('ECV calculator results', () => {
 
     fireEvent.change(screen.getByLabelText('Pts — Overall Probability of Success (%)'), { target: { value: '' } });
     expect(screen.getByText(NO_VALUE)).toHaveClass('text-muted-foreground');
+  });
+
+  // Gate 2 opens the Business Case stage (stage-gate-map.ts), as Gates 3-5 open the stages they name.
+  // Owner's ruling, 2026-12-15: the formula keeps Pf on S, and says Cooper (2023, p.86) prints it without.
+  it('names Gate 2 by the stage it opens and notes the printed payoff term', async () => {
+    const user = userEvent.setup();
+    render(<EcvGateCalculator />);
+    expect(screen.queryByText(GATE_2_PAYOFF_NOTE)).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Gate 2' }));
+    expect(screen.getByText('Gate 2 — Business Case — Expected Commercial Value')).toBeInTheDocument();
+    expect(screen.getByText(GATE_2_PAYOFF_NOTE)).toBeInTheDocument();
+    expect(screen.getByLabelText('S — Payoff (PV of earnings)')).toBeInTheDocument();
   });
 
   it('shows the Gate 3 Robo-Picker ECV under the gate label', () => {

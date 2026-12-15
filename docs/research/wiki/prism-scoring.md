@@ -6,7 +6,7 @@
 
 PRISM (Product Risk and Innovation Success Model) is a seven-criterion, twenty sub-factor weighted scorecard for predicting new product success probability. Created in 2024-2025 by Dr. Robert G. Cooper (McMaster/Penn State) with Perplexity Pro as AI co-author, PRISM modernizes the 1981 NewProd regression model by reducing scoring burden from 48 to 20 variables while producing a probability-of-success percentage. AI-PRISM extends the model by having AI score projects autonomously, validated at R^2 = 96.8% cross-model agreement between Perplexity Pro and DeepSeek across 13 projects.
 
-The central implementation challenge is the undisclosed score-to-probability conversion algorithm. Cooper states the algorithm exists but has never published it. PrismOS uses a lookup table with linear interpolation fitted to Cooper's published 2025 examples, supplemented by a reconstructed linear equation as fallback. Cooper's 2026 AI-PRISM examples sit 15-18 points higher; see [the 2026 gap](#the-2026-gap-and-the-models-provenance).
+The central implementation challenge is the undisclosed score-to-probability conversion algorithm. Cooper states the algorithm exists but has never published it. PrismOS uses a lookup table with linear interpolation through 8 points Cooper published in 2025 (3 of them averages) and 3 extrapolated ones, fitted to his examples and never checked against outcomes. A stored setting can select a reconstructed linear equation instead; no screen offers it. Cooper's 2026 AI-PRISM examples sit 15-18 points higher; see [the 2026 gap](#the-2026-gap-and-the-models-provenance).
 
 ## Key Facts
 
@@ -113,13 +113,13 @@ total_score = sum(criterion_score_i * criterion_weight_i)
 ```
 Ps (%) = clamp(0, 100, 1.2255 * score - 22.56)
 ```
-R^2 = 0.9969, RMSE = 0.505, max absolute error = 0.775 on report 14's 11 rows, three of which were duplicates. On the 18 distinct pre-2026 points, its RMSE is 0.32 (report 14 addendum).
+R^2 = 0.9969, RMSE = 0.505, max absolute error = 0.775 on report 14's 11 rows, three of which were duplicates. On Cooper's 2025 points its RMSE is 0.332 over the 17 individual ratings and runs, or 0.323 over 18 with the published mean of Project XXX's AI-PRISM runs; the two counts are never mixed (report 14 addendum, recounted 2026-12-15).
 
 **3. Deprecated equation (DO NOT USE):**
 ```
 Ps (%) = 1.29 * score - 27.61   [DEPRECATED]
 ```
-This older equation is still in some runtime code and is measurably worse on all metrics.
+Lint rejects its coefficients, and it is measurably worse on all metrics.
 
 ### Comparison: Lookup vs. Linear vs. Deprecated
 
@@ -129,11 +129,11 @@ This older equation is still in some runtime code and is measurably worse on all
 | Reconstructed linear | 0.505 | 0.447 | 0.775 | 0.9969 |
 | Deprecated linear | 0.715 | 0.589 | 1.070 | 0.9937 |
 
-These figures use report 14's original 11 rows. On the 18 distinct pre-2026 points, the lookup table's RMSE is 0.38 and its largest error 1.22 points (the 2025 run scored 66.4 at Ps 59.0).
+These figures use report 14's original 11 rows. On Cooper's 2025 points the lookup table's RMSE is 0.390 over the 17 individual ratings and runs (0.379 over 18 with the published mean), and its largest error 1.22 points (the 2025 run scored 66.4 at Ps 59.0).
 
 ### The 2026 gap and the model's provenance
 
-`DEFAULT_PS_MODEL` reproduces Cooper's 2025 conversion: 11 AI-PRISM runs on three projects fit Ps = 1.2125 × score − 21.55 within 0.08 points. Cooper's two 2026 examples do not fit it:
+`DEFAULT_PS_MODEL` reproduces Cooper's 2025 conversion: ten AI-PRISM runs on two projects, with the published mean of Project XXX's runs, fit Ps = 1.2125 × score − 21.55 within 0.09 points. Cooper's two 2026 examples do not fit it:
 
 | Example | Score | Cooper's Ps | `DEFAULT_PS_MODEL` |
 |-|-:|-:|-:|
@@ -192,7 +192,7 @@ PRISM descends from Cooper's NewProd (1981): 48 variables, 13 factors, multiple 
 | 7 criteria, 20 sub-factors | Shipped | `PRISM_CRITERIA` in `modules/prism/model/prism-criteria.ts`, in Cooper's wording since P-14 (evaluations record `criteriaVersion`) |
 | Criterion and sub-factor weights | Shipped | Matches Cooper's published weights |
 | Ps lookup table | Shipped | `DEFAULT_PS_MODEL` in `modules/prism/model/ps-model.ts`; Cooper's 2025 conversion |
-| Linear fallback | Shipped | Uses `1.2255 * score - 22.56` |
+| Linear alternative | Shipped | `1.2255 * score - 22.56`; only a stored setting selects it, and no screen offers it |
 | Ps disclaimer in UI | Shipped | Required on all Ps outputs |
 | Individual scoring mode | Shipped | Button groups, no sliders |
 | Group scoring mode | Shipped | Multi-evaluator with debate zones |
@@ -202,7 +202,7 @@ PRISM descends from Cooper's NewProd (1981): 48 variables, 13 factors, multiple 
 | AI jury (CORE): one vote per model, consensus, team gap | Shipped | P-03 |
 | AI-PRISM output: per-factor SD, bear case, risk register | Shipped | P-04 |
 | AI audit trail: model, prompt version, inputs | Shipped | P-05 |
-| Stage 1 research steps | Shipped | P-06: Table 1 tasks 3, 7, 5 and 6 as prompts, each reviewed by the team before the next; reviewed findings go into the PRISM prompt as evidence (`prism-score/5`) |
+| Stage 1 research steps | Shipped | P-06: Table 1 tasks 3, 7, 5 and 6 as prompts, each reviewed by the team before the next; reviewed findings go into the PRISM prompt as evidence (since `prism-score/5`) |
 | 65-point gate line | Shipped | P-07 |
 | Ps model provenance and the 2026 gap in the app | Shipped | P-09 |
 | VBS implementation | Shipped | S-09, with the 2023 published weights |

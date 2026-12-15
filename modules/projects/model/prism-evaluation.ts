@@ -16,10 +16,10 @@ import type { TrackType } from './prism-project';
 /**
  * Which algorithm converts a PRISM total score (0-100) into Ps (probability of success, 0-100%).
  *
- * - 'lookup' (DEFAULT): piecewise linear interpolation from 11 published calibration points.
+ * - 'lookup' (DEFAULT): piecewise linear interpolation through 8 points Cooper published and 3 extrapolated.
  *   Most faithful to Cooper's published examples. See DEFAULT_PS_MODEL in modules/prism/model/ps-model.ts.
  * - 'linear': Ps = clamp(0,100, slope × score + intercept).
- *   OLS-fitted linear fallback: slope=1.2255, intercept=-22.56 (R²=0.9969).
+ *   Only a stored setting selects it: least squares on report 14's 11 rows, slope=1.2255, intercept=-22.56 (R²=0.9969).
  *   NEVER use deprecated coefficients (1.29, -27.61).
  * - 'logistic': Ps = 100 / (1 + e^(-k × (score - midpoint))).
  *
@@ -156,10 +156,10 @@ export type PrismRaterScores = z.output<typeof PrismRaterScoresSchema>;
 /**
  * Derived calculations from a PRISM evaluation.
  *
- * CRITICAL: ps (overall probability of success) ≠ probabilityCommercialSuccess (Pc).
- * - ps = Pc × Pt = output of PRISM scoring (lives here).
- * - Pc = probability of commercial success given technical success (lives in ProjectFinancials).
- * Never plug prismCalculations.ps into an ECV formula slot that expects Pc.
+ * CRITICAL: ps is PRISM's estimate of overall success (lives here). It is not
+ * probabilityCommercialSuccess (Pc, given technical success) and not the ECV's
+ * Ps = Pc × Pt (probabilityOverallSuccess); both live in ProjectFinancials.
+ * Never plug a PrismCalculations ps into an ECV formula slot that expects Pc.
  * That mistake causes a 2× ECV error.
  *
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." Research-Technology Management.

@@ -12,7 +12,7 @@ import { ProductivityIndexCalculator } from '../ProductivityIndexCalculator';
 describe('calculator money inputs and results', () => {
   it.each([
     ['ECV Standard', EcvStandardCalculator, 'PV — Present Value', '5,000,000', '$1.4M'],
-    ['ECV Gate-Specific', EcvGateCalculator, 'S — Payoff (PV of revenues)', '8,000,000', '$1.1M'],
+    ['ECV Gate-Specific', EcvGateCalculator, 'S — Payoff (PV of earnings)', '8,000,000', '$1.1M'],
     ['Productivity Index', ProductivityIndexCalculator, 'Expected Commercial Value (ECV)', '2,000,000', '4.0x'],
     ['NPVI', NpviCalculator, 'Total Annual Sales', '50,000,000', '30.0%'],
   ] as const)('%s groups its money digits and announces its result', (_name, Calculator, field, grouped, result) => {
