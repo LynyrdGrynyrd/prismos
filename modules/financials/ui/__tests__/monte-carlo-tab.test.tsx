@@ -102,12 +102,12 @@ describe('MonteCarloTab', () => {
     it('shows the default bounds without floating-point noise', () => {
       const { container } = render(<MonteCarloTab projectId="proj-mc" />);
       // 0.7 - 0.15 and 0.8 + 0.15 in floating point.
-      expect(field(container, 'pd-development-success-min').value).toBe('0.55');
-      expect(field(container, 'pv-validation-success-max').value).toBe('0.95');
-      expect(field(container, 'pc-commercial-success-min').value).toBe('0.45');
+      expect(field(container, 'pd-development-success-min').value).toBe('55');
+      expect(field(container, 'pv-validation-success-max').value).toBe('95');
+      expect(field(container, 'pc-commercial-success-min').value).toBe('45');
     });
 
-    it('says a value outside 0 to 1 is out of range, and leaves the other fields alone', async () => {
+    it('says a value outside 0 to 100 is out of range, and leaves the other fields alone', async () => {
       const user = userEvent.setup();
       const { container } = render(<MonteCarloTab projectId="proj-mc" />);
       const min = field(container, 'pc-commercial-success-min');
@@ -118,15 +118,35 @@ describe('MonteCarloTab', () => {
 
       expect(min).toHaveValue(99999999);
       expect(min).toHaveAttribute('aria-invalid', 'true');
-      expect(min).toHaveAccessibleDescription('Enter 0 to 1');
-      expect(field(container, 'pc-commercial-success-mode').value).toBe('0.6');
-      expect(field(container, 'pc-commercial-success-max').value).toBe('0.75');
+      expect(min).toHaveAccessibleDescription('Enter 0 to 100');
+      expect(field(container, 'pc-commercial-success-mode').value).toBe('60');
+      expect(field(container, 'pc-commercial-success-max').value).toBe('75');
 
       await user.clear(min);
-      await user.type(min, '0.5');
+      await user.type(min, '50');
       await user.tab();
       expect(min).toHaveAttribute('aria-invalid', 'false');
-      expect(min.value).toBe('0.5');
+      expect(min.value).toBe('50');
+    });
+
+    // Owner, 2026-12-15: the mode of a triangle lies between its min and max; it was taken outside them.
+    it('says a mode outside min to max is out of range, and keeps the last good one', async () => {
+      const user = userEvent.setup();
+      const { container } = render(<MonteCarloTab projectId="proj-mc" />);
+      const mode = field(container, 'pc-commercial-success-mode');
+
+      await user.clear(mode);
+      await user.type(mode, '90');
+      await user.tab();
+
+      expect(mode).toHaveAttribute('aria-invalid', 'true');
+      expect(mode).toHaveAccessibleDescription('Enter 45 to 75');
+
+      await user.clear(mode);
+      await user.type(mode, '70');
+      await user.tab();
+      expect(mode).toHaveAttribute('aria-invalid', 'false');
+      expect(mode.value).toBe('70');
     });
   });
 
@@ -220,13 +240,13 @@ describe('MonteCarloTab', () => {
 
     mockProject = { ...makeProject(3), financials: { ...BASE_FINANCIALS, monteCarlo: saved } };
     const first = render(<MonteCarloTab projectId="proj-mc" />);
-    expect(pcMode(first.container)).toBe('0.45');
+    expect(pcMode(first.container)).toBe('45');
     first.unmount();
 
-    // After a Go to Gate 4 the Gate 3 run is hidden, so its inputs are too: Pc starts at the project's 0.6.
+    // After a Go to Gate 4 the Gate 3 run is hidden, so its inputs are too: Pc starts at the project's 60%.
     mockProject = { ...makeProject(4), financials: { ...BASE_FINANCIALS, monteCarlo: saved } };
     const { container } = render(<MonteCarloTab projectId="proj-mc" />);
-    expect(pcMode(container)).toBe('0.6');
+    expect(pcMode(container)).toBe('60');
   });
 
   it('Save button calls updateMonteCarlo after simulation', async () => {
@@ -286,11 +306,11 @@ describe('MonteCarloTab', () => {
     const mode = container.querySelector<HTMLInputElement>('input[id$="-mode"]')!;
     const before = Number(mode.value);
     await user.clear(mode);
-    await user.type(mode, '0.7');
+    await user.type(mode, '70');
     await user.click(screen.getByRole('button', { name: /save results/i }));
 
     const saved = mockUpdateMonteCarlo.mock.lastCall![1] as { config: { pcDistribution: { mode: number } } };
-    expect(saved.config.pcDistribution.mode).toBe(before);
+    expect(saved.config.pcDistribution.mode).toBe(before / 100);
   });
 });
 

@@ -79,7 +79,7 @@ export function DemoDataBanner() {
 
       if (isCsv) {
         const portfolioId = prismPortfolio?.id ?? 'imported-portfolio';
-        const result = importProjectsFromCsv(read.text, portfolioId);
+        const result = importProjectsFromCsv(read.text, portfolioId, portfolioSettings.defaultDiscountRate);
         if ('error' in result) {
           toast.error(result.error);
           return;

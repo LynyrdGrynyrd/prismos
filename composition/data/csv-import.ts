@@ -92,10 +92,12 @@ function numberOr(value: string | undefined, fallback: number): number {
  *
  * @param csvText  Raw CSV text from a file read.
  * @param portfolioId  The current portfolio ID to assign imported projects to.
+ * @param discountRate  The portfolio's default discount rate (0-1), which the CSV has no column for.
  */
 export function importProjectsFromCsv(
   csvText: string,
   portfolioId: string,
+  discountRate: number,
 ): { projects: PrismProject[] } | { error: string } {
   const noProjects = { error: 'No valid projects found in CSV. Check that the "name" column is filled.' };
   const [header, ...dataRows] = parseCsv(csvText.replace(/^\uFEFF/, ''));
@@ -184,7 +186,7 @@ export function importProjectsFromCsv(
         commercializationCost: numberOr(cell('commercialization_cost'), 0),
         validationCost: numberOr(cell('validation_cost'), 0),
         feasibilityCost: numberOr(cell('feasibility_cost'), 0),
-        discountRate: 0.05,
+        discountRate,
         cashFlows: revenue ? [{ year: 0, amount: revenue }] : [],
         probabilityDevelopmentSuccess: numberOr(cell('prob_technical_success'), 0.5),
         probabilityValidationSuccess: numberOr(cell('prob_market_validation'), 0.5),

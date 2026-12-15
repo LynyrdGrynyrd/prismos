@@ -4,14 +4,14 @@ import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { MoneyInput } from '@/shared/components/MoneyInput';
 
-export const PROBABILITY_ERROR = 'Enter a probability from 0 to 1.';
+export const PROBABILITY_ERROR = 'Enter a probability from 0 to 100%.';
 export const AMOUNT_ERROR = 'Enter an amount of $0 or more.';
 export const POSITIVE_AMOUNT_ERROR = 'Enter an amount above $0.';
 
-/** A probability outside 0-1, or null. An empty field has no error: the result shows NO_VALUE. */
+/** A probability, typed as a percent, outside 0-100, or null. An empty field has no error: the result shows NO_VALUE. */
 export function probabilityError(text: string): string | null {
   const n = parseFloat(text);
-  return n < 0 || n > 1 ? PROBABILITY_ERROR : null;
+  return n < 0 || n > 100 ? PROBABILITY_ERROR : null;
 }
 
 /** A negative amount, or null. */

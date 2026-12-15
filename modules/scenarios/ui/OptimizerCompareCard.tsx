@@ -5,7 +5,7 @@ import { AlertCircle, ArrowRight, Info, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
-import { Input } from '@/shared/ui/input';
+import { MoneyInput } from '@/shared/components/MoneyInput';
 import { Label } from '@/shared/ui/label';
 import {
   Select,
@@ -142,14 +142,11 @@ export function OptimizerCompareCard({ projects }: Props) {
       <CardContent className="space-y-4">
         <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
-            <Label htmlFor="optimizer-budget" className="text-xs">Budget</Label>
-            <Input
+            <Label htmlFor="optimizer-budget" className="text-xs">Budget ($)</Label>
+            <MoneyInput
               id="optimizer-budget"
-              type="number"
-              min={0}
-              step={1}
               value={budget}
-              onChange={(e) => setBudget(e.target.value)}
+              onChange={(value) => setBudget(String(value))}
               placeholder={`e.g. ${Math.floor(totalAvailable / 2)}`}
               className="h-9 w-40 text-sm"
               aria-invalid={budgetError}

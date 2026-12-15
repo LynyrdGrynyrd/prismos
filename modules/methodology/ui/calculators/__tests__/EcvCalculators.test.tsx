@@ -14,7 +14,7 @@ describe('ECV calculator results', () => {
     fireEvent.change(screen.getByLabelText('PV — Present Value'), { target: { value: '0' } });
     expect(screen.getByText('-$1.1M')).toHaveClass('text-red-600');
 
-    fireEvent.change(screen.getByLabelText('Pts — Overall Probability of Success (0–1)'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Pts — Overall Probability of Success (%)'), { target: { value: '' } });
     expect(screen.getByText(NO_VALUE)).toHaveClass('text-muted-foreground');
   });
 
@@ -23,6 +23,15 @@ describe('ECV calculator results', () => {
     expect(screen.getByText('Gate 3 — Development — Expected Commercial Value')).toBeInTheDocument();
     expect(screen.getByText('$1.1M')).toHaveClass('text-green-600');
     expect(screen.getAllByRole('button', { name: 'Copy Values' })).toHaveLength(1);
+  });
+
+  // Owner, 2026-12-15: probabilities are typed as percents, as on the project's Financials tab.
+  it('takes probabilities as percents and shows the derived ones as percents', () => {
+    render(<EcvGateCalculator />);
+    expect(screen.getByLabelText('Pc — Commercial success probability (%)')).toHaveValue(60);
+    expect(screen.getByLabelText('Pd — Development success probability (%)')).toHaveValue(62.5);
+    expect(screen.getByText('50.0%')).toBeInTheDocument();
+    expect(screen.getByText('30.0%')).toBeInTheDocument();
   });
 
   it('exposes the selected gate as pressed, in a group named Gate (C-14)', async () => {
@@ -41,10 +50,10 @@ describe('ECV calculator results', () => {
   it('defines Pts as the page does: the overall probability of success (C-23)', async () => {
     const user = userEvent.setup();
     render(<EcvStandardCalculator />);
-    expect(screen.getByLabelText('Pts — Overall Probability of Success (0–1)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Pts — Overall Probability of Success (%)')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Copy Values' }));
 
-    expect(await navigator.clipboard.readText()).toContain('Pts (overall probability of success): 0.5');
+    expect(await navigator.clipboard.readText()).toContain('Pts (overall probability of success): 50%');
   });
 });

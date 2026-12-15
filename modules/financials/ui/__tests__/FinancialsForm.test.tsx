@@ -47,7 +47,7 @@ describe('FinancialsForm', () => {
     render(<FinancialsForm financials={baseFinancials} onUpdate={vi.fn()} />);
 
     expect(screen.getByRole('heading', { level: 2, name: 'Financial Inputs' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Pc (commercial success, not Ps)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Pc (commercial success, not Ps, %)')).toBeInTheDocument();
     expect(screen.queryByText(/Risk-free rate|This is NOT Ps|sunk costs excluded/)).toBeNull();
   });
 
@@ -56,7 +56,7 @@ describe('FinancialsForm', () => {
     expect(screen.getByText(/Pt = Pd x Pv/)).toBeInTheDocument();
     const ptDisplay = screen.getByTestId('pt-display');
     // Pt = 0.7 * 0.8 = 0.56
-    expect(ptDisplay.textContent).toBe('0.5600');
+    expect(ptDisplay.textContent).toBe('56.0%');
   });
 
   it('shows derived Ps (Pc × Pt) as read-only', () => {
@@ -64,7 +64,7 @@ describe('FinancialsForm', () => {
     expect(screen.getByText('Ps (Pc × Pt)')).toBeInTheDocument();
     const psDisplay = screen.getByTestId('ps-derived-display');
     // Ps = 0.6 * 0.56 = 0.336
-    expect(psDisplay.textContent).toBe('0.3360');
+    expect(psDisplay.textContent).toBe('33.6%');
   });
 
   it('has separate Pd, Pv, Pc, Pf input fields', () => {
@@ -87,7 +87,7 @@ describe('FinancialsForm', () => {
 
   it('shows money amounts with grouped digits (U-24)', () => {
     render(<FinancialsForm financials={{ ...baseFinancials, devCost: 1400000, resourcesRemaining: 2350000 }} onUpdate={vi.fn()} />);
-    expect(screen.getByLabelText('Development Cost (D)')).toHaveValue('1,400,000');
+    expect(screen.getByLabelText('Development Cost (D, $)')).toHaveValue('1,400,000');
     expect(screen.getByLabelText('Amount (investment yet to be made)')).toHaveValue('2,350,000');
   });
 
@@ -95,7 +95,7 @@ describe('FinancialsForm', () => {
     const user = userEvent.setup();
     const onUpdate = vi.fn();
     render(<FinancialsForm financials={{ ...baseFinancials, devCost: 1400000 }} onUpdate={onUpdate} />);
-    const devCost = screen.getByLabelText('Development Cost (D)');
+    const devCost = screen.getByLabelText('Development Cost (D, $)');
     await user.clear(devCost);
     await user.type(devCost, '2,000,000');
     await user.tab();
@@ -110,16 +110,36 @@ describe('FinancialsForm', () => {
     const onUpdate = vi.fn();
     const before = { ...baseFinancials, devCost: 1400000 };
     const { rerender } = render(<FinancialsForm financials={before} onUpdate={onUpdate} />);
-    const devCost = screen.getByLabelText('Development Cost (D)');
+    const devCost = screen.getByLabelText('Development Cost (D, $)');
     await user.clear(devCost);
     await user.type(devCost, '2,000,000');
 
     rerender(<FinancialsForm financials={{ ...before, commercializationCost: 750000 }} onUpdate={onUpdate} />);
 
     expect(devCost).toHaveValue('2,000,000');
-    expect(screen.getByLabelText('Commercialization Cost (C)')).toHaveValue('750,000');
+    expect(screen.getByLabelText('Commercialization Cost (C, $)')).toHaveValue('750,000');
     await user.tab();
     expect(onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ devCost: 2000000, commercializationCost: 750000 }));
+  });
+
+  // Owner, 2026-12-15: probabilities and the discount rate are typed as percents and stored as fractions.
+  it('shows probabilities and the discount rate as percents and saves a typed percent as a fraction', async () => {
+    const user = userEvent.setup();
+    const onUpdate = vi.fn();
+    render(<FinancialsForm financials={{ ...baseFinancials, probabilityDevelopmentSuccess: 0.625 }} onUpdate={onUpdate} />);
+
+    expect(screen.getByLabelText('Pd (development success, %)')).toHaveValue(62.5);
+    expect(screen.getByLabelText('Discount Rate (%)')).toHaveValue(5);
+
+    const pc = screen.getByLabelText('Pc (commercial success, not Ps, %)');
+    await user.clear(pc);
+    await user.type(pc, '65');
+    const rate = screen.getByLabelText('Discount Rate (%)');
+    await user.clear(rate);
+    await user.type(rate, '8');
+    await user.tab();
+
+    expect(onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ probabilityCommercialSuccess: 0.65, discountRate: 0.08 }));
   });
 
   // A plain number field hands the form a string ("0.5"); after its save, a later change to the stored
@@ -128,16 +148,16 @@ describe('FinancialsForm', () => {
     const user = userEvent.setup();
     const onUpdate = vi.fn();
     const { rerender } = render(<FinancialsForm financials={baseFinancials} onUpdate={onUpdate} />);
-    const pd = screen.getByLabelText('Pd (development success)');
+    const pd = screen.getByLabelText('Pd (development success, %)');
     await user.clear(pd);
-    await user.type(pd, '0.5');
+    await user.type(pd, '50');
     await user.tab();
     expect(onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ probabilityDevelopmentSuccess: 0.5 }));
 
     rerender(<FinancialsForm financials={{ ...baseFinancials, probabilityDevelopmentSuccess: 0.5 }} onUpdate={onUpdate} />);
     rerender(<FinancialsForm financials={{ ...baseFinancials, probabilityDevelopmentSuccess: 0.3 }} onUpdate={onUpdate} />);
 
-    expect(pd).toHaveValue(0.3);
+    expect(pd).toHaveValue(30);
   });
 
   // B-01: one invalid field made the whole form fail to parse, so no field saved and nothing said why.
@@ -147,14 +167,14 @@ describe('FinancialsForm', () => {
     const { rerender } = render(<FinancialsForm financials={baseFinancials} onUpdate={onUpdate} />);
     const pc = screen.getByLabelText(/Pc \(commercial success/);
     await user.clear(pc);
-    await user.type(pc, '70');
+    await user.type(pc, '150');
     await user.tab();
 
     expect(pc).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByText('Enter 0 to 1, e.g. 0.7')).toBeInTheDocument();
-    expect(onUpdate).not.toHaveBeenCalledWith(expect.objectContaining({ probabilityCommercialSuccess: 70 }));
+    expect(screen.getByText('Enter a percent from 0 to 100')).toBeInTheDocument();
+    expect(onUpdate).not.toHaveBeenCalledWith(expect.objectContaining({ probabilityCommercialSuccess: 1.5 }));
 
-    const commercialization = screen.getByLabelText('Commercialization Cost (C)');
+    const commercialization = screen.getByLabelText('Commercialization Cost (C, $)');
     await user.clear(commercialization);
     await user.type(commercialization, '250');
     await user.tab();
@@ -163,11 +183,11 @@ describe('FinancialsForm', () => {
 
     // The save comes back; the invalid field keeps what was typed and its message.
     rerender(<FinancialsForm financials={{ ...baseFinancials, commercializationCost: 250 }} onUpdate={onUpdate} />);
-    expect(pc).toHaveValue(70);
-    expect(screen.getByText('Enter 0 to 1, e.g. 0.7')).toBeInTheDocument();
+    expect(pc).toHaveValue(150);
+    expect(screen.getByText('Enter a percent from 0 to 100')).toBeInTheDocument();
 
     await user.clear(pc);
-    await user.type(pc, '0.7');
+    await user.type(pc, '70');
     await user.tab();
     expect(onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ probabilityCommercialSuccess: 0.7 }));
     expect(pc).not.toHaveAttribute('aria-invalid', 'true');

@@ -13,7 +13,7 @@ import { importProjectsFromCsv } from '../csv-import';
 const TEMPLATE = fs.readFileSync(path.resolve(process.cwd(), 'public/prismos-import-template.csv'), 'utf-8');
 
 function projectsOf(text: string) {
-  const result = importProjectsFromCsv(text, 'portfolio-1');
+  const result = importProjectsFromCsv(text, 'portfolio-1', 0.05);
   if ('error' in result) throw new Error(result.error);
   return result.projects;
 }
@@ -30,6 +30,14 @@ describe('importProjectsFromCsv', () => {
     expect(beta).toMatchObject({ name: 'Example Project Beta', stage: 'development', gateNumber: 3, trl: 5 });
     // Gate 3: S × Ps − C × Pt − V × Pd − D, with Pt = 0.5 × 0.7 and Ps = 0.4 × Pt.
     expect(calculateAllFinancials(beta!.financials, beta!.gateNumber).ecv).toBeCloseTo(-920_000, 0);
+  });
+
+  // Owner, 2026-12-15: the Settings discount rate was ignored; every imported project got 5%.
+  it("gives imported projects the portfolio's default discount rate", () => {
+    const result = importProjectsFromCsv(TEMPLATE, 'portfolio-1', 0.08);
+    if ('error' in result) throw new Error(result.error);
+
+    expect(result.projects.map((project) => project.financials.discountRate)).toEqual([0.08, 0.08]);
   });
 
   it('cuts a name longer than PROJECT_NAME_MAX (B-32)', () => {
@@ -80,7 +88,7 @@ describe('importProjectsFromCsv', () => {
   it('refuses an export file', () => {
     const exported = exportProjectsToCsv(DEMO_SETS[0].projects);
 
-    expect(importProjectsFromCsv(exported, 'portfolio-1')).toEqual({
+    expect(importProjectsFromCsv(exported, 'portfolio-1', 0.05)).toEqual({
       error: 'This is an export file. Use Import JSON to restore.',
     });
   });
@@ -88,7 +96,7 @@ describe('importProjectsFromCsv', () => {
   it('names the template columns a file is missing', () => {
     const csv = TEMPLATE.replace('prob_feasibility', 'p_feas').replace('trl,', 'level,');
 
-    expect(importProjectsFromCsv(csv, 'portfolio-1')).toEqual({ error: 'Missing columns: trl, prob_feasibility.' });
+    expect(importProjectsFromCsv(csv, 'portfolio-1', 0.05)).toEqual({ error: 'Missing columns: trl, prob_feasibility.' });
   });
 
   it('refuses an empty file, or one with no named rows', () => {
@@ -97,9 +105,9 @@ describe('importProjectsFromCsv', () => {
 
     const noProjects = { error: 'No valid projects found in CSV. Check that the "name" column is filled.' };
 
-    expect(importProjectsFromCsv(`${header}\n,no name\n`, 'portfolio-1')).toEqual(noProjects);
-    expect(importProjectsFromCsv('', 'portfolio-1')).toEqual(noProjects);
-    expect(importProjectsFromCsv('\uFEFF\r\n', 'portfolio-1')).toEqual(noProjects);
+    expect(importProjectsFromCsv(`${header}\n,no name\n`, 'portfolio-1', 0.05)).toEqual(noProjects);
+    expect(importProjectsFromCsv('', 'portfolio-1', 0.05)).toEqual(noProjects);
+    expect(importProjectsFromCsv('\uFEFF\r\n', 'portfolio-1', 0.05)).toEqual(noProjects);
   });
 
   // C-19: bad values passed the preview and failed at confirm with a bare "Import failed.", and a
@@ -121,7 +129,7 @@ describe('importProjectsFromCsv', () => {
       ['resources_remaining', '"1,000"', 'Row 2: resources_remaining must be an amount of 0 or more.'],
       ['gate_number', '3', 'Row 2: gate_number 3 does not open the discovery stage; Gate 1 does.'],
     ])('%s = %s', (column, value, error) => {
-      expect(importProjectsFromCsv(withCell(column, value), 'portfolio-1')).toEqual({ error });
+      expect(importProjectsFromCsv(withCell(column, value), 'portfolio-1', 0.05)).toEqual({ error });
     });
 
     it('takes the gate that opens the stage when gate_number is blank', () => {

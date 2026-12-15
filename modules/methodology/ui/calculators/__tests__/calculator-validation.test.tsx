@@ -17,10 +17,10 @@ function set(label: RegExp | string, value: string): HTMLElement {
 
 /** An impossible input is named at its field, and the result shows NO_VALUE until it is fixed (C-13). */
 describe('calculator input validation', () => {
-  it('ECV Gate-Specific refuses probabilities outside 0-1 and negative costs', async () => {
+  it('ECV Gate-Specific refuses probabilities outside 0-100% and negative costs', async () => {
     const { container } = render(<EcvGateCalculator />);
 
-    const pc = set(/^Pc/, '1.5');
+    const pc = set(/^Pc/, '150');
     const pd = set(/^Pd/, '-2');
     const cost = set(/^D — Development cost/, '-600000');
 
@@ -33,20 +33,20 @@ describe('calculator input validation', () => {
     expect(screen.queryByText('Derived Probabilities')).not.toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
 
-    set(/^Pc/, '0.6');
-    set(/^Pd/, '0.625');
+    set(/^Pc/, '60');
+    set(/^Pd/, '62.5');
     set(/^D — Development cost/, '600000');
     expect(pc).not.toHaveAttribute('aria-invalid');
     expect(screen.getByText('$1.1M')).toBeInTheDocument();
   });
 
-  it('ECV Standard refuses a Pts above 1 and a negative PV', () => {
+  it('ECV Standard refuses a Pts above 100% and a negative PV', () => {
     render(<EcvStandardCalculator />);
 
-    expect(set(/^Pts/, '5')).toHaveAccessibleDescription(PROBABILITY_ERROR);
+    expect(set(/^Pts/, '500')).toHaveAccessibleDescription(PROBABILITY_ERROR);
     expect(screen.getByText(NO_VALUE)).toBeInTheDocument();
 
-    set(/^Pts/, '0.5');
+    set(/^Pts/, '50');
     expect(set('PV — Present Value', '-1')).toHaveAccessibleDescription(AMOUNT_ERROR);
     expect(screen.getByText(NO_VALUE)).toBeInTheDocument();
   });

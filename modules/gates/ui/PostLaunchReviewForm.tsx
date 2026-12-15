@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useForm, useWatch, Controller } from 'react-hook-form';
+import { useForm, useWatch, Controller, type Control } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from '@/shared/lib/zod';
 import { toast } from 'sonner';
@@ -16,6 +16,7 @@ import {
 } from '@/shared/ui/dialog';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
+import { MoneyInput } from '@/shared/components/MoneyInput';
 import { Label } from '@/shared/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group';
 import { Textarea } from '@/shared/ui/textarea';
@@ -66,6 +67,35 @@ function parseOptionalNumber(value: string | undefined): number | undefined {
 
 const REVIEWER_KEY = 'prismos-reviewer-name';
 
+type MoneyFieldName = 'projectedRevenue12m' | 'actualRevenue12m' | 'projectedTotalCost' | 'actualTotalCost' | 'gateApprovedEcv';
+
+/** A dollar field of the review: grouped digits on screen, the plain number as text in the form. */
+function MoneyField({ control, name, placeholder, className }: {
+  control: Control<FormValues>;
+  name: MoneyFieldName;
+  placeholder: string;
+  className?: string;
+}) {
+  return (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <MoneyInput
+          ref={field.ref}
+          id={name}
+          name={field.name}
+          placeholder={placeholder}
+          {...(className === undefined ? {} : { className })}
+          value={field.value ?? ''}
+          onChange={(value) => field.onChange(String(value))}
+          onBlur={field.onBlur}
+        />
+      )}
+    />
+  );
+}
+
 /** Days late or early: "On time", "3d early", "5d late". */
 function scheduleVarianceLabel(daysDelta: number): string {
   if (daysDelta === 0) return 'On time';
@@ -91,6 +121,9 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
     [gateReviews, projectId],
   );
   const baselineEcv = baseline === null ? '' : String(baseline.ecv);
+  // The project's own plan starts the review: its target launch date and planned development cost.
+  const plannedLaunch = project?.targetLaunchDate ?? '';
+  const plannedDevCost = project && project.financials.devCost > 0 ? String(project.financials.devCost) : '';
   // Eco-design answers for the launch and after (G-13); closing the form drops them.
   const ecoItems = POST_LAUNCH_ECO_CHECK_ITEMS;
   const [ecoDraft, setEcoDraft] = useState<ChecklistDraft>({});
@@ -126,9 +159,9 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
     defaultValues: {
       projectedRevenue12m: '',
       actualRevenue12m: '',
-      projectedTotalCost: '',
+      projectedTotalCost: plannedDevCost,
       actualTotalCost: '',
-      targetLaunchDate: '',
+      targetLaunchDate: plannedLaunch,
       actualLaunchDate: '',
       teamDeliveredAsPromised: '',
       gateApprovedEcv: baselineEcv,
@@ -144,6 +177,12 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
   useEffect(() => {
     resetField('gateApprovedEcv', { defaultValue: baselineEcv });
   }, [baselineEcv, resetField]);
+
+  // The plan can change between openings.
+  useEffect(() => {
+    resetField('targetLaunchDate', { defaultValue: plannedLaunch });
+    resetField('projectedTotalCost', { defaultValue: plannedDevCost });
+  }, [plannedLaunch, plannedDevCost, resetField]);
 
   // Each opening starts a new review.
   useEffect(() => {
@@ -303,23 +342,11 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="projectedRevenue12m">Projected</Label>
-                  <Input
-                    id="projectedRevenue12m"
-                    type="number"
-                    step="any"
-                    placeholder="0"
-                    {...register('projectedRevenue12m')}
-                  />
+                  <MoneyField control={control} name="projectedRevenue12m" placeholder="0" />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="actualRevenue12m">Actual</Label>
-                  <Input
-                    id="actualRevenue12m"
-                    type="number"
-                    step="any"
-                    placeholder="0"
-                    {...register('actualRevenue12m')}
-                  />
+                  <MoneyField control={control} name="actualRevenue12m" placeholder="0" />
                 </div>
               </div>
             </fieldset>
@@ -330,23 +357,11 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="projectedTotalCost">Projected</Label>
-                  <Input
-                    id="projectedTotalCost"
-                    type="number"
-                    step="any"
-                    placeholder="0"
-                    {...register('projectedTotalCost')}
-                  />
+                  <MoneyField control={control} name="projectedTotalCost" placeholder="0" />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="actualTotalCost">Actual</Label>
-                  <Input
-                    id="actualTotalCost"
-                    type="number"
-                    step="any"
-                    placeholder="0"
-                    {...register('actualTotalCost')}
-                  />
+                  <MoneyField control={control} name="actualTotalCost" placeholder="0" />
                 </div>
               </div>
             </fieldset>
@@ -467,14 +482,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
             {/* Gate approved ECV */}
             <div className="space-y-1.5">
               <Label htmlFor="gateApprovedEcv">Gate-Approved ECV ($, optional)</Label>
-              <Input
-                id="gateApprovedEcv"
-                type="number"
-                step="any"
-                placeholder="ECV at Investment Case gate"
-                className="w-60"
-                {...register('gateApprovedEcv')}
-              />
+              <MoneyField control={control} name="gateApprovedEcv" placeholder="ECV at Investment Case gate" className="w-60" />
             </div>
 
             {/* Lessons learned */}

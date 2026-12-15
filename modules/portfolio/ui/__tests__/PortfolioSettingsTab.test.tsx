@@ -153,6 +153,16 @@ describe('PortfolioSettingsTab', () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
+  // Owner, 2026-12-15: a nine-digit revenue was a plain number box, with no thousands separators.
+  it('shows the portfolio revenue with grouped digits', () => {
+    state.portfolioRevenue = 75_000_000;
+    onTestFinished(() => {
+      state.portfolioRevenue = 0;
+    });
+    render(<PortfolioSettingsTab />);
+    expect(screen.getByLabelText(/portfolio revenue/i)).toHaveValue('75,000,000');
+  });
+
   it('titles each section with a section heading (C-16)', () => {
     render(<PortfolioSettingsTab />);
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([

@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { optimizePortfolio } from '@/modules/scenarios/model/scenario-engine';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Button } from '@/shared/ui/button';
-import { Input } from '@/shared/ui/input';
+import { MoneyInput } from '@/shared/components/MoneyInput';
 import { Checkbox } from '@/shared/ui/checkbox';
 import { Label } from '@/shared/ui/label';
 import { SlidersHorizontal, CheckSquare, Square } from 'lucide-react';
@@ -107,14 +107,12 @@ export function ScenarioProjectList({
               <Label htmlFor="resource-constraint" className="sr-only">
                 Resource constraint in dollars
               </Label>
-              <Input
+              <MoneyInput
                 id="resource-constraint"
-                type="number"
-                min={0}
                 placeholder="Resource constraint ($)"
                 value={constraintInput}
-                onChange={(e) => {
-                  setConstraintInput(e.target.value);
+                onChange={(value) => {
+                  setConstraintInput(String(value));
                   setConstraintError(false);
                 }}
                 className="h-8 text-sm"

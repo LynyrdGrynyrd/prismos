@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import { toast } from 'sonner';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { useStore } from '@/composition/store';
 import { PROJECT_NAME_MAX } from '@/modules/projects/model';
 import { AddPrismProjectModal } from '../AddPrismProjectModal';
@@ -87,6 +87,21 @@ describe('AddPrismProjectModal', () => {
 
     expect(useStore.getState().prismProjects.map((p) => p.name)).toEqual(['Test Project']);
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  // Owner, 2026-12-15: the Settings discount rate was ignored; every new project got 5%.
+  it("gives the new project the portfolio's default discount rate", async () => {
+    const settings = useStore.getState().portfolioSettings;
+    useStore.setState({ portfolioSettings: { ...settings, defaultDiscountRate: 0.08 } });
+    onTestFinished(() => useStore.setState({ portfolioSettings: settings }));
+    render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);
+
+    for (const [label, value] of [['Project Name', 'Rated'], ['Project Lead', 'Lead'], ['Description', 'Summary'], ['Sponsor', 'Sponsor']] as const) {
+      await userEvent.type(screen.getByRole('textbox', { name: label }), value);
+    }
+    await userEvent.click(screen.getByRole('button', { name: 'Add Project' }));
+
+    expect(useStore.getState().prismProjects[0]?.financials.discountRate).toBe(0.08);
   });
 
   it('says the project was added and opens it (U-03)', async () => {

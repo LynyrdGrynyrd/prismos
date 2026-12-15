@@ -9,6 +9,7 @@ import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
+import { MoneyInput } from '@/shared/components/MoneyInput';
 import { Label } from '@/shared/ui/label';
 import { PS_DISCLAIMER, psModelLabel } from '@/modules/prism/model';
 import { CITATIONS, CitationLink } from '@/shared/components/CitationLink';
@@ -145,13 +146,10 @@ export function PortfolioSettingsTab() {
           <CardContent className="grid gap-5 sm:grid-cols-3">
             <div className="space-y-1.5">
               <Label htmlFor="portfolio-revenue">Annual portfolio revenue ($)</Label>
-              <Input
+              <MoneyInput
                 id="portfolio-revenue"
-                type="number"
-                min={0}
-                step={1000000}
                 value={revenue}
-                onChange={(e) => setRevenue(e.target.value)}
+                onChange={(value) => setRevenue(String(value))}
                 className="w-44"
                 {...invalid('portfolio-revenue')}
               />
