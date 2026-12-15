@@ -7,6 +7,7 @@
 
 import { GATE_2_PAYOFF_NOTE } from '@/modules/financials/model';
 import { PS_DISCLAIMER } from '@/modules/prism/model';
+import { SUCCESS_SCREEN_1981, SUCCESS_SCREEN_1992, SUCCESS_SCREEN_DISCLAIMER, SUCCESS_SCREEN_LABEL } from '@/modules/strategy/model';
 
 export type FrameworkCategory = 'cooper' | 'complementary';
 
@@ -55,7 +56,7 @@ export interface MethodologyFramework {
 }
 
 // ---------------------------------------------------------------------------
-// 8 Cooper Frameworks
+// Cooper frameworks
 // ---------------------------------------------------------------------------
 
 const cooperFrameworks: MethodologyFramework[] = [
@@ -278,6 +279,54 @@ The calculator below gives both tables in Cooper's printed wording, read at 300 
     year: 2023,
     tryItHref: '/pipeline',
     tryItLabel: "Estimate a project's probabilities",
+  },
+  {
+    id: 'success-screen',
+    name: SUCCESS_SCREEN_LABEL,
+    shortName: 'Success Screen',
+    category: 'cooper',
+    description: "Cooper's 1992 screening equation: nine factors weighted into a product score, then a probability of success.",
+    theory: `Cooper built this screen, his NewProd model, in 1981 from 195 industrial new-product projects, 102 of them successes, and refined it in 1992 after firms had used it. A project's standing on each factor is weighted and summed into a product score: positive leans to success, negative to failure.
+
+**From score to probability.** Cooper converted a score with Student's t: t = PS / 2.73 on 186 degrees of freedom, 2.73 being his 1981 regression's standard error. The 1992 paper prints no conversion of its own, so applying the 1981 rule to the 1992 equation is a PrismOS reading. It gives four of the five probabilities Cooper printed for his Ceram case exactly, and the fifth within 0.8 points.
+
+**How PrismOS takes the ratings.** Cooper's evaluators answered 30 questions, which a matrix he never published reduced to the nine factors. PrismOS asks instead for each factor's percentile among new-product projects and reads it as a normal z-score, also a PrismOS reading: Ceram's factor percentiles give a score of 2.55 against the 2.53 Cooper printed.
+
+**What its record shows.** The 1981 model classified 84% of its 195 projects correctly, by split-half cross-validation within that sample. The 1992 model classified 73% of 179 new projects correctly, where 64% had succeeded. These are classification rates: no study checked whether its probabilities match how often projects succeed, so it is a screen, not an input to ECV.`,
+    formula: {
+      main: 'PS = 0.33 + \\sum_{i=1}^{9} b_i z_i \\qquad P = T_{186}\\left(\\frac{PS}{2.73}\\right)',
+      variables: [
+        ...SUCCESS_SCREEN_1992.factors.map((factor, i) => ({
+          symbol: `z${i + 1}`,
+          description: `${factor.name} (b = ${factor.coefficient}): its percentile among new-product projects, as a normal z-score`,
+          unit: 'z-score',
+        })),
+        { symbol: 'PS', description: 'Product score: positive leans to success, negative to failure', unit: 'score' },
+        { symbol: 'P', description: "Success probability: Student's t at PS / 2.73 on 186 degrees of freedom", unit: '%' },
+      ],
+      notes: `The 1981 equation, from 195 projects: ${SUCCESS_SCREEN_1981.factors.map((factor) => `${factor.name} ${factor.coefficient}`).join(', ')}; constant ${SUCCESS_SCREEN_1981.constant}. ${SUCCESS_SCREEN_DISCLAIMER}`,
+    },
+    citations: [
+      {
+        text: 'Cooper, R.G. (1981). "An Empirically Derived New Product Project Selection Model." IEEE Transactions on Engineering Management, EM-28(3), 54–61. Table III and footnote 9.',
+        doi: '10.1109/TEM.1981.6448589',
+      },
+      {
+        text: 'Cooper, R.G. (1985). "Selecting Winning New Product Projects: Using the NewProd System." Journal of Product Innovation Management, 2(1), 34–44.',
+        doi: '10.1111/1540-5885.210034',
+      },
+      {
+        text: 'Cooper, R.G. (1992). "The NewProd System: The Industry Experience." Journal of Product Innovation Management, 9(2), 113–127. Table 1 and the Ceram case.',
+        doi: '10.1016/0737-6782(92)90003-U',
+      },
+      {
+        text: 'Bronnenberg, B.J. & van Engelen, J.M.L. (1988). "A Dutch Test with the NewProd Model." R&D Management, 18(4), 321–332.',
+        doi: '10.1111/j.1467-9310.1988.tb00607.x',
+      },
+    ],
+    year: 1992,
+    tryItHref: '/calculators/success-screen',
+    tryItLabel: 'Screen a project',
   },
   {
     id: 'productivity-index',
@@ -623,6 +672,7 @@ export const CALCULATOR_IDS: ReadonlySet<string> = new Set([
   'ecv-standard',
   'ecv-gate-specific',
   'success-probabilities',
+  'success-screen',
   'productivity-index',
   'npvi',
   'fuzzy-payoff',

@@ -205,6 +205,7 @@ PRISM descends from Cooper's NewProd (1981): 48 variables, 13 factors, multiple 
 | AI audit trail: model, prompt version, inputs | Shipped | P-05 |
 | Stage 1 research steps | Shipped | P-06: Table 1 tasks 3, 7, 5 and 6 as prompts, each reviewed by the team before the next; reviewed findings go into the PRISM prompt as evidence (since `prism-score/5`) |
 | 65-point gate line | Shipped | P-07 |
+| Success Screen (Cooper 1992) calculator | Shipped | Factor percentiles, the 1992 equation, Cooper's 1981 conversion; nothing stored, never on a financial screen (report 32) |
 | Ps model provenance and the 2026 gap in the app | Shipped | P-09 |
 | VBS implementation | Shipped | S-09, with the 2023 published weights |
 | Source Quality Rating | Not built | The tool's weights are proprietary (report 30, C11) |

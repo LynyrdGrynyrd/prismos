@@ -1,0 +1,50 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { axe } from 'vitest-axe';
+import 'vitest-axe/extend-expect';
+import { describe, expect, it } from 'vitest';
+import { SUCCESS_SCREEN_1992, SUCCESS_SCREEN_DISCLAIMER } from '@/modules/strategy/model';
+import { SuccessScreenCalculator } from '../SuccessScreenCalculator';
+
+const CERAM = [79, 46, 69, 43, 40, 53, 91, 93, 26];
+
+function result(name: string) {
+  return within(screen.getByRole('group', { name: 'Result' })).getByText(name).nextElementSibling?.textContent;
+}
+
+describe('SuccessScreenCalculator', () => {
+  it("gives Ceram's score and probability from its nine factor percentiles, with the disclaimer", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<SuccessScreenCalculator />);
+
+    const inputs = within(screen.getByRole('group', { name: 'Percentile among new-product projects' })).getAllByRole('spinbutton');
+    expect(inputs).toHaveLength(9);
+    expect(SUCCESS_SCREEN_1992.factors.map((factor) => screen.getByLabelText(factor.name))).toEqual(inputs);
+
+    // No result until every factor has a percentile.
+    for (const [i, percentile] of CERAM.slice(0, 8).entries()) await user.type(inputs[i]!, String(percentile));
+    expect(result('Product score')).toBe('—');
+    expect(result('Success probability')).toBe('—');
+
+    await user.type(inputs[8]!, String(CERAM[8]));
+    // Cooper printed 2.53 and 83% for Ceram's mean evaluator.
+    expect(result('Product score')).toBe('2.55');
+    expect(result('Success probability')).toBe('82%');
+    expect(screen.getByText(SUCCESS_SCREEN_DISCLAIMER)).toBeInTheDocument();
+
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('refuses a percentile outside 1 to 99 and shows no result', async () => {
+    const user = userEvent.setup();
+    render(<SuccessScreenCalculator />);
+    const inputs = screen.getAllByRole('spinbutton');
+    for (const [i, percentile] of CERAM.entries()) await user.type(inputs[i]!, String(percentile));
+    await user.clear(inputs[0]!);
+    await user.type(inputs[0]!, '100');
+
+    expect(inputs[0]).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText('Enter a percentile from 1 to 99.')).toBeInTheDocument();
+    expect(result('Success probability')).toBe('—');
+  });
+});

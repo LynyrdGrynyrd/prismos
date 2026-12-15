@@ -152,7 +152,7 @@ In this change:
 
 - **The sources:** the packet's new files, redacted, are in `sources/builder-packet-v2/`. Its corrections are applied to the registry and literature copies. The PDFs are listed in the PDF inventory.
 - **Launched-product rows beside Table 1**, in the Estimate Pc dialog and the Success Probabilities calculator. This portfolio's launched product projects come first, counted by their Final post-launch review (k of n, with a percent from 30). PDMA 2012's rates for all industries, chemicals and other materials follow, each with its source. No band, default or Pc is drawn from them, and Pt gets no published row.
-- **Planned with it:** the Success Screen calculator.
+- **The Success Screen (Cooper 1992) calculator**, at `/calculators/success-screen` with its method page. It takes each of the nine factors' percentile among new-product projects, reads it as a z-score, and applies the 1992 equation and the 1981 conversion. Results show once all nine are entered, with `SUCCESS_SCREEN_DISCLAIMER` beside the probability. Tests pin the printed cases above, and guards keep it off financial screens and keep "NewProd" to citations and one method sentence.
 
 ## 7. Not adopted
 

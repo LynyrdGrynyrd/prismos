@@ -36,3 +36,23 @@ test("Cooper's probability tables have a calculator of their own", async ({ page
   await pc.getByRole('radio', { name: 'Low Leverage, New & Unfamiliar Area' }).click();
   await expect(pc.getByText('16.8%')).toBeVisible();
 });
+
+// Report 32: Cooper's 1992 screening equation, Ceram's factor percentiles (1992, Fig. 3) give
+// his printed score (2.53) and probability (83%) within rounding.
+test('the Success Screen turns nine factor percentiles into a score and a probability', async ({ page }) => {
+  await page.goto('/calculators');
+  await page.getByRole('link', { name: 'Success Screen' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Success Screen Calculator');
+
+  const inputs = page.getByRole('group', { name: 'Percentile among new-product projects' }).getByRole('spinbutton');
+  await expect(inputs).toHaveCount(9);
+  for (const [i, percentile] of [79, 46, 69, 43, 40, 53, 91, 93, 26].entries()) await inputs.nth(i).fill(String(percentile));
+
+  const result = page.getByRole('group', { name: 'Result' });
+  await expect(result).toContainText('2.55');
+  await expect(result).toContainText('82%');
+  await expect(result).toContainText('never checked against outcomes');
+
+  await page.getByRole('link', { name: 'How It Works' }).click();
+  await expect(page).toHaveURL(/\/methodology\/success-screen$/);
+});

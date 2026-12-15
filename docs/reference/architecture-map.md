@@ -4,7 +4,7 @@ Where each route lives, and how data moves. `npm run lint:docs` checks every pat
 
 ## Routes
 
-Every app page is a thin `page.tsx` that renders one component. The `(app)` layout wraps all of them in `composition/shell/AppShell.tsx` and `composition/providers/StoreProvider.tsx`. A page renders its static title itself, so it is in the first HTML, and wraps the data-driven component in `composition/providers/HydrationGate.tsx`, which shows a skeleton until the store has loaded. Detail pages, titled by the project's name, gate everything; methodology, the calculators and MFA setup read no store and are not gated.
+Every app page is a thin `page.tsx` that renders one component. The `(app)` layout wraps all of them in `composition/shell/AppShell.tsx` and `composition/providers/StoreProvider.tsx`. A page renders its static title itself, so it is in the first HTML, and wraps the data-driven component in `composition/providers/HydrationGate.tsx`, which shows a skeleton until the store has loaded. Detail pages, titled by the project's name, gate everything; methodology, the calculators and MFA setup are not gated. Of those, only the Success Probabilities calculator reads the store, for the portfolio's own row beside Table 1, and it waits for the store to load before it asks for post-launch reviews.
 
 | Route | Component |
 |-|-|
