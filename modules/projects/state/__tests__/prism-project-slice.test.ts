@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { waitFor } from '@testing-library/react';
 import type { DataAccessLayer } from '@/composition/data/dal';
 import { useStore } from '@/composition/store/index';
-import type { PrismProject } from '@/modules/projects/model/prism-project';
+import { PROJECT_NAME_MAX, type PrismProject } from '@/modules/projects/model/prism-project';
 import type { IdeaModel } from '@/modules/ideas/model';
 import { DEMO_PORTFOLIO } from '@/composition/demo/demo-portfolio';
 import { DEMO_SETS } from '@/composition/demo/demo-sets';
@@ -227,6 +227,12 @@ describe('prism-project-slice — addPrismProject', () => {
     const stored = useStore.getState().prismProjects[0]!;
     // PV should be computed (not zero)
     expect(stored.financials.pv).toBeGreaterThan(0);
+  });
+
+  it('cuts a name longer than PROJECT_NAME_MAX, as from an idea title (B-32)', () => {
+    useStore.getState().addPrismProject({ ...BASE_PROJECT, name: 'x'.repeat(200) });
+
+    expect(useStore.getState().prismProjects[0]!.name).toBe('x'.repeat(PROJECT_NAME_MAX));
   });
 
   it('stores multiple projects', () => {

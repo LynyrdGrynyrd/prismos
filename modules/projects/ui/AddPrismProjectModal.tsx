@@ -9,6 +9,7 @@ import { z } from '@/shared/lib/zod';
 import { openingGate, stagesFor } from '@/modules/projects/model/stage-gate-map';
 import { getStageLabel } from '@/modules/projects/model/stage-gate-linker';
 import { PROCESS_VARIANT_LABELS, TRACK_TYPE_LABELS } from '@/modules/projects/model/project-labels';
+import { PROJECT_NAME_MAX } from '@/modules/projects/model/prism-project';
 import { Button } from '@/shared/ui/button';
 import {
   Dialog,
@@ -189,7 +190,7 @@ export function AddPrismProjectModal({
                       Project Name <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
                     </FormLabel>
                     <FormControl>
-                      <Input placeholder="Project name" required {...field} />
+                      <Input placeholder="Project name" required maxLength={PROJECT_NAME_MAX} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

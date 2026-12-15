@@ -5,7 +5,7 @@ import 'vitest-axe/extend-expect';
 import { beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { useStore } from '@/composition/store';
 import { makeObjective } from '@/composition/testing/fixtures/objectives';
-import type { PrismProject } from '@/modules/projects/model/prism-project';
+import { PROJECT_NAME_MAX, type PrismProject } from '@/modules/projects/model/prism-project';
 import { DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
 import { DEMO_SETS } from '@/composition/demo/demo-sets';
 import { calculateAllFinancials } from '@/modules/financials/model';
@@ -180,6 +180,16 @@ describe('ProjectDetailView', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(useStore.getState().updatePrismProject).toHaveBeenCalledWith('proj-1', expect.objectContaining({ name: 'Renamed' }));
+  });
+
+  it('edits a stored name longer than PROJECT_NAME_MAX as the cut name it saves (B-32)', async () => {
+    useStore.setState({ prismProjects: [{ ...BASE_PROJECT, name: 'L'.repeat(200) }] });
+    const user = userEvent.setup();
+    render(<ProjectDetailView projectId="proj-1" />);
+    await user.click(screen.getByRole('button', { name: 'Edit project' }));
+
+    expect(screen.getByLabelText('Project Name')).toHaveAttribute('maxLength', String(PROJECT_NAME_MAX));
+    expect(screen.getByLabelText('Project Name')).toHaveValue('L'.repeat(PROJECT_NAME_MAX));
   });
 
   // B-05: the project tabs and the sidebar left unsaved edits behind without a word.

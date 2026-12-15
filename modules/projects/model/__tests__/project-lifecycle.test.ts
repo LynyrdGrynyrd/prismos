@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEMO_PROJECTS } from '@/composition/demo/demo-portfolio';
 import { calculateAllFinancials } from '@/modules/financials/model';
 import { deriveFinancials, isActiveProject, isProductProject, nextGateNumber, reviewedGate, settleProject } from '../project-lifecycle';
-import { PrismProjectSchema, type PrismProject } from '../prism-project';
+import { PROJECT_NAME_MAX, PrismProjectSchema, type PrismProject } from '../prism-project';
 
 const NOW = '2026-12-09T12:00:00.000Z';
 
@@ -96,6 +96,13 @@ describe('settleProject', () => {
 
     expect(settled.updatedAt).toBe(NOW);
     expect(settled.name).toBe('Renamed');
+  });
+
+  it('cuts a name longer than PROJECT_NAME_MAX, without splitting an emoji (B-32)', () => {
+    const head = 'a'.repeat(PROJECT_NAME_MAX - 1);
+
+    expect(settleProject({ ...before, name: `${head}🧪${'b'.repeat(50)}` }, before, NOW).name).toBe(`${head}🧪`);
+    expect(settleProject({ ...before, name: 'Short' }, before, NOW).name).toBe('Short');
   });
 
   it('keeps the gate and stageChangedAt when the stage is unchanged', () => {

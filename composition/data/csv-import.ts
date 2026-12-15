@@ -5,7 +5,7 @@
  */
 
 import type { z } from '@/shared/lib/zod';
-import type { PrismProject } from '@/modules/projects/model/prism-project';
+import { capProjectName, type PrismProject } from '@/modules/projects/model';
 import {
   StageGateStageSchema,
   PrismProjectSchema,
@@ -163,7 +163,7 @@ export function importProjectsFromCsv(
     const project: PrismProject = {
       id: crypto.randomUUID(),
       portfolioId,
-      name,
+      name: capProjectName(name),
       description: cell('description'),
       stage,
       gateNumber,

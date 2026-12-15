@@ -102,6 +102,6 @@ The first pass left these seven, since each needed a migration, a dependency or 
 
 Also seen in code: `/api/dal/optimize` is a 501 stub with no auth check. It returns nothing, so it is harmless, but it should be removed or gated.
 
-## Open owner decisions
+## Owner decisions
 
-- **Project name length.** No cap was added: a schema cap would refuse stored records that are over it. Choose between trimming on save and a migration.
+- **Project name length** (2026-12-15: trim on save, #71). A name holds at most 120 characters (`PROJECT_NAME_MAX`): both name inputs stop there, and every save, add and CSV import cuts a longer name. The schema still takes any length, so a stored record over it loads, and it is cut on its next save.

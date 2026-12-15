@@ -248,6 +248,18 @@ export function trackFitsVariant({ trackType, processVariant }: { trackType: Tra
 }
 
 /**
+ * The most characters a project name holds (B-32). The schema takes any length, so a stored
+ * record over it still loads; inputs stop at it and every save cuts a longer name with `capProjectName`.
+ */
+export const PROJECT_NAME_MAX = 120;
+
+/** `name` cut to `PROJECT_NAME_MAX` characters, counted by code point so an emoji is never split. */
+export function capProjectName(name: string): string {
+  const points = Array.from(name);
+  return points.length > PROJECT_NAME_MAX ? points.slice(0, PROJECT_NAME_MAX).join('') : name;
+}
+
+/**
  * The PrismOS project entity — all Cooper framework fields included.
  *
  * Key fields that are commonly misused:
