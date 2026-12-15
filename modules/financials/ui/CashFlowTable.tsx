@@ -60,8 +60,9 @@ export const CashFlowTable = memo(function CashFlowTable({
       return;
     }
     const year = Number(newYear);
-    if (!Number.isInteger(year) || year < 0) {
-      setError({ field: 'year', message: 'Enter the year as a whole number, 0 or more.' });
+    // Years after launch: a calendar year (2027) would be the discount exponent and price the row near $0.
+    if (!Number.isInteger(year) || year < 0 || year > 50) {
+      setError({ field: 'year', message: 'Enter the year after launch as a whole number from 0 to 50.' });
       return;
     }
     if (cashFlows.some((cashFlow) => cashFlow.year === year)) {
@@ -132,12 +133,13 @@ export const CashFlowTable = memo(function CashFlowTable({
         <div className="mt-4 flex items-end gap-2">
           <div className="flex-1">
             <label htmlFor="new-cf-year" className="text-xs font-medium text-muted-foreground">
-              Year
+              Year after launch
             </label>
             <Input
               id="new-cf-year"
               type="number"
               min={0}
+              max={50}
               step={1}
               placeholder="e.g. 1"
               value={newYear}

@@ -163,7 +163,7 @@ describe('AddPrismProjectModal', () => {
     expect(screen.getByRole('combobox', { name: 'Process Variant' })).toBeDisabled();
     expect(screen.getByRole('combobox', { name: 'Stage' })).toHaveTextContent('AI Idea');
     expect(screen.queryByRole('combobox', { name: 'Innovation Type' })).toBeNull();
-    expect(screen.queryByRole('spinbutton', { name: 'TRL (1-9)' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: /TRL/ })).toBeNull();
 
     await user.click(screen.getByRole('combobox', { name: 'Stage' }));
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
@@ -185,30 +185,28 @@ describe('AddPrismProjectModal', () => {
     expect(await axe(document.body)).toHaveNoViolations();
   });
 
-  it('says what a TRL must be in plain words, and keeps a cleared TRL empty (B-23)', async () => {
+  // Owner, 2026-12-15: TRL was a bare number box here but a list with each level's description on the
+  // project page. The list leaves no TRL to mistype (B-23).
+  it('picks a TRL from the levels with their descriptions, as the project page does', async () => {
     const user = userEvent.setup();
     render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);
-    const trl = screen.getByRole('spinbutton', { name: 'TRL (1-9)' });
+    expect(screen.queryByRole('spinbutton', { name: /TRL/ })).toBeNull();
 
-    await user.clear(trl);
-    expect(trl).toHaveValue(null);
-    await user.click(screen.getByRole('button', { name: 'Add Project' }));
-    expect(await screen.findByText('Enter a whole number from 1 to 9')).toBeInTheDocument();
-
-    for (const value of ['2.5', '12', '0']) {
-      await user.clear(trl);
-      await user.type(trl, value);
-      await user.click(screen.getByRole('button', { name: 'Add Project' }));
-      expect(await screen.findByText('Enter a whole number from 1 to 9')).toBeInTheDocument();
-      expect(screen.queryByText(/Too (small|big)|expected/)).toBeNull();
+    await user.click(screen.getByRole('combobox', { name: 'TRL (Technology Readiness Level, 1-9)' }));
+    expect(screen.getAllByRole('option')).toHaveLength(9);
+    await user.click(screen.getByRole('option', { name: 'TRL 4 — Lab validation' }));
+    for (const [label, value] of [['Project Name', 'Leveled'], ['Project Lead', 'Lead'], ['Description', 'Summary'], ['Sponsor', 'Sponsor']] as const) {
+      await user.type(screen.getByRole('textbox', { name: label }), value);
     }
+    await user.click(screen.getByRole('button', { name: 'Add Project' }));
+
+    expect(useStore.getState().prismProjects[0]).toMatchObject({ trl: 4 });
   });
 
-  it('adds an AI-adoption project even when the TRL it hides was left invalid', async () => {
+  it('adds an AI-adoption project with the TRL it hides at 1', async () => {
     const user = userEvent.setup();
     render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);
 
-    await user.clear(screen.getByRole('spinbutton', { name: 'TRL (1-9)' }));
     await user.click(screen.getByRole('combobox', { name: 'Track Type' }));
     await user.click(screen.getByRole('option', { name: 'AI Adoption' }));
     for (const [label, value] of [['Project Name', 'Copilot'], ['Project Lead', 'Lead'], ['Description', 'Summary'], ['Sponsor', 'Sponsor']] as const) {

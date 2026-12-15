@@ -33,7 +33,10 @@ import { formatPercent } from '@/shared/lib/format-utils';
 // ---------------------------------------------------------------------------
 
 const PERCENT = 'Enter a percent from 0 to 100';
-const percent = z.coerce.number<string | number>().min(0, PERCENT).max(100, PERCENT);
+// A blank field is no answer, not 0%: coercion would read '' as 0 and save it.
+const percent = z
+  .union([z.number(), z.string().trim().min(1, PERCENT)])
+  .pipe(z.coerce.number<string | number>({ error: PERCENT }).min(0, PERCENT).max(100, PERCENT));
 
 const FinancialsFormSchema = z.object({
   devCost: z.coerce.number<string | number>().min(0, 'Must be >= 0'),

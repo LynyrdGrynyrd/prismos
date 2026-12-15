@@ -23,6 +23,19 @@ describe('TeamMemberEditor', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  // Owner, 2026-12-15: the columns had placeholders only, and 150% went into the store.
+  it('labels its columns and keeps an allocation from 0 to 100%', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<TeamMemberEditor members={[MEMBERS[0]!]} onChange={onChange} />);
+
+    for (const header of ['Name', 'Role', 'Allocation (%)']) expect(screen.getByText(header)).toBeVisible();
+    const allocation = screen.getByRole('spinbutton', { name: 'Team member 1 allocation (%)' });
+    await user.type(allocation, '0');
+
+    expect(onChange).toHaveBeenLastCalledWith([expect.objectContaining({ allocationPercent: 100 })]);
+  });
+
   it('draws its inputs on the theme input surface, not a light-only fill (B-06)', () => {
     render(<TeamMemberEditor members={MEMBERS} onChange={vi.fn()} />);
 
