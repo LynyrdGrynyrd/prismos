@@ -116,7 +116,7 @@ const NO_PROMPT = 'none';
 
 const TIME = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
 
-/** "Copied Dec 11, 2026, 10:00 AM · prism-score/5" */
+/** "Copied Dec 11, 2026, 10:00 AM · prism-score/6" */
 function promptLabel(prompt: PrismPromptRecord): string {
   return `Copied ${formatDate(prompt.copiedAt)}, ${TIME.format(new Date(prompt.copiedAt))} · ${prompt.version}`;
 }

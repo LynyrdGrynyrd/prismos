@@ -37,6 +37,7 @@ These rules protect financial results. A mistake here is a wrong ECV shown to a 
   | 1 | `null`: too early, the PRISM scorecard stands alone |
 
   `Pt = Pd × Pv` and `Ps = Pc × Pt`. `ecv` is `number | null`, so handle the null and never show $0 for Gate 1.
+  Cooper prints the Gate 2 payoff term without `Pf`; PrismOS applies it (owner's ruling, 2026-12-15). A screen that prints the Gate 2 formula shows `GATE_2_PAYOFF_NOTE` (`modules/financials/model/financial-calculator.ts`).
 - **AI-adoption projects have no ECV.** Derive a stored project's financials with `deriveFinancials` (`modules/projects/model/project-lifecycle.ts`): for `trackType` ai-adoption it keeps PV and sets ECV null with no PI, at every gate, since Cooper publishes no RAPID formula. Say `AI_ADOPTION_NO_ECV` where the ECV would show.
 - **Pc is not Ps.** Pc (`probabilityCommercialSuccess`) is an ECV input. Ps (`probabilityOverallSuccess`) is derived. Putting PRISM's Ps where Pc belongs doubles the error in ECV.
 - **PI = ECV / `resourcesRemaining`**, the investment still to be made. Never divide by the total budget.

@@ -32,6 +32,25 @@ for (const { route, width } of CASES) {
   });
 }
 
+// The Estimate Pc dialog lists Table 1's 21 printed bullets: on a small phone each estimate dialog
+// stays inside the screen and scrolls to its buttons.
+test('the Estimate dialogs stay on screen and scroll to Cancel at 375 x 667', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto(`${FLAGSHIP}/financials`);
+  for (const name of ['Estimate Pc', 'Estimate Pt']) {
+    await page.getByRole('button', { name }).click();
+    const dialog = page.getByRole('dialog', { name });
+    await expect(dialog).toBeVisible();
+    // The dialog slides in from above: measure where it settles.
+    await dialog.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)));
+    const box = (await dialog.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(667);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toBeHidden();
+  }
+});
+
 test('the PRISM page title wraps instead of cutting off at 768px', async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 900 });
   await page.goto(`${FLAGSHIP}/prism`);

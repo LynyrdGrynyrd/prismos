@@ -63,7 +63,7 @@ Better Scoring (Next cycle)
 
 **Stage 3 -- Outcome Feedback (Months 18-36)**: Early projects begin reaching post-launch review. Compare PRISM scores at Gate 3 to actual market outcomes. Begin empirical Ps calibration -- the lookup table becomes organization-specific. This is where PrismOS's Phase 3 value realization feature (actual vs. projected revenue/cost/timeline) provides the ground truth.
 
-**Stage 4 -- Continuous Learning (Month 36+)**: Sufficient data for statistical validation. The Ps model is now calibrated to the organization's specific context (industry, risk tolerance, market segment). New projects scored against organization-specific priors, not just Cooper's general calibration.
+**Stage 4 -- Continuous Learning (Month 36+)**: Sufficient data for statistical validation. The Ps model is now calibrated to the organization's specific context (industry, risk tolerance, market segment). New projects scored against organization-specific priors, not just Cooper's general conversion.
 
 ### Post-Launch Value Realization as Ground Truth
 

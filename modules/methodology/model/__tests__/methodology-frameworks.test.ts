@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GATE_2_PAYOFF_NOTE } from '@/modules/financials/model';
 import { PS_DISCLAIMER } from '@/modules/prism/model';
 import { getFrameworkById, METHODOLOGY_FRAMEWORKS } from '../methodology-frameworks';
 
@@ -41,6 +42,32 @@ describe('the ECV Standard entry (C-23)', () => {
   });
 });
 
+// Cooper equation registry, 2026-12-15: corrections that change no number.
+describe('the ECV entries, against the registry', () => {
+  const ecvIds = ['ecv-standard', 'ecv-two-factor', 'ecv-gate-specific'];
+
+  it('calls S the present value of future earnings, never of revenues', () => {
+    for (const id of ecvIds) {
+      const payoff = getFrameworkById(id)!.formula.variables!.find((v) => v.symbol === 'S' || v.symbol === 'PV');
+      expect(payoff?.description).toMatch(/^Present value of future earnings/);
+    }
+  });
+
+  it('says the standard form is one-stage, with no option to stop', () => {
+    const theory = getFrameworkById('ecv-standard')!.theory;
+    expect(theory).toContain('one-stage version');
+    expect(theory).not.toMatch(/captures that optionality|real option/);
+  });
+
+  it('does not credit the two-factor form to ECV 2023, which does not print it', () => {
+    expect(getFrameworkById('ecv-two-factor')!.citations.map((c) => c.text).join('\n')).not.toMatch(/2023/);
+  });
+
+  it('notes that Cooper prints the Gate 2 payoff term without Pf', () => {
+    expect(getFrameworkById('ecv-gate-specific')!.formula.notes).toContain(GATE_2_PAYOFF_NOTE);
+  });
+});
+
 describe('the frameworks\' calls to action (C-30)', () => {
   it.each(METHODOLOGY_FRAMEWORKS.map((f) => [f.id, f] as const))('%s leads to an app page, not back to its own page', (id, framework) => {
     expect(framework.tryItHref.startsWith(`/methodology/${id}`)).toBe(false);
@@ -72,5 +99,10 @@ describe('the method limits from the literature pass', () => {
     expect(notes('gates-with-teeth')).toMatch(/under 10%/);
     expect(notes('gates-with-teeth')).not.toMatch(/overall ~50% attrition/);
     expect(sources('gates-with-teeth')).toMatch(/Edgett.*2011/);
+  });
+
+  it('gates with teeth: one survey found strict gates hurt novel products', () => {
+    expect(notes('gates-with-teeth')).toMatch(/One survey of 120 projects .* \(Sethi & Iqbal 2008\)/);
+    expect(sources('gates-with-teeth')).toMatch(/Sethi, R\., & Iqbal, Z\. \(2008\)/);
   });
 });

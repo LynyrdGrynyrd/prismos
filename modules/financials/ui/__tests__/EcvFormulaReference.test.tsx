@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
+import { GATE_2_PAYOFF_NOTE } from '@/modules/financials/model';
 import { EcvFormulaReference } from '../EcvFormulaReference';
 
 const FINANCIALS: ProjectFinancials = {
@@ -33,5 +34,27 @@ describe('EcvFormulaReference', () => {
       expect(text).toContain(line);
     }
     expect(text).not.toMatch(/= 0\.\d{3}/);
+  });
+
+  // Owner's ruling, 2026-12-15: keep S × Ps × Pf at Gate 2, and say wherever the formula is printed
+  // that Cooper (2023, p.86) prints the payoff term without Pf.
+  it('says beside the formulas that Cooper prints the Gate 2 payoff term without Pf', async () => {
+    const user = userEvent.setup();
+    render(<EcvFormulaReference gateNumber={2} financials={FINANCIALS} />);
+    await user.click(screen.getByRole('button', { name: /ECV Formula Reference/ }));
+
+    expect(screen.getByText(GATE_2_PAYOFF_NOTE)).toBeInTheDocument();
+    expect(GATE_2_PAYOFF_NOTE).toBe('Cooper (2023, p.86) prints the Gate 2 payoff term as S × Ps, without Pf. PrismOS applies Pf to it, as to every cost term.');
+    expect(screen.getByText('Feasibility, development, validation and launch remain.')).toBeInTheDocument();
+  });
+
+  // Gate 3 opens Development (stage-gate-map.ts), so development, validation and launch all remain.
+  it('says what remains at Gate 3', async () => {
+    const user = userEvent.setup();
+    render(<EcvFormulaReference gateNumber={3} financials={FINANCIALS} />);
+    await user.click(screen.getByRole('button', { name: /ECV Formula Reference/ }));
+
+    expect(screen.getByText('Development, validation and launch remain. Ps = Pc x Pt, Pt = Pd x Pv.')).toBeInTheDocument();
+    expect(screen.queryByText(/Post-scoping|Post-ideation/)).toBeNull();
   });
 });

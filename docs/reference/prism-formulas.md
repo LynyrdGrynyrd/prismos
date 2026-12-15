@@ -20,7 +20,7 @@ Terms are defined in [GLOSSARY.md](../../GLOSSARY.md).
 
 ## Ps from the PRISM score
 
-Ps (%) interpolates the total score over the `DEFAULT_PS_MODEL` lookup table: 11 published observations plus a 5% floor and a 95% ceiling. Settings can switch to a linear fallback, `Ps = clamp(0, 100, 1.2255 × score − 22.56)`. The older AI-PRISM coefficients are deprecated, and lint rejects them in code. See `docs/research/14-ps-reconstruction.md`.
+Ps (%) interpolates the total score over the `DEFAULT_PS_MODEL` lookup table: 8 points Cooper published in 2025 (3 of them averages) and 3 extrapolated ones (0 → 5%, 50 → 35%, 100 → 95%); it misses none of Cooper's 2025 points by more than 1.22 (17 individual ratings and runs, and one published mean of runs). A stored setting can select a linear model, `Ps = clamp(0, 100, 1.2255 × score − 22.56)`, which no screen offers. The older AI-PRISM coefficients are deprecated, and lint rejects them in code. See `docs/research/14-ps-reconstruction.md`.
 
 Cooper has not published his algorithm, so the UI shows this disclaimer near every Ps: "Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed."
 
@@ -54,7 +54,7 @@ Inputs: Pc, Pd, Pv, Pf, and the costs C (commercialization), V (validation), D (
 | 2 | `S × Ps × Pf − C × Pt × Pf − V × Pd × Pf − D × Pf − F` |
 | 1 | none: `null`, and the PRISM scorecard stands alone |
 
-Cooper (2023, IEEE EMR 51(2), Appendix B) prints the Gate 2 payoff term as `S × Ps`, with no `Pf`, while every cost term carries `Pf`. PrismOS applies `Pf` to S as well, so Gate 2 equals `Pf × (Gate 3 ECV) − F` (owner's ruling, 2026-12-15). Sources for every formula: `docs/research/sources/cooper-equation-registry/REGISTRY.md`.
+Cooper (2023, IEEE EMR 51(2), Appendix B) prints the Gate 2 payoff term as `S × Ps`, with no `Pf`, while every cost term carries `Pf`. PrismOS applies `Pf` to S as well, so Gate 2 equals `Pf × (Gate 3 ECV) − F` (owner's ruling, 2026-12-15). Every screen that prints the Gate 2 formula says so with `GATE_2_PAYOFF_NOTE`. Sources for every formula: `docs/research/sources/cooper-equation-registry/REGISTRY.md`.
 
 ## Productivity index
 

@@ -48,7 +48,7 @@ Cooper (2023, Appendix B) prints the payoff term as S x Ps, without Pf, while ev
 
 | Variable | Definition |
 |----------|-----------|
-| S | NPV of future revenues (post-launch, discounted) |
+| S | Present value of future earnings (the post-launch income stream, discounted at the risk-free rate) |
 | C | Cost of Launch stage |
 | V | Cost of Validation/Testing stage |
 | D | Cost of Development stage |
@@ -62,7 +62,7 @@ Cooper (2023, Appendix B) prints the payoff term as S x Ps, without Pf, while ev
 
 ### Pc vs. Ps: The Most Dangerous Confusion
 
-- **Ps** = overall probability of success = output of PRISM scoring
+- **Ps** = overall probability of success. In the ECV chain it is Pc × Pt; PRISM's Ps is a separate estimate from the scorecard. The two are not the same number and are not expected to match (registry: "do not merge")
 - **Pc** = probability of commercial success *given* technical success -- a separate, conditional input
 - Never plug PRISM's Ps into a field expecting Pc
 - `ProjectFinancials` has separate fields: `probabilityCommercialSuccess` (Pc) and `probabilityOverallSuccess` (Ps)
@@ -79,7 +79,7 @@ Cooper (2023, IEEE EMR 51(2), sec. 5) gives two routes: probability tables from 
 | Moderate | 10.7% | 36.9% | 71.7% |
 | Low | 3.1% | 16.8% | 47.8% |
 
-The table's note gives an average of 54.8%, which is not the mean of the nine cells (40.5%): read it as the study's base rate.
+The table's note gives an average of 54.8%. It is not the mean of the nine cells (40.5%), and it is not a base rate to cite: it equals NewProd's model constant converted at t(186), 0.33 / 2.73 → 54.80%, and the nine cells are additive on a probit scale to within rounding (largest miss 0.051 points), so it is probably a model output (a PrismOS reading; Cooper does not say).
 
 **Technical Success (Pt), Table 2:** four factors scored 1-10, 10 the favourable end, averaged:
 ```

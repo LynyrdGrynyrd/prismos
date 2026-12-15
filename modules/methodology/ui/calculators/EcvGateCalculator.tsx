@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { Button } from '@/shared/ui/button';
-import { calculateEcvForGate } from '@/modules/financials/model';
+import { calculateEcvForGate, GATE_2_PAYOFF_NOTE } from '@/modules/financials/model';
 import { formatCurrencyShort, formatPercent, NO_VALUE } from '@/shared/lib/format-utils';
 import { EcvResult } from './EcvResult';
 import { copyValues } from './copy-values';
@@ -14,7 +14,7 @@ const GATE_LABELS: Record<Gate, string> = {
   5: 'Gate 5 — Launch',
   4: 'Gate 4 — Testing & Validation',
   3: 'Gate 3 — Development',
-  2: 'Gate 2 — Scoping',
+  2: 'Gate 2 — Business Case',
 };
 
 const GATE_FORMULAS: Record<Gate, string> = {
@@ -36,7 +36,7 @@ interface FieldConfig {
   placeholder: string;
 }
 
-const FIELD_S: FieldConfig    = { id: 'ecvg-s',  label: 'S — Payoff (PV of revenues)', isCurrency: true,  min: 0,   step: 100000, placeholder: '8000000' };
+const FIELD_S: FieldConfig    = { id: 'ecvg-s',  label: 'S — Payoff (PV of earnings)', isCurrency: true,  min: 0,   step: 100000, placeholder: '8000000' };
 const FIELD_PC: FieldConfig   = { id: 'ecvg-pc', label: 'Pc — Commercial success probability (%)', isCurrency: false, min: 0, max: 100, step: 0.1, placeholder: '60' };
 const FIELD_PV: FieldConfig   = { id: 'ecvg-pv', label: 'Pv — Validation success probability (%)', isCurrency: false, min: 0, max: 100, step: 0.1, placeholder: '80' };
 const FIELD_PD: FieldConfig   = { id: 'ecvg-pd', label: 'Pd — Development success probability (%)', isCurrency: false, min: 0, max: 100, step: 0.1, placeholder: '62.5' };
@@ -178,6 +178,7 @@ export function EcvGateCalculator() {
       {/* Active formula */}
       <div className="rounded-md bg-muted px-4 py-3 font-mono text-sm text-muted-foreground" style={{ animation: 'fadeIn 200ms ease' }}>
         {GATE_FORMULAS[gate]}
+        {gate === 2 ? <p className="mt-2 font-sans text-xs">{GATE_2_PAYOFF_NOTE}</p> : null}
       </div>
 
       {/* Conditional inputs */}

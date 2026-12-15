@@ -5,7 +5,7 @@ import { ChevronDown, ChevronRight, BookOpen } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Button } from '@/shared/ui/button';
 import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
-import { PS_PC_PT_LABEL, derivedSuccess } from '@/modules/financials/model';
+import { GATE_2_PAYOFF_NOTE, PS_PC_PT_LABEL, derivedSuccess } from '@/modules/financials/model';
 import { NO_VALUE, formatPercent } from '@/shared/lib/format-utils';
 
 // ---------------------------------------------------------------------------
@@ -36,13 +36,13 @@ const GATE_FORMULAS: GateFormula[] = [
     gate: 3,
     label: 'Gate 3',
     formula: 'ECV = S x Ps - C x Pt - V x Pd - D',
-    description: 'Post-scoping: development stage remains. Ps = Pc x Pt, Pt = Pd x Pv.',
+    description: 'Development, validation and launch remain. Ps = Pc x Pt, Pt = Pd x Pv.',
   },
   {
     gate: 2,
     label: 'Gate 2',
     formula: 'ECV = S x Ps x Pf - C x Pt x Pf - V x Pd x Pf - D x Pf - F',
-    description: 'Post-ideation: feasibility, development, validation, and launch all remain.',
+    description: 'Feasibility, development, validation and launch remain.',
   },
   {
     gate: 1,
@@ -86,7 +86,7 @@ export const EcvFormulaReference = memo(function EcvFormulaReference({
   const pc = financials.probabilityCommercialSuccess;
   const pf = financials.probabilityFeasibilitySuccess;
   const { pt, ps } = derivedSuccess(pc, pd, pv);
-  const s = financials.pv; // S = payoff = PV of future revenues
+  const s = financials.pv; // S = payoff = PV of future earnings
 
   return (
     <Card>
@@ -167,6 +167,7 @@ export const EcvFormulaReference = memo(function EcvFormulaReference({
                 </div>
               ))}
             </div>
+            <p className="mt-2 text-xs text-muted-foreground">{GATE_2_PAYOFF_NOTE}</p>
           </div>
 
           {/* Cooper citation */}

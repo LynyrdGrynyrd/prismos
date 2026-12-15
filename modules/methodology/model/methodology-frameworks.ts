@@ -5,6 +5,7 @@
  * app feature. Used by both the hub page and individual framework pages.
  */
 
+import { GATE_2_PAYOFF_NOTE } from '@/modules/financials/model';
 import { PS_DISCLAIMER } from '@/modules/prism/model';
 
 export type FrameworkCategory = 'cooper' | 'complementary';
@@ -65,13 +66,13 @@ const cooperFrameworks: MethodologyFramework[] = [
     category: 'cooper',
     description:
       '7-criterion weighted scorecard predicting new-product success probability.',
-    theory: `PRISM is a seven-criterion, twenty sub-question weighted scorecard for predicting new product success probability. Created by Dr. Robert G. Cooper with AI as co-author, it modernizes Cooper's original NewProd system (1981) — reducing the scoring burden from 48 variables to 20 sub-questions while producing a calibrated probability-of-success percentage.
+    theory: `PRISM is a seven-criterion, twenty sub-question weighted scorecard for predicting new product success probability. Created by Dr. Robert G. Cooper with AI as co-author, it modernizes Cooper's original NewProd system (1981) — reducing the scoring burden from 48 variables to 20 sub-questions while producing a probability-of-success percentage.
 
-Product Advantage is the single highest-weighted factor (weight 2.8 out of 10.0), consistent with Cooper's finding from NewProd that product superiority drives 5x higher success rates. The model scores each criterion 1-10, applies weights, and converts the total weighted score (0-100) to a probability of success (Ps) via a calibrated lookup model.
+Product Advantage is the single highest-weighted factor (weight 2.8 out of 10.0), consistent with Cooper's finding from NewProd that product superiority drives 5x higher success rates. The model scores each criterion 1-10, applies weights, and converts the total weighted score (0-100) to a probability of success (Ps) through a lookup table fitted to Cooper's published examples.
 
 PrismOS's conversion reproduces Cooper's 2025 data: his 2025 AI-PRISM runs fall on one straight line, and the lookup table matches every point he published before 2026 within 1.22 points. His 2026 AI-PRISM examples report about 15-18 points more Ps at the same score: 71.26 gives 80%, where the 2025 conversion gives 65%. Cooper has disclosed neither the conversion nor the weights he now uses for each project type, so read Ps as a relative index: neither curve matches the success rates in his back-test.`,
     formula: {
-      main: '\\text{Total Score} = \\sum_{i=1}^{7} (C_i \\times W_i) \\;\\to\\; P_s \\text{ via calibrated lookup}',
+      main: '\\text{Total Score} = \\sum_{i=1}^{7} (C_i \\times W_i) \\;\\to\\; P_s \\text{ via a lookup table}',
       variables: [
         { symbol: 'PA', description: 'Product Advantage', unit: 'weight 2.8' },
         { symbol: 'MA', description: 'Market Attractiveness', unit: 'weight 1.8' },
@@ -83,7 +84,7 @@ PrismOS's conversion reproduces Cooper's 2025 data: his 2025 AI-PRISM runs fall 
         { symbol: 'Ps', description: 'Probability of success (0–100%)', unit: 'output' },
       ],
       // The one disclaimer wording, as the calculator below shows it (C-36).
-      notes: `Weights sum to 10.0. Score → Ps conversion via calibrated lookup table (Cooper, 2025). ${PS_DISCLAIMER}`,
+      notes: `Weights sum to 10.0. Score → Ps through a lookup table fitted to Cooper's published 2025 examples, never checked against outcomes. ${PS_DISCLAIMER}`,
     },
     citations: [
       {
@@ -109,13 +110,13 @@ PrismOS's conversion reproduces Cooper's 2025 data: his 2025 AI-PRISM runs fall 
     category: 'cooper',
     description:
       'Expected Commercial Value — probability-weighted project valuation with a single success probability.',
-    theory: `Expected Commercial Value (ECV) is the gold-standard financial model for new-product project valuation under high uncertainty. Unlike simple NPV, ECV builds probability-of-success estimates directly into a decision-tree structure, treating each stage of development as a real option — the right but not the obligation to continue investing.
+    theory: `Expected Commercial Value (ECV) is the gold-standard financial model for new-product project valuation under high uncertainty. Unlike simple NPV, ECV builds probability-of-success estimates into the valuation.
 
-The core insight is that the investor does not commit the full project budget at Gate 1; they commit incrementally, and ECV captures that optionality. ECV is most useful as a ranking and prioritization tool rather than a precise valuation — it tells you the relative ordering of projects under resource constraints, not an exact dollar value.`,
+This standard form is the one-stage version: one success probability for the whole project, and every cost counted as certain to be spent. It has none of the gate-specific ECV's option to stop at a gate, where later costs are spent only if earlier stages succeed. ECV is most useful as a ranking and prioritization tool rather than a precise valuation — it tells you the relative ordering of projects under resource constraints, not an exact dollar value.`,
     formula: {
       main: 'ECV = P_{ts} \\times PV - (D + C)',
       variables: [
-        { symbol: 'PV', description: 'Present Value of future revenues', unit: '$' },
+        { symbol: 'PV', description: 'Present value of future earnings', unit: '$' },
         // The one success probability: technical and commercial together, as calculateEcvStandard reads it (C-23).
         { symbol: 'Pts', description: 'Overall probability of success (technical and commercial)', unit: '0–1' },
         { symbol: 'D', description: 'Development cost', unit: '$' },
@@ -152,7 +153,7 @@ By modeling Pts and Pcs independently, portfolio managers can identify which pro
     formula: {
       main: 'ECV = [(PV \\times P_{cs} - C) \\times P_{ts}] - D',
       variables: [
-        { symbol: 'PV', description: 'Present Value of future revenues', unit: '$' },
+        { symbol: 'PV', description: 'Present value of future earnings', unit: '$' },
         { symbol: 'Pcs', description: 'Probability of commercial success (given technical success)', unit: '0–1' },
         { symbol: 'Pts', description: 'Probability of technical success', unit: '0–1' },
         { symbol: 'C', description: 'Commercialization cost', unit: '$' },
@@ -168,12 +169,8 @@ By modeling Pts and Pcs independently, portfolio managers can identify which pro
         text: 'Cooper, R.G. (2019). "The Drivers of Success in New-Product Development." Industrial Marketing Management, 76, 36–47.',
         doi: '10.1016/j.indmarman.2018.07.005',
       },
-      {
-        text: 'Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87.',
-        doi: '10.1109/EMR.2023.3267328',
-      },
     ],
-    year: 2023,
+    year: 2001,
     tryItHref: '/dashboard',
     tryItLabel: 'View portfolio ECV',
   },
@@ -190,7 +187,7 @@ This is the correct way to compute ECV in a stage-gate context. A single "standa
     formula: {
       main: '\\text{Gate 3: } ECV = S \\cdot P_s - C \\cdot P_t - V \\cdot P_d - D',
       variables: [
-        { symbol: 'S', description: 'NPV of future revenues (discounted at risk-free rate)', unit: '$' },
+        { symbol: 'S', description: 'Present value of future earnings (discounted at the risk-free rate)', unit: '$' },
         { symbol: 'Ps', description: 'Overall success probability = Pc × Pt', unit: '0–1' },
         { symbol: 'Pc', description: 'Probability of commercial success (given technical success)', unit: '0–1' },
         { symbol: 'Pt', description: 'Technical success probability = Pd × Pv', unit: '0–1' },
@@ -202,7 +199,7 @@ This is the correct way to compute ECV in a stage-gate context. A single "standa
         { symbol: 'D', description: 'Development cost', unit: '$' },
         { symbol: 'F', description: 'Feasibility cost (Gate 2 only)', unit: '$' },
       ],
-      notes: 'Gate 5: ECV = S × Pc − C  |  Gate 4: ECV = S × Pc × Pv − C × Pv − V  |  Gate 2: ECV = S × Ps × Pf − C × Pt × Pf − V × Pd × Pf − D × Pf − F  |  Gate 1: Too early — use scorecard only. A portfolio total adds project ECVs as if the projects were independent; shared platforms, resources and cannibalization change the sum.',
+      notes: `Gate 5: ECV = S × Pc − C  |  Gate 4: ECV = S × Pc × Pv − C × Pv − V  |  Gate 2: ECV = S × Ps × Pf − C × Pt × Pf − V × Pd × Pf − D × Pf − F  |  Gate 1: Too early — use scorecard only. ${GATE_2_PAYOFF_NOTE} A portfolio total adds project ECVs as if the projects were independent; shared platforms, resources and cannibalization change the sum.`,
     },
     citations: [
       {
@@ -240,7 +237,7 @@ This is the correct way to compute ECV in a stage-gate context. A single "standa
 
 **Pv, Pf, and any probability the tables do not fit: the modified Delphi.** The project's technical people and invited experts discuss the risks and how they might be overcome, about an hour. Each writes a private estimate, the estimates are posted, and where they differ the group discusses why and votes again, no more than three times. The average is the probability used.
 
-Every label, descriptor and value here is Cooper's, read from the tables at 300 dpi; a few printing slips are corrected.`,
+Every title, label, descriptor and value here is Cooper's as printed, read at 300 dpi, apart from three printing slips, corrected: "probably Insufficient", "distributions system" and "market salesforce knowledge".`,
     formula: {
       main: 'P_t = 9.0 \\times \\bar{s} + 5.5 \\qquad P_d = \\frac{P_t}{P_v}',
       variables: [
@@ -359,7 +356,7 @@ Cooper's solution is a three-layer gate architecture: (1) must-meet criteria tha
         { symbol: 'Hold', description: 'Not ready; revisit at next review cycle', unit: 'Decision' },
         { symbol: 'Recycle', description: 'Rework specific deliverables, then re-review', unit: 'Decision' },
       ],
-      notes: 'Kill weak projects before Development: 40–60% of projects should be killed before Gate 3. Once Development starts, kills should stay under 10% (a PrismOS reading of report 03); the average business kills 20.3% of the projects that enter Development and the top quartile 5.0%. The Portfolio page shows both rates.',
+      notes: 'Kill weak projects before Development: 40–60% of projects should be killed before Gate 3. Once Development starts, kills should stay under 10% (a PrismOS reading of report 03); the average business kills 20.3% of the projects that enter Development and the top quartile 5.0%. The Portfolio page shows both rates. One survey of 120 projects found strictly enforced gate criteria hurt novel products through learning failure, and Conditional Go did not offset it (Sethi & Iqbal 2008).',
     },
     citations: [
       {
@@ -372,6 +369,10 @@ Cooper's solution is a three-layer gate architecture: (1) must-meet criteria tha
       },
       {
         text: 'Edgett, S.J. (2011). New Product Development: Process Benchmarks and Performance Metrics. Product Development Institute and APQC.',
+      },
+      {
+        text: 'Sethi, R., & Iqbal, Z. (2008). "Stage-Gate Controls, Learning Failure, and Adverse Effect on Novel New Products." Journal of Marketing, 72(1), 118–134.',
+        doi: '10.1509/jmkg.72.1.118',
       },
     ],
     year: 2021,

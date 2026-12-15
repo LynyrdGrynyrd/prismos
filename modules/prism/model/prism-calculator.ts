@@ -172,7 +172,7 @@ export function calculateTotalPrismScore(
  *
  * Three modes, selected by model.type:
  *
- * 'lookup' — Piecewise linear interpolation between calibration anchors.
+ * 'lookup' — Piecewise linear interpolation between the table's anchors.
  *   This is the DEFAULT and most faithful to Cooper's published validation data.
  *   The lookup table contains 11 anchors derived from figures in Cooper (2024/2025).
  *   Result is clamped to [0, 100].
@@ -194,7 +194,7 @@ export function calculateTotalPrismScore(
  * Never plug the output of calculatePs() into an ECV slot that expects Pc.
  *
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4). Figure 2.
- * @see Cooper, R.G. (2024). "AI-PRISM." PDMA kHUB. Figure 1.
+ * @see Cooper, R.G. (2025). "AI-PRISM: A New Lens for Predicting New Product Success." PDMA kHUB, 28 Feb 2025. Figure 1.
  * @see docs/research/14-ps-reconstruction.md
  * @see docs/research/sources/cooper-2025-rtm-prism-validation.md
  * @see docs/research/sources/cooper-2024-ai-npd-rtm.md
@@ -278,7 +278,7 @@ export function calculatePs(prismScore: number, model: PsModelConfig): number {
  *
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4).
  *      Group scoring: high-σ criteria become debate agenda items.
- * @see Cooper, R.G. (2024). "AI-PRISM." PDMA kHUB.
+ * @see Cooper, R.G. (2025). "AI-PRISM: A New Lens for Predicting New Product Success." PDMA kHUB, 28 Feb 2025.
  */
 export function calculateGroupStats(
   raters: PrismRater[],
@@ -467,7 +467,7 @@ export function raterResult(
  * as 0). Group stats need 2+ human raters and cover scored criteria only.
  *
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." RTM, 68(4).
- * @see Cooper, R.G. (2024). "AI-PRISM." PDMA kHUB.
+ * @see Cooper, R.G. (2025). "AI-PRISM: A New Lens for Predicting New Product Success." PDMA kHUB, 28 Feb 2025.
  * @see Cooper, R.G. (2026). "Finding the CORE Truth: How a Consensus of AI Models Sharpens
  *      New-Product Investment Decisions." PDMA kHUB: "Treat AI scores as a second opinion,
  *      not a verdict. Keep human judgment and accountability in the gate decision."

@@ -19,7 +19,7 @@ describe('PromptGeneratorModal (P-05)', () => {
 
   it('shows the prompt version in the header and in the prompt', () => {
     render(<PromptGeneratorModal open onOpenChange={() => {}} project={makeProject()} evaluationId="e1" />);
-    expect(screen.getAllByText(/prism-score\/5/).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText(/prism-score\/6/).length).toBeGreaterThanOrEqual(2);
   });
 
   it('keeps the copied prompt on the evaluation', async () => {
@@ -29,7 +29,7 @@ describe('PromptGeneratorModal (P-05)', () => {
     await waitFor(() => expect(store.recordPrismPrompt).toHaveBeenCalledTimes(1));
     const [projectId, evaluationId, text] = store.recordPrismPrompt.mock.calls[0]!;
     expect([projectId, evaluationId]).toEqual([project.id, 'e1']);
-    expect(text).toMatch(/^Prompt version: prism-score\/5\n/);
+    expect(text).toMatch(/^Prompt version: prism-score\/6\n/);
   });
 
   it('says so when a prompt is too long to keep, though it was copied', async () => {
@@ -50,6 +50,6 @@ describe('PromptGeneratorModal (P-05)', () => {
     render(<PromptGeneratorModal open onOpenChange={() => {}} project={makeProject()} evaluationId="e1" />);
     const region = screen.getByRole('region', { name: 'Prompt text' });
     expect(region).toHaveAttribute('tabindex', '0');
-    expect(region).toHaveTextContent(/^Prompt version: prism-score\/5/);
+    expect(region).toHaveTextContent(/^Prompt version: prism-score\/6/);
   });
 });

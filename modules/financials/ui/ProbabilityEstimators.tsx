@@ -18,8 +18,10 @@ import { NO_VALUE, formatPercent } from '@/shared/lib/format-utils';
 import {
   LEVERAGE,
   LEVERAGE_LEVELS,
+  PC_TABLE_TITLE,
   PRODUCT_ADVANTAGE,
   PRODUCT_ADVANTAGE_LEVELS,
+  PT_TABLE_TITLE,
   TECH_ANCHOR_SCORES,
   TECH_FACTORS,
   calculateTechProbability,
@@ -32,11 +34,11 @@ import {
 
 const percentText = (fraction: number | null) => (fraction === null ? NO_VALUE : formatPercent(fraction * 100));
 
-/** One of Table 1's two choices: a radio group of its levels, each with Cooper's description. */
+/** One of Table 1's two choices: a radio group of its levels, each with Cooper's bullets. */
 function LevelChoice<T extends string>({ label, levels, options, value, onChange }: {
   label: string;
   levels: readonly T[];
-  options: Record<T, { label: string; description: string }>;
+  options: Record<T, { label: string; bullets: readonly string[] }>;
   value: T | null;
   onChange: (value: T) => void;
 }) {
@@ -50,7 +52,9 @@ function LevelChoice<T extends string>({ label, levels, options, value, onChange
             <RadioGroupItem value={level} id={`${id}-${level}`} aria-describedby={`${id}-${level}-text`} className="mt-0.5" />
             <div>
               <Label htmlFor={`${id}-${level}`}>{options[level].label}</Label>
-              <p id={`${id}-${level}-text`} className="text-xs text-muted-foreground">{options[level].description}</p>
+              <ul id={`${id}-${level}-text`} className="list-disc pl-4 text-xs text-muted-foreground">
+                {options[level].bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}
+              </ul>
             </div>
           </div>
         ))}
@@ -74,14 +78,14 @@ export function PcEstimate({ choice, onChange }: { choice: PcChoice; onChange: (
   return (
     <div className="space-y-4">
       <LevelChoice
-        label="Product advantage"
+        label="Product Advantage"
         levels={PRODUCT_ADVANTAGE_LEVELS}
         options={PRODUCT_ADVANTAGE}
         value={choice.advantage}
         onChange={(advantage) => onChange({ ...choice, advantage })}
       />
       <LevelChoice
-        label="Resource leverage and newness to the firm"
+        label="Resource Leverage & Newness to Firm"
         levels={LEVERAGE_LEVELS}
         options={LEVERAGE}
         value={choice.leverage}
@@ -177,10 +181,11 @@ export function EstimatePcDialog({ open, onOpenChange, onUse }: {
   const pc = pcOf(choice);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      {/* Table 1's 21 bullets run past a phone's height: the dialog scrolls, as Estimate Pt's does. */}
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Estimate Pc</DialogTitle>
-          <DialogDescription>Cooper&apos;s Table 1 (2023)</DialogDescription>
+          <DialogDescription>Cooper (2023), {PC_TABLE_TITLE}</DialogDescription>
         </DialogHeader>
         <PcEstimate choice={choice} onChange={setChoice} />
         <DialogFooter>
@@ -219,7 +224,7 @@ export function EstimatePtDialog({ open, onOpenChange, pv, onUse }: {
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Estimate Pt</DialogTitle>
-          <DialogDescription>Cooper&apos;s Table 2 (2023)</DialogDescription>
+          <DialogDescription>Cooper (2023), {PT_TABLE_TITLE}</DialogDescription>
         </DialogHeader>
         <PtEstimate scores={scores} onScore={(key, score) => setScores({ ...scores, [key]: score })} pvText={pvText} onPvText={setPvText} />
         <DialogFooter>

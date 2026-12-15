@@ -65,6 +65,18 @@ describe('CITATIONS ↔ modules/*/model/*.ts JSDoc drift guard', () => {
     expect(CITATIONS.killRate.some((c) => c.note?.includes('PrismOS'))).toBe(true);
   });
 
+  // Hit Rate counts launched projects; Edgett's 53.2% counts projects entering Development.
+  it("CITATIONS.hitRate names each benchmark's denominator", () => {
+    const notes = CITATIONS.hitRate.flatMap((c) => ('note' in c ? [c.note] : []));
+    expect(notes).toContain('Per launched product: 61% succeeded; best firms 82.5%');
+    expect(notes).toContain('Per project entering Development, not per launch: the average business succeeds on 53.2%, the top quartile on 70.0%');
+  });
+
+  // Cooper equation registry: AI-PRISM is the PDMA kHUB article of 28 Feb 2025.
+  it('CITATIONS.prism dates AI-PRISM 2025', () => {
+    expect(CITATIONS.prism.map((c) => c.source)).toContain('Cooper (2025) "AI-PRISM: A New Lens for Predicting New Product Success" PDMA kHUB');
+  });
+
   it('CITATIONS.npvi cites IRI (the actual benchmark source, not generic Cooper)', () => {
     expect(CITATIONS.npvi.some((c) => c.source.includes('IRI'))).toBe(true);
   });
