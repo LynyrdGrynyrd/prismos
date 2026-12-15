@@ -143,6 +143,20 @@ test.describe('DB mode', () => {
 
     await page.reload();
     await expect(score).toHaveAttribute('aria-pressed', 'true');
+
+    // Undo saves like any score (UX review, 2026-12-15): 7, then 4 saved, undo, 7 saved, reload.
+    type Stored = { prismEvaluations: { raterScores: { criterionScores: { subFactorScores: { score: number }[] }[] }[] }[] };
+    const storedFirst = async () => {
+      const stored: Stored = await (await page.request.get(`/api/dal/projects/${id}`)).json();
+      return stored.prismEvaluations.at(-1)?.raterScores[0]?.criterionScores[0]?.subFactorScores[0]?.score;
+    };
+    await page.getByRole('toolbar', { name: / score$/ }).first().getByRole('button', { name: 'Score 4 of 10' }).click();
+    await expect.poll(storedFirst).toBe(4);
+    await page.getByRole('button', { name: 'Undo last score' }).click();
+    await expect(score).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(storedFirst).toBe(7);
+    await page.reload();
+    await expect(score).toHaveAttribute('aria-pressed', 'true');
     expect(refused).toEqual([]);
     await context.close();
   });

@@ -121,6 +121,35 @@ describe('usePrismScoringSession', () => {
     expect(result.current.scores).toMatchObject({ PA1: 7 });
   });
 
+  // UX review 2026-12-15: a tap saved at once, with no way back.
+  // Rater-1's evaluation (BASE_PROJECT) starts unscored, so storedScore reads that rater's record.
+  it('undoes the last score change: a first score goes back to unscored', () => {
+    const { result } = renderHook(() => usePrismScoringSession('proj-1'));
+    expect(result.current.canUndo).toBe(false);
+
+    act(() => result.current.handleScoreChange('PA', 'PA1', 7));
+    expect(storedScore('PA1')).toBe(7);
+    expect(result.current.canUndo).toBe(true);
+    act(() => result.current.undo());
+
+    expect(storedScore('PA1')).toBeUndefined();
+    expect(result.current.scores).not.toHaveProperty('PA1');
+    expect(result.current.canUndo).toBe(false);
+  });
+
+  it('undoes only the last change, back to the score before it', () => {
+    const { result } = renderHook(() => usePrismScoringSession('proj-1'));
+
+    act(() => result.current.handleScoreChange('PA', 'PA1', 5));
+    act(() => result.current.handleScoreChange('PA', 'PA1', 8));
+    act(() => result.current.handleScoreChange('MA', 'MA1', 3));
+    expect(storedScore('MA1')).toBe(3);
+    act(() => result.current.undo());
+
+    expect(storedScore('MA1')).toBeUndefined();
+    expect(storedScore('PA1')).toBe(8);
+  });
+
   it('marks a scored evaluation on the earlier wording with its last change, and no other', () => {
     const scored = {
       ...BASE_EVALUATION,

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
-import { Bot, Sparkles } from 'lucide-react';
+import { Bot, Sparkles, Undo2 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
@@ -117,7 +117,7 @@ export function PrismScoringView({ projectId }: PrismScoringViewProps) {
 }
 
 function PrismScoring({ projectId }: PrismScoringViewProps) {
-  const { activeEvalId, calculations, earlierWordingUpdatedAt, ensureEvaluation, handleScoreChange, portfolioScores, project, scores } =
+  const { activeEvalId, calculations, canUndo, earlierWordingUpdatedAt, ensureEvaluation, handleScoreChange, portfolioScores, project, scores, undo } =
     usePrismScoringSession(projectId);
   const [promptModalOpen, setPromptModalOpen] = useState(false);
   const [addAiOpen, setAddAiOpen] = useState(false);
@@ -163,6 +163,14 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
             <TabsTrigger value="group">Group</TabsTrigger>
           </TabsList>
           <div className="flex flex-wrap items-center gap-2">
+            {/* Scores save on every tap; this takes the last one back (UX review, 2026-12-15). Always
+                shown in Individual, off until there is a score to undo, so the form never shifts. */}
+            {canScore && mode === 'individual' && (
+              <Button variant="outline" size="sm" onClick={undo} disabled={!canUndo} className="font-normal">
+                <Undo2 className="mr-2 h-4 w-4" aria-hidden="true" />
+                Undo last score
+              </Button>
+            )}
             {canScore && (
               <Button
                 variant="outline"

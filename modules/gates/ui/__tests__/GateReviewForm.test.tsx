@@ -7,6 +7,9 @@ import { useStore } from '@/composition/store';
 import { resetPrismProjectWriteQueueForTests } from '@/modules/projects/state';
 import { GateReviewForm } from '../GateReviewForm';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
+import { MATERIALS_PROJECTS } from '@/composition/demo/demo-materials';
+import { PS_DISCLAIMER, PS_PRISM_LABEL } from '@/modules/prism/model';
+import { AI_ADOPTION_NO_ECV } from '@/modules/projects/model';
 
 const { recordGateDecision } = useStore.getState();
 
@@ -513,5 +516,33 @@ describe('GateReviewForm eco-design check (G-13)', () => {
     await hold();
     expect(useStore.getState().gateReviews[0]).not.toHaveProperty('ecoCheck');
     expect(useStore.getState().prismProjects[0]).not.toHaveProperty('lcaStatus');
+  });
+});
+
+// UX review 2026-12-15: the form asked for Go or Kill without showing the project's numbers.
+describe('GateReviewForm — the numbers at the gate under review', () => {
+  it('opens with ECV and PI by that gate\'s formula, and the PRISM Ps and score with the disclaimer', () => {
+    const flagship = MATERIALS_PROJECTS.find((p) => p.id === 'proj-hffr-pa6')!;
+    useStore.setState({ prismProjects: [flagship], recordGateDecision: vi.fn() });
+    render(<GateReviewForm projectId="proj-hffr-pa6" gateNumber={5} />);
+
+    const numbers = within(screen.getByRole('region', { name: 'At Gate 5' }));
+    // Gate 5: S × Pc − C = $16,954,531 × 0.70 − $900,000 = $10,968,172; PI = that ÷ $1,550,000.
+    expect(numbers.getByText('ECV (Gate 5)').nextSibling).toHaveTextContent('$11.0M');
+    expect(numbers.getByText('PI (Gate 5)').nextSibling).toHaveTextContent('7.08');
+    expect(numbers.getByText(PS_PRISM_LABEL).nextSibling).toHaveTextContent('69%');
+    expect(numbers.getByText('PRISM score').nextSibling).toHaveTextContent('74.4 of 100');
+    expect(numbers.getByText(PS_DISCLAIMER)).toBeInTheDocument();
+  });
+
+  it('says why an AI-adoption project has no ECV, and shows no Ps', () => {
+    const ai = MATERIALS_PROJECTS.find((p) => p.trackType === 'ai-adoption')!;
+    useStore.setState({ prismProjects: [ai], recordGateDecision: vi.fn() });
+    render(<GateReviewForm projectId={ai.id} gateNumber={3} />);
+
+    const numbers = within(screen.getByRole('region', { name: 'At Gate 3' }));
+    expect(numbers.getByText('ECV (Gate 3)').nextSibling).toHaveTextContent(AI_ADOPTION_NO_ECV);
+    expect(numbers.queryByText(PS_PRISM_LABEL)).not.toBeInTheDocument();
+    expect(numbers.queryByText(PS_DISCLAIMER)).not.toBeInTheDocument();
   });
 });

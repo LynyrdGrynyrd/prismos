@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
 import { PRISM_CRITERIA_VERSION, currentEvaluation, isPrismComplete, isScored } from '@/modules/projects/model';
@@ -93,15 +93,28 @@ export function usePrismScoringSession(projectId: string) {
     return { evalId: newEval.id, raterId: newEval.raters[0]!.id };
   }, [createEvaluation, projectId]);
 
+  // The last score change, and the score it replaced (null: none), so a tap can be taken back (UX review, 2026-12-15).
+  const [lastChange, setLastChange] = useState<{ criterionId: string; subFactorId: string; previous: number | null } | null>(null);
+
   // The store write is synchronous (it recalculates the evaluation); the DAL queue debounces the save.
   const handleScoreChange = useCallback(
     (criterionId: string, subFactorId: string, score: number) => {
       const target = ensureEvaluation();
       if (!target?.raterId) return;
+      setLastChange({ criterionId, subFactorId, previous: scores[subFactorId] ?? null });
       updatePrismRaterScoresBatch(projectId, target.evalId, target.raterId, [{ criterionId, subFactorId, score }]);
     },
-    [ensureEvaluation, projectId, updatePrismRaterScoresBatch],
+    [ensureEvaluation, projectId, scores, updatePrismRaterScoresBatch],
   );
+
+  // Puts back the score the last change replaced, through the same write, so it saves like any score.
+  const undo = useCallback(() => {
+    const target = ensureEvaluation();
+    if (!lastChange || !target?.raterId) return;
+    const { criterionId, subFactorId, previous } = lastChange;
+    updatePrismRaterScoresBatch(projectId, target.evalId, target.raterId, [{ criterionId, subFactorId, score: previous }]);
+    setLastChange(null);
+  }, [ensureEvaluation, lastChange, projectId, updatePrismRaterScoresBatch]);
 
   return {
     activeEvalId,
@@ -112,6 +125,8 @@ export function usePrismScoringSession(projectId: string) {
     earlierWordingUpdatedAt:
       evaluation && evaluation.criteriaVersion === undefined && isScored(evaluation) ? evaluation.updatedAt : undefined,
     handleScoreChange,
+    canUndo: lastChange !== null,
+    undo,
     portfolioScores,
     project,
     scores,
