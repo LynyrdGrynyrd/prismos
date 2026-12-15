@@ -90,6 +90,8 @@ Companion files: `REGISTRY.md` / `REGISTRY.csv` (51 concept rows originally; 56 
   prints, so the registry records it as printed. **Needs a ruling before coding:**
   implement as printed, or implement the logically consistent S·Ps·Pf form
   (which is what PrismOS currently documents) and note the deviation.
+- **Confirmed at 300 dpi, 2026-12-15** (`EXACT-READINGS-2023.md` §4): the S·Ps term has no Pf;
+  the Pf opening the next printed line belongs to the V·Pd·Pf term.
 - **Ruling, 2026-12-15 (owner):** keep the consistent form S·Ps·Pf and note the deviation
   where the formula is coded (`modules/financials/model/financial-calculator.ts`) and in
   `docs/reference/prism-formulas.md`.

@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useCallback, useEffect } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from '@/shared/lib/zod';
@@ -27,6 +27,8 @@ import {
 import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
 import { PS_PC_PT_LABEL, derivedSuccess } from '@/modules/financials/model';
 import { formatPercent } from '@/shared/lib/format-utils';
+import { Button } from '@/shared/ui/button';
+import { EstimatePcDialog, EstimatePtDialog } from './ProbabilityEstimators';
 
 // ---------------------------------------------------------------------------
 // Form schema — input fields only (no derived values)
@@ -145,6 +147,9 @@ export const FinancialsForm = memo(function FinancialsForm({
     );
   }, [form, onUpdate]);
 
+  // Cooper's Tables 1 and 2 (2023): each dialog starts afresh, from the project's current Pv.
+  const [estimating, setEstimating] = useState<'pc' | 'pt' | null>(null);
+
   const { pt, ps } = derivedSuccess(
     financials.probabilityCommercialSuccess,
     financials.probabilityDevelopmentSuccess,
@@ -237,9 +242,19 @@ export const FinancialsForm = memo(function FinancialsForm({
 
             {/* Probability inputs */}
             <div>
-              <p className="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-                Probability Inputs
-              </p>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+                  Probability Inputs
+                </p>
+                <div className="flex gap-2">
+                  <Button type="button" variant="outline" size="sm" onClick={() => setEstimating('pc')}>
+                    Estimate Pc
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" onClick={() => setEstimating('pt')}>
+                    Estimate Pt
+                  </Button>
+                </div>
+              </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <FormField
                   control={form.control}
@@ -371,6 +386,22 @@ export const FinancialsForm = memo(function FinancialsForm({
             </div>
           </form>
         </Form>
+        {/* Outside the form, so a blur inside a dialog does not save the form's fields. */}
+        {estimating === 'pc' && (
+          <EstimatePcDialog
+            open
+            onOpenChange={(open) => setEstimating(open ? 'pc' : null)}
+            onUse={(pc) => onUpdate({ probabilityCommercialSuccess: pc })}
+          />
+        )}
+        {estimating === 'pt' && (
+          <EstimatePtDialog
+            open
+            onOpenChange={(open) => setEstimating(open ? 'pt' : null)}
+            pv={financials.probabilityValidationSuccess}
+            onUse={({ pd, pv }) => onUpdate({ probabilityDevelopmentSuccess: pd, probabilityValidationSuccess: pv })}
+          />
+        )}
       </CardContent>
     </Card>
   );

@@ -20,3 +20,14 @@ test('a framework with no calculator has no calculator page', async ({ request }
   expect((await request.get('/calculators/strategic-buckets')).status()).toBe(404);
   expect((await request.get('/calculators/nope')).status()).toBe(404);
 });
+
+test("Cooper's probability tables have a calculator of their own", async ({ page }) => {
+  await page.goto('/calculators');
+  await page.getByRole('link', { name: 'Success Probabilities' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Success Probabilities Calculator');
+
+  const pc = page.getByRole('region', { name: 'Pc, Table 1' });
+  await pc.getByRole('radio', { name: 'Somewhat Superior' }).click();
+  await pc.getByRole('radio', { name: 'Low Leverage, New & Unfamiliar Area' }).click();
+  await expect(pc.getByText('16.8%')).toBeVisible();
+});

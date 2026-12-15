@@ -220,6 +220,43 @@ This is the correct way to compute ECV in a stage-gate context. A single "standa
     tryItLabel: 'View gate-specific ECV',
   },
   {
+    id: 'success-probabilities',
+    name: "Probabilities of Success: Cooper's Tables and the Modified Delphi",
+    shortName: 'Success Probabilities',
+    category: 'cooper',
+    description:
+      "Where ECV's probabilities come from: Cooper's two research tables for Pc and Pt, and the modified Delphi for the rest.",
+    theory: `ECV is only as good as its probabilities, and Cooper (2023) gives two ways to estimate them at the beginning of Development: tables built from research on new-product successes and failures, and a structured group estimate.
+
+**Pc, the probability of commercial success given technical success (Table 1).** Rate the product's advantage (Me Too, Somewhat Superior, Customer Energizer) and how well the project uses what the firm already does well, and how new it is to the firm (Low, Moderate, High). The nine cells run from 3.1% (a me-too product with low leverage) to 88.5% (a customer energizer with high leverage). Cooper gives only the nine cells, with no rule for points between them.
+
+**Pt, the probability of technical success (Table 2).** Score four factors from 1 to 10, 10 the favourable end: Technical Gap, Project Complexity, Technology Skill Base, and Availability of People & Facilities. Then Pt = 9.0 × the mean score + 5.5, from 14.5% at a mean of 1 to 95.5% at 10. Pt covers development and validation together, so the development probability is backed out: Pd = Pt ÷ Pv. In the Robo-Picker case, 0.50 ÷ 0.80 = 62.5%.
+
+**Pv, Pf, and any probability the tables do not fit: the modified Delphi.** The project's technical people and invited experts discuss the risks and how they might be overcome, about an hour. Each writes a private estimate, the estimates are posted, and where they differ the group discusses why and votes again, no more than three times. The average is the probability used.
+
+Every label, descriptor and value here is Cooper's, read from the tables at 300 dpi; a few printing slips are corrected.`,
+    formula: {
+      main: 'P_t = 9.0 \\times \\bar{s} + 5.5 \\qquad P_d = \\frac{P_t}{P_v}',
+      variables: [
+        { symbol: 's̄', description: 'Mean of the four Table 2 factor scores', unit: '1–10' },
+        { symbol: 'Pt', description: 'Probability of technical success, development and validation together', unit: '%' },
+        { symbol: 'Pv', description: 'Probability of validation success, given development success (modified Delphi)', unit: '%' },
+        { symbol: 'Pd', description: 'Probability of development success', unit: '%' },
+        { symbol: 'Pc', description: 'Probability of commercial success, given technical success (Table 1 lookup)', unit: '%' },
+      ],
+      notes: 'Table 1 (Pc, %): high leverage 27.0 / 61.6 / 88.5; moderate 10.7 / 36.9 / 71.7; low 3.1 / 16.8 / 47.8, for Me Too / Somewhat Superior / Customer Energizer.',
+    },
+    citations: [
+      {
+        text: 'Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87. Tables 1 and 2, sec. 5.',
+        doi: '10.1109/EMR.2023.3267328',
+      },
+    ],
+    year: 2023,
+    tryItHref: '/pipeline',
+    tryItLabel: "Estimate a project's probabilities",
+  },
+  {
     id: 'productivity-index',
     name: 'Productivity Index: Ranking Projects by Return per Dollar Remaining',
     shortName: 'Productivity Index',
@@ -551,6 +588,7 @@ export const CALCULATOR_IDS: ReadonlySet<string> = new Set([
   'prism',
   'ecv-standard',
   'ecv-gate-specific',
+  'success-probabilities',
   'productivity-index',
   'npvi',
   'fuzzy-payoff',

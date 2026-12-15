@@ -142,7 +142,7 @@ describe('useGuidedTour', () => {
     const steps = vi.mocked(driver).mock.calls[0]?.[0]?.steps ?? [];
     const subFactors = PRISM_CRITERIA.reduce((sum, c) => sum + c.subFactors.length, 0);
     const calculators = METHODOLOGY_FRAMEWORKS.filter((f) => CALCULATOR_IDS.has(f.id)).length;
-    expect([PRISM_CRITERIA.length, subFactors, METHODOLOGY_FRAMEWORKS.length, calculators]).toEqual([7, 20, 13, 6]);
+    expect([PRISM_CRITERIA.length, subFactors, METHODOLOGY_FRAMEWORKS.length, calculators]).toEqual([7, 20, 14, 7]);
     expect(steps.slice(2).map((s) => [s.popover?.title, s.popover?.description])).toEqual([
       ['Pipeline', 'Every project in one table. Sort any column by click or keyboard, filter by stage, type or status, or switch to Portfolio on a Page.'],
       ['PRISM Scoring', `Cooper's PRISM rates ${PRISM_CRITERIA.length} criteria (${subFactors} sub-factors) on 1-10 buttons. The score and its Ps appear once all ${PRISM_CRITERIA.length} are scored; Ps is an approximation from published validation data.`],

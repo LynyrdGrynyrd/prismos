@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Button } from '@/shared/ui/button';
 import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
 import { PS_PC_PT_LABEL, derivedSuccess } from '@/modules/financials/model';
-import { NO_VALUE } from '@/shared/lib/format-utils';
+import { NO_VALUE, formatPercent } from '@/shared/lib/format-utils';
 
 // ---------------------------------------------------------------------------
 // Formula definitions by gate
@@ -71,8 +71,7 @@ export interface EcvFormulaReferenceProps {
 /**
  * Expandable panel showing the active gate-specific ECV formula with plugged-in values.
  *
- * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
- * @see Cooper, R.G. (2019). "Expected Commercial Value of New-Product Projects." bobcooper.ca.
+ * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
  */
 export const EcvFormulaReference = memo(function EcvFormulaReference({
   gateNumber,
@@ -134,12 +133,12 @@ export const EcvFormulaReference = memo(function EcvFormulaReference({
               </p>
               <div className="grid gap-2 text-xs sm:grid-cols-2">
                 <span><strong>S</strong> (payoff/PV) = ${s.toLocaleString()}</span>
-                <span><strong>Pc</strong> (commercial) = {pc.toFixed(3)}</span>
-                <span><strong>Pd</strong> (development) = {pd.toFixed(3)}</span>
-                <span><strong>Pv</strong> (validation) = {pv.toFixed(3)}</span>
-                <span><strong>Pf</strong> (feasibility) = {pf.toFixed(3)}</span>
-                <span><strong>Pt</strong> = Pd x Pv = {pt.toFixed(4)}</span>
-                <span><strong>{PS_PC_PT_LABEL}</strong> = {ps.toFixed(4)}</span>
+                <span><strong>Pc</strong> (commercial) = {formatPercent(pc * 100)}</span>
+                <span><strong>Pd</strong> (development) = {formatPercent(pd * 100)}</span>
+                <span><strong>Pv</strong> (validation) = {formatPercent(pv * 100)}</span>
+                <span><strong>Pf</strong> (feasibility) = {formatPercent(pf * 100)}</span>
+                <span><strong>Pt</strong> = Pd x Pv = {formatPercent(pt * 100)}</span>
+                <span><strong>{PS_PC_PT_LABEL}</strong> = {formatPercent(ps * 100)}</span>
                 <span><strong>D</strong> (dev cost) = ${financials.devCost.toLocaleString()}</span>
                 <span><strong>C</strong> (comm cost) = ${financials.commercializationCost.toLocaleString()}</span>
                 <span><strong>V</strong> (validation cost) = ${financials.validationCost.toLocaleString()}</span>
@@ -172,8 +171,9 @@ export const EcvFormulaReference = memo(function EcvFormulaReference({
 
           {/* Cooper citation */}
           <p className="text-[11px] text-muted-foreground italic">
-            Cooper, R.G. (2023). &quot;Maximizing Productivity in Product Innovation.&quot; PDMA.
-            Cooper, R.G. (2019). &quot;Expected Commercial Value of New-Product Projects.&quot; bobcooper.ca.
+            Cooper, R.G. (2023). &quot;Expected Commercial Value for New-Product Project Valuation
+            When High Uncertainty Exists.&quot; IEEE Engineering Management Review, 51(2), 75–87,
+            Appendix B.
           </p>
         </CardContent>
       ) : null}
