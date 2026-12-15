@@ -1,6 +1,9 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
+import { useShallow } from 'zustand/shallow';
+import { useStore } from '@/composition/store';
+import { finalReviewVerdicts, launchedOutcomeCounts } from '@/modules/gates/model';
 import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group';
 import { Label } from '@/shared/ui/label';
 import { Input } from '@/shared/ui/input';
@@ -16,6 +19,7 @@ import {
 import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
 import { NO_VALUE, formatPercent } from '@/shared/lib/format-utils';
 import {
+  LAUNCHED_SUCCESS_RATES,
   LEVERAGE,
   LEVERAGE_LEVELS,
   PC_TABLE_TITLE,
@@ -73,10 +77,70 @@ export function pcOf({ advantage, leverage }: PcChoice): number | null {
   return advantage && leverage ? commercialProbabilityFromTable(advantage, leverage) : null;
 }
 
-/** Cooper's Table 1 as two choices, and the Pc they give. */
+/** Below 30 resolved projects a success rate is ±0.17 or wider, so the portfolio's row gives counts only (report 32). */
+const PORTFOLIO_PERCENT_MIN = 30;
+
+/** Launched products that succeeded: this portfolio's Final post-launch reviews, then the published rates. */
+function LaunchedSuccessTable() {
+  const id = useId();
+  const { isHydrated, projects, reviews, isPostLaunchReviewsHydrated, loadPostLaunchReviews } = useStore(
+    useShallow((s) => ({
+      isHydrated: s.isHydrated,
+      projects: s.prismProjects,
+      reviews: s.postLaunchReviews,
+      isPostLaunchReviewsHydrated: s.isPostLaunchReviewsHydrated,
+      loadPostLaunchReviews: s.loadPostLaunchReviews,
+    })),
+  );
+
+  // The calculator page renders before the store loads, and the data layer is ready only then.
+  useEffect(() => {
+    if (isHydrated && !isPostLaunchReviewsHydrated) void loadPostLaunchReviews();
+  }, [isHydrated, isPostLaunchReviewsHydrated, loadPostLaunchReviews]);
+
+  const { succeeded, resolved } = useMemo(
+    () => launchedOutcomeCounts(projects, finalReviewVerdicts(reviews)),
+    [projects, reviews],
+  );
+  // No count until the reviews are in: before, it would be stated as fact.
+  const portfolio = !isHydrated || !isPostLaunchReviewsHydrated || resolved === 0
+    ? NO_VALUE
+    : `${succeeded} of ${resolved}${resolved >= PORTFOLIO_PERCENT_MIN ? ` (${formatPercent((succeeded / resolved) * 100, 0)})` : ''}`;
+  const rows = [
+    { label: 'This portfolio', value: portfolio, source: 'Final post-launch reviews' },
+    ...LAUNCHED_SUCCESS_RATES.map(({ label, rate, source }) => ({ label, value: formatPercent(rate * 100, 0), source })),
+  ];
+
+  return (
+    <div className="space-y-2">
+      <p id={id} className="text-sm font-medium">Launched products that succeeded</p>
+      <table aria-labelledby={id} className="w-full text-left text-xs">
+        <thead className="text-muted-foreground">
+          <tr>
+            <th scope="col" className="pb-1 pr-3 font-normal">Group</th>
+            <th scope="col" className="pb-1 pr-3 font-normal">Succeeded</th>
+            <th scope="col" className="pb-1 font-normal">Source</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.label} className="border-t align-top">
+              <th scope="row" className="py-1 pr-3 font-normal">{row.label}</th>
+              <td className="py-1 pr-3 font-semibold tabular-nums">{row.value}</td>
+              <td className="py-1 text-muted-foreground">{row.source}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Cooper's Table 1 as two choices, and the Pc they give, below the launched-product rates. */
 export function PcEstimate({ choice, onChange }: { choice: PcChoice; onChange: (choice: PcChoice) => void }) {
   return (
     <div className="space-y-4">
+      <LaunchedSuccessTable />
       <LevelChoice
         label="Product Advantage"
         levels={PRODUCT_ADVANTAGE_LEVELS}

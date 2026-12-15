@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GateReviewRecord } from '../gate-review';
-import { approvedBaseline, finalReviewVerdicts, withReviewType, type PostLaunchReview, type StoredPostLaunchReview } from '../post-launch-review';
+import { approvedBaseline, finalReviewVerdicts, launchedOutcomeCounts, withReviewType, type PostLaunchReview, type StoredPostLaunchReview } from '../post-launch-review';
 
 function review(id: string, gateNumber: number, decision: GateReviewRecord['decision'], reviewDate: string, ecv: number | null): GateReviewRecord {
   return {
@@ -126,5 +126,25 @@ describe('finalReviewVerdicts', () => {
 
   it('has no verdict without a Final review', () => {
     expect(finalReviewVerdicts([]).size).toBe(0);
+  });
+});
+
+// Report 32: the portfolio's own row beside the published launched-product success rates.
+describe('launchedOutcomeCounts', () => {
+  const project = (id: string, trackType: 'commercial' | 'technology-development' | 'ai-adoption' = 'commercial') => ({ id, trackType });
+
+  it('counts product projects with a Final verdict, and those that met their objectives', () => {
+    const verdicts = new Map([['a', true], ['b', false], ['c', true]]);
+    expect(launchedOutcomeCounts([project('a'), project('b'), project('c'), project('d')], verdicts)).toEqual({ succeeded: 2, resolved: 3 });
+  });
+
+  it('leaves AI-adoption projects out, as every product count does', () => {
+    const verdicts = new Map([['a', true], ['ai', true]]);
+    expect(launchedOutcomeCounts([project('a'), project('ai', 'ai-adoption')], verdicts)).toEqual({ succeeded: 1, resolved: 1 });
+  });
+
+  it('counts nothing without a verdict, and no verdict for a project not in the list', () => {
+    expect(launchedOutcomeCounts([project('a')], new Map())).toEqual({ succeeded: 0, resolved: 0 });
+    expect(launchedOutcomeCounts([], new Map([['gone', true]]))).toEqual({ succeeded: 0, resolved: 0 });
   });
 });

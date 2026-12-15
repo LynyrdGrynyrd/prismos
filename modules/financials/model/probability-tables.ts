@@ -13,6 +13,25 @@
 export const PC_TABLE_TITLE =
   'Table 1. Probability of Commercial Success Predicted by Two Factors - Assessed at the Beginning of Development.';
 
+/**
+ * Published success rates of launched products, shown beside Table 1 as the outside view. Pc is
+ * commercial success given technical success, and Cooper's ECV tree launches every technically
+ * successful project, so "of launched products" is the matching class; it leans high where
+ * projects stop between technical success and launch (report 32, section 4). Shown as
+ * published: no band, default or Pc is drawn from them.
+ *
+ * @see Markham, S.K. & Lee, H. (2013). "Product Development and Management Association's 2012
+ *   Comparative Performance Assessment Study." JPIM 30(3). DOI 10.1111/jpim.12025.
+ * @see Lee, H. & Markham, S.K. (2016). "PDMA Comparative Performance Assessment Study (CPAS):
+ *   Methods and Future Research Directions." JPIM 33(S1), 3-19. DOI 10.1111/jpim.12358. Its sector
+ *   rows were not read there: they are quoted from Rutkowski, I.P. (2022), Table 2.
+ */
+export const LAUNCHED_SUCCESS_RATES = [
+  { label: 'PDMA 2012, all industries', rate: 0.61, source: 'Markham & Lee (2013)' },
+  { label: 'PDMA 2012, chemicals', rate: 0.56, source: 'Lee & Markham (2016), via Rutkowski (2022)' },
+  { label: 'PDMA 2012, other materials', rate: 0.61, source: 'Lee & Markham (2016), via Rutkowski (2022)' },
+] as const;
+
 /** Table 2's printed title. */
 export const PT_TABLE_TITLE =
   'Table 2. Probability of Technical Success Predicted by Four Key Factors - Assessed at the Beginning of Development.';

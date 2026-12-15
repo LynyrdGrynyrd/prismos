@@ -237,7 +237,7 @@ This is the correct way to compute ECV in a stage-gate context. A single "standa
 
 **Pv, Pf, and any probability the tables do not fit: the modified Delphi.** The project's technical people and invited experts discuss the risks and how they might be overcome, about an hour. Each writes a private estimate, the estimates are posted, and where they differ the group discusses why and votes again, no more than three times. The average is the probability used.
 
-The calculator below gives both tables in Cooper's printed wording, read at 300 dpi, with three printing slips corrected ("probably Insufficient", "distributions system" and "market salesforce knowledge") and the level scores (0, 5 and 10 out of 10) left off the labels.`,
+The calculator below gives both tables in Cooper's printed wording, read at 300 dpi, with three printing slips corrected ("probably Insufficient", "distributions system" and "market salesforce knowledge") and the level scores (0, 5 and 10 out of 10) left off the labels. Above Table 1 it lists published success rates of launched products, the outside view that matches Pc: 61% across industries, 56% in chemicals and 61% in other materials (PDMA, 2012), with this portfolio's own count from Final post-launch reviews. They set no Pc.`,
     formula: {
       main: 'P_t = 9.0 \\times \\bar{s} + 5.5 \\qquad P_d = \\frac{P_t}{P_v}',
       variables: [
@@ -261,6 +261,18 @@ The calculator below gives both tables in Cooper's printed wording, read at 300 
       {
         text: 'Kleinschmidt, E.J. & Cooper, R.G. (1991). "The Impact of Product Innovativeness on Performance." Journal of Product Innovation Management, 8(4), 240–251.',
         doi: '10.1111/1540-5885.840240',
+      },
+      {
+        text: 'Markham, S.K. & Lee, H. (2013). "Product Development and Management Association\'s 2012 Comparative Performance Assessment Study." Journal of Product Innovation Management, 30(3).',
+        doi: '10.1111/jpim.12025',
+      },
+      {
+        text: 'Lee, H. & Markham, S.K. (2016). "PDMA Comparative Performance Assessment Study (CPAS): Methods and Future Research Directions." Journal of Product Innovation Management, 33(S1), 3–19. Sector rows quoted from Rutkowski (2022).',
+        doi: '10.1111/jpim.12358',
+      },
+      {
+        text: 'Rutkowski, I.P. (2022). "Success and Failure Rates of New Food and Non-Food Products Introduced on the Market." Journal of Marketing and Consumer Behaviour in Emerging Markets, 2022(1), 52–61.',
+        doi: '10.7172/2449-6634.jmcbem.2022.1.4',
       },
     ],
     year: 2023,

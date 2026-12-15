@@ -151,7 +151,8 @@ Already shipped:
 In this change:
 
 - **The sources:** the packet's new files, redacted, are in `sources/builder-packet-v2/`. Its corrections are applied to the registry and literature copies. The PDFs are listed in the PDF inventory.
-- **Planned with it:** launched-product reference rows beside Table 1 in the Estimate Pc dialog and the Success Probabilities calculator, and the Success Screen calculator.
+- **Launched-product rows beside Table 1**, in the Estimate Pc dialog and the Success Probabilities calculator. This portfolio's launched product projects come first, counted by their Final post-launch review (k of n, with a percent from 30). PDMA 2012's rates for all industries, chemicals and other materials follow, each with its source. No band, default or Pc is drawn from them, and Pt gets no published row.
+- **Planned with it:** the Success Screen calculator.
 
 ## 7. Not adopted
 

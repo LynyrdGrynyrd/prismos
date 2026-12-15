@@ -91,7 +91,7 @@ Factors: Technical Gap, Project Complexity, Technology Skill Base, Availability 
 
 **Limits from outside Cooper** (report 31). Table 1's corner cells (3.1%, 88.5%) are the model's endpoints, not observed rates: studies since 1977 put launched-product failure at 40% or less (Castellion & Markham 2013). Success is U-shaped in innovativeness (Kleinschmidt & Cooper 1991), so the table's steady familiarity gradient is a simplification. No peer-reviewed estimator for Pf or Pv exists anywhere; the defensible routes are the Delphi or the firm's own stage-attrition history (Boer 2003).
 
-**Base rates beside Pc** (report 32). Pc is commercial success given technical success, and Cooper's tree launches every technically successful project, so a launched-product success rate is the matching outside view: 61% across industries, 56% in chemicals and 61% in other materials (PDMA 2012; the sector rows are secondary-quoted). It leans high, since some projects stop between technical success and launch. Rates from the start of Development conflict (1 in 4 against 53.2%) and anchor no probability.
+**Base rates beside Pc** (report 32). Pc is commercial success given technical success, and Cooper's tree launches every technically successful project, so a launched-product success rate is the matching outside view: 61% across industries, 56% in chemicals and 61% in other materials (PDMA 2012; the sector rows are secondary-quoted). It leans high, since some projects stop between technical success and launch. Rates from the start of Development conflict (1 in 4 against 53.2%) and anchor no probability. The Estimate Pc dialog and the Success Probabilities calculator list the launched-product rates above Table 1, with this portfolio's count from Final post-launch reviews; they set no Pc.
 
 ### Robo-Picker Fixture (Canonical Test Data)
 
@@ -182,6 +182,7 @@ They are complementary: ECV for gate-level portfolio ranking, FPOM as a suppleme
 | Robo-Picker test fixture | Shipped | Mandatory regression guard: Gate 3 $1,112,500 and Gate 4 $2,740,000 |
 | Pc vs. Ps field separation | Shipped | Separate `ProjectFinancials` fields |
 | Pc and Pt estimators (Cooper's Tables 1 and 2) | Shipped | Financials tab: Estimate Pc, Estimate Pt (Pd = Pt / Pv); the Success Probabilities calculator |
+| Launched-product success rates beside Table 1 | Shipped | This portfolio (k of n from Final post-launch reviews; a percent from 30) and PDMA 2012 all industries, chemicals, other materials; no band or default (report 32) |
 | Dynamic ECV tracking over time | Planned | Gate-snapshot ECV evolution |
 | Portfolio-level FPOM with correlations | Not built | Future Phase 5 |
 | Trapezoidal FPOM (4-point) | Not built | Deferred; triangular is sufficient |

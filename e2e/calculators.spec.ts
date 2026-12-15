@@ -27,6 +27,11 @@ test("Cooper's probability tables have a calculator of their own", async ({ page
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Success Probabilities Calculator');
 
   const pc = page.getByRole('region', { name: 'Pc, Table 1' });
+  // Report 32: published launched-product success rates sit above Table 1, each with its source.
+  const launched = pc.getByRole('table', { name: 'Launched products that succeeded' });
+  await expect(launched.getByRole('row', { name: /PDMA 2012, all industries/ })).toContainText('61%');
+  await expect(launched.getByRole('row', { name: /PDMA 2012, chemicals/ })).toContainText('56%');
+  await expect(launched.getByRole('row', { name: /PDMA 2012, other materials/ })).toContainText('Rutkowski (2022)');
   await pc.getByRole('radio', { name: 'Somewhat Superior' }).click();
   await pc.getByRole('radio', { name: 'Low Leverage, New & Unfamiliar Area' }).click();
   await expect(pc.getByText('16.8%')).toBeVisible();

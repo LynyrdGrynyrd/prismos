@@ -1,4 +1,5 @@
 import { z } from '@/shared/lib/zod';
+import { isProductProject, type PrismProject } from '@/modules/projects/model';
 import { EcoCheckSchema } from './eco-design';
 import { isGoDecision, type GateReviewRecord } from './gate-review';
 
@@ -104,4 +105,25 @@ export function finalReviewVerdicts(reviews: readonly PostLaunchReview[]): Reado
     }
   }
   return new Map([...latest].map(([projectId, review]) => [projectId, review.metFinancialObjectives]));
+}
+
+/**
+ * This portfolio's launched product projects that have a Final post-launch review verdict
+ * (`resolved`), and how many of them met their financial objectives (`succeeded`): the
+ * portfolio's own row beside the published launched-product success rates (report 32).
+ * AI-adoption projects are left out, as from every product count.
+ */
+export function launchedOutcomeCounts(
+  projects: readonly Pick<PrismProject, 'id' | 'trackType'>[],
+  verdicts: ReadonlyMap<string, boolean>,
+): { succeeded: number; resolved: number } {
+  let succeeded = 0;
+  let resolved = 0;
+  for (const project of projects) {
+    const met = verdicts.get(project.id);
+    if (met === undefined || !isProductProject(project)) continue;
+    resolved += 1;
+    if (met) succeeded += 1;
+  }
+  return { succeeded, resolved };
 }

@@ -116,6 +116,11 @@ test.describe('Post-launch review — PCR color, a lite project at launch', () =
     page.on('pageerror', (error) => pageErrors.push(error.message));
     // The value follows the KPI card's label row (U-21).
     const medianTtm = page.locator('p', { hasText: /^Median TTM/ }).locator('xpath=../following-sibling::p[1]');
+    // Report 32: the Pc reference table counts launched products by their Final review.
+    const portfolioRow = page.getByRole('table', { name: 'Launched products that succeeded' }).getByRole('row', { name: /This portfolio/ });
+
+    await page.goto('/calculators/success-probabilities');
+    await expect(portfolioRow).toContainText('—');
 
     await page.goto('/portfolio');
     await expect(medianTtm).toHaveText(/^\d+d$/);
@@ -144,6 +149,9 @@ test.describe('Post-launch review — PCR color, a lite project at launch', () =
     await page.goto('/portfolio');
     await expect(medianTtm).toHaveText(/^\d+d$/);
     await expect(medianTtm).not.toHaveText(before ?? '');
+
+    await page.goto('/calculators/success-probabilities');
+    await expect(portfolioRow).toContainText('1 of 1');
     expect(pageErrors).toEqual([]);
   });
 });
