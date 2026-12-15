@@ -1,6 +1,6 @@
 # Stage-Gate Process
 
-> Synthesized from Reports 03, 15, 19. Last updated: 2026-04-10.
+> Synthesized from Reports 03, 15, 19, 31. Last updated: 2026-12-15.
 
 ## Summary
 
@@ -62,6 +62,10 @@ The absence of real kill decisions is the primary cause of pipeline gridlock. Th
 1. **Resource commitment at the gate**: People and funds formally committed; automatic cap from total supply
 2. **Visible Go/Kill criteria**: Pre-defined scorecard, displayed to all gatekeepers; 65/100 typical pass threshold
 3. **Real-time Red Flags**: Project leaders escalate significant changes immediately, not at the next gate
+
+**Kill rates, split where Development starts** (report 31). Kill hard before Development; once it starts, kills should stay under 10% (report 03's guidance). PDI/APQC (Edgett 2011) measure the average business killing 20.3% of the projects that enter Development, the top quartile 5.0%, the bottom quartile 30.0%. PrismOS shows both rates on the Portfolio page and flags late kills above 10%; early kills carry no status. Development starts at the gate that opens it for the variant: Gate 3, or Gate 2 for RAPID. A single portfolio band (the old 30-50%) mixes the two and has no source.
+
+**A caution from outside Cooper:** strict gate criteria hurt novel projects through learning failure, and Conditional Go does not fix it (Sethi & Iqbal 2008, *Journal of Marketing* 72(1), n = 120). PrismOS does not yet scale gate rigidity with novelty.
 
 ### Scalable Variants
 

@@ -558,3 +558,4 @@ The original §7 surveyed ML and RL approaches at the literature level. After re
 6. ⏳ Google Scholar search for any prior MCTS-for-capital-budgeting paper — affects only marketing copy, not Tier 1/2 code
 
 The full implementation plan (with model-tier annotations + parallel/sequential dependency graph + 3-agent critique pass) lives at `docs/plans/2026-04-26-portfolio-optimization-design.md`.
+- Cross-reference (2026-12-15): [Literature Pass, 2026-12](31-literature-pass-2026-12.md) — PI ranking is optimal only for divisible projects under one constraint (Lorie & Savage 1955); summed ECV assumes independence (Blau et al. 2004); a dependency-aware optimizer with a Pareto set is a candidate
