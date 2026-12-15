@@ -1,6 +1,6 @@
 # PRISM Scoring Model
 
-> Synthesized from Reports 01, 14, 19, 30. Last updated: 2026-12-09.
+> Synthesized from Reports 01, 14, 19, 30, 32. Last updated: 2026-12-15.
 
 ## Summary
 
@@ -20,7 +20,8 @@ The central implementation challenge is the undisclosed score-to-probability con
 - **Criteria and published weights unchanged**, but Cooper's Oct 2026 CORE paper says the weights now "differ by project type" and does not show them (report 30)
 - **2026 Ps examples are 15-18 points higher** than the 2025 conversion at the same score; the 2026 conversion is unpublished (report 30)
 - **Reliability now comes from several AI models (CORE)**, not repeated runs of one model (report 30)
-- **First outcome check**: a back-test on 20 past projects with known outcomes. At the 65 cut-off, the three-model AI consensus classified 60% correctly and management 25%. Cooper calls the 60% "probably optimistic" (report 30)
+- **First outcome check**: a back-test on 20 past projects with known outcomes. At the 65 cut-off, the three-model AI consensus classified 60% correctly and management 25%. Cooper calls the 60% "probably optimistic" (report 30). Always predicting a kill scores the same 12 of 20; the gap from chance is not significant (Fisher p 0.65, report 32)
+- **NewProd's equations reproduce Cooper's printed cases** (1981, 1985, 1992). Its 84% is split-half classification within the build sample, and no study tested its probabilities against outcomes (report 32)
 - **Industry specificity untested**: 13 test projects from "two businesses in similar markets"
 
 ## Details
@@ -215,3 +216,4 @@ PRISM descends from Cooper's NewProd (1981): 48 variables, 13 factors, multiple 
 - [Report 14: Ps Reconstruction](../14-ps-reconstruction.md)
 - [Report 19: Cooper Publications 2024-2026](../19-cooper-publications-2024-2026.md)
 - [Report 30: Cooper in the AI Era, 2024-2026](../30-cooper-ai-era-2024-2026.md)
+- [Report 32: Builder Packet v2.2](../32-builder-packet-v2.md)

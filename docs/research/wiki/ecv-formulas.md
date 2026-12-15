@@ -1,6 +1,6 @@
 # Expected Commercial Value (ECV) Formulas
 
-> Synthesized from Reports 02, 16, 31. Last updated: 2026-12-15.
+> Synthesized from Reports 02, 16, 31, 32. Last updated: 2026-12-15.
 
 ## Summary
 
@@ -40,7 +40,7 @@ Where Ps = Pc x Pt, Pt = Pd x Pv.
 ```
 ECV = S x Ps x Pf - C x Pt x Pf - V x Pd x Pf - D x Pf - F
 ```
-Cooper (2023, Appendix B) prints the payoff term as S x Ps, without Pf, while the C, V and D terms carry Pf (F stands alone). PrismOS keeps S x Ps x Pf, which equals Pf x (Gate 3 ECV) - F (owner's ruling, 2026-12-15; registry RESIDUE B1).
+Cooper (2023, Appendix B) prints the payoff term as S x Ps, without Pf (read from a full-page render of p.86, report 32), while the C, V and D terms carry Pf (F stands alone). PrismOS keeps S x Ps x Pf, which equals Pf x (Gate 3 ECV) - F (owner's ruling, 2026-12-15; registry RESIDUE B1).
 
 **Gate 1**: Too early for reliable financial analysis. Use scorecard only.
 
@@ -90,6 +90,8 @@ Factors: Technical Gap, Project Complexity, Technology Skill Base, Availability 
 **Pv and Pf:** no published table or formula. Cooper's method is the modified Delphi: the team and invited experts discuss the risks, each writes a private estimate, the estimates are posted and discussed, up to three votes, and the average is used.
 
 **Limits from outside Cooper** (report 31). Table 1's corner cells (3.1%, 88.5%) are the model's endpoints, not observed rates: studies since 1977 put launched-product failure at 40% or less (Castellion & Markham 2013). Success is U-shaped in innovativeness (Kleinschmidt & Cooper 1991), so the table's steady familiarity gradient is a simplification. No peer-reviewed estimator for Pf or Pv exists anywhere; the defensible routes are the Delphi or the firm's own stage-attrition history (Boer 2003).
+
+**Base rates beside Pc** (report 32). Pc is commercial success given technical success, and Cooper's tree launches every technically successful project, so a launched-product success rate is the matching outside view: 61% across industries, 56% in chemicals and 61% in other materials (PDMA 2012; the sector rows are secondary-quoted). It leans high, since some projects stop between technical success and launch. Rates from the start of Development conflict (1 in 4 against 53.2%) and anchor no probability.
 
 ### Robo-Picker Fixture (Canonical Test Data)
 
@@ -188,3 +190,5 @@ They are complementary: ECV for gate-level portfolio ranking, FPOM as a suppleme
 
 - [Report 02: ECV Financial Models](../02-ecv-financial-models.md)
 - [Report 16: Fuzzy Pay-Off Analysis](../16-fuzzy-payoff-analysis.md)
+- [Report 31: Literature Pass, 2026-12](../31-literature-pass-2026-12.md)
+- [Report 32: Builder Packet v2.2](../32-builder-packet-v2.md)

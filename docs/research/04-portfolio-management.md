@@ -266,3 +266,4 @@ interface ProjectPortfolioEntry {
 - [PDMA Handbook Insights](15-pdma-handbook-insights.md) — PDMA five-level governance structure and portfolio planning cadence
 - [R&D Metrics & ISO 56000](17-rd-metrics-iso56000.md) — portfolio-level KPIs (NPVI, kill rate, pipeline load ratio) and ISO 56008 measurement framework
 - [Cooper Publications 2024-2026](19-cooper-publications-2024-2026.md) — IRI 2020 portfolio benchmarks and Value-Based Scorecard (VBS) for portfolio prioritization
+- [Builder Packet v2.2](32-builder-packet-v2.md) — the "PDMA estimate" of 1 in 4 under Solution 1 is Cooper's own figure (2000); Edgett (2011) measures 53.2% of projects entering Development succeeding

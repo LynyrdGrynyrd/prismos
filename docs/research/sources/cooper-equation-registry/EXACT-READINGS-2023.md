@@ -148,7 +148,7 @@ Beyond the Robo-Picker line, the paper gives **definitions but no splitting proc
 
 ## 4. Appendix B/C — the Gate 2 equation (journal p. 86, PDF p. 13)
 
-Re-read at 300 dpi. (The crop `crop-gate2-equation-p86.png` stayed with the agent's files; it is not in this repository.)
+Re-read at 300 dpi. Evidence: the full-page 300-dpi render of journal p.86 (PDF p.13). Note: the earlier crop file `crop-gate2-equation-p86.png` starts below the equation line and does not show the S·Ps term; it is not evidence for this reading.
 
 ### Exact characters — verified
 The Gate 2 equation (top of the right-hand column, Appendix C) reads, with the line break as printed:

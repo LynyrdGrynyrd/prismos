@@ -1,6 +1,6 @@
 # Cooper Probability & Equation Registry — for PrismOS
 
-Extraction lane, 2026-12-14. Corpus: `~/workspace/bob-cooper-articles/` — 116 distinct PDFs in 8 category folders (manifest.csv, 119 verified URL rows; duplicates are the same file linked from multiple categories). **No GitHub repo was edited.**
+Extraction lane, 2026-12-14. Corpus: the owner's Cooper article collection (not in this repository) — 116 distinct PDFs in 8 category folders (manifest.csv, 119 verified URL rows; duplicates are the same file linked from multiple categories). **No GitHub repo was edited.**
 
 ## How this registry was built
 
@@ -101,7 +101,7 @@ Extraction lane, 2026-12-14. Corpus: `~/workspace/bob-cooper-articles/` — 116 
 - **Source:** Cooper 2023, Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists, IEEE Eng Mgmt Review 51(2) [portfolio-management/Expected_Commercial_Value_for_NPD_Projects_-_Engineering_Managment_Review_2023_-_Cooper.pdf.pdf]
 - **Location:** journal p.86 (Appendix B) · PDF p.13
 - **Evidence type:** Cooper-explicit equation
-- **Evidence:** Appendix B, Gate 2 as rendered: 'ECV = S*Ps - C*Pt*Pf - V*Pd*Pf - D*Pf - F' (page image)
+- **Evidence:** Appendix B, Gate 2 as rendered: 'ECV = S*Ps - C*Pt*Pf - V*Pd*Pf - D*Pf - F' — evidence is the full-page 300-dpi render of journal p.86. (The earlier crop file `crop-gate2-equation-p86.png` starts below the equation line and does not show the S·Ps term; it is not evidence for this reading.)
 - **Notes / discrepancies:** DISCREPANCY / RESIDUE: as printed, the S*Ps term carries NO Pf factor, while every cost term does. Logically Pf x ECV_G3 would put Pf on the S term too (S*Ps*Pf). Suspected typesetting omission in the paper; do NOT silently 'fix' - see RESIDUE.md.
 
 ### 7. ECV, Gate 1 (idea screen) — `ECV_G1`
@@ -142,7 +142,7 @@ Extraction lane, 2026-12-14. Corpus: `~/workspace/bob-cooper-articles/` — 116 
 - **Location:** journal p.83, Table 1 · PDF p.10
 - **Evidence type:** Cooper-table
 - **Evidence:** Table 1 cells (page image), rows High/Moderate/Low leverage x cols Me-Too/Somewhat/Energizer: 27.0% / 61.6% / 88.5%; 10.7% / 36.9% / 71.7%; 3.1% / 16.8% / 47.8%
-- **Notes / discrepancies:** CONFIRMED from rendered page image. DISCREPANCIES: (a) table note says 'The average probability of success is 54.8%' but the arithmetic mean of the 9 cells is 40.5% - the 54.8% must be a study base rate, not the cell mean; do not encode it as the cell mean. (b) No interpolation rule for scores between anchors (e.g. 7) is given - any interpolation in code is PrismOS-derived, not Cooper. (c) Body text (journal p.82) says high-on-both gives 'almost 90%' and low-on-both 'close to zero', consistent with 88.5% / 3.1%.
+- **Notes / discrepancies:** CONFIRMED from rendered page image. DISCREPANCIES: (a) The 54.8% note is not the mean of the nine cells (40.5%). Table 1's cells are additive on a probit (or t(186)) scale to within rounding (max deviation 0.051 pp), and 54.8% equals the t(186) CDF at the NewProd model constant ratio 0.33/2.73 (54.80%). Inference (labelled as such): 54.8% is probably a model output — the converted constant — not an observed base rate. Do not cite it as a base rate, and do not encode it as the cell mean. (b) No interpolation rule for scores between anchors (e.g. 7) is given - any interpolation in code is PrismOS-derived, not Cooper. (c) Body text (journal p.82) says high-on-both gives 'almost 90%' and low-on-both 'close to zero', consistent with 88.5% / 3.1%.
 
 ### 11. Probability estimation, Modified Delphi (technical and commercial) — `Pt / Pc (Delphi)`
 
@@ -381,7 +381,7 @@ Extraction lane, 2026-12-14. Corpus: `~/workspace/bob-cooper-articles/` — 116 
 - **Location:** kHUB article, PDF pp.2-6 · 
 - **Evidence type:** Cooper-method
 - **Evidence:** 'The five-model average (65.5) and managements' average (63.3) are ironically close to the 65-point cut-off typically used at gate meetings'; 'a predicted success means a TPS above 65; predicted failure means below 65'; average SD 2.34 points (5 AI models) vs 12.21 (management)
-- **Notes / discrepancies:** No consensus function (mean-of-agreeing-models, band width, etc.) is defined in the article - factor analysis is reported narratively. Any CORE implementation rule in PrismOS is PrismOS-derived. See RESIDUE.md.
+- **Notes / discrepancies:** No consensus function (mean-of-agreeing-models, band width, etc.) is defined in the article - factor analysis is reported narratively. Any CORE implementation rule in PrismOS is PrismOS-derived. See RESIDUE.md. **Outcome back-test (added 2026-12-15):** one outcome back-test exists in the corpus — the CORE paper tests TPS classification against 20 known project outcomes (12/20 = 60% correct, equal to always predicting a kill; Fisher p = 0.65). No paper back-tests the Ps conversion itself against outcomes; for Ps, validity in the corpus still means inter-model agreement, never calibration.
 
 ### 35. NewProd predictive model (historical, referenced) — `NewProd`
 
@@ -477,7 +477,7 @@ Extraction lane, 2026-12-14. Corpus: `~/workspace/bob-cooper-articles/` — 116 
 
 - **Formula / method:** ROV = (positive area / total area) x E(A+)  where A is the triangular fuzzy NPV defined by pessimistic / most-likely / optimistic NPV scenarios
 - **Variables / inputs:** Inputs: three NPV scenario values (pessimistic, most-likely, optimistic). NO probability estimates required.
-- **Source:** NOT A COOPER FORMULA: no Cooper paper in the 116-paper corpus contains FPOM (grep for fuzzy pay-off / FPOM across all 116 extracted texts = 0 hits). Formula is Collan, Fullerton & Luukka (2009) as implemented in PrismOS (see PrismOS docs/research/wiki/ecv-formulas.md).
+- **Source:** NOT A COOPER FORMULA: no Cooper paper in the 116-paper corpus contains FPOM (grep for fuzzy pay-off / FPOM across all 116 extracted texts = 0 hits). Formula is Collan, Fullér & Mezei (2009) as implemented in PrismOS (see PrismOS docs/research/wiki/ecv-formulas.md).
 - **Location:**  · 
 - **Evidence type:** NOT-DISCLOSED
 - **Evidence:** Corpus grep evidence: every 'fuzzy' hit in the corpus is 'fuzzy front end', none is the Fuzzy Pay-Off Method.

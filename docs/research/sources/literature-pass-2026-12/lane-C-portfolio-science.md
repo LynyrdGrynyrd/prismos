@@ -15,7 +15,7 @@
   The field's organizing framework: decompose selection into stages (pre-screen → individual analysis → screening → *optimal portfolio selection* → adjustment), technique chosen per stage. Interdependencies are a portfolio-stage problem, not a scoring input.
   → **Improves PrismOS:** keep PRISM/ECV at project level; make the optimizer a visibly separate portfolio step.
 
-- **[2] Dickinson, Thornton & Graves (2001)**, *IEEE Trans. Eng. Mgmt* 48(4):518–532. DOI 10.1109/17.969547. Grade B.
+- **[2] Dickinson, Thornton & Graves (2001)**, *IEEE Trans. Eng. Mgmt* 48(4):518–527. DOI 10.1109/17.969428. Grade B.
   Boeing: a **dependency matrix** quantifying revenue interactions between projects feeds a nonlinear integer program (budget, project-count, and minimum-support-per-strategic-objective constraints; value + risk + balance over multiple periods).
   → **Improves/warns:** the canonical demonstration that rank-and-fill cannot represent interactions at all. This is the upgrade path for the scenarios optimizer — dependency matrix in, constrained selection out.
 
@@ -79,7 +79,7 @@
   Adds the **corrective-action option** to abandonment — and then breaks the textbook intuition: across five R&D uncertainty types (market payoff, budget, performance, market requirements, schedule), **more variability can *reduce* the value of flexibility** when uncertainty resolves only after decisions are locked, because contingencies smear and the flexibility is less likely ever to be exercised.
   → **Warns, hard:** any PrismOS heuristic of the form "uncertainty ↑ ⇒ option value ↑ ⇒ favour the radical project" is contradicted by the field's own canonical R&D paper. What matters is *when uncertainty resolves relative to the next gate*.
 
-- **[15] Perlitz, Peske & Schrank (1999)**, *R&D Management* 29(3):255–269. Grade B. DOI not verified this pass.
+- **[15] Perlitz, Peske & Schrank (1999)**, *R&D Management* 29(3):255–270. Grade B. DOI not verified this pass.
   The early systematic critique: option pricing assumes traded underlyings in near-perfect markets; R&D has neither — no replicating portfolio, no observable volatility, discontinuities everywhere. Their Geske compound-option demonstration comes with the warning that applicability problems *grow* in R&D.
   → **Warns:** "volatility" of an NPD project is an invented input. Any ROV in PrismOS is a structured estimate, not a market-consistent valuation — label it so.
 

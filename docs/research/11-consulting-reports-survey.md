@@ -589,3 +589,4 @@ The consulting frameworks are unanimous that the process layer (Cooper) is neces
 - [Competitive Landscape](23-competitive-landscape-2025-2026.md) — commercial platforms (ITONICS, Brightidea, HYPE) that implement the consulting frameworks surveyed here
 - [Dataviz Best Practices](06-dataviz-best-practices.md) — visualization guidelines for the KPI dashboards recommended in this report
 - [Framework Gap Analysis](12-framework-gap-analysis.md) — maps consulting frameworks to PrismOS feature gaps
+- [Builder Packet v2.2](32-builder-packet-v2.md) — the 60.2% under Cooper industry benchmarks is the 2004 APQC/PDI survey average (105 business units, best performers 79.5%; Cooper, Edgett & Kleinschmidt 2004, Part I), not a rate for businesses with a disciplined process. Its denominator is not settled, so "projects that pass Gate 3" is one reading

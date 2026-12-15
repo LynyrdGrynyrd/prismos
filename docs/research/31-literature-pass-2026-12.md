@@ -96,6 +96,23 @@ Not approved yet. They sit with the UX friction list.
 - **`calculateGateHealth` was removed** (section 4): no screen used it, and its ">20% of gate decisions" kill rate competed with the split rate.
 - **The on-time gate rate reads the stage the same way.** Long-Glass PP sits in Scoping with a stored Gate 2 and no Gate 2 Go, so its missed Gate 2 was skipped; the demo's rate is 33% (3 of 9), not 38% (3 of 8).
 
+## Corrections from the builder packet (appended 2026-12-15)
+
+The builder checked the follow-ups to this pass, and the owner's research agent verified each correction against the primary sources ([report 32](32-builder-packet-v2.md)).
+
+- **"53-61%" mixes two denominators.** 61% (PDMA CPAS 2012) counts launched products; Edgett's 53.2% counts projects entering Development. Sections 1 and 3 should read "61% of launched products; 53.2% of projects entering Development". The app's hit rate counts launched products with a post-launch review, so 61% is its comparison.
+- **Success from the start of Development has conflicting anchors.** Cooper's own "1 in 4 development projects succeeds" (*Ivey Business Journal*, 2000) is under half of Edgett's 53.2%. PrismOS shows neither as an anchor.
+- **Section 1's "three separate meta-analyses"** are two meta-analyses (Henard & Szymanski 2001; Evanschitzky et al. 2012) and Maidique & Zirger's empirical studies. Section 2's effect sizes (synergy r ≈ .31, product advantage r ≈ .48) were read from secondary presentations.
+- **The premortem's "about 30% more reasons"** (section 5) was not found in Mitchell, Russo & Pennington (1989). They found that certainty about an outcome, not temporal perspective, changed explanations. The full text is paywalled, so the candidate carries no number.
+- **The Delphi candidate's IDEA form** asks three questions for an event probability: lowest, highest, best estimate. IDEA brings in background information only after the first round, so showing a base rate first would be a PrismOS addition.
+- **Section 6's DOIs are settled.** Of the four lane C DOIs the pass left unverified, section 3 settled only Lorie & Savage. The other three resolve:
+  - Cooper, Edgett & Kleinschmidt (2004): Part II, *RTM* 47(3), 50-59, DOI 10.1080/08956308.2004.11671630, for portfolio methods. Part I, 47(1), 31-43, DOI 10.1080/08956308.2004.11671606, holds the performance figures.
+  - Perlitz, Peske & Schrank (1999), *R&D Management* 29(3), 255-270.
+  - Borges et al. (2018), *Fuzzy Sets and Systems* 353, 111-123, DOI 10.1016/j.fss.2018.03.008.
+
+  Dickinson et al. (2001) is DOI 10.1109/17.969428, pp. 518-527.
+- **The app's citation notes** print the CPAS and PDI/APQC figures without saying they were read from summaries (section 3). Left for the owner.
+
 ## Cross-references
 
 - [03 — Stage-Gate Process](03-stage-gate-process.md): per-gate kill rates, the source of the 10% mark
@@ -104,3 +121,4 @@ Not approved yet. They sit with the UX friction list.
 - [16 — Fuzzy Pay-Off Analysis](16-fuzzy-payoff-analysis.md): the FPOM cases behind section 3
 - [21 — Portfolio Optimization Algorithms](21-portfolio-optimization-algorithms.md): ILP and synergy models behind the optimizer candidates
 - [Cooper equation registry](sources/cooper-equation-registry/REGISTRY.md): what Cooper publishes for Pc, Pt, Pv and Pf
+- [32 — Builder Packet v2.2](32-builder-packet-v2.md): the corrections above, base rates with their denominators, NewProd

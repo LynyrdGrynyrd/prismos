@@ -1,6 +1,6 @@
 # Stage-Gate Process
 
-> Synthesized from Reports 03, 15, 19, 31. Last updated: 2026-12-15.
+> Synthesized from Reports 03, 15, 19, 31, 32. Last updated: 2026-12-15.
 
 ## Summary
 
@@ -15,7 +15,7 @@ Stage-Gate is the dominant NPD process framework, now in its 5th generation. The
 - **"Gates with teeth"** require: resource commitment at the gate, visible Go/Kill criteria, real-time red flags
 - **Kill rate benchmarks**: Gate 1 ~70%, Gate 2 ~50%, Gate 3 ~40%, beyond Gate 3 <10%
 - **Parallel processing** saves ~27.6% cycle time while maintaining quality
-- **Only 1 in 4** projects entering Development becomes a commercial success (PDMA estimate)
+- **Success from the start of Development**: 1 in 4 in Cooper's own figure (2000), 53.2% for the average business in PDI/APQC data (Edgett 2011). The two conflict, so PrismOS anchors no probability on either (report 32)
 - **Eco-Stage-Gate** (2025): adds ESG screening criteria at every gate and lifecycle analysis
 - **Stage-Gate Agentic** (2026): Cooper's vision for autonomous AI agents performing Stage-Gate activities
 
@@ -150,3 +150,5 @@ Key additions from the 4th Edition (2023):
 - [Report 03: Stage-Gate Process](../03-stage-gate-process.md)
 - [Report 15: PDMA Handbook Insights](../15-pdma-handbook-insights.md)
 - [Report 19: Cooper Publications 2024-2026](../19-cooper-publications-2024-2026.md)
+- [Report 31: Literature Pass, 2026-12](../31-literature-pass-2026-12.md)
+- [Report 32: Builder Packet v2.2](../32-builder-packet-v2.md)
