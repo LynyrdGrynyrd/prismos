@@ -204,11 +204,12 @@ const hffrNylon: PrismProject = {
     // (LMS3 -1). CNL: halogen-free is a written sourcing rule (CNL2 +1); buyers are battery-pack and
     // high-voltage connector makers only (CNL3 -1). EF: going halogen-free clears the restricted-
     // substance hurdle brominated grades face (EF1 +1); UL 94 and glow-wire listings take months and
-    // fees (EF2 -1).
+    // fees (EF2 -1). The team splits on LMS (σ over 1.5, a debate zone): Tomás counts on the compounds
+    // channel, Kenji doubts it sells a compliance grade. Each criterion's mean, so the total and Ps, is unchanged.
     evaluation('proj-hffr-pa6', 'Gate 4 Review', '2026-08-12T10:00:00Z', { LMS: [0, 1, -1], CNL: [0, 1, -1], EF: [1, -1] }, [
-      { id: 'rater-th', name: 'Tomás Herrera', scores: [8, 7, 7, 8, 8, 6, 7] },
-      { id: 'rater-kw', name: 'Kenji Watanabe', scores: [8, 8, 6, 8, 9, 6, 8] },
-      { id: 'rater-ab', name: 'Aisha Bello', scores: [7, 7, 7, 7, 8, 7, 7] },
+      { id: 'rater-th', name: 'Tomás Herrera', scores: [8, 6, 8, 8, 8, 5, 7] },
+      { id: 'rater-kw', name: 'Kenji Watanabe', scores: [8, 8, 5, 8, 9, 7, 8] },
+      { id: 'rater-ab', name: 'Aisha Bello', scores: [7, 8, 7, 7, 8, 7, 7] },
     ], [
       { id: 'ai-hffr-claude', model: 'Claude', scores: [7, 6, 6, 7, 7, 5, 6] },
       { id: 'ai-hffr-perplexity', model: 'Perplexity Pro', scores: [7, 7, 6, 7, 8, 5, 6] },

@@ -43,13 +43,20 @@ describe('OptimizerCompareCard', () => {
     expect(screen.getByText(/No active projects to optimize/i)).toBeInTheDocument();
   });
 
-  it('disables Run button until a positive numeric budget is entered', () => {
+  // UX review, 2026-12-15: Run sat disabled with no reason until a budget was entered.
+  it('says why Run cannot go without a budget, and moves focus to the budget', async () => {
+    const user = userEvent.setup();
     render(<OptimizerCompareCard projects={GREEDY_COUNTEREXAMPLE_PROJECTS} />);
-    const runBtn = screen.getByRole('button', { name: /^Run$/ });
-    expect(runBtn).toBeDisabled();
+    const budget = screen.getByLabelText('Budget ($)');
+    expect(screen.queryByText('Enter a budget above $0.')).not.toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('Budget ($)'), { target: { value: '10' } });
-    expect(runBtn).not.toBeDisabled();
+    await user.click(screen.getByRole('button', { name: /^Run$/ }));
+    expect(screen.getByText('Enter a budget above $0.')).toBeInTheDocument();
+    expect(budget).toHaveAttribute('aria-invalid', 'true');
+    expect(budget).toHaveFocus();
+
+    fireEvent.change(budget, { target: { value: '10' } });
+    expect(screen.queryByText('Enter a budget above $0.')).not.toBeInTheDocument();
   });
 
   // NOTE: Radix Select option-click interaction is unreliable in jsdom (Portal
@@ -68,11 +75,12 @@ describe('OptimizerCompareCard', () => {
     expect(budget).toHaveValue('1,000,000');
   });
 
-  it('says why Run is off when the typed budget is not above zero (A-20)', () => {
+  it('says why a typed budget not above zero cannot run (A-20)', () => {
     render(<OptimizerCompareCard projects={GREEDY_COUNTEREXAMPLE_PROJECTS} />);
     const budget = screen.getByLabelText('Budget ($)');
     fireEvent.change(budget, { target: { value: '-100' } });
-    expect(screen.getByRole('button', { name: /^Run$/ })).toBeDisabled();
+    // Run stays enabled: pressing it says why and moves focus to the budget.
+    expect(screen.getByRole('button', { name: /^Run$/ })).toBeEnabled();
     expect(budget).toHaveAttribute('aria-invalid', 'true');
     expect(budget).toHaveAccessibleDescription('Enter a budget above $0.');
     fireEvent.change(budget, { target: { value: '10' } });

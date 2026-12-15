@@ -24,7 +24,7 @@
  *   D  = development cost
  *   F  = feasibility/scoping cost
  *
- * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
+ * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
  */
 
 import { z } from '@/shared/lib/zod';
@@ -57,7 +57,7 @@ export const EcvFormulaVariantSchema = z.enum([
  * A point-in-time ECV snapshot stored at each gate decision.
  * Used for Dynamic ECV time-series charts.
  *
- * @see Cooper, R.G. (2024). "Maximizing Productivity in Product Innovation." PDMA.
+ * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
  */
 export const EcvSnapshotSchema = z.object({
   gateNumber: z.number().int().min(1).max(5),

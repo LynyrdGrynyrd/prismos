@@ -8,7 +8,7 @@
  * CRITICAL: Pc ≠ Ps. Never pass prismCalculations.ps into probabilityCommercialSuccess.
  * The financials type has separate fields for both.
  *
- * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
+ * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
  * @see modules/financials/model/financial-calculator.ts
  */
 

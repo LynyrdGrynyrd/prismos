@@ -132,7 +132,7 @@ The core insight is that the investor does not commit the full project budget at
         doi: '10.1016/j.indmarman.2018.07.005',
       },
       {
-        text: 'Cooper, R.G. (2024). "Maximizing Productivity in Product Innovation." PDMA Visions.',
+        text: 'Cooper, R.G. (2019). "Expected Commercial Value of New-Product Projects." bobcooper.ca, pp. 3–4.',
       },
     ],
     year: 2019,
@@ -169,7 +169,8 @@ By modeling Pts and Pcs independently, portfolio managers can identify which pro
         doi: '10.1016/j.indmarman.2018.07.005',
       },
       {
-        text: 'Cooper, R.G. (2024). "Maximizing Productivity in Product Innovation." PDMA Visions.',
+        text: 'Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87.',
+        doi: '10.1109/EMR.2023.3267328',
       },
     ],
     year: 2023,
@@ -205,14 +206,15 @@ This is the correct way to compute ECV in a stage-gate context. A single "standa
     },
     citations: [
       {
+        text: 'Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87. Appendix B.',
+        doi: '10.1109/EMR.2023.3267328',
+      },
+      {
         text: 'Cooper, R.G., Edgett, S.J., & Kleinschmidt, E.J. (2001). Portfolio Management for New Products. Basic Books, 2nd ed.',
       },
       {
         text: 'Cooper, R.G. (2019). "The Drivers of Success in New-Product Development." Industrial Marketing Management, 76, 36–47.',
         doi: '10.1016/j.indmarman.2018.07.005',
-      },
-      {
-        text: 'Cooper, R.G. (2024). "Maximizing Productivity in Product Innovation." PDMA Visions.',
       },
     ],
     year: 2023,

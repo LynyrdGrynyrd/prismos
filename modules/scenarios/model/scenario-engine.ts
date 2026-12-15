@@ -88,7 +88,7 @@ export function calculateScenarioResult(
  * a project with slightly lower PI but lower cost could unlock more total value.
  * Cooper explicitly recommends PI-ranked greedy as the practical portfolio method.
  *
- * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
+ * @see Cooper, R.G. & Sommer, A.F. (2023). "Dynamic Portfolio Management for New Product Development." Research-Technology Management, 66(3), 19–31 (rank by PI until resources run out).
  * @see Cooper, R.G. (2025). "Predicting New-Product Success." Research-Technology Management.
  */
 export function optimizePortfolio(

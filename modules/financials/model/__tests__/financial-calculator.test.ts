@@ -9,7 +9,7 @@
  *
  * Additional worked test cases from docs/reviews/05-financial-modeling.md.
  *
- * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
+ * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
  * @see Cooper, R.G. (2019). "Expected Commercial Value of New-Product Projects." bobcooper.ca.
  */
 

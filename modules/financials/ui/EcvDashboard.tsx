@@ -131,7 +131,7 @@ export function NoEcvForAiAdoption() {
  * Color: green if positive, red if negative, muted if N/A.
  * Every status uses color + icon per StatusBadge pattern.
  *
- * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
+ * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
  */
 export const EcvDashboard = memo(function EcvDashboard({
   financials,

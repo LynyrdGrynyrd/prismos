@@ -39,6 +39,7 @@ import { PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
 import { ConditionsBadge } from '@/modules/gates/ui/GateConditions';
 import { PROJECT_STATUS_TONE } from '@/modules/projects/ui/status-tone';
+import { useTapTooltip } from '@/shared/hooks/use-tap-tooltip';
 
 type SortField =
   | 'name'
@@ -67,6 +68,26 @@ const COLUMN_TOOLTIPS: Record<string, string> = {
   'PI': 'Productivity Index — ECV divided by resources remaining',
   'TRL': 'Technology Readiness Level (1-9)',
 };
+
+/** A column's info button: a tap or a click opens its tooltip as well as hover and focus (U-09). */
+function AboutColumn({ label, text }: { label: string; text: string }) {
+  const tap = useTapTooltip();
+  return (
+    <Tooltip {...tap.root}>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          aria-label={`About ${label}`}
+          className="relative z-10 rounded-sm p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          {...tap.trigger}
+        >
+          <Info className="h-3 w-3 opacity-60" aria-hidden="true" />
+        </button>
+      </TooltipTrigger>
+      <TooltipContent>{text}</TooltipContent>
+    </Tooltip>
+  );
+}
 
 /**
  * The ECV to show: null at Gate 1 and for AI adoption, and while nothing is modelled (no costs and
@@ -189,6 +210,7 @@ export function ProjectGridView({ projects, onClearFilters }: ProjectGridViewPro
             <TableRow>
               {COLUMNS.map((col) => {
                 const isSorted = sortField === col.key;
+                const about = COLUMN_TOOLTIPS[col.label];
                 return (
                   <TableHead
                     key={col.key}
@@ -213,20 +235,7 @@ export function ProjectGridView({ projects, onClearFilters }: ProjectGridViewPro
                           <ArrowUpDown className="h-3.5 w-3.5 shrink-0 opacity-40" aria-hidden="true" />
                         )}
                       </button>
-                      {COLUMN_TOOLTIPS[col.label] && (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <button
-                              type="button"
-                              aria-label={`About ${col.label}`}
-                              className="relative z-10 rounded-sm p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            >
-                              <Info className="h-3 w-3 opacity-60" aria-hidden="true" />
-                            </button>
-                          </TooltipTrigger>
-                          <TooltipContent>{COLUMN_TOOLTIPS[col.label]}</TooltipContent>
-                        </Tooltip>
-                      )}
+                      {about && <AboutColumn label={col.label} text={about} />}
                     </span>
                   </TableHead>
                 );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { AlertCircle, ArrowRight, Info, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Badge } from '@/shared/ui/badge';
@@ -64,6 +64,9 @@ const GREEDY_CITATION = [
 
 export function OptimizerCompareCard({ projects }: Props) {
   const [budget, setBudget] = useState<string>('');
+  // Run pressed without a budget it can use: the error shows even on an empty box.
+  const [runTried, setRunTried] = useState(false);
+  const budgetRef = useRef<HTMLInputElement>(null);
   const [algorithm, setAlgorithm] = useState<ScenarioAlgorithm>('greedy');
   const [runState, setRunState] = useState<RunState | null>(null);
 
@@ -89,12 +92,17 @@ export function OptimizerCompareCard({ projects }: Props) {
 
   const parsedBudget = budget === '' ? null : Number(budget);
   const budgetValid = parsedBudget !== null && Number.isFinite(parsedBudget) && parsedBudget > 0;
-  // A typed budget Run cannot use says why (A-20).
-  const budgetError = budget !== '' && !budgetValid;
+  // A typed budget Run cannot use says why (A-20), and so does Run pressed with none.
+  const budgetError = (budget !== '' || runTried) && !budgetValid;
   const loading = runState?.kind === 'loading';
 
   const handleRun = async () => {
-    if (!budgetValid || parsedBudget === null || loading) return;
+    if (!budgetValid || parsedBudget === null) {
+      setRunTried(true);
+      budgetRef.current?.focus();
+      return;
+    }
+    if (loading) return;
     setRunState({ kind: 'loading', algorithm });
     try {
       const constraints: OptimizationConstraint[] = [
@@ -145,6 +153,7 @@ export function OptimizerCompareCard({ projects }: Props) {
             <Label htmlFor="optimizer-budget" className="text-xs">Budget ($)</Label>
             <MoneyInput
               id="optimizer-budget"
+              ref={budgetRef}
               value={budget}
               onChange={(value) => setBudget(String(value))}
               placeholder={`e.g. ${Math.floor(totalAvailable / 2)}`}
@@ -172,7 +181,6 @@ export function OptimizerCompareCard({ projects }: Props) {
           {/* Busy, not disabled, while it runs: a disabled button drops the focus it holds (A-14). */}
           <Button
             onClick={handleRun}
-            disabled={!budgetValid}
             aria-disabled={loading || undefined}
             size="sm"
             className="h-9 gap-1.5 aria-disabled:opacity-50"

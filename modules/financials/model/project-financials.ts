@@ -18,7 +18,7 @@ import { StoredMonteCarloSchema } from './monte-carlo-schema';
  *
  * Pc is also called Pcs (alias) in some Cooper papers.
  *
- * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
+ * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
  */
 export const ProjectFinancialsSchema = z.object({
   /** D = total development cost. */

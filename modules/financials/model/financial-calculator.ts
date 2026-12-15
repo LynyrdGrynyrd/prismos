@@ -9,7 +9,7 @@
  * PRIMARY formula: calculateEcvForGate() — gate-specific dispatch.
  * All other ECV variants are secondary / backward-compatible.
  *
- * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
+ * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
  * @see Cooper, R.G. (2019). "Expected Commercial Value of New-Product Projects." bobcooper.ca.
  * @see docs/research/02-ecv-financial-models.md
  */
@@ -55,7 +55,7 @@ export const PS_PC_PT_LABEL = 'Ps (Pc × Pt)';
  * The ECV's derived probabilities: technical success Pt = Pd × Pv, and overall success
  * Ps = Pc × Pt. Ps here is never PRISM's Ps estimate.
  *
- * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
+ * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
  */
 export function derivedSuccess(pc: number, pd: number, pv: number): { pt: number; ps: number } {
   const pt = pd * pv;
@@ -92,7 +92,7 @@ export function derivedSuccess(pc: number, pd: number, pv: number): { pt: number
  * @param f  - Feasibility/scoping stage cost.
  * @returns Gate-specific ECV value, or null if gateNumber === 1.
  *
- * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
+ * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
  * @see docs/research/02-ecv-financial-models.md (in-repo gate formula reference)
  * @see docs/research/sources/cooper-2023-ecv-high-uncertainty.md
  */
@@ -367,7 +367,7 @@ export function calculateRiskReturnAgile(
  * @returns PI value, or null if resourcesRemaining === 0.
  *
  * @see Cooper, R.G. (2021). "Unlocking Pipeline Gridlock." Innovation Management.
- * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
+ * @see Cooper, R.G. (2019). "Expected Commercial Value of New-Product Projects." bobcooper.ca, pp. 8–9 (PI = ECV / investment yet to be made).
  */
 export function calculateProductivityIndex(
   ecv: number,
@@ -493,7 +493,7 @@ export function calculateNpvi(
  * @param gateNumber  - Current gate number (1–5).
  * @returns New ProjectFinancials with all derived fields computed.
  *
- * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
+ * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
  */
 export function calculateAllFinancials(
   financials: ProjectFinancials,

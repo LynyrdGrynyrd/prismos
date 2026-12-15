@@ -29,7 +29,7 @@ import type { GateReviewRecord } from '@/modules/gates/model';
  *
  * Cooper's PI rule: highest PI projects get resource priority.
  *
- * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
+ * @see Cooper, R.G. & Sommer, A.F. (2023). "Dynamic Portfolio Management for New Product Development." Research-Technology Management, 66(3), 19–31 (rank by PI until resources run out).
  */
 export function rankByProductivityIndex(projects: PrismProject[]): {
   projectId: string;
@@ -123,7 +123,7 @@ export function calculateGateHealth(reviews: readonly GateReviewRecord[]): {
  * paper; the underlying ECV-per-gate snapshot pattern is implied by the
  * gate-specific ECV formulas (see Cooper 2023 PDMA).
  *
- * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA. (gate-specific ECV)
+ * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
  */
 export function buildEcvTimeSeries(
   reviews: readonly GateReviewRecord[],
@@ -153,7 +153,7 @@ export function buildEcvTimeSeries(
  * place it among the White Elephants.
  *
  * @see Cooper, R.G., Edgett, S.J., Kleinschmidt, E.J. (2001). "Portfolio Management for New Products." Basic Books, 2nd ed. (Risk-Reward bubble diagram, Ch. 5)
- * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA. (current gate-specific extensions)
+ * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
  */
 export function generateBubbleChartData(
   projects: PrismProject[],

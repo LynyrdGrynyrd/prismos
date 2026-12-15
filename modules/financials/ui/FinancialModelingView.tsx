@@ -69,7 +69,7 @@ export interface FinancialModelingViewProps {
  * Wires FinancialsForm and CashFlowTable through a local financial modeling session,
  * then flushes consolidated edits into prism-financial-slice.
  *
- * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
+ * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
  */
 export function FinancialModelingView({ projectId }: FinancialModelingViewProps) {
   const { financials, handleAddCashFlow, handleRemoveCashFlow, handleUpdate, project } =
