@@ -6,35 +6,34 @@
 import type { PrismProject } from '@/modules/projects/model';
 import type { GateReviewRecord } from '@/modules/gates/model';
 import type { RdMetrics } from './rd-metrics-schema';
-import { isActiveProject } from '@/modules/projects/model';
+import { isActiveProject, openingGate } from '@/modules/projects/model';
 
 /**
- * Kill rate: fraction of decided projects that were killed.
- * Numerator: killed. Denominator: killed + launched (completed) + active.
+ * Kill rates on each side of the gate that opens Development for the project's process variant:
+ * Cooper wants weak projects killed early, before the big spend, and few killed once Development
+ * starts (report 03).
+ * - beforeDevelopment: projects killed before Development, of every project.
+ * - inDevelopment: projects killed in Development or later, of the projects that reached it
+ *   (killed there, launched, or active past that gate); null until one has.
  *
- * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA. §Kill Rate KPI.
+ * @see Edgett, S.J. (2011). New Product Development: Process Benchmarks and Performance Metrics. PDI / APQC. (The average business kills 20.3% of the projects that enter Development; the top quartile 5.0%.)
+ * @see docs/research/03-stage-gate-process.md §"Kill Rates and Portfolio Health"
  */
-export function calculateKillRate(projects: PrismProject[]): number {
-  const killed = projects.filter(p => p.status === 'killed').length;
-  const launched = projects.filter(p => p.status === 'completed').length;
-  const active = projects.filter(isActiveProject).length;
-  const total = killed + launched + active;
-  return total === 0 ? 0 : killed / total;
+export function calculateKillRates(projects: readonly PrismProject[]): { beforeDevelopment: number; inDevelopment: number | null } {
+  const reached = projects.filter((p) => p.status === 'completed' || p.gateNumber >= openingGate(p.processVariant, 'development'));
+  const killedLate = reached.filter((p) => p.status === 'killed').length;
+  const killedEarly = projects.filter((p) => p.status === 'killed').length - killedLate;
+  return {
+    beforeDevelopment: projects.length === 0 ? 0 : killedEarly / projects.length,
+    inDevelopment: reached.length === 0 ? null : killedLate / reached.length,
+  };
 }
 
 /**
- * The kill-rate band read as healthy: 30% to 50%, on the whole percent shown. A PrismOS convention
- * (report 17's recommendation); Cooper publishes kill rates per gate, not this portfolio band.
+ * Kills in Development or later above this whole percent are flagged: a PrismOS reading of
+ * report 03 (under 10% beyond Gate 3), between PDI/APQC's top quartile (5%) and average (20%).
  */
-export const KILL_RATE_BAND = { low: 30, high: 50 } as const;
-
-/** Where a kill rate falls against `KILL_RATE_BAND`: one verdict for the tile's tone, icon and hint. */
-export function killRateVerdict(killRate: number): 'low' | 'healthy' | 'high' {
-  const percent = Math.round(killRate * 100);
-  if (percent < KILL_RATE_BAND.low) return 'low';
-  if (percent > KILL_RATE_BAND.high) return 'high';
-  return 'healthy';
-}
+export const LATE_KILL_MARK = 10;
 
 /**
  * Hit rate: fraction of post-launch-reviewed projects that met their target.
@@ -142,7 +141,7 @@ export function calculateRdMetrics(
   today: string,
 ): RdMetrics {
   return {
-    killRate: calculateKillRate(projects),
+    killRates: calculateKillRates(projects),
     hitRate: calculateHitRate(projects),
     onTimeGateRate: calculateOnTimeGateRate(projects, reviews, today),
     cycleTime: calculateMedianCycleTime(projects),

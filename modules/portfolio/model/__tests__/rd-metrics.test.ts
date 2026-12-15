@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  calculateKillRate,
+  calculateKillRates,
   calculateHitRate,
   calculateOnTimeGateRate,
   calculateRdIntensity,
@@ -22,44 +22,40 @@ function makeProject(overrides: Patch<PrismProject>): PrismProject {
   return applyPatch({ ...COMPLETED_HIT_PROJECT, id: 'test-id' }, overrides);
 }
 
-describe('calculateKillRate', () => {
-  it('returns 0 for empty portfolio', () => {
-    expect(calculateKillRate([])).toBe(0);
-  });
-
-  it('returns 1.0 when all projects are killed', () => {
+// Research pass 2026-12-15: one 30-50% band mixed early and late kills. Cooper wants weak projects
+// killed before Development and few after; PDI/APQC measure kills among projects entering it.
+describe('calculateKillRates: split where Development starts', () => {
+  it('counts a kill before the gate that opens Development as early, and one after it as late', () => {
     const projects = [
-      makeProject({ id: 'k1', status: 'killed' }),
-      makeProject({ id: 'k2', status: 'killed' }),
+      makeProject({ id: 'early', status: 'killed', processVariant: 'full', gateNumber: 2 }),
+      makeProject({ id: 'late', status: 'killed', processVariant: 'full', gateNumber: 3 }),
+      makeProject({ id: 'dev', status: 'active', processVariant: 'full', gateNumber: 3 }),
+      makeProject({ id: 'scoping', status: 'active', processVariant: 'full', gateNumber: 1 }),
     ];
-    expect(calculateKillRate(projects)).toBe(1.0);
+    // Early: 1 of 4 projects. Late: 1 of the 2 that reached Development.
+    expect(calculateKillRates(projects)).toEqual({ beforeDevelopment: 0.25, inDevelopment: 0.5 });
   });
 
-  it('returns correct fraction for mixed portfolio', () => {
-    // 1 killed, 1 completed, 2 active = 1/4
-    const projects = [
-      makeProject({ id: 'k', status: 'killed' }),
-      makeProject({ id: 'c', status: 'completed' }),
-      makeProject({ id: 'a1', status: 'active' }),
-      makeProject({ id: 'a2', status: 'active' }),
-    ];
-    expect(calculateKillRate(projects)).toBeCloseTo(0.25);
+  it('reads where Development starts from the variant: RAPID opens it at Gate 2', () => {
+    const projects = [makeProject({ id: 'ai', status: 'killed', trackType: 'ai-adoption', processVariant: 'rapid', gateNumber: 2 })];
+    expect(calculateKillRates(projects)).toEqual({ beforeDevelopment: 0, inDevelopment: 1 });
   });
 
-  it('counts on-hold and red-flag as active (not killed)', () => {
-    const projects = [
-      makeProject({ id: 'oh', status: 'on-hold' }),
-      makeProject({ id: 'rf', status: 'red-flag' }),
-    ];
-    // 0 killed, 2 active → rate = 0
-    expect(calculateKillRate(projects)).toBe(0);
+  it('counts a launched project as one that reached Development', () => {
+    const projects = [makeProject({ id: 'launched', status: 'completed' })];
+    expect(calculateKillRates(projects)).toEqual({ beforeDevelopment: 0, inDevelopment: 0 });
   });
 
-  it('uses fixture data without throwing', () => {
-    const rate = calculateKillRate(PHASE2_FIXTURE_PROJECTS);
-    // 1 killed out of 8 total
-    expect(rate).toBeGreaterThan(0);
-    expect(rate).toBeLessThanOrEqual(1);
+  it('has no late rate until a project reaches Development', () => {
+    expect(calculateKillRates([])).toEqual({ beforeDevelopment: 0, inDevelopment: null });
+    const scoping = [makeProject({ id: 's', status: 'active', processVariant: 'full', gateNumber: 1 })];
+    expect(calculateKillRates(scoping).inDevelopment).toBeNull();
+  });
+
+  it('reads the materials demo: no early kill, 1 of 8 killed in Development or later', () => {
+    const rates = calculateKillRates(MATERIALS_PROJECTS);
+    expect(rates.beforeDevelopment).toBe(0);
+    expect(rates.inDevelopment).toBeCloseTo(1 / 8);
   });
 });
 
@@ -221,8 +217,8 @@ describe('calculateMedianCycleTime', () => {
 describe('calculateRdMetrics rollup', () => {
   it('populates all fields from fixture data', () => {
     const metrics = calculateRdMetrics(PHASE2_FIXTURE_PROJECTS, 50_000_000, 3_000_000, [], '2026-12-09');
-    expect(metrics.killRate).toBeGreaterThanOrEqual(0);
-    expect(metrics.killRate).toBeLessThanOrEqual(1);
+    expect(metrics.killRates.beforeDevelopment).toBeGreaterThanOrEqual(0);
+    expect(metrics.killRates.beforeDevelopment).toBeLessThanOrEqual(1);
     expect(metrics.hitRate).not.toBeNull();
     expect(metrics.activeCount).toBeGreaterThan(0);
     expect(metrics.killedCount).toBe(1);
@@ -233,7 +229,7 @@ describe('calculateRdMetrics rollup', () => {
 
   it('returns zeroed counts for empty portfolio', () => {
     const metrics = calculateRdMetrics([], 0, 0, [], '2026-12-09');
-    expect(metrics.killRate).toBe(0);
+    expect(metrics.killRates).toEqual({ beforeDevelopment: 0, inDevelopment: null });
     expect(metrics.hitRate).toBeNull();
     expect(metrics.onTimeGateRate).toBeNull();
     expect(metrics.cycleTime).toBeNull();

@@ -1,6 +1,6 @@
 # Expected Commercial Value (ECV) Formulas
 
-> Synthesized from Reports 02, 16. Last updated: 2026-12-13.
+> Synthesized from Reports 02, 16, 31. Last updated: 2026-12-15.
 
 ## Summary
 
@@ -89,6 +89,8 @@ Factors: Technical Gap, Project Complexity, Technology Skill Base, Availability 
 
 **Pv and Pf:** no published table or formula. Cooper's method is the modified Delphi: the team and invited experts discuss the risks, each writes a private estimate, the estimates are posted and discussed, up to three votes, and the average is used.
 
+**Limits from outside Cooper** (report 31). Table 1's corner cells (3.1%, 88.5%) are the model's endpoints, not observed rates: studies since 1977 put launched-product failure at 40% or less (Castellion & Markham 2013). Success is U-shaped in innovativeness (Kleinschmidt & Cooper 1991), so the table's steady familiarity gradient is a simplification. No peer-reviewed estimator for Pf or Pv exists anywhere; the defensible routes are the Delphi or the firm's own stage-attrition history (Boer 2003).
+
 ### Robo-Picker Fixture (Canonical Test Data)
 
 At Gate 3:
@@ -109,6 +111,8 @@ PI = ECV / resources remaining to be spent
 Only future costs count -- sunk costs excluded. Projects force-ranked 1 to N by PI; a cumulative resource line identifies the cutoff. Projects below the line are held or killed.
 
 PI should be tracked dynamically. A declining PI mid-stage is a red flag warranting an emergency gate review.
+
+Ranking by PI is optimal only when projects can be funded in part and one resource binds (Lorie & Savage 1955). With whole projects or several limits it is a shortcut; the Scenarios optimizer's MILP gives the exact answer (report 31).
 
 ### NPVI (New Product Vitality Index)
 

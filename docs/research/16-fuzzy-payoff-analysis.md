@@ -257,3 +257,4 @@ Not recommended for near-term PrismOS scope. The existing ECV-based Productivity
 - [Innovation Frameworks](07-innovation-frameworks.md) — FPOM positioned in the real-options tradition for innovation finance
 - [Academic Literature Survey](10-academic-literature-survey.md) — real options valuation approaches and fuzzy multi-criteria decision making literature
 - [Cooper Publications 2024-2026](19-cooper-publications-2024-2026.md) — ECV formulas unchanged; FPOM remains an extension not addressed in Cooper's recent work
+- [Literature Pass, 2026-12](31-literature-pass-2026-12.md) — the claim that FPOM's ROV can go negative does not hold for PrismOS's calculator (176,851 triangles scanned); ROV equals the possibilistic mean when every outcome is positive

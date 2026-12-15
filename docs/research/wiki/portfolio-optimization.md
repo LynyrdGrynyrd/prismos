@@ -1,6 +1,6 @@
 # Portfolio Optimization
 
-> Synthesized from Reports 02, 04, 16, 21. Last updated: 2026-04-10.
+> Synthesized from Reports 02, 04, 16, 21, 31. Last updated: 2026-12-15.
 
 ## Summary
 
@@ -32,6 +32,8 @@ PrismOS's `optimizePortfolio()` in `modules/scenarios/model/scenario-engine.ts`:
 **Strengths**: Fast, intuitive, Cooper-aligned.
 
 **Weaknesses**: Not globally optimal, single objective (ECV), single constraint (total resources), no project interdependencies, static probabilities.
+
+PI ranking is provably optimal only for divisible projects under one constraint (Lorie & Savage 1955). Portfolio value is not the sum of standalone ECVs when projects share platforms, resources or markets: in Blau et al.'s case (2004, *JPIM* 21(4)) a sequence that modelled the dependencies returned 28% more than the bubble-chart order (report 31).
 
 ### Recommended Upgrade: 0-1 ILP
 

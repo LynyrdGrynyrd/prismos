@@ -157,19 +157,36 @@ export const CITATIONS = {
   ],
   killRate: [
     {
+      source: 'Edgett (2011) "New Product Development: Process Benchmarks and Performance Metrics" PDI/APQC',
+      note: 'The average business kills 20.3% of projects that enter Development; the top quartile 5.0%',
+    },
+    {
       source: 'Cooper & Edgett (2012) "Best Practices in the Idea-to-Launch Process" PDMA',
-      note: '30-50% healthy band = PrismOS convention',
+      note: 'Kill weak projects before Development; the 10% mark after it is a PrismOS reading of report 03',
     },
   ],
   hitRate: [
     {
       source: 'Cooper (2024) "Winning at New Products" 5th ed., Basic Books',
     },
+    {
+      source: 'Markham & Lee (2013) "PDMA\'s 2012 Comparative Performance Assessment Study" JPIM 30(3)',
+      url: 'https://doi.org/10.1111/jpim.12025',
+      note: '61% of launched products succeeded; best firms 82.5%',
+    },
+    {
+      source: 'Edgett (2011) "New Product Development: Process Benchmarks and Performance Metrics" PDI/APQC',
+      note: 'The average business: 53.2% of development projects succeed; top quartile 70.0%',
+    },
   ],
   onTimeGateRate: [
     {
       source: 'Cooper (2023) "Maximizing Productivity in Product Innovation" PDMA',
       note: 'Schedule discipline KPI',
+    },
+    {
+      source: 'Edgett (2011) "New Product Development: Process Benchmarks and Performance Metrics" PDI/APQC',
+      note: 'The average business delivers 44.4% of new-product projects on time',
     },
   ],
   pipelineHealth: [

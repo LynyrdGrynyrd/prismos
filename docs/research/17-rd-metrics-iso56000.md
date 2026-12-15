@@ -214,3 +214,4 @@ From Kerssens-van Drongelen Figure 2 (R&D Balanced Scorecard — empirically der
 - [PDMA Handbook Insights](15-pdma-handbook-insights.md) — PDMA NPPM success criteria overlap with ISO 56008 measurement categories
 - [Dataviz Best Practices](06-dataviz-best-practices.md) — visualization guidelines for the KPI dashboard recommended here
 - [ECV Financial Models](02-ecv-financial-models.md) — ECV and PI are ISO 56008-aligned portfolio outcome measurements
+- [Literature Pass, 2026-12](31-literature-pass-2026-12.md) — the 30-50% kill-rate band above has no source and sits above PDI/APQC's 20.3% average; replaced in the app by a kill rate split where Development starts

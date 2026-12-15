@@ -378,3 +378,4 @@ Cooper is clear that NPV-based screening at Stage 1 is unreliable and should not
 - [Portfolio Management](04-portfolio-management.md) — pipeline gridlock and weak portfolio management are identified here as key failure modes
 - [AI in NPD](05-ai-in-npd.md) — AI-PRISM addresses the VoC execution gap (only 18% of firms do VoC well)
 - [Framework Gap Analysis](12-framework-gap-analysis.md) — maps success factors to complementary frameworks (JTBD, Design Thinking) that strengthen front-end homework
+- [Literature Pass, 2026-12](31-literature-pass-2026-12.md) — three meta-analyses confirm product advantage as the top driver; launched-product success runs 53-61%

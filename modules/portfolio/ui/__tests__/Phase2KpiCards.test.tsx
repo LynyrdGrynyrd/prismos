@@ -27,7 +27,7 @@ beforeEach(() => {
 
 function metrics(overrides: Partial<RdMetrics> = {}): RdMetrics {
   return {
-    killRate: 0.35,
+    killRates: { beforeDevelopment: 0.35, inDevelopment: 0.05 },
     hitRate: 0.6,
     onTimeGateRate: 0.7,
     cycleTime: null,
@@ -40,11 +40,12 @@ function metrics(overrides: Partial<RdMetrics> = {}): RdMetrics {
 }
 
 describe('Phase2KpiCards', () => {
-  it('leaves Kill Rate out when there is no project to count (U-12)', () => {
-    setMetrics(metrics({ killRate: 0, activeCount: 0 }));
+  it('leaves both kill rates out when there is no project to count (U-12)', () => {
+    setMetrics(metrics({ killRates: { beforeDevelopment: 0, inDevelopment: null }, activeCount: 0 }));
     render(<Phase2KpiCards projects={[]} portfolioRevenue={1_000_000} />);
 
-    expect(screen.queryByText('Kill Rate')).not.toBeInTheDocument();
+    expect(screen.queryByText('Killed Before Development')).not.toBeInTheDocument();
+    expect(screen.queryByText('Killed in Development or Later')).not.toBeInTheDocument();
   });
 
   it('renders every performance KPI that has data', () => {
@@ -57,7 +58,8 @@ describe('Phase2KpiCards', () => {
     );
 
     expect(screen.queryByText('Pipeline Health')).not.toBeInTheDocument();
-    expect(screen.getByText('Kill Rate')).toBeInTheDocument();
+    expect(screen.getByText('Killed Before Development')).toBeInTheDocument();
+    expect(screen.getByText('Killed in Development or Later')).toBeInTheDocument();
     expect(screen.getByText('Hit Rate')).toBeInTheDocument();
     expect(screen.getByText('On-Time Gate Rate')).toBeInTheDocument();
   });
@@ -146,7 +148,7 @@ describe('Phase2KpiCards', () => {
   });
 
   it('renders kill rate as percentage rounded to integer', () => {
-    setMetrics(metrics({ killRate: 0.336 }));
+    setMetrics(metrics({ killRates: { beforeDevelopment: 0.336, inDevelopment: 0.05 } }));
     render(
       <Phase2KpiCards
         projects={[]}
@@ -215,29 +217,39 @@ describe('Phase2KpiCards', () => {
         portfolioRevenue={500_000}
       />,
     );
-    expect(screen.getByText('Kill Rate')).toBeInTheDocument();
+    expect(screen.getByText('Killed Before Development')).toBeInTheDocument();
   });
 });
 
-describe('Kill Rate: one band for tone, icon and hint (U-21)', () => {
-  const tile = () => screen.getByText('Kill Rate').closest('.border-l-4')!;
+// Research pass 2026-12-15: early kills are the gates working, so that tile carries no status;
+// kills once Development starts are flagged above 10% (report 03; PDI/APQC average 20%, top quartile 5%).
+describe('Kill rates split where Development starts', () => {
+  const late = () => screen.getByText('Killed in Development or Later').closest('.border-l-4')!;
+  const early = () => screen.getByText('Killed Before Development').closest('.border-l-4')!;
 
-  it('reads 25% as below the band in its icon and its hint alike', () => {
-    setMetrics(metrics({ killRate: 0.25 }));
+  it('flags late kills above 10% in its icon and its hint alike', () => {
+    setMetrics(metrics({ killRates: { beforeDevelopment: 0, inDevelopment: 0.13 } }));
     render(<Phase2KpiCards projects={[]} portfolioRevenue={1_000_000} />);
-    expect(tile()).toHaveTextContent('Needs attention');
-    expect(tile()).toHaveTextContent('Below the 30-50% band (PrismOS convention)');
-    expect(tile()).toHaveClass('border-l-warm-amber-500');
+    expect(late()).toHaveTextContent('13%');
+    expect(late()).toHaveTextContent('Needs attention');
+    expect(late()).toHaveTextContent('Above the 10% mark');
+    expect(late()).toHaveClass('border-l-warm-amber-500');
   });
 
-  it('reads 35% as healthy, and the whole percent shown decides: 29.6% shows 30% and is in the band', () => {
-    for (const killRate of [0.35, 0.296]) {
-      setMetrics(metrics({ killRate }));
-      const { unmount } = render(<Phase2KpiCards projects={[]} portfolioRevenue={1_000_000} />);
-      expect(tile()).toHaveTextContent('On track');
-      expect(tile()).toHaveTextContent('In the 30-50% band (PrismOS convention)');
-      unmount();
-    }
+  it('reads the whole percent shown: 10.4% shows 10% and is on track', () => {
+    setMetrics(metrics({ killRates: { beforeDevelopment: 0, inDevelopment: 0.104 } }));
+    render(<Phase2KpiCards projects={[]} portfolioRevenue={1_000_000} />);
+    expect(late()).toHaveTextContent('10%');
+    expect(late()).toHaveTextContent('On track');
+    expect(late()).toHaveTextContent('At or below the 10% mark');
+  });
+
+  it('gives early kills no status, and leaves the late tile out until a project reaches Development', () => {
+    setMetrics(metrics({ killRates: { beforeDevelopment: 0.4, inDevelopment: null } }));
+    render(<Phase2KpiCards projects={[]} portfolioRevenue={1_000_000} />);
+    expect(early()).toHaveTextContent('40%');
+    expect(early()).not.toHaveTextContent(/On track|Needs attention/);
+    expect(screen.queryByText('Killed in Development or Later')).not.toBeInTheDocument();
   });
 });
 

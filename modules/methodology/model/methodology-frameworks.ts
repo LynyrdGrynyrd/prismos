@@ -202,7 +202,7 @@ This is the correct way to compute ECV in a stage-gate context. A single "standa
         { symbol: 'D', description: 'Development cost', unit: '$' },
         { symbol: 'F', description: 'Feasibility cost (Gate 2 only)', unit: '$' },
       ],
-      notes: 'Gate 5: ECV = S × Pc − C  |  Gate 4: ECV = S × Pc × Pv − C × Pv − V  |  Gate 2: ECV = S × Ps × Pf − C × Pt × Pf − V × Pd × Pf − D × Pf − F  |  Gate 1: Too early — use scorecard only.',
+      notes: 'Gate 5: ECV = S × Pc − C  |  Gate 4: ECV = S × Pc × Pv − C × Pv − V  |  Gate 2: ECV = S × Ps × Pf − C × Pt × Pf − V × Pd × Pf − D × Pf − F  |  Gate 1: Too early — use scorecard only. A portfolio total adds project ECVs as if the projects were independent; shared platforms, resources and cannibalization change the sum.',
     },
     citations: [
       {
@@ -215,6 +215,10 @@ This is the correct way to compute ECV in a stage-gate context. A single "standa
       {
         text: 'Cooper, R.G. (2019). "The Drivers of Success in New-Product Development." Industrial Marketing Management, 76, 36–47.',
         doi: '10.1016/j.indmarman.2018.07.005',
+      },
+      {
+        text: 'Blau, G.E., Pekny, J.F., Varma, V.A. & Bunch, P.R. (2004). "Managing a Portfolio of Interdependent New Product Candidates in the Pharmaceutical Industry." Journal of Product Innovation Management, 21(4), 227–245.',
+        doi: '10.1111/j.0737-6782.2004.00075.x',
       },
     ],
     year: 2023,
@@ -246,12 +250,20 @@ Every label, descriptor and value here is Cooper's, read from the tables at 300 
         { symbol: 'Pd', description: 'Probability of development success', unit: '%' },
         { symbol: 'Pc', description: 'Probability of commercial success, given technical success (Table 1 lookup)', unit: '%' },
       ],
-      notes: 'Table 1 (Pc, %): high leverage 27.0 / 61.6 / 88.5; moderate 10.7 / 36.9 / 71.7; low 3.1 / 16.8 / 47.8, for Me Too / Somewhat Superior / Customer Energizer.',
+      notes: 'Table 1 (Pc, %): high leverage 27.0 / 61.6 / 88.5; moderate 10.7 / 36.9 / 71.7; low 3.1 / 16.8 / 47.8, for Me Too / Somewhat Superior / Customer Energizer. The corner cells are the model\'s endpoints, not observed rates: studies since 1977 put launched-product failure at 40% or less. Success is U-shaped in innovativeness, so a steady familiarity gradient is a simplification.',
     },
     citations: [
       {
         text: 'Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87. Tables 1 and 2, sec. 5.',
         doi: '10.1109/EMR.2023.3267328',
+      },
+      {
+        text: 'Castellion, G. & Markham, S.K. (2013). "Perspective: New Product Failure Rates: Influence of Argumentum ad Populum and Self-Interest." Journal of Product Innovation Management, 30(5), 976–979.',
+        doi: '10.1111/j.1540-5885.2012.01009.x',
+      },
+      {
+        text: 'Kleinschmidt, E.J. & Cooper, R.G. (1991). "The Impact of Product Innovativeness on Performance." Journal of Product Innovation Management, 8(4), 240–251.',
+        doi: '10.1111/1540-5885.840240',
       },
     ],
     year: 2023,
@@ -275,7 +287,7 @@ Critically, PI divides by resources remaining (investment yet to be made), not t
         { symbol: 'Resources Remaining', description: 'Investment yet to be made (NOT total budget)', unit: '$' },
         { symbol: 'PI', description: 'Productivity Index — value per dollar of future investment', unit: '$/$ ' },
       ],
-      notes: 'Sort all active projects by PI descending. Allocate resources top-down until budget is exhausted. Sunk costs do not appear in this formula.',
+      notes: 'Sort all active projects by PI descending. Allocate resources top-down until budget is exhausted. Sunk costs do not appear in this formula. Ranking by PI is optimal only when projects can be funded in part and one resource binds; with whole projects or several limits it is a shortcut, so the Scenarios optimizer also offers an exact MILP.',
     },
     citations: [
       {
@@ -284,6 +296,10 @@ Critically, PI divides by resources remaining (investment yet to be made), not t
       {
         text: 'Cooper, R.G. (2008). "Perspective: The Stage-Gate Idea-to-Launch Process — Update, What\'s New, and NexGen Systems." Journal of Product Innovation Management, 25(3), 213–232.',
         doi: '10.1111/j.1540-5885.2008.00295.x',
+      },
+      {
+        text: 'Lorie, J.H. & Savage, L.J. (1955). "Three Problems in Rationing Capital." The Journal of Business, 28(4), 229–239.',
+        doi: '10.1086/294081',
       },
     ],
     year: 2024,
@@ -343,7 +359,7 @@ Cooper's solution is a three-layer gate architecture: (1) must-meet criteria tha
         { symbol: 'Hold', description: 'Not ready; revisit at next review cycle', unit: 'Decision' },
         { symbol: 'Recycle', description: 'Rework specific deliverables, then re-review', unit: 'Decision' },
       ],
-      notes: 'Benchmark kill rates: 40–60% of projects should be killed before Gate 3. An overall ~50% attrition rate is healthy. Portfolios with <20% kill rates typically have hollow gates.',
+      notes: 'Kill weak projects before Development: 40–60% of projects should be killed before Gate 3. Once Development starts, kills should stay under 10% (a PrismOS reading of report 03); the average business kills 20.3% of the projects that enter Development and the top quartile 5.0%. The Portfolio page shows both rates.',
     },
     citations: [
       {
@@ -353,6 +369,9 @@ Cooper's solution is a three-layer gate architecture: (1) must-meet criteria tha
       {
         text: 'Cooper, R.G. (2014). "What\'s Next? After Stage-Gate." Research-Technology Management, 57(1), 20–31.',
         doi: '10.5437/08956308X5701003',
+      },
+      {
+        text: 'Edgett, S.J. (2011). New Product Development: Process Benchmarks and Performance Metrics. Product Development Institute and APQC.',
       },
     ],
     year: 2021,
