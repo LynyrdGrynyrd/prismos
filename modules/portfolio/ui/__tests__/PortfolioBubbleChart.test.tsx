@@ -13,14 +13,14 @@ const projects = [
   {
     id: '1', name: 'Alpha', status: 'active', stage: 'development',
     innovationType: 'incremental',
-    financials: { ecv: 2000, resourcesRemaining: 500 },
+    financials: { ecv: 2000, resourcesRemaining: 500, productivityIndex: 4 },
     prismEvaluations: evaluation(75, 70),
   },
   {
     // PRISM score above 50 but Ps below 50%, like Robo-Picker (score 50, Ps 35%).
     id: '2', name: 'Beta', status: 'active', stage: 'scoping',
     innovationType: 'transformational',
-    financials: { ecv: -100, resourcesRemaining: 300 },
+    financials: { ecv: -100, resourcesRemaining: 300, productivityIndex: -100 / 300 },
     prismEvaluations: evaluation(60, 45),
   },
   {
@@ -107,8 +107,8 @@ describe('PortfolioBubbleChart', () => {
     const rows = within(screen.getByRole('table')).getAllByRole('row').map((r) =>
       within(r).queryAllByRole('cell').map((c) => c.textContent));
     expect(rows.slice(1)).toEqual([
-      ['Alpha', 'Pearl', '70%', '$2K', '$500', 'Active'],
-      ['Beta', 'White Elephant', '45%', '-$100', '$300', 'Active'],
+      ['Alpha', 'Pearl', '70%', '$2K', '4.00', '$500', 'Active'],
+      ['Beta', 'White Elephant', '45%', '-$100', '-0.33', '$300', 'Active'],
     ]);
   });
 
@@ -148,7 +148,8 @@ describe('PortfolioBubbleChart', () => {
   it('names the projects it leaves off and carries the Ps disclaimer', () => {
     render(<PortfolioBubbleChart projects={projects as never} />);
 
-    expect(screen.getByText(/1 active project without a PRISM score or ECV is not plotted/)).toBeInTheDocument();
+    // UX review 2026-12-15: the note counted the project but did not name it.
+    expect(screen.getByText(/1 active project without a PRISM score or ECV is not plotted: Delta\./)).toBeInTheDocument();
     expect(screen.getByText(/Ps approximation based on published validation data \(Cooper, 2025\)/)).toBeInTheDocument();
   });
 

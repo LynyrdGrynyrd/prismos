@@ -19,6 +19,8 @@ export interface KpiCardProps {
   index?: number;
   /** Optional citations surfaced as a 📖 affordance next to the title. */
   citations?: readonly Citation[];
+  /** What the number measures, shown above the citations. */
+  definition?: string;
 }
 
 const toneBorder: Record<KpiCardProps['tone'], string> = {
@@ -35,7 +37,7 @@ const toneStatus: Record<Exclude<KpiCardProps['tone'], 'slate'>, { Icon: LucideI
   rose: { Icon: XCircle, label: 'Off track', className: 'text-rose-600 dark:text-rose-400' },
 };
 
-export function KpiCard({ title, value, tone, hint, index = 0, citations }: KpiCardProps) {
+export function KpiCard({ title, value, tone, hint, index = 0, citations, definition }: KpiCardProps) {
   const status = tone === 'slate' ? null : toneStatus[tone];
   return (
     <Card
@@ -52,7 +54,7 @@ export function KpiCard({ title, value, tone, hint, index = 0, citations }: KpiC
             {title}
           </p>
           {citations && citations.length > 0 && (
-            <CitationLink citations={[...citations]} className="shrink-0 text-muted-foreground/70" />
+            <CitationLink citations={[...citations]} className="shrink-0 text-muted-foreground/70" {...(definition && { definition })} />
           )}
         </div>
         <p className="mt-2 flex items-center gap-2 text-3xl font-black text-foreground xl:text-4xl">

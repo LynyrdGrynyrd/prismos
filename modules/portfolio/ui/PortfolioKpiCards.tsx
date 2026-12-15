@@ -44,6 +44,7 @@ export function PortfolioKpiCards({ kpis, gridlock }: PortfolioKpiCardsProps) {
         tone="slate"
         index={1}
         citations={CITATIONS.ecv}
+        definition="The active projects' expected commercial value (ECV) added up: each project's payoff weighted by its chance of success, less the spending still ahead."
       />
       <KpiCard
         title={`Average ${PS_PRISM_LABEL}`}
@@ -52,6 +53,7 @@ export function PortfolioKpiCards({ kpis, gridlock }: PortfolioKpiCardsProps) {
         hint={aiAdoptionNote(kpis.aiAdoptionProjects) ?? undefined}
         index={2}
         citations={[{ ...CITATIONS.ps[0], note: PS_DISCLAIMER }, ...CITATIONS.ps.slice(1)]}
+        definition="The mean chance of commercial success that PRISM estimates from each fully scored project's score."
       />
       <KpiCard
         title="High Risk (Ps < 40%)"

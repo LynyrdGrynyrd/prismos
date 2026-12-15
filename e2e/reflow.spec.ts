@@ -209,3 +209,26 @@ test('the financials show the gate ECV and no ECV Two-Factor (U-25)', async ({ p
   await expect(page.getByText(/Gate-Specific ECV/)).toBeVisible();
   await expect(page.getByText('ECV Two-Factor')).toHaveCount(0);
 });
+
+// UX review 2026-12-15: on a phone the Pipeline table scrolls in its own region and the project
+// names scrolled away with it. The Name column stays put while the rest scrolls.
+test('the Pipeline keeps each project name in view when its table scrolls at 375px', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/pipeline');
+  const table = page.getByRole('table');
+  const name = table.getByRole('cell', { name: /Halogen-Free Flame-Retardant PA6/ });
+  await expect(name).toBeVisible();
+  // Bring the row into the viewport first: a point below the fold hit-tests as nothing.
+  await name.evaluate((cell) => cell.scrollIntoView({ block: 'center', inline: 'nearest' }));
+  await table.evaluate((el) => {
+    const region = el.parentElement!;
+    region.scrollLeft = region.scrollWidth;
+  });
+  const inView = await name.evaluate((cell) => {
+    const region = cell.closest('table')!.parentElement!.getBoundingClientRect();
+    const box = cell.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + 8, box.top + box.height / 2);
+    return box.left >= region.left - 1 && box.left < region.right && hit !== null && cell.contains(hit);
+  });
+  expect(inView).toBe(true);
+});

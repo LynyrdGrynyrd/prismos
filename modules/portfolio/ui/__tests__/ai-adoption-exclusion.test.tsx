@@ -72,7 +72,7 @@ describe('product charts with an AI-adoption project', () => {
 
   it('risk-return map says why the AI-adoption project is missing, apart from the unscored ones', () => {
     render(<PortfolioBubbleChart projects={[product, aiTool]} />);
-    expect(screen.getByText(/1 active project without a PRISM score or ECV is not plotted\. Excludes 1 AI-adoption project\./)).toBeInTheDocument();
+    expect(screen.getByText(/1 active project without a PRISM score or ECV is not plotted: Robo-Picker\. Excludes 1 AI-adoption project\./)).toBeInTheDocument();
   });
 
   it('end markets do not count the AI-adoption project as one without an ECV', () => {

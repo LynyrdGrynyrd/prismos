@@ -119,6 +119,7 @@ export function Phase2KpiCards({
           value: formatPercent(killRates.beforeDevelopment * 100, 0),
           tone: 'slate' as const,
           citations: CITATIONS.killRate,
+          definition: 'The share of all projects killed before Development started.',
         }]),
     ...(lateKills === null
       ? []
@@ -129,6 +130,7 @@ export function Phase2KpiCards({
           tone: lateKillsOnTrack ? ('emerald' as const) : ('amber' as const),
           hint: lateKillsOnTrack ? `At or below the ${LATE_KILL_MARK}% mark` : `Above the ${LATE_KILL_MARK}% mark`,
           citations: CITATIONS.killRate,
+          definition: 'The share of projects that reached Development and were killed there or later.',
         }]),
     ...(hitRate === null
       ? []
@@ -139,6 +141,7 @@ export function Phase2KpiCards({
           tone: hitRateTone,
           hint: 'Projects meeting financial objectives (Cooper: >50% strong)',
           citations: CITATIONS.hitRate,
+          definition: 'The share of launched projects whose post-launch review met their targets.',
         }]),
     ...(onTimeGateRate === null
       ? []
@@ -149,6 +152,7 @@ export function Phase2KpiCards({
           tone: onTimeTone,
           hint: onTimeHint,
           citations: CITATIONS.onTimeGateRate,
+          definition: 'The share of gates reached on or before their planned date.',
         }]),
     ...(balance === null
       ? []
@@ -159,6 +163,7 @@ export function Phase2KpiCards({
           tone: balanceTone,
           hint: balanceHint,
           citations: CITATIONS.strategicBuckets,
+          definition: "How closely each strategic bucket's share of the spending still ahead matches its target; 100% is every bucket on target.",
         }]),
     ...(npviPercent === null
       ? []
@@ -169,6 +174,7 @@ export function Phase2KpiCards({
           tone: npviTone,
           hint: `Revenue from products launched in the last ${npviLookbackYears} years (best-in-class: ${NPVI_BEST_IN_CLASS})`,
           citations: CITATIONS.npvi,
+          definition: 'The share of annual revenue that comes from products launched within the lookback period.',
         }]),
     ...(projectedNpviPercent === null
       ? []
@@ -179,6 +185,7 @@ export function Phase2KpiCards({
           tone: projectedNpviTone,
           hint: `Active projects launching in the next ${npviLookbackYears} years (best-in-class: ${NPVI_BEST_IN_CLASS})`,
           citations: CITATIONS.projectedNpvi,
+          definition: 'NPVI as it would be once the projects with a planned launch date have launched.',
         }]),
     ...(ttm.medianActualDays === null
       ? []
@@ -188,6 +195,7 @@ export function Phase2KpiCards({
           value: `${ttm.medianActualDays}d`,
           tone: ttmTone,
           citations: CITATIONS.ttm,
+          definition: 'The median number of days from a project being created to its launch, over launched projects.',
         }]),
   ];
 

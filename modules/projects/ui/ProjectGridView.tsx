@@ -35,7 +35,7 @@ import { getStageLabel } from '@/modules/projects/model/stage-gate-linker';
 import { STAGES } from '@/modules/projects/model/stage-gate-map';
 import { Badge } from '@/shared/ui/badge';
 import { currentEvaluation, type PrismCalculations } from '@/modules/projects/model/prism-evaluation';
-import { PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
+import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
 import { ConditionsBadge } from '@/modules/gates/ui/GateConditions';
 import { PROJECT_STATUS_TONE } from '@/modules/projects/ui/status-tone';
@@ -63,11 +63,17 @@ export interface ProjectGridViewProps {
 
 const COLUMN_TOOLTIPS: Record<string, string> = {
   'PRISM Score': 'Weighted score from Cooper\'s 7-criterion PRISM model (0-100)',
-  [PS_PRISM_LABEL]: 'Probability of Success — derived from PRISM score via lookup table',
+  [PS_PRISM_LABEL]: `Probability of success, estimated from the PRISM score. ${PS_DISCLAIMER}`,
   'ECV': 'Expected Commercial Value — probability-weighted project valuation',
   'PI': 'Productivity Index — ECV divided by resources remaining',
   'TRL': 'Technology Readiness Level (1-9)',
 };
+
+// The Name column stays put while the table scrolls on a narrow screen (UX review, 2026-12-15). A
+// pinned cell needs an opaque fill: the card, mixed with the muted tint an even or hovered row adds.
+const STICKY_NAME_HEAD = 'sticky left-0 z-20 bg-card shadow-[1px_0_0_var(--color-border)]';
+const STICKY_NAME_CELL =
+  'sticky left-0 z-10 bg-card shadow-[1px_0_0_var(--color-border)] group-even:bg-[color-mix(in_oklab,var(--color-muted)_30%,var(--color-card))] group-hover:bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-card))]';
 
 /** A column's info button: a tap or a click opens its tooltip as well as hover and focus (U-09). */
 function AboutColumn({ label, text }: { label: string; text: string }) {
@@ -214,7 +220,7 @@ export function ProjectGridView({ projects, onClearFilters }: ProjectGridViewPro
                 return (
                   <TableHead
                     key={col.key}
-                    className={`relative select-none ${col.wrap ? '' : 'whitespace-nowrap'} border-b-2 border-border uppercase text-xs tracking-wide font-semibold ${col.align === 'right' ? 'text-right' : ''}`}
+                    className={`${col.key === 'name' ? STICKY_NAME_HEAD : 'relative'} select-none ${col.wrap ? '' : 'whitespace-nowrap'} border-b-2 border-border uppercase text-xs tracking-wide font-semibold ${col.align === 'right' ? 'text-right' : ''}`}
                     role="columnheader"
                     // Named by its label alone: from content, the info button's name would join it.
                     aria-label={col.label}
@@ -251,7 +257,7 @@ export function ProjectGridView({ projects, onClearFilters }: ProjectGridViewPro
             return (
               <TableRow
                 key={project.id}
-                className="cursor-pointer even:bg-muted/30"
+                className="group cursor-pointer even:bg-muted/30"
                 onClick={() => router.push(`/pipeline/${project.id}`)}
                 role="row"
                 tabIndex={0}
@@ -262,7 +268,7 @@ export function ProjectGridView({ projects, onClearFilters }: ProjectGridViewPro
                   }
                 }}
               >
-                <TableCell className="font-medium py-2">
+                <TableCell className={`${STICKY_NAME_CELL} font-medium py-2`}>
                   {project.name}
                   <MrlLagFlag project={project} className="mt-0.5" />
                   <ConditionsBadge project={project} className="mt-0.5" />

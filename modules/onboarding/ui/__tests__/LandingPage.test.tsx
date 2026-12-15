@@ -104,4 +104,11 @@ describe('LandingPage', () => {
     expect(header).toHaveClass('sticky', 'z-40');
     expect(header).not.toHaveClass('z-50');
   });
+
+  // UX review 2026-12-15: the landing page named ECV but never said what Ps and PI are.
+  it('says what Ps and PI are in its feature lines', () => {
+    render(<LandingPage frameworkCount={13} />);
+    expect(screen.getByText(/probability of success \(Ps\)/)).toBeInTheDocument();
+    expect(screen.getByText(/productivity index \(PI\)/)).toBeInTheDocument();
+  });
 });

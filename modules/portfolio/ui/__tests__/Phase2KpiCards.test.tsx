@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useStore } from '@/composition/store';
 import { MATERIALS_GATE_REVIEWS, MATERIALS_PROJECTS } from '@/composition/demo/demo-materials';
@@ -250,6 +250,17 @@ describe('Kill rates split where Development starts', () => {
     expect(early()).toHaveTextContent('40%');
     expect(early()).not.toHaveTextContent(/On track|Needs attention/);
     expect(screen.queryByText('Killed in Development or Later')).not.toBeInTheDocument();
+  });
+});
+
+describe('each tile says what it measures in its sources popover (UX review 2026-12-15)', () => {
+  it('defines Hit Rate and Pipeline Balance', async () => {
+    setMetrics(metrics());
+    render(<Phase2KpiCards projects={[]} portfolioRevenue={1_000_000} />);
+    const sourcesOf = (title: string) =>
+      within(screen.getByText(title).closest('.border-l-4') as HTMLElement).getByRole('button', { name: /^Show \d+ sources?$/ });
+    fireEvent.focus(sourcesOf('Hit Rate'));
+    expect(screen.getByRole('tooltip')).toHaveTextContent(/launched projects whose post-launch review met their targets/);
   });
 });
 

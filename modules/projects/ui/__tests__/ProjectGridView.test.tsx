@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { PS_DISCLAIMER, PS_PRISM_LABEL } from '@/modules/prism/model';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
@@ -433,6 +434,14 @@ describe('ProjectGridView', () => {
 
     await user.click(about);
     expect(about).toHaveAttribute('data-state', expect.stringMatching(/open/));
+  });
+
+  // AGENTS.md: show the Ps disclaimer near any Ps (UX review 2026-12-15: the column's info had its own text).
+  it('the Ps column\'s info carries the Ps disclaimer', async () => {
+    const user = userEvent.setup();
+    render(<ProjectGridView projects={mockProjects} />);
+    await user.click(screen.getByRole('button', { name: `About ${PS_PRISM_LABEL}` }));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(PS_DISCLAIMER);
   });
 
   it('passes vitest-axe accessibility check', async () => {
