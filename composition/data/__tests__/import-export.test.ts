@@ -10,6 +10,8 @@
 
 import { describe, it, expect } from 'vitest';
 import { exportToJson, importFromJson } from '../import-export';
+import { DEFAULT_PS_MODEL } from '@/modules/prism/model';
+import { calculatePs } from '@/modules/prism/model/prism-calculator';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import type { CustomerQualification } from '@/modules/projects/model';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
@@ -72,7 +74,7 @@ function makePortfolio(overrides: Partial<Portfolio> = {}): Portfolio {
     settings: {
       defaultDiscountRate: 0.05,
       npviLookbackYears: 5,
-      psModel: { type: 'lookup' },
+      psModel: DEFAULT_PS_MODEL,
       strategicBuckets: [],
       gateTemplates: {
         '3': {
@@ -222,6 +224,28 @@ describe('envelope 1.4.0', () => {
       scorecards: [],
     });
     expect(result).not.toHaveProperty('analytics');
+  });
+});
+
+describe('importFromJson: Ps model', () => {
+  it('reads a Ps model named lookup without its table as the default table, not Ps 0', () => {
+    const portfolio = makePortfolio();
+    const json = JSON.stringify({
+      _type: 'prismos-export',
+      _version: '1.4.0',
+      exportedAt: '2026-12-01T00:00:00.000Z',
+      projects: [],
+      ideas: [],
+      portfolio: { ...portfolio, settings: { ...portfolio.settings, psModel: { type: 'lookup' } } },
+      gateReviews: [],
+      postLaunchReviews: [],
+      scenarios: [],
+    });
+
+    const psModel = importFromJson(json)?.portfolio?.settings.psModel;
+
+    expect(psModel).toEqual(DEFAULT_PS_MODEL);
+    expect(psModel && calculatePs(74, psModel)).toBe(68);
   });
 });
 

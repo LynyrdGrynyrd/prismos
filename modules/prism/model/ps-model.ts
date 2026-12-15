@@ -8,7 +8,7 @@
 import { z } from '@/shared/lib/zod';
 import { PsModelTypeSchema } from '@/modules/projects/model';
 
-export const PsModelConfigSchema = z.object({
+const PsModelShapeSchema = z.object({
   type: PsModelTypeSchema,
   /** Linear model: Ps = clamp(0,100, slope × score + intercept). OLS fallback: slope=1.2255, intercept=-22.56. */
   linear: z
@@ -28,6 +28,20 @@ export const PsModelConfigSchema = z.object({
   lookup: z
     .array(z.object({ score: z.number(), ps: z.number() }))
     .exactOptional(),
+});
+
+/**
+ * A stored Ps model. One missing the parameters its type needs (a lookup without a table, a line
+ * without slope and intercept, a logistic curve without k and midpoint) would give every project
+ * Ps 0, so it loads as the default model. The fix sits here because every load path (import,
+ * browser storage, database, API) parses the portfolio settings through this schema.
+ */
+export const PsModelConfigSchema = PsModelShapeSchema.transform((model): z.output<typeof PsModelShapeSchema> => {
+  const complete =
+    (model.type === 'lookup' && (model.lookup?.length ?? 0) > 0) ||
+    (model.type === 'linear' && model.linear !== undefined) ||
+    (model.type === 'logistic' && model.logistic !== undefined);
+  return complete ? model : DEFAULT_PS_MODEL;
 });
 
 export type PsModelConfig = z.output<typeof PsModelConfigSchema>;

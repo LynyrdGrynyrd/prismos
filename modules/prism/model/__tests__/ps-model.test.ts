@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calculatePs } from '../prism-calculator';
-import { DEFAULT_PS_MODEL, psModelLabel } from '../ps-model';
+import { DEFAULT_PS_MODEL, PsModelConfigSchema, psModelLabel } from '../ps-model';
 
 describe('DEFAULT_PS_MODEL (P-09)', () => {
   // The owner kept the 2025 conversion (2026-12-09): any change here is a decision, not a fix.
@@ -31,5 +31,25 @@ describe('DEFAULT_PS_MODEL (P-09)', () => {
 
   it('is named in Settings for what it holds', () => {
     expect(psModelLabel('lookup')).toBe('Lookup table: 8 published points, 3 extrapolated');
+  });
+});
+
+describe('PsModelConfigSchema: a stored model without its parameters', () => {
+  // Found 2026-12-15: an import with { type: 'lookup' } and no table gave every project Ps 0.
+  it('loads a lookup with no table, or an empty one, as the default model', () => {
+    expect(PsModelConfigSchema.parse({ type: 'lookup' })).toEqual(DEFAULT_PS_MODEL);
+    expect(PsModelConfigSchema.parse({ type: 'lookup', lookup: [] })).toEqual(DEFAULT_PS_MODEL);
+    expect(calculatePs(74, PsModelConfigSchema.parse({ type: 'lookup' }))).toBe(68);
+  });
+
+  it('loads a line or a logistic curve without its parameters as the default model', () => {
+    expect(PsModelConfigSchema.parse({ type: 'linear' })).toEqual(DEFAULT_PS_MODEL);
+    expect(PsModelConfigSchema.parse({ type: 'logistic' })).toEqual(DEFAULT_PS_MODEL);
+  });
+
+  it('keeps a model that carries its parameters', () => {
+    const linear = { type: 'linear', linear: { slope: 1, intercept: 0 } } as const;
+    expect(PsModelConfigSchema.parse(linear)).toEqual(linear);
+    expect(PsModelConfigSchema.parse(DEFAULT_PS_MODEL)).toEqual(DEFAULT_PS_MODEL);
   });
 });

@@ -20,7 +20,7 @@ The owner said to do all of it with the defaults proposed. Each fix has a test t
 
 ### Kept, with the reason
 
-- `calculateGateHealth` and `buildEcvTimeSeries`: the gates spec (G-01, done) names them as the code that reads gate reviews.
+- `buildEcvTimeSeries`: the gates spec (G-01, done) names it as code that reads gate reviews. `calculateGateHealth` was removed on 2026-12-15: its ">20% of gate decisions" kill rate competed with the split kill rate (report 31).
 - `calculateRiskReturnAgile` and `calculateTechProbability`: cited Cooper formulas that report 12 counts as covered.
 - `assertWeightIntegrity` runs in its unit test on every CI run. The weights are constants, so a startup call would add nothing; its doc now says so.
 - The store's `theme` field duplicates next-themes but is part of the saved UI settings (stored data): the owner's call.
@@ -61,7 +61,7 @@ Also: one confirm dialog for Discontinue and Mark Complete; one `daysBetween`; v
 
 ### Your call
 
-- Test-only code that a spec or report names: `buildEcvTimeSeries` and `calculateGateHealth` (`docs/specs/gates.md`), `calculateRiskReturnAgile` and `calculateTechProbability` (report 12), and `assertWeightIntegrity`, whose doc says to call it at startup.
+- Test-only code that a spec or report names: `buildEcvTimeSeries` (`docs/specs/gates.md`), `calculateRiskReturnAgile` and `calculateTechProbability` (report 12), and `assertWeightIntegrity`, whose doc says to call it at startup.
 - `NPVI_BENCHMARK_LOW/HIGH` wait on the NPVI band decision.
 - The dead `toggleTheme` store action: a U-39 test uses it to trigger a save.
 - Under heavy load, the VBS and SPARK scorecard tests and two GateReviewForm tests come close to Vitest's 5-second limit.

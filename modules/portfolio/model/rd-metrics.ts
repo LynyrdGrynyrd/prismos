@@ -6,21 +6,25 @@
 import type { PrismProject } from '@/modules/projects/model';
 import type { GateReviewRecord } from '@/modules/gates/model';
 import type { RdMetrics } from './rd-metrics-schema';
-import { isActiveProject, openingGate } from '@/modules/projects/model';
+import { STAGES, isActiveProject } from '@/modules/projects/model';
+
+const DEVELOPMENT = STAGES.indexOf('development');
 
 /**
- * Kill rates on each side of the gate that opens Development for the project's process variant:
+ * Kill rates on each side of the start of Development (Gate 3 opens it; Gate 2 for RAPID):
  * Cooper wants weak projects killed early, before the big spend, and few killed once Development
  * starts (report 03).
  * - beforeDevelopment: projects killed before Development, of every project.
  * - inDevelopment: projects killed in Development or later, of the projects that reached it
- *   (killed there, launched, or active past that gate); null until one has.
+ *   (in Development or a later stage, or launched); null until one has.
+ * Read from the stage: a kill keeps the stage, so a kill at the gate into Development counts as
+ * early. A stored gate number can predate the per-variant map (owner decision SM-08).
  *
  * @see Edgett, S.J. (2011). New Product Development: Process Benchmarks and Performance Metrics. PDI / APQC. (The average business kills 20.3% of the projects that enter Development; the top quartile 5.0%.)
  * @see docs/research/03-stage-gate-process.md §"Kill Rates and Portfolio Health"
  */
 export function calculateKillRates(projects: readonly PrismProject[]): { beforeDevelopment: number; inDevelopment: number | null } {
-  const reached = projects.filter((p) => p.status === 'completed' || p.gateNumber >= openingGate(p.processVariant, 'development'));
+  const reached = projects.filter((p) => p.status === 'completed' || STAGES.indexOf(p.stage) >= DEVELOPMENT);
   const killedLate = reached.filter((p) => p.status === 'killed').length;
   const killedEarly = projects.filter((p) => p.status === 'killed').length - killedLate;
   return {

@@ -102,7 +102,7 @@ graph LR
   "code_to_citation": {
     "prism-calculator.ts": ["Cooper-2025-PNPS", "Cooper-2024-AI-PRISM", "R14"],
     "financial-calculator.ts": ["Cooper-2019-ECV", "Cooper-2023-MaxProd", "Cooper-2024-AI-PRISM", "Cooper-2021-Gridlock", "R02"],
-    "portfolio-analytics.ts": ["Cooper-2023-MaxProd", "Cooper-2001-PortMgmt", "Cooper-Edgett-2012-BestPractices", "R04"],
+    "portfolio-analytics.ts": ["Cooper-2023-MaxProd", "Cooper-2001-PortMgmt", "R04"],
     "rd-metrics.ts": ["Cooper-2023-MaxProd", "Cooper-2024-WAN"],
     "monte-carlo.ts": ["Law-2015", "Hyndman-1996", "Cooper-2023-MaxProd"],
     "fuzzy-payoff.ts": ["Collan-2009"],
