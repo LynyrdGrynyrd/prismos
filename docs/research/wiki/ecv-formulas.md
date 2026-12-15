@@ -40,7 +40,7 @@ Where Ps = Pc x Pt, Pt = Pd x Pv.
 ```
 ECV = S x Ps x Pf - C x Pt x Pf - V x Pd x Pf - D x Pf - F
 ```
-Cooper (2023, Appendix B) prints the payoff term as S x Ps, without Pf, while every cost term carries Pf. PrismOS keeps S x Ps x Pf, which equals Pf x (Gate 3 ECV) - F (owner's ruling, 2026-12-15; registry RESIDUE B1).
+Cooper (2023, Appendix B) prints the payoff term as S x Ps, without Pf, while the C, V and D terms carry Pf (F stands alone). PrismOS keeps S x Ps x Pf, which equals Pf x (Gate 3 ECV) - F (owner's ruling, 2026-12-15; registry RESIDUE B1).
 
 **Gate 1**: Too early for reliable financial analysis. Use scorecard only.
 

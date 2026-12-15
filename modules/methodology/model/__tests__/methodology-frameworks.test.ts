@@ -18,6 +18,11 @@ describe('the PRISM methodology entry (P-09)', () => {
     expect(theory).toContain('relative index');
   });
 
+  // Cooper's conversion is undisclosed (registry): the fitted table is PrismOS's, not part of his model.
+  it("names PrismOS, not Cooper's model, as what converts the score through the fitted table", () => {
+    expect(theory).toContain("PrismOS makes that conversion through a lookup table fitted to Cooper's published examples");
+  });
+
   it('shows Ps as a whole percent', () => {
     expect(theory).toContain('71.26 gives 80%, where the 2025 conversion gives 65%');
     expect(theory).not.toMatch(/\d+\.\d+%/);
@@ -99,6 +104,13 @@ describe('the method limits from the literature pass', () => {
     expect(notes('gates-with-teeth')).toMatch(/under 10%/);
     expect(notes('gates-with-teeth')).not.toMatch(/overall ~50% attrition/);
     expect(sources('gates-with-teeth')).toMatch(/Edgett.*2011/);
+  });
+
+  // The prose uses short names; only the calculator below reproduces the tables' printed wording.
+  it("Success Probabilities: claims Cooper's printed wording for the calculator's tables only", () => {
+    const theory = getFrameworkById('success-probabilities')!.theory;
+    expect(theory).toContain("The calculator below gives both tables in Cooper's printed wording");
+    expect(theory).not.toMatch(/Every title, label/);
   });
 
   it('gates with teeth: one survey found strict gates hurt novel products', () => {

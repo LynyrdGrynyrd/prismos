@@ -994,11 +994,11 @@ export const DEMO_PROJECTS: PrismProject[] = [
   roboCropProject,     // transformational — development — active    — PRISM 74/68%  (Cooper RTM 2025)
   roboPickerProject,   // adjacent         — development — active    — PRISM 50/35%  (ECV fixture)
   thermalShieldProject,// incremental      — testing     — active    — PRISM 79/74%
-  novabindProject,     // transformational — business-case — active  — PRISM 67/58%  (neg ECV)
+  novabindProject,     // transformational — business-case — active  — PRISM 62/52%  (neg ECV)
   flexsealProject,     // incremental      — scoping     — on-hold   — PRISM 72/66%
   synflowProject,      // adjacent         — discovery   — killed    — PRISM 44/31%
   cleanburnProject,    // transformational — post-launch — completed — PRISM 85/82%
-  quietflowProject,    // adjacent         — launch      — active    — PRISM 74/67%
+  quietflowProject,    // adjacent         — launch      — active    — PRISM 74/68%
 ];
 
 // ---------------------------------------------------------------------------
@@ -1051,7 +1051,7 @@ export const DEMO_GATE_REVIEWS: GateReviewRecord[] = [
     resourcesCommitted: true,
     committedFtes: 5.0,
     committedBudget: 900000,
-    rationale: 'Approved for Development. PRISM mean Ps 68%. Technology Leverage debate zone (σ=2.24) resolved via additional technical assessment.',
+    rationale: 'Approved for Development. PRISM mean Ps 68%. Debate zones on Leverages Technological Strengths (σ=2.58) and Leverages Marketing Strengths (σ=1.73) resolved via additional technical and market assessment.',
     prismEvaluationId: ROBO_CROP_EVAL_ID,
     snapshot: {
       gateNumber: 2,

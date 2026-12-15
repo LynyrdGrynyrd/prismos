@@ -319,6 +319,14 @@ describe('Cooper demo review text', () => {
     expect(text).not.toMatch(/22%/);
   });
 
+  it("quotes Robo-Crop's two debate zones with the spreads the app shows", () => {
+    const stats = calculateAllPrism(evaluation('proj-robo-crop'), DEFAULT_PS_MODEL).groupStats!;
+    expect(stats.debateZones).toEqual(['LMS', 'LTS']);
+    const { rationale } = review('proj-robo-crop', 2);
+    expect(rationale).toContain(`Leverages Technological Strengths (σ=${stats.standardDeviations['LTS']!.toFixed(2)})`);
+    expect(rationale).toContain(`Leverages Marketing Strengths (σ=${stats.standardDeviations['LMS']!.toFixed(2)})`);
+  });
+
   it("quotes Robo-Crop's group, TAM and LEC Ps as the app shows them", () => {
     const ev = evaluation('proj-robo-crop');
     const ps = (name: string) => raterResult(ev.raters.find((r) => r.name === name)!, ev.raterScores, DEFAULT_PS_MODEL).ps!;

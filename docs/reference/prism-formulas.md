@@ -54,7 +54,7 @@ Inputs: Pc, Pd, Pv, Pf, and the costs C (commercialization), V (validation), D (
 | 2 | `S × Ps × Pf − C × Pt × Pf − V × Pd × Pf − D × Pf − F` |
 | 1 | none: `null`, and the PRISM scorecard stands alone |
 
-Cooper (2023, IEEE EMR 51(2), Appendix B) prints the Gate 2 payoff term as `S × Ps`, with no `Pf`, while every cost term carries `Pf`. PrismOS applies `Pf` to S as well, so Gate 2 equals `Pf × (Gate 3 ECV) − F` (owner's ruling, 2026-12-15). Every screen that prints the Gate 2 formula says so with `GATE_2_PAYOFF_NOTE`. Sources for every formula: `docs/research/sources/cooper-equation-registry/REGISTRY.md`.
+Cooper (2023, IEEE EMR 51(2), Appendix B) prints the Gate 2 payoff term as `S × Ps`, with no `Pf`, while the C, V and D terms carry `Pf` (F stands alone). PrismOS applies `Pf` to S as well, so Gate 2 equals `Pf × (Gate 3 ECV) − F` (owner's ruling, 2026-12-15). Every screen that prints the Gate 2 formula says so with `GATE_2_PAYOFF_NOTE`. Sources for every formula: `docs/research/sources/cooper-equation-registry/REGISTRY.md`.
 
 ## Productivity index
 

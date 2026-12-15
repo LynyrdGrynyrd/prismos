@@ -59,7 +59,7 @@ export const PS_PC_PT_LABEL = 'Ps (Pc × Pt)';
  * @see docs/research/sources/cooper-equation-registry/EXACT-READINGS-2023.md (the printed Gate 2 line)
  */
 export const GATE_2_PAYOFF_NOTE =
-  'Cooper (2023, p.86) prints the Gate 2 payoff term as S × Ps, without Pf. PrismOS applies Pf to it, as to every cost term.';
+  'Cooper (2023, p.86) prints the Gate 2 payoff term as S × Ps, without Pf. PrismOS applies Pf to it, as Cooper does to the C, V and D terms.';
 
 /**
  * The ECV's derived probabilities: technical success Pt = Pd × Pv, and overall success
@@ -135,8 +135,8 @@ export function calculateEcvForGate(
 
     case 2:
       // ECV = S × Ps × Pf - C × Pt × Pf - V × Pd × Pf - D × Pf - F
-      // Cooper (2023, Appendix B) prints the payoff term as S × Ps, with no Pf, while every cost term
-      // carries Pf; that reads as a typesetting slip. PrismOS applies Pf to S as well, the form that
+      // Cooper (2023, Appendix B) prints the payoff term as S × Ps, with no Pf, while the C, V and D terms
+      // carry Pf (F stands alone); that reads as a typesetting slip. PrismOS applies Pf to S as well, the form that
       // equals Pf × (the Gate 3 ECV) − F (owner's ruling, 2026-12-15).
       return s * ps * pf - c * pt * pf - v * pd * pf - d * pf - f;
 
@@ -269,7 +269,7 @@ export function calculateRmFactor(
  * Applies the RM-Factor to reduce the effective cost risk across sprint iterations.
  * Higher iteration count with uncertain probability → lower effective cost exposure.
  *
- * @param revenue    - Expected reward / revenue (R).
+ * @param revenue    - Reward if the project succeeds (R): the payoff, usually the PV of future earnings (S).
  * @param probability - Overall probability of project success (P, 0–1).
  * @param cost       - Total project cost (C).
  * @param iterations - Number of planned sprints/iterations (N).
@@ -303,7 +303,7 @@ export function calculateEcvAgile(
  * expected value. Used as a quick portfolio screening metric.
  *
  * @param probability - Project success probability (P, 0–1).
- * @param revenue     - Expected revenue / reward (R).
+ * @param revenue     - Reward if the project succeeds (R): the payoff, usually the PV of future earnings (S).
  * @param cost        - Project cost (C).
  * @returns Risk-Return ratio, or null if cost === 0.
  *
@@ -332,7 +332,7 @@ export function calculateRiskReturnRatio(
  * Scales the risk-return calculation across N sprint iterations.
  *
  * @param probability - Project success probability (P, 0–1).
- * @param revenue     - Expected revenue / reward (R).
+ * @param revenue     - Reward if the project succeeds (R): the payoff, usually the PV of future earnings (S).
  * @param cost        - Total project cost (C).
  * @param iterations  - Number of planned sprints/iterations (N).
  * @returns Agile Risk-Return ratio, or null if cost === 0 or RM_Factor is invalid.

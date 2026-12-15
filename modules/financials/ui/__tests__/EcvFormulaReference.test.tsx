@@ -44,7 +44,7 @@ describe('EcvFormulaReference', () => {
     await user.click(screen.getByRole('button', { name: /ECV Formula Reference/ }));
 
     expect(screen.getByText(GATE_2_PAYOFF_NOTE)).toBeInTheDocument();
-    expect(GATE_2_PAYOFF_NOTE).toBe('Cooper (2023, p.86) prints the Gate 2 payoff term as S × Ps, without Pf. PrismOS applies Pf to it, as to every cost term.');
+    expect(GATE_2_PAYOFF_NOTE).toBe('Cooper (2023, p.86) prints the Gate 2 payoff term as S × Ps, without Pf. PrismOS applies Pf to it, as Cooper does to the C, V and D terms.');
     expect(screen.getByText('Feasibility, development, validation and launch remain.')).toBeInTheDocument();
   });
 

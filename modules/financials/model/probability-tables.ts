@@ -6,16 +6,16 @@
  * Every title, name and descriptor here is as printed (journal p.83, read at 300 dpi:
  * docs/research/sources/cooper-equation-registry/EXACT-READINGS-2023.md, sections 1 and 2), apart from
  * three printing slips, corrected: "probably Insufficient" (Table 2), "distributions system" and
- * "market salesforce knowledge" (Table 1).
+ * "market salesforce knowledge" (Table 1). Quotes are straight, as in that transcription.
  */
 
 /** Table 1's printed title. */
 export const PC_TABLE_TITLE =
-  'Table 1. Probability of Commercial Success Predicted by Two Factors – Assessed at the Beginning of Development';
+  'Table 1. Probability of Commercial Success Predicted by Two Factors - Assessed at the Beginning of Development.';
 
 /** Table 2's printed title. */
 export const PT_TABLE_TITLE =
-  'Table 2. Probability of Technical Success Predicted by Four Key Factors – Assessed at the Beginning of Development';
+  'Table 2. Probability of Technical Success Predicted by Four Key Factors - Assessed at the Beginning of Development.';
 
 /**
  * Table 2's four factors, each scored 1-10 with 10 the favourable end, keyed as

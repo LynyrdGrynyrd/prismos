@@ -4,11 +4,11 @@
  * All formulas implement Cooper's PRISM framework as described in:
  * @see Cooper, R.G. (2025). "Predicting New-Product Success."
  *      Research-Technology Management, 68(4).
- * @see Cooper, R.G. (2024/2025). "AI-PRISM." PDMA kHUB.
+ * @see Cooper, R.G. (2025). "AI-PRISM: A New Lens for Predicting New Product Success." PDMA kHUB, 28 Feb 2025.
  *
- * CRITICAL: ps (probability of success) ≠ probabilityCommercialSuccess (Pc).
- * - ps = Pc × Pt = output of PRISM scoring (lives in PrismCalculations.ps)
- * - Pc = probability of commercial success given technical success (lives in ProjectFinancials)
+ * CRITICAL: ps is PRISM's estimate of overall success (lives in PrismCalculations.ps). It is not
+ * probabilityCommercialSuccess (Pc, given technical success) and not the ECV's Ps = Pc × Pt
+ * (probabilityOverallSuccess); both live in ProjectFinancials.
  * Never plug PrismCalculations.ps into an ECV Pc slot — that causes a 2× ECV error.
  *
  * Architecture rule: this file must NEVER import state, UI or React.
@@ -173,12 +173,13 @@ export function calculateTotalPrismScore(
  * Three modes, selected by model.type:
  *
  * 'lookup' — Piecewise linear interpolation between the table's anchors.
- *   This is the DEFAULT and most faithful to Cooper's published validation data.
- *   The lookup table contains 11 anchors derived from figures in Cooper (2024/2025).
+ *   This is the DEFAULT, fitted to Cooper's published examples and never checked against outcomes.
+ *   Its 11 anchors are 8 points Cooper published in 2025 (3 of them averages) and 3 extrapolated.
  *   Result is clamped to [0, 100].
  *
  * 'linear' — Ps = clamp(0, 100, slope × score + intercept).
- *   OLS best fit on 11 direct published observations: slope=1.2255, intercept=-22.56.
+ *   Only a stored setting selects it: least squares on report 14's 11 rows, which count three
+ *   raters twice, slope=1.2255, intercept=-22.56.
  *   DO NOT use deprecated values slope=1.29, intercept=-27.61 (old AI-PRISM).
  *   @see docs/research/14-ps-reconstruction.md
  *

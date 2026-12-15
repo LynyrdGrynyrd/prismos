@@ -31,10 +31,10 @@ describe("ProbabilityCalculator (Cooper's Tables 1 and 2)", () => {
   it("heads each section with Cooper's printed table title", () => {
     render(<ProbabilityCalculator />);
     expect(within(screen.getByRole('region', { name: 'Pc, Table 1' })).getByText(
-      'Table 1. Probability of Commercial Success Predicted by Two Factors – Assessed at the Beginning of Development',
+      'Table 1. Probability of Commercial Success Predicted by Two Factors - Assessed at the Beginning of Development.',
     )).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'Pt, Table 2' })).getByText(
-      'Table 2. Probability of Technical Success Predicted by Four Key Factors – Assessed at the Beginning of Development',
+      'Table 2. Probability of Technical Success Predicted by Four Key Factors - Assessed at the Beginning of Development.',
     )).toBeInTheDocument();
   });
 });

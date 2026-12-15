@@ -314,13 +314,13 @@ describe('FinancialsForm', () => {
 
       await user.click(screen.getByRole('button', { name: 'Estimate Pc' }));
       expect(screen.getByRole('dialog', { name: 'Estimate Pc' })).toHaveAccessibleDescription(
-        'Cooper (2023), Table 1. Probability of Commercial Success Predicted by Two Factors – Assessed at the Beginning of Development',
+        'Cooper (2023), Table 1. Probability of Commercial Success Predicted by Two Factors - Assessed at the Beginning of Development.',
       );
       await user.click(screen.getByRole('button', { name: 'Cancel' }));
 
       await user.click(screen.getByRole('button', { name: 'Estimate Pt' }));
       expect(screen.getByRole('dialog', { name: 'Estimate Pt' })).toHaveAccessibleDescription(
-        'Cooper (2023), Table 2. Probability of Technical Success Predicted by Four Key Factors – Assessed at the Beginning of Development',
+        'Cooper (2023), Table 2. Probability of Technical Success Predicted by Four Key Factors - Assessed at the Beginning of Development.',
       );
     });
 

@@ -50,8 +50,8 @@ describe('Pd = Pt / Pv', () => {
 // "market salesforce knowledge".
 describe('Tables 1 and 2 in the wording Cooper printed', () => {
   it('has the printed titles, which say when the tables apply', () => {
-    expect(PC_TABLE_TITLE).toBe('Table 1. Probability of Commercial Success Predicted by Two Factors – Assessed at the Beginning of Development');
-    expect(PT_TABLE_TITLE).toBe('Table 2. Probability of Technical Success Predicted by Four Key Factors – Assessed at the Beginning of Development');
+    expect(PC_TABLE_TITLE).toBe('Table 1. Probability of Commercial Success Predicted by Two Factors - Assessed at the Beginning of Development.');
+    expect(PT_TABLE_TITLE).toBe('Table 2. Probability of Technical Success Predicted by Four Key Factors - Assessed at the Beginning of Development.');
   });
 
   it("has Table 2's factor names and its descriptors at 1, 4, 7 and 10", () => {
