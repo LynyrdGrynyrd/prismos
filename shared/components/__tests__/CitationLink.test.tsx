@@ -37,6 +37,15 @@ describe('CitationLink', () => {
     expect(document.body.textContent).toMatch(/Cooper \(2025\)/);
   });
 
+  // UX review 2026-12-15: a KPI's 📖 says what the number is before listing its sources.
+  it('puts a definition above the sources when one is given', () => {
+    render(<CitationLink citations={[{ source: 'Cooper (2025) RTM 68(4) Fig. 2' }]} definition="What this number measures." />);
+    fireEvent.focus(screen.getByRole('button'));
+    const tooltip = screen.getByRole('tooltip');
+    expect(tooltip.textContent!.indexOf('What this number measures.')).toBeLessThan(tooltip.textContent!.indexOf('Cooper (2025)'));
+    expect(tooltip.textContent!.indexOf('What this number measures.')).toBeGreaterThanOrEqual(0);
+  });
+
   it('applies external link target when url is provided', async () => {
     render(
       <CitationLink

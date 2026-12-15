@@ -30,7 +30,7 @@ export function LandingPage({ frameworkCount }: { frameworkCount: number }) {
       icon: Target,
       title: 'PRISM Scoring',
       description:
-        "Score projects using Cooper's 7-criteria, 20-sub-factor model",
+        "Score projects on Cooper's 7 criteria and 20 sub-factors for a probability of success (Ps)",
     },
     {
       icon: Calculator,
@@ -42,7 +42,7 @@ export function LandingPage({ frameworkCount }: { frameworkCount: number }) {
     {
       icon: BarChart3,
       title: 'Portfolio Dashboard',
-      description: 'Bubble charts, strategic buckets, PI rankings',
+      description: 'Bubble charts, strategic buckets and the productivity index (PI): ECV per dollar still to spend',
     },
     {
       icon: BookOpen,

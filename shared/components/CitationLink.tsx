@@ -25,6 +25,8 @@ interface CitationLinkProps {
   label?: string;
   /** className for the trigger affordance */
   className?: string;
+  /** What the number beside it measures, shown above its sources. */
+  definition?: string;
 }
 
 /**
@@ -40,6 +42,7 @@ export function CitationLink({
   citations,
   label = 'source',
   className,
+  definition,
 }: CitationLinkProps) {
   // Controlled, so a tap opens it as well as hover and focus (U-09).
   const tap = useTapTooltip();
@@ -70,6 +73,7 @@ export function CitationLink({
           align="end"
           className="max-w-xs space-y-1.5 p-3 text-xs"
         >
+          {definition && <p className="leading-snug text-foreground">{definition}</p>}
           <p className="font-semibold">Source{citations.length > 1 ? 's' : ''}:</p>
           <ul className="space-y-1">
             {citations.map((c, idx) => (

@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { Download } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { generateBubbleChartData } from '@/modules/portfolio/model/portfolio-analytics';
-import { formatCurrencyShort, formatCurrencyTick, formatResources, labelize } from '@/shared/lib/format-utils';
+import { formatCurrencyShort, formatCurrencyTick, formatResources, labelize, NO_VALUE } from '@/shared/lib/format-utils';
 import { isActiveProject, isProductProject } from '@/modules/projects/model';
 import { activeAiAdoptionCount, aiAdoptionNote } from '@/modules/projects/ui/product-scope';
 import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
@@ -199,7 +199,10 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
     return Array.from(seen, ([status, fill]) => ({ status, fill }));
   }, [bubbleData]);
 
-  const notPlotted = projects.filter((p) => isActiveProject(p) && isProductProject(p)).length - bubbleData.length;
+  // Named, not only counted (UX review, 2026-12-15).
+  const plotted = new Set(bubbleData.map((d) => d.id));
+  const notPlotted = projects.filter((p) => isActiveProject(p) && isProductProject(p) && !plotted.has(p.id)).map((p) => p.name);
+  const piOf = new Map(projects.map((p) => [p.id, p.financials.productivityIndex]));
   const aiNote = aiAdoptionNote(activeAiAdoptionCount(projects));
   const pearls = bubbleData.filter((d) => d.quadrant === 'Pearl').length;
   let title = `${pearls} of ${bubbleData.length} Projects ${pearls === 1 ? 'Is a Pearl' : 'Are Pearls'}`;
@@ -208,8 +211,8 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
   else if (bubbleData.length === 1) title = `${bubbleData[0]!.name} ${pearls === 1 ? 'Is a Pearl' : 'Is Not a Pearl'}`;
   const notes = (
     <>
-      {notPlotted > 0 &&
-        `${notPlotted} active ${notPlotted === 1 ? 'project' : 'projects'} without a PRISM score or ECV ${notPlotted === 1 ? 'is' : 'are'} not plotted. `}
+      {notPlotted.length > 0 &&
+        `${notPlotted.length} active ${notPlotted.length === 1 ? 'project' : 'projects'} without a PRISM score or ECV ${notPlotted.length === 1 ? 'is' : 'are'} not plotted: ${notPlotted.join(', ')}. `}
       {aiNote && `${aiNote} `}
       {PS_DISCLAIMER}
     </>
@@ -234,6 +237,7 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
           { label: 'Quadrant' },
           { label: PS_PRISM_LABEL, numeric: true },
           { label: 'ECV', numeric: true },
+          { label: 'PI', numeric: true },
           { label: 'Resources remaining', numeric: true },
           { label: 'Status' },
         ],
@@ -242,6 +246,7 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
           d.quadrant,
           formatPs(d.x),
           formatCurrencyShort(d.y),
+          piOf.get(d.id)?.toFixed(2) ?? NO_VALUE,
           formatResources(d.size, d.resourcesUnit),
           labelize(d.status),
         ]),

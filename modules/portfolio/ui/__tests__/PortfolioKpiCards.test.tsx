@@ -131,4 +131,15 @@ describe('PortfolioKpiCards', () => {
     );
     expect(screen.getByText(/over capacity: 13\/10/i)).toBeInTheDocument();
   });
+
+  // UX review 2026-12-15: the tiles named ECV and Ps without saying what they are.
+  it('says what Total Pipeline Value and Average Ps measure in their sources popover', () => {
+    render(<PortfolioKpiCards kpis={generatePortfolioKpis([], [])} />);
+    const sources = screen.getAllByRole('button', { name: /^Show \d+ sources?$/ });
+    fireEvent.focus(sources[0]!);
+    expect(screen.getByRole('tooltip')).toHaveTextContent(/expected commercial value \(ECV\)/);
+    fireEvent.blur(sources[0]!);
+    fireEvent.focus(sources[1]!);
+    expect(screen.getAllByRole('tooltip').at(-1)).toHaveTextContent(/chance of commercial success/);
+  });
 });
