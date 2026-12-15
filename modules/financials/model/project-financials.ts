@@ -76,6 +76,12 @@ export const ProjectFinancialsSchema = z.object({
    * Used in Gate 2, 3, 4, and 5 ECV formulas.
    */
   probabilityCommercialSuccess: z.number().min(0).max(1),
+  /**
+   * When Pc, Pd, Pv or Pf was last entered (ISO 8601). Absent: they are the values a new project
+   * starts with, or were entered before this field existed. A gate decision freezes it, so a
+   * later check of the estimates can tell an estimate from a default (handoff block 5).
+   */
+  probabilitiesSetAt: z.string().exactOptional(),
 
   // -------------------------------------------------------------------------
   // Derived probabilities — computed, not entered directly by user

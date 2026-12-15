@@ -63,6 +63,14 @@ const PERCENT_FIELDS: ReadonlySet<string> = new Set([
   'probabilityFeasibilitySuccess',
 ]);
 
+/** The ECV probabilities: a save that changes one records when they were entered (handoff block 5). */
+const PROBABILITY_FIELDS = [
+  'probabilityDevelopmentSuccess',
+  'probabilityValidationSuccess',
+  'probabilityCommercialSuccess',
+  'probabilityFeasibilitySuccess',
+] as const;
+
 /** A stored fraction as the percent the form shows, without float noise (0.07 shows 7, not 7.000000000000001). */
 const toPercent = (fraction: number) => Math.round(fraction * 10000) / 100;
 
@@ -140,12 +148,16 @@ export const FinancialsForm = memo(function FinancialsForm({
     }
     // An invalid field keeps what was typed and shows why.
     if (!result.success) void form.trigger(FinancialsFormSchema.keyof().options.filter((name) => invalid.has(name)));
-    onUpdate(
-      Object.fromEntries(
-        Object.entries(patch).map(([name, value]) => [name, PERCENT_FIELDS.has(name) && typeof value === 'number' ? value / 100 : value]),
-      ),
+    const saved: Partial<ProjectFinancials> = Object.fromEntries(
+      Object.entries(patch).map(([name, value]) => [name, PERCENT_FIELDS.has(name) && typeof value === 'number' ? value / 100 : value]),
     );
-  }, [form, onUpdate]);
+    // Every blur saves all the valid fields, so compare: only a changed probability is an entry.
+    const entered = PROBABILITY_FIELDS.some((name) => {
+      const value = saved[name];
+      return value !== undefined && Math.abs(value - financials[name]) > 1e-9;
+    });
+    onUpdate(entered ? { ...saved, probabilitiesSetAt: new Date().toISOString() } : saved);
+  }, [financials, form, onUpdate]);
 
   // Cooper's Tables 1 and 2 (2023): each dialog starts afresh, from the project's current Pv.
   const [estimating, setEstimating] = useState<'pc' | 'pt' | null>(null);
@@ -391,7 +403,7 @@ export const FinancialsForm = memo(function FinancialsForm({
           <EstimatePcDialog
             open
             onOpenChange={(open) => setEstimating(open ? 'pc' : null)}
-            onUse={(pc) => onUpdate({ probabilityCommercialSuccess: pc })}
+            onUse={(pc) => onUpdate({ probabilityCommercialSuccess: pc, probabilitiesSetAt: new Date().toISOString() })}
           />
         )}
         {estimating === 'pt' && (
@@ -399,7 +411,9 @@ export const FinancialsForm = memo(function FinancialsForm({
             open
             onOpenChange={(open) => setEstimating(open ? 'pt' : null)}
             pv={financials.probabilityValidationSuccess}
-            onUse={({ pd, pv }) => onUpdate({ probabilityDevelopmentSuccess: pd, probabilityValidationSuccess: pv })}
+            onUse={({ pd, pv }) =>
+              onUpdate({ probabilityDevelopmentSuccess: pd, probabilityValidationSuccess: pv, probabilitiesSetAt: new Date().toISOString() })
+            }
           />
         )}
       </CardContent>

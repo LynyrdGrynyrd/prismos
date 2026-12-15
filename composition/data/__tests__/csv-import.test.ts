@@ -32,6 +32,21 @@ describe('importProjectsFromCsv', () => {
     expect(calculateAllFinancials(beta!.financials, beta!.gateNumber).ecv).toBeCloseTo(-920_000, 0);
   });
 
+  // Handoff block 5: probabilities in the file are entered estimates; blank ones stay the defaults.
+  it('records when the probabilities were entered for a row that gives them, and not for one that leaves them blank', () => {
+    const [header = '', row = ''] = TEMPLATE.split(/\r?\n/);
+    const names = header.split(',');
+    const blank = row.split(',');
+    for (const column of ['prob_technical_success', 'prob_commercial_success', 'prob_market_validation', 'prob_feasibility']) {
+      blank[names.indexOf(column)] = '';
+    }
+    const [given, defaults] = projectsOf([header, row, blank.join(',')].join('\n'));
+
+    expect(given?.financials.probabilitiesSetAt).toBe(given?.createdAt);
+    expect(defaults?.financials).not.toHaveProperty('probabilitiesSetAt');
+    expect(defaults?.financials.probabilityCommercialSuccess).toBe(0.5);
+  });
+
   // Owner, 2026-12-15: the Settings discount rate was ignored; every imported project got 5%.
   it("gives imported projects the portfolio's default discount rate", () => {
     const result = importProjectsFromCsv(TEMPLATE, 'portfolio-1', 0.08);

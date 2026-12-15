@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import { calculateAllFinancials } from '@/modules/financials/model';
+import { DEFAULT_PS_MODEL } from '@/modules/prism/model';
 import { decisionOutcome, gateSnapshot, recycleStages, reviewGate } from '../decision-outcome';
 
 describe('reviewGate', () => {
@@ -114,5 +115,48 @@ describe('gateSnapshot', () => {
     const snapshot = gateSnapshot(makeProject({ prismEvaluations: [evaluation] }), '2026-12-10T00:00:00.000Z');
     expect(snapshot.ps).toBeCloseTo(0.412);
     expect(snapshot.prismScore).toBe(62.5);
+  });
+
+  // Handoff block 5: what a later check of Ps against outcomes needs, frozen at the decision.
+  const complete = (criteriaVersion?: number) => ({
+    id: 'eval-1',
+    projectId: 'proj-1',
+    name: 'Gate 3 Review',
+    mode: 'individual' as const,
+    raters: [],
+    raterScores: [],
+    calculations: {
+      mainScores: { PA: 8, MA: 7, ML: 6, LTS: 7, CNL: 8, TF: 7, EF: 6 },
+      scoredCriteria: 7,
+      totalScore: 70.6,
+      ps: 63.4,
+      psModel: 'lookup' as const,
+    },
+    ...(criteriaVersion === undefined ? {} : { criteriaVersion }),
+    createdAt: '2026-12-01T00:00:00.000Z',
+    updatedAt: '2026-12-01T00:00:00.000Z',
+  });
+
+  it('keeps the criterion scores, their wording version and the Ps model behind a complete scorecard', () => {
+    const snapshot = gateSnapshot(makeProject({ prismEvaluations: [complete(2)] }), '2026-12-10T00:00:00.000Z', DEFAULT_PS_MODEL);
+    expect(snapshot.mainScores).toEqual({ PA: 8, MA: 7, ML: 6, LTS: 7, CNL: 8, TF: 7, EF: 6 });
+    expect(snapshot.criteriaVersion).toBe(2);
+    expect(snapshot.psModel).toEqual(DEFAULT_PS_MODEL);
+  });
+
+  it('records scores from the earlier wording as version 1, and nothing of the scorecard while it is incomplete', () => {
+    expect(gateSnapshot(makeProject({ prismEvaluations: [complete()] }), '2026-12-10T00:00:00.000Z', DEFAULT_PS_MODEL).criteriaVersion).toBe(1);
+    const partial = { ...complete(2), calculations: { mainScores: { PA: 8 }, scoredCriteria: 1, totalScore: null, ps: null, psModel: 'lookup' as const } };
+    const snapshot = gateSnapshot(makeProject({ prismEvaluations: [partial] }), '2026-12-10T00:00:00.000Z', DEFAULT_PS_MODEL);
+    expect(snapshot).not.toHaveProperty('mainScores');
+    expect(snapshot).not.toHaveProperty('criteriaVersion');
+    expect(snapshot).not.toHaveProperty('psModel');
+  });
+
+  it('copies when the probabilities were last entered, and leaves the key out when they never were', () => {
+    const project = makeProject();
+    const entered = { ...project, financials: { ...project.financials, probabilitiesSetAt: '2026-12-01T09:00:00.000Z' } };
+    expect(gateSnapshot(entered, '2026-12-10T00:00:00.000Z').probabilitiesSetAt).toBe('2026-12-01T09:00:00.000Z');
+    expect(gateSnapshot(project, '2026-12-10T00:00:00.000Z')).not.toHaveProperty('probabilitiesSetAt');
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateWeightRecalibration } from '../weight-recalibration';
+import { MIN_BUCKET, calculateWeightRecalibration } from '../weight-recalibration';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import type { PrismProject } from '@/modules/projects/model';
 import type { PrismEvaluationModel } from '@/modules/projects/model';
@@ -24,20 +24,12 @@ function evaluation(mainScores: Record<string, number>, createdAt = '2026-01-01T
   };
 }
 
-function project(opts: {
-  id: string;
-  postLaunchReviewComplete?: boolean;
-  hitRateMet?: boolean | undefined;
-  paScore?: number;
-  maScore?: number;
-}): PrismProject {
+function project(opts: { id: string; paScore?: number; maScore?: number }): PrismProject {
   const base = makeProject({ gate: 5 });
   return {
     ...base,
     id: opts.id,
     name: opts.id,
-    postLaunchReviewComplete: opts.postLaunchReviewComplete ?? false,
-    ...(opts.hitRateMet === undefined ? {} : { hitRateMet: opts.hitRateMet }),
     prismEvaluations: [
       evaluation({
         PA: opts.paScore ?? 5,
@@ -52,160 +44,84 @@ function project(opts: {
   };
 }
 
+/** `count` projects scoring PA high that met their objectives, and `count` scoring it low that did not. */
+function polarized(count: number, highMet = true, lowMet = false) {
+  const projects: PrismProject[] = [];
+  const verdicts = new Map<string, boolean>();
+  for (let i = 0; i < count; i++) {
+    projects.push(project({ id: `h${i}`, paScore: 9 }), project({ id: `l${i}`, paScore: 2 }));
+    verdicts.set(`h${i}`, highMet).set(`l${i}`, lowMet);
+  }
+  return { projects, verdicts };
+}
+
+const pa = (result: ReturnType<typeof calculateWeightRecalibration>) => result.criteria.find((c) => c.criterionId === 'PA')!;
+const total = (result: ReturnType<typeof calculateWeightRecalibration>) => result.criteria.reduce((sum, c) => sum + (c.suggestedWeight ?? 0), 0);
+
 describe('calculateWeightRecalibration', () => {
-  it('returns insufficient confidence for all 7 criteria when no projects reviewed', () => {
-    const result = calculateWeightRecalibration([]);
+  it('suggests nothing with no reviewed projects', () => {
+    const result = calculateWeightRecalibration([], new Map());
     expect(result.reviewedProjectCount).toBe(0);
     expect(result.hasAnySuggestion).toBe(false);
     expect(result.criteria).toHaveLength(7);
-    expect(result.criteria.every((c) => c.confidence === 'insufficient')).toBe(true);
-    expect(result.criteria.every((c) => c.suggestedWeight === null)).toBe(true);
+    expect(result.criteria.every((c) => c.suggestedWeight === null && c.predictiveAccuracy === null)).toBe(true);
   });
 
-  it('skips projects without postLaunchReviewComplete', () => {
-    const result = calculateWeightRecalibration([
-      project({ id: 'unreviewed', postLaunchReviewComplete: false, hitRateMet: true, paScore: 9 }),
-    ]);
-    expect(result.reviewedProjectCount).toBe(0);
+  // Handoff block 5: the tab counted an Initial review's verdict, months before the outcome.
+  it('counts only projects with a Final review verdict, whatever the project itself records', () => {
+    const reviewedOnTheProject = { ...project({ id: 'initial-only', paScore: 9 }), postLaunchReviewComplete: true, hitRateMet: true };
+    expect(calculateWeightRecalibration([reviewedOnTheProject], new Map()).reviewedProjectCount).toBe(0);
+    expect(calculateWeightRecalibration([reviewedOnTheProject], new Map([['initial-only', true]])).reviewedProjectCount).toBe(1);
   });
 
-  it('skips reviewed projects without hitRateMet (undefined outcome)', () => {
-    const result = calculateWeightRecalibration([
-      project({ id: 'no-outcome', postLaunchReviewComplete: true, hitRateMet: undefined, paScore: 9 }),
-    ]);
-    expect(result.reviewedProjectCount).toBe(0);
+  // Owner default A5: below 10 a bucket a difference is noise, so no number and no suggestion.
+  it(`shows no difference and suggests nothing below ${MIN_BUCKET} projects in a bucket`, () => {
+    const { projects, verdicts } = polarized(MIN_BUCKET - 1);
+    const result = calculateWeightRecalibration(projects, verdicts);
+    expect(pa(result)).toMatchObject({ predictiveAccuracy: null, suggestedWeight: null, highBucketSize: 9, lowBucketSize: 9, highHits: 9, lowHits: 0 });
+    expect(result.hasAnySuggestion).toBe(false);
   });
 
-  it('returns insufficient when only high-bucket exists (no low-bucket comparison possible)', () => {
-    const result = calculateWeightRecalibration([
-      project({ id: 'h1', postLaunchReviewComplete: true, hitRateMet: true, paScore: 9 }),
-      project({ id: 'h2', postLaunchReviewComplete: true, hitRateMet: false, paScore: 8 }),
-    ]);
-    const pa = result.criteria.find((c) => c.criterionId === 'PA')!;
-    expect(pa.confidence).toBe('insufficient');
-    expect(pa.suggestedWeight).toBeNull();
+  it('suggests weights from 10 a bucket, scaled so the seven sum to 10', () => {
+    const { projects, verdicts } = polarized(MIN_BUCKET);
+    const result = calculateWeightRecalibration(projects, verdicts);
+    expect(pa(result).predictiveAccuracy).toBeCloseTo(1, 10);
+    // PA rises by half (2.8 → 4.2) before scaling; the others keep their weights, then all scale.
+    expect(pa(result).suggestedWeight).toBeCloseTo((4.2 * 10) / 11.4, 10);
+    expect(pa(result).suggestedWeight).toBeGreaterThan(pa(result).currentWeight);
+    expect(total(result)).toBeCloseTo(10, 10);
   });
 
-  it('detects positive predictive accuracy (criterion is working) — high-score group hits, low-score group misses', () => {
-    // 5 high-score hits, 5 low-score misses → predictiveAccuracy = 1.0 - 0.0 = 1.0
-    const projects: PrismProject[] = [];
-    for (let i = 0; i < 5; i++) {
-      projects.push(project({ id: `h${i}`, postLaunchReviewComplete: true, hitRateMet: true, paScore: 9 }));
-      projects.push(project({ id: `l${i}`, postLaunchReviewComplete: true, hitRateMet: false, paScore: 2 }));
-    }
-    const result = calculateWeightRecalibration(projects);
-    const pa = result.criteria.find((c) => c.criterionId === 'PA')!;
-    expect(pa.predictiveAccuracy).toBeCloseTo(1.0, 5);
-    expect(pa.suggestedWeight).toBeGreaterThan(pa.currentWeight);
-    // Adjustment factor 0.5 means suggestedWeight = current × (1 + 1.0 × 0.5) = 1.5×
-    expect(pa.suggestedWeight).toBeCloseTo(pa.currentWeight * 1.5, 5);
-    expect(pa.confidence).toBe('med'); // 5 in each bucket → 'med' band
+  it('lowers an inverted criterion (low scores met their objectives)', () => {
+    const { projects, verdicts } = polarized(MIN_BUCKET, false, true);
+    const result = calculateWeightRecalibration(projects, verdicts);
+    expect(pa(result).predictiveAccuracy).toBeCloseTo(-1, 10);
+    expect(pa(result).suggestedWeight).toBeLessThan(pa(result).currentWeight);
+    expect(total(result)).toBeCloseTo(10, 10);
   });
 
-  it('detects zero predictive accuracy — high and low buckets both hit at 50%', () => {
-    const projects: PrismProject[] = [];
-    for (let i = 0; i < 6; i++) {
-      projects.push(project({
-        id: `h${i}`,
-        postLaunchReviewComplete: true,
-        hitRateMet: i < 3, // 3 hits, 3 misses in high bucket
-        paScore: 9,
-      }));
-      projects.push(project({
-        id: `l${i}`,
-        postLaunchReviewComplete: true,
-        hitRateMet: i < 3, // 3 hits, 3 misses in low bucket
-        paScore: 2,
-      }));
-    }
-    const result = calculateWeightRecalibration(projects);
-    const pa = result.criteria.find((c) => c.criterionId === 'PA')!;
-    expect(pa.predictiveAccuracy).toBeCloseTo(0, 5);
-    expect(pa.suggestedWeight).toBeCloseTo(pa.currentWeight, 5); // no change suggested
-  });
-
-  it('detects negative predictive accuracy — criterion is INVERTED (low scores predicted hits)', () => {
-    // High-score group all miss, low-score group all hit → predictiveAccuracy = -1.0
-    const projects: PrismProject[] = [];
-    for (let i = 0; i < 5; i++) {
-      projects.push(project({ id: `h${i}`, postLaunchReviewComplete: true, hitRateMet: false, paScore: 9 }));
-      projects.push(project({ id: `l${i}`, postLaunchReviewComplete: true, hitRateMet: true, paScore: 2 }));
-    }
-    const result = calculateWeightRecalibration(projects);
-    const pa = result.criteria.find((c) => c.criterionId === 'PA')!;
-    expect(pa.predictiveAccuracy).toBeCloseTo(-1.0, 5);
-    // Suggested = current × (1 + (-1.0) × 0.5) = 0.5× — criterion weight should DROP
-    expect(pa.suggestedWeight).toBeLessThan(pa.currentWeight);
-    expect(pa.suggestedWeight).toBeCloseTo(pa.currentWeight * 0.5, 5);
-  });
-
-  it('clamps suggested weight to [0.1, 5.0]', () => {
-    // Very low PA (weight 2.8) with extreme negative accuracy could push below 0.1
-    // 2.8 × (1 + (-1) × 0.5) = 1.4 → still well above 0.1, so clamp not triggered here.
-    // EF (weight 0.4) × (1 + (-1) × 0.5) = 0.2 → also above floor.
-    // Test the floor explicitly via large-N positive case (which clamps to 5.0):
-    // Take EF (0.4 default) — even at +1.0 accuracy, suggested = 0.4 × 1.5 = 0.6 (no clamp).
-    // We assert the clamps work via the function contract: the algorithm itself uses
-    // Math.max/Math.min, and the suggested weight is always in [0.1, 5.0].
-    const projects: PrismProject[] = [];
-    for (let i = 0; i < 5; i++) {
-      projects.push(project({ id: `h${i}`, postLaunchReviewComplete: true, hitRateMet: true, paScore: 9 }));
-      projects.push(project({ id: `l${i}`, postLaunchReviewComplete: true, hitRateMet: false, paScore: 2 }));
-    }
-    const result = calculateWeightRecalibration(projects);
-    for (const c of result.criteria) {
-      if (c.suggestedWeight !== null) {
-        expect(c.suggestedWeight).toBeGreaterThanOrEqual(0.1);
-        expect(c.suggestedWeight).toBeLessThanOrEqual(5.0);
-      }
-    }
-  });
-
-  it('reports high confidence when each bucket has ≥10 reviewed projects', () => {
-    const projects: PrismProject[] = [];
-    for (let i = 0; i < 10; i++) {
-      projects.push(project({ id: `h${i}`, postLaunchReviewComplete: true, hitRateMet: true, paScore: 9 }));
-      projects.push(project({ id: `l${i}`, postLaunchReviewComplete: true, hitRateMet: false, paScore: 2 }));
-    }
-    const result = calculateWeightRecalibration(projects);
-    const pa = result.criteria.find((c) => c.criterionId === 'PA')!;
-    expect(pa.confidence).toBe('high');
-    expect(pa.sampleSize).toBe(20);
-  });
-
-  it('reports low confidence when bucket sizes < 5', () => {
-    const projects: PrismProject[] = [];
-    for (let i = 0; i < 3; i++) {
-      projects.push(project({ id: `h${i}`, postLaunchReviewComplete: true, hitRateMet: true, paScore: 9 }));
-      projects.push(project({ id: `l${i}`, postLaunchReviewComplete: true, hitRateMet: false, paScore: 2 }));
-    }
-    const result = calculateWeightRecalibration(projects);
-    const pa = result.criteria.find((c) => c.criterionId === 'PA')!;
-    expect(pa.confidence).toBe('low');
+  it('keeps the weights when the criterion predicts nothing', () => {
+    const { projects, verdicts } = polarized(MIN_BUCKET * 2);
+    // Half of each bucket met its objectives.
+    for (let i = 0; i < MIN_BUCKET; i++) verdicts.set(`h${i}`, false).set(`l${i}`, true);
+    const result = calculateWeightRecalibration(projects, verdicts);
+    expect(pa(result).predictiveAccuracy).toBeCloseTo(0, 10);
+    for (const c of result.criteria) expect(c.suggestedWeight).toBeCloseTo(c.currentWeight, 10);
   });
 
   it('uses the most-recent evaluation when a project has multiple', () => {
     // Older evaluation has PA=2 (low bucket); newer has PA=9 (high bucket).
-    // The function should use the newer score → project goes into HIGH bucket.
     const base = makeProject({ gate: 5 });
     const proj: PrismProject = {
       ...base,
       id: 'multi-eval',
-      postLaunchReviewComplete: true,
-      hitRateMet: true,
       prismEvaluations: [
         evaluation({ PA: 2, MA: 5, LMS: 5, LTS: 5, CNL: 5, TF: 5, EF: 5 }, '2025-01-01T00:00:00.000Z'),
         evaluation({ PA: 9, MA: 5, LMS: 5, LTS: 5, CNL: 5, TF: 5, EF: 5 }, '2026-04-25T00:00:00.000Z'),
       ],
     };
-    // Pad with low-bucket misses so PA gets a comparison
-    const filler: PrismProject[] = [];
-    for (let i = 0; i < 5; i++) {
-      filler.push(project({ id: `l${i}`, postLaunchReviewComplete: true, hitRateMet: false, paScore: 2 }));
-    }
-    const result = calculateWeightRecalibration([proj, ...filler]);
-    const pa = result.criteria.find((c) => c.criterionId === 'PA')!;
-    expect(pa.highBucketSize).toBe(1); // The multi-eval project landed in HIGH (newest score=9)
-    expect(pa.lowBucketSize).toBe(5);
+    const result = calculateWeightRecalibration([proj], new Map([['multi-eval', true]]));
+    expect(pa(result).highBucketSize).toBe(1);
+    expect(pa(result).lowBucketSize).toBe(0);
   });
 });

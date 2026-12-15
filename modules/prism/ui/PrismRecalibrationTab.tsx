@@ -1,36 +1,16 @@
 'use client';
 
-import { useMemo } from 'react';
-import { AlertCircle, ArrowDown, ArrowRight, ArrowUp, CheckCircle2, HelpCircle, Info, MinusCircle } from 'lucide-react';
+import { useEffect, useMemo } from 'react';
+import { useShallow } from 'zustand/shallow';
+import { AlertCircle, ArrowDown, ArrowRight, ArrowUp, Info } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
-import { Badge } from '@/shared/ui/badge';
 import { useStore } from '@/composition/store';
+import { finalReviewVerdicts } from '@/modules/gates/model';
 import { calculateWeightRecalibration } from '@/modules/prism/model/weight-recalibration';
 import { CitationLink } from '@/shared/components/CitationLink';
 import { SectionHeader } from '@/shared/components/SectionHeader';
-import type { CriterionRecalibration, RecalibrationConfidence } from '@/modules/prism/model/weight-recalibration';
+import type { CriterionRecalibration } from '@/modules/prism/model/weight-recalibration';
 import { NO_VALUE, formatPercent } from '@/shared/lib/format-utils';
-
-const CONFIDENCE_LABEL: Record<RecalibrationConfidence, string> = {
-  high: 'High',
-  med: 'Med',
-  low: 'Low',
-  insufficient: 'Insufficient data',
-};
-
-const CONFIDENCE_ICON: Record<RecalibrationConfidence, typeof CheckCircle2> = {
-  high: CheckCircle2,
-  med: AlertCircle,
-  low: HelpCircle,
-  insufficient: MinusCircle,
-};
-
-const CONFIDENCE_BADGE: Record<RecalibrationConfidence, string> = {
-  high: 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300',
-  med: 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-300',
-  low: 'border-slate-300 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300',
-  insufficient: 'border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-800 dark:bg-slate-900/40 dark:text-slate-500',
-};
 
 function DirectionIcon({ delta }: { delta: number }) {
   if (Math.abs(delta) < 0.01) {
@@ -43,8 +23,7 @@ function DirectionIcon({ delta }: { delta: number }) {
 }
 
 function CriterionRow({ row }: { row: CriterionRecalibration }) {
-  const { confidence, currentWeight, suggestedWeight, predictiveAccuracy, sampleSize, highBucketSize, lowBucketSize, highHitRate, lowHitRate } = row;
-  const ConfidenceIcon = CONFIDENCE_ICON[confidence];
+  const { currentWeight, suggestedWeight, predictiveAccuracy, sampleSize, highBucketSize, lowBucketSize, highHits, lowHits } = row;
 
   return (
     <tr className="border-b last:border-b-0">
@@ -73,27 +52,29 @@ function CriterionRow({ row }: { row: CriterionRecalibration }) {
           </span>
         )}
       </td>
-      <td className="py-2 pr-3 align-top">
-        <Badge variant="outline" className={`inline-flex items-center gap-1 text-xs ${CONFIDENCE_BADGE[confidence]}`}>
-          <ConfidenceIcon aria-hidden className="h-3 w-3" />
-          {CONFIDENCE_LABEL[confidence]}
-        </Badge>
-      </td>
-      <td className="py-2 pr-6 align-top text-xs text-muted-foreground">
-        n={sampleSize} ({highBucketSize}H / {lowBucketSize}L)
-        {highHitRate !== null && lowHitRate !== null && (
-          <span className="ml-1.5">
-            · hit: H {formatPercent(highHitRate * 100, 0)} vs L {formatPercent(lowHitRate * 100, 0)}
-          </span>
-        )}
+      <td className="py-2 pr-6 align-top text-xs text-muted-foreground tabular-nums">
+        n={sampleSize}: {highHits} of {highBucketSize} high met, {lowHits} of {lowBucketSize} low met
       </td>
     </tr>
   );
 }
 
 export function PrismRecalibrationTab() {
-  const projects = useStore((s) => s.prismProjects);
-  const result = useMemo(() => calculateWeightRecalibration(projects), [projects]);
+  const { projects, reviews, isPostLaunchReviewsHydrated, loadPostLaunchReviews } = useStore(
+    useShallow((s) => ({
+      projects: s.prismProjects,
+      reviews: s.postLaunchReviews,
+      isPostLaunchReviewsHydrated: s.isPostLaunchReviewsHydrated,
+      loadPostLaunchReviews: s.loadPostLaunchReviews,
+    })),
+  );
+
+  useEffect(() => {
+    if (!isPostLaunchReviewsHydrated) void loadPostLaunchReviews();
+  }, [isPostLaunchReviewsHydrated, loadPostLaunchReviews]);
+
+  // An outcome is a Final post-launch review's verdict; an Initial review resolves nothing.
+  const result = useMemo(() => calculateWeightRecalibration(projects, finalReviewVerdicts(reviews)), [projects, reviews]);
 
   return (
     <div className="space-y-4">
@@ -114,7 +95,7 @@ export function PrismRecalibrationTab() {
             citations={[
               {
                 source: 'PrismOS-original synthesis (not Cooper-published)',
-                note: 'Adjustment factor 0.5×, bucket thresholds ≥7 / ≤4, conservative smoothing.',
+                note: 'Adjustment factor 0.5×, bucket thresholds ≥7 / ≤4, 10 projects a bucket before a suggestion, weights scaled to sum to 10.',
               },
               {
                 source: 'docs/research/wiki/data-flywheel.md',
@@ -125,13 +106,10 @@ export function PrismRecalibrationTab() {
           />
         </CardHeader>
         <CardContent className="p-0">
-          {!result.hasAnySuggestion ? (
+          {result.reviewedProjectCount === 0 ? (
             <div className="flex items-start gap-2 p-6 text-sm text-muted-foreground">
               <AlertCircle aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>
-                No criterion has enough post-launch data yet. Complete more post-launch reviews
-                (with both high-scoring and low-scoring projects) to populate suggestions.
-              </span>
+              <span>No project has a Final post-launch review yet.</span>
             </div>
           ) : (
             // Scrolls sideways on a phone: a named region with a tab stop lets the keyboard scroll it (C-22).
@@ -148,7 +126,6 @@ export function PrismRecalibrationTab() {
                     <th scope="col" className="py-2 pr-3 text-right font-medium">Current</th>
                     <th scope="col" className="py-2 pr-3 text-right font-medium">Suggested</th>
                     <th scope="col" className="py-2 pr-3 text-right font-medium">Predictive Δ</th>
-                    <th scope="col" className="py-2 pr-3 text-left font-medium">Confidence</th>
                     <th scope="col" className="py-2 pr-6 text-left font-medium">Sample</th>
                   </tr>
                 </thead>

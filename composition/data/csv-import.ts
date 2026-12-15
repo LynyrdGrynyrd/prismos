@@ -196,6 +196,8 @@ export function importProjectsFromCsv(
         resourcesRemainingUnit: 'dollars',
         pv: revenue,
         ecv: 0,
+        // Probabilities the file gives are entered estimates; blank ones are the defaults (handoff block 5).
+        ...(PROBABILITY_COLUMNS.some((column) => cell(column)) ? { probabilitiesSetAt: now } : {}),
       },
       createdAt: now,
       updatedAt: now,
