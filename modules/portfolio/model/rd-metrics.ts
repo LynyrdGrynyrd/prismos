@@ -6,7 +6,7 @@
 import type { PrismProject } from '@/modules/projects/model';
 import type { GateReviewRecord } from '@/modules/gates/model';
 import type { RdMetrics } from './rd-metrics-schema';
-import { STAGES, isActiveProject } from '@/modules/projects/model';
+import { STAGES, isActiveProject, openingGate } from '@/modules/projects/model';
 
 const DEVELOPMENT = STAGES.indexOf('development');
 
@@ -57,7 +57,9 @@ export function calculateHitRate(projects: PrismProject[]): number | null {
  * Arrival at Gate G is the review date of the project's latest Go or Conditional Go at G
  * (PrismOS convention, G-08). A gate the project has not reached counts late once its
  * projected date is before `today`, unless the project is killed or completed; any other
- * gate is skipped. Dates are YYYY-MM-DD. Returns null when no gate counts.
+ * gate is skipped. Whether it has reached a gate is read from its stage, like the kill split:
+ * a stored gate number can predate the per-variant map (owner decision SM-08). Dates are
+ * YYYY-MM-DD. Returns null when no gate counts.
  *
  * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA. §Schedule Discipline.
  */
@@ -83,7 +85,7 @@ export function calculateOnTimeGateRate(
       if (arrival !== null) {
         total++;
         if (arrival <= projectedDate) onTime++;
-      } else if (project.gateNumber < gate && isActiveProject(project) && projectedDate < today) {
+      } else if (openingGate(project.processVariant, project.stage) < gate && isActiveProject(project) && projectedDate < today) {
         total++;
       }
     }

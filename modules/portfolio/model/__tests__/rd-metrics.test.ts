@@ -136,7 +136,7 @@ describe('calculateOnTimeGateRate (G-08)', () => {
   });
 
   it('does not count a Hold, Kill or Recycle as arrival', () => {
-    const p = makeProject({ id: 'held', status: 'on-hold', gateNumber: 2, projectedGateDates: { '3': '2026-06-01' } });
+    const p = makeProject({ id: 'held', status: 'on-hold', processVariant: 'full', stage: 'business-case', gateNumber: 2, projectedGateDates: { '3': '2026-06-01' } });
     expect(calculateOnTimeGateRate([p], [review('held', 3, '2026-05-01', 'hold')], TODAY)).toBe(0);
   });
 
@@ -146,12 +146,19 @@ describe('calculateOnTimeGateRate (G-08)', () => {
   });
 
   it('skips a gate passed with no Go recorded, a gate still ahead, and the unreached gates of killed or completed projects', () => {
-    const passedUnrecorded = makeProject({ id: 'legacy', status: 'active', gateNumber: 3, projectedGateDates: { '3': '2026-01-01' } });
-    const ahead = makeProject({ id: 'ahead', status: 'active', gateNumber: 2, projectedGateDates: { '3': '2027-01-01' } });
-    const killed = makeProject({ id: 'killed', status: 'killed', gateNumber: 2, projectedGateDates: { '3': '2026-01-01' } });
+    const passedUnrecorded = makeProject({ id: 'legacy', status: 'active', processVariant: 'full', stage: 'development', gateNumber: 3, projectedGateDates: { '3': '2026-01-01' } });
+    const ahead = makeProject({ id: 'ahead', status: 'active', processVariant: 'full', stage: 'business-case', gateNumber: 2, projectedGateDates: { '3': '2027-01-01' } });
+    const killed = makeProject({ id: 'killed', status: 'killed', processVariant: 'full', stage: 'business-case', gateNumber: 2, projectedGateDates: { '3': '2026-01-01' } });
     const completed = makeProject({ id: 'done', status: 'completed', gateNumber: 2, projectedGateDates: { '3': '2026-01-01' } });
 
     expect(calculateOnTimeGateRate([passedUnrecorded, ahead, killed, completed], [], TODAY)).toBeNull();
+  });
+
+  it('reads a gate as passed from the stage, not from a gate number stored before the stage map', () => {
+    // Long-Glass PP is in Scoping with a stored Gate 2 (owner decision SM-08) and no Gate 2 Go:
+    // its Gate 2, projected for 2026-06-30, is missed.
+    expect(calculateOnTimeGateRate([demo('proj-long-glass-pp')], MATERIALS_GATE_REVIEWS, '2026-12-15')).toBe(0);
+    expect(calculateOnTimeGateRate(MATERIALS_PROJECTS, MATERIALS_GATE_REVIEWS, '2026-12-15')).toBeCloseTo(3 / 9);
   });
 
   it('fixture data runs without throwing', () => {
