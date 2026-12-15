@@ -4,7 +4,7 @@
 
 ## Summary
 
-Expected Commercial Value (ECV) is Cooper's gold-standard financial model for new-product project valuation under high uncertainty. Unlike simple NPV, ECV builds probability-of-success estimates into a decision-tree structure, treating each stage of development as a real option. The formula changes at each gate, reflecting the sequential, go/kill nature of Stage-Gate: money is committed gate-by-gate, and only if each stage passes scrutiny. The Fuzzy Pay-Off Method (FPOM) extends ECV logic for deep uncertainty by replacing point estimates with triangular distributions. Both are implemented in PrismOS.
+Expected Commercial Value (ECV) is Cooper's gold-standard financial model for new-product project valuation under high uncertainty. Unlike simple NPV, ECV builds probability-of-success estimates into a decision-tree structure, treating each stage of development as a real option. The formula changes at each gate, reflecting the sequential, go/kill nature of Stage-Gate: money is committed gate-by-gate, and only if each stage passes scrutiny. The Fuzzy Pay-Off Method (FPOM, Collan, Fullér and Mezei 2009, not a Cooper method) extends ECV logic for deep uncertainty by replacing point estimates with triangular distributions. Both are implemented in PrismOS.
 
 ## Key Facts
 
@@ -40,6 +40,7 @@ Where Ps = Pc x Pt, Pt = Pd x Pv.
 ```
 ECV = S x Ps x Pf - C x Pt x Pf - V x Pd x Pf - D x Pf - F
 ```
+Cooper (2023, Appendix B) prints the payoff term as S x Ps, without Pf, while every cost term carries Pf. PrismOS keeps S x Ps x Pf, which equals Pf x (Gate 3 ECV) - F (owner's ruling, 2026-12-15; registry RESIDUE B1).
 
 **Gate 1**: Too early for reliable financial analysis. Use scorecard only.
 
@@ -68,13 +69,25 @@ ECV = S x Ps x Pf - C x Pt x Pf - V x Pd x Pf - D x Pf - F
 
 ### Predicting Probability Inputs
 
-**Commercial Success (Pc)**: Two-factor table based on Product Advantage and Resource Leverage/Newness. High on both factors -> Pc approaches 70-80%. Low on both -> Pc drops to 20-30%.
+Cooper (2023, IEEE EMR 51(2), sec. 5) gives two routes: probability tables from his success/failure research, assessed at the beginning of Development, and the modified Delphi. Read from the page images in the [Cooper equation registry](../sources/cooper-equation-registry/REGISTRY.md).
 
-**Technical Success (Pt)**: Four factors scored 1-10, averaged, then converted:
+**Commercial Success (Pc), Table 1:** a 3x3 lookup, no equation and no published interpolation.
+
+| Resource Leverage & Newness to Firm | Me Too | Somewhat Superior | Customer Energizer |
+|-|-|-|-|
+| High | 27.0% | 61.6% | 88.5% |
+| Moderate | 10.7% | 36.9% | 71.7% |
+| Low | 3.1% | 16.8% | 47.8% |
+
+The table's note gives an average of 54.8%, which is not the mean of the nine cells (40.5%): read it as the study's base rate.
+
+**Technical Success (Pt), Table 2:** four factors scored 1-10, 10 the favourable end, averaged:
 ```
 Pt (%) = 9.0 x Mean Score + 5.5
 ```
-Factors: Technical Gap, Project Complexity, Technology Skill Base, Availability of People & Facilities.
+Factors: Technical Gap, Project Complexity, Technology Skill Base, Availability of People & Facilities. Anchors: a mean of 1 gives 14.5%, 4 gives 41.5%, 7 gives 68.5%, 10 gives 95.5%. Pt covers development and validation together, so **Pd = Pt / Pv** (the case: 0.50 / 0.80 = 62.5%).
+
+**Pv and Pf:** no published table or formula. Cooper's method is the modified Delphi: the team and invited experts discuss the risks, each writes a private estimate, the estimates are posted and discussed, up to three votes, and the average is used.
 
 ### Robo-Picker Fixture (Canonical Test Data)
 
@@ -160,7 +173,7 @@ They are complementary: ECV for gate-level portfolio ranking, FPOM as a suppleme
 | Fuzzy Pay-Off calculator | Shipped (Phase 3) | Per-project FPOM tab with triangle viz |
 | Monte Carlo ECV | Shipped (Phase 3) | 10K-iteration simulation with P10/P50/P90 |
 | Scenario planning optimizer | Shipped (Phase 3) | Greedy-by-PI with fill pass |
-| Robo-Picker test fixture | Shipped | Mandatory regression guard |
+| Robo-Picker test fixture | Shipped | Mandatory regression guard: Gate 3 $1,112,500 and Gate 4 $2,740,000 |
 | Pc vs. Ps field separation | Shipped | Separate `ProjectFinancials` fields |
 | Dynamic ECV tracking over time | Planned | Gate-snapshot ECV evolution |
 | Portfolio-level FPOM with correlations | Not built | Future Phase 5 |

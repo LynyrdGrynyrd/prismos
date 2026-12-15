@@ -118,6 +118,19 @@ describe('calculateEcvForGate — Robo-Picker ECV fixture (Cooper, 2019/2025)', 
     );
     expect(ecv).toBeCloseTo(1112500, 2);
   });
+
+  // Cooper (2023) carries the case to Gate 4, after a successful Development: the same S, Pc, Pv,
+  // C and V give 8000 × 0.6 × 0.8 − 500 × 0.8 − 700 = $2.74M (journal pp.79-80). The paper's Gate 5
+  // figure ($6.1M) does not follow from its own inputs ($5.9M), so it is not a fixture.
+  it('Gate 4 Robo-Picker: ECV = $2,740,000 exactly', () => {
+    const ecv = calculateEcvForGate(4, 8000000, 0.60, 0.625, 0.80, 0.8, 500000, 700000, 600000, 0);
+    expect(ecv).toBeCloseTo(2740000, 2);
+  });
+
+  it("Pt from Cooper's Table 2 anchors: a mean of 4 → 41.5%, 7 → 68.5%", () => {
+    expect(calculateTechProbability({ techGap: 4, complexity: 4, skillBase: 4, peopleAndFacilities: 4 })).toBeCloseTo(41.5, 5);
+    expect(calculateTechProbability({ techGap: 7, complexity: 7, skillBase: 7, peopleAndFacilities: 7 })).toBeCloseTo(68.5, 5);
+  });
 });
 
 describe('calculateEcvForGate — gate-specific formulas', () => {
@@ -385,37 +398,37 @@ describe('calculateProductivityIndex', () => {
 describe('calculateTechProbability', () => {
   it('mean=5 → 50.5% (near center)', () => {
     // 9.0×5 + 5.5 = 50.5
-    const result = calculateTechProbability({ techGap: 5, complexity: 5, uncertainty: 5, teamCompetency: 5 });
+    const result = calculateTechProbability({ techGap: 5, complexity: 5, skillBase: 5, peopleAndFacilities: 5 });
     expect(result).toBeCloseTo(50.5, 5);
   });
 
   it('mean=10 → 95.5% (max; does not reach 100% — intentional)', () => {
     // 9.0×10 + 5.5 = 95.5
-    const result = calculateTechProbability({ techGap: 10, complexity: 10, uncertainty: 10, teamCompetency: 10 });
+    const result = calculateTechProbability({ techGap: 10, complexity: 10, skillBase: 10, peopleAndFacilities: 10 });
     expect(result).toBeCloseTo(95.5, 5);
   });
 
   it('mean=1 → 14.5%', () => {
     // 9.0×1 + 5.5 = 14.5
-    const result = calculateTechProbability({ techGap: 1, complexity: 1, uncertainty: 1, teamCompetency: 1 });
+    const result = calculateTechProbability({ techGap: 1, complexity: 1, skillBase: 1, peopleAndFacilities: 1 });
     expect(result).toBeCloseTo(14.5, 5);
   });
 
   it('clamps to 0 for mean below 0.6', () => {
     // 9.0×0 + 5.5 = 5.5 > 0, so boundary is mean < -0.61 for negative raw
     // Test: mean=0 → 5.5 → not clamped; mean=-1 → raw=-3.5 → clamped to 0
-    const result = calculateTechProbability({ techGap: -1, complexity: -1, uncertainty: -1, teamCompetency: -1 });
+    const result = calculateTechProbability({ techGap: -1, complexity: -1, skillBase: -1, peopleAndFacilities: -1 });
     expect(result).toBe(0);
   });
 
   it('clamps to 100 for impossibly high mean', () => {
-    const result = calculateTechProbability({ techGap: 20, complexity: 20, uncertainty: 20, teamCompetency: 20 });
+    const result = calculateTechProbability({ techGap: 20, complexity: 20, skillBase: 20, peopleAndFacilities: 20 });
     expect(result).toBe(100);
   });
 
   it('averages the four factors correctly', () => {
     // [2, 4, 6, 8] → mean=5, 9×5+5.5=50.5
-    const result = calculateTechProbability({ techGap: 2, complexity: 4, uncertainty: 6, teamCompetency: 8 });
+    const result = calculateTechProbability({ techGap: 2, complexity: 4, skillBase: 6, peopleAndFacilities: 8 });
     expect(result).toBeCloseTo(50.5, 5);
   });
 });

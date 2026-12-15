@@ -54,6 +54,8 @@ Inputs: Pc, Pd, Pv, Pf, and the costs C (commercialization), V (validation), D (
 | 2 | `S × Ps × Pf − C × Pt × Pf − V × Pd × Pf − D × Pf − F` |
 | 1 | none: `null`, and the PRISM scorecard stands alone |
 
+Cooper (2023, IEEE EMR 51(2), Appendix B) prints the Gate 2 payoff term as `S × Ps`, with no `Pf`, while every cost term carries `Pf`. PrismOS applies `Pf` to S as well, so Gate 2 equals `Pf × (Gate 3 ECV) − F` (owner's ruling, 2026-12-15). Sources for every formula: `docs/research/sources/cooper-equation-registry/REGISTRY.md`.
+
 ## Productivity index
 
 `PI = ECV / resourcesRemaining`, the investment still to be made (not the total budget). There is no PI at Gate 1.
@@ -66,4 +68,4 @@ S = $8,000,000, Pc = 0.60, Pd = 0.625, Pv = 0.80, C = $500,000, V = $700,000, D 
 - ECV = 8,000,000 × 0.30 − 500,000 × 0.50 − 700,000 × 0.625 − 600,000 = **$1,112,500**
 - PI = 1,112,500 / 1,800,000 ≈ 0.62
 
-The mandatory test fixture in `modules/financials/model/__tests__/financial-calculator.test.ts` pins this result.
+The mandatory test fixture in `modules/financials/model/__tests__/financial-calculator.test.ts` pins this result. The paper carries the case to Gate 4, after a successful Development: `8,000,000 × 0.60 × 0.80 − 500,000 × 0.80 − 700,000 = $2,740,000`, pinned beside it. Its Gate 5 figure ($6.1M) does not follow from its own inputs ($5.9M), so it is not a fixture.

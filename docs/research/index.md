@@ -17,6 +17,7 @@
 
 - [02 — ECV Financial Models](02-ecv-financial-models.md) — Gate-specific Expected Commercial Value formulas and Fuzzy Pay-Off intro
 - [16 — Fuzzy Pay-Off Analysis](16-fuzzy-payoff-analysis.md) — Triangular fuzzy NPV, Real Option Value, Hassanzadeh R&D portfolio method
+- [Cooper equation registry (2026-12-14)](sources/cooper-equation-registry/REGISTRY.md) — every Cooper formula and probability method across 116 papers, with page references, the key tables read from page images: Pc Table 1, Pt Table 2, the modified Delphi; what is not published and where the papers disagree with themselves (RESIDUE.md); corrects report 02
 
 ## Stage-Gate Process
 

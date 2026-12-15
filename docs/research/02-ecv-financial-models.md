@@ -275,3 +275,14 @@ Where PV is present value of future cash flows (equivalent to S), D is Developme
 - [Stage-Gate Process](03-stage-gate-process.md) — gate number determines which ECV formula variant to use
 - [Cooper Publications 2024-2026](19-cooper-publications-2024-2026.md) — confirms ECV formulas are unchanged in 2024-2026; documents the simplified ECV in the "Moneyball" paper
 - [R&D Metrics & ISO 56000](17-rd-metrics-iso56000.md) — ECV and PI map to ISO 56008 portfolio-level outcome measurements
+
+## Corrections from the Cooper equation registry (2026-12-15)
+
+The registry in [sources/cooper-equation-registry/](sources/cooper-equation-registry/REGISTRY.md) read ECV 2023's Tables 1 and 2 and Appendix B from the page images, which the text extraction behind this report could not see. Where this report differs, the registry is right:
+
+- **Pc table (Table 1):** the cells run from 3.1% (Me Too, low leverage and newness) to 88.5% (Customer Energizer, high), not 20-30% to 70-80%. Full grid: high leverage 27.0 / 61.6 / 88.5; moderate 10.7 / 36.9 / 71.7; low 3.1 / 16.8 / 47.8 (Me Too / Somewhat Superior / Customer Energizer). No interpolation rule is published.
+- **Pt factors (Table 2):** Technical Gap, Project Complexity, Technology Skill Base, Availability of People & Facilities; the source is Cooper (2023), not (2019). Pt covers development and validation together; Pd = Pt / Pv.
+- **Pv and Pf** have no published table or formula: Cooper's method for them is the modified Delphi (sec. 5.1).
+- **Gate 2:** Appendix B prints the payoff term as S × Ps, without Pf. PrismOS keeps S × Ps × Pf (owner's ruling, 2026-12-15); see the registry's RESIDUE.md, B1.
+- **FPOM and Monte Carlo** are not Cooper methods: FPOM is Collan, Fullér and Mezei (2009), and Cooper discusses Monte Carlo only to criticise it (sec. 4.4).
+- **Robo-Picker at Gate 4:** $2.74M, now a second fixture; the paper's Gate 5 figure ($6.1M) does not follow from its inputs ($5.9M).
