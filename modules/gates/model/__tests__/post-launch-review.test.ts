@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GateReviewRecord } from '../gate-review';
-import { approvedBaseline, withReviewType, type StoredPostLaunchReview } from '../post-launch-review';
+import { approvedBaseline, finalReviewVerdicts, withReviewType, type PostLaunchReview, type StoredPostLaunchReview } from '../post-launch-review';
 
 function review(id: string, gateNumber: number, decision: GateReviewRecord['decision'], reviewDate: string, ecv: number | null): GateReviewRecord {
   return {
@@ -89,5 +89,42 @@ describe('withReviewType', () => {
 
   it('keeps a stored review type', () => {
     expect(withReviewType({ ...legacy, reviewType: 'initial' }, new Set(['done']))).toMatchObject({ reviewType: 'initial' });
+  });
+});
+
+// Handoff block 5: a project's commercial outcome is the verdict of its Final post-launch review;
+// an Initial review, held months earlier, resolves nothing.
+describe('finalReviewVerdicts', () => {
+  const review = (projectId: string, reviewType: 'initial' | 'final', met: boolean, reviewedAt: string): PostLaunchReview => ({
+    id: `plr-${projectId}-${reviewedAt}`,
+    projectId,
+    reviewType,
+    metFinancialObjectives: met,
+    reviewedBy: 'Board',
+    reviewedAt,
+    createdAt: reviewedAt,
+    updatedAt: reviewedAt,
+  });
+
+  it("takes each project's latest Final review and ignores Initial ones", () => {
+    const verdicts = finalReviewVerdicts([
+      review('a', 'initial', true, '2026-01-10'),
+      review('a', 'final', false, '2026-09-01'),
+      review('b', 'final', true, '2026-03-01'),
+      review('b', 'final', false, '2026-08-01'),
+      review('c', 'initial', true, '2026-05-01'),
+    ]);
+
+    expect(verdicts).toEqual(new Map([['a', false], ['b', false]]));
+  });
+
+  it('orders Final reviews by review date, not by list order or creation time', () => {
+    const later = { ...review('a', 'final', true, '2026-09-01'), createdAt: '2026-01-01' };
+    const earlier = { ...review('a', 'final', false, '2026-03-01'), createdAt: '2026-10-01' };
+    expect(finalReviewVerdicts([later, earlier]).get('a')).toBe(true);
+  });
+
+  it('has no verdict without a Final review', () => {
+    expect(finalReviewVerdicts([]).size).toBe(0);
   });
 });

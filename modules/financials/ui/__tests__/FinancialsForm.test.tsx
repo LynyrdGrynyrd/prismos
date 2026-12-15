@@ -208,6 +208,68 @@ describe('FinancialsForm', () => {
     expect(pc).not.toHaveAttribute('aria-invalid', 'true');
   });
 
+  // Handoff block 5: a later check of the estimates must tell an entered value from the default.
+  describe('when the probabilities were entered', () => {
+    it('stamps the save of a changed probability with the time', async () => {
+      const user = userEvent.setup();
+      const onUpdate = vi.fn();
+      render(<FinancialsForm financials={baseFinancials} onUpdate={onUpdate} />);
+
+      const pc = screen.getByLabelText('Pc (commercial success, not Ps, %)');
+      await user.clear(pc);
+      await user.type(pc, '65');
+      await user.tab();
+
+      const [patch] = onUpdate.mock.lastCall as [{ probabilitiesSetAt?: string }];
+      expect(patch.probabilitiesSetAt).toBeDefined();
+      expect(Number.isNaN(Date.parse(patch.probabilitiesSetAt ?? ''))).toBe(false);
+    });
+
+    it('does not stamp a save that changes only a cost', async () => {
+      const user = userEvent.setup();
+      const onUpdate = vi.fn();
+      render(<FinancialsForm financials={baseFinancials} onUpdate={onUpdate} />);
+
+      const dev = screen.getByLabelText(/Development cost/i);
+      await user.clear(dev);
+      await user.type(dev, '900');
+      await user.tab();
+
+      expect(onUpdate).toHaveBeenCalled();
+      expect(onUpdate.mock.lastCall?.[0]).not.toHaveProperty('probabilitiesSetAt');
+    });
+
+    // Review of PR 2: Pd from Estimate Pt (Pt / Pv) has more decimals than the field shows.
+    it('does not stamp a cost save when a stored probability is finer than the field shows', async () => {
+      const user = userEvent.setup();
+      const onUpdate = vi.fn();
+      render(<FinancialsForm financials={{ ...baseFinancials, probabilityDevelopmentSuccess: 0.63125 }} onUpdate={onUpdate} />);
+
+      const dev = screen.getByLabelText(/Development cost/i);
+      await user.clear(dev);
+      await user.type(dev, '900');
+      await user.tab();
+
+      expect(onUpdate).toHaveBeenCalled();
+      expect(onUpdate.mock.lastCall?.[0]).not.toHaveProperty('probabilitiesSetAt');
+    });
+
+    it('stamps Pd and Pv taken from the Pt estimate', async () => {
+      const user = userEvent.setup();
+      const onUpdate = vi.fn();
+      render(<FinancialsForm financials={baseFinancials} onUpdate={onUpdate} />);
+
+      await user.click(screen.getByRole('button', { name: 'Estimate Pt' }));
+      const dialog = screen.getByRole('dialog', { name: 'Estimate Pt' });
+      for (const factor of ['Technical Gap', 'Project Complexity', 'Technology Skill Base', 'Availability of People & Facilities']) {
+        await user.click(within(within(dialog).getByRole('toolbar', { name: factor })).getByRole('button', { name: 'Score 5 of 10' }));
+      }
+      await user.click(within(dialog).getByRole('button', { name: 'Use Pd and Pv' }));
+
+      expect(onUpdate.mock.lastCall?.[0]).toHaveProperty('probabilitiesSetAt');
+    });
+  });
+
   // Cooper (2023), Tables 1 and 2: the owner asked how the probabilities are meant to be chosen.
   describe("estimates from Cooper's tables", () => {
     it('estimates Pc from Table 1 and uses it', async () => {
@@ -221,7 +283,7 @@ describe('FinancialsForm', () => {
       await user.click(within(dialog).getByRole('radio', { name: 'Moderate Leverage, Somewhat Familiar' }));
       await user.click(within(dialog).getByRole('button', { name: 'Use 36.9%' }));
 
-      expect(onUpdate).toHaveBeenLastCalledWith({ probabilityCommercialSuccess: 0.369 });
+      expect(onUpdate).toHaveBeenLastCalledWith({ probabilityCommercialSuccess: 0.369, probabilitiesSetAt: expect.any(String) });
       expect(screen.queryByRole('dialog')).toBeNull();
     });
 

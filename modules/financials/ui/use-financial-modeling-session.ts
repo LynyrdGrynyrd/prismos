@@ -20,6 +20,8 @@ const EDITABLE_FINANCIAL_KEYS = [
   'probabilityValidationSuccess',
   'probabilityCommercialSuccess',
   'probabilityFeasibilitySuccess',
+  // When the probabilities were entered: the form stamps a save that changes one (handoff block 5).
+  'probabilitiesSetAt',
   'resourcesRemaining',
   'resourcesRemainingUnit',
 ] as const;

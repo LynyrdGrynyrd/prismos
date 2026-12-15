@@ -1,11 +1,12 @@
 import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { useStore } from '@/composition/store';
 import { PrismRecalibrationTab } from '../PrismRecalibrationTab';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import type { PrismProject } from '@/modules/projects/model';
 import type { PrismEvaluationModel } from '@/modules/projects/model';
+import type { PostLaunchReview } from '@/modules/gates/model';
 
 function evaluation(mainScores: Record<string, number>): PrismEvaluationModel {
   return {
@@ -27,26 +28,43 @@ function evaluation(mainScores: Record<string, number>): PrismEvaluationModel {
   };
 }
 
-function project(opts: {
-  id: string;
-  postLaunchReviewComplete?: boolean;
-  hitRateMet?: boolean | undefined;
-  paScore: number;
-}): PrismProject {
+function project(id: string, paScore: number): PrismProject {
   const base = makeProject({ gate: 5 });
   return {
     ...base,
-    id: opts.id,
-    name: opts.id,
-    postLaunchReviewComplete: opts.postLaunchReviewComplete ?? false,
-    ...(opts.hitRateMet === undefined ? {} : { hitRateMet: opts.hitRateMet }),
-    prismEvaluations: [evaluation({ PA: opts.paScore, MA: 5, LMS: 5, LTS: 5, CNL: 5, TF: 5, EF: 5 })],
+    id,
+    name: id,
+    prismEvaluations: [evaluation({ PA: paScore, MA: 5, LMS: 5, LTS: 5, CNL: 5, TF: 5, EF: 5 })],
   };
+}
+
+function review(projectId: string, met: boolean, reviewType: 'initial' | 'final' = 'final'): PostLaunchReview {
+  return {
+    id: `plr-${projectId}-${reviewType}`,
+    projectId,
+    reviewType,
+    metFinancialObjectives: met,
+    reviewedBy: 'Board',
+    reviewedAt: '2026-09-01T00:00:00.000Z',
+    createdAt: '2026-09-01T00:00:00.000Z',
+    updatedAt: '2026-09-01T00:00:00.000Z',
+  };
+}
+
+/** `count` projects scoring PA high that met their objectives, and `count` scoring it low that did not. */
+function polarized(count: number) {
+  const projects: PrismProject[] = [];
+  const reviews: PostLaunchReview[] = [];
+  for (let i = 0; i < count; i++) {
+    projects.push(project(`h${i}`, 9), project(`l${i}`, 2));
+    reviews.push(review(`h${i}`, true), review(`l${i}`, false));
+  }
+  useStore.setState({ prismProjects: projects, postLaunchReviews: reviews });
 }
 
 describe('PrismRecalibrationTab', () => {
   beforeEach(() => {
-    useStore.setState({ prismProjects: [] });
+    useStore.setState({ prismProjects: [], postLaunchReviews: [], isPostLaunchReviewsHydrated: true });
   });
 
   it('says in one line that it is a PrismOS convention (U-23)', () => {
@@ -56,68 +74,68 @@ describe('PrismRecalibrationTab', () => {
     expect(screen.queryByText(/Each criterion needs/i)).not.toBeInTheDocument();
   });
 
-  it('shows reviewed-projects count', () => {
+  // Handoff block 5: an Initial review, months before the outcome, resolves nothing.
+  it('counts projects with a Final post-launch review, not an Initial one', () => {
     useStore.setState({
-      prismProjects: [
-        project({ id: 'a', postLaunchReviewComplete: true, hitRateMet: true, paScore: 9 }),
-      ],
+      prismProjects: [project('a', 9), project('b', 2)],
+      postLaunchReviews: [review('a', true), review('b', false, 'initial')],
     });
     render(<PrismRecalibrationTab />);
     expect(screen.getByText(/Reviewed projects: 1/)).toBeInTheDocument();
   });
 
-  it('shows "no data yet" empty state when no criterion has both buckets', () => {
-    useStore.setState({
-      prismProjects: [
-        project({ id: 'only-high', postLaunchReviewComplete: true, hitRateMet: true, paScore: 9 }),
-      ],
-    });
+  it('says when no project has a Final review yet', () => {
+    useStore.setState({ prismProjects: [project('a', 9)], postLaunchReviews: [review('a', true, 'initial')] });
     render(<PrismRecalibrationTab />);
-    expect(screen.getByText(/No criterion has enough post-launch data yet/i)).toBeInTheDocument();
+    expect(screen.getByText('No project has a Final post-launch review yet.')).toBeInTheDocument();
   });
 
-  it('renders the per-criterion table when at least one suggestion exists', () => {
-    const projects: PrismProject[] = [];
-    for (let i = 0; i < 5; i++) {
-      projects.push(project({ id: `h${i}`, postLaunchReviewComplete: true, hitRateMet: true, paScore: 9 }));
-      projects.push(project({ id: `l${i}`, postLaunchReviewComplete: true, hitRateMet: false, paScore: 2 }));
-    }
-    useStore.setState({ prismProjects: projects });
+  // Owner default A5: counts, not a green "High" on a difference that small samples cannot carry.
+  it('shows the counts and no suggestion below 10 projects a bucket, and no confidence badge', () => {
+    polarized(9);
     render(<PrismRecalibrationTab />);
 
-    // Table column headers
-    expect(screen.getByRole('columnheader', { name: /Criterion/i })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: /Current/i })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: /Suggested/i })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: /Predictive/i })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: /Confidence/i })).toBeInTheDocument();
-
-    // PA (the criterion with bucketed data) should have a non-em-dash suggestion
-    expect(screen.getAllByText(/Product Advantage/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('n=18: 9 of 9 high met, 0 of 9 low met').length).toBeGreaterThan(0);
+    expect(screen.queryByLabelText(/Suggested (increase|decrease)/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: /Confidence/i })).not.toBeInTheDocument();
+    for (const label of ['High', 'Med', 'Low']) expect(screen.queryByText(label)).not.toBeInTheDocument();
   });
 
-  it('shows confidence badge "Med" with bucket sizes 5-9', () => {
-    const projects: PrismProject[] = [];
-    for (let i = 0; i < 5; i++) {
-      projects.push(project({ id: `h${i}`, postLaunchReviewComplete: true, hitRateMet: true, paScore: 9 }));
-      projects.push(project({ id: `l${i}`, postLaunchReviewComplete: true, hitRateMet: false, paScore: 2 }));
-    }
-    useStore.setState({ prismProjects: projects });
+  // Review of PR 2: the counts were stated as fact before the reviews had loaded.
+  it('states no count until the post-launch reviews have loaded', () => {
+    useStore.setState({ isPostLaunchReviewsHydrated: false, loadPostLaunchReviews: vi.fn(() => new Promise<void>(() => {})) });
     render(<PrismRecalibrationTab />);
+    expect(screen.queryByText(/Reviewed projects/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/No project has a Final/)).not.toBeInTheDocument();
+  });
 
-    expect(screen.getAllByText('Med').length).toBeGreaterThan(0);
+  it('says when Final reviews exist but no reviewed project has a complete scorecard', () => {
+    const unscored = { ...project('a', 9), prismEvaluations: [] };
+    useStore.setState({ prismProjects: [unscored], postLaunchReviews: [review('a', true)] });
+    render(<PrismRecalibrationTab />);
+    expect(screen.getByText('No project with a Final post-launch review has a complete PRISM scorecard yet.')).toBeInTheDocument();
+  });
+
+  it('loads the post-launch reviews when they are not loaded yet', () => {
+    const loadPostLaunchReviews = vi.fn(async () => {});
+    useStore.setState({ isPostLaunchReviewsHydrated: false, loadPostLaunchReviews });
+    render(<PrismRecalibrationTab />);
+    expect(loadPostLaunchReviews).toHaveBeenCalled();
   });
 
   describe('table layout (C-16, C-22, C-33)', () => {
     function withSuggestions() {
-      const projects: PrismProject[] = [];
-      for (let i = 0; i < 5; i++) {
-        projects.push(project({ id: `h${i}`, postLaunchReviewComplete: true, hitRateMet: true, paScore: 9 }));
-        projects.push(project({ id: `l${i}`, postLaunchReviewComplete: true, hitRateMet: false, paScore: 2 }));
-      }
-      useStore.setState({ prismProjects: projects });
+      polarized(10);
       return render(<PrismRecalibrationTab />);
     }
+
+    it('renders the per-criterion table with its columns', () => {
+      withSuggestions();
+      for (const name of [/Criterion/i, /Current/i, /Suggested/i, /Predictive/i, /Sample/i]) {
+        expect(screen.getByRole('columnheader', { name })).toBeInTheDocument();
+      }
+      expect(screen.getAllByText(/Product Advantage/).length).toBeGreaterThan(0);
+    });
 
     it('titles the suggestions as a section, in the one heading rhythm (C-16)', () => {
       withSuggestions();
@@ -133,25 +151,15 @@ describe('PrismRecalibrationTab', () => {
       expect(await axe(container)).toHaveNoViolations();
     });
 
-    it('lines the table up with the card title and sets badges in text-xs (C-33)', () => {
+    it('lines the table up with the card title (C-33)', () => {
       withSuggestions();
       expect(screen.getByRole('columnheader', { name: /Criterion/i })).toHaveClass('pl-6');
       expect(screen.getAllByRole('cell')[0]).toHaveClass('pl-6');
-      const badge = screen.getAllByText('Med')[0]!;
-      expect(badge).toHaveClass('text-xs');
-      expect(badge).not.toHaveClass('text-[10px]');
     });
-  });
 
-  it('shows direction icon "Suggested increase" when suggested > current', () => {
-    const projects: PrismProject[] = [];
-    for (let i = 0; i < 5; i++) {
-      projects.push(project({ id: `h${i}`, postLaunchReviewComplete: true, hitRateMet: true, paScore: 9 }));
-      projects.push(project({ id: `l${i}`, postLaunchReviewComplete: true, hitRateMet: false, paScore: 2 }));
-    }
-    useStore.setState({ prismProjects: projects });
-    render(<PrismRecalibrationTab />);
-
-    expect(screen.getByLabelText(/Suggested increase/i)).toBeInTheDocument();
+    it('shows direction icon "Suggested increase" when suggested > current', () => {
+      withSuggestions();
+      expect(screen.getByLabelText(/Suggested increase/i)).toBeInTheDocument();
+    });
   });
 });

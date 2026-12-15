@@ -7,6 +7,7 @@ import {
   stagesFor,
 } from '@/modules/projects/model';
 import type { PrismProject, StageGateStage } from '@/modules/projects/model';
+import type { PsModelConfig } from '@/modules/prism/model';
 import type { GateProjectState, GateReviewDecision, GateSnapshot } from './gate-review';
 
 /** The gate a project's next review decides: the one that closes its stage. Null when no gate closes it, or the project is killed or completed. */
@@ -59,10 +60,11 @@ export function decisionOutcome(
  *
  * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
  */
-export function gateSnapshot(project: PrismProject, capturedAt: string): GateSnapshot {
+export function gateSnapshot(project: PrismProject, capturedAt: string, psModel?: PsModelConfig): GateSnapshot {
   const { financials } = project;
   // None for an AI-adoption project (`currentEvaluation`): SPARK scores it (S-11).
-  const calculations = currentEvaluation(project)?.calculations;
+  const evaluation = currentEvaluation(project);
+  const calculations = evaluation?.calculations;
   const prism = calculations && isPrismComplete(calculations) ? calculations : null;
   return {
     gateNumber: project.gateNumber,
@@ -84,5 +86,8 @@ export function gateSnapshot(project: PrismProject, capturedAt: string): GateSna
     prismScore: prism ? prism.totalScore : null,
     pi: financials.productivityIndex ?? null,
     resourcesRemaining: financials.resourcesRemaining,
+    ...(prism ? { mainScores: prism.mainScores, criteriaVersion: evaluation?.criteriaVersion ?? 1 } : {}),
+    ...(prism && psModel ? { psModel } : {}),
+    ...(financials.probabilitiesSetAt === undefined ? {} : { probabilitiesSetAt: financials.probabilitiesSetAt }),
   };
 }

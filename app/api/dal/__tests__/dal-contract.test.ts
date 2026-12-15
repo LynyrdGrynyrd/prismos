@@ -664,8 +664,9 @@ describe.each(adapterFactories)('$name contract', ({ create }) => {
       gateReviewA.id,
     ]);
 
-    await dal.gateReviews.update(gateReviewA.id, { ...clone(gateReviewA), decision: 'hold' });
-    expect((await dal.gateReviews.get(gateReviewA.id))?.decision).toBe('hold');
+    // A recorded decision itself stays as recorded (the API refuses a change to it); its notes can change.
+    await dal.gateReviews.update(gateReviewA.id, { ...clone(gateReviewA), rationale: 'Revised after the plant trial.' });
+    expect((await dal.gateReviews.get(gateReviewA.id))?.rationale).toBe('Revised after the plant trial.');
 
     await dal.gateReviews.delete(gateReviewA.id);
     expect(await dal.gateReviews.get(gateReviewA.id)).toBeNull();

@@ -86,3 +86,22 @@ export function approvedBaseline(reviews: readonly GateReviewRecord[]): { ecv: n
   const chosen = approvals.findLast((approval) => approval.gate === 3) ?? approvals.at(-1);
   return chosen ? { ecv: chosen.ecv, gate: chosen.gate } : null;
 }
+
+/**
+ * Each project's commercial outcome: whether it met its financial objectives at its latest Final
+ * post-launch review. An Initial review resolves nothing, and neither does a project marked
+ * complete without one (handoff block 5).
+ *
+ * @see Cooper, R.G. (2017). Winning at New Products, 5th ed. Post-launch review.
+ */
+export function finalReviewVerdicts(reviews: readonly PostLaunchReview[]): ReadonlyMap<string, boolean> {
+  const latest = new Map<string, PostLaunchReview>();
+  for (const review of reviews) {
+    if (review.reviewType !== 'final') continue;
+    const held = latest.get(review.projectId);
+    if (!held || review.reviewedAt > held.reviewedAt || (review.reviewedAt === held.reviewedAt && review.createdAt > held.createdAt)) {
+      latest.set(review.projectId, review);
+    }
+  }
+  return new Map([...latest].map(([projectId, review]) => [projectId, review.metFinancialObjectives]));
+}

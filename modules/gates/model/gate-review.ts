@@ -1,5 +1,6 @@
 import { z } from '@/shared/lib/zod';
 import { EcvSnapshotSchema } from '@/modules/financials/model';
+import { PsModelConfigSchema } from '@/modules/prism/model';
 import { LcaStatusSchema, PrismProjectStatusSchema, QualificationStageSchema, StageGateStageSchema } from '@/modules/projects/model';
 import { EcoCheckSchema } from './eco-design';
 import { SupplyCheckSchema } from './supply-check';
@@ -86,6 +87,16 @@ export const GateSnapshotSchema = EcvSnapshotSchema.extend({
   prismScore: z.number().nullable(),
   pi: z.number().nullable(),
   resourcesRemaining: z.number().nullable(),
+  // What a later check of Ps against outcomes needs, frozen with the decision (handoff block 5).
+  // Present only with a complete scorecard; absent in snapshots recorded before 2026-12-15.
+  /** The seven criterion scores behind `prismScore`. */
+  mainScores: z.record(z.string(), z.number()).exactOptional(),
+  /** The sub-factor wording they answer (`PRISM_CRITERIA_VERSION`; 1 is the earlier wording). */
+  criteriaVersion: z.number().int().exactOptional(),
+  /** The score-to-Ps conversion that gave `ps`. */
+  psModel: PsModelConfigSchema.exactOptional(),
+  /** When the probability inputs were last entered; absent when they never were. */
+  probabilitiesSetAt: z.string().exactOptional(),
 });
 export type GateSnapshot = z.output<typeof GateSnapshotSchema>;
 

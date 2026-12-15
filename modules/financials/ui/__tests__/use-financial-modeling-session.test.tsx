@@ -129,6 +129,24 @@ describe('useFinancialModelingSession', () => {
     });
   });
 
+  // Found in the manual check, 2026-12-15: the form stamped the entry, but this session dropped it.
+  it('saves when the probabilities were entered along with the probability', () => {
+    const { result } = renderHook(() => useFinancialModelingSession('proj-fin-1'));
+
+    act(() => {
+      result.current.handleUpdate({ probabilityCommercialSuccess: 0.72, probabilitiesSetAt: '2026-12-15T20:00:00.000Z' });
+    });
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+
+    const updateFinancials = useStore.getState().updateFinancials as ReturnType<typeof vi.fn>;
+    expect(updateFinancials).toHaveBeenCalledWith('proj-fin-1', {
+      probabilityCommercialSuccess: 0.72,
+      probabilitiesSetAt: '2026-12-15T20:00:00.000Z',
+    });
+  });
+
   it('flushes pending edits on unmount and forces queued persistence out', () => {
     const { result, unmount } = renderHook(() => useFinancialModelingSession('proj-fin-1'));
 

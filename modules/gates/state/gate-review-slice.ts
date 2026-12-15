@@ -93,6 +93,8 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
   recordGateDecision: ({ returnStage, lcaStatus, ...input }) => {
     let recorded: GateReviewRecord | undefined;
     let savedProject: PrismProject | undefined;
+    // The Ps conversion in force, frozen with the decision (handoff block 5).
+    const { psModel } = get().portfolioSettings;
     set(
       produce((state: AppStore) => {
         const draft = state.prismProjects.find((p) => p.id === input.projectId);
@@ -121,7 +123,7 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
           gateNumber: gate,
           before: stateOf(project),
           after: stateOf(settled),
-          snapshot: gateSnapshot(settled, now),
+          snapshot: gateSnapshot(settled, now, psModel),
           createdAt: now,
           updatedAt: now,
         };

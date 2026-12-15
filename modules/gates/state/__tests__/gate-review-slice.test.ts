@@ -5,6 +5,7 @@ import { useStore } from '@/composition/store/index';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 import type { GateDecisionInput } from '@/modules/gates/state/gate-review-slice';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
+import { MATERIALS_PROJECTS } from '@/composition/demo/demo-materials';
 import { calculateAllFinancials } from '@/modules/financials/model';
 import type { PrismProject } from '@/modules/projects/model';
 import { flushQueuedPrismProjectWrites, resetPrismProjectWriteQueueForTests } from '@/modules/projects/state';
@@ -112,6 +113,24 @@ describe('gate-review-slice', () => {
       const atGate4 = calculateAllFinancials(PROJECT.financials, 4);
       expect(review.snapshot).toMatchObject({ gateNumber: 4, ecv: atGate4.ecv, resourcesRemaining: atGate4.resourcesRemaining });
       expect(project().financials.ecv).toBe(atGate4.ecv);
+    });
+
+    it('freezes the criterion scores and the Ps model in force with the decision (handoff block 5)', () => {
+      const flagship = MATERIALS_PROJECTS.find((p) => p.id === 'proj-hffr-pa6')!;
+      lsMock.setItem(PROJECTS_KEY, JSON.stringify([flagship]));
+      // A model other than the default, so the test tells the portfolio's from the code's.
+      const psModel = { type: 'linear' as const, linear: { slope: 1.2, intercept: -21 } };
+      const settings = useStore.getState().portfolioSettings;
+      useStore.setState({ prismProjects: [flagship], portfolioSettings: { ...settings, psModel } });
+
+      const review = useStore.getState().recordGateDecision(
+        makeReviewInput({ projectId: flagship.id, decision: 'hold', rationale: 'Waiting for the plant trial results.' }),
+      )!;
+
+      expect(review.snapshot?.psModel).toEqual(psModel);
+      expect(Object.keys(review.snapshot?.mainScores ?? {})).toHaveLength(7);
+      expect(review.snapshot?.criteriaVersion).toBe(2);
+      useStore.setState({ portfolioSettings: settings });
     });
 
     it('Go keeps the Monte Carlo summary run at the gate it leaves, and Undo makes it current again (G-09)', () => {

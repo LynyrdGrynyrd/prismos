@@ -66,6 +66,7 @@ vi.mock('@/composition/data/dal-server', () => ({
     },
     gateReviews: {
       listByProject: vi.fn().mockResolvedValue([]),
+      get: vi.fn().mockResolvedValue(null),
       create: vi.fn().mockResolvedValue({ id: 'gr1' }),
       update: vi.fn().mockResolvedValue(undefined),
       delete: vi.fn().mockResolvedValue(undefined),
