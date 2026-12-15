@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  calculateKillRate,
+  calculateKillRates,
   calculateHitRate,
   calculateOnTimeGateRate,
   calculateRdIntensity,
@@ -21,8 +21,8 @@ import {
 } from '@/composition/testing/fixtures/phase2-projects';
 
 describe('Empty portfolio: all functions return zeroed/null results', () => {
-  it('calculateKillRate → 0', () => {
-    expect(calculateKillRate([])).toBe(0);
+  it('calculateKillRates → 0 before Development, none after', () => {
+    expect(calculateKillRates([])).toEqual({ beforeDevelopment: 0, inDevelopment: null });
   });
 
   it('calculateHitRate → null', () => {
@@ -43,7 +43,7 @@ describe('Empty portfolio: all functions return zeroed/null results', () => {
 
   it('calculateRdMetrics → all null/zero fields', () => {
     const m = calculateRdMetrics([], 0, 0, [], '2026-12-09');
-    expect(m.killRate).toBe(0);
+    expect(m.killRates).toEqual({ beforeDevelopment: 0, inDevelopment: null });
     expect(m.hitRate).toBeNull();
     expect(m.onTimeGateRate).toBeNull();
     expect(m.cycleTime).toBeNull();
@@ -75,8 +75,8 @@ describe('Empty portfolio: all functions return zeroed/null results', () => {
 });
 
 describe('Single project: each function handles correctly', () => {
-  it('killRate with one killed project → 1.0', () => {
-    expect(calculateKillRate([KILLED_PROJECT])).toBe(1.0);
+  it('kill rates with one project killed at Gate 2 → all before Development', () => {
+    expect(calculateKillRates([KILLED_PROJECT])).toEqual({ beforeDevelopment: 1, inDevelopment: null });
   });
 
   it('hitRate with one reviewed project → 1.0', () => {
@@ -151,8 +151,8 @@ describe('Zero values: no NaN/Infinity produced', () => {
 });
 
 describe('Fixture data integrity: all functions accept PHASE2_FIXTURE_PROJECTS without throwing', () => {
-  it('calculateKillRate', () => {
-    expect(() => calculateKillRate(PHASE2_FIXTURE_PROJECTS)).not.toThrow();
+  it('calculateKillRates', () => {
+    expect(() => calculateKillRates(PHASE2_FIXTURE_PROJECTS)).not.toThrow();
   });
 
   it('calculateHitRate', () => {

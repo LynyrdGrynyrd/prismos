@@ -1,6 +1,9 @@
 import { z } from '@/shared/lib/zod';
 export const RdMetricsSchema = z.object({
-  killRate: z.number().min(0).max(1),
+  killRates: z.object({
+    beforeDevelopment: z.number().min(0).max(1),
+    inDevelopment: z.number().min(0).max(1).nullable(),
+  }),
   hitRate: z.number().min(0).max(1).nullable(),
   onTimeGateRate: z.number().min(0).max(1).nullable(),
   cycleTime: z.number().nullable(),

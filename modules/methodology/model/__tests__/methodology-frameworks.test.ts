@@ -46,3 +46,31 @@ describe('the frameworks\' calls to action (C-30)', () => {
     expect(framework.tryItHref.startsWith(`/methodology/${id}`)).toBe(false);
   });
 });
+
+// Research pass, 2026-12-15: each method page says where its numbers stop holding.
+describe('the method limits from the literature pass', () => {
+  const notes = (id: string) => getFrameworkById(id)!.formula.notes ?? '';
+  const sources = (id: string) => getFrameworkById(id)!.citations.map((c) => c.text).join('\n');
+
+  it('Table 1: corner cells are model endpoints, and success is U-shaped in innovativeness', () => {
+    expect(notes('success-probabilities')).toMatch(/corner cells are the model's endpoints/);
+    expect(sources('success-probabilities')).toMatch(/Castellion.*Markham[\s\S]*Kleinschmidt.*Cooper, R\.G\. \(1991\)/);
+  });
+
+  it('PI: optimal only for divisible projects under one limit, with Cooper cited first', () => {
+    expect(notes('productivity-index')).toMatch(/optimal only when projects can be funded in part/);
+    expect(getFrameworkById('productivity-index')!.citations[0]!.text).toMatch(/^Cooper/);
+    expect(sources('productivity-index')).toMatch(/Lorie.*Savage.*1955/);
+  });
+
+  it('gate-specific ECV: a portfolio total assumes independent projects', () => {
+    expect(notes('ecv-gate-specific')).toMatch(/as if the projects were independent/);
+    expect(sources('ecv-gate-specific')).toMatch(/Blau.*2004/);
+  });
+
+  it('gates with teeth: kills split where Development starts, as on the Portfolio page', () => {
+    expect(notes('gates-with-teeth')).toMatch(/under 10%/);
+    expect(notes('gates-with-teeth')).not.toMatch(/overall ~50% attrition/);
+    expect(sources('gates-with-teeth')).toMatch(/Edgett.*2011/);
+  });
+});

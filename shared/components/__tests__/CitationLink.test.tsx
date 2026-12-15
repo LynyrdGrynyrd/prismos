@@ -106,8 +106,9 @@ describe('CITATIONS library', () => {
     expect(sources.some((s) => s.includes('IRI'))).toBe(true);
   });
 
-  it('killRate flags 20% threshold as PrismOS UX choice (not Cooper-published)', () => {
-    expect(CITATIONS.killRate.some((c) => c.note?.includes('PrismOS'))).toBe(true);
+  it('kill rate cites the PDI/APQC benchmark and marks its 10% line as a PrismOS reading', () => {
+    expect(CITATIONS.killRate[0]!.note).toMatch(/20\.3%.*5\.0%/);
+    expect(CITATIONS.killRate.some((c) => c.note?.includes('PrismOS reading'))).toBe(true);
   });
 
   // The Cooper equation registry places the gate formulas in the 2023 ECV paper's Appendix B and
@@ -116,6 +117,11 @@ describe('CITATIONS library', () => {
     expect(CITATIONS.ecv[0]!.source).toMatch(/Expected Commercial Value for New-Product Project Valuation.*Appendix B/);
     expect(CITATIONS.pi[0]!.source).toMatch(/Cooper \(2019\) "Expected Commercial Value"/);
     for (const c of [...CITATIONS.ecv, ...CITATIONS.pi]) expect(c.source).not.toMatch(/Maximizing Productivity/);
+  });
+
+  it('hit rate and on-time rate cite the benchmarks their marks sit against', () => {
+    expect(JSON.stringify(CITATIONS.hitRate)).toMatch(/61%.*53\.2%/);
+    expect(JSON.stringify(CITATIONS.onTimeGateRate)).toMatch(/44\.4%/);
   });
 
   it('strategicBuckets cites Cooper/Edgett/Kleinschmidt 2001 (corrected from earlier 2024 misattribution)', () => {

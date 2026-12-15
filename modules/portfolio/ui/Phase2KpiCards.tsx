@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { KILL_RATE_BAND, calculateRdMetrics, killRateVerdict } from '@/modules/portfolio/model/rd-metrics';
+import { LATE_KILL_MARK, calculateRdMetrics } from '@/modules/portfolio/model/rd-metrics';
 import { calculatePortfolioNpvi, npviBand, NPVI_BENCHMARK_HIGH, NPVI_BENCHMARK_LOW, type NpviBand } from '@/modules/portfolio/model/npvi';
 import { calculateProjectedPortfolioNpvi } from '@/modules/portfolio/model/portfolio-projected-npvi';
 import { calculatePortfolioTtm } from '@/modules/projects/model';
@@ -64,23 +64,18 @@ export function Phase2KpiCards({
 
   const ttm = useMemo(() => calculatePortfolioTtm(projects), [projects]);
 
-  const { killRate, hitRate, onTimeGateRate } = metrics;
+  const { killRates, hitRate, onTimeGateRate } = metrics;
 
-  // One band drives the tone, the icon and the hint.
-  const killVerdict = killRateVerdict(killRate);
-  const killRateTone: KpiCardProps['tone'] = killVerdict === 'healthy' ? 'emerald' : 'amber';
-  const killBand = `${KILL_RATE_BAND.low}-${KILL_RATE_BAND.high}% band (PrismOS convention)`;
-  const killRateHint = {
-    low: `Below the ${killBand}`,
-    healthy: `In the ${killBand}`,
-    high: `Above the ${killBand}`,
-  }[killVerdict];
-
-  // Each band reads the whole percent the tile shows, as Kill Rate does.
+  // Each band reads the whole percent the tile shows.
   const shown = (fraction: number | null) => (fraction === null ? null : Math.round(fraction * 100));
+
+  // Early kills are the gates working, so they carry no status; kills once Development starts are
+  // flagged above the mark. One test drives the tone, the icon and the hint.
+  const lateKills = shown(killRates.inDevelopment);
+  const lateKillsOnTrack = lateKills !== null && lateKills <= LATE_KILL_MARK;
   // Over 60% is emerald: on a whole percent, 61 and up.
   const onTimeTone = percentTone(shown(onTimeGateRate), 61, 40);
-  // A tile that flags its value says what mark it missed, as Kill Rate does (A-29).
+  // A tile that flags its value says what mark it missed (A-29).
   const onTimeHint = {
     emerald: 'Above the 60% mark (PrismOS convention)',
     amber: 'At or below the 60% mark (PrismOS convention)',
@@ -119,11 +114,20 @@ export function Phase2KpiCards({
     ...(metrics.activeCount + metrics.killedCount + metrics.launchedCount === 0
       ? []
       : [{
-          key: 'kill',
-          title: 'Kill Rate',
-          value: formatPercent(killRate * 100, 0),
-          tone: killRateTone,
-          hint: killRateHint,
+          key: 'kill-early',
+          title: 'Killed Before Development',
+          value: formatPercent(killRates.beforeDevelopment * 100, 0),
+          tone: 'slate' as const,
+          citations: CITATIONS.killRate,
+        }]),
+    ...(lateKills === null
+      ? []
+      : [{
+          key: 'kill-late',
+          title: 'Killed in Development or Later',
+          value: formatPercent(lateKills, 0),
+          tone: lateKillsOnTrack ? ('emerald' as const) : ('amber' as const),
+          hint: lateKillsOnTrack ? `At or below the ${LATE_KILL_MARK}% mark` : `Above the ${LATE_KILL_MARK}% mark`,
           citations: CITATIONS.killRate,
         }]),
     ...(hitRate === null

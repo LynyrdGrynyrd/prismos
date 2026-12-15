@@ -23,11 +23,12 @@ test.describe('An empty portfolio', () => {
     await expect(page.locator('main figure').getByRole('button', { name: /^(Table|Export PNG)$/ })).toHaveCount(0);
   });
 
-  test('/portfolio shows no 50% and no Kill Rate, and the map draws no axes', async ({ page }) => {
+  test('/portfolio shows no 50% and no kill rates, and the map draws no axes', async ({ page }) => {
     await page.goto('/portfolio');
     await expect(page.getByRole('heading', { name: 'No Scored Projects to Map' })).toBeVisible();
     await expect(page.getByText('50%')).toHaveCount(0);
-    await expect(page.getByText('Kill Rate')).toHaveCount(0);
+    await expect(page.getByText('Killed Before Development')).toHaveCount(0);
+    await expect(page.getByText('Killed in Development or Later')).toHaveCount(0);
     // The bucket chart keeps its table of targets; no chart draws a plot.
     await expect(page.locator('main figure svg.recharts-surface')).toHaveCount(0);
     const map = page.getByRole('figure', { name: 'No Scored Projects to Map' });
