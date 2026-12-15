@@ -20,7 +20,7 @@ BASE=http://localhost:3000
 | Done | Check (pre-launch finding, roadmap item) | Command | Expect |
 |-|-|-|-|
 | [ ] | Auth is on only for `true`; `.env.example` keeps auth and database lines commented (F4, X-10) | `grep -c "=== 'true'" platform/runtime/auth-flag.ts; grep -cE '^(PRISMOS_DB\|NEXT_PUBLIC_AUTH_ENABLED)=' .env.example` | `1`, then `0` |
-| [ ] | HSTS, no `X-Powered-By`, no echoed nonce (F5, X-10) | `curl -sI $BASE/dashboard \| grep -iE '^(strict-transport-security\|x-powered-by\|x-nonce):'` | only `strict-transport-security: max-age=63072000; includeSubDomains` |
+| [ ] | HSTS, no `X-Powered-By`, no echoed nonce (F5, X-10) | `curl -sI $BASE/dashboard \| grep -iE '^(strict-transport-security\|x-powered-by\|x-nonce):'` | only `strict-transport-security: max-age=63072000; includeSubDomains` (on Netlify: its own `max-age=31536000; includeSubDomains; preload`) |
 | [ ] | Zod runs jitless, so the CSP sees no eval (F6, X-10) | `grep -c 'jitless: true' shared/lib/zod.ts` | `1`; `e2e/production-smoke.spec.ts` passed in step 1 |
 | [ ] | Auth pages answer 404 (F7, X-10) | `for p in sign-in sign-up auth/mfa-setup; do curl -s -o /dev/null -w "$p %{http_code}\n" $BASE/$p; done` | three `404` |
 | [ ] | Global error page, server error log, health probe (F8, X-11) | `ls app/global-error.tsx instrumentation.ts; curl -s $BASE/api/health` | both files; `"mode":"localStorage"` and `"authEnabled":false` |

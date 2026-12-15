@@ -45,7 +45,10 @@ test.describe('Production smoke', () => {
     const response = await request.get('/dashboard');
     const headers = response.headers();
 
-    expect(headers['strict-transport-security']).toBe('max-age=63072000; includeSubDomains');
+    // On its own domains Netlify sends its HSTS (one year, preload) in place of the app's.
+    expect(['max-age=63072000; includeSubDomains', 'max-age=31536000; includeSubDomains; preload']).toContain(
+      headers['strict-transport-security'],
+    );
     expect(headers['x-powered-by']).toBeUndefined();
     expect(headers['x-nonce']).toBeUndefined();
   });
@@ -91,7 +94,9 @@ test.describe('Production smoke', () => {
 
   test('the share card has an absolute URL and no large image', async ({ page }) => {
     await page.goto('/');
-    expect(await page.locator('meta[property="og:url"]').getAttribute('content')).toMatch(/^https?:\/\/[^/]+\/?$/);
+    // A deployment sets PRISMOS_SITE_URL; unset, the card points at http://localhost:3000.
+    const pattern = process.env.PLAYWRIGHT_BASE_URL ? /^https:\/\/[^/]+\/?$/ : /^https?:\/\/[^/]+\/?$/;
+    expect(await page.locator('meta[property="og:url"]').getAttribute('content')).toMatch(pattern);
     expect(await page.locator('meta[name="twitter:card"]').getAttribute('content')).toBe('summary');
   });
 
