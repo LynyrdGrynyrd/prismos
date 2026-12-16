@@ -32,7 +32,6 @@
   --color-navy-800: #1e3a5f;
 
   --color-warm-amber-500: #f59e0b;
-  --color-warm-amber-700: #b45309;
 
   --color-warm-emerald-600: #059669;
 
@@ -54,6 +53,12 @@
 
   --color-destructive: hsl(var(--destructive));
   --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-success: hsl(var(--success));
+  --color-success-foreground: hsl(var(--success-foreground));
+  --color-warning: hsl(var(--warning));
+  --color-warning-foreground: hsl(var(--warning-foreground));
+  --color-info: hsl(var(--info));
+  --color-info-foreground: hsl(var(--info-foreground));
 
   --color-muted: hsl(var(--muted));
   --color-muted-foreground: hsl(var(--muted-foreground));
@@ -165,14 +170,17 @@
     --accent-foreground: 213 53% 20%;
     --destructive: 347 77% 44%;       /* #c71a3f: text and white-on-fill AA (app/__tests__/destructive-contrast.test.ts) */
     --destructive-foreground: 0 0% 100%;
+    /* State tones (shared/components/status-tone.ts): text AA on the card, the page and their
+       /5 and /10 tints; white on the fill (app/__tests__/state-tone-contrast.test.ts). Danger is --destructive. */
+    --success: 161 94% 24%;           /* emerald-700 */
+    --success-foreground: 0 0% 100%;
+    --warning: 25 95% 33%;            /* amber-800 */
+    --warning-foreground: 0 0% 100%;
+    --info: 217 71% 40%;              /* blue-700 */
+    --info-foreground: 0 0% 100%;
     --border: 214 32% 91%;
     --input: 215 16% 57%;             /* field outline: 3:1 on card and page (app/__tests__/input-contrast.test.ts) */
     --ring: 213 53% 25%;              /* navy-800 */
-    --chart-1: 213 53% 25%;           /* navy */
-    --chart-2: 38 92% 50%;            /* amber */
-    --chart-3: 160 84% 39%;           /* emerald */
-    --chart-4: 215 14% 34%;           /* slate */
-    --chart-5: 347 77% 50%;           /* rose */
     /* Innovation type: one navy ramp, light to dark (modules/projects/ui/chart-colors.ts). */
     /* Light end at 3:1 on the card (#7195c6 3.08, #5b7fb0 4.11), the floor for marks (A-10). */
     --viz-incremental: #7195c6;
@@ -187,7 +195,6 @@
     --viz-emphasis: #1e3a5f;
     --viz-warning: #d97706;
     --viz-critical: #b91c1c; /* red-700: red-600 sat 14.4 ΔE from the warning amber (floor 15) */
-    --radius: 8px;
     --sidebar-background: 222 47% 24%;
     --sidebar-foreground: 0 0% 100%;
     --sidebar-primary: 0 0% 100%;
@@ -219,14 +226,15 @@
     --accent-foreground: 220 30% 7%;
     --destructive: 0 72% 64%;          /* #e56161: light enough for red text, so the fill takes dark ink */
     --destructive-foreground: 220 30% 7%;
+    --success: 158 64% 52%;            /* emerald-400 */
+    --success-foreground: 220 30% 7%;
+    --warning: 43 96% 56%;             /* amber-400 */
+    --warning-foreground: 220 30% 7%;
+    --info: 213 80% 75%;               /* light blue */
+    --info-foreground: 220 30% 7%;
     --border: 220 20% 18%;             /* subtle but visible borders */
     --input: 220 12% 42%;              /* field outline: 3:1 on card and page */
     --ring: 38 92% 50%;
-    --chart-1: 213 53% 50%;            /* brighter navy for dark bg */
-    --chart-2: 38 92% 60%;             /* brighter amber */
-    --chart-3: 160 84% 50%;            /* brighter emerald */
-    --chart-4: 215 18% 58%;            /* lighter slate */
-    --chart-5: 347 77% 60%;            /* brighter rose */
     /* Innovation type ramp for the dark card: dim to bright */
     --viz-incremental: #4c6a93;
     --viz-adjacent: #6c8bb6;
