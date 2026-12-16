@@ -58,7 +58,7 @@ export function ProjectDangerZone({ project }: { project: PrismProject }) {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
               disabled={deleteConfirmText.trim() !== project.name.trim()}
               onClick={() => {
                 deleteProject(project.id);

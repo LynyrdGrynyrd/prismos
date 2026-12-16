@@ -328,7 +328,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep editing</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={leave}>
+            <AlertDialogAction variant="destructive" onClick={leave}>
               Discard changes
             </AlertDialogAction>
           </AlertDialogFooter>

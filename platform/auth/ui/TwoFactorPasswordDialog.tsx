@@ -105,7 +105,8 @@ export function TwoFactorPasswordDialog({ trigger, title, confirmLabel, destruct
                 type="submit"
                 disabled={!password}
                 aria-disabled={pending}
-                className={`${PENDING_CLASS}${destructive ? ' bg-destructive text-destructive-foreground hover:bg-destructive/90' : ''}`}
+                variant={destructive ? 'destructive' : 'default'}
+                className={PENDING_CLASS}
               >
                 {confirmLabel}
               </Button>

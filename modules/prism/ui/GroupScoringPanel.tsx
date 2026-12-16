@@ -302,7 +302,7 @@ function RaterBadge({ rater, onRemove, onFocusLost }: RaterBadgeProps) {
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
               <AlertDialogAction
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                variant="destructive"
                 onClick={onRemove}
               >
                 Remove Rater

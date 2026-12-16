@@ -102,7 +102,7 @@ function StorageFailureAlert({ storageKey, raw }: { storageKey: string; raw: str
                   Download raw data
                 </Button>
                 <AlertDialogAction
-                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  variant="destructive"
                   onClick={() => {
                     confirmed.current = true;
                   }}
