@@ -42,7 +42,6 @@ const JSON_FILE = new File(
       scenarios: [],
       objectives: materials.objectives,
       scorecards: [],
-      analytics: { portfolioRevenue: 0, gridlockThreshold: 10 },
     }),
   ],
   'portfolio.json',
@@ -448,16 +447,12 @@ describe('replace-all actions', () => {
   it.each(FILE_INPUTS.filter(({ name }) => name !== 'Import CSV'))(
     "$name brings in a 1.1.0 file's reviews, scenarios and analytics",
     async ({ input }) => {
+      // Files exported before D-20 kept revenue and the gridlock threshold beside the portfolio.
+      const exported: object = JSON.parse(
+        exportToJson({ projects: materials.projects, ideas: materials.ideas, portfolio: materials.portfolio, ...EVERY_OTHER_ENTITY }),
+      );
       const file = new File(
-        [
-          exportToJson({
-            projects: materials.projects,
-            ideas: materials.ideas,
-            portfolio: materials.portfolio,
-            ...EVERY_OTHER_ENTITY,
-            analytics: { portfolioRevenue: 90_000_000, gridlockThreshold: 7 },
-          }),
-        ],
+        [JSON.stringify({ ...exported, analytics: { portfolioRevenue: 90_000_000, gridlockThreshold: 7 } })],
         'backup.json',
         { type: 'application/json' },
       );
@@ -534,6 +529,8 @@ describe('replace-all actions', () => {
     await user.click(screen.getByTestId('export-json-btn'));
     await waitFor(() => expect(blobs).toHaveLength(1));
     const backup = new File([await blobs[0]!.text()], 'backup.json', { type: 'application/json' });
+    // Revenue and the gridlock threshold travel in the portfolio settings, not beside them (D-20).
+    expect(JSON.parse(await backup.text())).not.toHaveProperty('analytics');
 
     await user.click(screen.getByTestId('clear-all-btn'));
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Yes, clear everything' }));

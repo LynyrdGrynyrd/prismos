@@ -53,7 +53,10 @@ const ExportEnvelopeSchema = z.object({
   scenarios: z.array(ScenarioSchema).default([]),
   objectives: z.array(ObjectiveSchema).default([]),
   scorecards: z.array(ScorecardRecordSchema).default([]),
-  /** Revenue and gridlock threshold, kept per browser by the portfolio slice. */
+  /**
+   * Revenue and the gridlock threshold, which files exported before D-20 kept beside the portfolio.
+   * Read on import only: newer files carry them in `portfolio.settings`.
+   */
   analytics: z.object({ portfolioRevenue: z.number(), gridlockThreshold: z.number() }).exactOptional(),
 });
 
@@ -73,9 +76,10 @@ const EXPORT_VERSION = '1.4.0';
 /**
  * Serialise the full portfolio state to a JSON string. Every part is required, so
  * an export cannot leave one out. PRISM evaluations are embedded inside each
- * `PrismProject`; gate decisions are the `gateReviews`.
+ * `PrismProject`; gate decisions are the `gateReviews`; revenue and the gridlock
+ * threshold are in `portfolio.settings` (D-20), so the file writes no `analytics`.
  */
-export function exportToJson(data: ImportedData & Required<Pick<ImportedData, 'analytics'>>): string {
+export function exportToJson(data: Omit<ImportedData, 'analytics'>): string {
   const envelope: ExportEnvelope = {
     _type: 'prismos-export',
     _version: EXPORT_VERSION,

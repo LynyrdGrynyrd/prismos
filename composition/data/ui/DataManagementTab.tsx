@@ -11,7 +11,6 @@ import { readImportFile } from '@/composition/data/read-import-file';
 import { downloadCsv } from '@/shared/lib/download-csv';
 import { downloadFile } from '@/shared/lib/download-file';
 import { todayIso } from '@/shared/lib/format-utils';
-import { portfolioAnalytics } from '@/modules/portfolio/model';
 import { DEMO_SETS, type DemoSet } from '@/composition/demo/demo-sets';
 import { ReplaceAllDialog, type ReplaceAllRequest } from '@/composition/data/ui/ReplaceAllDialog';
 import { csvImportRequest, demoRequest, jsonImportRequest } from '@/composition/data/ui/replace-all-requests';
@@ -50,7 +49,6 @@ export function DataManagementTab() {
       scenarios: state.scenarios,
       objectives: state.objectives,
       scorecards: state.scorecards,
-      analytics: portfolioAnalytics(state.portfolioSettings),
     });
     downloadFile(`prismos-export-${todayIso()}.json`, new Blob([json], { type: 'application/json' }));
     toast.success('Portfolio exported as JSON');

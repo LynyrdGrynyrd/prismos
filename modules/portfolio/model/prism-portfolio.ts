@@ -138,5 +138,22 @@ export function makeEmptyPortfolio(settings: Portfolio['settings']): Portfolio {
   };
 }
 
+/** Revenue and the gridlock threshold as they were kept beside the portfolio before D-20. */
+export interface LegacyAnalytics {
+  portfolioRevenue: number;
+  gridlockThreshold: number;
+}
+
+/**
+ * Settings that hold neither revenue nor the gridlock threshold take the values kept beside them
+ * before D-20: a browser's own key, or an older export file's `analytics`. Settings that hold
+ * either keep their own; the portfolio comes back as it is when nothing changes.
+ */
+export function withLegacyAnalytics(portfolio: Portfolio, legacy: LegacyAnalytics | undefined): Portfolio {
+  const { settings } = portfolio;
+  if (!legacy || settings.portfolioRevenue !== undefined || settings.gridlockThreshold !== undefined) return portfolio;
+  return { ...portfolio, settings: { ...settings, ...legacy } };
+}
+
 /** The Cooper sample portfolio's id; a project made from an idea outside any portfolio gets it. */
 export const DEMO_PORTFOLIO_ID = 'demo-portfolio-cooper-2025';
