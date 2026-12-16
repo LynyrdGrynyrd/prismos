@@ -19,6 +19,7 @@ import {
 } from '@/shared/ui/card';
 import { PageHeader } from '@/shared/components/PageHeader';
 import { PENDING_CLASS, usePending } from './use-pending';
+import { FieldError } from '@/shared/components/FieldError';
 
 // Sign-in checks only that the fields are filled: the server judges the password (D-08).
 const signInSchema = z.object({
@@ -112,7 +113,7 @@ export function SignInForm({ signUpOpen }: { signUpOpen: boolean }) {
               {...register('email')}
             />
             {errors.email && (
-              <p id="email-error" className="text-sm text-destructive">{errors.email.message}</p>
+              <FieldError id="email-error">{errors.email.message}</FieldError>
             )}
           </div>
           <div className="space-y-2">
@@ -126,7 +127,7 @@ export function SignInForm({ signUpOpen }: { signUpOpen: boolean }) {
               {...register('password')}
             />
             {errors.password && (
-              <p id="password-error" className="text-sm text-destructive">{errors.password.message}</p>
+              <FieldError id="password-error">{errors.password.message}</FieldError>
             )}
           </div>
           {formError && (

@@ -18,6 +18,7 @@ import {
 } from '@/shared/ui/table';
 import { formatCurrency } from '@/shared/lib/format-utils';
 import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
+import { FieldError } from '@/shared/components/FieldError';
 
 // ---------------------------------------------------------------------------
 // Props
@@ -167,9 +168,9 @@ export const CashFlowTable = memo(function CashFlowTable({
           </Button>
         </div>
         {error && (
-          <p id="new-cf-error" role="alert" className="mt-2 text-sm text-destructive">
+          <FieldError id="new-cf-error" className="mt-2">
             {error.message}
-          </p>
+          </FieldError>
         )}
       </CardContent>
     </Card>

@@ -28,6 +28,7 @@ import {
   objectiveFields,
   type ObjectiveFormValues,
 } from './objective-form';
+import { RequiredMark } from '@/shared/components/FieldError';
 
 const NUMBER_FIELDS = [
   { name: 'baseline', label: 'Baseline' },
@@ -135,7 +136,7 @@ export function ObjectiveDialog({ objective, trigger }: { objective?: Objective;
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Title <span className="text-destructive" aria-hidden="true">*</span>
+                    Title <RequiredMark />
                   </FormLabel>
                   <FormControl>
                     <Input required {...field} />
@@ -199,7 +200,7 @@ export function ObjectiveDialog({ objective, trigger }: { objective?: Objective;
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>
-                        Title <span className="text-destructive" aria-hidden="true">*</span>
+                        Title <RequiredMark />
                       </FormLabel>
                       <FormControl>
                         <Input required {...field} />

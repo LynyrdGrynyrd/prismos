@@ -21,6 +21,7 @@ import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import { useIdeaReviewDraft, type ReviewErrors, type ReviewField } from './useIdeaReviewDraft';
 import { IdeaReviewTagEditor } from './IdeaReviewTagEditor';
 import { IdeaDeclinePanel } from './IdeaDeclinePanel';
+import { FieldError } from '@/shared/components/FieldError';
 
 /** Each review field's input id; its error is `${id}-error`. */
 const REVIEW_FIELD_IDS: Record<ReviewField, string> = {
@@ -194,9 +195,9 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
               placeholder="Idea title"
             />
             {errors.title && (
-              <p id="review-title-error" className="text-xs text-destructive">
+              <FieldError id="review-title-error">
                 {errors.title}
-              </p>
+              </FieldError>
             )}
           </div>
 
@@ -215,9 +216,9 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
               rows={3}
             />
             {errors.description && (
-              <p id="review-description-error" className="text-xs text-destructive">
+              <FieldError id="review-description-error">
                 {errors.description}
-              </p>
+              </FieldError>
             )}
           </div>
 

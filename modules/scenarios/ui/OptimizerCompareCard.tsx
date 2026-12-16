@@ -22,6 +22,7 @@ import { calculateScenarioResult, optimizePortfolio } from '@/modules/scenarios/
 import { formatCurrency, formatCurrencyShort } from '@/shared/lib/format-utils';
 import type { PrismProject } from '@/modules/projects/model';
 import type { MilpResult, OptimizationConstraint, ScenarioAlgorithm } from '@/modules/scenarios/model/optimizer-types';
+import { FieldError } from '@/shared/components/FieldError';
 
 interface Props {
   /** Active (non-killed, non-completed) projects to optimize across. */
@@ -196,9 +197,9 @@ export function OptimizerCompareCard({ projects }: Props) {
           </Button>
         </div>
         {budgetError && (
-          <p id="optimizer-budget-error" className="text-xs text-destructive">
+          <FieldError id="optimizer-budget-error">
             Enter a budget above $0.
-          </p>
+          </FieldError>
         )}
 
         {projects.length === 0 && (

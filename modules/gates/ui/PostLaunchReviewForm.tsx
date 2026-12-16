@@ -34,6 +34,7 @@ import { formatPercent, labelize, todayIso } from '@/shared/lib/format-utils';
 import { radioArrowIndex } from '@/shared/lib/radio-arrow';
 import { applyPatch } from '@/shared/lib/patch';
 import { focusPageHeading } from '@/shared/lib/focus';
+import { FieldError, RequiredMark } from '@/shared/components/FieldError';
 
 type NewPostLaunchReview = Omit<PostLaunchReview, 'id' | 'createdAt' | 'updatedAt'>;
 
@@ -300,7 +301,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
             {/* Review type */}
             <div className="space-y-2">
               <Label>
-                Review type <span className="text-destructive" aria-hidden="true">*</span>
+                Review type <RequiredMark />
               </Label>
               <Controller
                 name="reviewType"
@@ -424,7 +425,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
             <div className="space-y-2">
               <Label>
                 Met financial objectives?{' '}
-                <span className="text-destructive" aria-hidden="true">*</span>
+                <RequiredMark />
               </Label>
               <Controller
                 name="metFinancialObjectives"
@@ -524,7 +525,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label htmlFor="reviewedBy">
-                  Reviewer Name <span className="text-destructive" aria-hidden="true">*</span>
+                  Reviewer Name <RequiredMark />
                 </Label>
                 <Input
                   id="reviewedBy"
@@ -533,14 +534,14 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
                   aria-describedby={errors.reviewedBy ? 'reviewedBy-error' : undefined}
                 />
                 {errors.reviewedBy && (
-                  <p id="reviewedBy-error" className="text-xs text-destructive" role="alert">
+                  <FieldError id="reviewedBy-error">
                     {errors.reviewedBy.message}
-                  </p>
+                  </FieldError>
                 )}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="reviewedAt">
-                  Review Date <span className="text-destructive" aria-hidden="true">*</span>
+                  Review Date <RequiredMark />
                 </Label>
                 <Input
                   id="reviewedAt"
@@ -549,9 +550,9 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
                   {...register('reviewedAt')}
                 />
                 {errors.reviewedAt && (
-                  <p id="reviewedAt-error" className="text-xs text-destructive" role="alert">
+                  <FieldError id="reviewedAt-error">
                     {errors.reviewedAt.message}
-                  </p>
+                  </FieldError>
                 )}
               </div>
             </div>

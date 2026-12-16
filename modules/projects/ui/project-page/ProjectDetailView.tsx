@@ -41,6 +41,7 @@ import { ProjectDangerZone } from './ProjectDangerZone';
 import { EDIT_FIELD_CLASS, required, useProjectEditForm } from './use-project-edit-form';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { allows } from '@/platform/auth/permissions';
+import { FieldError } from '@/shared/components/FieldError';
 
 export function ProjectDetailView({ projectId }: { projectId: string }) {
   const project = useStore((state) =>
@@ -139,9 +140,9 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
             {...form.register('name', required('Name is required'))}
           />
           {errors.name && (
-            <p id="edit-name-error" className="text-xs text-destructive">
+            <FieldError id="edit-name-error">
               {errors.name.message}
-            </p>
+            </FieldError>
           )}
           <Label htmlFor="edit-description" className="text-xs text-muted-foreground mt-2 mb-1 block">
             Description
@@ -206,9 +207,9 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
                     {...form.register('sponsor', required('Sponsor is required'))}
                   />
                   {errors.sponsor && (
-                    <p id="edit-sponsor-error" className="mt-1 text-xs text-destructive">
+                    <FieldError id="edit-sponsor-error" className="mt-1">
                       {errors.sponsor.message}
-                    </p>
+                    </FieldError>
                   )}
                 </div>
                 <div>
@@ -223,9 +224,9 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
                     {...form.register('lead', required('Lead is required'))}
                   />
                   {errors.lead && (
-                    <p id="edit-lead-error" className="mt-1 text-xs text-destructive">
+                    <FieldError id="edit-lead-error" className="mt-1">
                       {errors.lead.message}
-                    </p>
+                    </FieldError>
                   )}
                 </div>
               </div>

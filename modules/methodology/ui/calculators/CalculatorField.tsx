@@ -3,6 +3,7 @@
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { MoneyInput } from '@/shared/components/MoneyInput';
+import { FieldError } from '@/shared/components/FieldError';
 
 export const PROBABILITY_ERROR = 'Enter a probability from 0 to 100%.';
 export const AMOUNT_ERROR = 'Enter an amount of $0 or more.';
@@ -72,9 +73,9 @@ export function CalculatorField({ id, label, value, onChange, error, money = fal
         )}
       </div>
       {error && (
-        <p id={`${id}-error`} className="text-xs text-destructive">
+        <FieldError id={`${id}-error`}>
           {error}
-        </p>
+        </FieldError>
       )}
     </div>
   );

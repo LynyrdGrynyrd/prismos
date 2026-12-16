@@ -9,6 +9,7 @@ import { FuzzyTriangleChart } from '@/shared/components/FuzzyTriangleChart';
 import { MoneyInput } from '@/shared/components/MoneyInput';
 import { formatCurrencyCompact, formatPercent } from '@/shared/lib/format-utils';
 import { copyValues } from './copy-values';
+import { FieldError } from '@/shared/components/FieldError';
 
 const CASE_LABELS: Record<string, string> = {
   'all-positive': 'All-Positive — full upside captured',
@@ -91,9 +92,9 @@ export function FuzzyPayoffCalculator() {
       </div>
 
       {isInvalid && (
-        <p id="fpom-range-error" role="alert" className="text-sm text-destructive">
+        <FieldError id="fpom-range-error">
           Pessimistic must be below optimistic, with most likely between them.
-        </p>
+        </FieldError>
       )}
 
       {result && npvs && (

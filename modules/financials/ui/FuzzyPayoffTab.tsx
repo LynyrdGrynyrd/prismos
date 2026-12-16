@@ -13,6 +13,7 @@ import { FuzzyTriangleChart } from '@/shared/components/FuzzyTriangleChart';
 import { MoneyInput } from '@/shared/components/MoneyInput';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { formatCurrency, formatPercent } from '@/shared/lib/format-utils';
+import { FieldError } from '@/shared/components/FieldError';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -130,9 +131,9 @@ export function FuzzyPayoffTab({ projectId }: FuzzyPayoffTabProps) {
             </div>
           </div>
           {isInvalid && (
-            <p id="fpom-range-error-tab" role="alert" className="text-sm text-destructive">
+            <FieldError id="fpom-range-error-tab">
               Pessimistic must be below optimistic, with most likely between them.
-            </p>
+            </FieldError>
           )}
           <div className="flex gap-2 pt-1">
             <Button onClick={handleSave} disabled={!npvs || isInvalid} size="sm">

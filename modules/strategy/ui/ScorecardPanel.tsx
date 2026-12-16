@@ -35,6 +35,7 @@ import { Card, CardContent } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group';
+import { FieldError } from '@/shared/components/FieldError';
 
 /** One scored item: its name and what 0, 5 and 10 mean. */
 export interface ScorecardItem {
@@ -93,9 +94,9 @@ function AddRaterForm({ onAdd }: { onAdd: (name: string, role: ScorecardRater['r
           aria-describedby={error ? `${nameId}-error` : undefined}
         />
         {error && (
-          <p id={`${nameId}-error`} className="text-sm text-destructive">
+          <FieldError id={`${nameId}-error`}>
             {error}
-          </p>
+          </FieldError>
         )}
       </div>
       <div className="flex flex-col gap-1.5">

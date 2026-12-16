@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { toast } from 'sonner';
 import { AlertTriangle, Plus, CheckSquare, Check, Trash2 } from 'lucide-react';
@@ -28,6 +28,7 @@ import { gateNumbers } from './gate-numbers';
 import { PS_DISCLAIMER } from '@/modules/prism/model';
 import { supplyCheckItems } from '@/modules/gates/model/supply-check';
 import { ecoCheckItems } from '@/modules/gates/model/eco-design';
+import { FieldError, RequiredMark } from '@/shared/components/FieldError';
 
 interface Props {
   projectId: string;
@@ -55,15 +56,6 @@ const STOPPED_EFFECT: Partial<Record<PrismProjectStatus, string>> = {
   'on-hold': 'Project on hold.',
   completed: 'Project complete.',
 };
-
-/** A field's error, announced as it appears. */
-function FieldError({ id, children }: { id?: string; children: ReactNode }) {
-  return (
-    <p id={id} className="text-xs text-destructive" role="alert">
-      {children}
-    </p>
-  );
-}
 
 function buildInitialDeliverables(gateNumber: number): GateDeliverable[] {
   const gate = gateNumber as 1 | 2 | 3 | 4 | 5;
@@ -601,7 +593,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onCl
       {/* 3. Rationale */}
       <div className="space-y-1.5">
         <Label htmlFor="rationale">
-          Rationale <span className="text-destructive" aria-hidden="true">*</span>
+          Rationale <RequiredMark />
         </Label>
         <Textarea
           id="rationale"

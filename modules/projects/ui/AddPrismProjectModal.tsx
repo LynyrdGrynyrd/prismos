@@ -47,6 +47,7 @@ import {
   trackFitsVariant,
   type PrismProject,
 } from '@/modules/projects/model/prism-project';
+import { RequiredMark } from '@/shared/components/FieldError';
 
 const TRL_RANGE = 'Enter a whole number from 1 to 9';
 
@@ -190,7 +191,7 @@ export function AddPrismProjectModal({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      Project Name <span className="text-destructive" aria-hidden="true">*</span>
+                      Project Name <RequiredMark />
                     </FormLabel>
                     <FormControl>
                       <Input placeholder="Project name" required maxLength={PROJECT_NAME_MAX} {...field} />
@@ -205,7 +206,7 @@ export function AddPrismProjectModal({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      Project Lead <span className="text-destructive" aria-hidden="true">*</span>
+                      Project Lead <RequiredMark />
                     </FormLabel>
                     <FormControl>
                       <Input placeholder="Lead name" required {...field} />
@@ -222,7 +223,7 @@ export function AddPrismProjectModal({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Description <span className="text-destructive" aria-hidden="true">*</span>
+                    Description <RequiredMark />
                   </FormLabel>
                   <FormControl>
                     <Textarea
@@ -385,7 +386,7 @@ export function AddPrismProjectModal({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      Sponsor <span className="text-destructive" aria-hidden="true">*</span>
+                      Sponsor <RequiredMark />
                     </FormLabel>
                     <FormControl>
                       <Input placeholder="Sponsor name" required {...field} />

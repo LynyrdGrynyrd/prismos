@@ -19,6 +19,7 @@ import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import { focusPageHeading } from '@/shared/lib/focus';
 import { authClient } from '@/platform/auth/auth-client';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
+import { FieldError, RequiredMark } from '@/shared/components/FieldError';
 
 type Field = 'title' | 'description' | 'submittedBy';
 type FieldErrors = Partial<Record<Field, string>>;
@@ -139,7 +140,7 @@ function SubmitIdeaDialog({ open, onOpenChange, signedInName }: SubmitIdeaModalP
         <div className="grid gap-4 py-2">
           <div className="grid gap-1.5">
             <Label htmlFor="idea-title">
-              Title <span className="text-destructive">*</span>
+              Title <RequiredMark />
             </Label>
             <Input
               id="idea-title"
@@ -150,13 +151,13 @@ function SubmitIdeaDialog({ open, onOpenChange, signedInName }: SubmitIdeaModalP
               onChange={(e) => setTitle(e.target.value)}
             />
             {errors.title && (
-              <p id="idea-title-error" className="text-xs text-destructive">{errors.title}</p>
+              <FieldError id="idea-title-error">{errors.title}</FieldError>
             )}
           </div>
 
           <div className="grid gap-1.5">
             <Label htmlFor="idea-description">
-              Description <span className="text-destructive">*</span>
+              Description <RequiredMark />
             </Label>
             <Textarea
               id="idea-description"
@@ -168,13 +169,13 @@ function SubmitIdeaDialog({ open, onOpenChange, signedInName }: SubmitIdeaModalP
               onChange={(e) => setDescription(e.target.value)}
             />
             {errors.description && (
-              <p id="idea-description-error" className="text-xs text-destructive">{errors.description}</p>
+              <FieldError id="idea-description-error">{errors.description}</FieldError>
             )}
           </div>
 
           <div className="grid gap-1.5">
             <Label htmlFor="idea-submitted-by">
-              Submitted By <span className="text-destructive">*</span>
+              Submitted By <RequiredMark />
             </Label>
             <Input
               id="idea-submitted-by"
@@ -186,7 +187,7 @@ function SubmitIdeaDialog({ open, onOpenChange, signedInName }: SubmitIdeaModalP
               onChange={(e) => setSubmittedBy(e.target.value)}
             />
             {errors.submittedBy && (
-              <p id="idea-submitted-by-error" className="text-xs text-destructive">{errors.submittedBy}</p>
+              <FieldError id="idea-submitted-by-error">{errors.submittedBy}</FieldError>
             )}
           </div>
 

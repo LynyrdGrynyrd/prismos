@@ -12,6 +12,7 @@ import { SlidersHorizontal, CheckSquare, Square } from 'lucide-react';
 import { isProductProject, type InnovationType, type PrismProject } from '@/modules/projects/model';
 import { formatCurrencyShort } from '@/shared/lib/format-utils';
 import { SectionHeader } from '@/shared/components/SectionHeader';
+import { FieldError } from '@/shared/components/FieldError';
 
 /** A group per innovation type, and one for AI-adoption projects, which have none (S-12). */
 type Group = InnovationType | 'ai-adoption';
@@ -124,9 +125,9 @@ export function ScenarioProjectList({
               </Button>
             </div>
             {constraintError && (
-              <p id="resource-constraint-error" role="alert" className="text-xs text-destructive">
+              <FieldError id="resource-constraint-error">
                 Enter an amount above $0.
-              </p>
+              </FieldError>
             )}
           </div>
         )}

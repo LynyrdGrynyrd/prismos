@@ -9,6 +9,7 @@ import { Button } from '@/shared/ui/button';
 import { Card, CardContent } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
+import { FieldError } from '@/shared/components/FieldError';
 
 const FIELD_ERROR = 'Enter a target from 0 to 100.';
 
@@ -84,9 +85,9 @@ export function BucketTargetsCard() {
                     className="w-24"
                   />
                   {fieldError[i] && (
-                    <p id={`${id}-error`} className="col-span-2 text-xs text-destructive">
+                    <FieldError id={`${id}-error`} className="col-span-2">
                       {FIELD_ERROR}
-                    </p>
+                    </FieldError>
                   )}
                 </div>
               );
