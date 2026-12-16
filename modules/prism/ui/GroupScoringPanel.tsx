@@ -40,6 +40,7 @@ import { calculateCriterionScore, raterResult } from '@/modules/prism/model/pris
 import { useStore } from '@/composition/store';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 import { PS_DISCLAIMER, formatPs } from '@/modules/prism/model';
+import { DEBATE_ZONE_THRESHOLD } from '@/modules/prism/model/ps-model';
 import type { PrismRater } from '@/modules/projects/model';
 import { AddAiRaterModal } from './AddAiRaterModal';
 import { AiJuryCard } from './AiJuryCard';
@@ -173,7 +174,7 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
                 );
               })}
               <p className="pt-1 text-xs text-muted-foreground italic">
-                Debate zone (σ &gt; 1.5) is a PrismOS UX convention, not a Cooper-derived threshold.
+                Debate zone (σ &gt; {DEBATE_ZONE_THRESHOLD}) is a PrismOS UX convention, not a Cooper-derived threshold.
               </p>
             </div>
           )}

@@ -5,7 +5,7 @@ import { AlertCircle, ArrowDown, ArrowRight, ArrowUp, Info } from 'lucide-react'
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { useStore } from '@/composition/store';
 import { finalReviewVerdicts } from '@/modules/gates/model';
-import { calculateWeightRecalibration } from '@/modules/prism/model/weight-recalibration';
+import { ADJUSTMENT_FACTOR, HIGH_SCORE_THRESHOLD, LOW_SCORE_THRESHOLD, MIN_BUCKET, WEIGHT_TOTAL, calculateWeightRecalibration } from '@/modules/prism/model/weight-recalibration';
 import { CitationLink } from '@/shared/components/CitationLink';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import type { CriterionRecalibration } from '@/modules/prism/model/weight-recalibration';
@@ -90,7 +90,7 @@ export function PrismRecalibrationTab() {
             citations={[
               {
                 source: 'PrismOS-original synthesis (not Cooper-published)',
-                note: 'Adjustment factor 0.5×, bucket thresholds ≥7 / ≤4, 10 projects a bucket before a suggestion, weights scaled to sum to 10.',
+                note: `Adjustment factor ${ADJUSTMENT_FACTOR}×, bucket thresholds ≥${HIGH_SCORE_THRESHOLD} / ≤${LOW_SCORE_THRESHOLD}, ${MIN_BUCKET} projects a bucket before a suggestion, weights scaled to sum to ${WEIGHT_TOTAL}.`,
               },
               {
                 source: 'docs/research/wiki/data-flywheel.md',
