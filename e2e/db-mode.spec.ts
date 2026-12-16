@@ -54,6 +54,16 @@ test.describe('DB mode', () => {
     expect((await created).status()).toBe(201);
     await expect(page.getByRole('heading', { level: 1, name: 'E2E Low-Haze Film' })).toBeVisible();
 
+    // A financial edit goes to the project write queue, which flushes as the page hides: a reload
+    // right after it keeps it.
+    const projectPage = page.url();
+    await page.goto(`${projectPage}/financials`);
+    await page.getByLabel('Development Cost (D, $)').fill('1,250,000');
+    await page.keyboard.press('Tab');
+    await page.reload();
+    await expect(page.getByLabel('Development Cost (D, $)')).toHaveValue('1,250,000');
+    await page.goto(projectPage);
+
     await page.getByRole('button', { name: 'Edit project' }).click();
     await page.getByRole('group', { name: 'End markets' }).getByRole('button', { name: 'Packaging' }).click();
     await page.getByRole('button', { name: 'Discontinue' }).click();
