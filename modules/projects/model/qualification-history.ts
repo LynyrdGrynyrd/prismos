@@ -18,6 +18,19 @@ export function qualificationStepStatus(q: CustomerQualification, stage: Qualifi
   return steps.length > 0 ? 'skipped' : 'not-reached';
 }
 
+/**
+ * A customer entering qualification: at sample request, reached `now`, with no trials.
+ * The caller gives it an id.
+ */
+export function newQualification(customer: string, now: string): Omit<CustomerQualification, 'id'> {
+  return {
+    customer,
+    stage: 'sample-request',
+    trials: [],
+    stageHistory: [{ stage: 'sample-request', at: now, skipped: false }],
+  };
+}
+
 /** The stages a move forward to `target` passes over without the customer having reached them. */
 export function stagesSkippedBy(q: CustomerQualification, target: QualificationStage): QualificationStage[] {
   return STAGES.slice(STAGES.indexOf(q.stage) + 1, STAGES.indexOf(target)).filter(
