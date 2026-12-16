@@ -28,7 +28,7 @@ import {
   getCanvasCompletionStatus,
   hasBriefRequirements,
   type RequiredField,
-} from './canvas-validation';
+} from '@/modules/prism/model';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 
 // ---------------------------------------------------------------------------

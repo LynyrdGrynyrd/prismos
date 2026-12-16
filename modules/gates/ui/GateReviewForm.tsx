@@ -20,7 +20,7 @@ import { gatesFor, getStageLabel, isProductProject, LCA_STATUS_LABELS, LcaStatus
 import type { LcaStatus, PrismProjectStatus, StageGateStage } from '@/modules/projects/model';
 import { labelize, todayIso } from '@/shared/lib/format-utils';
 import { radioArrowIndex } from '@/shared/lib/radio-arrow';
-import { FIELD_LABELS, getCanvasCompletionStatus, hasBriefRequirements } from '@/modules/prism/ui/canvas-validation';
+import { FIELD_LABELS, getCanvasCompletionStatus, hasBriefRequirements } from '@/modules/prism/model';
 import { GATE_REVIEW_DECISION_META, GATE_REVIEW_DECISION_ORDER } from './gate-review-meta';
 import { ConditionStatusLabel, ConditionText } from './GateConditions';
 import { ChecklistFieldset, checklistEntries, type ChecklistDraft } from './Checklist';

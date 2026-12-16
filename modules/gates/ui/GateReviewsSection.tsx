@@ -13,7 +13,7 @@ import {
 } from '@/shared/ui/dialog';
 import { useStore } from '@/composition/store';
 import { reviewGate } from '@/modules/gates/model/decision-outcome';
-import { getCanvasCompletionStatus, hasBriefRequirements } from '@/modules/prism/ui/canvas-validation';
+import { getCanvasCompletionStatus, hasBriefRequirements } from '@/modules/prism/model';
 import { GateReviewHistory } from './GateReviewHistory';
 import { GateReviewForm } from './GateReviewForm';
 import { DiscardDraftConfirm } from './DiscardDraftConfirm';
