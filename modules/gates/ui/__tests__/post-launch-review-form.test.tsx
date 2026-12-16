@@ -304,6 +304,31 @@ describe('PostLaunchReviewForm', () => {
     expect(screen.getByRole('radio', { name: 'Initial' })).not.toBeChecked();
   });
 
+  it('offers the last reviewer and today on the next opening', async () => {
+    window.localStorage.removeItem('prismos-reviewer-name');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T15:00:00'));
+    try {
+      const user = userEvent.setup();
+      const { rerender } = renderForm();
+      await user.type(screen.getByLabelText(/Reviewer Name/), 'Jane Reviewer');
+      await user.click(screen.getByRole('radio', { name: 'Initial' }));
+      await user.click(within(screen.getByRole('radiogroup', { name: /met financial objectives/i })).getByRole('radio', { name: 'Yes' }));
+      await user.click(screen.getByRole('button', { name: /submit review/i }));
+      await waitFor(() => expect(mockAddPostLaunchReview).toHaveBeenCalledOnce());
+
+      rerender(<PostLaunchReviewForm projectId="proj-pl" open={false} onOpenChange={vi.fn()} />);
+      vi.setSystemTime(new Date('2026-12-11T09:00:00'));
+      rerender(<PostLaunchReviewForm projectId="proj-pl" open onOpenChange={vi.fn()} />);
+
+      expect(screen.getByLabelText(/Reviewer Name/)).toHaveValue('Jane Reviewer');
+      expect(screen.getByLabelText(/Review Date/)).toHaveValue('2026-12-11');
+    } finally {
+      vi.useRealTimers();
+      window.localStorage.removeItem('prismos-reviewer-name');
+    }
+  });
+
   it('records one review when Submit is clicked twice', async () => {
     const user = userEvent.setup();
     renderForm();

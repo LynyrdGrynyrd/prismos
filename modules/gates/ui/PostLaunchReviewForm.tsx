@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useForm, useWatch, Controller, type Control } from 'react-hook-form';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useForm, useWatch, Controller, type Control, type DefaultValues } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from '@/shared/lib/zod';
 import { toast } from 'sonner';
@@ -58,6 +58,31 @@ const PostLaunchReviewFormSchema = z.object({
 });
 
 type FormValues = z.infer<typeof PostLaunchReviewFormSchema>;
+
+interface ReviewPlan {
+  baselineEcv: string;
+  plannedLaunch: string;
+  plannedDevCost: string;
+}
+
+/** A new review starts from the project's plan, signed by the last reviewer and dated today. */
+function reviewDefaults(plan: ReviewPlan, reviewedBy: string): DefaultValues<FormValues> {
+  return {
+    projectedRevenue12m: '',
+    actualRevenue12m: '',
+    projectedTotalCost: plan.plannedDevCost,
+    actualTotalCost: '',
+    targetLaunchDate: plan.plannedLaunch,
+    actualLaunchDate: '',
+    teamDeliveredAsPromised: '',
+    gateApprovedEcv: plan.baselineEcv,
+    lessonsLearned: '',
+    retrospectiveNotes: '',
+    lessonTagsRaw: '',
+    reviewedBy,
+    reviewedAt: todayIso(),
+  };
+}
 
 function parseOptionalNumber(value: string | undefined): number | undefined {
   if (!value || value.trim() === '') return undefined;
@@ -142,11 +167,6 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
     else close();
   };
 
-  const savedReviewer =
-    typeof window !== 'undefined'
-      ? (window.localStorage.getItem(REVIEWER_KEY) ?? '')
-      : '';
-
   const {
     register,
     control,
@@ -156,21 +176,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
     formState: { errors, isDirty, isSubmitting, isSubmitSuccessful },
   } = useForm<FormValues>({
     resolver: zodResolver(PostLaunchReviewFormSchema),
-    defaultValues: {
-      projectedRevenue12m: '',
-      actualRevenue12m: '',
-      projectedTotalCost: plannedDevCost,
-      actualTotalCost: '',
-      targetLaunchDate: plannedLaunch,
-      actualLaunchDate: '',
-      teamDeliveredAsPromised: '',
-      gateApprovedEcv: baselineEcv,
-      lessonsLearned: '',
-      retrospectiveNotes: '',
-      lessonTagsRaw: '',
-      reviewedBy: savedReviewer,
-      reviewedAt: todayIso(),
-    },
+    defaultValues: reviewDefaults({ baselineEcv, plannedLaunch, plannedDevCost }, ''),
   });
 
   // Gate reviews can load after the form mounts.
@@ -178,16 +184,13 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
     resetField('gateApprovedEcv', { defaultValue: baselineEcv });
   }, [baselineEcv, resetField]);
 
-  // The plan can change between openings.
+  // Each opening starts a new review from the plan as it is then.
+  const startReview = useEffectEvent(() => {
+    reset(reviewDefaults({ baselineEcv, plannedLaunch, plannedDevCost }, window.localStorage.getItem(REVIEWER_KEY) ?? ''));
+  });
   useEffect(() => {
-    resetField('targetLaunchDate', { defaultValue: plannedLaunch });
-    resetField('projectedTotalCost', { defaultValue: plannedDevCost });
-  }, [plannedLaunch, plannedDevCost, resetField]);
-
-  // Each opening starts a new review.
-  useEffect(() => {
-    if (open) reset();
-  }, [open, reset]);
+    if (open) startReview();
+  }, [open]);
 
   const watched = useWatch({
     control,
@@ -228,9 +231,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
   }, [watched]);
 
   const onSubmit = handleSubmit((values) => {
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(REVIEWER_KEY, values.reviewedBy);
-    }
+    window.localStorage.setItem(REVIEWER_KEY, values.reviewedBy);
 
     const tags = values.lessonTagsRaw
       ? values.lessonTagsRaw
