@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { memo, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { AlertTriangle, Check, ChevronRight, ClipboardCopy } from 'lucide-react';
 import {
   Cell,
@@ -15,6 +15,7 @@ import {
   ZAxis,
 } from 'recharts';
 import { ChartFrame } from '@/shared/components/ChartFrame';
+import { ticksWithin } from '@/shared/components/charts/scale';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
@@ -23,7 +24,7 @@ import { formatDate, formatSigned, NO_VALUE } from '@/shared/lib/format-utils';
 import { cn } from '@/shared/lib/utils';
 import { useStore } from '@/composition/store';
 import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
-import { calculateAiJury, CORE_STUDY_MODELS, JURY_AGREEMENT_BAND, JURY_GAP_FLAG, type AiJury } from '@/modules/prism/model/ai-jury';
+import { CORE_STUDY_MODELS, JURY_AGREEMENT_BAND, JURY_GAP_FLAG, type AiJury } from '@/modules/prism/model/ai-jury';
 import { calculateCriterionScore, raterResult, scoredCriteria } from '@/modules/prism/model/prism-calculator';
 import { PRISM_CRITERIA, PRISM_GATE_CUTOFF } from '@/modules/prism/model/prism-criteria';
 import type { PsModelConfig } from '@/modules/prism/model/ps-model';
@@ -35,6 +36,7 @@ export interface AiJuryCardProps {
   projectId: string;
   evaluationId: string;
   evaluation: Pick<PrismEvaluationModel, 'raters' | 'raterScores' | 'calculations' | 'prompts'>;
+  jury: AiJury;
   psModel: PsModelConfig;
 }
 
@@ -68,10 +70,9 @@ const warningIcon = <AlertTriangle role="img" aria-label="Warning" className="h-
  * @see Cooper, R.G. (2026). "Finding the CORE: How an AI Meta-Construct Sharpens
  *      New-Product Investment Decisions." Product Development Institute.
  */
-export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, evaluation, psModel }: AiJuryCardProps) {
+export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, evaluation, jury, psModel }: AiJuryCardProps) {
   const setPrismRaterModel = useStore((s) => s.setPrismRaterModel);
   const modelsListId = useId();
-  const jury = useMemo(() => calculateAiJury(evaluation, psModel), [evaluation, psModel]);
   const { totalScore: teamTotal, ps: teamPs, scoredCriteria } = evaluation.calculations;
   const title = juryTitle(jury, teamTotal, scoredCriteria);
 
@@ -101,7 +102,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
   const values = [...points.map((p) => p.x), PRISM_GATE_CUTOFF];
   const lo = Math.max(0, Math.floor((Math.min(...values) - 5) / 10) * 10);
   const hi = Math.min(100, Math.ceil((Math.max(...values) + 5) / 10) * 10);
-  const ticks = Array.from({ length: (hi - lo) / 10 + 1 }, (_, i) => lo + i * 10);
+  const ticks = ticksWithin(lo, hi, 10);
   // Under 2 models there is no jury to agree; 2 or more that disagree have no consensus.
   const noConsensus = jury.median === null ? NO_VALUE : (
     <span className="inline-flex items-center gap-1">

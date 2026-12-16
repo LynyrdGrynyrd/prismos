@@ -230,7 +230,7 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
         </Card>
       )}
 
-      <AiJuryCard projectId={projectId} evaluationId={evaluationId} evaluation={evaluation} psModel={psModel} />
+      <AiJuryCard projectId={projectId} evaluationId={evaluationId} evaluation={evaluation} jury={jury} psModel={psModel} />
 
       {/* A framed chart, titled by its finding, as the AI jury above it (B-17). */}
       {jury.criterionGaps.length > 0 && <DebateZonePanel gaps={jury.criterionGaps} />}
