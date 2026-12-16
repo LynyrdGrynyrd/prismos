@@ -19,6 +19,7 @@ import {
   PS_PRISM_LABEL,
   calculateAllPrism,
   formatPs,
+  toCriterionScores,
 } from '@/modules/prism/model';
 import { copyToClipboard } from '@/shared/lib/clipboard';
 import { getPsTone } from '@/modules/prism/ui/PsDisplay';
@@ -51,10 +52,7 @@ export function PrismCalculator() {
           raterScores: [
             {
               raterId: WHAT_IF,
-              criterionScores: PRISM_CRITERIA.map((criterion) => ({
-                criterionId: criterion.id,
-                subFactorScores: criterion.subFactors.map((sf) => ({ subFactorId: sf.id, score: scores[sf.id] ?? DEFAULT_SCORE })),
-              })),
+              criterionScores: toCriterionScores(scores),
             },
           ],
         },

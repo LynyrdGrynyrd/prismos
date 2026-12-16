@@ -30,15 +30,15 @@ import { Textarea } from '@/shared/ui/textarea';
 import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
 import { ScoreAnchors } from '@/shared/components/ScoreAnchors';
 import { cn } from '@/shared/lib/utils';
-import { raterResult } from '@/modules/prism/model/prism-calculator';
+import { raterResult, toCriterionScores } from '@/modules/prism/model/prism-calculator';
 import { CORE_STUDY_MODELS } from '@/modules/prism/model/ai-jury';
 import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { useStore } from '@/composition/store';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 import type { CriterionDefinition } from '@/modules/prism/model/prism-criteria';
-import { AI_MODEL_NAME_MAX, AI_RUN_PASTE_MAX, AiRunOutputSchema, AiScoresJsonSchema } from '@/modules/projects/model';
-import type { AiRunOutput, PrismRater, PrismRaterScores, CriterionScore } from '@/modules/projects/model';
-import { AI_RUN_OUTPUT_SECTION_LABELS, parseAiRunOutput, type AiRunOutputSection } from '@/modules/prism/model/ai-run-output';
+import { AI_MODEL_NAME_MAX, AI_RUN_PASTE_MAX, AiRunOutputSchema } from '@/modules/projects/model';
+import type { PrismRater, PrismRaterScores } from '@/modules/projects/model';
+import { AI_RUN_OUTPUT_SECTION_LABELS, SUB_FACTOR_IDS, parseAiScoresPaste, type AiScoresPaste } from '@/modules/prism/model/ai-run-output';
 import type { PsModelConfig } from '@/modules/prism/model/ps-model';
 import { latestPrompt } from '@/modules/prism/model/prompt-records';
 import type { PrismPromptRecord } from '@/modules/projects/model';
@@ -49,10 +49,6 @@ import { useOpenerFocus } from '@/shared/hooks/use-opener-focus';
 // Constants
 // ---------------------------------------------------------------------------
 
-/** Canonical ordered list of all 20 sub-factor IDs. */
-const ALL_SUB_FACTOR_IDS: readonly string[] = PRISM_CRITERIA.flatMap((c) =>
-  c.subFactors.map((sf) => sf.id),
-);
 
 // ---------------------------------------------------------------------------
 // Props
@@ -69,33 +65,7 @@ export interface AddAiRaterModalProps {
 // Parse status types
 // ---------------------------------------------------------------------------
 
-type ParseStatus =
-  | { kind: 'idle' }
-  | { kind: 'parsing' }
-  | {
-      kind: 'success';
-      scores: Record<string, number>;
-      count: number;
-      /** The AI-PRISM sections kept (P-04), and those dropped or ignored. */
-      output: AiRunOutput;
-      dropped: AiRunOutputSection[];
-      ignored: string[];
-    }
-  | { kind: 'error'; message: string };
-
-// ---------------------------------------------------------------------------
-// Helper: build CriterionScores array from a flat scores map
-// ---------------------------------------------------------------------------
-
-function buildCriterionScores(scores: Record<string, number>): CriterionScore[] {
-  return PRISM_CRITERIA.map((criterion) => ({
-    criterionId: criterion.id,
-    subFactorScores: criterion.subFactors.flatMap((sf) => {
-      const score = scores[sf.id];
-      return score === undefined ? [] : [{ subFactorId: sf.id, score }];
-    }),
-  })).filter((cs) => cs.subFactorScores.length > 0);
-}
+type ParseStatus = { kind: 'idle' } | { kind: 'parsing' } | AiScoresPaste;
 
 // ---------------------------------------------------------------------------
 // Helper: compute live Ps from a flat scores map + psModel
@@ -108,7 +78,7 @@ function computeLivePs(scores: Record<string, number>, psModel: PsModelConfig): 
   // AI run no score.
   return raterResult(
     { id: PREVIEW_RATER_ID, name: 'preview', type: 'ai-generated' },
-    [{ raterId: PREVIEW_RATER_ID, criterionScores: buildCriterionScores(scores) }],
+    [{ raterId: PREVIEW_RATER_ID, criterionScores: toCriterionScores(scores) }],
     psModel,
   ).ps;
 }
@@ -199,7 +169,7 @@ export function AddAiRaterModal({
     }
     setParseStatus({ kind: 'parsing' });
     parseTimerRef.current = setTimeout(() => {
-      parseAiJson(value, setParseStatus);
+      setParseStatus(parseAiScoresPaste(value));
     }, 300);
   }, []);
 
@@ -244,7 +214,7 @@ export function AddAiRaterModal({
     };
     const raterScores: PrismRaterScores = {
       raterId,
-      criterionScores: buildCriterionScores(scoresToSave),
+      criterionScores: toCriterionScores(scoresToSave),
     };
 
     addPrismRaterWithScores(projectId, evaluationId, rater, raterScores);
@@ -437,7 +407,7 @@ function ParseStatusDisplay({ status }: { status: ParseStatus }) {
     <div id="ai-json-status" className="space-y-3" aria-live="polite">
       <div className="flex items-center gap-2 text-sm font-medium text-success">
         <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-        {status.count}/{ALL_SUB_FACTOR_IDS.length} scores parsed
+        {status.count}/{SUB_FACTOR_IDS.length} scores parsed
       </div>
       {Object.keys(status.output).length > 0 && (
         <p className="text-sm">
@@ -588,92 +558,4 @@ function ManualCriterionAccordion({
       )}
     </div>
   );
-}
-
-// ---------------------------------------------------------------------------
-// parseAiJson — validates JSON, checks sub-factor IDs, sets parse status
-// ---------------------------------------------------------------------------
-
-const SUB_FACTOR_NAMES = new Map(PRISM_CRITERIA.flatMap((c) => c.subFactors.map((sf) => [sf.id, sf.name] as const)));
-
-/**
- * The pasted JSON's first problem in plain words, not Zod's (B-23): which score is out of range,
- * and how many sub-factor scores are still missing.
- */
-function schemaErrorMessage(issues: readonly { path: readonly PropertyKey[] }[], parsed: unknown): string {
-  const [where, id] = issues[0]?.path ?? [];
-  const scores = typeof parsed === 'object' && parsed !== null && 'scores' in parsed ? parsed.scores : undefined;
-  if (where !== 'scores' || typeof scores !== 'object' || scores === null) {
-    return 'Expected a JSON object with a "scores" object of sub-factor scores, e.g. {"scores": {"PA1": 8, ...}}.';
-  }
-  const given = Object.keys(scores).filter((key) => SUB_FACTOR_NAMES.has(key)).length;
-  const missing = ALL_SUB_FACTOR_IDS.length - given;
-  const name = typeof id === 'string' ? SUB_FACTOR_NAMES.get(id) : undefined;
-  const score = typeof id === 'string' ? `${id}${name ? ` (${name})` : ''}: the score must be a number from 0 to 10.` : 'Each score must be a number from 0 to 10.';
-  return missing > 0 ? `${score} ${missing} of ${ALL_SUB_FACTOR_IDS.length} scores are missing.` : score;
-}
-
-function parseAiJson(
-  text: string,
-  setStatus: (s: ParseStatus) => void,
-): void {
-  // Detect plain text (no JSON structure)
-  const trimmed = text.trim();
-  if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) {
-    setStatus({
-      kind: 'error',
-      message:
-        'Plain text detected — paste the full JSON object with a "scores" key, e.g. {"scores": {"PA1": 8, ...}}',
-    });
-    return;
-  }
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(trimmed);
-  } catch {
-    setStatus({
-      kind: 'error',
-      message:
-        text.length >= AI_RUN_PASTE_MAX
-          ? `Cut off at ${AI_RUN_PASTE_MAX.toLocaleString('en-US')} characters: ask the model for a shorter answer.`
-          : 'Invalid JSON — check for missing commas, unquoted keys, or trailing commas.',
-    });
-    return;
-  }
-
-  const result = AiScoresJsonSchema.safeParse(parsed);
-  if (!result.success) {
-    setStatus({ kind: 'error', message: schemaErrorMessage(result.error.issues, parsed) });
-    return;
-  }
-
-  const { scores } = result.data;
-
-  // Validate sub-factor IDs
-  const parsedIds = Object.keys(scores);
-  const expectedSet = new Set(ALL_SUB_FACTOR_IDS);
-
-  const extra = parsedIds.filter((id) => !expectedSet.has(id));
-
-  if (parsedIds.length === 0) {
-    setStatus({ kind: 'error', message: 'No scores: the "scores" object is empty.' });
-    return;
-  }
-
-  if (extra.length > 0) {
-    setStatus({
-      kind: 'error',
-      message: `Unrecognized sub-factor IDs: ${extra.join(', ')}. Expected only PRISM sub-factor IDs (PA1-PA3, MA1-MA3, LMS1-LMS3, LTS1-LTS3, CNL1-CNL3, TF1-TF3, EF1-EF2).`,
-    });
-    return;
-  }
-
-  // Partial scores are allowed: the count shows the gap.
-  setStatus({
-    kind: 'success',
-    scores,
-    count: parsedIds.length,
-    ...parseAiRunOutput(result.data),
-  });
 }
