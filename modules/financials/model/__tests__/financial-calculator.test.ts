@@ -29,6 +29,7 @@ import {
   calculateNpvi,
   calculateAllFinancials,
   GATE_ECV_FORMULA,
+  piBand,
 } from '../financial-calculator';
 import type { ProjectFinancials } from '../project-financials';
 
@@ -652,5 +653,19 @@ describe('GATE_ECV_FORMULA: the formulas the screens print', () => {
     const pt = pd * pv;
     const values = { S: s, Pc: pc, Pd: pd, Pv: pv, Pf: pf, Pt: pt, Ps: pc * pt, C: c, V: v, D: d, F: f };
     expect(evaluate(GATE_ECV_FORMULA[gate], values)).toBeCloseTo(calculateEcvForGate(gate, s, pc, pd, pv, pf, c, v, d, f)!, 6);
+  });
+});
+
+describe('piBand (PrismOS convention)', () => {
+  it.each([
+    [0.49, 'poor'],
+    [0.5, 'fair'],
+    [0.99, 'fair'],
+    [1, 'good'],
+    [3, 'good'],
+    [3.01, 'best-in-class'],
+    [-1, 'poor'],
+  ] as const)('reads a PI of %s as %s', (pi, band) => {
+    expect(piBand(pi)).toBe(band);
   });
 });

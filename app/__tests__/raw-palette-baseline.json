@@ -14,7 +14,6 @@
   "modules/methodology/ui/calculators/CalculatorIndex.tsx": 2,
   "modules/methodology/ui/calculators/FuzzyPayoffCalculator.tsx": 4,
   "modules/methodology/ui/calculators/NpviCalculator.tsx": 6,
-  "modules/methodology/ui/calculators/ProductivityIndexCalculator.tsx": 14,
   "modules/methodology/ui/category-badge.ts": 7,
   "modules/onboarding/ui/LandingPage.tsx": 2,
   "modules/portfolio/ui/PortfolioOnAPageView.tsx": 3,

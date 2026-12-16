@@ -24,5 +24,13 @@ describe('ProductivityIndexCalculator', () => {
 
     expect(rating()).toHaveTextContent(label);
     expect(rating()).toHaveClass(tone);
+    // Never color alone: the rating carries its band's icon.
+    expect(rating()?.querySelector('svg')).not.toBeNull();
+  });
+
+  it('labels its rating scale a PrismOS convention, each band with its icon', () => {
+    render(<ProductivityIndexCalculator />);
+    const scale = screen.getByRole('list', { name: 'Rating scale (PrismOS convention)' });
+    expect(scale.querySelectorAll('li svg')).toHaveLength(4);
   });
 });

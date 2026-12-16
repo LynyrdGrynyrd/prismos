@@ -402,6 +402,17 @@ export function calculateProductivityIndex(
   return ecv / resourcesRemaining;
 }
 
+/** PI rating bands for the PI calculator: a PrismOS convention, as Cooper publishes no PI bands. */
+export type PiBand = 'poor' | 'fair' | 'good' | 'best-in-class';
+
+/** Below 0.5 poor, below 1.0 fair, up to 3.0 good, above that best-in-class (PrismOS convention). */
+export function piBand(pi: number): PiBand {
+  if (pi < 0.5) return 'poor';
+  if (pi < 1) return 'fair';
+  if (pi <= 3) return 'good';
+  return 'best-in-class';
+}
+
 // ---------------------------------------------------------------------------
 // 10. Technical Probability Scoring (Cooper 2023, Table 2)
 // ---------------------------------------------------------------------------
