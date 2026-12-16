@@ -87,12 +87,13 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
 
     _loadPromise = (async () => {
       const dal = getDAL();
+      const portfolioRead = dal.portfolio.get();
 
       try {
         const [prismProjects, prismIdeas, prismPortfolio] = await Promise.all([
           dal.projects.list(),
           dal.ideas.list(),
-          dal.portfolio.get(),
+          portfolioRead,
         ]);
 
         // Stored derived values (PV, ECV, PI...) can be stale; the formulas are the source of truth.
@@ -107,7 +108,15 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
       } catch (err) {
         console.error('[prism-project-slice] DAL load failed.', err);
         toast.error('Failed to load saved data.');
-        set({ prismProjects: [], prismIdeas: [], prismPortfolio: null, portfolioSettings: DEFAULT_PORTFOLIO_SETTINGS });
+        // The portfolio keeps its own read: a failed list must not reset the settings to defaults,
+        // which the next settings save would write over the stored record.
+        const prismPortfolio = await portfolioRead.catch(() => null);
+        set({
+          prismProjects: [],
+          prismIdeas: [],
+          prismPortfolio,
+          portfolioSettings: prismPortfolio?.settings ?? DEFAULT_PORTFOLIO_SETTINGS,
+        });
       }
     })().finally(() => {
       _loadPromise = null;
