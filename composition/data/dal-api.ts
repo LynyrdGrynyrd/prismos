@@ -16,18 +16,33 @@ import type { Objective } from '@/modules/strategy/model/objectives';
 import type { ScorecardRecord } from '@/modules/strategy/model/scorecards';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 
+/** The Fetch standard refuses a keepalive request once the bodies of those in flight pass 64 KiB; this leaves headroom. */
+const KEEPALIVE_BUDGET_BYTES = 60_000;
+let keepaliveBytesInFlight = 0;
+
 /**
  * Throws a DalHttpError on an answer that is not OK. On a 409 it carries the stored project the
  * server sent back, parsed here once, for the project write queue.
+ *
+ * A write goes with keepalive while the bodies in flight fit the browser's limit: a reload or a
+ * closed tab cancels the page's other requests, and the project write queue flushes as the page
+ * closes. Past the limit it goes as a plain request.
  */
 async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
-  const res = await fetch(url, init);
-  if (!res.ok) {
-    const body: unknown = res.status === 409 ? await res.json().catch(() => null) : null;
-    const current = typeof body === 'object' && body !== null && 'current' in body ? PrismProjectSchema.safeParse(body.current) : undefined;
-    throw new DalHttpError(`DAL API error ${res.status}: ${url}`, res.status, current?.success ? current.data : undefined);
+  const size = typeof init?.body === 'string' ? new TextEncoder().encode(init.body).length : 0;
+  const keepalive = size > 0 && keepaliveBytesInFlight + size <= KEEPALIVE_BUDGET_BYTES;
+  if (keepalive) keepaliveBytesInFlight += size;
+  try {
+    const res = await fetch(url, keepalive ? { ...init, keepalive } : init);
+    if (!res.ok) {
+      const body: unknown = res.status === 409 ? await res.json().catch(() => null) : null;
+      const current = typeof body === 'object' && body !== null && 'current' in body ? PrismProjectSchema.safeParse(body.current) : undefined;
+      throw new DalHttpError(`DAL API error ${res.status}: ${url}`, res.status, current?.success ? current.data : undefined);
+    }
+    return res;
+  } finally {
+    if (keepalive) keepaliveBytesInFlight -= size;
   }
-  return res;
 }
 
 function jsonRequest(method: 'POST' | 'PATCH' | 'PUT', body: unknown): RequestInit {

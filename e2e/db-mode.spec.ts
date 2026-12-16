@@ -54,8 +54,7 @@ test.describe('DB mode', () => {
     expect((await created).status()).toBe(201);
     await expect(page.getByRole('heading', { level: 1, name: 'E2E Low-Haze Film' })).toBeVisible();
 
-    // A financial edit goes straight to the project write queue, which saves it. (A reload inside the
-    // queue's 750 ms can lose it in DB mode: the save sent as the page unloads is cancelled.)
+    // A financial edit goes straight to the project write queue, which saves it.
     const projectPage = page.url();
     await page.goto(`${projectPage}/financials`);
     const costSaved = page.waitForResponse((response) => response.url().includes('/api/dal/projects/') && response.request().method() === 'PATCH');
@@ -64,6 +63,18 @@ test.describe('DB mode', () => {
     expect((await costSaved).ok()).toBe(true);
     await page.reload();
     await expect(page.getByLabel('Development Cost (D, $)')).toHaveValue('1,250,000');
+
+    // A reload inside the queue's 750 ms: the save goes out as the page unloads, and only a
+    // kept-alive request outlives the page. (A Playwright route cannot hold one: it loses it.)
+    await page.getByLabel('Development Cost (D, $)').fill('1,300,000');
+    await page.keyboard.press('Tab');
+    await page.reload();
+    await expect
+      .poll(async () => {
+        await page.reload();
+        return page.getByLabel('Development Cost (D, $)').inputValue();
+      }, { timeout: 10_000 })
+      .toBe('1,300,000');
     await page.goto(projectPage);
 
     await page.getByRole('button', { name: 'Edit project' }).click();

@@ -79,3 +79,55 @@ describe('API DAL project saves (D-05)', () => {
     await expect(createApiDAL().projects.update('p1', STORED)).rejects.toMatchObject({ status: 401 });
   });
 });
+
+// A closing page cancels its requests: the write queue's last save, sent as the page hides, was
+// lost in DB mode (found 2026-12-16).
+describe('API DAL keepalive writes', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** Whether each write fetch was called with keepalive. */
+  const sentKeepalive = (fetchMock: ReturnType<typeof vi.fn>) =>
+    fetchMock.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method).map(([, init]) => (init as RequestInit).keepalive === true);
+
+  it('keeps saves alive, so a page that closes mid-save still sends them', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(answer(200));
+    vi.stubGlobal('fetch', fetchMock);
+    const dal = createApiDAL();
+
+    await dal.projects.update('p1', STORED);
+    await dal.ideas.update('i1', { id: 'i1' } as never);
+
+    expect(sentKeepalive(fetchMock)).toEqual([true, true]);
+  });
+
+  it('sends a save plainly while the saves in flight would pass the browser limit, and keeps the next alive once they answer', async () => {
+    const answers: ((res: Response) => void)[] = [];
+    const fetchMock = vi.fn(() => new Promise<Response>((resolve) => answers.push(resolve)));
+    vi.stubGlobal('fetch', fetchMock);
+    const dal = createApiDAL();
+    const big = (id: string) => ({ ...STORED, id, description: 'x'.repeat(35_000) });
+
+    const first = dal.projects.update('a', big('a'));
+    const second = dal.projects.update('b', big('b'));
+    await vi.waitFor(() => expect(answers).toHaveLength(2));
+    answers.forEach((resolve) => resolve(answer(200)));
+    await Promise.all([first, second]);
+    const third = dal.projects.update('c', big('c'));
+    await vi.waitFor(() => expect(answers).toHaveLength(3));
+    answers[2]?.(answer(200));
+    await third;
+
+    expect(sentKeepalive(fetchMock)).toEqual([true, false, true]);
+  });
+
+  it('sends a body past the browser limit plainly, since keepalive would refuse it', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(answer(200));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await createApiDAL().projects.update('p1', { ...STORED, description: 'x'.repeat(70_000) });
+
+    expect(sentKeepalive(fetchMock)).toEqual([false]);
+  });
+});
