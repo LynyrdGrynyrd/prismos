@@ -91,6 +91,38 @@ test.describe('DB mode', () => {
     await page.reload();
     await expect(page.getByRole('listitem').filter({ hasText: 'E2E resin shortage' })).toContainText('Supply · Likelihood Medium · Impact High');
 
+    // Two saves of a project over 32 KB, the second queued behind the first: the browser counts a
+    // kept-alive request against its 64 KiB until the answer's body arrives, so both must still go.
+    await page.goto('/pipeline');
+    await page.getByRole('button', { name: 'Add Project' }).click();
+    const bigDialog = page.getByRole('dialog');
+    await bigDialog.getByPlaceholder('Project name').fill('E2E Large Brief');
+    await bigDialog.getByPlaceholder('Lead name').fill('E2E Lead');
+    await bigDialog.getByPlaceholder('Sponsor name').fill('E2E Sponsor');
+    await bigDialog.getByPlaceholder('Project summary and objectives').fill('x'.repeat(40_000));
+    await bigDialog.getByRole('button', { name: 'Add Project' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'E2E Large Brief' })).toBeVisible();
+    await page.goto(`${page.url()}/financials`);
+    await page.route('**/api/dal/projects/*', async (route) => {
+      if (route.request().method() === 'PATCH') await new Promise((resolve) => setTimeout(resolve, 2_000));
+      await route.continue();
+    });
+    const bigSaves: number[] = [];
+    page.on('response', (response) => {
+      if (response.request().method() === 'PATCH') bigSaves.push(response.status());
+    });
+    await page.getByLabel('Development Cost (D, $)').fill('1,111,111');
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(900);
+    await page.getByLabel('Development Cost (D, $)').fill('2,222,222');
+    await page.keyboard.press('Tab');
+    await expect.poll(() => bigSaves, { timeout: 10_000 }).toEqual([200, 200]);
+    await page.unroute('**/api/dal/projects/*');
+    await expect(page.getByText(/could not be saved/)).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByLabel('Development Cost (D, $)')).toHaveValue('2,222,222');
+    await page.goto(projectPage);
+
     await page.getByRole('button', { name: 'Edit project' }).click();
     await page.getByRole('group', { name: 'End markets' }).getByRole('button', { name: 'Packaging' }).click();
     await page.getByRole('button', { name: 'Discontinue' }).click();
