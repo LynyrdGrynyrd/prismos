@@ -9,6 +9,7 @@ Updated 2026-12-11. Tier 0 and waves 1 to 5 are built and merged; the deploy wai
 | [PRISM and AI](specs/prism-ai.md): the 7-of-7 rule, AI jury, audit trail, prompt pack | P- | 14 |
 | [Strategy](specs/strategy.md): objectives and key results, bucket shares, Value-Based Scorecard, AI-adoption track | S- | 12 |
 | [UX and showcase](specs/ux-showcase.md): keyboard, states, print, charts, case study, deploy checklist | U- | 39 |
+| [API](specs/api.md): a read-only public API for DB mode, tokens, rate limit, OpenAPI (design note, not built) | API- | 4 |
 
 Architecture: [ADR 0001](architecture/adr-0001-modular-monolith.md) and its [module map](architecture/adr-0001-module-map.tsv). Findings behind the specs: [the 2026-12-09 review](architecture/review-2026-12-09/README.md).
 
