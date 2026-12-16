@@ -17,7 +17,7 @@ import {
 } from '@/modules/projects/model/prism-project';
 
 export const EDIT_FIELD_CLASS =
-  'bg-amber-50/20 ring-1 ring-amber-200/50 rounded-md px-3 py-2 dark:bg-amber-950/10 dark:ring-amber-800/30';
+  'bg-warning/5 ring-1 ring-warning/30 rounded-md px-3 py-2';
 
 export interface EditFormValues {
   name: string;

@@ -296,7 +296,7 @@ export function ProjectGridView({ projects, onClearFilters }: ProjectGridViewPro
                 <TableCell className="text-right py-2 tabular-nums">
                   {ecv !== null ? (
                     <span
-                      className={`inline-flex items-center gap-1 ${ecv > 0 ? 'text-emerald-700 dark:text-emerald-400' : ecv < 0 ? 'text-rose-700 dark:text-rose-400' : ''}`}
+                      className={`inline-flex items-center gap-1 ${ecv > 0 ? 'text-success' : ecv < 0 ? 'text-destructive' : ''}`}
                     >
                       {/* An ECV of exactly 0 is neither: no trend icon or color (B-25). */}
                       {ecv > 0 && <TrendingUp className="h-3.5 w-3.5" aria-label="positive" />}

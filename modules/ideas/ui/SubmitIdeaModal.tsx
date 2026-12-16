@@ -218,7 +218,6 @@ function SubmitIdeaDialog({ open, onOpenChange, signedInName }: SubmitIdeaModalP
           </Button>
           <Button
             onClick={handleSubmit}
-            className="bg-navy-800 hover:bg-navy-800/90 text-white"
           >
             Submit Idea
           </Button>

@@ -84,7 +84,7 @@ export function BucketTargetsCard() {
                     className="w-24"
                   />
                   {fieldError[i] && (
-                    <p id={`${id}-error`} className="col-span-2 text-xs text-red-600 dark:text-red-400">
+                    <p id={`${id}-error`} className="col-span-2 text-xs text-destructive">
                       {FIELD_ERROR}
                     </p>
                   )}
@@ -93,7 +93,7 @@ export function BucketTargetsCard() {
             })}
           </fieldset>
           <p
-            className={`flex items-center gap-1.5 text-sm font-medium ${sumIs100 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}
+            className={`flex items-center gap-1.5 text-sm font-medium ${sumIs100 ? 'text-success' : 'text-destructive'}`}
             aria-live="polite"
           >
             {sumIs100 ? (

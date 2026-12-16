@@ -283,7 +283,7 @@ export function AddAiRaterModal({
             {livePs !== null && (
               <Badge
                 variant="secondary"
-                className="shrink-0 bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300"
+                className="shrink-0 bg-warning/10 text-warning"
               >
                 {PS_PRISM_LABEL} {formatPs(livePs)}
               </Badge>
@@ -431,7 +431,7 @@ function ParseStatusDisplay({ status }: { status: ParseStatus }) {
         id="ai-json-status"
         role="alert"
         aria-live="polite"
-        className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800/40 dark:bg-red-900/20 dark:text-red-300"
+        className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
       >
         <XCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <span>{status.message}</span>
@@ -441,7 +441,7 @@ function ParseStatusDisplay({ status }: { status: ParseStatus }) {
 
   return (
     <div id="ai-json-status" className="space-y-3" aria-live="polite">
-      <div className="flex items-center gap-2 text-sm font-medium text-green-700 dark:text-green-400">
+      <div className="flex items-center gap-2 text-sm font-medium text-success">
         <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
         {status.count}/{ALL_SUB_FACTOR_IDS.length} scores parsed
       </div>
@@ -452,7 +452,7 @@ function ParseStatusDisplay({ status }: { status: ParseStatus }) {
       )}
       {status.dropped.length > 0 && (
         <p className="flex items-center gap-2 text-sm">
-          <AlertTriangle role="img" aria-label="Warning" className="h-4 w-4 shrink-0 text-[var(--viz-warning)]" />
+          <AlertTriangle role="img" aria-label="Warning" className="h-4 w-4 shrink-0 text-warning" />
           Not kept, not in the expected form: {status.dropped.map((s) => AI_RUN_OUTPUT_SECTION_LABELS[s]).join(', ')}
         </p>
       )}

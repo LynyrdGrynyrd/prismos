@@ -33,7 +33,7 @@ describe('StatusBadge', () => {
   it('takes an icon in place of the tone\'s and keeps the tone\'s colors', () => {
     render(<StatusBadge tone="danger" icon={TrendingUp}>Over Budget</StatusBadge>);
     const badge = screen.getByText('Over Budget');
-    expect(badge).toHaveClass('bg-rose-100', 'dark:bg-rose-950');
+    expect(badge).toHaveClass('bg-destructive/10', 'text-destructive');
     expect(badge.querySelectorAll('svg')).toHaveLength(1);
     expect(badge.querySelector('svg')).toHaveClass('lucide-trending-up');
   });

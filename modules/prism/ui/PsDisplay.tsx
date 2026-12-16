@@ -32,23 +32,23 @@ export function getPsTone(ps: number): {
 } {
   if (ps >= 60) {
     return {
-      color: 'text-emerald-700 dark:text-emerald-400',
-      bgColor: 'bg-emerald-100 dark:bg-emerald-950',
+      color: 'text-success',
+      bgColor: 'bg-success/10',
       Icon: CheckCircle,
       label: 'High',
     };
   }
   if (ps >= 40) {
     return {
-      color: 'text-amber-700 dark:text-amber-400',
-      bgColor: 'bg-amber-100 dark:bg-amber-950',
+      color: 'text-warning',
+      bgColor: 'bg-warning/10',
       Icon: AlertTriangle,
       label: 'Moderate',
     };
   }
   return {
-    color: 'text-rose-600 dark:text-rose-400',
-    bgColor: 'bg-rose-100 dark:bg-rose-950',
+    color: 'text-destructive',
+    bgColor: 'bg-destructive/10',
     Icon: XCircle,
     label: 'Low',
   };

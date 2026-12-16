@@ -78,7 +78,7 @@ export function GateReviewsSection({
             <Badge
               variant="outline"
               role="status"
-              className="border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+              className="border-warning/40 bg-warning/10 text-warning"
             >
               <AlertCircle aria-hidden className="mr-1 h-3 w-3" />
               Brief incomplete ({canvasStatus.filled}/{canvasStatus.total})
@@ -89,7 +89,7 @@ export function GateReviewsSection({
             <Badge
               variant="outline"
               role="status"
-              className="border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+              className="border-success/40 bg-success/10 text-success"
             >
               <CheckCircle2 aria-hidden className="mr-1 h-3 w-3" />
               Brief complete

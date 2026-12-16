@@ -26,14 +26,14 @@ function ReviewStatusBadge({ project }: { project: PrismProject }) {
   }
   if (project.hitRateMet === true) {
     return (
-      <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200">
+      <Badge className="bg-success/10 text-success">
         <CheckCircle className="mr-1 h-3 w-3" aria-hidden="true" />
         Objectives Met
       </Badge>
     );
   }
   return (
-    <Badge className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200">
+    <Badge className="bg-destructive/10 text-destructive">
       <AlertTriangle className="mr-1 h-3 w-3" aria-hidden="true" />
       Objectives Missed
     </Badge>
@@ -81,7 +81,7 @@ export function ValueRealizationDashboard() {
           <KpiCard
             title="Avg Revenue Variance"
             value={signedPercent(metrics.avgRevenueVariance)}
-            tone={metrics.avgRevenueVariance >= 0 ? 'emerald' : 'rose'}
+            tone={metrics.avgRevenueVariance >= 0 ? 'success' : 'danger'}
             index={0}
           />
         )}
@@ -89,11 +89,11 @@ export function ValueRealizationDashboard() {
           <KpiCard
             title="Avg Cost Variance"
             value={signedPercent(metrics.avgCostVariance)}
-            tone={metrics.avgCostVariance <= 0 ? 'emerald' : 'rose'}
+            tone={metrics.avgCostVariance <= 0 ? 'success' : 'danger'}
             index={1}
           />
         )}
-        <KpiCard title="Reviews Completed" value={String(metrics.reviewCount)} tone="slate" index={2} />
+        <KpiCard title="Reviews Completed" value={String(metrics.reviewCount)} tone="neutral" index={2} />
       </div>
 
       {/* Launched projects table */}
@@ -130,8 +130,8 @@ export function ValueRealizationDashboard() {
                         <span
                           className={
                             variancePct >= 0
-                              ? 'font-medium text-emerald-700 dark:text-emerald-400'
-                              : 'font-medium text-red-700 dark:text-red-400'
+                              ? 'font-medium text-success'
+                              : 'font-medium text-destructive'
                           }
                         >
                           {variancePct >= 0 ? (

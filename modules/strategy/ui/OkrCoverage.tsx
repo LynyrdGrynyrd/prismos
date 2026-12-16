@@ -63,7 +63,7 @@ export function OkrCoverage({ projects, objectives }: { projects: PrismProject[]
               </Link>
               {projectCount === 0 ? (
                 <span className="col-span-2 inline-flex items-center gap-1.5 text-sm font-medium">
-                  <AlertTriangle className="h-4 w-4" style={{ color: 'var(--viz-warning)' }} aria-hidden="true" />
+                  <AlertTriangle className="h-4 w-4 text-warning" aria-hidden="true" />
                   No projects
                 </span>
               ) : (

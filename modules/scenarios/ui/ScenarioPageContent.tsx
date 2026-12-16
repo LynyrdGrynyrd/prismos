@@ -218,7 +218,7 @@ export function ScenarioPageContent() {
           aria-pressed={compareToBaseline}
         >
           {compareToBaseline ? (
-            <ToggleRight className="h-4 w-4 text-amber-600" />
+            <ToggleRight className="h-4 w-4 text-warning" />
           ) : (
             <ToggleLeft className="h-4 w-4" />
           )}

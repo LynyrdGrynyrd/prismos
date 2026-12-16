@@ -190,7 +190,7 @@ export function AddPrismProjectModal({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      Project Name <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                      Project Name <span className="text-destructive" aria-hidden="true">*</span>
                     </FormLabel>
                     <FormControl>
                       <Input placeholder="Project name" required maxLength={PROJECT_NAME_MAX} {...field} />
@@ -205,7 +205,7 @@ export function AddPrismProjectModal({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      Project Lead <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                      Project Lead <span className="text-destructive" aria-hidden="true">*</span>
                     </FormLabel>
                     <FormControl>
                       <Input placeholder="Lead name" required {...field} />
@@ -222,7 +222,7 @@ export function AddPrismProjectModal({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Description <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                    Description <span className="text-destructive" aria-hidden="true">*</span>
                   </FormLabel>
                   <FormControl>
                     <Textarea
@@ -385,7 +385,7 @@ export function AddPrismProjectModal({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      Sponsor <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                      Sponsor <span className="text-destructive" aria-hidden="true">*</span>
                     </FormLabel>
                     <FormControl>
                       <Input placeholder="Sponsor name" required {...field} />

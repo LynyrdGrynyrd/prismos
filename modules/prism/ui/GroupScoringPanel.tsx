@@ -156,7 +156,7 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
                     <span
                       className={cn(
                         'w-16 text-right tabular-nums',
-                        isDebate ? 'font-semibold text-rose-600 dark:text-rose-400' : 'text-muted-foreground',
+                        isDebate ? 'font-semibold text-destructive' : 'text-muted-foreground',
                       )}
                     >
                       σ={sigma.toFixed(2)}
@@ -164,7 +164,7 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
                     {isDebate && (
                       <Badge
                         variant="outline"
-                        className="h-4 border-rose-300 bg-rose-50 px-1 text-[10px] text-rose-700 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-300"
+                        className="h-4 border-destructive/40 bg-destructive/10 px-1 text-[10px] text-destructive"
                       >
                         Debate
                       </Badge>
@@ -265,8 +265,8 @@ function RaterBadge({ rater, onRemove, onFocusLost }: RaterBadgeProps) {
       className={cn(
         'flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium',
         isHuman
-          ? 'border-blue-200 bg-blue-50 text-navy-800 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-200'
-          : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200',
+          ? 'border-info/40 bg-info/10 text-info'
+          : 'border-warning/40 bg-warning/10 text-warning',
       )}
     >
       {isHuman ? (

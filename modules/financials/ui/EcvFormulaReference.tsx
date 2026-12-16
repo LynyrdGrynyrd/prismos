@@ -113,8 +113,8 @@ export const EcvFormulaReference = memo(function EcvFormulaReference({
       {expanded ? (
         <CardContent id="ecv-formula-panel" className="space-y-4 pt-0">
           {/* Active formula highlight */}
-          <div className="rounded-lg border-2 border-amber-300 bg-amber-50 p-4 dark:border-amber-700 dark:bg-amber-950/50">
-            <p className="text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">
+          <div className="rounded-lg border-2 border-warning/40 bg-warning/10 p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-warning">
               Active: {activeFormula.label}
             </p>
             <p className="mt-1 font-mono text-sm font-semibold">
@@ -158,7 +158,7 @@ export const EcvFormulaReference = memo(function EcvFormulaReference({
                   key={f.gate}
                   className={`rounded p-2 text-xs ${
                     f.gate === gateNumber
-                      ? 'bg-amber-100 font-medium dark:bg-amber-950/50'
+                      ? 'bg-warning/10 font-medium'
                       : 'bg-muted/30'
                   }`}
                 >

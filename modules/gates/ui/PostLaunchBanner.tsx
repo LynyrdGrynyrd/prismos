@@ -10,8 +10,8 @@ interface Props {
 
 export function PostLaunchBanner({ onOpenReview }: Props) {
   return (
-    <Alert className="border-amber-400 bg-amber-50 text-amber-900 dark:border-amber-600 dark:bg-amber-950 dark:text-amber-100">
-      <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+    <Alert className="border-warning/40 bg-warning/10 text-warning">
+      <AlertTriangle className="h-4 w-4 text-warning" aria-hidden="true" />
       <AlertDescription className="flex items-center justify-between gap-4">
         <span>Post-launch review due.</span>
         <Button size="sm" onClick={onOpenReview} className="shrink-0">

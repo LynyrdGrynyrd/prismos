@@ -135,7 +135,7 @@ export function ObjectiveDialog({ objective, trigger }: { objective?: Objective;
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Title <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                    Title <span className="text-destructive" aria-hidden="true">*</span>
                   </FormLabel>
                   <FormControl>
                     <Input required {...field} />
@@ -199,7 +199,7 @@ export function ObjectiveDialog({ objective, trigger }: { objective?: Objective;
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>
-                        Title <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                        Title <span className="text-destructive" aria-hidden="true">*</span>
                       </FormLabel>
                       <FormControl>
                         <Input required {...field} />

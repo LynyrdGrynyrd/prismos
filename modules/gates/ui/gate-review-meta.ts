@@ -1,7 +1,8 @@
 /**
  * Shared gate-review decision metadata. Sourced once so `GateReviewForm`
  * (decision-button styling) and `GateReviewHistory` (badge styling) can't
- * drift apart silently.
+ * drift apart silently. Go, Kill, Hold and Recycle take the state tones (success, danger, warning,
+ * info); Conditional Go keeps its own teal, as the one decision with no state of its own.
  */
 
 import type { ReactNode } from 'react';
@@ -23,32 +24,32 @@ export const GATE_REVIEW_DECISION_META: Record<GateReviewDecision, DecisionMeta>
   go: {
     label: 'Go',
     icon: (props) => createElement(Check, { 'aria-hidden': true, className: props?.className ?? 'h-4 w-4' }),
-    buttonClass: 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
-    badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300',
+    buttonClass: 'border-success bg-success/10 text-success',
+    badgeClass: 'border-success/40 bg-success/10 text-success',
   },
   'conditional-go': {
     label: 'Conditional Go',
     icon: (props) => createElement(ListChecks, { 'aria-hidden': true, className: props?.className ?? 'h-4 w-4' }),
     buttonClass: 'border-teal-500 bg-teal-50 text-teal-700 dark:bg-teal-950 dark:text-teal-300',
-    badgeClass: 'bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-950 dark:text-teal-300',
+    badgeClass: 'bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-950 dark:text-teal-300 dark:border-teal-800',
   },
   kill: {
     label: 'Kill',
     icon: (props) => createElement(X, { 'aria-hidden': true, className: props?.className ?? 'h-4 w-4' }),
-    buttonClass: 'border-red-500 bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300',
-    badgeClass: 'bg-red-100 text-red-800 border-red-200 dark:bg-red-950 dark:text-red-300',
+    buttonClass: 'border-destructive bg-destructive/10 text-destructive',
+    badgeClass: 'border-destructive/40 bg-destructive/10 text-destructive',
   },
   hold: {
     label: 'Hold',
     icon: (props) => createElement(Pause, { 'aria-hidden': true, className: props?.className ?? 'h-4 w-4' }),
-    buttonClass: 'border-amber-500 bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
-    badgeClass: 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950 dark:text-amber-300',
+    buttonClass: 'border-warning bg-warning/10 text-warning',
+    badgeClass: 'border-warning/40 bg-warning/10 text-warning',
   },
   recycle: {
     label: 'Recycle',
     icon: (props) => createElement(RefreshCw, { 'aria-hidden': true, className: props?.className ?? 'h-4 w-4' }),
-    buttonClass: 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
-    badgeClass: 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-950 dark:text-blue-300',
+    buttonClass: 'border-info bg-info/10 text-info',
+    badgeClass: 'border-info/40 bg-info/10 text-info',
   },
 };
 

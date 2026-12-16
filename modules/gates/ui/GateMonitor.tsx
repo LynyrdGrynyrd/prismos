@@ -18,17 +18,17 @@ import { useGateReviews } from './GateConditions';
 import { allows } from '@/platform/auth/permissions';
 
 const SIGNAL_ICON: Record<GateSignal['kind'], { Icon: LucideIcon; color: string }> = {
-  'ecv-negative': { Icon: TrendingDown, color: 'var(--viz-warning)' },
-  'ecv-drop': { Icon: TrendingDown, color: 'var(--viz-warning)' },
-  'pi-drop': { Icon: TrendingDown, color: 'var(--viz-warning)' },
-  'ps-drop': { Icon: TrendingDown, color: 'var(--viz-warning)' },
-  'score-below': { Icon: TrendingDown, color: 'var(--viz-warning)' },
-  'spark-below': { Icon: TrendingDown, color: 'var(--viz-warning)' },
-  'next-gate-date-passed': { Icon: CalendarX, color: 'var(--viz-warning)' },
-  'gate-date-passed': { Icon: CalendarX, color: 'var(--viz-warning)' },
-  'conditions-overdue': { Icon: AlertTriangle, color: 'var(--viz-critical)' },
-  'hold-age': { Icon: CirclePause, color: 'var(--viz-warning)' },
-  'mrl-lag': { Icon: AlertTriangle, color: 'var(--viz-warning)' },
+  'ecv-negative': { Icon: TrendingDown, color: 'text-warning' },
+  'ecv-drop': { Icon: TrendingDown, color: 'text-warning' },
+  'pi-drop': { Icon: TrendingDown, color: 'text-warning' },
+  'ps-drop': { Icon: TrendingDown, color: 'text-warning' },
+  'score-below': { Icon: TrendingDown, color: 'text-warning' },
+  'spark-below': { Icon: TrendingDown, color: 'text-warning' },
+  'next-gate-date-passed': { Icon: CalendarX, color: 'text-warning' },
+  'gate-date-passed': { Icon: CalendarX, color: 'text-warning' },
+  'conditions-overdue': { Icon: AlertTriangle, color: 'text-destructive' },
+  'hold-age': { Icon: CirclePause, color: 'text-warning' },
+  'mrl-lag': { Icon: AlertTriangle, color: 'text-warning' },
 };
 
 function signalText(signal: GateSignal): string {
@@ -65,7 +65,7 @@ function SignalList({ signals, label }: { signals: GateSignal[]; label: string }
         const { Icon, color } = SIGNAL_ICON[signal.kind];
         return (
           <li key={signal.kind} className="flex items-center gap-1.5 text-sm">
-            <Icon className="h-3.5 w-3.5 shrink-0" style={{ color }} aria-hidden="true" />
+            <Icon className={`h-3.5 w-3.5 shrink-0 ${color}`} aria-hidden="true" />
             {signalText(signal)}
           </li>
         );

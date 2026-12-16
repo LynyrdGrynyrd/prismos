@@ -16,6 +16,8 @@ import {
 } from '@/shared/ui/select';
 import { CitationLink } from '@/shared/components/CitationLink';
 import { SectionHeader } from '@/shared/components/SectionHeader';
+import { STATUS_TONE } from '@/shared/components/status-tone';
+import { cn } from '@/shared/lib/utils';
 import { calculateScenarioResult, optimizePortfolio } from '@/modules/scenarios/model/scenario-engine';
 import { formatCurrency, formatCurrencyShort } from '@/shared/lib/format-utils';
 import type { PrismProject } from '@/modules/projects/model';
@@ -215,7 +217,7 @@ export function OptimizerCompareCard({ projects }: Props) {
         )}
 
         {runState?.kind === 'error' && (
-          <div role="alert" className="rounded-md border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900 dark:border-rose-700 dark:bg-rose-950/40 dark:text-rose-200">
+          <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
             <AlertCircle aria-hidden className="mr-1 inline h-3.5 w-3.5" />
             Optimizer failed: {runState.message}
           </div>
@@ -249,7 +251,7 @@ function CompareGrid({ algorithm, greedy, milp, scenarioMean, projectsById, chea
   }
   if (milp?.status === 'infeasible') {
     return (
-      <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+      <div role="alert" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm text-warning">
         <AlertCircle aria-hidden className="mr-1 inline h-3.5 w-3.5" />
         No feasible portfolio at this budget — every project&apos;s cost exceeds it.
         {milp.bindingConstraint?.type === 'budget' && cheapestFundable !== null && (
@@ -260,7 +262,7 @@ function CompareGrid({ algorithm, greedy, milp, scenarioMean, projectsById, chea
   }
   if (milp?.status === 'timeout') {
     return (
-      <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+      <div role="alert" className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm text-warning">
         <AlertCircle aria-hidden className="mr-1 inline h-3.5 w-3.5" />
         Optimizer timed out. Showing best feasible solution found so far.
       </div>
@@ -278,7 +280,7 @@ function CompareGrid({ algorithm, greedy, milp, scenarioMean, projectsById, chea
           ecv={greedy.totalEcv}
           cost={greedy.totalCost}
           count={greedy.selectedIds.length}
-          tone="slate"
+          tone="neutral"
         />
         {milp && (
           <ResultCard
@@ -286,18 +288,18 @@ function CompareGrid({ algorithm, greedy, milp, scenarioMean, projectsById, chea
             ecv={milp.totalEcv}
             cost={milp.totalCost}
             count={milp.selectedProjectIds.length}
-            tone="emerald"
+            tone="success"
           />
         )}
       </div>
 
       {milp && milpEcvDelta > 0 && (
-        <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm dark:border-emerald-800 dark:bg-emerald-950/30">
-          <p className="font-medium text-emerald-900 dark:text-emerald-200">
+        <div className="rounded-md border border-success/40 bg-success/10 p-3 text-sm">
+          <p className="font-medium text-success">
             MILP unlocks +{formatCurrencyShort(milpEcvDelta)} ECV (+{milpDeltaPercent.toFixed(1)}%) over the Cooper-recommended greedy baseline.
           </p>
           {milp.diagnostics.gapVsLpRelaxation !== null && milp.diagnostics.gapVsLpRelaxation > 0 && (
-            <p className="mt-1 text-xs text-emerald-800/80 dark:text-emerald-300/70">
+            <p className="mt-1 text-xs text-success">
               LP-relaxation upper bound: +{formatCurrencyShort(milp.diagnostics.gapVsLpRelaxation)} above the MILP optimum.
             </p>
           )}
@@ -340,10 +342,9 @@ function hasSpread({ p10, p50, p90 }: ScenarioMean): boolean {
   return p10.totalEcv !== p50.totalEcv || p90.totalEcv !== p50.totalEcv;
 }
 
-function ResultCard({ label, ecv, cost, count, tone }: { label: string; ecv: number; cost: number; count: number; tone: 'slate' | 'emerald' }) {
-  const border = tone === 'emerald' ? 'border-l-emerald-500' : 'border-l-slate-400';
+function ResultCard({ label, ecv, cost, count, tone }: { label: string; ecv: number; cost: number; count: number; tone: 'neutral' | 'success' }) {
   return (
-    <div className={`rounded-md border border-l-4 bg-card p-3 ${border}`}>
+    <div className={cn('rounded-md border border-l-4 bg-card p-3', STATUS_TONE[tone].accent)}>
       <p className="text-xs font-semibold text-muted-foreground">{label}</p>
       <p className="mt-1 text-2xl font-bold tabular-nums">{formatCurrencyShort(ecv)}</p>
       <p className="text-xs text-muted-foreground">

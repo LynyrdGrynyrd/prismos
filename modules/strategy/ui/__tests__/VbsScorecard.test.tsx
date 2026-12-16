@@ -102,9 +102,9 @@ describe('VbsScorecard (S-09)', () => {
   });
 
   it.each([
-    [5, 'Below 60', 'bg-amber-100'],
-    [6, '60–65', 'bg-slate-100'],
-    [7, '65 or above', 'bg-emerald-100'],
+    [5, 'Below 60', 'bg-warning/10'],
+    [6, '60–65', 'bg-muted'],
+    [7, '65 or above', 'bg-success/10'],
   ])('labels a total of all %s with its band: a color, an icon and a word', (score, band, color) => {
     useStore.setState({ scorecards: [scorecard([rater('a', 'gatekeeper', all(score))])] });
     render(<VbsScorecard project={PROJECT} />);

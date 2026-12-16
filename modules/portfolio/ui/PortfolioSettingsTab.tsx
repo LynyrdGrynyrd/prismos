@@ -25,7 +25,7 @@ const toNumber = (text: string) => (text.trim() === '' ? NaN : Number(text));
 /** A field's error under it, which the field names as its description (C-18). */
 function FieldError({ field, children }: { field: Field; children: ReactNode }) {
   return (
-    <p id={`${field}-error`} className="text-xs text-red-600 dark:text-red-400">
+    <p id={`${field}-error`} className="text-xs text-destructive">
       {children}
     </p>
   );

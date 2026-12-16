@@ -98,13 +98,13 @@ describe('PortfolioKpiCards', () => {
 
   it('keeps every tile neutral until a status needs attention', () => {
     const accent = (title: string) =>
-      screen.getByText(title).closest('.border-l-4')?.className.match(/border-l-\S+-\d+/)?.[0];
+      screen.getByText(title).closest('.border-l-4')?.className.match(/border-l-(?!4\b)\S+/)?.[0];
     const base = { activeCount: 6, threshold: 10, isGridlocked: false, severity: 'ok' as const, message: '' };
     const { rerender } = render(
       <PortfolioKpiCards kpis={generatePortfolioKpis(projects as never, ideas as never)} gridlock={base} />,
     );
     for (const title of ['Active Projects', 'Total Pipeline Value', 'Average Ps (PRISM estimate)', 'High Risk (Ps < 40%)', 'Pending Ideas']) {
-      expect(accent(title)).toBe('border-l-warm-slate-400');
+      expect(accent(title)).toBe('border-l-muted-foreground/40');
     }
 
     rerender(
@@ -113,7 +113,7 @@ describe('PortfolioKpiCards', () => {
         gridlock={{ ...base, activeCount: 13, isGridlocked: true, severity: 'critical' }}
       />,
     );
-    expect(accent('Active Projects')).toBe('border-l-warm-rose-600');
+    expect(accent('Active Projects')).toBe('border-l-destructive');
   });
 
   it('warns on the Active tile only when the portfolio is over capacity', () => {

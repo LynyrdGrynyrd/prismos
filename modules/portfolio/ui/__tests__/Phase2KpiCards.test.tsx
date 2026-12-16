@@ -233,7 +233,7 @@ describe('Kill rates split where Development starts', () => {
     expect(late()).toHaveTextContent('13%');
     expect(late()).toHaveTextContent('Needs attention');
     expect(late()).toHaveTextContent('Above the 10% mark');
-    expect(late()).toHaveClass('border-l-warm-amber-500');
+    expect(late()).toHaveClass('border-l-warning');
   });
 
   it('reads the whole percent shown: 10.4% shows 10% and is on track', () => {
@@ -298,16 +298,16 @@ describe('NPVI tile: the shared band, on the whole percent it shows', () => {
   it('reads 24.6%, shown as 25%, as best-in-class, and names the 25-32% band', () => {
     render(<Phase2KpiCards projects={[launchedEarning(246_000)]} portfolioRevenue={1_000_000} />);
     expect(tile()).toHaveTextContent('25%');
-    expect(tile()).toHaveClass('border-l-warm-emerald-600');
+    expect(tile()).toHaveClass('border-l-success');
     expect(tile()).toHaveTextContent('best-in-class: 25-32%');
   });
 
   it('reads 22% as average and 15% as under-performing', () => {
     const { unmount } = render(<Phase2KpiCards projects={[launchedEarning(220_000)]} portfolioRevenue={1_000_000} />);
-    expect(tile()).toHaveClass('border-l-warm-amber-500');
+    expect(tile()).toHaveClass('border-l-warning');
     unmount();
     render(<Phase2KpiCards projects={[launchedEarning(150_000)]} portfolioRevenue={1_000_000} />);
-    expect(tile()).toHaveClass('border-l-warm-rose-600');
+    expect(tile()).toHaveClass('border-l-destructive');
   });
 });
 

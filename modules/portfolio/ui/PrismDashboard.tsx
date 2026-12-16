@@ -6,6 +6,7 @@ import { useStore } from '@/composition/store';
 import { generatePortfolioKpis } from '@/modules/portfolio/model/portfolio-analytics';
 import { isProductProject } from '@/modules/projects/model';
 import { detectGridlock } from '@/modules/portfolio/model/gridlock';
+import { FilterChip } from '@/shared/components/FilterChip';
 import { SectionErrorBoundary } from '@/shared/components/error-boundary';
 import { PortfolioKpiCards } from './PortfolioKpiCards';
 import { GateMonitorCard } from '@/modules/gates/ui/GateMonitor';
@@ -18,13 +19,6 @@ import { PortfolioBubbleChart } from './PortfolioBubbleChart';
 
 const INNOVATION_TYPES = ['Incremental', 'Adjacent', 'Transformational', 'Radical'] as const;
 type InnovationType = (typeof INNOVATION_TYPES)[number];
-
-/** A filter chip, filled while it is the active filter. */
-function chipClass(active: boolean): string {
-  return `rounded-full px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
-    active ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-  }`;
-}
 
 /**
  * PrismOS portfolio dashboard — composed view with KPIs, charts, and demo banner.
@@ -71,24 +65,15 @@ export function PrismDashboard({ banner }: { banner?: ReactNode }) {
         aria-label="Filter by innovation type"
         className="flex flex-wrap items-center gap-2 print:hidden"
       >
-        <button
-          onClick={() => setTypeFilter(null)}
-          className={chipClass(typeFilter === null)}
-          aria-pressed={typeFilter === null}
-        >
+        <FilterChip active={typeFilter === null} onClick={() => setTypeFilter(null)}>
           All
-        </button>
+        </FilterChip>
         {INNOVATION_TYPES.filter((type) =>
           prismProjects.some((project) => isProductProject(project) && project.innovationType === type.toLowerCase()),
         ).map((type) => (
-          <button
-            key={type}
-            onClick={() => setTypeFilter(typeFilter === type ? null : type)}
-            className={chipClass(typeFilter === type)}
-            aria-pressed={typeFilter === type}
-          >
+          <FilterChip key={type} active={typeFilter === type} onClick={() => setTypeFilter(typeFilter === type ? null : type)}>
             {type}
-          </button>
+          </FilterChip>
         ))}
       </div>
 

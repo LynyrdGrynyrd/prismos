@@ -127,7 +127,7 @@ export function DemoDataBanner() {
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" className={ACTION} onClick={startTour}>
-            <Compass className="text-amber-600 dark:text-amber-400" aria-hidden="true" />
+            <Compass className="text-warning" aria-hidden="true" />
             Take a Tour
           </Button>
           {demo ? (

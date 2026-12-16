@@ -300,7 +300,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
             {/* Review type */}
             <div className="space-y-2">
               <Label>
-                Review type <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                Review type <span className="text-destructive" aria-hidden="true">*</span>
               </Label>
               <Controller
                 name="reviewType"
@@ -424,7 +424,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
             <div className="space-y-2">
               <Label>
                 Met financial objectives?{' '}
-                <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                <span className="text-destructive" aria-hidden="true">*</span>
               </Label>
               <Controller
                 name="metFinancialObjectives"
@@ -524,7 +524,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label htmlFor="reviewedBy">
-                  Reviewer Name <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                  Reviewer Name <span className="text-destructive" aria-hidden="true">*</span>
                 </Label>
                 <Input
                   id="reviewedBy"
@@ -540,7 +540,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="reviewedAt">
-                  Review Date <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                  Review Date <span className="text-destructive" aria-hidden="true">*</span>
                 </Label>
                 <Input
                   id="reviewedAt"
@@ -564,7 +564,6 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
               <Button
                 type="submit"
                 disabled={isSubmitting || isSubmitSuccessful}
-                className="bg-navy-800 text-white hover:bg-navy-800/90"
               >
                 <CheckCircle className="mr-2 h-4 w-4" aria-hidden="true" />
                 Submit Review
@@ -596,16 +595,16 @@ function VarianceCard({ label, value, positive, icon }: VarianceCardProps) {
     <Card
       className={
         positive
-          ? 'border-emerald-300 bg-emerald-50 dark:border-emerald-700 dark:bg-emerald-950'
-          : 'border-red-300 bg-red-50 dark:border-red-700 dark:bg-red-950'
+          ? 'border-success/40 bg-success/10'
+          : 'border-destructive/40 bg-destructive/10'
       }
     >
       <CardContent className="flex flex-col items-center gap-1 p-3 text-center">
-        <span className={positive ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'}>{icon}</span>
+        <span className={positive ? 'text-success' : 'text-destructive'}>{icon}</span>
         <span className="text-xs text-muted-foreground">{label}</span>
         <span
           className={`text-sm font-semibold ${
-            positive ? 'text-emerald-800 dark:text-emerald-200' : 'text-red-800 dark:text-red-200'
+            positive ? 'text-success' : 'text-destructive'
           }`}
         >
           {value}

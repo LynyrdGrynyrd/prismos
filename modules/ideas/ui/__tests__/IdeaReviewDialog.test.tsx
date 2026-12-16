@@ -183,9 +183,10 @@ describe('IdeaReviewDialog score (C-10)', () => {
 });
 
 describe('IdeaReviewDialog in the dark theme (C-11)', () => {
+  // The warning token holds a dark value proven AA on the card (app/__tests__/state-tone-contrast.test.ts).
   it('gives the unscored hint a text color that passes on the dark dialog', () => {
     useStore.setState({ prismProjects: [], prismIdeas: [IDEA] });
     render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} />);
-    expect(screen.getByText('Score recommended before promoting')).toHaveClass('text-amber-700', 'dark:text-amber-400');
+    expect(screen.getByText('Score recommended before promoting')).toHaveClass('text-warning');
   });
 });

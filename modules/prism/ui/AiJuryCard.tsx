@@ -58,7 +58,7 @@ function juryTitle(jury: AiJury, teamTotal: number | null, scoredCriteria: numbe
   return `AI Consensus ${consensus}, ${gap} ${jury.gap > 0 ? 'Below' : 'Above'} the Team`;
 }
 
-const warningIcon = <AlertTriangle role="img" aria-label="Warning" className="h-3.5 w-3.5 shrink-0 text-[var(--viz-warning)]" />;
+const warningIcon = <AlertTriangle role="img" aria-label="Warning" className="h-3.5 w-3.5 shrink-0 text-warning" />;
 
 /**
  * The AI jury (P-03): one vote per model, the consensus of the models that agree, and the

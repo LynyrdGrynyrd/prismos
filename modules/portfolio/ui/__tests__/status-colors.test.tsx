@@ -28,10 +28,10 @@ const TIER: Record<PrismProjectStatus, string> = {
   completed: 'success',
 };
 const BADGE_TIER: Record<string, string> = {
-  'bg-slate-100': 'neutral',
-  'bg-amber-100': 'warning',
-  'bg-rose-100': 'danger',
-  'bg-emerald-100': 'success',
+  'bg-muted': 'neutral',
+  'bg-warning/10': 'warning',
+  'bg-destructive/10': 'danger',
+  'bg-success/10': 'success',
 };
 const FILL_TIER: Record<string, string> = {
   'var(--viz-context)': 'neutral',

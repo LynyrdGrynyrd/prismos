@@ -93,7 +93,7 @@ function AddRaterForm({ onAdd }: { onAdd: (name: string, role: ScorecardRater['r
           aria-describedby={error ? `${nameId}-error` : undefined}
         />
         {error && (
-          <p id={`${nameId}-error`} className="text-sm text-red-600 dark:text-red-400">
+          <p id={`${nameId}-error`} className="text-sm text-destructive">
             {error}
           </p>
         )}
@@ -186,7 +186,7 @@ export function ScorecardPanel({
           {references[item.id] && <span className="text-sm tabular-nums">{references[item.id]}</span>}
           {flagged.includes(item.id) && (
             <span className="inline-flex items-center gap-1 text-sm font-medium">
-              <AlertTriangle className="h-4 w-4" style={{ color: 'var(--viz-warning)' }} aria-hidden="true" />
+              <AlertTriangle className="h-4 w-4 text-warning" aria-hidden="true" />
               Disagreement
             </span>
           )}
@@ -370,7 +370,7 @@ export function ScorecardPanel({
             {flagged.length > 0 && (
               <div className="flex flex-col gap-1 text-sm">
                 <span className="inline-flex items-center gap-1.5 font-medium">
-                  <AlertTriangle className="h-4 w-4" style={{ color: 'var(--viz-warning)' }} aria-hidden="true" />
+                  <AlertTriangle className="h-4 w-4 text-warning" aria-hidden="true" />
                   Disagreement
                 </span>
                 <ul className="list-disc pl-6">

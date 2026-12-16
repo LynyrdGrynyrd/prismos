@@ -116,7 +116,7 @@ export function PromptGeneratorModal({ open, onOpenChange, project, evaluationId
               </Button>
             </div>
             {showWarning && (
-              <div className="flex items-start gap-2 rounded-md border border-amber-600/40 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+              <div className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
                   Project brief is incomplete — AI results may be less accurate. Fill it in on the

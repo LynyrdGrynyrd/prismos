@@ -23,10 +23,10 @@ function Delta({ text, positive }: { text: string; positive: boolean | null }) {
   let color = 'text-muted-foreground';
   if (positive === true) {
     Icon = TrendingUp;
-    color = 'text-emerald-600 dark:text-emerald-400';
+    color = 'text-success';
   } else if (positive === false) {
     Icon = TrendingDown;
-    color = 'text-rose-600 dark:text-rose-400';
+    color = 'text-destructive';
   }
   return (
     <span className="flex items-center gap-1 font-medium text-foreground">
@@ -113,14 +113,14 @@ export function ScenarioMetrics({
         <KpiCard
           title="Total ECV"
           value={ecvDisplay}
-          tone="slate"
+          tone="neutral"
           index={0}
           hint={delta ? <Delta text={formatEcv(delta.deltaEcv)} positive={deltaDirection(delta.deltaEcv)} /> : undefined}
         />
         <KpiCard
           title="Portfolio PI"
           value={piDisplay}
-          tone="slate"
+          tone="neutral"
           index={1}
           hint={
             delta?.deltaPi != null ? (
@@ -131,7 +131,7 @@ export function ScenarioMetrics({
         <KpiCard
           title="Projects"
           value={String(result.projectCount)}
-          tone="slate"
+          tone="neutral"
           index={2}
           hint={
             delta ? (
@@ -142,7 +142,7 @@ export function ScenarioMetrics({
             ) : undefined
           }
         />
-        <KpiCard title="Resource Utilization" value={utilizationDisplay} tone="slate" index={3} />
+        <KpiCard title="Resource Utilization" value={utilizationDisplay} tone="neutral" index={3} />
       </div>
       {result.projectsWithoutEcv > 0 && (
         <p className="text-xs text-muted-foreground">
@@ -166,7 +166,7 @@ export function ScenarioMetrics({
               {delta?.deltaRov != null && (
                 <Badge
                   variant="outline"
-                  className={`text-xs mt-1 ${delta.deltaRov >= 0 ? 'text-green-700 border-green-300' : 'text-red-700 border-red-300'}`}
+                  className={`text-xs mt-1 ${delta.deltaRov >= 0 ? 'text-success border-success/40' : 'text-destructive border-destructive/40'}`}
                 >
                   {delta.deltaRov >= 0 ? <TrendingUp className="h-3 w-3 mr-1" /> : <TrendingDown className="h-3 w-3 mr-1" />}
                   {formatEcv(delta.deltaRov)} ROV

@@ -165,7 +165,7 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
       <div className="pt-2 print:hidden">
         <Button
           asChild
-          className="w-full bg-navy-800 text-white hover:bg-[#16304f] dark:bg-navy-800 dark:hover:bg-[#16304f]"
+          className="w-full"
         >
           <Link href={framework.tryItHref}>
             {framework.tryItLabel}

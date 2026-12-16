@@ -168,9 +168,9 @@ export function FuzzyPayoffTab({ projectId }: FuzzyPayoffTabProps) {
       {result && (
         <div className="space-y-4">
           {highUncertainty && (
-            <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 px-3 py-2.5">
-              <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-              <span className="text-sm text-amber-800 dark:text-amber-300">
+            <div className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2.5">
+              <AlertTriangle className="h-4 w-4 text-warning shrink-0 mt-0.5" />
+              <span className="text-sm text-warning">
                 High uncertainty — more than half of possible outcomes are negative
               </span>
             </div>

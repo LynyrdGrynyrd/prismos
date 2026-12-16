@@ -74,7 +74,7 @@ export function MethodologyHub() {
 
       <section>
         <div className="mb-4 flex items-center gap-2">
-          <FlaskConical className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+          <FlaskConical className="h-5 w-5 text-warning" />
           <SectionHeader title="Complementary Frameworks" className="mb-0 flex-1" />
           <Badge variant="secondary">{COMPLEMENTARY_FRAMEWORKS.length}</Badge>
         </div>

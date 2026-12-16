@@ -8,8 +8,8 @@ import { ChecklistAnswerSchema, type ChecklistAnswer, type ChecklistItem } from 
 import { radioArrowIndex } from '@/shared/lib/radio-arrow';
 
 const ANSWER: Record<ChecklistAnswer, { label: string; Icon: LucideIcon; iconClass: string }> = {
-  yes: { label: 'Yes', Icon: Check, iconClass: 'text-emerald-600 dark:text-emerald-400' },
-  no: { label: 'No', Icon: AlertTriangle, iconClass: 'text-[var(--viz-warning)]' },
+  yes: { label: 'Yes', Icon: Check, iconClass: 'text-success' },
+  no: { label: 'No', Icon: AlertTriangle, iconClass: 'text-warning' },
   'not-applicable': { label: 'Not applicable', Icon: Minus, iconClass: 'text-muted-foreground' },
 };
 

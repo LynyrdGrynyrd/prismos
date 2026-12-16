@@ -40,7 +40,7 @@ describe('BudgetVarianceCard', () => {
     render(<BudgetVarianceCard projectId="p1" />);
 
     const badge = screen.getByText('On Budget');
-    expect(badge).toHaveClass('bg-emerald-100', 'dark:bg-emerald-950');
+    expect(badge).toHaveClass('bg-success/10', 'text-success');
     expect(badge.querySelector('svg')).toHaveClass('lucide-check-circle');
   });
 
@@ -56,7 +56,7 @@ describe('BudgetVarianceCard', () => {
 
     const badge = screen.getByText(/Over Budget/);
     expect(badge.textContent).toMatch(/\+\d/);
-    expect(badge).toHaveClass('bg-rose-100', 'dark:bg-rose-950');
+    expect(badge).toHaveClass('bg-destructive/10', 'text-destructive');
     expect(badge.querySelector('svg')).toHaveClass('lucide-trending-up');
   });
 
@@ -71,7 +71,7 @@ describe('BudgetVarianceCard', () => {
     render(<BudgetVarianceCard projectId="p1" />);
 
     const badge = screen.getByText(/Under Budget/);
-    expect(badge).toHaveClass('bg-slate-100', 'dark:bg-slate-800');
+    expect(badge).toHaveClass('bg-muted', 'text-muted-foreground');
     expect(badge.querySelector('svg')).toHaveClass('lucide-trending-down');
   });
 

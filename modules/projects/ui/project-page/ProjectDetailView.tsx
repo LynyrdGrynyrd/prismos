@@ -107,7 +107,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
         actions={
           isEditing ? (
             <>
-              <Button size="sm" className="bg-navy-800 text-white hover:bg-navy-800/90" onClick={onSave}>
+              <Button size="sm" onClick={onSave}>
                 Save
               </Button>
               <Button variant="ghost" size="sm" onClick={stopEditing}>

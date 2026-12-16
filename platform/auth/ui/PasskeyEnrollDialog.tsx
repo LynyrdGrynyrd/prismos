@@ -124,7 +124,7 @@ export function PasskeyEnrollDialog({ open, onOpenChange, trigger }: PasskeyEnro
 
         <div className="space-y-4 py-2">
           {isLocalhost && (
-            <div className="flex gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300">
+            <div className="flex gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-warning">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <p className="text-xs">
                 Passkeys registered here will only work on localhost. Configure your production

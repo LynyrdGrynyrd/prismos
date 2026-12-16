@@ -312,12 +312,12 @@ export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onCl
       {showCanvasWarning && canvasStatus && (
         <div
           role="status"
-          className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
+          className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm text-warning"
         >
           <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
           <div>
             <p className="font-medium">Project brief incomplete for Gate {gate}.</p>
-            <p className="mt-0.5 text-xs text-amber-800 dark:text-amber-300">
+            <p className="mt-0.5 text-xs text-warning">
               Missing: {canvasStatus.missing.map((f) => FIELD_LABELS[f.key]).join(', ')}.
             </p>
           </div>
@@ -601,7 +601,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onCl
       {/* 3. Rationale */}
       <div className="space-y-1.5">
         <Label htmlFor="rationale">
-          Rationale <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+          Rationale <span className="text-destructive" aria-hidden="true">*</span>
         </Label>
         <Textarea
           id="rationale"
@@ -644,7 +644,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onCl
                     <span className="font-medium">{att.name}</span>
                     <span className="ml-2 text-xs text-muted-foreground">{att.role}</span>
                     {att.signedOff && (
-                      <span className="ml-2 inline-flex items-center gap-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                      <span className="ml-2 inline-flex items-center gap-0.5 text-xs font-semibold text-success">
                         <Check className="h-3 w-3" aria-hidden="true" />
                         Signed off
                       </span>
@@ -779,7 +779,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onCl
             Cancel
           </Button>
         )}
-        <Button type="submit" disabled={isSubmitSuccessful} className="bg-navy-800 text-white hover:bg-navy-800/90">
+        <Button type="submit" disabled={isSubmitSuccessful}>
           <CheckSquare className="mr-2 h-4 w-4" aria-hidden="true" />
           Record Review
         </Button>

@@ -8,7 +8,7 @@ export function MrlLagFlag({ project, className = '' }: { project: Pick<PrismPro
 
   return (
     <span className={`flex items-center gap-1 text-xs font-medium ${className}`}>
-      <AlertTriangle className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--viz-warning)' }} aria-hidden="true" />
+      <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning" aria-hidden="true" />
       MRL lags TRL by {lag}
     </span>
   );
