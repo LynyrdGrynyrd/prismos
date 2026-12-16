@@ -92,8 +92,6 @@ const EVERY_OTHER_ENTITY = {
       id: 'scenario-1',
       name: 'Budget cut',
       includedProjectIds: [PROJECT_ID],
-      resourceConstraint: 1_000_000,
-      resourceUnit: 'dollars' as const,
       createdAt: STAMP,
       updatedAt: STAMP,
     },

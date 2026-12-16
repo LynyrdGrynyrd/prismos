@@ -47,80 +47,6 @@ export const GREEDY_COUNTEREXAMPLE_PROJECTS: PrismProject[] = [
 });
 
 /**
- * Mixed-bucket portfolio for strategic-bucket-constraint testing.
- *
- * 3 incremental + 2 adjacent + 1 transformational. Without bucket constraint:
- * adjacent dominates (highest PI). With "≥60% incremental" bucket constraint:
- * optimizer must pull in incremental projects.
- */
-export const MIXED_BUCKET_PROJECTS: PrismProject[] = [
-  ['inc_1', 'incremental', 4, 3],
-  ['inc_2', 'incremental', 5, 4],
-  ['inc_3', 'incremental', 3, 2],
-  ['adj_1', 'adjacent', 8, 5],
-  ['adj_2', 'adjacent', 9, 6],
-  ['trans_1', 'transformational', 12, 10],
-].map(([id, innovationType, ecv, cost]) => {
-  const base = makeProject({});
-  return {
-    ...base,
-    id: id as string,
-    name: id as string,
-    innovationType: innovationType as PrismProject['innovationType'],
-    financials: {
-      ...base.financials,
-      ecv: ecv as number,
-      resourcesRemaining: cost as number,
-    },
-  };
-});
-
-/**
- * Two mutually-exclusive options + one independent project.
- * Used for mutex-constraint tests.
- */
-export const MUTEX_PROJECTS: PrismProject[] = [
-  ['mutex_a', 10, 5],
-  ['mutex_b', 10, 5],
-  ['independent', 8, 5],
-].map(([id, ecv, cost]) => {
-  const base = makeProject({});
-  return {
-    ...base,
-    id: id as string,
-    name: id as string,
-    financials: {
-      ...base.financials,
-      ecv: ecv as number,
-      resourcesRemaining: cost as number,
-    },
-  };
-});
-
-/**
- * Prerequisite chain: child requires parent funded too.
- * Without prereq constraint: pick 'child' (high ECV) standalone. With
- * prereq constraint: must include 'parent' too.
- */
-export const PREREQ_PROJECTS: PrismProject[] = [
-  ['parent', 3, 4],
-  ['child', 8, 5],
-  ['unrelated', 5, 6],
-].map(([id, ecv, cost]) => {
-  const base = makeProject({});
-  return {
-    ...base,
-    id: id as string,
-    name: id as string,
-    financials: {
-      ...base.financials,
-      ecv: ecv as number,
-      resourcesRemaining: cost as number,
-    },
-  };
-});
-
-/**
  * Empty / pathological cases.
  */
 export const EMPTY_PROJECT_LIST: PrismProject[] = [];
@@ -160,22 +86,7 @@ export const BUDGET_18_ONLY: readonly OptimizationConstraint[] = [
   { version: 1, type: 'budget', max: 18 },
 ];
 
-export const BUDGET_15_INCREMENTAL_60PCT: readonly OptimizationConstraint[] = [
-  { version: 1, type: 'budget', max: 15 },
-  { version: 1, type: 'strategicBucket', innovationType: 'incremental', minFraction: 0.6 },
-];
-
-export const MUTEX_AB: readonly OptimizationConstraint[] = [
-  { version: 1, type: 'budget', max: 100 },
-  { version: 1, type: 'mutex', projectIds: ['mutex_a', 'mutex_b'] },
-];
-
-export const PREREQ_CHILD_REQUIRES_PARENT: readonly OptimizationConstraint[] = [
-  { version: 1, type: 'budget', max: 12 },
-  { version: 1, type: 'prerequisite', dependent: 'child', requires: 'parent' },
-];
-
-/** Infeasible: budget too small AND prereq forces inclusion. */
+/** Infeasible: the budget is smaller than any single project's cost. */
 export const INFEASIBLE_BUDGET_TOO_TIGHT: readonly OptimizationConstraint[] = [
   { version: 1, type: 'budget', max: 3 }, // Smaller than any single project's cost
 ];

@@ -64,54 +64,6 @@ function buildModel(projects: FundableProject[], constraints: readonly Optimizat
     max: budget?.type === 'budget' ? budget.max : Number.MAX_SAFE_INTEGER,
   };
 
-  let nonceCounter = 0;
-  const nextNonce = () => `_c${nonceCounter++}`;
-
-  const addBucketRow = (
-    innovationType: string,
-    fraction: number,
-    bound: 'min' | 'max',
-  ) => {
-    const key = `bucket_${bound}_${innovationType}_${nextNonce()}`;
-    for (const project of projects) {
-      const match = project.innovationType === innovationType ? 1 : 0;
-      variables[project.id]![key] = (match - fraction) * project.financials.resourcesRemaining;
-    }
-    yalpsConstraints[key] = bound === 'min' ? { min: 0 } : { max: 0 };
-  };
-
-  for (const c of constraints) {
-    if (c.type === 'budget') continue;
-
-    if (c.type === 'strategicBucket') {
-      // Σᵢ (typeMatch_i − fraction) · cost_i · xᵢ  ≥ 0  (min)  or  ≤ 0  (max)
-      if (c.minFraction !== undefined) addBucketRow(c.innovationType, c.minFraction, 'min');
-      if (c.maxFraction !== undefined) addBucketRow(c.innovationType, c.maxFraction, 'max');
-    } else if (c.type === 'gateStageCap') {
-      const key = `gateCap_g${c.gateNumber}_${nextNonce()}`;
-      for (const project of projects) {
-        variables[project.id]![key] = project.gateNumber === c.gateNumber ? 1 : 0;
-      }
-      yalpsConstraints[key] = { max: c.max };
-    } else if (c.type === 'mutex') {
-      const key = `mutex_${nextNonce()}`;
-      for (const project of projects) {
-        variables[project.id]![key] = c.projectIds.includes(project.id) ? 1 : 0;
-      }
-      yalpsConstraints[key] = { max: 1 };
-    } else if (c.type === 'prerequisite') {
-      // x_dependent ≤ x_requires  ⟹  x_dependent − x_requires ≤ 0
-      const key = `prereq_${c.dependent}_req_${c.requires}_${nextNonce()}`;
-      for (const project of projects) {
-        let coef = 0;
-        if (project.id === c.dependent) coef = 1;
-        else if (project.id === c.requires) coef = -1;
-        variables[project.id]![key] = coef;
-      }
-      yalpsConstraints[key] = { max: 0 };
-    }
-  }
-
   return {
     direction: 'maximize',
     objective: ECV_OBJECTIVE,

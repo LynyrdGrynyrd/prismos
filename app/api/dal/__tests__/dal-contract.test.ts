@@ -170,8 +170,6 @@ const scenarioA: Scenario = {
   id: 'contract-scenario-a',
   name: 'Contract Scenario A',
   includedProjectIds: [projectA.id],
-  resourceConstraint: 1000000,
-  resourceUnit: 'dollars',
   createdAt: '2026-04-10T00:00:00.000Z',
   updatedAt: '2026-04-10T00:00:00.000Z',
 };
@@ -371,8 +369,6 @@ function normalizeScenario(scenario: Scenario | null) {
     id: scenario.id,
     name: scenario.name,
     includedProjectIds: scenario.includedProjectIds,
-    resourceConstraint: scenario.resourceConstraint,
-    resourceUnit: scenario.resourceUnit,
   };
 }
 

@@ -63,8 +63,6 @@ const scenario: Scenario = {
   id: 's1',
   name: 'Both',
   includedProjectIds: ['gone', 'kept'],
-  resourceConstraint: 1,
-  resourceUnit: 'dollars',
   createdAt: STAMP,
   updatedAt: STAMP,
 };

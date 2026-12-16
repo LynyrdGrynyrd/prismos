@@ -5,9 +5,6 @@ export const ScenarioSchema = z.object({
   name: z.string().min(1).max(200),
   /** Project IDs included in this scenario. */
   includedProjectIds: z.array(z.string()),
-  /** Resource capacity constraint (dollars or FTEs). */
-  resourceConstraint: z.number().min(0).exactOptional(),
-  resourceUnit: z.enum(['dollars', 'person-days']).exactOptional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

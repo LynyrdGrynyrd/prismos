@@ -1,13 +1,12 @@
 /**
  * Portfolio-optimizer shared types.
  *
- * `OptimizationConstraint` is a discriminated union; each variant carries a
- * `version` literal so changing a shape later requires bumping that variant's
- * version and writing a migration (forward-compat for saved scenarios).
+ * `OptimizationConstraint` is a discriminated union with one kind, the budget the compare card
+ * sets. Each kind carries a `version` literal, so a new kind or shape is added without breaking
+ * the parse. Bucket, gate-cap, either/or and prerequisite kinds were removed unused (2026-12-16).
  */
 
 import { z } from '@/shared/lib/zod';
-import { InnovationTypeSchema } from '@/modules/projects/model';
 
 export const OptimizationConstraintSchema = z.discriminatedUnion('type', [
   z.object({
@@ -15,35 +14,6 @@ export const OptimizationConstraintSchema = z.discriminatedUnion('type', [
     type: z.literal('budget'),
     /** Maximum total `resourcesRemaining` across selected projects. */
     max: z.number().nonnegative(),
-  }),
-  z.object({
-    version: z.literal(1),
-    type: z.literal('strategicBucket'),
-    innovationType: InnovationTypeSchema,
-    /** Minimum fraction of total budget that must go to projects of this innovation type. */
-    minFraction: z.number().min(0).max(1).exactOptional(),
-    /** Maximum fraction allowed. */
-    maxFraction: z.number().min(0).max(1).exactOptional(),
-  }),
-  z.object({
-    version: z.literal(1),
-    type: z.literal('gateStageCap'),
-    /** Maximum number of selected projects whose `gateNumber` equals this gate. */
-    gateNumber: z.number().int().min(1).max(5),
-    max: z.number().int().nonnegative(),
-  }),
-  z.object({
-    version: z.literal(1),
-    type: z.literal('mutex'),
-    /** At most one of these projects may be selected. */
-    projectIds: z.array(z.string()).min(2),
-  }),
-  z.object({
-    version: z.literal(1),
-    type: z.literal('prerequisite'),
-    /** Selecting `dependent` requires also selecting `requires`. */
-    dependent: z.string(),
-    requires: z.string(),
   }),
 ]);
 

@@ -140,8 +140,6 @@ const scenario: Scenario = {
   id: 'scenario-1',
   name: 'Budget cut',
   includedProjectIds: ['proj-1'],
-  resourceConstraint: 1_000_000,
-  resourceUnit: 'dollars',
   createdAt: '2026-04-10T00:00:00.000Z',
   updatedAt: '2026-04-10T00:00:00.000Z',
 };

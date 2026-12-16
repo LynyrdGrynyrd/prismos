@@ -4,16 +4,10 @@ import type { PrismProject } from '@/modules/projects/model';
 import {
   ALL_OVER_BUDGET_PROJECTS,
   BUDGET_10_ONLY,
-  BUDGET_15_INCREMENTAL_60PCT,
   BUDGET_18_ONLY,
   EMPTY_PROJECT_LIST,
   GREEDY_COUNTEREXAMPLE_PROJECTS,
   INFEASIBLE_BUDGET_TOO_TIGHT,
-  MIXED_BUCKET_PROJECTS,
-  MUTEX_AB,
-  MUTEX_PROJECTS,
-  PREREQ_CHILD_REQUIRES_PARENT,
-  PREREQ_PROJECTS,
 } from './optimizer-projects';
 import { OptimizationConstraintArraySchema } from '../optimizer-types';
 
@@ -37,43 +31,6 @@ describe('optimizePortfolioMilp — happy paths', () => {
   it('records runtimeMs in diagnostics (>= 0)', () => {
     const result = optimizePortfolioMilp(GREEDY_COUNTEREXAMPLE_PROJECTS, BUDGET_10_ONLY);
     expect(result.diagnostics.runtimeMs).toBeGreaterThanOrEqual(0);
-  });
-});
-
-describe('optimizePortfolioMilp — strategic bucket constraints', () => {
-  it('honors a 60%-incremental floor', () => {
-    const result = optimizePortfolioMilp(MIXED_BUCKET_PROJECTS, BUDGET_15_INCREMENTAL_60PCT);
-    expect(result.status).toBe('optimal');
-    // Sum of selected incremental costs ≥ 60% of total selected cost.
-    const incCost = MIXED_BUCKET_PROJECTS
-      .filter((p) => result.selectedProjectIds.includes(p.id) && p.innovationType === 'incremental')
-      .reduce((s, p) => s + p.financials.resourcesRemaining, 0);
-    expect(incCost / result.totalCost).toBeGreaterThanOrEqual(0.6 - 1e-9);
-  });
-});
-
-describe('optimizePortfolioMilp — mutex constraint', () => {
-  it('selects at most one of the mutex group', () => {
-    const result = optimizePortfolioMilp(MUTEX_PROJECTS, MUTEX_AB);
-    expect(result.status).toBe('optimal');
-    const mutexSelected = result.selectedProjectIds.filter((id) => ['mutex_a', 'mutex_b'].includes(id));
-    expect(mutexSelected.length).toBeLessThanOrEqual(1);
-    // Independent project should always make the cut (ECV=8, cost=5, far under budget=100)
-    expect(result.selectedProjectIds).toContain('independent');
-  });
-});
-
-describe('optimizePortfolioMilp — prerequisite constraint', () => {
-  it('drags parent in when child is selected', () => {
-    const result = optimizePortfolioMilp(PREREQ_PROJECTS, PREREQ_CHILD_REQUIRES_PARENT);
-    expect(result.status).toBe('optimal');
-    const ids = new Set(result.selectedProjectIds);
-    if (ids.has('child')) {
-      expect(ids.has('parent')).toBe(true);
-    }
-    // Parent + child = ECV 11, cost 9. Unrelated = ECV 5, cost 6. Budget 12.
-    // Optimal = parent + child = 11 (can't fit unrelated too: 9+6=15 > 12).
-    expect(result.totalEcv).toBe(11);
   });
 });
 
@@ -129,9 +86,10 @@ describe('OptimizationConstraintSchema (Zod versioning)', () => {
     expect(fail.success).toBe(false);
   });
 
-  it('validates the full BUDGET_15_INCREMENTAL_60PCT scenario', () => {
-    const ok = OptimizationConstraintArraySchema.safeParse(BUDGET_15_INCREMENTAL_60PCT);
-    expect(ok.success).toBe(true);
+  it('takes no constraint kind but the budget', () => {
+    for (const type of ['strategicBucket', 'gateStageCap', 'mutex', 'prerequisite']) {
+      expect(OptimizationConstraintArraySchema.safeParse([{ version: 1, type }]).success).toBe(false);
+    }
   });
 });
 

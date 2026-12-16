@@ -252,8 +252,6 @@ export const gateReviews = sqliteTable('gateReviews', {
 export const scenarios = sqliteTable('scenarios', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
-  resourceUnit: text('resourceUnit'),
-  resourceConstraint: real('resourceConstraint'),
   createdAt: integer('createdAt'),
   updatedAt: integer('updatedAt'),
 });
