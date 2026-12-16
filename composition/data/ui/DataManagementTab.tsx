@@ -5,16 +5,16 @@ import type { ChangeEvent } from 'react';
 import { Download, Upload, FileSpreadsheet, Database, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
-import { exportToJson, importFromJson } from '@/composition/data/import-export';
+import { exportToJson } from '@/composition/data/import-export';
 import { exportProjectsToCsv } from '@/modules/projects/model/project-csv';
-import { importProjectsFromCsv } from '@/composition/data/csv-import';
 import { readImportFile } from '@/composition/data/read-import-file';
 import { downloadCsv } from '@/shared/lib/download-csv';
 import { todayIso } from '@/shared/lib/format-utils';
 import { portfolioAnalytics } from '@/modules/portfolio/model';
 import { DEMO_SETS, type DemoSet } from '@/composition/demo/demo-sets';
-import { ReplaceAllDialog, replacedData, type ReplaceAllRequest } from '@/composition/data/ui/ReplaceAllDialog';
-import { csvSnapshot, demoSnapshot, emptySnapshot, jsonSnapshot } from '@/composition/data/replace-all-snapshot';
+import { ReplaceAllDialog, type ReplaceAllRequest } from '@/composition/data/ui/ReplaceAllDialog';
+import { csvImportRequest, demoRequest, jsonImportRequest } from '@/composition/data/ui/replace-all-requests';
+import { emptySnapshot } from '@/composition/data/replace-all-snapshot';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader } from '@/shared/ui/card';
 import { SectionHeader } from '@/shared/components/SectionHeader';
@@ -77,19 +77,12 @@ export function DataManagementTab() {
           return;
         }
 
-        const result = importFromJson(read.text);
-        if (!result) {
+        const next = jsonImportRequest(file.name, read.text, portfolioSettings);
+        if (!next) {
           toast.error('Invalid PrismOS export file. Check the format and try again.');
           return;
         }
-
-        setRequest({
-          title: `Replace ${replacedData()} with ${file.name}?`,
-          confirmLabel: `Replace ${replacedData()}`,
-          snapshot: jsonSnapshot(result, portfolioSettings),
-          done: 'Imported',
-          failed: 'Import failed.',
-        });
+        setRequest(next);
       });
 
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -108,20 +101,12 @@ export function DataManagementTab() {
           return;
         }
 
-        const portfolioId = prismPortfolio?.id ?? 'imported-portfolio';
-        const result = importProjectsFromCsv(read.text, portfolioId, portfolioSettings.defaultDiscountRate);
-        if ('error' in result) {
-          toast.error(result.error);
+        const next = csvImportRequest(file.name, read.text, prismPortfolio, portfolioSettings, useStore.getState().objectives);
+        if ('error' in next) {
+          toast.error(next.error);
           return;
         }
-
-        setRequest({
-          title: `Replace ${replacedData()} with ${file.name}?`,
-          confirmLabel: `Replace ${replacedData()}`,
-          snapshot: csvSnapshot(result.projects, portfolioId, portfolioSettings, useStore.getState().objectives),
-          done: 'Imported from CSV',
-          failed: 'Import failed.',
-        });
+        setRequest(next);
       });
 
       if (csvFileInputRef.current) csvFileInputRef.current.value = '';
@@ -130,13 +115,7 @@ export function DataManagementTab() {
   );
 
   const handleLoadDemo = useCallback((demo: DemoSet) => {
-    setRequest({
-      title: `Replace ${replacedData()} with ${demo.label}?`,
-      confirmLabel: `Replace ${replacedData()}`,
-      snapshot: demoSnapshot(demo),
-      done: `${demo.label} loaded`,
-      failed: 'Failed to load demo data.',
-    });
+    setRequest(demoRequest(demo));
   }, []);
 
   const handleClearAll = useCallback(() => {
