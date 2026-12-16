@@ -35,6 +35,7 @@ import { radioArrowIndex } from '@/shared/lib/radio-arrow';
 import { applyPatch } from '@/shared/lib/patch';
 import { FieldError, RequiredMark } from '@/shared/components/FieldError';
 import { useOpenerFocus } from '@/shared/hooks/use-opener-focus';
+import { REVIEWER_NAME_KEY } from '@/platform/storage/client-storage';
 
 type NewPostLaunchReview = Omit<PostLaunchReview, 'id' | 'createdAt' | 'updatedAt'>;
 
@@ -90,8 +91,6 @@ function parseOptionalNumber(value: string | undefined): number | undefined {
   const n = parseFloat(value);
   return isNaN(n) ? undefined : n;
 }
-
-import { REVIEWER_NAME_KEY as REVIEWER_KEY } from '@/platform/storage/client-storage';
 
 type MoneyFieldName = 'projectedRevenue12m' | 'actualRevenue12m' | 'projectedTotalCost' | 'actualTotalCost' | 'gateApprovedEcv';
 
@@ -187,7 +186,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
 
   // Each opening starts a new review from the plan as it is then.
   const startReview = useEffectEvent(() => {
-    reset(reviewDefaults({ baselineEcv, plannedLaunch, plannedDevCost }, window.localStorage.getItem(REVIEWER_KEY) ?? ''));
+    reset(reviewDefaults({ baselineEcv, plannedLaunch, plannedDevCost }, window.localStorage.getItem(REVIEWER_NAME_KEY) ?? ''));
   });
   useEffect(() => {
     if (open) startReview();
@@ -232,7 +231,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
   }, [watched]);
 
   const onSubmit = handleSubmit((values) => {
-    window.localStorage.setItem(REVIEWER_KEY, values.reviewedBy);
+    window.localStorage.setItem(REVIEWER_NAME_KEY, values.reviewedBy);
 
     const tags = values.lessonTagsRaw
       ? values.lessonTagsRaw
