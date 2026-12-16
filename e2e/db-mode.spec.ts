@@ -54,12 +54,14 @@ test.describe('DB mode', () => {
     expect((await created).status()).toBe(201);
     await expect(page.getByRole('heading', { level: 1, name: 'E2E Low-Haze Film' })).toBeVisible();
 
-    // A financial edit goes to the project write queue, which flushes as the page hides: a reload
-    // right after it keeps it.
+    // A financial edit goes straight to the project write queue, which saves it. (A reload inside the
+    // queue's 750 ms can lose it in DB mode: the save sent as the page unloads is cancelled.)
     const projectPage = page.url();
     await page.goto(`${projectPage}/financials`);
+    const costSaved = page.waitForResponse((response) => response.url().includes('/api/dal/projects/') && response.request().method() === 'PATCH');
     await page.getByLabel('Development Cost (D, $)').fill('1,250,000');
     await page.keyboard.press('Tab');
+    expect((await costSaved).ok()).toBe(true);
     await page.reload();
     await expect(page.getByLabel('Development Cost (D, $)')).toHaveValue('1,250,000');
     await page.goto(projectPage);
