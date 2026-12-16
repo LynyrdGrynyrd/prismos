@@ -7,6 +7,7 @@ import { getStorageFailures, resetStoredData, subscribeStorageFailures } from '@
 import { reloadSharedData } from '@/composition/store/reload-shared-data';
 import { STORAGE_KEYS } from '@/platform/storage/client-storage';
 import { focusPageHeading } from '@/shared/lib/focus';
+import { downloadFile } from '@/shared/lib/download-file';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
 import {
   AlertDialog,
@@ -37,12 +38,7 @@ const LABELS: Record<string, string> = {
 const NO_FAILURES: ReturnType<typeof getStorageFailures> = [];
 
 function download(key: string, raw: string): void {
-  const url = URL.createObjectURL(new Blob([raw], { type: 'text/plain' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${key}-raw.txt`;
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadFile(`${key}-raw.txt`, new Blob([raw], { type: 'text/plain' }));
 }
 
 /**

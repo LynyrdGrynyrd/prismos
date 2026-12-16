@@ -3,8 +3,9 @@ import { parseBody } from '@/composition/data/api/parse-body';
 import { z } from '@/shared/lib/zod';
 import { requirePermission } from '@/app/api/dal/_helpers';
 import { routeDal } from '@/app/api/dal/_route-dal';
+import { MIGRATION_DONE_SETTING } from '@/composition/data/setting-keys';
 
-const ALLOWED_SETTINGS_KEYS = new Set(['prismos-migration-done']);
+const ALLOWED_SETTINGS_KEYS = new Set([MIGRATION_DONE_SETTING]);
 const SettingSchema = z.object({ key: z.string(), value: z.unknown() });
 
 export async function GET(req: Request) {
@@ -32,10 +33,6 @@ export async function PUT(req: Request) {
   const body = parsed.data;
   if (!ALLOWED_SETTINGS_KEYS.has(body.key)) {
     return NextResponse.json({ error: 'Forbidden settings key' }, { status: 403 });
-  }
-  if (body.key !== 'prismos-migration-done') {
-    const { error: forbidden } = await requirePermission(req, 'manage:settings');
-    if (forbidden) return forbidden;
   }
   await dal.settings.set(body.key, body.value);
   return NextResponse.json({ ok: true });

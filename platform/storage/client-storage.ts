@@ -20,8 +20,11 @@ export const SHARED_DATA_KEYS = Object.values(STORAGE_KEYS);
  */
 export const LEGACY_ANALYTICS_KEY = 'prismos-portfolio-analytics';
 
+/** The name this browser last signed a review with, filled in on the next review. */
+export const REVIEWER_NAME_KEY = 'prismos-reviewer-name';
+
 /** Per-browser data that Clear All and Start Fresh also remove. */
-export const BROWSER_DATA_KEYS = ['prismos-reviewer-name', LEGACY_ANALYTICS_KEY] as const;
+export const BROWSER_DATA_KEYS = [REVIEWER_NAME_KEY, LEGACY_ANALYTICS_KEY] as const;
 
 /** Every localStorage key PrismOS uses. A test fails when the source names a prismos- key missing here. */
 export const PRISMOS_KEYS = [

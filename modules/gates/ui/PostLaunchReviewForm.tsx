@@ -91,7 +91,7 @@ function parseOptionalNumber(value: string | undefined): number | undefined {
   return isNaN(n) ? undefined : n;
 }
 
-const REVIEWER_KEY = 'prismos-reviewer-name';
+import { REVIEWER_NAME_KEY as REVIEWER_KEY } from '@/platform/storage/client-storage';
 
 type MoneyFieldName = 'projectedRevenue12m' | 'actualRevenue12m' | 'projectedTotalCost' | 'actualTotalCost' | 'gateApprovedEcv';
 

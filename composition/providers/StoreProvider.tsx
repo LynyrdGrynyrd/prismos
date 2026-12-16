@@ -12,6 +12,7 @@ import { moveLegacyOkrs } from '@/composition/data/move-legacy-okrs';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import { getUserRole } from '@/platform/auth/permissions';
 import { STORAGE_KEYS } from '@/platform/storage/client-storage';
+import { MIGRATION_DONE_SETTING } from '@/composition/data/setting-keys';
 import { signInUrlForHere } from '@/platform/auth/sign-in-url';
 import { DalHttpError } from '@/composition/data/dal-http-error';
 
@@ -24,7 +25,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setDAL(dal);
 
         // Migration check: localStorage → DB on first DB-mode boot
-        if (isAuthEnabled() && !(await dal.settings.get('prismos-migration-done'))) {
+        if (isAuthEnabled() && !(await dal.settings.get(MIGRATION_DONE_SETTING))) {
           if (localStorage.getItem(STORAGE_KEYS.projects)) {
             const { migrateLocalStorageToDb } = await import('@/composition/data/migrate-localstorage');
             const { migrated, failed } = await migrateLocalStorageToDb(dal);
@@ -35,7 +36,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
               toast.error(`${failed} records could not be copied to the database. They stay in this browser; reload to try again.`);
             }
           } else {
-            await dal.settings.set('prismos-migration-done', true);
+            await dal.settings.set(MIGRATION_DONE_SETTING, true);
           }
         }
 

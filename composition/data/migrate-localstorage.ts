@@ -1,6 +1,7 @@
 import type { DataAccessLayer } from './dal';
 import { localStorageDAL, readLegacyPortfolioSettings, upgradeLegacyGateDecisions } from './dal-client';
 import { moveLegacyOkrs } from './move-legacy-okrs';
+import { MIGRATION_DONE_SETTING } from './setting-keys';
 import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
 
 function makeMigratedPortfolio(settings: PortfolioSettings): Portfolio {
@@ -94,6 +95,6 @@ export async function migrateLocalStorageToDb(dal: DataAccessLayer): Promise<Mig
 
   // Does NOT migrate prismos-ui-settings — those stay in localStorage (device-local)
 
-  if (result.failed === 0) await dal.settings.set('prismos-migration-done', true);
+  if (result.failed === 0) await dal.settings.set(MIGRATION_DONE_SETTING, true);
   return result;
 }

@@ -9,6 +9,7 @@ import { exportToJson } from '@/composition/data/import-export';
 import { exportProjectsToCsv } from '@/modules/projects/model/project-csv';
 import { readImportFile } from '@/composition/data/read-import-file';
 import { downloadCsv } from '@/shared/lib/download-csv';
+import { downloadFile } from '@/shared/lib/download-file';
 import { todayIso } from '@/shared/lib/format-utils';
 import { portfolioAnalytics } from '@/modules/portfolio/model';
 import { DEMO_SETS, type DemoSet } from '@/composition/demo/demo-sets';
@@ -51,13 +52,7 @@ export function DataManagementTab() {
       scorecards: state.scorecards,
       analytics: portfolioAnalytics(state.portfolioSettings),
     });
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `prismos-export-${todayIso()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadFile(`prismos-export-${todayIso()}.json`, new Blob([json], { type: 'application/json' }));
     toast.success('Portfolio exported as JSON');
   }, []);
 
