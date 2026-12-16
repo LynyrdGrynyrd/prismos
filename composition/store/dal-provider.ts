@@ -7,6 +7,9 @@
 
 import type { DataAccessLayer } from '@/composition/data/dal';
 
+/** What the DAL throws on an HTTP answer that is not OK; slices import it from here (ADR 0001). */
+export { DalHttpError } from '@/composition/data/dal-http-error';
+
 let _dal: DataAccessLayer | null = null;
 
 export function getDAL(): DataAccessLayer {

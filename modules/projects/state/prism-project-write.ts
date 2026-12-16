@@ -3,10 +3,11 @@ import { toast } from 'sonner';
 import type { StoreApi } from 'zustand';
 import { settleProject } from '@/modules/projects/model/project-lifecycle';
 import { allowedStageMoves, stagesFor } from '@/modules/projects/model/stage-gate-map';
-import { PrismProjectSchema, trackFitsVariant, type PrismProject } from '@/modules/projects/model/prism-project';
+import { trackFitsVariant, type PrismProject } from '@/modules/projects/model/prism-project';
 import type { AppStore } from '@/composition/store/index';
 import type { DataAccessLayer } from '@/composition/data/dal';
-import { tryGetDAL } from '@/composition/store/dal-provider';
+import { DalHttpError, tryGetDAL } from '@/composition/store/dal-provider';
+import { signInUrlForHere } from '@/platform/auth/sign-in-url';
 
 const PRISM_PERSIST_DEBOUNCE_MS = 750;
 
@@ -31,18 +32,15 @@ export function onRefusedSave(putBack: (project: PrismProject) => void): void {
 
 /**
  * A project save the DAL refused: drop the edits queued on top of it, put the stored copy back
- * (on a 409, the copy someone else saved) and say why. The DB-mode DAL puts the HTTP `status` and,
- * on a 409, the stored record as `current` on its error (composition/data/dal-api.ts).
+ * (on a 409, the copy someone else saved) and say why. The DB-mode DAL throws a DalHttpError with
+ * the HTTP `status` and, on a 409, the stored project as `current` (composition/data/dal-api.ts).
  */
 function refusedSave(project: PrismProject, error: unknown): void {
   console.error('DAL write failed:', error);
-  const status = typeof error === 'object' && error !== null && 'status' in error ? error.status : undefined;
-  const theirs =
-    status === 409 && typeof error === 'object' && error !== null && 'current' in error
-      ? PrismProjectSchema.safeParse(error.current)
-      : undefined;
+  const status = error instanceof DalHttpError ? error.status : undefined;
+  const theirs = error instanceof DalHttpError && error.status === 409 ? error.current : undefined;
   pendingProjectUpdates.delete(project.id);
-  const restored = theirs?.success ? theirs.data : storedProjects.get(project.id);
+  const restored = theirs ?? storedProjects.get(project.id);
   if (restored) {
     storedProjects.set(project.id, restored);
     putBackInStore?.(restored);
@@ -50,11 +48,11 @@ function refusedSave(project: PrismProject, error: unknown): void {
 
   const name = `“${restored?.name ?? project.name}”`;
   const undone = restored ? ', so the change was undone.' : '.';
-  if (theirs?.success) {
+  if (theirs) {
     toast.error(`Someone else changed ${name}, so your change was not saved. Their version is shown.`);
   } else if (status === 401) {
     // A full page load: the signed-out store goes with it.
-    const signIn = new URL(`/sign-in?callbackUrl=${encodeURIComponent(window.location.pathname)}`, window.location.origin);
+    const signIn = signInUrlForHere();
     toast.error(`You were signed out, so ${name} was not saved${restored ? ' and the change was undone.' : '.'}`, {
       action: { label: 'Sign in', onClick: () => window.location.assign(signIn) },
     });

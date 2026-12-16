@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { localStorageDAL } from '@/composition/data/dal-client';
+import { DalHttpError } from '@/composition/data/dal-http-error';
 import { useStore } from '@/composition/store';
 
 const dal = vi.hoisted(() => ({ current: null as unknown }));
@@ -31,7 +32,7 @@ describe('StoreProvider in DB mode', () => {
   // D-06: a page loaded after sign-out toasted "Starting fresh" and kept the previous user's store.
   it('sends a signed-out visitor to sign in instead of starting fresh', async () => {
     dal.current = {
-      settings: { get: vi.fn().mockRejectedValue(Object.assign(new Error('DAL API error 401'), { status: 401 })) },
+      settings: { get: vi.fn().mockRejectedValue(new DalHttpError('DAL API error 401', 401)) },
     };
     const replace = vi.fn();
     Object.defineProperty(window, 'location', {

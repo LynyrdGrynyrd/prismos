@@ -12,6 +12,8 @@ import { moveLegacyOkrs } from '@/composition/data/move-legacy-okrs';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import { getUserRole } from '@/platform/auth/permissions';
 import { STORAGE_KEYS } from '@/platform/storage/client-storage';
+import { signInUrlForHere } from '@/platform/auth/sign-in-url';
+import { DalHttpError } from '@/composition/data/dal-http-error';
 
 /** Installs the DAL and loads the store. It renders its children at once; HydrationGate holds back data-driven content. */
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -65,8 +67,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       } catch (error) {
         // Signed out since the page was served (D-06): sign in again, on a fresh page, rather than
         // keep whatever this tab's store holds.
-        if (typeof error === 'object' && error !== null && 'status' in error && error.status === 401) {
-          window.location.replace(new URL(`/sign-in?callbackUrl=${encodeURIComponent(window.location.pathname)}`, window.location.origin));
+        if (error instanceof DalHttpError && error.status === 401) {
+          window.location.replace(signInUrlForHere());
           return;
         }
         console.error('Failed to hydrate store:', error);
