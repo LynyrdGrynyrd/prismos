@@ -43,7 +43,6 @@ import {
 import {
   EcvSnapshotSchema,
   EcvFormulaVariantSchema,
-  AgileEcvInputsSchema,
 } from '@/modules/financials/model/ecv';
 import {
   PRISM_CRITERIA,
@@ -212,25 +211,14 @@ describe('ProjectFinancialsSchema', () => {
     ).toBe(false);
   });
 
-  it('accepts optional plannedIterations when present', () => {
-    expect(
-      ProjectFinancialsSchema.safeParse({ ...VALID_FINANCIALS, plannedIterations: 8 }).success,
-    ).toBe(true);
-  });
-
-  it('rejects plannedIterations < 1', () => {
-    expect(
-      ProjectFinancialsSchema.safeParse({ ...VALID_FINANCIALS, plannedIterations: 0 }).success,
-    ).toBe(false);
-  });
-
-  it('accepts optional derived fields (pv, ecv, ecvTwoFactor, productivityIndex)', () => {
-    const result = ProjectFinancialsSchema.safeParse({
-      ...VALID_FINANCIALS,
-      ecvTwoFactor: 900_000,
-      productivityIndex: 2.5,
-    });
+  it('accepts optional derived fields (pv, ecv, productivityIndex)', () => {
+    const result = ProjectFinancialsSchema.safeParse({ ...VALID_FINANCIALS, productivityIndex: 2.5 });
     expect(result.success).toBe(true);
+  });
+
+  it('drops the two-factor and agile ECV and planned iterations an older record stored: nothing reads them', () => {
+    const parsed = ProjectFinancialsSchema.parse({ ...VALID_FINANCIALS, ecvTwoFactor: 900_000, ecvAgile: 1, plannedIterations: 8 });
+    for (const key of ['ecvTwoFactor', 'ecvAgile', 'plannedIterations']) expect(key in parsed).toBe(false);
   });
 });
 
@@ -721,26 +709,6 @@ describe('EcvSnapshotSchema', () => {
         inputs: { ...validSnapshot.inputs, probabilityCommercialSuccess: 1.5 },
       }).success,
     ).toBe(false);
-  });
-});
-
-describe('AgileEcvInputsSchema', () => {
-  const valid = { plannedIterations: 8, reward: 5_000_000, probability: 0.7, cost: 2_000_000 };
-
-  it('accepts valid agile ECV inputs', () => {
-    expect(AgileEcvInputsSchema.safeParse(valid).success).toBe(true);
-  });
-
-  it('rejects plannedIterations < 1', () => {
-    expect(AgileEcvInputsSchema.safeParse({ ...valid, plannedIterations: 0 }).success).toBe(false);
-  });
-
-  it('rejects probability > 1', () => {
-    expect(AgileEcvInputsSchema.safeParse({ ...valid, probability: 1.1 }).success).toBe(false);
-  });
-
-  it('rejects probability < 0', () => {
-    expect(AgileEcvInputsSchema.safeParse({ ...valid, probability: -0.1 }).success).toBe(false);
   });
 });
 

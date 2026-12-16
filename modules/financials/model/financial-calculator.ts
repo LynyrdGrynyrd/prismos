@@ -489,8 +489,6 @@ export function calculateNpvi(
  *   - probabilityTechnicalSuccess (Pt = Pd × Pv)
  *   - probabilityOverallSuccess (Ps = Pc × Pt)
  *   - ecv (gate-specific)
- *   - ecvTwoFactor
- *   - ecvAgile (if plannedIterations set)
  *   - riskReturnRatio
  *   - productivityIndex
  *
@@ -521,7 +519,6 @@ export function calculateAllFinancials(
     devCost: d,
     feasibilityCost: f,
     resourcesRemaining,
-    plannedIterations,
   } = financials;
 
   // 1. Present Value
@@ -534,34 +531,22 @@ export function calculateAllFinancials(
   // Null at Gate 1: no ECV, and therefore no productivity index either.
   const ecvValue = calculateEcvForGate(gateNumber, pvValue, pc, pd, pv, pf, c, v, d, f);
 
-  // 4. Two-factor ECV (use Pt as pts, Pc as pcs)
-  const ecvTwoFactorValue = calculateEcvTwoFactor(pt, pc, pvValue, d, c);
+  // 4. Risk-Return Ratio on D + C, the cost basis the Financials card names: (Ps × S − (D + C)) / (D + C)
+  const riskReturnRatioValue = calculateRiskReturnRatio(ps, pvValue, d + c) ?? undefined;
 
-  // 5. Agile ECV (only when plannedIterations is set)
-  const totalCost = d + c;
-  const ecvAgileValue =
-    plannedIterations !== undefined && plannedIterations >= 1
-      ? (calculateEcvAgile(pvValue, ps, totalCost, plannedIterations) ?? undefined)
-      : undefined;
-
-  // 6. Risk-Return Ratio on D + C, the cost basis the Financials card names: (Ps × S − (D + C)) / (D + C)
-  const riskReturnRatioValue = calculateRiskReturnRatio(ps, pvValue, totalCost) ?? undefined;
-
-  // 7. Productivity Index
+  // 5. Productivity Index
   const productivityIndexValue =
     ecvValue === null ? undefined : (calculateProductivityIndex(ecvValue, resourcesRemaining) ?? undefined);
 
   // Drop the optional derived outputs first, so a stale value does not survive
   // when this run cannot compute it (PI at Gate 1, for example).
-  const { ecvAgile: _ecvAgile, riskReturnRatio: _riskReturnRatio, productivityIndex: _productivityIndex, ...inputs } = financials;
+  const { riskReturnRatio: _riskReturnRatio, productivityIndex: _productivityIndex, ...inputs } = financials;
   return {
     ...inputs,
     pv: pvValue,
     probabilityTechnicalSuccess: pt,
     probabilityOverallSuccess: ps,
     ecv: ecvValue,
-    ecvTwoFactor: ecvTwoFactorValue,
-    ...(ecvAgileValue === undefined ? {} : { ecvAgile: ecvAgileValue }),
     ...(riskReturnRatioValue === undefined ? {} : { riskReturnRatio: riskReturnRatioValue }),
     ...(productivityIndexValue === undefined ? {} : { productivityIndex: productivityIndexValue }),
   };

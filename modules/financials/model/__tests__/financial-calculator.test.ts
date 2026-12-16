@@ -600,29 +600,6 @@ describe('calculateAllFinancials', () => {
     expect(result.productivityIndex).toBeCloseTo(0.618, 2);
   });
 
-  it('ecvAgile is set when plannedIterations is provided', () => {
-    const fin = makeFinancials({
-      cashFlows: [{ year: 0, amount: 2000 }],
-      probabilityCommercialSuccess: 0.7,
-      probabilityDevelopmentSuccess: 0.8,
-      probabilityValidationSuccess: 0.85,
-      devCost: 300,
-      commercializationCost: 100,
-      plannedIterations: 5,
-      resourcesRemaining: 500,
-    });
-    const result = calculateAllFinancials(fin, 3);
-    // ps = 0.7 × (0.8 × 0.85) = 0.476, totalCost = 400, N = 5
-    // ECV_Agile = 2000 × 0.476 - 400 × RM_Factor ≈ 648.17
-    expect(result.ecvAgile).toBeCloseTo(648.17, 0);
-  });
-
-  it('ecvAgile is undefined when plannedIterations is not set', () => {
-    const fin = makeFinancials();
-    const result = calculateAllFinancials(fin, 3);
-    expect(result.ecvAgile).toBeUndefined();
-  });
-
   it('riskReturnRatio is undefined when total cost (d+c) = 0', () => {
     const fin = makeFinancials({ devCost: 0, commercializationCost: 0 });
     const result = calculateAllFinancials(fin, 3);
@@ -636,21 +613,10 @@ describe('calculateAllFinancials', () => {
     expect(fin.pv).toBe(originalPv);
   });
 
-  it('ecvTwoFactor uses Pt (not Ps) — would fail if ps were passed instead of pt', () => {
-    // Pc=0.6, Pd=0.625, Pv=0.8 → Pt=0.5, Ps=0.3
-    // Expected: [(PV × Pc - C) × Pt] - D = [(8000000 × 0.6 - 500000) × 0.5] - 600000 = [4300000 × 0.5] - 600000 = 1550000
-    // If ps=0.3 were passed instead: [(8000000 × 0.6 - 500000) × 0.3] - 600000 = [4300000 × 0.3] - 600000 = 690000 (wrong)
-    const fin = makeFinancials({
-      cashFlows: [{ year: 0, amount: 8000000 }],
-      probabilityCommercialSuccess: 0.6,
-      probabilityDevelopmentSuccess: 0.625,
-      probabilityValidationSuccess: 0.8,
-      commercializationCost: 500000,
-      devCost: 600000,
-      resourcesRemaining: 1000000,
-    });
-    const result = calculateAllFinancials(fin, 3);
-    expect(result.ecvTwoFactor).toBeCloseTo(1550000, 5);
+  it('two-factor ECV takes Pt, not Ps: [(PV × Pc − C) × Pt] − D', () => {
+    // Pc 0.6, Pd 0.625, Pv 0.8 give Pt 0.5 and Ps 0.3. With Pt: [(8,000,000 × 0.6 − 500,000) × 0.5] − 600,000 = 1,550,000;
+    // with Ps it would be 690,000.
+    expect(calculateEcvTwoFactor(0.5, 0.6, 8_000_000, 600_000, 500_000)).toBeCloseTo(1_550_000, 5);
   });
 
   it('Pc-vs-Ps regression guard: calculateEcvForGate(3) differs when Pc=0.6 vs Pc=0.3 (Pd,Pv fixed)', () => {
