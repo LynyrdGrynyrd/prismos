@@ -209,7 +209,7 @@ describe('ProjectDetailView', () => {
     expect(router.push).not.toHaveBeenCalled();
 
     await user.click(prismTab);
-    await user.click(screen.getByRole('button', { name: 'Discard changes' }));
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
     expect(router.push).toHaveBeenCalledWith('/pipeline/proj-1/prism');
     expect(useStore.getState().updatePrismProject).not.toHaveBeenCalled();
   });

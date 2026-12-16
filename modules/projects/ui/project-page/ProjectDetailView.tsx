@@ -9,15 +9,7 @@ import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
 import { Textarea } from '@/shared/ui/textarea';
 import { Label } from '@/shared/ui/label';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/shared/ui/alert-dialog';
+import { DiscardDraftConfirm } from '@/shared/components/DiscardDraftConfirm';
 import { NO_VALUE, formatDate } from '@/shared/lib/format-utils';
 import { useStore } from '@/composition/store';
 import { ProjectCanvas } from '@/modules/prism/ui/ProjectCanvas';
@@ -321,19 +313,12 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       {/* Destructive zone — edit mode only */}
       {isEditing && <ProjectDangerZone project={project} />}
 
-      <AlertDialog open={leaveTo !== null} onOpenChange={(open) => !open && stay()}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep editing</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={leave}>
-              Discard changes
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DiscardDraftConfirm
+        open={leaveTo !== null}
+        onOpenChange={(open) => !open && stay()}
+        title="Discard unsaved changes?"
+        onDiscard={leave}
+      />
     </div>
   );
 }

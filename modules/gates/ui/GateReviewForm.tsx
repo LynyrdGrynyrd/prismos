@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { toast } from 'sonner';
 import { AlertTriangle, Plus, CheckSquare, Check, Trash2 } from 'lucide-react';
@@ -36,6 +36,8 @@ interface Props {
   onClose?: () => void;
   /** Cancel; closes like a recorded review when left out. */
   onCancel?: () => void;
+  /** Whether anything entered would be lost on closing. */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 interface FormValues {
@@ -49,6 +51,9 @@ interface FormValues {
 
 /** The "Met when" choice for a condition no customer stage meets. */
 const MARKED_MET = 'marked-met';
+
+/** A checklist with nothing answered yet. */
+const NO_ANSWERS: ChecklistDraft = {};
 
 /** What the decision toast says of a project the decision stopped; any other is now in a stage. */
 const STOPPED_EFFECT: Partial<Record<PrismProjectStatus, string>> = {
@@ -68,7 +73,7 @@ function buildInitialDeliverables(gateNumber: number): GateDeliverable[] {
   }));
 }
 
-export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onClose }: Props) {
+export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onClose, onDirtyChange }: Props) {
   const recordGateDecision = useStore((s) => s.recordGateDecision);
   const markGateConditionMet = useStore((s) => s.markGateConditionMet);
   const project = useStore((s) => s.prismProjects.find((p) => p.id === projectId));
@@ -81,9 +86,8 @@ export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onCl
     [project, gate],
   );
   const showCanvasWarning = canvasStatus !== null && hasBriefRequirements(canvasStatus) && !canvasStatus.complete;
-  const [deliverables, setDeliverables] = useState<GateDeliverable[]>(
-    buildInitialDeliverables(gate),
-  );
+  const [initialDeliverables] = useState(() => buildInitialDeliverables(gate));
+  const [deliverables, setDeliverables] = useState<GateDeliverable[]>(initialDeliverables);
   const [customLabel, setCustomLabel] = useState('');
   const [attendees, setAttendees] = useState<GateReviewAttendee[]>([]);
   const [attendeeName, setAttendeeName] = useState('');
@@ -97,10 +101,10 @@ export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onCl
   const [restatingId, setRestatingId] = useState<string | null>(null);
   // Supply and vulnerability answers, at Gates 2, 3 and 4 (G-12).
   const supplyItems = supplyCheckItems(gate, project?.processVariant ?? 'full');
-  const [supplyDraft, setSupplyDraft] = useState<ChecklistDraft>({});
+  const [supplyDraft, setSupplyDraft] = useState(NO_ANSWERS);
   // Eco-design answers for the stage just finished, and the project's LCA status (G-13).
   const ecoItems = ecoCheckItems(project?.processVariant ?? 'full', gate);
-  const [ecoDraft, setEcoDraft] = useState<ChecklistDraft>({});
+  const [ecoDraft, setEcoDraft] = useState(NO_ANSWERS);
   const [lcaStatus, setLcaStatus] = useState<LcaStatus | undefined>(project?.lcaStatus);
   const decisionButtons = useRef<Partial<Record<GateReviewDecision, HTMLButtonElement | null>>>({});
   const conditionField = useRef<HTMLInputElement>(null);
@@ -111,7 +115,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onCl
     handleSubmit,
     setError,
     clearErrors,
-    formState: { errors, isSubmitSuccessful },
+    formState: { errors, dirtyFields, isSubmitSuccessful },
   } = useForm<FormValues>({
     // No decision is preselected: the reviewer picks one.
     defaultValues: {
@@ -122,6 +126,25 @@ export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onCl
       ...(project ? { returnStage: project.stage } : {}),
     },
   });
+
+  // Anything entered or changed, in the fields, the lists or the half-typed rows (B-18). The fields
+  // count one by one: isDirty compares the whole form, and stays set once the decision has a key.
+  const dirty =
+    Object.keys(dirtyFields).length > 0 ||
+    deliverables !== initialDeliverables ||
+    customLabel !== '' ||
+    attendees.length > 0 ||
+    attendeeName !== '' ||
+    attendeeRole !== '' ||
+    conditions.length > 0 ||
+    conditionText !== '' ||
+    conditionOwner !== '' ||
+    conditionDue !== '' ||
+    conditionLink !== MARKED_MET ||
+    supplyDraft !== NO_ANSWERS ||
+    ecoDraft !== NO_ANSWERS ||
+    lcaStatus !== project?.lcaStatus;
+  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
 
   const selectedDecision = useWatch({ control, name: 'decision' });
   // useWatch types the decision as set; it is undefined until the reviewer picks one.

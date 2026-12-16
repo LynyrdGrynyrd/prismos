@@ -12,41 +12,41 @@ import {
 } from '@/shared/ui/alert-dialog';
 
 /**
- * Asks before a review's draft is thrown away (B-18): a gate or post-launch review holds a long
- * meeting record. Keep editing goes back to the form; Discard closes it. Opened from Escape, the
- * close button or Cancel, so it has no trigger: `returnFocus` says where focus goes as it closes.
+ * Asks before unsaved edits are thrown away (B-18, A-33, B-05). Keep editing goes back to the form;
+ * Discard, in the destructive style, runs `onDiscard`. Opened from Escape, a close button, Cancel or
+ * a link, so it has no trigger: `returnFocus` says where focus goes as it closes.
  */
 export function DiscardDraftConfirm({
   open,
   onOpenChange,
   title,
+  description = 'What you entered is not saved.',
   onDiscard,
   returnFocus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
+  description?: string;
   onDiscard: () => void;
-  returnFocus: () => void;
+  returnFocus?: () => void;
 }) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent
         onCloseAutoFocus={(event) => {
+          if (!returnFocus) return;
           event.preventDefault();
           returnFocus();
         }}
       >
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>What you entered is not saved.</AlertDialogDescription>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Keep editing</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            onClick={onDiscard}
-          >
+          <AlertDialogAction variant="destructive" onClick={onDiscard}>
             Discard
           </AlertDialogAction>
         </AlertDialogFooter>

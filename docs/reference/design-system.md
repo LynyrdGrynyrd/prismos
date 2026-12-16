@@ -41,6 +41,7 @@ Raw palette classes (`text-red-600`, `dark:bg-amber-950`, `bg-navy-800`) are hel
 | A source | `CitationLink` |
 | A wide table | `Table` with `scrollLabel` (a keyboard-scrollable region) |
 | A confirm that deletes | `AlertDialogAction variant="destructive"` |
+| A question before unsaved edits go | `DiscardDraftConfirm` (`shared/components/DiscardDraftConfirm.tsx`) |
 | An empty value | `NO_VALUE` (`shared/lib/format-utils.ts`) |
 
 Primitives come from shadcn/ui in `shared/ui/`; composites in `shared/components/`.

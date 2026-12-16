@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type SyntheticEvent } from 'react';
+import { useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Plus } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Badge } from '@/shared/ui/badge';
@@ -16,7 +16,7 @@ import { reviewGate } from '@/modules/gates/model/decision-outcome';
 import { getCanvasCompletionStatus, hasBriefRequirements } from '@/modules/prism/model';
 import { GateReviewHistory } from './GateReviewHistory';
 import { GateReviewForm } from './GateReviewForm';
-import { DiscardDraftConfirm } from './DiscardDraftConfirm';
+import { DiscardDraftConfirm } from '@/shared/components/DiscardDraftConfirm';
 import { ReviewRequested } from './GateMonitor';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { allows } from '@/platform/auth/permissions';
@@ -43,12 +43,6 @@ export function GateReviewsSection({
     if (open) setTouched(false);
     if (!open && touched) setConfirmingDiscard(true);
     else setDialogOpen(open);
-  };
-  // Typing, or choosing a decision, an answer, a checkbox or an option.
-  const touch = (event: SyntheticEvent) => {
-    if (event.type === 'input' || (event.target as Element).closest('[role="radio"], [role="checkbox"], [role="option"]')) {
-      setTouched(true);
-    }
   };
   const title = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -115,14 +109,13 @@ export function GateReviewsSection({
               <DialogHeader>
                 <DialogTitle>Gate {gate} Review</DialogTitle>
               </DialogHeader>
-              <div onInput={touch} onClick={touch}>
-                <GateReviewForm
-                  projectId={projectId}
-                  gateNumber={gate}
-                  onClose={() => setDialogOpen(false)}
-                  onCancel={() => openChange(false)}
-                />
-              </div>
+              <GateReviewForm
+                projectId={projectId}
+                gateNumber={gate}
+                onClose={() => setDialogOpen(false)}
+                onCancel={() => openChange(false)}
+                onDirtyChange={setTouched}
+              />
             </DialogContent>
           </Dialog>
         )}

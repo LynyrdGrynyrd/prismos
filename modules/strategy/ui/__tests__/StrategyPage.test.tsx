@@ -225,7 +225,10 @@ describe('StrategyPage (S-06)', () => {
     await waitFor(() => expect(within(dialog).getAllByLabelText(/^Title/)[0]).toHaveFocus());
 
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Discard' }));
+    const discard = within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Discard' });
+    // A confirm that throws work away looks like it (A-37).
+    expect(discard).toHaveClass('bg-destructive');
+    await user.click(discard);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(useStore.getState().objectives).toHaveLength(2);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add Objective' })).toHaveFocus());

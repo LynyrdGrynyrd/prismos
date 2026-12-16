@@ -28,7 +28,7 @@ import {
 } from '@/modules/gates/model/value-realization';
 import { approvedBaseline, type PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import { POST_LAUNCH_ECO_CHECK_ITEMS } from '@/modules/gates/model/eco-design';
-import { DiscardDraftConfirm } from './DiscardDraftConfirm';
+import { DiscardDraftConfirm } from '@/shared/components/DiscardDraftConfirm';
 import { ChecklistFieldset, checklistEntries, type ChecklistDraft } from './Checklist';
 import { formatPercent, labelize, todayIso } from '@/shared/lib/format-utils';
 import { radioArrowIndex } from '@/shared/lib/radio-arrow';

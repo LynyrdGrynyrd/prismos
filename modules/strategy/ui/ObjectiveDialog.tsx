@@ -7,16 +7,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
 import type { Objective } from '@/modules/strategy/model';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/shared/ui/alert-dialog';
+import { DiscardDraftConfirm } from '@/shared/components/DiscardDraftConfirm';
 import { Button } from '@/shared/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/shared/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/shared/ui/form';
@@ -269,37 +260,24 @@ export function ObjectiveDialog({ objective, trigger }: { objective?: Objective;
           </form>
         </Form>
       </DialogContent>
-      <AlertDialog open={confirmDiscard} onOpenChange={setConfirmDiscard}>
-        <AlertDialogContent
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            // Discard closes the form once this question has gone; focus then returns to the trigger.
-            if (discarding.current) {
-              discarding.current = false;
-              setOpen(false);
-            } else {
-              editingAt.current?.focus();
-            }
-          }}
-        >
-          <AlertDialogHeader>
-            <AlertDialogTitle>Discard your changes?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {objective ? 'The objective keeps what it had before.' : 'The new objective is not added.'}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep editing</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                discarding.current = true;
-              }}
-            >
-              Discard
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DiscardDraftConfirm
+        open={confirmDiscard}
+        onOpenChange={setConfirmDiscard}
+        title="Discard your changes?"
+        description={objective ? 'The objective keeps what it had before.' : 'The new objective is not added.'}
+        onDiscard={() => {
+          discarding.current = true;
+        }}
+        // Discard closes the form once this question has gone; focus then returns to the trigger.
+        returnFocus={() => {
+          if (discarding.current) {
+            discarding.current = false;
+            setOpen(false);
+          } else {
+            editingAt.current?.focus();
+          }
+        }}
+      />
     </Dialog>
   );
 }
