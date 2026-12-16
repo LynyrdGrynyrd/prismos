@@ -48,6 +48,21 @@ describe('ECV calculator results', () => {
     expect(screen.getByText('30.0%')).toBeInTheDocument();
   });
 
+  // Gates 2 and 3 are written in Pt and Ps; at Gate 4 development has passed (Pc × Pv), at Gate 5 only Pc is left.
+  it('derives Pt and Ps at Gates 2 and 3 only', async () => {
+    const user = userEvent.setup();
+    render(<EcvGateCalculator />);
+    for (const gate of [2, 3, 4, 5]) {
+      await user.click(screen.getByRole('button', { name: `Gate ${gate}` }));
+      const shown = screen.queryByText('Derived Probabilities') !== null;
+      expect({ gate, shown }).toEqual({ gate, shown: gate <= 3 });
+      if (shown) {
+        expect(screen.getByText('Pt = Pd × Pv').nextSibling).toHaveTextContent('50.0%');
+        expect(screen.getByText('Ps = Pc × Pt').nextSibling).toHaveTextContent('30.0%');
+      }
+    }
+  });
+
   it('exposes the selected gate as pressed, in a group named Gate (C-14)', async () => {
     const user = userEvent.setup();
     render(<EcvGateCalculator />);

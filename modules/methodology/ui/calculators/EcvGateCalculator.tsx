@@ -20,6 +20,7 @@ const GATE_LABELS: Record<Gate, string> = {
 const GATE_FORMULAS: Record<Gate, string> = {
   ...GATE_ECV_FORMULA,
   3: `${GATE_ECV_FORMULA[3]}   where Pt = Pd × Pv, Ps = Pc × Pt`,
+  2: `${GATE_ECV_FORMULA[2]}   where Pt = Pd × Pv, Ps = Pc × Pt`,
 };
 
 type FieldId = 'ecvg-s' | 'ecvg-pc' | 'ecvg-pv' | 'ecvg-pd' | 'ecvg-pf' | 'ecvg-c' | 'ecvg-v' | 'ecvg-d' | 'ecvg-f';
@@ -120,7 +121,9 @@ export function EcvGateCalculator() {
   const derivedPt = useMemo(() => {
     const pd = parsed['ecvg-pd'];
     const pv = parsed['ecvg-pv'];
-    if (gate < 3 || invalid || isNaN(pd) || isNaN(pv)) return null;
+    // Gates 2 and 3 are written in Pt and Ps. At Gate 4 development has passed and the formula uses
+    // Pc × Pv; at Gate 5 only Pc is left, so the Pd and Pv fields are hidden there.
+    if (gate > 3 || invalid || isNaN(pd) || isNaN(pv)) return null;
     return pd * pv;
   }, [gate, invalid, parsed]);
 
@@ -199,7 +202,7 @@ export function EcvGateCalculator() {
       </div>
 
       {/* Derived probabilities */}
-      {gate >= 3 && (derivedPt !== null || derivedPs !== null) && (
+      {(derivedPt !== null || derivedPs !== null) && (
         <div className="rounded-md border bg-muted/50 px-4 py-3 text-sm space-y-1 animate-in fade-in slide-in-from-top-1 duration-200">
           <p className="font-medium text-muted-foreground mb-1.5">Derived Probabilities</p>
           {derivedPt !== null && (
