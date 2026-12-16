@@ -17,6 +17,9 @@ vi.mock('sonner', () => ({ toast: { error: mockToastError, success: mockToastSuc
 
 import { MfaSetupDialog } from '../MfaSetupDialog';
 
+/** The button that opens the dialog, as the MFA setup page passes one. */
+const TRIGGER = <button type="button">Open</button>;
+
 describe('MfaSetupDialog', () => {
   beforeEach(() => {
     mockEnable.mockReset();
@@ -36,7 +39,7 @@ describe('MfaSetupDialog', () => {
       error: { message: 'Invalid code', status: 401, statusText: 'UNAUTHORIZED' },
     });
     const user = userEvent.setup();
-    render(<MfaSetupDialog open onOpenChange={() => {}} />);
+    render(<MfaSetupDialog open onOpenChange={() => {}} trigger={TRIGGER} />);
 
     await user.type(screen.getByLabelText('Current password'), 'correct-horse-battery-9');
     await user.click(screen.getByRole('button', { name: /generate secret/i }));
@@ -54,7 +57,7 @@ describe('MfaSetupDialog', () => {
   // X-05: Better Auth enables two-factor only with the account's password; '' always failed.
   it('sends the password the user typed', async () => {
     const user = userEvent.setup();
-    render(<MfaSetupDialog open onOpenChange={() => {}} />);
+    render(<MfaSetupDialog open onOpenChange={() => {}} trigger={TRIGGER} />);
 
     expect(screen.getByRole('button', { name: /generate secret/i })).toBeDisabled();
     await user.type(screen.getByLabelText('Current password'), 'correct-horse-battery-9');
@@ -71,7 +74,7 @@ describe('MfaSetupDialog', () => {
     });
     mockVerifyTotp.mockResolvedValue({ data: { token: 'session-token', user: {} }, error: null });
     const user = userEvent.setup();
-    render(<MfaSetupDialog open onOpenChange={() => {}} />);
+    render(<MfaSetupDialog open onOpenChange={() => {}} trigger={TRIGGER} />);
 
     await user.type(screen.getByLabelText('Current password'), 'correct-horse-battery-9');
     await user.click(screen.getByRole('button', { name: /generate secret/i }));
@@ -92,7 +95,7 @@ describe('MfaSetupDialog', () => {
         }),
     );
     const user = userEvent.setup();
-    render(<MfaSetupDialog open onOpenChange={() => {}} />);
+    render(<MfaSetupDialog open onOpenChange={() => {}} trigger={TRIGGER} />);
     await user.type(screen.getByLabelText('Current password'), 'wrong-password');
     const button = screen.getByRole('button', { name: /generate secret/i });
 
@@ -116,7 +119,7 @@ describe('MfaSetupDialog', () => {
     });
     mockVerifyTotp.mockResolvedValue({ data: { token: 'session-token', user: {} }, error: null });
     const user = userEvent.setup();
-    render(<MfaSetupDialog open onOpenChange={() => {}} />);
+    render(<MfaSetupDialog open onOpenChange={() => {}} trigger={TRIGGER} />);
 
     await user.type(screen.getByLabelText('Current password'), 'correct-horse-battery-9');
     await user.click(screen.getByRole('button', { name: /generate secret/i }));
@@ -131,7 +134,7 @@ describe('MfaSetupDialog', () => {
   it('submits each step with Enter and keeps the first secret after Back', async () => {
     mockVerifyTotp.mockResolvedValue({ data: null, error: { message: 'Invalid code' } });
     const user = userEvent.setup();
-    render(<MfaSetupDialog open onOpenChange={() => {}} />);
+    render(<MfaSetupDialog open onOpenChange={() => {}} trigger={TRIGGER} />);
 
     await user.type(screen.getByLabelText('Current password'), 'correct-horse-battery-9{Enter}');
     expect(await screen.findByRole('heading', { name: 'Scan or Add the Key' })).toBeInTheDocument();
@@ -163,7 +166,7 @@ describe('MfaSetupDialog', () => {
     mockVerifyTotp.mockResolvedValue({ data: { token: 'session-token', user: {} }, error: null });
     const onOpenChange = vi.fn();
     const user = userEvent.setup();
-    render(<MfaSetupDialog open onOpenChange={onOpenChange} />);
+    render(<MfaSetupDialog open onOpenChange={onOpenChange} trigger={TRIGGER} />);
 
     await user.type(screen.getByLabelText('Current password'), 'correct-horse-battery-9{Enter}');
     await user.type(await screen.findByLabelText(/verification code/i), '123456{Enter}');

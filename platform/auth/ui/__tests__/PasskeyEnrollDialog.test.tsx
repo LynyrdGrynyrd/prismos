@@ -14,6 +14,9 @@ vi.mock('sonner', () => ({ toast: { error: mockToastError, success: mockToastSuc
 
 import { PasskeyEnrollDialog } from '../PasskeyEnrollDialog';
 
+/** The button that opens the dialog, as the MFA setup page passes one. */
+const TRIGGER = <button type="button">Open</button>;
+
 describe('PasskeyEnrollDialog', () => {
   beforeEach(() => {
     mockAddPasskey.mockReset();
@@ -32,7 +35,7 @@ describe('PasskeyEnrollDialog', () => {
       data: null,
       error: { message: 'Registration cancelled', status: 400, statusText: 'BAD_REQUEST' },
     });
-    render(<PasskeyEnrollDialog open onOpenChange={() => {}} />);
+    render(<PasskeyEnrollDialog open onOpenChange={() => {}} trigger={TRIGGER} />);
 
     await userEvent.setup().click(screen.getByRole('button', { name: /register new passkey/i }));
 
@@ -49,7 +52,7 @@ describe('PasskeyEnrollDialog', () => {
         ? new Response('{"message":"Forbidden"}', { status: 403 })
         : new Response(JSON.stringify(listed), { status: 200 }),
     );
-    render(<PasskeyEnrollDialog open onOpenChange={() => {}} />);
+    render(<PasskeyEnrollDialog open onOpenChange={() => {}} trigger={TRIGGER} />);
 
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Remove passkey Laptop' }));
 
@@ -68,7 +71,7 @@ describe('PasskeyEnrollDialog', () => {
         }),
     );
     const user = userEvent.setup();
-    render(<PasskeyEnrollDialog open onOpenChange={() => {}} />);
+    render(<PasskeyEnrollDialog open onOpenChange={() => {}} trigger={TRIGGER} />);
     const button = screen.getByRole('button', { name: /register new passkey/i });
 
     button.focus();

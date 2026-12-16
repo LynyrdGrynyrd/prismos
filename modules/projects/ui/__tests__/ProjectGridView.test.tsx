@@ -136,7 +136,7 @@ describe('ProjectGridView', () => {
 
   it('renders all projects in a table', () => {
     render(
-      <ProjectGridView projects={mockProjects} />,
+      <ProjectGridView projects={mockProjects} onClearFilters={() => {}} />,
     );
 
     expect(screen.getByText('Alpha Project')).toBeInTheDocument();
@@ -145,7 +145,7 @@ describe('ProjectGridView', () => {
 
   it('renders all column headers', () => {
     render(
-      <ProjectGridView projects={mockProjects} />,
+      <ProjectGridView projects={mockProjects} onClearFilters={() => {}} />,
     );
 
     for (const label of ['Name', 'Stage', 'Innovation Type', 'Status', 'TRL', 'PRISM Score', 'Ps (PRISM estimate)', 'ECV', 'PI']) {
@@ -155,7 +155,7 @@ describe('ProjectGridView', () => {
 
   it('displays StatusBadge with icon for project status (never color-only)', () => {
     render(
-      <ProjectGridView projects={mockProjects} />,
+      <ProjectGridView projects={mockProjects} onClearFilters={() => {}} />,
     );
 
     // Active project has a status badge with an SVG icon
@@ -173,7 +173,7 @@ describe('ProjectGridView', () => {
 
   it('shows PRISM score and Ps for evaluated projects, — for unevaluated', () => {
     render(
-      <ProjectGridView projects={mockProjects} />,
+      <ProjectGridView projects={mockProjects} onClearFilters={() => {}} />,
     );
 
     // Alpha has evaluation
@@ -189,7 +189,7 @@ describe('ProjectGridView', () => {
 
   it('color-codes positive ECV green and negative ECV red (with icon)', () => {
     render(
-      <ProjectGridView projects={mockProjects} />,
+      <ProjectGridView projects={mockProjects} onClearFilters={() => {}} />,
     );
 
     // Positive ECV — green with TrendingUp icon
@@ -213,7 +213,7 @@ describe('ProjectGridView', () => {
     });
     try {
       render(
-        <ProjectGridView projects={mockProjects} />,
+        <ProjectGridView projects={mockProjects} onClearFilters={() => {}} />,
       );
 
       const row = screen.getByText('Gate One Project').closest('tr')!;
@@ -233,7 +233,7 @@ describe('ProjectGridView', () => {
       { ...alpha, id: 'new', name: 'New Project', financials: { ...alpha.financials, ...blank } },
       { ...alpha, id: 'zero', name: 'Zero Project', financials: { ...alpha.financials, ecv: 0 } },
     ];
-    render(<ProjectGridView projects={projects} />);
+    render(<ProjectGridView projects={projects} onClearFilters={() => {}} />);
 
     const fresh = screen.getByText('New Project').closest('tr')!;
     expect(within(fresh).queryByText('$0')).toBeNull();
@@ -260,7 +260,7 @@ describe('ProjectGridView', () => {
     });
     try {
       const { container } = render(
-        <ProjectGridView projects={mockProjects} />,
+        <ProjectGridView projects={mockProjects} onClearFilters={() => {}} />,
       );
 
       const row = screen.getByText('Formulation Copilot').closest('tr')!;
@@ -277,11 +277,10 @@ describe('ProjectGridView', () => {
 
   it('shows empty state when no projects match', () => {
     render(
-      <ProjectGridView projects={[]} />,
+      <ProjectGridView projects={[]} onClearFilters={() => {}} />,
     );
 
     expect(screen.getByText('No projects match your filters')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
   });
 
   it('offers Clear filters in the empty state when the page can clear them (U-12)', async () => {
@@ -294,7 +293,7 @@ describe('ProjectGridView', () => {
 
   it('does not contain any kanban-related elements', () => {
     const { container } = render(
-      <ProjectGridView projects={mockProjects} />,
+      <ProjectGridView projects={mockProjects} onClearFilters={() => {}} />,
     );
 
     // No kanban text or kanban-related elements
@@ -305,7 +304,7 @@ describe('ProjectGridView', () => {
   it('sorts by clicking column headers', async () => {
     const user = userEvent.setup();
     render(
-      <ProjectGridView projects={mockProjects} />,
+      <ProjectGridView projects={mockProjects} onClearFilters={() => {}} />,
     );
 
     // Default sort by name asc: Alpha first, Beta second
@@ -335,7 +334,7 @@ describe('ProjectGridView', () => {
       alpha,
       withPrism('low', 'Low Project', { mainScores: {}, scoredCriteria: 7, totalScore: 40, ps: 28, psModel: 'lookup' }),
     ];
-    render(<ProjectGridView projects={projects} />);
+    render(<ProjectGridView projects={projects} onClearFilters={() => {}} />);
     const names = () => screen.getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell')[0]!.textContent);
 
     const partialRow = screen.getByText('Partial Project').closest('tr')!;
@@ -360,7 +359,7 @@ describe('ProjectGridView', () => {
       { ...alpha, id: 'bc', name: 'Case One', stage: 'business-case', gateNumber: 2, financials: { ...alpha.financials, ecv: -10, productivityIndex: -0.1 } },
       { ...alpha, id: 'd', name: 'Discovery One', stage: 'discovery', gateNumber: 1, financials: { ...noPi, ecv: null } },
     ];
-    render(<ProjectGridView projects={projects} />);
+    render(<ProjectGridView projects={projects} onClearFilters={() => {}} />);
     const names = () => screen.getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell')[0]!.textContent);
 
     await user.click(screen.getByRole('button', { name: 'Stage' }));
@@ -382,7 +381,7 @@ describe('ProjectGridView', () => {
       { ...alpha, id: 'lag', name: 'Lagging Project', trl: 6, mrl: 4 },
       { ...alpha, id: 'close', name: 'Close Project', trl: 7, mrl: 6 },
     ];
-    const { container } = render(<ProjectGridView projects={projects} />);
+    const { container } = render(<ProjectGridView projects={projects} onClearFilters={() => {}} />);
 
     const flag = within(screen.getByText('Lagging Project').closest('tr')!).getByText('MRL lags TRL by 2');
     expect(flag.querySelector('svg')).not.toBeNull();
@@ -391,7 +390,7 @@ describe('ProjectGridView', () => {
   });
 
   it("flags a row with an overdue gate condition, with an icon", () => {
-    render(<ProjectGridView projects={[...mockProjects, { ...mockProjects[0]!, id: 'conditional', name: 'Conditional Project' }]} />);
+    render(<ProjectGridView projects={[...mockProjects, { ...mockProjects[0]!, id: 'conditional', name: 'Conditional Project' }]} onClearFilters={() => {}} />);
     const flag = within(screen.getByText('Conditional Project').closest('tr')!).getByText('1 condition overdue');
     expect(flag.querySelector('svg')).not.toBeNull();
     expect(screen.getAllByText(/condition/)).toHaveLength(1);
@@ -399,7 +398,7 @@ describe('ProjectGridView', () => {
 
   it('keeps every sort icon its full size, in a wrapping header too (B-33)', async () => {
     const user = userEvent.setup();
-    render(<ProjectGridView projects={mockProjects} />);
+    render(<ProjectGridView projects={mockProjects} onClearFilters={() => {}} />);
     await user.click(screen.getByRole('button', { name: 'Ps (PRISM estimate)' }));
     const icons = screen.getAllByRole('columnheader').map((header) => within(header).getAllByRole('button')[0]!.querySelector('svg')!);
     expect(icons).toHaveLength(9);
@@ -409,7 +408,7 @@ describe('ProjectGridView', () => {
   it('sorts from the keyboard: each header holds a button, and its info is a button of its own (U-02)', async () => {
     const user = userEvent.setup();
     render(
-      <ProjectGridView projects={mockProjects} />,
+      <ProjectGridView projects={mockProjects} onClearFilters={() => {}} />,
     );
 
     const sort = screen.getByRole('button', { name: 'PRISM Score' });
@@ -423,7 +422,7 @@ describe('ProjectGridView', () => {
 
   it('a tap or a click on a column\'s info opens its tooltip and keeps it open (U-09)', async () => {
     const user = userEvent.setup();
-    render(<ProjectGridView projects={mockProjects} />);
+    render(<ProjectGridView projects={mockProjects} onClearFilters={() => {}} />);
     const about = screen.getByRole('button', { name: 'About PRISM Score' });
 
     await user.pointer({ keys: '[TouchA]', target: about });
@@ -439,14 +438,14 @@ describe('ProjectGridView', () => {
   // AGENTS.md: show the Ps disclaimer near any Ps (UX review 2026-12-15: the column's info had its own text).
   it('the Ps column\'s info carries the Ps disclaimer', async () => {
     const user = userEvent.setup();
-    render(<ProjectGridView projects={mockProjects} />);
+    render(<ProjectGridView projects={mockProjects} onClearFilters={() => {}} />);
     await user.click(screen.getByRole('button', { name: `About ${PS_PRISM_LABEL}` }));
     expect(await screen.findByRole('tooltip')).toHaveTextContent(PS_DISCLAIMER);
   });
 
   it('passes vitest-axe accessibility check', async () => {
     const { container } = render(
-      <ProjectGridView projects={mockProjects} />,
+      <ProjectGridView projects={mockProjects} onClearFilters={() => {}} />,
     );
 
     const results = await axe(container);

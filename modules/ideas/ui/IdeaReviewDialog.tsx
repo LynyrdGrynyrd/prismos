@@ -49,7 +49,7 @@ interface IdeaReviewDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Where focus goes once the dialog has closed: it has no trigger to return to. */
-  onCloseAutoFocus?: (event: Event) => void;
+  onCloseAutoFocus: (event: Event) => void;
 }
 
 export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }: IdeaReviewDialogProps) {
@@ -167,7 +167,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
       <DialogContent
         className="max-w-2xl max-h-[90vh] overflow-y-auto"
         aria-describedby={undefined}
-        {...(onCloseAutoFocus && { onCloseAutoFocus })}
+        onCloseAutoFocus={onCloseAutoFocus}
       >
         <DialogHeader>
           <DialogTitle className="font-display text-navy-800 dark:text-slate-100">

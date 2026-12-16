@@ -12,12 +12,12 @@ import { aiAdoptionNote } from '@/modules/projects/ui/product-scope';
 interface PortfolioKpiCardsProps {
   kpis: ReturnType<typeof generatePortfolioKpis>;
   /** Whole-portfolio capacity check; the Active tile warns only when over capacity. */
-  gridlock?: GridlockResult;
+  gridlock: GridlockResult;
 }
 
 export function PortfolioKpiCards({ kpis, gridlock }: PortfolioKpiCardsProps) {
 
-  const overCapacity = gridlock !== undefined && gridlock.severity !== 'ok';
+  const overCapacity = gridlock.severity !== 'ok';
   let activeTone: 'neutral' | 'warning' | 'danger' = 'neutral';
   if (overCapacity) activeTone = gridlock.severity === 'critical' ? 'danger' : 'warning';
 

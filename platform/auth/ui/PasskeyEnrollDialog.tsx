@@ -32,7 +32,7 @@ interface PasskeyEnrollDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** The button that opens the dialog; focus returns to it on close (D-10). */
-  trigger?: ReactNode;
+  trigger: ReactNode;
 }
 
 export function PasskeyEnrollDialog({ open, onOpenChange, trigger }: PasskeyEnrollDialogProps) {
@@ -116,7 +116,7 @@ export function PasskeyEnrollDialog({ open, onOpenChange, trigger }: PasskeyEnro
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>Passkey Enrollment</DialogTitle>

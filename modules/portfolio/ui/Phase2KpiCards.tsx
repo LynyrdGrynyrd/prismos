@@ -29,16 +29,16 @@ interface Phase2KpiCardsProps {
   projects: PrismProject[];
   portfolioRevenue: number;
   /** Configured strategic buckets — used for the Pipeline Balance KPI. */
-  strategicBuckets?: StrategicBucket[];
-  /** Lookback window in years for NPVI. Defaults to portfolioSettings.npviLookbackYears via parent. */
-  npviLookbackYears?: number;
+  strategicBuckets: StrategicBucket[];
+  /** Lookback window in years for NPVI: portfolioSettings.npviLookbackYears. */
+  npviLookbackYears: number;
 }
 
 export function Phase2KpiCards({
   projects,
   portfolioRevenue,
-  strategicBuckets = [],
-  npviLookbackYears = 5,
+  strategicBuckets,
+  npviLookbackYears,
 }: Phase2KpiCardsProps) {
   const { reviews, hydrated } = useGateReviews();
   const metrics = useMemo(() => {

@@ -22,7 +22,7 @@ interface MfaSetupDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** The button that opens the dialog; focus returns to it on close (D-10). */
-  trigger?: ReactNode;
+  trigger: ReactNode;
 }
 
 type Step = 'qr' | 'verify' | 'backup';
@@ -103,7 +103,7 @@ export function MfaSetupDialog({ open, onOpenChange, trigger }: MfaSetupDialogPr
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : handleClose())}>
-      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
       {/* The password step has no description (D-23); the later steps' descriptions are instructions. */}
       <DialogContent
         className="sm:max-w-md"

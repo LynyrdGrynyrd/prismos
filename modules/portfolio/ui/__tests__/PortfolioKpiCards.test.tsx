@@ -2,6 +2,9 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { generatePortfolioKpis } from '@/modules/portfolio/model/portfolio-analytics';
 import { PortfolioKpiCards } from '../PortfolioKpiCards';
+import { detectGridlock } from '@/modules/portfolio/model/gridlock';
+
+const WITHIN_CAPACITY = detectGridlock([], 10);
 
 const projects = [
   {
@@ -32,7 +35,7 @@ const ideas = [
 
 describe('PortfolioKpiCards', () => {
   it('shows a dash for Average Ps when no project has one (U-12)', () => {
-    render(<PortfolioKpiCards kpis={generatePortfolioKpis([], [])} />);
+    render(<PortfolioKpiCards kpis={generatePortfolioKpis([], [])} gridlock={WITHIN_CAPACITY} />);
 
     const tile = screen.getByText('Average Ps (PRISM estimate)').closest('[class*="card"]') as HTMLElement;
     expect(within(tile).getByText('—')).toBeInTheDocument();
@@ -40,7 +43,7 @@ describe('PortfolioKpiCards', () => {
   });
 
   it('cites the exact Ps disclaimer on the Average Ps tile', async () => {
-    render(<PortfolioKpiCards kpis={generatePortfolioKpis(projects as never, ideas as never)} />);
+    render(<PortfolioKpiCards kpis={generatePortfolioKpis(projects as never, ideas as never)} gridlock={WITHIN_CAPACITY} />);
 
     // The label row: the title and its citation.
     const tile = screen.getByText('Average Ps (PRISM estimate)').parentElement!;
@@ -51,7 +54,7 @@ describe('PortfolioKpiCards', () => {
   });
 
   it('cites the 2026 gap on the Average Ps tile, as the settings card does (P-09)', async () => {
-    render(<PortfolioKpiCards kpis={generatePortfolioKpis(projects as never, ideas as never)} />);
+    render(<PortfolioKpiCards kpis={generatePortfolioKpis(projects as never, ideas as never)} gridlock={WITHIN_CAPACITY} />);
 
     const tile = screen.getByText('Average Ps (PRISM estimate)').parentElement!;
     const button = within(tile).getByRole('button', { name: 'Show 3 sources' });
@@ -62,7 +65,7 @@ describe('PortfolioKpiCards', () => {
   });
 
   it('renders all 5 KPI card titles', () => {
-    render(<PortfolioKpiCards kpis={generatePortfolioKpis(projects as never, ideas as never)} />);
+    render(<PortfolioKpiCards kpis={generatePortfolioKpis(projects as never, ideas as never)} gridlock={WITHIN_CAPACITY} />);
 
     expect(screen.getByText('Active Projects')).toBeInTheDocument();
     expect(screen.getByText('Total Pipeline Value')).toBeInTheDocument();
@@ -72,21 +75,21 @@ describe('PortfolioKpiCards', () => {
   });
 
   it('displays the pipeline value as formatted currency', () => {
-    render(<PortfolioKpiCards kpis={generatePortfolioKpis(projects as never, ideas as never)} />);
+    render(<PortfolioKpiCards kpis={generatePortfolioKpis(projects as never, ideas as never)} gridlock={WITHIN_CAPACITY} />);
 
     // 500000 + 100000 = 600000 → "$600K"
     expect(screen.getByText('$600K')).toBeInTheDocument();
   });
 
   it('displays average Ps as percentage', () => {
-    render(<PortfolioKpiCards kpis={generatePortfolioKpis(projects as never, ideas as never)} />);
+    render(<PortfolioKpiCards kpis={generatePortfolioKpis(projects as never, ideas as never)} gridlock={WITHIN_CAPACITY} />);
 
     // Mean of 72 and 30 = 51%
     expect(screen.getByText('51%')).toBeInTheDocument();
   });
 
   it('shows high risk count for projects with Ps < 40', () => {
-    render(<PortfolioKpiCards kpis={generatePortfolioKpis(projects as never, ideas as never)} />);
+    render(<PortfolioKpiCards kpis={generatePortfolioKpis(projects as never, ideas as never)} gridlock={WITHIN_CAPACITY} />);
 
     // 1 high risk project (Ps=30) — find within the High Risk card
     const highRiskTitle = screen.getByText('High Risk (Ps < 40%)');
@@ -134,7 +137,7 @@ describe('PortfolioKpiCards', () => {
 
   // UX review 2026-12-15: the tiles named ECV and Ps without saying what they are.
   it('says what Total Pipeline Value and Average Ps measure in their sources popover', () => {
-    render(<PortfolioKpiCards kpis={generatePortfolioKpis([], [])} />);
+    render(<PortfolioKpiCards kpis={generatePortfolioKpis([], [])} gridlock={WITHIN_CAPACITY} />);
     const sources = screen.getAllByRole('button', { name: /^Show \d+ sources?$/ });
     fireEvent.focus(sources[0]!);
     expect(screen.getByRole('tooltip')).toHaveTextContent(/expected commercial value \(ECV\)/);

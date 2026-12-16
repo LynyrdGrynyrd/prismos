@@ -34,7 +34,7 @@ function renderPage() {
   render(
     <>
       <h1>Ideas Pipeline</h1>
-      <IdeasPageContent />
+      <IdeasPageContent ideasUnreadable={false} />
     </>,
   );
 }

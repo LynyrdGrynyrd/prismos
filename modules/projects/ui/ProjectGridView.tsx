@@ -58,7 +58,7 @@ export interface ProjectGridViewProps {
   /** The projects to list, already filtered by the page. */
   projects: PrismProject[];
   /** Offered when the filters leave no project. */
-  onClearFilters?: () => void;
+  onClearFilters: () => void;
 }
 
 const COLUMN_TOOLTIPS: Record<string, string> = {
@@ -197,11 +197,9 @@ export function ProjectGridView({ projects, onClearFilters }: ProjectGridViewPro
       <div className="flex flex-col items-center justify-center py-12 text-center text-muted-foreground">
         <Search className="h-10 w-10 mb-3" />
         <p className="text-sm font-medium">No projects match your filters</p>
-        {onClearFilters && (
-          <Button variant="outline" size="sm" className="mt-3" onClick={onClearFilters}>
-            Clear filters
-          </Button>
-        )}
+        <Button variant="outline" size="sm" className="mt-3" onClick={onClearFilters}>
+          Clear filters
+        </Button>
       </div>
     );
   }

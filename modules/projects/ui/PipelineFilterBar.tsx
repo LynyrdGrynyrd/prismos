@@ -28,12 +28,12 @@ export interface PipelineFilterBarProps {
   onInnovationTypeFilterChange: (values: string[]) => void;
   statusFilter: string[];
   onStatusFilterChange: (values: string[]) => void;
-  stages?: FilterOption[];
-  innovationTypes?: FilterOption[];
-  statuses?: FilterOption[];
+  stages: FilterOption[];
+  innovationTypes: FilterOption[];
+  statuses: FilterOption[];
   onClearFilters: () => void;
   /** The search field, which takes focus once Clear filters has gone with the filters. */
-  searchRef?: Ref<HTMLInputElement>;
+  searchRef: Ref<HTMLInputElement>;
 }
 
 function FilterDropdown({
@@ -85,9 +85,9 @@ export function PipelineFilterBar({
   onInnovationTypeFilterChange,
   statusFilter,
   onStatusFilterChange,
-  stages = [],
-  innovationTypes = [],
-  statuses = [],
+  stages,
+  innovationTypes,
+  statuses,
   onClearFilters,
   searchRef,
 }: PipelineFilterBarProps) {
