@@ -3,7 +3,7 @@
 > When implementing features, **read these files for patterns and logic** — do NOT copy them directly.
 > Source apps are Vite SPAs (client-only React). InnovationOS is Next.js 15 App Router. Rewrite to fit the new paradigm.
 >
-> **Also see:** `docs/reference/ui-patterns.md` — pre-extracted UI patterns (layouts, colors, interactions, shadcn/ui mappings) from every source component.
+> **Also see:** `docs/plans/archive/ui-patterns-2026-03.md`, the UI patterns extracted from the source apps in March 2026 (history). PrismOS's current design rules are in `docs/reference/design-system.md`.
 
 ## Source App Locations
 

@@ -46,3 +46,19 @@ test('scenario values stay inside their cards at 375px', async ({ page }) => {
   expect(spill).toEqual([]);
 });
 
+
+// DS-14: with reduced motion the cards show at once, at full opacity, with no rise.
+test('KPI cards skip their rise when the user asks for less motion', async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto('/dashboard');
+  const card = page.getByText('Active Projects', { exact: true }).locator('xpath=ancestor::div[contains(@class, "border-l-4")][1]');
+  await expect(card).toBeVisible();
+  const style = await card.evaluate((node) => {
+    const computed = getComputedStyle(node);
+    return { duration: computed.animationDuration, opacity: computed.opacity };
+  });
+  expect(Number.parseFloat(style.duration)).toBeLessThan(0.01);
+  expect(style.opacity).toBe('1');
+  await context.close();
+});

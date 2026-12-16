@@ -120,7 +120,7 @@ export function PipelineFilterBar({
             />
           </div>
 
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
             <SlidersHorizontal className="h-4 w-4" />
             <span>Filters</span>
           </div>

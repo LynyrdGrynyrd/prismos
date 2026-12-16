@@ -505,7 +505,7 @@ function ScorePreviewTable({ scores }: { scores: Record<string, number> }) {
                       {val === n ? (
                         <span
                           aria-label={`Selected score ${n}`}
-                          className="inline-flex h-4 w-4 items-center justify-center rounded bg-navy-800 text-[10px] font-bold leading-none text-white ring-1 ring-white/40"
+                          className="inline-flex h-5 min-w-5 items-center justify-center rounded bg-primary px-0.5 text-xs font-bold leading-none text-primary-foreground ring-1 ring-white/40"
                         >
                           {n}
                         </span>
@@ -555,7 +555,7 @@ function ManualCriterionAccordion({
       >
         <div>
           <p className="font-semibold">{criterion.name}</p>
-          <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
+          <p className="text-xs uppercase tracking-widest text-muted-foreground">
             Weight {(criterion.weight * 10).toFixed(0)}%
           </p>
         </div>

@@ -171,7 +171,7 @@ export const EcvFormulaReference = memo(function EcvFormulaReference({
           </div>
 
           {/* Cooper citation */}
-          <p className="text-[11px] text-muted-foreground italic">
+          <p className="text-xs text-muted-foreground italic">
             Cooper, R.G. (2023). &quot;Expected Commercial Value for New-Product Project Valuation
             When High Uncertainty Exists.&quot; IEEE Engineering Management Review, 51(2), 75–87,
             Appendix B.

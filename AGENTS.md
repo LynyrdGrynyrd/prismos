@@ -7,6 +7,7 @@ PrismOS is an open-source (MIT) portfolio tool built on Bob Cooper's published f
 - `GLOSSARY.md`: Ps vs Pc, gates vs stages, ECV, PI and the rest.
 - `docs/reference/architecture-map.md`: which component each route renders, and how data loads and saves.
 - `docs/reference/prism-formulas.md`: every formula, with the Robo-Picker worked check.
+- `docs/reference/design-system.md`: the tokens, the components to reach for, and the type and spacing rhythm.
 - `docs/research/index.md`: read it first for any research question. Reports are reference material (append cross-references only); the wiki pages in `docs/research/wiki/` are kept current. To ingest new research: save the source to `docs/research/sources/` (PDFs are gitignored: list them in `docs/research/sources/pdfs/INVENTORY.md`), write or update the report, add cross-references, update the wiki pages, update `index.md`, and append to `docs/research/log.md`.
 - History, not instructions: `docs/plans/` and the dated audits in `docs/architecture/`. They may name files that no longer exist.
 
@@ -63,7 +64,7 @@ These rules protect financial results. A mistake here is a wrong ECV shown to a 
 ## UI rules
 
 - **No sliders** for 1-10 judgments: use a discrete button group (report 13; lint rejects `Slider` and range inputs).
-- **Never color alone.** Every status needs a color and an icon. Run `vitest-axe` in component tests; WCAG AA is the floor. A project status takes its color from `PROJECT_STATUS_TONE` (`modules/projects/ui/status-tone.ts`), which the badges and the Portfolio Map share.
+- **Never color alone.** Every status needs a color and an icon. Run `vitest-axe` in component tests; WCAG AA is the floor. A status takes its color and icon from `STATUS_TONE` (`shared/components/status-tone.ts`), built on the success, warning, info and destructive tokens; a test fails on a new raw palette class such as `text-red-600`. A project status maps to a tone through `PROJECT_STATUS_TONE` (`modules/projects/ui/status-tone.ts`), which the badges and the Portfolio Map share.
 - **Empty values.** On screen, a value that is missing or does not apply shows `NO_VALUE` ("—", `shared/lib/format-utils.ts`), not "--", "N/A" or "None". "None" answers only an empty list, such as no weakness.
 - **Dates.** A date-only string (`YYYY-MM-DD`: review, due, gate and launch dates) is a day on the user's calendar. Show it with `formatDate` and take today from `todayIso` (`shared/lib/format-utils.ts`). `new Date('2026-02-24')` is UTC midnight, the day before west of UTC.
 - **No taglines, helper text or secondary labels.** If a screen needs them to make sense, fix the layout.

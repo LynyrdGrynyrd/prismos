@@ -60,7 +60,7 @@ export function CitationLink({
             {...tap.trigger}
             className={cn(
               // The ::after square is the 44px hit area; the icon and the layout stay as they were.
-              "relative inline-flex items-center gap-1 rounded text-[10px] font-medium text-muted-foreground after:absolute after:-inset-4 after:content-[''] hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ml-1.5",
+              "relative inline-flex items-center gap-1 rounded text-xs font-medium text-muted-foreground after:absolute after:-inset-4 after:content-[''] hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ml-1.5",
               className,
             )}
           >

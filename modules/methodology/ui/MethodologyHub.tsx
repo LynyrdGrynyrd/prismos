@@ -38,7 +38,7 @@ function FrameworkCard({ framework }: { framework: MethodologyFramework }) {
           <CardDescription className="text-sm">{framework.description}</CardDescription>
           {CALCULATOR_IDS.has(framework.id) && (
             <div>
-              <Badge variant="secondary" className="text-[10px] gap-1">
+              <Badge variant="secondary" className="text-xs gap-1">
                 <Calculator className="h-3 w-3" />
                 Interactive Calculator
               </Badge>

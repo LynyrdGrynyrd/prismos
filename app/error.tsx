@@ -15,7 +15,7 @@ export default function Error({
 
   return (
     <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 px-6 text-center">
-      <p className="text-sm uppercase tracking-[0.3em] text-muted-foreground">Application error</p>
+      <p className="text-sm uppercase tracking-widest text-muted-foreground">Application error</p>
       <h2 className="text-3xl font-semibold tracking-tight">Something went wrong</h2>
       <p className="max-w-md text-muted-foreground">
         An unexpected error occurred. Try the action again.

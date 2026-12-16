@@ -164,7 +164,7 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
                     {isDebate && (
                       <Badge
                         variant="outline"
-                        className="h-4 border-destructive/40 bg-destructive/10 px-1 text-[10px] text-destructive"
+                        className="h-5 border-destructive/40 bg-destructive/10 px-1 text-xs text-destructive"
                       >
                         Debate
                       </Badge>
@@ -172,7 +172,7 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
                   </div>
                 );
               })}
-              <p className="pt-1 text-[10px] text-muted-foreground italic">
+              <p className="pt-1 text-xs text-muted-foreground italic">
                 Debate zone (σ &gt; 1.5) is a PrismOS UX convention, not a Cooper-derived threshold.
               </p>
             </div>
@@ -224,7 +224,7 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
                 </AccordionItem>
               ))}
             </Accordion>
-            <p className="pt-2 text-[10px] italic text-muted-foreground">{PS_DISCLAIMER}</p>
+            <p className="pt-2 text-xs italic text-muted-foreground">{PS_DISCLAIMER}</p>
           </CardContent>
         </Card>
       )}
