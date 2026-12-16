@@ -10,7 +10,7 @@
 
 import { eq, inArray, type Table } from 'drizzle-orm';
 import type { ResultSet } from '@libsql/client';
-import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
+import type { BaseSQLiteDatabase, SQLiteTable } from 'drizzle-orm/sqlite-core';
 import * as schema from '@/db/schema';
 import type { DataAccessLayer } from './dal';
 import { decodeRow, encodeRecord, type EntityCodec } from './db-codec/codec';
@@ -38,6 +38,12 @@ function jsonRead<T>(text: string | null | undefined): T | null {
   }
 }
 
+/** The tables whose record is its one row, with nothing stored outside it. */
+type FlatTable = typeof schema.projects | typeof schema.ideas | ReviewTable;
+
+/** The flat tables whose rows belong to a project. */
+type ReviewTable = typeof schema.gateReviews | typeof schema.postLaunchReviews;
+
 function isPresent<T>(value: T | null): value is T {
   return value !== null;
 }
@@ -53,6 +59,44 @@ function decodeRows<T, TTable extends Table>(codec: EntityCodec<T, TTable>, rows
 
 /** Takes the database or a transaction on it, so replaceAll can run the same writes in one transaction. */
 export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, typeof schema>): DataAccessLayer {
+  /**
+   * List, get, create, update and delete on a flat table, each by its `id` column. Writes see the
+   * table as a plain SQLiteTable: Drizzle cannot relate a generic table's insert row to its own
+   * `values()` and `set()` types. The call site still ties the codec to its table.
+   */
+  function flatRecords<T extends Record<string, unknown>, TTable extends FlatTable>(table: TTable, codec: EntityCodec<T, TTable>) {
+    const target: SQLiteTable = table;
+    return {
+      list: async (): Promise<T[]> => decodeRows(codec, await db.select().from(table)),
+      get: async (id: string): Promise<T | null> => {
+        const rows = await db.select().from(table).where(eq(table.id, id));
+        return rows[0] ? decodeRow(codec, rows[0]) : null;
+      },
+      create: async (record: T): Promise<T> => {
+        const row: Record<string, unknown> = encodeRecord(codec, record);
+        await db.insert(target).values(row);
+        return record;
+      },
+      update: async (id: string, record: T): Promise<void> => {
+        const row: Record<string, unknown> = encodeRecord(codec, record);
+        const { id: _id, ...values } = row;
+        await db.update(target).set(values).where(eq(table.id, id));
+      },
+      delete: async (id: string): Promise<void> => {
+        await db.delete(table).where(eq(table.id, id));
+      },
+    };
+  }
+
+  /** One project's rows of a review table. */
+  async function listByProject<T, TTable extends ReviewTable>(
+    table: TTable,
+    codec: EntityCodec<T, TTable>,
+    projectId: string,
+  ): Promise<T[]> {
+    return decodeRows(codec, await db.select().from(table).where(eq(table.projectId, projectId)));
+  }
+
   /**
    * An objective from its row and its key-result rows, in their stored order. One unreadable key
    * result drops the whole objective (decodeRow logs it), as any invalid row is dropped: returning
@@ -133,60 +177,10 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
 
   return {
     // -----------------------------------------------------------------------
-    // Projects
+    // Projects and Ideas
     // -----------------------------------------------------------------------
-    projects: {
-      async list() {
-        return decodeRows(projectCodec, await db.select().from(schema.projects));
-      },
-
-      async get(id) {
-        const rows = await db.select().from(schema.projects).where(eq(schema.projects.id, id));
-        return rows[0] ? decodeRow(projectCodec, rows[0]) : null;
-      },
-
-      async create(project) {
-        await db.insert(schema.projects).values(encodeRecord(projectCodec, project));
-        return project;
-      },
-
-      async update(id, project) {
-        const { id: _id, ...values } = encodeRecord(projectCodec, project);
-        await db.update(schema.projects).set(values).where(eq(schema.projects.id, id));
-      },
-
-      async delete(id) {
-        await db.delete(schema.projects).where(eq(schema.projects.id, id));
-      },
-    },
-
-    // -----------------------------------------------------------------------
-    // Ideas
-    // -----------------------------------------------------------------------
-    ideas: {
-      async list() {
-        return decodeRows(ideaCodec, await db.select().from(schema.ideas));
-      },
-
-      async get(id) {
-        const rows = await db.select().from(schema.ideas).where(eq(schema.ideas.id, id));
-        return rows[0] ? decodeRow(ideaCodec, rows[0]) : null;
-      },
-
-      async create(idea) {
-        await db.insert(schema.ideas).values(encodeRecord(ideaCodec, idea));
-        return idea;
-      },
-
-      async update(id, idea) {
-        const { id: _id, ...values } = encodeRecord(ideaCodec, idea);
-        await db.update(schema.ideas).set(values).where(eq(schema.ideas.id, id));
-      },
-
-      async delete(id) {
-        await db.delete(schema.ideas).where(eq(schema.ideas.id, id));
-      },
-    },
+    projects: flatRecords(schema.projects, projectCodec),
+    ideas: flatRecords(schema.ideas, ideaCodec),
 
     // -----------------------------------------------------------------------
     // Portfolio (single-row model)
@@ -375,76 +369,16 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
     },
 
     // -----------------------------------------------------------------------
-    // Gate Reviews
+    // Gate Reviews and Post-Launch Reviews
     // -----------------------------------------------------------------------
     gateReviews: {
-      async list() {
-        return decodeRows(gateReviewCodec, await db.select().from(schema.gateReviews));
-      },
-
-      async listByProject(projectId) {
-        return decodeRows(gateReviewCodec, await db.select().from(schema.gateReviews).where(eq(schema.gateReviews.projectId, projectId)));
-      },
-
-      async get(id) {
-        const rows = await db.select().from(schema.gateReviews).where(eq(schema.gateReviews.id, id));
-        return rows[0] ? decodeRow(gateReviewCodec, rows[0]) : null;
-      },
-
-      async create(review) {
-        await db.insert(schema.gateReviews).values(encodeRecord(gateReviewCodec, review));
-        return review;
-      },
-
-      async update(id, review) {
-        const { id: _id, ...values } = encodeRecord(gateReviewCodec, review);
-        await db.update(schema.gateReviews).set(values).where(eq(schema.gateReviews.id, id));
-      },
-
-      async delete(id) {
-        await db.delete(schema.gateReviews).where(eq(schema.gateReviews.id, id));
-      },
+      ...flatRecords(schema.gateReviews, gateReviewCodec),
+      listByProject: async (projectId) => listByProject(schema.gateReviews, gateReviewCodec, projectId),
     },
 
-    // -----------------------------------------------------------------------
-    // Post-Launch Reviews
-    // -----------------------------------------------------------------------
     postLaunchReviews: {
-      async list() {
-        return decodeRows(postLaunchReviewCodec, await db.select().from(schema.postLaunchReviews));
-      },
-
-      async listByProject(projectId) {
-        return decodeRows(
-          postLaunchReviewCodec,
-          await db.select().from(schema.postLaunchReviews).where(eq(schema.postLaunchReviews.projectId, projectId)),
-        );
-      },
-
-      async get(id) {
-        const rows = await db
-          .select()
-          .from(schema.postLaunchReviews)
-          .where(eq(schema.postLaunchReviews.id, id));
-        return rows[0] ? decodeRow(postLaunchReviewCodec, rows[0]) : null;
-      },
-
-      async create(review) {
-        await db.insert(schema.postLaunchReviews).values(encodeRecord(postLaunchReviewCodec, review));
-        return review;
-      },
-
-      async update(id, review) {
-        const { id: _id, ...values } = encodeRecord(postLaunchReviewCodec, review);
-        await db
-          .update(schema.postLaunchReviews)
-          .set(values)
-          .where(eq(schema.postLaunchReviews.id, id));
-      },
-
-      async delete(id) {
-        await db.delete(schema.postLaunchReviews).where(eq(schema.postLaunchReviews.id, id));
-      },
+      ...flatRecords(schema.postLaunchReviews, postLaunchReviewCodec),
+      listByProject: async (projectId) => listByProject(schema.postLaunchReviews, postLaunchReviewCodec, projectId),
     },
 
     // -----------------------------------------------------------------------
