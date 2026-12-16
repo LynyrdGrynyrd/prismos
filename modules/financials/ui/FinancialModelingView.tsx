@@ -66,8 +66,8 @@ export interface FinancialModelingViewProps {
  * Composed financial modeling view — form on left/top, results on right/bottom.
  * Accessible from the project detail route as a dedicated page.
  *
- * Wires FinancialsForm and CashFlowTable through a local financial modeling session,
- * then flushes consolidated edits into prism-financial-slice.
+ * Wires FinancialsForm and CashFlowTable to the project through useFinancialModelingSession,
+ * which sends each edit to the project write queue.
  *
  * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
  */

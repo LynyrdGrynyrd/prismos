@@ -2,8 +2,8 @@
  * Tier 1 portfolio optimizer — exact MILP via YALPS.
  *
  * Greedy-by-PI (`modules/scenarios/model/scenario-engine.ts`) remains the Cooper-recommended
- * default; this module is opt-in for the optimality gap and multi-constraint
- * cases (strategic buckets, mutex, prerequisites) that greedy cannot express.
+ * default; this module is opt-in for the optimality gap: the best set within the budget, which
+ * greedy can miss.
  *
  * @see Lorie & Savage (1955). "Three Problems in Rationing Capital." *Journal of Business* 28(4): 229–239.
  * @see Land & Doig (1960). "An Automatic Method of Solving Discrete Programming Problems." *Econometrica* 28: 497–520.
