@@ -332,9 +332,11 @@ export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onCl
           type="date"
           className="w-44"
           {...register('reviewDate', { required: 'Date is required' })}
+          aria-invalid={errors.reviewDate ? true : undefined}
+          aria-describedby={errors.reviewDate ? 'review-date-error' : undefined}
         />
         {errors.reviewDate && (
-          <p className="text-xs text-destructive">{errors.reviewDate.message}</p>
+          <FieldError id="review-date-error">{errors.reviewDate.message}</FieldError>
         )}
       </div>
 
