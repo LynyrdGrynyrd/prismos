@@ -281,6 +281,23 @@ describe('AiJuryCard AI-PRISM output (P-04)', () => {
     });
   });
 
+  it('moves focus to "In register" once the risk is added, not to the page', async () => {
+    const user = userEvent.setup();
+    store.prismProjects = [{ id: 'p1' }];
+    store.updatePrismProject.mockImplementation((id: string, patch: { risks: { title: string }[] }) => {
+      store.prismProjects = [{ id, ...patch }];
+    });
+    try {
+      renderJury(runs);
+      await user.click(screen.getByRole('button', { name: 'Claude' }));
+      await user.click(within(row('Scale-up yield')).getByRole('button', { name: 'Add Scale-up yield to the register' }));
+
+      expect(within(row('Scale-up yield')).getByText('In register')).toHaveFocus();
+    } finally {
+      store.updatePrismProject.mockReset();
+    }
+  });
+
   it('marks a risk already in the register, with no Add', async () => {
     const user = userEvent.setup();
     store.prismProjects = [{ id: 'p1', risks: [{ title: 'Scale-up yield' }] }];

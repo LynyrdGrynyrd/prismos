@@ -401,6 +401,8 @@ function AiRunDetails({ projectId, rater, raterScores, output }: { projectId: st
   const canEdit = useStore((s) => allows(s.viewerRole, 'edit:projects'));
   const registered = new Set(register.map((risk) => risk.title));
   const InRegisterIcon = STATUS_TONE.success.Icon;
+  // Add swaps its button for the status; focus follows it there, not to <body> (B-09).
+  const [justAdded, setJustAdded] = useState<string | null>(null);
   const scored = scoredCriteria(raterScores.filter((rs) => rs.raterId === rater.id));
   const reasoning = output.reasoning;
   const list = (title: string, items: string[] | undefined, Tag: 'ul' | 'ol' = 'ul') =>
@@ -485,7 +487,12 @@ function AiRunDetails({ projectId, rater, raterScores, output }: { projectId: st
                   <TableCell className="px-2 py-1.5">{r.mitigation}</TableCell>
                   <TableCell className="px-2 py-1.5">
                     {registered.has(r.risk) ? (
-                      <span className={cn('inline-flex items-center gap-1 whitespace-nowrap', STATUS_TONE.success.text)}>
+                      <span
+                        ref={justAdded === r.risk ? (element) => element?.focus() : undefined}
+                        tabIndex={justAdded === r.risk ? -1 : undefined}
+                        onBlur={() => setJustAdded(null)}
+                        className={cn('inline-flex items-center gap-1 whitespace-nowrap rounded-sm', STATUS_TONE.success.text)}
+                      >
                         <InRegisterIcon className="h-3 w-3" aria-hidden="true" />
                         In register
                       </span>
@@ -496,7 +503,8 @@ function AiRunDetails({ projectId, rater, raterScores, output }: { projectId: st
                         variant="outline"
                         className="h-7 text-xs"
                         aria-label={`Add ${r.risk} to the register`}
-                        onClick={() =>
+                        onClick={() => {
+                          setJustAdded(r.risk);
                           updatePrismProject(projectId, {
                             risks: [
                               ...register,
@@ -505,8 +513,8 @@ function AiRunDetails({ projectId, rater, raterScores, output }: { projectId: st
                                 ...newRisk({ title: r.risk, category: 'other', likelihood: r.likelihood, impact: r.impact, mitigation: r.mitigation }, new Date().toISOString()),
                               },
                             ],
-                          })
-                        }
+                          });
+                        }}
                       >
                         Add
                       </Button>

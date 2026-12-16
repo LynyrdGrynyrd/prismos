@@ -88,6 +88,23 @@ describe('RiskRegisterCard', () => {
     expect(update()).not.toHaveBeenCalled();
   });
 
+  it('names a missed pick on its group and focuses the first field the submit missed', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<RiskRegisterCard projectId="proj-1" />);
+
+    await user.click(screen.getByRole('button', { name: 'Add risk' }));
+    const form = screen.getByRole('form', { name: 'Add risk' });
+    await user.type(within(form).getByRole('textbox', { name: 'Risk' }), 'Resin price spike');
+    await user.click(within(form).getByRole('combobox', { name: 'Category' }));
+    await user.click(screen.getByRole('option', { name: 'Financial' }));
+    await user.click(within(form).getByRole('button', { name: 'Add risk' }));
+
+    const likelihood = within(form).getByRole('group', { name: 'Likelihood' });
+    await waitFor(() => expect(likelihood).toHaveAccessibleDescription('Pick a likelihood'));
+    expect(within(form).getByRole('group', { name: 'Impact' })).toHaveAccessibleDescription('Pick an impact');
+    expect(within(likelihood).getByRole('button', { name: 'Low' })).toHaveFocus();
+  });
+
   it('adds an open risk, leaving out the fields left empty', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(<RiskRegisterCard projectId="proj-1" />);
@@ -153,6 +170,20 @@ describe('RiskRegisterCard', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
 
     expect(savedRisks()!.map((risk) => risk.id)).toEqual(['high', 'closed']);
+  });
+
+  it('returns focus to Add risk after a remove, or to the open add form', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<RiskRegisterCard projectId="proj-1" />);
+
+    await user.click(screen.getByRole('button', { name: 'Remove Label supplier changes artwork' }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add risk' })).toHaveFocus());
+
+    await user.click(screen.getByRole('button', { name: 'Add risk' }));
+    await user.click(screen.getByRole('button', { name: 'Remove Label supplier changes artwork' }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(within(screen.getByRole('form', { name: 'Add risk' })).getByRole('textbox', { name: 'Risk' })).toHaveFocus());
   });
 
   it('shows the register without edit controls to a viewer who cannot edit', () => {

@@ -188,9 +188,10 @@ export function RiskRegisterCard({ projectId }: { projectId: string }) {
           {removing && (
             <AlertDialogContent
               onCloseAutoFocus={(event) => {
-                // Its Remove button is gone or kept: either way, focus lands on Add risk, not <body>.
+                // Its Remove button is gone or kept: either way, focus lands on Add risk, not <body>,
+                // or on the add form's first field while that form stands in Add risk's place.
                 event.preventDefault();
-                card.current?.querySelector<HTMLElement>('[data-focus-key="add-risk"]')?.focus();
+                card.current?.querySelector<HTMLElement>('[data-focus-key="add-risk"], form[aria-label="Add risk"] input')?.focus();
               }}
             >
               <AlertDialogHeader>

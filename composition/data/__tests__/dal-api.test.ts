@@ -122,6 +122,31 @@ describe('API DAL keepalive writes', () => {
     expect(sentKeepalive(fetchMock)).toEqual([true, false, true]);
   });
 
+  it("keeps counting a save against the limit until its answer's body has arrived, as the browser does", async () => {
+    let finishBody = () => {};
+    const slowBody = new ReadableStream<Uint8Array>({
+      start(controller) {
+        finishBody = () => {
+          controller.enqueue(new TextEncoder().encode('{"ok":true}'));
+          controller.close();
+        };
+      },
+    });
+    const fetchMock = vi.fn().mockResolvedValueOnce(new Response(slowBody, { status: 200 })).mockImplementation(async () => answer(200));
+    vi.stubGlobal('fetch', fetchMock);
+    const dal = createApiDAL();
+    const big = (id: string) => ({ ...STORED, id, description: 'x'.repeat(35_000) });
+
+    const first = dal.projects.update('a', big('a'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await dal.projects.update('b', big('b'));
+    finishBody();
+    await first;
+    await dal.projects.update('c', big('c'));
+
+    expect(sentKeepalive(fetchMock)).toEqual([true, false, true]);
+  });
+
   it('sends a body past the browser limit plainly, since keepalive would refuse it', async () => {
     const fetchMock = vi.fn().mockResolvedValue(answer(200));
     vi.stubGlobal('fetch', fetchMock);

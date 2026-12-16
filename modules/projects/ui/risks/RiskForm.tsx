@@ -1,10 +1,10 @@
 'use client';
 
-import { useForm } from 'react-hook-form';
+import { useForm, type RefCallBack } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from '@/shared/lib/zod';
 import { Button } from '@/shared/ui/button';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/shared/ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, useFormField } from '@/shared/ui/form';
 import { Input } from '@/shared/ui/input';
 import { Textarea } from '@/shared/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
@@ -20,6 +20,32 @@ const RiskFormSchema = z.object({
   mitigation: z.string().trim(),
   reviewDate: z.union([z.literal(''), z.iso.date('Enter a date')]),
 });
+
+/**
+ * Low, Medium and High as pressed buttons. A missed pick is named on the group, and a submit that
+ * misses it focuses the first button.
+ */
+function LevelChoice({ label, value, onChange, firstRef }: { label: string; value: string; onChange: (level: string) => void; firstRef: RefCallBack }) {
+  const { error, formMessageId } = useFormField();
+  return (
+    <div role="group" aria-label={label} aria-describedby={error ? formMessageId : undefined} className="flex gap-1">
+      {RiskLevelSchema.options.map((level, index) => (
+        <Button
+          key={level}
+          ref={index === 0 ? firstRef : undefined}
+          type="button"
+          size="sm"
+          variant={value === level ? 'default' : 'outline'}
+          aria-pressed={value === level}
+          className="h-8"
+          onClick={() => onChange(level)}
+        >
+          {labelize(level)}
+        </Button>
+      ))}
+    </div>
+  );
+}
 
 /** Adds a risk, or edits `risk` when given. Likelihood and impact start unpicked: each is a judgment. */
 export function RiskForm({
@@ -53,21 +79,7 @@ export function RiskForm({
           <FormLabel asChild className="text-xs">
             <span>{labelize(name)}</span>
           </FormLabel>
-          <div role="group" aria-label={labelize(name)} className="flex gap-1">
-            {RiskLevelSchema.options.map((level) => (
-              <Button
-                key={level}
-                type="button"
-                size="sm"
-                variant={field.value === level ? 'default' : 'outline'}
-                aria-pressed={field.value === level}
-                className="h-8"
-                onClick={() => field.onChange(level)}
-              >
-                {labelize(level)}
-              </Button>
-            ))}
-          </div>
+          <LevelChoice label={labelize(name)} value={field.value} onChange={field.onChange} firstRef={field.ref} />
           <FormMessage />
         </FormItem>
       )}
@@ -110,7 +122,7 @@ export function RiskForm({
                 <FormLabel className="text-xs">Category</FormLabel>
                 <Select value={field.value} onValueChange={field.onChange}>
                   <FormControl>
-                    <SelectTrigger className="h-8 w-40 text-sm">
+                    <SelectTrigger ref={field.ref} className="h-8 w-40 text-sm">
                       <SelectValue />
                     </SelectTrigger>
                   </FormControl>

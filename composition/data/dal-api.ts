@@ -34,6 +34,10 @@ async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
   if (keepalive) keepaliveBytesInFlight += size;
   try {
     const res = await fetch(url, keepalive ? { ...init, keepalive } : init);
+    // The browser counts a kept-alive request against its limit until the answer's body has
+    // arrived, not just its status, so that body is taken in, from a copy the caller can still
+    // read, before the bytes are released. A body cut off after the status leaves the status to tell.
+    if (keepalive) await res.clone().arrayBuffer().catch(() => undefined);
     if (!res.ok) {
       const body: unknown = res.status === 409 ? await res.json().catch(() => null) : null;
       const current = typeof body === 'object' && body !== null && 'current' in body ? PrismProjectSchema.safeParse(body.current) : undefined;
