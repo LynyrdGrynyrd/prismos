@@ -12,6 +12,8 @@
  * Reads (GET) require only authentication → all three roles: 200, anon: 401.
  * Mutations check a specific permission → roles without that permission: 403.
  */
+import fs from 'node:fs';
+import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UserRole } from '@/platform/auth/permissions';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
@@ -687,6 +689,16 @@ const ROLES: AnonOrRole[] = ['director', 'evaluator', 'viewer', 'anon'];
 describe('DAL API authorization matrix', () => {
   beforeEach(() => {
     mockGetAuthenticatedUser.mockReset();
+  });
+
+  it('covers every DAL route, so none answers without its role check under test', () => {
+    const root = path.join(process.cwd(), 'app/api/dal');
+    const routes = fs
+      .readdirSync(root, { recursive: true, encoding: 'utf8' })
+      .filter((file) => path.basename(file) === 'route.ts')
+      .map((file) => '/' + path.dirname(file).split(path.sep).join('/'));
+    const covered = new Set(MATRIX.map(({ label }) => label.split(' ')[1]!.split('?')[0]));
+    expect(routes.filter((route) => !covered.has(route))).toEqual([]);
   });
 
   for (const { label, handler, buildReq, ctx, expected } of MATRIX) {
