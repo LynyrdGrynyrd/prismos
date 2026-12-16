@@ -11,6 +11,7 @@ import { SectionHeader } from '@/shared/components/SectionHeader';
 import type { CriterionRecalibration } from '@/modules/prism/model/weight-recalibration';
 import { NO_VALUE, formatPercent } from '@/shared/lib/format-utils';
 import { usePostLaunchReviews } from '@/modules/gates/ui/use-post-launch-reviews';
+import { Table } from '@/shared/ui/table';
 
 function DirectionIcon({ delta }: { delta: number }) {
   if (Math.abs(delta) < 0.01) {
@@ -111,13 +112,7 @@ export function PrismRecalibrationTab() {
             </div>
           ) : (
             // Scrolls sideways on a phone: a named region with a tab stop lets the keyboard scroll it (C-22).
-            <div
-              role="region"
-              aria-label="Per-criterion suggestions"
-              tabIndex={0}
-              className="overflow-x-auto rounded-b-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-            >
-              <table className="w-full text-sm">
+            <Table scrollLabel="Per-criterion suggestions" wrapperClassName="rounded-b-lg focus-visible:ring-inset">
                 <thead className="border-b text-xs uppercase tracking-wide text-muted-foreground">
                   <tr>
                     <th scope="col" className="py-2 pl-6 pr-3 text-left font-medium">Criterion</th>
@@ -132,8 +127,7 @@ export function PrismRecalibrationTab() {
                     <CriterionRow key={row.criterionId} row={row} />
                   ))}
                 </tbody>
-              </table>
-            </div>
+            </Table>
           )}
         </CardContent>
       </Card>

@@ -13,6 +13,7 @@ import { CATEGORY_BADGE_CLASS } from './category-badge';
 import { NO_VALUE } from '@/shared/lib/format-utils';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { PageHeader } from '@/shared/components/PageHeader';
+import { Table } from '@/shared/ui/table';
 
 const CATEGORY_LABEL: Record<string, string> = {
   cooper: 'Cooper Framework',
@@ -74,13 +75,7 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
 
             {formula.variables && formula.variables.length > 0 && (
               // A wide table scrolls in its own region; focusable so the keyboard can scroll it, as MathDisplay (C-22).
-              <div
-                role="region"
-                aria-label="Variables"
-                tabIndex={0}
-                className="overflow-x-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <table className="w-full text-sm">
+              <Table scrollLabel="Variables">
                   <thead>
                     <tr className="border-b text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                       <th className="pb-2 pr-4 w-24">Variable</th>
@@ -104,8 +99,7 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
                       </tr>
                     ))}
                   </tbody>
-                </table>
-              </div>
+              </Table>
             )}
 
             {formula.notes && (

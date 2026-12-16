@@ -146,7 +146,7 @@ describe('PrismRecalibrationTab', () => {
       const { container } = withSuggestions();
       const region = screen.getByRole('region', { name: 'Per-criterion suggestions' });
       expect(region).toHaveAttribute('tabindex', '0');
-      expect(region).toHaveClass('overflow-x-auto', 'focus-visible:ring-2');
+      expect(region).toHaveClass('overflow-auto', 'focus-visible:ring-2');
       expect(region).toContainElement(screen.getByRole('table'));
       expect(await axe(container)).toHaveNoViolations();
     });

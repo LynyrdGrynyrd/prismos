@@ -7,9 +7,10 @@ import { useStore } from '@/composition/store';
 import { calculatePortfolioRealization, calculateRevenueVariance } from '@/modules/gates/model/value-realization';
 import type { PrismProject } from '@/modules/projects/model';
 import { Badge } from '@/shared/ui/badge';
-import { formatPercent, NO_VALUE } from '@/shared/lib/format-utils';
+import { formatCurrency, formatPercent, NO_VALUE } from '@/shared/lib/format-utils';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { usePostLaunchReviews } from './use-post-launch-reviews';
+import { Table } from '@/shared/ui/table';
 
 /** A fraction as a signed percent: 0.05 shows "+5.0%", -0.2 shows "-20.0%". */
 const signedPercent = (fraction: number) => `${fraction >= 0 ? '+' : ''}${formatPercent(fraction * 100)}`;
@@ -86,8 +87,7 @@ export function ValueRealizationDashboard() {
 
       {/* Launched projects table */}
       {launchedProjects.length > 0 && (
-        <div className="overflow-x-auto rounded-md border">
-          <table className="w-full text-sm" aria-label="Launched projects value realization">
+        <Table scrollLabel="Launched projects table" wrapperClassName="rounded-md border" aria-label="Launched projects value realization">
             <thead>
               <tr className="border-b bg-muted/50 text-left text-xs font-medium text-muted-foreground">
                 <th className="px-4 py-2">Project</th>
@@ -108,10 +108,10 @@ export function ValueRealizationDashboard() {
                   <tr key={project.id} className="border-b last:border-0 hover:bg-muted/30">
                     <td className="px-4 py-2 font-medium">{project.name}</td>
                     <td className="px-4 py-2 text-right">
-                      {projRev != null ? `$${projRev.toLocaleString()}` : NO_VALUE}
+                      {projRev != null ? formatCurrency(projRev) : NO_VALUE}
                     </td>
                     <td className="px-4 py-2 text-right">
-                      {actRev != null ? `$${actRev.toLocaleString()}` : NO_VALUE}
+                      {actRev != null ? formatCurrency(actRev) : NO_VALUE}
                     </td>
                     <td className="px-4 py-2 text-right">
                       {variancePct != null ? (
@@ -140,8 +140,7 @@ export function ValueRealizationDashboard() {
                 );
               })}
             </tbody>
-          </table>
-        </div>
+        </Table>
       )}
     </section>
   );

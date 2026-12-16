@@ -111,7 +111,7 @@ describe('FrameworkDetail variables table (C-22)', () => {
     render(<FrameworkDetail framework={framework} />);
     const region = screen.getByRole('region', { name: 'Variables' });
     expect(region).toHaveAttribute('tabindex', '0');
-    expect(region).toHaveClass('overflow-x-auto', 'focus-visible:ring-2');
+    expect(region).toHaveClass('overflow-auto', 'focus-visible:ring-2');
     expect(region.querySelector('table')).not.toBeNull();
   });
 });
