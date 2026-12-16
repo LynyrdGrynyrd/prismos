@@ -393,6 +393,13 @@
       "when": 1797434959174,
       "tag": "0055_drop_scenario_resource_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "6",
+      "when": 1797437321283,
+      "tag": "0056_add_projects_risks",
+      "breakpoints": true
     }
   ]
 }

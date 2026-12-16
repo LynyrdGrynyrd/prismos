@@ -11,6 +11,7 @@
 
 import { z } from '@/shared/lib/zod';
 import { PrismEvaluationModelSchema } from './prism-evaluation';
+import { ProjectRiskSchema } from './risk-register';
 import { ProjectFinancialsSchema } from '@/modules/financials/model';
 
 // ---------------------------------------------------------------------------
@@ -349,6 +350,8 @@ export const PrismProjectSchema = z.object({
   charter: ProjectCharterSchema.exactOptional(),
   /** Customers qualifying this product, each with its lab-trial log. */
   customerQualifications: z.array(CustomerQualificationSchema).exactOptional(),
+  /** The project's risk register. */
+  risks: z.array(ProjectRiskSchema).exactOptional(),
   /**
    * Manufacturing Readiness Level (1-10), the manufacturing counterpart of TRL.
    * @see U.S. Department of Defense, Manufacturing Readiness Level (MRL) Deskbook.
