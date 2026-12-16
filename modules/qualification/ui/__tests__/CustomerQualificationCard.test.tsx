@@ -178,7 +178,10 @@ describe('CustomerQualificationCard', () => {
 
     await user.click(screen.getByRole('button', { name: 'Remove FG-210 trial of Mar 3, 2026' }));
     expect(update()).not.toHaveBeenCalled();
-    await user.click(within(screen.getByRole('alertdialog', { name: 'Remove the FG-210 trial of Mar 3, 2026?' })).getByRole('button', { name: 'Remove' }));
+    const remove = within(screen.getByRole('alertdialog', { name: 'Remove the FG-210 trial of Mar 3, 2026?' })).getByRole('button', { name: 'Remove' });
+    // A delete confirms in the destructive style, as every other delete does (A-37).
+    expect(remove).toHaveClass('bg-destructive');
+    await user.click(remove);
     expect(lastPatch().customerQualifications![0]!.trials.map((t) => t.id)).toEqual(['lt-2']);
   });
 
@@ -231,7 +234,9 @@ describe('CustomerQualificationCard', () => {
 
     await user.click(screen.getByRole('button', { name: 'Remove Pouch Converter' }));
     expect(update()).not.toHaveBeenCalled();
-    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' }));
+    const remove = within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' });
+    expect(remove).toHaveClass('bg-destructive');
+    await user.click(remove);
 
     expect(lastPatch().customerQualifications).toEqual([QUALIFICATIONS[1]]);
   });

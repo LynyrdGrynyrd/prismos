@@ -83,7 +83,7 @@ export function QualificationRow({
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={onRemove}>
+                  <AlertDialogAction variant="destructive" onClick={onRemove}>
                     Remove
                   </AlertDialogAction>
                 </AlertDialogFooter>
@@ -209,7 +209,7 @@ function TrialLog({
                       </AlertDialogHeader>
                       <AlertDialogFooter>
                         <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => onRemove(trial.id)}>
+                        <AlertDialogAction variant="destructive" onClick={() => onRemove(trial.id)}>
                           Remove
                         </AlertDialogAction>
                       </AlertDialogFooter>
