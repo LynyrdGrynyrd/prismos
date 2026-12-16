@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { useLayoutEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { Check, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
@@ -22,7 +22,7 @@ export function AttendeesEditor({
   const [name, setName] = useState('');
   const [role, setRole] = useState('');
   const pending = name !== '' || role !== '';
-  useEffect(() => onPendingChange(pending), [pending, onPendingChange]);
+  useLayoutEffect(() => onPendingChange(pending), [pending, onPendingChange]);
 
   const add = () => {
     const trimmedName = name.trim();

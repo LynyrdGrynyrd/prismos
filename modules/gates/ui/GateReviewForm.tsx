@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { toast } from 'sonner';
 import { AlertTriangle, Plus, CheckSquare, Trash2 } from 'lucide-react';
@@ -143,7 +143,8 @@ export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onCl
     supplyDraft !== NO_ANSWERS ||
     ecoDraft !== NO_ANSWERS ||
     lcaStatus !== project?.lcaStatus;
-  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
+  // A layout effect, so the section knows before the next key: Escape right after typing still asks.
+  useLayoutEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
 
   const selectedDecision = useWatch({ control, name: 'decision' });
   // useWatch types the decision as set; it is undefined until the reviewer picks one.

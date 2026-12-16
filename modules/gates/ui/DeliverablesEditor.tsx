@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { useLayoutEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { Plus } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
@@ -21,7 +21,7 @@ export function DeliverablesEditor({
 }) {
   const [customLabel, setCustomLabel] = useState('');
   const pending = customLabel !== '';
-  useEffect(() => onPendingChange(pending), [pending, onPendingChange]);
+  useLayoutEffect(() => onPendingChange(pending), [pending, onPendingChange]);
 
   const addCustom = () => {
     const label = customLabel.trim();

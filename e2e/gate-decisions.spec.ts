@@ -34,6 +34,25 @@ test.describe('Gate decisions', () => {
     await expect(row.getByText('Killed', { exact: true })).toBeVisible();
   });
 
+  // B-18: the form reports a draft as it changes. Escape pressed right after typing, before a
+  // passive effect could report it, closed the review without asking.
+  test('Escape right after typing asks before the draft goes; right after clearing, it does not', async ({ page }) => {
+    await page.goto('/pipeline/proj-hffr-pa6');
+    for (const field of [/^Name$/, /Custom deliverable label/, /Rationale/]) {
+      await page.getByRole('button', { name: 'New Review' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Gate 5 Review' });
+      await dialog.getByLabel(field).fill('A');
+      await page.keyboard.press('Escape');
+      const confirm = page.getByRole('alertdialog', { name: 'Discard this gate review?' });
+      await expect(confirm).toBeVisible();
+      await confirm.getByRole('button', { name: 'Keep editing' }).click();
+      await dialog.getByLabel(field).fill('');
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await expect(confirm).toHaveCount(0);
+    }
+  });
+
   test('a Recycle sends HFFR back to development and stays in its review history', async ({ page }) => {
     await page.goto('/pipeline/proj-hffr-pa6');
     await page.getByRole('button', { name: 'New Review' }).click();
