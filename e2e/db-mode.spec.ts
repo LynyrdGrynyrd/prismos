@@ -77,6 +77,20 @@ test.describe('DB mode', () => {
       .toBe('1,300,000');
     await page.goto(projectPage);
 
+    // A risk is stored in its own column (migration 0056).
+    await page.getByRole('button', { name: 'Add risk' }).click();
+    const riskForm = page.getByRole('form', { name: 'Add risk' });
+    await riskForm.getByLabel('Risk', { exact: true }).fill('E2E resin shortage');
+    await riskForm.getByRole('combobox', { name: 'Category' }).click();
+    await page.getByRole('option', { name: 'Supply' }).click();
+    await riskForm.getByRole('group', { name: 'Likelihood' }).getByRole('button', { name: 'Medium' }).click();
+    await riskForm.getByRole('group', { name: 'Impact' }).getByRole('button', { name: 'High' }).click();
+    const riskSaved = page.waitForResponse((response) => response.url().includes('/api/dal/projects/') && response.request().method() === 'PATCH');
+    await riskForm.getByRole('button', { name: 'Add risk' }).click();
+    expect((await riskSaved).ok()).toBe(true);
+    await page.reload();
+    await expect(page.getByRole('listitem').filter({ hasText: 'E2E resin shortage' })).toContainText('Supply · Likelihood Medium · Impact High');
+
     await page.getByRole('button', { name: 'Edit project' }).click();
     await page.getByRole('group', { name: 'End markets' }).getByRole('button', { name: 'Packaging' }).click();
     await page.getByRole('button', { name: 'Discontinue' }).click();

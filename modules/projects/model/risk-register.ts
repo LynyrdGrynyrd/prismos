@@ -53,16 +53,21 @@ export function riskBand(risk: Pick<ProjectRisk, 'likelihood' | 'impact'>): Risk
   return severity >= 6 ? 'high' : severity >= 3 ? 'medium' : 'low';
 }
 
+/** Most severe first; a tie goes to the higher impact, then the older risk. */
+function bySeverity(a: ProjectRisk, b: ProjectRisk): number {
+  return riskSeverity(b) - riskSeverity(a) || LEVEL_SCORE[b.impact] - LEVEL_SCORE[a.impact] || a.createdAt.localeCompare(b.createdAt);
+}
+
 /** The open risks, most severe first; a tie goes to the higher impact, then the older risk. */
 export function openRisksBySeverity(risks: readonly ProjectRisk[]): ProjectRisk[] {
-  return risks
-    .filter((risk) => risk.status === 'open')
-    .sort(
-      (a, b) =>
-        riskSeverity(b) - riskSeverity(a) ||
-        LEVEL_SCORE[b.impact] - LEVEL_SCORE[a.impact] ||
-        a.createdAt.localeCompare(b.createdAt),
-    );
+  return risks.filter((risk) => risk.status === 'open').sort(bySeverity);
+}
+
+/** Every open risk of these projects with its project, most severe first, in the same order as one project's. */
+export function openRisksAcross<P extends { risks?: readonly ProjectRisk[] }>(projects: readonly P[]): { project: P; risk: ProjectRisk }[] {
+  return projects
+    .flatMap((project) => (project.risks ?? []).filter((risk) => risk.status === 'open').map((risk) => ({ project, risk })))
+    .sort((a, b) => bySeverity(a.risk, b.risk));
 }
 
 /** What a person enters for a risk; the register adds its status and date. */

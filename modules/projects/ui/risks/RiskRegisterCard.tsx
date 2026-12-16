@@ -118,7 +118,8 @@ export function RiskRegisterCard({ projectId }: { projectId: string }) {
               return (
                 <li key={risk.id} className="flex flex-col gap-1 py-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                    {/* At least 15rem for the title: on a phone the actions wrap below it. */}
+                    <div className="flex min-w-0 flex-[1_1_15rem] flex-wrap items-center gap-2">
                       {open ? <RiskBandBadge risk={risk} /> : <StatusBadge tone="neutral">Closed</StatusBadge>}
                       <span className={cn('font-medium', !open && 'text-muted-foreground')}>{risk.title}</span>
                     </div>

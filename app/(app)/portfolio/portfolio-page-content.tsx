@@ -7,6 +7,8 @@ import { Phase2KpiCards } from '@/modules/portfolio/ui/Phase2KpiCards';
 import { ValueRealizationDashboard } from '@/modules/gates/ui/ValueRealizationDashboard';
 import { OkrCoverage } from '@/modules/strategy/ui/OkrCoverage';
 import { PortfolioBubbleChart } from '@/modules/portfolio/ui/PortfolioBubbleChart';
+import { RiskHeatMap } from '@/modules/portfolio/ui/RiskHeatMap';
+import { TopRisks } from '@/modules/portfolio/ui/TopRisks';
 import { useStore } from '@/composition/store';
 import { portfolioAnalytics } from '@/modules/portfolio/model';
 import { SectionHeader } from '@/shared/components/SectionHeader';
@@ -107,6 +109,15 @@ export function PortfolioPageContent() {
       <PortfolioPanel title="Newness / Risk Matrix">
         <NewnessRiskMatrix projects={prismProjects} />
       </PortfolioPanel>
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        <PortfolioPanel title="Risk Heat Map">
+          <RiskHeatMap projects={prismProjects} />
+        </PortfolioPanel>
+        <PortfolioPanel title="Top Risks">
+          <TopRisks projects={prismProjects} />
+        </PortfolioPanel>
+      </div>
 
       <PortfolioPanel title="Portfolio Map">
         <PortfolioBubbleChart projects={prismProjects} />

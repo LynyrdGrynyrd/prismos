@@ -10,7 +10,7 @@ export { getStageLabel } from './stage-gate-linker';
 export { calculatePortfolioTtm, daysBetween } from './time-to-market';
 export { moveQualificationStage, newQualification, qualificationStepStatus, stagesSkippedBy } from './qualification-history';
 export { mrlLag } from './trl';
-export { ProjectRiskSchema, RiskCategorySchema, RiskStatusSchema, newRisk, openRisksBySeverity, riskBand, riskSeverity } from './risk-register';
+export { ProjectRiskSchema, RiskCategorySchema, RiskStatusSchema, newRisk, openRisksAcross, openRisksBySeverity, riskBand, riskSeverity } from './risk-register';
 export type { ProjectRisk, RiskCategory, RiskFields, RiskStatus } from './risk-register';
 export { EVEN_PROBABILITIES, newFinancials, newProject } from './new-project';
 export type { NewProjectProbabilities } from './new-project';
