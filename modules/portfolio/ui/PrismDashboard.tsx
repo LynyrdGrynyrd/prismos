@@ -4,7 +4,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
 import { generatePortfolioKpis } from '@/modules/portfolio/model/portfolio-analytics';
-import { isProductProject } from '@/modules/projects/model';
+import { InnovationTypeSchema, isProductProject, PROJECT_LANE_LABELS, type InnovationType } from '@/modules/projects/model';
 import { detectGridlock } from '@/modules/portfolio/model/gridlock';
 import { FilterChip } from '@/shared/components/FilterChip';
 import { portfolioAnalytics } from '@/modules/portfolio/model/prism-portfolio';
@@ -17,9 +17,6 @@ import { SectionHeader } from '@/shared/components/SectionHeader';
 import { PrismStageFunnelChart } from './PrismStageFunnelChart';
 import { InnovationTypePieChart } from './InnovationTypePieChart';
 import { PortfolioBubbleChart } from './PortfolioBubbleChart';
-
-const INNOVATION_TYPES = ['Incremental', 'Adjacent', 'Transformational', 'Radical'] as const;
-type InnovationType = (typeof INNOVATION_TYPES)[number];
 
 /**
  * PrismOS portfolio dashboard — composed view with KPIs, charts, and demo banner.
@@ -43,7 +40,7 @@ export function PrismDashboard({ banner }: { banner?: ReactNode }) {
     () =>
       // An AI-adoption project has no innovation type, only a hidden stored default (S-12).
       typeFilter
-        ? prismProjects.filter((project) => isProductProject(project) && project.innovationType === typeFilter.toLowerCase())
+        ? prismProjects.filter((project) => isProductProject(project) && project.innovationType === typeFilter)
         : prismProjects,
     [prismProjects, typeFilter],
   );
@@ -69,11 +66,11 @@ export function PrismDashboard({ banner }: { banner?: ReactNode }) {
         <FilterChip active={typeFilter === null} onClick={() => setTypeFilter(null)}>
           All
         </FilterChip>
-        {INNOVATION_TYPES.filter((type) =>
-          prismProjects.some((project) => isProductProject(project) && project.innovationType === type.toLowerCase()),
+        {InnovationTypeSchema.options.filter((type) =>
+          prismProjects.some((project) => isProductProject(project) && project.innovationType === type),
         ).map((type) => (
           <FilterChip key={type} active={typeFilter === type} onClick={() => setTypeFilter(typeFilter === type ? null : type)}>
-            {type}
+            {PROJECT_LANE_LABELS[type]}
           </FilterChip>
         ))}
       </div>

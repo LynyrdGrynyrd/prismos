@@ -18,7 +18,7 @@ import { CitationLink } from '@/shared/components/CitationLink';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { STATUS_TONE } from '@/shared/components/status-tone';
 import { cn } from '@/shared/lib/utils';
-import { calculateScenarioResult, optimizePortfolio } from '@/modules/scenarios/model/scenario-engine';
+import { calculateScenarioResult, isFundable, optimizePortfolio } from '@/modules/scenarios/model/scenario-engine';
 import { formatCurrency, formatCurrencyShort } from '@/shared/lib/format-utils';
 import type { PrismProject } from '@/modules/projects/model';
 import type { MilpResult, OptimizationConstraint, ScenarioAlgorithm } from '@/modules/scenarios/model/optimizer-types';
@@ -85,11 +85,7 @@ export function OptimizerCompareCard({ projects }: Props) {
 
   // The smallest budget that funds anything: the cheapest project the optimizers can value (A-11).
   const cheapestFundable = useMemo(() => {
-    const costs = projects.flatMap((p) =>
-      p.financials.ecv !== null && Number.isFinite(p.financials.ecv) && p.financials.resourcesRemaining > 0
-        ? [p.financials.resourcesRemaining]
-        : [],
-    );
+    const costs = projects.filter(isFundable).map((p) => p.financials.resourcesRemaining);
     return costs.length > 0 ? Math.min(...costs) : null;
   }, [projects]);
 
