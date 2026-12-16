@@ -182,11 +182,11 @@
     --muted-foreground: 215 16% 43%;  /* darker than slate-500: AA (4.5:1) on every light surface */
     --accent: 38 92% 50%;             /* amber-500 #f59e0b */
     --accent-foreground: 213 53% 20%;
-    --destructive: 347 77% 44%;       /* #c71a3f: text and white-on-fill AA (app/__tests__/destructive-contrast.test.ts) */
+    --destructive: 347 77% 42%;       /* #be193c: text AA on muted tints too, and white-on-fill AA (app/__tests__/destructive-contrast.test.ts) */
     --destructive-foreground: 0 0% 100%;
     /* State tones (shared/components/status-tone.ts): text AA on the card, the page and their
        /5 and /10 tints; white on the fill (app/__tests__/state-tone-contrast.test.ts). Danger is --destructive. */
-    --success: 161 94% 24%;           /* emerald-700 */
+    --success: 161 94% 22%;           /* #036d4b */
     --success-foreground: 0 0% 100%;
     --warning: 25 95% 33%;            /* amber-800 */
     --warning-foreground: 0 0% 100%;
@@ -238,7 +238,7 @@
     --muted-foreground: 215 20% 60%;   /* readable muted text */
     --accent: 38 92% 50%;              /* amber-500 */
     --accent-foreground: 220 30% 7%;
-    --destructive: 0 72% 64%;          /* #e56161: light enough for red text, so the fill takes dark ink */
+    --destructive: 0 75% 68%;          /* #eb7070: light enough for red text on muted tints, so the fill takes dark ink */
     --destructive-foreground: 220 30% 7%;
     --success: 158 64% 52%;            /* emerald-400 */
     --success-foreground: 220 30% 7%;

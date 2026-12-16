@@ -3,7 +3,7 @@ import { block, contrast, over, token } from './theme-tokens';
 /**
  * WCAG 2.x contrast of the success, warning and info state tokens, read from app/globals.css.
  * Danger is the destructive token (destructive-contrast.test.ts).
- * Text: `text-<tone>` on the card, the page and the `/5` and `/10` tints that pills and callouts use.
+ * Text: `text-<tone>` on the card, the page, muted rows and the `/5` and `/10` tints that pills and callouts use.
  * Fill: `text-<tone>-foreground` on `bg-<tone>` and on its `/90` hover.
  */
 describe.each([
@@ -13,6 +13,7 @@ describe.each([
   const theme = block(selector);
   const card = token(theme, 'card');
   const background = token(theme, 'background');
+  const muted = token(theme, 'muted');
 
   describe.each(['success', 'warning', 'info'])('%s', (tone) => {
     const color = token(theme, tone);
@@ -23,6 +24,8 @@ describe.each([
       ['background', background],
       ['5% tint', over(color, card, 0.05)],
       ['10% tint', over(color, card, 0.1)],
+      ['muted', muted],
+      ['10% tint on muted', over(color, muted, 0.1)],
     ])('text on %s is at least 4.5:1', (_surface, surface) => {
       expect(contrast(color, surface)).toBeGreaterThanOrEqual(4.5);
     });
