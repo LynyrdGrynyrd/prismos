@@ -1,10 +1,11 @@
 'use client';
 
-import { CheckCircle, AlertTriangle, XCircle } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { Card, CardContent } from '@/shared/ui/card';
 import { cn } from '@/shared/lib/utils';
 import type { PrismCalculations } from '@/modules/projects/model';
-import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
+import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs, psBand, type PsBand } from '@/modules/prism/model';
+import { STATUS_TONE, type StatusTone } from '@/shared/components/status-tone';
 import { NO_VALUE } from '@/shared/lib/format-utils';
 
 // ---------------------------------------------------------------------------
@@ -19,39 +20,17 @@ export interface PsDisplayProps {
 // Ps tone — color + icon, never color alone (WCAG AA)
 // ---------------------------------------------------------------------------
 
-/**
- * Ps bands: 60% and up High, 40% and up Moderate, else Low. PrismOS convention on the Ps
- * scale, not Cooper's; his gate cut-off is on the PRISM score (`PRISM_GATE_CUTOFF`, 65).
- * Banded as shown, a whole percent: 59.6 reads 60% and is High.
- */
-export function getPsTone(ps: number): {
-  color: string;
-  bgColor: string;
-  Icon: typeof CheckCircle;
-  label: string;
-} {
-  if (ps >= 60) {
-    return {
-      color: 'text-success',
-      bgColor: 'bg-success/10',
-      Icon: CheckCircle,
-      label: 'High',
-    };
-  }
-  if (ps >= 40) {
-    return {
-      color: 'text-warning',
-      bgColor: 'bg-warning/10',
-      Icon: AlertTriangle,
-      label: 'Moderate',
-    };
-  }
-  return {
-    color: 'text-destructive',
-    bgColor: 'bg-destructive/10',
-    Icon: XCircle,
-    label: 'Low',
-  };
+const PS_BAND_TONE: Record<PsBand, { tone: StatusTone; label: string }> = {
+  high: { tone: 'success', label: 'High' },
+  moderate: { tone: 'warning', label: 'Moderate' },
+  low: { tone: 'danger', label: 'Low' },
+};
+
+/** A Ps's band (psBand, in the PRISM model) as a color, an icon and a word. */
+export function getPsTone(ps: number): { color: string; bgColor: string; Icon: LucideIcon; label: string } {
+  const { tone, label } = PS_BAND_TONE[psBand(ps)];
+  const { text, surface, Icon } = STATUS_TONE[tone];
+  return { color: text, bgColor: surface, Icon, label };
 }
 
 // ---------------------------------------------------------------------------
@@ -77,7 +56,7 @@ const MODEL_LABEL: Record<PrismCalculations['psModel'], string> = {
  */
 export function PsDisplay({ calculations }: PsDisplayProps) {
   const { ps, psModel } = calculations;
-  const tone = ps === null ? null : { ...getPsTone(Math.round(ps)), value: formatPs(ps) };
+  const tone = ps === null ? null : { ...getPsTone(ps), value: formatPs(ps) };
 
   return (
     <Card>

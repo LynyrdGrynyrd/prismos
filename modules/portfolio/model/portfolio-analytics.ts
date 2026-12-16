@@ -13,6 +13,7 @@
 
 import type { EndMarket, PrismProject } from '@/modules/projects/model';
 import { currentEvaluation, isActiveProject, isPrismComplete, isProductProject } from '@/modules/projects/model';
+import { psBand } from '@/modules/prism/model';
 import type { IdeaModel } from '@/modules/ideas/model';
 import type { GateReviewRecord } from '@/modules/gates/model';
 
@@ -189,8 +190,8 @@ export function generatePortfolioKpis(
       ? null
       : psValues.reduce((s, v) => s + v, 0) / psValues.length;
 
-  // High risk: Ps < 40 (%), as shown (a whole percent): 39.6 reads 40% and is not.
-  const highRiskCount = psValues.filter((ps) => Math.round(ps) < 40).length;
+  // High risk: the low Ps band, read as shown (a whole percent): 39.6 reads 40% and is not.
+  const highRiskCount = psValues.filter((ps) => psBand(ps) === 'low').length;
 
   // Threshold breakdown: Ps >= 50% = above, < 50% = below (PrismOS convention, Ps scale, not Cooper's)
   const aboveThreshold = psValues.filter((ps) => ps >= 50).length;

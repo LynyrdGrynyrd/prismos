@@ -8,6 +8,8 @@ interface ToneStyle {
   Icon: LucideIcon;
   /** Text and icons on the card or page. */
   text: string;
+  /** The tinted surface alone, for a panel that keeps its own text color. */
+  surface: string;
   /** A pill or badge: a tinted surface with the tone's text. */
   pill: string;
   /** A callout panel: a tinted surface and border; its text stays the foreground. */
@@ -25,6 +27,7 @@ export const STATUS_TONE: Record<StatusTone, ToneStyle> = {
   success: {
     Icon: CheckCircle,
     text: 'text-success',
+    surface: 'bg-success/10',
     pill: 'bg-success/10 text-success',
     callout: 'border-success/40 bg-success/5',
     accent: 'border-l-success',
@@ -32,6 +35,7 @@ export const STATUS_TONE: Record<StatusTone, ToneStyle> = {
   warning: {
     Icon: AlertTriangle,
     text: 'text-warning',
+    surface: 'bg-warning/10',
     pill: 'bg-warning/10 text-warning',
     callout: 'border-warning/40 bg-warning/5',
     accent: 'border-l-warning',
@@ -39,6 +43,7 @@ export const STATUS_TONE: Record<StatusTone, ToneStyle> = {
   danger: {
     Icon: XCircle,
     text: 'text-destructive',
+    surface: 'bg-destructive/10',
     pill: 'bg-destructive/10 text-destructive',
     callout: 'border-destructive/40 bg-destructive/5',
     accent: 'border-l-destructive',
@@ -46,6 +51,7 @@ export const STATUS_TONE: Record<StatusTone, ToneStyle> = {
   info: {
     Icon: Info,
     text: 'text-info',
+    surface: 'bg-info/10',
     pill: 'bg-info/10 text-info',
     callout: 'border-info/40 bg-info/5',
     accent: 'border-l-info',
@@ -53,6 +59,7 @@ export const STATUS_TONE: Record<StatusTone, ToneStyle> = {
   neutral: {
     Icon: MinusCircle,
     text: 'text-muted-foreground',
+    surface: 'bg-muted',
     pill: 'bg-muted text-muted-foreground',
     callout: 'border-border bg-muted/50',
     accent: 'border-l-muted-foreground/40',
