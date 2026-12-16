@@ -320,7 +320,7 @@ export function calculateEcvAgile(
  * @param cost        - Project cost (C).
  * @returns Risk-Return ratio, or null if cost === 0.
  *
- * @see Cooper, R.G. (2024). "Strategies to Improve Portfolio Management." RTM.
+ * @see Cooper, R.G. (2019). "Expected Commercial Value of New-Product Projects." bobcooper.ca, p.5.
  */
 export function calculateRiskReturnRatio(
   probability: number,
