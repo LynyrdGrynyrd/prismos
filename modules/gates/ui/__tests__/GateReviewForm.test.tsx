@@ -233,6 +233,17 @@ describe('GateReviewForm decision', () => {
       expect(add.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
+    it('removes one condition and keeps the rest', async () => {
+      render(<GateReviewForm projectId="p1" gateNumber={3} />);
+      await pickConditionalGo();
+      await addCondition('Feedstock contract signed', 'Ingrid', '2027-01-31');
+      await addCondition('Second toll compounder qualified', 'Tomas', '2027-02-28');
+      await userEvent.click(screen.getByRole('button', { name: 'Remove condition: Feedstock contract signed' }));
+      const list = screen.getByRole('list', { name: 'Conditions' });
+      expect(within(list).queryByText(/Feedstock contract signed/)).toBeNull();
+      expect(within(list).getByText(/Second toll compounder qualified/)).toBeInTheDocument();
+    });
+
     it('focuses the Condition field after Add condition, as the button disables (B-09)', async () => {
       render(<GateReviewForm projectId="p1" gateNumber={3} />);
       await pickConditionalGo();
