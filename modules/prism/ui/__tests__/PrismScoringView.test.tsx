@@ -53,6 +53,16 @@ describe('PrismScoringView', () => {
     expect(screen.queryByText('Loading evaluation...')).toBeNull();
   });
 
+  it('shows one Add AI Rater button on the Group tab: the panel owns it there', async () => {
+    const user = userEvent.setup();
+    useStore.setState({ prismProjects: [makeProject({ id: 'p1' })] });
+    render(<PrismScoringView projectId="p1" />);
+
+    await user.click(await screen.findByRole('tab', { name: 'Group' }));
+    await screen.findByRole('heading', { name: 'Consensus Quality' });
+    expect(screen.getAllByRole('button', { name: 'Add AI Rater' })).toHaveLength(1);
+  });
+
   it('lets a viewer read the scores but not change them (D-02)', async () => {
     useStore.setState({ prismProjects: [makeProject({ id: 'p1' })], viewerRole: 'viewer' });
     onTestFinished(() => useStore.setState({ viewerRole: null }));
