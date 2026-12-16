@@ -42,10 +42,10 @@ export function Phase2KpiCards({
 }: Phase2KpiCardsProps) {
   const { reviews, hydrated } = useGateReviews();
   const metrics = useMemo(() => {
-    const computed = calculateRdMetrics(projects, portfolioRevenue, 0, reviews, todayIso());
+    const computed = calculateRdMetrics(projects, reviews, todayIso());
     // The on-time rate reads the gate reviews: none until they load.
     return hydrated ? computed : { ...computed, onTimeGateRate: null };
-  }, [projects, portfolioRevenue, reviews, hydrated]);
+  }, [projects, reviews, hydrated]);
 
   const balance = useMemo(
     () => calculatePortfolioBalance(projects, strategicBuckets),

@@ -231,24 +231,20 @@ describe('calculateMedianCycleTime', () => {
 
 describe('calculateRdMetrics rollup', () => {
   it('populates all fields from fixture data', () => {
-    const metrics = calculateRdMetrics(PHASE2_FIXTURE_PROJECTS, 50_000_000, 3_000_000, [], '2026-12-09');
+    const metrics = calculateRdMetrics(PHASE2_FIXTURE_PROJECTS, [], '2026-12-09');
     expect(metrics.killRates.beforeDevelopment).toBeGreaterThanOrEqual(0);
     expect(metrics.killRates.beforeDevelopment).toBeLessThanOrEqual(1);
     expect(metrics.hitRate).not.toBeNull();
     expect(metrics.activeCount).toBeGreaterThan(0);
     expect(metrics.killedCount).toBe(1);
     expect(metrics.launchedCount).toBe(1);
-    expect(metrics.rdIntensity).toBeCloseTo(0.06);
-    expect(metrics.cycleTime).not.toBeNull();
   });
 
   it('returns zeroed counts for empty portfolio', () => {
-    const metrics = calculateRdMetrics([], 0, 0, [], '2026-12-09');
+    const metrics = calculateRdMetrics([], [], '2026-12-09');
     expect(metrics.killRates).toEqual({ beforeDevelopment: 0, inDevelopment: null });
     expect(metrics.hitRate).toBeNull();
     expect(metrics.onTimeGateRate).toBeNull();
-    expect(metrics.cycleTime).toBeNull();
-    expect(metrics.rdIntensity).toBeNull();
     expect(metrics.activeCount).toBe(0);
     expect(metrics.killedCount).toBe(0);
     expect(metrics.launchedCount).toBe(0);

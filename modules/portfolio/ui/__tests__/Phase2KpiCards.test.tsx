@@ -4,7 +4,7 @@ import { useStore } from '@/composition/store';
 import { MATERIALS_GATE_REVIEWS, MATERIALS_PROJECTS } from '@/composition/demo/demo-materials';
 import { Phase2KpiCards } from '../Phase2KpiCards';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
-import type { RdMetrics } from '@/modules/portfolio/model/rd-metrics-schema';
+import type { RdMetrics } from '@/modules/portfolio/model/rd-metrics';
 
 const rd = vi.hoisted(() => ({ current: null as RdMetrics | null }));
 vi.mock('@/modules/portfolio/model/rd-metrics', async (importOriginal) => {
@@ -30,8 +30,6 @@ function metrics(overrides: Partial<RdMetrics> = {}): RdMetrics {
     killRates: { beforeDevelopment: 0.35, inDevelopment: 0.05 },
     hitRate: 0.6,
     onTimeGateRate: 0.7,
-    cycleTime: null,
-    rdIntensity: null,
     activeCount: 1,
     killedCount: 0,
     launchedCount: 0,
