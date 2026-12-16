@@ -45,8 +45,9 @@ import {
   StageGateStageSchema,
   TrackTypeSchema,
   trackFitsVariant,
-  type PrismProject,
 } from '@/modules/projects/model/prism-project';
+import { EVEN_PROBABILITIES, newFinancials, newProject } from '@/modules/projects/model/new-project';
+import { DEFAULT_PORTFOLIO_ID } from '@/modules/portfolio/model';
 import { RequiredMark } from '@/shared/components/FieldError';
 
 const TRL_RANGE = 'Enter a whole number from 1 to 9';
@@ -72,26 +73,6 @@ const AddPrismProjectSchema = z
   .refine((v) => stagesFor(v.processVariant).includes(v.stage), { path: ['stage'], message: 'This process has no such stage' });
 
 type FormValues = z.infer<typeof AddPrismProjectSchema>;
-
-/** A new project's financials, at the portfolio's default discount rate. */
-function defaultFinancials(discountRate: number): PrismProject['financials'] {
-  return {
-    devCost: 0,
-    commercializationCost: 0,
-    validationCost: 0,
-    feasibilityCost: 0,
-    discountRate,
-    cashFlows: [],
-    probabilityFeasibilitySuccess: 0.5,
-    probabilityDevelopmentSuccess: 0.5,
-    probabilityValidationSuccess: 0.5,
-    probabilityCommercialSuccess: 0.5,
-    resourcesRemaining: 0,
-    resourcesRemainingUnit: 'dollars',
-    pv: 0,
-    ecv: 0,
-  };
-}
 
 /** `trigger` opens the dialog as Radix's own trigger, so closing it gives focus back there. */
 export function AddPrismProjectModal({
@@ -155,29 +136,24 @@ export function AddPrismProjectModal({
             noValidate
             className="space-y-4"
             onSubmit={form.handleSubmit((values) => {
-              const now = new Date().toISOString();
-              const project: PrismProject = {
-                id: crypto.randomUUID(),
-                portfolioId: prismPortfolio?.id ?? 'default',
-                name: values.name,
-                description: values.description,
-                stage: values.stage,
-                gateNumber: openingGate(values.processVariant, values.stage),
-                innovationType: values.innovationType,
-                status: 'active',
-                trl: values.trl,
-                processVariant: values.processVariant,
-                trackType: values.trackType,
-                sponsor: values.sponsor,
-                lead: values.lead,
-                teamMembers: [],
-                stakeholders: [],
-                prismEvaluations: [],
-                financials: defaultFinancials(defaultDiscountRate),
-                tags: [],
-                createdAt: now,
-                updatedAt: now,
-              };
+              const project = newProject(
+                {
+                  id: crypto.randomUUID(),
+                  portfolioId: prismPortfolio?.id ?? DEFAULT_PORTFOLIO_ID,
+                  name: values.name,
+                  description: values.description,
+                  stage: values.stage,
+                  gateNumber: openingGate(values.processVariant, values.stage),
+                  innovationType: values.innovationType,
+                  trl: values.trl,
+                  processVariant: values.processVariant,
+                  trackType: values.trackType,
+                  sponsor: values.sponsor,
+                  lead: values.lead,
+                  financials: newFinancials(defaultDiscountRate, EVEN_PROBABILITIES),
+                },
+                new Date().toISOString(),
+              );
               addPrismProject(project);
               onOpenChange(false);
               toast.success('Project added');

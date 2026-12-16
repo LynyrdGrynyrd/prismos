@@ -124,11 +124,14 @@ export const PortfolioSchema = z.object({
 export type Portfolio = z.output<typeof PortfolioSchema>;
 
 /** The portfolio record to save when none exists yet. */
+/** The portfolio a first settings save creates, and the one a project made before it belongs to. */
+export const DEFAULT_PORTFOLIO_ID = 'portfolio-default';
+
 export function makeEmptyPortfolio(settings: Portfolio['settings']): Portfolio {
   const now = new Date().toISOString();
 
   return {
-    id: 'portfolio-default',
+    id: DEFAULT_PORTFOLIO_ID,
     name: 'PrismOS Portfolio',
     description: '',
     createdAt: now,

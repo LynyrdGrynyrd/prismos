@@ -16,7 +16,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/ui/dialog';
-import { createPrismProjectFromIdea } from '@/modules/ideas/state/create-prism-project-from-idea';
+import { createPrismProjectFromIdea } from '@/modules/ideas/model';
+import { DEFAULT_PORTFOLIO_ID } from '@/modules/portfolio/model';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import { useIdeaReviewDraft, type ReviewErrors, type ReviewField } from './useIdeaReviewDraft';
 import { IdeaReviewTagEditor } from './IdeaReviewTagEditor';
@@ -125,7 +126,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
       description,
       submittedBy: idea.submittedBy,
       tags,
-      portfolioId: prismPortfolio?.id,
+      portfolioId: prismPortfolio?.id ?? DEFAULT_PORTFOLIO_ID,
       discountRate: defaultDiscountRate,
       createdAt: now,
       trl: 1,

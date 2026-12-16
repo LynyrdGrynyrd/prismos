@@ -5,7 +5,7 @@
  */
 
 import type { z } from '@/shared/lib/zod';
-import { capProjectName, type PrismProject } from '@/modules/projects/model';
+import { EVEN_PROBABILITIES, capProjectName, newFinancials, newProject, type PrismProject } from '@/modules/projects/model';
 import {
   StageGateStageSchema,
   PrismProjectSchema,
@@ -162,46 +162,43 @@ export function importProjectsFromCsv(
     const revenue = numberOr(cell('expected_revenue'), 0);
     const trl = Math.max(1, Math.min(9, Math.round(numberOr(cell('trl'), 1))));
 
-    const project: PrismProject = {
-      id: crypto.randomUUID(),
-      portfolioId,
-      name: capProjectName(name),
-      description: cell('description'),
-      stage,
-      gateNumber,
-      status,
-      innovationType,
-      trl,
-      processVariant: 'full',
-      trackType: 'commercial',
-      sponsor: cell('sponsor'),
-      lead,
-      teamMembers,
-      stakeholders: [],
-      vocEvidenceNotes: '',
-      prismEvaluations: [],
-      tags: [],
-      financials: {
-        devCost: numberOr(cell('development_cost'), 0),
-        commercializationCost: numberOr(cell('commercialization_cost'), 0),
-        validationCost: numberOr(cell('validation_cost'), 0),
-        feasibilityCost: numberOr(cell('feasibility_cost'), 0),
-        discountRate,
-        cashFlows: revenue ? [{ year: 0, amount: revenue }] : [],
-        probabilityDevelopmentSuccess: numberOr(cell('prob_technical_success'), 0.5),
-        probabilityValidationSuccess: numberOr(cell('prob_market_validation'), 0.5),
-        probabilityCommercialSuccess: numberOr(cell('prob_commercial_success'), 0.5),
-        probabilityFeasibilitySuccess: numberOr(cell('prob_feasibility'), 0.5),
-        resourcesRemaining: numberOr(cell('resources_remaining'), 0),
-        resourcesRemainingUnit: 'dollars',
-        pv: revenue,
-        ecv: 0,
-        // Probabilities the file gives are entered estimates; blank ones are the defaults (handoff block 5).
-        ...(PROBABILITY_COLUMNS.some((column) => cell(column)) ? { probabilitiesSetAt: now } : {}),
+    const project = newProject(
+      {
+        id: crypto.randomUUID(),
+        portfolioId,
+        name: capProjectName(name),
+        description: cell('description'),
+        stage,
+        gateNumber,
+        status,
+        innovationType,
+        trl,
+        processVariant: 'full',
+        trackType: 'commercial',
+        sponsor: cell('sponsor'),
+        lead,
+        teamMembers,
+        vocEvidenceNotes: '',
+        financials: {
+          ...newFinancials(discountRate, {
+            probabilityDevelopmentSuccess: numberOr(cell('prob_technical_success'), EVEN_PROBABILITIES.probabilityDevelopmentSuccess),
+            probabilityValidationSuccess: numberOr(cell('prob_market_validation'), EVEN_PROBABILITIES.probabilityValidationSuccess),
+            probabilityCommercialSuccess: numberOr(cell('prob_commercial_success'), EVEN_PROBABILITIES.probabilityCommercialSuccess),
+            probabilityFeasibilitySuccess: numberOr(cell('prob_feasibility'), EVEN_PROBABILITIES.probabilityFeasibilitySuccess),
+          }),
+          devCost: numberOr(cell('development_cost'), 0),
+          commercializationCost: numberOr(cell('commercialization_cost'), 0),
+          validationCost: numberOr(cell('validation_cost'), 0),
+          feasibilityCost: numberOr(cell('feasibility_cost'), 0),
+          cashFlows: revenue ? [{ year: 0, amount: revenue }] : [],
+          resourcesRemaining: numberOr(cell('resources_remaining'), 0),
+          pv: revenue,
+          // Probabilities the file gives are entered estimates; blank ones are the defaults (handoff block 5).
+          ...(PROBABILITY_COLUMNS.some((column) => cell(column)) ? { probabilitiesSetAt: now } : {}),
+        },
       },
-      createdAt: now,
-      updatedAt: now,
-    };
+      now,
+    );
 
     const parsed = PrismProjectSchema.safeParse(project);
     if (!parsed.success) return { error: `Row ${lineNum}: ${parsed.error.issues[0]?.path.join('.') ?? 'a value'} is not valid.` };

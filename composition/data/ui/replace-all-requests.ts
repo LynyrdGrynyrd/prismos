@@ -2,7 +2,7 @@ import type { DemoSet } from '@/composition/demo/demo-sets';
 import { importProjectsFromCsv } from '@/composition/data/csv-import';
 import { importFromJson } from '@/composition/data/import-export';
 import { csvSnapshot, demoSnapshot, jsonSnapshot } from '@/composition/data/replace-all-snapshot';
-import type { Portfolio } from '@/modules/portfolio/model';
+import { DEFAULT_PORTFOLIO_ID, type Portfolio } from '@/modules/portfolio/model';
 import type { Objective } from '@/modules/strategy/model';
 import { replacedData, type ReplaceAllRequest } from './ReplaceAllDialog';
 
@@ -25,7 +25,7 @@ export function csvImportRequest(
   settings: Portfolio['settings'],
   objectives: Objective[],
 ): ReplaceAllRequest | { error: string } {
-  const portfolioId = portfolio?.id ?? 'imported-portfolio';
+  const portfolioId = portfolio?.id ?? DEFAULT_PORTFOLIO_ID;
   const result = importProjectsFromCsv(text, portfolioId, settings.defaultDiscountRate);
   if ('error' in result) return result;
   return {
