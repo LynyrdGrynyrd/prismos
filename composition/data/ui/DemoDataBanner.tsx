@@ -6,15 +6,14 @@ import { Compass, Download, Plus, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
 import { allows } from '@/platform/auth/permissions';
-import { ReplaceAllDialog, replacedData, type ReplaceAllRequest } from '@/composition/data/ui/ReplaceAllDialog';
+import { ReplaceAllDialog, type ReplaceAllRequest } from '@/composition/data/ui/ReplaceAllDialog';
+import { csvImportRequest, jsonImportRequest } from '@/composition/data/ui/replace-all-requests';
 import { ExploreDemoData } from '@/composition/data/ui/ExploreDemoData';
 import { useGuidedTour } from '@/modules/onboarding/ui/GuidedTour';
 import { AddPrismProjectModal } from '@/modules/projects/ui/AddPrismProjectModal';
 import { focusPageHeading } from '@/shared/lib/focus';
-import { csvSnapshot, emptySnapshot, jsonSnapshot } from '@/composition/data/replace-all-snapshot';
+import { emptySnapshot } from '@/composition/data/replace-all-snapshot';
 import { findDemoSet } from '@/composition/demo/demo-set-index';
-import { importFromJson } from '@/composition/data/import-export';
-import { importProjectsFromCsv } from '@/composition/data/csv-import';
 import { readImportFile } from '@/composition/data/read-import-file';
 import { Button } from '@/shared/ui/button';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
@@ -78,36 +77,21 @@ export function DemoDataBanner() {
       }
 
       if (isCsv) {
-        const portfolioId = prismPortfolio?.id ?? 'imported-portfolio';
-        const result = importProjectsFromCsv(read.text, portfolioId, portfolioSettings.defaultDiscountRate);
-        if ('error' in result) {
-          toast.error(result.error);
+        const next = csvImportRequest(file.name, read.text, prismPortfolio, portfolioSettings, useStore.getState().objectives);
+        if ('error' in next) {
+          toast.error(next.error);
           return;
         }
-        setRequest({
-          title: `Replace ${replacedData()} with ${file.name}?`,
-          confirmLabel: `Replace ${replacedData()}`,
-          snapshot: csvSnapshot(result.projects, portfolioId, portfolioSettings, useStore.getState().objectives),
-          done: 'Imported from CSV',
-          failed: 'Import failed.',
-        });
+        setRequest(next);
         return;
       }
 
-      const data = importFromJson(read.text);
-      if (!data) {
+      const next = jsonImportRequest(file.name, read.text, portfolioSettings);
+      if (!next) {
         toast.error('Invalid PrismOS export file.');
         return;
       }
-
-      setRequest({
-        title: `Replace ${replacedData()} with ${file.name}?`,
-        confirmLabel: `Replace ${replacedData()}`,
-        snapshot: jsonSnapshot(data, portfolioSettings),
-        ...(data.analytics && { analytics: data.analytics }),
-        done: 'Imported',
-        failed: 'Import failed.',
-      });
+      setRequest(next);
     });
 
     // Reset so the same file can be re-selected if needed
@@ -127,7 +111,7 @@ export function DemoDataBanner() {
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" className={ACTION} onClick={startTour}>
-            <Compass className="text-amber-600 dark:text-amber-400" aria-hidden="true" />
+            <Compass className="text-warning" aria-hidden="true" />
             Take a Tour
           </Button>
           {demo ? (

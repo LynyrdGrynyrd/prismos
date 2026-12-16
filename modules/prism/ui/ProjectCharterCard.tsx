@@ -132,7 +132,7 @@ export function ProjectCharterCard({ projectId }: Props) {
   };
 
   return (
-    <Card className="bg-white dark:bg-slate-900/50 border shadow-sm">
+    <Card className="shadow-sm">
       <CardHeader className="pb-2">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-1 items-center gap-2">

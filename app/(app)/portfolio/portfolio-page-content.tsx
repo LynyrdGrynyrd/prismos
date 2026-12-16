@@ -8,6 +8,7 @@ import { ValueRealizationDashboard } from '@/modules/gates/ui/ValueRealizationDa
 import { OkrCoverage } from '@/modules/strategy/ui/OkrCoverage';
 import { PortfolioBubbleChart } from '@/modules/portfolio/ui/PortfolioBubbleChart';
 import { useStore } from '@/composition/store';
+import { portfolioAnalytics } from '@/modules/portfolio/model';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 
 function PortfolioPanelSkeleton({ heightClass }: { heightClass: string }) {
@@ -71,7 +72,7 @@ export function PortfolioPageContent() {
       strategicBuckets: state.portfolioSettings.strategicBuckets,
       objectives: state.objectives,
       npviLookbackYears: state.portfolioSettings.npviLookbackYears,
-      portfolioRevenue: state.portfolioRevenue,
+      portfolioRevenue: portfolioAnalytics(state.portfolioSettings).portfolioRevenue,
     })),
   );
 

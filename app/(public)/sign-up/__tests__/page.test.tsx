@@ -9,7 +9,7 @@ const { mockOwnerSignUpOpen, mockFindOpenInvite } = vi.hoisted(() => ({
 vi.mock('@/platform/runtime/auth-flag', () => ({ isAuthEnabled: () => true }));
 vi.mock('@/db/client', () => ({ getDb: () => ({}) }));
 vi.mock('@/platform/auth/invites', () => ({ findOpenInvite: mockFindOpenInvite }));
-vi.mock('@/platform/auth/ui/owner-sign-up', () => ({ isOwnerSignUpOpen: mockOwnerSignUpOpen }));
+vi.mock('@/platform/auth/owner-sign-up', () => ({ isOwnerSignUpOpen: mockOwnerSignUpOpen }));
 vi.mock('@/platform/auth/ui/SignUpForm', () => ({
   SignUpForm: ({ invite }: { invite?: { token: string; role: string } }) => (
     <form aria-label="Sign-up form" data-token={invite?.token ?? ''} data-role={invite?.role ?? ''} />

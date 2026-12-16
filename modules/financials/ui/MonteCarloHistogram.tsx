@@ -78,7 +78,7 @@ export function MonteCarloHistogram({ result }: MonteCarloHistogramProps) {
           {ticks.map((tick) => (
             <span
               key={tick}
-              className="absolute top-0.5 -translate-x-1/2 whitespace-nowrap text-[11px] text-muted-foreground"
+              className="absolute top-0.5 -translate-x-1/2 whitespace-nowrap text-xs text-muted-foreground"
               style={{ left: `${at(tick)}%` }}
             >
               {formatCurrencyTick(tick)}
@@ -95,7 +95,7 @@ function Line({ at, label, className }: { at: number; label?: string; className:
   return (
     <div className={cn('absolute inset-y-0', className)} style={{ left: `${at}%` }}>
       {label && (
-        <span className="absolute -top-5 -translate-x-1/2 text-[11px] text-foreground">{label}</span>
+        <span className="absolute -top-5 -translate-x-1/2 text-xs text-foreground">{label}</span>
       )}
     </div>
   );

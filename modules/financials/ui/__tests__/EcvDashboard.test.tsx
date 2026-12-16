@@ -26,7 +26,6 @@ const baseFinancials: ProjectFinancials = {
   resourcesRemainingUnit: 'dollars',
   pv: 1904.76,
   ecv: 200,
-  ecvTwoFactor: 180,
   riskReturnRatio: 0.25,
   productivityIndex: 0.5,
 };

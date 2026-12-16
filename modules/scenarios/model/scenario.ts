@@ -13,32 +13,32 @@ export const ScenarioSchema = z.object({
 });
 export type Scenario = z.infer<typeof ScenarioSchema>;
 
-export const ScenarioResultSchema = z.object({
+/** A scenario's totals, computed from the projects it includes; never stored. */
+export interface ScenarioResult {
   /** Aggregate ECV of included projects. */
-  totalEcv: z.number(),
+  totalEcv: number;
   /** Aggregate resources remaining for included projects. */
-  totalResources: z.number(),
+  totalResources: number;
   /** Portfolio-level PI: total ECV / resources remaining, over the included projects with an ECV. */
-  portfolioPi: z.number().nullable(),
+  portfolioPi: number | null;
   /** Innovation type balance: { incremental: N, adjacent: N, transformational: N }. */
-  innovationBalance: z.record(z.string(), z.number()),
+  innovationBalance: Record<string, number>;
   /** Number of active projects in scenario. */
-  projectCount: z.number(),
+  projectCount: number;
   /** Included projects with no ECV (Gate 1, AI adoption), which the portfolio PI leaves out. */
-  projectsWithoutEcv: z.number(),
+  projectsWithoutEcv: number;
   /** Projects excluded from baseline. */
-  excludedProjectIds: z.array(z.string()),
+  excludedProjectIds: string[];
   /** If FPOM data available: aggregate ROV, weighted success factor. */
-  aggregateRov: z.number().nullable(),
-  weightedSuccessFactor: z.number().nullable(),
-});
-export type ScenarioResult = z.infer<typeof ScenarioResultSchema>;
+  aggregateRov: number | null;
+  weightedSuccessFactor: number | null;
+}
 
-export const ScenarioDeltaSchema = z.object({
-  deltaEcv: z.number(),
-  deltaPi: z.number().nullable(),
-  deltaProjectCount: z.number(),
-  deltaResources: z.number(),
-  deltaRov: z.number().nullable(),
-});
-export type ScenarioDelta = z.infer<typeof ScenarioDeltaSchema>;
+/** How a scenario's totals differ from the baseline's. */
+export interface ScenarioDelta {
+  deltaEcv: number;
+  deltaPi: number | null;
+  deltaProjectCount: number;
+  deltaResources: number;
+  deltaRov: number | null;
+}

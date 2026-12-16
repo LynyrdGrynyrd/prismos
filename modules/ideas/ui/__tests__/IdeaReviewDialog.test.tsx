@@ -35,7 +35,7 @@ describe('IdeaReviewDialog', () => {
 
   it('creates one project when Promote is clicked twice', async () => {
     const user = userEvent.setup();
-    render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} />);
+    render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} onCloseAutoFocus={() => {}} />);
 
     const promote = screen.getByRole('button', { name: 'Promote to Project' });
     await user.click(promote);
@@ -53,7 +53,7 @@ describe('IdeaReviewDialog', () => {
     useStore.setState({ portfolioSettings: { ...settings, defaultDiscountRate: 0.08 } });
     onTestFinished(() => useStore.setState({ portfolioSettings: settings }));
     const user = userEvent.setup();
-    render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} />);
+    render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} onCloseAutoFocus={() => {}} />);
 
     await user.click(screen.getByRole('button', { name: 'Promote to Project' }));
 
@@ -74,7 +74,7 @@ describe('IdeaReviewDialog errors (C-06)', () => {
 
   it('shows an empty title under the field, focuses it and promotes nothing', async () => {
     const user = userEvent.setup();
-    render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} />);
+    render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} onCloseAutoFocus={() => {}} />);
     const title = screen.getByRole('textbox', { name: 'Title' });
 
     await user.clear(title);
@@ -89,7 +89,7 @@ describe('IdeaReviewDialog errors (C-06)', () => {
 
   it('shows a missing decline reason under the reason and focuses it', async () => {
     const user = userEvent.setup();
-    render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} />);
+    render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} onCloseAutoFocus={() => {}} />);
 
     await user.click(screen.getByRole('button', { name: 'Decline' }));
     await user.click(screen.getByRole('button', { name: 'Confirm Decline' }));
@@ -115,7 +115,7 @@ describe('IdeaReviewDialog decline (C-09)', () => {
 
   it("keeps the reviewer's edits with the decline", async () => {
     const user = userEvent.setup();
-    render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} />);
+    render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} onCloseAutoFocus={() => {}} />);
 
     await user.clear(screen.getByRole('textbox', { name: 'Title' }));
     await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Bio-based plasticizer v2');
@@ -136,7 +136,7 @@ describe('IdeaReviewDialog decline (C-09)', () => {
 
   it('starts a second decline from the reason a reopened idea kept', async () => {
     const user = userEvent.setup();
-    render(<IdeaReviewDialog idea={{ ...IDEA, status: 'submitted', declineReason: 'Not a fit' }} open onOpenChange={() => {}} />);
+    render(<IdeaReviewDialog idea={{ ...IDEA, status: 'submitted', declineReason: 'Not a fit' }} open onOpenChange={() => {}} onCloseAutoFocus={() => {}} />);
 
     await user.click(screen.getByRole('button', { name: 'Decline' }));
 
@@ -157,7 +157,7 @@ describe('IdeaReviewDialog score (C-10)', () => {
     const idea = { ...IDEA, score: 7.2 };
     useStore.setState({ prismProjects: [], prismIdeas: [idea] });
     const user = userEvent.setup();
-    render(<IdeaReviewDialog idea={idea} open onOpenChange={() => {}} />);
+    render(<IdeaReviewDialog idea={idea} open onOpenChange={() => {}} onCloseAutoFocus={() => {}} />);
 
     const group = screen.getByRole('toolbar', { name: 'Score (0–10)' });
     expect(within(group).getByRole('button', { name: 'Score 7 of 10' })).toHaveAttribute('aria-pressed', 'true');
@@ -173,7 +173,7 @@ describe('IdeaReviewDialog score (C-10)', () => {
     const idea = { ...IDEA, score: 4 };
     useStore.setState({ prismProjects: [], prismIdeas: [idea] });
     const user = userEvent.setup();
-    render(<IdeaReviewDialog idea={idea} open onOpenChange={() => {}} />);
+    render(<IdeaReviewDialog idea={idea} open onOpenChange={() => {}} onCloseAutoFocus={() => {}} />);
 
     await user.click(screen.getByRole('button', { name: 'Score 4 of 10' }));
 
@@ -183,9 +183,10 @@ describe('IdeaReviewDialog score (C-10)', () => {
 });
 
 describe('IdeaReviewDialog in the dark theme (C-11)', () => {
+  // The warning token holds a dark value proven AA on the card (app/__tests__/state-tone-contrast.test.ts).
   it('gives the unscored hint a text color that passes on the dark dialog', () => {
     useStore.setState({ prismProjects: [], prismIdeas: [IDEA] });
-    render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} />);
-    expect(screen.getByText('Score recommended before promoting')).toHaveClass('text-amber-700', 'dark:text-amber-400');
+    render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} onCloseAutoFocus={() => {}} />);
+    expect(screen.getByText('Score recommended before promoting')).toHaveClass('text-warning');
   });
 });

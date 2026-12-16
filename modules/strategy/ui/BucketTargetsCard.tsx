@@ -9,6 +9,7 @@ import { Button } from '@/shared/ui/button';
 import { Card, CardContent } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
+import { FieldError } from '@/shared/components/FieldError';
 
 const FIELD_ERROR = 'Enter a target from 0 to 100.';
 
@@ -84,16 +85,16 @@ export function BucketTargetsCard() {
                     className="w-24"
                   />
                   {fieldError[i] && (
-                    <p id={`${id}-error`} className="col-span-2 text-xs text-red-600 dark:text-red-400">
+                    <FieldError id={`${id}-error`} className="col-span-2">
                       {FIELD_ERROR}
-                    </p>
+                    </FieldError>
                   )}
                 </div>
               );
             })}
           </fieldset>
           <p
-            className={`flex items-center gap-1.5 text-sm font-medium ${sumIs100 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}
+            className={`flex items-center gap-1.5 text-sm font-medium ${sumIs100 ? 'text-success' : 'text-destructive'}`}
             aria-live="polite"
           >
             {sumIs100 ? (

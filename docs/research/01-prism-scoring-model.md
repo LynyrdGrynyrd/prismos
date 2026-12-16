@@ -392,3 +392,4 @@ All probability displays must include: "Estimated Ps — conversion algorithm ap
 - [PDMA Handbook Insights](15-pdma-handbook-insights.md) — PDMA-recommended scoring models and gap analysis against PRISM
 - [Stage-Gate Process](03-stage-gate-process.md) — PRISM scoring is applied at gates; gate number determines which ECV formula and which PRISM sub-questions apply
 - [Framework Gap Analysis](12-framework-gap-analysis.md) — identifies complementary frameworks (JTBD, TRL, R-W-W) that extend PRISM's coverage
+- [Builder Packet v2.2](32-builder-packet-v2.md) — NewProd's 1981 and 1992 equations, the score-to-probability conversion, the printed cases that reproduce, and why the 1992 questionnaire cannot be rebuilt; the 84% is split-half cross-validation within the 195 build cases

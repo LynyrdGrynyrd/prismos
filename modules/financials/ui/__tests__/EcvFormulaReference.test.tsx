@@ -54,7 +54,7 @@ describe('EcvFormulaReference', () => {
     render(<EcvFormulaReference gateNumber={3} financials={FINANCIALS} />);
     await user.click(screen.getByRole('button', { name: /ECV Formula Reference/ }));
 
-    expect(screen.getByText('Development, validation and launch remain. Ps = Pc x Pt, Pt = Pd x Pv.')).toBeInTheDocument();
+    expect(screen.getByText('Development, validation and launch remain. Ps = Pc × Pt, Pt = Pd × Pv.')).toBeInTheDocument();
     expect(screen.queryByText(/Post-scoping|Post-ideation/)).toBeNull();
   });
 });

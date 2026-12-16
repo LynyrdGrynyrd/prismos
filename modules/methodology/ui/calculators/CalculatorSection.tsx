@@ -13,6 +13,7 @@ const ProductivityIndexCalculator = dynamic(() => import('./ProductivityIndexCal
 const NpviCalculator = dynamic(() => import('./NpviCalculator').then(m => ({ default: m.NpviCalculator })));
 const ProbabilityCalculator = dynamic(() => import('./ProbabilityCalculator').then(m => ({ default: m.ProbabilityCalculator })));
 const FuzzyPayoffCalculator = dynamic(() => import('./FuzzyPayoffCalculator').then(m => ({ default: m.FuzzyPayoffCalculator })));
+const SuccessScreenCalculator = dynamic(() => import('./SuccessScreenCalculator').then(m => ({ default: m.SuccessScreenCalculator })));
 
 export function CalculatorWidget({ frameworkId }: { frameworkId: string }) {
   switch (frameworkId) {
@@ -23,6 +24,7 @@ export function CalculatorWidget({ frameworkId }: { frameworkId: string }) {
     case 'productivity-index': return <ProductivityIndexCalculator />;
     case 'npvi': return <NpviCalculator />;
     case 'fuzzy-payoff': return <FuzzyPayoffCalculator />;
+    case 'success-screen': return <SuccessScreenCalculator />;
     default: return null;
   }
 }

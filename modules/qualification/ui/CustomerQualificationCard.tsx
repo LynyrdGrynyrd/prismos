@@ -50,8 +50,8 @@ const TrialFormSchema = z.object({
 type TrialFormValues = z.infer<typeof TrialFormSchema>;
 
 const RESULT_DISPLAY: Record<LabTrialResult, { Icon: LucideIcon; className: string }> = {
-  pass: { Icon: CheckCircle2, className: 'text-emerald-700 dark:text-emerald-400' },
-  fail: { Icon: XCircle, className: 'text-red-700 dark:text-red-400' },
+  pass: { Icon: CheckCircle2, className: 'text-success' },
+  fail: { Icon: XCircle, className: 'text-destructive' },
   pending: { Icon: Clock, className: 'text-muted-foreground' },
 };
 

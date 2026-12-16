@@ -9,22 +9,10 @@ import { MoneyInput } from '@/shared/components/MoneyInput';
 import { Checkbox } from '@/shared/ui/checkbox';
 import { Label } from '@/shared/ui/label';
 import { SlidersHorizontal, CheckSquare, Square } from 'lucide-react';
-import { isProductProject, type InnovationType, type PrismProject } from '@/modules/projects/model';
+import { PROJECT_LANE_LABELS, PROJECT_LANES, projectLane, type PrismProject, type ProjectLane } from '@/modules/projects/model';
 import { formatCurrencyShort } from '@/shared/lib/format-utils';
 import { SectionHeader } from '@/shared/components/SectionHeader';
-
-/** A group per innovation type, and one for AI-adoption projects, which have none (S-12). */
-type Group = InnovationType | 'ai-adoption';
-
-const GROUP_LABELS: Record<Group, string> = {
-  incremental: 'Incremental',
-  adjacent: 'Adjacent',
-  transformational: 'Transformational',
-  radical: 'Radical',
-  'ai-adoption': 'AI Adoption',
-};
-
-const GROUP_ORDER: Group[] = ['incremental', 'adjacent', 'transformational', 'radical', 'ai-adoption'];
+import { FieldError } from '@/shared/components/FieldError';
 
 interface ScenarioProjectListProps {
   activeProjects: PrismProject[];
@@ -44,9 +32,9 @@ export function ScenarioProjectList({
   const [constraintError, setConstraintError] = useState(false);
   const optimizeToggle = useRef<HTMLButtonElement>(null);
 
-  const grouped = GROUP_ORDER.reduce<Record<Group, typeof activeProjects>>(
+  const grouped = PROJECT_LANES.reduce<Record<ProjectLane, typeof activeProjects>>(
     (acc, group) => {
-      acc[group] = activeProjects.filter((p) => (isProductProject(p) ? p.innovationType : 'ai-adoption') === group);
+      acc[group] = activeProjects.filter((p) => projectLane(p) === group);
       return acc;
     },
     { incremental: [], adjacent: [], transformational: [], radical: [], 'ai-adoption': [] },
@@ -124,9 +112,9 @@ export function ScenarioProjectList({
               </Button>
             </div>
             {constraintError && (
-              <p id="resource-constraint-error" role="alert" className="text-xs text-destructive">
+              <FieldError id="resource-constraint-error">
                 Enter an amount above $0.
-              </p>
+              </FieldError>
             )}
           </div>
         )}
@@ -135,13 +123,13 @@ export function ScenarioProjectList({
         {activeProjects.length === 0 && (
           <p className="text-sm text-muted-foreground">No active projects found.</p>
         )}
-        {GROUP_ORDER.map((type) => {
+        {PROJECT_LANES.map((type) => {
           const projects = grouped[type];
           if (projects.length === 0) return null;
           return (
             <div key={type}>
               <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">
-                {GROUP_LABELS[type]}
+                {PROJECT_LANE_LABELS[type]}
               </p>
               <div className="space-y-2">
                 {projects.map((project) => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calculateFuzzyPayoff } from '../fuzzy-payoff';
+import { calculateFuzzyPayoff, isFuzzyRangeOrdered } from '../fuzzy-payoff';
 
 describe('calculateFuzzyPayoff', () => {
   describe('Case 1: all-positive (a - alpha > 0)', () => {
@@ -158,5 +158,19 @@ describe('calculateFuzzyPayoff', () => {
         expect(result.possibilisticMean).toBeCloseTo(a + (beta - alpha) / 6);
       }
     });
+  });
+});
+
+describe('isFuzzyRangeOrdered: pessimistic below optimistic, most likely between them', () => {
+  it.each([
+    [-2, 5, 15, true],
+    [0, 0, 10, true],
+    [0, 10, 10, true],
+    [10, 10, 10, false],
+    [5, 4, 10, false],
+    [0, 11, 10, false],
+    [10, 5, 0, false],
+  ])('reads %s / %s / %s as %s', (npvPessimistic, npvMostLikely, npvOptimistic, ordered) => {
+    expect(isFuzzyRangeOrdered({ npvPessimistic, npvMostLikely, npvOptimistic })).toBe(ordered);
   });
 });

@@ -139,6 +139,28 @@ describe('post-launch-review-slice', () => {
     vi.unstubAllEnvs();
   });
 
+  // A failed read used to mark the reviews loaded and empty: every count built on them then read as fact.
+  it('leaves the reviews unloaded after a failed read, and reads again on the next load', async () => {
+    const { dal } = makeMockDal();
+    const list = vi.fn()
+      .mockRejectedValueOnce(new Error('503'))
+      .mockResolvedValueOnce([EXISTING_REVIEW]);
+    dal.postLaunchReviews.list = list;
+    setDAL(dal);
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    useStore.setState({ isPostLaunchReviewsHydrated: false });
+
+    await useStore.getState().loadPostLaunchReviews();
+    expect(useStore.getState().isPostLaunchReviewsHydrated).toBe(false);
+    expect(consoleError).toHaveBeenCalledTimes(1);
+
+    await useStore.getState().loadPostLaunchReviews();
+    expect(list).toHaveBeenCalledTimes(2);
+    expect(useStore.getState().isPostLaunchReviewsHydrated).toBe(true);
+    expect(useStore.getState().postLaunchReviews).toEqual([EXISTING_REVIEW]);
+    consoleError.mockRestore();
+  });
+
   it('persists parent prism project flags when adding a review in DB mode', async () => {
     const { dal, spies } = makeMockDal();
     setDAL(dal);

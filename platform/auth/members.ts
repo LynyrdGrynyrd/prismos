@@ -1,13 +1,7 @@
 import { asc, eq } from 'drizzle-orm';
-import type { LibSQLDatabase } from 'drizzle-orm/libsql';
-import type * as schema from '@/db/schema';
+import type { Db } from '@/db/client';
 import { inviteTokens, user } from '@/db/schema';
-import { z } from '@/shared/lib/zod';
-import { normalizeRole, UserRoleSchema } from './auth-user';
-
-type Db = LibSQLDatabase<typeof schema>;
-
-export const MemberRoleRequestSchema = z.object({ role: UserRoleSchema });
+import { normalizeRole, type UserRole } from './auth-user';
 
 /** The team's accounts (D-19), oldest first: name, email, role and whether two-factor is on. */
 export async function listMembers(db: Db) {
@@ -31,7 +25,7 @@ export async function listMembers(db: Db) {
 }
 
 /** Gives an account a role; false when no account has that id. */
-export async function setMemberRole(db: Db, id: string, role: z.output<typeof UserRoleSchema>): Promise<boolean> {
+export async function setMemberRole(db: Db, id: string, role: UserRole): Promise<boolean> {
   const updated = await db
     .update(user)
     .set({ role, updatedAt: new Date() })

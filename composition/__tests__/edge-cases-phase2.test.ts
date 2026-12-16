@@ -42,12 +42,10 @@ describe('Empty portfolio: all functions return zeroed/null results', () => {
   });
 
   it('calculateRdMetrics → all null/zero fields', () => {
-    const m = calculateRdMetrics([], 0, 0, [], '2026-12-09');
+    const m = calculateRdMetrics([], [], '2026-12-09');
     expect(m.killRates).toEqual({ beforeDevelopment: 0, inDevelopment: null });
     expect(m.hitRate).toBeNull();
     expect(m.onTimeGateRate).toBeNull();
-    expect(m.cycleTime).toBeNull();
-    expect(m.rdIntensity).toBeNull();
     expect(m.activeCount).toBe(0);
     expect(m.killedCount).toBe(0);
     expect(m.launchedCount).toBe(0);
@@ -168,7 +166,7 @@ describe('Fixture data integrity: all functions accept PHASE2_FIXTURE_PROJECTS w
   });
 
   it('calculateRdMetrics', () => {
-    expect(() => calculateRdMetrics(PHASE2_FIXTURE_PROJECTS, 50_000_000, 3_000_000, [], '2026-12-09')).not.toThrow();
+    expect(() => calculateRdMetrics(PHASE2_FIXTURE_PROJECTS, [], '2026-12-09')).not.toThrow();
   });
 
   it('calculateFuzzyPayoff with fixture financial values', () => {

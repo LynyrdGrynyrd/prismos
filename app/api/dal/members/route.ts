@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/db/client';
-import { requireDirector } from '@/app/api/dal/_helpers';
+import { requirePermission } from '@/app/api/dal/_helpers';
 import { listMembers } from '@/platform/auth/members';
 
 /** The team's members (D-19), for a director. */
 export async function GET(req: Request) {
-  const { user, error } = await requireDirector(req);
+  const { user, error } = await requirePermission(req, 'manage:users');
   if (error) return error;
   const db = getDb();
   if (!db) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });

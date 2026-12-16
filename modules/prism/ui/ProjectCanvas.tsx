@@ -28,7 +28,7 @@ import {
   getCanvasCompletionStatus,
   hasBriefRequirements,
   type RequiredField,
-} from './canvas-validation';
+} from '@/modules/prism/model';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 
 // ---------------------------------------------------------------------------
@@ -218,7 +218,7 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
   if (!project) return null;
 
   return (
-    <Card className="bg-[#fafaf8] dark:bg-slate-900/50 border shadow-sm">
+    <Card className="shadow-sm">
       <CardHeader className="pb-2">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-1 items-center gap-2">
@@ -261,9 +261,9 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
         {!open && briefApplies && ctaCopy && (
           <p className="flex items-center gap-1.5 text-xs italic text-muted-foreground">
             {briefApplies && (completionStatus.complete ? (
-              <CheckCircle2 aria-hidden className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+              <CheckCircle2 aria-hidden className="h-3.5 w-3.5 text-success" />
             ) : (
-              <AlertCircle aria-hidden className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+              <AlertCircle aria-hidden className="h-3.5 w-3.5 text-warning" />
             ))}
             <span>{ctaCopy}</span>
           </p>
@@ -294,7 +294,7 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
                             {missingCanvasKeys.has(field.name) && (
                               <span
                                 role="status"
-                                className="inline-flex items-center gap-1 text-xs font-sans not-italic font-medium text-amber-700 dark:text-amber-400"
+                                className="inline-flex items-center gap-1 text-xs font-sans not-italic font-medium text-warning"
                               >
                                 <AlertCircle aria-hidden className="h-3 w-3" />
                                 Required for Gate {project.gateNumber}
@@ -303,7 +303,7 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
                             {!missingCanvasKeys.has(field.name) && briefApplies && Boolean(rhfField.value?.trim()) && (
                               <span
                                 role="status"
-                                className="inline-flex items-center gap-1 text-xs font-sans not-italic font-medium text-emerald-700 dark:text-emerald-400"
+                                className="inline-flex items-center gap-1 text-xs font-sans not-italic font-medium text-success"
                               >
                                 <CheckCircle2 aria-hidden className="h-3 w-3" />
                                 Complete

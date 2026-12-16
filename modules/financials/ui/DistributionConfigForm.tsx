@@ -5,6 +5,7 @@ import type { DistributionConfig } from '@/modules/financials/model/monte-carlo-
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
+import { fractionToPercent } from '@/shared/lib/format-utils';
 
 // ---------------------------------------------------------------------------
 // Mini distribution SVG preview (60x30)
@@ -51,7 +52,6 @@ function DistributionPreview({ config }: { config: DistributionConfig }) {
 // ---------------------------------------------------------------------------
 
 /** A stored fraction as the percent the field shows, without float noise (0.5499999999999999 shows 55). */
-const toPercent = (fraction: number) => Math.round(fraction * 10000) / 100;
 
 /**
  * A probability field typed as a percent (B-26; owner, 2026-12-15). What is typed stays as typed
@@ -71,7 +71,7 @@ function ProbabilityInput({ id, label, value, onValue, lo = 0, hi = 1 }: {
   const errorId = useId();
   const inRange = (text: string) => {
     const percent = text.trim() === '' ? Number.NaN : Number(text);
-    return percent >= toPercent(lo) && percent <= toPercent(hi);
+    return percent >= fractionToPercent(lo) && percent <= fractionToPercent(hi);
   };
   const invalid = typed !== null && !inRange(typed);
   return (
@@ -80,10 +80,10 @@ function ProbabilityInput({ id, label, value, onValue, lo = 0, hi = 1 }: {
       <Input
         id={id}
         type="number"
-        min={toPercent(lo)}
-        max={toPercent(hi)}
+        min={fractionToPercent(lo)}
+        max={fractionToPercent(hi)}
         step="any"
-        value={typed ?? String(toPercent(value))}
+        value={typed ?? String(fractionToPercent(value))}
         aria-invalid={invalid}
         aria-describedby={invalid ? errorId : undefined}
         onChange={(e) => setTyped(e.target.value)}
@@ -96,7 +96,7 @@ function ProbabilityInput({ id, label, value, onValue, lo = 0, hi = 1 }: {
       />
       {invalid && (
         <p id={errorId} role="alert" className="text-xs text-destructive">
-          Enter {toPercent(lo)} to {toPercent(hi)}
+          Enter {fractionToPercent(lo)} to {fractionToPercent(hi)}
         </p>
       )}
     </div>

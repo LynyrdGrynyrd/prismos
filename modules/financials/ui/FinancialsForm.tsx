@@ -26,7 +26,7 @@ import {
 } from '@/shared/ui/form';
 import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
 import { PS_PC_PT_LABEL, derivedSuccess } from '@/modules/financials/model';
-import { formatPercent } from '@/shared/lib/format-utils';
+import { formatPercent, fractionToPercent } from '@/shared/lib/format-utils';
 import { Button } from '@/shared/ui/button';
 import { EstimatePcDialog, EstimatePtDialog } from './ProbabilityEstimators';
 
@@ -54,15 +54,6 @@ const FinancialsFormSchema = z.object({
   resourcesRemainingUnit: z.enum(['dollars', 'person-days']),
 });
 
-/** Fields typed as a percent (70) and stored as a fraction (0.7). */
-const PERCENT_FIELDS: ReadonlySet<string> = new Set([
-  'discountRate',
-  'probabilityDevelopmentSuccess',
-  'probabilityValidationSuccess',
-  'probabilityCommercialSuccess',
-  'probabilityFeasibilitySuccess',
-]);
-
 /** The ECV probabilities: a save that changes one records when they were entered (handoff block 5). */
 const PROBABILITY_FIELDS = [
   'probabilityDevelopmentSuccess',
@@ -71,8 +62,24 @@ const PROBABILITY_FIELDS = [
   'probabilityFeasibilitySuccess',
 ] as const;
 
+/** Fields typed as a percent (70) and stored as a fraction (0.7). */
+const PERCENT_FIELDS: ReadonlySet<string> = new Set(['discountRate', ...PROBABILITY_FIELDS]);
+
+const PROBABILITY_LABELS: Record<(typeof PROBABILITY_FIELDS)[number], string> = {
+  probabilityDevelopmentSuccess: 'Pd (development success, %)',
+  probabilityValidationSuccess: 'Pv (validation success, %)',
+  probabilityCommercialSuccess: 'Pc (commercial success, not Ps, %)',
+  probabilityFeasibilitySuccess: 'Pf (feasibility success, %)',
+};
+
+const COST_FIELDS = [
+  { name: 'devCost', label: 'Development Cost (D, $)' },
+  { name: 'commercializationCost', label: 'Commercialization Cost (C, $)' },
+  { name: 'validationCost', label: 'Validation Cost (V, $)' },
+  { name: 'feasibilityCost', label: 'Feasibility Cost (F, $)' },
+] as const;
+
 /** A stored fraction as the percent the form shows, without float noise (0.07 shows 7, not 7.000000000000001). */
-const toPercent = (fraction: number) => Math.round(fraction * 10000) / 100;
 
 // Inputs arrive as raw form values; z.coerce turns them into numbers.
 type FinancialsFormInput = z.input<typeof FinancialsFormSchema>;
@@ -85,11 +92,11 @@ function formValues(financials: ProjectFinancials): FinancialsFormInput {
     commercializationCost: financials.commercializationCost,
     validationCost: financials.validationCost,
     feasibilityCost: financials.feasibilityCost,
-    discountRate: toPercent(financials.discountRate),
-    probabilityDevelopmentSuccess: toPercent(financials.probabilityDevelopmentSuccess),
-    probabilityValidationSuccess: toPercent(financials.probabilityValidationSuccess),
-    probabilityCommercialSuccess: toPercent(financials.probabilityCommercialSuccess),
-    probabilityFeasibilitySuccess: toPercent(financials.probabilityFeasibilitySuccess),
+    discountRate: fractionToPercent(financials.discountRate),
+    probabilityDevelopmentSuccess: fractionToPercent(financials.probabilityDevelopmentSuccess),
+    probabilityValidationSuccess: fractionToPercent(financials.probabilityValidationSuccess),
+    probabilityCommercialSuccess: fractionToPercent(financials.probabilityCommercialSuccess),
+    probabilityFeasibilitySuccess: fractionToPercent(financials.probabilityFeasibilitySuccess),
     resourcesRemaining: financials.resourcesRemaining,
     resourcesRemainingUnit: financials.resourcesRemainingUnit,
   };
@@ -155,7 +162,7 @@ export const FinancialsForm = memo(function FinancialsForm({
     // probability is an entry, not a stored value finer than the field's two decimals.
     const entered = PROBABILITY_FIELDS.some((name) => {
       const value = patch[name];
-      return value !== undefined && value !== toPercent(financials[name]);
+      return value !== undefined && value !== fractionToPercent(financials[name]);
     });
     onUpdate(entered ? { ...saved, probabilitiesSetAt: new Date().toISOString() } : saved);
   }, [financials, form, onUpdate]);
@@ -183,58 +190,22 @@ export const FinancialsForm = memo(function FinancialsForm({
                 Cost Breakdown
               </p>
               <div className="grid gap-4 sm:grid-cols-2">
-                <FormField
-                  control={form.control}
-                  name="devCost"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Development Cost (D, $)</FormLabel>
-                      <FormControl>
-                        <MoneyInput {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="commercializationCost"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Commercialization Cost (C, $)</FormLabel>
-                      <FormControl>
-                        <MoneyInput {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="validationCost"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Validation Cost (V, $)</FormLabel>
-                      <FormControl>
-                        <MoneyInput {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="feasibilityCost"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Feasibility Cost (F, $)</FormLabel>
-                      <FormControl>
-                        <MoneyInput {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                {COST_FIELDS.map(({ name, label }) => (
+                  <FormField
+                    key={name}
+                    control={form.control}
+                    name={name}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{label}</FormLabel>
+                        <FormControl>
+                          <MoneyInput {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                ))}
               </div>
             </div>
 
@@ -269,58 +240,22 @@ export const FinancialsForm = memo(function FinancialsForm({
                 </div>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <FormField
-                  control={form.control}
-                  name="probabilityDevelopmentSuccess"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Pd (development success, %)</FormLabel>
-                      <FormControl>
-                        <Input type="number" min={0} max={100} step="any" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="probabilityValidationSuccess"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Pv (validation success, %)</FormLabel>
-                      <FormControl>
-                        <Input type="number" min={0} max={100} step="any" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="probabilityCommercialSuccess"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Pc (commercial success, not Ps, %)</FormLabel>
-                      <FormControl>
-                        <Input type="number" min={0} max={100} step="any" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="probabilityFeasibilitySuccess"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Pf (feasibility success, %)</FormLabel>
-                      <FormControl>
-                        <Input type="number" min={0} max={100} step="any" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                {PROBABILITY_FIELDS.map((name) => (
+                  <FormField
+                    key={name}
+                    control={form.control}
+                    name={name}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{PROBABILITY_LABELS[name]}</FormLabel>
+                        <FormControl>
+                          <Input type="number" min={0} max={100} step="any" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                ))}
               </div>
 
               {/* Derived probabilities — read-only display */}

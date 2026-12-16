@@ -171,7 +171,8 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
                 Undo last score
               </Button>
             )}
-            {canScore && (
+            {/* The Group panel has its own Add AI Rater beside the raters it adds to. */}
+            {canScore && mode === 'individual' && (
               <Button
                 variant="outline"
                 size="sm"

@@ -27,8 +27,8 @@ export function ideaCardId(id: string): string {
 
 interface PrismIdeaCardProps {
   idea: IdeaModel;
-  onStartReview: (idea: IdeaModel) => void;
-  onOpenReview: (idea: IdeaModel) => void;
+  /** Opens the review dialog: Start Review, Continue Review, or a click on an idea under review. */
+  onReview: (idea: IdeaModel) => void;
   onReopen: (id: string) => void;
 }
 
@@ -64,8 +64,7 @@ function IdeaStatusBadge({ status }: { status: IdeaStatus }) {
 
 export function PrismIdeaCard({
   idea,
-  onStartReview,
-  onOpenReview,
+  onReview,
   onReopen,
 }: PrismIdeaCardProps) {
   const submittedDate = new Date(idea.submittedAt).toLocaleDateString('en-US', {
@@ -93,7 +92,7 @@ export function PrismIdeaCard({
       ].join(' ')}
       // A mouse shortcut only: the Continue Review button is the keyboard path, so the card
       // itself is not a button (nested interactive controls confuse screen readers).
-      onClick={isUnderReview ? () => onOpenReview(idea) : undefined}
+      onClick={isUnderReview ? () => onReview(idea) : undefined}
     >
       <CardHeader className="pb-2">
         <div className="flex items-start justify-between gap-2">
@@ -162,7 +161,7 @@ export function PrismIdeaCard({
             className="border-navy-800 text-navy-800 hover:bg-navy-800/10 dark:border-slate-500 dark:text-slate-100"
             onClick={(event) => {
               event.stopPropagation();
-              onStartReview(idea);
+              onReview(idea);
             }}
           >
             Start Review
@@ -176,7 +175,7 @@ export function PrismIdeaCard({
             className="border-navy-800 text-navy-800 hover:bg-navy-800/10 dark:border-slate-500 dark:text-slate-100"
             onClick={(event) => {
               event.stopPropagation();
-              onOpenReview(idea);
+              onReview(idea);
             }}
           >
             Continue Review

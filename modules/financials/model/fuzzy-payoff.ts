@@ -1,5 +1,10 @@
 import type { FuzzyPayoffInputs, FuzzyPayoffResult } from './fuzzy-payoff-schema';
 
+/** The three scenarios in order: pessimistic below optimistic, most likely between them (inclusive). */
+export function isFuzzyRangeOrdered({ npvPessimistic, npvMostLikely, npvOptimistic }: FuzzyPayoffInputs): boolean {
+  return npvOptimistic > npvPessimistic && npvMostLikely >= npvPessimistic && npvMostLikely <= npvOptimistic;
+}
+
 /**
  * Fuzzy Pay-Off Method calculator for real option valuation.
  * @see Collan, M., Fullér, R., Mezei, J. (2009). "A Fuzzy Pay-Off Method for Real Option Valuation." JAMS Article 238196.

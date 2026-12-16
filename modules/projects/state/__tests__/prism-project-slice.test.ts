@@ -174,6 +174,27 @@ describe('prism-project-slice — demo data on first visit', () => {
     expect(roboPicker?.financials.ecv).toBeCloseTo(1_112_500, 0);
   });
 
+  // A failed list once reset the settings to defaults, which the next settings save wrote over the
+  // stored portfolio (review of the settings single source, 2026-12-16).
+  it('keeps the stored settings when only the project list fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const upsert = vi.fn<DataAccessLayer['portfolio']['upsert']>().mockResolvedValue(undefined);
+    const record = { ...DEMO_PORTFOLIO, settings: { ...DEMO_PORTFOLIO.settings, defaultDiscountRate: 0.12, portfolioRevenue: 50_000_000 } };
+    setDAL({
+      ...localStorageDAL,
+      projects: { ...localStorageDAL.projects, list: () => Promise.reject(new Error('500')) },
+      portfolio: { ...localStorageDAL.portfolio, get: () => Promise.resolve(record), upsert },
+    });
+
+    await useStore.getState().loadPrismData();
+    expect(useStore.getState().portfolioSettings).toEqual(record.settings);
+
+    await useStore.getState().updateNpviLookbackYears(7);
+    const written = upsert.mock.calls.at(-1)?.[0];
+    expect(written?.id).toBe(record.id);
+    expect(written?.settings).toMatchObject({ defaultDiscountRate: 0.12, portfolioRevenue: 50_000_000, npviLookbackYears: 7 });
+  });
+
   it('falls back to empty arrays when localStorage contains invalid JSON', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     localStorage._store['prismos-prism-projects'] = 'not-valid-json{{{';
@@ -480,32 +501,6 @@ describe('prism-project-slice — idea CRUD', () => {
     useStore.getState().deletePrismIdea('test-idea-1');
 
     expect(useStore.getState().prismIdeas).toHaveLength(0);
-  });
-});
-
-describe('prism-project-slice — updatePrismPortfolio', () => {
-  beforeEach(() => {
-    const localStorage = makeLocalStorageMock();
-    vi.stubGlobal('localStorage', localStorage);
-    resetStore();
-  });
-
-  it('updates portfolio name when portfolio exists', () => {
-    useStore.setState({ prismPortfolio: DEMO_PORTFOLIO });
-
-    useStore.getState().updatePrismPortfolio({ name: 'Renamed Portfolio' });
-
-    expect(useStore.getState().prismPortfolio?.name).toBe('Renamed Portfolio');
-  });
-
-  it('is a no-op when portfolio is null (logs warn, no crash)', () => {
-    const spy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    useStore.setState({ prismPortfolio: null });
-
-    useStore.getState().updatePrismPortfolio({ name: 'X' });
-
-    expect(useStore.getState().prismPortfolio).toBeNull();
-    spy.mockRestore();
   });
 });
 

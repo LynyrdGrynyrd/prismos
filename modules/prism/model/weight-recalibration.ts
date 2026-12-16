@@ -34,11 +34,11 @@ import { currentEvaluation, isPrismComplete } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model';
 
 /** PrismOS UX choice (not Cooper-published). High-score bucket cutoff. See file header. */
-const HIGH_SCORE_THRESHOLD = 7;
+export const HIGH_SCORE_THRESHOLD = 7;
 /** PrismOS UX choice (not Cooper-published). Low-score bucket cutoff. See file header. */
-const LOW_SCORE_THRESHOLD = 4;
+export const LOW_SCORE_THRESHOLD = 4;
 /** PrismOS UX choice (not Cooper-published). Conservative smoothing on per-criterion weight delta. See file header. */
-const ADJUSTMENT_FACTOR = 0.5;
+export const ADJUSTMENT_FACTOR = 0.5;
 /** PrismOS UX choice. Floor on each raw suggestion, before the set is scaled to 10, so noisy data cannot zero a criterion. */
 const WEIGHT_MIN = 0.1;
 /** PrismOS UX choice. Ceiling on each raw suggestion, before the set is scaled to 10. */
@@ -46,7 +46,7 @@ const WEIGHT_MAX = 5.0;
 /** PrismOS UX choice. Projects each bucket needs before a criterion gets a difference or a suggestion. */
 export const MIN_BUCKET = 10;
 /** Cooper's PRISM weights sum to 10.0; suggestions are scaled to the same total. */
-const WEIGHT_TOTAL = 10;
+export const WEIGHT_TOTAL = 10;
 
 export interface CriterionRecalibration {
   criterionId: string;

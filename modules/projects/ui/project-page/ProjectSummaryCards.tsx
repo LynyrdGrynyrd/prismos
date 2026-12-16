@@ -25,24 +25,7 @@ import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
 import { PROJECT_STATUS_TONE } from '@/modules/projects/ui/status-tone';
 import { EDIT_FIELD_CLASS } from './use-project-edit-form';
 import type { EditFormValues } from './use-project-edit-form';
-import { TRL_DESCRIPTIONS } from '@/modules/projects/model/trl';
-
-/**
- * @see U.S. Department of Defense, Manufacturing Readiness Level (MRL) Deskbook.
- * @see docs/research/sources/trl-dod-mrl-irl-definitions.md
- */
-const MRL_DESCRIPTIONS = [
-  { level: 1, label: 'Basic manufacturing implications identified' },
-  { level: 2, label: 'Manufacturing concepts identified' },
-  { level: 3, label: 'Manufacturing proof of concept developed' },
-  { level: 4, label: 'Capability to produce in lab environment' },
-  { level: 5, label: 'Prototype components in production-relevant environment' },
-  { level: 6, label: 'Prototype system in production-relevant environment' },
-  { level: 7, label: 'Systems in production-representative environment' },
-  { level: 8, label: 'Pilot line demonstrated; ready for low-rate production' },
-  { level: 9, label: 'Low-rate production demonstrated' },
-  { level: 10, label: 'Full-rate production demonstrated' },
-];
+import { MRL_DESCRIPTIONS, TRL_DESCRIPTIONS } from '@/modules/projects/model/trl';
 
 /** Select items need a non-empty value; this one stands for an unset optional field. */
 const NOT_SET = 'not-set';

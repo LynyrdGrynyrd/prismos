@@ -13,7 +13,7 @@ import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';
 import { PortfolioSchema } from '@/modules/portfolio/model/prism-portfolio';
 import { PrismProjectSchema } from '@/modules/projects/model/prism-project';
 import { DEFAULT_GATE_DELIVERABLES, GateReviewRecordSchema } from '@/modules/gates/model/gate-review';
-import { getCanvasCompletionStatus } from '@/modules/prism/ui/canvas-validation';
+import { getCanvasCompletionStatus } from '@/modules/prism/model';
 import { conditionStatus } from '@/modules/gates/model/gate-conditions';
 import { monitorProject } from '@/modules/gates/model/gate-monitor';
 import {

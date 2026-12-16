@@ -9,15 +9,7 @@ import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
 import { Textarea } from '@/shared/ui/textarea';
 import { Label } from '@/shared/ui/label';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/shared/ui/alert-dialog';
+import { DiscardDraftConfirm } from '@/shared/components/DiscardDraftConfirm';
 import { NO_VALUE, formatDate } from '@/shared/lib/format-utils';
 import { useStore } from '@/composition/store';
 import { ProjectCanvas } from '@/modules/prism/ui/ProjectCanvas';
@@ -41,6 +33,7 @@ import { ProjectDangerZone } from './ProjectDangerZone';
 import { EDIT_FIELD_CLASS, required, useProjectEditForm } from './use-project-edit-form';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { allows } from '@/platform/auth/permissions';
+import { FieldError } from '@/shared/components/FieldError';
 
 export function ProjectDetailView({ projectId }: { projectId: string }) {
   const project = useStore((state) =>
@@ -107,7 +100,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
         actions={
           isEditing ? (
             <>
-              <Button size="sm" className="bg-navy-800 text-white hover:bg-navy-800/90" onClick={onSave}>
+              <Button size="sm" onClick={onSave}>
                 Save
               </Button>
               <Button variant="ghost" size="sm" onClick={stopEditing}>
@@ -139,9 +132,9 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
             {...form.register('name', required('Name is required'))}
           />
           {errors.name && (
-            <p id="edit-name-error" className="text-xs text-destructive">
+            <FieldError id="edit-name-error">
               {errors.name.message}
-            </p>
+            </FieldError>
           )}
           <Label htmlFor="edit-description" className="text-xs text-muted-foreground mt-2 mb-1 block">
             Description
@@ -206,9 +199,9 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
                     {...form.register('sponsor', required('Sponsor is required'))}
                   />
                   {errors.sponsor && (
-                    <p id="edit-sponsor-error" className="mt-1 text-xs text-destructive">
+                    <FieldError id="edit-sponsor-error" className="mt-1">
                       {errors.sponsor.message}
-                    </p>
+                    </FieldError>
                   )}
                 </div>
                 <div>
@@ -223,9 +216,9 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
                     {...form.register('lead', required('Lead is required'))}
                   />
                   {errors.lead && (
-                    <p id="edit-lead-error" className="mt-1 text-xs text-destructive">
+                    <FieldError id="edit-lead-error" className="mt-1">
                       {errors.lead.message}
-                    </p>
+                    </FieldError>
                   )}
                 </div>
               </div>
@@ -320,19 +313,12 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       {/* Destructive zone — edit mode only */}
       {isEditing && <ProjectDangerZone project={project} />}
 
-      <AlertDialog open={leaveTo !== null} onOpenChange={(open) => !open && stay()}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep editing</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={leave}>
-              Discard changes
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DiscardDraftConfirm
+        open={leaveTo !== null}
+        onOpenChange={(open) => !open && stay()}
+        title="Discard unsaved changes?"
+        onDiscard={leave}
+      />
     </div>
   );
 }

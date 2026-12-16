@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { Button } from '@/shared/ui/button';
 import { Textarea } from '@/shared/ui/textarea';
+import { FieldError } from '@/shared/components/FieldError';
 
 interface IdeaDeclinePanelProps {
   declineReason: string;
@@ -40,9 +41,9 @@ export function IdeaDeclinePanel({
         rows={2}
       />
       {error && (
-        <p id="decline-reason-error" className="text-xs text-destructive">
+        <FieldError id="decline-reason-error">
           {error}
-        </p>
+        </FieldError>
       )}
       <div className="flex gap-2">
         <Button

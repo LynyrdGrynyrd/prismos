@@ -40,6 +40,7 @@ import { calculateCriterionScore, raterResult } from '@/modules/prism/model/pris
 import { useStore } from '@/composition/store';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 import { PS_DISCLAIMER, formatPs } from '@/modules/prism/model';
+import { DEBATE_ZONE_THRESHOLD } from '@/modules/prism/model/ps-model';
 import type { PrismRater } from '@/modules/projects/model';
 import { AddAiRaterModal } from './AddAiRaterModal';
 import { AiJuryCard } from './AiJuryCard';
@@ -156,7 +157,7 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
                     <span
                       className={cn(
                         'w-16 text-right tabular-nums',
-                        isDebate ? 'font-semibold text-rose-600 dark:text-rose-400' : 'text-muted-foreground',
+                        isDebate ? 'font-semibold text-destructive' : 'text-muted-foreground',
                       )}
                     >
                       σ={sigma.toFixed(2)}
@@ -164,7 +165,7 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
                     {isDebate && (
                       <Badge
                         variant="outline"
-                        className="h-4 border-rose-300 bg-rose-50 px-1 text-[10px] text-rose-700 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-300"
+                        className="h-5 border-destructive/40 bg-destructive/10 px-1 text-xs text-destructive"
                       >
                         Debate
                       </Badge>
@@ -172,8 +173,8 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
                   </div>
                 );
               })}
-              <p className="pt-1 text-[10px] text-muted-foreground italic">
-                Debate zone (σ &gt; 1.5) is a PrismOS UX convention, not a Cooper-derived threshold.
+              <p className="pt-1 text-xs text-muted-foreground italic">
+                Debate zone (σ &gt; {DEBATE_ZONE_THRESHOLD}) is a PrismOS UX convention, not a Cooper-derived threshold.
               </p>
             </div>
           )}
@@ -224,12 +225,12 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
                 </AccordionItem>
               ))}
             </Accordion>
-            <p className="pt-2 text-[10px] italic text-muted-foreground">{PS_DISCLAIMER}</p>
+            <p className="pt-2 text-xs italic text-muted-foreground">{PS_DISCLAIMER}</p>
           </CardContent>
         </Card>
       )}
 
-      <AiJuryCard projectId={projectId} evaluationId={evaluationId} evaluation={evaluation} psModel={psModel} />
+      <AiJuryCard projectId={projectId} evaluationId={evaluationId} evaluation={evaluation} jury={jury} psModel={psModel} />
 
       {/* A framed chart, titled by its finding, as the AI jury above it (B-17). */}
       {jury.criterionGaps.length > 0 && <DebateZonePanel gaps={jury.criterionGaps} />}
@@ -265,8 +266,8 @@ function RaterBadge({ rater, onRemove, onFocusLost }: RaterBadgeProps) {
       className={cn(
         'flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium',
         isHuman
-          ? 'border-blue-200 bg-blue-50 text-navy-800 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-200'
-          : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200',
+          ? 'border-info/40 bg-info/10 text-info'
+          : 'border-warning/40 bg-warning/10 text-warning',
       )}
     >
       {isHuman ? (
@@ -302,7 +303,7 @@ function RaterBadge({ rater, onRemove, onFocusLost }: RaterBadgeProps) {
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
               <AlertDialogAction
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                variant="destructive"
                 onClick={onRemove}
               >
                 Remove Rater

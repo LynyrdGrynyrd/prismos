@@ -16,14 +16,8 @@ export function deriveFinancials(
 ): ProjectFinancials {
   const derived = calculateAllFinancials(financials, gate);
   if (trackType !== 'ai-adoption') return derived;
-  // No ECV of any kind: the two-factor and agile ECV, the risk-return ratio and PI all go too.
-  const {
-    productivityIndex: _productivityIndex,
-    ecvTwoFactor: _ecvTwoFactor,
-    ecvAgile: _ecvAgile,
-    riskReturnRatio: _riskReturnRatio,
-    ...rest
-  } = derived;
+  // No ECV of any kind: the risk-return ratio and PI go too.
+  const { productivityIndex: _productivityIndex, riskReturnRatio: _riskReturnRatio, ...rest } = derived;
   return { ...rest, ecv: null };
 }
 

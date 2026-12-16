@@ -117,13 +117,6 @@ export const ProjectFinancialsSchema = z.object({
   resourcesRemainingUnit: z.enum(['dollars', 'person-days']),
 
   // -------------------------------------------------------------------------
-  // Agile ECV inputs
-  // -------------------------------------------------------------------------
-
-  /** N = planned number of sprints/iterations. Used only for agile ECV variant. */
-  plannedIterations: z.number().int().min(1).exactOptional(),
-
-  // -------------------------------------------------------------------------
   // Derived outputs (computed and cached for display)
   // -------------------------------------------------------------------------
 
@@ -135,10 +128,6 @@ export const ProjectFinancialsSchema = z.object({
    * Never use a single "standard" ECV formula across all gates.
    */
   ecv: z.number().nullable(),
-  /** Two-factor ECV: ECV = [(PV × Pcs - C) × Pts] - D */
-  ecvTwoFactor: z.number().exactOptional(),
-  /** Agile ECV with RM-Factor (N-iteration model). */
-  ecvAgile: z.number().exactOptional(),
   /** Risk-Return ratio, Cooper's (P × R − C) / C with P = Ps (Pc × Pt), R = S and C = D + C: (Ps × S − (D + C)) / (D + C). */
   riskReturnRatio: z.number().exactOptional(),
   /**

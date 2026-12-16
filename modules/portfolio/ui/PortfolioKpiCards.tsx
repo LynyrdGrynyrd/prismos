@@ -12,14 +12,14 @@ import { aiAdoptionNote } from '@/modules/projects/ui/product-scope';
 interface PortfolioKpiCardsProps {
   kpis: ReturnType<typeof generatePortfolioKpis>;
   /** Whole-portfolio capacity check; the Active tile warns only when over capacity. */
-  gridlock?: GridlockResult;
+  gridlock: GridlockResult;
 }
 
 export function PortfolioKpiCards({ kpis, gridlock }: PortfolioKpiCardsProps) {
 
-  const overCapacity = gridlock !== undefined && gridlock.severity !== 'ok';
-  let activeTone: 'slate' | 'amber' | 'rose' = 'slate';
-  if (overCapacity) activeTone = gridlock.severity === 'critical' ? 'rose' : 'amber';
+  const overCapacity = gridlock.severity !== 'ok';
+  let activeTone: 'neutral' | 'warning' | 'danger' = 'neutral';
+  if (overCapacity) activeTone = gridlock.severity === 'critical' ? 'danger' : 'warning';
 
   return (
     // Two across on a phone too: one column ran taller than the screen, so the tour's first step had
@@ -41,7 +41,7 @@ export function PortfolioKpiCards({ kpis, gridlock }: PortfolioKpiCardsProps) {
       <KpiCard
         title="Total Pipeline Value"
         value={formatCurrencyShort(kpis.totalPipelineValue)}
-        tone="slate"
+        tone="neutral"
         index={1}
         citations={CITATIONS.ecv}
         definition="The active projects' expected commercial value (ECV) added up: each project's payoff weighted by its chance of success, less the spending still ahead."
@@ -49,7 +49,7 @@ export function PortfolioKpiCards({ kpis, gridlock }: PortfolioKpiCardsProps) {
       <KpiCard
         title={`Average ${PS_PRISM_LABEL}`}
         value={kpis.avgPs === null ? NO_VALUE : formatPs(kpis.avgPs)}
-        tone="slate"
+        tone="neutral"
         hint={aiAdoptionNote(kpis.aiAdoptionProjects) ?? undefined}
         index={2}
         citations={[{ ...CITATIONS.ps[0], note: PS_DISCLAIMER }, ...CITATIONS.ps.slice(1)]}
@@ -58,14 +58,14 @@ export function PortfolioKpiCards({ kpis, gridlock }: PortfolioKpiCardsProps) {
       <KpiCard
         title="High Risk (Ps < 40%)"
         value={kpis.highRiskCount}
-        tone="slate"
+        tone="neutral"
         index={3}
       />
       <Link href="/ideas" className="block h-full">
         <KpiCard
           title="Pending Ideas"
           value={kpis.pendingIdeas}
-          tone="slate"
+          tone="neutral"
           index={4}
         />
       </Link>

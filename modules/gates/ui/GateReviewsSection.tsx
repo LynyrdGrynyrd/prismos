@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type SyntheticEvent } from 'react';
+import { useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Plus } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Badge } from '@/shared/ui/badge';
@@ -13,10 +13,10 @@ import {
 } from '@/shared/ui/dialog';
 import { useStore } from '@/composition/store';
 import { reviewGate } from '@/modules/gates/model/decision-outcome';
-import { getCanvasCompletionStatus, hasBriefRequirements } from '@/modules/prism/ui/canvas-validation';
+import { getCanvasCompletionStatus, hasBriefRequirements } from '@/modules/prism/model';
 import { GateReviewHistory } from './GateReviewHistory';
 import { GateReviewForm } from './GateReviewForm';
-import { DiscardDraftConfirm } from './DiscardDraftConfirm';
+import { DiscardDraftConfirm } from '@/shared/components/DiscardDraftConfirm';
 import { ReviewRequested } from './GateMonitor';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { allows } from '@/platform/auth/permissions';
@@ -43,12 +43,6 @@ export function GateReviewsSection({
     if (open) setTouched(false);
     if (!open && touched) setConfirmingDiscard(true);
     else setDialogOpen(open);
-  };
-  // Typing, or choosing a decision, an answer, a checkbox or an option.
-  const touch = (event: SyntheticEvent) => {
-    if (event.type === 'input' || (event.target as Element).closest('[role="radio"], [role="checkbox"], [role="option"]')) {
-      setTouched(true);
-    }
   };
   const title = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -78,7 +72,7 @@ export function GateReviewsSection({
             <Badge
               variant="outline"
               role="status"
-              className="border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+              className="border-warning/40 bg-warning/10 text-warning"
             >
               <AlertCircle aria-hidden className="mr-1 h-3 w-3" />
               Brief incomplete ({canvasStatus.filled}/{canvasStatus.total})
@@ -89,7 +83,7 @@ export function GateReviewsSection({
             <Badge
               variant="outline"
               role="status"
-              className="border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+              className="border-success/40 bg-success/10 text-success"
             >
               <CheckCircle2 aria-hidden className="mr-1 h-3 w-3" />
               Brief complete
@@ -115,14 +109,13 @@ export function GateReviewsSection({
               <DialogHeader>
                 <DialogTitle>Gate {gate} Review</DialogTitle>
               </DialogHeader>
-              <div onInput={touch} onClick={touch}>
-                <GateReviewForm
-                  projectId={projectId}
-                  gateNumber={gate}
-                  onClose={() => setDialogOpen(false)}
-                  onCancel={() => openChange(false)}
-                />
-              </div>
+              <GateReviewForm
+                projectId={projectId}
+                gateNumber={gate}
+                onClose={() => setDialogOpen(false)}
+                onCancel={() => openChange(false)}
+                onDirtyChange={setTouched}
+              />
             </DialogContent>
           </Dialog>
         )}

@@ -7,94 +7,25 @@
 
 import { produce } from 'immer';
 import type { StateCreator } from 'zustand';
-import { makeEmptyPortfolio } from '@/modules/portfolio/model/prism-portfolio';
+import { DEFAULT_PORTFOLIO_SETTINGS, makeEmptyPortfolio } from '@/modules/portfolio/model/prism-portfolio';
 import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
 import type { StrategicBucket } from '@/modules/strategy/model';
 import type { PsModelConfig } from '@/modules/prism/model';
-import { DEFAULT_PS_MODEL, rederivePrismResults } from '@/modules/prism/model';
+import { rederivePrismResults } from '@/modules/prism/model';
 import type { AppStore } from '@/composition/store/index';
-import { getDAL } from '@/composition/store/dal-provider';
 import { persist } from '@/modules/projects/state';
-
-// ---------------------------------------------------------------------------
-// Default settings
-// ---------------------------------------------------------------------------
-
-const DEFAULT_SETTINGS: PortfolioSettings = {
-  defaultDiscountRate: 0.05,
-  npviLookbackYears: 5,
-  psModel: DEFAULT_PS_MODEL,
-  strategicBuckets: [
-    {
-      id: 'bucket-incremental',
-      name: 'Incremental',
-      targetAllocationPercent: 30,
-    },
-    {
-      id: 'bucket-adjacent',
-      name: 'Adjacent',
-      targetAllocationPercent: 30,
-    },
-    {
-      id: 'bucket-transformational',
-      name: 'Transformational',
-      targetAllocationPercent: 40,
-    },
-  ],
-  gateTemplates: {
-    '1': {
-      mustMeet: ['Strategic alignment confirmed', 'No regulatory barriers identified'],
-      shouldMeet: ['Market size adequate', 'Technical feasibility plausible', 'Team available'],
-    },
-    '2': {
-      mustMeet: [
-        'Business case completed',
-        'VoC research conducted (≥10 customers)',
-        'IP freedom-to-operate confirmed',
-      ],
-      shouldMeet: ['ECV positive', 'PRISM score ≥ 65', 'Resource plan realistic'],
-    },
-    '3': {
-      mustMeet: ['Development plan approved', 'Prototype meets spec', 'Launch plan defined'],
-      shouldMeet: ['ECV above portfolio hurdle', 'PRISM score ≥ 65', 'Key technical risk mitigated'],
-    },
-    '4': {
-      mustMeet: [
-        'Beta testing complete',
-        'Manufacturing process validated',
-        'Launch supply chain ready',
-      ],
-      shouldMeet: ['ECV exceeds hurdle rate', 'Customer satisfaction ≥8/10', 'Margin target met'],
-    },
-    '5': {
-      mustMeet: [
-        'Regulatory/compliance confirmed',
-        'Launch supply chain secured',
-        'Sales force trained',
-      ],
-      shouldMeet: ['Revenue forecast validated', 'Launch budget approved'],
-    },
-  },
-};
-
-/** Revenue and the gridlock threshold the settings hold: none entered reads as $0 and 10 projects. */
-function analyticsOf(settings: PortfolioSettings): { portfolioRevenue: number; gridlockThreshold: number } {
-  return { portfolioRevenue: settings.portfolioRevenue ?? 0, gridlockThreshold: settings.gridlockThreshold ?? 10 };
-}
 
 // ---------------------------------------------------------------------------
 // Slice interface
 // ---------------------------------------------------------------------------
 
 export interface PrismPortfolioSlice {
-  /** Portfolio-level settings for PrismOS (discount rate, Ps model, strategic buckets). */
+  /**
+   * Portfolio-level settings for PrismOS (discount rate, Ps model, strategic buckets, revenue and
+   * the gridlock threshold, read through `portfolioAnalytics`). `loadPrismData` loads them from the
+   * portfolio record it reads.
+   */
   portfolioSettings: PortfolioSettings;
-  /** Total portfolio revenue in $; used for R&D intensity metric. */
-  portfolioRevenue: number;
-  /** Gridlock threshold: max active projects before gridlock warning. */
-  gridlockThreshold: number;
-  /** Load portfolio settings from the portfolio record through the DAL. */
-  loadPortfolioSettings: () => Promise<void>;
   /** Set portfolio revenue on the portfolio settings; resolves to whether the record was saved. */
   setPortfolioRevenue: (n: number) => Promise<boolean>;
   /** Set the gridlock threshold on the portfolio settings; resolves to whether the record was saved. */
@@ -157,32 +88,17 @@ export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPort
   }
 
   return {
-    portfolioSettings: DEFAULT_SETTINGS,
-    ...analyticsOf(DEFAULT_SETTINGS),
+    portfolioSettings: DEFAULT_PORTFOLIO_SETTINGS,
 
-    loadPortfolioSettings: async () => {
-      let settings = DEFAULT_SETTINGS;
-      try {
-        settings = (await getDAL().portfolio.get())?.settings ?? DEFAULT_SETTINGS;
-      } catch (err) {
-        console.error('[prism-portfolio-slice] DAL load failed.', err);
-      }
-      set({ portfolioSettings: settings, ...analyticsOf(settings) });
-    },
-
-    setPortfolioRevenue: (n) => {
-      set({ portfolioRevenue: n });
-      return saveSettings((settings) => {
+    setPortfolioRevenue: (n) =>
+      saveSettings((settings) => {
         settings.portfolioRevenue = n;
-      });
-    },
+      }),
 
-    setGridlockThreshold: (n) => {
-      set({ gridlockThreshold: n });
-      return saveSettings((settings) => {
+    setGridlockThreshold: (n) =>
+      saveSettings((settings) => {
         settings.gridlockThreshold = n;
-      });
-    },
+      }),
 
     updateBucketTargets: (buckets) =>
       saveSettings((settings) => {

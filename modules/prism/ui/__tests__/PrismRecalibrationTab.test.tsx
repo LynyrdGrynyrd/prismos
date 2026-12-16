@@ -118,7 +118,7 @@ describe('PrismRecalibrationTab', () => {
 
   it('loads the post-launch reviews when they are not loaded yet', () => {
     const loadPostLaunchReviews = vi.fn(async () => {});
-    useStore.setState({ isPostLaunchReviewsHydrated: false, loadPostLaunchReviews });
+    useStore.setState({ isHydrated: true, isPostLaunchReviewsHydrated: false, loadPostLaunchReviews });
     render(<PrismRecalibrationTab />);
     expect(loadPostLaunchReviews).toHaveBeenCalled();
   });
@@ -146,7 +146,7 @@ describe('PrismRecalibrationTab', () => {
       const { container } = withSuggestions();
       const region = screen.getByRole('region', { name: 'Per-criterion suggestions' });
       expect(region).toHaveAttribute('tabindex', '0');
-      expect(region).toHaveClass('overflow-x-auto', 'focus-visible:ring-2');
+      expect(region).toHaveClass('overflow-auto', 'focus-visible:ring-2');
       expect(region).toContainElement(screen.getByRole('table'));
       expect(await axe(container)).toHaveNoViolations();
     });

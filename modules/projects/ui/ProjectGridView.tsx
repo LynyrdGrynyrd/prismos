@@ -58,7 +58,7 @@ export interface ProjectGridViewProps {
   /** The projects to list, already filtered by the page. */
   projects: PrismProject[];
   /** Offered when the filters leave no project. */
-  onClearFilters?: () => void;
+  onClearFilters: () => void;
 }
 
 const COLUMN_TOOLTIPS: Record<string, string> = {
@@ -197,11 +197,9 @@ export function ProjectGridView({ projects, onClearFilters }: ProjectGridViewPro
       <div className="flex flex-col items-center justify-center py-12 text-center text-muted-foreground">
         <Search className="h-10 w-10 mb-3" />
         <p className="text-sm font-medium">No projects match your filters</p>
-        {onClearFilters && (
-          <Button variant="outline" size="sm" className="mt-3" onClick={onClearFilters}>
-            Clear filters
-          </Button>
-        )}
+        <Button variant="outline" size="sm" className="mt-3" onClick={onClearFilters}>
+          Clear filters
+        </Button>
       </div>
     );
   }
@@ -296,7 +294,7 @@ export function ProjectGridView({ projects, onClearFilters }: ProjectGridViewPro
                 <TableCell className="text-right py-2 tabular-nums">
                   {ecv !== null ? (
                     <span
-                      className={`inline-flex items-center gap-1 ${ecv > 0 ? 'text-emerald-700 dark:text-emerald-400' : ecv < 0 ? 'text-rose-700 dark:text-rose-400' : ''}`}
+                      className={`inline-flex items-center gap-1 ${ecv > 0 ? 'text-success' : ecv < 0 ? 'text-destructive' : ''}`}
                     >
                       {/* An ECV of exactly 0 is neither: no trend icon or color (B-25). */}
                       {ecv > 0 && <TrendingUp className="h-3.5 w-3.5" aria-label="positive" />}

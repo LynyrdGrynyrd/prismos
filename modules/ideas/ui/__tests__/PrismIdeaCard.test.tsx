@@ -19,7 +19,7 @@ const IDEA: IdeaModel = {
 };
 
 function renderCard(idea: IdeaModel) {
-  return render(<PrismIdeaCard idea={idea} onStartReview={vi.fn()} onOpenReview={vi.fn()} onReopen={vi.fn()} />);
+  return render(<PrismIdeaCard idea={idea} onReview={vi.fn()} onReopen={vi.fn()} />);
 }
 
 describe('PrismIdeaCard', () => {
@@ -70,12 +70,12 @@ describe('PrismIdeaCard long words (C-08)', () => {
 
 describe('PrismIdeaCard in the dark theme (C-26)', () => {
   it.each([
-    ['under-review', 'Under Review', 'dark:bg-amber-950'],
-    ['promoted', 'Promoted', 'dark:bg-emerald-950'],
-    ['declined', 'Declined', 'dark:bg-rose-950'],
-  ] as const)('gives the %s badge a dark fill', (status, label, darkFill) => {
+    ['under-review', 'Under Review', 'bg-warning/10'],
+    ['promoted', 'Promoted', 'bg-success/10'],
+    ['declined', 'Declined', 'bg-destructive/10'],
+  ] as const)('gives the %s badge a state-token fill, AA in both themes', (status, label, fill) => {
     renderCard({ ...IDEA, status });
-    expect(screen.getByText(label)).toHaveClass(darkFill);
+    expect(screen.getByText(label)).toHaveClass(fill);
   });
 
   it('gives the tag chips and the review button dark colors', () => {
@@ -89,11 +89,11 @@ describe('PrismIdeaCard in the dark theme (C-26)', () => {
     (status) => {
       useStore.setState({ viewerRole: 'evaluator' });
       onTestFinished(() => useStore.setState({ viewerRole: null }));
-      const onOpenReview = vi.fn();
-      render(<PrismIdeaCard idea={{ ...IDEA, status }} onStartReview={vi.fn()} onOpenReview={onOpenReview} onReopen={vi.fn()} />);
+      const onReview = vi.fn();
+      render(<PrismIdeaCard idea={{ ...IDEA, status }} onReview={onReview} onReopen={vi.fn()} />);
       expect(screen.queryByRole('button', { name: /Start Review|Continue Review|Reopen/ })).toBeNull();
       screen.getByText(IDEA.title).click();
-      expect(onOpenReview).not.toHaveBeenCalled();
+      expect(onReview).not.toHaveBeenCalled();
     },
   );
 });

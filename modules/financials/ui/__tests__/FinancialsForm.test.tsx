@@ -279,6 +279,9 @@ describe('FinancialsForm', () => {
 
       await user.click(screen.getByRole('button', { name: 'Estimate Pc' }));
       const dialog = screen.getByRole('dialog', { name: 'Estimate Pc' });
+      // Report 32: launched-product rates sit above Table 1's choices.
+      const rates = within(dialog).getByRole('table', { name: 'Launched products that succeeded' });
+      expect(rates.compareDocumentPosition(within(dialog).getAllByRole('radio')[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       await user.click(within(dialog).getByRole('radio', { name: 'Somewhat Superior Product' }));
       await user.click(within(dialog).getByRole('radio', { name: 'Moderate Leverage, Somewhat Familiar' }));
       await user.click(within(dialog).getByRole('button', { name: 'Use 36.9%' }));

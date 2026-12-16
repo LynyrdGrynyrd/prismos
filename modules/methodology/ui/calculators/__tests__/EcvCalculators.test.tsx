@@ -10,10 +10,10 @@ describe('ECV calculator results', () => {
   it('colors the standard ECV by its sign and shows NO_VALUE without an input', () => {
     render(<EcvStandardCalculator />);
     expect(screen.getByText('Expected Commercial Value')).toBeInTheDocument();
-    expect(screen.getByText('$1.4M')).toHaveClass('text-green-600');
+    expect(screen.getByText('$1.4M')).toHaveClass('text-success');
 
     fireEvent.change(screen.getByLabelText('PV — Present Value'), { target: { value: '0' } });
-    expect(screen.getByText('-$1.1M')).toHaveClass('text-red-600');
+    expect(screen.getByText('-$1.1M')).toHaveClass('text-destructive');
 
     fireEvent.change(screen.getByLabelText('Pts — Overall Probability of Success (%)'), { target: { value: '' } });
     expect(screen.getByText(NO_VALUE)).toHaveClass('text-muted-foreground');
@@ -35,7 +35,7 @@ describe('ECV calculator results', () => {
   it('shows the Gate 3 Robo-Picker ECV under the gate label', () => {
     render(<EcvGateCalculator />);
     expect(screen.getByText('Gate 3 — Development — Expected Commercial Value')).toBeInTheDocument();
-    expect(screen.getByText('$1.1M')).toHaveClass('text-green-600');
+    expect(screen.getByText('$1.1M')).toHaveClass('text-success');
     expect(screen.getAllByRole('button', { name: 'Copy Values' })).toHaveLength(1);
   });
 

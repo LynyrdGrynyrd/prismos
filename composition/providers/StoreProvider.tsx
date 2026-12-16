@@ -12,6 +12,9 @@ import { moveLegacyOkrs } from '@/composition/data/move-legacy-okrs';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import { getUserRole } from '@/platform/auth/permissions';
 import { STORAGE_KEYS } from '@/platform/storage/client-storage';
+import { MIGRATION_DONE_SETTING } from '@/composition/data/setting-keys';
+import { signInUrlForHere } from '@/platform/auth/sign-in-url';
+import { DalHttpError } from '@/composition/data/dal-http-error';
 
 /** Installs the DAL and loads the store. It renders its children at once; HydrationGate holds back data-driven content. */
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -22,7 +25,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setDAL(dal);
 
         // Migration check: localStorage → DB on first DB-mode boot
-        if (isAuthEnabled() && !(await dal.settings.get('prismos-migration-done'))) {
+        if (isAuthEnabled() && !(await dal.settings.get(MIGRATION_DONE_SETTING))) {
           if (localStorage.getItem(STORAGE_KEYS.projects)) {
             const { migrateLocalStorageToDb } = await import('@/composition/data/migrate-localstorage');
             const { migrated, failed } = await migrateLocalStorageToDb(dal);
@@ -33,7 +36,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
               toast.error(`${failed} records could not be copied to the database. They stay in this browser; reload to try again.`);
             }
           } else {
-            await dal.settings.set('prismos-migration-done', true);
+            await dal.settings.set(MIGRATION_DONE_SETTING, true);
           }
         }
 
@@ -42,15 +45,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
         // Settings are read from the portfolio record, which a first visit seeds, so they load after it.
         // OKRs older settings kept move into objective records first, so neither loads them twice.
+        // DB mode too: migration 0012 moved only the OKRs in the database when it ran, and the
+        // browser-to-database copy can upload a record that still holds them.
         await seedFirstVisit();
         await moveLegacyOkrs(dal, new Date().toISOString()).catch((error: unknown) => {
           console.error('[store-provider] Could not move the portfolio OKRs into objectives.', error);
           toast.error('Could not move the OKRs into objectives. Reload to try again.');
         });
-        await state.loadPrismData();
-        await state.loadPortfolioSettings();
-        await state.loadObjectives();
-        await state.loadScorecards();
+        await Promise.all([state.loadPrismData(), state.loadObjectives(), state.loadScorecards()]);
         rederivePrism();
 
         // The pages show a control only to a role the API lets use it (D-02). Loaded here, not on
@@ -65,8 +67,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       } catch (error) {
         // Signed out since the page was served (D-06): sign in again, on a fresh page, rather than
         // keep whatever this tab's store holds.
-        if (typeof error === 'object' && error !== null && 'status' in error && error.status === 401) {
-          window.location.replace(new URL(`/sign-in?callbackUrl=${encodeURIComponent(window.location.pathname)}`, window.location.origin));
+        if (error instanceof DalHttpError && error.status === 401) {
+          window.location.replace(signInUrlForHere());
           return;
         }
         console.error('Failed to hydrate store:', error);

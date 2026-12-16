@@ -28,12 +28,12 @@ export interface PipelineFilterBarProps {
   onInnovationTypeFilterChange: (values: string[]) => void;
   statusFilter: string[];
   onStatusFilterChange: (values: string[]) => void;
-  stages?: FilterOption[];
-  innovationTypes?: FilterOption[];
-  statuses?: FilterOption[];
+  stages: FilterOption[];
+  innovationTypes: FilterOption[];
+  statuses: FilterOption[];
   onClearFilters: () => void;
   /** The search field, which takes focus once Clear filters has gone with the filters. */
-  searchRef?: Ref<HTMLInputElement>;
+  searchRef: Ref<HTMLInputElement>;
 }
 
 function FilterDropdown({
@@ -85,9 +85,9 @@ export function PipelineFilterBar({
   onInnovationTypeFilterChange,
   statusFilter,
   onStatusFilterChange,
-  stages = [],
-  innovationTypes = [],
-  statuses = [],
+  stages,
+  innovationTypes,
+  statuses,
   onClearFilters,
   searchRef,
 }: PipelineFilterBarProps) {
@@ -120,7 +120,7 @@ export function PipelineFilterBar({
             />
           </div>
 
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
             <SlidersHorizontal className="h-4 w-4" />
             <span>Filters</span>
           </div>

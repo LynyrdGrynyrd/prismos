@@ -117,3 +117,8 @@ export function formatPercent(value: number, decimals = 1): string {
 export function labelize(value: string): string {
   return value.split('-').map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join(' ');
 }
+
+/** A 0-1 fraction as a percent with at most two decimals, for an input that takes percents: 0.055 → 5.5. */
+export function fractionToPercent(fraction: number): number {
+  return Math.round(fraction * 10000) / 100;
+}

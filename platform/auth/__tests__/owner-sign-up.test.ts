@@ -28,7 +28,7 @@ afterAll(async () => {
 describe('isOwnerSignUpOpen', () => {
   it("is open until the owner's account exists, then closed", async () => {
     const { isOwnerSignUpOpen } = await import('../owner-sign-up');
-    const { auth } = await import('../../auth');
+    const { auth } = await import('../auth');
     if (!auth) throw new Error('platform/auth/auth did not start in DB mode');
 
     expect(await isOwnerSignUpOpen()).toBe(true);

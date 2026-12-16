@@ -7,7 +7,8 @@
 
 import type { DataAccessLayer } from './dal';
 import { BASE_VERSION_HEADER } from './api/base-version';
-import type { PrismProject } from '@/modules/projects/model/prism-project';
+import { DalHttpError } from './dal-http-error';
+import { PrismProjectSchema, type PrismProject } from '@/modules/projects/model/prism-project';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 import type { Scenario } from '@/modules/scenarios/model/scenario';
@@ -16,15 +17,15 @@ import type { ScorecardRecord } from '@/modules/strategy/model/scorecards';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 
 /**
- * Throws on an answer that is not OK. The error carries the `status` (401 signed out, 403 refused,
- * 409 changed elsewhere) and, on a 409, the stored record as `current`, for the project write queue.
+ * Throws a DalHttpError on an answer that is not OK. On a 409 it carries the stored project the
+ * server sent back, parsed here once, for the project write queue.
  */
 async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
   const res = await fetch(url, init);
   if (!res.ok) {
     const body: unknown = res.status === 409 ? await res.json().catch(() => null) : null;
-    const current = typeof body === 'object' && body !== null && 'current' in body ? { current: body.current } : {};
-    throw Object.assign(new Error(`DAL API error ${res.status}: ${url}`), { status: res.status, ...current });
+    const current = typeof body === 'object' && body !== null && 'current' in body ? PrismProjectSchema.safeParse(body.current) : undefined;
+    throw new DalHttpError(`DAL API error ${res.status}: ${url}`, res.status, current?.success ? current.data : undefined);
   }
   return res;
 }
@@ -86,12 +87,7 @@ function projectRequests(): DataAccessLayer['projects'] {
           versions.set(id, project.updatedAt);
         } catch (error) {
           // The stored copy a 409 sends back is the base for the next save.
-          if (typeof error === 'object' && error !== null && 'current' in error) {
-            const { current } = error;
-            if (typeof current === 'object' && current !== null && 'updatedAt' in current && typeof current.updatedAt === 'string') {
-              versions.set(id, current.updatedAt);
-            }
-          }
+          if (error instanceof DalHttpError && error.current) versions.set(id, error.current.updatedAt);
           throw error;
         }
       });

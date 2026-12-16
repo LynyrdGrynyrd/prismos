@@ -62,7 +62,7 @@ export function Stage1ResearchPanel({ project, evaluationId }: { project: PrismP
                 </span>
               )}
               {!locked && reviewed && (
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-success">
                   <Check className="h-3 w-3" aria-hidden="true" />
                   Reviewed
                 </span>

@@ -151,3 +151,17 @@ export const DEFAULT_PS_MODEL: PsModelConfig = {
  * Cooper says "high standard deviation items" become the discussion agenda.
  */
 export const DEBATE_ZONE_THRESHOLD = 1.5;
+
+/** Ps bands: a PrismOS convention on the Ps scale, not Cooper's (his gate cut-off is on the PRISM score, 65). */
+export const PS_HIGH_FROM = 60;
+export const PS_MODERATE_FROM = 40;
+
+export type PsBand = 'high' | 'moderate' | 'low';
+
+/** A Ps's band, read on the whole percent the screens show (AGENTS.md): 59.6 shows 60% and is high, 39.6 shows 40% and is moderate. */
+export function psBand(ps: number): PsBand {
+  const shown = Math.round(ps);
+  if (shown >= PS_HIGH_FROM) return 'high';
+  if (shown >= PS_MODERATE_FROM) return 'moderate';
+  return 'low';
+}

@@ -17,7 +17,7 @@
 
 import { PRISM_CRITERIA, assertCriterionWeightSum, assertSubFactorWeightSums } from './prism-criteria';
 import type { CriterionDefinition } from './prism-criteria';
-import type { PrismRater, PrismRaterScores, PrismCalculations, PrismEvaluationModel, PrismProject } from '@/modules/projects/model';
+import type { CriterionScore, PrismRater, PrismRaterScores, PrismCalculations, PrismEvaluationModel, PrismProject } from '@/modules/projects/model';
 import type { PsModelConfig } from './ps-model';
 import { DEBATE_ZONE_THRESHOLD } from './ps-model';
 
@@ -566,4 +566,15 @@ export function assertWeightIntegrity(): void {
       }
     }
   }
+}
+
+/** A rater's criterion scores from a flat map of sub-factor scores; a sub-factor absent from the map is left out. */
+export function toCriterionScores(scores: Readonly<Record<string, number>>): CriterionScore[] {
+  return PRISM_CRITERIA.map((criterion) => ({
+    criterionId: criterion.id,
+    subFactorScores: criterion.subFactors.flatMap((sf) => {
+      const score = scores[sf.id];
+      return score === undefined ? [] : [{ subFactorId: sf.id, score }];
+    }),
+  })).filter((cs) => cs.subFactorScores.length > 0);
 }

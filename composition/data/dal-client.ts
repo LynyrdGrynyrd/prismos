@@ -12,7 +12,7 @@ import type { PrismProject } from '@/modules/projects/model/prism-project';
 import { StoredPrismProjectSchema } from '@/modules/projects/model/prism-project';
 import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';
 import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
-import { PortfolioSchema, PortfolioSettingsSchema } from '@/modules/portfolio/model/prism-portfolio';
+import { PortfolioSchema, PortfolioSettingsSchema, withLegacyAnalytics, type LegacyAnalytics } from '@/modules/portfolio/model/prism-portfolio';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 import { GateReviewRecordSchema } from '@/modules/gates/model/gate-review';
 import {
@@ -173,22 +173,21 @@ const LegacyAnalyticsSchema = z.object({
 });
 
 /**
- * Settings that hold neither revenue nor the gridlock threshold take the values this browser kept
- * before D-20; the next settings save writes them to the record. An unreadable old value is skipped.
+ * The revenue and gridlock threshold this browser kept before D-20, which settings that hold
+ * neither take (`withLegacyAnalytics`); the next settings save writes them to the record. An
+ * unreadable old value is skipped.
  */
-function withLegacyAnalytics(portfolio: Portfolio): Portfolio {
-  const { settings } = portfolio;
-  if (settings.portfolioRevenue !== undefined || settings.gridlockThreshold !== undefined) return portfolio;
+function readLegacyAnalytics(): LegacyAnalytics | undefined {
   const raw = readRaw(LEGACY_ANALYTICS_KEY);
-  if (!raw) return portfolio;
+  if (!raw) return undefined;
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    return portfolio;
+    return undefined;
   }
   const legacy = LegacyAnalyticsSchema.safeParse(parsed);
-  return legacy.success ? { ...portfolio, settings: { ...settings, ...legacy.data } } : portfolio;
+  return legacy.success ? legacy.data : undefined;
 }
 
 function writeObject<T>(key: string, value: T): void {
@@ -391,7 +390,7 @@ export const localStorageDAL = {
   portfolio: {
     get: async () => {
       const portfolio = readObject(STORAGE_KEYS.portfolio, PortfolioSchema);
-      return portfolio && withLegacyAnalytics(portfolio);
+      return portfolio && withLegacyAnalytics(portfolio, readLegacyAnalytics());
     },
     upsert: async (portfolio: Portfolio) => {
       writeObject(STORAGE_KEYS.portfolio, portfolio);

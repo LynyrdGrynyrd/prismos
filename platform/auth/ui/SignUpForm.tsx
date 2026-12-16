@@ -21,6 +21,7 @@ import { PageHeader } from '@/shared/components/PageHeader';
 import type { UserRole } from '@/platform/auth/permissions';
 import { roleLabel } from './role-labels';
 import { PENDING_CLASS, usePending } from './use-pending';
+import { FieldError } from '@/shared/components/FieldError';
 
 const signUpSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -91,7 +92,7 @@ export function SignUpForm({ invite }: { invite?: { token: string; role: UserRol
               {...register('name')}
             />
             {errors.name && (
-              <p id="name-error" className="text-sm text-destructive">{errors.name.message}</p>
+              <FieldError id="name-error">{errors.name.message}</FieldError>
             )}
           </div>
           <div className="space-y-2">
@@ -106,7 +107,7 @@ export function SignUpForm({ invite }: { invite?: { token: string; role: UserRol
               {...register('email')}
             />
             {errors.email && (
-              <p id="email-error" className="text-sm text-destructive">{errors.email.message}</p>
+              <FieldError id="email-error">{errors.email.message}</FieldError>
             )}
           </div>
           <div className="space-y-2">
@@ -120,7 +121,7 @@ export function SignUpForm({ invite }: { invite?: { token: string; role: UserRol
               {...register('password')}
             />
             {errors.password && (
-              <p id="password-error" className="text-sm text-destructive">{errors.password.message}</p>
+              <FieldError id="password-error">{errors.password.message}</FieldError>
             )}
           </div>
           {formError && (

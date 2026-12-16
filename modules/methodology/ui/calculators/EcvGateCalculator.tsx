@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { Button } from '@/shared/ui/button';
-import { calculateEcvForGate, GATE_2_PAYOFF_NOTE } from '@/modules/financials/model';
+import { calculateEcvForGate, GATE_2_PAYOFF_NOTE, GATE_ECV_FORMULA } from '@/modules/financials/model';
 import { formatCurrencyShort, formatPercent, NO_VALUE } from '@/shared/lib/format-utils';
 import { EcvResult } from './EcvResult';
 import { copyValues } from './copy-values';
@@ -18,10 +18,8 @@ const GATE_LABELS: Record<Gate, string> = {
 };
 
 const GATE_FORMULAS: Record<Gate, string> = {
-  5: 'ECV = S × Pc − C',
-  4: 'ECV = S × Pc × Pv − C × Pv − V',
-  3: 'ECV = S × Ps − C × Pt − V × Pd − D   where Pt = Pd × Pv, Ps = Pc × Pt',
-  2: 'ECV = S × Ps × Pf − C × Pt × Pf − V × Pd × Pf − D × Pf − F',
+  ...GATE_ECV_FORMULA,
+  3: `${GATE_ECV_FORMULA[3]}   where Pt = Pd × Pv, Ps = Pc × Pt`,
 };
 
 type FieldId = 'ecvg-s' | 'ecvg-pc' | 'ecvg-pv' | 'ecvg-pd' | 'ecvg-pf' | 'ecvg-c' | 'ecvg-v' | 'ecvg-d' | 'ecvg-f';
@@ -140,7 +138,6 @@ export function EcvGateCalculator() {
 
   return (
     <div className="space-y-6">
-      <style>{`@keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }`}</style>
 
       {/* Gate selector */}
       <div className="space-y-2">
@@ -176,7 +173,7 @@ export function EcvGateCalculator() {
       </div>
 
       {/* Active formula */}
-      <div className="rounded-md bg-muted px-4 py-3 font-mono text-sm text-muted-foreground" style={{ animation: 'fadeIn 200ms ease' }}>
+      <div className="rounded-md bg-muted px-4 py-3 font-mono text-sm text-muted-foreground animate-in fade-in slide-in-from-top-1 duration-200">
         {GATE_FORMULAS[gate]}
         {gate === 2 ? <p className="mt-2 font-sans text-xs">{GATE_2_PAYOFF_NOTE}</p> : null}
       </div>
@@ -184,7 +181,7 @@ export function EcvGateCalculator() {
       {/* Conditional inputs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {FIELDS_BY_GATE[gate].map(field => (
-          <div key={field.id} style={{ animation: 'fadeIn 200ms ease' }}>
+          <div key={field.id} className="animate-in fade-in slide-in-from-top-1 duration-200">
             <CalculatorField
               id={field.id}
               label={field.label}
@@ -203,7 +200,7 @@ export function EcvGateCalculator() {
 
       {/* Derived probabilities */}
       {gate >= 3 && (derivedPt !== null || derivedPs !== null) && (
-        <div className="rounded-md border bg-muted/50 px-4 py-3 text-sm space-y-1" style={{ animation: 'fadeIn 200ms ease' }}>
+        <div className="rounded-md border bg-muted/50 px-4 py-3 text-sm space-y-1 animate-in fade-in slide-in-from-top-1 duration-200">
           <p className="font-medium text-muted-foreground mb-1.5">Derived Probabilities</p>
           {derivedPt !== null && (
             <div className="flex justify-between">

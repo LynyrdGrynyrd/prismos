@@ -209,7 +209,7 @@ describe('ProjectDetailView', () => {
     expect(router.push).not.toHaveBeenCalled();
 
     await user.click(prismTab);
-    await user.click(screen.getByRole('button', { name: 'Discard changes' }));
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
     expect(router.push).toHaveBeenCalledWith('/pipeline/proj-1/prism');
     expect(useStore.getState().updatePrismProject).not.toHaveBeenCalled();
   });
@@ -271,7 +271,7 @@ describe('ProjectDetailView', () => {
     useStore.setState({ prismProjects: [{ ...BASE_PROJECT, status: 'on-hold' }] });
     render(<ProjectDetailView projectId="proj-1" />);
 
-    expect(screen.getByText('On Hold')).toHaveClass('bg-amber-100', 'dark:bg-amber-950');
+    expect(screen.getByText('On Hold')).toHaveClass('bg-warning/10', 'text-warning');
   });
 
   it('shows the saved gate and leaves the gate to the store when the stage is unchanged', async () => {

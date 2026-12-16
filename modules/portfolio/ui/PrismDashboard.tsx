@@ -4,8 +4,10 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
 import { generatePortfolioKpis } from '@/modules/portfolio/model/portfolio-analytics';
-import { isProductProject } from '@/modules/projects/model';
+import { InnovationTypeSchema, isProductProject, PROJECT_LANE_LABELS, type InnovationType } from '@/modules/projects/model';
 import { detectGridlock } from '@/modules/portfolio/model/gridlock';
+import { FilterChip } from '@/shared/components/FilterChip';
+import { portfolioAnalytics } from '@/modules/portfolio/model/prism-portfolio';
 import { SectionErrorBoundary } from '@/shared/components/error-boundary';
 import { PortfolioKpiCards } from './PortfolioKpiCards';
 import { GateMonitorCard } from '@/modules/gates/ui/GateMonitor';
@@ -15,16 +17,6 @@ import { SectionHeader } from '@/shared/components/SectionHeader';
 import { PrismStageFunnelChart } from './PrismStageFunnelChart';
 import { InnovationTypePieChart } from './InnovationTypePieChart';
 import { PortfolioBubbleChart } from './PortfolioBubbleChart';
-
-const INNOVATION_TYPES = ['Incremental', 'Adjacent', 'Transformational', 'Radical'] as const;
-type InnovationType = (typeof INNOVATION_TYPES)[number];
-
-/** A filter chip, filled while it is the active filter. */
-function chipClass(active: boolean): string {
-  return `rounded-full px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
-    active ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground hover:bg-muted/80'
-  }`;
-}
 
 /**
  * PrismOS portfolio dashboard — composed view with KPIs, charts, and demo banner.
@@ -39,7 +31,7 @@ export function PrismDashboard({ banner }: { banner?: ReactNode }) {
     useShallow((state) => ({
       prismProjects: state.prismProjects,
       prismIdeas: state.prismIdeas,
-      gridlockThreshold: state.gridlockThreshold,
+      gridlockThreshold: portfolioAnalytics(state.portfolioSettings).gridlockThreshold,
     })),
   );
   const [typeFilter, setTypeFilter] = useState<InnovationType | null>(null);
@@ -48,7 +40,7 @@ export function PrismDashboard({ banner }: { banner?: ReactNode }) {
     () =>
       // An AI-adoption project has no innovation type, only a hidden stored default (S-12).
       typeFilter
-        ? prismProjects.filter((project) => isProductProject(project) && project.innovationType === typeFilter.toLowerCase())
+        ? prismProjects.filter((project) => isProductProject(project) && project.innovationType === typeFilter)
         : prismProjects,
     [prismProjects, typeFilter],
   );
@@ -57,7 +49,7 @@ export function PrismDashboard({ banner }: { banner?: ReactNode }) {
     [filteredProjects, prismIdeas],
   );
   const gridlock = useMemo(
-    () => detectGridlock(prismProjects, gridlockThreshold ?? 10),
+    () => detectGridlock(prismProjects, gridlockThreshold),
     [prismProjects, gridlockThreshold],
   );
 
@@ -71,24 +63,15 @@ export function PrismDashboard({ banner }: { banner?: ReactNode }) {
         aria-label="Filter by innovation type"
         className="flex flex-wrap items-center gap-2 print:hidden"
       >
-        <button
-          onClick={() => setTypeFilter(null)}
-          className={chipClass(typeFilter === null)}
-          aria-pressed={typeFilter === null}
-        >
+        <FilterChip active={typeFilter === null} onClick={() => setTypeFilter(null)}>
           All
-        </button>
-        {INNOVATION_TYPES.filter((type) =>
-          prismProjects.some((project) => isProductProject(project) && project.innovationType === type.toLowerCase()),
+        </FilterChip>
+        {InnovationTypeSchema.options.filter((type) =>
+          prismProjects.some((project) => isProductProject(project) && project.innovationType === type),
         ).map((type) => (
-          <button
-            key={type}
-            onClick={() => setTypeFilter(typeFilter === type ? null : type)}
-            className={chipClass(typeFilter === type)}
-            aria-pressed={typeFilter === type}
-          >
-            {type}
-          </button>
+          <FilterChip key={type} active={typeFilter === type} onClick={() => setTypeFilter(typeFilter === type ? null : type)}>
+            {PROJECT_LANE_LABELS[type]}
+          </FilterChip>
         ))}
       </div>
 

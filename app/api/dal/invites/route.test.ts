@@ -14,7 +14,7 @@ const db = drizzle(client, { schema });
 
 vi.mock('@/db/client', () => ({ getDb: () => db }));
 vi.mock('@/app/api/dal/_helpers', () => ({
-  requireDirector: async () => ({ user: { userId: 'director-1', role: 'director' }, error: null }),
+  requirePermission: async () => ({ user: { userId: 'director-1', role: 'director' }, error: null }),
 }));
 
 import { DELETE } from './[id]/route';

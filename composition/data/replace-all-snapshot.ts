@@ -2,7 +2,7 @@ import { z } from '@/shared/lib/zod';
 import { GateReviewRecordSchema } from '@/modules/gates/model/gate-review';
 import { PostLaunchReviewSchema } from '@/modules/gates/model/post-launch-review';
 import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';
-import { PortfolioSchema, makeEmptyPortfolio, type Portfolio } from '@/modules/portfolio/model/prism-portfolio';
+import { PortfolioSchema, makeEmptyPortfolio, withLegacyAnalytics, type Portfolio } from '@/modules/portfolio/model/prism-portfolio';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 import type { Objective } from '@/modules/strategy/model/objectives';
 import type { ImportedData } from './import-export';
@@ -105,13 +105,11 @@ export function csvSnapshot(
 /** A JSON export, all of it, with an empty portfolio when the file has none. */
 export function jsonSnapshot(data: ImportedData, portfolioSettings: Portfolio['settings']): ReplaceAllSnapshotInput {
   const portfolio = data.portfolio ?? makeEmptyPortfolio(portfolioSettings);
-  const { settings } = portfolio;
-  // An older file kept revenue and the gridlock threshold beside the portfolio; they are settings now (D-20).
-  const holdsAnalytics = settings.portfolioRevenue !== undefined || settings.gridlockThreshold !== undefined;
   return {
     projects: data.projects,
     ideas: data.ideas,
-    portfolio: data.analytics && !holdsAnalytics ? { ...portfolio, settings: { ...settings, ...data.analytics } } : portfolio,
+    // An older file kept revenue and the gridlock threshold beside the portfolio; they are settings now (D-20).
+    portfolio: withLegacyAnalytics(portfolio, data.analytics),
     gateReviews: data.gateReviews,
     postLaunchReviews: data.postLaunchReviews,
     scenarios: data.scenarios,

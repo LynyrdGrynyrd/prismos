@@ -21,6 +21,7 @@ import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import { useIdeaReviewDraft, type ReviewErrors, type ReviewField } from './useIdeaReviewDraft';
 import { IdeaReviewTagEditor } from './IdeaReviewTagEditor';
 import { IdeaDeclinePanel } from './IdeaDeclinePanel';
+import { FieldError } from '@/shared/components/FieldError';
 
 /** Each review field's input id; its error is `${id}-error`. */
 const REVIEW_FIELD_IDS: Record<ReviewField, string> = {
@@ -48,7 +49,7 @@ interface IdeaReviewDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Where focus goes once the dialog has closed: it has no trigger to return to. */
-  onCloseAutoFocus?: (event: Event) => void;
+  onCloseAutoFocus: (event: Event) => void;
 }
 
 export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }: IdeaReviewDialogProps) {
@@ -166,7 +167,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
       <DialogContent
         className="max-w-2xl max-h-[90vh] overflow-y-auto"
         aria-describedby={undefined}
-        {...(onCloseAutoFocus && { onCloseAutoFocus })}
+        onCloseAutoFocus={onCloseAutoFocus}
       >
         <DialogHeader>
           <DialogTitle className="font-display text-navy-800 dark:text-slate-100">
@@ -194,9 +195,9 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
               placeholder="Idea title"
             />
             {errors.title && (
-              <p id="review-title-error" className="text-xs text-destructive">
+              <FieldError id="review-title-error">
                 {errors.title}
-              </p>
+              </FieldError>
             )}
           </div>
 
@@ -215,9 +216,9 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
               rows={3}
             />
             {errors.description && (
-              <p id="review-description-error" className="text-xs text-destructive">
+              <FieldError id="review-description-error">
                 {errors.description}
-              </p>
+              </FieldError>
             )}
           </div>
 
@@ -286,7 +287,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
         <DialogFooter className="flex-col sm:flex-row gap-2 pt-2">
           {/* Promote warning if no score */}
           {score === undefined && (
-            <p className="flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400 w-full sm:w-auto sm:mr-auto">
+            <p className="flex items-center gap-1.5 text-xs text-warning w-full sm:w-auto sm:mr-auto">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               Score recommended before promoting
             </p>
@@ -314,7 +315,6 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
 
           <Button
             type="button"
-            className="bg-navy-800 hover:bg-navy-800/90 text-white"
             onClick={handlePromote}
           >
             Promote to Project

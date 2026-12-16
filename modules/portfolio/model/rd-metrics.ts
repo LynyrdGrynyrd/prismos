@@ -5,7 +5,6 @@
 
 import type { PrismProject } from '@/modules/projects/model';
 import type { GateReviewRecord } from '@/modules/gates/model';
-import type { RdMetrics } from './rd-metrics-schema';
 import { STAGES, isActiveProject, openingGate } from '@/modules/projects/model';
 
 const DEVELOPMENT = STAGES.indexOf('development');
@@ -134,6 +133,16 @@ export function calculateMedianCycleTime(projects: PrismProject[]): number | nul
     : (durations[mid - 1]! + durations[mid]!) / 2;
 }
 
+/** The R&D portfolio metrics the KPI cards show. */
+export interface RdMetrics {
+  killRates: { beforeDevelopment: number; inDevelopment: number | null };
+  hitRate: number | null;
+  onTimeGateRate: number | null;
+  activeCount: number;
+  killedCount: number;
+  launchedCount: number;
+}
+
 /**
  * Roll-up: compute all R&D portfolio metrics in a single pass.
  *
@@ -141,8 +150,6 @@ export function calculateMedianCycleTime(projects: PrismProject[]): number | nul
  */
 export function calculateRdMetrics(
   projects: PrismProject[],
-  portfolioRevenue: number,
-  totalRdSpend: number,
   reviews: readonly GateReviewRecord[],
   today: string,
 ): RdMetrics {
@@ -150,8 +157,6 @@ export function calculateRdMetrics(
     killRates: calculateKillRates(projects),
     hitRate: calculateHitRate(projects),
     onTimeGateRate: calculateOnTimeGateRate(projects, reviews, today),
-    cycleTime: calculateMedianCycleTime(projects),
-    rdIntensity: calculateRdIntensity(totalRdSpend, portfolioRevenue),
     activeCount: projects.filter(isActiveProject).length,
     killedCount: projects.filter(p => p.status === 'killed').length,
     launchedCount: projects.filter(p => p.status === 'completed').length,

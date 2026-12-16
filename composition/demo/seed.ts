@@ -3,10 +3,8 @@
 import { replaceAll } from '@/composition/data/replace-all';
 import { demoSnapshot } from '@/composition/data/replace-all-snapshot';
 import { getDAL } from '@/composition/store/dal-provider';
+import { DEMO_SEEDED_SETTING } from '@/composition/data/setting-keys';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
-
-/** Settings key recording that demo data has been seeded once. */
-export const DEMO_SEEDED_SETTING = 'prismos-demo-seeded';
 
 /**
  * Stores the first demo set on a browser's first visit. The flag is set first, so clearing the

@@ -5,8 +5,9 @@
  * app feature. Used by both the hub page and individual framework pages.
  */
 
-import { GATE_2_PAYOFF_NOTE } from '@/modules/financials/model';
+import { GATE_2_PAYOFF_NOTE, GATE_ECV_FORMULA } from '@/modules/financials/model';
 import { PS_DISCLAIMER } from '@/modules/prism/model';
+import { SUCCESS_SCREEN_1981, SUCCESS_SCREEN_1992, SUCCESS_SCREEN_DISCLAIMER, SUCCESS_SCREEN_LABEL } from '@/modules/strategy/model';
 
 export type FrameworkCategory = 'cooper' | 'complementary';
 
@@ -55,7 +56,7 @@ export interface MethodologyFramework {
 }
 
 // ---------------------------------------------------------------------------
-// 8 Cooper Frameworks
+// Cooper frameworks
 // ---------------------------------------------------------------------------
 
 const cooperFrameworks: MethodologyFramework[] = [
@@ -66,9 +67,9 @@ const cooperFrameworks: MethodologyFramework[] = [
     category: 'cooper',
     description:
       '7-criterion weighted scorecard predicting new-product success probability.',
-    theory: `PRISM is a seven-criterion, twenty sub-question weighted scorecard for predicting new product success probability. Created by Dr. Robert G. Cooper with AI as co-author, it modernizes Cooper's original NewProd system (1981) — reducing the scoring burden from 48 variables to 20 sub-questions while producing a probability-of-success percentage.
+    theory: `PRISM is a seven-criterion, twenty sub-question weighted scorecard for predicting new product success probability. Created by Dr. Robert G. Cooper with AI as co-author, it modernizes Cooper's original 1981 screening model, reducing the scoring burden from 48 variables to 20 sub-questions while producing a probability-of-success percentage.
 
-Product Advantage is the single highest-weighted factor (weight 2.8 out of 10.0), consistent with Cooper's finding from NewProd that product superiority drives 5x higher success rates. The model scores each criterion 1-10, applies weights, and converts the total weighted score (0-100) to a probability of success (Ps); PrismOS makes that conversion through a lookup table fitted to Cooper's published examples.
+Product Advantage is the single highest-weighted factor (weight 2.8 out of 10.0), consistent with Cooper's finding that product superiority drives 5x higher success rates. The model scores each criterion 1-10, applies weights, and converts the total weighted score (0-100) to a probability of success (Ps); PrismOS makes that conversion through a lookup table fitted to Cooper's published examples.
 
 PrismOS's conversion reproduces Cooper's 2025 data: his 2025 AI-PRISM runs fall on one straight line, and the lookup table matches every point he published before 2026 within 1.22 points. His 2026 AI-PRISM examples report about 15-18 points more Ps at the same score: 71.26 gives 80%, where the 2025 conversion gives 65%. Cooper has disclosed neither the conversion nor the weights he now uses for each project type, so read Ps as a relative index: neither curve matches the success rates in his back-test.`,
     formula: {
@@ -96,7 +97,7 @@ PrismOS's conversion reproduces Cooper's 2025 data: his 2025 AI-PRISM runs fall 
       },
       {
         text: 'Cooper, R.G. (1981). "An Empirically Derived New Product Project Selection Model." IEEE Transactions on Engineering Management, EM-28(3), 54–61.',
-        doi: '10.1109/TEM.1981.6448589',
+        doi: '10.1109/TEM.1981.6448587',
       },
     ],
     year: 2025,
@@ -199,7 +200,7 @@ This is the correct way to compute ECV in a stage-gate context. A single "standa
         { symbol: 'D', description: 'Development cost', unit: '$' },
         { symbol: 'F', description: 'Feasibility cost (Gate 2 only)', unit: '$' },
       ],
-      notes: `Gate 5: ECV = S × Pc − C  |  Gate 4: ECV = S × Pc × Pv − C × Pv − V  |  Gate 2: ECV = S × Ps × Pf − C × Pt × Pf − V × Pd × Pf − D × Pf − F  |  Gate 1: Too early — use scorecard only. ${GATE_2_PAYOFF_NOTE} A portfolio total adds project ECVs as if the projects were independent; shared platforms, resources and cannibalization change the sum.`,
+      notes: `Gate 5: ${GATE_ECV_FORMULA[5]}  |  Gate 4: ${GATE_ECV_FORMULA[4]}  |  Gate 2: ${GATE_ECV_FORMULA[2]}  |  Gate 1: Too early — use scorecard only. ${GATE_2_PAYOFF_NOTE} A portfolio total adds project ECVs as if the projects were independent; shared platforms, resources and cannibalization change the sum.`,
     },
     citations: [
       {
@@ -237,7 +238,7 @@ This is the correct way to compute ECV in a stage-gate context. A single "standa
 
 **Pv, Pf, and any probability the tables do not fit: the modified Delphi.** The project's technical people and invited experts discuss the risks and how they might be overcome, about an hour. Each writes a private estimate, the estimates are posted, and where they differ the group discusses why and votes again, no more than three times. The average is the probability used.
 
-The calculator below gives both tables in Cooper's printed wording, read at 300 dpi, with three printing slips corrected ("probably Insufficient", "distributions system" and "market salesforce knowledge") and the level scores (0, 5 and 10 out of 10) left off the labels.`,
+The calculator below gives both tables in Cooper's printed wording, read at 300 dpi, with three printing slips corrected ("probably Insufficient", "distributions system" and "market salesforce knowledge") and the level scores (0, 5 and 10 out of 10) left off the labels. Above Table 1 it lists published success rates of launched products, the outside view that matches Pc: 61% across industries, 56% in chemicals and 61% in other materials (PDMA, 2012; the sector rows' denominator is assumed from the study's headline measure), with this portfolio's own count from Final post-launch reviews. They set no Pc.`,
     formula: {
       main: 'P_t = 9.0 \\times \\bar{s} + 5.5 \\qquad P_d = \\frac{P_t}{P_v}',
       variables: [
@@ -262,10 +263,70 @@ The calculator below gives both tables in Cooper's printed wording, read at 300 
         text: 'Kleinschmidt, E.J. & Cooper, R.G. (1991). "The Impact of Product Innovativeness on Performance." Journal of Product Innovation Management, 8(4), 240–251.',
         doi: '10.1111/1540-5885.840240',
       },
+      {
+        text: 'Markham, S.K. & Lee, H. (2013). "Product Development and Management Association\'s 2012 Comparative Performance Assessment Study." Journal of Product Innovation Management, 30(3), 408–429.',
+        doi: '10.1111/jpim.12025',
+      },
+      {
+        text: 'Lee, H. & Markham, S.K. (2016). "PDMA Comparative Performance Assessment Study (CPAS): Methods and Future Research Directions." Journal of Product Innovation Management, 33(S1), 3–19. Sector rows quoted from Rutkowski (2022), Table 2.',
+        doi: '10.1111/jpim.12358',
+      },
+      {
+        text: 'Rutkowski, I.P. (2022). "How to Measure the Success or Failure Rate of a New Product Strategy in Competitive Markets." Marketing of Scientific and Research Organizations, 45(3), 27–44. Table 2.',
+        doi: '10.2478/minib-2022-0014',
+      },
     ],
     year: 2023,
     tryItHref: '/pipeline',
     tryItLabel: "Estimate a project's probabilities",
+  },
+  {
+    id: 'success-screen',
+    name: SUCCESS_SCREEN_LABEL,
+    shortName: SUCCESS_SCREEN_LABEL,
+    category: 'cooper',
+    description: "Cooper's 1992 screening equation: nine factors weighted into a product score, then a probability of success.",
+    theory: `Cooper built this screen, his NewProd model, in 1981 from 195 industrial new-product projects, 102 of them successes, and refined it in 1992 after firms had used it. A project's standing on each factor is weighted and summed into a product score: positive leans to success, negative to failure.
+
+**From score to probability.** Cooper converted a score as a t value: t = PS / 2.73, 2.73 being his 1981 regression's standard error. He named no degrees of freedom; PrismOS uses the regression's 186, and a normal curve would differ by under 0.1 points. The 1992 paper prints no conversion of its own, so applying the 1981 rule to the 1992 equation is a PrismOS reading. It gives four of the five probabilities Cooper printed for his Ceram case exactly, and the fifth within 0.8 points.
+
+**How PrismOS takes the ratings.** Cooper's evaluators answered 30 questions, which a matrix he never published reduced to the nine factors. PrismOS asks instead for each factor's percentile among new-product projects and reads it as a normal z-score, also a PrismOS reading: Ceram's factor percentiles give a score of 2.55 against the 2.53 Cooper printed.
+
+**What its record shows.** The 1981 model classified 84% of its 195 projects correctly, by split-half cross-validation within that sample. The 1992 model classified 73% of 179 new projects correctly, where 64% had succeeded. These are classification rates: no study checked whether its probabilities match how often projects succeed, so it is a screen, not an input to ECV.`,
+    formula: {
+      main: 'PS = 0.33 + \\sum_{i=1}^{9} b_i z_i \\qquad P = T_{186}\\left(\\frac{PS}{2.73}\\right)',
+      variables: [
+        ...SUCCESS_SCREEN_1992.factors.map((factor, i) => ({
+          symbol: `z${i + 1}`,
+          description: `${factor.name} (b = ${factor.coefficient}): its percentile among new-product projects, as a normal z-score`,
+          unit: 'z-score',
+        })),
+        { symbol: 'PS', description: 'Product score: positive leans to success, negative to failure', unit: 'score' },
+        { symbol: 'P', description: "Success probability: Student's t at PS / 2.73, on the regression's 186 degrees of freedom", unit: '%' },
+      ],
+      notes: `The 1981 equation, from 195 projects: ${SUCCESS_SCREEN_1981.factors.map((factor) => `${factor.name} ${factor.coefficient}`).join(', ')}; constant ${SUCCESS_SCREEN_1981.constant}. ${SUCCESS_SCREEN_DISCLAIMER}`,
+    },
+    citations: [
+      {
+        text: 'Cooper, R.G. (1981). "An Empirically Derived New Product Project Selection Model." IEEE Transactions on Engineering Management, EM-28(3), 54–61. Table III and footnote 9.',
+        doi: '10.1109/TEM.1981.6448587',
+      },
+      {
+        text: 'Cooper, R.G. (1985). "Selecting Winning New Product Projects: Using the NewProd System." Journal of Product Innovation Management, 2(1), 34–44.',
+        doi: '10.1111/1540-5885.210034',
+      },
+      {
+        text: 'Cooper, R.G. (1992). "The NewProd System: The Industry Experience." Journal of Product Innovation Management, 9(2), 113–127. Table 1 and the Ceram case.',
+        doi: '10.1016/0737-6782(92)90003-U',
+      },
+      {
+        text: 'Bronnenberg, B.J. & van Engelen, J.M.L. (1988). "A Dutch Test with the NewProd Model." R&D Management, 18(4), 321–332.',
+        doi: '10.1111/j.1467-9310.1988.tb00607.x',
+      },
+    ],
+    year: 1992,
+    tryItHref: '/calculators/success-screen',
+    tryItLabel: 'Screen a project',
   },
   {
     id: 'productivity-index',
@@ -611,6 +672,7 @@ export const CALCULATOR_IDS: ReadonlySet<string> = new Set([
   'ecv-standard',
   'ecv-gate-specific',
   'success-probabilities',
+  'success-screen',
   'productivity-index',
   'npvi',
   'fuzzy-payoff',

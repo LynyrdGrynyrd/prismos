@@ -7,10 +7,12 @@ const Table = React.forwardRef<
   React.HTMLAttributes<HTMLTableElement> & {
     /** Names the scroll area, which then takes keyboard focus: for a table that can be wider than its column (A-08). */
     scrollLabel?: string
+    /** Classes for the scroll area around the table: a border, its corners. */
+    wrapperClassName?: string
   }
->(({ className, scrollLabel, ...props }, ref) => (
+>(({ className, scrollLabel, wrapperClassName, ...props }, ref) => (
   <div
-    className="relative w-full overflow-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+    className={cn("relative w-full overflow-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring", wrapperClassName)}
     {...(scrollLabel === undefined ? {} : { role: "region", "aria-label": scrollLabel, tabIndex: 0 })}
   >
     <table

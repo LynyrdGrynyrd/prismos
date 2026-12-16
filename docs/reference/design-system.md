@@ -1,0 +1,68 @@
+# Design system
+
+One page: the tokens, the components to reach for, and the rules the tests hold. AGENTS.md ("UI rules" and "Charts") stays the rulebook; this page says where each rule lives in the code.
+
+## Tokens
+
+All colors are tokens in `app/globals.css`, with light and dark values. Dark applies on screen only; print always uses the light tokens.
+
+| Use | Tokens | Classes |
+|-|-|-|
+| Surfaces and text | `--background`, `--card`, `--foreground`, `--muted`, `--muted-foreground`, `--border`, `--input`, `--ring` | `bg-card`, `text-muted-foreground`, ... |
+| Brand and actions | `--primary` (navy; light navy in dark), `--accent` (amber) | `Button` variants, `bg-primary` |
+| Status | `--success`, `--warning`, `--info`, `--destructive` (danger) | through `STATUS_TONE`, below |
+| Chart marks only | `--viz-context`, `--viz-emphasis`, `--viz-warning`, `--viz-critical`, the innovation ramp | see AGENTS.md "Charts" |
+
+The status tokens pass 4.5:1 as text on the card, the page and their `/5` and `/10` tints, and under their foreground as a fill, in both themes (`app/__tests__/state-tone-contrast.test.ts`).
+
+Radii are `rounded-sm` to `rounded-xl` (6 to 16 px). Fonts: Inter for text, Playfair Display for h1 to h3 (`font-display`).
+
+## Status
+
+A status takes its look from `STATUS_TONE` (`shared/components/status-tone.ts`): success, warning, danger, info or neutral, each with an icon and its text, pill, callout and accent classes. Never color alone: the icon or a word goes with the color.
+
+- A status badge: `StatusBadge` (`shared/components/StatusBadge.tsx`). A project status maps to a tone through `PROJECT_STATUS_TONE` (`modules/projects/ui/status-tone.ts`).
+- A KPI tile: `KpiCard` (`shared/components/KpiCard.tsx`) with a `tone`; neutral carries no status.
+- Gate decisions: `GATE_REVIEW_DECISION_META` (`modules/gates/ui/gate-review-meta.ts`).
+
+Raw palette classes (`text-red-600`, `dark:bg-amber-950`, `bg-navy-800`) are held to a per-file baseline that can only fall (`app/__tests__/no-raw-palette.test.ts`). What remains is brand navy, the categorical method badges and the score buttons' amber selection.
+
+## Components
+
+| Need | Use |
+|-|-|
+| Page title (h1) | `PageHeader` |
+| Section title (h2) | `SectionHeader` |
+| A chart | `ChartFrame`, and `BarList` for bar lists |
+| A filter toggle row | `FilterChip` in a `role="group"` |
+| A field's error and required mark | `FieldError` and `RequiredMark` (`shared/components/FieldError.tsx`) |
+| Money | `MoneyInput` |
+| A 1-10 judgment | `ScoreButtonGroup` (never a slider) |
+| A source | `CitationLink` |
+| A wide table | `Table` with `scrollLabel` (a keyboard-scrollable region) |
+| A confirm that deletes | `AlertDialogAction variant="destructive"` |
+| A question before unsaved edits go | `DiscardDraftConfirm` (`shared/components/DiscardDraftConfirm.tsx`) |
+| An empty value | `NO_VALUE` (`shared/lib/format-utils.ts`) |
+
+Primitives come from shadcn/ui in `shared/ui/`; composites in `shared/components/`.
+
+## Type
+
+| Role | Recipe |
+|-|-|
+| Page title | `PageHeader` |
+| Section title | `SectionHeader` |
+| Eyebrow or card label | `text-xs font-semibold uppercase tracking-wide text-muted-foreground` |
+| Big number | `text-3xl font-bold tabular-nums` |
+| Body | `text-sm` |
+| Captions and errors | `text-xs` |
+
+Nothing below 12 px, and letter-spacing stays on Tailwind's scale (`app/__tests__/one-heading-rhythm.test.ts`).
+
+## Spacing
+
+The 4 px scale, in this rhythm: page sections `gap-6`, items in a section `gap-4`, `Card` content `p-6` (compact `p-4`), an inset panel `rounded-md border p-3`. New layouts use `flex` or `grid` with `gap`; `space-y` stays only in older code (AGENTS.md).
+
+## Motion
+
+Animations come from `tw-animate-css` (`animate-in fade-in ...`). When the user asks for less motion, every animation ends at once (`app/globals.css`, `e2e/kpi-cards.spec.ts`).

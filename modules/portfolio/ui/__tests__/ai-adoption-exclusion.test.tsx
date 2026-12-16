@@ -15,6 +15,7 @@ import { PortfolioKpiCards } from '../PortfolioKpiCards';
 import { PrismDashboard } from '../PrismDashboard';
 import { ProductRoadmapTimeline } from '../ProductRoadmapTimeline';
 import { PrismStageFunnelChart } from '../PrismStageFunnelChart';
+import { detectGridlock } from '@/modules/portfolio/model/gridlock';
 
 /** docs/specs/strategy.md, S-12: the product charts leave AI-adoption projects out and say so. */
 const NOTE = 'Excludes 1 AI-adoption project.';
@@ -92,7 +93,7 @@ describe('product charts with an AI-adoption project', () => {
   });
 
   it('Average Ps says it leaves the AI-adoption project out, while the active count keeps it', () => {
-    render(<PortfolioKpiCards kpis={generatePortfolioKpis([product, aiTool], [])} />);
+    render(<PortfolioKpiCards kpis={generatePortfolioKpis([product, aiTool], [])} gridlock={detectGridlock([], 10)} />);
     const psTile = screen.getByText('Average Ps (PRISM estimate)').closest('[class*="card"]') as HTMLElement;
     expect(within(psTile).getByText(NOTE)).toBeInTheDocument();
     const activeTile = screen.getByText('Active Projects').closest('[class*="card"]') as HTMLElement;

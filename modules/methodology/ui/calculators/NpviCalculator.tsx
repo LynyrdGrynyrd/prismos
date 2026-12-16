@@ -12,9 +12,9 @@ import { amountError, CalculatorField, positiveAmountError } from './CalculatorF
 const OVER_SALES_ERROR = 'Enter no more than total annual sales.';
 
 const BAND: Record<NpviBand, { label: string; color: string; Icon: LucideIcon }> = {
-  'best-in-class': { label: 'Best-in-class', color: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200', Icon: CheckCircle },
-  average: { label: 'Average', color: 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200', Icon: AlertTriangle },
-  'under-performing': { label: 'Under-performing', color: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200', Icon: XCircle },
+  'best-in-class': { label: 'Best-in-class', color: 'bg-success/10 text-success', Icon: CheckCircle },
+  average: { label: 'Average', color: 'bg-warning/10 text-warning', Icon: AlertTriangle },
+  'under-performing': { label: 'Under-performing', color: 'bg-destructive/10 text-destructive', Icon: XCircle },
 };
 
 const pct = (share: number) => Math.round(share * 100);
@@ -111,7 +111,7 @@ export function NpviCalculator() {
               New Product Vitality Index
             </p>
             {/* Announced as it changes with an input (C-32). */}
-            <output aria-live="polite" className="mt-1 block text-3xl font-bold tabular-nums text-blue-600 dark:text-blue-400">
+            <output aria-live="polite" className="mt-1 block text-3xl font-bold tabular-nums text-info">
               {npvi !== null ? formatPercent(npvi * 100) : NO_VALUE}
             </output>
           </div>

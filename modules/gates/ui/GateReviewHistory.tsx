@@ -192,8 +192,8 @@ function ReviewCard({
                     role="status"
                     className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium ${
                       allComplete
-                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300'
-                        : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300'
+                        ? 'border-success/40 bg-success/10 text-success'
+                        : 'border-warning/40 bg-warning/10 text-warning'
                     }`}
                     aria-label={`${completeDeliverables} of ${totalDeliverables} deliverables complete`}
                   >
@@ -253,7 +253,7 @@ function ReviewCard({
                     {review.attendees.map((att) => (
                       <li key={att.id} className="flex items-center gap-2 text-sm">
                         {att.signedOff ? (
-                          <Check className="h-3.5 w-3.5 text-emerald-600" aria-label="Signed off" />
+                          <Check className="h-3.5 w-3.5 text-success" aria-label="Signed off" />
                         ) : (
                           <ClipboardList className="h-3.5 w-3.5 text-muted-foreground" aria-label="Pending sign-off" />
                         )}
@@ -275,9 +275,9 @@ function ReviewCard({
                     {review.deliverables.map((d) => (
                       <li key={d.id} className="flex items-center gap-2 text-sm">
                         {d.complete ? (
-                          <Check className="h-3.5 w-3.5 text-emerald-600" aria-label="Complete" />
+                          <Check className="h-3.5 w-3.5 text-success" aria-label="Complete" />
                         ) : (
-                          <X className="h-3.5 w-3.5 text-red-500" aria-label="Incomplete" />
+                          <X className="h-3.5 w-3.5 text-destructive" aria-label="Incomplete" />
                         )}
                         <span className={d.complete ? 'text-muted-foreground line-through' : ''}>
                           {d.label}

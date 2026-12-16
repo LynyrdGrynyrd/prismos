@@ -211,8 +211,8 @@ describe('ProjectCanvas — stage-gated warnings (B-1)', () => {
       expect(label).toHaveClass('text-xs');
       expect(label.className).not.toMatch(/text-\[10px\]|text-(emerald|amber)-600/);
     }
-    expect(labels[0]).toHaveClass('text-emerald-700');
-    expect(labels[1]).toHaveClass('text-amber-700');
+    expect(labels[0]).toHaveClass('text-success');
+    expect(labels[1]).toHaveClass('text-warning');
   });
 
   it('shows no line of helper text on a collapsed brief no gate asks for (B-28)', () => {

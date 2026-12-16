@@ -47,6 +47,13 @@ describe('ValueRealizationDashboard', () => {
     expect(within(screen.getByRole('row', { name: /Launched With Record/ })).getByText('-20.0%')).toBeInTheDocument();
   });
 
+  it('scrolls the launched-projects table in a region the keyboard can reach (DS-11)', () => {
+    render(<ValueRealizationDashboard />);
+    const region = screen.getByRole('region', { name: 'Launched projects table' });
+    expect(region).toHaveAttribute('tabindex', '0');
+    expect(region).toContainElement(screen.getByRole('table', { name: 'Launched projects value realization' }));
+  });
+
   it('leaves hit rate to the Portfolio performance tiles', () => {
     render(<ValueRealizationDashboard />);
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { ClipboardCopy, Check, AlertTriangle } from 'lucide-react';
 import {
   Dialog,
@@ -16,6 +16,7 @@ import { copyToClipboard } from '@/shared/lib/clipboard';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
 import { PROMPT_RECORD_MAX, type PrismProject } from '@/modules/projects/model';
+import { useOpenerFocus } from '@/shared/hooks/use-opener-focus';
 
 // ---------------------------------------------------------------------------
 // Canvas completeness check
@@ -55,7 +56,7 @@ export function PromptGeneratorModal({ open, onOpenChange, project, evaluationId
   const [copied, setCopied] = useState(false);
   const recordPrismPrompt = useStore((s) => s.recordPrismPrompt);
   // Mounted only while open and opened from a plain button: Radix would return focus to <body> (B-10).
-  const opener = useRef<HTMLElement | null>(null);
+  const { focusHandlers: openerFocus } = useOpenerFocus();
 
   const prompt = generatePrismPrompt(project);
   const showWarning = isCanvasMostlyEmpty(project);
@@ -77,14 +78,7 @@ export function PromptGeneratorModal({ open, onOpenChange, project, evaluationId
       <DialogContent
         className="max-w-[720px] gap-3"
         aria-describedby={undefined}
-        onOpenAutoFocus={() => {
-          opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        }}
-        onCloseAutoFocus={(event) => {
-          if (!opener.current?.isConnected) return;
-          event.preventDefault();
-          opener.current.focus();
-        }}
+        {...openerFocus}
       >
         <DialogHeader className="sr-only">
           <DialogTitle>AI Prompt Generator</DialogTitle>
@@ -116,7 +110,7 @@ export function PromptGeneratorModal({ open, onOpenChange, project, evaluationId
               </Button>
             </div>
             {showWarning && (
-              <div className="flex items-start gap-2 rounded-md border border-amber-600/40 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+              <div className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
                   Project brief is incomplete — AI results may be less accurate. Fill it in on the

@@ -198,7 +198,7 @@ function ReplaceAllDialogContent({
       <AlertDialogFooter>
         <AlertDialogCancel>Cancel</AlertDialogCancel>
         <AlertDialogAction
-          className={request.destructive ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90' : undefined}
+          variant={request.destructive ? 'destructive' : 'default'}
           onClick={onConfirm}
         >
           {request.confirmLabel}

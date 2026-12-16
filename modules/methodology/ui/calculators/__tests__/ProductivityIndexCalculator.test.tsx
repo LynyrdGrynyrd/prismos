@@ -10,11 +10,12 @@ function rating(): Element | null {
 
 describe('ProductivityIndexCalculator', () => {
   it.each([
-    ['100000', 'Poor', 'text-red-700', 'dark:text-red-400'],
-    ['400000', 'Fair', 'text-amber-700', 'dark:text-amber-400'],
-    ['1000000', 'Good', 'text-green-700', 'dark:text-green-400'],
-    ['2000000', 'Best-in-class', 'text-green-700', 'dark:text-green-400'],
-  ])('rates an ECV of %s as %s in text that passes 4.5:1 in both themes (C-12)', async (ecv, label, light, dark) => {
+    // State tokens, proven 4.5:1 in both themes (app/__tests__/state-tone-contrast.test.ts).
+    ['100000', 'Poor', 'text-destructive'],
+    ['400000', 'Fair', 'text-warning'],
+    ['1000000', 'Good', 'text-success'],
+    ['2000000', 'Best-in-class', 'text-success'],
+  ])('rates an ECV of %s as %s in text that passes 4.5:1 in both themes (C-12)', async (ecv, label, tone) => {
     const user = userEvent.setup();
     render(<ProductivityIndexCalculator />);
     const input = screen.getByLabelText('Expected Commercial Value (ECV)');
@@ -22,6 +23,14 @@ describe('ProductivityIndexCalculator', () => {
     await user.type(input, ecv);
 
     expect(rating()).toHaveTextContent(label);
-    expect(rating()).toHaveClass(light, dark);
+    expect(rating()).toHaveClass(tone);
+    // Never color alone: the rating carries its band's icon.
+    expect(rating()?.querySelector('svg')).not.toBeNull();
+  });
+
+  it('labels its rating scale a PrismOS convention, each band with its icon', () => {
+    render(<ProductivityIndexCalculator />);
+    const scale = screen.getByRole('list', { name: 'Rating scale (PrismOS convention)' });
+    expect(scale.querySelectorAll('li svg')).toHaveLength(4);
   });
 });

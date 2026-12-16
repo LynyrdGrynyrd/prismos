@@ -58,6 +58,19 @@ export const PS_PC_PT_LABEL = 'Ps (Pc × Pt)';
  * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B, journal p.86.
  * @see docs/research/sources/cooper-equation-registry/EXACT-READINGS-2023.md (the printed Gate 2 line)
  */
+/**
+ * Cooper's gate-specific ECV formulas as the screens print them (the Financials reference, the ECV
+ * calculator and the method page); a test evaluates each against calculateEcvForGate. Gate 1 has none.
+ *
+ * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
+ */
+export const GATE_ECV_FORMULA: Record<2 | 3 | 4 | 5, string> = {
+  5: 'ECV = S × Pc − C',
+  4: 'ECV = S × Pc × Pv − C × Pv − V',
+  3: 'ECV = S × Ps − C × Pt − V × Pd − D',
+  2: 'ECV = S × Ps × Pf − C × Pt × Pf − V × Pd × Pf − D × Pf − F',
+};
+
 export const GATE_2_PAYOFF_NOTE =
   'Cooper (2023, p.86) prints the Gate 2 payoff term as S × Ps, without Pf. PrismOS applies Pf to it, as Cooper does to the C, V and D terms.';
 
@@ -389,6 +402,17 @@ export function calculateProductivityIndex(
   return ecv / resourcesRemaining;
 }
 
+/** PI rating bands for the PI calculator: a PrismOS convention, as Cooper publishes no PI bands. */
+export type PiBand = 'poor' | 'fair' | 'good' | 'best-in-class';
+
+/** Below 0.5 poor, below 1.0 fair, up to 3.0 good, above that best-in-class (PrismOS convention). */
+export function piBand(pi: number): PiBand {
+  if (pi < 0.5) return 'poor';
+  if (pi < 1) return 'fair';
+  if (pi <= 3) return 'good';
+  return 'best-in-class';
+}
+
 // ---------------------------------------------------------------------------
 // 10. Technical Probability Scoring (Cooper 2023, Table 2)
 // ---------------------------------------------------------------------------
@@ -489,8 +513,6 @@ export function calculateNpvi(
  *   - probabilityTechnicalSuccess (Pt = Pd × Pv)
  *   - probabilityOverallSuccess (Ps = Pc × Pt)
  *   - ecv (gate-specific)
- *   - ecvTwoFactor
- *   - ecvAgile (if plannedIterations set)
  *   - riskReturnRatio
  *   - productivityIndex
  *
@@ -521,7 +543,6 @@ export function calculateAllFinancials(
     devCost: d,
     feasibilityCost: f,
     resourcesRemaining,
-    plannedIterations,
   } = financials;
 
   // 1. Present Value
@@ -534,34 +555,22 @@ export function calculateAllFinancials(
   // Null at Gate 1: no ECV, and therefore no productivity index either.
   const ecvValue = calculateEcvForGate(gateNumber, pvValue, pc, pd, pv, pf, c, v, d, f);
 
-  // 4. Two-factor ECV (use Pt as pts, Pc as pcs)
-  const ecvTwoFactorValue = calculateEcvTwoFactor(pt, pc, pvValue, d, c);
+  // 4. Risk-Return Ratio on D + C, the cost basis the Financials card names: (Ps × S − (D + C)) / (D + C)
+  const riskReturnRatioValue = calculateRiskReturnRatio(ps, pvValue, d + c) ?? undefined;
 
-  // 5. Agile ECV (only when plannedIterations is set)
-  const totalCost = d + c;
-  const ecvAgileValue =
-    plannedIterations !== undefined && plannedIterations >= 1
-      ? (calculateEcvAgile(pvValue, ps, totalCost, plannedIterations) ?? undefined)
-      : undefined;
-
-  // 6. Risk-Return Ratio on D + C, the cost basis the Financials card names: (Ps × S − (D + C)) / (D + C)
-  const riskReturnRatioValue = calculateRiskReturnRatio(ps, pvValue, totalCost) ?? undefined;
-
-  // 7. Productivity Index
+  // 5. Productivity Index
   const productivityIndexValue =
     ecvValue === null ? undefined : (calculateProductivityIndex(ecvValue, resourcesRemaining) ?? undefined);
 
   // Drop the optional derived outputs first, so a stale value does not survive
   // when this run cannot compute it (PI at Gate 1, for example).
-  const { ecvAgile: _ecvAgile, riskReturnRatio: _riskReturnRatio, productivityIndex: _productivityIndex, ...inputs } = financials;
+  const { riskReturnRatio: _riskReturnRatio, productivityIndex: _productivityIndex, ...inputs } = financials;
   return {
     ...inputs,
     pv: pvValue,
     probabilityTechnicalSuccess: pt,
     probabilityOverallSuccess: ps,
     ecv: ecvValue,
-    ecvTwoFactor: ecvTwoFactorValue,
-    ...(ecvAgileValue === undefined ? {} : { ecvAgile: ecvAgileValue }),
     ...(riskReturnRatioValue === undefined ? {} : { riskReturnRatio: riskReturnRatioValue }),
     ...(productivityIndexValue === undefined ? {} : { productivityIndex: productivityIndexValue }),
   };

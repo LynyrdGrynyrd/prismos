@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { Database } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { Button } from '@/shared/ui/button';
-import { demoSnapshot } from '@/composition/data/replace-all-snapshot';
-import { applyReplaceAll, ReplaceAllDialog, replacedData, storedPageLoadedCounts, type ReplaceAllRequest } from './ReplaceAllDialog';
+import { applyReplaceAll, ReplaceAllDialog, storedPageLoadedCounts, type ReplaceAllRequest } from './ReplaceAllDialog';
+import { demoRequest } from './replace-all-requests';
 
 /**
  * The first-visit strip's Load Sample Data button, shown over an empty portfolio. It loads the
@@ -36,13 +36,7 @@ export function ExploreDemoData() {
         s.scorecards.length ===
       0;
     const [demo] = (await import('@/composition/demo/demo-sets')).DEMO_SETS;
-    const next: ReplaceAllRequest = {
-      title: `Replace ${replacedData()} with ${demo.label}?`,
-      confirmLabel: `Replace ${replacedData()}`,
-      snapshot: demoSnapshot(demo),
-      done: `${demo.label} loaded`,
-      failed: 'Failed to load demo data.',
-    };
+    const next = demoRequest(demo);
     if (!isEmpty) {
       setRequest(next);
       return;

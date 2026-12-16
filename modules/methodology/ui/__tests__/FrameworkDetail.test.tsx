@@ -111,7 +111,7 @@ describe('FrameworkDetail variables table (C-22)', () => {
     render(<FrameworkDetail framework={framework} />);
     const region = screen.getByRole('region', { name: 'Variables' });
     expect(region).toHaveAttribute('tabindex', '0');
-    expect(region).toHaveClass('overflow-x-auto', 'focus-visible:ring-2');
+    expect(region).toHaveClass('overflow-auto', 'focus-visible:ring-2');
     expect(region.querySelector('table')).not.toBeNull();
   });
 });
@@ -143,5 +143,18 @@ describe('FrameworkDetail print (C-31)', () => {
     render(<FrameworkDetail framework={framework} />);
     expect(screen.getByRole('link', { name: 'Back to Methodology Hub' })).toHaveClass('print:hidden');
     expect(screen.getByRole('link', { name: framework.tryItLabel }).closest('.print\\:hidden')).not.toBeNull();
+  });
+});
+
+// Theory paragraphs open with a bold lead-in written as **text**: the page showed the asterisks.
+describe('FrameworkDetail theory lead-ins', () => {
+  it('shows a lead-in as bold text', () => {
+    render(<FrameworkDetail framework={METHODOLOGY_FRAMEWORKS.find((f) => f.id === 'success-probabilities')!} />);
+    expect(screen.getByText('Pc, the probability of commercial success given technical success (Table 1).').tagName).toBe('STRONG');
+  });
+
+  it.each(METHODOLOGY_FRAMEWORKS.map((f) => [f.id, f] as const))('%s shows no literal asterisks', (_id, framework) => {
+    const { container } = render(<FrameworkDetail framework={framework} />);
+    expect(container.textContent).not.toContain('**');
   });
 });

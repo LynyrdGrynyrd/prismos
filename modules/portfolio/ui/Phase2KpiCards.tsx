@@ -14,38 +14,38 @@ import type { StrategicBucket } from '@/modules/strategy/model';
 import { useGateReviews } from '@/modules/gates/ui/GateConditions';
 import { formatPercent, todayIso } from '@/shared/lib/format-utils';
 
-const NPVI_TONE: Record<NpviBand, KpiCardProps['tone']> = { 'best-in-class': 'emerald', average: 'amber', 'under-performing': 'rose' };
+const NPVI_TONE: Record<NpviBand, KpiCardProps['tone']> = { 'best-in-class': 'success', average: 'warning', 'under-performing': 'danger' };
 const NPVI_BEST_IN_CLASS = `${Math.round(NPVI_BENCHMARK_LOW * 100)}-${Math.round(NPVI_BENCHMARK_HIGH * 100)}%`;
 
-/** Slate with no value; else emerald from `emeraldFrom`, amber from `amberFrom`, rose below. */
-function percentTone(percent: number | null, emeraldFrom: number, amberFrom: number): KpiCardProps['tone'] {
-  if (percent === null) return 'slate';
-  if (percent >= emeraldFrom) return 'emerald';
-  if (percent >= amberFrom) return 'amber';
-  return 'rose';
+/** Neutral with no value; else success from `successFrom`, warning from `warningFrom`, danger below. */
+function percentTone(percent: number | null, successFrom: number, warningFrom: number): Exclude<KpiCardProps['tone'], 'info'> {
+  if (percent === null) return 'neutral';
+  if (percent >= successFrom) return 'success';
+  if (percent >= warningFrom) return 'warning';
+  return 'danger';
 }
 
 interface Phase2KpiCardsProps {
   projects: PrismProject[];
   portfolioRevenue: number;
   /** Configured strategic buckets — used for the Pipeline Balance KPI. */
-  strategicBuckets?: StrategicBucket[];
-  /** Lookback window in years for NPVI. Defaults to portfolioSettings.npviLookbackYears via parent. */
-  npviLookbackYears?: number;
+  strategicBuckets: StrategicBucket[];
+  /** Lookback window in years for NPVI: portfolioSettings.npviLookbackYears. */
+  npviLookbackYears: number;
 }
 
 export function Phase2KpiCards({
   projects,
   portfolioRevenue,
-  strategicBuckets = [],
-  npviLookbackYears = 5,
+  strategicBuckets,
+  npviLookbackYears,
 }: Phase2KpiCardsProps) {
   const { reviews, hydrated } = useGateReviews();
   const metrics = useMemo(() => {
-    const computed = calculateRdMetrics(projects, portfolioRevenue, 0, reviews, todayIso());
+    const computed = calculateRdMetrics(projects, reviews, todayIso());
     // The on-time rate reads the gate reviews: none until they load.
     return hydrated ? computed : { ...computed, onTimeGateRate: null };
-  }, [projects, portfolioRevenue, reviews, hydrated]);
+  }, [projects, reviews, hydrated]);
 
   const balance = useMemo(
     () => calculatePortfolioBalance(projects, strategicBuckets),
@@ -73,14 +73,14 @@ export function Phase2KpiCards({
   // flagged above the mark. One test drives the tone, the icon and the hint.
   const lateKills = shown(killRates.inDevelopment);
   const lateKillsOnTrack = lateKills !== null && lateKills <= LATE_KILL_MARK;
-  // Over 60% is emerald: on a whole percent, 61 and up.
+  // Over 60% is on track: on a whole percent, 61 and up.
   const onTimeTone = percentTone(shown(onTimeGateRate), 61, 40);
   // A tile that flags its value says what mark it missed (A-29).
   const onTimeHint = {
-    emerald: 'Above the 60% mark (PrismOS convention)',
-    amber: 'At or below the 60% mark (PrismOS convention)',
-    rose: 'Below the 40% floor (PrismOS convention)',
-    slate: undefined,
+    success: 'Above the 60% mark (PrismOS convention)',
+    warning: 'At or below the 60% mark (PrismOS convention)',
+    danger: 'Below the 40% floor (PrismOS convention)',
+    neutral: undefined,
   }[onTimeTone];
 
   // Hit-rate bands: Cooper benchmark "best-in-class >50% meet financial
@@ -88,25 +88,25 @@ export function Phase2KpiCards({
   // systemic over-optimism; 30-50% acceptable; >50% strong.
   const hitRateTone = percentTone(shown(hitRate), 50, 30);
 
-  // PrismOS convention, not Cooper's: 80+ emerald, 50-79 amber, below 50 rose.
+  // PrismOS convention, not Cooper's: 80+ success, 50-79 warning, below 50 danger.
   const balanceTone = percentTone(balance?.scorePercent ?? null, 80, 50);
   const balanceHint = {
-    emerald: 'At or above the 80% mark (PrismOS convention)',
-    amber: 'Below the 80% mark (PrismOS convention)',
-    rose: 'Below the 50% floor (PrismOS convention)',
-    slate: undefined,
+    success: 'At or above the 80% mark (PrismOS convention)',
+    warning: 'Below the 80% mark (PrismOS convention)',
+    danger: 'Below the 50% floor (PrismOS convention)',
+    neutral: undefined,
   }[balanceTone];
 
   // NPVI bands (IRI/Cooper 2024), shared with the methodology calculator.
   const npviPercent = shown(npvi);
-  const npviTone = npviPercent === null ? 'slate' : NPVI_TONE[npviBand(npviPercent)];
+  const npviTone = npviPercent === null ? 'neutral' : NPVI_TONE[npviBand(npviPercent)];
 
   const projectedNpviPercent = shown(projectedNpvi);
-  const projectedNpviTone = projectedNpviPercent === null ? 'slate' : NPVI_TONE[npviBand(projectedNpviPercent)];
+  const projectedNpviTone = projectedNpviPercent === null ? 'neutral' : NPVI_TONE[npviBand(projectedNpviPercent)];
 
   // TTM has no target to meet (Cooper notes top-quartile firms launch ~40% faster than median, but
-  // gives no industry anchor), so it carries no status: slate, with no icon.
-  const ttmTone: KpiCardProps['tone'] = 'slate';
+  // gives no industry anchor), so it carries no status: neutral, with no icon.
+  const ttmTone: KpiCardProps['tone'] = 'neutral';
 
   // A tile with no data is left out: a dash plus setup text tells the reader nothing.
   // With no project killed, launched or active, there is no kill rate to show.
@@ -117,7 +117,7 @@ export function Phase2KpiCards({
           key: 'kill-early',
           title: 'Killed Before Development',
           value: formatPercent(killRates.beforeDevelopment * 100, 0),
-          tone: 'slate' as const,
+          tone: 'neutral' as const,
           citations: CITATIONS.killRate,
           definition: 'The share of all projects killed before Development started.',
         }]),
@@ -127,7 +127,7 @@ export function Phase2KpiCards({
           key: 'kill-late',
           title: 'Killed in Development or Later',
           value: formatPercent(lateKills, 0),
-          tone: lateKillsOnTrack ? ('emerald' as const) : ('amber' as const),
+          tone: lateKillsOnTrack ? ('success' as const) : ('warning' as const),
           hint: lateKillsOnTrack ? `At or below the ${LATE_KILL_MARK}% mark` : `Above the ${LATE_KILL_MARK}% mark`,
           citations: CITATIONS.killRate,
           definition: 'The share of projects that reached Development and were killed there or later.',

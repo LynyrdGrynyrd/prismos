@@ -4,7 +4,7 @@
  */
 
 import { z } from '@/shared/lib/zod';
-import { PsModelConfigSchema } from '@/modules/prism/model';
+import { DEFAULT_PS_MODEL, PsModelConfigSchema } from '@/modules/prism/model';
 import { OkrSchema, StrategicBucketSchema } from '@/modules/strategy/model';
 
 // ---------------------------------------------------------------------------
@@ -44,6 +44,69 @@ export const PortfolioSettingsSchema = z.object({
 
 export type PortfolioSettings = z.output<typeof PortfolioSettingsSchema>;
 
+/** The settings a portfolio holds until someone changes them, and when no record is stored. */
+export const DEFAULT_PORTFOLIO_SETTINGS: PortfolioSettings = {
+  defaultDiscountRate: 0.05,
+  npviLookbackYears: 5,
+  psModel: DEFAULT_PS_MODEL,
+  strategicBuckets: [
+    {
+      id: 'bucket-incremental',
+      name: 'Incremental',
+      targetAllocationPercent: 30,
+    },
+    {
+      id: 'bucket-adjacent',
+      name: 'Adjacent',
+      targetAllocationPercent: 30,
+    },
+    {
+      id: 'bucket-transformational',
+      name: 'Transformational',
+      targetAllocationPercent: 40,
+    },
+  ],
+  gateTemplates: {
+    '1': {
+      mustMeet: ['Strategic alignment confirmed', 'No regulatory barriers identified'],
+      shouldMeet: ['Market size adequate', 'Technical feasibility plausible', 'Team available'],
+    },
+    '2': {
+      mustMeet: [
+        'Business case completed',
+        'VoC research conducted (≥10 customers)',
+        'IP freedom-to-operate confirmed',
+      ],
+      shouldMeet: ['ECV positive', 'PRISM score ≥ 65', 'Resource plan realistic'],
+    },
+    '3': {
+      mustMeet: ['Development plan approved', 'Prototype meets spec', 'Launch plan defined'],
+      shouldMeet: ['ECV above portfolio hurdle', 'PRISM score ≥ 65', 'Key technical risk mitigated'],
+    },
+    '4': {
+      mustMeet: [
+        'Beta testing complete',
+        'Manufacturing process validated',
+        'Launch supply chain ready',
+      ],
+      shouldMeet: ['ECV exceeds hurdle rate', 'Customer satisfaction ≥8/10', 'Margin target met'],
+    },
+    '5': {
+      mustMeet: [
+        'Regulatory/compliance confirmed',
+        'Launch supply chain secured',
+        'Sales force trained',
+      ],
+      shouldMeet: ['Revenue forecast validated', 'Launch budget approved'],
+    },
+  },
+};
+
+/** Revenue and the gridlock threshold the settings hold: none entered reads as $0 and 10 projects (D-20). */
+export function portfolioAnalytics(settings: PortfolioSettings): { portfolioRevenue: number; gridlockThreshold: number } {
+  return { portfolioRevenue: settings.portfolioRevenue ?? 0, gridlockThreshold: settings.gridlockThreshold ?? 10 };
+}
+
 // ---------------------------------------------------------------------------
 // Portfolio
 // ---------------------------------------------------------------------------
@@ -73,6 +136,23 @@ export function makeEmptyPortfolio(settings: Portfolio['settings']): Portfolio {
     strategicBuckets: settings.strategicBuckets,
     settings,
   };
+}
+
+/** Revenue and the gridlock threshold as they were kept beside the portfolio before D-20. */
+export interface LegacyAnalytics {
+  portfolioRevenue: number;
+  gridlockThreshold: number;
+}
+
+/**
+ * Settings that hold neither revenue nor the gridlock threshold take the values kept beside them
+ * before D-20: a browser's own key, or an older export file's `analytics`. Settings that hold
+ * either keep their own; the portfolio comes back as it is when nothing changes.
+ */
+export function withLegacyAnalytics(portfolio: Portfolio, legacy: LegacyAnalytics | undefined): Portfolio {
+  const { settings } = portfolio;
+  if (!legacy || settings.portfolioRevenue !== undefined || settings.gridlockThreshold !== undefined) return portfolio;
+  return { ...portfolio, settings: { ...settings, ...legacy } };
 }
 
 /** The Cooper sample portfolio's id; a project made from an idea outside any portfolio gets it. */

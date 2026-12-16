@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { toast } from 'sonner';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -115,6 +115,17 @@ describe('GateReviewForm decision', () => {
       expect(alert).toHaveClass('text-destructive');
       expect(alert).not.toHaveClass('text-red-600');
     }
+  });
+
+  it('ties a missing review date to its input and announces it', async () => {
+    render(<GateReviewForm projectId="p1" gateNumber={3} />);
+    await userEvent.clear(screen.getByLabelText('Review Date'));
+    await submit();
+
+    const date = screen.getByLabelText('Review Date');
+    await waitFor(() => expect(date).toHaveAccessibleDescription('Date is required'));
+    expect(date).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toContain('Date is required');
   });
 
   it('announces the decision the reviewer picks', async () => {

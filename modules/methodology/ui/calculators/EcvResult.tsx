@@ -3,7 +3,7 @@ import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
 
 function ecvTone(ecv: number | null): string {
   if (ecv === null) return 'text-muted-foreground';
-  return ecv >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400';
+  return ecv >= 0 ? 'text-success' : 'text-destructive';
 }
 
 /** An ECV calculator's result: the value, colored by its sign, beside the calculator's Copy Values button. */

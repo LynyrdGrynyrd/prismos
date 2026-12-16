@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/db/client';
-import { requireDirector } from '@/app/api/dal/_helpers';
+import { requirePermission } from '@/app/api/dal/_helpers';
 import { revokeInvite } from '@/platform/auth/invites';
 
 /** Revokes an open invite (X-05), for a director: its link stops working. */
 export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { error } = await requireDirector(req);
+  const { error } = await requirePermission(req, 'manage:users');
   if (error) return error;
   const db = getDb();
   if (!db) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });

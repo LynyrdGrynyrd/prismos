@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppStore } from '@/composition/store/index';
 import type { DataAccessLayer } from '@/composition/data/dal';
 import { localStorageDAL } from '@/composition/data/dal-client';
+import { DalHttpError } from '@/composition/data/dal-http-error';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
 import { useStore } from '@/composition/store/index';
@@ -309,7 +310,7 @@ describe('prism-project-write', () => {
     });
 
     it('puts the stored copy back and says the change was undone', async () => {
-      refuseWith(Object.assign(new Error('DAL API error 500'), { status: 500 }));
+      refuseWith(new DalHttpError('DAL API error 500', 500));
 
       expect(await editAndSave()).toBe(false);
 
@@ -318,7 +319,7 @@ describe('prism-project-write', () => {
     });
 
     it('names a refusal for the role', async () => {
-      refuseWith(Object.assign(new Error('DAL API error 403'), { status: 403 }));
+      refuseWith(new DalHttpError('DAL API error 403', 403));
 
       await editAndSave();
 
@@ -326,7 +327,7 @@ describe('prism-project-write', () => {
     });
 
     it('offers to sign in when the session has ended', async () => {
-      refuseWith(Object.assign(new Error('DAL API error 401'), { status: 401 }));
+      refuseWith(new DalHttpError('DAL API error 401', 401));
 
       await editAndSave();
 
@@ -338,7 +339,7 @@ describe('prism-project-write', () => {
 
     it('shows the version someone else saved', async () => {
       const theirs = { ...makeProject('proj-1', 'Theirs'), updatedAt: '2026-12-14T09:00:00.000Z' };
-      refuseWith(Object.assign(new Error('DAL API error 409'), { status: 409, current: theirs }));
+      refuseWith(new DalHttpError('DAL API error 409', 409, theirs));
 
       await editAndSave();
 
@@ -347,7 +348,7 @@ describe('prism-project-write', () => {
     });
 
     it('drops a later edit that built on the refused one', async () => {
-      const update = vi.fn().mockRejectedValueOnce(Object.assign(new Error('DAL API error 500'), { status: 500 })).mockResolvedValue(undefined);
+      const update = vi.fn().mockRejectedValueOnce(new DalHttpError('DAL API error 500', 500)).mockResolvedValue(undefined);
       setDAL({ ...localStorageDAL, projects: { ...localStorageDAL.projects, update } });
 
       const saving = editAndSave();

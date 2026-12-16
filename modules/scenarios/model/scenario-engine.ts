@@ -77,6 +77,19 @@ export function calculateScenarioResult(
   };
 }
 
+/** A project the optimizers can value: active, with a finite ECV (so not Gate 1) and remaining cost. */
+export type FundableProject = PrismProject & { financials: PrismProject['financials'] & { ecv: number } };
+
+export function isFundable(p: PrismProject): p is FundableProject {
+  return (
+    isActiveProject(p) &&
+    p.financials.ecv !== null &&
+    Number.isFinite(p.financials.ecv) &&
+    Number.isFinite(p.financials.resourcesRemaining) &&
+    p.financials.resourcesRemaining > 0
+  );
+}
+
 /**
  * Greedy PI-ranked portfolio optimizer.
  *
@@ -97,12 +110,8 @@ export function optimizePortfolio(
 ): string[] {
   // Ranked by PI, so projects without an ECV (Gate 1) are not candidates.
   const candidates = projects
-    .flatMap((p) => {
-      const ecv = p.financials.ecv;
-      return isActiveProject(p) && p.financials.resourcesRemaining > 0 && ecv !== null && Number.isFinite(ecv)
-        ? [{ id: p.id, pi: ecv / p.financials.resourcesRemaining, resources: p.financials.resourcesRemaining }]
-        : [];
-    })
+    .filter(isFundable)
+    .map((p) => ({ id: p.id, pi: p.financials.ecv / p.financials.resourcesRemaining, resources: p.financials.resourcesRemaining }))
     .sort((a, b) => b.pi - a.pi);
 
   const included: string[] = [];

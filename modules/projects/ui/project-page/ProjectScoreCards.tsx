@@ -64,7 +64,7 @@ export function ProjectScoreCards({ project, psModel }: { project: PrismProject;
               <span className="text-muted-foreground">AI consensus</span>
               {jury.consensus === null ? (
                 <span className="inline-flex items-center gap-1">
-                  <AlertTriangle role="img" aria-label="Warning" className="h-3.5 w-3.5 text-[var(--viz-warning)]" />
+                  <AlertTriangle role="img" aria-label="Warning" className="h-3.5 w-3.5 text-warning" />
                   No consensus
                 </span>
               ) : (
@@ -121,7 +121,7 @@ export function ProjectScoreCards({ project, psModel }: { project: PrismProject;
             <>
               {/* text-3xl below lg: at 768 a 4xl "-$508K" ran past its third-width card (B-22). */}
               <p
-                className={`inline-flex max-w-full items-center gap-1 text-3xl font-black lg:text-4xl ${project.financials.ecv >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}
+                className={`inline-flex max-w-full items-center gap-1 text-3xl font-black lg:text-4xl ${project.financials.ecv >= 0 ? 'text-success' : 'text-destructive'}`}
               >
                 {project.financials.ecv >= 0 ? (
                   <TrendingUp className="h-5 w-5" aria-label="positive ECV" />

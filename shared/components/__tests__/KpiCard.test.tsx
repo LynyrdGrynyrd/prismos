@@ -9,7 +9,7 @@ describe('KpiCard', () => {
       <KpiCard
         title="Active Projects"
         value={12}
-        tone="slate"
+        tone="neutral"
         hint="across 3 portfolios"
       />,
     );
@@ -21,7 +21,7 @@ describe('KpiCard', () => {
 
   it('renders without hint', () => {
     render(
-      <KpiCard title="ECV Total" value="$4.2M" tone="emerald" />,
+      <KpiCard title="ECV Total" value="$4.2M" tone="success" />,
     );
 
     expect(screen.getByText('ECV Total')).toBeInTheDocument();
@@ -30,7 +30,7 @@ describe('KpiCard', () => {
 
   it('renders string values', () => {
     render(
-      <KpiCard title="Pipeline Health" value="Good" tone="slate" />,
+      <KpiCard title="Pipeline Health" value="Good" tone="neutral" />,
     );
 
     expect(screen.getByText('Good')).toBeInTheDocument();
@@ -39,25 +39,25 @@ describe('KpiCard', () => {
 
 describe('KpiCard status (U-21)', () => {
   it('shows a status icon with its text beside the value, never color alone', () => {
-    const { container } = render(<KpiCard title="Kill Rate" value="25%" tone="amber" />);
+    const { container } = render(<KpiCard title="Kill Rate" value="25%" tone="warning" />);
     const value = screen.getByText('25%').parentElement!;
     expect(value.querySelector('svg')).not.toBeNull();
     expect(value).toHaveTextContent('Needs attention');
     expect(container.querySelectorAll('svg')).toHaveLength(1);
   });
 
-  it('names each tone, and gives slate no status', () => {
-    for (const [tone, label] of [['emerald', 'On track'], ['rose', 'Off track']] as const) {
+  it('names each tone, and gives neutral no status', () => {
+    for (const [tone, label] of [['success', 'On track'], ['danger', 'Off track'], ['info', 'For information']] as const) {
       const { unmount } = render(<KpiCard title="Hit Rate" value="60%" tone={tone} />);
       expect(screen.getByText(label)).toHaveClass('sr-only');
       unmount();
     }
-    const { container } = render(<KpiCard title="Projects" value={3} tone="slate" />);
+    const { container } = render(<KpiCard title="Projects" value={3} tone="neutral" />);
     expect(container.querySelector('svg')).toBeNull();
   });
 
   it('has no axe violations in any tone', async () => {
-    for (const tone of ['emerald', 'amber', 'rose', 'slate'] as const) {
+    for (const tone of ['success', 'warning', 'danger', 'info', 'neutral'] as const) {
       const { container, unmount } = render(<KpiCard title="Average Ps (PRISM estimate)" value="57%" tone={tone} hint="A hint" />);
       expect(await axe(container)).toHaveNoViolations();
       unmount();

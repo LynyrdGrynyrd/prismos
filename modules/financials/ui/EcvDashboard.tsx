@@ -48,10 +48,10 @@ function EcvMetricCard({ title, value, tone, hint, primary }: EcvMetricCardProps
 
   if (tone === 'success') {
     Icon = CheckCircle;
-    colorClasses = 'text-emerald-700 dark:text-emerald-400';
+    colorClasses = 'text-success';
   } else if (tone === 'danger') {
     Icon = XCircle;
-    colorClasses = 'text-rose-700 dark:text-rose-400';
+    colorClasses = 'text-destructive';
   } else {
     Icon = MinusCircle;
     colorClasses = 'text-slate-500 dark:text-slate-400';
@@ -100,7 +100,7 @@ export function TooEarlyForEcv() {
   return (
     <Card>
       <CardContent className="flex items-center gap-3 p-6">
-        <ClipboardList className="h-6 w-6 text-amber-600" aria-hidden="true" />
+        <ClipboardList className="h-6 w-6 text-warning" aria-hidden="true" />
         <div>
           <p className="font-semibold">Too early for ECV</p>
           <p className="text-sm text-muted-foreground">

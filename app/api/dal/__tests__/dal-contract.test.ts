@@ -18,10 +18,6 @@ vi.mock('@/db/client', () => ({
 }));
 
 vi.mock('@/app/api/dal/_helpers', () => ({
-  requireDirector: vi.fn(async () => ({
-    user: { userId: 'u1', role: 'director' },
-    error: null,
-  })),
   requirePermission: vi.fn(async () => ({
     user: { userId: 'u1', role: 'director' },
     error: null,

@@ -22,6 +22,7 @@ import {
   assertWeightIntegrity,
   raterResult,
   scoredCriteria,
+  toCriterionScores,
 } from '../prism-calculator';
 import { PRISM_CRITERIA } from '../prism-criteria';
 import type { PrismRater, PrismRaterScores } from '@/modules/projects/model';
@@ -806,5 +807,15 @@ describe('assertWeightIntegrity', () => {
       const sum = c.subFactors.reduce((acc, sf) => acc + sf.weight, 0);
       expect(sum).toBeCloseTo(10.0, 3);
     }
+  });
+});
+
+describe('toCriterionScores', () => {
+  it('groups a flat map by criterion and leaves out what is absent', () => {
+    expect(toCriterionScores({ PA2: 7, PA1: 8, EF2: 3 })).toEqual([
+      { criterionId: 'PA', subFactorScores: [{ subFactorId: 'PA1', score: 8 }, { subFactorId: 'PA2', score: 7 }] },
+      { criterionId: 'EF', subFactorScores: [{ subFactorId: 'EF2', score: 3 }] },
+    ]);
+    expect(toCriterionScores({})).toEqual([]);
   });
 });

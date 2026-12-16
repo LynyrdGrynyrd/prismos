@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { axe } from 'vitest-axe';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model';
+import { calculateAiJury } from '@/modules/prism/model/ai-jury';
 import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 import type { PrismRater, PrismRaterScores } from '@/modules/projects/model';
@@ -55,7 +56,7 @@ function renderJury(runs: [PrismRater, number][]) {
   const raters = [team, ...runs.map(([r]) => r)];
   const raterScores = [uniform('team', 8), ...runs.map(([r, total]) => uniform(r.id, total / 10))];
   const evaluation = { raters, raterScores, calculations: calculateAllPrism({ raters, raterScores }, DEFAULT_PS_MODEL) };
-  return render(<AiJuryCard projectId="p1" evaluationId="e1" evaluation={evaluation} psModel={DEFAULT_PS_MODEL} />);
+  return render(<AiJuryCard projectId="p1" evaluationId="e1" evaluation={evaluation} jury={calculateAiJury(evaluation, DEFAULT_PS_MODEL)} psModel={DEFAULT_PS_MODEL} />);
 }
 
 const CORE: [PrismRater, number][] = [
@@ -163,7 +164,7 @@ describe('AiJuryCard audit trail (P-05)', () => {
     const raters = [team, ...runs.map(([r]) => r)];
     const raterScores = [uniform('team', 8), ...runs.map(([r, total]) => uniform(r.id, total / 10))];
     const evaluation = { raters, raterScores, prompts: [prompt], calculations: calculateAllPrism({ raters, raterScores }, DEFAULT_PS_MODEL) };
-    return render(<AiJuryCard projectId="p1" evaluationId="e1" evaluation={evaluation} psModel={DEFAULT_PS_MODEL} />);
+    return render(<AiJuryCard projectId="p1" evaluationId="e1" evaluation={evaluation} jury={calculateAiJury(evaluation, DEFAULT_PS_MODEL)} psModel={DEFAULT_PS_MODEL} />);
   }
 
   const row = (model: string) => screen.getAllByRole('row').find((r) => within(r).queryByText(model, { exact: true }))!;
@@ -262,19 +263,16 @@ describe('AiJuryCard open runs', () => {
       const raterScores = [uniform('team', 8), ...runs.map(([r, total]) => uniform(r.id, total / 10))];
       return { raters, raterScores, calculations: calculateAllPrism({ raters, raterScores }, DEFAULT_PS_MODEL) };
     };
+    const first = build([[claude, 62.5], [ai('gemini', 'Gemini'), 67.5]]);
     const { rerender } = render(
-      <AiJuryCard projectId="p1" evaluationId="e1" evaluation={build([[claude, 62.5], [ai('gemini', 'Gemini'), 67.5]])} psModel={DEFAULT_PS_MODEL} />,
+      <AiJuryCard projectId="p1" evaluationId="e1" evaluation={first} jury={calculateAiJury(first, DEFAULT_PS_MODEL)} psModel={DEFAULT_PS_MODEL} />,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Claude' }));
     expect(screen.getByText(output.bearCase)).toBeInTheDocument();
 
+    const second = build([[claude, 62.5], [ai('gemini', 'Gemini'), 67.5], [ai('claude-2', 'Claude'), 64.0]]);
     rerender(
-      <AiJuryCard
-        projectId="p1"
-        evaluationId="e1"
-        evaluation={build([[claude, 62.5], [ai('gemini', 'Gemini'), 67.5], [ai('claude-2', 'Claude'), 64.0]])}
-        psModel={DEFAULT_PS_MODEL}
-      />,
+      <AiJuryCard projectId="p1" evaluationId="e1" evaluation={second} jury={calculateAiJury(second, DEFAULT_PS_MODEL)} psModel={DEFAULT_PS_MODEL} />,
     );
     expect(screen.getByRole('button', { name: 'claude run' })).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText(output.bearCase)).toBeInTheDocument();

@@ -160,7 +160,6 @@ describe('DB mode shared-data hydration', () => {
     setDAL(makeMockDal());
 
     useStore.getState().loadPrismData();
-    useStore.getState().loadPortfolioSettings();
     useStore.getState().loadGateReviews();
     useStore.getState().loadScenarios();
     useStore.getState().loadPostLaunchReviews();

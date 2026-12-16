@@ -55,7 +55,7 @@ function focusIdeaCard(id: string): void {
  * `ideasUnreadable`: the saved ideas could not be read. Saving them is blocked until they are reset
  * (the storage banner), so the page neither claims there are none nor takes a new one (C-34).
  */
-export function IdeasPageContent({ ideasUnreadable = false }: { ideasUnreadable?: boolean }) {
+export function IdeasPageContent({ ideasUnreadable }: { ideasUnreadable: boolean }) {
   const { prismIdeas, updatePrismIdea } = useStore(
     useShallow((state) => ({
       prismIdeas: state.prismIdeas,
@@ -112,8 +112,7 @@ export function IdeasPageContent({ ideasUnreadable = false }: { ideasUnreadable?
             <PrismIdeaCard
               key={idea.id}
               idea={idea}
-              onStartReview={setReviewIdea}
-              onOpenReview={setReviewIdea}
+              onReview={setReviewIdea}
               onReopen={handleReopen}
             />
           ))}

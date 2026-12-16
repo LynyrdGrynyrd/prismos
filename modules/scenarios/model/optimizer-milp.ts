@@ -15,7 +15,7 @@ import { solve, type Model, type Constraint as YalpsConstraint } from 'yalps';
 
 import { monteCarloAtGate } from '@/modules/financials/model';
 import type { PrismProject } from '@/modules/projects/model';
-import { isActiveProject } from '@/modules/projects/model';
+import { isFundable, type FundableProject } from './scenario-engine';
 import type { MilpResult, OptimizationConstraint } from './optimizer-types';
 
 // ---------------------------------------------------------------------------
@@ -28,19 +28,6 @@ const BUDGET_CONSTRAINT = 'budget';
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-/** A project the optimizer can value: it has a finite ECV (so not Gate 1) and remaining cost. */
-type FundableProject = PrismProject & { financials: PrismProject['financials'] & { ecv: number } };
-
-function isFundable(p: PrismProject): p is FundableProject {
-  return (
-    isActiveProject(p) &&
-    p.financials.ecv !== null &&
-    Number.isFinite(p.financials.ecv) &&
-    Number.isFinite(p.financials.resourcesRemaining) &&
-    p.financials.resourcesRemaining > 0
-  );
-}
 
 function findBudgetConstraint(constraints: readonly OptimizationConstraint[]): OptimizationConstraint | undefined {
   return constraints.find((c) => c.type === 'budget');

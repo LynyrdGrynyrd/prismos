@@ -94,7 +94,6 @@ const NOTHING_ELSE = {
   scenarios: [],
   objectives: [],
   scorecards: [],
-  analytics: { portfolioRevenue: 0, gridlockThreshold: 10 },
 };
 
 const gateReview: GateReviewRecord = {
@@ -158,13 +157,19 @@ describe('envelope 1.4.0', () => {
       scenarios: [scenario],
       objectives: [objective],
       scorecards: [scorecard],
-      analytics: { portfolioRevenue: 250_000_000, gridlockThreshold: 12 },
     };
 
     const json = exportToJson(data);
 
     expect(JSON.parse(json)).toMatchObject({ _type: 'prismos-export', _version: '1.4.0' });
     expect(importFromJson(json)).toEqual(data);
+  });
+
+  it('still reads the analytics a file exported before D-20 kept beside the portfolio', () => {
+    const analytics = { portfolioRevenue: 250_000_000, gridlockThreshold: 12 };
+    const exported: object = JSON.parse(exportToJson({ projects: [], ideas: [], portfolio: makePortfolio(), ...NOTHING_ELSE }));
+
+    expect(importFromJson(JSON.stringify({ ...exported, analytics }))?.analytics).toEqual(analytics);
   });
 
   it("turns a 1.1.0 file's settings OKRs into objectives, ids kept, and drops them from the settings", () => {

@@ -35,6 +35,7 @@ import { Card, CardContent } from '@/shared/ui/card';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group';
+import { FieldError } from '@/shared/components/FieldError';
 
 /** One scored item: its name and what 0, 5 and 10 mean. */
 export interface ScorecardItem {
@@ -93,9 +94,9 @@ function AddRaterForm({ onAdd }: { onAdd: (name: string, role: ScorecardRater['r
           aria-describedby={error ? `${nameId}-error` : undefined}
         />
         {error && (
-          <p id={`${nameId}-error`} className="text-sm text-red-600 dark:text-red-400">
+          <FieldError id={`${nameId}-error`}>
             {error}
-          </p>
+          </FieldError>
         )}
       </div>
       <div className="flex flex-col gap-1.5">
@@ -186,7 +187,7 @@ export function ScorecardPanel({
           {references[item.id] && <span className="text-sm tabular-nums">{references[item.id]}</span>}
           {flagged.includes(item.id) && (
             <span className="inline-flex items-center gap-1 text-sm font-medium">
-              <AlertTriangle className="h-4 w-4" style={{ color: 'var(--viz-warning)' }} aria-hidden="true" />
+              <AlertTriangle className="h-4 w-4 text-warning" aria-hidden="true" />
               Disagreement
             </span>
           )}
@@ -268,7 +269,7 @@ export function ScorecardPanel({
                         <AlertDialogFooter>
                           <AlertDialogCancel>Cancel</AlertDialogCancel>
                           <AlertDialogAction
-                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                            variant="destructive"
                             onClick={() => {
                               removeScorecardRater(scorecard.id, selected.id);
                               setChosenId(null);
@@ -370,7 +371,7 @@ export function ScorecardPanel({
             {flagged.length > 0 && (
               <div className="flex flex-col gap-1 text-sm">
                 <span className="inline-flex items-center gap-1.5 font-medium">
-                  <AlertTriangle className="h-4 w-4" style={{ color: 'var(--viz-warning)' }} aria-hidden="true" />
+                  <AlertTriangle className="h-4 w-4 text-warning" aria-hidden="true" />
                   Disagreement
                 </span>
                 <ul className="list-disc pl-6">

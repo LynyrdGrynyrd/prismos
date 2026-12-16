@@ -1,6 +1,6 @@
 # PRISM Scoring Model
 
-> Synthesized from Reports 01, 14, 19, 30. Last updated: 2026-12-09.
+> Synthesized from Reports 01, 14, 19, 30, 32. Last updated: 2026-12-15.
 
 ## Summary
 
@@ -20,7 +20,8 @@ The central implementation challenge is the undisclosed score-to-probability con
 - **Criteria and published weights unchanged**, but Cooper's Oct 2026 CORE paper says the weights now "differ by project type" and does not show them (report 30)
 - **2026 Ps examples are 15-18 points higher** than the 2025 conversion at the same score; the 2026 conversion is unpublished (report 30)
 - **Reliability now comes from several AI models (CORE)**, not repeated runs of one model (report 30)
-- **First outcome check**: a back-test on 20 past projects with known outcomes. At the 65 cut-off, the three-model AI consensus classified 60% correctly and management 25%. Cooper calls the 60% "probably optimistic" (report 30)
+- **First outcome check**: a back-test on 20 past projects with known outcomes. At the 65 cut-off, the three-model AI consensus classified 60% correctly and management 25%. Cooper calls the 60% "probably optimistic" (report 30). Always predicting a kill scores the same 12 of 20; the gap from chance is not significant (Fisher p 0.65, report 32)
+- **NewProd's 1981 equation reproduces the 1985 A.C. motor case** with the 1981 coefficient 0.772 (the 1985 printing's 0.722 is a misprint); the 1981 conversion, applied by inference to the 1992 equation, matches four of the five Ceram percents (the mean evaluator gives 82.24% against 83%). Its 84% is split-half classification within the build sample, and no study tested its probabilities against outcomes (report 32)
 - **Industry specificity untested**: 13 test projects from "two businesses in similar markets"
 
 ## Details
@@ -175,7 +176,7 @@ The figure's other three rows, ROB 71/65%, LEC 68/60% and RW 72/66%, are identic
 
 ### NewProd Lineage
 
-PRISM descends from Cooper's NewProd (1981): 48 variables, 13 factors, multiple regression, 84% cross-validated accuracy. The dominant factor in NewProd (Product Superiority, coefficient 1.744) maps directly to PRISM's Criterion 1 (Product Advantage, weight 2.8). Key evolutions: 48 variables reduced to 20, AI literature synthesis replaces fixed regression, probability output replaces signed score.
+PRISM descends from Cooper's NewProd (1981): 48 variables, 13 factors, multiple regression, 84% correct by split-half cross-validation. The dominant factor in NewProd (Product Superiority, coefficient 1.744) maps directly to PRISM's Criterion 1 (Product Advantage, weight 2.8). Key evolutions: 48 variables reduced to 20, AI literature synthesis replaces fixed regression, and the score-to-probability rule, published for NewProd (t = score / 2.73, report 32), is undisclosed for PRISM.
 
 ### What Is Undisclosed
 
@@ -204,6 +205,7 @@ PRISM descends from Cooper's NewProd (1981): 48 variables, 13 factors, multiple 
 | AI audit trail: model, prompt version, inputs | Shipped | P-05 |
 | Stage 1 research steps | Shipped | P-06: Table 1 tasks 3, 7, 5 and 6 as prompts, each reviewed by the team before the next; reviewed findings go into the PRISM prompt as evidence (since `prism-score/5`) |
 | 65-point gate line | Shipped | P-07 |
+| Success Screen (Cooper 1992) calculator | Shipped | Factor percentiles, the 1992 equation, Cooper's 1981 conversion; nothing stored, never on a financial screen (report 32) |
 | Ps model provenance and the 2026 gap in the app | Shipped | P-09 |
 | VBS implementation | Shipped | S-09, with the 2023 published weights |
 | Source Quality Rating | Not built | The tool's weights are proprietary (report 30, C11) |
@@ -215,3 +217,4 @@ PRISM descends from Cooper's NewProd (1981): 48 variables, 13 factors, multiple 
 - [Report 14: Ps Reconstruction](../14-ps-reconstruction.md)
 - [Report 19: Cooper Publications 2024-2026](../19-cooper-publications-2024-2026.md)
 - [Report 30: Cooper in the AI Era, 2024-2026](../30-cooper-ai-era-2024-2026.md)
+- [Report 32: Builder Packet v2.2](../32-builder-packet-v2.md)

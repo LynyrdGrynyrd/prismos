@@ -1,6 +1,9 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
+import { useShallow } from 'zustand/shallow';
+import { useStore } from '@/composition/store';
+import { finalReviewVerdicts, launchedOutcomeCounts } from '@/modules/gates/model';
 import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group';
 import { Label } from '@/shared/ui/label';
 import { Input } from '@/shared/ui/input';
@@ -14,8 +17,10 @@ import {
   DialogTitle,
 } from '@/shared/ui/dialog';
 import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
-import { NO_VALUE, formatPercent } from '@/shared/lib/format-utils';
+import { NO_VALUE, formatPercent, fractionToPercent } from '@/shared/lib/format-utils';
+import { usePostLaunchReviews } from '@/modules/gates/ui/use-post-launch-reviews';
 import {
+  LAUNCHED_SUCCESS_RATES,
   LEVERAGE,
   LEVERAGE_LEVELS,
   PC_TABLE_TITLE,
@@ -69,8 +74,58 @@ export interface PcChoice {
 }
 
 /** Pc (0-1) for a choice, or null until both levels are chosen. */
-export function pcOf({ advantage, leverage }: PcChoice): number | null {
+function pcOf({ advantage, leverage }: PcChoice): number | null {
   return advantage && leverage ? commercialProbabilityFromTable(advantage, leverage) : null;
+}
+
+/** Below 30 resolved projects a success rate is ±0.17 or wider, so the portfolio's row gives counts only (report 32). */
+const PORTFOLIO_PERCENT_MIN = 30;
+
+/**
+ * Launched products that succeeded: this portfolio's Final post-launch reviews, then the published
+ * rates. Callers place it above Table 1, apart from Cooper's own table.
+ */
+export function LaunchedSuccessTable() {
+  const id = useId();
+  const { isHydrated, projects } = useStore(useShallow((s) => ({ isHydrated: s.isHydrated, projects: s.prismProjects })));
+  const { reviews, hydrated: isPostLaunchReviewsHydrated } = usePostLaunchReviews();
+
+  const { succeeded, resolved } = useMemo(
+    () => launchedOutcomeCounts(projects, finalReviewVerdicts(reviews)),
+    [projects, reviews],
+  );
+  // No count until the reviews are in: before, it would be stated as fact.
+  const portfolio = !isHydrated || !isPostLaunchReviewsHydrated || resolved === 0
+    ? NO_VALUE
+    : `${succeeded} of ${resolved}${resolved >= PORTFOLIO_PERCENT_MIN ? ` (${formatPercent((succeeded / resolved) * 100, 0)})` : ''}`;
+  const rows = [
+    { label: 'This portfolio', value: portfolio, source: 'Final post-launch reviews' },
+    ...LAUNCHED_SUCCESS_RATES.map(({ label, rate, source }) => ({ label, value: formatPercent(rate * 100, 0), source })),
+  ];
+
+  return (
+    <div className="flex flex-col gap-2">
+      <p id={id} className="text-sm font-medium">Launched products that succeeded</p>
+      <table aria-labelledby={id} className="w-full text-left text-xs">
+        <thead className="text-muted-foreground">
+          <tr>
+            <th scope="col" className="pb-1 pr-3 font-normal">Group</th>
+            <th scope="col" className="pb-1 pr-3 font-normal">Succeeded</th>
+            <th scope="col" className="pb-1 font-normal">Source</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.label} className="border-t align-top">
+              <th scope="row" className="py-1 pr-3 font-normal">{row.label}</th>
+              <td className="py-1 pr-3 font-semibold tabular-nums">{row.value}</td>
+              <td className="py-1 text-muted-foreground">{row.source}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }
 
 /** Cooper's Table 1 as two choices, and the Pc they give. */
@@ -101,14 +156,14 @@ export function PcEstimate({ choice, onChange }: { choice: PcChoice; onChange: (
 export type TechScores = Partial<Record<TechFactorKey, number>>;
 
 /** Pt (0-1) from Table 2, or null until all four factors are scored. */
-export function ptOf(scores: TechScores): number | null {
+function ptOf(scores: TechScores): number | null {
   const { techGap, complexity, skillBase, peopleAndFacilities } = scores;
   if (techGap === undefined || complexity === undefined || skillBase === undefined || peopleAndFacilities === undefined) return null;
   return calculateTechProbability({ techGap, complexity, skillBase, peopleAndFacilities }) / 100;
 }
 
 /** Pv (0-1) typed as a percent, or null when it is not one from 0 to 100. */
-export function pvOf(text: string): number | null {
+function pvOf(text: string): number | null {
   const percent = text.trim() === '' ? Number.NaN : Number(text);
   return percent >= 0 && percent <= 100 ? percent / 100 : null;
 }
@@ -169,7 +224,6 @@ export function PtEstimate({ scores, onScore, pvText, onPvText }: {
 }
 
 /** A stored fraction as the percent a field shows (0.8 → "80"). */
-const percentField = (fraction: number) => String(Math.round(fraction * 10000) / 100);
 
 /** Estimate Pc from Table 1 and use it on the project. */
 export function EstimatePcDialog({ open, onOpenChange, onUse }: {
@@ -187,6 +241,7 @@ export function EstimatePcDialog({ open, onOpenChange, onUse }: {
           <DialogTitle>Estimate Pc</DialogTitle>
           <DialogDescription>Cooper (2023), {PC_TABLE_TITLE}</DialogDescription>
         </DialogHeader>
+        <LaunchedSuccessTable />
         <PcEstimate choice={choice} onChange={setChoice} />
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
@@ -215,7 +270,7 @@ export function EstimatePtDialog({ open, onOpenChange, pv, onUse }: {
   onUse: (probabilities: { pd: number; pv: number }) => void;
 }) {
   const [scores, setScores] = useState<TechScores>({});
-  const [pvText, setPvText] = useState(() => percentField(pv));
+  const [pvText, setPvText] = useState(() => String(fractionToPercent(pv)));
   const pt = ptOf(scores);
   const pvValue = pvOf(pvText);
   const pd = pt === null || pvValue === null ? null : developmentProbability(pt, pvValue);

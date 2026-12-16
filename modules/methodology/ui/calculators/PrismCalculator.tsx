@@ -19,6 +19,7 @@ import {
   PS_PRISM_LABEL,
   calculateAllPrism,
   formatPs,
+  toCriterionScores,
 } from '@/modules/prism/model';
 import { copyToClipboard } from '@/shared/lib/clipboard';
 import { getPsTone } from '@/modules/prism/ui/PsDisplay';
@@ -51,10 +52,7 @@ export function PrismCalculator() {
           raterScores: [
             {
               raterId: WHAT_IF,
-              criterionScores: PRISM_CRITERIA.map((criterion) => ({
-                criterionId: criterion.id,
-                subFactorScores: criterion.subFactors.map((sf) => ({ subFactorId: sf.id, score: scores[sf.id] ?? DEFAULT_SCORE })),
-              })),
+              criterionScores: toCriterionScores(scores),
             },
           ],
         },
@@ -65,7 +63,7 @@ export function PrismCalculator() {
   // Every sub-factor always holds a score; a gap means the build-up above no longer matches the criteria.
   if (!isPrismComplete(calculations)) throw new Error('The PRISM calculator left a sub-factor unscored.');
   const { mainScores, totalScore: total, ps } = calculations;
-  const tone = getPsTone(Math.round(ps));
+  const tone = getPsTone(ps);
 
   function setScore(sfId: string, value: number) {
     setScores((prev) => ({ ...prev, [sfId]: value }));

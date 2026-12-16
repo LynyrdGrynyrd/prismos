@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useIsMobile } from '@/shared/hooks/use-mobile';
-import { isProductProject, type InnovationType, type PrismProject } from '@/modules/projects/model';
+import { isProductProject, PROJECT_LANE_LABELS, PROJECT_LANES, projectLane, type PrismProject, type ProjectLane } from '@/modules/projects/model';
 import { INNOVATION_TYPE_COLOR } from '@/modules/projects/ui/chart-colors';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 import { formatDate } from '@/shared/lib/format-utils';
@@ -32,18 +32,6 @@ const LABEL_COL_WIDTH = 180;
 /** On a phone the label column narrows so the bars have room. */
 const LABEL_COL_WIDTH_NARROW = 112;
 const PADDING_X = 8;
-
-/** A lane per innovation type, and one for AI-adoption projects, which have none (S-12). */
-type Lane = InnovationType | 'ai-adoption';
-const LANES: Lane[] = ['incremental', 'adjacent', 'transformational', 'radical', 'ai-adoption'];
-const LANE_LABELS: Record<Lane, string> = {
-  incremental: 'Incremental',
-  adjacent: 'Adjacent',
-  transformational: 'Transformational',
-  radical: 'Radical',
-  'ai-adoption': 'AI Adoption',
-};
-const laneOf = (project: PrismProject): Lane => (isProductProject(project) ? project.innovationType : 'ai-adoption');
 
 function quarterStart(date: Date): Date {
   const month = date.getMonth();
@@ -115,24 +103,24 @@ export function ProductRoadmapTimeline({ projects }: Props) {
     const xForMs = (ms: number) =>
       ((ms - firstQuarterMs) / totalRangeMs) * (quarters.length - 1) * QUARTER_WIDTH;
 
-    const grouped: Record<Lane, PositionedProject[]> = {
+    const grouped: Record<ProjectLane, PositionedProject[]> = {
       incremental: [],
       adjacent: [],
       transformational: [],
       radical: [],
       'ai-adoption': [],
     };
-    for (const p of positioned) grouped[laneOf(p.project)].push(p);
+    for (const p of positioned) grouped[projectLane(p.project)].push(p);
 
     type RowLayout =
       | { kind: 'group'; label: string; y: number }
       | { kind: 'project'; project: PositionedProject; y: number };
     const rows: RowLayout[] = [];
     let yCursor = HEADER_HEIGHT;
-    for (const group of LANES) {
+    for (const group of PROJECT_LANES) {
       const projectsInGroup = grouped[group];
       if (projectsInGroup.length === 0) continue;
-      rows.push({ kind: 'group', label: LANE_LABELS[group], y: yCursor });
+      rows.push({ kind: 'group', label: PROJECT_LANE_LABELS[group], y: yCursor });
       yCursor += ROW_HEIGHT;
       for (const project of projectsInGroup) {
         rows.push({ kind: 'project', project, y: yCursor });
@@ -190,7 +178,7 @@ export function ProductRoadmapTimeline({ projects }: Props) {
           let status = 'Projected';
           if (p.isLaunched) status = 'Launched';
           else if (p.endMs < now) status = 'Past target';
-          return [p.project.name, LANE_LABELS[laneOf(p.project)], p.startLabel, p.launchLabel, status];
+          return [p.project.name, PROJECT_LANE_LABELS[projectLane(p.project)], p.startLabel, p.launchLabel, status];
         }),
       }}
     >

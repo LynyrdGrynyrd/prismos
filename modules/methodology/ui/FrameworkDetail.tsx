@@ -13,6 +13,7 @@ import { CATEGORY_BADGE_CLASS } from './category-badge';
 import { NO_VALUE } from '@/shared/lib/format-utils';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { PageHeader } from '@/shared/components/PageHeader';
+import { Table } from '@/shared/ui/table';
 
 const CATEGORY_LABEL: Record<string, string> = {
   cooper: 'Cooper Framework',
@@ -54,8 +55,11 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
         </div>
         {/* No typography plugin is loaded, so prose classes set no spacing: the gap does (C-25). */}
         <div className="flex flex-col gap-3 border-l-4 border-l-navy-800 pl-4">
+          {/* A paragraph may open with a lead-in written **like this**: bold, without the asterisks. */}
           {framework.theory.split('\n\n').map((paragraph, i) => (
-            <p key={i}>{paragraph}</p>
+            <p key={i}>
+              {paragraph.split(/\*\*(.+?)\*\*/).map((part, j) => (j % 2 === 1 ? <strong key={j}>{part}</strong> : part))}
+            </p>
           ))}
         </div>
       </section>
@@ -71,13 +75,7 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
 
             {formula.variables && formula.variables.length > 0 && (
               // A wide table scrolls in its own region; focusable so the keyboard can scroll it, as MathDisplay (C-22).
-              <div
-                role="region"
-                aria-label="Variables"
-                tabIndex={0}
-                className="overflow-x-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <table className="w-full text-sm">
+              <Table scrollLabel="Variables">
                   <thead>
                     <tr className="border-b text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                       <th className="pb-2 pr-4 w-24">Variable</th>
@@ -101,8 +99,7 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
                       </tr>
                     ))}
                   </tbody>
-                </table>
-              </div>
+              </Table>
             )}
 
             {formula.notes && (
@@ -162,7 +159,7 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
       <div className="pt-2 print:hidden">
         <Button
           asChild
-          className="w-full bg-navy-800 text-white hover:bg-[#16304f] dark:bg-navy-800 dark:hover:bg-[#16304f]"
+          className="w-full"
         >
           <Link href={framework.tryItHref}>
             {framework.tryItLabel}

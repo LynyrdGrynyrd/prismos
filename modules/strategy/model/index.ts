@@ -33,3 +33,13 @@ export {
 export type { SparkCriterionId } from './spark';
 export { disagreements, gatekeeperMeans, scoredCount, teamScoresVisible } from './scorecard-raters';
 export type { ScorecardScores, ScoringRater } from './scorecard-raters';
+export {
+  SUCCESS_SCREEN_1981,
+  SUCCESS_SCREEN_1992,
+  SUCCESS_SCREEN_DISCLAIMER,
+  SUCCESS_SCREEN_LABEL,
+  percentileToZ,
+  screenProbability,
+  screenScore,
+} from './success-screen';
+export type { SuccessScreenFactorKey } from './success-screen';

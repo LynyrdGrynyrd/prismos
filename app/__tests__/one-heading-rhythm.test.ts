@@ -23,6 +23,12 @@ describe('one heading rhythm (U-22)', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('sets no text below 12px and no letter-spacing off the scale (docs/reference/design-system.md)', () => {
+    const files = [...tsx('modules'), ...tsx('app'), ...tsx('platform'), ...tsx('shared'), ...tsx('composition')];
+    const offenders = files.filter((file) => /\btext-\[\d+px\]|\btracking-\[/.test(readFileSync(file, 'utf8')));
+    expect(offenders).toEqual([]);
+  });
+
   it('gives every app page, auth page and print document its h1 through PageHeader', () => {
     const files = [
       ...tsx('modules').filter((file) => /\/ui\//.test(file)),

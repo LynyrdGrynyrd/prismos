@@ -152,7 +152,7 @@ function CriterionAccordion({
       >
         <div>
           <p className="font-semibold">{criterion.name}</p>
-          <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
+          <p className="text-xs uppercase tracking-widest text-muted-foreground">
             Weight {(criterion.weight * 10).toFixed(0)}%
           </p>
         </div>

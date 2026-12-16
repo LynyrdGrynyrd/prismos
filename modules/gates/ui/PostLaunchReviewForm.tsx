@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useForm, useWatch, Controller, type Control } from 'react-hook-form';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useForm, useWatch, Controller, type Control, type DefaultValues } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from '@/shared/lib/zod';
 import { toast } from 'sonner';
@@ -28,12 +28,14 @@ import {
 } from '@/modules/gates/model/value-realization';
 import { approvedBaseline, type PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import { POST_LAUNCH_ECO_CHECK_ITEMS } from '@/modules/gates/model/eco-design';
-import { DiscardDraftConfirm } from './DiscardDraftConfirm';
+import { DiscardDraftConfirm } from '@/shared/components/DiscardDraftConfirm';
 import { ChecklistFieldset, checklistEntries, type ChecklistDraft } from './Checklist';
 import { formatPercent, labelize, todayIso } from '@/shared/lib/format-utils';
 import { radioArrowIndex } from '@/shared/lib/radio-arrow';
 import { applyPatch } from '@/shared/lib/patch';
-import { focusPageHeading } from '@/shared/lib/focus';
+import { FieldError, RequiredMark } from '@/shared/components/FieldError';
+import { useOpenerFocus } from '@/shared/hooks/use-opener-focus';
+import { REVIEWER_NAME_KEY } from '@/platform/storage/client-storage';
 
 type NewPostLaunchReview = Omit<PostLaunchReview, 'id' | 'createdAt' | 'updatedAt'>;
 
@@ -59,13 +61,36 @@ const PostLaunchReviewFormSchema = z.object({
 
 type FormValues = z.infer<typeof PostLaunchReviewFormSchema>;
 
+interface ReviewPlan {
+  baselineEcv: string;
+  plannedLaunch: string;
+  plannedDevCost: string;
+}
+
+/** A new review starts from the project's plan, signed by the last reviewer and dated today. */
+function reviewDefaults(plan: ReviewPlan, reviewedBy: string): DefaultValues<FormValues> {
+  return {
+    projectedRevenue12m: '',
+    actualRevenue12m: '',
+    projectedTotalCost: plan.plannedDevCost,
+    actualTotalCost: '',
+    targetLaunchDate: plan.plannedLaunch,
+    actualLaunchDate: '',
+    teamDeliveredAsPromised: '',
+    gateApprovedEcv: plan.baselineEcv,
+    lessonsLearned: '',
+    retrospectiveNotes: '',
+    lessonTagsRaw: '',
+    reviewedBy,
+    reviewedAt: todayIso(),
+  };
+}
+
 function parseOptionalNumber(value: string | undefined): number | undefined {
   if (!value || value.trim() === '') return undefined;
   const n = parseFloat(value);
   return isNaN(n) ? undefined : n;
 }
-
-const REVIEWER_KEY = 'prismos-reviewer-name';
 
 type MoneyFieldName = 'projectedRevenue12m' | 'actualRevenue12m' | 'projectedTotalCost' | 'actualTotalCost' | 'gateApprovedEcv';
 
@@ -132,7 +157,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
     onOpenChange(false);
   };
   // Opened from a plain button, not a DialogTrigger: Radix would return focus to <body> (B-09).
-  const opener = useRef<HTMLElement | null>(null);
+  const { opener, focusHandlers: openerFocus } = useOpenerFocus({ fallbackToHeading: true });
   const content = useRef<HTMLDivElement>(null);
   // Once anything is entered, a stray click outside leaves the review open, and Escape, the close
   // button or Cancel ask before the draft goes (B-18).
@@ -141,11 +166,6 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
     if (isDirty || Object.keys(ecoDraft).length > 0) setConfirmingDiscard(true);
     else close();
   };
-
-  const savedReviewer =
-    typeof window !== 'undefined'
-      ? (window.localStorage.getItem(REVIEWER_KEY) ?? '')
-      : '';
 
   const {
     register,
@@ -156,21 +176,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
     formState: { errors, isDirty, isSubmitting, isSubmitSuccessful },
   } = useForm<FormValues>({
     resolver: zodResolver(PostLaunchReviewFormSchema),
-    defaultValues: {
-      projectedRevenue12m: '',
-      actualRevenue12m: '',
-      projectedTotalCost: plannedDevCost,
-      actualTotalCost: '',
-      targetLaunchDate: plannedLaunch,
-      actualLaunchDate: '',
-      teamDeliveredAsPromised: '',
-      gateApprovedEcv: baselineEcv,
-      lessonsLearned: '',
-      retrospectiveNotes: '',
-      lessonTagsRaw: '',
-      reviewedBy: savedReviewer,
-      reviewedAt: todayIso(),
-    },
+    defaultValues: reviewDefaults({ baselineEcv, plannedLaunch, plannedDevCost }, ''),
   });
 
   // Gate reviews can load after the form mounts.
@@ -178,16 +184,13 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
     resetField('gateApprovedEcv', { defaultValue: baselineEcv });
   }, [baselineEcv, resetField]);
 
-  // The plan can change between openings.
+  // Each opening starts a new review from the plan as it is then.
+  const startReview = useEffectEvent(() => {
+    reset(reviewDefaults({ baselineEcv, plannedLaunch, plannedDevCost }, window.localStorage.getItem(REVIEWER_NAME_KEY) ?? ''));
+  });
   useEffect(() => {
-    resetField('targetLaunchDate', { defaultValue: plannedLaunch });
-    resetField('projectedTotalCost', { defaultValue: plannedDevCost });
-  }, [plannedLaunch, plannedDevCost, resetField]);
-
-  // Each opening starts a new review.
-  useEffect(() => {
-    if (open) reset();
-  }, [open, reset]);
+    if (open) startReview();
+  }, [open]);
 
   const watched = useWatch({
     control,
@@ -228,9 +231,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
   }, [watched]);
 
   const onSubmit = handleSubmit((values) => {
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(REVIEWER_KEY, values.reviewedBy);
-    }
+    window.localStorage.setItem(REVIEWER_NAME_KEY, values.reviewedBy);
 
     const tags = values.lessonTagsRaw
       ? values.lessonTagsRaw
@@ -274,15 +275,8 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
         <DialogContent
           ref={content}
           className="max-h-[90vh] max-w-2xl overflow-y-auto"
-          onOpenAutoFocus={() => {
-            opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-          }}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            // A Final review removes the banner that opened the form: then the page heading (B-09).
-            if (opener.current?.isConnected) opener.current.focus();
-            else focusPageHeading();
-          }}
+          // A Final review removes the banner that opened the form: then the page heading (B-09).
+          {...openerFocus}
           onInteractOutside={(event) => {
             if (isDirty || Object.keys(ecoDraft).length > 0) event.preventDefault();
           }}
@@ -299,7 +293,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
             {/* Review type */}
             <div className="space-y-2">
               <Label>
-                Review type <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                Review type <RequiredMark />
               </Label>
               <Controller
                 name="reviewType"
@@ -423,7 +417,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
             <div className="space-y-2">
               <Label>
                 Met financial objectives?{' '}
-                <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                <RequiredMark />
               </Label>
               <Controller
                 name="metFinancialObjectives"
@@ -523,7 +517,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label htmlFor="reviewedBy">
-                  Reviewer Name <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                  Reviewer Name <RequiredMark />
                 </Label>
                 <Input
                   id="reviewedBy"
@@ -532,14 +526,14 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
                   aria-describedby={errors.reviewedBy ? 'reviewedBy-error' : undefined}
                 />
                 {errors.reviewedBy && (
-                  <p id="reviewedBy-error" className="text-xs text-destructive" role="alert">
+                  <FieldError id="reviewedBy-error">
                     {errors.reviewedBy.message}
-                  </p>
+                  </FieldError>
                 )}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="reviewedAt">
-                  Review Date <span className="text-red-600 dark:text-red-400" aria-hidden="true">*</span>
+                  Review Date <RequiredMark />
                 </Label>
                 <Input
                   id="reviewedAt"
@@ -548,9 +542,9 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
                   {...register('reviewedAt')}
                 />
                 {errors.reviewedAt && (
-                  <p id="reviewedAt-error" className="text-xs text-destructive" role="alert">
+                  <FieldError id="reviewedAt-error">
                     {errors.reviewedAt.message}
-                  </p>
+                  </FieldError>
                 )}
               </div>
             </div>
@@ -563,7 +557,6 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
               <Button
                 type="submit"
                 disabled={isSubmitting || isSubmitSuccessful}
-                className="bg-navy-800 text-white hover:bg-navy-800/90"
               >
                 <CheckCircle className="mr-2 h-4 w-4" aria-hidden="true" />
                 Submit Review
@@ -595,16 +588,16 @@ function VarianceCard({ label, value, positive, icon }: VarianceCardProps) {
     <Card
       className={
         positive
-          ? 'border-emerald-300 bg-emerald-50 dark:border-emerald-700 dark:bg-emerald-950'
-          : 'border-red-300 bg-red-50 dark:border-red-700 dark:bg-red-950'
+          ? 'border-success/40 bg-success/10'
+          : 'border-destructive/40 bg-destructive/10'
       }
     >
       <CardContent className="flex flex-col items-center gap-1 p-3 text-center">
-        <span className={positive ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'}>{icon}</span>
+        <span className={positive ? 'text-success' : 'text-destructive'}>{icon}</span>
         <span className="text-xs text-muted-foreground">{label}</span>
         <span
           className={`text-sm font-semibold ${
-            positive ? 'text-emerald-800 dark:text-emerald-200' : 'text-red-800 dark:text-red-200'
+            positive ? 'text-success' : 'text-destructive'
           }`}
         >
           {value}
