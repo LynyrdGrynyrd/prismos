@@ -1,15 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { calculateFuzzyPayoff } from '@/modules/financials/model';
-import { Label } from '@/shared/ui/label';
+import { calculateFuzzyPayoff, isFuzzyRangeOrdered } from '@/modules/financials/model';
+import { FuzzyNpvFields, fuzzyNpvs, type NpvFields } from '@/modules/financials/ui/FuzzyNpvFields';
 import { Button } from '@/shared/ui/button';
 import { Copy } from 'lucide-react';
 import { FuzzyTriangleChart } from '@/shared/components/FuzzyTriangleChart';
-import { MoneyInput } from '@/shared/components/MoneyInput';
 import { formatCurrencyCompact, formatPercent } from '@/shared/lib/format-utils';
 import { copyValues } from './copy-values';
-import { FieldError } from '@/shared/components/FieldError';
 
 const CASE_LABELS: Record<string, string> = {
   'all-positive': 'All-Positive — full upside captured',
@@ -19,27 +17,14 @@ const CASE_LABELS: Record<string, string> = {
 };
 
 export function FuzzyPayoffCalculator() {
-  // A field holds its text until it reads as a number, so "-" and "12." survive typing.
-  const [pessimisticInput, setPessimistic] = useState<number | string>(-2_000_000);
-  const [mostLikelyInput, setMostLikely] = useState<number | string>(5_000_000);
-  const [optimisticInput, setOptimistic] = useState<number | string>(15_000_000);
-
-  const npvs =
-    typeof pessimisticInput === 'number' && typeof mostLikelyInput === 'number' && typeof optimisticInput === 'number'
-      ? { pessimistic: pessimisticInput, mostLikely: mostLikelyInput, optimistic: optimisticInput }
-      : null;
-  const isInvalid =
-    npvs !== null &&
-    (npvs.optimistic <= npvs.pessimistic || npvs.mostLikely < npvs.pessimistic || npvs.mostLikely > npvs.optimistic);
-
-  const result =
-    npvs && !isInvalid
-      ? calculateFuzzyPayoff({ npvPessimistic: npvs.pessimistic, npvMostLikely: npvs.mostLikely, npvOptimistic: npvs.optimistic })
-      : null;
+  const [fields, setFields] = useState<NpvFields>({ npvPessimistic: -2_000_000, npvMostLikely: 5_000_000, npvOptimistic: 15_000_000 });
+  const npvs = fuzzyNpvs(fields);
+  const isInvalid = npvs !== null && !isFuzzyRangeOrdered(npvs);
+  const result = npvs && !isInvalid ? calculateFuzzyPayoff(npvs) : null;
 
   const handleCopy = () => {
     if (!result || !npvs) return;
-    const { pessimistic, mostLikely, optimistic } = npvs;
+    const { npvPessimistic: pessimistic, npvMostLikely: mostLikely, npvOptimistic: optimistic } = npvs;
     const text = [
       `Pessimistic NPV: ${formatCurrencyCompact(pessimistic)}`,
       `Most-Likely NPV: ${formatCurrencyCompact(mostLikely)}`,
@@ -54,54 +39,13 @@ export function FuzzyPayoffCalculator() {
 
   return (
     <div className="space-y-6">
-      {/* Inputs */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="fpom-pess">Pessimistic NPV ($)</Label>
-          <MoneyInput
-            id="fpom-pess"
-            value={pessimisticInput}
-            onChange={setPessimistic}
-            aria-invalid={isInvalid || undefined}
-            aria-describedby={isInvalid ? 'fpom-range-error' : undefined}
-            className="tabular-nums"
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="fpom-ml">Most-Likely NPV ($)</Label>
-          <MoneyInput
-            id="fpom-ml"
-            value={mostLikelyInput}
-            onChange={setMostLikely}
-            aria-invalid={isInvalid || undefined}
-            aria-describedby={isInvalid ? 'fpom-range-error' : undefined}
-            className="tabular-nums"
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="fpom-opt">Optimistic NPV ($)</Label>
-          <MoneyInput
-            id="fpom-opt"
-            value={optimisticInput}
-            onChange={setOptimistic}
-            aria-invalid={isInvalid || undefined}
-            aria-describedby={isInvalid ? 'fpom-range-error' : undefined}
-            className="tabular-nums"
-          />
-        </div>
-      </div>
-
-      {isInvalid && (
-        <FieldError id="fpom-range-error">
-          Pessimistic must be below optimistic, with most likely between them.
-        </FieldError>
-      )}
+      <FuzzyNpvFields fields={fields} onChange={setFields} invalid={isInvalid} />
 
       {result && npvs && (
         <FuzzyTriangleChart
-          pessimistic={npvs.pessimistic}
-          mostLikely={npvs.mostLikely}
-          optimistic={npvs.optimistic}
+          pessimistic={npvs.npvPessimistic}
+          mostLikely={npvs.npvMostLikely}
+          optimistic={npvs.npvOptimistic}
           share={result.positiveAreaFraction}
         />
       )}

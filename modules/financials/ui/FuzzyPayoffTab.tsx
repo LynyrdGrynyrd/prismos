@@ -4,28 +4,24 @@ import { useState } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { AlertTriangle, Save, Trash2 } from 'lucide-react';
 import { useStore } from '@/composition/store';
-import { calculateFuzzyPayoff } from '@/modules/financials/model/fuzzy-payoff';
+import { calculateFuzzyPayoff, isFuzzyRangeOrdered } from '@/modules/financials/model/fuzzy-payoff';
+import { FuzzyNpvFields, fuzzyNpvs, type NpvFields } from './FuzzyNpvFields';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
-import { Label } from '@/shared/ui/label';
 import { Badge } from '@/shared/ui/badge';
 import { FuzzyTriangleChart } from '@/shared/components/FuzzyTriangleChart';
-import { MoneyInput } from '@/shared/components/MoneyInput';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { formatCurrency, formatPercent } from '@/shared/lib/format-utils';
-import { FieldError } from '@/shared/components/FieldError';
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-type NpvField = number | string;
-
 /** A range around the ECV in whole dollars, ordered for a negative ECV too; empty with no ECV. */
-function suggestedNpvs(ecv: number | null): [NpvField, NpvField, NpvField] {
-  if (!ecv) return ['', '', ''];
+function suggestedNpvs(ecv: number | null): NpvFields {
+  if (!ecv) return { npvPessimistic: '', npvMostLikely: '', npvOptimistic: '' };
   const [half, double] = [Math.round(ecv * 0.5), Math.round(ecv * 2)];
-  return [Math.min(half, double), Math.round(ecv), Math.max(half, double)];
+  return { npvPessimistic: Math.min(half, double), npvMostLikely: Math.round(ecv), npvOptimistic: Math.max(half, double) };
 }
 
 // ---------------------------------------------------------------------------
@@ -55,22 +51,10 @@ export function FuzzyPayoffTab({ projectId }: FuzzyPayoffTabProps) {
   // Prefer the stored scenarios, else suggest a range around the ECV.
   const ecv = project?.financials.ecv ?? null;
   const stored = project?.financials.fuzzyPayoff;
-  const [suggestedPessimistic, suggestedMostLikely, suggestedOptimistic] = suggestedNpvs(ecv);
-
-  // A field holds its text until it reads as a number, so "-" and "12." survive typing.
-  const [pessimisticInput, setPessimistic] = useState<NpvField>(stored ? stored.npvPessimistic : suggestedPessimistic);
-  const [mostLikelyInput, setMostLikely] = useState<NpvField>(stored ? stored.npvMostLikely : suggestedMostLikely);
-  const [optimisticInput, setOptimistic] = useState<NpvField>(stored ? stored.npvOptimistic : suggestedOptimistic);
-
-  const npvs =
-    typeof pessimisticInput === 'number' && typeof mostLikelyInput === 'number' && typeof optimisticInput === 'number'
-      ? { npvPessimistic: pessimisticInput, npvMostLikely: mostLikelyInput, npvOptimistic: optimisticInput }
-      : null;
-  const isInvalid =
-    npvs !== null &&
-    (npvs.npvOptimistic <= npvs.npvPessimistic ||
-      npvs.npvMostLikely < npvs.npvPessimistic ||
-      npvs.npvMostLikely > npvs.npvOptimistic);
+  const suggested = suggestedNpvs(ecv);
+  const [fields, setFields] = useState<NpvFields>(stored ?? suggested);
+  const npvs = fuzzyNpvs(fields);
+  const isInvalid = npvs !== null && !isFuzzyRangeOrdered(npvs);
   const result = npvs && !isInvalid ? calculateFuzzyPayoff(npvs) : null;
 
   const handleSave = () => {
@@ -80,9 +64,7 @@ export function FuzzyPayoffTab({ projectId }: FuzzyPayoffTabProps) {
 
   const handleClear = () => {
     clearFuzzyPayoff(projectId);
-    setPessimistic(suggestedPessimistic);
-    setMostLikely(suggestedMostLikely);
-    setOptimistic(suggestedOptimistic);
+    setFields(suggested);
   };
 
   const highUncertainty = result && result.positiveAreaFraction < 0.5;
@@ -95,46 +77,7 @@ export function FuzzyPayoffTab({ projectId }: FuzzyPayoffTabProps) {
           <SectionHeader title="NPV Scenario Inputs" className="mb-0" />
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="fpom-pess-tab">Pessimistic NPV ($)</Label>
-              <MoneyInput
-                id="fpom-pess-tab"
-                value={pessimisticInput}
-                onChange={setPessimistic}
-                aria-invalid={isInvalid || undefined}
-                aria-describedby={isInvalid ? 'fpom-range-error-tab' : undefined}
-                className="tabular-nums"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="fpom-ml-tab">Most-Likely NPV ($)</Label>
-              <MoneyInput
-                id="fpom-ml-tab"
-                value={mostLikelyInput}
-                onChange={setMostLikely}
-                aria-invalid={isInvalid || undefined}
-                aria-describedby={isInvalid ? 'fpom-range-error-tab' : undefined}
-                className="tabular-nums"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="fpom-opt-tab">Optimistic NPV ($)</Label>
-              <MoneyInput
-                id="fpom-opt-tab"
-                value={optimisticInput}
-                onChange={setOptimistic}
-                aria-invalid={isInvalid || undefined}
-                aria-describedby={isInvalid ? 'fpom-range-error-tab' : undefined}
-                className="tabular-nums"
-              />
-            </div>
-          </div>
-          {isInvalid && (
-            <FieldError id="fpom-range-error-tab">
-              Pessimistic must be below optimistic, with most likely between them.
-            </FieldError>
-          )}
+          <FuzzyNpvFields fields={fields} onChange={setFields} invalid={isInvalid} idSuffix="-tab" />
           <div className="flex gap-2 pt-1">
             <Button onClick={handleSave} disabled={!npvs || isInvalid} size="sm">
               <Save className="h-4 w-4 mr-1.5" />
