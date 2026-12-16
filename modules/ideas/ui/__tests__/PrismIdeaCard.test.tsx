@@ -19,7 +19,7 @@ const IDEA: IdeaModel = {
 };
 
 function renderCard(idea: IdeaModel) {
-  return render(<PrismIdeaCard idea={idea} onStartReview={vi.fn()} onOpenReview={vi.fn()} onReopen={vi.fn()} />);
+  return render(<PrismIdeaCard idea={idea} onReview={vi.fn()} onReopen={vi.fn()} />);
 }
 
 describe('PrismIdeaCard', () => {
@@ -89,11 +89,11 @@ describe('PrismIdeaCard in the dark theme (C-26)', () => {
     (status) => {
       useStore.setState({ viewerRole: 'evaluator' });
       onTestFinished(() => useStore.setState({ viewerRole: null }));
-      const onOpenReview = vi.fn();
-      render(<PrismIdeaCard idea={{ ...IDEA, status }} onStartReview={vi.fn()} onOpenReview={onOpenReview} onReopen={vi.fn()} />);
+      const onReview = vi.fn();
+      render(<PrismIdeaCard idea={{ ...IDEA, status }} onReview={onReview} onReopen={vi.fn()} />);
       expect(screen.queryByRole('button', { name: /Start Review|Continue Review|Reopen/ })).toBeNull();
       screen.getByText(IDEA.title).click();
-      expect(onOpenReview).not.toHaveBeenCalled();
+      expect(onReview).not.toHaveBeenCalled();
     },
   );
 });

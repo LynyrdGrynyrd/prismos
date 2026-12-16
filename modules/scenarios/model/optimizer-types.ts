@@ -82,13 +82,12 @@ export interface MilpResult {
 }
 
 // ---------------------------------------------------------------------------
-// Algorithm discriminator (extends the saved-scenario shape)
+// Algorithm discriminator
 // ---------------------------------------------------------------------------
 
 /**
- * Saved scenarios carry which optimizer produced them. `'greedy'` is the
- * default; existing pre-v0.3.0 scenarios without the field default to
- * `'greedy'` at parse time.
+ * The optimizer the compare card runs; `'greedy'` is selected first. Only the
+ * card's state holds it: a saved scenario stores no algorithm (`ScenarioSchema`).
  */
 export const ScenarioAlgorithmSchema = z.enum(['greedy', 'milp', 'milp-scenario-mean']);
 export type ScenarioAlgorithm = z.infer<typeof ScenarioAlgorithmSchema>;

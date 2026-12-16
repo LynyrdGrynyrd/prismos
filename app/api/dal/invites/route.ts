@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { parseBody } from '@/composition/data/api/parse-body';
 import { getDb } from '@/db/client';
 import { requirePermission } from '@/app/api/dal/_helpers';
-import { InviteRequestSchema, createInvite, listOpenInvites } from '@/platform/auth/invites';
+import { createInvite, listOpenInvites } from '@/platform/auth/invites';
+import { RoleRequestSchema } from '@/platform/auth/auth-user';
 
 /** The open invites (X-05), for a director; never their tokens. */
 export async function GET(req: Request) {
@@ -19,7 +20,7 @@ export async function POST(req: Request) {
   if (error) return error;
   const db = getDb();
   if (!db) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });
-  const body = await parseBody(req, InviteRequestSchema);
+  const body = await parseBody(req, RoleRequestSchema);
   if ('error' in body) return body.error;
   return NextResponse.json(await createInvite(db, body.data.role, user.userId), { status: 201 });
 }

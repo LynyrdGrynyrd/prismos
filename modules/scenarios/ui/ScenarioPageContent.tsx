@@ -58,7 +58,8 @@ export function ScenarioPageContent() {
 
   const [scenarioName, setScenarioName] = useState('My Scenario');
   const [activeScenarioId, setActiveScenarioId] = useState<string | null>(null);
-  const [localIncludedIds, setLocalIncludedIds] = useState<string[]>(() =>
+  // The selection is a draft, a loaded scenario's too: it is stored only on Save or Update (A-12).
+  const [includedIds, setIncludedIds] = useState<string[]>(() =>
     prismProjects.filter(isActiveProject).map((p) => p.id),
   );
   const [compareToBaseline, setCompareToBaseline] = useState(false);
@@ -78,9 +79,6 @@ export function ScenarioPageContent() {
     [prismProjects],
   );
 
-  // The selection is a draft, a loaded scenario's too: it is stored only on Save or Update (A-12).
-  const includedIds = localIncludedIds;
-
   const baseline = useMemo(() => {
     if (!compareToBaseline) return null;
     const allActiveIds = activeProjects.map((project) => project.id);
@@ -88,15 +86,11 @@ export function ScenarioPageContent() {
   }, [activeProjects, compareToBaseline, prismProjects]);
 
   function handleToggle(projectId: string) {
-    setLocalIncludedIds((prev) =>
+    setIncludedIds((prev) =>
       prev.includes(projectId)
         ? prev.filter((id) => id !== projectId)
         : [...prev, projectId],
     );
-  }
-
-  function handleSetAll(ids: string[]) {
-    setLocalIncludedIds(ids);
   }
 
   function handleSave() {
@@ -105,7 +99,7 @@ export function ScenarioPageContent() {
       updateScenario(activeScenario.id, { name, includedProjectIds: includedIds });
       toast.success(`Scenario "${name}" updated.`);
     } else {
-      const created = createScenario(name, localIncludedIds);
+      const created = createScenario(name, includedIds);
       setActiveScenarioId(created.id);
       toast.success(`Scenario "${name}" saved.`);
     }
@@ -126,14 +120,14 @@ export function ScenarioPageContent() {
     if (id === '__new__') {
       setActiveScenarioId(null);
       setScenarioName('My Scenario');
-      setLocalIncludedIds(activeProjects.map((project) => project.id));
+      setIncludedIds(activeProjects.map((project) => project.id));
       return;
     }
     const s = scenarios.find((sc) => sc.id === id);
     if (s) {
       setActiveScenarioId(s.id);
       setScenarioName(s.name);
-      setLocalIncludedIds(s.includedProjectIds);
+      setIncludedIds(s.includedProjectIds);
     }
   }
 
@@ -232,7 +226,7 @@ export function ScenarioPageContent() {
           activeProjects={activeProjects}
           includedIds={includedIds}
           onToggle={handleToggle}
-          onSetAll={handleSetAll}
+          onSetAll={setIncludedIds}
         />
         <ScenarioMetrics
           includedProjectIds={includedIds}

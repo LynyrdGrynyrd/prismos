@@ -112,8 +112,7 @@ export function IdeasPageContent({ ideasUnreadable }: { ideasUnreadable: boolean
             <PrismIdeaCard
               key={idea.id}
               idea={idea}
-              onStartReview={setReviewIdea}
-              onOpenReview={setReviewIdea}
+              onReview={setReviewIdea}
               onReopen={handleReopen}
             />
           ))}

@@ -3,8 +3,11 @@ import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql';
 import { databaseUrl } from '@/platform/runtime/env-check';
 import * as schema from './schema';
 
+/** The Drizzle database over the app's schema. */
+export type Db = LibSQLDatabase<typeof schema>;
+
 let _client: Client | null = null;
-let _db: LibSQLDatabase<typeof schema> | null = null;
+let _db: Db | null = null;
 
 export function getDbClient(): Client | null {
   if (_client) return _client;
@@ -26,7 +29,7 @@ export function getDbClient(): Client | null {
   return _client;
 }
 
-export function getDb(): LibSQLDatabase<typeof schema> | null {
+export function getDb(): Db | null {
   if (_db) return _db;
   const client = getDbClient();
   if (!client) return null;

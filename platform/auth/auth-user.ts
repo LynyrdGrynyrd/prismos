@@ -3,6 +3,9 @@ import { z } from '@/shared/lib/zod';
 export const UserRoleSchema = z.enum(['director', 'evaluator', 'viewer']);
 export type UserRole = z.output<typeof UserRoleSchema>;
 
+/** A role a director gives: a member's new role (D-19) or an invite's (X-05). */
+export const RoleRequestSchema = z.object({ role: UserRoleSchema });
+
 export interface AuthenticatedUser {
   userId: string;
   role: UserRole;

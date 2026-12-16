@@ -6,7 +6,7 @@ import { findOpenInvite } from '@/platform/auth/invites';
 import type { UserRole } from '@/platform/auth/permissions';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import { AuthPageShell } from '@/platform/auth/ui/AuthPageShell';
-import { isOwnerSignUpOpen } from '@/platform/auth/ui/owner-sign-up';
+import { isOwnerSignUpOpen } from '@/platform/auth/owner-sign-up';
 import { SignUpForm } from '@/platform/auth/ui/SignUpForm';
 import { Card, CardFooter, CardHeader } from '@/shared/ui/card';
 import { PageHeader } from '@/shared/components/PageHeader';
