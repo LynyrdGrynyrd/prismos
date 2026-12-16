@@ -148,6 +148,20 @@ describe('GateReviewsSection', () => {
       expect(await screen.findByRole('alertdialog', { name: 'Discard this gate review?' })).toBeInTheDocument();
     });
 
+    it('asks when only an attendee or a deliverable is half-typed', async () => {
+      const user = userEvent.setup();
+      show(makeProject());
+      for (const field of [/^Name$/, /Custom deliverable label/]) {
+        await user.click(newReview()!);
+        const dialog = await screen.findByRole('dialog');
+        await user.type(within(dialog).getByLabelText(field), 'A');
+        await user.keyboard('{Escape}');
+        const confirm = await screen.findByRole('alertdialog', { name: 'Discard this gate review?' });
+        await user.click(within(confirm).getByRole('button', { name: 'Discard' }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      }
+    });
+
     it('closes at once when an entry was undone', async () => {
       const user = userEvent.setup();
       show(makeProject());

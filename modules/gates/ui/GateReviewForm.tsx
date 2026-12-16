@@ -3,13 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { toast } from 'sonner';
-import { AlertTriangle, Plus, CheckSquare, Check, Trash2 } from 'lucide-react';
+import { AlertTriangle, Plus, CheckSquare, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Label } from '@/shared/ui/label';
 import { Textarea } from '@/shared/ui/textarea';
 import { Input } from '@/shared/ui/input';
-import { Checkbox } from '@/shared/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
 import { useStore } from '@/composition/store';
 import { recycleStages } from '@/modules/gates/model/decision-outcome';
@@ -23,6 +21,8 @@ import { radioArrowIndex } from '@/shared/lib/radio-arrow';
 import { FIELD_LABELS, getCanvasCompletionStatus, hasBriefRequirements } from '@/modules/prism/model';
 import { GATE_REVIEW_DECISION_META, GATE_REVIEW_DECISION_ORDER } from './gate-review-meta';
 import { ConditionStatusLabel, ConditionText } from './GateConditions';
+import { AttendeesEditor } from './AttendeesEditor';
+import { DeliverablesEditor } from './DeliverablesEditor';
 import { ChecklistFieldset, checklistEntries, type ChecklistDraft } from './Checklist';
 import { gateNumbers } from './gate-numbers';
 import { PS_DISCLAIMER } from '@/modules/prism/model';
@@ -88,10 +88,10 @@ export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onCl
   const showCanvasWarning = canvasStatus !== null && hasBriefRequirements(canvasStatus) && !canvasStatus.complete;
   const [initialDeliverables] = useState(() => buildInitialDeliverables(gate));
   const [deliverables, setDeliverables] = useState<GateDeliverable[]>(initialDeliverables);
-  const [customLabel, setCustomLabel] = useState('');
   const [attendees, setAttendees] = useState<GateReviewAttendee[]>([]);
-  const [attendeeName, setAttendeeName] = useState('');
-  const [attendeeRole, setAttendeeRole] = useState('');
+  // A half-typed attendee or deliverable, which the editors report.
+  const [attendeePending, setAttendeePending] = useState(false);
+  const [deliverablePending, setDeliverablePending] = useState(false);
   // A Conditional Go's conditions, and the one being written (restating keeps an earlier condition's id).
   const [conditions, setConditions] = useState<GateCondition[]>([]);
   const [conditionText, setConditionText] = useState('');
@@ -132,10 +132,9 @@ export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onCl
   const dirty =
     Object.keys(dirtyFields).length > 0 ||
     deliverables !== initialDeliverables ||
-    customLabel !== '' ||
+    deliverablePending ||
     attendees.length > 0 ||
-    attendeeName !== '' ||
-    attendeeRole !== '' ||
+    attendeePending ||
     conditions.length > 0 ||
     conditionText !== '' ||
     conditionOwner !== '' ||
@@ -218,49 +217,6 @@ export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onCl
     // The customer may be gone since: the link then has no option to show.
     setConditionLink(linkOptions.some((o) => o.value === value) ? value : MARKED_MET);
     setRestatingId(condition.id);
-  };
-
-  const toggleDeliverable = (id: string) => {
-    setDeliverables((prev) =>
-      prev.map((d) => (d.id === id ? { ...d, complete: !d.complete } : d)),
-    );
-  };
-
-  const addCustomDeliverable = () => {
-    const label = customLabel.trim();
-    if (!label) return;
-    setDeliverables((prev) => [
-      ...prev,
-      {
-        id: `custom-${Date.now()}`,
-        label,
-        required: false,
-        complete: false,
-      },
-    ]);
-    setCustomLabel('');
-  };
-
-  const addAttendee = () => {
-    const name = attendeeName.trim();
-    const role = attendeeRole.trim();
-    if (!name || !role) return;
-    setAttendees((prev) => [
-      ...prev,
-      { id: `att-${Date.now()}`, name, role, signedOff: false },
-    ]);
-    setAttendeeName('');
-    setAttendeeRole('');
-  };
-
-  const toggleSignOff = (id: string) => {
-    setAttendees((prev) =>
-      prev.map((a) => (a.id === id ? { ...a, signedOff: !a.signedOff } : a)),
-    );
-  };
-
-  const removeAttendee = (id: string) => {
-    setAttendees((prev) => prev.filter((a) => a.id !== id));
   };
 
   const onSubmit = handleSubmit((values) => {
@@ -634,147 +590,10 @@ export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onCl
       </div>
 
       {/* 4. Attendees */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-medium">Attendees &amp; Sign-Off</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {attendees.length > 0 && (
-            <ul className="space-y-2" aria-label="Gate review attendees">
-              {attendees.map((att) => (
-                <li
-                  key={att.id}
-                  className="flex items-center gap-2 rounded-md border bg-card px-3 py-2"
-                >
-                  <Checkbox
-                    id={`att-signoff-${att.id}`}
-                    checked={att.signedOff}
-                    onCheckedChange={() => toggleSignOff(att.id)}
-                    aria-label={`${att.name} sign-off`}
-                  />
-                  <Label
-                    htmlFor={`att-signoff-${att.id}`}
-                    className="flex-1 cursor-pointer text-sm"
-                  >
-                    <span className="font-medium">{att.name}</span>
-                    <span className="ml-2 text-xs text-muted-foreground">{att.role}</span>
-                    {att.signedOff && (
-                      <span className="ml-2 inline-flex items-center gap-0.5 text-xs font-semibold text-success">
-                        <Check className="h-3 w-3" aria-hidden="true" />
-                        Signed off
-                      </span>
-                    )}
-                  </Label>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => removeAttendee(att.id)}
-                    aria-label={`Remove ${att.name}`}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="flex flex-wrap items-end gap-2">
-            <div className="min-w-[140px] flex-1">
-              <Label htmlFor="attendee-name" className="text-xs">Name</Label>
-              <Input
-                id="attendee-name"
-                value={attendeeName}
-                onChange={(e) => setAttendeeName(e.target.value)}
-                placeholder="e.g. A. Stakeholder"
-                className="h-8 text-sm"
-              />
-            </div>
-            <div className="min-w-[120px] flex-1">
-              <Label htmlFor="attendee-role" className="text-xs">Role</Label>
-              <Input
-                id="attendee-role"
-                value={attendeeRole}
-                onChange={(e) => setAttendeeRole(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    addAttendee();
-                  }
-                }}
-                placeholder="e.g. Sponsor"
-                className="h-8 text-sm"
-              />
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={addAttendee}
-              disabled={!attendeeName.trim() || !attendeeRole.trim()}
-              aria-label="Add attendee"
-            >
-              <Plus className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-              Add
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+      <AttendeesEditor attendees={attendees} onChange={setAttendees} onPendingChange={setAttendeePending} />
 
       {/* 5. Deliverables */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-medium">Deliverables Checklist</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {deliverables.map((d) => (
-            <div key={d.id} className="flex items-center gap-2">
-              <Checkbox
-                id={`del-${d.id}`}
-                checked={d.complete}
-                onCheckedChange={() => toggleDeliverable(d.id)}
-                aria-label={d.label}
-              />
-              <Label
-                htmlFor={`del-${d.id}`}
-                className={`text-sm ${d.complete ? 'line-through text-muted-foreground' : ''}`}
-              >
-                {d.label}
-                {d.required && (
-                  <span className="ml-1 text-xs text-muted-foreground">(required)</span>
-                )}
-              </Label>
-            </div>
-          ))}
-
-          {/* Add custom deliverable */}
-          <div className="flex items-center gap-2 pt-1">
-            <Input
-              placeholder="Add custom deliverable..."
-              value={customLabel}
-              onChange={(e) => setCustomLabel(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  addCustomDeliverable();
-                }
-              }}
-              className="h-8 text-sm"
-              aria-label="Custom deliverable label"
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={addCustomDeliverable}
-              disabled={!customLabel.trim()}
-              aria-label="Add custom deliverable"
-            >
-              <Plus className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
-              Add
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+      <DeliverablesEditor deliverables={deliverables} onChange={setDeliverables} onPendingChange={setDeliverablePending} />
 
       {/* 6. Minutes */}
       <div className="space-y-1.5">
