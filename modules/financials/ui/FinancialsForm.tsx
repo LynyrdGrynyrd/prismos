@@ -26,7 +26,7 @@ import {
 } from '@/shared/ui/form';
 import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
 import { PS_PC_PT_LABEL, derivedSuccess } from '@/modules/financials/model';
-import { formatPercent } from '@/shared/lib/format-utils';
+import { formatPercent, fractionToPercent } from '@/shared/lib/format-utils';
 import { Button } from '@/shared/ui/button';
 import { EstimatePcDialog, EstimatePtDialog } from './ProbabilityEstimators';
 
@@ -72,7 +72,6 @@ const PROBABILITY_FIELDS = [
 ] as const;
 
 /** A stored fraction as the percent the form shows, without float noise (0.07 shows 7, not 7.000000000000001). */
-const toPercent = (fraction: number) => Math.round(fraction * 10000) / 100;
 
 // Inputs arrive as raw form values; z.coerce turns them into numbers.
 type FinancialsFormInput = z.input<typeof FinancialsFormSchema>;
@@ -85,11 +84,11 @@ function formValues(financials: ProjectFinancials): FinancialsFormInput {
     commercializationCost: financials.commercializationCost,
     validationCost: financials.validationCost,
     feasibilityCost: financials.feasibilityCost,
-    discountRate: toPercent(financials.discountRate),
-    probabilityDevelopmentSuccess: toPercent(financials.probabilityDevelopmentSuccess),
-    probabilityValidationSuccess: toPercent(financials.probabilityValidationSuccess),
-    probabilityCommercialSuccess: toPercent(financials.probabilityCommercialSuccess),
-    probabilityFeasibilitySuccess: toPercent(financials.probabilityFeasibilitySuccess),
+    discountRate: fractionToPercent(financials.discountRate),
+    probabilityDevelopmentSuccess: fractionToPercent(financials.probabilityDevelopmentSuccess),
+    probabilityValidationSuccess: fractionToPercent(financials.probabilityValidationSuccess),
+    probabilityCommercialSuccess: fractionToPercent(financials.probabilityCommercialSuccess),
+    probabilityFeasibilitySuccess: fractionToPercent(financials.probabilityFeasibilitySuccess),
     resourcesRemaining: financials.resourcesRemaining,
     resourcesRemainingUnit: financials.resourcesRemainingUnit,
   };
@@ -155,7 +154,7 @@ export const FinancialsForm = memo(function FinancialsForm({
     // probability is an entry, not a stored value finer than the field's two decimals.
     const entered = PROBABILITY_FIELDS.some((name) => {
       const value = patch[name];
-      return value !== undefined && value !== toPercent(financials[name]);
+      return value !== undefined && value !== fractionToPercent(financials[name]);
     });
     onUpdate(entered ? { ...saved, probabilitiesSetAt: new Date().toISOString() } : saved);
   }, [financials, form, onUpdate]);

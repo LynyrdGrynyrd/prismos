@@ -17,7 +17,7 @@ import {
   DialogTitle,
 } from '@/shared/ui/dialog';
 import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
-import { NO_VALUE, formatPercent } from '@/shared/lib/format-utils';
+import { NO_VALUE, formatPercent, fractionToPercent } from '@/shared/lib/format-utils';
 import {
   LAUNCHED_SUCCESS_RATES,
   LEVERAGE,
@@ -73,7 +73,7 @@ export interface PcChoice {
 }
 
 /** Pc (0-1) for a choice, or null until both levels are chosen. */
-export function pcOf({ advantage, leverage }: PcChoice): number | null {
+function pcOf({ advantage, leverage }: PcChoice): number | null {
   return advantage && leverage ? commercialProbabilityFromTable(advantage, leverage) : null;
 }
 
@@ -167,14 +167,14 @@ export function PcEstimate({ choice, onChange }: { choice: PcChoice; onChange: (
 export type TechScores = Partial<Record<TechFactorKey, number>>;
 
 /** Pt (0-1) from Table 2, or null until all four factors are scored. */
-export function ptOf(scores: TechScores): number | null {
+function ptOf(scores: TechScores): number | null {
   const { techGap, complexity, skillBase, peopleAndFacilities } = scores;
   if (techGap === undefined || complexity === undefined || skillBase === undefined || peopleAndFacilities === undefined) return null;
   return calculateTechProbability({ techGap, complexity, skillBase, peopleAndFacilities }) / 100;
 }
 
 /** Pv (0-1) typed as a percent, or null when it is not one from 0 to 100. */
-export function pvOf(text: string): number | null {
+function pvOf(text: string): number | null {
   const percent = text.trim() === '' ? Number.NaN : Number(text);
   return percent >= 0 && percent <= 100 ? percent / 100 : null;
 }
@@ -235,7 +235,6 @@ export function PtEstimate({ scores, onScore, pvText, onPvText }: {
 }
 
 /** A stored fraction as the percent a field shows (0.8 → "80"). */
-const percentField = (fraction: number) => String(Math.round(fraction * 10000) / 100);
 
 /** Estimate Pc from Table 1 and use it on the project. */
 export function EstimatePcDialog({ open, onOpenChange, onUse }: {
@@ -282,7 +281,7 @@ export function EstimatePtDialog({ open, onOpenChange, pv, onUse }: {
   onUse: (probabilities: { pd: number; pv: number }) => void;
 }) {
   const [scores, setScores] = useState<TechScores>({});
-  const [pvText, setPvText] = useState(() => percentField(pv));
+  const [pvText, setPvText] = useState(() => String(fractionToPercent(pv)));
   const pt = ptOf(scores);
   const pvValue = pvOf(pvText);
   const pd = pt === null || pvValue === null ? null : developmentProbability(pt, pvValue);
