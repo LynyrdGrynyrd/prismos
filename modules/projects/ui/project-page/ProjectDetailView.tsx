@@ -19,6 +19,7 @@ import { GateMonitorPanel } from '@/modules/gates/ui/GateMonitor';
 import { PostLaunchBanner } from '@/modules/gates/ui/PostLaunchBanner';
 import { PostLaunchReviewForm } from '@/modules/gates/ui/PostLaunchReviewForm';
 import { CustomerQualificationCard } from '@/modules/qualification/ui/CustomerQualificationCard';
+import { RiskRegisterCard } from '@/modules/projects/ui/risks/RiskRegisterCard';
 import { BudgetVarianceCard } from '@/modules/projects/ui/BudgetVarianceCard';
 import { TtmTimelineBar } from '@/modules/projects/ui/TtmTimelineBar';
 import { TeamMemberEditor } from '@/modules/projects/ui/TeamMemberEditor';
@@ -177,6 +178,8 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       </div>
 
       <CustomerQualificationCard projectId={project.id} />
+
+      <RiskRegisterCard projectId={project.id} />
 
       {/* Team info */}
       <Card>

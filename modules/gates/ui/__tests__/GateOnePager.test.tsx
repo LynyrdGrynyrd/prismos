@@ -6,7 +6,7 @@ import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import { makeObjective } from '@/composition/testing/fixtures/objectives';
 import { PRISM_CRITERIA } from '@/modules/prism/model';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
-import type { PrismEvaluationModel } from '@/modules/projects/model';
+import type { PrismEvaluationModel, ProjectRisk, RiskLevel } from '@/modules/projects/model';
 import { reviewedGate } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model';
 import { applyPatch } from '@/shared/lib/patch';
@@ -111,6 +111,30 @@ describe('GateOnePager', () => {
 
     expect(within(readiness).getByText('MRL lags TRL by 2').querySelector('svg')).not.toBeNull();
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('lists the three most severe open risks, with their band, owner and mitigation', () => {
+    const risk = (id: string, likelihood: RiskLevel, impact: RiskLevel, extra: Partial<ProjectRisk> = {}): ProjectRisk => ({
+      id, title: `Risk ${id}`, category: 'technical', likelihood, impact, status: 'open', createdAt: '2026-12-01T00:00:00.000Z', ...extra,
+    });
+    setStore(project({
+      risks: [
+        risk('low', 'low', 'low'),
+        risk('nine', 'high', 'high', { owner: 'Plant lead', mitigation: 'Second line' }),
+        risk('closed', 'high', 'high', { status: 'closed' }),
+        risk('four', 'medium', 'medium'),
+        risk('six', 'medium', 'high'),
+      ],
+    }));
+    render(<GateOnePager projectId="proj-1" />);
+
+    const rows = within(screen.getByRole('region', { name: 'Top Risks' })).getAllByRole('row').slice(1);
+    expect(rows.map((row) => row.textContent)).toEqual(['Risk nineHighPlant leadSecond line', 'Risk sixHigh——', 'Risk fourMedium——']);
+  });
+
+  it('says so when no risk is open', () => {
+    render(<GateOnePager projectId="proj-1" />);
+    expect(within(screen.getByRole('region', { name: 'Top Risks' })).getByText('No open risks.')).toBeInTheDocument();
   });
 
   it('names the biggest strength and weakness by impact, not by raw score', () => {

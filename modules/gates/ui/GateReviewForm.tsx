@@ -14,7 +14,7 @@ import { recycleStages } from '@/modules/gates/model/decision-outcome';
 import { conditionStatus, linkedCustomer, projectConditions } from '@/modules/gates/model/gate-conditions';
 import { DEFAULT_GATE_DELIVERABLES, isGoDecision } from '@/modules/gates/model/gate-review';
 import type { GateCondition, GateReviewDecision, GateDeliverable, GateReviewAttendee } from '@/modules/gates/model/gate-review';
-import { gatesFor, getStageLabel, isProductProject, LCA_STATUS_LABELS, LcaStatusSchema, QualificationStageSchema, qualificationStepStatus } from '@/modules/projects/model';
+import { gatesFor, getStageLabel, isProductProject, LCA_STATUS_LABELS, LcaStatusSchema, openRisksBySeverity, QualificationStageSchema, qualificationStepStatus, riskBand } from '@/modules/projects/model';
 import type { LcaStatus, PrismProjectStatus, StageGateStage } from '@/modules/projects/model';
 import { labelize, todayIso } from '@/shared/lib/format-utils';
 import { radioArrowIndex } from '@/shared/lib/radio-arrow';
@@ -30,6 +30,8 @@ import { PS_DISCLAIMER } from '@/modules/prism/model';
 import { supplyCheckItems } from '@/modules/gates/model/supply-check';
 import { ecoCheckItems } from '@/modules/gates/model/eco-design';
 import { FieldError, RequiredMark } from '@/shared/components/FieldError';
+import { STATUS_TONE } from '@/shared/components/status-tone';
+import { cn } from '@/shared/lib/utils';
 
 interface Props {
   projectId: string;
@@ -84,6 +86,8 @@ export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onCl
     [project, gate],
   );
   const showCanvasWarning = canvasStatus !== null && hasBriefRequirements(canvasStatus) && !canvasStatus.complete;
+  const highRisks = openRisksBySeverity(project?.risks ?? []).filter((risk) => riskBand(risk) === 'high');
+  const HighRiskIcon = STATUS_TONE.danger.Icon;
   const [initialDeliverables] = useState(() => buildInitialDeliverables(gate));
   const [deliverables, setDeliverables] = useState<GateDeliverable[]>(initialDeliverables);
   const [attendees, setAttendees] = useState<GateReviewAttendee[]>([]);
@@ -264,6 +268,23 @@ export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onCl
             ))}
           </dl>
           {isProductProject(project) && <p className="mt-2 text-xs italic text-muted-foreground">{PS_DISCLAIMER}</p>}
+        </section>
+      )}
+
+      {highRisks.length > 0 && (
+        <section aria-labelledby="gate-risks-label" className={cn('rounded-md border p-3', STATUS_TONE.danger.callout)}>
+          <p id="gate-risks-label" className={cn('mb-2 flex items-center gap-1 text-sm font-medium', STATUS_TONE.danger.text)}>
+            <HighRiskIcon aria-hidden="true" className="h-4 w-4 shrink-0" />
+            {highRisks.length === 1 ? '1 open high risk' : `${highRisks.length} open high risks`}
+          </p>
+          <ul className="grid gap-1 text-sm">
+            {highRisks.map((risk) => (
+              <li key={risk.id}>
+                {risk.title}
+                {risk.owner && <span className="text-muted-foreground"> · {risk.owner}</span>}
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

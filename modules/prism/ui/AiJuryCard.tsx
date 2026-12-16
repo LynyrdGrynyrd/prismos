@@ -1,6 +1,7 @@
 'use client';
 
 import { memo, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useShallow } from 'zustand/shallow';
 import { AlertTriangle, Check, ChevronRight, ClipboardCopy } from 'lucide-react';
 import {
   Cell,
@@ -30,7 +31,9 @@ import { PRISM_CRITERIA, PRISM_GATE_CUTOFF } from '@/modules/prism/model/prism-c
 import type { PsModelConfig } from '@/modules/prism/model/ps-model';
 import { promptOf } from '@/modules/prism/model/prompt-records';
 import { copyToClipboard } from '@/shared/lib/clipboard';
-import { AI_MODEL_NAME_MAX, type AiRunOutput, type PrismEvaluationModel, type PrismRater, type PrismRaterScores, type RiskLevel } from '@/modules/projects/model';
+import { AI_MODEL_NAME_MAX, newRisk, type AiRunOutput, type PrismEvaluationModel, type PrismRater, type PrismRaterScores, type ProjectRisk, type RiskLevel } from '@/modules/projects/model';
+import { allows } from '@/platform/auth/permissions';
+import { STATUS_TONE } from '@/shared/components/status-tone';
 
 export interface AiJuryCardProps {
   projectId: string;
@@ -85,7 +88,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
       if (!next.delete(id)) next.add(id);
       return next;
     });
-  const runProps = (rater: PrismRater) => ({ rater, evaluation, open: openRuns.has(rater.id), onToggle: () => toggleRun(rater.id) });
+  const runProps = (rater: PrismRater) => ({ projectId, rater, evaluation, open: openRuns.has(rater.id), onToggle: () => toggleRun(rater.id) });
 
   // Rows are keyed by rater, so a model named "Team" keeps its own row.
   const points = [
@@ -321,6 +324,7 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
  * kept its AI-PRISM output (P-04) opens a row below with it.
  */
 function RunRows({
+  projectId,
   rater,
   label,
   evaluation,
@@ -330,6 +334,7 @@ function RunRows({
   nameClassName,
   children,
 }: {
+  projectId: string;
   rater: PrismRater;
   label: string;
   evaluation: Pick<PrismEvaluationModel, 'raterScores' | 'prompts'>;
@@ -369,7 +374,7 @@ function RunRows({
           <TableCell colSpan={6} className="bg-muted/30">
             {/* Held at the visible width while the table scrolls sideways. */}
             <div className="sticky left-4 max-w-[calc(100cqw-2rem)]">
-              <AiRunDetails rater={rater} raterScores={evaluation.raterScores} output={output} />
+              <AiRunDetails projectId={projectId} rater={rater} raterScores={evaluation.raterScores} output={output} />
             </div>
           </TableCell>
         </TableRow>
@@ -379,6 +384,8 @@ function RunRows({
 }
 
 const LEVEL_TEXT: Record<RiskLevel, string> = { low: 'Low', medium: 'Medium', high: 'High' };
+/** One empty list, so the store selector returns the same value while a project has no register. */
+const NO_RISKS: readonly ProjectRisk[] = [];
 
 /**
  * What an AI run said beyond its scores (P-04): each criterion score with the model's stated SD,
@@ -386,7 +393,14 @@ const LEVEL_TEXT: Record<RiskLevel, string> = { low: 'Low', medium: 'Medium', hi
  *
  * @see Cooper, R.G. & Brem, A. (2026). "Stage-Gate Agentic." Table 1, tools 13 and 15.
  */
-function AiRunDetails({ rater, raterScores, output }: { rater: PrismRater; raterScores: PrismRaterScores[]; output: AiRunOutput }) {
+function AiRunDetails({ projectId, rater, raterScores, output }: { projectId: string; rater: PrismRater; raterScores: PrismRaterScores[]; output: AiRunOutput }) {
+  const { register, updatePrismProject } = useStore(
+    useShallow((s) => ({ register: s.prismProjects.find((p) => p.id === projectId)?.risks ?? NO_RISKS, updatePrismProject: s.updatePrismProject })),
+  );
+  // Adding saves the project, which takes edit:projects, as the API has it (D-02).
+  const canEdit = useStore((s) => allows(s.viewerRole, 'edit:projects'));
+  const registered = new Set(register.map((risk) => risk.title));
+  const InRegisterIcon = STATUS_TONE.success.Icon;
   const scored = scoredCriteria(raterScores.filter((rs) => rs.raterId === rater.id));
   const reasoning = output.reasoning;
   const list = (title: string, items: string[] | undefined, Tag: 'ul' | 'ol' = 'ul') =>
@@ -459,6 +473,7 @@ function AiRunDetails({ rater, raterScores, output }: { rater: PrismRater; rater
                 <TableHead className="h-8 px-2">Likelihood</TableHead>
                 <TableHead className="h-8 px-2">Impact</TableHead>
                 <TableHead className="h-8 min-w-40 px-2">Mitigation</TableHead>
+                <TableHead className="h-8 px-2">Register</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -468,6 +483,37 @@ function AiRunDetails({ rater, raterScores, output }: { rater: PrismRater; rater
                   <TableCell className="px-2 py-1.5">{LEVEL_TEXT[r.likelihood]}</TableCell>
                   <TableCell className="px-2 py-1.5">{LEVEL_TEXT[r.impact]}</TableCell>
                   <TableCell className="px-2 py-1.5">{r.mitigation}</TableCell>
+                  <TableCell className="px-2 py-1.5">
+                    {registered.has(r.risk) ? (
+                      <span className={cn('inline-flex items-center gap-1 whitespace-nowrap', STATUS_TONE.success.text)}>
+                        <InRegisterIcon className="h-3 w-3" aria-hidden="true" />
+                        In register
+                      </span>
+                    ) : canEdit ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-xs"
+                        aria-label={`Add ${r.risk} to the register`}
+                        onClick={() =>
+                          updatePrismProject(projectId, {
+                            risks: [
+                              ...register,
+                              {
+                                id: crypto.randomUUID(),
+                                ...newRisk({ title: r.risk, category: 'other', likelihood: r.likelihood, impact: r.impact, mitigation: r.mitigation }, new Date().toISOString()),
+                              },
+                            ],
+                          })
+                        }
+                      >
+                        Add
+                      </Button>
+                    ) : (
+                      NO_VALUE
+                    )}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

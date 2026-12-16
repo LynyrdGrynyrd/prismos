@@ -64,3 +64,11 @@ export function openRisksBySeverity(risks: readonly ProjectRisk[]): ProjectRisk[
         a.createdAt.localeCompare(b.createdAt),
     );
 }
+
+/** What a person enters for a risk; the register adds its status and date. */
+export type RiskFields = Omit<ProjectRisk, 'id' | 'status' | 'createdAt'>;
+
+/** A new open risk, without its id: the caller makes one, as for a customer qualification. */
+export function newRisk(fields: RiskFields, now: string): Omit<ProjectRisk, 'id'> {
+  return { ...fields, status: 'open', createdAt: now };
+}

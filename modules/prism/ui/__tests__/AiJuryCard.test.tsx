@@ -32,7 +32,12 @@ vi.mock('recharts', async () => {
   };
 });
 
-const store = vi.hoisted(() => ({ setPrismRaterModel: vi.fn() }));
+const store = vi.hoisted(() => ({
+  setPrismRaterModel: vi.fn(),
+  updatePrismProject: vi.fn(),
+  viewerRole: null,
+  prismProjects: [] as { id: string; risks?: { title: string }[] }[],
+}));
 vi.mock('@/composition/store', () => ({
   useStore: (selector: (state: typeof store) => unknown) => selector(store),
 }));
@@ -251,6 +256,39 @@ describe('AiJuryCard AI-PRISM output (P-04)', () => {
     await user.keyboard(' ');
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText(output.bearCase)).not.toBeInTheDocument();
+  });
+
+  it("adds a run's risk to the project's register as an open risk under Other", async () => {
+    const user = userEvent.setup();
+    store.prismProjects = [{ id: 'p1' }];
+    store.updatePrismProject.mockClear();
+    renderJury(runs);
+
+    await user.click(screen.getByRole('button', { name: 'Claude' }));
+    await user.click(within(row('Scale-up yield')).getByRole('button', { name: 'Add Scale-up yield to the register' }));
+
+    expect(store.updatePrismProject).toHaveBeenCalledWith('p1', {
+      risks: [{
+        id: expect.any(String),
+        title: 'Scale-up yield',
+        category: 'other',
+        likelihood: 'medium',
+        impact: 'high',
+        mitigation: 'Pilot run first.',
+        status: 'open',
+        createdAt: expect.any(String),
+      }],
+    });
+  });
+
+  it('marks a risk already in the register, with no Add', async () => {
+    const user = userEvent.setup();
+    store.prismProjects = [{ id: 'p1', risks: [{ title: 'Scale-up yield' }] }];
+    renderJury(runs);
+
+    await user.click(screen.getByRole('button', { name: 'Claude' }));
+    expect(within(row('Scale-up yield')).getByText('In register')).toBeInTheDocument();
+    expect(within(row('Scale-up yield')).queryByRole('button')).not.toBeInTheDocument();
   });
 });
 

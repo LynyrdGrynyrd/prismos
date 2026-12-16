@@ -568,3 +568,31 @@ describe('GateReviewForm — the numbers at the gate under review', () => {
     expect(numbers.queryByText(PS_DISCLAIMER)).not.toBeInTheDocument();
   });
 });
+
+describe('GateReviewForm — open high risks', () => {
+  const risk = (id: string, likelihood: 'low' | 'medium' | 'high', impact: 'low' | 'medium' | 'high', status: 'open' | 'closed' = 'open') => ({
+    id,
+    title: `Risk ${id}`,
+    category: 'technical' as const,
+    likelihood,
+    impact,
+    status,
+    createdAt: '2026-12-01T00:00:00.000Z',
+  });
+
+  it('lists the open risks in the High band, most severe first, above the decision', () => {
+    const risks = [risk('medium', 'medium', 'medium'), risk('six', 'medium', 'high'), risk('nine', 'high', 'high'), risk('closed', 'high', 'high', 'closed')];
+    useStore.setState({ prismProjects: [{ ...makeProject({ gate: 3 }), id: 'p1', risks }], recordGateDecision: vi.fn() });
+    render(<GateReviewForm projectId="p1" gateNumber={3} />);
+
+    const section = screen.getByRole('region', { name: '2 open high risks' });
+    expect(within(section).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Risk nine', 'Risk six']);
+  });
+
+  it('shows nothing when no open risk is High', () => {
+    useStore.setState({ prismProjects: [{ ...makeProject({ gate: 3 }), id: 'p1', risks: [risk('closed', 'high', 'high', 'closed')] }], recordGateDecision: vi.fn() });
+    render(<GateReviewForm projectId="p1" gateNumber={3} />);
+
+    expect(screen.queryByRole('region', { name: /open high risk/ })).not.toBeInTheDocument();
+  });
+});

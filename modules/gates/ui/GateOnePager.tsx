@@ -4,13 +4,14 @@ import { Check, Printer } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { Button } from '@/shared/ui/button';
 import { PS_DISCLAIMER, rankCriteriaByImpact, type CriterionImpact } from '@/modules/prism/model';
-import { currentEvaluation, deriveFinancials, getStageLabel, isActiveProject, isPrismComplete, isProductProject, reviewedGate } from '@/modules/projects/model';
+import { currentEvaluation, deriveFinancials, getStageLabel, isActiveProject, isPrismComplete, isProductProject, openRisksBySeverity, reviewedGate } from '@/modules/projects/model';
 import { END_MARKET_LABELS, LCA_STATUS_LABELS } from '@/modules/projects/model';
 import { latestSparkResult, okrLabels, sparkGatekeeperMeans, sparkScoredCount, sparkTotal, vbsGatekeeperMeans, vbsScoredCount, vbsTotal } from '@/modules/strategy/model';
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
 import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
-import { formatDate, formatResources, formatSigned, labelize, todayIso } from '@/shared/lib/format-utils';
+import { RiskBandBadge } from '@/modules/projects/ui/risks/RiskBandBadge';
+import { NO_VALUE, formatDate, formatResources, formatSigned, labelize, todayIso } from '@/shared/lib/format-utils';
 import { byRecorded, GateReviewDecisionSchema } from '@/modules/gates/model/gate-review';
 import { conditionStatus, projectConditions } from '@/modules/gates/model/gate-conditions';
 import { ConditionStatusLabel, ConditionText, useGateReviews } from './GateConditions';
@@ -98,6 +99,7 @@ export function GateOnePager({ projectId }: { projectId: string }) {
   const { resourcesRemaining, resourcesRemainingUnit } = deriveFinancials(project, gate);
   const okrs = okrLabels(project, objectives);
   const qualifications = project.customerQualifications ?? [];
+  const topRisks = openRisksBySeverity(project.risks ?? []).slice(0, 3);
   // The VBS for the gate under review (S-09), read from the gatekeepers' mean; it never feeds Ps, ECV or PI.
   const vbs = scorecards.find((s) => s.projectId === project.id && s.kind === 'vbs-2023' && s.gateNumber === gate);
   const vbsMeans = vbs ? vbsGatekeeperMeans(vbs.raters) : {};
@@ -233,6 +235,34 @@ export function GateOnePager({ projectId }: { projectId: string }) {
           </table>
         ) : (
           <p>No customers in qualification.</p>
+        )}
+      </section>
+
+      <section aria-labelledby="one-pager-risks">
+        <SectionHeader id="one-pager-risks" title="Top Risks" />
+        {topRisks.length > 0 ? (
+          <table className="w-full text-left">
+            <thead className="text-xs text-muted-foreground">
+              <tr>
+                <th scope="col" className="py-1 font-medium">Risk</th>
+                <th scope="col" className="py-1 font-medium">Band</th>
+                <th scope="col" className="py-1 font-medium">Owner</th>
+                <th scope="col" className="py-1 font-medium">Mitigation</th>
+              </tr>
+            </thead>
+            <tbody>
+              {topRisks.map((risk) => (
+                <tr key={risk.id} className="border-t align-top">
+                  <td className="py-1">{risk.title}</td>
+                  <td className="py-1"><RiskBandBadge risk={risk} /></td>
+                  <td className="py-1">{risk.owner ?? NO_VALUE}</td>
+                  <td className="py-1">{risk.mitigation ?? NO_VALUE}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p>No open risks.</p>
         )}
       </section>
 
