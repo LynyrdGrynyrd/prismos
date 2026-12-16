@@ -53,6 +53,19 @@ test.describe('Gate decisions', () => {
     }
   });
 
+  // A double-click on Add attendee added the row above the inputs, which pushed the button down,
+  // and the second click landed on the new row's Remove button.
+  test('a double-click on Add attendee keeps the one attendee it adds', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/pipeline/proj-hffr-pa6');
+    await page.getByRole('button', { name: 'New Review' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Gate 5 Review' });
+    await dialog.getByLabel('Name', { exact: true }).fill('B. Gatekeeper');
+    await dialog.getByLabel('Role', { exact: true }).fill('Sponsor');
+    await dialog.getByRole('button', { name: 'Add attendee' }).dblclick();
+    await expect(dialog.getByRole('list', { name: 'Gate review attendees' }).getByRole('listitem')).toHaveCount(1);
+  });
+
   test('a Recycle sends HFFR back to development and stays in its review history', async ({ page }) => {
     await page.goto('/pipeline/proj-hffr-pa6');
     await page.getByRole('button', { name: 'New Review' }).click();

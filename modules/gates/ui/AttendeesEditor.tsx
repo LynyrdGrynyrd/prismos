@@ -39,45 +39,6 @@ export function AttendeesEditor({
         <CardTitle className="text-sm font-medium">Attendees &amp; Sign-Off</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        {attendees.length > 0 && (
-          <ul className="space-y-2" aria-label="Gate review attendees">
-            {attendees.map((att) => (
-              <li
-                key={att.id}
-                className="flex items-center gap-2 rounded-md border bg-card px-3 py-2"
-              >
-                <Checkbox
-                  id={`att-signoff-${att.id}`}
-                  checked={att.signedOff}
-                  onCheckedChange={() => onChange((prev) => prev.map((a) => (a.id === att.id ? { ...a, signedOff: !a.signedOff } : a)))}
-                  aria-label={`${att.name} sign-off`}
-                />
-                <Label
-                  htmlFor={`att-signoff-${att.id}`}
-                  className="flex-1 cursor-pointer text-sm"
-                >
-                  <span className="font-medium">{att.name}</span>
-                  <span className="ml-2 text-xs text-muted-foreground">{att.role}</span>
-                  {att.signedOff && (
-                    <span className="ml-2 inline-flex items-center gap-0.5 text-xs font-semibold text-success">
-                      <Check className="h-3 w-3" aria-hidden="true" />
-                      Signed off
-                    </span>
-                  )}
-                </Label>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onChange((prev) => prev.filter((a) => a.id !== att.id))}
-                  aria-label={`Remove ${att.name}`}
-                >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-[140px] flex-1">
             <Label htmlFor="attendee-name" className="text-xs">Name</Label>
@@ -117,6 +78,46 @@ export function AttendeesEditor({
             Add
           </Button>
         </div>
+        {/* Below the inputs: a new row pushes nothing under the pointer of a double-click. */}
+        {attendees.length > 0 && (
+          <ul className="space-y-2" aria-label="Gate review attendees">
+            {attendees.map((att) => (
+              <li
+                key={att.id}
+                className="flex items-center gap-2 rounded-md border bg-card px-3 py-2"
+              >
+                <Checkbox
+                  id={`att-signoff-${att.id}`}
+                  checked={att.signedOff}
+                  onCheckedChange={() => onChange((prev) => prev.map((a) => (a.id === att.id ? { ...a, signedOff: !a.signedOff } : a)))}
+                  aria-label={`${att.name} sign-off`}
+                />
+                <Label
+                  htmlFor={`att-signoff-${att.id}`}
+                  className="flex-1 cursor-pointer text-sm"
+                >
+                  <span className="font-medium">{att.name}</span>
+                  <span className="ml-2 text-xs text-muted-foreground">{att.role}</span>
+                  {att.signedOff && (
+                    <span className="ml-2 inline-flex items-center gap-0.5 text-xs font-semibold text-success">
+                      <Check className="h-3 w-3" aria-hidden="true" />
+                      Signed off
+                    </span>
+                  )}
+                </Label>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onChange((prev) => prev.filter((a) => a.id !== att.id))}
+                  aria-label={`Remove ${att.name}`}
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
       </CardContent>
     </Card>
   );
