@@ -126,12 +126,6 @@ export const CITATIONS = {
     },
     { source: 'Cooper (2019) "Expected Commercial Value" bobcooper.ca' },
   ],
-  pi: [
-    {
-      source: 'Cooper (2019) "Expected Commercial Value" bobcooper.ca, pp. 8-9',
-      note: 'PI = ECV / resourcesRemaining (NOT total budget)',
-    },
-  ],
   npvi: [
     {
       source: 'IRI (2020) "Industrial R&D Survey"',
@@ -151,13 +145,6 @@ export const CITATIONS = {
       source: 'Cooper, Edgett & Kleinschmidt (2001) "Portfolio Management for New Products" Ch. 3, Basic Books, 2nd ed.',
       note: 'Shares of resources remaining; the balance score and its 50/80 bands are a PrismOS convention',
     },
-  ],
-  prism: [
-    {
-      source: 'Cooper (2025) "Predicting New-Product Success" RTM 68(4)',
-      note: '7 criteria, 20 sub-factors',
-    },
-    { source: 'Cooper (2025) "AI-PRISM: A New Lens for Predicting New Product Success" PDMA kHUB' },
   ],
   killRate: [
     {
@@ -193,27 +180,10 @@ export const CITATIONS = {
       note: 'The average business delivers 44.4% of new-product projects on time',
     },
   ],
-  pipelineHealth: [
-    {
-      source: 'Cooper (2021) "Unlocking Pipeline Gridlock" Innovation Management',
-    },
-  ],
   ttm: [
     {
       source: 'Cooper (2024) "Winning at New Products" 5th ed., Basic Books',
       note: 'Cycle-time / TTM metrics',
-    },
-  ],
-  newnessMatrix: [
-    {
-      source: 'Roberts & Berry (1985) "Entering New Businesses: Selecting Strategies for Success" Sloan Management Review',
-      note: '3×3 Tech × Market newness matrix',
-    },
-  ],
-  budgetVariance: [
-    {
-      source: 'Cooper (2023) "Maximizing Productivity in Product Innovation" PDMA',
-      note: 'Budget overrun is a leading kill signal',
     },
   ],
   vbs: [

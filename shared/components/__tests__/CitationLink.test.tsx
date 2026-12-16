@@ -79,22 +79,8 @@ describe('CitationLink', () => {
 });
 
 describe('CITATIONS library', () => {
-  it('contains the canonical 13 metric keys', () => {
-    const expectedKeys = [
-      'ps',
-      'ecv',
-      'pi',
-      'npvi',
-      'strategicBuckets',
-      'prism',
-      'killRate',
-      'hitRate',
-      'onTimeGateRate',
-      'pipelineHealth',
-      'ttm',
-      'newnessMatrix',
-      'budgetVariance',
-    ];
+  it('contains the metric keys the screens cite', () => {
+    const expectedKeys = ['ps', 'ecv', 'npvi', 'strategicBuckets', 'killRate', 'hitRate', 'onTimeGateRate', 'ttm'];
     for (const key of expectedKeys) {
       expect(CITATIONS).toHaveProperty(key);
       expect((CITATIONS as Record<string, unknown>)[key]).toBeTruthy();
@@ -120,12 +106,11 @@ describe('CITATIONS library', () => {
     expect(CITATIONS.killRate.some((c) => c.note?.includes('PrismOS reading'))).toBe(true);
   });
 
-  // The Cooper equation registry places the gate formulas in the 2023 ECV paper's Appendix B and
-  // PI = ECV / investment yet to be made in the 2019 ECV article, not in "Maximizing Productivity".
-  it('ECV and PI cite the papers that print their formulas', () => {
+  // The Cooper equation registry places the gate formulas in the 2023 ECV paper's Appendix B, not in
+  // "Maximizing Productivity".
+  it('ECV cites the paper that prints its formulas', () => {
     expect(CITATIONS.ecv[0]!.source).toMatch(/Expected Commercial Value for New-Product Project Valuation.*Appendix B/);
-    expect(CITATIONS.pi[0]!.source).toMatch(/Cooper \(2019\) "Expected Commercial Value"/);
-    for (const c of [...CITATIONS.ecv, ...CITATIONS.pi]) expect(c.source).not.toMatch(/Maximizing Productivity/);
+    for (const c of CITATIONS.ecv) expect(c.source).not.toMatch(/Maximizing Productivity/);
   });
 
   it('hit rate and on-time rate cite the benchmarks their marks sit against', () => {
