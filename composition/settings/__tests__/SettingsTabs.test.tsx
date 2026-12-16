@@ -11,9 +11,6 @@ const { mockLoadPrismData, mockReplaceAll, auth } = vi.hoisted(() => ({
 }));
 
 vi.mock('@/platform/runtime/auth-flag', () => ({ isAuthEnabled: () => auth.enabled }));
-vi.mock('@/platform/auth/auth-client', () => ({
-  authClient: { useSession: () => ({ data: auth.role ? { user: { role: auth.role } } : null }) },
-}));
 
 // Mock next-themes
 vi.mock('next-themes', () => ({
@@ -34,7 +31,10 @@ vi.mock('@/composition/store', () => {
     objectives: [],
     scorecards: [],
     prismPortfolio: null,
-    viewerRole: null,
+    // The store holds a role only when auth is on (StoreProvider).
+    get viewerRole() {
+      return auth.enabled ? auth.role : null;
+    },
     portfolioSettings: {
       defaultDiscountRate: 0.05,
       npviLookbackYears: 5,

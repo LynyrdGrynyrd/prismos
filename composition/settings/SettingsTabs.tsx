@@ -9,21 +9,13 @@ import { DisplayTab } from './DisplayTab';
 import { PrismRecalibrationTab } from '@/modules/prism/ui/PrismRecalibrationTab';
 import { AboutTab } from './AboutTab';
 import { TeamTab } from '@/platform/auth/ui/TeamTab';
-import { authClient } from '@/platform/auth/auth-client';
-import { getUserRole } from '@/platform/auth/permissions';
-import { isAuthEnabled } from '@/platform/runtime/auth-flag';
+import { allows } from '@/platform/auth/permissions';
+import { useStore } from '@/composition/store';
 
 export function SettingsTabs() {
-  return isAuthEnabled() ? <SignedInSettingsTabs /> : <SettingsTabsView team={false} />;
-}
-
-/** A director manages invites on the Team tab (X-05); the API refuses everyone else too. */
-function SignedInSettingsTabs() {
-  const { data: session } = authClient.useSession();
-  return <SettingsTabsView team={session?.user ? getUserRole(session.user) === 'director' : false} />;
-}
-
-function SettingsTabsView({ team }: { team: boolean }) {
+  // A signed-in role that manages users gets the Team tab (X-05); the API refuses everyone else
+  // too. localStorage mode has no role and no team.
+  const team = useStore((s) => s.viewerRole !== null && allows(s.viewerRole, 'manage:users'));
   const labels = team ? [...tabLabels, ['team', 'Team'] as const] : tabLabels;
   const [tab, setTab] = useState('portfolio');
   return (
