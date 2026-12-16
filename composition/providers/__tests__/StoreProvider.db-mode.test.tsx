@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { localStorageDAL } from '@/composition/data/dal-client';
 import { DalHttpError } from '@/composition/data/dal-http-error';
 import { useStore } from '@/composition/store';
+import { DEMO_PORTFOLIO } from '@/composition/demo/demo-portfolio';
 
 const dal = vi.hoisted(() => ({ current: null as unknown }));
 const session = vi.hoisted(() => ({ role: 'viewer' as string | null }));
@@ -48,6 +49,21 @@ describe('StoreProvider in DB mode', () => {
     expect(String(replace.mock.calls[0]?.[0])).toBe('http://localhost/sign-in?callbackUrl=%2Fpipeline');
     expect(toastError).not.toHaveBeenCalled();
     expect(useStore.getState().isHydrated).toBe(false);
+  });
+
+  // Migration 0012 moved only the OKRs already in the database; the browser-to-database copy can
+  // upload a portfolio record that still holds them (review, 2026-12-16).
+  it('moves OKRs a portfolio record still holds into objectives', async () => {
+    window.localStorage.setItem('prismos-app-settings', JSON.stringify({ 'prismos-demo-seeded': true, 'prismos-migration-done': true }));
+    const okrs = [{ id: 'okr-speed', objective: 'Qualify faster', keyResults: ['A result'] }];
+    window.localStorage.setItem('prismos-prism-portfolio', JSON.stringify({ ...DEMO_PORTFOLIO, settings: { ...DEMO_PORTFOLIO.settings, okrs } }));
+    dal.current = localStorageDAL;
+
+    render(<StoreProvider>{null}</StoreProvider>);
+
+    await waitFor(() => expect(useStore.getState().isHydrated).toBe(true));
+    expect(useStore.getState().objectives.map((o) => o.id)).toEqual(['okr-speed']);
+    expect(useStore.getState().portfolioSettings).not.toHaveProperty('okrs');
   });
 
   // D-02: read-only roles saw every edit control; the pages read the role from the store.

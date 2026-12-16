@@ -45,14 +45,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
         // Settings are read from the portfolio record, which a first visit seeds, so they load after it.
         // OKRs older settings kept move into objective records first, so neither loads them twice.
-        // In DB mode migration 0012 has moved them already.
+        // DB mode too: migration 0012 moved only the OKRs in the database when it ran, and the
+        // browser-to-database copy can upload a record that still holds them.
         await seedFirstVisit();
-        if (!isAuthEnabled()) {
-          await moveLegacyOkrs(dal, new Date().toISOString()).catch((error: unknown) => {
-            console.error('[store-provider] Could not move the portfolio OKRs into objectives.', error);
-            toast.error('Could not move the OKRs into objectives. Reload to try again.');
-          });
-        }
+        await moveLegacyOkrs(dal, new Date().toISOString()).catch((error: unknown) => {
+          console.error('[store-provider] Could not move the portfolio OKRs into objectives.', error);
+          toast.error('Could not move the OKRs into objectives. Reload to try again.');
+        });
         await Promise.all([state.loadPrismData(), state.loadObjectives(), state.loadScorecards()]);
         rederivePrism();
 
