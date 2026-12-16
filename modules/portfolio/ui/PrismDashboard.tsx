@@ -7,6 +7,7 @@ import { generatePortfolioKpis } from '@/modules/portfolio/model/portfolio-analy
 import { isProductProject } from '@/modules/projects/model';
 import { detectGridlock } from '@/modules/portfolio/model/gridlock';
 import { FilterChip } from '@/shared/components/FilterChip';
+import { portfolioAnalytics } from '@/modules/portfolio/model/prism-portfolio';
 import { SectionErrorBoundary } from '@/shared/components/error-boundary';
 import { PortfolioKpiCards } from './PortfolioKpiCards';
 import { GateMonitorCard } from '@/modules/gates/ui/GateMonitor';
@@ -33,7 +34,7 @@ export function PrismDashboard({ banner }: { banner?: ReactNode }) {
     useShallow((state) => ({
       prismProjects: state.prismProjects,
       prismIdeas: state.prismIdeas,
-      gridlockThreshold: state.gridlockThreshold,
+      gridlockThreshold: portfolioAnalytics(state.portfolioSettings).gridlockThreshold,
     })),
   );
   const [typeFilter, setTypeFilter] = useState<InnovationType | null>(null);
@@ -51,7 +52,7 @@ export function PrismDashboard({ banner }: { banner?: ReactNode }) {
     [filteredProjects, prismIdeas],
   );
   const gridlock = useMemo(
-    () => detectGridlock(prismProjects, gridlockThreshold ?? 10),
+    () => detectGridlock(prismProjects, gridlockThreshold),
     [prismProjects, gridlockThreshold],
   );
 

@@ -42,15 +42,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
         // Settings are read from the portfolio record, which a first visit seeds, so they load after it.
         // OKRs older settings kept move into objective records first, so neither loads them twice.
+        // In DB mode migration 0012 has moved them already.
         await seedFirstVisit();
-        await moveLegacyOkrs(dal, new Date().toISOString()).catch((error: unknown) => {
-          console.error('[store-provider] Could not move the portfolio OKRs into objectives.', error);
-          toast.error('Could not move the OKRs into objectives. Reload to try again.');
-        });
-        await state.loadPrismData();
-        await state.loadPortfolioSettings();
-        await state.loadObjectives();
-        await state.loadScorecards();
+        if (!isAuthEnabled()) {
+          await moveLegacyOkrs(dal, new Date().toISOString()).catch((error: unknown) => {
+            console.error('[store-provider] Could not move the portfolio OKRs into objectives.', error);
+            toast.error('Could not move the OKRs into objectives. Reload to try again.');
+          });
+        }
+        await Promise.all([state.loadPrismData(), state.loadObjectives(), state.loadScorecards()]);
         rederivePrism();
 
         // The pages show a control only to a role the API lets use it (D-02). Loaded here, not on

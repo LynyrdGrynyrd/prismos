@@ -15,7 +15,7 @@ import type { StateCreator } from 'zustand';
 import { capProjectName, type PrismProject } from '@/modules/projects/model/prism-project';
 import { deriveFinancials } from '@/modules/projects/model/project-lifecycle';
 import type { IdeaModel } from '@/modules/ideas/model';
-import type { Portfolio } from '@/modules/portfolio/model';
+import { DEFAULT_PORTFOLIO_SETTINGS, type Portfolio } from '@/modules/portfolio/model';
 import type { AppStore } from '@/composition/store/index';
 import { getDAL } from '@/composition/store/dal-provider';
 import { applyPatch } from '@/shared/lib/patch';
@@ -41,7 +41,7 @@ export interface PrismProjectSlice {
   /** Active portfolio container (settings live in portfolioSettings slice). */
   prismPortfolio: Portfolio | null;
 
-  /** Load prismProjects, prismIdeas, and prismPortfolio through the DAL. */
+  /** Load prismProjects, prismIdeas and prismPortfolio through the DAL, and the portfolio settings from that record. */
   loadPrismData: () => Promise<void>;
 
   /** Add a new PrismProject. Recalculates financials before storing. */
@@ -61,9 +61,6 @@ export interface PrismProjectSlice {
 
   /** Delete an idea by ID. */
   deletePrismIdea: (id: string) => void;
-
-  /** Update the portfolio container metadata. */
-  updatePrismPortfolio: (patch: Partial<Portfolio>) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -101,11 +98,16 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
         // Stored derived values (PV, ECV, PI...) can be stale; the formulas are the source of truth.
         const derived = prismProjects.map(withDerivedFinancials);
         rememberStoredProjects(derived);
-        set({ prismProjects: derived, prismIdeas, prismPortfolio });
+        set({
+          prismProjects: derived,
+          prismIdeas,
+          prismPortfolio,
+          portfolioSettings: prismPortfolio?.settings ?? DEFAULT_PORTFOLIO_SETTINGS,
+        });
       } catch (err) {
         console.error('[prism-project-slice] DAL load failed.', err);
         toast.error('Failed to load saved data.');
-        set({ prismProjects: [], prismIdeas: [], prismPortfolio: null });
+        set({ prismProjects: [], prismIdeas: [], prismPortfolio: null, portfolioSettings: DEFAULT_PORTFOLIO_SETTINGS });
       }
     })().finally(() => {
       _loadPromise = null;
@@ -180,27 +182,5 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
       }),
     );
     persist((dal) => dal.ideas.delete(id));
-  },
-
-  updatePrismPortfolio: (patch) => {
-    let updatedPortfolio: Portfolio | undefined;
-    set(
-      produce((state: PrismProjectSlice) => {
-        if (!state.prismPortfolio) {
-          console.warn('[prism-project-slice] updatePrismPortfolio called with null portfolio');
-          return;
-        }
-        state.prismPortfolio = {
-          ...state.prismPortfolio,
-          ...patch,
-          updatedAt: new Date().toISOString(),
-        };
-        updatedPortfolio = state.prismPortfolio;
-      }),
-    );
-    if (updatedPortfolio) {
-      const portfolio = updatedPortfolio;
-      persist((dal) => dal.portfolio.upsert(portfolio));
-    }
   },
 });

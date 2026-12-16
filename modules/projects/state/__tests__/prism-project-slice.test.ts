@@ -483,32 +483,6 @@ describe('prism-project-slice — idea CRUD', () => {
   });
 });
 
-describe('prism-project-slice — updatePrismPortfolio', () => {
-  beforeEach(() => {
-    const localStorage = makeLocalStorageMock();
-    vi.stubGlobal('localStorage', localStorage);
-    resetStore();
-  });
-
-  it('updates portfolio name when portfolio exists', () => {
-    useStore.setState({ prismPortfolio: DEMO_PORTFOLIO });
-
-    useStore.getState().updatePrismPortfolio({ name: 'Renamed Portfolio' });
-
-    expect(useStore.getState().prismPortfolio?.name).toBe('Renamed Portfolio');
-  });
-
-  it('is a no-op when portfolio is null (logs warn, no crash)', () => {
-    const spy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    useStore.setState({ prismPortfolio: null });
-
-    useStore.getState().updatePrismPortfolio({ name: 'X' });
-
-    expect(useStore.getState().prismPortfolio).toBeNull();
-    spy.mockRestore();
-  });
-});
-
 describe('prism-project-slice — DB mode update persistence', () => {
   beforeEach(() => {
     vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');

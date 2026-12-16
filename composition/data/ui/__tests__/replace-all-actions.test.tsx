@@ -15,6 +15,7 @@ import { DEMO_SETS } from '@/composition/demo/demo-sets';
 import { useStore } from '@/composition/store';
 import { setDAL } from '@/composition/store/dal-provider';
 import { PRISMOS_KEYS } from '@/platform/storage/client-storage';
+import { portfolioAnalytics } from '@/modules/portfolio/model';
 
 
 import { DataManagementTab } from '../DataManagementTab';
@@ -137,7 +138,6 @@ async function loadStore(): Promise<void> {
   const state = useStore.getState();
   await Promise.all([
     state.loadPrismData(),
-    state.loadPortfolioSettings(),
     state.loadGateReviews(),
     state.loadScenarios(),
     state.loadPostLaunchReviews(),
@@ -470,9 +470,9 @@ describe('replace-all actions', () => {
       }
       await user.click(within(dialog).getByRole('button', { name: 'Replace all data' }));
 
-      await waitFor(() => expect(useStore.getState().portfolioRevenue).toBe(90_000_000));
+      await waitFor(() => expect(portfolioAnalytics(useStore.getState().portfolioSettings).portfolioRevenue).toBe(90_000_000));
       const state = useStore.getState();
-      expect(state.gridlockThreshold).toBe(7);
+      expect(portfolioAnalytics(state.portfolioSettings).gridlockThreshold).toBe(7);
       expect([state.gateReviews, state.postLaunchReviews, state.scenarios, state.objectives, state.scorecards]).toEqual([
         EVERY_OTHER_ENTITY.gateReviews,
         EVERY_OTHER_ENTITY.postLaunchReviews,
@@ -502,8 +502,7 @@ describe('replace-all actions', () => {
         gateReviews: s.gateReviews,
         postLaunchReviews: s.postLaunchReviews,
         scenarios: s.scenarios,
-        portfolioRevenue: s.portfolioRevenue,
-        gridlockThreshold: s.gridlockThreshold,
+        ...portfolioAnalytics(s.portfolioSettings),
       };
     };
     const before = shared();
@@ -540,7 +539,7 @@ describe('replace-all actions', () => {
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Yes, clear everything' }));
     await waitFor(() => expect(useStore.getState().prismProjects).toHaveLength(0));
     // Revenue is a portfolio setting (D-20): Clear All keeps it, as it keeps the buckets.
-    expect(useStore.getState().portfolioRevenue).toBe(250_000_000);
+    expect(portfolioAnalytics(useStore.getState().portfolioSettings).portfolioRevenue).toBe(250_000_000);
     // A change after the backup, so the import has to bring the file's back.
     await useStore.getState().setPortfolioRevenue(1);
 
@@ -671,7 +670,7 @@ describe('Load Sample Data', () => {
   it('asks first when the only data is a scenario the dashboard has not loaded', async () => {
     await replaceAll({ ...empty, scenarios: EVERY_OTHER_ENTITY.scenarios });
     const state = useStore.getState();
-    await Promise.all([state.loadPrismData(), state.loadPortfolioSettings()]);
+    await state.loadPrismData();
     useStore.setState({
       gateReviews: [],
       postLaunchReviews: [],

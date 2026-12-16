@@ -11,6 +11,7 @@ import { importProjectsFromCsv } from '@/composition/data/csv-import';
 import { readImportFile } from '@/composition/data/read-import-file';
 import { downloadCsv } from '@/shared/lib/download-csv';
 import { todayIso } from '@/shared/lib/format-utils';
+import { portfolioAnalytics } from '@/modules/portfolio/model';
 import { DEMO_SETS, type DemoSet } from '@/composition/demo/demo-sets';
 import { ReplaceAllDialog, replacedData, type ReplaceAllRequest } from '@/composition/data/ui/ReplaceAllDialog';
 import { csvSnapshot, demoSnapshot, emptySnapshot, jsonSnapshot } from '@/composition/data/replace-all-snapshot';
@@ -48,7 +49,7 @@ export function DataManagementTab() {
       scenarios: state.scenarios,
       objectives: state.objectives,
       scorecards: state.scorecards,
-      analytics: { portfolioRevenue: state.portfolioRevenue, gridlockThreshold: state.gridlockThreshold },
+      analytics: portfolioAnalytics(state.portfolioSettings),
     });
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);

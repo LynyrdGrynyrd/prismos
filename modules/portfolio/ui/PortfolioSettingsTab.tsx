@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
 import { allows } from '@/platform/auth/permissions';
 import { calculateRdIntensity } from '@/modules/portfolio/model/rd-metrics';
+import { portfolioAnalytics } from '@/modules/portfolio/model/prism-portfolio';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
@@ -26,8 +27,7 @@ const toNumber = (text: string) => (text.trim() === '' ? NaN : Number(text));
 /** One form and one Save for every portfolio setting on this tab; bucket targets are on /strategy. */
 export function PortfolioSettingsTab() {
   const portfolioSettings = useStore((s) => s.portfolioSettings);
-  const portfolioRevenue = useStore((s) => s.portfolioRevenue);
-  const gridlockThreshold = useStore((s) => s.gridlockThreshold);
+  const { portfolioRevenue, gridlockThreshold } = portfolioAnalytics(portfolioSettings);
   const prismProjects = useStore((s) => s.prismProjects);
   const updateDiscountRate = useStore((s) => s.updateDiscountRate);
   const updateNpviLookbackYears = useStore((s) => s.updateNpviLookbackYears);

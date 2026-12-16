@@ -51,7 +51,6 @@ vi.mock('@/composition/store', () => {
     updateNpviLookbackYears: vi.fn(),
     updatePsModel: vi.fn(),
     loadPrismData: mockLoadPrismData,
-    loadPortfolioSettings: vi.fn(),
     loadGateReviews: vi.fn(),
     loadScenarios: vi.fn(),
     loadPostLaunchReviews: vi.fn(),

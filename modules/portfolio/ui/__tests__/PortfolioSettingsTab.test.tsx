@@ -9,13 +9,13 @@ const { state, toast } = vi.hoisted(() => {
     state: {
       viewerRole: null as 'director' | 'evaluator' | 'viewer' | null,
       prismProjects: [],
-      portfolioRevenue: 0,
-      gridlockThreshold: 10,
       portfolioSettings: {
         defaultDiscountRate: 0.05,
         npviLookbackYears: 5,
         psModel: { type: 'lookup' },
         strategicBuckets: [{ id: 'b1', name: 'Incremental', targetAllocationPercent: 100 }],
+        portfolioRevenue: 0,
+        gridlockThreshold: 10,
       },
       // Each resolves (or returns) whether its write was stored.
       updateDiscountRate: vi.fn((_rate: number) => Promise.resolve(true)),
@@ -155,9 +155,9 @@ describe('PortfolioSettingsTab', () => {
 
   // Owner, 2026-12-15: a nine-digit revenue was a plain number box, with no thousands separators.
   it('shows the portfolio revenue with grouped digits', () => {
-    state.portfolioRevenue = 75_000_000;
+    state.portfolioSettings.portfolioRevenue = 75_000_000;
     onTestFinished(() => {
-      state.portfolioRevenue = 0;
+      state.portfolioSettings.portfolioRevenue = 0;
     });
     render(<PortfolioSettingsTab />);
     expect(screen.getByLabelText(/portfolio revenue/i)).toHaveValue('75,000,000');
