@@ -5,7 +5,7 @@
  * app feature. Used by both the hub page and individual framework pages.
  */
 
-import { GATE_2_PAYOFF_NOTE } from '@/modules/financials/model';
+import { GATE_2_PAYOFF_NOTE, GATE_ECV_FORMULA } from '@/modules/financials/model';
 import { PS_DISCLAIMER } from '@/modules/prism/model';
 import { SUCCESS_SCREEN_1981, SUCCESS_SCREEN_1992, SUCCESS_SCREEN_DISCLAIMER, SUCCESS_SCREEN_LABEL } from '@/modules/strategy/model';
 
@@ -200,7 +200,7 @@ This is the correct way to compute ECV in a stage-gate context. A single "standa
         { symbol: 'D', description: 'Development cost', unit: '$' },
         { symbol: 'F', description: 'Feasibility cost (Gate 2 only)', unit: '$' },
       ],
-      notes: `Gate 5: ECV = S × Pc − C  |  Gate 4: ECV = S × Pc × Pv − C × Pv − V  |  Gate 2: ECV = S × Ps × Pf − C × Pt × Pf − V × Pd × Pf − D × Pf − F  |  Gate 1: Too early — use scorecard only. ${GATE_2_PAYOFF_NOTE} A portfolio total adds project ECVs as if the projects were independent; shared platforms, resources and cannibalization change the sum.`,
+      notes: `Gate 5: ${GATE_ECV_FORMULA[5]}  |  Gate 4: ${GATE_ECV_FORMULA[4]}  |  Gate 2: ${GATE_ECV_FORMULA[2]}  |  Gate 1: Too early — use scorecard only. ${GATE_2_PAYOFF_NOTE} A portfolio total adds project ECVs as if the projects were independent; shared platforms, resources and cannibalization change the sum.`,
     },
     citations: [
       {

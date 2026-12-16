@@ -5,7 +5,7 @@ import { ChevronDown, ChevronRight, BookOpen } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Button } from '@/shared/ui/button';
 import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
-import { GATE_2_PAYOFF_NOTE, PS_PC_PT_LABEL, derivedSuccess } from '@/modules/financials/model';
+import { GATE_2_PAYOFF_NOTE, GATE_ECV_FORMULA, PS_PC_PT_LABEL, derivedSuccess } from '@/modules/financials/model';
 import { NO_VALUE, formatPercent } from '@/shared/lib/format-utils';
 
 // ---------------------------------------------------------------------------
@@ -23,25 +23,25 @@ const GATE_FORMULAS: GateFormula[] = [
   {
     gate: 5,
     label: 'Gate 5',
-    formula: 'ECV = S x Pc - C',
+    formula: GATE_ECV_FORMULA[5],
     description: 'Pre-launch: only commercialization cost remains.',
   },
   {
     gate: 4,
     label: 'Gate 4',
-    formula: 'ECV = S x Pc x Pv - C x Pv - V',
+    formula: GATE_ECV_FORMULA[4],
     description: 'Post-development: testing/validation still ahead.',
   },
   {
     gate: 3,
     label: 'Gate 3',
-    formula: 'ECV = S x Ps - C x Pt - V x Pd - D',
-    description: 'Development, validation and launch remain. Ps = Pc x Pt, Pt = Pd x Pv.',
+    formula: GATE_ECV_FORMULA[3],
+    description: 'Development, validation and launch remain. Ps = Pc × Pt, Pt = Pd × Pv.',
   },
   {
     gate: 2,
     label: 'Gate 2',
-    formula: 'ECV = S x Ps x Pf - C x Pt x Pf - V x Pd x Pf - D x Pf - F',
+    formula: GATE_ECV_FORMULA[2],
     description: 'Feasibility, development, validation and launch remain.',
   },
   {

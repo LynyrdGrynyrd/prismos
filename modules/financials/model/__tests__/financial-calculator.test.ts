@@ -28,6 +28,7 @@ import {
   calculateTechProbability,
   calculateNpvi,
   calculateAllFinancials,
+  GATE_ECV_FORMULA,
 } from '../financial-calculator';
 import type { ProjectFinancials } from '../project-financials';
 
@@ -635,5 +636,21 @@ describe('calculateAllFinancials', () => {
     const resultHighPc = calculateAllFinancials(finHighPc, 3);
     const resultLowPc  = calculateAllFinancials(finLowPc, 3);
     expect(resultHighPc.ecv).not.toBeCloseTo(resultLowPc.ecv!, 1);
+  });
+});
+
+describe('GATE_ECV_FORMULA: the formulas the screens print', () => {
+  // Evaluates "ECV = A × B − C × D − ..." with the symbols' values: products of symbols, joined by minus signs.
+  function evaluate(formula: string, values: Record<string, number>): number {
+    const terms = formula.replace(/^ECV = /, '').split(' − ');
+    const product = (term: string) => term.split(' × ').reduce((total, symbol) => total * values[symbol]!, 1);
+    return terms.reduce((total, term, index) => (index === 0 ? product(term) : total - product(term)), 0);
+  }
+
+  it.each([2, 3, 4, 5] as const)('prints the Gate %i formula calculateEcvForGate computes', (gate) => {
+    const [s, pc, pd, pv, pf, c, v, d, f] = [5_000_000, 0.6, 0.7, 0.8, 0.9, 400_000, 300_000, 600_000, 100_000];
+    const pt = pd * pv;
+    const values = { S: s, Pc: pc, Pd: pd, Pv: pv, Pf: pf, Pt: pt, Ps: pc * pt, C: c, V: v, D: d, F: f };
+    expect(evaluate(GATE_ECV_FORMULA[gate], values)).toBeCloseTo(calculateEcvForGate(gate, s, pc, pd, pv, pf, c, v, d, f)!, 6);
   });
 });

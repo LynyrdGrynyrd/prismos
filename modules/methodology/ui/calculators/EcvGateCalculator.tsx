@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { Button } from '@/shared/ui/button';
-import { calculateEcvForGate, GATE_2_PAYOFF_NOTE } from '@/modules/financials/model';
+import { calculateEcvForGate, GATE_2_PAYOFF_NOTE, GATE_ECV_FORMULA } from '@/modules/financials/model';
 import { formatCurrencyShort, formatPercent, NO_VALUE } from '@/shared/lib/format-utils';
 import { EcvResult } from './EcvResult';
 import { copyValues } from './copy-values';
@@ -18,10 +18,8 @@ const GATE_LABELS: Record<Gate, string> = {
 };
 
 const GATE_FORMULAS: Record<Gate, string> = {
-  5: 'ECV = S × Pc − C',
-  4: 'ECV = S × Pc × Pv − C × Pv − V',
-  3: 'ECV = S × Ps − C × Pt − V × Pd − D   where Pt = Pd × Pv, Ps = Pc × Pt',
-  2: 'ECV = S × Ps × Pf − C × Pt × Pf − V × Pd × Pf − D × Pf − F',
+  ...GATE_ECV_FORMULA,
+  3: `${GATE_ECV_FORMULA[3]}   where Pt = Pd × Pv, Ps = Pc × Pt`,
 };
 
 type FieldId = 'ecvg-s' | 'ecvg-pc' | 'ecvg-pv' | 'ecvg-pd' | 'ecvg-pf' | 'ecvg-c' | 'ecvg-v' | 'ecvg-d' | 'ecvg-f';

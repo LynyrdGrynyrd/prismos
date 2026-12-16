@@ -58,6 +58,19 @@ export const PS_PC_PT_LABEL = 'Ps (Pc × Pt)';
  * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B, journal p.86.
  * @see docs/research/sources/cooper-equation-registry/EXACT-READINGS-2023.md (the printed Gate 2 line)
  */
+/**
+ * Cooper's gate-specific ECV formulas as the screens print them (the Financials reference, the ECV
+ * calculator and the method page); a test evaluates each against calculateEcvForGate. Gate 1 has none.
+ *
+ * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
+ */
+export const GATE_ECV_FORMULA: Record<2 | 3 | 4 | 5, string> = {
+  5: 'ECV = S × Pc − C',
+  4: 'ECV = S × Pc × Pv − C × Pv − V',
+  3: 'ECV = S × Ps − C × Pt − V × Pd − D',
+  2: 'ECV = S × Ps × Pf − C × Pt × Pf − V × Pd × Pf − D × Pf − F',
+};
+
 export const GATE_2_PAYOFF_NOTE =
   'Cooper (2023, p.86) prints the Gate 2 payoff term as S × Ps, without Pf. PrismOS applies Pf to it, as Cooper does to the C, V and D terms.';
 
