@@ -43,6 +43,7 @@ import type { PsModelConfig } from '@/modules/prism/model/ps-model';
 import { latestPrompt } from '@/modules/prism/model/prompt-records';
 import type { PrismPromptRecord } from '@/modules/projects/model';
 import { formatDate } from '@/shared/lib/format-utils';
+import { useOpenerFocus } from '@/shared/hooks/use-opener-focus';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -140,7 +141,7 @@ export function AddAiRaterModal({
     })),
   );
   // Opened from a plain button: Radix would return focus to <body> when it closes (B-10).
-  const opener = useRef<HTMLElement | null>(null);
+  const { focusHandlers: openerFocus } = useOpenerFocus();
 
   const evaluation = useMemo(
     () => prismProjects.find((p) => p.id === projectId)?.prismEvaluations.find((e) => e.id === evaluationId),
@@ -268,14 +269,7 @@ export function AddAiRaterModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className="flex max-h-[90vh] w-full max-w-2xl flex-col gap-0 overflow-hidden p-0"
-        onOpenAutoFocus={() => {
-          opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        }}
-        onCloseAutoFocus={(event) => {
-          if (!opener.current?.isConnected) return;
-          event.preventDefault();
-          opener.current.focus();
-        }}
+        {...openerFocus}
       >
         <DialogHeader className="border-b px-6 py-4">
           <div className="flex items-center justify-between gap-4 pr-6">

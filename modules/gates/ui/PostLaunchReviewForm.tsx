@@ -33,8 +33,8 @@ import { ChecklistFieldset, checklistEntries, type ChecklistDraft } from './Chec
 import { formatPercent, labelize, todayIso } from '@/shared/lib/format-utils';
 import { radioArrowIndex } from '@/shared/lib/radio-arrow';
 import { applyPatch } from '@/shared/lib/patch';
-import { focusPageHeading } from '@/shared/lib/focus';
 import { FieldError, RequiredMark } from '@/shared/components/FieldError';
+import { useOpenerFocus } from '@/shared/hooks/use-opener-focus';
 
 type NewPostLaunchReview = Omit<PostLaunchReview, 'id' | 'createdAt' | 'updatedAt'>;
 
@@ -158,7 +158,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
     onOpenChange(false);
   };
   // Opened from a plain button, not a DialogTrigger: Radix would return focus to <body> (B-09).
-  const opener = useRef<HTMLElement | null>(null);
+  const { opener, focusHandlers: openerFocus } = useOpenerFocus({ fallbackToHeading: true });
   const content = useRef<HTMLDivElement>(null);
   // Once anything is entered, a stray click outside leaves the review open, and Escape, the close
   // button or Cancel ask before the draft goes (B-18).
@@ -276,15 +276,8 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
         <DialogContent
           ref={content}
           className="max-h-[90vh] max-w-2xl overflow-y-auto"
-          onOpenAutoFocus={() => {
-            opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-          }}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            // A Final review removes the banner that opened the form: then the page heading (B-09).
-            if (opener.current?.isConnected) opener.current.focus();
-            else focusPageHeading();
-          }}
+          // A Final review removes the banner that opened the form: then the page heading (B-09).
+          {...openerFocus}
           onInteractOutside={(event) => {
             if (isDirty || Object.keys(ecoDraft).length > 0) event.preventDefault();
           }}

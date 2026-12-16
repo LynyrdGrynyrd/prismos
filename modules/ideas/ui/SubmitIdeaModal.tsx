@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
 import {
@@ -16,10 +16,10 @@ import { Textarea } from '@/shared/ui/textarea';
 import { Label } from '@/shared/ui/label';
 import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
-import { focusPageHeading } from '@/shared/lib/focus';
 import { authClient } from '@/platform/auth/auth-client';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import { FieldError, RequiredMark } from '@/shared/components/FieldError';
+import { useOpenerFocus } from '@/shared/hooks/use-opener-focus';
 
 type Field = 'title' | 'description' | 'submittedBy';
 type FieldErrors = Partial<Record<Field, string>>;
@@ -63,7 +63,7 @@ function SubmitIdeaDialog({ open, onOpenChange, signedInName }: SubmitIdeaModalP
   const [tagsRaw, setTagsRaw] = useState('');
   const [score, setScore] = useState<number | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
-  const opener = useRef<HTMLElement | null>(null);
+  const { focusHandlers: openerFocus } = useOpenerFocus({ fallbackToHeading: true });
   const submitter = signedInName ?? submittedBy;
 
   /** Shows each error under its field and focuses the first invalid one. */
@@ -120,16 +120,8 @@ function SubmitIdeaDialog({ open, onOpenChange, signedInName }: SubmitIdeaModalP
       <DialogContent
         className="sm:max-w-lg"
         aria-describedby={undefined}
-        onOpenAutoFocus={() => {
-          // Runs before the dialog moves focus, so this is still the button that opened it.
-          opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        }}
-        onCloseAutoFocus={(event) => {
-          // The dialog has no trigger, so Radix has nothing to return focus to (C-04).
-          event.preventDefault();
-          if (opener.current?.isConnected) opener.current.focus();
-          else focusPageHeading();
-        }}
+        // The dialog has no trigger, so Radix has nothing to return focus to (C-04).
+        {...openerFocus}
       >
         <DialogHeader>
           <DialogTitle className="font-display text-navy-800 dark:text-slate-100">
