@@ -58,6 +58,9 @@
   --color-warning: hsl(var(--warning));
   --color-warning-foreground: hsl(var(--warning-foreground));
   --color-info: hsl(var(--info));
+  --color-conditional: hsl(var(--conditional));
+  --color-conditional-foreground: hsl(var(--conditional-foreground));
+  --color-accent-ink: hsl(var(--accent-ink));
   --color-info-foreground: hsl(var(--info-foreground));
 
   --color-muted: hsl(var(--muted));
@@ -192,6 +195,9 @@
     --warning-foreground: 0 0% 100%;
     --info: 217 71% 40%;              /* blue-700 */
     --info-foreground: 0 0% 100%;
+    --conditional: 175 80% 23%;       /* teal, darker than teal-700 for AA on muted tints: Conditional Go, apart from Go and Recycle */
+    --conditional-foreground: 0 0% 100%;
+    --accent-ink: 26 90% 37%;         /* amber-700: the accent as text, AA where amber-500 is not */
     --border: 214 32% 91%;
     --input: 215 16% 57%;             /* field outline: 3:1 on card and page (app/__tests__/input-contrast.test.ts) */
     --ring: 213 53% 25%;              /* navy-800 */
@@ -246,6 +252,9 @@
     --warning-foreground: 220 30% 7%;
     --info: 213 80% 75%;               /* light blue */
     --info-foreground: 220 30% 7%;
+    --conditional: 171 77% 64%;        /* teal-300 */
+    --conditional-foreground: 220 30% 7%;
+    --accent-ink: 43 96% 56%;          /* amber-400 */
     --border: 220 20% 18%;             /* subtle but visible borders */
     --input: 220 12% 42%;              /* field outline: 3:1 on card and page */
     --ring: 38 92% 50%;

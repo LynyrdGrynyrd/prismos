@@ -50,11 +50,11 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
 
       <section className="space-y-3">
         <div className="flex items-center gap-2">
-          <BookOpen className="h-4 w-4 text-navy-800 dark:text-slate-300" />
+          <BookOpen className="h-4 w-4 text-primary" />
           <SectionHeader title="Why It Matters" className="mb-0 flex-1" />
         </div>
         {/* No typography plugin is loaded, so prose classes set no spacing: the gap does (C-25). */}
-        <div className="flex flex-col gap-3 border-l-4 border-l-navy-800 pl-4">
+        <div className="flex flex-col gap-3 border-l-4 border-l-primary pl-4">
           {/* A paragraph may open with a lead-in written **like this**: bold, without the asterisks. */}
           {framework.theory.split('\n\n').map((paragraph, i) => (
             <p key={i}>
@@ -69,7 +69,7 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
         <SectionHeader title="Formula / Key Relationships" />
         <Card>
           <CardContent className="space-y-4 pt-6">
-            <div className="rounded-md bg-slate-50 px-5 dark:bg-slate-900">
+            <div className="rounded-md bg-muted px-5">
               <MathDisplay latex={formula.main} />
             </div>
 
@@ -87,9 +87,9 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
                     {formula.variables.map((v, i) => (
                       <tr
                         key={v.symbol}
-                        className={`border-b last:border-0 ${i % 2 === 0 ? '' : 'bg-slate-50/60 dark:bg-slate-900/40'}`}
+                        className={`border-b last:border-0 ${i % 2 === 0 ? '' : 'bg-muted/60'}`}
                       >
-                        <td className="py-2 pr-4 font-mono font-semibold text-navy-800 dark:text-slate-300">
+                        <td className="py-2 pr-4 font-mono font-semibold text-primary">
                           {v.symbol}
                         </td>
                         <td className="py-2 pr-4 text-muted-foreground">{v.description}</td>
@@ -115,7 +115,7 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
 
       <section className="space-y-3">
         <div className="flex items-center gap-2">
-          <BookOpen className="h-4 w-4 text-navy-800 dark:text-slate-300" />
+          <BookOpen className="h-4 w-4 text-primary" />
           <SectionHeader title="References" className="mb-0 flex-1" />
           <Badge variant="outline" className="text-xs">
             {framework.citations.length} {framework.citations.length === 1 ? 'source' : 'sources'}
@@ -135,7 +135,7 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
                     href={`https://doi.org/${c.doi}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs text-navy-800 dark:text-amber-400 hover:underline"
+                    className="text-xs text-primary hover:underline"
                   >
                     DOI: {c.doi}
                   </a>
@@ -145,7 +145,7 @@ export function FrameworkDetail({ framework }: { framework: MethodologyFramework
                     href={c.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs text-navy-800 dark:text-amber-400 hover:underline"
+                    className="text-xs text-primary hover:underline"
                   >
                     {c.url}
                   </a>

@@ -170,7 +170,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
         onCloseAutoFocus={onCloseAutoFocus}
       >
         <DialogHeader>
-          <DialogTitle className="font-display text-navy-800 dark:text-slate-100">
+          <DialogTitle className="font-display text-primary">
             Review Idea
           </DialogTitle>
         </DialogHeader>

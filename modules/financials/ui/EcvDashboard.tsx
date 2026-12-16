@@ -54,7 +54,7 @@ function EcvMetricCard({ title, value, tone, hint, primary }: EcvMetricCardProps
     colorClasses = 'text-destructive';
   } else {
     Icon = MinusCircle;
-    colorClasses = 'text-slate-500 dark:text-slate-400';
+    colorClasses = 'text-muted-foreground';
   }
 
   return (

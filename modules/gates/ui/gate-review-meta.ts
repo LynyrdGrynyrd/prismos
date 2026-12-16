@@ -30,8 +30,8 @@ export const GATE_REVIEW_DECISION_META: Record<GateReviewDecision, DecisionMeta>
   'conditional-go': {
     label: 'Conditional Go',
     icon: (props) => createElement(ListChecks, { 'aria-hidden': true, className: props?.className ?? 'h-4 w-4' }),
-    buttonClass: 'border-teal-500 bg-teal-50 text-teal-700 dark:bg-teal-950 dark:text-teal-300',
-    badgeClass: 'bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-950 dark:text-teal-300 dark:border-teal-800',
+    buttonClass: 'border-conditional bg-conditional/10 text-conditional',
+    badgeClass: 'bg-conditional/10 text-conditional border-conditional/30',
   },
   kill: {
     label: 'Kill',

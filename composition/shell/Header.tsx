@@ -123,7 +123,7 @@ export function Header() {
       />
       <Separator orientation="vertical" className="mr-1 h-4" />
       <div className="flex min-w-0 flex-1 items-center gap-3">
-        <span className="text-lg font-semibold tracking-tight text-navy-800 dark:text-slate-100 md:hidden">
+        <span className="text-lg font-semibold tracking-tight text-primary md:hidden">
           PrismOS
         </span>
         <div className="hidden min-w-0 md:block">

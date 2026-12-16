@@ -9,8 +9,10 @@ All colors are tokens in `app/globals.css`, with light and dark values. Dark app
 | Use | Tokens | Classes |
 |-|-|-|
 | Surfaces and text | `--background`, `--card`, `--foreground`, `--muted`, `--muted-foreground`, `--border`, `--input`, `--ring` | `bg-card`, `text-muted-foreground`, ... |
-| Brand and actions | `--primary` (navy; light navy in dark), `--accent` (amber) | `Button` variants, `bg-primary` |
+| Brand and actions | `--primary` (navy; light navy in dark), `--accent` (amber), `--accent-ink` (amber as text) | `Button` variants, `text-primary`, `bg-primary/5` |
+| Neutral surfaces and text | `--muted`, `--muted-foreground`, `--foreground`, `--border` | `bg-muted`, `text-muted-foreground` |
 | Status | `--success`, `--warning`, `--info`, `--destructive` (danger) | through `STATUS_TONE`, below |
+| Conditional Go | `--conditional` (teal), apart from Go and Recycle | `gate-review-meta.ts` |
 | Chart marks only | `--viz-context`, `--viz-emphasis`, `--viz-warning`, `--viz-critical`, the innovation ramp | see AGENTS.md "Charts" |
 
 The status tokens pass 4.5:1 as text on the card, the page and their `/5` and `/10` tints, and under their foreground as a fill, in both themes (`app/__tests__/state-tone-contrast.test.ts`).
@@ -25,7 +27,7 @@ A status takes its look from `STATUS_TONE` (`shared/components/status-tone.ts`):
 - A KPI tile: `KpiCard` (`shared/components/KpiCard.tsx`) with a `tone`; neutral carries no status.
 - Gate decisions: `GATE_REVIEW_DECISION_META` (`modules/gates/ui/gate-review-meta.ts`).
 
-Raw palette classes (`text-red-600`, `dark:bg-amber-950`, `bg-navy-800`) are held to a per-file baseline that can only fall (`app/__tests__/no-raw-palette.test.ts`). What remains is brand navy, the categorical method badges and the score buttons' amber selection.
+No production file uses a raw palette class (`text-red-600`, `dark:bg-amber-950`, `bg-navy-800`): each token carries its own dark value and contrast check, so a raw class would need both by hand (`app/__tests__/no-raw-palette.test.ts`, `app/__tests__/state-tone-contrast.test.ts`).
 
 ## Components
 

@@ -166,7 +166,7 @@ function ReviewCard({
     <div className="relative pl-6">
       {/* Timeline dot */}
       <span
-        className="absolute left-0 top-3 h-3 w-3 rounded-full border-2 border-navy-800 bg-background"
+        className="absolute left-0 top-3 h-3 w-3 rounded-full border-2 border-primary bg-background"
         aria-hidden="true"
       />
 
@@ -209,7 +209,7 @@ function ReviewCard({
                   <Badge
                     variant="outline"
                     role="status"
-                    className="inline-flex items-center gap-1 border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300"
+                    className="inline-flex items-center gap-1 border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"
                     aria-label={`${signedOffCount} of ${totalSignOffs} attendees signed off`}
                   >
                     <Users className="h-3 w-3" aria-hidden="true" />

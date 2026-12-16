@@ -96,7 +96,7 @@ export function PrismIdeaCard({
     >
       <CardHeader className="pb-2">
         <div className="flex items-start justify-between gap-2">
-          <h2 className="min-w-0 leading-snug font-semibold text-navy-800 dark:text-slate-100">{idea.title}</h2>
+          <h2 className="min-w-0 leading-snug font-semibold text-primary">{idea.title}</h2>
           <div className="shrink-0">
             <IdeaStatusBadge status={idea.status} />
           </div>
@@ -107,7 +107,7 @@ export function PrismIdeaCard({
         <p className="line-clamp-2 text-sm text-muted-foreground">{idea.description}</p>
 
         {idea.score !== undefined && (
-          <p className="text-sm font-medium text-navy-800 dark:text-slate-100">
+          <p className="text-sm font-medium text-primary">
             Score: {idea.score.toFixed(1)}/10
           </p>
         )}
@@ -144,7 +144,7 @@ export function PrismIdeaCard({
             {idea.tags.map((tag) => (
               <span
                 key={tag}
-                className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"
               >
                 {tag}
               </span>
@@ -158,7 +158,7 @@ export function PrismIdeaCard({
           <Button
             size="sm"
             variant="outline"
-            className="border-navy-800 text-navy-800 hover:bg-navy-800/10 dark:border-slate-500 dark:text-slate-100"
+            className="border-primary text-primary hover:bg-primary/10"
             onClick={(event) => {
               event.stopPropagation();
               onReview(idea);
@@ -172,7 +172,7 @@ export function PrismIdeaCard({
           <Button
             size="sm"
             variant="outline"
-            className="border-navy-800 text-navy-800 hover:bg-navy-800/10 dark:border-slate-500 dark:text-slate-100"
+            className="border-primary text-primary hover:bg-primary/10"
             onClick={(event) => {
               event.stopPropagation();
               onReview(idea);

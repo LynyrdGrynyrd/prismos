@@ -121,7 +121,7 @@ export function FuzzyPayoffTab({ projectId }: FuzzyPayoffTabProps) {
           )}
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <Card className="col-span-2 sm:col-span-2 bg-navy-800/5 dark:bg-slate-800/40">
+            <Card className="col-span-2 sm:col-span-2 bg-primary/5">
               <CardContent className="pt-4">
                 <div className="text-xs text-muted-foreground mb-1">Real Option Value (ROV)</div>
                 <div className="text-2xl font-bold">{formatCurrency(result.rov)}</div>

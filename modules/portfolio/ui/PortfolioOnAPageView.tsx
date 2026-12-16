@@ -45,7 +45,7 @@ function ProjectRow({ project }: { readonly project: PrismProject }) {
 
   return (
     <TableRow className="relative cursor-pointer hover:bg-muted/50 transition-colors">
-      <ProjectHeader project={project} className="text-navy-800 dark:text-amber-400">
+      <ProjectHeader project={project} className="text-primary">
         {project.name}
       </ProjectHeader>
       {STAGE_ORDER.map((stage, idx) => {
@@ -57,7 +57,7 @@ function ProjectRow({ project }: { readonly project: PrismProject }) {
           return (
             <TableCell
               key={stage}
-              className="bg-navy-800/10 font-medium text-center text-xs"
+              className="bg-primary/10 font-medium text-center text-xs"
             >
               {project.stageChangedAt ? formatMonthYear(project.stageChangedAt) : <span aria-label="current stage">&#x25CF;</span>}
             </TableCell>

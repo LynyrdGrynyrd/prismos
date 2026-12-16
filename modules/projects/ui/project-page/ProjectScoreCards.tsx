@@ -51,7 +51,7 @@ export function ProjectScoreCards({ project, psModel }: { project: PrismProject;
         <CardContent>
           {complete ? (
             <>
-              <p className="text-5xl font-black text-navy-800 dark:text-slate-100">
+              <p className="text-5xl font-black text-primary">
                 {complete.totalScore.toFixed(1)}
               </p>
               <p className="text-xs text-muted-foreground">out of 100</p>

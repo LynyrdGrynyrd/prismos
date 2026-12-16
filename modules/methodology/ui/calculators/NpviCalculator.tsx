@@ -134,9 +134,9 @@ export function NpviCalculator() {
         )}
 
         {/* Benchmark Reference */}
-        <div className="rounded-md bg-slate-50 px-4 py-3 text-xs dark:bg-slate-900">
-          <p className="font-medium text-slate-900 dark:text-slate-100 mb-2">Industry Benchmarks (Cooper, 2024):</p>
-          <ul className="space-y-1 text-slate-700 dark:text-slate-300">
+        <div className="rounded-md bg-muted px-4 py-3 text-xs">
+          <p className="font-medium text-foreground mb-2">Industry Benchmarks (Cooper, 2024):</p>
+          <ul className="space-y-1 text-muted-foreground">
             <li>• <strong>Best-in-class:</strong> {pct(NPVI_BENCHMARK_LOW)}–{pct(NPVI_BENCHMARK_HIGH)}%</li>
             <li>• <strong>Average:</strong> {pct(NPVI_AVERAGE_LOW)}–{pct(NPVI_BENCHMARK_LOW)}%</li>
             <li>• <strong>Under-performing:</strong> &lt;{pct(NPVI_AVERAGE_LOW)}%</li>

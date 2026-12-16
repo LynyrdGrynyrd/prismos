@@ -11,7 +11,7 @@ export function SectionHeader({ title, id, className }: { title: string; id?: st
     <h2
       id={id}
       className={cn(
-        'mb-3 flex items-center gap-3 text-sm font-semibold uppercase tracking-widest text-navy-800 after:flex-1 after:border-t after:border-border dark:text-slate-300 print:mb-2 print:text-xs',
+        'mb-3 flex items-center gap-3 text-sm font-semibold uppercase tracking-widest text-primary after:flex-1 after:border-t after:border-border print:mb-2 print:text-xs',
         className,
       )}
     >

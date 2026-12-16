@@ -1,7 +1,8 @@
 import { block, contrast, over, token } from './theme-tokens';
 
 /**
- * WCAG 2.x contrast of the success, warning and info state tokens, read from app/globals.css.
+ * WCAG 2.x contrast of the success, warning, info and conditional (Conditional Go) state tokens,
+ * and the accent-ink text token, read from app/globals.css.
  * Danger is the destructive token (destructive-contrast.test.ts).
  * Text: `text-<tone>` on the card, the page, muted rows and the `/5` and `/10` tints that pills and callouts use.
  * Fill: `text-<tone>-foreground` on `bg-<tone>` and on its `/90` hover.
@@ -15,7 +16,7 @@ describe.each([
   const background = token(theme, 'background');
   const muted = token(theme, 'muted');
 
-  describe.each(['success', 'warning', 'info'])('%s', (tone) => {
+  describe.each(['success', 'warning', 'info', 'conditional'])('%s', (tone) => {
     const color = token(theme, tone);
     const foreground = token(theme, `${tone}-foreground`);
 
@@ -36,5 +37,14 @@ describe.each([
     ])('foreground on the %s is at least 4.5:1', (_state, fill) => {
       expect(contrast(foreground, fill)).toBeGreaterThanOrEqual(4.5);
     });
+  });
+
+  // The amber accent as text (category badges, the AI rater icon): amber-500 itself is not AA on white.
+  it.each([
+    ['card', card],
+    ['background', background],
+    ['muted', muted],
+  ])('accent-ink on %s is at least 4.5:1', (_surface, surface) => {
+    expect(contrast(token(theme, 'accent-ink'), surface)).toBeGreaterThanOrEqual(4.5);
   });
 });

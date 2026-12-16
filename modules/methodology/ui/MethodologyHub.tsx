@@ -46,7 +46,7 @@ function FrameworkCard({ framework }: { framework: MethodologyFramework }) {
           )}
         </CardHeader>
         <CardContent className="pt-0 mt-auto">
-          <span className="inline-flex items-center gap-1 text-sm font-medium text-navy-800 dark:text-slate-300 group-hover:underline">
+          <span className="inline-flex items-center gap-1 text-sm font-medium text-primary group-hover:underline">
             Learn more
             <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
           </span>
@@ -61,7 +61,7 @@ export function MethodologyHub() {
     <div className="space-y-8">
       <section>
         <div className="mb-4 flex items-center gap-2">
-          <BookOpen className="h-5 w-5 text-navy-800 dark:text-slate-300" />
+          <BookOpen className="h-5 w-5 text-primary" />
           <SectionHeader title="Cooper Frameworks" className="mb-0 flex-1" />
           <Badge variant="secondary">{COOPER_FRAMEWORKS.length}</Badge>
         </div>

@@ -110,7 +110,7 @@ export function ScoreButtonGroup({
               className={cn(
                 'h-11 w-full px-0 text-sm font-medium tabular-nums',
                 isSelected &&
-                  'bg-navy-800 text-white hover:bg-navy-800/90 dark:bg-amber-500 dark:text-slate-900 dark:hover:bg-amber-500/90',
+                  'bg-primary text-primary-foreground hover:bg-primary/90',
               )}
             >
               {n}

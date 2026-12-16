@@ -15,7 +15,7 @@ export function CalculatorIndex() {
             <Card className="h-full transition-shadow hover:shadow-md">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base group-hover:underline">
-                  <Calculator className="h-4 w-4 shrink-0 text-navy-800 dark:text-slate-300" aria-hidden="true" />
+                  <Calculator className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                   <h2>{framework.shortName}</h2>
                 </CardTitle>
               </CardHeader>

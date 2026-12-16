@@ -160,7 +160,7 @@ export function LandingPage({ frameworkCount }: { frameworkCount: number }) {
       </section>
 
       {/* Cooper citation section */}
-      <section className="border-t border-navy-800/10 bg-navy-800/3">
+      <section className="border-t border-primary/10 bg-primary/3">
         <div className="container flex flex-col items-center gap-6 py-16 text-center">
           <BookOpen aria-hidden="true" className="h-8 w-8 text-muted-foreground" />
           <div className="max-w-2xl space-y-3">

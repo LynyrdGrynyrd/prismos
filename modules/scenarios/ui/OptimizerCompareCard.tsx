@@ -304,7 +304,7 @@ function CompareGrid({ algorithm, greedy, milp, scenarioMean, projectsById, chea
       )}
 
       {milp && milpEcvDelta === 0 && (
-        <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300">
+        <div className="rounded-md border border-border bg-muted p-3 text-sm text-foreground">
           Greedy already found the optimum here.
         </div>
       )}

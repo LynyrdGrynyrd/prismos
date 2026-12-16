@@ -124,7 +124,7 @@ function SubmitIdeaDialog({ open, onOpenChange, signedInName }: SubmitIdeaModalP
         {...openerFocus}
       >
         <DialogHeader>
-          <DialogTitle className="font-display text-navy-800 dark:text-slate-100">
+          <DialogTitle className="font-display text-primary">
             Submit an Idea
           </DialogTitle>
         </DialogHeader>

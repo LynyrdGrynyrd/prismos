@@ -47,7 +47,7 @@ export function AboutTab() {
               href="https://github.com/LynyrdGrynyrd/prismos"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-sm font-medium text-navy-800 underline hover:no-underline dark:text-slate-300"
+              className="inline-flex items-center gap-1 text-sm font-medium text-primary underline hover:no-underline"
             >
               GitHub
               <ExternalLink className="h-3 w-3" />

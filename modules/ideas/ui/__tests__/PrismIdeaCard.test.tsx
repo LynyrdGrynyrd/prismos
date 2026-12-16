@@ -78,10 +78,11 @@ describe('PrismIdeaCard in the dark theme (C-26)', () => {
     expect(screen.getByText(label)).toHaveClass(fill);
   });
 
-  it('gives the tag chips and the review button dark colors', () => {
+  // Theme tokens carry their own dark values (app/globals.css).
+  it('gives the tag chips and the review button theme colors', () => {
     renderCard({ ...IDEA, tags: ['materials'] });
-    expect(screen.getByText('materials')).toHaveClass('dark:bg-slate-800', 'dark:text-slate-300');
-    expect(screen.getByRole('button', { name: 'Start Review' })).toHaveClass('dark:border-slate-500');
+    expect(screen.getByText('materials')).toHaveClass('bg-muted', 'text-muted-foreground');
+    expect(screen.getByRole('button', { name: 'Start Review' })).toHaveClass('border-primary', 'text-primary');
   });
 
   it.each(['submitted', 'under-review', 'declined'] as const)(

@@ -54,9 +54,9 @@ export function FuzzyPayoffCalculator() {
       {result && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="rounded-lg border bg-navy-800/5 dark:bg-slate-800/40 p-3 col-span-2 sm:col-span-2">
+            <div className="rounded-lg border bg-primary/5 p-3 col-span-2 sm:col-span-2">
               <div className="text-xs text-muted-foreground mb-1">Real Option Value (ROV)</div>
-              <output aria-live="polite" className="block text-2xl font-bold text-navy-800 dark:text-slate-100">
+              <output aria-live="polite" className="block text-2xl font-bold text-primary">
                 {formatCurrencyCompact(result.rov)}
               </output>
             </div>

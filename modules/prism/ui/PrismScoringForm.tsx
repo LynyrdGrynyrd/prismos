@@ -70,7 +70,7 @@ export function PrismScoringForm({
   return (
     <div className="space-y-3">
       {/* Total PRISM Score — prominent display */}
-      <Card className="border-navy-800/20 bg-navy-800/5 dark:border-amber-500/20 dark:bg-amber-500/5">
+      <Card className="border-primary/20 bg-primary/5">
         <CardContent className="p-4">
           <div className="flex flex-wrap items-center justify-between gap-x-4">
             <p className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
@@ -82,7 +82,7 @@ export function PrismScoringForm({
               </p>
             ) : (
               <p className="tabular-nums">
-                <span className="text-5xl font-black text-navy-800 dark:text-slate-100">
+                <span className="text-5xl font-black text-primary">
                   {calculations.totalScore.toFixed(1)}
                 </span>
                 <span className="ml-1 text-lg font-normal text-muted-foreground">/ 100</span>

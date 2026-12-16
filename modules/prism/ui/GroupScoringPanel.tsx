@@ -198,9 +198,9 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
                   <AccordionTrigger className="py-2 text-sm hover:no-underline">
                     <div className="flex items-center gap-2 text-left">
                       {rater.type === 'human' ? (
-                        <User className="h-3.5 w-3.5 shrink-0 text-navy-800 dark:text-blue-300" aria-hidden="true" />
+                        <User className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
                       ) : (
-                        <Bot className="h-3.5 w-3.5 shrink-0 text-warm-amber-500" aria-hidden="true" />
+                        <Bot className="h-3.5 w-3.5 shrink-0 text-accent-ink" aria-hidden="true" />
                       )}
                       <span className="font-medium">{rater.name}</span>
                       <span className="ml-1 text-xs text-muted-foreground">

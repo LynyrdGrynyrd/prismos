@@ -1,12 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import baseline from './raw-palette-baseline.json';
 
 /**
- * Status colors come from the state tokens through shared/components/status-tone.ts, not from
- * hand-picked palette classes (docs/reference/design-system.md). This test holds each production
- * file's count of raw palette classes (text-red-600, dark:bg-amber-950, bg-navy-800 ...) to its
- * baseline: a new one fails, and a file that drops some must lower its baseline, so counts only fall.
+ * Colors come from the theme tokens (app/globals.css): state tones through
+ * shared/components/status-tone.ts, the brand through primary and accent, neutrals through muted
+ * and foreground (docs/reference/design-system.md). No production file uses a raw palette class
+ * (text-red-600, dark:bg-amber-950, bg-navy-800 ...): each would need its own dark variant and
+ * contrast check.
  */
 const ROOTS = ['app', 'composition', 'modules', 'platform', 'shared'];
 const HUES =
@@ -30,11 +30,6 @@ function counts(): Record<string, number> {
   return result;
 }
 
-it('adds no raw palette class, and keeps the baseline as low as the code', () => {
-  const now = counts();
-  const allowed: Record<string, number> = baseline;
-  const grew = Object.entries(now).filter(([file, n]) => n > (allowed[file] ?? 0));
-  const fell = Object.entries(allowed).filter(([file, n]) => (now[file] ?? 0) < n);
-  expect(grew.map(([file, n]) => `${file}: ${n} raw palette classes, baseline ${allowed[file] ?? 0}. Use the tone helper.`)).toEqual([]);
-  expect(fell.map(([file, n]) => `${file}: down to ${now[file] ?? 0} from ${n}. Lower its baseline in raw-palette-baseline.json.`)).toEqual([]);
+it('uses no raw palette class', () => {
+  expect(Object.entries(counts()).map(([file, n]) => `${file}: ${n} raw palette classes. Use a theme token.`)).toEqual([]);
 });
