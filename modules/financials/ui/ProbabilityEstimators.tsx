@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
 import { finalReviewVerdicts, launchedOutcomeCounts } from '@/modules/gates/model';
@@ -18,6 +18,7 @@ import {
 } from '@/shared/ui/dialog';
 import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
 import { NO_VALUE, formatPercent, fractionToPercent } from '@/shared/lib/format-utils';
+import { usePostLaunchReviews } from '@/modules/gates/ui/use-post-launch-reviews';
 import {
   LAUNCHED_SUCCESS_RATES,
   LEVERAGE,
@@ -86,20 +87,8 @@ const PORTFOLIO_PERCENT_MIN = 30;
  */
 export function LaunchedSuccessTable() {
   const id = useId();
-  const { isHydrated, projects, reviews, isPostLaunchReviewsHydrated, loadPostLaunchReviews } = useStore(
-    useShallow((s) => ({
-      isHydrated: s.isHydrated,
-      projects: s.prismProjects,
-      reviews: s.postLaunchReviews,
-      isPostLaunchReviewsHydrated: s.isPostLaunchReviewsHydrated,
-      loadPostLaunchReviews: s.loadPostLaunchReviews,
-    })),
-  );
-
-  // The calculator page renders before the store loads, and the data layer is ready only then.
-  useEffect(() => {
-    if (isHydrated && !isPostLaunchReviewsHydrated) void loadPostLaunchReviews();
-  }, [isHydrated, isPostLaunchReviewsHydrated, loadPostLaunchReviews]);
+  const { isHydrated, projects } = useStore(useShallow((s) => ({ isHydrated: s.isHydrated, projects: s.prismProjects })));
+  const { reviews, hydrated: isPostLaunchReviewsHydrated } = usePostLaunchReviews();
 
   const { succeeded, resolved } = useMemo(
     () => launchedOutcomeCounts(projects, finalReviewVerdicts(reviews)),

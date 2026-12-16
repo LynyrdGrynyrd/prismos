@@ -118,7 +118,7 @@ describe('PrismRecalibrationTab', () => {
 
   it('loads the post-launch reviews when they are not loaded yet', () => {
     const loadPostLaunchReviews = vi.fn(async () => {});
-    useStore.setState({ isPostLaunchReviewsHydrated: false, loadPostLaunchReviews });
+    useStore.setState({ isHydrated: true, isPostLaunchReviewsHydrated: false, loadPostLaunchReviews });
     render(<PrismRecalibrationTab />);
     expect(loadPostLaunchReviews).toHaveBeenCalled();
   });

@@ -1,7 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
-import { useShallow } from 'zustand/shallow';
+import { useMemo } from 'react';
 import { AlertCircle, ArrowDown, ArrowRight, ArrowUp, Info } from 'lucide-react';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { useStore } from '@/composition/store';
@@ -11,6 +10,7 @@ import { CitationLink } from '@/shared/components/CitationLink';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import type { CriterionRecalibration } from '@/modules/prism/model/weight-recalibration';
 import { NO_VALUE, formatPercent } from '@/shared/lib/format-utils';
+import { usePostLaunchReviews } from '@/modules/gates/ui/use-post-launch-reviews';
 
 function DirectionIcon({ delta }: { delta: number }) {
   if (Math.abs(delta) < 0.01) {
@@ -60,18 +60,8 @@ function CriterionRow({ row }: { row: CriterionRecalibration }) {
 }
 
 export function PrismRecalibrationTab() {
-  const { projects, reviews, isPostLaunchReviewsHydrated, loadPostLaunchReviews } = useStore(
-    useShallow((s) => ({
-      projects: s.prismProjects,
-      reviews: s.postLaunchReviews,
-      isPostLaunchReviewsHydrated: s.isPostLaunchReviewsHydrated,
-      loadPostLaunchReviews: s.loadPostLaunchReviews,
-    })),
-  );
-
-  useEffect(() => {
-    if (!isPostLaunchReviewsHydrated) void loadPostLaunchReviews();
-  }, [isPostLaunchReviewsHydrated, loadPostLaunchReviews]);
+  const projects = useStore((s) => s.prismProjects);
+  const { reviews, hydrated: isPostLaunchReviewsHydrated } = usePostLaunchReviews();
 
   // An outcome is a Final post-launch review's verdict; an Initial review resolves nothing.
   const verdicts = useMemo(() => finalReviewVerdicts(reviews), [reviews]);

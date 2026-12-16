@@ -1,7 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
-import { useShallow } from 'zustand/shallow';
+import { useMemo } from 'react';
 import { CheckCircle, AlertTriangle, TrendingUp, TrendingDown } from 'lucide-react';
 import { KpiCard } from '@/shared/components/KpiCard';
 import { useStore } from '@/composition/store';
@@ -10,6 +9,7 @@ import type { PrismProject } from '@/modules/projects/model';
 import { Badge } from '@/shared/ui/badge';
 import { formatPercent, NO_VALUE } from '@/shared/lib/format-utils';
 import { SectionHeader } from '@/shared/components/SectionHeader';
+import { usePostLaunchReviews } from './use-post-launch-reviews';
 
 /** A fraction as a signed percent: 0.05 shows "+5.0%", -0.2 shows "-20.0%". */
 const signedPercent = (fraction: number) => `${fraction >= 0 ? '+' : ''}${formatPercent(fraction * 100)}`;
@@ -41,20 +41,8 @@ function ReviewStatusBadge({ project }: { project: PrismProject }) {
 }
 
 export function ValueRealizationDashboard() {
-  const { reviews, projects, isPostLaunchReviewsHydrated, loadPostLaunchReviews } = useStore(
-    useShallow((s) => ({
-      reviews: s.postLaunchReviews,
-      projects: s.prismProjects,
-      isPostLaunchReviewsHydrated: s.isPostLaunchReviewsHydrated,
-      loadPostLaunchReviews: s.loadPostLaunchReviews,
-    })),
-  );
-
-  useEffect(() => {
-    if (!isPostLaunchReviewsHydrated) {
-      void loadPostLaunchReviews();
-    }
-  }, [isPostLaunchReviewsHydrated, loadPostLaunchReviews]);
+  const projects = useStore((s) => s.prismProjects);
+  const { reviews, hydrated: isPostLaunchReviewsHydrated } = usePostLaunchReviews();
 
   const metrics = useMemo(() => calculatePortfolioRealization(reviews), [reviews]);
 
