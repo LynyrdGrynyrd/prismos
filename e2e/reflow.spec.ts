@@ -177,7 +177,7 @@ test('the PRISM formula scrolls in its own named region at 390px', async ({ page
 
 // U-11: text-only zoom to 200% (WCAG 1.4.4). Cards stack sooner and long values wrap, so no
 // page scrolls sideways and no figure is cut off.
-for (const route of ['/pipeline', `${FLAGSHIP}/prism`, '/methodology/prism', `${FLAGSHIP}/financials`]) {
+for (const route of ['/pipeline', FLAGSHIP, `${FLAGSHIP}/prism`, '/methodology/prism', `${FLAGSHIP}/financials`]) {
   test(`${route} fits with text at 200% on a 1440px screen`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(route);

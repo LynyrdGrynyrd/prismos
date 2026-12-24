@@ -72,12 +72,13 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       {isEditing ? (
         <ProjectEditForm project={project} form={form} onSave={onSave} onCancel={stopEditing} />
       ) : (
-        <>
+        // Its parts lay out by this width in rem, so enlarged text counts as a narrower screen.
+        <div className="@container flex flex-col gap-4">
           {project.description && <p className="max-w-4xl text-sm text-muted-foreground">{project.description}</p>}
           <ProjectBand project={project} onEdit={startEditing} onPostLaunchReview={() => setPostLaunchReviewOpen(true)} />
 
           {/* What happens on the project, beside what is known about it. */}
-          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div className="grid items-start gap-4 @min-[60rem]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <div className="flex min-w-0 flex-col gap-4">
               <GateMonitorPanel project={project} />
               <section id={GATE_REVIEWS_ID} aria-label="Gate reviews" className="scroll-mt-20">
@@ -96,7 +97,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
               <PrismHighlights project={project} psModel={psModel} />
             </div>
           </div>
-        </>
+        </div>
       )}
       {/* Outside the banner's condition: a Final review removes the banner, and the form must still close (B-09). */}
       <PostLaunchReviewForm projectId={projectId} open={postLaunchReviewOpen} onOpenChange={setPostLaunchReviewOpen} />

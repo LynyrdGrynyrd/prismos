@@ -151,7 +151,7 @@ export function ProjectBand({
             .join(' · ')}
         </p>
         {step !== null && step.kind !== 'post-launch-review' && canStep && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 md:ml-auto">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 @min-[32rem]:ml-auto">
             <p className="whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground">Next step</p>
             <NextStepLink step={step} project={project} scoredCriteria={calculations?.scoredCriteria ?? 0} onEdit={onEdit} />
           </div>
@@ -159,7 +159,7 @@ export function ProjectBand({
       </div>
       {step?.kind === 'post-launch-review' && canEdit && <PostLaunchBanner onOpenReview={onPostLaunchReview} />}
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-3 xl:grid-cols-6">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 @min-[32rem]:grid-cols-3 @min-[60rem]:grid-cols-6">
         <Figure
           tour="ecv"
           label="ECV"
