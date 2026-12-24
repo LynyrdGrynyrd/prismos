@@ -4,7 +4,9 @@ import { useMemo } from 'react';
 import { CheckCircle, AlertTriangle, TrendingUp, TrendingDown } from 'lucide-react';
 import { KpiCard } from '@/shared/components/KpiCard';
 import { useStore } from '@/composition/store';
-import { calculatePortfolioRealization, calculateRevenueVariance } from '@/modules/gates/model/value-realization';
+import { calculatePortfolioRealization, calculateRevenueVariance, type PooledVariance } from '@/modules/gates/model/value-realization';
+import { standingReview } from '@/modules/gates/model/post-launch-review';
+import { MIN_CASES } from '@/modules/portfolio/model';
 import type { PrismProject } from '@/modules/projects/model';
 import { Badge } from '@/shared/ui/badge';
 import { formatCurrency, formatPercent, NO_VALUE } from '@/shared/lib/format-utils';
@@ -41,6 +43,22 @@ function ReviewStatusBadge({ project }: { project: PrismProject }) {
   );
 }
 
+/** Pooled actuals against plan, over how many projects; no verdict on fewer than MIN_CASES. */
+function VarianceTile({ title, pooled, better, index }: { title: string; pooled: PooledVariance; better: 'higher' | 'lower'; index: number }) {
+  const { variance, projects } = pooled;
+  if (variance === null) return null;
+  const good = better === 'higher' ? variance >= 0 : variance <= 0;
+  return (
+    <KpiCard
+      title={title}
+      value={signedPercent(variance)}
+      tone={projects < MIN_CASES ? 'neutral' : good ? 'success' : 'danger'}
+      hint={`${projects} ${projects === 1 ? 'project' : 'projects'}`}
+      index={index}
+    />
+  );
+}
+
 export function ValueRealizationDashboard() {
   const projects = useStore((s) => s.prismProjects);
   const { reviews, hydrated: isPostLaunchReviewsHydrated } = usePostLaunchReviews();
@@ -52,8 +70,7 @@ export function ValueRealizationDashboard() {
       projects
         .filter((p) => p.stage === 'post-launch' || p.stage === 'launch')
         .map((p) => {
-          const review = reviews.find((r) => r.projectId === p.id);
-          return { project: p, review };
+          return { project: p, review: standingReview(reviews, p.id) };
         }),
     [projects, reviews],
   );
@@ -66,23 +83,9 @@ export function ValueRealizationDashboard() {
 
       {/* KPI cards. Hit rate is on the Portfolio performance tiles, from the project flags. */}
       <div className="grid gap-4 sm:grid-cols-3">
-        {metrics.avgRevenueVariance !== null && (
-          <KpiCard
-            title="Avg Revenue Variance"
-            value={signedPercent(metrics.avgRevenueVariance)}
-            tone={metrics.avgRevenueVariance >= 0 ? 'success' : 'danger'}
-            index={0}
-          />
-        )}
-        {metrics.avgCostVariance !== null && (
-          <KpiCard
-            title="Avg Cost Variance"
-            value={signedPercent(metrics.avgCostVariance)}
-            tone={metrics.avgCostVariance <= 0 ? 'success' : 'danger'}
-            index={1}
-          />
-        )}
-        <KpiCard title="Reviews Completed" value={String(metrics.reviewCount)} tone="neutral" index={2} />
+        <VarianceTile title="Revenue vs Plan" pooled={metrics.revenue} better="higher" index={0} />
+        <VarianceTile title="Cost vs Plan" pooled={metrics.cost} better="lower" index={1} />
+        <KpiCard title="Projects Reviewed" value={String(metrics.reviewedProjects)} tone="neutral" index={2} />
       </div>
 
       {/* Launched projects table */}

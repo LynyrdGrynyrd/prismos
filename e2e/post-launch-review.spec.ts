@@ -139,7 +139,7 @@ test.describe('Post-launch review — PCR color, a lite project at launch', () =
     const pageErrors: string[] = [];
     page.on('pageerror', (error) => pageErrors.push(error.message));
     // The value follows the KPI card's label row (U-21).
-    const medianTtm = page.locator('p', { hasText: /^Median TTM/ }).locator('xpath=../following-sibling::p[1]');
+    const medianTtm = page.locator('p', { hasText: /^Months to Market/ }).locator('xpath=../following-sibling::p[1]');
     // Report 32: the Pc reference table counts launched products by their Final review.
     const portfolioRow = page.getByRole('table', { name: 'Launched products that succeeded' }).getByRole('row', { name: /This portfolio/ });
 

@@ -10,7 +10,7 @@ export { nextStep } from './next-step';
 export { plannedGateDates } from './planned-gates';
 export type { NextStep } from './next-step';
 export { getStageLabel } from './stage-gate-linker';
-export { calculatePortfolioTtm, daysBetween, formatMonths, projectStart } from './time-to-market';
+export { calculatePortfolioTtm, daysBetween, formatMonths, monthsIn, projectStart } from './time-to-market';
 export { moveQualificationStage, newQualification, qualificationStepStatus, stagesSkippedBy } from './qualification-history';
 export { mrlLag, readinessText } from './trl';
 export { ProjectRiskSchema, RiskCategorySchema, RiskStatusSchema, newRisk, openRisksAcross, openRisksBySeverity, riskBand, riskSeverity } from './risk-register';

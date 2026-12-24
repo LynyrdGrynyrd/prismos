@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { AVERAGE_HIT_RATE, LATE_KILL_MARK, MIN_CASES, calculateRdMetrics, sharePercent } from '@/modules/portfolio/model/rd-metrics';
 import { calculatePortfolioNpvi, launchesWithin, npviBand, NPVI_BENCHMARK_HIGH, NPVI_BENCHMARK_LOW, type NpviBand } from '@/modules/portfolio/model/npvi';
 import { calculateProjectedPortfolioNpvi, plannedLaunches } from '@/modules/portfolio/model/portfolio-projected-npvi';
-import { calculatePortfolioTtm, formatMonths } from '@/modules/projects/model';
+import { calculatePortfolioTtm, monthsIn } from '@/modules/projects/model';
 import { KpiCard } from '@/shared/components/KpiCard';
 import type { KpiCardProps } from '@/shared/components/KpiCard';
 import { CITATIONS } from '@/shared/components/CitationLink';
@@ -165,8 +165,8 @@ export function Phase2KpiCards({
   // TTM has no target to meet, so it carries no status.
   if (ttm.medianActualDays !== null) {
     tile('ttm', NO_VERDICT, cases(ttm.completedTtm.length, 'launch', 'launches'), {
-      title: 'Median TTM',
-      value: formatMonths(ttm.medianActualDays),
+      title: 'Months to Market (Median)',
+      value: String(monthsIn(ttm.medianActualDays)),
       citations: CITATIONS.ttm,
       definition: "The median time from a project's start to its launch, over launched projects.",
     });

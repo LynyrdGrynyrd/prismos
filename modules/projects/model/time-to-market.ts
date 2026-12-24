@@ -35,9 +35,14 @@ export function projectStart(project: Pick<PrismProject, 'startDate' | 'createdA
   return project.startDate ?? project.createdAt;
 }
 
+/** Whole months in a number of days. */
+export function monthsIn(days: number): number {
+  return Math.round(days / (365.25 / 12));
+}
+
 /** A length of time in whole months, as people say it: "23 months". */
 export function formatMonths(days: number): string {
-  const months = Math.round(days / (365.25 / 12));
+  const months = monthsIn(days);
   if (months === 0) return 'Under a month';
   return `${months} ${months === 1 ? 'month' : 'months'}`;
 }
