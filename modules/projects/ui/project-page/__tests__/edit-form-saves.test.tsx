@@ -2,10 +2,13 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { DataAccessLayer } from '@/composition/data/dal';
-import { localStorageDAL, resetStorageFailuresForTests } from '@/composition/data/dal-client';
+import { localStorageDAL, resetStorageFailuresForTests, watchSharedData } from '@/composition/data/dal-client';
 import { DalHttpError } from '@/composition/data/dal-http-error';
+import { replaceAll } from '@/composition/data/replace-all';
+import { storeSnapshot } from '@/composition/data/store-snapshot';
+import { DEMO_PORTFOLIO } from '@/composition/demo/demo-portfolio';
 import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
 import { reloadSharedData } from '@/composition/store/reload-shared-data';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
@@ -81,6 +84,31 @@ describe('a project edit whose save is refused', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument());
     expect(stored().vocEvidenceNotes).toBe(NOTES);
     expect(toast.success).toHaveBeenCalledExactlyOnceWith('Project updated');
+  });
+
+  it('never says it is saved once the browser has lost its data, and saves it when the page is saved again', async () => {
+    await replaceAll({ projects: [PROJECT], ideas: [], portfolio: DEMO_PORTFOLIO, gateReviews: [], postLaunchReviews: [], scenarios: [] });
+    await reloadSharedData();
+    const stop = watchSharedData(() => {});
+    onTestFinished(stop);
+    await openForm();
+    type(evidence(), NOTES);
+    window.localStorage.clear();
+
+    for (let i = 0; i < 2; i++) {
+      await save();
+      expect(await screen.findByRole('alert')).toHaveTextContent('“Trial film” was not saved: this browser\'s saved data was cleared.');
+    }
+    expect(evidence()).toHaveValue(NOTES);
+    expect(toast.success).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await replaceAll(storeSnapshot());
+      await reloadSharedData();
+    });
+    await save();
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Project updated'));
+    expect(stored().vocEvidenceNotes).toBe(NOTES);
   });
 
   it('offers to sign in again in another tab, so the text stays here', async () => {

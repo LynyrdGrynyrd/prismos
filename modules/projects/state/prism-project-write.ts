@@ -50,6 +50,8 @@ export interface RefusedProjectSave {
   status?: number;
   /** What the DAL threw, for `refusalText`. */
   error: unknown;
+  /** The store still shows the change: the browser's saved data is gone, and this page's copy is all there is. */
+  stillShown?: true;
 }
 
 /** Given a refused save, the project fields whose text the card keeps and saves again itself, or null. */
@@ -94,7 +96,7 @@ function refusedSave(project: PrismProject, error: unknown): void {
     if (status === 404) putBackInStore?.(project.id, undefined);
   }
   // Nothing to try again on a deleted project: its cards go with it.
-  if (before && status !== 404 && keptByCards(project, { before, error, ...(theirs && { theirs }), ...(status !== undefined && { status }) })) {
+  if (before && status !== 404 && keptByCards(project, { before, error, ...(theirs && { theirs }), ...(status !== undefined && { status }), ...(!restored && { stillShown: true }) })) {
     console.error('DAL write failed:', error);
     return;
   }

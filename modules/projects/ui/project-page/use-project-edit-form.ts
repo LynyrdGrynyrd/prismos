@@ -23,7 +23,7 @@ import {
   type TechnologyNewness,
 } from '@/modules/projects/model/prism-project';
 import { plannedGateDates } from '@/modules/projects/model/planned-gates';
-import { flushQueuedPrismProjectWrites, onProjectSaveRefused, refusalText, type RefusedProjectSave } from '@/modules/projects/state';
+import { flushQueuedPrismProjectWrites, onProjectSaveRefused, refusalText, undoProjectEdits, type RefusedProjectSave } from '@/modules/projects/state';
 
 /** The planned date of each gate; the key is a word, since the form reads a numeric one as a list index. */
 type GateDates = Record<`gate${1 | 2 | 3 | 4 | 5}`, string>;
@@ -227,6 +227,9 @@ export function useProjectEditForm(project: PrismProject | undefined, canEdit: b
       return 'typing';
     }
     if (refusal?.theirs) return 'newer';
+    // The page keeps other edits when the saved data was cleared. This one is still in the form, and
+    // kept twice it would look saved to the next try.
+    if (refusal?.stillShown) undoProjectEdits(id);
     return { reason: refusalText(refusal?.error, `“${stored.name}”`, 'kept'), signedOut: refusal?.status === 401 };
   };
 
