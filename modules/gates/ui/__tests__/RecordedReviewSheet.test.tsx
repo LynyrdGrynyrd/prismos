@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { axe } from 'vitest-axe';
 import { describe, expect, it } from 'vitest';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
@@ -22,6 +22,13 @@ describe('RecordedReviewSheet', () => {
     expect(line('Next gate date')).toBe('Apr 1, 2027');
     expect(screen.getByText('Pilot batch in spec')).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('prints a threshold as Yes or No, and as the score it was given in a review recorded before', () => {
+    const shouldMeet = [{ criterion: 'PRISM score ≥ 65', met: true }, { criterion: 'MRL ≥ 4', met: false }, { criterion: 'Payback ≤ 3 years', score: 5 }];
+    render(<RecordedReviewSheet project={makeProject()} review={{ ...REVIEW, shouldMeet }} />);
+    const lines = within(screen.getByRole('list', { name: 'Should meet' })).getAllByRole('listitem').map((li) => li.textContent);
+    expect(lines).toEqual(['PRISM score ≥ 65Yes', 'MRL ≥ 4No', 'Payback ≤ 3 years5 of 10']);
   });
 
   it('names who decided and, in team mode, the member who recorded it', () => {

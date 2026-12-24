@@ -3,7 +3,7 @@
 import { FieldError, RequiredMark } from '@/shared/components/FieldError';
 import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
 import { Button } from '@/shared/ui/button';
-import type { CriteriaAnswers, GateCriteria } from '@/modules/gates/model/gate-criteria';
+import { isThreshold, type CriteriaAnswers, type GateCriteria } from '@/modules/gates/model/gate-criteria';
 import { RadioPills } from './RadioPills';
 
 const YES_NO = [
@@ -13,7 +13,8 @@ const YES_NO = [
 
 /**
  * The gate's own criteria: each must-meet Yes or No, with one button for the usual case, and each
- * should-meet scored 1 to 10 or left blank (a click on the score takes it back).
+ * should-meet scored 1 to 10, or Yes or No when it states a threshold, or left blank (a click on the
+ * answer takes it back).
  */
 export function GateCriteriaFields({
   criteria,
@@ -81,18 +82,31 @@ export function GateCriteriaFields({
           <p id="should-meet-label" className="text-sm font-medium">
             Should meet
           </p>
-          {criteria.shouldMeet.map((criterion) => {
-            const score = shouldMeet[criterion] ?? null;
+          {criteria.shouldMeet.map((criterion, index) => {
+            const { [criterion]: answer, ...others } = shouldMeet;
+            const id = `should-meet-${index}`;
+            if (isThreshold(criterion)) {
+              return (
+                <div key={criterion} className="flex items-center justify-between gap-3">
+                  <span id={id} className="text-sm">{criterion}</span>
+                  <RadioPills
+                    clearable
+                    className="shrink-0 flex-nowrap"
+                    aria-labelledby={id}
+                    options={YES_NO}
+                    value={typeof answer !== 'boolean' ? null : answer ? 'yes' : 'no'}
+                    onChange={(next) => onShouldMeet(next === null ? others : { ...others, [criterion]: next === 'yes' })}
+                  />
+                </div>
+              );
+            }
             return (
               <div key={criterion} className="flex flex-col gap-1">
                 <span className="text-sm">{criterion}</span>
                 <ScoreButtonGroup
                   label={criterion}
-                  value={score}
-                  onChange={(next) => {
-                    const { [criterion]: _previous, ...rest } = shouldMeet;
-                    onShouldMeet(next === score ? rest : { ...rest, [criterion]: next });
-                  }}
+                  value={typeof answer === 'number' ? answer : null}
+                  onChange={(next) => onShouldMeet(next === answer ? others : { ...others, [criterion]: next })}
                 />
               </div>
             );

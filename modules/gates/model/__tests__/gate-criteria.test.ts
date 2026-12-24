@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { answeredCriteria, criteriaFromLines, gateCriteria, goBlockedBy, mustMeetGaps, repeatedCriterion } from '../gate-criteria';
+import { answeredCriteria, criteriaFromLines, gateCriteria, goBlockedBy, isThreshold, mustMeetGaps, repeatedCriterion } from '../gate-criteria';
+import { ShouldMeetCriterionSchema } from '../gate-review';
 
 const TEMPLATES = { '3': { mustMeet: ['Prototype meets spec', 'Lead customer agreed'], shouldMeet: ['Margin target met', 'Team in place'] } };
 const GATE_3 = TEMPLATES['3'];
@@ -45,6 +46,32 @@ it('stores only the answers given, in the order the gate lists them', () => {
   ).toEqual({
     mustMeet: [{ criterion: 'Prototype meets spec', met: true }, { criterion: 'Lead customer agreed', met: false }],
     shouldMeet: [{ criterion: 'Team in place', score: 7 }],
+  });
+});
+
+describe('a should-meet that states a threshold', () => {
+  it.each(['PRISM score ≥ 65', 'MRL ≥ 4', 'Customer satisfaction ≥8/10', 'Payback <= 3 years', 'Unit cost < $4.50', 'Defects ≤ .5%', 'Margin >30%'])(
+    'is a fact: %s',
+    (criterion) => expect(isThreshold(criterion)).toBe(true),
+  );
+
+  it.each(['ECV positive', 'ECV comfortably above $0', 'Top 3 in its bucket', 'Shift from lab -> pilot planned', 'Team > budget'])(
+    'is not one without a sign and a number: %s',
+    (criterion) => expect(isThreshold(criterion)).toBe(false),
+  );
+
+  it('is stored as met or not, a judgment as its score', () => {
+    const criteria = { mustMeet: [], shouldMeet: ['MRL ≥ 4', 'PRISM score ≥ 65', 'Team in place'] };
+    expect(answeredCriteria(criteria, { mustMeet: {}, shouldMeet: { 'Team in place': 7, 'MRL ≥ 4': false } }).shouldMeet).toEqual([
+      { criterion: 'MRL ≥ 4', met: false },
+      { criterion: 'Team in place', score: 7 },
+    ]);
+  });
+
+  it('is read back either way: a review recorded with a score keeps it', () => {
+    expect(ShouldMeetCriterionSchema.parse({ criterion: 'MRL ≥ 4', score: 5 })).toEqual({ criterion: 'MRL ≥ 4', score: 5 });
+    expect(ShouldMeetCriterionSchema.parse({ criterion: 'MRL ≥ 4', met: true })).toEqual({ criterion: 'MRL ≥ 4', met: true });
+    expect(ShouldMeetCriterionSchema.safeParse({ criterion: 'MRL ≥ 4' }).success).toBe(false);
   });
 });
 
