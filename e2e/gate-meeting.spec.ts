@@ -185,6 +185,32 @@ test.describe('Gate meeting', () => {
     await expect(page.getByText('Gate criteria saved')).toBeVisible();
     await page.reload();
     await page.getByRole('tab', { name: 'Gate Criteria' }).click();
-    await expect(mustMeet).toHaveValue(/^Regulatory\/compliance confirmed\n/);
+    await expect(mustMeet).toHaveValue(/^Beta testing complete\n/);
+  });
+
+  test('a second tab with the same review open records nothing once the first has decided', async ({ page, context }) => {
+    const antimicrobial = '/pipeline/proj-antimicrobial-mb';
+    const fillIn = async (tab: Page) => {
+      await tab.goto(antimicrobial);
+      await tab.getByRole('button', { name: 'Record the Gate 4 decision' }).click();
+      const dialog = tab.getByRole('dialog', { name: 'Gate 4 Review' });
+      await dialog.getByRole('button', { name: 'All met' }).click();
+      await dialog.getByRole('radio', { name: 'Go', exact: true }).click();
+      await dialog.getByLabel(/^Rationale/).fill(RATIONALE);
+      await dialog.getByLabel(/^Next gate date/).fill('2027-08-01');
+      return dialog;
+    };
+    const second = await context.newPage();
+    const mine = await fillIn(page);
+    const theirs = await fillIn(second);
+
+    await mine.getByRole('button', { name: 'Record Review' }).click();
+    await expect(mine).toBeHidden();
+
+    await expect(theirs.getByRole('alert')).toHaveText('Gate 4 was decided while this form was open: Go. This review cannot be recorded.');
+    await expect(theirs.getByRole('button', { name: 'Record Review' })).toBeDisabled();
+    await expect(theirs.getByLabel(/^Rationale/)).toHaveValue(RATIONALE);
+    await page.reload();
+    await expect(page.getByRole('region', { name: 'Summary' })).toContainText('Testing');
   });
 });

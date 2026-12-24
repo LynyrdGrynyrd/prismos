@@ -32,7 +32,7 @@ test('the flagship shows its Gate 3 and Gate 4 reviews, with deliverables and si
   await expect(main.getByRole('status').filter({ hasText: /^Complete$/ })).toHaveCount(5);
   await expect(main.getByText(/needs:|Required for Gate/)).toHaveCount(0);
   await expect(main.getByText('No gate reviews recorded yet')).toHaveCount(0);
+  await expect(main.getByRole('status', { name: '6 of 6 deliverables complete' })).toBeVisible();
   await expect(main.getByRole('status', { name: '4 of 4 deliverables complete' })).toBeVisible();
-  await expect(main.getByRole('status', { name: '3 of 3 deliverables complete' })).toBeVisible();
   await expect(main.getByRole('status', { name: '3 of 3 attendees signed off' })).toHaveCount(2);
 });
