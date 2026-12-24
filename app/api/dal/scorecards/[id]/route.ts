@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { answer } from '@/app/api/dal/_answer';
 import { parseBody } from '@/composition/data/api/parse-body';
+import { baseVersion } from '@/app/api/dal/_base-version';
 import { requirePermission } from '@/app/api/dal/_helpers';
 import { hasPermission } from '@/platform/auth/permissions';
 import { ScorecardRecordSchema } from '@/modules/strategy/model';
@@ -28,7 +29,8 @@ export const PATCH = answer(async (req: Request, { params }: { params: Promise<{
   const { id } = await params;
   // The record keeps the id in its URL: the adapters would disagree on a changed one.
   if (parsed.data.id !== id) return NextResponse.json({ error: 'The record id does not match the URL' }, { status: 400 });
-  if (hasPermission(user.role, 'edit:projects')) await dal.scorecards.update(id, parsed.data);
+  // A director's save replaces every row, so it says which copy it was made from.
+  if (hasPermission(user.role, 'edit:projects')) await dal.scorecards.update(id, parsed.data, baseVersion(req) ?? undefined);
   else await dal.scorecards.saveOwn(id, parsed.data, { ...user, mayEdit: false });
   return NextResponse.json({ ok: true });
 });

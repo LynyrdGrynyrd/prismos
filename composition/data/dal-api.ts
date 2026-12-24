@@ -74,64 +74,97 @@ function recordRequests<T>(base: string, itemUrl = (id: string) => `${base}/${id
 }
 
 /**
- * Project saves, and gate decisions, which move their project. Each sends the `updatedAt` of the
- * stored copy it was made from, so the server refuses a save over someone else's change (D-05).
- * One project's saves go one at a time: each one's base is the version the one before it stored.
+ * Saves that send the `updatedAt` of the stored copy they were made from, so the server refuses one
+ * over someone else's change (D-05). One record's saves go one at a time: each one's base is the
+ * version the one before it stored.
  */
-function projectRequests(): { projects: DataAccessLayer['projects']; recordDecision: DataAccessLayer['gateReviews']['record'] } {
-  const base = '/api/dal/projects';
-  const requests = recordRequests<PrismProject>(base);
+function versionedSaves<T extends { id: string; updatedAt: string }>() {
   const versions = new Map<string, string>();
   const saving = new Map<string, Promise<void>>();
+  /** Notes a stored copy this page read or saved. */
+  const note = ({ id, updatedAt }: T): void => {
+    versions.set(id, updatedAt);
+  };
 
-  /** Sends one save of `project` after the ones before it, with its base version. */
-  function save(project: PrismProject, method: 'POST' | 'PATCH', url: string, body: unknown): Promise<void> {
+  /** Sends one save of `record` after the ones before it, with its base version. */
+  function save(record: T, method: 'POST' | 'PATCH', url: string, body: unknown): Promise<void> {
     // A save waiting behind one refused as changed or deleted was made from the same older copy, so
     // it is refused with it. After any other failure, which has reported itself, this one still goes.
-    const previous = (saving.get(project.id) ?? Promise.resolve()).catch((error: unknown) => {
+    const previous = (saving.get(record.id) ?? Promise.resolve()).catch((error: unknown) => {
       if (error instanceof DalHttpError && (error.status === 409 || error.status === 404)) throw error;
     });
     const sent = previous.then(async () => {
-      const version = versions.get(project.id);
+      const version = versions.get(record.id);
       const request = jsonRequest(method, body);
       try {
         await apiFetch(url, version === undefined ? request : { ...request, headers: { ...request.headers, [BASE_VERSION_HEADER]: version } });
-        versions.set(project.id, project.updatedAt);
+        note(record);
       } catch (error) {
         // The stored copy a 409 sends back is the base for the next save.
-        if (error instanceof DalHttpError && error.current) versions.set(project.id, error.current.updatedAt);
+        if (error instanceof DalHttpError && error.current) versions.set(record.id, error.current.updatedAt);
         throw error;
       }
     });
-    saving.set(project.id, sent);
+    saving.set(record.id, sent);
     const settled = () => {
-      if (saving.get(project.id) === sent) saving.delete(project.id);
+      if (saving.get(record.id) === sent) saving.delete(record.id);
     };
     sent.then(settled, settled);
     return sent;
   }
 
+  /** A list, get or create that notes the copies it brings back. */
+  const noting = {
+    list: (list: () => Promise<T[]>) => async (): Promise<T[]> => {
+      const records = await list();
+      records.forEach(note);
+      return records;
+    },
+    get: (get: (id: string) => Promise<T | null>) => async (id: string): Promise<T | null> => {
+      const record = await get(id);
+      if (record) note(record);
+      return record;
+    },
+    create: (create: (record: T) => Promise<T>) => async (record: T): Promise<T> => {
+      const created = await create(record);
+      note(record);
+      return created;
+    },
+  };
+  return { save, noting };
+}
+
+/** Project saves, and gate decisions, which move their project. */
+function projectRequests(): { projects: DataAccessLayer['projects']; recordDecision: DataAccessLayer['gateReviews']['record'] } {
+  const base = '/api/dal/projects';
+  const requests = recordRequests<PrismProject>(base);
+  const { save, noting } = versionedSaves<PrismProject>();
   return {
     projects: {
       ...requests,
-      list: async () => {
-        const projects = await requests.list();
-        for (const project of projects) versions.set(project.id, project.updatedAt);
-        return projects;
-      },
-      get: async (id) => {
-        const project = await getById<PrismProject>(`${base}/${id}`);
-        if (project) versions.set(id, project.updatedAt);
-        return project;
-      },
-      create: async (project) => {
-        const created = await requests.create(project);
-        versions.set(project.id, project.updatedAt);
-        return created;
-      },
+      list: noting.list(requests.list),
+      get: noting.get((id) => getById(`${base}/${id}`)),
+      create: noting.create(requests.create),
       update: (id, project) => save(project, 'PATCH', `${base}/${id}`, project),
     },
     recordDecision: (review, project) => save(project, 'POST', '/api/dal/gate-reviews', { review, project }),
+  };
+}
+
+/** Scorecard saves carry their version too: a director's replaces every rater's row, one added since included. */
+function scorecardRequests(): DataAccessLayer['scorecards'] {
+  const base = '/api/dal/scorecards';
+  // Scorecard ids are URL-encoded; the other routes take the id as it is.
+  const url = (id: string) => `${base}/${encodeURIComponent(id)}`;
+  const requests = recordRequests<ScorecardRecord>(base, url);
+  const { save, noting } = versionedSaves<ScorecardRecord>();
+  return {
+    ...requests,
+    list: noting.list(requests.list),
+    listByProject: async (projectId) => listByProject(base, projectId),
+    get: noting.get((id) => getById(url(id))),
+    create: noting.create(requests.create),
+    update: (id, scorecard) => save(scorecard, 'PATCH', url(id), scorecard),
   };
 }
 
@@ -159,8 +192,6 @@ export function createApiDAL(): DataAccessLayer {
   const gateReviews = recordRequests<GateReviewRecord>('/api/dal/gate-reviews');
   const scenarios = recordRequests<Scenario>('/api/dal/scenarios');
   const postLaunchReviews = recordRequests<PostLaunchReview>('/api/dal/post-launch-reviews');
-  // Scorecard ids are URL-encoded; the other routes take the id as it is.
-  const scorecardUrl = (id: string) => `/api/dal/scorecards/${encodeURIComponent(id)}`;
 
   const { projects, recordDecision } = projectRequests();
 
@@ -189,11 +220,7 @@ export function createApiDAL(): DataAccessLayer {
       get: async (id) => getById(`/api/dal/objectives/${id}`),
     },
 
-    scorecards: {
-      ...recordRequests<ScorecardRecord>('/api/dal/scorecards', scorecardUrl),
-      listByProject: async (projectId) => listByProject('/api/dal/scorecards', projectId),
-      get: async (id) => getById(scorecardUrl(id)),
-    },
+    scorecards: scorecardRequests(),
 
     postLaunchReviews: {
       ...postLaunchReviews,

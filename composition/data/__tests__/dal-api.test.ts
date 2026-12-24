@@ -114,6 +114,27 @@ describe('API DAL answers that are not OK', () => {
   });
 });
 
+describe('API DAL scorecard saves', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('send the version each was made from, one after the other', async () => {
+    const scorecard = { id: 'c1', updatedAt: '2026-12-01T00:00:00.000Z' } as never;
+    const fetchMock = vi.fn().mockResolvedValueOnce(answer(200, [scorecard])).mockImplementation(async () => answer(200));
+    vi.stubGlobal('fetch', fetchMock);
+    const dal = createApiDAL();
+    await dal.scorecards.list();
+
+    await Promise.all([
+      dal.scorecards.update('c1', { id: 'c1', updatedAt: '2026-12-14T10:00:00.000Z' } as never),
+      dal.scorecards.update('c1', { id: 'c1', updatedAt: '2026-12-14T10:00:05.000Z' } as never),
+    ]);
+
+    expect(sentVersions(fetchMock)).toEqual(['2026-12-01T00:00:00.000Z', '2026-12-14T10:00:00.000Z']);
+  });
+});
+
 describe('API DAL gate decisions', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
