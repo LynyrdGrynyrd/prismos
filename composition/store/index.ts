@@ -44,9 +44,9 @@ export const useStore = create<AppStore>()((...args) => ({
   ...createPostLaunchReviewSlice(...args),
   ...createObjectiveSlice(...args),
   ...createScorecardSlice(...args),
+  viewer: null,
   isHydrated: false,
   viewerRole: null,
-  viewer: null,
   deleteProject: (id) => {
     const [set, get] = args;
     const { deletePrismProject, updatePrismIdea, prismIdeas } = get();
