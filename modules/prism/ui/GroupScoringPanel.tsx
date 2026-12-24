@@ -114,7 +114,7 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
             key={rater.id}
             rater={rater}
             onRemove={
-              // Only AI raters come off, and only for a role the API lets take one off (D-02).
+              // Only AI raters come off, and only for a role the API lets take one off.
               canEdit && rater.type === 'ai-generated'
                 ? () => removePrismRater(projectId, evaluationId, rater.id)
                 : undefined

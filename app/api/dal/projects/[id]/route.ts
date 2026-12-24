@@ -21,7 +21,7 @@ export const GET = answer(async (req: Request, { params }: { params: Promise<{ i
 export const PATCH = answer(async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
   const { user, error } = await requirePermission(req, 'view:all');
   if (error) return error;
-  // A director changes anything; an evaluator saves their own PRISM scores, which live on the project (D-01).
+  // A director changes anything; an evaluator saves their own PRISM scores, which live on the project.
   const canEdit = hasPermission(user.role, 'edit:projects');
   if (!canEdit && !hasPermission(user.role, 'run:prism')) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   const dal = routeDal();
@@ -32,7 +32,7 @@ export const PATCH = answer(async (req: Request, { params }: { params: Promise<{
   // The record keeps the id in its URL: the adapters would disagree on a changed one.
   if (body.data.id !== id) return NextResponse.json({ error: 'The record id does not match the URL' }, { status: 400 });
 
-  // A save made from an older copy would overwrite someone else's change (D-05), so it says which copy it was made from.
+  // A save made from an older copy would overwrite someone else's change, so it says which copy it was made from.
   const base = baseVersion(req);
   if (base === null) return missingBase(await dal.projects.get(id));
   await dal.projects.save(id, body.data, base, { ...user, mayEdit: canEdit });

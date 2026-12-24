@@ -18,7 +18,7 @@ function answerChange(change: MemberChange): NextResponse {
   return NextResponse.json({ error }, { status });
 }
 
-/** A member's new role (D-19), for a director; never their own. */
+/** A member's new role, for a director; never their own. */
 export const PATCH = answer(async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
   const { user, error } = await requirePermission(req, 'manage:users');
   if (error) return error;

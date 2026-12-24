@@ -138,7 +138,7 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
           onOpenChange={setPromptModalOpen}
           project={project}
           // The prompts and research kept with the evaluation are the project's, not one rater's: a role
-          // without edit:projects copies the prompt and keeps nothing (D-02).
+          // without edit:projects copies the prompt and keeps nothing.
           evaluationId={canEdit ? activeEvalId : null}
         />
       ) : null}

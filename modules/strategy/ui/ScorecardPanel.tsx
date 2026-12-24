@@ -158,7 +158,7 @@ export function ScorecardPanel({
     })),
   );
   // Scorecards save through a route that takes run:prism, and one row of their own from a member
-  // without edit:projects (D-02).
+  // without edit:projects.
   const canScore = useStore((s) => allows(s.viewerRole, 'run:prism'));
   const self = useStore((s) => (allows(s.viewerRole, 'edit:projects') ? null : s.viewer));
   const raters = scorecard?.raters ?? [];
@@ -291,7 +291,7 @@ export function ScorecardPanel({
                   )}
                 </div>
 
-                {/* Read-only where the API would refuse the save (D-02). */}
+                {/* Read-only where the API would refuse the save. */}
                 <fieldset disabled={!canChange(selected)} className="flex min-w-0 flex-col gap-5">
                   {sections.map((section) =>
                     section.name ? (

@@ -75,7 +75,7 @@ const warningIcon = <AlertTriangle role="img" aria-label="Warning" className="h-
  */
 export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, evaluation, jury, psModel }: AiJuryCardProps) {
   const setPrismRaterModel = useStore((s) => s.setPrismRaterModel);
-  // A run without a model was saved before runs named one or whose they are: a project edit (D-02).
+  // A run without a model was saved before runs named one or whose they are: a project edit.
   const canSetModel = useStore((s) => allows(s.viewerRole, 'edit:projects'));
   const modelsListId = useId();
   const { totalScore: teamTotal, ps: teamPs, scoredCriteria } = evaluation.calculations;
