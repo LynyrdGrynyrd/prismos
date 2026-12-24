@@ -12,6 +12,7 @@ import { replaceAll } from '@/composition/data/replace-all';
 import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import { STATUS_TONE } from '@/shared/components/status-tone';
 import { focusPageHeading } from '@/shared/lib/focus';
+import { cn } from '@/shared/lib/utils';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -153,9 +154,9 @@ interface FocusHandlers {
 }
 
 /** A long list that scrolls inside the dialog, by keyboard too. */
-function ScrollRegion({ label, children }: { label: string; children: ReactNode }) {
+function ScrollRegion({ label, className = 'max-h-48', children }: { label: string; className?: string; children: ReactNode }) {
   return (
-    <div role="region" aria-label={label} tabIndex={0} className="max-h-48 overflow-y-auto rounded-md border p-3 text-left text-sm">
+    <div role="region" aria-label={label} tabIndex={0} className={cn('overflow-y-auto rounded-md border p-3 text-left text-sm', className)}>
       {children}
     </div>
   );
@@ -171,7 +172,7 @@ function ImportProblemsContent({ title, problems, ...focus }: ImportProblems & F
           {problems.length === 1 ? 'Fix 1 cell and import the file again.' : `Fix ${problems.length} cells and import the file again.`}
         </AlertDialogDescription>
       </AlertDialogHeader>
-      <ScrollRegion label="Cells to fix">
+      <ScrollRegion label="Cells to fix" className="max-h-[55vh]">
         <table className="w-full tabular-nums">
           <thead>
             <tr className="text-left align-top">
