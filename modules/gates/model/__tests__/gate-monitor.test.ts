@@ -97,6 +97,12 @@ describe('monitorProject (G-11)', () => {
     expect(signals(project)).toEqual([{ kind: 'ecv-negative' }]);
   });
 
+  it('does not call an ECV of exactly $0 negative', () => {
+    const project = makeProject();
+    project.financials = { ...project.financials, ecv: 0 };
+    expect(signals(project)).toEqual([]);
+  });
+
   it('flags PI down more than 20% from plan, not at 20%', () => {
     expect(signals(makeProject(), [plan({ pi: 0.772 })])).toEqual([]);
     expect(signals(makeProject(), [plan({ pi: 0.78 })])?.map((s) => s.kind)).toEqual(['pi-drop']);
