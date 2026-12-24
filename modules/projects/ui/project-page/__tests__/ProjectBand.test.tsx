@@ -112,7 +112,7 @@ describe('ProjectBand', () => {
     expect(onEdit).toHaveBeenCalledExactlyOnceWith('stage');
   });
 
-  it('gives an AI-adoption project its SPARK score, and no PRISM figure, PI or chance (S-12)', () => {
+  it('gives an AI-adoption project its SPARK score, and no PRISM figure, PI or chance', () => {
     band({ trackType: 'ai-adoption', processVariant: 'rapid', gateNumber: 2, financials: NO_CASH_FLOW });
     expect(figures()).toEqual({ ECV: '— | Not computed for AI-adoption projects', 'SPARK score': '—', 'Next gate': 'Gate 3 | Set a date' });
     expect(step()).toHaveTextContent('Score SPARK');

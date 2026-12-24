@@ -303,7 +303,7 @@ export function AddPrismProjectModal({
             </div>
 
             <div className="grid gap-4 md:grid-cols-3">
-              {/* An AI tool has no innovation type, newness or TRL (S-12). */}
+              {/* An AI tool has no innovation type, newness or TRL. */}
               {!aiAdoption && (
                 <>
                   <FormField

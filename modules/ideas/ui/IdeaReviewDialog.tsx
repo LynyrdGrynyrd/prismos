@@ -73,7 +73,7 @@ export function IdeaReviewDialog(props: IdeaReviewDialogProps) {
   return isAuthEnabled() ? <SignedInIdeaReviewDialog {...props} /> : <ReviewDialog {...props} signedInName={null} />;
 }
 
-/** In DB mode the signed-in member reviews under their own name, as they submit under it (D-27). */
+/** In DB mode the signed-in member reviews under their own name, as they submit under it. */
 function SignedInIdeaReviewDialog(props: IdeaReviewDialogProps) {
   const { data: session } = authClient.useSession();
   const name = session?.user ? session.user.name || session.user.email : null;

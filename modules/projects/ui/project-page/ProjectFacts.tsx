@@ -30,7 +30,7 @@ export function ProjectFacts({ project }: { project: PrismProject }) {
     ['Lead', project.lead],
     ['Team', people(project.teamMembers)],
     ['Stakeholders', people(project.stakeholders)],
-    // Product fields stay stored on an AI-adoption project, out of sight (S-12).
+    // Product fields stay stored on an AI-adoption project, out of sight.
     ...(product
       ? ([
           ['Technology newness', newness(project.technologyNewness)],

@@ -44,7 +44,7 @@ const RAPID_STAGE = 'rapid:';
 
 /**
  * The stage a project filters by: its stored stage, apart for RAPID, which names its stages
- * differently (S-12), so "Development" never lists an AI tool's "Acquisition and Testing".
+ * differently, so "Development" never lists an AI tool's "Acquisition and Testing".
  */
 export function stageFilterValue(project: Pick<PrismProject, 'stage' | 'processVariant'>): string {
   return project.processVariant === 'rapid' ? `${RAPID_STAGE}${project.stage}` : project.stage;
@@ -102,7 +102,7 @@ export function filterPipeline(projects: readonly PrismProject[], view: Pipeline
     (project) =>
       [project.name, project.description, project.lead, project.sponsor].some((field) => field.toLowerCase().includes(text)) &&
       (view.stages.length === 0 || view.stages.includes(stageFilterValue(project))) &&
-      // An AI-adoption project's innovation type is a hidden stored default (S-12).
+      // An AI-adoption project's innovation type is a hidden stored default.
       (view.types.length === 0 || (isProductProject(project) && view.types.includes(project.innovationType))),
   );
   const listed = (project: PrismProject) => view.statuses.length === 0 || view.statuses.includes(project.status);

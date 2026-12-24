@@ -26,7 +26,7 @@ const IDEA: IdeaModel = {
   updatedAt: STAMP,
 };
 
-/** In DB mode the signed-in member reviews under their own name, as they submit under it (D-27). */
+/** In DB mode the signed-in member reviews under their own name, as they submit under it. */
 describe('IdeaReviewDialog in DB mode', () => {
   beforeEach(() => {
     vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'true');

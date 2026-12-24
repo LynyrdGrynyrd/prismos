@@ -129,7 +129,7 @@ function SingleChoice<T extends string>({
   );
 }
 
-/** The edit form's end markets, sustainability attributes, LCA status and OKRs. An AI tool has only goals (S-12). */
+/** The edit form's end markets, sustainability attributes, LCA status and OKRs. An AI tool has only goals. */
 export function ProjectTagFields({ product, form }: { product: boolean; form: UseFormReturn<EditFormValues> }) {
   const objectives = useStore((state) => state.objectives);
   const [watchedEndMarkets, watchedSustainability, watchedOkrIds, watchedKeyResultIds, watchedLcaStatus] = useWatch({
