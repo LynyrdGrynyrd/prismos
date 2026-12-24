@@ -62,27 +62,31 @@ const COLUMNS = [
   'trl',
   'sponsor',
   'lead',
-  'expected_revenue',
+  'payoff_pv',
   'development_cost',
   'validation_cost',
   'commercialization_cost',
   'feasibility_cost',
-  'resources_remaining',
-  'prob_technical_success',
+  'prob_development',
   'prob_commercial_success',
-  'prob_market_validation',
+  'prob_validation',
   'prob_feasibility',
 ] as const;
 
-const PROBABILITY_COLUMNS = ['prob_technical_success', 'prob_commercial_success', 'prob_market_validation', 'prob_feasibility'] as const;
-const AMOUNT_COLUMNS = [
-  'expected_revenue',
-  'development_cost',
-  'validation_cost',
-  'commercialization_cost',
-  'feasibility_cost',
-  'resources_remaining',
-] as const;
+const PROBABILITY_COLUMNS = ['prob_development', 'prob_commercial_success', 'prob_validation', 'prob_feasibility'] as const;
+const AMOUNT_COLUMNS = ['payoff_pv', 'development_cost', 'validation_cost', 'commercialization_cost', 'feasibility_cost'] as const;
+
+/** What the first template called three of its columns. A file with an old name is read, with a note where the name misled. */
+const OLD_NAMES: Partial<Record<(typeof COLUMNS)[number], string>> = {
+  payoff_pv: 'expected_revenue',
+  prob_development: 'prob_technical_success',
+  prob_validation: 'prob_market_validation',
+};
+const OLD_NAME_NOTES: Record<string, string> = {
+  expected_revenue: 'expected_revenue is read as the payoff: the present value of what the project earns, not its sales.',
+  prob_technical_success: 'prob_technical_success is read as Pt, development times validation. Development success is Pt divided by prob_market_validation.',
+  resources_remaining: 'resources_remaining is not read: PrismOS works it out from the costs still ahead.',
+};
 
 const AMOUNT = /^(\d+|\d{1,3}(,\d{3})+|\d{1,3}(\s\d{3})+)?(\.\d+)?(e[+-]?\d+)?$/i;
 
@@ -130,8 +134,8 @@ export type CsvImport =
  * A PrismOS export CSV (it has `id` and `ecv`) is refused: JSON is the restore path.
  *
  * A row without a name is skipped, with a note. A blank cell takes its default; a value that
- * cannot be read is a problem, and all of them are returned at once. `expected_revenue` becomes a
- * year-0 cash flow, so the PV derived on load equals it.
+ * cannot be read is a problem, and all of them are returned at once. `payoff_pv` becomes a year-0
+ * cash flow, so the PV derived on load equals it.
  *
  * @param csvText  Raw CSV text from a file read.
  * @param portfolioId  The current portfolio ID to assign imported projects to.
@@ -147,12 +151,18 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
   if (names.includes('id') && names.includes('ecv')) {
     return { error: 'This is an export file. Use Import JSON to restore.' };
   }
-  const missing = COLUMNS.filter((column) => !names.includes(column));
+  /** Where a column is, under its name or the one the first template gave it; -1 when it is not there. */
+  const at = (column: (typeof COLUMNS)[number]): number => {
+    const index = names.indexOf(column);
+    const old = OLD_NAMES[column];
+    return index === -1 && old !== undefined ? names.indexOf(old) : index;
+  };
+  const missing = COLUMNS.filter((column) => at(column) === -1);
   if (missing.length > 0) return { error: `Missing columns: ${missing.join(', ')}.` };
 
   const now = new Date().toISOString();
   const projects: PrismProject[] = [];
-  const notes: string[] = [];
+  const notes = names.flatMap((name) => OLD_NAME_NOTES[name] ?? []);
   const problems: CsvProblem[] = [];
 
   for (const [index, row] of rows.entries()) {
@@ -160,7 +170,7 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
     const rowNumber = index + 1;
     // Trimmed cell, without the apostrophe a CSV export puts before a formula character.
     const cell = (column: (typeof COLUMNS)[number]): string => {
-      const value = (row[names.indexOf(column)] ?? '').trim();
+      const value = (row[at(column)] ?? '').trim();
       return /^'[=+\-@\t\r]/.test(value) ? value.slice(1) : value;
     };
 
@@ -173,7 +183,9 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
     if (name !== fullName) notes.push(`Row ${rowNumber}: the name is cut to ${PROJECT_NAME_MAX} characters.`);
 
     const report = (column: string, problem: string): void => {
-      problems.push({ row: rowNumber, project: name, column, problem });
+      // By the name the file gives the column.
+      const old = OLD_NAMES[column as (typeof COLUMNS)[number]];
+      problems.push({ row: rowNumber, project: name, column: old !== undefined && !names.includes(column) ? old : column, problem });
     };
 
     /** An enum cell's value, however it is written; blank takes the default. */
@@ -207,13 +219,12 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
       else if (value < 0) report(column, `“${text}” is below 0.`);
       return value ?? 0;
     };
-    const revenue = amount('expected_revenue');
+    const payoff = amount('payoff_pv');
     const costs = {
       devCost: amount('development_cost'),
       validationCost: amount('validation_cost'),
       commercializationCost: amount('commercialization_cost'),
       feasibilityCost: amount('feasibility_cost'),
-      resourcesRemaining: amount('resources_remaining'),
     };
 
     const probability = (column: (typeof PROBABILITY_COLUMNS)[number], fallback: number): number => {
@@ -224,11 +235,18 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
       return value ?? fallback;
     };
     const probabilities = {
-      probabilityDevelopmentSuccess: probability('prob_technical_success', EVEN_PROBABILITIES.probabilityDevelopmentSuccess),
+      probabilityDevelopmentSuccess: probability('prob_development', EVEN_PROBABILITIES.probabilityDevelopmentSuccess),
       probabilityCommercialSuccess: probability('prob_commercial_success', EVEN_PROBABILITIES.probabilityCommercialSuccess),
-      probabilityValidationSuccess: probability('prob_market_validation', EVEN_PROBABILITIES.probabilityValidationSuccess),
+      probabilityValidationSuccess: probability('prob_validation', EVEN_PROBABILITIES.probabilityValidationSuccess),
       probabilityFeasibilitySuccess: probability('prob_feasibility', EVEN_PROBABILITIES.probabilityFeasibilitySuccess),
     };
+    // The old column holds Pt = Pd × Pv, so Pd takes both.
+    if (!names.includes('prob_development') && cell('prob_development') !== '') {
+      const [pt, pv] = [probabilities.probabilityDevelopmentSuccess, probabilities.probabilityValidationSuccess];
+      if (cell('prob_validation') === '') report('prob_market_validation', 'prob_technical_success needs it: technical success is development times validation.');
+      else if (pt > pv) report('prob_technical_success', `“${cell('prob_development')}” is above prob_market_validation, which is one of its two parts.`);
+      else if (pv > 0) probabilities.probabilityDevelopmentSuccess = pt / pv;
+    }
     if (problems.at(-1)?.row === rowNumber) continue;
 
     const lead = cell('lead');
@@ -256,8 +274,8 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
         financials: {
           ...newFinancials(discountRate, probabilities),
           ...costs,
-          cashFlows: revenue ? [{ year: 0, amount: revenue }] : [],
-          pv: revenue,
+          cashFlows: payoff ? [{ year: 0, amount: payoff }] : [],
+          pv: payoff,
           // Probabilities the file gives are entered estimates; blank ones are the defaults.
           ...(PROBABILITY_COLUMNS.some((column) => cell(column)) ? { probabilitiesSetAt: now } : {}),
         },

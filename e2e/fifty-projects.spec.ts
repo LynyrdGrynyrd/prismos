@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
 const COLUMNS =
-  'name,description,stage,gate_number,status,innovation_type,trl,sponsor,lead,expected_revenue,development_cost,validation_cost,commercialization_cost,feasibility_cost,resources_remaining,prob_technical_success,prob_commercial_success,prob_market_validation,prob_feasibility';
+  'name,description,stage,gate_number,status,innovation_type,trl,sponsor,lead,payoff_pv,development_cost,validation_cost,commercialization_cost,feasibility_cost,prob_development,prob_commercial_success,prob_validation,prob_feasibility';
 const STAGES = [['discovery', 1], ['scoping', 1], ['business-case', 2], ['development', 3], ['testing', 4]] as const;
 const LONG = 'Second-Generation Hydrolysis-Resistant and Laser-Weldable Glass-Fiber-Reinforced PBT Compound for High-Voltage Connectors';
 
@@ -13,8 +13,8 @@ const CSV = [
     const status = i % 10 === 8 ? 'killed' : i % 10 === 9 ? 'completed' : 'active';
     const name = i === 3 ? LONG : `Compound ${String(i + 1).padStart(2, '0')}`;
     // Every third project loses money: a small payoff against the same costs.
-    const revenue = i % 3 === 0 ? 1_000_000 : 20_000_000;
-    return [name, `Grade ${i + 1}`, stage, gate, status, 'adjacent', i % 2 ? 4 : '', 'VP Compounds', 'Ana Lead', revenue, 1_000_000, 500_000, 800_000, 50_000, 500_000, 0.6, 0.6, 0.8, 0.7].join(',');
+    const payoff = i % 3 === 0 ? 1_000_000 : 20_000_000;
+    return [name, `Grade ${i + 1}`, stage, gate, status, 'adjacent', i % 2 ? 4 : '', 'VP Compounds', 'Ana Lead', payoff, 1_000_000, 500_000, 800_000, 50_000, 0.6, 0.6, 0.8, 0.7].join(',');
   }),
 ].join('\n');
 

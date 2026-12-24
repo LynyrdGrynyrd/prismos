@@ -79,6 +79,6 @@ test('the import template comes back out of the pipeline export with its stage, 
   expect(project('Example Project Alpha')).toMatchObject({ stage: 'discovery', gateNumber: '1', trl: '3', ecv: '' });
   const beta = project('Example Project Beta');
   expect(beta).toMatchObject({ stage: 'development', gateNumber: '3', trl: '5' });
-  // Gate 3: S × Ps − C × Pt − V × Pd − D, with S = expected_revenue as PV.
+  // Gate 3: S × Ps − C × Pt − V × Pd − D, with S = payoff_pv as PV.
   expect(Number(beta['ecv'])).toBeCloseTo(-920_000, 0);
 });

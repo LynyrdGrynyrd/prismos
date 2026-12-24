@@ -839,7 +839,7 @@ describe('what an import dialog lists', () => {
       .map((row) => [...row.children].map((cell) => cell.textContent));
     expect(cells).toEqual([
       ['Row', 'Project', 'Column', 'Problem'],
-      ['2', 'Example Project Alpha', 'expected_revenue', '“$5M” is not an amount.'],
+      ['2', 'Example Project Alpha', 'payoff_pv', '“$5M” is not an amount.'],
       ['3', 'Example Project Beta', 'stage', expect.stringContaining('“Doing” is not one of discovery, scoping')],
     ]);
     expect(await axe(dialog)).toHaveNoViolations();

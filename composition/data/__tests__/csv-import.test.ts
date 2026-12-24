@@ -22,7 +22,7 @@ function projectsOf(text: string) {
 const cell = (value: string) => (/[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value);
 
 describe('importProjectsFromCsv', () => {
-  it('imports the template with PV = expected_revenue and the gate ECV from its inputs', () => {
+  it('imports the template with PV = payoff_pv and the gate ECV from its inputs', () => {
     const [alpha, beta] = projectsOf(TEMPLATE);
 
     expect(alpha).toMatchObject({ name: 'Example Project Alpha', stage: 'discovery', gateNumber: 1, trl: 3 });
@@ -32,12 +32,40 @@ describe('importProjectsFromCsv', () => {
     expect(calculateAllFinancials(beta!.financials, beta!.gateNumber).ecv).toBeCloseTo(-920_000, 0);
   });
 
-  // Handoff block 5: probabilities in the file are entered estimates; blank ones stay the defaults.
+  describe('a file made from the first template', () => {
+    const OLD = 'name,description,stage,gate_number,status,innovation_type,trl,sponsor,lead,expected_revenue,development_cost,validation_cost,commercialization_cost,feasibility_cost,resources_remaining,prob_technical_success,prob_commercial_success,prob_market_validation,prob_feasibility';
+    const robo = (pt: string, pv: string) => `${OLD}\nRobo-Picker,,development,3,active,adjacent,,,,8000000,600000,700000,500000,,99,${pt},0.6,${pv},`;
+
+    it("reads technical success as Pt, so Cooper's Robo-Picker keeps its Pt of 0.5", () => {
+      const result = importProjectsFromCsv(robo('0.5', '0.8'), 'portfolio-1', 0.05);
+      if (!('projects' in result)) throw new Error(JSON.stringify(result));
+      const [project] = result.projects;
+      expect(project?.financials).toMatchObject({ probabilityDevelopmentSuccess: 0.625, probabilityValidationSuccess: 0.8 });
+      // S × Ps − C × Pt − V × Pd − D = 8M × 0.3 − 0.5M × 0.5 − 0.7M × 0.625 − 0.6M.
+      expect(calculateAllFinancials(project!.financials, 3).ecv).toBeCloseTo(1_112_500, 0);
+      expect(result.notes).toEqual([
+        'expected_revenue is read as the payoff: the present value of what the project earns, not its sales.',
+        'resources_remaining is not read: PrismOS works it out from the costs still ahead.',
+        'prob_technical_success is read as Pt, development times validation. Development success is Pt divided by prob_market_validation.',
+      ]);
+    });
+
+    it('refuses a Pt it cannot split, naming the columns as the file does', () => {
+      expect(importProjectsFromCsv(robo('0.5', ''), 'portfolio-1', 0.05)).toEqual({
+        problems: [{ row: 2, project: 'Robo-Picker', column: 'prob_market_validation', problem: 'prob_technical_success needs it: technical success is development times validation.' }],
+      });
+      expect(importProjectsFromCsv(robo('0.9', '0.8'), 'portfolio-1', 0.05)).toEqual({
+        problems: [{ row: 2, project: 'Robo-Picker', column: 'prob_technical_success', problem: '“0.9” is above prob_market_validation, which is one of its two parts.' }],
+      });
+    });
+  });
+
+  // Probabilities in the file are entered estimates; blank ones stay the defaults.
   it('records when the probabilities were entered for a row that gives them, and not for one that leaves them blank', () => {
     const [header = '', row = ''] = TEMPLATE.split(/\r?\n/);
     const names = header.split(',');
     const blank = row.split(',');
-    for (const column of ['prob_technical_success', 'prob_commercial_success', 'prob_market_validation', 'prob_feasibility']) {
+    for (const column of ['prob_development', 'prob_commercial_success', 'prob_validation', 'prob_feasibility']) {
       blank[names.indexOf(column)] = '';
     }
     const [given, defaults] = projectsOf([header, row, blank.join(',')].join('\n'));
@@ -157,7 +185,7 @@ describe('importProjectsFromCsv', () => {
       ['$ -', 0],
       ['', 0],
     ])('reads %j', (text, amount) => {
-      const [project] = projectsOf(file(row({ expected_revenue: text, development_cost: text })));
+      const [project] = projectsOf(file(row({ payoff_pv: text, development_cost: text })));
 
       expect(project!.financials.devCost).toBe(amount);
       expect(calculateAllFinancials(project!.financials, project!.gateNumber).pv).toBe(amount);
@@ -166,8 +194,8 @@ describe('importProjectsFromCsv', () => {
     it.each(['$12M', '1,5', '12,00,000', '1.2.3', '12 5', 'n/a', '(', '$', '5-', '1e999', '12.000.000'])(
       '%j is a problem, never 0 or a part of itself',
       (text) => {
-        expect(read(row({ expected_revenue: text }))).toEqual({
-          problems: [{ row: 2, project: 'Example Project Alpha', column: 'expected_revenue', problem: `“${text}” is not an amount.` }],
+        expect(read(row({ payoff_pv: text }))).toEqual({
+          problems: [{ row: 2, project: 'Example Project Alpha', column: 'payoff_pv', problem: `“${text}” is not an amount.` }],
         });
       },
     );
@@ -191,9 +219,9 @@ describe('importProjectsFromCsv', () => {
     });
 
     it.each(['60', '-2', '120%', '0,6', 'likely'])('%j is a problem', (text) => {
-      expect(read(row({ prob_market_validation: text }))).toEqual({
+      expect(read(row({ prob_validation: text }))).toEqual({
         problems: [
-          { row: 2, project: 'Example Project Alpha', column: 'prob_market_validation', problem: `“${text}” is not a probability from 0 to 1, or 0% to 100%.` },
+          { row: 2, project: 'Example Project Alpha', column: 'prob_validation', problem: `“${text}” is not a probability from 0 to 1, or 0% to 100%.` },
         ],
       });
     });
