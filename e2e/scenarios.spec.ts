@@ -53,4 +53,31 @@ test.describe('Scenarios page', () => {
     await page.getByRole('button', { name: /^save$/i }).click();
     await expect(page.getByRole('combobox', { name: /load saved scenario/i })).toBeVisible({ timeout: 5000 });
   });
+
+  test('an edit and a delete of a scenario survive a reload', async ({ page }) => {
+    const load = page.getByRole('combobox', { name: 'Load saved scenario' });
+    const open = async (name: string) => {
+      await load.click();
+      await page.getByRole('option', { name }).click();
+      await expect(page.locator('#scenario-name')).toHaveValue(name);
+    };
+    await page.locator('#scenario-name').fill('Budget cut');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('Scenario "Budget cut" saved.')).toBeVisible();
+
+    await page.locator('#scenario-name').fill('Deeper cut');
+    await page.getByRole('button', { name: 'None' }).click();
+    await page.getByRole('button', { name: 'Update' }).click();
+    await expect(page.getByText('Scenario "Deeper cut" updated.')).toBeVisible();
+    await page.reload();
+    await open('Deeper cut');
+    await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Delete' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete Scenario' }).click();
+    await expect(page.getByText('Scenario "Deeper cut" deleted.')).toBeVisible();
+    await page.reload();
+    await expect(page.locator('#scenario-name')).toBeVisible();
+    await expect(load).toHaveCount(0);
+  });
 });
