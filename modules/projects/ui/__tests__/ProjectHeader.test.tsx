@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
 import { describe, expect, it } from 'vitest';
@@ -64,6 +64,23 @@ describe('ProjectHeader', () => {
   it('names SPARK in the tab title of an AI tool (B-27)', () => {
     render(<ProjectHeader project={{ ...PROJECT, trackType: 'ai-adoption' }} current="prism" />);
     expect(document.title).toBe('Clear Barrier Film · SPARK | PrismOS');
+  });
+
+  it("keeps the project's title when the route's own arrives after it, as on a reload or in a new tab", async () => {
+    document.title = 'Project Detail | PrismOS';
+    // The browser drops the double space, so the title it gives back is not the one set.
+    render(<ProjectHeader project={{ ...PROJECT, name: 'Clear  Barrier Film' }} current="overview" />);
+    document.querySelector('title')!.textContent = 'Project Detail | PrismOS';
+    await waitFor(() => expect(document.title).toBe('Clear Barrier Film | PrismOS'));
+  });
+
+  it('leaves the title to the next page once the address has moved on', async () => {
+    window.history.replaceState(null, '', '/pipeline/proj-1');
+    render(<ProjectHeader project={PROJECT} current="overview" />);
+    window.history.replaceState(null, '', '/pipeline');
+    document.title = 'Pipeline | PrismOS';
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(document.title).toBe('Pipeline | PrismOS');
   });
 
   it('titles a missing project as not found (B-27)', () => {

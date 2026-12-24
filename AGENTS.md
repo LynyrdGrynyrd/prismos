@@ -124,7 +124,8 @@ Bundled code must be MIT-compatible: MIT, ISC, BSD, Apache-2.0, Unlicense or CC0
 | `resourcesRemaining` | Investment still to be made; derived in dollars, entered in person-days | Using the total budget, or setting it in dollars |
 | `processVariant` | full (gates 1-5), lite (1, 3, 5), xpress (1, 3), td (1-4) or rapid (1-4) | Omitting it: gates and criteria differ |
 | `trackType` | commercial, technology-development or ai-adoption (exactly when the variant is rapid) | Forgetting TD gates differ; counting an AI-adoption project in a product chart |
-| `trl` | Technology Readiness Level, 1-9 | Storing it as a string |
+| `trl` | Technology Readiness Level, 1-9; absent until someone sets it | Storing it as a string; defaulting it to 1, which reads as a claim. Show it with `readinessText` (`modules/projects/model/trl.ts`) |
+| `startDate` | The day work began; absent counts from `createdAt` | Reading `createdAt` for time to market: call `projectStart` (`modules/projects/model/time-to-market.ts`) |
 
 ## Workflow
 

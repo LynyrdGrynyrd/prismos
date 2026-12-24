@@ -8,7 +8,7 @@ import { GateReviewDecisionSchema } from '@/modules/gates/model/gate-review';
 import { gateSheet } from '@/modules/gates/model/gate-sheet';
 import { hasLessons, standingReview } from '@/modules/gates/model/post-launch-review';
 import { PS_DISCLAIMER, type CriterionImpact } from '@/modules/prism/model';
-import { END_MARKET_LABELS, LCA_STATUS_LABELS, deriveFinancials, getStageLabel, isProductProject } from '@/modules/projects/model';
+import { END_MARKET_LABELS, LCA_STATUS_LABELS, deriveFinancials, getStageLabel, isProductProject, readinessText } from '@/modules/projects/model';
 import type { CustomerQualification, PrismProject, ProjectRisk } from '@/modules/projects/model';
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
 import { RiskBandBadge } from '@/modules/projects/ui/risks/RiskBandBadge';
@@ -126,7 +126,7 @@ export function GateSheet({ project }: { project: PrismProject }) {
             term: 'Readiness',
             value: (
               <>
-                {[`TRL ${project.trl}`, project.mrl !== undefined && `MRL ${project.mrl}`, project.scaleUpStage && labelize(project.scaleUpStage)]
+                {[readinessText(project), project.scaleUpStage && labelize(project.scaleUpStage)]
                   .filter(Boolean)
                   .join(' · ')}
                 <MrlLagFlag project={project} className="mt-1" />

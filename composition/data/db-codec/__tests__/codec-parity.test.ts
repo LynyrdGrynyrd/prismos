@@ -62,6 +62,11 @@ it('reads back every mapped field of each demo project (epoch-ms dates as the sa
   }
 });
 
+it('reads a project whose TRL nobody set back without one', () => {
+  const { trl: _trl, ...unclaimed } = DEMO_PROJECTS[0]!;
+  expect(decodeRow(projectCodec, encodeRecord(projectCodec, unclaimed))).not.toHaveProperty('trl');
+});
+
 it('reads back every field of each demo gate review, conditions included (epoch-ms dates as the same instant)', () => {
   const instant = (review: Record<string, unknown>) => ({
     ...review,

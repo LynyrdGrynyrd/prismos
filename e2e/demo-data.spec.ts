@@ -27,6 +27,8 @@ test('the flagship shows its Gate 3 and Gate 4 reviews, with deliverables and si
   await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeVisible();
   await page.goto('/pipeline/proj-hffr-pa6');
   const main = page.getByRole('main');
+  // The brief starts closed: its five fields would push the rest of the page away.
+  await main.getByRole('button', { name: 'Toggle project brief' }).click();
   await expect(main.getByRole('status').filter({ hasText: /^Complete$/ })).toHaveCount(5);
   await expect(main.getByText(/needs:|Required for Gate/)).toHaveCount(0);
   await expect(main.getByText('No gate reviews recorded yet')).toHaveCount(0);

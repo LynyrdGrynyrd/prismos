@@ -43,15 +43,15 @@ test.describe('Two-minute walkthrough', () => {
     await expect(page.getByText(named('$23.4M'), { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: named('Portfolio Map') })).toBeVisible();
 
-    // 0:30 Pipeline: sort by PI, highest first, with the keyboard; the flagship is the third row
+    // 0:30 Pipeline: sort by PI, highest first, with the keyboard; the flagship is the second row
     await sidebar.getByRole('link', { name: named('Pipeline') }).click();
     await page.getByRole('button', { name: named('PI'), exact: true }).focus();
     await page.keyboard.press('Enter');
     await page.keyboard.press('Enter');
     await expect(page.getByRole('columnheader', { name: 'PI' })).toHaveAttribute('aria-sort', 'descending');
-    await expect(page.locator('tbody tr').nth(2)).toContainText(named(FLAGSHIP));
-    for (let i = 0; i < 4; i++) await page.keyboard.press('Tab');
-    await expect(page.locator('tbody tr').nth(2)).toBeFocused();
+    await expect(page.locator('tbody tr').nth(1)).toContainText(named(FLAGSHIP));
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
+    await expect(page.locator('tbody tr').nth(1).getByRole('link')).toBeFocused();
     await page.keyboard.press('Enter');
 
     // 0:45 Project overview
@@ -61,11 +61,10 @@ test.describe('Two-minute walkthrough', () => {
 
     // 1:00 PRISM
     await project.getByRole('link', { name: named('PRISM') }).click();
-    await expect(page.getByText(named('Total PRISM Score'))).toBeVisible();
-    await expect(page.getByText(named('74.4'), { exact: true })).toBeVisible();
-    await expect(page.getByText(named('Ps (PRISM estimate)'), { exact: true }).first()).toBeVisible();
-    await expect(page.getByText(named('69%'), { exact: true })).toBeVisible();
-    await expect(page.getByText(/^Ps approximation from examples Cooper published/)).toBeVisible();
+    await page.getByRole('tab', { name: named('Group') }).click();
+    const team = page.getByRole('region', { name: named('Team Score') });
+    for (const text of ['74.4', 'Ps (PRISM estimate)', '69%']) await expect(team.getByText(named(text), { exact: true })).toBeVisible();
+    await expect(team.getByText(/^Ps approximation from examples Cooper published/)).toBeVisible();
 
     // 1:15 Financials
     await project.getByRole('link', { name: named('Financials') }).click();

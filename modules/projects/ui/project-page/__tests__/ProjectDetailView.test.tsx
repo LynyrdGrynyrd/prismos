@@ -21,6 +21,7 @@ vi.mock('@/modules/projects/state', async (importOriginal) => ({
 }));
 vi.mock('next/navigation', () => ({
   useRouter: () => router,
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
 vi.mock('@/modules/gates/ui/GateReviewHistory', () => ({
@@ -106,8 +107,14 @@ const savedProject = () => ({
   ...((useStore.getState().updatePrismProject as ReturnType<typeof vi.fn>).mock.calls[0]![1] as Partial<PrismProject>),
 });
 
+/** What a term of the page's lists says: a figure in the band, a fact below. */
+const said = (term: string) => screen.getByText(term, { selector: 'dt' }).nextElementSibling?.textContent;
+const figure = said;
+const fact = said;
+
 describe('ProjectDetailView', () => {
   beforeEach(() => {
+    window.history.replaceState(null, '', '/pipeline/proj-1');
     useStore.setState({
       prismProjects: [BASE_PROJECT],
       updatePrismProject: vi.fn(),
@@ -284,7 +291,6 @@ describe('ProjectDetailView', () => {
     render(<ProjectDetailView projectId="proj-1" />);
 
     await user.click(screen.getByRole('button', { name: /edit project/i }));
-    expect(screen.getByText(/Gate 2 ·/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     const updatePrismProject = useStore.getState().updatePrismProject as ReturnType<typeof vi.fn>;
@@ -332,7 +338,8 @@ describe('ProjectDetailView', () => {
       useStore.setState({ prismProjects: [lowVoc] });
       render(<ProjectDetailView projectId={lowVoc.id} />);
 
-      expect(screen.getByText(/^Gate \d.* process$/).textContent).not.toMatch(/Next: Gate/);
+      expect(figure('Next gate')).toBe('—');
+      expect(screen.queryByText('Next step')).toBeNull();
     });
 
     it('locks the stage of a killed project', async () => {
@@ -389,9 +396,9 @@ describe('ProjectDetailView', () => {
       const { container } = render(<ProjectDetailView projectId="proj-1" />);
 
       expect(screen.getByText('Acquisition and Testing (Stage 2)')).toBeInTheDocument();
-      expect(screen.getByText(/RAPID process$/)).toBeInTheDocument();
-      expect(screen.getByText('AI Adoption track')).toBeInTheDocument();
+      expect(screen.getByText('AI Adoption track · RAPID process')).toBeInTheDocument();
       expect(screen.queryByText('Readiness')).toBeNull();
+      expect(screen.queryByText('Technology newness')).toBeNull();
       expect(screen.queryByText('End markets')).toBeNull();
 
       await user.click(screen.getByRole('button', { name: /edit project/i }));
@@ -413,7 +420,6 @@ describe('ProjectDetailView', () => {
 
       expect(screen.getByRole('combobox', { name: 'Process variant' })).toHaveTextContent('RAPID');
       expect(screen.getByRole('combobox', { name: 'Process variant' })).toBeDisabled();
-      expect(screen.getByText(/^Gate 2 ·/)).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: 'Save' }));
 
       expect(savedProject()).toMatchObject({ trackType: 'ai-adoption', processVariant: 'rapid', stage: 'development' });
@@ -512,7 +518,7 @@ describe('ProjectDetailView', () => {
       useStore.setState({ prismProjects: [{ ...BASE_PROJECT, mrl: 4, scaleUpStage: 'pilot' }] });
       render(<ProjectDetailView projectId="proj-1" />);
       expect(screen.getByText('TRL 5 · MRL 4')).toBeInTheDocument();
-      expect(screen.getByText('Scale-up: Pilot')).toBeInTheDocument();
+      expect(fact('Scale-up')).toBe('Pilot');
       expect(screen.queryByText(/MRL lags TRL/)).toBeNull();
     });
 
@@ -529,10 +535,14 @@ describe('ProjectDetailView', () => {
       expect(await axe(container)).toHaveNoViolations();
     });
 
-    it('shows TRL alone when MRL and scale-up are not set', () => {
+    it('shows TRL alone when MRL and scale-up are not set, and claims no TRL nobody set', () => {
+      const { unmount } = render(<ProjectDetailView projectId="proj-1" />);
+      expect([fact('Readiness'), fact('Scale-up')]).toEqual(['TRL 5', '—']);
+      unmount();
+      const { trl: _trl, ...unclaimed } = BASE_PROJECT;
+      useStore.setState({ prismProjects: [unclaimed] });
       render(<ProjectDetailView projectId="proj-1" />);
-      expect(screen.getByText('TRL 5')).toBeInTheDocument();
-      expect(screen.queryByText(/MRL|Scale-up/)).toBeNull();
+      expect(fact('Readiness')).toBe('—');
     });
 
     it('saves MRL and the scale-up stage', async () => {
@@ -754,11 +764,23 @@ describe('ProjectDetailView', () => {
   it('titles its cards as sections, and shows — for an unset date', () => {
     render(<ProjectDetailView projectId="proj-1" />);
 
-    for (const name of ['Team', 'Key Dates', 'Time to Market']) {
+    for (const name of ['Schedule', 'Details', 'Risks', 'Gate Reviews']) {
       expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
     }
-    expect(screen.getByText('Target Launch:').parentElement).toHaveTextContent('Target Launch: —');
+    expect(fact('Target launch')).toBe('—');
     expect(screen.queryByText('Not set')).toBeNull();
+  });
+
+  it('lists the gates that have a planned date, and one line when none has', () => {
+    const { unmount } = render(<ProjectDetailView projectId="proj-1" />);
+    expect(fact('Planned gate dates')).toBe('—');
+    expect(screen.queryByText(/^Gate \d planned for$/)).toBeNull();
+    unmount();
+    useStore.setState({ prismProjects: [{ ...BASE_PROJECT, projectedGateDates: { '3': '2026-01-15', '5': '2027-05-01' } }] });
+    render(<ProjectDetailView projectId="proj-1" />);
+    // Gate 3 is behind it: its plan is history.
+    expect(screen.getAllByText(/^Gate \d planned for$/).map((term) => term.textContent)).toEqual(['Gate 5 planned for']);
+    expect(fact('Gate 5 planned for')).toBe('May 1, 2027');
   });
 
   it('shows the key dates on their own day west of UTC', () => {
@@ -766,11 +788,113 @@ describe('ProjectDetailView', () => {
     try {
       useStore.setState({ prismProjects: [{ ...BASE_PROJECT, nextGateDate: '2027-03-10', targetLaunchDate: '2027-06-01' }] });
       render(<ProjectDetailView projectId="proj-1" />);
-      expect(screen.getByText('Next Gate Review:').parentElement).toHaveTextContent('Mar 10, 2027');
-      expect(screen.getByText('Target Launch:').parentElement).toHaveTextContent('Jun 1, 2027');
+      expect(fact('Next gate review')).toBe('Mar 10, 2027');
+      expect(fact('Target launch')).toBe('Jun 1, 2027');
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+
+  describe('what only sample data had', () => {
+    // Radix Select calls these, and jsdom lacks them.
+    beforeAll(() => {
+      Element.prototype.hasPointerCapture = () => false;
+      Element.prototype.releasePointerCapture = () => undefined;
+      Element.prototype.scrollIntoView = () => undefined;
+    });
+    const saved = () => (useStore.getState().updatePrismProject as ReturnType<typeof vi.fn>).mock.calls[0]![1] as Partial<PrismProject>;
+    const edit = async () => {
+      const user = userEvent.setup();
+      render(<ProjectDetailView projectId="proj-1" />);
+      await user.click(screen.getByRole('button', { name: 'Edit project' }));
+      return user;
+    };
+    const pick = async (user: Awaited<ReturnType<typeof edit>>, field: string, option: string) => {
+      await user.click(screen.getByRole('combobox', { name: field }));
+      await user.click(screen.getByRole('option', { name: option }));
+    };
+
+    it('takes both newness ratings, the customer evidence and a stakeholder', async () => {
+      const user = await edit();
+      await pick(user, 'Technology newness', 'New to us');
+      await pick(user, 'Market newness', 'Familiar: known, not sold to');
+      await user.type(screen.getByRole('textbox', { name: /^What customers said/ }), ' Three converters asked for a drop-in grade. ');
+      await user.click(screen.getByRole('button', { name: 'Add Stakeholder' }));
+      await user.type(screen.getByLabelText('Stakeholder 1 name'), 'Plant manager');
+      await pick(user, 'Stakeholder 1 influence', 'High');
+      // Added and never named: not a stakeholder.
+      await user.click(screen.getByRole('button', { name: 'Add Stakeholder' }));
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(saved()).toMatchObject({
+        technologyNewness: 'new',
+        marketNewness: 'familiar',
+        vocEvidenceNotes: 'Three converters asked for a drop-in grade.',
+        stakeholders: [{ name: 'Plant manager', influence: 'high' }],
+      });
+      expect(saved().stakeholders).toHaveLength(1);
+    });
+
+    it('takes a planned date for each gate ahead that the process holds, and keeps the plan of a passed one', async () => {
+      useStore.setState({ prismProjects: [{ ...BASE_PROJECT, projectedGateDates: { '3': '2026-01-15', '5': '2027-05-01' } }] });
+      const user = await edit();
+      expect(screen.queryByLabelText('Gate 3 Planned For')).toBeNull();
+      fireEvent.change(screen.getByLabelText('Gate 4 Planned For'), { target: { value: '2026-09-01' } });
+      fireEvent.change(screen.getByLabelText('Gate 5 Planned For'), { target: { value: '' } });
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(saved().projectedGateDates).toEqual({ '3': '2026-01-15', '4': '2026-09-01' });
+    });
+
+    it('takes the start date, and refuses a launch before it', async () => {
+      const user = await edit();
+      fireEvent.change(screen.getByLabelText('Start Date'), { target: { value: '2025-06-01' } });
+      fireEvent.change(screen.getByLabelText('Target Launch Date'), { target: { value: '2025-05-01' } });
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(screen.getByRole('alert')).toHaveTextContent('The launch is before the start date');
+      expect(useStore.getState().updatePrismProject).not.toHaveBeenCalled();
+
+      fireEvent.change(screen.getByLabelText('Target Launch Date'), { target: { value: '2027-05-01' } });
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(saved()).toMatchObject({ startDate: '2025-06-01', targetLaunchDate: '2027-05-01' });
+    });
+
+    it('saves a TRL as not set', async () => {
+      const user = await edit();
+      await pick(user, 'TRL (Technology Readiness Level, 1-9)', 'Not set');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(saved()).toHaveProperty('trl', undefined);
+    });
+
+    it('opens at the field a link asks for, once, and only for a role that may edit', () => {
+      window.history.replaceState(null, '', '/pipeline/proj-1?edit=technology-newness');
+      const { unmount } = render(<ProjectDetailView projectId="proj-1" />);
+      expect(screen.getByRole('combobox', { name: 'Technology newness' })).toHaveFocus();
+      // Spent: a reload shows the project.
+      expect(window.location.search).toBe('');
+      unmount();
+
+      window.history.replaceState(null, '', '/pipeline/proj-1?edit=technology-newness');
+      useStore.setState({ viewerRole: 'viewer' });
+      onTestFinished(() => useStore.setState({ viewerRole: null }));
+      render(<ProjectDetailView projectId="proj-1" />);
+      expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+    });
+
+    it('saves what was changed in a form a link opened', async () => {
+      window.history.replaceState(null, '', '/pipeline/proj-1?edit=name');
+      const user = userEvent.setup();
+      render(<ProjectDetailView projectId="proj-1" />);
+      fireEvent.change(screen.getByLabelText('Project Name'), { target: { value: 'Renamed' } });
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(useStore.getState().updatePrismProject).toHaveBeenCalledExactlyOnceWith('proj-1', { name: 'Renamed' });
+    });
+
+    it('lets a project that came without a sponsor, as a promoted idea does, save without one', async () => {
+      useStore.setState({ prismProjects: [{ ...BASE_PROJECT, sponsor: '' }] });
+      const user = await edit();
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(savedProject()).toMatchObject({ sponsor: '' });
+    });
   });
 
   it('shows the customer qualification card for the project', () => {
@@ -792,8 +916,9 @@ describe('ProjectDetailView', () => {
 
     render(<ProjectDetailView projectId="proj-1" />);
 
-    expect(screen.queryByLabelText('positive ECV')).toBeNull();
-    expect(screen.queryByLabelText('negative ECV')).toBeNull();
+    expect(figure('ECV')).toBe('—');
+    expect(figure('PI')).toBe('—');
+    expect(figure('Chance of a gain')).toBe('—');
     expect(screen.getByText('Too early at Gate 1')).toBeInTheDocument();
   });
 

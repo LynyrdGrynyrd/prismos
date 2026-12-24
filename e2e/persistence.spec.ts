@@ -236,10 +236,11 @@ test.describe('Persistence', () => {
   test('demo ECVs come from the formulas, and Gate 1 shows none', async ({ page }) => {
     await loadCooperCaseStudies(page);
     await page.goto('/pipeline/proj-robo-picker');
-    await expect(page.getByText('on average, Gate 3 formula').locator('..')).toContainText('$1.1M');
+    const summary = page.getByRole('region', { name: 'Summary' });
+    await expect(summary.getByText('$1.1M', { exact: true })).toBeVisible();
 
     await page.goto('/pipeline/proj-flexseal-360');
-    await expect(page.getByText('Too early at Gate 1')).toBeVisible();
-    await expect(page.getByText(/^on average, Gate/)).toHaveCount(0);
+    await expect(summary.getByText('Too early at Gate 1')).toBeVisible();
+    await expect(summary.getByText(/\$/)).toHaveCount(0);
   });
 });

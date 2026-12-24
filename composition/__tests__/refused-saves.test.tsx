@@ -16,6 +16,8 @@ import { PostLaunchReviews } from '@/modules/gates/ui/PostLaunchReviews';
 import { IdeaReviewDialog } from '@/modules/ideas/ui/IdeaReviewDialog';
 import { SubmitIdeaModal } from '@/modules/ideas/ui/SubmitIdeaModal';
 import { AddPrismProjectModal } from '@/modules/projects/ui/AddPrismProjectModal';
+import { ProjectBand } from '@/modules/projects/ui/project-page/ProjectBand';
+import { calculateAllPrism, DEFAULT_PS_MODEL, PRISM_CRITERIA } from '@/modules/prism/model';
 import { PrismScoringView } from '@/modules/prism/ui/PrismScoringView';
 import { ProjectCanvas } from '@/modules/prism/ui/ProjectCanvas';
 import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
@@ -28,15 +30,25 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 vi.mock('@/modules/scenarios/ui/OptimizerCompareCard', () => ({ OptimizerCompareCard: () => null }));
 
 const [demo] = DEMO_SETS;
-// A gate date gone by puts it on the dashboard's list.
-const PROJECT = makeProject({
-  id: 'p1', name: 'Alpha', stage: 'development', gateNumber: 3, nextGateDate: '2026-01-15',
+/** Every PRISM sub-factor scored 8. */
+const fullCard = (raterId: string) => ({
+  raterId,
+  criterionScores: PRISM_CRITERIA.map(({ id, subFactors }) => ({ criterionId: id, subFactorScores: subFactors.map((sf) => ({ subFactorId: sf.id, score: 8 })) })),
+});
+const PANEL = {
+  raters: [{ id: 'ana', name: 'Ana', type: 'human' as const }, { id: 'ben', name: 'Ben', type: 'human' as const }],
+  raterScores: [fullCard('ana'), fullCard('ben')],
+};
+// Scored, with a cash flow: its next step is the gate decision. A gate date gone by puts it on the dashboard's list.
+const BASE = makeProject({ id: 'p1', name: 'Alpha', stage: 'development', gateNumber: 3, nextGateDate: '2026-01-15' });
+const PROJECT = {
+  ...BASE,
+  financials: { ...BASE.financials, cashFlows: [{ year: 1, amount: 8_000_000 }] },
   prismEvaluations: [{
-    id: 'e1', projectId: 'p1', name: 'Gate 4', mode: 'group', raterScores: [], calculations: { mainScores: {}, scoredCriteria: 0, totalScore: null, ps: null, psModel: 'lookup' },
-    raters: [{ id: 'ana', name: 'Ana', type: 'human' }, { id: 'ben', name: 'Ben', type: 'human' }],
+    ...PANEL, id: 'e1', projectId: 'p1', name: 'Gate 4', mode: 'group' as const, calculations: calculateAllPrism(PANEL, DEFAULT_PS_MODEL),
     createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
   }],
-});
+};
 const IDEA = { ...demo.ideas[0]!, id: 'i1', title: 'An idea', status: 'submitted' as const };
 const SCENARIO = { id: 's1', name: 'Base case', includedProjectIds: ['p1'], createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z' };
 
@@ -77,6 +89,12 @@ function reviewKept(): void {
   expect(screen.getByLabelText(/^Rationale/)).toHaveValue('The market is gone, on every estimate we have.');
   expect(screen.getByRole('button', { name: 'Record Review' })).toBeEnabled();
   expect(screen.getByRole('dialog', { name: 'Gate 4 Review' })).toBeInTheDocument();
+}
+
+/** The project page's band, on the project the store holds. */
+function Band() {
+  const project = useStore((state) => state.prismProjects[0]);
+  return project ? <ProjectBand project={project} onEdit={noop} onPostLaunchReview={noop} /> : null;
 }
 
 /** The dashboard's card, on the projects the store holds. */
@@ -171,6 +189,16 @@ const CASES: Case[] = [
     kept: reviewKept,
   },
   {
+    what: "a gate decision made as the project's next step",
+    kind: 'gateReviews',
+    act: async (user) => {
+      render(<Band />);
+      await user.click(screen.getByRole('button', { name: 'Record the Gate 4 decision' }));
+      await recordKill(user);
+    },
+    kept: reviewKept,
+  },
+  {
     what: 'a post-launch review',
     kind: 'postLaunchReviews',
     act: async (user) => {
@@ -248,6 +276,27 @@ describe('a save that is refused', () => {
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledOnce());
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('taking a promotion back is all or nothing: a refused delete leaves the idea its project', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const user = userEvent.setup();
+    render(<IdeaReviewDialog idea={IDEA} open onOpenChange={noop} onCloseAutoFocus={noop} />);
+    await user.click(screen.getByRole('button', { name: /^Promote/ }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledOnce());
+    const [, { cancel }] = toast.success.mock.calls[0]! as [string, { cancel: { onClick: () => void } }];
+    const { promotedToProjectId } = useStore.getState().prismIdeas[0]!;
+
+    setDAL(refusing('projects'));
+    await act(async () => cancel.onClick());
+    await waitFor(() => expect(toast.error).toHaveBeenCalledOnce());
+    expect(useStore.getState().prismProjects.map(({ id }) => id)).toContain(promotedToProjectId);
+    expect(useStore.getState().prismIdeas[0]).toMatchObject({ status: 'promoted', promotedToProjectId });
+
+    setDAL(localStorageDAL);
+    await act(async () => cancel.onClick());
+    await waitFor(() => expect(useStore.getState().prismIdeas[0]).toMatchObject({ status: 'submitted' }));
+    expect(useStore.getState().prismProjects.map(({ id }) => id)).toEqual(['p1']);
   });
 
   it('a gate decision says it is recorded, with the page to print, only once it is stored', async () => {

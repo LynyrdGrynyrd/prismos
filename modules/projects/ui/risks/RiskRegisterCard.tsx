@@ -58,6 +58,7 @@ export function RiskRegisterCard({ projectId }: { projectId: string }) {
   const risks = project.risks ?? [];
   const listed = [...openRisksBySeverity(risks), ...risks.filter((risk) => risk.status === 'closed')];
   const today = todayIso();
+  const empty = risks.length === 0 && !adding;
 
   const save = (next: ProjectRisk[]) => updatePrismProject(projectId, { risks: next });
   const change = (id: string, edit: (risk: ProjectRisk) => ProjectRisk) =>
@@ -65,8 +66,10 @@ export function RiskRegisterCard({ projectId }: { projectId: string }) {
 
   return (
     <Card ref={card}>
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-2">
+      {/* An empty register is its title row alone, so it takes one line of the page. */}
+      <CardHeader className={cn('flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 p-4', !empty && 'pb-2')}>
         <SectionHeader title="Risks" className="mb-0 flex-1" />
+        {empty && <p className="text-sm text-muted-foreground">None recorded</p>}
         {canEdit && !adding && (
           <Button data-focus-key="add-risk" size="sm" variant="outline" onClick={() => setAdding(true)}>
             <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
@@ -74,7 +77,7 @@ export function RiskRegisterCard({ projectId }: { projectId: string }) {
           </Button>
         )}
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className={empty ? 'hidden' : 'flex flex-col gap-4 p-4 pt-0'}>
         {adding && (
           <RiskForm
             onCancel={() => {
@@ -88,8 +91,6 @@ export function RiskRegisterCard({ projectId }: { projectId: string }) {
             }}
           />
         )}
-
-        {risks.length === 0 && !adding && <p className="text-sm text-muted-foreground">No risks recorded.</p>}
 
         {listed.length > 0 && (
           <ul className="flex flex-col divide-y">

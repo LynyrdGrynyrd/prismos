@@ -26,6 +26,8 @@ import { useAutosave } from './use-autosave';
 
 interface Props {
   projectId: string;
+  /** Whether it starts open; by default, once it has content. */
+  defaultOpen?: boolean;
 }
 
 const CHARTER_DEFAULTS = {
@@ -52,11 +54,11 @@ function hasContent(charter?: Partial<ProjectCharter>): boolean {
   return FIELDS.some((f) => Boolean(charter?.[f.name]?.trim()));
 }
 
-export function ProjectCharterCard({ projectId }: Props) {
+export function ProjectCharterCard({ projectId, defaultOpen }: Props) {
   const canEdit = useStore((state) => allows(state.viewerRole, 'edit:projects'));
   const project = useStore((state) => state.prismProjects.find((p) => p.id === projectId));
 
-  const [toggledOpen, setOpen] = useState(() => hasContent(project?.charter));
+  const [toggledOpen, setOpen] = useState(() => defaultOpen ?? hasContent(project?.charter));
 
   const form = useForm<ProjectCharter>({
     resolver: zodResolver(ProjectCharterSchema),

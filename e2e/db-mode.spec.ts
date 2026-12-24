@@ -134,8 +134,9 @@ test.describe('DB mode', () => {
     await page.reload();
     const main = page.getByRole('main');
     await expect(main.getByText('Killed', { exact: true }).first()).toBeVisible();
-    await expect(main.getByText('Sponsor:', { exact: true }).locator('..')).toHaveText('Sponsor: E2E Sponsor');
-    await expect(main.getByText('Lead:', { exact: true }).locator('..')).toHaveText('Lead: E2E Lead');
+    const fact = (term: string) => main.getByText(term, { exact: true }).locator('xpath=following-sibling::dd[1]');
+    await expect(fact('Sponsor')).toHaveText('E2E Sponsor');
+    await expect(fact('Lead')).toHaveText('E2E Lead');
     await expect(main.getByText('Packaging', { exact: true })).toBeVisible();
   });
 
@@ -281,7 +282,8 @@ test.describe('DB mode', () => {
     const context = await browser.newContext({ storageState: evaluatorSession });
     const page = await context.newPage();
 
-    await page.goto('/pipeline');
+    // Killed above, so out of the pipeline's first view.
+    await page.goto('/pipeline?status=all');
     const row = page.getByRole('row', { name: /^E2E Low-Haze Film / });
     await expect(row).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add Project' })).toHaveCount(0);

@@ -78,7 +78,7 @@ describe('Phase2KpiCards', () => {
     expect(screen.queryByText('—')).not.toBeInTheDocument();
   });
 
-  it('renders Median TTM days when projects have actualLaunchDate', () => {
+  it('renders Median TTM in months when projects have actualLaunchDate', () => {
     const launched = {
       ...makeProject({ gate: 5 }),
       id: 'launched',
@@ -95,7 +95,7 @@ describe('Phase2KpiCards', () => {
         npviLookbackYears={5}
       />,
     );
-    expect(screen.getByText('365d')).toBeInTheDocument();
+    expect(screen.getByText('12 months')).toBeInTheDocument();
   });
 
   it('leaves out Pipeline Balance when no buckets are configured', () => {

@@ -195,8 +195,9 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
     const status = choice('status', PrismProjectStatusSchema.options, 'active');
     const innovationType = choice('innovation_type', InnovationTypeSchema.options, 'incremental');
 
-    const trl = cell('trl') === '' ? 1 : Number(cell('trl'));
-    if (!Number.isInteger(trl) || trl < 1 || trl > 9) report('trl', `“${cell('trl')}” is not a whole number from 1 to 9.`);
+    // Blank stays unset: a level nobody gave would read as a claim.
+    const trl = cell('trl') === '' ? undefined : Number(cell('trl'));
+    if (trl !== undefined && (!Number.isInteger(trl) || trl < 1 || trl > 9)) report('trl', `“${cell('trl')}” is not a whole number from 1 to 9.`);
 
     const amount = (column: (typeof AMOUNT_COLUMNS)[number]): number => {
       const text = cell(column);
@@ -245,7 +246,7 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
         gateNumber,
         status,
         innovationType,
-        trl,
+        ...(trl !== undefined && { trl }),
         processVariant: 'full',
         trackType: 'commercial',
         sponsor: cell('sponsor'),

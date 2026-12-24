@@ -35,7 +35,7 @@ test('at 375px the end-market chart keeps every tick, and no value covers a mark
   await page.setViewportSize({ width: 375, height: 900 });
   await page.goto('/portfolio');
   const chart = page.getByRole('figure', { name: /^Packaging Leads/ });
-  await expect(chart.locator('.recharts-xAxis-tick-labels text')).toHaveText(['-$2M', '$0', '$2M', '$4M', '$6M']);
+  await expect(chart.locator('.recharts-xAxis-tick-labels text')).toHaveText(['$0', '$5M', '$10M']);
 
   const overlaps = await chart.evaluate((figure) => {
     const names = [...figure.querySelectorAll('.recharts-yAxis-tick-labels text')].map((t) => t.getBoundingClientRect());

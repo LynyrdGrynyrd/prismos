@@ -1,89 +1,52 @@
 import { render, screen } from '@testing-library/react';
+import { axe } from 'vitest-axe';
+import 'vitest-axe/extend-expect';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useStore } from '@/composition/store';
+import { makeProject } from '@/composition/testing/fixtures/minimal-project';
+import type { PrismProject } from '@/modules/projects/model';
 import { TtmTimelineBar } from '../TtmTimelineBar';
-import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
-import type { PrismProject } from '@/modules/projects/model/prism-project';
 
-function setProject(overrides: Partial<PrismProject>) {
-  useStore.setState({
-    prismProjects: [{ ...makeProject({ gate: 3 }), id: 'p1', ...overrides }],
-  });
-}
+const show = (dates: Partial<PrismProject>) => render(<TtmTimelineBar project={makeProject({ createdAt: '2024-01-01T09:00:00.000Z', ...dates })} />).container;
 
 describe('TtmTimelineBar', () => {
   beforeEach(() => {
-    useStore.setState({ prismProjects: [] });
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2025-12-01T12:00:00Z'));
   });
-
   afterEach(() => {
     vi.useRealTimers();
   });
 
-  it('renders "No project data" when project not found', () => {
-    render(<TtmTimelineBar projectId="missing" />);
-    expect(screen.getByText(/No project data/i)).toBeInTheDocument();
+  it('counts the months from the start toward the target launch', async () => {
+    const container = show({ targetLaunchDate: '2026-08-01' });
+    expect(container).toHaveTextContent(/^23 months of 31 months to launch$/);
+    expect(screen.getByRole('progressbar', { name: 'Time to market' })).toHaveAttribute('aria-valuetext', '23 months of 31 months to launch');
+    vi.useRealTimers();
+    expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('renders launched-state with actual days when actualLaunchDate is set', () => {
-    setProject({
-      createdAt: '2024-01-01T00:00:00.000Z',
-      actualLaunchDate: '2024-12-31',
-    });
-    render(<TtmTimelineBar projectId="p1" />);
-    expect(screen.getByText(/Launched in/)).toBeInTheDocument();
-    expect(screen.getByText(/365 days/)).toBeInTheDocument();
+  it('counts from the start date someone entered, not the day the project was added', () => {
+    expect(show({ createdAt: '2025-11-30T09:00:00Z', startDate: '2024-12-01', targetLaunchDate: '2026-12-01' })).toHaveTextContent('12 months of 24 months to launch');
   });
 
-  it('shows slippage callout (positive = late, red) when actual exceeds projected', () => {
-    setProject({
-      createdAt: '2024-01-01T00:00:00.000Z',
-      targetLaunchDate: '2024-06-30',
-      actualLaunchDate: '2024-12-31',
-    });
-    render(<TtmTimelineBar projectId="p1" />);
-    expect(screen.getByText(/vs target/)).toBeInTheDocument();
-    expect(screen.getByText(/\+\d+d/)).toBeInTheDocument();
+  it('says how long ago a missed target was, with an icon', () => {
+    const container = show({ targetLaunchDate: '2025-06-01' });
+    expect(screen.getByText('Target launch passed 6 months ago').querySelector('svg')).not.toBeNull();
+    expect(container.textContent).not.toMatch(/-|\d+d/);
   });
 
-  it('shows slippage callout (negative = early, blue) when actual beats projected', () => {
-    setProject({
-      createdAt: '2024-01-01T00:00:00.000Z',
-      targetLaunchDate: '2024-12-31',
-      actualLaunchDate: '2024-06-30',
-    });
-    render(<TtmTimelineBar projectId="p1" />);
-    expect(screen.getByText(/vs target/)).toBeInTheDocument();
+  it.each([
+    ['late', { actualLaunchDate: '2025-06-01', targetLaunchDate: '2025-04-01' }, 'Launched in 17 months, 2 months late'],
+    ['early', { actualLaunchDate: '2025-03-20', targetLaunchDate: '2025-04-01' }, 'Launched in 15 months, under a month early'],
+    ['on the day', { actualLaunchDate: '2025-04-01', targetLaunchDate: '2025-04-01' }, 'Launched in 15 months'],
+    // Entered after it had launched, with no start date: the time it took is not known, and never below zero.
+    ['before the start', { createdAt: '2025-11-30T09:00:00Z', actualLaunchDate: '2025-04-01', targetLaunchDate: '2025-02-01' }, 'Launched, 2 months late'],
+  ])('says a launch %s in words', (_when, dates, text) => {
+    expect(show(dates).textContent).toBe(text);
   });
 
-  it('renders "No launch date set" when neither targetLaunchDate nor actualLaunchDate present', () => {
-    setProject({});
-    render(<TtmTimelineBar projectId="p1" />);
-    expect(screen.getByText(/No launch date set/i)).toBeInTheDocument();
-  });
-
-  it('renders progressbar (in-progress on track) when targetLaunchDate set but no actual', () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2024-03-01T00:00:00.000Z'));
-    setProject({
-      createdAt: '2024-01-01T00:00:00.000Z',
-      targetLaunchDate: '2024-12-31',
-    });
-    render(<TtmTimelineBar projectId="p1" />);
-    expect(screen.getByRole('progressbar')).toBeInTheDocument();
-    expect(screen.getByText(/elapsed/)).toBeInTheDocument();
-    expect(screen.getByText(/365d target/)).toBeInTheDocument();
-    expect(screen.queryByText(/Behind schedule/)).toBeNull();
-  });
-
-  it('renders "Behind schedule" callout when elapsed exceeds projected', () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2025-06-01T00:00:00.000Z'));
-    setProject({
-      createdAt: '2024-01-01T00:00:00.000Z',
-      targetLaunchDate: '2024-06-01',
-    });
-    render(<TtmTimelineBar projectId="p1" />);
-    expect(screen.getByText(/Behind schedule/)).toBeInTheDocument();
+  it('shows nothing without a launch date, or with a target before the start', () => {
+    expect(show({})).toBeEmptyDOMElement();
+    expect(show({ targetLaunchDate: '2023-06-01' })).toBeEmptyDOMElement();
   });
 });

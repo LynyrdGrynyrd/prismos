@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { localStorageDAL } from '@/composition/data/dal-client';
@@ -6,10 +6,12 @@ import { seedStore } from '@/composition/testing/seed-store';
 import { useStore } from '@/composition/store';
 import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
+import { REVIEWER_NAME_KEY } from '@/platform/storage/client-storage';
 import { IdeaReviewDialog } from '../IdeaReviewDialog';
 
-const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }));
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: toastError } }));
+const { router, toastError, toastSuccess } = vi.hoisted(() => ({ router: { push: vi.fn() }, toastError: vi.fn(), toastSuccess: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => router }));
+vi.mock('sonner', () => ({ toast: { success: toastSuccess, error: toastError } }));
 
 const STAMP = '2026-12-01T00:00:00.000Z';
 const IDEA: IdeaModel = {
@@ -46,6 +48,44 @@ describe('IdeaReviewDialog', () => {
     expect(prismProjects).toHaveLength(1);
     expect(prismIdeas[0]?.promotedToProjectId).toBe(prismProjects[0]?.id);
     expect(toastError).toHaveBeenCalledWith('This idea is already a project');
+  });
+
+  it('names the reviewer it knows, offers Open and Undo, and Undo puts the idea back as it was', async () => {
+    window.localStorage.setItem(REVIEWER_NAME_KEY, 'Rosa Reviewer');
+    const user = userEvent.setup();
+    render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} onCloseAutoFocus={() => {}} />);
+    await user.click(screen.getByRole('button', { name: 'Promote to Project' }));
+
+    const { prismProjects, prismIdeas } = useStore.getState();
+    const [project] = prismProjects;
+    expect(prismIdeas[0]).toMatchObject({ status: 'promoted', reviewedBy: 'Rosa Reviewer', promotedToProjectId: project!.id });
+    expect(project).toMatchObject({ sponsor: '', lead: IDEA.submittedBy });
+
+    const [, { action, cancel }] = toastSuccess.mock.calls.at(-1)! as [string, Record<'action' | 'cancel', { label: string; onClick: () => void }>];
+    expect([action.label, cancel.label]).toEqual(['Open', 'Undo']);
+    action.onClick();
+    expect(router.push).toHaveBeenCalledWith(`/pipeline/${project!.id}`);
+    act(() => cancel.onClick());
+    await waitFor(() => expect(useStore.getState().prismIdeas[0]?.status).toBe(IDEA.status));
+    expect(useStore.getState().prismProjects).toEqual([]);
+    const { updatedAt: _updatedAt, ...restored } = useStore.getState().prismIdeas[0]!;
+    const { updatedAt: _was, ...before } = IDEA;
+    expect(restored).toEqual(before);
+  });
+
+  it('keeps a promoted project someone has worked on since, and says why', async () => {
+    const user = userEvent.setup();
+    render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} onCloseAutoFocus={() => {}} />);
+    await user.click(screen.getByRole('button', { name: 'Promote to Project' }));
+    const { id, updatedAt } = useStore.getState().prismProjects[0]!;
+    vi.spyOn(Date.prototype, 'toISOString').mockReturnValueOnce(new Date(Date.parse(updatedAt) + 60_000).toISOString());
+    useStore.getState().updatePrismProject(id, { sponsor: 'VP Films' });
+
+    const [, { cancel }] = toastSuccess.mock.calls.at(-1)! as [string, { cancel: { onClick: () => void } }];
+    act(() => cancel.onClick());
+    expect(useStore.getState().prismProjects).toHaveLength(1);
+    expect(useStore.getState().prismIdeas[0]?.status).toBe('promoted');
+    expect(toastError).toHaveBeenCalledWith('The project has changed since. Delete it on its own page.');
   });
 
   // Owner, 2026-12-15: the Settings discount rate was ignored; every new project got 5%.
