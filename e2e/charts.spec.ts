@@ -264,7 +264,7 @@ test.describe('Chart clicks', () => {
     await page.goto('/portfolio');
     const mix = page.getByRole('figure', { name: / Leads: \d+ of \d+ Projects$/ });
     const [, type = '', counted = ''] = (await mix.locator('h3').textContent())?.match(/^(.+) Leads: (\d+) of/) ?? [];
-    await mix.getByRole('link', { name: new RegExp(`^${type}\\s*\\d+%$`) }).click();
+    await mix.getByRole('link', { name: new RegExp(`^${type}\\s*\\d+$`) }).click();
     await expect(page).toHaveURL(new RegExp(`/pipeline\\?type=${type.toLowerCase()}&`));
     await expect(page.locator('tbody tr')).toHaveCount(Number(counted));
     expect(new Set(await column(page, 'Innovation Type'))).toEqual(new Set([type]));
