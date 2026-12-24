@@ -495,7 +495,7 @@ export function calculateTechProbability(factors: {
  *                            projections (`calculateProjectedPortfolioNpvi` passes a future anchor).
  * @returns NPVI as decimal (0–1), or null if totalAnnualSales === 0.
  *
- * @see Industrial Research Institute (IRI) (2020). "Industrial R&D Survey." (25-32% best-in-class benchmark)
+ * @see Cooper, R.G., Desai, M., Green, L. & Kleinschmidt, E.J. (2024). "Strategies to Improve Portfolio Management of New Products." Research-Technology Management, 67(1), 55–66.
  * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA. (NPVI definition + portfolio context)
  * @see docs/research/02-ecv-financial-models.md (in-repo NPVI section + benchmark history)
  * @see docs/research/sources/cooper-2024-ai-npd-rtm.md
@@ -578,8 +578,8 @@ export function calculateAllFinancials(
   const resourcesRemaining =
     financials.resourcesRemainingUnit === 'dollars' ? costsAhead(financials, gateNumber).total : financials.resourcesRemaining;
 
-  // 4. Risk-Return Ratio on D + C, the cost basis the Financials card names: (Ps × S − (D + C)) / (D + C)
-  const riskReturnRatioValue = calculateRiskReturnRatio(ps, pvValue, d + c) ?? undefined;
+  // 4. Risk-Return Ratio on the whole project's cost from Development on, the C of Cooper's (P × R − C) / C.
+  const riskReturnRatioValue = calculateRiskReturnRatio(ps, pvValue, d + financials.validationCost + c) ?? undefined;
 
   // 5. Productivity Index
   const productivityIndexValue =

@@ -1,32 +1,14 @@
 import type { PrismProject } from '@/modules/projects/model';
+import { standingReview, type PostLaunchReview } from '@/modules/gates/model';
 import { calculateNpvi } from '@/modules/financials/model';
 
 /**
- * Industry benchmark for New Product Vitality Index.
- * NPVI = % of annual sales from products launched in the last 5 years.
- * Best-in-class benchmark: 25-32%.
+ * Where a New Product Vitality Index usually lies, for a five-year window: a range Cooper calls typical,
+ * not a mark of a good firm.
  *
- * @see Cooper, R.G. (2024). Portfolio benchmarks. PDMA.
+ * @see Cooper, R.G., Desai, M., Green, L. & Kleinschmidt, E.J. (2024). "Strategies to Improve Portfolio Management of New Products." Research-Technology Management, 67(1), 55–66, p. 61 ("Typically NPVI is 25 percent to 32 percent"; the firms studied had 22%).
  */
-export const NPVI_BENCHMARK_LOW = 0.25;
-export const NPVI_BENCHMARK_HIGH = 0.32;
-/** Below this the program under-performs (report 02: "NPVI below 20% typically signals an under-performing ... pipeline"). */
-export const NPVI_AVERAGE_LOW = 0.2;
-
-export type NpviBand = 'best-in-class' | 'average' | 'under-performing';
-
-/**
- * Where an NPVI percent, as the screen shows it, sits against the benchmark: best-in-class from 25%,
- * average from 20%, under-performing below. The dashboard and the methodology calculator both band
- * with it, so one NPVI never reads two ways.
- *
- * @see Cooper, R.G. (2024). Portfolio benchmarks. PDMA.
- */
-export function npviBand(percent: number): NpviBand {
-  if (percent >= NPVI_BENCHMARK_LOW * 100) return 'best-in-class';
-  if (percent >= NPVI_AVERAGE_LOW * 100) return 'average';
-  return 'under-performing';
-}
+export const NPVI_TYPICAL = { low: 0.25, high: 0.32, years: 5 };
 
 /**
  * A product's yearly sales on `date`, read from its forecast: the cash flow of the last full year
@@ -43,29 +25,45 @@ export function forecastCashFlowOn(cashFlows: readonly { year: number; amount: n
   return Math.max(0, cashFlows.filter((cf) => cf.year === year).reduce((sum, cf) => sum + cf.amount, 0));
 }
 
-/** The projects launched in the `lookbackYears` before `today`: completed, with an actual launch date. */
+/** The projects launched in the `lookbackYears` before `today`: any not killed whose actual launch date has come, reviewed or not. */
 export function launchesWithin(projects: readonly PrismProject[], lookbackYears: number, today: Date = new Date()): PrismProject[] {
   const cutoff = new Date(today);
   cutoff.setFullYear(cutoff.getFullYear() - lookbackYears);
-  return projects.filter(({ status, actualLaunchDate }) => status === 'completed' && actualLaunchDate && new Date(actualLaunchDate) >= cutoff);
+  return projects.filter(({ status, actualLaunchDate }) => {
+    if (status === 'killed' || !actualLaunchDate) return false;
+    const launch = new Date(actualLaunchDate);
+    return launch >= cutoff && launch <= today;
+  });
+}
+
+/**
+ * A launched product's sales in a year: the twelve months its post-launch review recorded, else its
+ * forecast (`forecastCashFlowOn`).
+ */
+export function yearlySales(project: PrismProject, reviews: readonly PostLaunchReview[], today: Date): { amount: number; recorded: boolean } {
+  const recorded = standingReview(reviews, project.id)?.actualRevenue12m;
+  return recorded === undefined
+    ? { amount: forecastCashFlowOn(project.financials.cashFlows, project.actualLaunchDate!, today), recorded: false }
+    : { amount: recorded, recorded: true };
 }
 
 /**
  * Portfolio NPVI: the share of `totalAnnualSales` that comes from products launched in the last
- * `lookbackYears` (`launchesWithin`). Their sales today are read from their forecasts
- * (`forecastCashFlowOn`).
+ * `lookbackYears` (`launchesWithin`), each at its `yearlySales`.
  *
- * @returns NPVI as decimal 0–1, or null when totalAnnualSales is 0.
+ * @returns NPVI as a decimal, or null when totalAnnualSales is 0. Above 1 the total is wrong: a part cannot pass the whole.
+ * @see Cooper, R.G., Desai, M., Green, L. & Kleinschmidt, E.J. (2024). "Strategies to Improve Portfolio Management of New Products." Research-Technology Management, 67(1), 55–66.
  */
 export function calculatePortfolioNpvi(
   projects: PrismProject[],
   totalAnnualSales: number,
   lookbackYears = 5,
+  reviews: readonly PostLaunchReview[] = [],
   today: Date = new Date(),
 ): number | null {
-  const launched = launchesWithin(projects, lookbackYears, today).map(({ actualLaunchDate, financials }) => ({
-    launchDate: actualLaunchDate!,
-    annualRevenue: forecastCashFlowOn(financials.cashFlows, actualLaunchDate!, today),
+  const launched = launchesWithin(projects, lookbackYears, today).map((project) => ({
+    launchDate: project.actualLaunchDate!,
+    annualRevenue: yearlySales(project, reviews, today).amount,
   }));
   return calculateNpvi(launched, totalAnnualSales, lookbackYears, today);
 }

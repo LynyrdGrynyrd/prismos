@@ -11,7 +11,7 @@ Expected Commercial Value (ECV) is Cooper's gold-standard financial model for ne
 - **Gate-specific formulas**: ECV changes at each gate (1-5); using a single "standard ECV" is wrong
 - **Pc vs. Ps distinction is critical**: Ps = Pc x Pt; confusing them causes a 2x ECV error
 - **Productivity Index (PI) = ECV / resources remaining** -- uses future costs only, never sunk costs
-- **NPVI benchmark**: best-in-class 25-32% of annual sales from products launched in the last 5 years (report 04, IRI 2020 + Cooper 2024); 20-25% average, below 20% under-performing
+- **NPVI range**: Cooper and colleagues (2024, RTM 67(1), p. 61) call 25-32% typical for a five-year window; the firms they studied had 22%. No source here calls it best in class.
 - **ECV formulas unchanged** across all 2024-2026 Cooper publications
 - **FPOM requires only 3 inputs** (pessimistic/most-likely/optimistic NPV) and produces Real Option Value
 - **Robo-Picker** is the canonical test fixture for all ECV calculations
@@ -122,7 +122,7 @@ Ranking by PI is optimal only when projects can be funded in part and one resour
 NPVI = % of annual sales from new products launched in the last 5 years
 ```
 
-Benchmarks: IRI 2020 average 22.4%, APQC 2002 benchmark 28%. Best-in-class is 25-32% (report 04, which superseded the older 22-28% on 2026-04-25); below 20% signals an under-performing innovation pipeline. 3M's 40% (report 08) is one company's target, not an industry band. The dashboard and the methodology calculator band NPVI with `npviBand` (`modules/portfolio/model/npvi.ts`).
+Range: "Typically NPVI is 25 percent to 32 percent" for sales from products launched in the last five years (Cooper, Desai, Green and Kleinschmidt 2024, p. 61, quoted in the equation registry, row 28); the study's own value is 22%. Report 04's "best in class" was a misreading, corrected 2026-12-24, so the app names the range and gives no verdict (`NPVI_TYPICAL`, `modules/portfolio/model/npvi.ts`). Other figures: APQC 2002, 28%; 3M's 40% (report 08) is one company's target.
 
 ### Fuzzy Pay-Off Method (FPOM)
 

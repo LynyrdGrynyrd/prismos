@@ -125,13 +125,13 @@ describe('demo sets', () => {
     expect(flagship.calculations).toMatchObject({ totalScore: expect.closeTo(74.4, 1), ps: expect.closeTo(68.5, 1) });
   });
 
-  it('splits the materials buckets by the cost still ahead: Incremental 9.2%, Pipeline Balance 59%', () => {
+  it('splits the materials buckets by the cost still ahead: Incremental 9.1%, Pipeline Balance 59%', () => {
     const { buckets, excluded } = calculateBucketAllocation(materials.projects, materials.portfolio.settings.strategicBuckets);
     expect(buckets.map((b) => [b.bucketName, Number(b.actualPercent?.toFixed(1))])).toEqual([
-      // By hand from each project's costs less its spend: $1.18M, $8.94M and $2.75M of $12.87M.
-      ['Incremental', 9.2],
-      ['Adjacent', 69.5],
-      ['Transformational', 21.4],
+      // By hand from each project's costs less its spend: $1.18M, $9.03M and $2.75M of $12.96M.
+      ['Incremental', 9.1],
+      ['Adjacent', 69.7],
+      ['Transformational', 21.2],
       ['Radical', 0],
     ]);
     expect(excluded).toEqual({ aiAdoption: 1, onHold: 1, otherUnit: 0, noBucket: 0 });
@@ -222,17 +222,8 @@ describe('specialty-materials demo', () => {
     }
   });
 
-  /** Stored before the per-variant map; the owner kept stored demo gates as they are. */
-  const GATES_BEFORE_THE_MAP = new Set([
-    'proj-bio-tpe',
-    'proj-long-glass-pp',
-    'proj-strain-pigment',
-    'proj-low-voc-interior',
-  ]);
-
   it('puts each project at the gate that opens its stage in its variant', () => {
     for (const project of projects) {
-      if (GATES_BEFORE_THE_MAP.has(project.id)) continue;
       expect(project.gateNumber, project.id).toBe(openingGate(project.processVariant, project.stage));
     }
   });
@@ -278,9 +269,9 @@ describe('specialty-materials demo', () => {
     }
   });
 
-  it('gives every project at Gate 2 or later the brief its gate and variant require', () => {
+  it('gives every project past Gate 2 the brief its gate and variant require', () => {
     const atGate2 = materials.projects.filter((p) => p.gateNumber >= 2 && isProductProject(p));
-    expect(atGate2).toHaveLength(9);
+    expect(atGate2).toHaveLength(7);
     for (const project of atGate2) {
       const status = getCanvasCompletionStatus(project, project.gateNumber);
       expect([project.id, status.scope, status.missing]).toEqual([project.id, `commercial-${project.processVariant}`, []]);
@@ -345,12 +336,13 @@ describe('Cooper demo review text', () => {
     expect(text).not.toMatch(/22%/);
   });
 
-  it("quotes Robo-Crop's two debate zones with the spreads the app shows", () => {
+  it("quotes Robo-Crop's debate zone with the spread the app shows, the 2.24 Cooper printed", () => {
     const stats = calculateAllPrism(evaluation('proj-robo-crop'), DEFAULT_PS_MODEL).groupStats!;
-    expect(stats.debateZones).toEqual(['LMS', 'LTS']);
+    expect(stats.debateZones).toEqual(['LTS']);
+    expect(stats.standardDeviations['LTS']).toBeCloseTo(2.24, 2);
+    expect(stats.standardDeviations['LMS']).toBeCloseTo(1.5, 2);
     const { rationale } = review('proj-robo-crop', 2);
     expect(rationale).toContain(`Leverages Technological Strengths (σ=${stats.standardDeviations['LTS']!.toFixed(2)})`);
-    expect(rationale).toContain(`Leverages Marketing Strengths (σ=${stats.standardDeviations['LMS']!.toFixed(2)})`);
   });
 
   it("quotes Robo-Crop's group, TAM and LEC Ps as the app shows them", () => {

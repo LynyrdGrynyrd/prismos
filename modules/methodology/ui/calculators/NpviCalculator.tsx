@@ -2,23 +2,15 @@
 
 import { useMemo, useState } from 'react';
 import { Button } from '@/shared/ui/button';
-import { Badge } from '@/shared/ui/badge';
 import { formatPercent, NO_VALUE } from '@/shared/lib/format-utils';
-import { npviBand, NPVI_AVERAGE_LOW, NPVI_BENCHMARK_HIGH, NPVI_BENCHMARK_LOW, type NpviBand } from '@/modules/portfolio/model';
-import { AlertTriangle, CheckCircle, XCircle, type LucideIcon } from 'lucide-react';
+import { NPVI_TYPICAL } from '@/modules/portfolio/model';
 import { TermText } from '@/shared/components/Term';
 import { copyValues } from './copy-values';
 import { amountError, CalculatorField, positiveAmountError } from './CalculatorField';
 
 const OVER_SALES_ERROR = 'Enter no more than total annual sales.';
 
-const BAND: Record<NpviBand, { label: string; color: string; Icon: LucideIcon }> = {
-  'best-in-class': { label: 'Best-in-class', color: 'bg-success/10 text-success', Icon: CheckCircle },
-  average: { label: 'Average', color: 'bg-warning/10 text-warning', Icon: AlertTriangle },
-  'under-performing': { label: 'Under-performing', color: 'bg-destructive/10 text-destructive', Icon: XCircle },
-};
-
-const pct = (share: number) => Math.round(share * 100);
+const TYPICAL = `${NPVI_TYPICAL.low * 100}–${NPVI_TYPICAL.high * 100}%`;
 
 export function NpviCalculator() {
   const [totalSales, setTotalSales] = useState('50000000');
@@ -38,16 +30,11 @@ export function NpviCalculator() {
     return (revenue / sales);
   }, [salesError, revenueError, totalSales, newProductRevenue]);
 
-  // Banded on the percent shown, as formatPercent prints it: 24.96% shows 25.0% and is best-in-class,
-  // 24.95% shows 24.9% and is average.
-  const benchmarkLevel = npvi === null ? null : BAND[npviBand(Number((npvi * 100).toFixed(1)))];
-
   function handleCopy() {
     const text = [
       `Total Annual Sales: $${totalSales}`,
       `Revenue from New Products (${lookbackYears}y): $${newProductRevenue}`,
       `NPVI: ${npvi !== null ? formatPercent(npvi * 100) : NO_VALUE}`,
-      `Benchmark: ${benchmarkLevel?.label ?? NO_VALUE}`,
     ].join('\n');
     void copyValues(text);
   }
@@ -121,28 +108,12 @@ export function NpviCalculator() {
           </Button>
         </div>
 
-        {/* Benchmark Badge */}
-        {benchmarkLevel && (
-          <div className="space-y-2">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Performance Benchmark
-            </p>
-            <Badge className={`${benchmarkLevel.color} flex w-fit gap-2 px-3 py-1.5`}>
-              <benchmarkLevel.Icon className="h-3 w-3" aria-hidden="true" />
-              {benchmarkLevel.label}
-            </Badge>
-          </div>
+        {/* The range is for a five-year window. */}
+        {lookbackYears === NPVI_TYPICAL.years && (
+          <p className="text-sm text-muted-foreground">
+            Typical: <span className="font-medium text-foreground">{TYPICAL}</span> (Cooper and colleagues, 2024)
+          </p>
         )}
-
-        {/* Benchmark Reference */}
-        <div className="rounded-md bg-muted px-4 py-3 text-xs">
-          <p className="font-medium text-foreground mb-2">Industry Benchmarks (Cooper, 2024):</p>
-          <ul className="space-y-1 text-muted-foreground">
-            <li>• <strong>Best-in-class:</strong> {pct(NPVI_BENCHMARK_LOW)}–{pct(NPVI_BENCHMARK_HIGH)}%</li>
-            <li>• <strong>Average:</strong> {pct(NPVI_AVERAGE_LOW)}–{pct(NPVI_BENCHMARK_LOW)}%</li>
-            <li>• <strong>Under-performing:</strong> &lt;{pct(NPVI_AVERAGE_LOW)}%</li>
-          </ul>
-        </div>
       </div>
     </div>
   );

@@ -81,7 +81,7 @@ test.describe('Two-minute walkthrough', () => {
 
     // 1:40 Portfolio review pack
     await sidebar.getByRole('link', { name: named('Portfolio'), exact: true }).click();
-    await expect(page.getByText(named('$23.4M'), { exact: true })).toBeVisible();
+    await expect(page.getByText(named('$22.9M'), { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: named('Portfolio Map') })).toBeVisible();
     await sidebar.getByRole('link', { name: named('Portfolio Review') }).click();
     await expect(page.getByRole('heading', { level: 1, name: named('Portfolio Review') })).toBeVisible();

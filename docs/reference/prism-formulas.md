@@ -16,7 +16,7 @@ Terms are defined in [GLOSSARY.md](../../GLOSSARY.md).
 - A criterion's score (0 to 10) weights its sub-factor scores by their sub-weights.
 - Total score = Σ (criterion score × criterion weight), so it runs from 0 to 100.
 - The project's scores, total, Ps and group stats come from human raters only. An AI rater is a second opinion, compared with the team in the AI jury, and never changes them (Cooper, CORE, 2026). A criterion is scored when every one of its sub-factors has at least one human score. The total and Ps are null until all 7 criteria are scored, and screens show "4 of 7 scored" instead. A partial total would count each missing sub-factor as 0 (PrismOS rule). Once a rater's card is complete, only complete cards count: the team's score is their mean, and a card still being filled in moves nothing. `isPrismComplete` and `currentEvaluation` (the last evaluation, the one the scoring page edits) in `modules/projects/model/prism-evaluation.ts` are how every reader checks.
-- The spread on a criterion is the sample SD over the human raters who scored all of its sub-factors. With fewer than two there is none, shown as "—", never 0.0.
+- The spread on a criterion is the SD over the human raters who scored all of its sub-factors, dividing by n as Cooper's Robo-Crop table does (2.24 on technological strengths). With fewer than two there is none, shown as "—", never 0.0.
 - Strengths and weaknesses rank criteria by impact = (criterion score − 5) × criterion weight, so the impacts sum to total − 50. This is a PrismOS convention: Cooper's Figure 2 shows a strengths profile, but no source gives the formula. `rankCriteriaByImpact` feeds the project card (top 3 with impact > 0, then the biggest weakness), the one-pager and ImpactChart.
 
 ## Ps from the PRISM score
@@ -59,7 +59,7 @@ Cooper (2023, IEEE EMR 51(2), Appendix B) prints the Gate 2 payoff term as `S ×
 
 ## Productivity index
 
-`PI = ECV / resourcesRemaining`, the investment still to be made (not the total budget). There is no PI at Gate 1.
+`PI = ECV / resourcesRemaining`, the investment still to be made (not the total budget). There is no PI at Gate 1, nor an ECV or a PI once a product is launched: its costs are spent and its market has answered.
 
 Both count only money still ahead (`costsAhead`): F, D, V and C as the gate's formula has them, each less what its stage has spent. Robo-Picker with $300,000 of Development spent is worth 1,112,500 + 300,000 = $1,412,500 over $1,500,000: PI 0.94.
 

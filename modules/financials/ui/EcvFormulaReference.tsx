@@ -144,7 +144,7 @@ export const EcvFormulaReference = memo(function EcvFormulaReference({
               </div>
               {riskReturnRatio !== undefined && (
                 <p className="mt-3 border-t pt-3 text-xs">
-                  <strong>Risk-return ratio</strong>, on the full estimates of D and C: (Ps × S − (D + C)) / (D + C) = {riskReturnRatio.toFixed(2)}
+                  <strong>Risk-return ratio</strong>, on the full estimates of D, V and C: (Ps × S − (D + V + C)) / (D + V + C) = {riskReturnRatio.toFixed(2)}
                 </p>
               )}
             </div>

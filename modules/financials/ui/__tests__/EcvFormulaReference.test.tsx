@@ -39,12 +39,12 @@ describe('EcvFormulaReference', () => {
   // The ECV takes only money still ahead, so the reference must not print the full estimates beside it.
   it('plugs in the costs the ECV used, in whole dollars', async () => {
     const user = userEvent.setup();
-    const spent = { ...FINANCIALS, pv: 11_949_613.881, actualCostByStage: { development: 250_000 }, riskReturnRatio: 1.18181 };
+    const spent = { ...FINANCIALS, pv: 11_949_613.881, actualCostByStage: { development: 250_000 }, riskReturnRatio: 0.33333 };
     const { container } = render(<EcvFormulaReference gateNumber={3} financials={spent} />);
     await user.click(screen.getByRole('button', { name: /ECV Formula Reference/ }));
 
     const text = container.textContent ?? '';
-    for (const line of ['S (payoff, the PV at launch) = $11,949,614', 'D (development, still ahead) = $350,000', 'V (testing, still ahead) = $700,000', 'C (launch, still ahead) = $500,000', '(Ps × S − (D + C)) / (D + C) = 1.18']) {
+    for (const line of ['S (payoff, the PV at launch) = $11,949,614', 'D (development, still ahead) = $350,000', 'V (testing, still ahead) = $700,000', 'C (launch, still ahead) = $500,000', '(Ps × S − (D + V + C)) / (D + V + C) = 0.33']) {
       expect(text).toContain(line);
     }
     expect(text).not.toContain('$600,000');

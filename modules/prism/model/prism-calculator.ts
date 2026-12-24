@@ -264,8 +264,8 @@ export function calculatePs(prismScore: number, model: PsModelConfig): number {
  * Per-criterion group statistics: mean, standard deviation, and debate zones.
  *
  * A rater counts on a criterion once they have scored all of its sub-factors, so a half-scored
- * criterion is never compared with a whole one. The standard deviation is the sample one (÷(n − 1))
- * and exists only where two or more raters count: `stdDevs` leaves the other criteria out, since a 0
+ * criterion is never compared with a whole one. The standard deviation divides by n, as Cooper's
+ * Robo-Crop table does: the raters are the whole panel, not a sample of one. It exists only where two or more raters count: `stdDevs` leaves the other criteria out, since a 0
  * would read as agreement.
  *
  * Debate zone: criterion IDs where σ > DEBATE_ZONE_THRESHOLD (1.5).
@@ -300,8 +300,7 @@ export function calculateGroupStats(
     means[criterion.id] = mean;
     if (n < 2) continue;
 
-    // Sample standard deviation: sqrt(Σ(x_i - mean)² / (n - 1))
-    const sigma = Math.sqrt(scores.reduce((sum, score) => sum + (score - mean) ** 2, 0) / (n - 1));
+    const sigma = Math.sqrt(scores.reduce((sum, score) => sum + (score - mean) ** 2, 0) / n);
     stdDevs[criterion.id] = sigma;
     if (sigma > DEBATE_ZONE_THRESHOLD) debateZones.push(criterion.id);
   }

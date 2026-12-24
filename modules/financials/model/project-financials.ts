@@ -128,7 +128,7 @@ export const ProjectFinancialsSchema = z.object({
    * Never use a single "standard" ECV formula across all gates.
    */
   ecv: z.number().nullable(),
-  /** Risk-Return ratio, Cooper's (P × R − C) / C with P = Ps (Pc × Pt), R = S and C = D + C: (Ps × S − (D + C)) / (D + C). */
+  /** Risk-Return ratio, Cooper's (P × R − C) / C with P = Ps (Pc × Pt), R = S and C the project's cost from Development on: (Ps × S − (D + V + C)) / (D + V + C). */
   riskReturnRatio: z.number().exactOptional(),
   /**
    * Productivity Index: ECV / resourcesRemaining.

@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { AVERAGE_HIT_RATE, LATE_KILL_MARK, MIN_CASES, calculateRdMetrics, sharePercent } from '@/modules/portfolio/model/rd-metrics';
-import { calculatePortfolioNpvi, launchesWithin, npviBand, NPVI_BENCHMARK_HIGH, NPVI_BENCHMARK_LOW, type NpviBand } from '@/modules/portfolio/model/npvi';
+import { calculatePortfolioNpvi, launchesWithin, NPVI_TYPICAL, yearlySales } from '@/modules/portfolio/model/npvi';
 import { calculateProjectedPortfolioNpvi, plannedLaunches } from '@/modules/portfolio/model/portfolio-projected-npvi';
 import { calculatePortfolioTtm, monthsIn } from '@/modules/projects/model';
 import { KpiCard } from '@/shared/components/KpiCard';
@@ -12,10 +12,10 @@ import type { PrismProject } from '@/modules/projects/model';
 import { calculatePortfolioBalance } from '@/modules/strategy/model';
 import type { StrategicBucket } from '@/modules/strategy/model';
 import { useGateReviews } from '@/modules/gates/ui/GateConditions';
-import { formatPercent, todayIso } from '@/shared/lib/format-utils';
+import { usePostLaunchReviews } from '@/modules/gates/ui/use-post-launch-reviews';
+import { formatPercent, NO_VALUE, todayIso } from '@/shared/lib/format-utils';
 
-const NPVI_TONE: Record<NpviBand, KpiCardProps['tone']> = { 'best-in-class': 'success', average: 'warning', 'under-performing': 'danger' };
-const NPVI_BEST_IN_CLASS = `${Math.round(NPVI_BENCHMARK_LOW * 100)}-${Math.round(NPVI_BENCHMARK_HIGH * 100)}%`;
+const NPVI_MARK = `Typical: ${Math.round(NPVI_TYPICAL.low * 100)}-${Math.round(NPVI_TYPICAL.high * 100)}%`;
 
 type Verdict = { tone: KpiCardProps['tone']; mark?: string };
 const NO_VERDICT: Verdict = { tone: 'neutral' };
@@ -49,15 +49,18 @@ export function Phase2KpiCards({
     () => calculatePortfolioBalance(projects, strategicBuckets),
     [projects, strategicBuckets],
   );
+  const { reviews: launchReviews } = usePostLaunchReviews();
   const npvi = useMemo(
-    () => calculatePortfolioNpvi(projects, portfolioRevenue, npviLookbackYears),
-    [projects, portfolioRevenue, npviLookbackYears],
+    () => calculatePortfolioNpvi(projects, portfolioRevenue, npviLookbackYears, launchReviews),
+    [projects, portfolioRevenue, npviLookbackYears, launchReviews],
   );
   const projectedNpvi = useMemo(
     () => calculateProjectedPortfolioNpvi(projects, portfolioRevenue, npviLookbackYears),
     [projects, portfolioRevenue, npviLookbackYears],
   );
-  const launches = useMemo(() => launchesWithin(projects, npviLookbackYears).length, [projects, npviLookbackYears]);
+  const launched = useMemo(() => launchesWithin(projects, npviLookbackYears), [projects, npviLookbackYears]);
+  const launches = launched.length;
+  const recorded = useMemo(() => launched.filter((project) => yearlySales(project, launchReviews, new Date()).recorded).length, [launched, launchReviews]);
   const planned = useMemo(() => plannedLaunches(projects, npviLookbackYears).length, [projects, npviLookbackYears]);
   const ttm = useMemo(() => calculatePortfolioTtm(projects), [projects]);
 
@@ -86,8 +89,8 @@ export function Phase2KpiCards({
   // The on-time rate reads the gate reviews: none until they load.
   const onTime = hydrated ? sharePercent(onTimeGateRate) : null;
 
-  const npviVerdict = (percent: number, n: number): Verdict =>
-    n >= MIN_CASES ? { tone: NPVI_TONE[npviBand(percent)], mark: `Best in class: ${NPVI_BEST_IN_CLASS}` } : NO_VERDICT;
+  // The range is for a five-year window, and says what is usual, not what is good.
+  const npviVerdict: Verdict = npviLookbackYears === NPVI_TYPICAL.years ? { tone: 'neutral', mark: NPVI_MARK } : NO_VERDICT;
   const npviPercent = npvi === null ? null : Math.round(npvi * 100);
   const projectedPercent = projectedNpvi === null ? null : Math.round(projectedNpvi * 100);
 
@@ -137,13 +140,19 @@ export function Phase2KpiCards({
     });
   }
   if (npviPercent !== null) {
+    // New products cannot sell more than the whole business: the annual sales in Settings are too low.
+    const impossible = npviPercent > 100;
+    const salesFrom =
+      launches === 0 ? '' : recorded === launches ? '. Sales from post-launch reviews' : recorded === 0 ? '. Sales read from forecast cash flow' : `. Sales from ${recorded} of ${launches} reviews, else forecast cash flow`;
     tile(
       'npvi',
-      npviVerdict(npviPercent, launches),
-      `${cases(launches, 'launch', 'launches')} in the last ${npviLookbackYears} years. Sales read from forecast cash flow`,
+      impossible ? NO_VERDICT : npviVerdict,
+      impossible
+        ? "New products' sales pass the annual sales in Settings"
+        : `${cases(launches, 'launch', 'launches')} in the last ${npviLookbackYears} years${salesFrom}`,
       {
         title: 'NPVI',
-        value: formatPercent(npviPercent, 0),
+        value: impossible ? NO_VALUE : formatPercent(npviPercent, 0),
         citations: CITATIONS.npvi,
         definition: 'The share of annual revenue that comes from products launched within the lookback period.',
       },
@@ -152,7 +161,7 @@ export function Phase2KpiCards({
   if (projectedPercent !== null) {
     tile(
       'projected-npvi',
-      npviVerdict(projectedPercent, planned),
+      npviVerdict,
       `${cases(planned, 'launch', 'launches')} planned in the next ${npviLookbackYears} years, each weighed by its chance. Sales read from forecast cash flow`,
       {
         title: 'Projected NPVI',

@@ -121,3 +121,7 @@ The Estimate Pc dialog and the Success Probabilities calculator now list publish
 ## [2026-12-24] correct | The risk-reward diagram's axes and quadrants (report 04)
 
 Report 04's build note put ECV on the reward axis and named the quadrants Stars and Pearls. Cooper's diagram (registry row 56) sets project value against probability, with Pearls, Oysters, Bread and Butter and White Elephants. The note now carries the correction, and the Portfolio Map and the portfolio-optimization wiki follow it.
+
+## [2026-12-24] correct | The NPVI range is typical, not best in class; panel spread divides by n
+
+Cooper, Desai, Green and Kleinschmidt (2024) write "Typically NPVI is 25 percent to 32 percent" (registry row 28). Report 04 and the app had called that range best in class and colored it. The app now names it as typical for a five-year window and gives no verdict, and the ecv-formulas wiki follows. The spread between PRISM raters divides by n, which gives the 2.24 and 1.50 Cooper printed for Robo-Crop; the app had divided by n - 1. Nagji and Tuff's 2012 article was listed twice on a method page, once under garbled names.

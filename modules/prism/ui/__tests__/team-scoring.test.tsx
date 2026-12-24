@@ -344,7 +344,7 @@ describe('the team view', () => {
     // One complete card is one person's score, not the team's.
     expect(within(team).queryByText('80.0')).toBeNull();
     // A spread only where two of them scored the criterion.
-    expect(screen.getByText('MA').parentElement).toHaveTextContent('2.12');
+    expect(screen.getByText('MA').parentElement).toHaveTextContent('1.50');
     expect(screen.getByText('LMS').parentElement).toHaveTextContent('—');
     expect(screen.queryByText(/(^|=)0\.0/)).toBeNull();
     expect(await axe(screen.getByRole('tabpanel'))).toHaveNoViolations();
@@ -355,9 +355,9 @@ describe('the team view', () => {
 
   it('shows the mean of the complete cards, the spread and the debate zones', async () => {
     const user = userEvent.setup();
-    setUp([person('Ana'), person('Ben'), person('Cal')], [card('ana', 8), card('ben', 5), card('cal', 1, 1)]);
+    setUp([person('Ana'), person('Ben'), person('Cal')], [card('ana', 9), card('ben', 5), card('cal', 1, 1)]);
     const team = await openTeam(user);
-    expect(within(team).getByText('65.0')).toBeInTheDocument();
+    expect(within(team).getByText('70.0')).toBeInTheDocument();
     expect(within(team).getByText('Mean of 2 raters')).toBeInTheDocument();
     expect(within(team).getAllByRole('listitem')).toHaveLength(1);
     expect(screen.getAllByText('Debate')).toHaveLength(7);

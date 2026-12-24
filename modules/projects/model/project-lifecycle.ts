@@ -20,7 +20,8 @@ export function ecvGate({ gateNumber, stage }: Pick<PrismProject, 'gateNumber' |
  * A project's derived financials at the gate that fits its stage (`ecvGate`), or at `gate`. An AI-adoption
  * project keeps its PV but has no ECV of any kind (gate-specific, two-factor or agile), and so
  * no PI or risk-return ratio: Cooper describes ECV at RAPID Gates 2-4 but publishes no formula
- * for it. Every other track takes the gate-specific ECV.
+ * for it. Neither has a product that is launched: its costs are spent and its market has answered, so
+ * there is nothing left to fund. Every other project takes the gate-specific ECV.
  *
  * @see Cooper, R.G. (2026). "Driving Business Value: A Strategic Framework for AI Adoption and Deployment Success." IEEE EMR, early access.
  */
@@ -28,12 +29,13 @@ export function deriveFinancials(
   project: Pick<PrismProject, 'financials' | 'gateNumber' | 'stage' | 'trackType'>,
   gate: number = ecvGate(project),
 ): ProjectFinancials {
-  const { financials, trackType } = project;
+  const { financials, stage } = project;
   const derived = calculateAllFinancials(financials, gate);
-  if (trackType !== 'ai-adoption') return derived;
+  const launched = stage === 'post-launch';
+  if (isProductProject(project) && !launched) return derived;
   // No ECV of any kind: the risk-return ratio and PI go too.
   const { productivityIndex: _productivityIndex, riskReturnRatio: _riskReturnRatio, ...rest } = derived;
-  return { ...rest, ecv: null };
+  return { ...rest, ecv: null, ...(launched && rest.resourcesRemainingUnit === 'dollars' ? { resourcesRemaining: 0 } : {}) };
 }
 
 /** Said where an ECV or a PI would show for an AI-adoption project, which has neither. */
@@ -48,6 +50,7 @@ export function noEcvReason(
   gate: number = ecvGate(project),
 ): string | null {
   if (!isProductProject(project)) return AI_ADOPTION_NO_ECV;
+  if (project.stage === 'post-launch') return 'Launched';
   if (gate < 2) return 'Too early at Gate 1';
   return project.financials.cashFlows.length === 0 ? 'Needs a cash flow' : null;
 }

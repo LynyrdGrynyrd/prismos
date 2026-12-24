@@ -341,7 +341,7 @@ describe('every tile shows what it rests on, and gives no verdict on fewer than 
   });
 });
 
-describe('NPVI tile: the shared band, on the whole percent it shows', () => {
+describe('NPVI tile', () => {
   // The launch must stay inside the 5-year lookback whatever today is.
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-09T12:00:00') });
@@ -363,17 +363,25 @@ describe('NPVI tile: the shared band, on the whole percent it shows', () => {
   }
   const tile = () => screen.getByText('NPVI', { exact: true }).closest('.border-l-4')!;
 
-  it('reads 24.6%, shown as 25%, as best-in-class, and names the 25-32% band', () => {
-    render(<Phase2KpiCards projects={launchedEarning(246_000)} portfolioRevenue={1_000_000} strategicBuckets={[]} npviLookbackYears={5} />);
+  const show = (projects: ReturnType<typeof launchedEarning>, revenue = 1_000_000, years = 5) =>
+    render(<Phase2KpiCards projects={projects} portfolioRevenue={revenue} strategicBuckets={[]} npviLookbackYears={years} />);
+
+  it('names the usual range for a five-year window, with no verdict however high or low', () => {
+    for (const earned of [246_000, 50_000]) {
+      const { unmount } = show(launchedEarning(earned));
+      expect(tile()).toHaveClass('border-l-muted-foreground/40');
+      expect(tile()).toHaveTextContent(/5 launches in the last 5 years\. Sales read from forecast cash flow\. Typical: 25-32%$/);
+      unmount();
+    }
+    show(launchedEarning(246_000), 1_000_000, 3);
     expect(tile()).toHaveTextContent('25%');
-    expect(tile()).toHaveClass('border-l-success');
-    expect(tile()).toHaveTextContent('Best in class: 25-32%');
+    expect(tile()).not.toHaveTextContent('Typical');
   });
 
-  it('says its sales come from forecasts, and gives 4 launches no verdict', () => {
-    render(<Phase2KpiCards projects={launchedEarning(246_000, 4)} portfolioRevenue={1_000_000} strategicBuckets={[]} npviLookbackYears={5} />);
-    expect(tile()).toHaveTextContent(/25%4 launches in the last 5 years\. Sales read from forecast cash flow$/);
-    expect(tile()).toHaveClass('border-l-muted-foreground/40');
+  it('shows no share above 100%: new products cannot sell more than the business', () => {
+    show(launchedEarning(3_250_000));
+    expect(tile()).toHaveTextContent("—New products' sales pass the annual sales in Settings");
+    expect(tile()).not.toHaveTextContent('325%');
   });
 
   it('says the projected NPVI weighs each planned launch by its chance', () => {
@@ -383,13 +391,5 @@ describe('NPVI tile: the shared band, on the whole percent it shows', () => {
     expect(screen.getByText('Projected NPVI').closest('.border-l-4')).toHaveTextContent(
       '1 launch planned in the next 5 years, each weighed by its chance. Sales read from forecast cash flow',
     );
-  });
-
-  it('reads 22% as average and 15% as under-performing', () => {
-    const { unmount } = render(<Phase2KpiCards projects={launchedEarning(220_000)} portfolioRevenue={1_000_000} strategicBuckets={[]} npviLookbackYears={5} />);
-    expect(tile()).toHaveClass('border-l-warning');
-    unmount();
-    render(<Phase2KpiCards projects={launchedEarning(150_000)} portfolioRevenue={1_000_000} strategicBuckets={[]} npviLookbackYears={5} />);
-    expect(tile()).toHaveClass('border-l-destructive');
   });
 });

@@ -5,11 +5,12 @@ export function formatCurrencyShort(amount: number): string {
   const absolute = Math.abs(amount);
   const sign = amount < 0 ? '-' : '';
 
-  if (absolute >= 1_000_000_000) {
+  // From where the smaller unit would round up to "$1000K" or "$1000.0M".
+  if (absolute >= 999_950_000) {
     return `${sign}$${(absolute / 1_000_000_000).toFixed(1)}B`;
   }
 
-  if (absolute >= 1_000_000) {
+  if (absolute >= 999_500) {
     return `${sign}$${(absolute / 1_000_000).toFixed(1)}M`;
   }
 

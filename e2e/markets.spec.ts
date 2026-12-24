@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test('tagging a project and linking a key result moves the end-market and OKR figures on the portfolio page', async ({ page }) => {
   await page.goto('/portfolio');
-  await expect(page.getByRole('figure', { name: 'Packaging Leads With $7.8M of $23.4M ECV' })).toBeVisible();
+  await expect(page.getByRole('figure', { name: 'Packaging Leads With $7.8M of $22.9M ECV' })).toBeVisible();
   await expect(page.getByRole('figure', { name: '“Qualify faster” Has No Project Behind It' })).toBeVisible();
 
   await page.goto('/pipeline/proj-antimicrobial-mb');
@@ -23,7 +23,7 @@ test('tagging a project and linking a key result moves the end-market and OKR fi
   ).toBeVisible();
 
   await page.goto('/portfolio');
-  const endMarkets = page.getByRole('figure', { name: 'Packaging Leads With $9.3M of $23.4M ECV' });
+  const endMarkets = page.getByRole('figure', { name: 'Packaging Leads With $9.3M of $22.9M ECV' });
   await expect(endMarkets).toBeVisible();
   await endMarkets.getByRole('button', { name: 'Table' }).click();
   const packaging = endMarkets.getByRole('row', { name: /^Packaging/ });

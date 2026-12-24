@@ -199,9 +199,9 @@ const hffrNylon: PrismProject = {
     // fees (EF2 -1). The team splits on LMS (σ over 1.5, a debate zone): Tomás counts on the compounds
     // channel, Kenji doubts it sells a compliance grade. Each criterion's mean, so the total and Ps, is unchanged.
     evaluation('proj-hffr-pa6', 'Gate 4 Review', '2026-08-12T10:00:00Z', { LMS: [0, 1, -1], CNL: [0, 1, -1], EF: [1, -1] }, [
-      { id: 'rater-th', name: 'Tomás Herrera', scores: [8, 6, 8, 8, 8, 5, 7] },
+      { id: 'rater-th', name: 'Tomás Herrera', scores: [8, 6, 9, 8, 8, 5, 7] },
       { id: 'rater-kw', name: 'Kenji Watanabe', scores: [8, 8, 5, 8, 9, 7, 8] },
-      { id: 'rater-ab', name: 'Aisha Bello', scores: [7, 8, 7, 7, 8, 7, 7] },
+      { id: 'rater-ab', name: 'Aisha Bello', scores: [7, 8, 6, 7, 8, 7, 7] },
     ], [
       { id: 'ai-hffr-claude', model: 'Claude', scores: [7, 6, 6, 7, 7, 5, 6] },
       { id: 'ai-hffr-perplexity', model: 'Perplexity Pro', scores: [7, 7, 6, 7, 8, 5, 6] },
@@ -353,7 +353,7 @@ const bioTpe: PrismProject = {
     competitiveLandscape: 'Bio-based TPEs on the market trade feel or PP bonding for bio content, which has kept brand owners on fossil grades.',
   },
   stage: 'business-case',
-  gateNumber: 3,
+  gateNumber: 2,
   innovationType: 'adjacent',
   status: 'active',
   trl: 4,
@@ -429,7 +429,7 @@ const longGlassPp: PrismProject = {
     valueProposition: 'About 40% lighter than stamped-steel seat frames and battery trays, with several steel parts molded as one.',
   },
   stage: 'scoping',
-  gateNumber: 2,
+  gateNumber: 1,
   innovationType: 'adjacent',
   status: 'active',
   trl: 4,
@@ -631,7 +631,7 @@ const strainPigment: PrismProject = {
     targetMarket: 'Makers of pipe fittings and safety equipment that need to show hidden overload damage.',
     valueProposition: 'Parts change color where they were overstressed, so inspectors find hidden damage without tools.',
   },
-  stage: 'scoping',
+  stage: 'business-case',
   gateNumber: 2,
   innovationType: 'radical',
   status: 'on-hold',
@@ -652,7 +652,7 @@ const strainPigment: PrismProject = {
     // for the strategy (LMS3 -1). CNL: inspectors ask for it, but no spec requires it (CNL2 -1); pipe
     // fittings and safety equipment are a broad base (CNL3 +1). EF: safety-equipment standards need the
     // part re-certified (both at the criterion score).
-    evaluation('proj-strain-pigment', 'Gate 2 Review', '2026-04-08T10:00:00Z', { LMS: [0, 1, -1], CNL: [0, -1, 1] }, [
+    evaluation('proj-strain-pigment', 'Gate 3 Review', '2026-04-08T10:00:00Z', { LMS: [0, 1, -1], CNL: [0, -1, 1] }, [
       { id: 'rater-cd', name: 'Claire Dubois', scores: [5, 4, 6, 4, 5, 3, 4] },
     ]),
   ],
@@ -768,7 +768,7 @@ const lowVocInterior: PrismProject = {
     technicalApproach: 'PP compound with low-emission stabilizers and vacuum venting on the compounding line, tested to the lead automaker\'s odor and fogging specs.',
   },
   stage: 'business-case',
-  gateNumber: 3,
+  gateNumber: 1,
   innovationType: 'incremental',
   status: 'killed',
   trl: 5,
@@ -1124,9 +1124,9 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
     updatedAt: '2026-02-24',
   },
   {
-    id: 'gd-strain-g2',
+    id: 'gd-strain-g3',
     projectId: 'proj-strain-pigment',
-    gateNumber: 2,
+    gateNumber: 3,
     reviewDate: '2026-04-08',
     decision: 'hold',
     attendees: [],

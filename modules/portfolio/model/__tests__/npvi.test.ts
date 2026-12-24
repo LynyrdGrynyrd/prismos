@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { calculatePortfolioNpvi, forecastCashFlowOn, launchesWithin, npviBand, NPVI_AVERAGE_LOW, NPVI_BENCHMARK_LOW } from '../npvi';
+import { calculatePortfolioNpvi, forecastCashFlowOn, launchesWithin } from '../npvi';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
+import type { PostLaunchReview } from '@/modules/gates/model';
 import type { PrismProject } from '@/modules/projects/model';
 
 describe('calculatePortfolioNpvi', () => {
@@ -23,18 +24,21 @@ describe('calculatePortfolioNpvi', () => {
     expect(result).toBeNull();
   });
 
-  it('skips non-completed projects even with actualLaunchDate', () => {
-    // status='active' but actualLaunchDate set — should NOT count
-    const base = makeProject({ gate: 5 });
-    const partial: PrismProject = {
-      ...base,
-      id: 'partial',
-      status: 'active',
-      actualLaunchDate: '2025-06-01',
-      financials: { ...base.financials, cashFlows: [{ year: 1, amount: 500 }] },
-    };
-    const result = calculatePortfolioNpvi([partial], 1000);
-    expect(result).toBe(0);
+  it('counts a launched product still in Post-Launch, and not one killed or launching later', () => {
+    const product = (more: Partial<PrismProject>): PrismProject => ({ ...launched('2025-06-01', 500), stage: 'post-launch', status: 'active', ...more });
+    const today = new Date('2026-12-24T00:00:00Z');
+    expect(launchesWithin([product({}), product({ status: 'killed' }), product({ actualLaunchDate: '2027-03-01' })], 5, today)).toHaveLength(1);
+    expect(calculatePortfolioNpvi([product({})], 1000, 5, [], today)).toBe(0.5);
+  });
+
+  it("takes the sales a post-launch review recorded over the forecast, a year's zero included", () => {
+    const today = new Date('2026-12-24T00:00:00Z');
+    const project = launched('2025-06-01', 500);
+    const review = (actualRevenue12m: number): PostLaunchReview => ({
+      id: 'r', reviewedBy: 'Ana', projectId: project.id, reviewType: 'final', reviewedAt: '2026-06-01', metFinancialObjectives: false, createdAt: '2026-06-01', updatedAt: '2026-06-01', actualRevenue12m,
+    });
+    expect(calculatePortfolioNpvi([project], 1000, 5, [review(100)], today)).toBe(0.1);
+    expect(calculatePortfolioNpvi([project], 1000, 5, [review(0)], today)).toBe(0);
   });
 
   it('sums revenue across recent launches and divides by total annual sales', () => {
@@ -49,22 +53,6 @@ describe('calculatePortfolioNpvi', () => {
     const recent = launched(new Date().toISOString(), 200);
     const result = calculatePortfolioNpvi([old, recent], 1000, 5);
     expect(result).toBeCloseTo(0.2, 5);
-  });
-});
-
-describe('npviBand: one benchmark for the dashboard and the calculator', () => {
-  it('is best-in-class from 25%, average from 20%, under-performing below (report 04, IRI 2020 + Cooper 2024)', () => {
-    expect(npviBand(32)).toBe('best-in-class');
-    expect(npviBand(25)).toBe('best-in-class');
-    expect(npviBand(24.9)).toBe('average');
-    expect(npviBand(20)).toBe('average');
-    expect(npviBand(19.9)).toBe('under-performing');
-    expect(npviBand(41)).toBe('best-in-class');
-  });
-
-  it('takes its cut-offs from the benchmark constants', () => {
-    expect(npviBand(NPVI_BENCHMARK_LOW * 100)).toBe('best-in-class');
-    expect(npviBand(NPVI_AVERAGE_LOW * 100)).toBe('average');
   });
 });
 
@@ -87,11 +75,11 @@ describe('forecastCashFlowOn', () => {
 });
 
 describe('launchesWithin', () => {
-  it('counts completed projects launched in the lookback, the ones the NPVI rests on', () => {
+  it('counts projects launched in the lookback, the ones the NPVI rests on, completed or not', () => {
     const today = new Date('2026-12-24T00:00:00Z');
     const launched = (id: string, actualLaunchDate: string, status: 'completed' | 'active' = 'completed') => ({ ...makeProject({ gate: 5 }), id, status, actualLaunchDate });
-    const projects = [launched('recent', '2025-06-01'), launched('old', '2020-06-01'), launched('not-completed', '2025-06-01', 'active')];
-    expect(launchesWithin(projects, 5, today).map((p) => p.id)).toEqual(['recent']);
-    expect(launchesWithin(projects, 10, today).map((p) => p.id)).toEqual(['recent', 'old']);
+    const projects = [launched('recent', '2025-06-01'), launched('old', '2020-06-01'), launched('post-launch', '2025-06-01', 'active')];
+    expect(launchesWithin(projects, 5, today).map((p) => p.id)).toEqual(['recent', 'post-launch']);
+    expect(launchesWithin(projects, 10, today).map((p) => p.id)).toEqual(['recent', 'old', 'post-launch']);
   });
 });

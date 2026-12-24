@@ -437,10 +437,10 @@ describe('calculateGroupStats', () => {
   });
 
   it('is not a debate zone at a spread of exactly 1.5', () => {
-    // 2 and 5 with two at 3.5: squares 2.25 + 2.25 + 0 = 4.5, over n - 1 = 2, is 2.25, whose root is 1.5.
-    const raters = ['r1', 'r2', 'r3'].map((id) => makeRater(id));
+    // 2 and 5, each 1.5 from their mean: squares 2.25 + 2.25 over 2 is 2.25, whose root is 1.5.
+    const raters = ['r1', 'r2'].map((id) => makeRater(id));
     const at = (id: string, PA: number) => makeRaterScores(id, { PA });
-    const exact = calculateGroupStats(raters, [at('r1', 2), at('r2', 3.5), at('r3', 5)]);
+    const exact = calculateGroupStats(raters, [at('r1', 2), at('r2', 5)]);
     expect(exact.stdDevs['PA']).toBe(1.5);
     expect(exact.debateZones).toEqual([]);
   });
@@ -459,19 +459,17 @@ describe('calculateGroupStats', () => {
     const raters = [makeRater('r1'), makeRater('r2')];
     const raterScores = [makeUniformRaterScores('r1', 4), makeUniformRaterScores('r2', 8)];
     const result = calculateGroupStats(raters, raterScores);
-    // Sample std dev of [4, 8]: mean=6, variance=(4-6)²+(8-6)²)/1 = 8, σ=2√2≈2.828
+    // [4, 8]: mean 6, variance (4 + 4) / 2 = 4, σ = 2.
     for (const c of PRISM_CRITERIA) {
-      expect(result.stdDevs[c.id]).toBeCloseTo(2 * Math.sqrt(2), 3);
+      expect(result.stdDevs[c.id]).toBeCloseTo(2, 5);
     }
   });
 
   it('does NOT flag a debate zone at σ = 1.4 (below threshold 1.5)', () => {
-    // Construct two raters where σ is just under 1.5
-    // For sample std dev = 1.4: [mean-x, mean+x] where 2x² = (1.4)²×1 → x = 1.4/√2 ≈ 0.99
-    // Let mean=5, scores=[5-0.99, 5+0.99] = [4.01, 5.99] → σ ≈ 1.4
+    // Two raters each 1.4 from their mean.
     const raters = [makeRater('r1'), makeRater('r2')];
-    const score1 = 5 - 1.4 / Math.sqrt(2); // ≈ 4.01
-    const score2 = 5 + 1.4 / Math.sqrt(2); // ≈ 5.99
+    const score1 = 5 - 1.4;
+    const score2 = 5 + 1.4;
     // Use EF (only 2 sub-factors, clean weights), set PA–TF to same score
     const rs1: PrismRaterScores = {
       raterId: 'r1',
@@ -493,9 +491,9 @@ describe('calculateGroupStats', () => {
   });
 
   it('flags debate zone at σ = 1.6 (above threshold 1.5)', () => {
-    // For sample std dev ≈ 1.6: scores=[5-1.6/√2, 5+1.6/√2]
+    // Two raters each 1.6 from their mean.
     const raters = [makeRater('r1'), makeRater('r2')];
-    const offset = 1.6 / Math.sqrt(2);
+    const offset = 1.6;
     const rs1: PrismRaterScores = {
       raterId: 'r1',
       criterionScores: PRISM_CRITERIA.map((c) => ({
@@ -522,6 +520,7 @@ describe('calculateGroupStats', () => {
 
   it('LTS is in debate zone for Robo-Crop fixture (σ=2.24 per RTM paper)', () => {
     const result = calculateGroupStats(roboCropRaters, roboCropRaterScores);
+    expect(result.stdDevs['LTS']).toBeCloseTo(2.24, 2);
     expect(result.debateZones).toContain('LTS');
   });
 

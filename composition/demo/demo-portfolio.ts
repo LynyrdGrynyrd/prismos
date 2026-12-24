@@ -987,7 +987,7 @@ export const DEMO_GATE_REVIEWS: GateReviewRecord[] = [
     resourcesCommitted: true,
     committedFtes: 5.0,
     committedBudget: 900000,
-    rationale: 'Approved for Development. PRISM mean Ps 68%. Debate zones on Leverages Technological Strengths (σ=2.58) and Leverages Marketing Strengths (σ=1.73) resolved via additional technical and market assessment.',
+    rationale: 'Approved for Development. PRISM mean Ps 68%. Debate zone on Leverages Technological Strengths (σ=2.24) resolved via additional technical and market assessment.',
     prismEvaluationId: ROBO_CROP_EVAL_ID,
     snapshot: {
       gateNumber: 2,

@@ -68,8 +68,8 @@ describe('GroupScoringPanel', () => {
     const { container } = renderPanel([[human('ana'), 8], [human('ben'), 5], [model('c', 'Claude'), 6], [model('g', 'Gemini'), 6]]);
 
     expect(screen.getByText('Mean of 2 raters')).toBeInTheDocument();
-    // Humans only: 8 and 5 give σ 2.12. With the two AI runs it would be 1.26.
-    expect(screen.getByText('PA').parentElement).toHaveTextContent('σ=2.12');
+    // Humans only: 8 and 5 give σ 1.50. With the two AI runs it would be 1.09.
+    expect(screen.getByText('PA').parentElement).toHaveTextContent('σ=1.50');
     expect(screen.getByRole('heading', { name: 'AI Consensus 60.0, 5.0 Below the Team' })).toBeInTheDocument();
     expect(within(screen.getByRole('group', { name: 'Product Advantage' })).getByText(/Gap \+0\.5/)).toBeInTheDocument();
     expect(screen.queryByText(/Human vs AI|do NOT average/i)).not.toBeInTheDocument();

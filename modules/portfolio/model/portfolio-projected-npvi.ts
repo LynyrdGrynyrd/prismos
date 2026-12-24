@@ -9,8 +9,7 @@
  * vitality before launches happen, but NOT a Cooper-published formula. UI must
  * label it clearly to avoid Cooper-attribution drift.
  *
- * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA. (historical NPVI definition)
- * @see Industrial Research Institute (IRI) (2020). "Industrial R&D Survey." (benchmark)
+ * @see Cooper, R.G., Desai, M., Green, L. & Kleinschmidt, E.J. (2024). "Strategies to Improve Portfolio Management of New Products." Research-Technology Management, 67(1), 55–66 (the historical NPVI).
  */
 
 import type { PrismProject } from '@/modules/projects/model';
@@ -31,6 +30,8 @@ export function plannedLaunches(
   const horizon = yearsAfter(referenceDate, lookbackYears);
   const today = referenceDate.toISOString();
   return projects.filter(isActiveProject).flatMap((project) => {
+    // Launched already: `launchesWithin` counts it.
+    if (project.actualLaunchDate !== undefined && project.actualLaunchDate <= today) return [];
     const planned = project.targetLaunchDate ?? project.projectedGateDates?.['5'];
     if (planned === undefined || project.financials.cashFlows.length === 0) return [];
     const launch = planned < today ? today : planned;

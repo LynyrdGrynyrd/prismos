@@ -131,17 +131,15 @@ export const CITATIONS = {
   ],
   npvi: [
     {
-      source: 'IRI (2020) "Industrial R&D Survey"',
-      note: '25-32% best-in-class benchmark',
+      source: 'Cooper, Desai, Green & Kleinschmidt (2024) "Strategies to Improve Portfolio Management of New Products" RTM 67(1), p. 61',
+      note: 'Five-year window; "typically" 25-32%, and 22% in the firms studied',
     },
-    { source: 'Cooper (2023) "Maximizing Productivity in Product Innovation" PDMA' },
   ],
   projectedNpvi: [
     {
-      source: 'Cooper (2023) "Maximizing Productivity in Product Innovation" PDMA',
-      note: 'Historical NPVI definition; forward-looking projection is a PrismOS-original extension',
+      source: 'Cooper, Desai, Green & Kleinschmidt (2024) "Strategies to Improve Portfolio Management of New Products" RTM 67(1), p. 61',
+      note: 'The historical NPVI; looking forward is a PrismOS extension',
     },
-    { source: 'IRI (2020) "Industrial R&D Survey"', note: '25-32% best-in-class benchmark' },
   ],
   strategicBuckets: [
     {

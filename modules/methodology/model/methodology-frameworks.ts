@@ -349,6 +349,12 @@ Critically, PI divides by resources remaining (investment yet to be made), not t
     },
     citations: [
       {
+        text: 'Cooper, R.G. (2019). "Expected Commercial Value of New-Product Projects." bobcooper.ca, pp. 8–9 (ECV over the investment yet to be made).',
+      },
+      {
+        text: 'Cooper, R.G. & Sommer, A.F. (2023). "Dynamic Portfolio Management for New Product Development." Research-Technology Management, 66(3), 19–31 (rank by PI until resources run out).',
+      },
+      {
         text: 'Cooper, R.G., Edgett, S.J., & Kleinschmidt, E.J. (2001). Portfolio Management for New Products. Basic Books, 2nd ed.',
       },
       {
@@ -373,7 +379,7 @@ Critically, PI divides by resources remaining (investment yet to be made), not t
       'Allocate resources by innovation type to ensure strategic balance.',
     theory: `Strategic Buckets is Cooper's method for ensuring portfolio balance by pre-allocating resources across innovation types. Without explicit allocation, portfolios drift toward low-risk incremental projects — safe but insufficient for long-term growth. Strategic Buckets forces deliberate investment in higher-risk, higher-reward innovation.
 
-Management sets percentage allocation targets by innovation type. The industry benchmark is approximately 70% incremental, 20% adjacent, and 10% transformational/radical. The dashboard shows live actual vs. target allocation, and projects are ranked within their respective buckets. This prevents breakthrough projects from being starved of resources by the gravitational pull of incremental work.`,
+Management sets percentage allocation targets by innovation type. A common starting point is 70% incremental, 20% adjacent and 10% transformational (Nagji and Tuff, 2012), which is not Cooper's figure. The Strategy page shows each bucket's share of the spending still ahead beside its target. This prevents breakthrough projects from being starved of resources by the gravitational pull of incremental work.`,
     formula: {
       main: '70\\% \\;\\text{Incremental} \\;|\\; 20\\% \\;\\text{Adjacent} \\;|\\; 10\\% \\;\\text{Transformational}',
       variables: [
@@ -391,9 +397,13 @@ Management sets percentage allocation targets by innovation type. The industry b
         text: 'Cooper, R.G. (2013). "Where Are All the Breakthrough New Products? Using Portfolio Management to Boost Innovation." Research-Technology Management, 56(5), 25–33.',
         doi: '10.5437/08956308X5605005',
       },
+      {
+        text: 'Nagji, B. & Tuff, G. (2012). "Managing Your Innovation Portfolio." Harvard Business Review, 90(5), 66–74.',
+        url: 'https://hbr.org/2012/05/managing-your-innovation-portfolio',
+      },
     ],
     year: 2024,
-    tryItHref: '/pipeline',
+    tryItHref: '/strategy',
     tryItLabel: 'View bucket allocation',
   },
   {
@@ -449,7 +459,7 @@ Cooper's solution is a three-layer gate architecture: (1) must-meet criteria tha
       'Percentage of annual sales from new products launched in the last 5 years.',
     theory: `The New Product Vitality Index (NPVI) measures the output effectiveness of an organization's entire innovation program. It answers: "What fraction of our revenue comes from products we launched in the last five years?" This is a lagging indicator — it measures the cumulative result of all portfolio decisions, gate reviews, and resource allocations.
 
-The industry benchmark for top performers is 25-32% of annual sales from new products launched within 5 years. Companies below 20% are typically under-investing in innovation or suffering from pipeline gridlock. NPVI requires launch date and revenue data per product, making it a portfolio-level metric rather than a project-level one.`,
+Cooper and colleagues (2024) call 25-32% typical for a five-year window, and the firms they studied had 22%. NPVI requires launch date and revenue data per product, making it a portfolio-level metric rather than a project-level one.`,
     formula: {
       main: 'NPVI = \\frac{\\text{Revenue from new products (5yr)}}{\\text{Total annual revenue}} \\times 100\\%',
       variables: [
@@ -457,9 +467,12 @@ The industry benchmark for top performers is 25-32% of annual sales from new pro
         { symbol: 'Revenue_total', description: 'Total annual revenue across all products', unit: '$' },
         { symbol: 'NPVI', description: 'New Product Vitality Index', unit: '%' },
       ],
-      notes: 'Best-in-class: 25–32%. Average: 20–25%. Under-performing: <20%. NPVI is a lagging indicator — low scores today reflect portfolio decisions made 2–5 years ago.',
+      notes: 'Typical: 25–32% for a five-year window. NPVI is a lagging indicator — low scores today reflect portfolio decisions made 2–5 years ago.',
     },
     citations: [
+      {
+        text: 'Cooper, R.G., Desai, M., Green, L., & Kleinschmidt, E.J. (2024). "Strategies to Improve Portfolio Management of New Products." Research-Technology Management, 67(1), 55–66, p. 61.',
+      },
       {
         text: 'Cooper, R.G. (2019). "The Drivers of Success in New-Product Development." Industrial Marketing Management, 76, 36–47.',
         doi: '10.1016/j.indmarman.2018.07.005',
@@ -594,7 +607,7 @@ FPOM is not a Cooper method (it comes from Collan, Fullér and Mezei); it comple
     formula: {
       main: 'ROV = P(A^+) \\times E(A^+)',
       variables: [
-        { symbol: 'P(A⁺)', description: 'Positive area fraction — probability the project has positive NPV', unit: '0–1' },
+        { symbol: 'P(A⁺)', description: 'Positive area fraction: the share of the fuzzy NPV above zero, not a probability', unit: '0–1' },
         { symbol: 'E(A⁺)', description: 'Possibilistic mean of the positive part of the fuzzy NPV', unit: '$' },
         { symbol: 'ROV', description: 'Real Option Value — expected upside from proceeding', unit: '$' },
         { symbol: 'α', description: 'Left spread: most-likely minus pessimistic NPV', unit: '$' },
@@ -640,10 +653,6 @@ The matrix identifies three zones — core (incremental), adjacent, and transfor
     citations: [
       {
         text: 'Nagji, B. & Tuff, G. (2012). "Managing Your Innovation Portfolio." Harvard Business Review, 90(5), 66–74.',
-        url: 'https://hbr.org/2012/05/managing-your-innovation-portfolio',
-      },
-      {
-        text: 'Bansi, N. & Geoff, T. (2012). "Managing Your Innovation Portfolio." Harvard Business Review.',
         url: 'https://hbr.org/2012/05/managing-your-innovation-portfolio',
       },
     ],
