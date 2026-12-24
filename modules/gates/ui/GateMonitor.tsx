@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { AlertTriangle, CalendarX, CirclePause, Flag, TrendingDown, type LucideIcon } from 'lucide-react';
 import { useStore } from '@/composition/store';
+import { reviewGate } from '@/modules/gates/model/decision-outcome';
 import { monitorProject, type GateMonitorReading, type GateSignal } from '@/modules/gates/model/gate-monitor';
 import type { GateSnapshot } from '@/modules/gates/model/gate-review';
 import { PRISM_GATE_CUTOFF, PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
@@ -16,6 +17,7 @@ import { formatCurrencyShort, formatDate, NO_VALUE, todayIso } from '@/shared/li
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { useGateReviews } from './GateConditions';
+import { GateReviewDialog } from './GateReviewDialog';
 import { allows } from '@/platform/auth/permissions';
 
 const SIGNAL_ICON: Record<GateSignal['kind'], { Icon: LucideIcon; color: string }> = {
@@ -129,33 +131,42 @@ function RequestGateReview({ project }: { project: PrismProject }) {
   );
 }
 
-/** Dashboard card: the projects whose signals advise a gate review, most signals first. */
+/** Dashboard card: the projects whose signals advise a gate review, most signals first, each with its decision to record. */
 export function GateMonitorCard({ projects }: { projects: PrismProject[] }) {
   const { reviews, hydrated } = useGateReviews();
   const scorecards = useStore((s) => s.scorecards);
+  const canDecide = useStore((s) => allows(s.viewerRole, 'edit:projects'));
+  // A decision can take a project off the list, with the button that opened its review.
+  const card = useRef<HTMLDivElement>(null);
   const flagged = useMemo(() => {
     const today = todayIso();
     return projects
       .flatMap((project) => {
         const signals = monitorProject(project, reviews, today, scorecards)?.signals ?? [];
-        return signals.length > 0 ? [{ project, signals }] : [];
+        const gate = reviewGate(project);
+        return gate !== null && signals.length > 0 ? [{ project, gate, signals }] : [];
       })
       .toSorted((a, b) => b.signals.length - a.signals.length);
   }, [projects, reviews, scorecards]);
+  // The list as it was when a review opened: recording can take its project off before the write lands.
+  const [held, setHeld] = useState<typeof flagged | null>(null);
+  const listed = held ?? flagged;
   if (!hydrated) return null;
 
-  const count = flagged.length;
+  const count = listed.length;
   const title =
     count === 0 ? 'No project needs a gate review' : `${count} ${count === 1 ? 'project needs' : 'projects need'} a gate review`;
   return (
     <Card className="border-border/60 shadow-sm">
       <CardHeader>
-        <SectionHeader title={title} />
+        <div ref={card} tabIndex={-1} className="rounded-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+          <SectionHeader title={title} />
+        </div>
       </CardHeader>
       {count > 0 && (
         <CardContent>
           <ul aria-label="Projects to review" className="divide-y divide-border">
-            {flagged.map(({ project, signals }) => (
+            {listed.map(({ project, gate, signals }) => (
               <li
                 key={project.id}
                 className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between"
@@ -166,11 +177,26 @@ export function GateMonitorCard({ projects }: { projects: PrismProject[] }) {
                   </Link>
                   <SignalList signals={signals} label={`Signals for ${project.name}`} />
                 </div>
-                <RequestGateReview project={project} />
+                <div className="flex shrink-0 flex-wrap items-center gap-3">
+                  {project.gateReviewRequestedAt !== undefined && <ReviewRequested date={project.gateReviewRequestedAt} />}
+                  {canDecide && (
+                    <GateReviewDialog
+                      projectId={project.id}
+                      gate={gate}
+                      onOpenChange={(open) => setHeld(open ? flagged : null)}
+                      onFocusLost={() => card.current?.focus()}
+                      trigger={
+                        <Button size="sm" variant="outline" className="shrink-0" aria-label={`Record decision for ${project.name}`}>
+                          Record decision
+                        </Button>
+                      }
+                    />
+                  )}
+                </div>
               </li>
             ))}
           </ul>
-          {flagged.some(({ signals }) => signals.some((s) => s.kind === 'ps-drop')) && (
+          {listed.some(({ signals }) => signals.some((s) => s.kind === 'ps-drop')) && (
             <p className="mt-3 text-xs italic text-muted-foreground">{PS_DISCLAIMER}</p>
           )}
         </CardContent>

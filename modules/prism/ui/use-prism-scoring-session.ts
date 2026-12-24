@@ -7,6 +7,7 @@ import { useStore } from '@/composition/store';
 import { calculateAllPrism, isUnnamed, mayScoreCard, ownRater, raterLabel, raterNameError, teamRaters, type ScoringMember } from '@/modules/prism/model';
 import { PRISM_CRITERIA_VERSION, currentEvaluation, isPrismComplete, isScored } from '@/modules/projects/model';
 import type { PrismCalculations, PrismEvaluationModel, PrismRater } from '@/modules/projects/model';
+import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import { allows } from '@/platform/auth/permissions';
 import { REVIEWER_NAME_KEY } from '@/platform/storage/client-storage';
 
@@ -221,8 +222,11 @@ export function usePrismScoringSession(projectId: string) {
     const given = evaluation.raterScores.find((rs) => rs.raterId === rater.id) ?? { raterId: rater.id, criterionScores: [] };
     removePrismRater(projectId, evalId, rater.id);
     setChosenId(null);
-    toast.success(`Removed ${openCard.name}.`, {
-      action: { label: 'Undo', onClick: () => addPrismRaterWithScores(projectId, evalId, rater, given, index) },
+    void flushQueuedPrismProjectWrites().then((saved) => {
+      if (!saved) return;
+      toast.success(`Removed ${openCard.name}.`, {
+        action: { label: 'Undo', onClick: () => addPrismRaterWithScores(projectId, evalId, rater, given, index) },
+      });
     });
   };
 

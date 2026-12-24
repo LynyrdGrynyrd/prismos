@@ -55,6 +55,8 @@ export interface PrismPortfolioSlice {
    * Stored in portfolioSettings.npviLookbackYears.
    */
   updateNpviLookbackYears: (years: number) => Promise<boolean>;
+  /** Replace the must-meet and should-meet criteria each gate asks. Recorded reviews keep the ones they answered. */
+  updateGateTemplates: (templates: PortfolioSettings['gateTemplates']) => Promise<boolean>;
 }
 
 // ---------------------------------------------------------------------------
@@ -137,6 +139,11 @@ export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPort
     updateNpviLookbackYears: (years) =>
       saveSettings((settings) => {
         settings.npviLookbackYears = years;
+      }),
+
+    updateGateTemplates: (templates) =>
+      saveSettings((settings) => {
+        settings.gateTemplates = templates;
       }),
   };
 };

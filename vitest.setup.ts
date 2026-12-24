@@ -52,6 +52,11 @@ if (typeof window !== 'undefined') {
     originalGetComputedStyle(elt, pseudoElt ? undefined : pseudoElt)) as typeof window.getComputedStyle;
 }
 
+// jsdom has no layout, so nothing to scroll into view.
+if (typeof Element !== 'undefined' && typeof Element.prototype.scrollIntoView !== 'function') {
+  Element.prototype.scrollIntoView = () => {};
+}
+
 if (typeof globalThis.ResizeObserver === 'undefined') {
   class ResizeObserverMock {
     observe() {}

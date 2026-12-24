@@ -4,6 +4,7 @@ import {
   calculateCostVariance,
   calculateTimeVariance,
   calculatePortfolioRealization,
+  launchResults,
 } from '../value-realization';
 import type { PostLaunchReview } from '../post-launch-review';
 
@@ -178,5 +179,33 @@ describe('calculatePortfolioRealization', () => {
     expect(avgRevenueVariance).toBeCloseTo(0);
     // cost: (0.2 + -0.2) / 2 = 0
     expect(avgCostVariance).toBeCloseTo(0);
+  });
+});
+
+describe('launchResults', () => {
+  const plan = { projectedRevenue12m: 1_000_000, projectedTotalCost: 500_000, targetLaunchDate: '2026-02-01' };
+
+  it('calls more revenue, less cost and an early launch good', () => {
+    expect(launchResults({ ...plan, actualRevenue12m: 1_200_000, actualTotalCost: 450_000, actualLaunchDate: '2026-01-27' })).toEqual([
+      { label: 'Revenue', text: '20.0% above plan', good: true },
+      { label: 'Development cost', text: '10.0% under plan', good: true },
+      { label: 'Launch date', text: '5 days early', good: true },
+    ]);
+  });
+
+  it('calls a shortfall, a cost overrun and a late launch bad', () => {
+    expect(launchResults({ ...plan, actualRevenue12m: 800_000, actualTotalCost: 600_000, actualLaunchDate: '2026-02-06' })).toEqual([
+      { label: 'Revenue', text: '20.0% below plan', good: false },
+      { label: 'Development cost', text: '20.0% over plan', good: false },
+      { label: 'Launch date', text: '5 days late', good: false },
+    ]);
+  });
+
+  it('says on plan and on time, and leaves out what has nothing to compare with', () => {
+    expect(launchResults({ ...plan, actualRevenue12m: 1_000_000, actualLaunchDate: '2026-02-01' })).toEqual([
+      { label: 'Revenue', text: 'On plan', good: true },
+      { label: 'Launch date', text: 'On time', good: true },
+    ]);
+    expect(launchResults({ actualRevenue12m: 5, projectedRevenue12m: 0, actualTotalCost: 5 })).toEqual([]);
   });
 });

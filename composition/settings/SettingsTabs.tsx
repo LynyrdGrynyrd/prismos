@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
 import { tabLabels } from './settings-constants';
+import { GateCriteriaSettings } from '@/modules/gates/ui/GateCriteriaSettings';
 import { PortfolioSettingsTab } from '@/modules/portfolio/ui/PortfolioSettingsTab';
 import { DataManagementTab } from '@/composition/data/ui/DataManagementTab';
 import { DisplayTab } from './DisplayTab';
@@ -36,6 +37,10 @@ export function SettingsTabs() {
         {/* Kept mounted while hidden, so an unsaved edit survives a tab switch (C-18). */}
         <TabsContent value="portfolio" forceMount hidden={tab !== 'portfolio'} className="mt-6">
           <PortfolioSettingsTab />
+        </TabsContent>
+
+        <TabsContent value="gate-criteria" forceMount hidden={tab !== 'gate-criteria'} className="mt-6">
+          <GateCriteriaSettings />
         </TabsContent>
 
         <TabsContent value="data" className="mt-6">

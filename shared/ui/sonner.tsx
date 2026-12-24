@@ -18,7 +18,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme={theme as NonNullable<ToasterProps["theme"]>}
-      className="toaster group"
+      className="toaster group print:hidden"
       icons={{
         success: <CircleCheck className="h-4 w-4" />,
         info: <Info className="h-4 w-4" />,

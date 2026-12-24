@@ -34,7 +34,7 @@ test.describe('DB mode', () => {
   let evaluatorSession: Awaited<ReturnType<BrowserContext['storageState']>> | undefined;
   let ownerSession: Awaited<ReturnType<BrowserContext['storageState']>> | undefined;
 
-  test('a project keeps its sponsor, lead, end market and discontinue after a reload', async ({ page }) => {
+  test('a project keeps its sponsor, lead, end market and Kill after a reload', async ({ page }) => {
     await page.goto('/sign-up');
     await page.getByLabel('Name').fill('E2E Owner');
     await page.getByLabel('Email').fill(OWNER);
@@ -125,8 +125,8 @@ test.describe('DB mode', () => {
 
     await page.getByRole('button', { name: 'Edit project' }).click();
     await page.getByRole('group', { name: 'End markets' }).getByRole('button', { name: 'Packaging' }).click();
-    await page.getByRole('button', { name: 'Discontinue' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Discontinue' }).click();
+    await page.getByRole('button', { name: 'Kill' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Kill' }).click();
     const saved = page.waitForResponse((response) => response.url().includes('/api/dal/projects/') && response.request().method() === 'PATCH');
     await page.getByRole('button', { name: 'Save' }).click();
     expect((await saved).ok()).toBe(true);

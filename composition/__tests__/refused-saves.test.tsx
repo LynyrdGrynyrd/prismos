@@ -9,10 +9,14 @@ import { useStore } from '@/composition/store';
 import { setDAL } from '@/composition/store/dal-provider';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import { seedStore } from '@/composition/testing/seed-store';
+import { GateMonitorCard } from '@/modules/gates/ui/GateMonitor';
 import { GateReviewsSection } from '@/modules/gates/ui/GateReviewsSection';
+import { PostLaunchReviewForm } from '@/modules/gates/ui/PostLaunchReviewForm';
+import { PostLaunchReviews } from '@/modules/gates/ui/PostLaunchReviews';
 import { IdeaReviewDialog } from '@/modules/ideas/ui/IdeaReviewDialog';
 import { SubmitIdeaModal } from '@/modules/ideas/ui/SubmitIdeaModal';
 import { AddPrismProjectModal } from '@/modules/projects/ui/AddPrismProjectModal';
+import { PrismScoringView } from '@/modules/prism/ui/PrismScoringView';
 import { ProjectCanvas } from '@/modules/prism/ui/ProjectCanvas';
 import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import { ScenarioPageContent } from '@/modules/scenarios/ui/ScenarioPageContent';
@@ -24,12 +28,25 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 vi.mock('@/modules/scenarios/ui/OptimizerCompareCard', () => ({ OptimizerCompareCard: () => null }));
 
 const [demo] = DEMO_SETS;
-const PROJECT = makeProject({ id: 'p1', name: 'Alpha', stage: 'development', gateNumber: 3 });
+// A gate date gone by puts it on the dashboard's list.
+const PROJECT = makeProject({
+  id: 'p1', name: 'Alpha', stage: 'development', gateNumber: 3, nextGateDate: '2026-01-15',
+  prismEvaluations: [{
+    id: 'e1', projectId: 'p1', name: 'Gate 4', mode: 'group', raterScores: [], calculations: { mainScores: {}, scoredCriteria: 0, totalScore: null, ps: null, psModel: 'lookup' },
+    raters: [{ id: 'ana', name: 'Ana', type: 'human' }, { id: 'ben', name: 'Ben', type: 'human' }],
+    createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+  }],
+});
 const IDEA = { ...demo.ideas[0]!, id: 'i1', title: 'An idea', status: 'submitted' as const };
 const SCENARIO = { id: 's1', name: 'Base case', includedProjectIds: ['p1'], createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z' };
 
+const LAUNCH_REVIEW = {
+  id: 'plr-1', projectId: 'p1', reviewType: 'initial' as const, metFinancialObjectives: true, reviewedBy: 'Dana', reviewedAt: '2026-12-01',
+  createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z',
+};
+
 /** The localStorage DAL whose writes of one kind are all refused. */
-function refusing(kind: 'projects' | 'ideas' | 'scenarios' | 'objectives' | 'gateReviews'): DataAccessLayer {
+function refusing(kind: 'projects' | 'ideas' | 'scenarios' | 'objectives' | 'gateReviews' | 'postLaunchReviews'): DataAccessLayer {
   const refuse = vi.fn().mockRejectedValue(new DalHttpError('DAL API error 500', 500));
   return { ...localStorageDAL, [kind]: { ...localStorageDAL[kind], create: refuse, update: refuse, delete: refuse, record: refuse } };
 }
@@ -48,6 +65,24 @@ interface Case {
 }
 
 const noop = () => {};
+
+/** Kills the project in the open review. */
+async function recordKill(user: UserEvent): Promise<void> {
+  await user.click(screen.getByRole('radio', { name: 'Kill' }));
+  type(/^Rationale/, 'The market is gone, on every estimate we have.');
+  await user.click(screen.getByRole('button', { name: 'Record Review' }));
+}
+
+function reviewKept(): void {
+  expect(screen.getByLabelText(/^Rationale/)).toHaveValue('The market is gone, on every estimate we have.');
+  expect(screen.getByRole('button', { name: 'Record Review' })).toBeEnabled();
+  expect(screen.getByRole('dialog', { name: 'Gate 4 Review' })).toBeInTheDocument();
+}
+
+/** The dashboard's card, on the projects the store holds. */
+function Dashboard() {
+  return <GateMonitorCard projects={useStore((state) => state.prismProjects)} />;
+}
 
 const CASES: Case[] = [
   {
@@ -121,15 +156,55 @@ const CASES: Case[] = [
     act: async (user) => {
       render(<GateReviewsSection projectId="p1" gateNumber={3} />);
       await user.click(screen.getByRole('button', { name: 'New Review' }));
-      await user.click(screen.getByRole('radio', { name: 'Kill' }));
-      type(/^Rationale/, 'The market is gone, on every estimate we have.');
-      await user.click(screen.getByRole('button', { name: 'Record Review' }));
+      await recordKill(user);
+    },
+    kept: reviewKept,
+  },
+  {
+    what: 'a gate decision made on the dashboard',
+    kind: 'gateReviews',
+    act: async (user) => {
+      render(<Dashboard />);
+      await user.click(screen.getByRole('button', { name: 'Record decision for Alpha' }));
+      await recordKill(user);
+    },
+    kept: reviewKept,
+  },
+  {
+    what: 'a post-launch review',
+    kind: 'postLaunchReviews',
+    act: async (user) => {
+      render(<PostLaunchReviewForm projectId="p1" open onOpenChange={noop} />);
+      await user.click(screen.getByRole('radio', { name: 'Initial' }));
+      await user.click(within(screen.getByRole('radiogroup', { name: /met financial objectives/i })).getByRole('radio', { name: 'Yes' }));
+      type(/^Lessons Learned/, 'Sample earlier.');
+      type(/^Reviewer Name/, 'Dana');
+      await user.click(screen.getByRole('button', { name: 'Submit Review' }));
     },
     kept: () => {
-      expect(screen.getByLabelText(/^Rationale/)).toHaveValue('The market is gone, on every estimate we have.');
-      expect(screen.getByRole('button', { name: 'Record Review' })).toBeEnabled();
-      expect(screen.getByRole('dialog', { name: 'Gate 4 Review' })).toBeInTheDocument();
+      expect(screen.getByLabelText(/^Lessons Learned/)).toHaveValue('Sample earlier.');
+      expect(screen.getByRole('button', { name: 'Submit Review' })).toBeEnabled();
     },
+  },
+  {
+    what: 'removing a PRISM rater',
+    kind: 'projects',
+    act: async (user) => {
+      render(<PrismScoringView projectId="p1" />);
+      await user.click(screen.getByRole('button', { name: 'Remove Ana' }));
+      await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove Rater' }));
+    },
+    kept: () => expect(useStore.getState().prismProjects[0]!.prismEvaluations[0]!.raters.map(({ id }) => id)).toEqual(['ana', 'ben']),
+  },
+  {
+    what: 'deleting a post-launch review',
+    kind: 'postLaunchReviews',
+    act: async (user) => {
+      render(<PostLaunchReviews projectId="p1" />);
+      await user.click(screen.getByRole('button', { name: /^Delete the Initial review/ }));
+      await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
+    },
+    kept: () => expect(useStore.getState().postLaunchReviews).toEqual([LAUNCH_REVIEW]),
   },
 ];
 
@@ -145,8 +220,9 @@ describe('a save that is refused', () => {
     vi.clearAllMocks();
     window.localStorage.clear();
     setDAL(localStorageDAL);
-    seedStore({ prismProjects: [PROJECT], prismIdeas: [IDEA], scenarios: [SCENARIO], objectives: [], gateReviews: [], scorecards: [], postLaunchReviews: [] });
+    seedStore({ prismProjects: [PROJECT], prismIdeas: [IDEA], scenarios: [SCENARIO], objectives: [], gateReviews: [], scorecards: [], postLaunchReviews: [LAUNCH_REVIEW] });
     await useStore.getState().loadPrismData();
+    await useStore.getState().loadPostLaunchReviews();
     await useStore.getState().loadGateReviews();
     await useStore.getState().loadScenarios();
   });
@@ -160,7 +236,7 @@ describe('a save that is refused', () => {
     await perform(userEvent.setup());
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledOnce());
-    expect(toast.error.mock.calls[0]![0]).toMatch(/could not be saved/);
+    expect(toast.error.mock.calls[0]![0]).toMatch(/could not be (saved|deleted)/);
     expect(toast.success).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
     expect({ ...window.localStorage }).toEqual(before);
@@ -172,6 +248,26 @@ describe('a save that is refused', () => {
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledOnce());
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('a gate decision says it is recorded, with the page to print, only once it is stored', async () => {
+    let land: () => void = noop;
+    const record = vi.fn(() => new Promise<void>((resolve) => { land = resolve; }));
+    setDAL({ ...localStorageDAL, gateReviews: { ...localStorageDAL.gateReviews, record } });
+    const user = userEvent.setup();
+    render(<GateReviewsSection projectId="p1" gateNumber={3} />);
+    await user.click(screen.getByRole('button', { name: 'New Review' }));
+    await recordKill(user);
+
+    expect(record).toHaveBeenCalledOnce();
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Record Review' })).toBeDisabled();
+
+    await act(async () => land());
+    const { id } = useStore.getState().gateReviews[0]!;
+    expect(toast.success).toHaveBeenCalledExactlyOnceWith('Gate 4: Kill. Project killed.', expect.objectContaining({ id }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(record).toHaveBeenCalledOnce();
   });
 
   it('a scenario another tab saved since it was loaded is shown, not written over', async () => {

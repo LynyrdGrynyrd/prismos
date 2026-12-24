@@ -18,6 +18,7 @@ import { GateReviewsSection } from '@/modules/gates/ui/GateReviewsSection';
 import { GateMonitorPanel } from '@/modules/gates/ui/GateMonitor';
 import { PostLaunchBanner } from '@/modules/gates/ui/PostLaunchBanner';
 import { PostLaunchReviewForm } from '@/modules/gates/ui/PostLaunchReviewForm';
+import { PostLaunchReviews } from '@/modules/gates/ui/PostLaunchReviews';
 import { CustomerQualificationCard } from '@/modules/qualification/ui/CustomerQualificationCard';
 import { RiskRegisterCard } from '@/modules/projects/ui/risks/RiskRegisterCard';
 import { BudgetVarianceCard } from '@/modules/projects/ui/BudgetVarianceCard';
@@ -309,6 +310,8 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
       </Card>
 
       <ProjectTagsCard project={project} isEditing={isEditing} form={form} />
+
+      <PostLaunchReviews projectId={project.id} disabled={isEditing} />
 
       {/* Gate Reviews */}
       <GateReviewsSection projectId={project.id} gateNumber={project.gateNumber} disabled={isEditing} />

@@ -1,8 +1,9 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Check, ChevronDown, ChevronUp, ClipboardList, CornerDownRight, Users, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, ClipboardList, CornerDownRight, Printer, Users, X } from 'lucide-react';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent } from '@/shared/ui/card';
@@ -22,17 +23,16 @@ import { useStore } from '@/composition/store';
 import { conditionStatus, linkedCustomer, projectConditions } from '@/modules/gates/model/gate-conditions';
 import { byRecorded, type GateProjectState, type GateReviewRecord } from '@/modules/gates/model/gate-review';
 import { getStageLabel, type PrismProject, type ProcessVariant } from '@/modules/projects/model';
-import { GATE_REVIEW_DECISION_META } from './gate-review-meta';
+import { CriteriaAnswers } from './recorded-answers';
+import { GATE_REVIEW_DECISION_META, reviewSheetPath } from './gate-review-meta';
 import { ConditionStatusLabel, ConditionText, useGateReviews } from './GateConditions';
-
-/** Where focus goes when a dialog closes and the control that opened it has gone. */
-type FocusLost = (event: Event, opener: HTMLElement | null) => void;
 
 interface Props {
   projectId: string;
   /** While the project form is in edit mode: its save would overwrite an undo's effect. */
   disabled?: boolean;
-  onFocusLost?: FocusLost | undefined;
+  /** Takes the focus when an undo takes its own button away. */
+  onFocusLost?: (() => void) | undefined;
 }
 
 /** Undo the latest decision, after a confirm: the review goes and the project returns to `before`. */
@@ -47,7 +47,7 @@ function UndoDecision({
   before: GateProjectState;
   variant: ProcessVariant | undefined;
   disabled: boolean;
-  onFocusLost: FocusLost | undefined;
+  onFocusLost: (() => void) | undefined;
 }) {
   const deleteGateReview = useStore((s) => s.deleteGateReview);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -61,7 +61,13 @@ function UndoDecision({
           Undo decision
         </Button>
       </AlertDialogTrigger>
-      <AlertDialogContent onCloseAutoFocus={(event) => onFocusLost?.(event, trigger.current)}>
+      <AlertDialogContent
+        onCloseAutoFocus={(event) => {
+          if (trigger.current?.isConnected || !onFocusLost) return;
+          event.preventDefault();
+          onFocusLost();
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>
             Undo the Gate {review.gateNumber} {label}?
@@ -143,7 +149,7 @@ function ReviewCard({
   review: GateReviewRecord;
   latest: boolean;
   disabled: boolean;
-  onFocusLost: FocusLost | undefined;
+  onFocusLost: (() => void) | undefined;
   project: Pick<PrismProject, 'customerQualifications'> & { processVariant?: ProcessVariant };
   homes: ReadonlyMap<string, GateReviewRecord>;
 }) {
@@ -171,8 +177,8 @@ function ReviewCard({
 
       <Card className="mb-4">
         <CardContent className="pt-4 pb-3">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-start justify-end gap-3">
+            <div className="min-w-0 flex-1 basis-64">
               <div className="flex flex-wrap items-center gap-2 mb-1">
                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                   Gate {review.gateNumber}
@@ -225,6 +231,12 @@ function ReviewCard({
             </div>
 
             {latest && review.before && <UndoDecision review={review} before={review.before} variant={project.processVariant} disabled={disabled} onFocusLost={onFocusLost} />}
+            <Button asChild size="sm" variant="outline" className="h-7 shrink-0 text-xs">
+              <Link href={reviewSheetPath(review.projectId, review.id)} aria-label={`Print the Gate ${review.gateNumber} review of ${dateStr}`}>
+                <Printer aria-hidden="true" />
+                Print
+              </Link>
+            </Button>
             <button
               type="button"
               onClick={() => setExpanded((v) => !v)}
@@ -242,6 +254,8 @@ function ReviewCard({
 
           {expanded && (
             <div className="mt-4 space-y-4 border-t pt-4">
+              <CriteriaAnswers mustMeet={review.mustMeet} shouldMeet={review.shouldMeet} />
+
               {/* Attendees */}
               {review.attendees.length > 0 && (
                 <div>

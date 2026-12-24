@@ -100,11 +100,20 @@ export function finalReviewVerdicts(reviews: readonly PostLaunchReview[]): Reado
   for (const review of reviews) {
     if (review.reviewType !== 'final') continue;
     const held = latest.get(review.projectId);
-    if (!held || review.reviewedAt > held.reviewedAt || (review.reviewedAt === held.reviewedAt && review.createdAt > held.createdAt)) {
-      latest.set(review.projectId, review);
-    }
+    if (!held || byReviewed(held, review) < 0) latest.set(review.projectId, review);
   }
   return new Map([...latest].map(([projectId, review]) => [projectId, review.metFinancialObjectives]));
+}
+
+/** Oldest first, by the day of the review and then by when it was entered. */
+export function byReviewed(a: PostLaunchReview, b: PostLaunchReview): number {
+  return a.reviewedAt.localeCompare(b.reviewedAt) || a.createdAt.localeCompare(b.createdAt);
+}
+
+/** The review whose verdict a project carries: its latest Final one, else its latest. */
+export function standingReview(reviews: readonly PostLaunchReview[], projectId: string): PostLaunchReview | null {
+  const own = reviews.filter((review) => review.projectId === projectId).toSorted(byReviewed);
+  return own.findLast((review) => review.reviewType === 'final') ?? own.at(-1) ?? null;
 }
 
 /**
@@ -126,4 +135,19 @@ export function launchedOutcomeCounts(
     if (met) succeeded += 1;
   }
   return { succeeded, resolved };
+}
+
+/** Whether deleting the review makes the project active again: it completed with its last Final one. */
+export function reopensProject(
+  review: PostLaunchReview,
+  reviews: readonly PostLaunchReview[],
+  project: Pick<PrismProject, 'status'>,
+): boolean {
+  const otherFinal = reviews.some((r) => r.projectId === review.projectId && r.reviewType === 'final' && r.id !== review.id);
+  return project.status === 'completed' && review.reviewType === 'final' && !otherFinal;
+}
+
+/** Whether a review holds anything a later project can learn from. */
+export function hasLessons({ lessonsLearned, retrospectiveNotes, lessonTags }: PostLaunchReview): boolean {
+  return Boolean(lessonsLearned || retrospectiveNotes || lessonTags?.length);
 }
