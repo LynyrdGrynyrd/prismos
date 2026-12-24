@@ -6,7 +6,7 @@ import 'vitest-axe/extend-expect';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import { PrismIdeaCard } from '../PrismIdeaCard';
 
-const STAMP = '2026-12-01T12:00:00.000Z';
+const STAMP = '2026-12-01T10:00:00.000Z';
 const IDEA: IdeaModel = {
   id: 'idea-1',
   title: 'Bio-based plasticizer',
@@ -30,7 +30,7 @@ describe('PrismIdeaCard', () => {
       declineReason: 'Not a fit',
       reviewNotes: 'Too costly',
       reviewedBy: 'Dana',
-      reviewedAt: '2026-12-02T12:00:00.000Z',
+      reviewedAt: '2026-12-02T10:00:00.000Z',
     });
 
     expect(screen.getByText('Decline reason:').parentElement).toHaveTextContent('Decline reason: Not a fit');
@@ -40,7 +40,7 @@ describe('PrismIdeaCard', () => {
   });
 
   it('shows a promoted idea’s notes and reviewer, and no decline reason', () => {
-    renderCard({ ...IDEA, status: 'promoted', declineReason: 'Old reason', reviewNotes: 'Strong fit', reviewedAt: '2026-12-02T12:00:00.000Z' });
+    renderCard({ ...IDEA, status: 'promoted', declineReason: 'Old reason', reviewNotes: 'Strong fit', reviewedAt: '2026-12-02T10:00:00.000Z' });
 
     expect(screen.getByText('Review notes:').parentElement).toHaveTextContent('Review notes: Strong fit');
     expect(screen.getByText('Reviewed Dec 2, 2026')).toBeInTheDocument();

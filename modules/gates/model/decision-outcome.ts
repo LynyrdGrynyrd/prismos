@@ -24,9 +24,9 @@ export function recycleStages(project: PrismProject): readonly StageGateStage[] 
 }
 
 /**
- * Where a decision at the project's review gate leaves it. Go, with or without conditions
- *, opens the next stage at that gate; with no next stage (technology development's Gate 4 hands the work on) the project is
- * complete. Kill and Hold keep stage and gate. Recycle goes back to `returnStage` (the current
+ * Where a decision at the project's review gate leaves it. Go, with or without conditions, opens the
+ * next stage at that gate; with no next stage (technology development's Gate 4 hands the work on) the
+ * project is complete. Kill and Hold keep stage and gate. Recycle goes back to `returnStage` (the current
  * stage by default) at its opening gate. Go and Recycle make the project active again.
  *
  * @see Cooper, R.G. (2017). Winning at New Products, 5th ed. (Go agrees a date for the next gate;

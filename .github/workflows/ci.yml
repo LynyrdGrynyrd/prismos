@@ -40,6 +40,13 @@ jobs:
       - run: npm ci --legacy-peer-deps
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - name: Keep what the failed tests did
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-failures
+          path: test-results/
+          retention-days: 7
 
   db-e2e:
     runs-on: ubuntu-24.04  # Playwright 1.58 has no Chromium build for ubuntu-latest (26.04)
@@ -54,6 +61,13 @@ jobs:
       - run: npx playwright install --with-deps chromium
       # Builds with auth on, serves an empty database, runs the auth and DB-mode specs (scripts/e2e-db.sh).
       - run: npm run test:e2e:db
+      - name: Keep what the failed tests did
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: db-e2e-failures
+          path: test-results/
+          retention-days: 7
 
   docker-smoke:
     runs-on: ubuntu-24.04

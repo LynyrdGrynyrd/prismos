@@ -57,6 +57,8 @@ describe('filterPipeline', () => {
     expect(filterPipeline(projects, DEFAULT_VIEW)).toMatchObject({ ended: 2 });
     expect(ids({})).toEqual(['a', 'b']);
     expect(filterPipeline(projects, { ...DEFAULT_VIEW, search: 'packaging' })).toMatchObject({ shown: [projects[1]], ended: 1 });
+    // An active project the status filter hides has not ended.
+    expect(filterPipeline(projects, { ...DEFAULT_VIEW, statuses: ['killed'] })).toMatchObject({ ended: 1 });
     expect(ids({ statuses: [] })).toEqual(['a', 'b', 'k', 'c']);
     expect(ids({ statuses: ['killed'] })).toEqual(['k']);
   });

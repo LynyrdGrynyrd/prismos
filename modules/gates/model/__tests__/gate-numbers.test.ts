@@ -60,6 +60,12 @@ describe('gateValueNote', () => {
     expect(gateValueNote(certain, 4)).toBe('$2.1M today. $2.7M at Gate 4, once Development has finished and its remaining $600K is spent.');
   });
 
+  it('adds up the money of every stage between, where a process holds no gate after the first', () => {
+    // Lite goes from Development to Gate 5: both chances, 0.625 × 0.8, and both costs, $600K and $700K.
+    const lite = { ...project, processVariant: 'lite' as const };
+    expect(gateValueNote(lite, 5)).toBe('$1.1M today. $4.3M at Gate 5, once Development and Testing have succeeded and their remaining $1.3M is spent; that is a 50% chance.');
+  });
+
   it('says nothing where the two are the same, or either has none', () => {
     expect(gateValueNote(project, 3)).toBeNull();
     expect(gateValueNote(makeProject({ stage: 'scoping', gateNumber: 1 }), 2)).toBeNull();

@@ -94,8 +94,8 @@ export function gateValueNote(project: PrismProject, gate: number): string | nul
     spend += ahead[field];
   }
   const stages = between.map(({ stage }) => getStageLabel(stage, project.processVariant)).join(' and ');
-  const left = spend > 0 ? `its remaining ${formatCurrencyShort(spend)} is spent` : null;
-  const has = between.length === 1 ? 'has' : 'have';
+  const [has, its] = between.length === 1 ? ['has', 'its'] : ['have', 'their'];
+  const left = spend > 0 ? `${its} remaining ${formatCurrencyShort(spend)} is spent` : null;
   const percent = formatPercent(chance * 100, 0);
   const article = /^(8|11%|18%)/.test(percent) ? 'an' : 'a';
   const once =

@@ -37,6 +37,11 @@ describe('calculateKillRates: split where Development starts', () => {
     expect(calculateKillRates(projects)).toEqual({ beforeDevelopment: { count: 1, of: 4 }, inDevelopment: { count: 1, of: 2 } });
   });
 
+  it('counts a completed project as one that reached Development, whatever stage it ended in', () => {
+    const projects = [makeProject({ id: 'done', status: 'completed', processVariant: 'td', stage: 'business-case', gateNumber: 2 })];
+    expect(calculateKillRates(projects)).toEqual({ beforeDevelopment: { count: 0, of: 1 }, inDevelopment: { count: 0, of: 1 } });
+  });
+
   it('reads Development from the stage, not the stored gate: a kill at the gate into Development is early', () => {
     // Shaped like the materials demo's Low-Emission Interior Compound: Lite, killed at Gate 3 while
     // still in the business case, with the gate number it was stored with before the per-variant

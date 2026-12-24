@@ -41,6 +41,13 @@ describe('proxy auth protection', () => {
     expect(forwardedCsp).toContain("style-src 'self' 'unsafe-inline'");
   });
 
+  it("allows eval only in development, where React's build needs it", async () => {
+    const policy = async () => (await proxy(new NextRequest('http://localhost/dashboard'))).headers.get('content-security-policy');
+    expect(await policy()).not.toContain('unsafe-eval');
+    vi.stubEnv('NODE_ENV', 'development');
+    expect(await policy()).toMatch(/script-src [^;]*'unsafe-eval'/);
+  });
+
   it('treats any value but "true" as auth off', async () => {
     vi.stubEnv('NEXT_PUBLIC_AUTH_ENABLED', 'false');
 

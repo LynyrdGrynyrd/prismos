@@ -44,7 +44,7 @@ it('says Kill, the word the gate review uses', async () => {
 describe('ProjectStatusActions restore window', () => {
   it('says on screen when the restore window closed, not only in a title', () => {
     // Noon UTC: Apr 17 in every time zone from UTC-11 to UTC+11.
-    render(<ProjectStatusActions status="killed" stage="development" killedAt="2026-03-18T12:00:00.000Z" onStatusChange={() => {}} />);
+    render(<ProjectStatusActions status="killed" stage="development" killedAt="2026-03-18T10:00:00.000Z" onStatusChange={() => {}} />);
 
     const restore = screen.getByRole('button', { name: 'Restore' });
     expect(restore).toBeDisabled();

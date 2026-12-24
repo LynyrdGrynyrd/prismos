@@ -157,6 +157,15 @@ describe('RiskRegisterCard', () => {
     expect(edited).toMatchObject({ status: 'open', createdAt: CREATED, mitigation: 'Run a nucleator ladder' });
   });
 
+  it('leaves a closed risk closed when it is edited', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<RiskRegisterCard projectId="proj-1" />);
+    await user.click(screen.getByRole('button', { name: 'Edit Pilot line unavailable' }));
+    await user.type(within(screen.getByRole('form', { name: 'Edit Pilot line unavailable' })).getByRole('textbox', { name: 'Owner' }), 'Lena');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(savedRisks()!.find((risk) => risk.id === 'closed')).toMatchObject({ owner: 'Lena', status: 'closed' }));
+  });
+
   it('closes an open risk and reopens a closed one', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(<RiskRegisterCard projectId="proj-1" />);

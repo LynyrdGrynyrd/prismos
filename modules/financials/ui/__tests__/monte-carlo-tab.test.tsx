@@ -94,7 +94,7 @@ const SAVED: StoredMonteCarlo = {
   p90: 2150000,
   mean: 1120000,
   probabilityPositive: 0.88,
-  computedAt: '2025-06-10T12:05:00Z',
+  computedAt: '2025-06-10T10:05:00Z',
 };
 
 // ---------------------------------------------------------------------------
@@ -340,7 +340,7 @@ describe('MonteCarloTab', () => {
       p90: 2150000,
       mean: 1120000,
       probabilityPositive: 0.88,
-      computedAt: '2025-06-10T12:05:00Z',
+      computedAt: '2025-06-10T10:05:00Z',
     };
     const pcMode = (container: HTMLElement) =>
       (container.querySelector('#pc-commercial-success-mode') as HTMLInputElement).value;

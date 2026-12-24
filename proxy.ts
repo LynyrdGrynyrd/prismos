@@ -21,9 +21,11 @@ function createNonce() {
 }
 
 function createCsp(nonce: string) {
+  // React's development build evals; the production one never does.
+  const evalInDevelopment = process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : '';
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${evalInDevelopment}`,
     // Inline styles stay allowed: sonner and Radix inject <style> elements
     // without a nonce. Scripts carry the real protection.
     "style-src 'self' 'unsafe-inline'",

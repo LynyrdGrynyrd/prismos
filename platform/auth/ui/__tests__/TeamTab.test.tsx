@@ -19,7 +19,7 @@ function respond(url: string, init?: RequestInit) {
     return Response.json([{ id: 'd1', name: 'Dana Director', email: 'dana@example.test', role: 'director', twoFactorEnabled: true, you: true }]);
   }
   if (method === 'POST') {
-    const invite = { id: 'inv-new', role: 'evaluator', expiresAt: Date.parse('2026-12-20T12:00:00Z'), createdAt: Date.now() };
+    const invite = { id: 'inv-new', role: 'evaluator', expiresAt: Date.parse('2026-12-20T10:00:00Z'), createdAt: Date.now() };
     open = [invite, ...open];
     return Response.json({ ...invite, token: 'link-token' }, { status: 201 });
   }
@@ -33,7 +33,7 @@ function respond(url: string, init?: RequestInit) {
 // A director invites people by link, sees the open invites and revokes them.
 describe('TeamTab', () => {
   beforeEach(() => {
-    open = [{ id: 'inv-1', role: 'viewer', expiresAt: Date.parse('2026-12-18T12:00:00Z'), createdAt: 1 }];
+    open = [{ id: 'inv-1', role: 'viewer', expiresAt: Date.parse('2026-12-18T10:00:00Z'), createdAt: 1 }];
     calls.length = 0;
     vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => respond(url, init)));
   });
@@ -142,8 +142,8 @@ describe('TeamTab', () => {
 
   it('moves focus to the next Revoke after a revoke, and to Create invite after the last one', async () => {
     open = [
-      { id: 'inv-1', role: 'viewer', expiresAt: Date.parse('2026-12-18T12:00:00Z'), createdAt: 2 },
-      { id: 'inv-2', role: 'director', expiresAt: Date.parse('2026-12-19T12:00:00Z'), createdAt: 1 },
+      { id: 'inv-1', role: 'viewer', expiresAt: Date.parse('2026-12-18T10:00:00Z'), createdAt: 2 },
+      { id: 'inv-2', role: 'director', expiresAt: Date.parse('2026-12-19T10:00:00Z'), createdAt: 1 },
     ];
     const user = userEvent.setup();
     render(<TeamTab />);

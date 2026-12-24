@@ -30,7 +30,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). There is no database and no key to set up. Node 22.22.2 or newer.
+Open [http://localhost:3000](http://localhost:3000). There is no database and no key to set up. Node 22.22.2 or a later 22, 24.15 or a later 24, or 26 and up.
 
 To deploy your own copy, point Netlify at a fork (`netlify.toml` is ready), or run the Docker image in [docs/self-hosting.md](docs/self-hosting.md).
 
@@ -48,7 +48,7 @@ Next.js 16, React 19, TypeScript (strict), Zustand with Immer, Zod 4, Tailwind 4
 
 ## Contributing
 
-Open an issue first for anything bigger than a fix. [AGENTS.md](AGENTS.md) is the guide to the code for people and agents: the rules that protect the numbers, the module layout, and which checks to run. `npm run verify` runs what CI runs.
+Open an issue first for anything bigger than a fix. [AGENTS.md](AGENTS.md) is the guide to the code for people and agents: the rules that protect the numbers, the module layout, and which checks to run. `npm run verify` runs CI's first job: lint, types, unit tests and the build. CI then runs the browser tests in both modes and the Docker image.
 
 ## Sources and affiliation
 

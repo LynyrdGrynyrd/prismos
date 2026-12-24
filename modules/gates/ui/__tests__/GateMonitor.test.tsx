@@ -44,7 +44,7 @@ function setStore(projects: PrismProject[], reviews: GateReviewRecord[] = []) {
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date('2026-12-10T12:00:00Z'));
+  vi.setSystemTime(new Date('2026-12-10T10:00:00Z'));
   updatePrismProject.mockClear();
 });
 afterEach(() => vi.useRealTimers());
