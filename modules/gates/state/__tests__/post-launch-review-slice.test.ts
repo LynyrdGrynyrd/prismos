@@ -48,7 +48,7 @@ function resetStore() {
 function makeMockDal() {
   const projectsUpdate = vi.fn(async () => undefined);
   const postLaunchCreate = vi.fn(async (review: PostLaunchReview) => review);
-  const postLaunchUpdate = vi.fn(async () => undefined);
+  const postLaunchUpdate = vi.fn(async (_id: string, _review: PostLaunchReview) => undefined);
   const postLaunchDelete = vi.fn(async () => undefined);
 
   const dal = {
@@ -265,6 +265,40 @@ describe('post-launch-review-slice', () => {
       postLaunchReviewComplete: true,
       hitRateMet: false,
     });
+  });
+
+  it('clears an emptied field, and carries a corrected launch date to the project', async () => {
+    const { dal, spies } = makeMockDal();
+    setDAL(dal);
+    useStore.setState({
+      prismProjects: [{ ...BASE_PROJECT, actualLaunchDate: '2026-02-03' }],
+      postLaunchReviews: [{ ...EXISTING_REVIEW, lessonsLearned: 'Sample earlier.', actualLaunchDate: '2026-02-03' }],
+    });
+
+    useStore.getState().updatePostLaunchReview(EXISTING_REVIEW.id, { lessonsLearned: undefined, actualLaunchDate: '2026-03-01' });
+
+    await waitFor(() => expect(spies.postLaunchUpdate).toHaveBeenCalledTimes(1));
+    const saved = spies.postLaunchUpdate.mock.calls[0]![1];
+    expect(saved).not.toHaveProperty('lessonsLearned');
+    expect(saved).toMatchObject({ actualLaunchDate: '2026-03-01' });
+    expect(useStore.getState().prismProjects[0]).toMatchObject({ actualLaunchDate: '2026-03-01' });
+  });
+
+  it('keeps the verdict of the review that stands when another is corrected or deleted', () => {
+    const { dal } = makeMockDal();
+    setDAL(dal);
+    const initial: PostLaunchReview = { ...EXISTING_REVIEW, id: 'plr-initial', reviewType: 'initial', metFinancialObjectives: false, reviewedAt: '2026-06-01' };
+    const final: PostLaunchReview = { ...EXISTING_REVIEW, id: 'plr-final', reviewType: 'final', metFinancialObjectives: true, reviewedAt: '2027-02-01' };
+    useStore.setState({
+      prismProjects: [{ ...BASE_PROJECT, stage: 'post-launch', status: 'completed', postLaunchReviewComplete: true, hitRateMet: true }],
+      postLaunchReviews: [initial, final],
+    });
+
+    useStore.getState().updatePostLaunchReview('plr-initial', { metFinancialObjectives: false, lessonsLearned: 'Sample earlier.' });
+    expect(useStore.getState().prismProjects[0]).toMatchObject({ hitRateMet: true });
+
+    useStore.getState().deletePostLaunchReview('plr-final');
+    expect(useStore.getState().prismProjects[0]).toMatchObject({ hitRateMet: false, status: 'active', postLaunchReviewComplete: true });
   });
 
   it('reopens the project when its last Final review is deleted (G-06)', async () => {

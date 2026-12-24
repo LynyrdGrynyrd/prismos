@@ -1,280 +1,99 @@
 'use client';
 
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useForm, useWatch, Controller } from 'react-hook-form';
+import Link from 'next/link';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
-import { AlertTriangle, CheckSquare } from 'lucide-react';
-import { Button } from '@/shared/ui/button';
-import { Label } from '@/shared/ui/label';
-import { Textarea } from '@/shared/ui/textarea';
-import { Input } from '@/shared/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
+import { CheckSquare } from 'lucide-react';
 import { useStore } from '@/composition/store';
+import { conditionStatus, heldConditions, linkedCustomer, projectConditions, type HeldCondition } from '@/modules/gates/model/gate-conditions';
+import { gateCriteria, goBlockedBy, mustMeetGaps } from '@/modules/gates/model/gate-criteria';
+import { gateNumbers, gateValueNote } from '@/modules/gates/model/gate-numbers';
 import { recycleStages } from '@/modules/gates/model/decision-outcome';
-import { conditionStatus, linkedCustomer, projectConditions } from '@/modules/gates/model/gate-conditions';
-import { DEFAULT_GATE_DELIVERABLES, isGoDecision } from '@/modules/gates/model/gate-review';
-import type { GateCondition, GateReviewDecision, GateDeliverable, GateReviewAttendee } from '@/modules/gates/model/gate-review';
-import { gatesFor, getStageLabel, isProductProject, LCA_STATUS_LABELS, LcaStatusSchema, openRisksBySeverity, QualificationStageSchema, qualificationStepStatus, riskBand } from '@/modules/projects/model';
-import type { LcaStatus, PrismProjectStatus, StageGateStage } from '@/modules/projects/model';
-import { labelize, todayIso } from '@/shared/lib/format-utils';
-import { radioArrowIndex } from '@/shared/lib/radio-arrow';
-import { FIELD_LABELS, getCanvasCompletionStatus, hasBriefRequirements } from '@/modules/prism/model';
-import { GATE_REVIEW_DECISION_META, GATE_REVIEW_DECISION_ORDER } from './gate-review-meta';
-import { ConditionStatusLabel, ConditionText } from './GateConditions';
-import { AttendeesEditor } from './AttendeesEditor';
-import { DeliverablesEditor } from './DeliverablesEditor';
-import { ConditionsEditor, EMPTY_CONDITION_DRAFT, MARKED_MET, hasConditionDraft, type ConditionLinkOption } from './ConditionsEditor';
-import { ChecklistFieldset, checklistEntries, type ChecklistDraft } from './Checklist';
-import { gateNumbers } from './gate-numbers';
-import { PS_DISCLAIMER } from '@/modules/prism/model';
-import { supplyCheckItems } from '@/modules/gates/model/supply-check';
 import { ecoCheckItems } from '@/modules/gates/model/eco-design';
+import {
+  asksNextGateDate,
+  conditionLinkOptions,
+  decisionEffect,
+  isDraftChanged,
+  newReviewDraft,
+  openRequired,
+  restatedDraft,
+  reviewDecision,
+  reviewErrors,
+  withMustMeets,
+  withTypedEntries,
+  type ReviewContext,
+  type ReviewDraft,
+  type ReviewField,
+} from '@/modules/gates/model/review-draft';
+import { isGoDecision } from '@/modules/gates/model/gate-review';
+import { supplyCheckItems } from '@/modules/gates/model/supply-check';
+import { FIELD_LABELS, PS_DISCLAIMER, getCanvasCompletionStatus, hasBriefRequirements } from '@/modules/prism/model';
+import { LCA_STATUS_LABELS, LcaStatusSchema, getStageLabel, isProductProject, openRisksBySeverity, riskBand } from '@/modules/projects/model';
+import type { PrismProject, StageGateStage } from '@/modules/projects/model';
 import { FieldError, RequiredMark } from '@/shared/components/FieldError';
 import { STATUS_TONE } from '@/shared/components/status-tone';
+import { todayIso } from '@/shared/lib/format-utils';
 import { cn } from '@/shared/lib/utils';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Label } from '@/shared/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
+import { Textarea } from '@/shared/ui/textarea';
+import { AttendeesEditor } from './AttendeesEditor';
+import { ChecklistFieldset, answeredCount } from './Checklist';
+import { ConditionsEditor } from './ConditionsEditor';
+import { DecisionField } from './DecisionField';
+import { DeliverablesEditor } from './DeliverablesEditor';
+import { Disclosure } from './Disclosure';
+import { focusFirstError } from './focus-first-error';
+import { ConditionStatusLabel, ConditionText } from './GateConditions';
+import { GateCriteriaFields } from './GateCriteriaFields';
+import { GATE_REVIEW_DECISION_META, reviewSheetPath } from './gate-review-meta';
 
 interface Props {
   projectId: string;
   gateNumber: number;
   onClose?: () => void;
   /** Cancel; closes like a recorded review when left out. */
-  onCancel?: () => void;
+  onCancel?: (() => void) | undefined;
   /** Whether anything entered would be lost on closing. */
   onDirtyChange?: (dirty: boolean) => void;
 }
 
-interface FormValues {
-  reviewDate: string;
-  decision: GateReviewDecision;
-  rationale: string;
-  minutesSummary: string;
-  nextGateDate: string;
-  returnStage: StageGateStage;
-}
+/** A suffix no other entry of the review holds. */
+const newId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
-/** A checklist with nothing answered yet. */
-const NO_ANSWERS: ChecklistDraft = {};
+const NO_ERRORS: ReadonlyMap<ReviewField, string> = new Map();
 
-/** What the decision toast says of a project the decision stopped; any other is now in a stage. */
-const STOPPED_EFFECT: Partial<Record<PrismProjectStatus, string>> = {
-  killed: 'Project killed.',
-  'on-hold': 'Project on hold.',
-  completed: 'Project complete.',
-};
-
-function buildInitialDeliverables(gateNumber: number): GateDeliverable[] {
-  const gate = gateNumber as 1 | 2 | 3 | 4 | 5;
-  const labels = DEFAULT_GATE_DELIVERABLES[gate] ?? [];
-  return labels.map((label, i) => ({
-    id: `d-${i}`,
-    label,
-    required: true,
-    complete: false,
-  }));
-}
-
-export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onClose, onDirtyChange }: Props) {
-  const recordGateDecision = useStore((s) => s.recordGateDecision);
-  const markGateConditionMet = useStore((s) => s.markGateConditionMet);
-  const project = useStore((s) => s.prismProjects.find((p) => p.id === projectId));
-  const allReviews = useStore((s) => s.gateReviews);
-
-  const gate = Math.max(1, Math.min(5, gateNumber)) as 1 | 2 | 3 | 4 | 5;
-
-  const canvasStatus = useMemo(
-    () => (project ? getCanvasCompletionStatus(project, gate) : null),
-    [project, gate],
-  );
-  const showCanvasWarning = canvasStatus !== null && hasBriefRequirements(canvasStatus) && !canvasStatus.complete;
-  const highRisks = openRisksBySeverity(project?.risks ?? []).filter((risk) => riskBand(risk) === 'high');
-  const HighRiskIcon = STATUS_TONE.danger.Icon;
-  const [initialDeliverables] = useState(() => buildInitialDeliverables(gate));
-  const [deliverables, setDeliverables] = useState<GateDeliverable[]>(initialDeliverables);
-  const [attendees, setAttendees] = useState<GateReviewAttendee[]>([]);
-  // A half-typed attendee or deliverable, which the editors report.
-  const [attendeePending, setAttendeePending] = useState(false);
-  const [deliverablePending, setDeliverablePending] = useState(false);
-  // A Conditional Go's conditions, and the one being written (restating keeps an earlier condition's id).
-  const [conditions, setConditions] = useState<GateCondition[]>([]);
-  const [conditionDraft, setConditionDraft] = useState(EMPTY_CONDITION_DRAFT);
-  // Supply and vulnerability answers, at Gates 2, 3 and 4 (G-12).
-  const supplyItems = supplyCheckItems(gate, project?.processVariant ?? 'full');
-  const [supplyDraft, setSupplyDraft] = useState(NO_ANSWERS);
-  // Eco-design answers for the stage just finished, and the project's LCA status (G-13).
-  const ecoItems = ecoCheckItems(project?.processVariant ?? 'full', gate);
-  const [ecoDraft, setEcoDraft] = useState(NO_ANSWERS);
-  const [lcaStatus, setLcaStatus] = useState<LcaStatus | undefined>(project?.lcaStatus);
-  const decisionButtons = useRef<Partial<Record<GateReviewDecision, HTMLButtonElement | null>>>({});
-
-  const {
-    register,
-    control,
-    handleSubmit,
-    setError,
-    clearErrors,
-    formState: { errors, dirtyFields, isSubmitSuccessful },
-  } = useForm<FormValues>({
-    // No decision is preselected: the reviewer picks one.
-    defaultValues: {
-      reviewDate: todayIso(),
-      rationale: '',
-      minutesSummary: '',
-      nextGateDate: '',
-      ...(project ? { returnStage: project.stage } : {}),
-    },
-  });
-
-  // Anything entered or changed, in the fields, the lists or the half-typed rows (B-18). The fields
-  // count one by one: isDirty compares the whole form, and stays set once the decision has a key.
-  const dirty =
-    Object.keys(dirtyFields).length > 0 ||
-    deliverables !== initialDeliverables ||
-    deliverablePending ||
-    attendees.length > 0 ||
-    attendeePending ||
-    conditions.length > 0 ||
-    hasConditionDraft(conditionDraft) ||
-    supplyDraft !== NO_ANSWERS ||
-    ecoDraft !== NO_ANSWERS ||
-    lcaStatus !== project?.lcaStatus;
-  // A layout effect, so the section knows before the next key: Escape right after typing still asks.
-  useLayoutEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
-
-  const selectedDecision = useWatch({ control, name: 'decision' });
-  // useWatch types the decision as set; it is undefined until the reviewer picks one.
-  const passesGate = selectedDecision !== undefined && isGoDecision(selectedDecision);
-  const isConditional = selectedDecision === 'conditional-go';
-  // A Go agrees the date of the next gate, when the process has one.
-  const asksNextGateDate = passesGate && !!project && gatesFor(project.processVariant).some((g) => g > gate);
-
-  // Conditions set at earlier gates and open when the form opened: a Go has each marked met or
-  // restated (G-10). They stay listed once met, so no row moves under a double-click.
-  const today = todayIso();
-  const [carriedIds] = useState(
-    () =>
-      new Set(
-        project
-          ? projectConditions(allReviews, projectId)
-              .filter(({ condition }) => conditionStatus(condition, project, today) !== 'met')
-              .map(({ condition }) => condition.id)
-          : [],
-      ),
-  );
-  const carried = projectConditions(allReviews, projectId)
-    .filter(({ condition }) => carriedIds.has(condition.id))
-    .map((entry) => ({ ...entry, status: project ? conditionStatus(entry.condition, project, today) : ('open' as const) }));
-  const restated = (id: string) => isConditional && conditions.some((c) => c.id === id);
-
-  // A condition can wait on a customer reaching a qualification stage it has not reached yet.
-  const linkOptions: ConditionLinkOption[] = (project?.customerQualifications ?? []).flatMap((q) =>
-    QualificationStageSchema.options
-      .filter((stage) => qualificationStepStatus(q, stage) !== 'reached')
-      .map((stage) => ({
-        value: `${q.id}|${stage}`,
-        label: `${q.customer} reaches ${labelize(stage)}`,
-        link: { customerQualificationId: q.id, stage },
-      })),
-  );
-
-  const addCondition = () => {
-    const text = conditionDraft.text.trim();
-    const owner = conditionDraft.owner.trim();
-    if (!text || !owner || !conditionDraft.due) return;
-    const link = linkOptions.find((o) => o.value === conditionDraft.link)?.link;
-    setConditions((prev) => [
-      ...prev,
-      {
-        id: conditionDraft.restatingId ?? `cond-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        text,
-        owner,
-        dueDate: conditionDraft.due,
-        ...(link ? { qualificationLink: link } : {}),
-      },
-    ]);
-    setConditionDraft(EMPTY_CONDITION_DRAFT);
-    // A condition answers "add at least one"; a restated one may settle the open conditions.
-    clearErrors('root.conditions');
-    clearErrors('root.carried');
-  };
-
-  const restate = (condition: GateCondition) => {
-    const link = condition.qualificationLink;
-    const value = link ? `${link.customerQualificationId}|${link.stage}` : MARKED_MET;
-    setConditionDraft({
-      text: condition.text,
-      owner: condition.owner,
-      due: '',
-      // The customer may be gone since: the link then has no option to show.
-      link: linkOptions.some((o) => o.value === value) ? value : MARKED_MET,
-      restatingId: condition.id,
-    });
-  };
-
-  const onSubmit = handleSubmit((values) => {
-    const conditional = values.decision === 'conditional-go';
-    if (conditional && conditions.length === 0) {
-      setError('root.conditions', { message: 'Add at least one condition' });
-      return;
-    }
-    if (isGoDecision(values.decision) && carried.some(({ condition, status }) => status !== 'met' && !restated(condition.id))) {
-      setError('root.carried', { message: 'Mark each open condition met, or restate it under a Conditional Go' });
-      return;
-    }
-    const supplyCheck = checklistEntries(supplyItems, supplyDraft);
-    const ecoCheck = checklistEntries(ecoItems, ecoDraft);
-    const review = recordGateDecision({
-      projectId,
-      reviewDate: values.reviewDate,
-      attendees,
-      deliverables,
-      mustMeet: [],
-      shouldMeet: [],
-      decision: values.decision,
-      rationale: values.rationale,
-      ...(values.minutesSummary ? { minutesSummary: values.minutesSummary } : {}),
-      ...(asksNextGateDate ? { nextGateDate: values.nextGateDate } : {}),
-      ...(values.decision === 'recycle' ? { returnStage: values.returnStage } : {}),
-      ...(conditional ? { conditions } : {}),
-      ...(supplyCheck.length > 0 ? { supplyCheck } : {}),
-      ...(ecoCheck.length > 0 ? { ecoCheck } : {}),
-      ...(lcaStatus !== undefined && lcaStatus !== project?.lcaStatus ? { lcaStatus } : {}),
-    });
-    if (!review?.after) {
-      toast.error('This project takes no gate review now.');
-    } else {
-      const { status, stage } = review.after;
-      const effect =
-        STOPPED_EFFECT[status] ??
-        `${values.decision === 'recycle' ? 'Back to' : 'Now in'} ${getStageLabel(stage, project?.processVariant)}.`;
-      toast.success(`Gate ${review.gateNumber}: ${GATE_REVIEW_DECISION_META[values.decision].label}. ${effect}`);
-    }
-    onClose?.();
-  });
-
+/** What the gate meeting looks at before it decides: the numbers, the open high risks and a brief with gaps. */
+function GateFacts({ project, gate }: { project: PrismProject; gate: number }) {
+  const note = gateValueNote(project, gate);
+  const highRisks = openRisksBySeverity(project.risks ?? []).filter((risk) => riskBand(risk) === 'high');
+  const brief = getCanvasCompletionStatus(project, gate);
+  const { danger, warning } = STATUS_TONE;
   return (
-    <form onSubmit={onSubmit} className="space-y-6" aria-label={`Gate ${gate} review form`}>
-      {/* The project's numbers at this gate, in view while the decision is made (UX review, 2026-12-15). */}
-      {project && (
-        <section aria-labelledby="gate-numbers-label" className="rounded-md border bg-muted/40 p-3">
-          <p id="gate-numbers-label" className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            At Gate {gate}
-          </p>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
-            {gateNumbers(project, gate).map(({ term, value }) => (
-              <div key={term}>
-                <dt className="text-xs text-muted-foreground">{term}</dt>
-                <dd className="font-semibold tabular-nums">{value}</dd>
-              </div>
-            ))}
-          </dl>
-          {isProductProject(project) && <p className="mt-2 text-xs italic text-muted-foreground">{PS_DISCLAIMER}</p>}
-        </section>
-      )}
+    <>
+      <section aria-labelledby="gate-numbers-label" className="rounded-md border bg-muted/40 p-3">
+        <p id="gate-numbers-label" className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          At Gate {gate}
+        </p>
+        <dl className="grid grid-cols-3 gap-x-4 gap-y-2">
+          {gateNumbers(project, gate).map(({ term, value }) => (
+            <div key={term}>
+              <dt className="text-xs text-muted-foreground">{term}</dt>
+              <dd className="font-semibold tabular-nums sm:text-lg">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        {note && <p className="mt-2 text-sm">{note}</p>}
+        {isProductProject(project) && <p className="mt-2 text-xs italic text-muted-foreground">{PS_DISCLAIMER}</p>}
+      </section>
 
       {highRisks.length > 0 && (
-        <section aria-labelledby="gate-risks-label" className={cn('rounded-md border p-3', STATUS_TONE.danger.callout)}>
-          <p id="gate-risks-label" className={cn('mb-2 flex items-center gap-1 text-sm font-medium', STATUS_TONE.danger.text)}>
-            <HighRiskIcon aria-hidden="true" className="h-4 w-4 shrink-0" />
+        <section aria-labelledby="gate-risks-label" className={cn('rounded-md border p-3', danger.callout)}>
+          <p id="gate-risks-label" className={cn('mb-2 flex items-center gap-1 text-sm font-medium', danger.text)}>
+            <danger.Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
             {highRisks.length === 1 ? '1 open high risk' : `${highRisks.length} open high risks`}
           </p>
           <ul className="grid gap-1 text-sm">
@@ -288,268 +107,396 @@ export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onCl
         </section>
       )}
 
-      {showCanvasWarning && canvasStatus && (
-        <div
-          role="status"
-          className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm text-warning"
-        >
-          <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
+      {hasBriefRequirements(brief) && !brief.complete && (
+        <div role="status" className={cn('flex items-start gap-2 rounded-md border p-3 text-sm', warning.callout, warning.text)}>
+          <warning.Icon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
           <div>
             <p className="font-medium">Project brief incomplete for Gate {gate}.</p>
-            <p className="mt-0.5 text-xs text-warning">
-              Missing: {canvasStatus.missing.map((f) => FIELD_LABELS[f.key]).join(', ')}.
-            </p>
+            <p className="mt-0.5 text-xs">Missing: {brief.missing.map((f) => FIELD_LABELS[f.key]).join(', ')}.</p>
           </div>
         </div>
       )}
+    </>
+  );
+}
 
-      {/* 1. Date */}
-      <div className="space-y-1.5">
-        <Label htmlFor="review-date">Review Date</Label>
-        <Input
-          id="review-date"
-          type="date"
-          className="w-44"
-          {...register('reviewDate', { required: 'Date is required' })}
-          aria-invalid={errors.reviewDate ? true : undefined}
-          aria-describedby={errors.reviewDate ? 'review-date-error' : undefined}
-        />
-        {errors.reviewDate && (
-          <FieldError id="review-date-error">{errors.reviewDate.message}</FieldError>
-        )}
-      </div>
+/** Conditions set at earlier gates: a Go has each marked met or, under a Conditional Go, restated. */
+function OpenConditions({
+  carried,
+  project,
+  restatedIds,
+  canRestate,
+  onRestate,
+  error,
+}: {
+  carried: HeldCondition[];
+  project: PrismProject;
+  restatedIds: ReadonlySet<string>;
+  canRestate: boolean;
+  onRestate: (condition: HeldCondition['condition']) => void;
+  error: string | undefined;
+}) {
+  const markGateConditionMet = useStore((s) => s.markGateConditionMet);
+  return (
+    <fieldset data-invalid={error ? true : undefined} className="flex flex-col gap-2">
+      <legend className="mb-2 text-sm font-medium">Open Conditions</legend>
+      <ul aria-label="Open conditions" className="flex flex-col gap-1.5">
+        {carried.map(({ condition, review, status }) => {
+          const isRestated = status !== 'met' && restatedIds.has(condition.id);
+          const stillOpen = status !== 'met' && !isRestated;
+          return (
+            <li key={condition.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+              <ConditionStatusLabel status={status} />
+              <ConditionText condition={condition} project={project} />
+              {isRestated && <span className="text-xs font-medium text-muted-foreground">Restated</span>}
+              {stillOpen && !linkedCustomer(condition, project) && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-6 px-2 text-xs"
+                  aria-label={`Mark met: ${condition.text}`}
+                  onClick={() => markGateConditionMet(review.id, condition.id)}
+                >
+                  Mark met
+                </Button>
+              )}
+              {stillOpen && canRestate && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-6 px-2 text-xs"
+                  aria-label={`Restate: ${condition.text}`}
+                  onClick={() => onRestate(condition)}
+                >
+                  Restate
+                </Button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {error && <FieldError>{error}</FieldError>}
+    </fieldset>
+  );
+}
 
-      {/* 2. Decision */}
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Decision</legend>
-        {/* Above the buttons: as the last child it would leave a space-y gap below the group. */}
-        {selectedDecision && (
-          <p className="sr-only">Selected: {GATE_REVIEW_DECISION_META[selectedDecision].label}</p>
-        )}
-        <Controller
-          name="decision"
-          control={control}
-          rules={{ required: 'Choose a decision' }}
-          render={({ field }) => (
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Gate decision">
-              {GATE_REVIEW_DECISION_ORDER.map((value, index) => {
-                const meta = GATE_REVIEW_DECISION_META[value];
-                const isSelected = field.value === value;
-                return (
-                  <button
-                    key={value}
-                    ref={(button) => {
-                      decisionButtons.current[value] = button;
-                    }}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    // One tab stop: the chosen decision, or the first before one is chosen.
-                    tabIndex={(field.value ? isSelected : index === 0) ? 0 : -1}
-                    onClick={() => field.onChange(value)}
-                    onKeyDown={(event) => {
-                      const to = radioArrowIndex(event.key, index, GATE_REVIEW_DECISION_ORDER.length);
-                      if (to === null) return;
-                      event.preventDefault();
-                      const next = GATE_REVIEW_DECISION_ORDER[to]!;
-                      field.onChange(next);
-                      decisionButtons.current[next]?.focus();
-                    }}
-                    className={`inline-flex items-center gap-1.5 rounded-md border-2 px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
-                      isSelected
-                        ? meta.buttonClass
-                        : 'border-border bg-background text-muted-foreground hover:border-muted-foreground'
-                    }`}
-                  >
-                    {meta.icon()}
-                    {meta.label}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        />
-        {errors.decision && (
-          <FieldError>{errors.decision.message}</FieldError>
-        )}
-      </fieldset>
+/**
+ * Records a gate decision in the order the meeting runs: the numbers, the open high risks, the
+ * criteria, the decision, its rationale and conditions, and the next gate date. The lists nobody
+ * reads aloud follow, closed. What makes a review complete is `reviewErrors`.
+ */
+export function GateReviewForm({ projectId, ...props }: Props) {
+  const project = useStore((s) => s.prismProjects.find((p) => p.id === projectId));
+  return project ? <ReviewForm project={project} {...props} /> : null;
+}
 
-      {asksNextGateDate && (
-        <div className="space-y-1.5">
-          <Label htmlFor="next-gate-date">Next gate date</Label>
-          <Input
-            id="next-gate-date"
-            type="date"
-            className="w-44"
-            {...register('nextGateDate', {
-              validate: (value, { decision }) => !isGoDecision(decision) || value !== '' || 'Next gate date is required',
-            })}
-          />
-          {errors.nextGateDate && (
-            <FieldError>{errors.nextGateDate.message}</FieldError>
-          )}
-        </div>
-      )}
+function ReviewForm({ project, gateNumber: gate, onClose, onCancel = onClose, onDirtyChange }: Omit<Props, 'projectId'> & { project: PrismProject }) {
+  const recordGateDecision = useStore((s) => s.recordGateDecision);
+  const allReviews = useStore((s) => s.gateReviews);
+  const gateTemplates = useStore((s) => s.portfolioSettings.gateTemplates);
+  const today = todayIso();
+  const [initial] = useState(() => newReviewDraft(project, gate, today));
+  const [draft, setDraft] = useState(initial);
+  const set = (patch: Partial<ReviewDraft>) => setDraft((previous) => ({ ...previous, ...patch }));
+  const form = useRef<HTMLFormElement>(null);
 
-      {passesGate && project && carried.length > 0 && (
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-sm font-medium">Open Conditions</legend>
-          <ul aria-label="Open conditions" className="flex flex-col gap-1.5">
-            {carried.map(({ condition, review, status }) => {
-              const isRestated = status !== 'met' && restated(condition.id);
-              const stillOpen = status !== 'met' && !isRestated;
-              return (
-                <li key={condition.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                  <ConditionStatusLabel status={status} />
-                  <ConditionText condition={condition} project={project} />
-                  {isRestated && <span className="text-xs font-medium text-muted-foreground">Restated</span>}
-                  {stillOpen && !linkedCustomer(condition, project) && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      className="h-6 px-2 text-xs"
-                      aria-label={`Mark met: ${condition.text}`}
-                      onClick={() => {
-                        markGateConditionMet(review.id, condition.id);
-                        clearErrors('root.carried');
-                      }}
-                    >
-                      Mark met
-                    </Button>
-                  )}
-                  {stillOpen && isConditional && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      className="h-6 px-2 text-xs"
-                      aria-label={`Restate: ${condition.text}`}
-                      onClick={() => restate(condition)}
-                    >
-                      Restate
-                    </Button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-          {errors.root?.['carried'] && (
-            <FieldError>{errors.root['carried'].message}</FieldError>
-          )}
-        </fieldset>
-      )}
+  const dirty = isDraftChanged(draft, initial);
+  // A layout effect, so the dialog knows before the next key: Escape right after typing still asks.
+  useLayoutEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
 
-      {isConditional && project && (
-        <ConditionsEditor
-          project={project}
-          draft={conditionDraft}
-          onDraftChange={setConditionDraft}
-          linkOptions={linkOptions}
-          conditions={conditions}
-          onAdd={addCondition}
-          onRemove={(id) => setConditions((prev) => prev.filter((c) => c.id !== id))}
-          error={errors.root?.['conditions']?.message}
-        />
-      )}
+  // The conditions open when the form opened stay listed once met, so no row moves under a double-click.
+  const [carriedIds] = useState(
+    () => new Set(heldConditions(allReviews, project, today).flatMap(({ condition, status }) => (status === 'met' ? [] : [condition.id]))),
+  );
+  const carried = projectConditions(allReviews, project.id)
+    .filter(({ condition }) => carriedIds.has(condition.id))
+    .map((entry) => ({ ...entry, status: conditionStatus(entry.condition, project, today) }));
 
-      {selectedDecision === 'recycle' && project && (
-        <div className="space-y-1.5">
-          <Label htmlFor="return-stage">Return to stage</Label>
-          <Controller
-            name="returnStage"
-            control={control}
-            render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger id="return-stage" className="w-56">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {recycleStages(project).map((stage) => (
-                    <SelectItem key={stage} value={stage}>
-                      {getStageLabel(stage, project.processVariant)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          />
-        </div>
-      )}
+  const { processVariant } = project;
+  const context: ReviewContext = {
+    project,
+    gate,
+    criteria: gateCriteria(processVariant, gate, gateTemplates),
+    carried,
+    linkOptions: conditionLinkOptions(project),
+  };
+  const { criteria, linkOptions } = context;
+  const addTyped = () => setDraft((previous) => withTypedEntries(previous, linkOptions, newId));
 
-      <ChecklistFieldset legend="Supply and Vulnerability" idPrefix="supply" items={supplyItems} value={supplyDraft} onChange={setSupplyDraft} />
+  // The fields the last try found wrong keep their message until they are right; a field the next
+  // choice reveals says nothing until it is tried.
+  const [tried, setTried] = useState<readonly ReviewField[] | null>(null);
+  const found = reviewErrors(draft, context);
+  const errors = tried === null ? NO_ERRORS : new Map([...found].filter(([field]) => tried.includes(field)));
+  useEffect(() => {
+    if (tried?.length) focusFirstError(form.current);
+  }, [tried]);
 
-      <ChecklistFieldset legend="Eco-design" idPrefix="eco" items={ecoItems} value={ecoDraft} onChange={setEcoDraft}>
-        <div className="grid gap-2 sm:grid-cols-[12rem_1fr] sm:items-center">
-          <Label htmlFor="lca-status" className="text-sm font-normal">
-            LCA status
-          </Label>
-          {/* "Not set", as the project page and one-pager say, until a status is chosen; for a
-              project with none it can be chosen again to leave the status unset. */}
-          <Select value={lcaStatus ?? ''} onValueChange={(value) => setLcaStatus(LcaStatusSchema.safeParse(value).data)}>
-            <SelectTrigger id="lca-status" className="h-8 w-56 text-xs">
-              <SelectValue placeholder="Not set" />
-            </SelectTrigger>
-            <SelectContent>
-              {project?.lcaStatus === undefined && <SelectItem value="unset">Not set</SelectItem>}
-              {LcaStatusSchema.options.map((status) => (
-                <SelectItem key={status} value={status}>
-                  {LCA_STATUS_LABELS[status]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </ChecklistFieldset>
-
-      {/* 3. Rationale */}
-      <div className="space-y-1.5">
-        <Label htmlFor="rationale">
-          Rationale <RequiredMark />
-        </Label>
-        <Textarea
-          id="rationale"
-          rows={4}
-          placeholder="Explain the basis for this gate decision (min 20 characters)..."
-          {...register('rationale', {
-            required: 'Rationale is required',
-            minLength: { value: 20, message: 'Rationale must be at least 20 characters' },
-          })}
-          aria-describedby={errors.rationale ? 'rationale-error' : undefined}
-        />
-        {errors.rationale && (
-          <FieldError id="rationale-error">{errors.rationale.message}</FieldError>
-        )}
-      </div>
-
-      {/* 4. Attendees */}
-      <AttendeesEditor attendees={attendees} onChange={setAttendees} onPendingChange={setAttendeePending} />
-
-      {/* 5. Deliverables */}
-      <DeliverablesEditor deliverables={deliverables} onChange={setDeliverables} onPendingChange={setDeliverablePending} />
-
-      {/* 6. Minutes */}
-      <div className="space-y-1.5">
-        <Label htmlFor="minutes-summary">Meeting Minutes (optional)</Label>
-        <Textarea
-          id="minutes-summary"
-          rows={4}
-          placeholder="Key discussion points, action items, attendees..."
-          {...register('minutesSummary')}
-        />
-      </div>
-
-      {/* Actions */}
-      <div className="flex items-center justify-end gap-2 pt-2">
-        {onCancel && (
-          <Button type="button" variant="ghost" onClick={onCancel}>
-            Cancel
+  const [recorded, setRecorded] = useState(false);
+  const record = (event: FormEvent) => {
+    event.preventDefault();
+    const { decision } = draft;
+    if (found.size > 0 || decision === null) {
+      setTried([...found.keys()]);
+      return;
+    }
+    setRecorded(true);
+    const review = recordGateDecision(reviewDecision(draft, decision, context, newId));
+    if (review?.after) {
+      const message = `Gate ${review.gateNumber}: ${GATE_REVIEW_DECISION_META[decision].label}. ${decisionEffect(decision, review.after, processVariant)}`;
+      toast.success(message, {
+        id: review.id,
+        // Long enough to reach for it while the meeting reads the decision back.
+        duration: 10_000,
+        action: (
+          <Button asChild size="sm" className="ml-auto h-7 px-2 text-xs">
+            <Link href={reviewSheetPath(project.id, review.id)} onClick={() => toast.dismiss(review.id)}>
+              Print
+            </Link>
           </Button>
+        ),
+      });
+    } else {
+      toast.error('This project takes no gate review now.');
+    }
+    onClose?.();
+  };
+
+  const { decision } = draft;
+  const passes = decision !== null && isGoDecision(decision);
+  const conditional = decision === 'conditional-go';
+  const supplyItems = supplyCheckItems(gate, processVariant);
+  const ecoItems = ecoCheckItems(processVariant, gate);
+  const missing = openRequired(draft.deliverables);
+  const signedOff = draft.attendees.filter((a) => a.signedOff).length;
+  /** What ties a field to its error. */
+  const invalid = (field: ReviewField) =>
+    errors.has(field) ? ({ 'aria-invalid': true, 'aria-describedby': `${field}-error` } as const) : {};
+
+  return (
+    <form ref={form} onSubmit={record} noValidate className="flex min-h-0 flex-1 flex-col" aria-label={`Gate ${gate} review form`}>
+      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pb-6 pt-1">
+        <div className="grid items-start gap-x-8 gap-y-5 lg:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-5">
+            <GateFacts project={project} gate={gate} />
+            <GateCriteriaFields
+              criteria={criteria}
+              answers={draft}
+              required={passes}
+              error={errors.get('must-meet')}
+              onMustMeet={(mustMeet) => setDraft((previous) => withMustMeets(previous, criteria, mustMeet))}
+              onShouldMeet={(shouldMeet) => set({ shouldMeet })}
+            />
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-5">
+            <DecisionField
+              value={decision}
+              onChange={(next) => set({ decision: next })}
+              goBlocked={goBlockedBy(mustMeetGaps(criteria, draft.mustMeet).notMet)}
+              error={errors.get('decision')}
+            />
+
+            {decision === 'recycle' && (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="return-stage">
+                  Return to stage <RequiredMark />
+                </Label>
+                <Select value={draft.returnStage} onValueChange={(stage) => set({ returnStage: stage as StageGateStage })}>
+                  <SelectTrigger id="return-stage" className="w-56" aria-required>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {recycleStages(project).map((stage) => (
+                      <SelectItem key={stage} value={stage}>
+                        {getStageLabel(stage, processVariant)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="rationale">
+                Rationale <RequiredMark />
+              </Label>
+              <Textarea
+                id="rationale"
+                rows={3}
+                placeholder="Explain the basis for this gate decision (min 20 characters)..."
+                value={draft.rationale}
+                onChange={(event) => set({ rationale: event.target.value })}
+                aria-required
+                {...invalid('rationale')}
+              />
+              {errors.has('rationale') && <FieldError id="rationale-error">{errors.get('rationale')}</FieldError>}
+            </div>
+
+            {passes && carried.length > 0 && (
+              <OpenConditions
+                carried={carried}
+                project={project}
+                restatedIds={new Set(conditional ? draft.conditions.map((c) => c.id) : [])}
+                canRestate={conditional}
+                onRestate={(condition) => set({ conditionDraft: restatedDraft(condition, linkOptions) })}
+                error={errors.get('carried')}
+              />
+            )}
+
+            {conditional && (
+              <ConditionsEditor
+                project={project}
+                draft={draft.conditionDraft}
+                onDraftChange={(conditionDraft) => set({ conditionDraft })}
+                linkOptions={linkOptions}
+                conditions={draft.conditions}
+                onAdd={addTyped}
+                onRemove={(id) => set({ conditions: draft.conditions.filter((c) => c.id !== id) })}
+                errors={errors}
+              />
+            )}
+
+            <div className="flex flex-wrap gap-x-6 gap-y-3">
+              {asksNextGateDate(processVariant, gate, decision) && (
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="next-gate-date">
+                    Next gate date <RequiredMark />
+                  </Label>
+                  <Input
+                    id="next-gate-date"
+                    type="date"
+                    className="w-44"
+                    value={draft.nextGateDate}
+                    onChange={(event) => set({ nextGateDate: event.target.value })}
+                    aria-required
+                    {...invalid('next-gate-date')}
+                  />
+                  {errors.has('next-gate-date') && <FieldError id="next-gate-date-error">{errors.get('next-gate-date')}</FieldError>}
+                </div>
+              )}
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="review-date">
+                  Review Date <RequiredMark />
+                </Label>
+                <Input
+                  id="review-date"
+                  type="date"
+                  className="w-44"
+                  value={draft.reviewDate}
+                  onChange={(event) => set({ reviewDate: event.target.value })}
+                  aria-required
+                  {...invalid('review-date')}
+                />
+                {errors.has('review-date') && <FieldError id="review-date-error">{errors.get('review-date')}</FieldError>}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Disclosure
+            title="Deliverables"
+            status={`${draft.deliverables.filter((d) => d.complete).length} of ${draft.deliverables.length} complete`}
+          >
+            <DeliverablesEditor
+              deliverables={draft.deliverables}
+              draft={draft.deliverableDraft}
+              onChange={(deliverables) => set({ deliverables })}
+              onDraftChange={(deliverableDraft) => set({ deliverableDraft })}
+              onAdd={addTyped}
+            />
+          </Disclosure>
+
+          {supplyItems.length > 0 && (
+            <Disclosure title="Supply and Vulnerability" status={answeredCount(supplyItems, draft.supply)}>
+              <ChecklistFieldset
+                label="Supply and Vulnerability"
+                idPrefix="supply"
+                items={supplyItems}
+                value={draft.supply}
+                onChange={(supply) => set({ supply })}
+              />
+            </Disclosure>
+          )}
+
+          {ecoItems.length > 0 && (
+            <Disclosure title="Eco-design" status={answeredCount(ecoItems, draft.eco)}>
+              <ChecklistFieldset label="Eco-design" idPrefix="eco" items={ecoItems} value={draft.eco} onChange={(eco) => set({ eco })}>
+                <div className="grid gap-x-4 gap-y-2 sm:grid-cols-[1fr_auto] sm:items-center">
+                  <Label htmlFor="lca-status" className="text-sm font-normal">
+                    LCA status
+                  </Label>
+                  {/* "Not set", as the project page says, until a status is chosen; for a project with
+                      none it can be chosen again to leave the status unset. */}
+                  <Select value={draft.lcaStatus ?? ''} onValueChange={(value) => set({ lcaStatus: LcaStatusSchema.safeParse(value).data ?? null })}>
+                    <SelectTrigger id="lca-status" className="h-8 w-56 text-xs">
+                      <SelectValue placeholder="Not set" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {project.lcaStatus === undefined && <SelectItem value="unset">Not set</SelectItem>}
+                      {LcaStatusSchema.options.map((status) => (
+                        <SelectItem key={status} value={status}>
+                          {LCA_STATUS_LABELS[status]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </ChecklistFieldset>
+            </Disclosure>
+          )}
+
+          <Disclosure
+            title="Attendees and Sign-Off"
+            status={
+              draft.attendees.length === 0
+                ? 'None'
+                : `${draft.attendees.length} ${draft.attendees.length === 1 ? 'attendee' : 'attendees'}, ${signedOff} signed off`
+            }
+          >
+            <AttendeesEditor
+              attendees={draft.attendees}
+              draft={draft.attendeeDraft}
+              errors={errors}
+              onChange={(attendees) => set({ attendees })}
+              onDraftChange={(attendeeDraft) => set({ attendeeDraft })}
+              onAdd={addTyped}
+            />
+          </Disclosure>
+
+          <Disclosure title="Meeting Minutes" status={draft.minutes.trim() ? 'Written' : 'Empty'}>
+            <Textarea
+              aria-label="Meeting Minutes"
+              rows={4}
+              placeholder="Key discussion points and action items..."
+              value={draft.minutes}
+              onChange={(event) => set({ minutes: event.target.value })}
+            />
+          </Disclosure>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 border-t px-6 py-3">
+        {missing.length > 0 && (
+          <p className="flex min-w-0 flex-1 basis-80 items-start gap-1.5 text-xs text-warning">
+            <STATUS_TONE.warning.Icon className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Required deliverables open: {missing.join(', ')}.</span>
+          </p>
         )}
-        <Button type="submit" disabled={isSubmitSuccessful}>
-          <CheckSquare className="mr-2 h-4 w-4" aria-hidden="true" />
-          Record Review
-        </Button>
+        <div className="flex gap-2">
+          {onCancel && (
+            <Button type="button" variant="ghost" onClick={onCancel}>
+              Cancel
+            </Button>
+          )}
+          <Button type="submit" disabled={recorded}>
+            <CheckSquare className="h-4 w-4" aria-hidden="true" />
+            Record Review
+          </Button>
+        </div>
       </div>
     </form>
   );
