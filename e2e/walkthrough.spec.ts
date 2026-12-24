@@ -43,15 +43,15 @@ test.describe('Two-minute walkthrough', () => {
     await expect(page.getByText(named('$20.8M'), { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: named('Portfolio Map') })).toBeVisible();
 
-    // 0:30 Pipeline: sort by PI, highest first, with the keyboard; the flagship is the third row
+    // 0:30 Pipeline: sort by PI, highest first, with the keyboard; the flagship is the second row
     await sidebar.getByRole('link', { name: named('Pipeline') }).click();
     await page.getByRole('button', { name: named('PI'), exact: true }).focus();
     await page.keyboard.press('Enter');
     await page.keyboard.press('Enter');
     await expect(page.getByRole('columnheader', { name: 'PI' })).toHaveAttribute('aria-sort', 'descending');
-    await expect(page.locator('tbody tr').nth(2)).toContainText(named(FLAGSHIP));
-    for (let i = 0; i < 4; i++) await page.keyboard.press('Tab');
-    await expect(page.locator('tbody tr').nth(2).getByRole('link')).toBeFocused();
+    await expect(page.locator('tbody tr').nth(1)).toContainText(named(FLAGSHIP));
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
+    await expect(page.locator('tbody tr').nth(1).getByRole('link')).toBeFocused();
     await page.keyboard.press('Enter');
 
     // 0:45 Project overview
