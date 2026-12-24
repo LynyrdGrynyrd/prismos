@@ -61,7 +61,7 @@ async function dropOtherBuilds() {
 }
 
 // Saving goes on behind the answer (waitUntil), so storage that is full or blocked never costs a page or a file.
-async function answerPage(event, path) {
+async function answerPage(event, { pathname: path, search }) {
   let response;
   try {
     response = await fetch(event.request);
@@ -69,8 +69,9 @@ async function answerPage(event, path) {
     const saved = await savedPage(path).catch(() => undefined);
     return saved ?? new Response(NO_COPY, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
   }
-  // The method pages are saved as they are visited; PAGES hold the rest.
-  if (!PROJECT_PAGE.test(path)) {
+  // The method pages are saved as they are visited; PAGES hold the rest. A page asked for with a query may
+  // have it drawn in (/pipeline?stage=...), so it is not the plain page.
+  if (!search && !PROJECT_PAGE.test(path)) {
     const copy = response.clone();
     event.waitUntil(caches.open(CACHE).then((cache) => savePage(cache, path, copy)));
   }
@@ -109,8 +110,9 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  const { origin, pathname } = new URL(request.url);
-  if (request.method !== 'GET' || origin !== self.location.origin) return;
+  const url = new URL(request.url);
+  const { pathname } = url;
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   if (pathname.startsWith('/_next/static/')) event.respondWith(answerFile(event));
-  else if (request.mode === 'navigate' && !NOT_SAVED.test(pathname)) event.respondWith(answerPage(event, pathname));
+  else if (request.mode === 'navigate' && !NOT_SAVED.test(pathname)) event.respondWith(answerPage(event, url));
 });

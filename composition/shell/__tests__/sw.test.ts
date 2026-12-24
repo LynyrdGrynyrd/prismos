@@ -141,6 +141,12 @@ describe('the service worker', () => {
     expect((await worker('b1', stores, offline).get('/methodology/npvi'))!.status).toBe(200);
   });
 
+  it('does not save a page with a query as the plain one: the server drew its filters in', async () => {
+    const { get } = worker('b1', stores, site('b1'));
+    await get('/pipeline?stage=development');
+    expect(stores.get('app-b1')?.entries.size ?? 0).toBe(0);
+  });
+
   it('does not install from a site that has moved to another build', async () => {
     const { install, self } = worker('b1', stores, site('b2'));
     await expect(install()).rejects.toThrow('is not a page of build b1');
