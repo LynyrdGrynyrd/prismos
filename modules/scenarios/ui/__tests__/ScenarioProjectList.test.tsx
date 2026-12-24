@@ -43,9 +43,9 @@ describe('ScenarioProjectList', () => {
     render(<ScenarioProjectList activeProjects={[makeProject()]} includedIds={[]} onToggle={vi.fn()} onSetAll={vi.fn()} />);
     await user.click(screen.getByRole('button', { name: 'Optimize' }));
     const amount = screen.getByLabelText('Resource constraint in dollars');
-    await user.type(amount, '1500000');
+    await user.type(amount, '2500000');
     await user.tab();
-    expect(amount).toHaveValue('1,500,000');
+    expect(amount).toHaveValue('2,500,000');
   });
 
   it('after an optimize run, hands focus back to Optimize and says what it selected (A-14)', async () => {
@@ -54,13 +54,13 @@ describe('ScenarioProjectList', () => {
     const projects = [makeProject({ id: 'a', name: 'A' }), makeProject({ id: 'b', name: 'B' })];
     render(<ScenarioProjectList activeProjects={projects} includedIds={[]} onToggle={vi.fn()} onSetAll={onSetAll} />);
     await user.click(screen.getByRole('button', { name: 'Optimize' }));
-    // Each project has $1M remaining: $1.5M funds one.
-    await user.type(screen.getByLabelText('Resource constraint in dollars'), '1500000');
+    // Each project has $1.8M still to spend: $2.5M funds one.
+    await user.type(screen.getByLabelText('Resource constraint in dollars'), '2500000');
     await user.click(screen.getByRole('button', { name: 'Run' }));
     expect(onSetAll).toHaveBeenCalledWith(['a']);
     expect(screen.queryByLabelText('Resource constraint in dollars')).toBeNull();
     expect(screen.getByRole('button', { name: 'Optimize' })).toHaveFocus();
-    expect(toast.success).toHaveBeenCalledWith('1 of 2 projects selected within $1.5M.');
+    expect(toast.success).toHaveBeenCalledWith('1 of 2 projects selected within $2.5M.');
   });
 
   it('prints each tick: the checked box keeps its fill on paper (A-18)', () => {

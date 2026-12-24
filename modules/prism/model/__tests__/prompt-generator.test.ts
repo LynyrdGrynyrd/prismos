@@ -202,7 +202,7 @@ describe('PS_DISCLAIMER', () => {
   });
 
   it('references Cooper, 2025', () => {
-    expect(PS_DISCLAIMER).toContain('Cooper, 2025');
+    expect(PS_DISCLAIMER).toContain('Cooper published (2025)');
   });
 
   it('mentions that exact algorithm was not disclosed', () => {

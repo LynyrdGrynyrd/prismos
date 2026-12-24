@@ -20,6 +20,7 @@ import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model/ps-model';
 import { PRISM_CRITERIA_VERSION } from '@/modules/projects/model/prism-evaluation';
+import { derived, inputs } from './demo-financials';
 import { raterScores, type Spread } from './demo-scores';
 import { DEMO_PORTFOLIO_ID } from '@/modules/portfolio/model/prism-portfolio';
 
@@ -203,7 +204,7 @@ export const roboCropProject: PrismProject = {
       updatedAt: '2025-08-15T11:00:00Z',
     },
   ],
-  financials: {
+  financials: inputs({
     devCost: 1800000,           // $1.8M development
     commercializationCost: 2200000,  // $2.2M launch
     validationCost: 900000,    // $900K testing/validation
@@ -220,18 +221,11 @@ export const roboCropProject: PrismProject = {
     probabilityDevelopmentSuccess: 0.70, // Pd
     probabilityValidationSuccess: 0.85,  // Pv
     probabilityCommercialSuccess: 0.65,  // Pc — market success given tech success
-    probabilityTechnicalSuccess: 0.595,  // Pt = Pd × Pv (derived)
-    probabilityOverallSuccess: 0.387,    // Ps = Pc × Pt (derived)
-    resourcesRemaining: 2700000,            // D+V remaining: $2.7M
-    resourcesRemainingUnit: 'dollars',
     // Gate 3 ECV = S×Ps - C×Pt - V×Pd - D
     // PV of cash flows discounted at 5%:
     // 800000/1.05 + 2400000/1.05² + 4200000/1.05³ + 5100000/1.05⁴ + 4800000/1.05⁵ ≈ 14,290,000
-    pv: 14290000,
     // ECV = 14290000×0.387 - 2200000×0.595 - 900000×0.70 - 1800000 = 5530000 - 1309000 - 630000 - 1800000 = 1791000
-    ecv: 1791000,
-    productivityIndex: 0.663, // ECV / resourcesRemaining = 1791000 / 2700000
-  },
+  }),
   tags: ['robotics', 'agriculture', 'autonomy', 'cooper-case-study'],
   createdAt: '2024-09-01T08:00:00Z',
   updatedAt: '2025-08-15T14:00:00Z',
@@ -321,7 +315,7 @@ export const roboPickerProject: PrismProject = {
       updatedAt: '2025-06-10T11:00:00Z',
     },
   ],
-  financials: {
+  financials: inputs({
     // MANDATORY FIXTURE — Cooper (2019) exact values (scaled to full dollars):
     devCost: 600000,                    // D = $600K
     commercializationCost: 500000,      // C = $500K
@@ -341,27 +335,15 @@ export const roboPickerProject: PrismProject = {
     probabilityDevelopmentSuccess: 0.625, // Pd = 62.5% (Cooper 2019)
     probabilityValidationSuccess: 0.80,   // Pv = 80%  (Cooper 2019)
     probabilityCommercialSuccess: 0.60,   // Pc = 60%  (Cooper 2019)
-    probabilityTechnicalSuccess: 0.50,    // Pt = Pd×Pv = 0.625×0.80 = 0.50 (DERIVED)
-    probabilityOverallSuccess: 0.30,      // Ps = Pc×Pt = 0.60×0.50 = 0.30 (DERIVED)
-    resourcesRemaining: 1300000,             // D+V remaining: $1.3M
-    resourcesRemainingUnit: 'dollars',
-    pv: 8000000,                             // S = $8,000,000 — Cooper (2019) exact value (scaled)
     // Gate 3 ECV = S×Ps - C×Pt - V×Pd - D
     //            = 8000000×0.30 - 500000×0.50 - 700000×0.625 - 600000
     //            = 2400000 - 250000 - 437500 - 600000 = 1112500 ← MANDATORY FIXTURE
-    ecv: 1112500,
-    productivityIndex: 0.856, // ECV / resourcesRemaining = 1112500 / 1300000
-    // Phase 3: Fuzzy Pay-Off scenario analysis
     fuzzyPayoff: {
       npvPessimistic: -500000,
       npvMostLikely: 1112500,
       npvOptimistic: 3500000,
       computedAt: '2025-06-10T12:00:00Z',
-      rov: 1218750,
-      positiveAreaFraction: 0.84,
-      possibilisticMean: 1279167,
     },
-    // Phase 3: Monte Carlo summary (pre-computed, no raw samples)
     monteCarlo: {
       config: {
         iterations: 10000,
@@ -370,14 +352,15 @@ export const roboPickerProject: PrismProject = {
         pvDistribution: { type: 'triangular' as const, min: 0.65, mode: 0.80, max: 0.95 },
       },
       gateNumber: 3,
-      p10: 420000,
-      p50: 1080000,
-      p90: 2150000,
-      mean: 1120000,
-      probabilityPositive: 0.88,
+      // From a run of 100,000 with these ranges.
+      p10: 723600,
+      p50: 1137100,
+      p90: 1628200,
+      mean: 1159700,
+      probabilityPositive: 1,
       computedAt: '2025-06-10T12:05:00Z',
     },
-  },
+  }),
   tags: ['robotics', 'warehouse', 'automation', 'ecv-fixture', 'cooper-2019'],
   createdAt: '2024-11-15T08:00:00Z',
   updatedAt: '2025-06-10T15:00:00Z',
@@ -447,7 +430,7 @@ export const thermalShieldProject: PrismProject = {
       updatedAt: '2025-11-05T11:00:00Z',
     },
   ],
-  financials: {
+  financials: inputs({
     devCost: 420000,
     commercializationCost: 280000,
     validationCost: 180000,
@@ -464,16 +447,9 @@ export const thermalShieldProject: PrismProject = {
     probabilityDevelopmentSuccess: 1.0,  // Dev complete
     probabilityValidationSuccess: 0.92,  // Pv — high, late stage
     probabilityCommercialSuccess: 0.78,  // Pc
-    probabilityTechnicalSuccess: 0.92,   // Pt = Pd×Pv (derived)
-    probabilityOverallSuccess: 0.717,    // Ps = Pc×Pt (derived)
-    resourcesRemaining: 280000,             // Only launch cost remaining
-    resourcesRemainingUnit: 'dollars',
     // Gate 4: ECV = S×Pc×Pv - C×Pv - V
     // PV ≈ 5,870,000; ECV = 5870000×0.78×0.92 - 280000×0.92 - 180000 = 4213000 - 258000 - 180000 = 3775000
-    pv: 5870000,
-    ecv: 3775000,
-    productivityIndex: 13.48, // ECV/resourcesRemaining = 3775000/280000 — high PI, late-stage
-  },
+  }),
   tags: ['coatings', 'industrial', 'incremental', 'high-pi'],
   createdAt: '2024-06-01T08:00:00Z',
   updatedAt: '2025-11-05T16:00:00Z',
@@ -553,7 +529,7 @@ export const novabindProject: PrismProject = {
       updatedAt: '2025-07-12T11:00:00Z',
     },
   ],
-  financials: {
+  financials: inputs({
     devCost: 2400000,
     commercializationCost: 1800000,
     validationCost: 800000,
@@ -571,28 +547,18 @@ export const novabindProject: PrismProject = {
     probabilityDevelopmentSuccess: 0.55,  // Pd — TRL 3, significant unknowns
     probabilityValidationSuccess: 0.75,   // Pv
     probabilityCommercialSuccess: 0.55,   // Pc — market not yet proven
-    probabilityTechnicalSuccess: 0.413,   // Pt = Pd×Pv (derived)
-    probabilityOverallSuccess: 0.227,     // Ps = Pc×Pt (derived)
-    resourcesRemaining: 4000000,             // All stages remain
-    resourcesRemainingUnit: 'dollars',
     // Gate 2: ECV = S×Ps×Pf - C×Pt×Pf - V×Pd×Pf - D×Pf - F
     // PV ≈ 17,380,000
     // ECV = 17380000×0.227×0.70 - 1800000×0.413×0.70 - 800000×0.55×0.70 - 2400000×0.70 - 320000
     //     = 2758000 - 520000 - 308000 - 1680000 - 320000 = -70000 (negative — high risk, early stage)
-    pv: 17380000,
-    ecv: -70000,
-    productivityIndex: -0.018, // Negative ECV → negative PI
     // Phase 3: Fuzzy Pay-Off — high uncertainty (early stage, wide distribution)
     fuzzyPayoff: {
       npvPessimistic: -2000000,
       npvMostLikely: 200000,
       npvOptimistic: 8000000,
       computedAt: '2025-08-01T10:00:00Z',
-      rov: 1533333,
-      positiveAreaFraction: 0.42,
-      possibilisticMean: 1033333,
     },
-  },
+  }),
   tags: ['biopolymer', 'sustainability', 'packaging', 'transformational'],
   createdAt: '2025-03-01T08:00:00Z',
   updatedAt: '2025-07-12T15:00:00Z',
@@ -660,7 +626,7 @@ export const flexsealProject: PrismProject = {
       updatedAt: '2025-05-20T11:00:00Z',
     },
   ],
-  financials: {
+  financials: inputs({
     devCost: 380000,
     commercializationCost: 220000,
     validationCost: 130000,
@@ -676,16 +642,9 @@ export const flexsealProject: PrismProject = {
     probabilityDevelopmentSuccess: 0.80,
     probabilityValidationSuccess: 0.90,
     probabilityCommercialSuccess: 0.70,
-    probabilityTechnicalSuccess: 0.72,
-    probabilityOverallSuccess: 0.504,
-    resourcesRemaining: 810000,
-    resourcesRemainingUnit: 'dollars',
     // Gate 1: ECV not computable (too early) — use Gate 2 formula as approximation
     // PV ≈ 2,590,000
-    pv: 2590000,
-    ecv: 780000,
-    productivityIndex: 0.963,
-  },
+  }),
   tags: ['industrial', 'MRO', 'incremental', 'on-hold'],
   createdAt: '2025-04-15T08:00:00Z',
   updatedAt: '2025-05-20T16:00:00Z',
@@ -751,7 +710,7 @@ export const synflowProject: PrismProject = {
       updatedAt: '2025-09-08T10:00:00Z',
     },
   ],
-  financials: {
+  financials: inputs({
     devCost: 3200000,
     commercializationCost: 2400000,
     validationCost: 1200000,
@@ -767,14 +726,8 @@ export const synflowProject: PrismProject = {
     probabilityDevelopmentSuccess: 0.35,
     probabilityValidationSuccess: 0.60,
     probabilityCommercialSuccess: 0.40,
-    probabilityTechnicalSuccess: 0.21,
-    probabilityOverallSuccess: 0.084,
-    resourcesRemaining: 0, // Killed — no resources remaining
-    resourcesRemainingUnit: 'dollars',
-    pv: 6900000,
     // Gate 2 ECV formula (approx): heavily negative due to low probabilities and high cost
-    ecv: -2980000,
-  },
+  }),
   tags: ['IoT', 'valves', 'killed', 'tech-dev'],
   createdAt: '2025-07-01T08:00:00Z',
   updatedAt: '2025-09-08T12:00:00Z',
@@ -844,7 +797,7 @@ export const cleanburnProject: PrismProject = {
       updatedAt: '2024-03-15T11:00:00Z',
     },
   ],
-  financials: {
+  financials: inputs({
     devCost: 1100000,
     commercializationCost: 700000,
     validationCost: 450000,
@@ -862,14 +815,7 @@ export const cleanburnProject: PrismProject = {
     probabilityDevelopmentSuccess: 1.0,
     probabilityValidationSuccess: 1.0,
     probabilityCommercialSuccess: 1.0,  // Launched — probabilities realized
-    probabilityTechnicalSuccess: 1.0,
-    probabilityOverallSuccess: 1.0,
-    resourcesRemaining: 700000,            // Launch cost (post-launch support)
-    resourcesRemainingUnit: 'dollars',
     // Gate 5: ECV = S×Pc - C = 14,800,000×1.0 - 700,000 = 14,100,000
-    pv: 14800000,
-    ecv: 14100000,
-    productivityIndex: 20.14, // ECV/resourcesRemaining
     npvi: 0.18,               // 18% of annual revenue from this new product
     // Phase 3: Fuzzy Pay-Off — all-positive (launched product, known revenue)
     fuzzyPayoff: {
@@ -877,11 +823,8 @@ export const cleanburnProject: PrismProject = {
       npvMostLikely: 14100000,
       npvOptimistic: 22000000,
       computedAt: '2025-03-01T10:00:00Z',
-      rov: 14433333,
-      positiveAreaFraction: 1.0,
-      possibilisticMean: 14433333,
     },
-  },
+  }),
   // Phase 3: Post-launch review data
   postLaunchReviewComplete: true,
   hitRateMet: true,
@@ -955,7 +898,7 @@ export const quietflowProject: PrismProject = {
       updatedAt: '2025-04-18T11:00:00Z',
     },
   ],
-  financials: {
+  financials: inputs({
     devCost: 560000,
     commercializationCost: 380000,
     validationCost: 200000,
@@ -972,15 +915,8 @@ export const quietflowProject: PrismProject = {
     probabilityDevelopmentSuccess: 1.0,
     probabilityValidationSuccess: 0.98,
     probabilityCommercialSuccess: 0.82,
-    probabilityTechnicalSuccess: 0.98,
-    probabilityOverallSuccess: 0.804,
-    resourcesRemaining: 380000,
-    resourcesRemainingUnit: 'dollars',
     // Gate 5: ECV = S×Pc - C = 6,730,000×0.82 - 380,000 = 5,518,600 - 380,000 = 5,138,600 ≈ 5,139,000
-    pv: 6730000,
-    ecv: 5139000,
-    productivityIndex: 13.52,
-  },
+  }),
   tags: ['acoustics', 'HVAC', 'adjacent', 'near-launch'],
   createdAt: '2024-04-01T08:00:00Z',
   updatedAt: '2025-09-22T16:00:00Z',
@@ -999,7 +935,7 @@ export const DEMO_PROJECTS: PrismProject[] = [
   synflowProject,      // adjacent         — discovery   — killed    — PRISM 44/31%
   cleanburnProject,    // transformational — post-launch — completed — PRISM 85/82%
   quietflowProject,    // adjacent         — launch      — active    — PRISM 74/68%
-];
+].map(derived);
 
 // ---------------------------------------------------------------------------
 // DEMO_IDEAS — 3 ideas in the pipeline

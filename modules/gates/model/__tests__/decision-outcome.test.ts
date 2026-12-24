@@ -91,13 +91,23 @@ describe('gateSnapshot', () => {
         commercializationCost: financials.commercializationCost,
         validationCost: financials.validationCost,
         devCost: financials.devCost,
-        feasibilityCost: financials.feasibilityCost,
+        // Feasibility is behind it at Gate 3, so the formula used none of it.
+        feasibilityCost: 0,
       },
       ps: null,
       prismScore: null,
       pi: financials.productivityIndex ?? null,
       resourcesRemaining: financials.resourcesRemaining,
     });
+  });
+
+  it('records the costs the ECV was made of: a stage part spent counts what is left', () => {
+    const base = makeProject();
+    const financials = calculateAllFinancials({ ...base.financials, actualCostByStage: { development: 450_000 } }, 3);
+    const { inputs, ecv, resourcesRemaining } = gateSnapshot({ ...base, financials }, '2026-12-10T00:00:00.000Z');
+    expect(inputs.devCost).toBe(150_000);
+    expect(ecv).toBeCloseTo(1_112_500 + 450_000, 5);
+    expect(resourcesRemaining).toBe(1_350_000);
   });
 
   it('takes Ps and the PRISM score from a complete scorecard, Ps as a fraction', () => {

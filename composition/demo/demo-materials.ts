@@ -11,12 +11,11 @@ import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
-import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
 import { PRISM_CRITERIA_VERSION } from '@/modules/projects/model/prism-evaluation';
 import type { PrismEvaluationModel } from '@/modules/projects/model/prism-evaluation';
 import { raterScores, type Scores, type Spread } from './demo-scores';
-import { calculateAllFinancials } from '@/modules/financials/model/financial-calculator';
-import { deriveFinancials } from '@/modules/projects/model/project-lifecycle';
+import { beforeSpending, calculateAllFinancials } from '@/modules/financials/model';
+import { derived, inputs } from './demo-financials';
 import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model/ps-model';
 import { gateSnapshot } from '@/modules/gates/model/decision-outcome';
@@ -50,11 +49,6 @@ function evaluation(
     createdAt: scoredAt,
     updatedAt: scoredAt,
   };
-}
-
-/** Financial inputs; PV, ECV and the rest are derived when the set is built. */
-function inputs(financials: Omit<ProjectFinancials, 'pv' | 'ecv'>): ProjectFinancials {
-  return { ...financials, pv: 0, ecv: null };
 }
 
 const flows = (...amounts: number[]) => amounts.map((amount, i) => ({ year: i + 1, amount }));
@@ -120,8 +114,6 @@ const pcrColor: PrismProject = {
     probabilityDevelopmentSuccess: 1,
     probabilityValidationSuccess: 1,
     probabilityCommercialSuccess: 0.85,
-    resourcesRemaining: 450000,
-    resourcesRemainingUnit: 'dollars',
     plannedCostByStage: { development: 300000, testing: 200000 },
     actualCostByStage: { development: 340000, testing: 230000 },
   }),
@@ -227,8 +219,6 @@ const hffrNylon: PrismProject = {
     probabilityDevelopmentSuccess: 1,
     probabilityValidationSuccess: 0.8,
     probabilityCommercialSuccess: 0.7,
-    resourcesRemaining: 1550000,
-    resourcesRemainingUnit: 'dollars',
     plannedCostByStage: { development: 1200000, testing: 500000 },
     actualCostByStage: { development: 1350000, testing: 210000 },
   }),
@@ -324,8 +314,6 @@ const antimicrobial: PrismProject = {
     probabilityDevelopmentSuccess: 0.7,
     probabilityValidationSuccess: 0.75,
     probabilityCommercialSuccess: 0.8,
-    resourcesRemaining: 1600000,
-    resourcesRemainingUnit: 'dollars',
   }),
   tags: ['masterbatch', 'healthcare', 'antimicrobial'],
   createdAt: '2025-06-16T09:00:00Z',
@@ -403,8 +391,6 @@ const bioTpe: PrismProject = {
     probabilityDevelopmentSuccess: 0.75,
     probabilityValidationSuccess: 0.8,
     probabilityCommercialSuccess: 0.7,
-    resourcesRemaining: 1100000,
-    resourcesRemainingUnit: 'dollars',
   }),
   tags: ['tpe', 'bio-based', 'consumer'],
   createdAt: '2025-10-06T09:00:00Z',
@@ -481,8 +467,6 @@ const longGlassPp: PrismProject = {
     probabilityDevelopmentSuccess: 0.6,
     probabilityValidationSuccess: 0.75,
     probabilityCommercialSuccess: 0.5,
-    resourcesRemaining: 2650000,
-    resourcesRemainingUnit: 'dollars',
   }),
   tags: ['compound', 'lightweighting', 'ev'],
   createdAt: '2026-01-12T09:00:00Z',
@@ -539,8 +523,6 @@ const laserMark: PrismProject = {
     probabilityDevelopmentSuccess: 0.8,
     probabilityValidationSuccess: 0.85,
     probabilityCommercialSuccess: 0.7,
-    resourcesRemaining: 530000,
-    resourcesRemainingUnit: 'dollars',
   }),
   tags: ['additive', 'laser-marking'],
   createdAt: '2026-09-21T09:00:00Z',
@@ -608,8 +590,6 @@ const chemRecycledPe: PrismProject = {
     probabilityDevelopmentSuccess: 0.5,
     probabilityValidationSuccess: 0.7,
     probabilityCommercialSuccess: 0.6,
-    resourcesRemaining: 3600000,
-    resourcesRemainingUnit: 'dollars',
     plannedCostByStage: { development: 1800000 },
     actualCostByStage: { development: 2350000 },
     budgetVarianceNote: 'Two extra pilot runs after gel and odor failures.',
@@ -687,8 +667,6 @@ const strainPigment: PrismProject = {
     probabilityDevelopmentSuccess: 0.4,
     probabilityValidationSuccess: 0.6,
     probabilityCommercialSuccess: 0.5,
-    resourcesRemaining: 2600000,
-    resourcesRemainingUnit: 'dollars',
   }),
   tags: ['pigment', 'smart-materials'],
   createdAt: '2025-11-17T09:00:00Z',
@@ -747,9 +725,9 @@ const uvStabilizer: PrismProject = {
     probabilityDevelopmentSuccess: 1,
     probabilityValidationSuccess: 1,
     probabilityCommercialSuccess: 1,
-    resourcesRemaining: 100000,
-    resourcesRemainingUnit: 'dollars',
     npvi: 0.06,
+    plannedCostByStage: { development: 280000, testing: 150000, launch: 300000 },
+    actualCostByStage: { development: 290000, testing: 140000, launch: 200000 },
   }),
   tags: ['additive', 'uv', 'launched'],
   createdAt: '2024-05-06T09:00:00Z',
@@ -823,8 +801,6 @@ const lowVocInterior: PrismProject = {
     probabilityDevelopmentSuccess: 0.8,
     probabilityValidationSuccess: 0.8,
     probabilityCommercialSuccess: 0.25,
-    resourcesRemaining: 800000,
-    resourcesRemainingUnit: 'dollars',
   }),
   tags: ['compound', 'automotive', 'killed'],
   createdAt: '2025-08-11T09:00:00Z',
@@ -881,8 +857,6 @@ const formulationAssistant: PrismProject = {
     probabilityDevelopmentSuccess: 0.7,
     probabilityValidationSuccess: 0.75,
     probabilityCommercialSuccess: 0.7,
-    resourcesRemaining: 240000,
-    resourcesRemainingUnit: 'dollars',
   }),
   tags: ['ai', 'formulation'],
   createdAt: '2026-05-04T09:00:00Z',
@@ -902,7 +876,7 @@ export const MATERIALS_PROJECTS: PrismProject[] = [
   uvStabilizer,
   lowVocInterior,
   formulationAssistant,
-].map((project) => ({ ...project, financials: deriveFinancials(project) }));
+].map(derived);
 
 // ---------------------------------------------------------------------------
 // Ideas
@@ -1141,7 +1115,8 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
     snapshot: gateSnapshot(
       {
         ...chemRecycledPe,
-        financials: calculateAllFinancials({ ...chemRecycledPe.financials, probabilityDevelopmentSuccess: 0.7 }, 3),
+        // Before Development had spent anything.
+        financials: calculateAllFinancials({ ...beforeSpending(chemRecycledPe.financials), probabilityDevelopmentSuccess: 0.7 }, 3),
       },
       '2026-02-24T10:00:00.000Z',
     ),

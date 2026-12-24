@@ -20,7 +20,7 @@ import { formatDate, formatPercent } from '@/shared/lib/format-utils';
 // ---------------------------------------------------------------------------
 
 export const PS_DISCLAIMER =
-  'Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed.';
+  'Ps approximation from examples Cooper published (2025), never checked against outcomes. The exact algorithm was not disclosed.';
 
 /** The name for Ps read off a PRISM score, so it never reads as the ECV's Ps (Pc × Pt). */
 export const PS_PRISM_LABEL = 'Ps (PRISM estimate)';

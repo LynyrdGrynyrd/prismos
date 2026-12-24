@@ -17,6 +17,7 @@ function makeProject(
     innovationType?: PrismProject['innovationType'];
     ecv?: number;
     resourcesRemaining?: number;
+    resourcesRemainingUnit?: 'dollars' | 'person-days';
     fuzzyPayoff?: PrismProject['financials']['fuzzyPayoff'];
   },
 ): PrismProject {
@@ -54,7 +55,7 @@ function makeProject(
       probabilityValidationSuccess: 0.8,
       probabilityCommercialSuccess: 0.6,
       resourcesRemaining,
-      resourcesRemainingUnit: 'dollars',
+      resourcesRemainingUnit: overrides?.resourcesRemainingUnit ?? 'dollars',
       pv: 500_000,
       ecv,
       ...(overrides?.fuzzyPayoff ? { fuzzyPayoff: overrides.fuzzyPayoff } : {}),
@@ -143,7 +144,7 @@ describe('calculateScenarioResult', () => {
     expect(result.innovationBalance['adjacent']).toBeUndefined();
   });
 
-  it('projects with FPOM data → aggregateRov populated, weightedSuccessFactor computed', () => {
+  it('adds the stored option values and averages the success factors, each project counting once', () => {
     const projects = [
       makeProject('a', {
         ecv: 100_000,
@@ -174,16 +175,23 @@ describe('calculateScenarioResult', () => {
     ];
     const result = calculateScenarioResult(projects, ['a', 'b']);
     expect(result.aggregateRov).toBe(120_000);
-    // weightedSuccessFactor = (0.9 * 80k + 0.6 * 40k) / (80k + 40k)
-    const expected = (0.9 * 80_000 + 0.6 * 40_000) / 120_000;
-    expect(result.weightedSuccessFactor).toBeCloseTo(expected);
+    expect(result.meanSuccessFactor).toBeCloseTo(0.75);
   });
 
-  it('projects without FPOM → aggregateRov and weightedSuccessFactor are null', () => {
+  it('has no option value or success factor when no project stores a fuzzy pay-off', () => {
     const projects = [makeProject('a'), makeProject('b')];
     const result = calculateScenarioResult(projects, ['a', 'b']);
     expect(result.aggregateRov).toBeNull();
-    expect(result.weightedSuccessFactor).toBeNull();
+    expect(result.meanSuccessFactor).toBeNull();
+  });
+
+  it('keeps person-days out of the dollar total and the PI, and counts the projects left out', () => {
+    const projects = [
+      makeProject('a', { ecv: 300_000, resourcesRemaining: 100_000 }),
+      makeProject('days', { ecv: 1_000_000, resourcesRemaining: 1_000, resourcesRemainingUnit: 'person-days' }),
+    ];
+    const result = calculateScenarioResult(projects, ['a', 'days']);
+    expect(result).toMatchObject({ totalEcv: 1_300_000, totalResources: 100_000, portfolioPi: 3, projectsInPersonDays: 1 });
   });
 
   it('excludedProjectIds contains only active projects not in included set', () => {
@@ -237,44 +245,27 @@ describe('optimizePortfolio', () => {
     expect(result).toContain('c');
   });
 
-  it('fill pass: project skipped by greedy is included when it fits in remaining capacity', () => {
-    // PI order: a(PI=5), b(PI=3), c(PI=2)
-    // constraint=95: greedy picks a(cost=60,rem=35), skips b(cost=50>35)→excluded,
-    //   skips c(cost=40>35)→excluded. rem=35.
-    // Fill pass: b(50>35) no, c(40>35) no. result=[a].
-    // Use constraint=100: greedy picks a(60,rem=40), skips b(50>40)→excluded, c(40<=40)→greedy picks.
-    // For fill to fire, use b cost=38 and constraint=95:
-    // a(60,rem=35), b(38>35)→excluded, c(40>35)→excluded. Fill: b(38>35) no, c(40>35) no. [a].
-    // Use b cost=30 and constraint=95: a(60,rem=35), b(30<=35)→greedy picks. Still greedy for b.
-    // Fill fires when: a(60,rem=35), b is skipped (cost>35), nothing else. rem=35. Fill: b fits.
-    // b cost=34: greedy: a(60,rem=35), b(34<=35)→greedy. b cost=36>35 → excluded. Fill: b(36>35) no.
-    // Fill fires for b cost<=35 but b was reached when rem=35 so greedy picks it.
-    // CONFIRMED: The greedy+fill pattern means: if cost <= remaining at check time → greedy picks.
-    // If cost > remaining at check time → excluded. After greedy, fill re-checks excluded.
-    // Fill fires when a project was too big DURING greedy but fits in FINAL remaining.
-    // That requires final remaining > remaining when project was skipped (impossible — rem decreases).
-    // So fill only catches projects when nothing AFTER them in the loop was picked.
-    // a(PI=5,cost=60), b(PI=4,cost=50), c(PI=1,cost=10). constraint=65.
-    // Greedy: a(60,rem=5), b(50>5)→ex, c(10>5)→ex. Fill: b(50>5) no, c(10>5) no. [a].
-    // c cost=4: greedy: a(60,rem=5), b(50>5)→ex, c(4<=5)→greedy pick. [a,c]. Fill: b(50>1) no.
-    // c cost=5: greedy: a(60,rem=5), b(50>5)→ex, c(5<=5)→greedy. [a,c].
-    // For fill: need b skipped AND c skipped in greedy, then fill picks c.
-    // constraint=64: a(60,rem=4), b(50>4)→ex, c(5>4)→ex. Fill: b(50>4) no, c(5>4) no. [a].
-    // c cost=4: constraint=64: a(60,rem=4), b(50>4)→ex, c(4<=4)→greedy. [a,c].
-    // Fill fires for c when c.cost <= final remaining AND c was skipped. But greedy already picks c.
-    // The fill pass in this implementation is logically redundant since greedy exhausts all options.
-    // Test the observable invariant instead: included IDs are correct subset of active projects.
+  it('passes over a project too big for what is left and funds the next that fits', () => {
     const projects = [
-      makeProject('a', { ecv: 500_000, resourcesRemaining: 60_000 }), // PI≈8.3
-      makeProject('b', { ecv: 150_000, resourcesRemaining: 50_000 }), // PI=3.0
-      makeProject('c', { ecv: 40_000, resourcesRemaining: 5_000 }),   // PI=8.0, small cost
+      makeProject('a', { ecv: 500_000, resourcesRemaining: 60_000 }), // PI 8.3
+      makeProject('b', { ecv: 150_000, resourcesRemaining: 50_000 }), // PI 3.0, too big for the 5K left
+      makeProject('c', { ecv: 10_000, resourcesRemaining: 5_000 }), // PI 2.0
     ];
-    // constraint=65k: greedy order by PI: a(8.3), c(8.0), b(3.0)
-    // a(60k,rem=5k), c(5k<=5k)→pick rem=0, b(50k>0)→ex. Fill: b(50k>0) no. [a,c]
-    const result = optimizePortfolio(projects, 65_000);
-    expect(result).toContain('a');
-    expect(result).toContain('c');
-    expect(result).not.toContain('b');
+    expect(optimizePortfolio(projects, 65_000)).toEqual(['a', 'c']);
+  });
+
+  it('never funds a project that loses value on average, however much budget is left', () => {
+    const projects = [
+      makeProject('good', { ecv: 100_000, resourcesRemaining: 50_000 }),
+      makeProject('bad', { ecv: -807_000, resourcesRemaining: 50_000 }),
+      makeProject('nothing', { ecv: 0, resourcesRemaining: 50_000 }),
+    ];
+    expect(optimizePortfolio(projects, 10_000_000)).toEqual(['good']);
+  });
+
+  it('leaves out a project counted in person-days, which a budget in dollars cannot pay for', () => {
+    const days = makeProject('days', { ecv: 1_000_000, resourcesRemaining: 1_000, resourcesRemainingUnit: 'person-days' });
+    expect(optimizePortfolio([days, makeProject('a', { ecv: 100_000, resourcesRemaining: 50_000 })], 10_000_000)).toEqual(['a']);
   });
 
   it('takes the same candidates as the MILP optimizer: on-hold and red-flag included', () => {
@@ -306,14 +297,12 @@ describe('optimizePortfolio', () => {
     expect(result1).toHaveLength(2);
   });
 
-  it('projects with zero resourcesRemaining are excluded from candidates', () => {
+  it('funds a project with nothing left to spend first, at no cost to the budget', () => {
     const projects = [
-      makeProject('a', { ecv: 500_000, resourcesRemaining: 0 }),
       makeProject('b', { ecv: 200_000, resourcesRemaining: 50_000 }),
+      makeProject('a', { ecv: 500_000, resourcesRemaining: 0 }),
     ];
-    const result = optimizePortfolio(projects, 100_000);
-    expect(result).not.toContain('a');
-    expect(result).toContain('b');
+    expect(optimizePortfolio(projects, 50_000)).toEqual(['a', 'b']);
   });
 });
 

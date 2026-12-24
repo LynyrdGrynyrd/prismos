@@ -173,11 +173,11 @@ export function ScenarioMetrics({
                 </Badge>
               )}
             </div>
-            {result.weightedSuccessFactor !== null && (
+            {result.meanSuccessFactor !== null && (
               <div>
                 <p className="text-xs text-muted-foreground mb-0.5">Weighted Success Factor</p>
                 <p className="text-lg font-bold">
-                  {formatPercent(result.weightedSuccessFactor * 100, 0)}
+                  {formatPercent(result.meanSuccessFactor * 100, 0)}
                 </p>
               </div>
             )}

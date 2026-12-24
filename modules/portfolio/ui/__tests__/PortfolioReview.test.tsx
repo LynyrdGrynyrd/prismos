@@ -60,7 +60,7 @@ describe('PortfolioReview', () => {
       '1', 'Project high', '3', 'Red Flag', '$1.0M', '$400K', '2.50',
     ]);
     expect(within(rows[3]!).getAllByRole('cell').map((c) => c.textContent)).toEqual([
-      '4', 'Project none', '1', 'Active', '—', '$400K', '—',
+      '—', 'Project none', '1', 'Active', '—', '$400K', '—',
     ]);
   });
 

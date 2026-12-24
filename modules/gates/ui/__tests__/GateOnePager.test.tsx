@@ -28,6 +28,9 @@ const EVALUATION: PrismEvaluationModel = {
   updatedAt: '2026-11-01T00:00:00Z',
 };
 
+/** A forecast that earns nothing, so the ECV is the costs alone. */
+const NO_EARNINGS = [{ year: 1, amount: 0 }];
+
 function project(overrides: Patch<PrismProject> = {}): PrismProject {
   const base = makeProject({ gate: 3, name: 'Clear Barrier Film' });
   return applyPatch({
@@ -89,19 +92,19 @@ describe('GateOnePager', () => {
   });
 
   it('shows the gate’s ECV, PI, Ps with its disclaimer, PRISM score and readiness', () => {
-    setStore(project({ financials: { ...project().financials, resourcesRemaining: 100 } }));
+    setStore(project({ financials: { ...project().financials, cashFlows: NO_EARNINGS } }));
     render(<GateOnePager projectId="proj-1" />);
     // Re-derived from the inputs, never the stored $1.2M: S=0, C=200, V=50, D=100, Pd 0.8, Pv 0.7.
-    // Gate 3: S×Ps − C×Pt − V×Pd − D = 0 − 200×0.56 − 50×0.8 − 100 = −252; PI = −252 / 100.
+    // Gate 3: S×Ps − C×Pt − V×Pd − D = 0 − 200×0.56 − 50×0.8 − 100 = −252; PI = −252 / 350 still to spend.
     expect(value('ECV (Gate 3)')).toBe('-$252');
-    expect(value('PI (Gate 3)')).toBe('-2.52');
+    expect(value('PI (Gate 3)')).toBe('-0.72');
     expect(value('Ps (PRISM estimate)')).toBe('58%');
     expect(value('PRISM score')).toBe('61.4 of 100');
-    expect(value('Resources remaining')).toBe('$100');
+    expect(value('Resources remaining')).toBe('$350');
     expect(value('Readiness')).toBe('TRL 4 · MRL 4 · Pilot');
     expect(value('End markets')).toBe('Packaging');
     expect(value('OKRs')).toBe('Grow circular sales');
-    expect(screen.getByText(/^Ps approximation based on published validation data \(Cooper, 2025\)/)).toBeInTheDocument();
+    expect(screen.getByText(/^Ps approximation from examples Cooper published \(2025\)/)).toBeInTheDocument();
   });
 
   it('flags MRL 2 or more levels behind TRL under readiness', async () => {
@@ -146,8 +149,8 @@ describe('GateOnePager', () => {
   it('never shows $0 for a Gate 1 project', () => {
     setStore(project({ stage: 'discovery', gateNumber: 1 }));
     render(<GateOnePager projectId="proj-1" />);
-    expect(value('ECV (Gate 1)')).toBe('Not computed at Gate 1');
-    expect(value('PI (Gate 1)')).toBe('Not computed');
+    expect(value('ECV (Gate 1)')).toBe('Too early at Gate 1');
+    expect(value('PI (Gate 1)')).toBe('—');
     expect(screen.queryByText('$0')).not.toBeInTheDocument();
   });
 
@@ -240,12 +243,12 @@ describe('GateOnePager', () => {
   });
 
   it('reviews the gate that closes the stage, with that gate’s ECV and PI (G-16)', () => {
-    setStore(project({ stage: 'testing', gateNumber: 4, financials: { ...project().financials, resourcesRemaining: 100 } }));
+    setStore(project({ stage: 'testing', gateNumber: 4, financials: { ...project().financials, cashFlows: NO_EARNINGS } }));
     render(<GateOnePager projectId="proj-1" />);
     expect(screen.getByText(/^Gate 5 Review · Testing · /)).toBeInTheDocument();
-    // Gate 5: S×Pc − C = 0 − 200 = −200; PI = −200 / 100.
+    // Gate 5: S×Pc − C = 0 − 200 = −200; PI = −200 / 200.
     expect(value('ECV (Gate 5)')).toBe('-$200');
-    expect(value('PI (Gate 5)')).toBe('-2.00');
+    expect(value('PI (Gate 5)')).toBe('-1.00');
     expect(screen.queryByText('ECV (Gate 4)')).not.toBeInTheDocument();
   });
 

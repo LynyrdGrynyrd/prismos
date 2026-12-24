@@ -79,7 +79,7 @@ describe('GroupScoringPanel (P-03)', () => {
     renderPanel([[human('ana'), 8], [model('c', 'Claude'), 6, 6]]);
     expect(screen.getByRole('button', { name: /^Claude run 1/ })).toHaveTextContent('Claude run 16 of 7 scored');
     expect(screen.getByRole('button', { name: /^ana/ })).toHaveTextContent('Total 80.0');
-    expect(screen.getByText(/^Ps approximation based on published validation data/)).toBeInTheDocument();
+    expect(screen.getByText(/^Ps approximation from examples Cooper published/)).toBeInTheDocument();
   });
 
   it('asks for a second team rater before showing agreement, and hides the per-criterion gaps without a consensus', () => {

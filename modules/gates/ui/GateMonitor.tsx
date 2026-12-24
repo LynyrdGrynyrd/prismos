@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { AlertTriangle, CalendarX, CirclePause, Flag, TrendingDown, type LucideIcon } from 'lucide-react';
 import { useStore } from '@/composition/store';
-import { monitorProject, type GateSignal } from '@/modules/gates/model/gate-monitor';
+import { monitorProject, type GateMonitorReading, type GateSignal } from '@/modules/gates/model/gate-monitor';
 import type { GateSnapshot } from '@/modules/gates/model/gate-review';
 import { PRISM_GATE_CUTOFF, PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { isProductProject, type PrismProject } from '@/modules/projects/model';
@@ -34,7 +34,7 @@ const SIGNAL_ICON: Record<GateSignal['kind'], { Icon: LucideIcon; color: string 
 function signalText(signal: GateSignal): string {
   switch (signal.kind) {
     case 'ecv-negative':
-      return 'ECV turned negative';
+      return 'ECV is negative';
     case 'ecv-drop':
       return `ECV down ${Math.round(-signal.change * 100)}% from plan`;
     case 'pi-drop':
@@ -190,7 +190,7 @@ function pointChange(plan: number | null, now: number | null, scale: number, dec
   return `${change > 0 ? '+' : ''}${change.toFixed(decimals)}`;
 }
 
-function PlanTable({ plan, now }: { plan: GateSnapshot; now: GateSnapshot }) {
+function PlanTable({ plan, now, fromToday }: Pick<GateMonitorReading, 'now' | 'fromToday'> & { plan: GateSnapshot }) {
   const show = (value: number | null, format: (v: number) => string) => (value === null ? NO_VALUE : format(value));
   const rows = [
     ['ECV', show(plan.ecv, formatCurrencyShort), show(now.ecv, formatCurrencyShort), percentChange(plan.ecv, now.ecv)],
@@ -198,6 +198,9 @@ function PlanTable({ plan, now }: { plan: GateSnapshot; now: GateSnapshot }) {
     [PS_PRISM_LABEL, show(plan.ps, (v) => formatPs(v * 100)), show(now.ps, (v) => formatPs(v * 100)), pointChange(plan.ps, now.ps, 100, 0)],
     ['PRISM score', show(plan.prismScore, (v) => v.toFixed(1)), show(now.prismScore, (v) => v.toFixed(1)), pointChange(plan.prismScore, now.prismScore, 1, 1)],
   ];
+  // Money spent since the plan is back in both columns above; the last row leaves it out.
+  const spent = fromToday.ecv !== null && now.ecv !== null && Math.round(fromToday.ecv - now.ecv) !== 0;
+  if (spent) rows.push(['ECV without money spent', NO_VALUE, show(fromToday.ecv, formatCurrencyShort), NO_VALUE]);
   return (
     <div className="flex flex-col gap-2">
       <table className="w-full text-sm tabular-nums">
@@ -235,7 +238,7 @@ export function GateMonitorPanel({ project }: { project: PrismProject }) {
   const plan = reading && isProductProject(project) ? reading.plan : null;
   if (!hydrated || !reading || (!plan && reading.signals.length === 0 && !requested)) return null;
 
-  const { now, signals } = reading;
+  const { now, fromToday, signals } = reading;
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between gap-2 pb-2">
@@ -243,7 +246,7 @@ export function GateMonitorPanel({ project }: { project: PrismProject }) {
         {(signals.length > 0 || requested) && <RequestGateReview project={project} />}
       </CardHeader>
       <CardContent className="grid gap-4 md:grid-cols-2">
-        {plan && <PlanTable plan={plan.snapshot} now={now} />}
+        {plan && <PlanTable plan={plan.snapshot} now={now} fromToday={fromToday} />}
         {signals.length > 0 && <SignalList signals={signals} label="Signals" />}
       </CardContent>
     </Card>

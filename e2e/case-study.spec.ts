@@ -13,7 +13,7 @@ test.describe('Case study', () => {
     await expect(page).toHaveTitle('Case Study | PrismOS');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Case Study: Halogen-Free Flame-Retardant PA6');
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-    await expect(page.getByText('ECV (Gate 4)', { exact: true }).locator('xpath=following-sibling::dd[1]')).toHaveText('$8.1M');
+    await expect(page.getByText('ECV (Gate 4)', { exact: true }).locator('xpath=following-sibling::dd[1]')).toHaveText('$8.3M');
 
     await page.getByRole('link', { name: 'Open the project' }).click();
     await expect(page).toHaveURL(/\/pipeline\/proj-hffr-pa6$/);

@@ -26,7 +26,9 @@ describe('CaseStudy (U-33)', () => {
     const financials = calculateAllFinancials(flagship.financials, 4);
     expect(value('ECV (Gate 4)')).toBe(formatCurrencyShort(financials.ecv!));
     expect(value('PI')).toBe(financials.productivityIndex!.toFixed(2));
-    const { pv, probabilityCommercialSuccess: pc, probabilityValidationSuccess: pv2, commercializationCost: c, validationCost: v } = financials;
+    const { pv, probabilityCommercialSuccess: pc, probabilityValidationSuccess: pv2, commercializationCost: c } = financials;
+    // Testing has spent $210,000 of its $650,000, so $440,000 is still ahead.
+    const v = 440_000;
     expect(screen.getByText(
       `= ${formatCurrency(pv)} × ${pc.toFixed(2)} × ${pv2.toFixed(2)} − ${formatCurrency(c)} × ${pv2.toFixed(2)} − ${formatCurrency(v)} = ${formatCurrency(financials.ecv!)}`,
     )).toBeInTheDocument();

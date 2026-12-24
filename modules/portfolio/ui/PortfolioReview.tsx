@@ -109,9 +109,9 @@ export function PortfolioReview() {
                   </tr>
                 </thead>
                 <tbody>
-                  {ranked.map(({ rank, pi, project }) => (
+                  {ranked.map(({ rank, pi, paidFor, project }) => (
                     <tr key={project.id} className="border-t">
-                      <td className="py-1 pr-2 text-right tabular-nums">{rank}</td>
+                      <td className="py-1 pr-2 text-right tabular-nums">{rank ?? NO_VALUE}</td>
                       <td className="py-1">{project.name}</td>
                       <td className={COL}>{project.gateNumber}</td>
                       <td className={COL}>{labelize(project.status)}</td>
@@ -128,14 +128,14 @@ export function PortfolioReview() {
                       <td className={`${COL} text-right tabular-nums`}>
                         {formatResources(project.financials.resourcesRemaining, project.financials.resourcesRemainingUnit)}
                       </td>
-                      <td className={`${COL} text-right tabular-nums`}>{pi === null ? NO_VALUE : minus(pi.toFixed(2))}</td>
+                      <td className={`${COL} text-right tabular-nums`}>{paidFor ? 'Paid for' : pi === null ? NO_VALUE : minus(pi.toFixed(2))}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              PI is ECV ÷ resources remaining. Projects without a PI (no ECV, or nothing left to spend) are listed last.
+              PI is ECV ÷ the cost still ahead. A project with no ECV, or counted in person-days, has no rank and is listed last.
               {anyAiAdoption && ` * ${AI_ADOPTION_NO_ECV}.`}
             </p>
           </>

@@ -166,7 +166,7 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
 
       {/* Budget & TTM */}
       <div className="grid gap-4 md:grid-cols-2">
-        <BudgetVarianceCard projectId={project.id} />
+        <BudgetVarianceCard project={project} />
         <Card>
           <CardHeader className="pb-2">
             <SectionHeader title="Time to Market" className="mb-0" />

@@ -29,30 +29,24 @@ export function npviBand(percent: number): NpviBand {
 }
 
 /**
- * A product's annual revenue, approximated by its most recent positive cash flow: the amount in
- * the latest year that has one. Cash flows are not sorted by year. 0 when none is positive.
+ * A product's yearly sales on `date`, read from its forecast: the cash flow of the last full year
+ * since launch (year 1 while the first runs), or of the last year forecast once those have passed.
+ * 0 when that year earns nothing. A net cash flow is less than sales, so an NPVI made of these is a
+ * low estimate.
  */
-export function latestPositiveCashFlow(cashFlows: readonly { year: number; amount: number }[]): number {
-  let annualRevenue = 0;
-  let maxYear = -Infinity;
-  for (const cf of cashFlows) {
-    if (cf.amount > 0 && cf.year > maxYear) {
-      maxYear = cf.year;
-      annualRevenue = cf.amount;
-    }
-  }
-  return annualRevenue;
+export function forecastCashFlowOn(cashFlows: readonly { year: number; amount: number }[], launchDate: string, date: Date): number {
+  // Year 0 is left out: a lump sum there (a CSV import's expected revenue) is a lifetime's value, not a year's sales.
+  const last = Math.max(0, ...cashFlows.map((cf) => cf.year));
+  if (last === 0) return 0;
+  const yearsOut = (date.getTime() - new Date(launchDate).getTime()) / (365.25 * 24 * 60 * 60 * 1000);
+  const year = Math.min(last, Math.max(1, Math.floor(yearsOut)));
+  return Math.max(0, cashFlows.filter((cf) => cf.year === year).reduce((sum, cf) => sum + cf.amount, 0));
 }
 
 /**
- * Portfolio NPVI wrapper — derives launchedProducts from PrismProject[] and
- * delegates to calculateNpvi.
- *
- * A project counts as "launched" when status === 'completed' AND
- * actualLaunchDate is set. Annual revenue is approximated by the most recent
- * positive cashflow on the project's financials. Projects without positive
- * cashflows contribute 0 revenue but still count as launched (so they don't
- * inflate NPVI).
+ * Portfolio NPVI: the share of `totalAnnualSales` that comes from products launched in the last
+ * `lookbackYears`. A project counts as launched when it is completed with an actual launch date; its
+ * sales today are read from its forecast (`forecastCashFlowOn`).
  *
  * @returns NPVI as decimal 0–1, or null when totalAnnualSales is 0.
  */
@@ -60,12 +54,12 @@ export function calculatePortfolioNpvi(
   projects: PrismProject[],
   totalAnnualSales: number,
   lookbackYears = 5,
+  today: Date = new Date(),
 ): number | null {
-  const launched = projects
-    .filter((p) => p.status === 'completed' && Boolean(p.actualLaunchDate))
-    .map((p) => ({
-      launchDate: p.actualLaunchDate as string,
-      annualRevenue: latestPositiveCashFlow(p.financials.cashFlows),
-    }));
-  return calculateNpvi(launched, totalAnnualSales, lookbackYears);
+  const launched = projects.flatMap(({ status, actualLaunchDate, financials }) =>
+    status === 'completed' && actualLaunchDate
+      ? [{ launchDate: actualLaunchDate, annualRevenue: forecastCashFlowOn(financials.cashFlows, actualLaunchDate, today) }]
+      : [],
+  );
+  return calculateNpvi(launched, totalAnnualSales, lookbackYears, today);
 }

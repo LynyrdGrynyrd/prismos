@@ -11,7 +11,7 @@ import { SectionErrorBoundary } from '@/shared/components/error-boundary';
 import { useFinancialModelingSession } from './use-financial-modeling-session';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
 import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
-import { isProductProject } from '@/modules/projects/model';
+import { ecvGate, isProductProject } from '@/modules/projects/model';
 // Static: its chunk is 4 KiB, and a dynamic import kept a skeleton up for ~300 ms (U-32).
 import { MonteCarloTab } from './MonteCarloTab';
 import { allows } from '@/platform/auth/permissions';
@@ -78,7 +78,7 @@ export function FinancialModelingView({ projectId }: FinancialModelingViewProps)
 
   if (!project) return <ProjectNotFound />;
 
-  const { gateNumber } = project;
+  const gateNumber = ecvGate(project);
   if (!financials) return null;
 
   return (

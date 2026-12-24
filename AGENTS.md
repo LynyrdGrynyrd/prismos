@@ -27,7 +27,7 @@ A new test must fail without your change: break the code once and watch it go re
 
 These rules protect financial results. A mistake here is a wrong ECV shown to a user.
 
-- **ECV depends on the gate.** Call `calculateAllFinancials(financials, gateNumber)`; it dispatches through `calculateEcvForGate` (`modules/financials/model/financial-calculator.ts`). There is no single "standard ECV".
+- **ECV depends on the gate.** Derive a project's numbers with `deriveFinancials(project)` (`modules/projects/model/project-lifecycle.ts`); it picks the formula with `ecvGate` and dispatches through `calculateEcvForGate` (`modules/financials/model/financial-calculator.ts`), whose inputs are named so no two can be swapped. There is no single "standard ECV".
 
   | Gate | ECV |
   |-|-|
@@ -37,12 +37,14 @@ These rules protect financial results. A mistake here is a wrong ECV shown to a 
   | 2 | `S × Ps × Pf − C × Pt × Pf − V × Pd × Pf − D × Pf − F` |
   | 1 | `null`: too early, the PRISM scorecard stands alone |
 
-  `Pt = Pd × Pv` and `Ps = Pc × Pt`. `ecv` is `number | null`, so handle the null and never show $0 for Gate 1.
+  `Pt = Pd × Pv` and `Ps = Pc × Pt`. `ecv` is `number | null`: null at Gate 1, without a cash flow, and for AI adoption. Say why with `noEcvReason`, and never show $0.
   Cooper prints the Gate 2 payoff term without `Pf`; PrismOS applies it (owner's ruling, 2026-12-15). A screen that prints the Gate 2 formula shows `GATE_2_PAYOFF_NOTE` (`modules/financials/model/financial-calculator.ts`).
 - **AI-adoption projects have no ECV.** Derive a stored project's financials with `deriveFinancials` (`modules/projects/model/project-lifecycle.ts`): for `trackType` ai-adoption it keeps PV and sets ECV null with no PI, at every gate, since Cooper publishes no RAPID formula. Say `AI_ADOPTION_NO_ECV` where the ECV would show.
 - **Pc is not Ps.** Pc (`probabilityCommercialSuccess`) is an ECV input. Ps (`probabilityOverallSuccess`) is derived. Putting PRISM's Ps where Pc belongs doubles the error in ECV.
-- **PI = ECV / `resourcesRemaining`**, the investment still to be made. Never divide by the total budget.
-- **Ps from PRISM is an approximation.** The default model is the lookup table `DEFAULT_PS_MODEL` (`modules/prism/model/ps-model.ts`). Show this disclaimer near any Ps: "Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed." Render it as `PS_DISCLAIMER` (`modules/prism/model/prompt-generator.ts`); a test fails on a hand-typed copy in a component. Name the PRISM Ps `PS_PRISM_LABEL` ("Ps (PRISM estimate)") and the ECV's Ps `PS_PC_PT_LABEL` ("Ps (Pc × Pt)", `modules/financials/model/financial-calculator.ts`). Show a PRISM Ps with `formatPs`, a whole percent on every screen; a test fails on one formatted by hand. A band or cut-off on it (High, Moderate, High Risk) reads that whole percent, so 59.6 shows 60% and is High. The old AI-PRISM coefficients are deprecated (lint rejects them).
+- **Only money still ahead counts.** ECV and PI use `costsAhead` (`modules/financials/model/costs-ahead.ts`): each cost the gate's formula counts, less what its stage has spent (`actualCostByStage`). `PI = ECV / resourcesRemaining`, and in dollars `resourcesRemaining` is derived from the same costs, never typed. A plan agreed at a gate compares with `beforeSpending`, or a project would look better the more it spent.
+- **The formula follows the stage.** `ecvGate` is `gateNumber`, except in Testing (at least 4) and from Launch on (5), because Lite and XPress hold no gate there.
+- **Dollars and person-days never add or rank together** (`countsDollars`, `rankByProductivityIndex`). The optimizers never fund a project with an ECV of $0 or less.
+- **Ps from PRISM is an approximation.** The default model is the lookup table `DEFAULT_PS_MODEL` (`modules/prism/model/ps-model.ts`). Show this disclaimer near any Ps: "Ps approximation from examples Cooper published (2025), never checked against outcomes. The exact algorithm was not disclosed." Render it as `PS_DISCLAIMER` (`modules/prism/model/prompt-generator.ts`); a test fails on a hand-typed copy in a component. Name the PRISM Ps `PS_PRISM_LABEL` ("Ps (PRISM estimate)") and the ECV's Ps `PS_PC_PT_LABEL` ("Ps (Pc × Pt)", `modules/financials/model/financial-calculator.ts`). Show a PRISM Ps with `formatPs`, a whole percent on every screen; a test fails on one formatted by hand. A band or cut-off on it (High, Moderate, High Risk) reads that whole percent, so 59.6 shows 60% and is High. The old AI-PRISM coefficients are deprecated (lint rejects them).
 - **Cite Cooper.** Every function that implements a Cooper formula carries a JSDoc `@see` naming the source paper.
 - **Robo-Picker is the regression guard.** The Gate 3 fixture ($1,112,500) in `modules/financials/model/__tests__/financial-calculator.test.ts` must stay, and every ECV function needs a case that matches it.
 - **Derived values are never edited by hand.** Stored PV, ECV, PI and PRISM results are re-derived on load and after every edit.
@@ -109,10 +111,10 @@ Bundled code must be MIT-compatible: MIT, ISC, BSD, Apache-2.0, Unlicense or CC0
 
 | Field | Meaning | Common mistake |
 |-|-|-|
-| `gateNumber` | Last gate passed, the one that opened the current stage (`modules/projects/model/stage-gate-map.ts`); 1-5, picks the ECV formula | Reading it as the next gate, or using the stage instead |
+| `gateNumber` | Last gate passed, the one that opened the current stage (`modules/projects/model/stage-gate-map.ts`); 1-5. `ecvGate` picks the ECV formula | Reading it as the next gate, or using the stage instead |
 | `probabilityCommercialSuccess` | Pc | Confusing it with Ps |
 | `probabilityOverallSuccess` | Ps = Pc × Pt, derived | Setting it directly |
-| `resourcesRemaining` | Investment still to be made | Using the total budget |
+| `resourcesRemaining` | Investment still to be made; derived in dollars, entered in person-days | Using the total budget, or setting it in dollars |
 | `processVariant` | full (gates 1-5), lite (1, 3, 5), xpress (1, 3), td (1-4) or rapid (1-4) | Omitting it: gates and criteria differ |
 | `trackType` | commercial, technology-development or ai-adoption (exactly when the variant is rapid) | Forgetting TD gates differ; counting an AI-adoption project in a product chart |
 | `trl` | Technology Readiness Level, 1-9 | Storing it as a string |

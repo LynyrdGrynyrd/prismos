@@ -22,85 +22,60 @@ function projectWith(overrides: Partial<PrismProject> & { revenueYear?: number; 
   };
 }
 
+// The fixture is at Gate 3: its chance of success is Pd 0.8 x Pv 0.7 x Pc 0.6 = 0.336.
+const CHANCE = 0.336;
+
 describe('calculateProjectedPortfolioNpvi', () => {
   it('returns null when totalAnnualSales=0 (division-by-zero guard)', () => {
     const projects = [projectWith({ status: 'active', targetLaunchDate: '2027-06-01', revenueYear: 1, revenue: 100 })];
     expect(calculateProjectedPortfolioNpvi(projects, 0, 5, REF_DATE)).toBeNull();
   });
 
-  it('counts active projects whose targetLaunchDate falls within the forward window', () => {
-    const projects = [
-      projectWith({ id: 'a', status: 'active', targetLaunchDate: '2027-06-01', revenue: 250, revenueYear: 1 }),
-    ];
-    expect(calculateProjectedPortfolioNpvi(projects, 1000, 5, REF_DATE)).toBeCloseTo(0.25, 5);
+  it('weighs a planned launch by its chance of success and adds its sales to the total', () => {
+    const projects = [projectWith({ status: 'active', targetLaunchDate: '2027-06-01', revenue: 250, revenueYear: 1 })];
+    const expected = 250 * CHANCE;
+    expect(calculateProjectedPortfolioNpvi(projects, 1000, 5, REF_DATE)).toBeCloseTo(expected / (1000 + expected), 10);
+  });
+
+  it('never passes 100%, however large the forecasts', () => {
+    const projects = [projectWith({ status: 'active', targetLaunchDate: '2027-06-01', revenue: 1_000_000, revenueYear: 1 })];
+    const projected = calculateProjectedPortfolioNpvi(projects, 1, 5, REF_DATE)!;
+    expect(projected).toBeLessThan(1);
+    expect(projected).toBeGreaterThan(0.99);
+  });
+
+  it('reads the forecast year the product will be in at the horizon, not its best year', () => {
+    // Launched mid-2027, it has run 3 full years by January 2031.
+    const base = projectWith({ status: 'active', targetLaunchDate: '2027-06-01' });
+    const cashFlows = [100, 200, 300, 4000, 5000].map((amount, i) => ({ year: i + 1, amount }));
+    const project = { ...base, financials: { ...base.financials, cashFlows } };
+    const expected = 300 * CHANCE;
+    expect(calculateProjectedPortfolioNpvi([project], 1000, 5, REF_DATE)).toBeCloseTo(expected / (1000 + expected), 10);
   });
 
   it('falls back to projectedGateDates[5] when targetLaunchDate is absent', () => {
-    const projects = [
-      projectWith({
-        id: 'a',
-        status: 'active',
-        projectedGateDates: { '5': '2028-03-15' },
-        revenue: 400,
-        revenueYear: 2,
-      }),
-    ];
-    expect(calculateProjectedPortfolioNpvi(projects, 1000, 5, REF_DATE)).toBeCloseTo(0.4, 5);
+    const projects = [projectWith({ status: 'active', projectedGateDates: { '5': '2028-03-15' }, revenue: 400, revenueYear: 2 })];
+    const expected = 400 * CHANCE;
+    expect(calculateProjectedPortfolioNpvi(projects, 1000, 5, REF_DATE)).toBeCloseTo(expected / (1000 + expected), 10);
   });
 
-  it('excludes completed and killed projects (forward-looking only)', () => {
-    const projects = [
-      projectWith({ id: 'a', status: 'completed', targetLaunchDate: '2027-06-01', revenue: 500, revenueYear: 1 }),
-      projectWith({ id: 'b', status: 'killed', targetLaunchDate: '2027-06-01', revenue: 500, revenueYear: 1 }),
-    ];
-    expect(calculateProjectedPortfolioNpvi(projects, 1000, 5, REF_DATE)).toBe(0);
+  it('counts on-hold and red-flag projects, and no completed or killed one', () => {
+    const launch = { targetLaunchDate: '2027-06-01', revenue: 100, revenueYear: 1 };
+    const projects = (['on-hold', 'red-flag', 'completed', 'killed'] as const).map((status) => projectWith({ id: status, status, ...launch }));
+    const expected = 200 * CHANCE;
+    expect(calculateProjectedPortfolioNpvi(projects, 1000, 5, REF_DATE)).toBeCloseTo(expected / (1000 + expected), 10);
   });
 
-  it('includes on-hold and red-flag projects (still part of the active pipeline)', () => {
-    const projects = [
-      projectWith({ id: 'a', status: 'on-hold', targetLaunchDate: '2027-06-01', revenue: 100, revenueYear: 1 }),
-      projectWith({ id: 'b', status: 'red-flag', targetLaunchDate: '2027-06-01', revenue: 200, revenueYear: 1 }),
-    ];
-    expect(calculateProjectedPortfolioNpvi(projects, 1000, 5, REF_DATE)).toBeCloseTo(0.3, 5);
+  it('counts a missed launch date as launching now, and leaves out a launch past the horizon', () => {
+    const late = projectWith({ status: 'active', targetLaunchDate: '2025-06-01', revenue: 500, revenueYear: 1 });
+    const far = projectWith({ status: 'active', targetLaunchDate: '2035-06-01', revenue: 500, revenueYear: 1 });
+    const expected = 500 * CHANCE;
+    expect(calculateProjectedPortfolioNpvi([late], 1000, 5, REF_DATE)).toBeCloseTo(expected / (1000 + expected), 10);
+    expect(calculateProjectedPortfolioNpvi([far], 1000, 5, REF_DATE)).toBe(0);
   });
 
-  it('excludes launches outside the forward window (past or beyond horizon)', () => {
-    const projects = [
-      projectWith({ id: 'past', status: 'active', targetLaunchDate: '2025-06-01', revenue: 500, revenueYear: 1 }),
-      projectWith({ id: 'far', status: 'active', targetLaunchDate: '2035-06-01', revenue: 500, revenueYear: 1 }),
-    ];
-    expect(calculateProjectedPortfolioNpvi(projects, 1000, 5, REF_DATE)).toBe(0);
-  });
-
-  it('zero-revenue projects count toward filtering but contribute 0 to projection', () => {
-    const projects = [
-      projectWith({ id: 'a', status: 'active', targetLaunchDate: '2027-06-01' }), // no cashFlows → 0 revenue
-    ];
-    expect(calculateProjectedPortfolioNpvi(projects, 1000, 5, REF_DATE)).toBe(0);
-  });
-
-  it('uses the highest positive cashflow year as the annual revenue proxy', () => {
-    const base = makeProject({});
-    const projects: PrismProject[] = [
-      {
-        ...base,
-        id: 'a',
-        status: 'active',
-        targetLaunchDate: '2027-06-01',
-        financials: {
-          ...base.financials,
-          cashFlows: [
-            { year: 1, amount: 100 },
-            { year: 3, amount: 300 }, // ← this one
-            { year: 2, amount: 200 },
-          ],
-        },
-      },
-    ];
-    expect(calculateProjectedPortfolioNpvi(projects, 1000, 5, REF_DATE)).toBeCloseTo(0.3, 5);
-  });
-
-  it('handles empty portfolio', () => {
+  it('is 0 without a forecast or a project', () => {
+    expect(calculateProjectedPortfolioNpvi([projectWith({ status: 'active', targetLaunchDate: '2027-06-01' })], 1000, 5, REF_DATE)).toBe(0);
     expect(calculateProjectedPortfolioNpvi([], 1000, 5, REF_DATE)).toBe(0);
   });
 });

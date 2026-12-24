@@ -165,7 +165,7 @@ test.describe('PRISM scoring', () => {
   test('the PRISM estimate and the ECV Ps carry different names', async ({ page }) => {
     await page.goto('/pipeline/proj-hffr-pa6');
     await expect(psCard(page)).toContainText(
-      'Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed.',
+      'Ps approximation from examples Cooper published (2025), never checked against outcomes. The exact algorithm was not disclosed.',
     );
 
     await page.goto('/pipeline/proj-hffr-pa6/financials');

@@ -1,5 +1,6 @@
 import { PRISM_GATE_CUTOFF } from '@/modules/prism/model';
-import { isProductProject, mrlLag, type PrismProject } from '@/modules/projects/model';
+import { beforeSpending } from '@/modules/financials/model';
+import { deriveFinancials, isProductProject, mrlLag, type PrismProject } from '@/modules/projects/model';
 import { latestSparkResult, sparkPositive, type ScorecardRecord } from '@/modules/strategy/model';
 import { gateSnapshot, reviewGate } from './decision-outcome';
 import { conditionStatus, projectConditions } from './gate-conditions';
@@ -39,8 +40,10 @@ export type GateSignal =
 export interface GateMonitorReading {
   /** The plan agreed at the gate that opened the current stage: its latest Go or Conditional Go with a snapshot. */
   plan: { review: GateReviewRecord; snapshot: GateSnapshot } | null;
-  /** The same numbers today. */
+  /** The same numbers on today's estimates, with the money spent since put back, so plan and now compare. */
   now: GateSnapshot;
+  /** What the project is worth from today: money already spent is out of it. */
+  fromToday: Pick<GateSnapshot, 'ecv' | 'pi'>;
   signals: GateSignal[];
 }
 
@@ -83,14 +86,18 @@ export function monitorProject(
   const own = reviews.filter((r) => r.projectId === project.id).toSorted(byRecorded);
   const planReview = own.findLast((r) => isGoDecision(r.decision) && r.snapshot?.gateNumber === project.gateNumber);
   const plan = planReview?.snapshot ? { review: planReview, snapshot: planReview.snapshot } : null;
-  const now = gateSnapshot(project, today);
+  const { ecv: ecvToday, productivityIndex: piToday } = project.financials;
+  const asPlanned = { ...project, financials: beforeSpending(project.financials) };
+  const now = gateSnapshot({ ...asPlanned, financials: deriveFinancials(asPlanned) }, today);
   const signals: GateSignal[] = [];
 
+  // Below $0 from here on, money spent already left out: the strongest reason to stop.
+  const negative = ecvToday !== null && ecvToday < 0;
+  if (negative) signals.push({ kind: 'ecv-negative' });
   if (plan) {
     const { ecv, pi, ps } = plan.snapshot;
     const ecvChange = dropBelow(ecv, now.ecv, ECV_DROP_LIMIT);
-    if (ecv !== null && ecv >= 0 && now.ecv !== null && now.ecv < 0) signals.push({ kind: 'ecv-negative' });
-    else if (ecvChange !== null) signals.push({ kind: 'ecv-drop', change: ecvChange });
+    if (ecvChange !== null && !negative) signals.push({ kind: 'ecv-drop', change: ecvChange });
     const piChange = dropBelow(pi, now.pi, PI_DROP_LIMIT);
     if (piChange !== null) signals.push({ kind: 'pi-drop', change: piChange });
     // Rounded, so that a drop of exactly 0.10 (0.8 to 0.7, 0.10000000000000009 in floating point) is not past it.
@@ -122,5 +129,5 @@ export function monitorProject(
   const lag = mrlLag(project);
   if (lag !== null) signals.push({ kind: 'mrl-lag', lag });
 
-  return { plan, now, signals };
+  return { plan, now, fromToday: { ecv: ecvToday, pi: piToday ?? null }, signals };
 }

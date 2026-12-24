@@ -549,9 +549,10 @@ describe('GateReviewForm — the numbers at the gate under review', () => {
     render(<GateReviewForm projectId="proj-hffr-pa6" gateNumber={5} />);
 
     const numbers = within(screen.getByRole('region', { name: 'At Gate 5' }));
-    // Gate 5: S × Pc − C = $16,954,531 × 0.70 − $900,000 = $10,968,172; PI = that ÷ $1,550,000.
+    // Gate 5: S × Pc − C = $16,954,531 × 0.70 − $900,000 = $10,968,172; PI = that ÷ the $900,000 launch cost, all that is
+    // still to spend once Testing has passed.
     expect(numbers.getByText('ECV (Gate 5)').nextSibling).toHaveTextContent('$11.0M');
-    expect(numbers.getByText('PI (Gate 5)').nextSibling).toHaveTextContent('7.08');
+    expect(numbers.getByText('PI (Gate 5)').nextSibling).toHaveTextContent('12.19');
     expect(numbers.getByText(PS_PRISM_LABEL).nextSibling).toHaveTextContent('69%');
     expect(numbers.getByText('PRISM score').nextSibling).toHaveTextContent('74.4 of 100');
     expect(numbers.getByText(PS_DISCLAIMER)).toBeInTheDocument();

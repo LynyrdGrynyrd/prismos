@@ -138,15 +138,25 @@ describe('rankByProductivityIndex', () => {
     expect(result[2]!.rank).toBe(3);
   });
 
-  it('null PI (resourcesRemaining=0) ranks last', () => {
+  it('ranks a project worth something with nothing left to spend first, without a PI', () => {
     const projects = [
-      makeProject('p1', { ecv: 1000, resourcesRemaining: 0 }),    // PI = null
-      makeProject('p2', { ecv: 500, resourcesRemaining: 1000 }),  // PI = 0.5
+      makeProject('p2', { ecv: 500, resourcesRemaining: 1000 }), // PI 0.5
+      makeProject('p1', { ecv: 1000, resourcesRemaining: 0 }),
+      makeProject('p3', { ecv: -10, resourcesRemaining: 0 }), // worth less than nothing: no rank
     ];
-    const result = rankByProductivityIndex(projects);
-    expect(result[0]!.projectId).toBe('p2');
-    expect(result[1]!.projectId).toBe('p1');
-    expect(result[1]!.pi).toBeNull();
+    expect(rankByProductivityIndex(projects).map((r) => [r.projectId, r.rank, r.pi, r.paidFor])).toEqual([
+      ['p1', 1, null, true],
+      ['p2', 2, 0.5, false],
+      ['p3', null, null, false],
+    ]);
+  });
+
+  it('never ranks person-days against dollars', () => {
+    const projects = [
+      makeProject('days', { ecv: 1_103_860, resourcesRemaining: 1_000, resourcesRemainingUnit: 'person-days' }), // 1,103.86 per day
+      makeProject('dollars', { ecv: 500, resourcesRemaining: 1000 }),
+    ];
+    expect(rankByProductivityIndex(projects).map((r) => [r.projectId, r.rank])).toEqual([['dollars', 1], ['days', null]]);
   });
 
   it('uses cached productivityIndex field when present', () => {
@@ -171,7 +181,7 @@ describe('rankByProductivityIndex', () => {
     expect(result.map((r) => r.rank)).toEqual([1, 2, 3]);
   });
 
-  it('two projects with null PI maintain relative order (stable sort)', () => {
+  it('keeps the order of two projects that tie', () => {
     const projects = [
       makeProject('p1', { ecv: 100, resourcesRemaining: 0 }),
       makeProject('p2', { ecv: 200, resourcesRemaining: 0 }),

@@ -22,13 +22,13 @@ import type { GateReviewRecord } from '@/modules/gates/model';
 // ---------------------------------------------------------------------------
 
 /**
- * Ranks active projects by Productivity Index (PI = ECV / resourcesRemaining)
- * in descending order.
+ * Ranks active projects by Productivity Index (PI = ECV / resourcesRemaining), highest first:
+ * the highest get resources first.
  *
- * Projects with null PI (resourcesRemaining === 0, or productivityIndex not
- * computed) are ranked last, in their original order relative to each other.
- *
- * Cooper's PI rule: highest PI projects get resource priority.
+ * - A project worth something with nothing left to spend (`paidFor`) has no PI but asks for nothing,
+ *   so it comes first.
+ * - Only dollars rank against dollars. A project counted in person-days, or with no ECV, has no rank
+ *   (`rank: null`) and follows in its original order; the first keeps its own PI, per person-day.
  *
  * @see Cooper, R.G. & Sommer, A.F. (2023). "Dynamic Portfolio Management for New Product Development." Research-Technology Management, 66(3), 19–31 (rank by PI until resources run out).
  */
@@ -36,27 +36,20 @@ export function rankByProductivityIndex(projects: PrismProject[]): {
   projectId: string;
   projectName: string;
   pi: number | null;
-  rank: number;
+  paidFor: boolean;
+  rank: number | null;
 }[] {
-  const active = projects.filter(isActiveProject);
-
-  const withPi = active.map((p) => {
-    const { productivityIndex, ecv, resourcesRemaining } = p.financials;
-    let pi: number | null = null;
-    if (productivityIndex != null) pi = productivityIndex;
-    else if (ecv !== null && resourcesRemaining > 0) pi = ecv / resourcesRemaining;
-    return { projectId: p.id, projectName: p.name, pi };
+  const rows = projects.filter(isActiveProject).map((p) => {
+    const { productivityIndex, ecv, resourcesRemaining, resourcesRemainingUnit } = p.financials;
+    const paidFor = resourcesRemainingUnit === 'dollars' && resourcesRemaining === 0 && ecv !== null && ecv > 0;
+    const pi = productivityIndex ?? (ecv !== null && resourcesRemaining > 0 ? ecv / resourcesRemaining : null);
+    const ranks = paidFor || (resourcesRemainingUnit === 'dollars' && pi !== null);
+    return { projectId: p.id, projectName: p.name, pi, paidFor, ranks };
   });
-
-  // Stable sort: non-null PI descending, then nulls last (preserving order)
-  const sorted = [...withPi].sort((a, b) => {
-    if (a.pi === null && b.pi === null) return 0;
-    if (a.pi === null) return 1;
-    if (b.pi === null) return -1;
-    return b.pi - a.pi;
-  });
-
-  return sorted.map((item, idx) => ({ ...item, rank: idx + 1 }));
+  const order = (row: (typeof rows)[number]) => (row.paidFor ? Infinity : row.ranks ? (row.pi ?? -Infinity) : -Infinity);
+  // Stable, so rows that tie or have no rank keep their order.
+  const sorted = rows.toSorted((a, b) => (a.ranks === b.ranks ? (order(a) === order(b) ? 0 : order(b) - order(a)) : a.ranks ? -1 : 1));
+  return sorted.map(({ ranks, ...row }, index) => ({ ...row, rank: ranks ? index + 1 : null }));
 }
 
 // ---------------------------------------------------------------------------

@@ -180,7 +180,7 @@ export const PrismCalculationsSchema = z.object({
    * Derived from totalScore via the configured Ps model (lookup table default).
    *
    * WARNING: Ps ≠ Pc. This is the PRISM output. Do NOT pass this to ECV Pc slots.
-   * UI must display: "Ps approximation based on published validation data (Cooper, 2025).
+   * UI must display: "Ps approximation from examples Cooper published (2025), never checked against outcomes.
    *                   The exact algorithm was not disclosed."
    */
   ps: z.number().min(0).max(100).nullable(),

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sampleDistribution, runMonteCarloEcv, buildHistogram, percentile, monteCarloAtGate } from '../monte-carlo';
+import { sampleDistribution, runMonteCarloEcv, buildHistogram, percentile, currentMonteCarlo } from '../monte-carlo';
 import { calculateEcvForGate } from '../financial-calculator';
 import type { DistributionConfig, MonteCarloConfig, StoredMonteCarlo } from '../monte-carlo-schema';
 import type { ProjectFinancials } from '../project-financials';
@@ -173,7 +173,7 @@ describe('runMonteCarloEcv', () => {
     const financials = makeFinancials();
     const fixed = (value: number) => ({ type: 'uniform' as const, min: value, max: value });
     const config = makeConfig({ iterations: 50, pcDistribution: fixed(0.7), pdDistribution: fixed(0.8), pvDistribution: fixed(0.9), pfDistribution: fixed(0.6) });
-    const expected = calculateEcvForGate(gate, financials.pv, 0.7, 0.8, 0.9, 0.6, 800_000, 500_000, 1_000_000, 200_000);
+    const expected = calculateEcvForGate(gate, { s: financials.pv, pc: 0.7, pd: 0.8, pv: 0.9, pf: 0.6, c: 800_000, v: 500_000, d: 1_000_000, f: 200_000 });
     expect(new Set(runMonteCarloEcv(gate, financials, config).ecvSamples)).toEqual(new Set([expected]));
   });
 
@@ -274,31 +274,38 @@ describe('percentile', () => {
 });
 
 // ---------------------------------------------------------------------------
-// monteCarloAtGate
+// currentMonteCarlo
 // ---------------------------------------------------------------------------
 
-describe('monteCarloAtGate (G-09)', () => {
-  const summary = (gateNumber?: number): StoredMonteCarlo => ({
+describe('currentMonteCarlo', () => {
+  const summary = (stamp: Partial<Pick<StoredMonteCarlo, 'gateNumber' | 'ecv'>>): StoredMonteCarlo => ({
     config: makeConfig(),
-    ...(gateNumber === undefined ? {} : { gateNumber }),
     p10: 1, p50: 2, p90: 3, mean: 2, probabilityPositive: 0.9, computedAt: '2026-12-01T00:00:00Z',
+    ...stamp,
   });
 
-  it('keeps a summary run at the project gate', () => {
-    const mc = summary(3);
-    expect(monteCarloAtGate(mc, 3)).toBe(mc);
+  it('keeps a summary run at the project gate, on the ECV the project still has', () => {
+    const monteCarlo = summary({ gateNumber: 3, ecv: 1_112_500 });
+    expect(currentMonteCarlo({ monteCarlo, ecv: 1_112_500 }, 3)).toBe(monteCarlo);
   });
 
   it('drops a summary run at another gate', () => {
-    expect(monteCarloAtGate(summary(3), 4)).toBeUndefined();
+    expect(currentMonteCarlo({ monteCarlo: summary({ gateNumber: 3 }), ecv: 100 }, 4)).toBeUndefined();
   });
 
-  it('counts a summary saved without its gate as run at the project gate', () => {
-    const mc = summary();
-    expect(monteCarloAtGate(mc, 4)).toBe(mc);
+  it('drops a summary once an edit has moved the ECV it was run on', () => {
+    // Robo-Picker with Pc cut from 60% to 10%: ECV falls to -$887,500 while the old run says P50 $1.1M.
+    const monteCarlo = summary({ gateNumber: 3, ecv: 1_112_500 });
+    expect(currentMonteCarlo({ monteCarlo, ecv: -887_500 }, 3)).toBeUndefined();
   });
 
-  it('has nothing to keep when no summary is stored', () => {
-    expect(monteCarloAtGate(undefined, 3)).toBeUndefined();
+  it('counts a summary saved without its gate or ECV as run on the project as it is', () => {
+    const monteCarlo = summary({});
+    expect(currentMonteCarlo({ monteCarlo, ecv: 100 }, 4)).toBe(monteCarlo);
+  });
+
+  it('has nothing to keep without a summary or an ECV', () => {
+    expect(currentMonteCarlo({ ecv: 100 }, 3)).toBeUndefined();
+    expect(currentMonteCarlo({ monteCarlo: summary({}), ecv: null }, 3)).toBeUndefined();
   });
 });
