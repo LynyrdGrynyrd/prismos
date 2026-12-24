@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
 import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
+import type { CashFlow } from './cash-flow-grid';
 
 const EDITABLE_FINANCIAL_KEYS = [
   'devCost',
@@ -16,8 +17,11 @@ const EDITABLE_FINANCIAL_KEYS = [
   'probabilityValidationSuccess',
   'probabilityCommercialSuccess',
   'probabilityFeasibilitySuccess',
-  // When the probabilities were entered: the form stamps a save that changes one (handoff block 5).
+  // When the probabilities were entered: the form stamps a save that changes one.
   'probabilitiesSetAt',
+  'plannedCostByStage',
+  'actualCostByStage',
+  // Typed in person-days only: in dollars it is derived from the costs.
   'resourcesRemaining',
   'resourcesRemainingUnit',
 ] as const;
@@ -46,25 +50,18 @@ export function useFinancialModelingSession(projectId: string) {
     [projectId, updateFinancials],
   );
 
-  const cashFlows = project?.financials.cashFlows;
-  const handleAddCashFlow = useCallback(
-    (cashFlow: { year: number; amount: number }) => {
-      if (cashFlows) updateFinancials(projectId, { cashFlows: [...cashFlows, cashFlow] });
+  const handleEditCashFlows = useCallback(
+    (edit: (current: readonly CashFlow[]) => CashFlow[]) => {
+      // Read now, not when the screen last drew: an Undo runs long after its removal.
+      const current = useStore.getState().prismProjects.find((candidate) => candidate.id === projectId);
+      if (current) updateFinancials(projectId, { cashFlows: edit(current.financials.cashFlows) });
     },
-    [cashFlows, projectId, updateFinancials],
-  );
-
-  const handleRemoveCashFlow = useCallback(
-    (index: number) => {
-      if (cashFlows) updateFinancials(projectId, { cashFlows: cashFlows.filter((_, candidate) => candidate !== index) });
-    },
-    [cashFlows, projectId, updateFinancials],
+    [projectId, updateFinancials],
   );
 
   return {
     financials: project?.financials ?? null,
-    handleAddCashFlow,
-    handleRemoveCashFlow,
+    handleEditCashFlows,
     handleUpdate,
     project,
   };

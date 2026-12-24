@@ -4,14 +4,15 @@ import dynamic from 'next/dynamic';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
 import { FinancialsForm } from './FinancialsForm';
-import { CashFlowTable } from './CashFlowTable';
-import { EcvDashboard, NoEcvForAiAdoption } from './EcvDashboard';
+import { EcvDashboard, NoEcv } from './EcvDashboard';
 import { EcvFormulaReference } from './EcvFormulaReference';
+import { EcvOutcomes } from './EcvOutcomes';
+import { EcvSensitivity } from './EcvSensitivity';
 import { SectionErrorBoundary } from '@/shared/components/error-boundary';
 import { useFinancialModelingSession } from './use-financial-modeling-session';
 import { ProjectHeader } from '@/modules/projects/ui/ProjectHeader';
 import { ProjectNotFound } from '@/modules/projects/ui/ProjectNotFound';
-import { ecvGate, isProductProject } from '@/modules/projects/model';
+import { AI_ADOPTION_NO_ECV, ecvGate, isProductProject } from '@/modules/projects/model';
 // Static: its chunk is 4 KiB, and a dynamic import kept a skeleton up for ~300 ms (U-32).
 import { MonteCarloTab } from './MonteCarloTab';
 import { allows } from '@/platform/auth/permissions';
@@ -49,7 +50,6 @@ const FuzzyPayoffTab = dynamic(
   },
 );
 
-
 // ---------------------------------------------------------------------------
 // Props
 // ---------------------------------------------------------------------------
@@ -63,29 +63,28 @@ export interface FinancialModelingViewProps {
 // ---------------------------------------------------------------------------
 
 /**
- * Composed financial modeling view — form on left/top, results on right/bottom.
- * Accessible from the project detail route as a dedicated page.
+ * A project's Financials page: what it is worth first, then the inputs beside what can happen and
+ * what the answer rests on, with the fuzzy pay-off and Monte Carlo in tabs of their own.
  *
- * Wires FinancialsForm and CashFlowTable to the project through useFinancialModelingSession,
- * which sends each edit to the project write queue.
+ * Edits go through useFinancialModelingSession, which sends each one to the project write queue.
  *
  * @see Cooper, R.G. (2023). "Expected Commercial Value for New-Product Project Valuation When High Uncertainty Exists." IEEE Engineering Management Review, 51(2), 75–87, Appendix B.
  */
 export function FinancialModelingView({ projectId }: FinancialModelingViewProps) {
-  const { financials, handleAddCashFlow, handleRemoveCashFlow, handleUpdate, project } =
-    useFinancialModelingSession(projectId);
+  const { financials, handleEditCashFlows, handleUpdate, project } = useFinancialModelingSession(projectId);
   const canEdit = useStore((s) => allows(s.viewerRole, 'edit:projects'));
 
   if (!project) return <ProjectNotFound />;
-
-  const gateNumber = ecvGate(project);
   if (!financials) return null;
 
+  const gate = ecvGate(project);
+
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <ProjectHeader project={project} current="financials" />
 
-      {/* Tabbed layout */}
+      <EcvDashboard project={project} />
+
       <Tabs defaultValue="ecv">
         {/* On a phone the tabs scroll sideways; each tab is focusable, so the keyboard reaches them all. */}
         <TabsList aria-label="Financial model" className="max-w-full justify-start overflow-x-auto">
@@ -94,50 +93,28 @@ export function FinancialModelingView({ projectId }: FinancialModelingViewProps)
           <TabsTrigger value="montecarlo">Monte Carlo</TabsTrigger>
         </TabsList>
 
-        {/* ECV Analysis tab */}
         <TabsContent value="ecv" className="mt-6">
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             {/* Read-only to a role the API refuses project changes from (D-02). */}
-            <fieldset disabled={!canEdit} className="min-w-0 space-y-6">
-              <FinancialsForm
-                financials={financials}
-                onUpdate={handleUpdate}
-              />
-              <CashFlowTable
-                cashFlows={financials.cashFlows}
-                pv={financials.pv}
-                onAddCashFlow={handleAddCashFlow}
-                onRemoveCashFlow={handleRemoveCashFlow}
-              />
+            <fieldset disabled={!canEdit} className="min-w-0">
+              <FinancialsForm financials={financials} gate={gate} onUpdate={handleUpdate} onEditCashFlows={handleEditCashFlows} />
             </fieldset>
-            <div className="space-y-6">
-              {isProductProject(project) ? (
-                <>
-                  <EcvDashboard
-                    financials={financials}
-                    gateNumber={gateNumber}
-                  />
-                  <EcvFormulaReference
-                    gateNumber={gateNumber}
-                    financials={financials}
-                  />
-                </>
-              ) : (
-                <NoEcvForAiAdoption />
-              )}
-            </div>
+            {isProductProject(project) && (
+              <div className="flex min-w-0 flex-col gap-6">
+                <EcvOutcomes financials={financials} gate={gate} />
+                <EcvSensitivity project={project} />
+                <EcvFormulaReference gateNumber={gate} financials={financials} />
+              </div>
+            )}
           </div>
         </TabsContent>
 
-        {/* Fuzzy Pay-Off tab */}
         <TabsContent value="fuzzy" className="mt-6">
           <SectionErrorBoundary fallbackLabel="Fuzzy Pay-Off">
-            {/* Seeded from the ECV, which an AI-adoption project does not have. */}
-            {isProductProject(project) ? <FuzzyPayoffTab projectId={projectId} /> : <NoEcvForAiAdoption />}
+            {isProductProject(project) ? <FuzzyPayoffTab projectId={projectId} /> : <NoEcv reason={AI_ADOPTION_NO_ECV} />}
           </SectionErrorBoundary>
         </TabsContent>
 
-        {/* Monte Carlo tab */}
         <TabsContent value="montecarlo" className="mt-6">
           <SectionErrorBoundary fallbackLabel="Monte Carlo Simulation">
             <MonteCarloTab projectId={projectId} />

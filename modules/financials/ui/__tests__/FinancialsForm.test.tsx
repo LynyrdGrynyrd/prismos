@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -27,13 +28,34 @@ const baseFinancials: ProjectFinancials = {
   ecv: 0,
 };
 
+/** The form over financials that take each edit, as the store does. */
+function renderForm(overrides: Partial<ProjectFinancials> = {}) {
+  const onUpdate = vi.fn();
+  function Harness() {
+    const [financials, setFinancials] = useState<ProjectFinancials>({ ...baseFinancials, ...overrides });
+    return (
+      <FinancialsForm
+        financials={financials}
+        gate={3}
+        onUpdate={(patch) => {
+          onUpdate(patch);
+          setFinancials((current) => ({ ...current, ...patch }));
+        }}
+        onEditCashFlows={vi.fn()}
+      />
+    );
+  }
+  render(<Harness />);
+  return onUpdate;
+}
+
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
 
 describe('FinancialsForm', () => {
   it('renders Pc label as "Pc (commercial success)" — never as "Ps"', () => {
-    render(<FinancialsForm financials={baseFinancials} onUpdate={vi.fn()} />);
+    renderForm();
     // The label should contain "commercial"
     const pcLabel = screen.getByText(/Pc \(commercial success/);
     expect(pcLabel).toBeInTheDocument();
@@ -42,17 +64,16 @@ describe('FinancialsForm', () => {
     expect(pcLabel.textContent).not.toContain('overall');
   });
 
-  // B-19, B-28: a styled div for a title, and helper text the UI rules forbid; the Pc guard moves into its label.
-  it('titles itself as a section, with no helper text, and its Pc label says it is not Ps', () => {
-    render(<FinancialsForm financials={baseFinancials} onUpdate={vi.fn()} />);
-
-    expect(screen.getByRole('heading', { level: 2, name: 'Financial Inputs' })).toBeInTheDocument();
+  it('asks for the costs, the cash flows and the chances, each under its own section title', () => {
+    renderForm();
+    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
+      'Costs ($)', 'Cash Flows After Launch ($)', 'Chances of Success',
+    ]);
     expect(screen.getByLabelText('Pc (commercial success, not Ps, %)')).toBeInTheDocument();
-    expect(screen.queryByText(/Risk-free rate|This is NOT Ps|sunk costs excluded/)).toBeNull();
   });
 
   it('shows derived Pt = Pd x Pv as read-only', () => {
-    render(<FinancialsForm financials={baseFinancials} onUpdate={vi.fn()} />);
+    renderForm();
     expect(screen.getByText(/Pt = Pd x Pv/)).toBeInTheDocument();
     const ptDisplay = screen.getByTestId('pt-display');
     // Pt = 0.7 * 0.8 = 0.56
@@ -60,7 +81,7 @@ describe('FinancialsForm', () => {
   });
 
   it('shows derived Ps (Pc × Pt) as read-only', () => {
-    render(<FinancialsForm financials={baseFinancials} onUpdate={vi.fn()} />);
+    renderForm();
     expect(screen.getByText('Ps (Pc × Pt)')).toBeInTheDocument();
     const psDisplay = screen.getByTestId('ps-derived-display');
     // Ps = 0.6 * 0.56 = 0.336
@@ -68,85 +89,78 @@ describe('FinancialsForm', () => {
   });
 
   it('has separate Pd, Pv, Pc, Pf input fields', () => {
-    render(<FinancialsForm financials={baseFinancials} onUpdate={vi.fn()} />);
+    renderForm();
     expect(screen.getByText(/Pd \(development/)).toBeInTheDocument();
     expect(screen.getByText(/Pv \(validation/)).toBeInTheDocument();
     expect(screen.getByText(/Pc \(commercial/)).toBeInTheDocument();
     expect(screen.getByText(/Pf \(feasibility/)).toBeInTheDocument();
   });
 
-  it('includes a resources remaining section with "investment yet to be made" label', () => {
-    render(<FinancialsForm financials={baseFinancials} onUpdate={vi.fn()} />);
-    expect(screen.getByText(/investment yet to be made/)).toBeInTheDocument();
-  });
-
-  it('renders unit selector with dollars and person-days options', () => {
-    render(<FinancialsForm financials={baseFinancials} onUpdate={vi.fn()} />);
-    expect(screen.getByText('Unit')).toBeInTheDocument();
-  });
-
-  it('shows money amounts with grouped digits (U-24)', () => {
-    render(<FinancialsForm financials={{ ...baseFinancials, devCost: 1400000, resourcesRemaining: 2350000 }} onUpdate={vi.fn()} />);
-    expect(screen.getByLabelText('Development Cost (D, $)')).toHaveValue('1,400,000');
-    expect(screen.getByLabelText('Amount (investment yet to be made)')).toHaveValue('2,350,000');
-  });
-
-  it('saves a typed "2,000,000" as the number 2000000 on blur (U-24)', async () => {
+  it('saves a typed "2,000,000" as the number 2000000 when the field is left, and only that field', async () => {
     const user = userEvent.setup();
-    const onUpdate = vi.fn();
-    render(<FinancialsForm financials={{ ...baseFinancials, devCost: 1400000 }} onUpdate={onUpdate} />);
-    const devCost = screen.getByLabelText('Development Cost (D, $)');
+    const onUpdate = renderForm({ devCost: 1400000 });
+    const devCost = screen.getByLabelText('Development estimate (D, $)');
+    expect(devCost).toHaveValue('1,400,000');
     await user.clear(devCost);
     await user.type(devCost, '2,000,000');
     await user.tab();
-    expect(onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ devCost: 2000000, commercializationCost: 300 }));
+    expect(onUpdate).toHaveBeenCalledExactlyOnceWith({ devCost: 2000000 });
     expect(devCost).toHaveValue('2,000,000');
   });
 
-  // The save of one field comes back as new financials while the next field is being typed: the
-  // reset that follows must not wipe that typing (e2e money-inputs, lost in 6 of 10 runs).
-  it('keeps a field being typed when the saved financials come back', async () => {
+  it('saves nothing for a field that was only visited, or typed back to what it was', async () => {
     const user = userEvent.setup();
-    const onUpdate = vi.fn();
-    const before = { ...baseFinancials, devCost: 1400000 };
-    const { rerender } = render(<FinancialsForm financials={before} onUpdate={onUpdate} />);
-    const devCost = screen.getByLabelText('Development Cost (D, $)');
+    const onUpdate = renderForm();
+    const pc = screen.getByLabelText('Pc (commercial success, not Ps, %)');
+    await user.click(pc);
+    await user.tab();
+    await user.clear(pc);
+    await user.type(pc, '60');
+    await user.tab();
+    expect(onUpdate).not.toHaveBeenCalled();
+  });
+
+  // The save of one field comes back as new financials while the next field is being typed.
+  it('keeps a field being typed when new financials come in', async () => {
+    const user = userEvent.setup();
+    const props = { gate: 3, onUpdate: vi.fn(), onEditCashFlows: vi.fn() };
+    const { rerender } = render(<FinancialsForm financials={baseFinancials} {...props} />);
+    const devCost = screen.getByLabelText('Development estimate (D, $)');
     await user.clear(devCost);
     await user.type(devCost, '2,000,000');
 
-    rerender(<FinancialsForm financials={{ ...before, commercializationCost: 750000 }} onUpdate={onUpdate} />);
+    rerender(<FinancialsForm financials={{ ...baseFinancials, commercializationCost: 750000 }} {...props} />);
 
     expect(devCost).toHaveValue('2,000,000');
-    expect(screen.getByLabelText('Commercialization Cost (C, $)')).toHaveValue('750,000');
+    expect(screen.getByLabelText('Launch estimate (C, $)')).toHaveValue('750,000');
     await user.tab();
-    expect(onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ devCost: 2000000, commercializationCost: 750000 }));
+    expect(props.onUpdate).toHaveBeenLastCalledWith({ devCost: 2000000 });
   });
 
   // Owner, 2026-12-15: probabilities and the discount rate are typed as percents and stored as fractions.
   it('shows probabilities and the discount rate as percents and saves a typed percent as a fraction', async () => {
     const user = userEvent.setup();
-    const onUpdate = vi.fn();
-    render(<FinancialsForm financials={{ ...baseFinancials, probabilityDevelopmentSuccess: 0.625 }} onUpdate={onUpdate} />);
+    const onUpdate = renderForm({ probabilityDevelopmentSuccess: 0.625 });
 
     expect(screen.getByLabelText('Pd (development success, %)')).toHaveValue(62.5);
-    expect(screen.getByLabelText('Discount Rate (%)')).toHaveValue(5);
+    expect(screen.getByLabelText('Discount rate (risk-free, %)')).toHaveValue(5);
 
     const pc = screen.getByLabelText('Pc (commercial success, not Ps, %)');
     await user.clear(pc);
     await user.type(pc, '65');
-    const rate = screen.getByLabelText('Discount Rate (%)');
+    const rate = screen.getByLabelText('Discount rate (risk-free, %)');
     await user.clear(rate);
     await user.type(rate, '8');
     await user.tab();
 
-    expect(onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ probabilityCommercialSuccess: 0.65, discountRate: 0.08 }));
+    expect(onUpdate).toHaveBeenCalledWith(expect.objectContaining({ probabilityCommercialSuccess: 0.65 }));
+    expect(onUpdate).toHaveBeenLastCalledWith({ discountRate: 0.08 });
   });
 
   // Found on the deploy preview, 2026-12-15: a cleared probability was read as 0 and saved, dropping the ECV.
   it('says a cleared probability needs a value, and saves nothing for it', async () => {
     const user = userEvent.setup();
-    const onUpdate = vi.fn();
-    render(<FinancialsForm financials={baseFinancials} onUpdate={onUpdate} />);
+    const onUpdate = renderForm();
     const pc = screen.getByLabelText('Pc (commercial success, not Ps, %)');
 
     await user.clear(pc);
@@ -154,66 +168,73 @@ describe('FinancialsForm', () => {
 
     expect(pc).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByText('Enter a percent from 0 to 100')).toBeInTheDocument();
-    expect(onUpdate).not.toHaveBeenCalledWith(expect.objectContaining({ probabilityCommercialSuccess: 0 }));
+    expect(onUpdate).not.toHaveBeenCalled();
   });
 
-  // A plain number field hands the form a string ("0.5"); after its save, a later change to the stored
-  // value must still reach the field, not stay behind as if it were an unsaved edit.
   it('takes a later stored value into a field that was edited and saved', async () => {
     const user = userEvent.setup();
-    const onUpdate = vi.fn();
-    const { rerender } = render(<FinancialsForm financials={baseFinancials} onUpdate={onUpdate} />);
+    const props = { gate: 3, onUpdate: vi.fn(), onEditCashFlows: vi.fn() };
+    const { rerender } = render(<FinancialsForm financials={baseFinancials} {...props} />);
     const pd = screen.getByLabelText('Pd (development success, %)');
     await user.clear(pd);
     await user.type(pd, '50');
     await user.tab();
-    expect(onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ probabilityDevelopmentSuccess: 0.5 }));
+    expect(props.onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ probabilityDevelopmentSuccess: 0.5 }));
 
-    rerender(<FinancialsForm financials={{ ...baseFinancials, probabilityDevelopmentSuccess: 0.5 }} onUpdate={onUpdate} />);
-    rerender(<FinancialsForm financials={{ ...baseFinancials, probabilityDevelopmentSuccess: 0.3 }} onUpdate={onUpdate} />);
+    rerender(<FinancialsForm financials={{ ...baseFinancials, probabilityDevelopmentSuccess: 0.5 }} {...props} />);
+    rerender(<FinancialsForm financials={{ ...baseFinancials, probabilityDevelopmentSuccess: 0.3 }} {...props} />);
 
     expect(pd).toHaveValue(30);
   });
 
-  // B-01: one invalid field made the whole form fail to parse, so no field saved and nothing said why.
-  it('shows an invalid field\'s error and still saves the valid fields', async () => {
+  it("shows an invalid field's error, keeps what was typed, and still saves the others", async () => {
     const user = userEvent.setup();
-    const onUpdate = vi.fn();
-    const { rerender } = render(<FinancialsForm financials={baseFinancials} onUpdate={onUpdate} />);
+    const onUpdate = renderForm();
     const pc = screen.getByLabelText(/Pc \(commercial success/);
     await user.clear(pc);
     await user.type(pc, '150');
     await user.tab();
 
     expect(pc).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByText('Enter a percent from 0 to 100')).toBeInTheDocument();
-    expect(onUpdate).not.toHaveBeenCalledWith(expect.objectContaining({ probabilityCommercialSuccess: 1.5 }));
+    expect(pc).toHaveAccessibleDescription('Enter a percent from 0 to 100');
+    expect(onUpdate).not.toHaveBeenCalled();
 
-    const commercialization = screen.getByLabelText('Commercialization Cost (C, $)');
-    await user.clear(commercialization);
-    await user.type(commercialization, '250');
+    const launch = screen.getByLabelText('Launch estimate (C, $)');
+    await user.clear(launch);
+    await user.type(launch, '250');
     await user.tab();
-    expect(onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ commercializationCost: 250 }));
-    expect(onUpdate.mock.lastCall?.[0]).not.toHaveProperty('probabilityCommercialSuccess');
-
-    // The save comes back; the invalid field keeps what was typed and its message.
-    rerender(<FinancialsForm financials={{ ...baseFinancials, commercializationCost: 250 }} onUpdate={onUpdate} />);
+    expect(onUpdate).toHaveBeenLastCalledWith({ commercializationCost: 250 });
     expect(pc).toHaveValue(150);
-    expect(screen.getByText('Enter a percent from 0 to 100')).toBeInTheDocument();
+    expect(pc).toHaveAttribute('aria-invalid', 'true');
 
     await user.clear(pc);
     await user.type(pc, '70');
     await user.tab();
     expect(onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ probabilityCommercialSuccess: 0.7 }));
-    expect(pc).not.toHaveAttribute('aria-invalid', 'true');
+    expect(pc).not.toHaveAttribute('aria-invalid');
   });
 
-  // Handoff block 5: a later check of the estimates must tell an entered value from the default.
+  it('drops an invalid entry once an estimate gives the field a value', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    const pc = screen.getByLabelText('Pc (commercial success, not Ps, %)');
+    await user.clear(pc);
+    await user.type(pc, '150');
+    await user.click(screen.getByRole('button', { name: 'Estimate Pc' }));
+    const dialog = screen.getByRole('dialog', { name: 'Estimate Pc' });
+    await user.click(within(dialog).getByRole('radio', { name: 'Somewhat Superior Product' }));
+    await user.click(within(dialog).getByRole('radio', { name: 'Moderate Leverage, Somewhat Familiar' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Use 36.9%' }));
+
+    expect(pc).toHaveValue(36.9);
+    expect(pc).not.toHaveAttribute('aria-invalid');
+  });
+
+  // A later check of the estimates must tell an entered value from the default.
   describe('when the probabilities were entered', () => {
     it('stamps the save of a changed probability with the time', async () => {
       const user = userEvent.setup();
-      const onUpdate = vi.fn();
-      render(<FinancialsForm financials={baseFinancials} onUpdate={onUpdate} />);
+      const onUpdate = renderForm();
 
       const pc = screen.getByLabelText('Pc (commercial success, not Ps, %)');
       await user.clear(pc);
@@ -227,10 +248,9 @@ describe('FinancialsForm', () => {
 
     it('does not stamp a save that changes only a cost', async () => {
       const user = userEvent.setup();
-      const onUpdate = vi.fn();
-      render(<FinancialsForm financials={baseFinancials} onUpdate={onUpdate} />);
+      const onUpdate = renderForm();
 
-      const dev = screen.getByLabelText(/Development cost/i);
+      const dev = screen.getByLabelText('Development estimate (D, $)');
       await user.clear(dev);
       await user.type(dev, '900');
       await user.tab();
@@ -242,10 +262,9 @@ describe('FinancialsForm', () => {
     // Review of PR 2: Pd from Estimate Pt (Pt / Pv) has more decimals than the field shows.
     it('does not stamp a cost save when a stored probability is finer than the field shows', async () => {
       const user = userEvent.setup();
-      const onUpdate = vi.fn();
-      render(<FinancialsForm financials={{ ...baseFinancials, probabilityDevelopmentSuccess: 0.63125 }} onUpdate={onUpdate} />);
+      const onUpdate = renderForm({ probabilityDevelopmentSuccess: 0.63125 });
 
-      const dev = screen.getByLabelText(/Development cost/i);
+      const dev = screen.getByLabelText('Development estimate (D, $)');
       await user.clear(dev);
       await user.type(dev, '900');
       await user.tab();
@@ -256,8 +275,7 @@ describe('FinancialsForm', () => {
 
     it('stamps Pd and Pv taken from the Pt estimate', async () => {
       const user = userEvent.setup();
-      const onUpdate = vi.fn();
-      render(<FinancialsForm financials={baseFinancials} onUpdate={onUpdate} />);
+      const onUpdate = renderForm();
 
       await user.click(screen.getByRole('button', { name: 'Estimate Pt' }));
       const dialog = screen.getByRole('dialog', { name: 'Estimate Pt' });
@@ -274,8 +292,7 @@ describe('FinancialsForm', () => {
   describe("estimates from Cooper's tables", () => {
     it('estimates Pc from Table 1 and uses it', async () => {
       const user = userEvent.setup();
-      const onUpdate = vi.fn();
-      render(<FinancialsForm financials={baseFinancials} onUpdate={onUpdate} />);
+      const onUpdate = renderForm();
 
       await user.click(screen.getByRole('button', { name: 'Estimate Pc' }));
       const dialog = screen.getByRole('dialog', { name: 'Estimate Pc' });
@@ -292,8 +309,7 @@ describe('FinancialsForm', () => {
 
     it('estimates Pt from Table 2 and sets Pd = Pt / Pv, with Pv', async () => {
       const user = userEvent.setup();
-      const onUpdate = vi.fn();
-      render(<FinancialsForm financials={baseFinancials} onUpdate={onUpdate} />);
+      const onUpdate = renderForm();
 
       await user.click(screen.getByRole('button', { name: 'Estimate Pt' }));
       const dialog = screen.getByRole('dialog', { name: 'Estimate Pt' });
@@ -313,7 +329,7 @@ describe('FinancialsForm', () => {
     // Cooper (2023), journal p.83: the printed titles say both tables apply at the beginning of Development.
     it("titles each dialog with Cooper's printed table title", async () => {
       const user = userEvent.setup();
-      render(<FinancialsForm financials={baseFinancials} onUpdate={vi.fn()} />);
+      renderForm();
 
       await user.click(screen.getByRole('button', { name: 'Estimate Pc' }));
       expect(screen.getByRole('dialog', { name: 'Estimate Pc' })).toHaveAccessibleDescription(
@@ -329,7 +345,7 @@ describe('FinancialsForm', () => {
 
     it("lists each Table 1 level's printed bullets", async () => {
       const user = userEvent.setup();
-      render(<FinancialsForm financials={baseFinancials} onUpdate={vi.fn()} />);
+      renderForm();
 
       await user.click(screen.getByRole('button', { name: 'Estimate Pc' }));
       const dialog = screen.getByRole('dialog', { name: 'Estimate Pc' });
@@ -339,8 +355,7 @@ describe('FinancialsForm', () => {
 
     it('says Pv must be at least Pt, and uses nothing until it is', async () => {
       const user = userEvent.setup();
-      const onUpdate = vi.fn();
-      render(<FinancialsForm financials={baseFinancials} onUpdate={onUpdate} />);
+      renderForm();
 
       await user.click(screen.getByRole('button', { name: 'Estimate Pt' }));
       const dialog = screen.getByRole('dialog', { name: 'Estimate Pt' });
