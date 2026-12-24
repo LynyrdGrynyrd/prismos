@@ -1,7 +1,5 @@
 /**
- * PrismOS Prism Project Slice — manages projects, ideas and the portfolio container.
- *
- * Persistence goes through the DAL only (prism-project-write.ts for projects, shared-records.ts for ideas).
+ * Projects. Persistence goes through the DAL only (prism-project-write.ts).
  * In localStorage mode the DAL's localStorage adapter is the single writer.
  *
  * A first visit's demo data is seeded before the first load, by composition/demo/seed.ts.
@@ -13,13 +11,11 @@ import { toast } from 'sonner';
 import type { StateCreator } from 'zustand';
 import { capProjectName, type PrismProject } from '@/modules/projects/model/prism-project';
 import { deriveFinancials } from '@/modules/projects/model/project-lifecycle';
-import type { IdeaModel } from '@/modules/ideas/model';
-import type { Portfolio } from '@/modules/portfolio/model';
 import type { AppStore } from '@/composition/store/index';
+import { loadShared, withStored } from '@/composition/store/shared-records';
 import { applyPatch } from '@/shared/lib/patch';
 import type { Patch } from '@/shared/lib/patch';
-import { deleteStoredProject, flushQueuedPrismProjectWrites, onRefusedSave, rememberStoredProjects, saveNewProject, saveOnPageClose, updateProject } from './prism-project-write';
-import { loadShared, recordWriter, withStored } from './shared-records';
+import { deleteStoredProject, onRefusedSave, rememberStoredProjects, saveNewProject, saveOnPageClose, updateProject } from './prism-project-write';
 
 function withDerivedFinancials(project: PrismProject): PrismProject {
   return { ...project, financials: deriveFinancials(project) };
@@ -32,12 +28,8 @@ function withDerivedFinancials(project: PrismProject): PrismProject {
 export interface PrismProjectSlice {
   /** PrismOS projects (authoritative model). */
   prismProjects: PrismProject[];
-  /** Ideas pipeline for PrismOS. */
-  prismIdeas: IdeaModel[];
-  /** Active portfolio container (settings live in portfolioSettings slice). */
-  prismPortfolio: Portfolio | null;
 
-  /** Load prismProjects, prismIdeas and prismPortfolio through the DAL, and the portfolio settings from that record. */
+  /** Load the projects, the ideas and the portfolio with its settings through the DAL. */
   loadPrismData: () => Promise<void>;
 
   /** Add a new PrismProject once it is stored. Recalculates financials first. Resolves to whether it was saved; so do the actions below. */
@@ -48,15 +40,6 @@ export interface PrismProjectSlice {
 
   /** Delete a PrismProject by ID. */
   deletePrismProject: (id: string) => Promise<boolean>;
-
-  /** Add an idea to the ideas pipeline. */
-  addPrismIdea: (idea: IdeaModel) => Promise<boolean>;
-
-  /** Update an idea by ID. */
-  updatePrismIdea: (id: string, patch: Patch<IdeaModel>) => Promise<boolean>;
-
-  /** Delete an idea by ID. */
-  deletePrismIdea: (id: string) => Promise<boolean>;
 }
 
 // ---------------------------------------------------------------------------
@@ -64,20 +47,8 @@ export interface PrismProjectSlice {
 // ---------------------------------------------------------------------------
 
 export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjectSlice> = (set, get) => {
-  const ideas = recordWriter<IdeaModel>({
-    name: (idea) => `“${idea.title}”`,
-    putBack: (id, stored) => set((state) => ({ prismIdeas: withStored(state.prismIdeas, id, stored) })),
-    // A project edit still queued goes first: the load notes newer versions, and would let it overwrite one.
-    reload: async () => {
-      await flushQueuedPrismProjectWrites();
-      await get().loadPrismData();
-    },
-  });
-
   return {
     prismProjects: [],
-    prismIdeas: [],
-    prismPortfolio: null,
 
     loadPrismData: async () => {
       // A refused save puts back the stored copy this load notes.
@@ -94,10 +65,7 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
           rememberStoredProjects(prismProjects);
           return { prismProjects };
         }),
-        loadShared(set, 'ideas', (dal) => dal.ideas.list(), (prismIdeas) => {
-          ideas.remember(prismIdeas);
-          return { prismIdeas };
-        }),
+        get().loadIdeas(),
         get().loadPortfolio(),
       ]);
     },
@@ -123,29 +91,6 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
       const deleted = await deleteStoredProject(project);
       if (deleted) toast.success('Project deleted');
       return deleted;
-    },
-
-    addPrismIdea: (idea) => {
-      set((state) => ({ prismIdeas: [...state.prismIdeas, idea] }));
-      return ideas.save(idea, (dal) => dal.ideas.create(idea));
-    },
-
-    updatePrismIdea: async (id, patch) => {
-      const existing = get().prismIdeas.find((idea) => idea.id === id);
-      if (!existing) {
-        console.error(`[prism-project-slice] updatePrismIdea: idea ${id} not found`);
-        return false;
-      }
-      const idea = applyPatch({ ...existing, updatedAt: new Date().toISOString() }, patch);
-      set((state) => ({ prismIdeas: withStored(state.prismIdeas, id, idea) }));
-      return ideas.save(idea, (dal) => dal.ideas.update(id, idea));
-    },
-
-    deletePrismIdea: async (id) => {
-      const idea = get().prismIdeas.find((i) => i.id === id);
-      if (!idea) return false;
-      set((state) => ({ prismIdeas: state.prismIdeas.filter((i) => i.id !== id) }));
-      return ideas.remove(idea, (dal) => dal.ideas.delete(id));
     },
   };
 };

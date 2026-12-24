@@ -50,8 +50,8 @@ const moduleBlocks = MODULES.flatMap((m, i) => {
         APP_DB,
         { regex: '^@/modules/[^/]+/ui(/|$)', message: 'A slice may not import UI.' },
         {
-          regex: '^@/composition(?!/store(/index)?$|/store/dal-provider$|/data/)',
-          message: 'From composition/ a slice imports only the store type, the DAL type and getDAL (ADR 0001).',
+          regex: '^@/composition(?!/store(/index)?$|/store/(dal-provider|shared-records)$|/data/)',
+          message: 'From composition/ a slice imports only the store type, the DAL type, getDAL and the shared load and save (ADR 0001).',
         },
         { regex: '^@/composition/(store(/index)?|data/.+)$', allowTypeImports: true, message: 'A slice imports only types from the root store and the DAL.' },
       ]),

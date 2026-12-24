@@ -63,7 +63,7 @@ A new module takes a place in this order when its spec is written, as `strategy`
 | `app/` | everything |
 | tests (`__tests__/`) | what their layer may import, any module's `index.ts`, `composition/`, and `composition/testing/fixtures/` |
 
-Three imports point up from a module, because Zustand keeps one store and slices load and save through one data-access layer: the store hook, `getDAL` and `tryGetDAL` from `composition/store/dal-provider.ts`, and `import type` of the DAL from `composition/data/`. Deep imports into another module's `model/` or `state/` (anything other than its `index.ts`) are not allowed.
+Four imports point up from a module, because Zustand keeps one store and slices load and save through one data-access layer: the store hook, `getDAL` and `tryGetDAL` from `composition/store/dal-provider.ts`, the shared load and save from `composition/store/shared-records.ts`, and `import type` of the DAL from `composition/data/`. Deep imports into another module's `model/` or `state/` (anything other than its `index.ts`) are not allowed.
 
 Cycles count value imports only. The root store and its slices import each other's types, which is not a cycle. A module's `ui/` may import another module's `ui/`, so there is no module-level cycle check across layers; the graph check works on files.
 

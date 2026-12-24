@@ -13,7 +13,6 @@ import { waitFor } from '@testing-library/react';
 import type { DataAccessLayer } from '@/composition/data/dal';
 import { useStore } from '@/composition/store/index';
 import { PROJECT_NAME_MAX, type PrismProject } from '@/modules/projects/model/prism-project';
-import type { IdeaModel } from '@/modules/ideas/model';
 import { DEMO_PORTFOLIO } from '@/composition/demo/demo-portfolio';
 import { DEMO_SETS } from '@/composition/demo/demo-sets';
 import { calculateAllFinancials } from '@/modules/financials/model';
@@ -75,17 +74,6 @@ const BASE_PROJECT: PrismProject = {
   prismEvaluations: [],
   financials: ZERO_FINANCIALS,
   tags: [],
-  createdAt: '2026-01-01T00:00:00.000Z',
-  updatedAt: '2026-01-01T00:00:00.000Z',
-};
-
-const BASE_IDEA: IdeaModel = {
-  id: 'test-idea-1',
-  title: 'Bio-degradable packaging',
-  description: 'A new eco-friendly packaging material',
-  submittedBy: 'Jane Smith',
-  submittedAt: '2026-01-01T00:00:00.000Z',
-  status: 'submitted',
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
 };
@@ -424,83 +412,6 @@ describe('prism-project-slice — project status transitions', () => {
     useStore.getState().updatePrismProject('test-proj-1', { status: 'completed' });
 
     expect(useStore.getState().prismProjects[0]!.status).toBe('completed');
-  });
-});
-
-describe('prism-project-slice — idea promotion', () => {
-  beforeEach(() => {
-    const localStorage = makeLocalStorageMock();
-    vi.stubGlobal('localStorage', localStorage);
-    resetStore();
-    useStore.setState({ prismIdeas: [BASE_IDEA] });
-  });
-
-  it('promotes idea to project by updating status to promoted and linking project ID', () => {
-    const promotedProjectId = 'new-proj-from-idea';
-    useStore.getState().updatePrismIdea('test-idea-1', {
-      status: 'promoted',
-      promotedToProjectId: promotedProjectId,
-    });
-
-    const idea = useStore.getState().prismIdeas[0]!;
-    expect(idea.status).toBe('promoted');
-    expect(idea.promotedToProjectId).toBe(promotedProjectId);
-  });
-
-  it('transitions idea to declined status', () => {
-    useStore.getState().updatePrismIdea('test-idea-1', {
-      status: 'declined',
-      declineReason: 'Out of strategic scope',
-    });
-
-    const idea = useStore.getState().prismIdeas[0]!;
-    expect(idea.status).toBe('declined');
-    expect(idea.declineReason).toBe('Out of strategic scope');
-  });
-
-  it('transitions idea to under-review', () => {
-    useStore.getState().updatePrismIdea('test-idea-1', { status: 'under-review' });
-
-    expect(useStore.getState().prismIdeas[0]!.status).toBe('under-review');
-  });
-});
-
-describe('prism-project-slice — idea CRUD', () => {
-  beforeEach(() => {
-    const localStorage = makeLocalStorageMock();
-    vi.stubGlobal('localStorage', localStorage);
-    resetStore();
-  });
-
-  it('adds an idea', () => {
-    useStore.getState().addPrismIdea(BASE_IDEA);
-
-    expect(useStore.getState().prismIdeas).toHaveLength(1);
-    expect(useStore.getState().prismIdeas[0]!.title).toBe('Bio-degradable packaging');
-  });
-
-  it('updates an idea', () => {
-    useStore.setState({ prismIdeas: [BASE_IDEA] });
-
-    useStore.getState().updatePrismIdea('test-idea-1', { title: 'Updated Title' });
-
-    expect(useStore.getState().prismIdeas[0]!.title).toBe('Updated Title');
-  });
-
-  it('logs error on updatePrismIdea for missing ID', () => {
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    useStore.getState().updatePrismIdea('nonexistent', { title: 'X' });
-
-    expect(useStore.getState().prismIdeas).toHaveLength(0);
-    spy.mockRestore();
-  });
-
-  it('deletes an idea', () => {
-    useStore.setState({ prismIdeas: [BASE_IDEA] });
-
-    useStore.getState().deletePrismIdea('test-idea-1');
-
-    expect(useStore.getState().prismIdeas).toHaveLength(0);
   });
 });
 

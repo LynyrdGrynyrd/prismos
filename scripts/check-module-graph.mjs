@@ -57,7 +57,7 @@ function violation(from, to, typeOnly) {
   if (b.zone === 'composition') {
     if (a.layer === 'ui' && to === 'composition/store/index.ts') return null;
     if (a.layer === 'state' && to === 'composition/store/index.ts' && typeOnly) return null;
-    if (a.layer === 'state' && to === 'composition/store/dal-provider.ts') return null;
+    if (a.layer === 'state' && ['composition/store/dal-provider.ts', 'composition/store/shared-records.ts'].includes(to)) return null;
     if (a.layer === 'state' && to.startsWith('composition/data/') && typeOnly) return null;
     return `${a.layer}/ may not import composition/ (${to})`;
   }

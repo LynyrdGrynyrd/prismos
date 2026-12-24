@@ -7,8 +7,8 @@ import { trackFitsVariant, type PrismProject } from '@/modules/projects/model/pr
 import type { AppStore } from '@/composition/store/index';
 import type { DataAccessLayer } from '@/composition/data/dal';
 import { DalHttpError, StorageClearedError, tryGetDAL } from '@/composition/store/dal-provider';
+import { reportRefusedSave, savesInFlight, trackSave } from '@/composition/store/shared-records';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
-import { reportRefusedSave, savesInFlight, trackSave } from './shared-records';
 
 const PRISM_PERSIST_DEBOUNCE_MS = 750;
 

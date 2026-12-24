@@ -1,14 +1,14 @@
 /**
  * PrismOS Scenario Slice — stores scenario configurations for what-if portfolio analysis.
  *
- * Loads and saves through the DAL only (modules/projects/state/shared-records.ts).
+ * Loads and saves through the DAL only (composition/store/shared-records.ts).
  */
 
 import type { StateCreator } from 'zustand';
 import type { Scenario } from '@/modules/scenarios/model/scenario';
 import type { AppStore } from '@/composition/store/index';
 import { isActiveProject } from '@/modules/projects/model';
-import { loadShared, recordWriter, withStored } from '@/modules/projects/state';
+import { loadShared, recordWriter, withStored } from '@/composition/store/shared-records';
 
 // ---------------------------------------------------------------------------
 // Slice interface
@@ -27,8 +27,6 @@ export interface ScenarioSlice {
   updateScenario: (id: string, patch: Partial<Omit<Scenario, 'id' | 'createdAt'>>) => Promise<boolean>;
   /** Delete a scenario by id. Resolves to whether it is gone. */
   deleteScenario: (id: string) => Promise<boolean>;
-  /** Toggle a project in/out of a scenario's included list. */
-  toggleProjectInScenario: (scenarioId: string, projectId: string) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -79,15 +77,6 @@ export const createScenarioSlice: StateCreator<AppStore, [], [], ScenarioSlice> 
       if (!existing) return false;
       set((state) => ({ scenarios: state.scenarios.filter((s) => s.id !== id) }));
       return writer.remove(existing, (dal) => dal.scenarios.delete(id));
-    },
-
-    toggleProjectInScenario: (scenarioId, projectId) => {
-      const scenario = get().scenarios.find((s) => s.id === scenarioId);
-      if (!scenario) return;
-      const includedProjectIds = scenario.includedProjectIds.includes(projectId)
-        ? scenario.includedProjectIds.filter((id) => id !== projectId)
-        : [...scenario.includedProjectIds, projectId];
-      void get().updateScenario(scenarioId, { includedProjectIds });
     },
   };
 };

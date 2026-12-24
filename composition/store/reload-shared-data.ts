@@ -1,14 +1,13 @@
 import type { SharedData } from '@/composition/data/shared-data';
-import { flushQueuedPrismProjectWrites, savesSettled } from '@/modules/projects/state';
+import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import { useStore, type AppStore } from './index';
 import { rederivePrism } from './rederive-prism';
-
-const loadPrismData = (state: AppStore) => state.loadPrismData();
+import { savesSettled } from './shared-records';
 
 const LOADERS: Record<SharedData, (state: AppStore) => Promise<void>> = {
-  projects: loadPrismData,
-  ideas: loadPrismData,
-  portfolio: loadPrismData,
+  projects: (state) => state.loadPrismData(),
+  ideas: (state) => state.loadIdeas(),
+  portfolio: (state) => state.loadPortfolio(),
   gateReviews: (state) => state.loadGateReviews(),
   scenarios: (state) => state.loadScenarios(),
   postLaunchReviews: (state) => state.loadPostLaunchReviews(),

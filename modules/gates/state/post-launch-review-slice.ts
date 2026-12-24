@@ -1,7 +1,7 @@
 /**
  * PrismOS Post-Launch Review Slice — stores post-launch review records.
  *
- * Loads and saves through the DAL only (modules/projects/state/shared-records.ts).
+ * Loads and saves through the DAL only (composition/store/shared-records.ts).
  *
  * Cross-slice write: when a review is submitted, this slice sets
  * `project.postLaunchReviewComplete`, `project.hitRateMet` and the review's
@@ -16,15 +16,8 @@ import { standingReview, type PostLaunchReview } from '@/modules/gates/model/pos
 import type { PrismProject } from '@/modules/projects/model';
 import { applyPatch, type Patch } from '@/shared/lib/patch';
 import type { AppStore } from '@/composition/store/index';
-import {
-  editProject,
-  flushQueuedPrismProjectWrites,
-  loadShared,
-  persistPrismProjectUpdate,
-  recordWriter,
-  undoProjectEdits,
-  withStored,
-} from '@/modules/projects/state';
+import { loadShared, recordWriter, withStored } from '@/composition/store/shared-records';
+import { editProject, flushQueuedPrismProjectWrites, persistPrismProjectUpdate, undoProjectEdits } from '@/modules/projects/state';
 
 /** The project carries the verdict and the launch date of the review that stands. */
 function carryVerdict(project: PrismProject, reviews: readonly PostLaunchReview[]) {

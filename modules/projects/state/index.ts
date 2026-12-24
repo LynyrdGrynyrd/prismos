@@ -9,5 +9,5 @@ export {
   updateProject,
 } from './prism-project-write';
 export type { RefusedProjectSave } from './prism-project-write';
-export { loadShared, recordWriter, refusalText, savesInFlight, savesSettled, withStored } from './shared-records';
-export type { RecordWriter } from './shared-records';
+// UI reaches composition/ only through the store hook, so a form that keeps a refused edit takes its wording from here.
+export { refusalText } from '@/composition/store/shared-records';

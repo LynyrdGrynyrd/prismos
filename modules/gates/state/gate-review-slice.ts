@@ -1,7 +1,7 @@
 /**
  * PrismOS Gate Review Slice — stores GateReviewRecord entries.
  *
- * Loads and saves through the DAL only (modules/projects/state/shared-records.ts; a decision,
+ * Loads and saves through the DAL only (composition/store/shared-records.ts; a decision,
  * which moves its project, through `saveProjectNow`).
  */
 
@@ -12,7 +12,8 @@ import { decisionOutcome, gateSnapshot, reviewGate } from '@/modules/gates/model
 import { byRecorded, isGoDecision, type GateProjectState, type GateReviewRecord } from '@/modules/gates/model/gate-review';
 import { getStageLabel, stagesFor, type LcaStatus, type PrismProject, type StageGateStage } from '@/modules/projects/model';
 import type { AppStore } from '@/composition/store/index';
-import { editProject, loadShared, recordWriter, saveProjectNow, withStored } from '@/modules/projects/state';
+import { loadShared, recordWriter, withStored } from '@/composition/store/shared-records';
+import { editProject, saveProjectNow } from '@/modules/projects/state';
 
 /** A decision as the form gives it; the slice adds the gate, the project states and the snapshot. */
 export type GateDecisionInput = Omit<

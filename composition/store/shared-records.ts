@@ -1,10 +1,10 @@
 import { toast } from 'sonner';
 import type { StoreApi } from 'zustand';
-import type { AppStore } from '@/composition/store/index';
 import type { DataAccessLayer } from '@/composition/data/dal';
 import type { SharedData } from '@/composition/data/shared-data';
-import { DalHttpError, OutdatedPageError, StorageClearedError, StorageFullError, getDAL, tryGetDAL } from '@/composition/store/dal-provider';
 import { signInUrlForHere } from '@/platform/auth/sign-in-url';
+import { DalHttpError, OutdatedPageError, StorageClearedError, StorageFullError, getDAL, tryGetDAL } from './dal-provider';
+import type { AppStore } from './index';
 
 // ---------------------------------------------------------------------------
 // Load

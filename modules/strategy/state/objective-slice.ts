@@ -1,6 +1,6 @@
 /**
  * Objectives and their key results. Loads and saves through the DAL only
- * (modules/projects/state/shared-records.ts);
+ * (composition/store/shared-records.ts);
  * deleting an objective unlinks it from every project through the project write path.
  */
 
@@ -8,7 +8,8 @@ import { produce, type Draft } from 'immer';
 import type { StateCreator } from 'zustand';
 import type { Objective } from '@/modules/strategy/model';
 import type { AppStore } from '@/composition/store/index';
-import { loadShared, recordWriter, updateProject, withStored } from '@/modules/projects/state';
+import { loadShared, recordWriter, withStored } from '@/composition/store/shared-records';
+import { updateProject } from '@/modules/projects/state';
 
 export interface ObjectiveSlice {
   /** In their stored order (`sortOrder`). */

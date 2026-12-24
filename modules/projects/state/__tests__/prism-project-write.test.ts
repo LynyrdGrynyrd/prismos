@@ -14,7 +14,7 @@ import {
   resetPrismProjectWriteQueueForTests,
   updateProject,
 } from '../prism-project-write';
-import { savesSettled } from '../shared-records';
+import { savesSettled } from '@/composition/store/shared-records';
 
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock('sonner', () => ({ toast }));

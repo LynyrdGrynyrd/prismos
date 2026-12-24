@@ -3,6 +3,7 @@ import { createPrismPortfolioSlice, type PrismPortfolioSlice } from '@/modules/p
 import { createPrismEvaluationSlice, type PrismEvaluationSlice } from '@/modules/prism/state/prism-evaluation-slice';
 import { createPrismFinancialSlice, type PrismFinancialSlice } from '@/modules/financials/state/prism-financial-slice';
 import { createPrismProjectSlice, type PrismProjectSlice } from '@/modules/projects/state/prism-project-slice';
+import { createIdeaSlice, type IdeaSlice } from '@/modules/ideas/state';
 import { createSettingsSlice, type SettingsSlice } from './settings-slice';
 import { createGateReviewSlice, type GateReviewSlice } from '@/modules/gates/state/gate-review-slice';
 import { createScenarioSlice, type ScenarioSlice } from '@/modules/scenarios/state/scenario-slice';
@@ -15,6 +16,7 @@ export type AppStore = PrismPortfolioSlice &
   PrismEvaluationSlice &
   PrismFinancialSlice &
   PrismProjectSlice &
+  IdeaSlice &
   SettingsSlice &
   GateReviewSlice &
   ScenarioSlice &
@@ -43,6 +45,7 @@ export const useStore = create<AppStore>()((...args) => ({
   ...createPrismEvaluationSlice(...args),
   ...createPrismFinancialSlice(...args),
   ...createPrismProjectSlice(...args),
+  ...createIdeaSlice(...args),
   ...createSettingsSlice(...args),
   ...createGateReviewSlice(...args),
   ...createScenarioSlice(...args),

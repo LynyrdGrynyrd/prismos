@@ -7,7 +7,7 @@ import { produce } from 'immer';
 import type { StateCreator } from 'zustand';
 import type { ScorecardRater, ScorecardRecord } from '@/modules/strategy/model';
 import type { AppStore } from '@/composition/store/index';
-import { loadShared, recordWriter, withStored } from '@/modules/projects/state';
+import { loadShared, recordWriter, withStored } from '@/composition/store/shared-records';
 
 type Kind = ScorecardRecord['kind'];
 

@@ -14,13 +14,15 @@ import type { StrategicBucket } from '@/modules/strategy/model';
 import type { PsModelConfig } from '@/modules/prism/model';
 import { rederivePrismResults } from '@/modules/prism/model';
 import type { AppStore } from '@/composition/store/index';
-import { loadShared, recordWriter } from '@/modules/projects/state';
+import { loadShared, recordWriter } from '@/composition/store/shared-records';
 
 // ---------------------------------------------------------------------------
 // Slice interface
 // ---------------------------------------------------------------------------
 
 export interface PrismPortfolioSlice {
+  /** The portfolio record; null until one is stored. */
+  prismPortfolio: Portfolio | null;
   /**
    * Portfolio-level settings for PrismOS (discount rate, Ps model, strategic buckets, revenue and
    * the gridlock threshold, read through `portfolioAnalytics`). `loadPrismData` loads them from the
@@ -99,6 +101,7 @@ export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPort
   }
 
   return {
+    prismPortfolio: null,
     portfolioSettings: DEFAULT_PORTFOLIO_SETTINGS,
 
     loadPortfolio: () =>
