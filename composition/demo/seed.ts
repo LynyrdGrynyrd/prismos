@@ -6,6 +6,21 @@ import { getDAL } from '@/composition/store/dal-provider';
 import { DEMO_SEEDED_SETTING } from '@/composition/data/setting-keys';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
+const loadFirstSet = () => import('./materials-set');
+
+/** Whether this browser has never opened the app, as far as storage will say. */
+function isNewBrowser(): boolean {
+  try {
+    return window.localStorage.length === 0;
+  } catch {
+    return false; // Storage is blocked: seedFirstVisit's own read reports it.
+  }
+}
+
+// A first visit shows nothing until the sample data is here, so it is fetched while React starts
+// rather than after. A failure is seedFirstVisit's to report: it asks again.
+if (typeof window !== 'undefined' && !isAuthEnabled() && isNewBrowser()) loadFirstSet().catch(() => {});
+
 /**
  * Stores the first demo set on a browser's first visit. The flag is set first, so clearing the
  * portfolio later, or a seed that fails, never brings the demo back; a visitor who already has
@@ -28,6 +43,6 @@ export async function seedFirstVisit(): Promise<void> {
   ]);
   if (lists.some((records) => records.length > 0) || (await dal.portfolio.get())) return;
 
-  const { MATERIALS_SET } = await import('./materials-set');
+  const { MATERIALS_SET } = await loadFirstSet();
   await replaceAll(demoSnapshot(MATERIALS_SET));
 }
