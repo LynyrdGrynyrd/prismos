@@ -75,7 +75,7 @@ function recordRequests<T>(base: string, itemUrl = (id: string) => `${base}/${id
 
 /**
  * Saves that send the `updatedAt` of the stored copy they were made from, so the server refuses one
- * over someone else's change (D-05). One record's saves go one at a time: each one's base is the
+ * over someone else's change. One record's saves go one at a time: each one's base is the
  * version the one before it stored.
  */
 function versionedSaves<T extends { id: string; updatedAt: string }>() {

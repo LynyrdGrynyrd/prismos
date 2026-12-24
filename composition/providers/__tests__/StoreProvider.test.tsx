@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -8,6 +8,7 @@ import { resetDALForTests } from '@/composition/store/dal-provider';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import { DEMO_PORTFOLIO } from '@/composition/demo/demo-portfolio';
 
+import { retryFailedLoads } from '../load-app';
 import { StoreProvider } from '../StoreProvider';
 
 // The demo data is about 100 KB of modules; a returning visitor must not load it.
@@ -20,7 +21,7 @@ describe('StoreProvider', () => {
     resetStorageFailuresForTests();
     window.localStorage.clear();
     resetDALForTests();
-    useStore.setState({ isHydrated: false, prismProjects: [], objectives: [] });
+    useStore.setState({ isHydrated: false, loadFailures: [], prismProjects: [], objectives: [] });
   });
 
   it('hydrates a returning visitor without loading the demo data', async () => {
@@ -118,6 +119,34 @@ describe('StoreProvider', () => {
       await waitFor(() => expect(getStorageCleared()).toBe(true));
       expect(useStore.getState().prismProjects).toHaveLength(1);
     });
+  });
+
+  it('watches the other tabs once Try again has loaded what failed at first', async () => {
+    window.localStorage.setItem('prismos-app-settings', JSON.stringify({ 'prismos-demo-seeded': true }));
+    window.localStorage.setItem('prismos-prism-projects', JSON.stringify([makeProject()]));
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const getItem = Storage.prototype.getItem;
+    const blocked = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(function (this: Storage, key) {
+      if (key === 'prismos-prism-projects') throw new DOMException('Blocked.', 'SecurityError');
+      return getItem.call(this, key);
+    });
+    render(<StoreProvider>{null}</StoreProvider>);
+    await waitFor(() => expect(useStore.getState()).toMatchObject({ isHydrated: true, isScenariosHydrated: true }));
+    expect(useStore.getState().loadFailures).not.toEqual([]);
+
+    blocked.mockRestore();
+    await act(() => retryFailedLoads());
+    expect(useStore.getState().loadFailures).toEqual([]);
+
+    const theirs = { ...makeProject(), name: 'Renamed there', updatedAt: '2026-12-20T00:00:00.000Z' };
+    window.localStorage.setItem('prismos-prism-projects', JSON.stringify([theirs]));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'prismos-prism-projects', storageArea: window.localStorage }));
+    await waitFor(() => expect(useStore.getState().prismProjects[0]?.name).toBe('Renamed there'));
+
+    window.localStorage.clear();
+    window.dispatchEvent(new StorageEvent('storage', { key: null, storageArea: window.localStorage }));
+    await waitFor(() => expect(getStorageCleared()).toBe(true));
+    error.mockRestore();
   });
 
   it('says so when the OKRs could not move, and keeps them in the settings for the next load', async () => {

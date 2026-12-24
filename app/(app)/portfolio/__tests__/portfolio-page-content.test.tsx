@@ -36,12 +36,12 @@ describe('PortfolioPageContent', () => {
     }
   });
 
-  it('counts every type in the mix, a radical project with no bucket too, in shares that add to 100', () => {
+  it('counts every type in the mix, a radical project with no bucket too', () => {
     const types = ['incremental', 'incremental', 'adjacent', 'adjacent', 'adjacent', 'adjacent', 'transformational', 'radical'] as const;
     useStore.setState({ prismProjects: types.map((innovationType, i) => makeProject({ id: `p${i}`, innovationType })) });
     render(<PortfolioPageContent />);
     const mix = within(screen.getByRole('list', { name: 'Adjacent Leads: 4 of 8 Projects' })).getAllByRole('listitem');
-    expect(mix.map((row) => row.textContent)).toEqual(['Incremental25%', 'Adjacent50%', 'Transformational13%', 'Radical12%']);
+    expect(mix.map((row) => row.textContent)).toEqual(['Incremental2', 'Adjacent4', 'Transformational1', 'Radical1']);
   });
 
   it('filters the spread by type, and never offers the hidden type of an AI-adoption project', async () => {

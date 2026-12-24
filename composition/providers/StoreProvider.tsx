@@ -14,17 +14,15 @@ import { loadApp } from './load-app';
  */
 export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
-    let mounted = true;
-    let stopWatching = () => {};
-    void loadApp().then(() => {
-      if (!mounted || isAuthEnabled() || useStore.getState().loadFailures.length > 0) return;
-      stopWatching = watchSharedData((kinds) => void reloadSharedData(kinds));
-    });
-    return () => {
-      mounted = false;
-      stopWatching();
-    };
+    void loadApp();
   }, []);
+
+  // Once everything is read, also when only Try again got there: a page missing a part has no whole copy to keep.
+  const loaded = useStore((state) => state.isHydrated && state.loadFailures.length === 0);
+  useEffect(() => {
+    if (!loaded || isAuthEnabled()) return;
+    return watchSharedData((kinds) => void reloadSharedData(kinds));
+  }, [loaded]);
 
   return children;
 }
