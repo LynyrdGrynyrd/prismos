@@ -73,7 +73,8 @@ describe('CITATIONS ↔ modules/*/model/*.ts JSDoc drift guard', () => {
   });
 
 
-  it('CITATIONS.npvi cites IRI (the actual benchmark source, not generic Cooper)', () => {
-    expect(CITATIONS.npvi.some((c) => c.source.includes('IRI'))).toBe(true);
+  it('CITATIONS.npvi names the paper that prints 25-32%, and quotes it as typical', () => {
+    expect(CITATIONS.npvi[0]?.source).toContain('Strategies to Improve Portfolio Management of New Products');
+    expect(CITATIONS.npvi[0]?.note).toContain('"typically" 25-32%');
   });
 });

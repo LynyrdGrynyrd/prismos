@@ -96,11 +96,6 @@ describe('CITATIONS library', () => {
     }
   });
 
-  it('NPVI cites the IRI 2020 benchmark source (post-citation-rigor pass)', () => {
-    const sources = CITATIONS.npvi.map((c) => c.source);
-    expect(sources.some((s) => s.includes('IRI'))).toBe(true);
-  });
-
   it('kill rate cites the PDI/APQC benchmark and marks its 10% line as a PrismOS reading', () => {
     expect(CITATIONS.killRate[0]!.note).toMatch(/20\.3%.*5\.0%/);
     expect(CITATIONS.killRate.some((c) => c.note?.includes('PrismOS reading'))).toBe(true);
