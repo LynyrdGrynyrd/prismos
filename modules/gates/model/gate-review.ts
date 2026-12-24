@@ -135,7 +135,10 @@ export const GateReviewRecordSchema = z.object({
   resourcesCommitted: z.boolean().exactOptional(),
   committedFtes: z.number().min(0).exactOptional(),
   committedBudget: z.number().min(0).exactOptional(),
+  /** Who made the decision, such as a review board. */
   decidedBy: z.string().exactOptional(),
+  /** Who recorded it: in DB mode the server puts the signed-in user's name here. */
+  recordedBy: z.string().exactOptional(),
   prismEvaluationId: z.string().exactOptional(),
   before: GateProjectStateSchema.exactOptional(),
   after: GateProjectStateSchema.exactOptional(),

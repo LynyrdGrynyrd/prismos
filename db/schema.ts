@@ -239,6 +239,8 @@ export const gateReviews = sqliteTable('gateReviews', {
   committedFtes: real('committedFtes'),
   committedBudget: real('committedBudget'),
   decidedBy: text('decidedBy'),
+  /** The name of the account that recorded the decision */
+  recordedBy: text('recordedBy'),
   prismEvaluationId: text('prismEvaluationId'),
   /** JSON: GateProjectState, the project just before the decision */
   beforeState: text('beforeState'),
@@ -337,6 +339,8 @@ export const scorecardRaters = sqliteTable(
     name: text('name').notNull(),
     /** 'gatekeeper' | 'team' */
     role: text('role').notNull(),
+    /** The account the row belongs to; no foreign key, so scores outlive a removed member */
+    userId: text('userId'),
     scoredAt: text('scoredAt').notNull(),
     sortOrder: integer('sortOrder').notNull().default(0),
   },

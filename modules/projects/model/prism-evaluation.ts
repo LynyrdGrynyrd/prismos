@@ -98,6 +98,8 @@ export const PrismRaterSchema = z.object({
   id: z.string(),
   name: z.string(),
   type: z.enum(['human', 'ai-generated']),
+  /** The account that gave or added these scores, in DB mode: an evaluator changes only their own. */
+  userId: z.string().exactOptional(),
   /** The AI model that made an 'ai-generated' run, e.g. "Claude". Runs saved before P-03 have none. */
   model: z.string().trim().min(1).max(AI_MODEL_NAME_MAX).exactOptional(),
   /** ISO 8601 timestamp when scores were submitted. */
