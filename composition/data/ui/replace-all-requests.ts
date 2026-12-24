@@ -7,7 +7,7 @@ import { readImportFile } from '@/composition/data/read-import-file';
 import type { ReplaceAllOptions } from '@/composition/data/replace-all';
 import { csvSnapshot, demoSnapshot, emptySnapshot, jsonSnapshot, type ReplaceAllSnapshotInput } from '@/composition/data/replace-all-snapshot';
 import { useStore } from '@/composition/store';
-import { DEFAULT_PORTFOLIO_ID } from '@/modules/portfolio/model';
+import { DEFAULT_PORTFOLIO_ID, DEFAULT_PORTFOLIO_SETTINGS, type PortfolioSettings } from '@/modules/portfolio/model';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
 /** One replacement, waiting for the user to confirm it. */
@@ -41,6 +41,17 @@ export function replacedData(): string {
   return isAuthEnabled() ? "the team's data" : 'all data';
 }
 
+/**
+ * The settings a portfolio keeps when its projects go. A sample's gate criteria and bucket targets are
+ * its made-up company's, so what replaces a sample starts from the defaults, and the dialog says so.
+ */
+function keptSettings(): { settings: PortfolioSettings; notes: string[] } {
+  const { prismPortfolio, portfolioSettings } = useStore.getState();
+  return prismPortfolio && findDemoSet(prismPortfolio.id)
+    ? { settings: DEFAULT_PORTFOLIO_SETTINGS, notes: ["The sample company's settings go too: gate criteria, bucket targets and annual sales start from the defaults."] }
+    : { settings: portfolioSettings, notes: [] };
+}
+
 /** Loading a demo set over everything. */
 export function demoRequest(demo: DemoSet): ReplaceAllRequest {
   return {
@@ -55,11 +66,13 @@ export function demoRequest(demo: DemoSet): ReplaceAllRequest {
 
 /** Start Fresh, from the first-visit strip. */
 export function startFreshRequest(): ReplaceAllRequest {
+  const { settings, notes } = keptSettings();
   return {
     title: isAuthEnabled() ? "Replace the team's data with an empty portfolio?" : 'Start fresh with an empty portfolio?',
     confirmLabel: 'Start fresh',
     source: 'Start Fresh',
-    snapshot: emptySnapshot(useStore.getState().portfolioSettings),
+    snapshot: emptySnapshot(settings),
+    notes,
     options: { forgetBrowserData: true },
     // It removes every record, as Clear All does.
     destructive: true,
@@ -70,11 +83,13 @@ export function startFreshRequest(): ReplaceAllRequest {
 
 /** Clear All Data, in Settings. */
 export function clearAllRequest(): ReplaceAllRequest {
+  const { settings, notes } = keptSettings();
   return {
     title: isAuthEnabled() ? "Clear the team's portfolio data?" : 'Clear all portfolio data?',
     confirmLabel: 'Yes, clear everything',
     source: 'Clear All Data',
-    snapshot: emptySnapshot(useStore.getState().portfolioSettings),
+    snapshot: emptySnapshot(settings),
+    notes,
     options: { forgetBrowserData: true },
     destructive: true,
     done: 'All portfolio data cleared',
@@ -99,7 +114,8 @@ export function undoRequest(previous: PreviousData): ReplaceAllRequest {
 export async function importRequest(file: File, kind: 'json' | 'csv'): Promise<ReplaceAllRequest | ImportProblems | { error: string }> {
   const read = await readImportFile(file);
   if ('error' in read) return read;
-  const { prismPortfolio, portfolioSettings, objectives } = useStore.getState();
+  const { prismPortfolio, objectives } = useStore.getState();
+  const { settings, notes } = keptSettings();
   const request = {
     title: `Replace ${replacedData()} with ${file.name}?`,
     confirmLabel: `Replace ${replacedData()}`,
@@ -111,7 +127,7 @@ export async function importRequest(file: File, kind: 'json' | 'csv'): Promise<R
   if (kind === 'json') {
     const result = importFromJson(read.text);
     if ('error' in result) return { error: `${file.name} was not imported: ${result.error}` };
-    return { ...request, snapshot: jsonSnapshot(result.data, portfolioSettings), done: 'Imported' };
+    return { ...request, snapshot: jsonSnapshot(result.data, settings), ...(result.data.portfolio ? {} : { notes }), done: 'Imported' };
   }
 
   // Someone's own projects over sample data start a portfolio of their own, without the sample company's objectives.
@@ -120,8 +136,8 @@ export async function importRequest(file: File, kind: 'json' | 'csv'): Promise<R
   const kept = objectives
     .filter((objective) => !sample?.objectiveIds.includes(objective.id))
     .map((objective) => (objective.portfolioId === portfolioId ? objective : { ...objective, portfolioId }));
-  const result = importProjectsFromCsv(read.text, portfolioId, portfolioSettings.defaultDiscountRate);
+  const result = importProjectsFromCsv(read.text, portfolioId, settings.defaultDiscountRate);
   if ('error' in result) return result;
   if ('problems' in result) return { title: `${file.name} was not imported`, problems: result.problems };
-  return { ...request, snapshot: csvSnapshot(result.projects, portfolioId, portfolioSettings, kept), notes: result.notes, done: 'Imported from CSV' };
+  return { ...request, snapshot: csvSnapshot(result.projects, portfolioId, settings, kept), notes: [...result.notes, ...notes], done: 'Imported from CSV' };
 }

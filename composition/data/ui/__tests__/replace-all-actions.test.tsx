@@ -16,7 +16,7 @@ import { DEMO_SETS } from '@/composition/demo/demo-sets';
 import { useStore } from '@/composition/store';
 import { setDAL } from '@/composition/store/dal-provider';
 import { PRISMOS_KEYS } from '@/platform/storage/client-storage';
-import { portfolioAnalytics } from '@/modules/portfolio/model';
+import { DEFAULT_PORTFOLIO_SETTINGS, portfolioAnalytics } from '@/modules/portfolio/model';
 
 
 import { DataManagementTab } from '../DataManagementTab';
@@ -539,8 +539,6 @@ describe('replace-all actions', () => {
     await user.click(screen.getByTestId('clear-all-btn'));
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Yes, clear everything' }));
     await waitFor(() => expect(useStore.getState().prismProjects).toHaveLength(0));
-    // Revenue is a portfolio setting: Clear All keeps it, as it keeps the buckets.
-    expect(portfolioAnalytics(useStore.getState().portfolioSettings).portfolioRevenue).toBe(250_000_000);
     // A change after the backup, so the import has to bring the file's back.
     await useStore.getState().setPortfolioRevenue(1);
 
@@ -553,17 +551,34 @@ describe('replace-all actions', () => {
   it.each([
     { name: 'Start Fresh', confirm: 'Start fresh' },
     { name: 'Clear All', confirm: 'Yes, clear everything' },
-  ])('$name drops the objectives and keeps the buckets and gate templates', async ({ name, confirm }) => {
-    const configuration = useStore.getState().portfolioSettings;
+  ])('$name drops the objectives, and the sample company\'s settings with its projects', async ({ name, confirm }) => {
     expect(useStore.getState().objectives).toHaveLength(4);
+    expect(useStore.getState().portfolioSettings.gateTemplates?.['4']?.mustMeet.join()).toContain('food contact');
     const user = userEvent.setup({ applyAccept: false });
 
     await ACTIONS.find((action) => action.name === name)!.open(user);
-    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: confirm }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText(/^The sample company's settings go too/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: confirm }));
 
     await waitFor(() => expect(useStore.getState().objectives).toEqual([]));
-    expect(useStore.getState().portfolioSettings).toEqual(configuration);
+    expect(useStore.getState().portfolioSettings).toEqual(DEFAULT_PORTFOLIO_SETTINGS);
     expect(await localStorageDAL.objectives.list()).toEqual([]);
+  });
+
+  it('Clear All keeps the settings of a portfolio of their own', async () => {
+    await replaceAll({ ...EVERY_OTHER_ENTITY, projects: materials.projects, ideas: [], portfolio: { ...materials.portfolio, id: 'my-portfolio' } });
+    await loadStore();
+    const own = useStore.getState().portfolioSettings;
+    const user = userEvent.setup({ applyAccept: false });
+
+    await ACTIONS.find((action) => action.name === 'Clear All')!.open(user);
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).queryByText(/sample company/)).toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: 'Yes, clear everything' }));
+
+    await waitFor(() => expect(useStore.getState().prismProjects).toEqual([]));
+    expect(useStore.getState().portfolioSettings).toEqual(own);
   });
 
   it.each([
