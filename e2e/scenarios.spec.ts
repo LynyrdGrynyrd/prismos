@@ -80,8 +80,8 @@ test.describe('Scenarios page', () => {
     await page.getByRole('option', { name: 'Within 20M' }).click();
     await expect(pigment).not.toBeChecked();
     await hold.getByRole('link', { name: `Gate 2 review: ${PIGMENT}` }).click();
-    await expect(page).toHaveURL(/\/pipeline\/proj-[a-z-]+#gate-reviews$/);
     await expect(page.getByRole('heading', { level: 1, name: PIGMENT })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Record the Gate 2 decision' })).toBeInViewport();
     expect(errors).toEqual([]);
   });
 
