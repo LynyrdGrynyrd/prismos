@@ -43,10 +43,17 @@ export function forecastCashFlowOn(cashFlows: readonly { year: number; amount: n
   return Math.max(0, cashFlows.filter((cf) => cf.year === year).reduce((sum, cf) => sum + cf.amount, 0));
 }
 
+/** The projects launched in the `lookbackYears` before `today`: completed, with an actual launch date. */
+export function launchesWithin(projects: readonly PrismProject[], lookbackYears: number, today: Date = new Date()): PrismProject[] {
+  const cutoff = new Date(today);
+  cutoff.setFullYear(cutoff.getFullYear() - lookbackYears);
+  return projects.filter(({ status, actualLaunchDate }) => status === 'completed' && actualLaunchDate && new Date(actualLaunchDate) >= cutoff);
+}
+
 /**
  * Portfolio NPVI: the share of `totalAnnualSales` that comes from products launched in the last
- * `lookbackYears`. A project counts as launched when it is completed with an actual launch date; its
- * sales today are read from its forecast (`forecastCashFlowOn`).
+ * `lookbackYears` (`launchesWithin`). Their sales today are read from their forecasts
+ * (`forecastCashFlowOn`).
  *
  * @returns NPVI as decimal 0–1, or null when totalAnnualSales is 0.
  */
@@ -56,10 +63,9 @@ export function calculatePortfolioNpvi(
   lookbackYears = 5,
   today: Date = new Date(),
 ): number | null {
-  const launched = projects.flatMap(({ status, actualLaunchDate, financials }) =>
-    status === 'completed' && actualLaunchDate
-      ? [{ launchDate: actualLaunchDate, annualRevenue: forecastCashFlowOn(financials.cashFlows, actualLaunchDate, today) }]
-      : [],
-  );
+  const launched = launchesWithin(projects, lookbackYears, today).map(({ actualLaunchDate, financials }) => ({
+    launchDate: actualLaunchDate!,
+    annualRevenue: forecastCashFlowOn(financials.cashFlows, actualLaunchDate!, today),
+  }));
   return calculateNpvi(launched, totalAnnualSales, lookbackYears, today);
 }

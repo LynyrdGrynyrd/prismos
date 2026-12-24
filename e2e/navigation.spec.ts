@@ -60,7 +60,7 @@ for (const { width, height, theme } of [
 test('high contrast keeps the bars, the chosen score, the open tab and the focus ring', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active' });
   const paint = (el: Element) => getComputedStyle(el).backgroundColor;
-  await page.goto('/dashboard');
+  await page.goto('/portfolio');
   const bar = page.getByRole('link', { name: /Scoping/ }).locator('[aria-hidden]');
   const canvas = await page.locator('body').evaluate(paint);
   expect(await bar.evaluate(paint)).not.toBe(canvas);

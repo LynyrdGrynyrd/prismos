@@ -48,6 +48,24 @@ async function replace(label: RegExp, value: string) {
 describe('PortfolioSettingsTab', () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it('reads the spend to date as a share of one year of revenue, with no benchmark, and a dash when none is entered', () => {
+    const spent = () => screen.getByText('Spent to date, all projects').nextElementSibling;
+    const { projects, revenue } = { projects: state.prismProjects, revenue: state.portfolioSettings.portfolioRevenue };
+    onTestFinished(() => {
+      state.prismProjects = projects;
+      state.portfolioSettings.portfolioRevenue = revenue;
+    });
+    state.portfolioSettings.portfolioRevenue = 10_000_000;
+    state.prismProjects = [{ financials: { actualCostByStage: { development: 4_000_000, testing: 480_000 } } }] as never;
+    const { unmount } = render(<PortfolioSettingsTab />);
+    expect(spent()).toHaveTextContent('45% of a year’s revenue');
+    expect(screen.queryByText(/intensity|specialty chemicals/i)).toBeNull();
+    unmount();
+    state.prismProjects = [{ financials: {} }] as never;
+    render(<PortfolioSettingsTab />);
+    expect(spent()?.textContent).toBe('—');
+  });
+
   it('has one Save for the whole tab and a label on every input', async () => {
     const { container } = render(<PortfolioSettingsTab />);
 
@@ -184,7 +202,7 @@ describe('PortfolioSettingsTab', () => {
     render(<PortfolioSettingsTab />);
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
       'Financial Defaults',
-      'Portfolio Benchmarks',
+      'Portfolio Size',
       'Ps Conversion Model',
     ]);
   });

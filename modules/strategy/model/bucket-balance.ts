@@ -1,8 +1,8 @@
 /**
  * Pipeline Balance: one 0-1 score for how closely each strategic bucket's
- * share of resources remaining tracks its target. The score and the 50/80
- * bands the KPI tile uses are a PrismOS convention; Cooper names bucket drift
- * from target as a portfolio signal but gives no single score.
+ * share of resources remaining tracks its target. The score is a PrismOS
+ * convention; Cooper names bucket drift from target as a portfolio signal but
+ * gives no single score, and so no mark to hold one against.
  *
  * @see Cooper, R.G., Edgett, S.J. & Kleinschmidt, E.J. (2001). Portfolio Management for New Products, Ch. 3.
  */
@@ -18,6 +18,8 @@ export interface PortfolioBalanceResult {
   scorePercent: number;
   /** Sum of absolute deviations across all buckets (percentage points, 0-200). */
   totalDeviationPoints: number;
+  /** The projects whose resources the shares count. */
+  projectCount: number;
 }
 
 /**
@@ -38,5 +40,6 @@ export function calculatePortfolioBalance(
     totalDeviationPoints += Math.abs(bucket.targetPercent - bucket.actualPercent);
   }
   const score = Math.max(0, 1 - totalDeviationPoints / 200);
-  return { score, scorePercent: Math.round(score * 100), totalDeviationPoints };
+  const projectCount = allocation.buckets.reduce((sum, bucket) => sum + bucket.projectCount, 0);
+  return { score, scorePercent: Math.round(score * 100), totalDeviationPoints, projectCount };
 }

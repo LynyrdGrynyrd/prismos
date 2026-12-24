@@ -5,9 +5,9 @@ import { loadCooperCaseStudies } from './demo-data';
 
 // Charts follow AGENTS.md "Charts": a title that states the finding and a table
 // with the same numbers. Charts lay out only in a browser, so check them here.
-test.describe('Dashboard charts', () => {
+test.describe('Portfolio mix charts', () => {
   test('the portfolio map titles its finding and opens as a table', async ({ page }) => {
-    await page.goto('/dashboard');
+    await page.goto('/portfolio');
     const map = page.getByRole('figure', { name: /Projects? (Is a|Are) Pearls?$/ });
     await expect(map).toBeVisible();
     await expect(map.locator('svg text', { hasText: /^Bread & Butter$/ })).toHaveCount(1);
@@ -18,8 +18,36 @@ test.describe('Dashboard charts', () => {
     await expect(map.getByRole('cell', { name: 'Pearl', exact: true }).first()).toBeVisible();
   });
 
+  test('the portfolio map states its reward line, and sets no quadrant on a project with a negative ECV', async ({ page }) => {
+    await page.goto('/portfolio');
+    const map = page.getByRole('figure', { name: /Projects? (Is a|Are) Pearls?$/ });
+    await expect(map.locator('svg text', { hasText: /^Median \$[\d.]+M$/ })).toHaveCount(1);
+    await expect(map.locator('svg text', { hasText: /^Strain-Indicating Pigment System · On Hold · Negative ECV$/ })).toHaveCount(1);
+    await map.getByRole('button', { name: 'Table' }).click();
+    await expect(map.getByRole('row', { name: /^Strain-Indicating/ }).getByRole('cell').nth(1)).toHaveText('Negative ECV');
+  });
+
+  test('on a phone every bubble is named, by its label or by number in the key', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto('/portfolio');
+    const map = page.getByRole('figure', { name: /Projects? (Is a|Are) Pearls?$/ });
+    await expect(map.locator('svg a').first()).toBeVisible();
+    const names = await map.locator('svg a').evaluateAll((links) => links.map((a) => a.getAttribute('aria-label')?.split(',')[0] ?? ''));
+    expect(names.length).toBeGreaterThan(5);
+    const written = (await map.locator('svg text').allTextContents()).concat(await map.getByRole('list', { name: 'Names by number' }).locator('li a').allTextContents());
+    for (const name of names) expect(written.some((text) => text.startsWith(name)), name).toBe(true);
+  });
+
+  test('the newness matrix names every bubble', async ({ page }) => {
+    await page.goto('/portfolio');
+    const matrix = page.getByRole('figure', { name: /^(No Project Is|\d+ of \d+ Projects (Is|Are)) High Risk by Newness$/ });
+    await expect(matrix.getByRole('link')).toHaveCount(8);
+    const names = await matrix.getByRole('link').allTextContents();
+    for (const name of names) expect(name.length).toBeGreaterThan(5);
+  });
+
   test('the stage funnel names its busiest stage and labels every stage, empty ones too', async ({ page }) => {
-    await page.goto('/dashboard');
+    await page.goto('/portfolio');
     const funnel = page.getByRole('figure', { name: /^\d+ Active, / });
     await expect(funnel).toBeVisible();
     // Each row reads as its stage, then its count: "Business Case0".
@@ -28,13 +56,15 @@ test.describe('Dashboard charts', () => {
   });
 
   // U-31: the bar lists are HTML and the map SVG, drawn with the page.
-  test('the dashboard draws its charts without Recharts', async ({ page }) => {
-    await page.goto('/dashboard');
+  test('the map, the funnel and the mix draw without Recharts', async ({ page }) => {
+    await page.goto('/portfolio');
     for (const name of [/^\d+ Active, /, / Leads: \d+ of \d+ Projects$/]) {
       await expect(page.getByRole('figure', { name }).getByRole('list')).toBeVisible();
     }
     await expect(page.getByRole('group', { name: /Projects? (Is a|Are) Pearls?$/ })).toBeVisible();
-    await expect(page.locator('.recharts-wrapper')).toHaveCount(0);
+    for (const name of [/^\d+ Active, /, / Leads: \d+ of \d+ Projects$/, /Projects? (Is a|Are) Pearls?$/]) {
+      await expect(page.getByRole('figure', { name }).locator('.recharts-wrapper')).toHaveCount(0);
+    }
   });
 });
 
@@ -101,7 +131,7 @@ test.describe('Project charts', () => {
 // U-08: Recharts makes each chart a Tab stop (role "application"); it reads as its title, as do
 // the HTML bar lists and histogram (U-31).
 test.describe('Chart names', () => {
-  for (const route of ['/dashboard', '/portfolio', '/scenarios', '/pipeline/proj-hffr-pa6/prism', '/pipeline/proj-hffr-pa6/financials']) {
+  for (const route of ['/portfolio', '/scenarios', '/pipeline/proj-hffr-pa6/prism', '/pipeline/proj-hffr-pa6/financials']) {
     test(`every Tab stop on ${route} has a name, and each chart reads as its title`, async ({ page }) => {
       await page.goto(route);
       if (route.endsWith('/prism')) await page.getByRole('button', { name: 'Criteria Radar' }).click();
@@ -113,12 +143,12 @@ test.describe('Chart names', () => {
       await page.waitForLoadState('networkidle');
 
       expect(await unnamedTabStops(page)).toEqual([]);
-      // A figure's chart is its Recharts surface, the map's SVG, the HTML histogram, or else its first
+      // A figure's chart is its Recharts surface, the map's SVG, an HTML histogram or matrix, or else its first
       // labelled list (a bar list, the OKRs); the map's legend and the roadmap's SVG image keep their own names.
       const pairs = await page.locator('figure').evaluateAll((figures) =>
         figures.flatMap((figure) => {
           const chart =
-            figure.querySelector('svg.recharts-surface, svg[role="group"], div[role="img"]') ?? figure.querySelector('ul[aria-label]');
+            figure.querySelector('svg.recharts-surface, svg[role="group"], div[role="img"], div[role="group"]') ?? figure.querySelector('ul[aria-label]');
           return chart ? [[chart.getAttribute('aria-label'), figure.querySelector('h3')?.textContent]] : [];
         }),
       );
@@ -130,6 +160,8 @@ test.describe('Chart names', () => {
 
 // U-26: a chart click lands where it points.
 test.describe('Chart clicks', () => {
+  const portfolioMap = (page: Page) => page.getByRole('figure', { name: /Projects? (Is a|Are) Pearls?$/ });
+
   /** The text in one column of every /pipeline row. */
   async function column(page: Page, header: string) {
     const headers = await page.getByRole('columnheader').allTextContents();
@@ -138,20 +170,20 @@ test.describe('Chart clicks', () => {
     return page.locator('tbody tr').evaluateAll((rows, n) => rows.map((r) => r.children[n]?.textContent?.trim()), i);
   }
 
-  /** Opens /pipeline from the dashboard's Development bar, found by its label. */
+  /** Opens /pipeline from the Portfolio page's Development bar, found by its label. */
   async function openDevelopmentBar(page: Page) {
-    await page.goto('/dashboard');
+    await page.goto('/portfolio');
     const funnel = page.getByRole('figure', { name: /^\d+ Active, / });
     await funnel.getByRole('link', { name: /^Development\s*\d+$/ }).click();
     await expect(page).toHaveURL(/\/pipeline\?stage=development&/);
   }
 
-  test('the dashboard bars wait for a click to fetch the pipeline', async ({ page }) => {
+  test('the bars wait for a click to fetch the pipeline', async ({ page }) => {
     const fetched: string[] = [];
     page.on('request', (request) => {
       if (/\/pipeline\?(stage|type)=/.test(request.url())) fetched.push(request.url());
     });
-    await page.goto('/dashboard');
+    await page.goto('/portfolio');
     await expect(page.getByRole('figure', { name: /^\d+ Active, / }).getByRole('link').first()).toBeVisible();
     // A type chip gives every bar a new href, which Next would prefetch in view.
     await page.getByRole('group', { name: 'Filter by innovation type' }).getByRole('button', { name: 'Incremental' }).click();
@@ -162,10 +194,10 @@ test.describe('Chart clicks', () => {
   });
 
   test('a Portfolio Map bubble shows its details, then opens its project', async ({ page }) => {
-    await page.goto('/dashboard');
-    const bubble = page.locator('#tour-bubble-chart').getByRole('link').first();
+    await page.goto('/portfolio');
+    const bubble = portfolioMap(page).locator('svg a').first();
     await bubble.hover();
-    const details = page.locator('#tour-bubble-chart').getByText(/^PRISM score: /).locator('xpath=..');
+    const details = portfolioMap(page).getByText(/^PRISM score: /).locator('xpath=..');
     await expect(details).toBeVisible();
     const name = await details.locator('p').first().textContent();
     await bubble.click();
@@ -174,10 +206,10 @@ test.describe('Chart clicks', () => {
   });
 
   test('a Portfolio Map bubble opens from the keyboard', async ({ page }) => {
-    await page.goto('/dashboard');
-    const bubble = page.locator('#tour-bubble-chart').getByRole('link').first();
+    await page.goto('/portfolio');
+    const bubble = portfolioMap(page).locator('svg a').first();
     await bubble.focus();
-    await expect(page.locator('#tour-bubble-chart').getByText(/^PRISM score: /)).toBeVisible();
+    await expect(portfolioMap(page).getByText(/^PRISM score: /)).toBeVisible();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/pipeline\/[^/?]+$/);
   });
@@ -187,7 +219,7 @@ test.describe('Chart clicks', () => {
     await expect(page.locator('tbody tr').first()).toBeVisible();
     expect(await column(page, 'Status')).toContain('Killed');
 
-    await page.goto('/dashboard');
+    await page.goto('/portfolio');
     const funnel = page.getByRole('figure', { name: /^\d+ Active, / });
     const bar = funnel.getByRole('link', { name: /^Business Case\s*\d+$/ });
     const counted = Number((await bar.textContent())?.match(/\d+$/)?.[0]);
@@ -209,8 +241,8 @@ test.describe('Chart clicks', () => {
     await expect(page.locator('tbody tr')).toHaveCount(all);
   });
 
-  test("the bar carries the dashboard's type chip", async ({ page }) => {
-    await page.goto('/dashboard');
+  test("the bar carries the type chip", async ({ page }) => {
+    await page.goto('/portfolio');
     const chip = page.getByRole('group', { name: 'Filter by innovation type' }).getByRole('button', { name: 'Incremental' });
     await chip.click();
     await expect(chip).toHaveAttribute('aria-pressed', 'true');
@@ -229,7 +261,7 @@ test.describe('Chart clicks', () => {
   });
 
   test('the leading Innovation Mix bar lists the active projects it counted', async ({ page }) => {
-    await page.goto('/dashboard');
+    await page.goto('/portfolio');
     const mix = page.getByRole('figure', { name: / Leads: \d+ of \d+ Projects$/ });
     const [, type = '', counted = ''] = (await mix.locator('h3').textContent())?.match(/^(.+) Leads: (\d+) of/) ?? [];
     await mix.getByRole('link', { name: new RegExp(`^${type}\\s*\\d+%$`) }).click();
@@ -249,7 +281,7 @@ test.describe('Chart clicks', () => {
     await expect(page.locator('tbody tr')).toHaveCount(all);
     await expect(page).toHaveURL(/\/pipeline$/);
     await page.goBack();
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page).toHaveURL(/\/portfolio$/);
     await page.goForward();
     await expect(page).toHaveURL(/\/pipeline$/);
     await expect(page.locator('tbody tr')).toHaveCount(all);
@@ -274,10 +306,12 @@ test.describe('Chart clicks', () => {
     expect(new Set(await column(page, 'Innovation Type'))).toEqual(new Set(['Incremental']));
   });
 
-  test('the map has one name on the dashboard and on /portfolio', async ({ page }) => {
+  test('the map is on Portfolio alone, under one name', async ({ page }) => {
     await page.goto('/portfolio');
-    await expect(page.getByRole('heading', { name: 'Portfolio Map' })).toBeVisible();
-    await expect(page.getByText('Risk-Return Bubble Chart')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Portfolio Map' })).toHaveCount(1);
+    await page.goto('/dashboard');
+    await expect(page.getByRole('list', { name: 'Projects to review' })).toBeVisible();
+    await expect(page.locator('main figure')).toHaveCount(0);
   });
 });
 
@@ -297,7 +331,6 @@ test.describe('Scenario charts', () => {
 // scrolling), and the page must not scroll sideways.
 test.describe('Charts on narrow screens', () => {
   const CASES = [
-    { route: '/dashboard', width: 375 },
     { route: '/portfolio', width: 375 },
     { route: '/portfolio', width: 768 },
     { route: '/pipeline/proj-robo-picker/prism', width: 375, radar: true },

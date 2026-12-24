@@ -134,6 +134,8 @@ export function EndMarketEcvChart({ projects, compact = false }: { projects: Pri
           <YAxis
             type="category"
             dataKey="name"
+            // Every market keeps its name: Recharts drops labels it thinks too close.
+            interval={0}
             width={100}
             tickLine={false}
             axisLine={false}

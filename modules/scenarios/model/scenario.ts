@@ -1,4 +1,5 @@
 import * as z from '@/shared/lib/zod';
+import type { PrismProject } from '@/modules/projects/model';
 
 export const ScenarioSchema = z.object({
   id: z.string(),
@@ -26,9 +27,9 @@ export interface ScenarioResult {
   projectsWithoutEcv: number;
   /** Included projects that count their resources in person-days, which totalResources and the portfolio PI leave out. */
   projectsInPersonDays: number;
-  /** Projects excluded from baseline. */
-  excludedProjectIds: string[];
-  /** Over the included projects with a stored fuzzy pay-off: their option values added, their success factors averaged. */
+  /** Included projects with a stored fuzzy pay-off. */
+  projectsWithPayoff: number;
+  /** Over those projects: their option values added, their success factors averaged. */
   aggregateRov: number | null;
   meanSuccessFactor: number | null;
 }
@@ -40,4 +41,12 @@ export interface ScenarioDelta {
   deltaProjectCount: number;
   deltaResources: number;
   deltaRov: number | null;
+}
+
+/** What a scenario asks of one project. */
+export interface ScenarioDecision {
+  project: PrismProject;
+  decision: 'fund' | 'hold';
+  /** Whether it changes where the project stands: funding one on hold, or holding one that runs. */
+  changes: boolean;
 }

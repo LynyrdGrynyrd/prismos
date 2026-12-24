@@ -23,6 +23,7 @@ test('a risk added on a project survives a reload and leads the portfolio heat m
 
   await page.goto('/portfolio');
   await expect(page.getByRole('figure', { name: '1 of 1 Open Risk in the High Band' })).toBeVisible();
+  await page.goto('/dashboard');
   const top = page.getByRole('list', { name: 'Top risks' });
   await expect(top.getByRole('listitem').first()).toContainText('E2E feedstock price spike');
   await top.getByRole('link', { name: 'Bio-Based Soft-Touch TPE' }).click();

@@ -3,6 +3,8 @@ import {
   calculateScenarioResult,
   optimizePortfolio,
   compareScenarios,
+  leftOutReason,
+  scenarioDecisions,
 } from '../scenario-engine';
 import type { PrismProject } from '@/modules/projects/model';
 
@@ -194,16 +196,60 @@ describe('calculateScenarioResult', () => {
     expect(result).toMatchObject({ totalEcv: 1_300_000, totalResources: 100_000, portfolioPi: 3, projectsInPersonDays: 1 });
   });
 
-  it('excludedProjectIds contains only active projects not in included set', () => {
+  it('lets a negative option value lower the total without touching the mean success factor', () => {
+    const payoff = { npvPessimistic: -9, npvMostLikely: -5, npvOptimistic: 3, computedAt: '2024-01-01T00:00:00Z', possibilisticMean: -4 };
     const projects = [
-      makeProject('a', { status: 'active' }),
-      makeProject('b', { status: 'active' }),
-      makeProject('c', { status: 'on-hold' }),
-      makeProject('d', { status: 'killed' }),
+      makeProject('good', { fuzzyPayoff: { ...payoff, rov: 90_000, positiveAreaFraction: 0.9 } }),
+      makeProject('bad', { fuzzyPayoff: { ...payoff, rov: -30_000, positiveAreaFraction: 0.1 } }),
     ];
-    const result = calculateScenarioResult(projects, ['a']);
-    // On-hold counts as active (isActiveProject); killed does not
-    expect(result.excludedProjectIds).toEqual(['b', 'c']);
+    const result = calculateScenarioResult(projects, ['good', 'bad']);
+    expect(result.aggregateRov).toBe(60_000);
+    // Weighting by a signed option value read (81,000 - 3,000) / 60,000 = 130%.
+    expect(result.meanSuccessFactor).toBeCloseTo(0.5);
+  });
+
+  it('counts nothing of a project killed or completed since the scenario was saved', () => {
+    const projects = [
+      makeProject('a', { ecv: 300_000, resourcesRemaining: 100_000 }),
+      makeProject('killed', { ecv: 200_000, resourcesRemaining: 50_000, status: 'killed' }),
+      makeProject('launched', { ecv: 400_000, resourcesRemaining: 10_000, status: 'completed' }),
+    ];
+    const result = calculateScenarioResult(projects, ['a', 'killed', 'launched']);
+    expect(result).toMatchObject({ totalEcv: 300_000, totalResources: 100_000, portfolioPi: 3, projectCount: 1 });
+  });
+});
+
+describe('leftOutReason', () => {
+  const reason = (financials: Partial<PrismProject['financials']>) => {
+    const base = makeProject('a');
+    return leftOutReason({ ...base, financials: { ...base.financials, ...financials } });
+  };
+
+  it('names what rules a project out at any budget, else the budget', () => {
+    expect(reason({ resourcesRemainingUnit: 'person-days', ecv: -5 })).toBe('person-days');
+    expect(reason({ ecv: null })).toBe('no-ecv');
+    expect(reason({ ecv: -5 })).toBe('no-gain');
+    expect(reason({ ecv: 0 })).toBe('no-gain');
+    expect(reason({ ecv: 5 })).toBe('budget');
+  });
+});
+
+describe('scenarioDecisions', () => {
+  it('funds the selection and holds the rest, the ones that change something first', () => {
+    const projects = [
+      makeProject('runs'),
+      makeProject('stays-held', { status: 'on-hold' }),
+      makeProject('resumes', { status: 'on-hold' }),
+      makeProject('stops', { status: 'red-flag' }),
+      makeProject('killed', { status: 'killed' }),
+    ];
+    const decisions = scenarioDecisions(projects, ['runs', 'resumes', 'killed']);
+    expect(decisions.map(({ project, decision, changes }) => [project.id, decision, changes])).toEqual([
+      ['resumes', 'fund', true],
+      ['stops', 'hold', true],
+      ['runs', 'fund', false],
+      ['stays-held', 'hold', false],
+    ]);
   });
 });
 

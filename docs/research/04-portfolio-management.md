@@ -228,6 +228,8 @@ interface ProjectPortfolioEntry {
 
 **Bubble diagram component:** Use Recharts ScatterChart. X-axis: probability of success (0–100%). Y-axis: ECV ($K). Bubble size: required FTEs. Color: bucket type. Tooltip: project name, PI, current gate, status. Add quadrant labels: high probability + high ECV = "Stars"; low probability + high ECV = "Pearls"; high probability + low ECV = "Bread and Butter"; low probability + low ECV = "White Elephants."
 
+> **Corrected 2026-12-24.** Cooper's diagram sets project value (such as NPV) against probability of success, with no axis scales or quadrant boundaries printed, and its quadrants are Pearls (likely, high value), Oysters (unlikely, high value), Bread and Butter (likely, low value) and White Elephants (unlikely, low value): [equation registry, row 56](sources/cooper-equation-registry/REGISTRY.md). ECV is already weighed by probability, so an ECV axis counts the risk twice. The Portfolio Map plots PRISM's Ps against the payoff less the costs still ahead.
+
 **Strategic bucket allocation bar:** Show a stacked horizontal bar comparing actual % allocation by bucket type vs. target. Highlight buckets that deviate >10% from target.
 
 ---

@@ -1,18 +1,13 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import { toast } from 'sonner';
-import { optimizePortfolio } from '@/modules/scenarios/model/scenario-engine';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Button } from '@/shared/ui/button';
-import { MoneyInput } from '@/shared/components/MoneyInput';
 import { Checkbox } from '@/shared/ui/checkbox';
 import { Label } from '@/shared/ui/label';
-import { SlidersHorizontal, CheckSquare, Square } from 'lucide-react';
+import { CheckSquare, Square } from 'lucide-react';
 import { PROJECT_LANE_LABELS, PROJECT_LANES, projectLane, type PrismProject, type ProjectLane } from '@/modules/projects/model';
 import { formatCurrencyShort } from '@/shared/lib/format-utils';
 import { SectionHeader } from '@/shared/components/SectionHeader';
-import { FieldError } from '@/shared/components/FieldError';
 
 interface ScenarioProjectListProps {
   activeProjects: PrismProject[];
@@ -27,11 +22,6 @@ export function ScenarioProjectList({
   onToggle,
   onSetAll,
 }: ScenarioProjectListProps) {
-  const [constraintInput, setConstraintInput] = useState('');
-  const [showOptimize, setShowOptimize] = useState(false);
-  const [constraintError, setConstraintError] = useState(false);
-  const optimizeToggle = useRef<HTMLButtonElement>(null);
-
   const grouped = PROJECT_LANES.reduce<Record<ProjectLane, typeof activeProjects>>(
     (acc, group) => {
       acc[group] = activeProjects.filter((p) => projectLane(p) === group);
@@ -41,25 +31,6 @@ export function ScenarioProjectList({
   );
 
   const includedSet = new Set(includedIds);
-
-  function handleOptimize() {
-    const constraint = parseFloat(constraintInput);
-    // Say why nothing ran (A-20).
-    if (isNaN(constraint) || constraint <= 0) {
-      setConstraintError(true);
-      return;
-    }
-    const optimized = optimizePortfolio(activeProjects, constraint);
-    onSetAll(optimized);
-    setShowOptimize(false);
-    setConstraintInput('');
-    setConstraintError(false);
-    // The panel closes under the focus: hand it back to its toggle and say what changed (A-14).
-    optimizeToggle.current?.focus();
-    toast.success(
-      `${optimized.length} of ${activeProjects.length} ${activeProjects.length === 1 ? 'project' : 'projects'} selected within ${formatCurrencyShort(constraint)}.`,
-    );
-  }
 
   return (
     <Card className="border-border/60 shadow-sm h-full">
@@ -75,49 +46,8 @@ export function ScenarioProjectList({
               <Square className="h-3 w-3 mr-1" />
               None
             </Button>
-            <Button
-              ref={optimizeToggle}
-              variant="outline"
-              size="sm"
-              onClick={() => setShowOptimize((v) => !v)}
-              className="h-7 px-2 text-xs"
-              aria-expanded={showOptimize}
-              aria-controls="optimize-panel"
-            >
-              <SlidersHorizontal className="h-3 w-3 mr-1" />
-              Optimize
-            </Button>
           </div>
         </div>
-        {showOptimize && (
-          <div id="optimize-panel" className="flex flex-col gap-1">
-            <div className="flex items-center gap-2">
-              <Label htmlFor="resource-constraint" className="sr-only">
-                Resource constraint in dollars
-              </Label>
-              <MoneyInput
-                id="resource-constraint"
-                placeholder="Resource constraint ($)"
-                value={constraintInput}
-                onChange={(value) => {
-                  setConstraintInput(String(value));
-                  setConstraintError(false);
-                }}
-                className="h-8 text-sm"
-                aria-invalid={constraintError}
-                aria-describedby={constraintError ? 'resource-constraint-error' : undefined}
-              />
-              <Button size="sm" onClick={handleOptimize} className="h-8 shrink-0">
-                Run
-              </Button>
-            </div>
-            {constraintError && (
-              <FieldError id="resource-constraint-error">
-                Enter an amount above $0.
-              </FieldError>
-            )}
-          </div>
-        )}
       </CardHeader>
       <CardContent className="space-y-4 overflow-y-auto max-h-[600px]">
         {activeProjects.length === 0 && (

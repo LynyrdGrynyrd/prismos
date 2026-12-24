@@ -64,6 +64,21 @@ describe('PortfolioReview', () => {
     ]);
   });
 
+  it('links each ranked name to its project, and says a project with nothing left to pay for is fully paid', () => {
+    const paid = project('paid', 'active', 900_000);
+    useStore.setState({ prismProjects: [...PROJECTS, { ...paid, gateNumber: 3, financials: { ...paid.financials, resourcesRemaining: 0 } }] });
+    render(<PortfolioReview />);
+    expect(screen.getByRole('link', { name: 'Project high' })).toHaveAttribute('href', '/pipeline/high');
+    const first = within(screen.getByRole('table')).getAllByRole('row')[1]!;
+    expect(within(first).getAllByRole('cell').map((c) => c.textContent)).toEqual(['1', 'Project paid', '3', 'Active', '$900K', '$0', 'Fully paid']);
+    expect(screen.getByText(/A fully paid project has no cost ahead, so it ranks first\./)).toBeInTheDocument();
+  });
+
+  it('asks the app shell for the whole width of the screen', () => {
+    render(<PortfolioReview />);
+    expect(screen.getByRole('article')).toHaveAttribute('data-wide');
+  });
+
   it('sets only the number columns in tabular figures, so names keep their hyphens tight', () => {
     render(<PortfolioReview />);
     const [row] = within(screen.getByRole('table')).getAllByRole('row').slice(1);

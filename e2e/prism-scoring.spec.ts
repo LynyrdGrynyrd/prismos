@@ -47,7 +47,7 @@ async function scoreWholeCard(page: Page, score: number) {
 }
 
 async function averagePs(page: Page): Promise<string> {
-  await page.goto('/dashboard');
+  await page.goto('/portfolio');
   // The value follows the KPI card's label row (U-21).
   const value = page.getByText('Average Ps').locator('xpath=../following-sibling::p[1]');
   await expect(value).toBeVisible();

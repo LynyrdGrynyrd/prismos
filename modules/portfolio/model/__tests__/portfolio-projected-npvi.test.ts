@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateProjectedPortfolioNpvi } from '../portfolio-projected-npvi';
+import { calculateProjectedPortfolioNpvi, plannedLaunches } from '../portfolio-projected-npvi';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import type { PrismProject } from '@/modules/projects/model';
 
@@ -72,6 +72,7 @@ describe('calculateProjectedPortfolioNpvi', () => {
     const expected = 500 * CHANCE;
     expect(calculateProjectedPortfolioNpvi([late], 1000, 5, REF_DATE)).toBeCloseTo(expected / (1000 + expected), 10);
     expect(calculateProjectedPortfolioNpvi([far], 1000, 5, REF_DATE)).toBe(0);
+    expect(plannedLaunches([late, far], 5, REF_DATE).map(({ launch }) => launch)).toEqual([REF_DATE.toISOString()]);
   });
 
   it('is 0 without a forecast or a project', () => {
