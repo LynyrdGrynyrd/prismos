@@ -11,8 +11,8 @@ Every app page is a thin `page.tsx` that renders one component. The `(app)` layo
 | `/` | `modules/onboarding/ui/LandingPage.tsx` |
 | `/case-study` | `modules/onboarding/ui/CaseStudy.tsx`, given the flagship from the static sample data (`composition/demo/demo-materials.ts`), not the store; every number computed at render |
 | `/dashboard` | `modules/portfolio/ui/PrismDashboard.tsx`; the route passes the first-visit strip, `composition/data/ui/DemoDataBanner.tsx` (U-18): over sample data or an empty portfolio until dismissed, with the dismissal in the settings slice |
-| `/pipeline` | `modules/projects/ui/PipelinePageContent.tsx`; `?stage=`, `?type=` and `?status=` (the dashboard chart links) seed its filters, and Clear filters drops them |
-| `/pipeline/[id]` | `modules/projects/ui/project-page/ProjectDetailView.tsx` |
+| `/pipeline` | `modules/projects/ui/PipelinePageContent.tsx`; its search, filters, sort and layout are the query string (`modules/projects/ui/pipeline-view.ts`), so Back, a reload and a copied link bring a view back. With no `status` it lists the projects still under way; `status=all` lists every one |
+| `/pipeline/[id]` | `modules/projects/ui/project-page/ProjectDetailView.tsx`: a band with the answer and the next step (`ProjectBand.tsx`, `nextStep` in `modules/projects/model/next-step.ts`), then the sections. The edit form (`ProjectEditForm.tsx`) takes the page's place; `?edit=<field>` opens it at a field (`editHref`, `modules/projects/ui/edit-link.ts`) |
 | `/pipeline/[id]/prism` | `modules/prism/ui/PrismScoringView.tsx`, with the Value-Based Scorecard below the PRISM tabs (`modules/strategy/ui/VbsScorecard.tsx`); for an AI-adoption project, the SPARK card alone (`modules/strategy/ui/SparkScorecard.tsx`). Both scorecards are `modules/strategy/ui/ScorecardPanel.tsx` |
 | `/pipeline/[id]/financials` | `modules/financials/ui/FinancialModelingView.tsx` |
 | `/pipeline/[id]/one-pager` | `modules/gates/ui/GateOnePager.tsx` (print view) |
