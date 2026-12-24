@@ -157,9 +157,12 @@ describe('proxy auth protection', () => {
     expect(response.headers.get('content-security-policy')).toContain("script-src 'self' 'nonce-");
   });
 
-  it('keeps auth and DAL APIs out of the matcher', () => {
-    expect(config.matcher).toEqual([
-      '/((?!api/auth|api/dal|api/health|api/ready|_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
-    ]);
+  it('runs on every page, whatever a project id looks like, and on no API or static file', () => {
+    const [matcher] = config.matcher;
+    const runsOn = (path: string) => new RegExp(`^${matcher}$`).test(path);
+    for (const page of ['/', '/dashboard', '/pipeline/p-1', '/pipeline/a.js', '/pipeline/report.csv/prism', '/sign-in']) expect(runsOn(page), page).toBe(true);
+    for (const other of ['/api/auth/get-session', '/api/dal/projects', '/api/health', '/_next/static/chunks/a.js', '/sw.js', '/icon.svg', '/landing.webp', '/prismos-import-template.csv']) {
+      expect(runsOn(other), other).toBe(false);
+    }
   });
 });

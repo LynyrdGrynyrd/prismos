@@ -7,6 +7,7 @@ import * as z from '@/shared/lib/zod';
 import { useRouter } from 'next/navigation';
 import { authClient } from '@/platform/auth/auth-client';
 import { INVITE_HEADER } from '@/platform/auth/invite-header';
+import { PASSWORD_MIN } from '@/platform/auth/password';
 import Link from 'next/link';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
@@ -26,7 +27,7 @@ import { FieldError } from '@/shared/components/FieldError';
 const signUpSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   email: z.string().min(1, 'Email is required').email('Invalid email'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+  password: z.string().min(PASSWORD_MIN, `Password must be at least ${PASSWORD_MIN} characters`),
 });
 
 type SignUpFormData = z.infer<typeof signUpSchema>;

@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 
 /** One record: a project with its evaluations and pasted AI runs is the largest. */
 export const RECORD_BODY_LIMIT = 2 * 1024 * 1024;
+/** An idea, which any member may submit: text and a few tags. */
+export const IDEA_BODY_LIMIT = 32 * 1024;
 /** Every shared record at once. */
 export const REPLACE_ALL_BODY_LIMIT = 30 * 1024 * 1024;
 /** A sign-in or a passkey; anyone may send these, signed in or not. */

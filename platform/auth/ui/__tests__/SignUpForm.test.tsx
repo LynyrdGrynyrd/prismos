@@ -31,7 +31,7 @@ async function fillAndSubmit() {
   const user = userEvent.setup();
   await user.type(screen.getByLabelText(/name/i), 'Second');
   await user.type(screen.getByLabelText(/email/i), 'second@example.com');
-  await user.type(screen.getByLabelText(/password/i), 'password123');
+  await user.type(screen.getByLabelText(/password/i), 'password-1234');
   await user.click(screen.getByRole('button', { name: /create account/i }));
 }
 
@@ -68,7 +68,7 @@ describe('SignUpForm', () => {
 
     await waitFor(() => expect(mockSignUpEmail).toHaveBeenCalledTimes(1));
     expect(mockSignUpEmail).toHaveBeenCalledWith(
-      { name: 'Second', email: 'second@example.com', password: 'password123' },
+      { name: 'Second', email: 'second@example.com', password: 'password-1234' },
       { headers: { 'x-prismos-invite': 'link-token' } },
     );
   });
@@ -109,7 +109,7 @@ describe('SignUpForm', () => {
     await waitFor(() => expect(name).toHaveAttribute('aria-invalid', 'true'));
     expect(name).toHaveAccessibleDescription('Name is required');
     expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('Email is required');
-    expect(screen.getByLabelText('Password')).toHaveAccessibleDescription('Password must be at least 8 characters');
+    expect(screen.getByLabelText('Password')).toHaveAccessibleDescription('Password must be at least 12 characters');
     expect(mockSignUpEmail).not.toHaveBeenCalled();
     expect(await axe(container)).toHaveNoViolations();
   });
@@ -127,7 +127,7 @@ describe('SignUpForm', () => {
     render(<SignUpForm />);
     await user.type(screen.getByLabelText(/name/i), 'Second');
     await user.type(screen.getByLabelText(/email/i), 'second@example.com');
-    await user.type(screen.getByLabelText(/password/i), 'password123');
+    await user.type(screen.getByLabelText(/password/i), 'password-1234');
     const button = screen.getByRole('button', { name: /create account/i });
 
     button.focus();

@@ -117,6 +117,23 @@ describe('register', () => {
     await expectExit('BETTER_AUTH_URL must be an https URL');
   });
 
+  it('warns when a public server does not say which header holds the client address', async () => {
+    vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'prismos.db')}`);
+    vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));
+    vi.stubEnv('BETTER_AUTH_URL', 'https://prismos.example.com');
+    vi.stubEnv('PRISMOS_OWNER_EMAIL', 'owner@example.test');
+    vi.stubEnv('PRISMOS_TRUSTED_IP_HEADER', '');
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await register();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('PRISMOS_TRUSTED_IP_HEADER is not set'));
+
+    warn.mockClear();
+    vi.stubEnv('PRISMOS_TRUSTED_IP_HEADER', 'x-real-ip');
+    await register();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it('migrates the database before the server answers', async () => {
     vi.stubEnv('PRISMOS_DB', `file:${path.join(dir, 'prismos.db')}`);
     vi.stubEnv('BETTER_AUTH_SECRET', randomBytes(32).toString('base64'));

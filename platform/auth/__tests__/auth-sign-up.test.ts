@@ -64,6 +64,26 @@ describe('sign-up in DB mode', () => {
     });
   });
 
+  it('gives an email that has an account the same answer as one that has none', async () => {
+    const refusal = (email: string, headers?: Headers) =>
+      auth.api.signUpEmail({ body: body(email), ...(headers ? { headers } : {}) }).then(
+        () => null,
+        (error: { statusCode: number; body: unknown }) => [error.statusCode, error.body],
+      );
+    expect(await refusal('first@example.test')).toEqual(await refusal('nobody@example.test'));
+    const forged = new Headers({ 'x-prismos-invite': 'made-up' });
+    expect(await refusal('first@example.test', forged)).toEqual(await refusal('nobody@example.test', forged));
+  });
+
+  it('refuses a password under 12 characters', async () => {
+    const { getDb } = await import('@/db/client');
+    const { createInvite } = await import('../invites');
+    const invite = await createInvite(getDb()!, 'viewer', null);
+    await expect(
+      auth.api.signUpEmail({ body: { ...body('short@example.test'), password: 'elevenchars' }, headers: new Headers({ 'x-prismos-invite': invite.token }) }),
+    ).rejects.toMatchObject({ statusCode: 400 });
+  });
+
   // After the owner, an account comes only through a director's invite link.
   describe('through an invite', () => {
     const withInvite = (token: string) => new Headers({ 'x-prismos-invite': token });

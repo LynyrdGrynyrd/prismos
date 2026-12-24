@@ -5,7 +5,8 @@ services:
       args:
         NEXT_PUBLIC_AUTH_ENABLED: "true"
     ports:
-      - "3000:3000"
+      # This machine only: no proxy stands in front to vouch for a client's address.
+      - "127.0.0.1:3000:3000"
     environment:
       - PRISMOS_DB=file:/data/prismos.db
       - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET}
