@@ -201,6 +201,8 @@ export function importFromJson(json: string): { data: ImportedData; notes: strin
   const [misfit] = misfits(whole);
   if (misfit) return { error: `${placeOf(whole, misfit.path)} ${misfit.message}.` };
   const notes =
-    dropped === 0 ? [] : [`${dropped} ${dropped === 1 ? 'review or scorecard is' : 'reviews and scorecards are'} left out: the project is not in the file.`];
+    dropped === 0
+      ? []
+      : [dropped === 1 ? '1 review or scorecard is left out: its project is not in the file.' : `${dropped} reviews and scorecards are left out: their projects are not in the file.`];
   return { data: whole, notes };
 }

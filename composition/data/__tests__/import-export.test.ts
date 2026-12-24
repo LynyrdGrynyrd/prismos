@@ -607,7 +607,7 @@ describe('importFromJson: why a file is refused', () => {
     expect(result.data.gateReviews.map((review) => review.id)).toEqual(['gr-1']);
     expect(result.data.scorecards).toEqual([]);
     expect(result.data.scenarios[0]?.includedProjectIds).toHaveLength(1);
-    expect(result.notes).toEqual(['2 reviews and scorecards are left out: the project is not in the file.']);
+    expect(result.notes).toEqual(['2 reviews and scorecards are left out: their projects are not in the file.']);
   });
 
   it('keeps the objectives a file holds when its settings still carry older OKRs', () => {

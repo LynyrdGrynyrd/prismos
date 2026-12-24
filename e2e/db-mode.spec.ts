@@ -416,6 +416,90 @@ test.describe('DB mode', () => {
     await Promise.all([first.close(), second.close()]);
   });
 
+  test('two directors: the second to save is told, keeps what was typed, and overwrites nothing', async ({ browser }) => {
+    if (!ownerSession) throw new Error('runs after the invite test, which keeps the session');
+    const contexts = await Promise.all([ownerSession, ownerSession].map((storageState) => browser.newContext({ storageState })));
+    const [ann, bob] = await Promise.all(contexts.map((context) => context.newPage()));
+    if (!ann || !bob) throw new Error('no pages');
+    const get = async <T,>(path: string): Promise<T> => (await ann.request.get(`/api/dal/${path}`)).json();
+    const changed = (page: Page, name: string) => page.getByText(`Someone else changed ${name}, so your change was not saved. Their version is shown.`);
+
+    // Shared settings.
+    for (const page of [ann, bob]) {
+      await page.goto('/settings');
+      await expect(page.getByLabel('NPVI lookback (years)')).toBeVisible();
+    }
+    await ann.getByLabel('Annual portfolio revenue ($)').fill('50000000');
+    await ann.getByRole('button', { name: 'Save' }).click();
+    await expect(ann.getByText('Settings saved')).toBeVisible();
+    await bob.getByLabel('NPVI lookback (years)').fill('7');
+    await bob.getByRole('button', { name: 'Save' }).click();
+    await expect(changed(bob, 'the portfolio settings')).toBeVisible();
+    await bob.getByRole('button', { name: 'Save' }).click();
+    await expect(bob.getByText('Settings saved')).toBeVisible();
+    expect(await get('portfolio')).toMatchObject({ settings: { portfolioRevenue: 50_000_000, npviLookbackYears: 7 } });
+
+    // One idea, promoted by both: one project.
+    const at = new Date().toISOString();
+    const idea = { id: 'e2e-idea', title: 'E2E Twice Promoted', description: 'A grade.', submittedBy: 'Lee', submittedAt: at, status: 'under-review', createdAt: at, updatedAt: at };
+    expect((await ann.request.post('/api/dal/ideas', { data: idea })).status()).toBe(201);
+    for (const page of [ann, bob]) {
+      await page.goto('/ideas');
+      await page.getByRole('button', { name: 'Continue Review' }).click();
+    }
+    await ann.getByRole('dialog').getByRole('button', { name: 'Promote to Project' }).click();
+    await expect(ann.getByText('Idea promoted to pipeline')).toBeVisible();
+    await bob.getByRole('dialog').getByRole('button', { name: 'Promote to Project' }).click();
+    await expect(changed(bob, '“E2E Twice Promoted”')).toBeVisible();
+    await bob.getByRole('dialog').getByRole('button', { name: 'Promote to Project' }).click();
+    await expect(bob.getByText('This idea is already a project')).toBeVisible();
+    const projects = (await get<{ id: string; name: string }[]>('projects')).filter(({ name }) => name === 'E2E Twice Promoted');
+    expect(projects).toHaveLength(1);
+
+    // The project's edit form: a failing server costs no word, and another field merges.
+    const path = `/pipeline/${projects[0]!.id}`;
+    for (const page of [ann, bob]) {
+      await page.goto(path);
+      await page.getByRole('button', { name: 'Edit project' }).click();
+    }
+    const save = (page: Page) => page.getByRole('button', { name: 'Save', exact: true }).click();
+    await ann.getByLabel('Lead').fill('Ann');
+    await save(ann);
+    await expect(ann.getByText('Project updated')).toBeVisible();
+    const evidence = bob.getByLabel('What customers said or did, with who and when');
+    await evidence.fill('Six customers, visited in person.');
+    await bob.route('**/api/dal/projects/*', (route) => (route.request().method() === 'PATCH' ? route.fulfill({ status: 500, body: '{}' }) : route.continue()));
+    await save(bob);
+    await expect(bob.getByRole('alert').filter({ hasText: '“E2E Twice Promoted” could not be saved.' })).toBeVisible();
+    await expect(evidence).toHaveValue('Six customers, visited in person.');
+    await bob.unroute('**/api/dal/projects/*');
+    await save(bob);
+    await expect(bob.getByText('Project updated')).toBeVisible();
+    expect(await get(`projects/${projects[0]!.id}`)).toMatchObject({ lead: 'Ann', vocEvidenceNotes: 'Six customers, visited in person.' });
+
+    // An answer lost after the server had stored the save.
+    await bob.goto(`${path}/financials`);
+    await bob.route('**/api/dal/projects/*', async (route) => {
+      if (route.request().method() !== 'PATCH') return route.continue();
+      await route.fetch();
+      await route.abort();
+    });
+    await bob.getByLabel('Development estimate (D, $)').fill('810,000');
+    await bob.keyboard.press('Tab');
+    await expect.poll(async () => (await get<{ financials: { devCost: number } }>(`projects/${projects[0]!.id}`)).financials.devCost).toBe(810_000);
+    await bob.waitForTimeout(500);
+    await bob.unroute('**/api/dal/projects/*');
+    await bob.getByLabel('Testing estimate (V, $)').fill('220,000');
+    await bob.keyboard.press('Tab');
+    await expect
+      .poll(async () => (await get<{ financials: { devCost: number; validationCost: number } }>(`projects/${projects[0]!.id}`)).financials)
+      .toMatchObject({ devCost: 810_000, validationCost: 220_000 });
+    await expect(bob.getByText(/could not be saved|Someone else/)).toHaveCount(0);
+
+    expect((await ann.request.delete(`/api/dal/projects/${projects[0]!.id}`)).status()).toBe(200);
+    await Promise.all(contexts.map((context) => context.close()));
+  });
+
   test("a director's portfolio revenue and gridlock threshold reach every member's browser", async ({ browser }) => {
     if (!ownerSession || !evaluatorSession) throw new Error('runs after the invite test, which keeps both sessions');
     const director = await browser.newContext({ storageState: ownerSession });

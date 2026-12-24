@@ -76,8 +76,11 @@ test.describe('Two tabs on one browser', () => {
   });
 
   test('a page whose saved data is cleared says so, writes nothing short, and can save its copy again', async ({ context }) => {
-    await second.goto('/ideas');
-    await expect(second.getByRole('button', { name: 'Submit Idea' })).toBeVisible();
+    await second.goto(`/pipeline/${PROJECT}`);
+    await second.getByRole('button', { name: 'Edit project' }).click();
+    await second.getByLabel('Project Name').fill('Renamed before the clear');
+    await second.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(second.getByText('Project updated')).toBeVisible();
     const projects = (await stored<unknown[]>(second, 'prismos-prism-projects')).length;
 
     // Not one of the app's pages: one still starting up would find storage empty and fill it again.
@@ -89,10 +92,42 @@ test.describe('Two tabs on one browser', () => {
     const banner = second.getByRole('alert').filter({ hasText: 'saved data was cleared while this page was open' });
     await expect(banner).toBeVisible();
     expect(await stored(second, 'prismos-prism-projects')).toBeNull();
+
+    // A tab that opens the app now stores the sample data; this page's copy stays, and wins when it is saved.
+    await other.goto('/dashboard');
+    await expect(other.getByRole('button', { name: 'Start Fresh' })).toBeVisible();
+    await expect(banner).toBeVisible();
     await banner.getByRole('button', { name: 'Save this page’s data again' }).click();
     await expect(banner).toBeHidden();
     await second.reload();
-    expect(await stored<unknown[]>(second, 'prismos-prism-projects')).toHaveLength(projects);
+    const saved = await stored<{ name: string }[]>(second, 'prismos-prism-projects');
+    expect(saved).toHaveLength(projects);
+    expect(saved.map(({ name }) => name)).toContain('Renamed before the clear');
+  });
+
+  test('a team member added in each tab stays, and a field both changed is asked about', async () => {
+    for (const tab of [first, second]) {
+      await tab.goto(`/pipeline/${PROJECT}`);
+      await tab.getByRole('button', { name: 'Edit project' }).click();
+      await tab.getByRole('button', { name: 'Add Member' }).click();
+    }
+    const save = (tab: Page) => tab.getByRole('button', { name: 'Save', exact: true }).click();
+    await first.getByLabel(/^Team member \d+ name$/).last().fill('From the first tab');
+    await first.getByLabel('Sponsor').fill('First sponsor');
+    await save(first);
+    await expect(first.getByText('Project updated')).toBeVisible();
+    await second.getByLabel(/^Team member \d+ name$/).last().fill('From the second tab');
+    await second.getByLabel('Sponsor').fill('Second sponsor');
+    await save(second);
+
+    const alert = second.getByRole('alert').filter({ hasText: 'someone else changed the same fields' });
+    await expect(alert).toContainText('First sponsor');
+    await expect(second.getByLabel('Sponsor')).toHaveValue('Second sponsor');
+    await save(second);
+    await expect(second.getByText('Project updated')).toBeVisible();
+    const project = (await stored<{ id: string; sponsor: string; teamMembers: { name: string }[] }[]>(second, 'prismos-prism-projects')).find(({ id }) => id === PROJECT);
+    expect(project?.sponsor).toBe('Second sponsor');
+    expect(project?.teamMembers.slice(-2).map(({ name }) => name)).toEqual(['From the first tab', 'From the second tab']);
   });
 });
 

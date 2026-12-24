@@ -204,7 +204,7 @@ export function useProjectEditForm(project: PrismProject | undefined, canEdit: b
     if (!stored) return 'gone';
     const clash = takeIn(stored);
     if (clash) {
-      return { reason: 'Not saved: someone else changed the same fields while you were editing. Save again to put yours in their place.', clash };
+      return { reason: 'Not saved: someone else changed the same fields while you were editing. This is their version; save again to replace it with yours.', clash };
     }
     const changes = changesBetween(projectPatch(openedWith(), stored), projectPatch(form.getValues(), stored));
     const sent = JSON.stringify(form.getValues());
