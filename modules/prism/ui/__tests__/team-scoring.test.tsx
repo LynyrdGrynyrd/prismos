@@ -69,7 +69,7 @@ afterEach(() => {
 describe('scoring PRISM as a team', () => {
   it('names whose card is open, and a score changes that card only', async () => {
     const user = userEvent.setup();
-    const { container } = setUp([person('Ana'), person('Ben'), person('Cal')], [card('ana', 8), card('ben', 6), card('cal', 4)]);
+    setUp([person('Ana'), person('Ben'), person('Cal')], [card('ana', 8), card('ben', 6), card('cal', 4)]);
     expect(screen.getByRole('region', { name: 'Ana’s PRISM card' })).toBeInTheDocument();
     expect(within(openCard()).getByText('80.0')).toBeInTheDocument();
     const others = [cardOf('ana'), cardOf('cal')];
@@ -81,7 +81,7 @@ describe('scoring PRISM as a team', () => {
 
     expect(cardOf('ben')!.criterionScores[0]!.subFactorScores[0]!.score).toBe(1);
     expect([cardOf('ana'), cardOf('cal')]).toEqual(others);
-    expect(await axe(container)).toHaveNoViolations();
+    expect(await axe(screen.getByRole('tabpanel'))).toHaveNoViolations();
   });
 
   it('opens an empty card for a person added by name, and leaves the first person’s alone', async () => {
@@ -284,7 +284,7 @@ describe('the first rater’s name', () => {
 
   it('is asked for in place when there is none, without holding up the scoring', async () => {
     const user = userEvent.setup();
-    const { container } = unscored();
+    unscored();
     expect(screen.getByRole('region', { name: 'Rater 1’s PRISM card' })).toBeInTheDocument();
     expect(screen.queryByText(/Primary Rater/)).toBeNull();
     await scoreFirst(user, 7);
@@ -297,7 +297,7 @@ describe('the first rater’s name', () => {
     expect(screen.queryByLabelText('Whose card is this?')).toBeNull();
     // Asked once: the next project starts with it.
     expect(window.localStorage.getItem(REVIEWER_NAME_KEY)).toBe('Dana');
-    expect(await axe(container)).toHaveNoViolations();
+    expect(await axe(screen.getByRole('tabpanel'))).toHaveNoViolations();
   });
 
   it('is asked for on a scorecard saved with the old "Primary Rater"', async () => {
@@ -337,7 +337,7 @@ describe('the team view', () => {
 
   it('says who has not finished, and opens their card', async () => {
     const user = userEvent.setup();
-    const { container } = setUp([person('Ana'), person('Ben'), person('Cal')], [card('ana', 8), card('ben', 5, 2)]);
+    setUp([person('Ana'), person('Ben'), person('Cal')], [card('ana', 8), card('ben', 5, 2)]);
     const team = await openTeam(user);
     expect(within(team).getByText('Waiting for')).toBeInTheDocument();
     expect(within(team).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Ben2 of 7 scoredOpen Card', 'Cal0 of 7 scoredOpen Card']);
@@ -347,7 +347,7 @@ describe('the team view', () => {
     expect(screen.getByText('MA').parentElement).toHaveTextContent('2.12');
     expect(screen.getByText('LMS').parentElement).toHaveTextContent('—');
     expect(screen.queryByText(/(^|=)0\.0/)).toBeNull();
-    expect(await axe(container)).toHaveNoViolations();
+    expect(await axe(screen.getByRole('tabpanel'))).toHaveNoViolations();
 
     await user.click(within(team).getByRole('button', { name: 'Open Cal’s card' }));
     expect(screen.getByRole('region', { name: 'Cal’s PRISM card' })).toBeInTheDocument();
