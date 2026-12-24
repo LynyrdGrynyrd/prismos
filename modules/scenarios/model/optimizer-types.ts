@@ -6,7 +6,7 @@
  * the parse. Bucket, gate-cap, either/or and prerequisite kinds were removed unused (2026-12-16).
  */
 
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 
 export const OptimizationConstraintSchema = z.discriminatedUnion('type', [
   z.object({

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 import { openingGate, stagesFor } from '@/modules/projects/model/stage-gate-map';
 import { getStageLabel } from '@/modules/projects/model/stage-gate-linker';
 import { PROCESS_VARIANT_LABELS, TRACK_TYPE_LABELS } from '@/modules/projects/model/project-labels';

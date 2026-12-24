@@ -5,7 +5,7 @@
  * @see docs/research/14-ps-reconstruction.md for full Ps model reconstruction analysis.
  */
 
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 import { PsModelTypeSchema } from '@/modules/projects/model';
 
 const PsModelShapeSchema = z.object({

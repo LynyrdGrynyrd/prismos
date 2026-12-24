@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import type { z } from '@/shared/lib/zod';
+import type * as z from '@/shared/lib/zod';
 
 /**
  * Reads a DAL write route's JSON body and parses it with the record's schema (X-06). A body that

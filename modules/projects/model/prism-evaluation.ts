@@ -5,7 +5,7 @@
  * @see Cooper, R.G. (2025). "AI-PRISM." PDMA kHUB.
  */
 
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 import { Stage1ResearchSchema } from './stage1-research';
 import type { TrackType } from './prism-project';
 

@@ -1,4 +1,4 @@
-import type { z } from '@/shared/lib/zod';
+import type * as z from '@/shared/lib/zod';
 import type { ProcessVariant } from '@/modules/projects/model';
 import { checklistSchema } from './checklist';
 

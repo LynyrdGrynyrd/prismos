@@ -19,10 +19,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `components/shared/CitationLink.tsx` — new `projectedNpvi` citation entry (Cooper 2023 PDMA + IRI 2020 with explicit "PrismOS extension" note).
 - 11 new tests: 9 unit (`portfolio-projected-npvi.test.ts` — happy path, target-launch-date fallback to projectedGateDates[5], status filtering, on-hold/red-flag inclusion, forward-window bounds, zero-revenue projects, max-cashflow proxy, empty portfolio) + 1 financial-calculator referenceDate test + 1 Phase2KpiCards card-count update.
 
-### Provenance
-
-Direction shipped after a four-round critique cycle on the alternative Tier 2 plan (NSGA-II Pareto frontier). Round 4's Cooper-demo audience reviewer and pre-mortem agent both flagged that the Pareto feature would likely produce "John ran it twice" / "Cooper sent polite ack" outcomes; projected NPVI swap chosen because it is (a) Cooper-aligned (extends the published historical metric forward), (b) daily-dashboard-relevant, (c) under 5h end-to-end. Tier 2 NSGA-II plan (`docs/plans/2026-04-26-portfolio-optimization-tier2-design.md`) remains FROZEN at v5 for future cycles.
-
 ### Tests
 
 - Total: 1436 → **1447** (+11)

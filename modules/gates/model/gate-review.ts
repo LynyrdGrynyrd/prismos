@@ -1,4 +1,4 @@
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 import { EcvSnapshotSchema } from '@/modules/financials/model';
 import { PsModelConfigSchema } from '@/modules/prism/model';
 import { LcaStatusSchema, PrismProjectStatusSchema, QualificationStageSchema, StageGateStageSchema } from '@/modules/projects/model';

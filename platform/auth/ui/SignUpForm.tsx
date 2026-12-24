@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 import { useRouter } from 'next/navigation';
 import { authClient } from '@/platform/auth/auth-client';
 import { INVITE_HEADER } from '@/platform/auth/invite-header';

@@ -1,4 +1,4 @@
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 
 /**
  * Strategic bucket for portfolio allocation (e.g., Incremental / Adjacent / Transformational).

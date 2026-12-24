@@ -1,4 +1,4 @@
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 import { GateReviewRecordSchema } from '@/modules/gates/model/gate-review';
 import { PostLaunchReviewSchema } from '@/modules/gates/model/post-launch-review';
 import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';

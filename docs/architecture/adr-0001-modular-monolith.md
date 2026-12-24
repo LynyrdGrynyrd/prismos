@@ -1,6 +1,6 @@
 # ADR 0001: Modular monolith, reached in one move
 
-- **Status:** accepted by the owner, 2026-12-09. Amended the same day for model order A (owner decision) and for the gaps the X-01 spec found (`docs/specs/platform.md`). Not yet applied; the move is the first build step in `docs/ROADMAP.md`.
+- **Status:** accepted by the owner, 2026-12-09. Amended the same day for model order A (owner decision) and for the gaps the X-01 spec found (`docs/specs/platform.md`). Applied in December 2026: the whole tree follows it. The text below is the decision as it was made.
 - **File map:** [`adr-0001-module-map.tsv`](adr-0001-module-map.tsv), generated on 2026-12-09: 314 files (210 sources, 104 tests), current path to target path.
 
 ## Context

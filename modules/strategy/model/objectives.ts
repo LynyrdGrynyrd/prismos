@@ -1,4 +1,4 @@
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 
 /**
  * An objective and its key results as portfolio settings stored them before S-04. Nothing writes

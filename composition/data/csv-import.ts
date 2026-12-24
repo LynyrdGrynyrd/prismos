@@ -4,7 +4,7 @@
  * No external dependencies: a hand-rolled RFC 4180 parser.
  */
 
-import type { z } from '@/shared/lib/zod';
+import type * as z from '@/shared/lib/zod';
 import { EVEN_PROBABILITIES, capProjectName, newFinancials, newProject, type PrismProject } from '@/modules/projects/model';
 import {
   StageGateStageSchema,

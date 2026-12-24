@@ -7,7 +7,7 @@ describe('safeCallbackUrl', () => {
     expect(safeCallbackUrl(path)).toBe(path);
   });
 
-  it.each([['https://evil.example'], ['//evil.example'], ['/\\evil.example'], ['/\t/evil.example'], ['/\n/evil.example'], ['/\r/evil.example'], ['javascript:alert(1)'], ['pipeline'], [''], [null]])(
+  it.each([['https://evil.example'], ['//evil.example'], ['/\\evil.example'], ['/\t/evil.example'], ['/\n/evil.example'], ['/\r/evil.example'], ['/x/..//evil.example/login'], ['/.//evil.example'], ['javascript:alert(1)'], ['pipeline'], [''], [null]])(
     'sends %j to the dashboard',
     (value) => {
       expect(safeCallbackUrl(value)).toBe('/dashboard');

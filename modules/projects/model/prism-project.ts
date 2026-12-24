@@ -9,7 +9,7 @@
  * @see Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
  */
 
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 import { PrismEvaluationModelSchema } from './prism-evaluation';
 import { ProjectRiskSchema } from './risk-register';
 import { ProjectFinancialsSchema } from '@/modules/financials/model';

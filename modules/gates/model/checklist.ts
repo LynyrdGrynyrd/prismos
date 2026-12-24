@@ -1,4 +1,4 @@
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 
 /**
  * An answer to a gate checklist question (G-12, G-13). There is no score, and an answer informs the

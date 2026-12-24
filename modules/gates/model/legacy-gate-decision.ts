@@ -6,7 +6,7 @@
  * the same mapping.
  */
 
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 import { EcvSnapshotSchema } from '@/modules/financials/model';
 import {
   GateReviewDecisionSchema,

@@ -2,7 +2,7 @@
 
 > Released 2026-04-25 · MIT-licensed · [github.com/LynyrdGrynyrd/prismos](https://github.com/LynyrdGrynyrd/prismos)
 
-PrismOS is a free, open-source implementation of Dr. Robert G. Cooper's PRISM, ECV, and Stage-Gate frameworks. v0.2.0 closes Phase 2 with portfolio-analytics features built on top of v0.1.0's PRISM scoring core, **and ships a citation-rigor pass that surfaces every Cooper-derived formula's source as a 📖 affordance in the UI**.
+PrismOS is a free, open-source implementation of Dr. Robert G. Cooper's PRISM and ECV frameworks and his stage-gate process. v0.2.0 closes Phase 2 with portfolio-analytics features built on top of v0.1.0's PRISM scoring core, **and ships a citation-rigor pass that surfaces every Cooper-derived formula's source as a 📖 affordance in the UI**.
 
 ## What's new
 
@@ -12,7 +12,7 @@ The Portfolio Dashboard now has 7 NPPM (New Product Portfolio Management) KPIs i
 
 **Stage-gated guidance everywhere**
 
-The Project Canvas now warns inline when required fields are missing for the project's current gate (Gate 1 → Gate 5, with separate compressed schemas for Stage-Gate Lite, XPress, and TD variants). Gate Review Form shows a pre-decision banner; Project Detail surfaces a "Brief incomplete (X/Y)" badge. Non-blocking — informational only.
+The Project Canvas now warns inline when required fields are missing for the project's current gate (Gate 1 → Gate 5, with separate compressed schemas for the Lite, XPress and TD variants). Gate Review Form shows a pre-decision banner; Project Detail surfaces a "Brief incomplete (X/Y)" badge. Non-blocking — informational only.
 
 **Project Charter (PDMA Investment Case template)**
 

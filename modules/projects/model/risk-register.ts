@@ -5,7 +5,7 @@
  * levels (low 1, medium 2, high 3): High from 6, Medium at 3 or 4, Low below.
  */
 
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 import { RiskLevelSchema, type RiskLevel } from './prism-evaluation';
 
 export const RiskCategorySchema = z.enum([

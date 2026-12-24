@@ -27,7 +27,7 @@ import type { ScorecardRecord } from '@/modules/strategy/model/scorecards';
 import { ScorecardRecordSchema } from '@/modules/strategy/model/scorecards';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import { StoredPostLaunchReviewSchema, withReviewType } from '@/modules/gates/model/post-launch-review';
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 import { LEGACY_ANALYTICS_KEY, STORAGE_KEYS } from '@/platform/storage/client-storage';
 import type { DataAccessLayer } from './dal';
 import { ReplaceAllSnapshotSchema, type ReplaceAllSnapshot } from './replace-all-snapshot';

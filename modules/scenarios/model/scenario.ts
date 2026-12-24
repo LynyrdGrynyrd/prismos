@@ -1,4 +1,4 @@
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 
 export const ScenarioSchema = z.object({
   id: z.string(),

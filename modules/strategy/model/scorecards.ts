@@ -1,4 +1,4 @@
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 import { SPARK_ITEM_IDS } from './spark';
 import { VBS_ITEM_IDS } from './vbs';
 

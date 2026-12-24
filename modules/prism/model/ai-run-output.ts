@@ -1,4 +1,4 @@
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 import { AI_RUN_PASTE_MAX, AiRunOutputSchema, AiScoresJsonSchema, RiskLevelSchema, type AiRunOutput } from '@/modules/projects/model';
 import { PRISM_CRITERIA } from './prism-criteria';
 

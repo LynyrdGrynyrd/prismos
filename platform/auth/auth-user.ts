@@ -1,4 +1,4 @@
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 
 export const UserRoleSchema = z.enum(['director', 'evaluator', 'viewer']);
 export type UserRole = z.output<typeof UserRoleSchema>;

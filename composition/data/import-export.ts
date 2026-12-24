@@ -13,7 +13,7 @@
  * @see modules/portfolio/model/prism-portfolio.ts
  */
 
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 import { GateReviewRecordSchema } from '@/modules/gates/model/gate-review';
 import { LegacyProjectDecisionsSchema, reviewsFromLegacyProjects } from '@/modules/gates/model/legacy-gate-decision';
 import {

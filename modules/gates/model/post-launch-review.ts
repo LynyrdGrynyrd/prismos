@@ -1,4 +1,4 @@
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 import { isProductProject, type PrismProject } from '@/modules/projects/model';
 import { EcoCheckSchema } from './eco-design';
 import { isGoDecision, type GateReviewRecord } from './gate-review';

@@ -273,14 +273,14 @@ describe('GateOnePager', () => {
       { id: 'c-late', text: 'Plant trial at the converter', owner: 'Priya', dueDate: '2020-01-31' },
       { id: 'c-done', text: 'Food-contact letter', owner: 'Sam', dueDate: '2020-01-31', metAt: '2020-01-15T00:00:00Z' },
     ];
-    setStore(project({ nextGateDate: '2027-03-15' }), [review({ decision: 'conditional-go', gateNumber: 2, conditions })]);
+    setStore(project({ nextGateDate: '2099-03-15' }), [review({ decision: 'conditional-go', gateNumber: 2, conditions })]);
     render(<GateOnePager projectId="proj-1" />);
     const conditionsCell = screen.getByText('Conditions', { selector: 'dt' }).nextElementSibling as HTMLElement;
     expect(within(conditionsCell).getByText('Plant trial at the converter')).toBeInTheDocument();
     expect(conditionsCell.textContent).toContain('Priya · Due Jan 31, 2020');
     expect(within(conditionsCell).getByText('Overdue')).toBeInTheDocument();
     expect(within(conditionsCell).queryByText('Food-contact letter')).not.toBeInTheDocument();
-    expect(value('Next review')).toBe('Mar 15, 2027');
+    expect(value('Next review')).toBe('Mar 15, 2099');
   });
 
   it('leaves Next review blank when the stored date has passed (G-16)', () => {

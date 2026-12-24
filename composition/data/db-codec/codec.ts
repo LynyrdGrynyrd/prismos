@@ -6,7 +6,7 @@
  */
 
 import type { InferInsertModel, InferSelectModel, Table } from 'drizzle-orm';
-import type { z } from '@/shared/lib/zod';
+import type * as z from '@/shared/lib/zod';
 
 /**
  * How a schema value sits in its column:

@@ -1,4 +1,4 @@
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 import { StoredFuzzyPayoffSchema } from './fuzzy-payoff-schema';
 import { StoredMonteCarloSchema } from './monte-carlo-schema';
 

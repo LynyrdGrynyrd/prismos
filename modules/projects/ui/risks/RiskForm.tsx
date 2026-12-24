@@ -2,7 +2,7 @@
 
 import { useForm, type RefCallBack } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 import { Button } from '@/shared/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, useFormField } from '@/shared/ui/form';
 import { Input } from '@/shared/ui/input';

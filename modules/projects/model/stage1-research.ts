@@ -1,4 +1,4 @@
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 
 /**
  * The Stage 1 tasks PrismOS prompts for (P-06), in the order the steps run, with Table 1's

@@ -54,7 +54,7 @@ Terms as PrismOS uses them. Formulas are in `docs/reference/prism-formulas.md`; 
 - **Post-launch review**: projected versus actual results after launch, compared with the ECV the Gate 3 Go approved. It sets the project's hit-rate flag and actual launch date. An Initial review comes early; the Final review completes the project.
 - **Risk register**: a project's risks, each with a category, likelihood, impact, owner, mitigation, review date and status, open or closed (`modules/projects/model/risk-register.ts`). It is stored on the project, shown on its page, on the gate review form (open High risks) and the one-pager (top 3), and across the portfolio as a heat map and a top-risks list.
 - **Risk band**: likelihood × impact on a 3 × 3 grid, each level low 1, medium 2, high 3: High from 6, Medium at 3 or 4, Low below (`riskBand`). This is PrismOS's convention, not Cooper's, and the band is never stored.
-- **Demo portfolio**: 8 projects seeded on first visit (`composition/demo/demo-portfolio.ts`). Robo-Crop carries Cooper's published PRISM scores. Robo-Picker is the ECV fixture: $1,112,500 at Gate 3.
+- **Sample data**: 11 specialty-materials projects seeded on first visit (`composition/demo/demo-materials.ts`). A second set, Cooper Case Studies (`composition/demo/demo-portfolio.ts`), loads from Settings → Data Management: Robo-Crop carries Cooper's published PRISM scores. Robo-Picker is the ECV fixture: $1,112,500 at Gate 3.
 
 ## Code
 

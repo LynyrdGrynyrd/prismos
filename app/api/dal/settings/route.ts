@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { parseBody } from '@/composition/data/api/parse-body';
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 import { requirePermission } from '@/app/api/dal/_helpers';
 import { routeDal } from '@/app/api/dal/_route-dal';
 import { MIGRATION_DONE_SETTING } from '@/composition/data/setting-keys';

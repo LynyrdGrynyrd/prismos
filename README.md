@@ -1,28 +1,26 @@
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/LynyrdGrynyrd/prismos/actions/workflows/ci.yml/badge.svg)](https://github.com/LynyrdGrynyrd/prismos/actions/workflows/ci.yml)
 
 # PrismOS
 
-**An open-source implementation of Dr. Robert G. Cooper's PRISM, ECV and stage-gate process.** Free. MIT-licensed. No account, no database required to start.
+**Run your new-product gate meetings on numbers everyone can check.** Score each project, see what it is worth at its gate, record the decision and print one page. Free, MIT-licensed, no account.
 
-PrismOS turns Cooper's published research — the PRISM scoring model (RTM 2025), gate-specific ECV formulas (IEEE EMR 2023), Strategic Buckets (CEK 2001), and the full stage-gate process — into interactive software any innovation team can use. Every Cooper formula in the codebase has a JSDoc citation traceable back to its source paper, surfaced in the UI as a 📖 affordance next to the metric. Where PrismOS extends Cooper (e.g., the Ps lookup-table approximation, EF criterion ESG-scope extension), it says so out loud — see the [knowledge graph](docs/research/knowledge-graph.md).
+**[Open the live app](https://prism-os.netlify.app)**. It starts with a fictional specialty-materials portfolio, and everything you enter stays in your browser.
 
-> The app opens on a fictional specialty-materials portfolio. To check the math line by line against Cooper's published examples, load **Cooper Case Studies** in Settings → Data Management: it holds the Robo-Crop evaluator scores (RTM 2025) and the Robo-Picker ECV ($1,112,500 at Gate 3).
+![PrismOS dashboard](docs/screenshots/prismos-02-dashboard.png)
 
-![PrismOS Dashboard](docs/screenshots/prismos-02-dashboard.png)
+PrismOS implements Dr. Robert G. Cooper's published methods: PRISM scoring (RTM 2025), gate-specific Expected Commercial Value (IEEE EMR 2023), Strategic Buckets (2001) and the stage-gate process. Every Cooper formula in the code names its source paper, and the 📖 beside a metric shows it. Where PrismOS goes beyond Cooper, it says so.
 
-## Key Features
+## What it does
 
-- **PRISM Scoring** -- Score projects across 7 criteria and 20 sub-factors with Cooper's weighted model. Discrete button inputs (not sliders) for accurate judgment.
-- **Gate-Specific ECV** -- Expected Commercial Value calculations that adapt to each gate (1-5), plus two-factor and agile variants.
-- **Portfolio Bubble Chart** -- Visualize your entire portfolio by ECV, probability of success, and innovation type.
-- **Productivity Index Rankings** -- Rank projects by ECV / resources remaining to optimize constrained budgets.
-- **12 Methodology Pages** -- Interactive reference for PRISM, ECV, Strategic Buckets, Gates with Teeth, NPVI, Design Thinking, JTBD, Lean Startup, and more.
-- **AI Prompt Generation** -- Generate structured prompts for LLM-assisted project evaluation. Copy to clipboard and paste into any AI tool.
-- **Guided Tour** -- Opt-in walkthrough of all major features for new users.
-- **Zero Infrastructure** -- Runs entirely in the browser with localStorage by default. No account, no database, no credit card.
-- **Optional Self-Hosted Mode (experimental)** -- Opt-in DB+Auth mode (Drizzle ORM + libsql/SQLite, Better Auth). The owner's account first, then others by a director's invite link; see `docs/self-hosting.md`.
+- **PRISM scoring.** Each rater scores 7 criteria and 20 sub-factors from 1 to 10. The team sees the average and where people disagree.
+- **Expected Commercial Value (ECV) by gate.** The formula follows the gate, from Gate 2 to Gate 5. Gate 1 has none: it is too early.
+- **Productivity Index (PI).** Ranks projects by ECV per dollar still to be spent.
+- **Gate meetings.** Criteria, conditions with an owner and a date, the decision, and a one-page printout.
+- **Portfolio.** Strategic buckets, a map of value against chance of success, risks, and what fits a budget.
+- **Method pages.** 15 pages on the frameworks, with their sources.
 
-## Quick Start
+## Run it yourself
 
 ```bash
 git clone https://github.com/LynyrdGrynyrd/prismos.git
@@ -31,48 +29,34 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Click "Launch App" to explore with pre-loaded demo data based on Cooper's published case studies.
+Open [http://localhost:3000](http://localhost:3000). There is no database and no key to set up. Node 22.22.2 or newer.
 
-## Deploy Your Own
+To deploy your own copy, point Netlify at a fork (`netlify.toml` is ready), or run the Docker image in [docs/self-hosting.md](docs/self-hosting.md).
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/LynyrdGrynyrd/prismos)
+**Team mode is an experimental preview.** It adds sign-in, roles and a shared SQLite database. Read [docs/self-hosting.md](docs/self-hosting.md) before you put real data in it.
 
-One click. Free tier. No configuration needed.
+## Check the math
 
-## Tech Stack
+Load **Cooper Case Studies** in Settings → Data Management. It holds the Robo-Crop evaluator scores (RTM 2025) and the Robo-Picker ECV ($1,112,500 at Gate 3). [docs/reference/prism-formulas.md](docs/reference/prism-formulas.md) has every formula with that worked check.
 
-| Layer | Technology |
-|-|-|
-| Framework | Next.js 15 (App Router) |
-| Language | TypeScript 5.8+ (strict) |
-| State | Zustand 5 + Immer |
-| UI | shadcn/ui + Tailwind CSS 4 |
-| Charts | Recharts 3 |
-| Validation | Zod 4 |
-| Testing | Vitest + React Testing Library + vitest-axe |
-| Persistence (default) | localStorage (zero-infrastructure) |
-| Persistence (opt-in) | Drizzle ORM + libsql / SQLite (Phase 4) |
-| Auth (opt-in) | Better Auth + passkeys + TOTP 2FA (Phase 4) |
-| Deployment | Vercel (default), Docker + Caddy (self-hosted) |
+The PRISM-to-Ps conversion is an approximation. It uses a lookup table through 8 points Cooper published in 2025 (3 of them averages) and 3 extrapolated ones, fitted to his examples and never checked against outcomes. The exact algorithm has not been disclosed.
 
-## Cooper Attribution
+## Built with
 
-PrismOS is based on the published research of Dr. Robert G. Cooper, creator of the stage-gate process and the PRISM (Product Risk and Innovation Success Model) scoring framework. Key sources include:
-
-- Cooper, R.G. (2025). "PRISM: Predicting the Probability of New-Product Success." PDMA kHUB.
-- Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." Research-Technology Management.
-- Cooper, R.G. (2024). Portfolio Management for New Products. Various publications.
-
-The Ps (probability of success) conversion used in PrismOS is an approximation based on published validation data. The exact algorithm was not disclosed by Cooper.
-
-## Ps Disclaimer
-
-The PRISM-to-Ps conversion in PrismOS uses a lookup table through 8 points Cooper published in 2025 (3 of them averages) and 3 extrapolated ones, fitted to his examples, never checked against outcomes. This is an approximation -- the exact Ps algorithm has not been disclosed. PrismOS is not affiliated with, endorsed by, or connected to Dr. Robert G. Cooper, Stage-Gate International, or ITONICS.
-
-## License
-
-MIT. See [LICENSE](LICENSE) for details.
+Next.js 16, React 19, TypeScript (strict), Zustand with Immer, Zod 4, Tailwind 4 with shadcn/ui, and Recharts 3. Tested with Vitest and Playwright. Data is saved in the browser's localStorage.
 
 ## Contributing
 
-See CONTRIBUTING.md (coming soon).
+Open an issue first for anything bigger than a fix. [AGENTS.md](AGENTS.md) is the guide to the code for people and agents: the rules that protect the numbers, the module layout, and which checks to run. `npm run verify` runs what CI runs.
+
+## Sources and affiliation
+
+- Cooper, R.G. (2025). "Predicting New-Product Success." *Research-Technology Management*.
+- Cooper, R.G. (2023). "Maximizing Productivity in Product Innovation." PDMA.
+- Cooper, R.G., Edgett, S.J. and Kleinschmidt, E.J. (2001). *Portfolio Management for New Products*.
+
+The method pages list the rest. PrismOS is not affiliated with, endorsed by, or connected to Dr. Robert G. Cooper, Stage-Gate International, or ITONICS.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

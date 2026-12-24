@@ -12,7 +12,7 @@ const bannedPackages = [
   { name: 'glpk.js', message: 'GPL-3.0, incompatible with MIT: use yalps (docs/architecture/dependency-audit.md).' },
   { name: 'jest-axe', message: 'The project runs Vitest: use vitest-axe.' },
   { name: '@radix-ui/react-slider', message: NO_SLIDERS },
-  { name: 'zod', message: "Import z from '@/shared/lib/zod': it turns off Zod's eval probe, which the CSP reports, before any schema is built." },
+  { name: 'zod', message: "Write `import * as z from '@/shared/lib/zod'`: it turns off Zod's eval probe, which the CSP reports, before any schema is built." },
 ];
 
 // Module rules from ADR 0001 (docs/architecture/adr-0001-modular-monolith.md). A block replaces the
@@ -85,6 +85,10 @@ const config = defineConfig([
         'error',
         { selector: "JSXOpeningElement[name.name='Slider']", message: NO_SLIDERS },
         { selector: "JSXAttribute[name.name='type'][value.value='range']", message: NO_SLIDERS },
+        {
+          selector: "ImportDeclaration[source.value='@/shared/lib/zod'] > ImportSpecifier[imported.name='z']",
+          message: 'Write `import * as z`: the `z` object carries every Zod language pack into the page (57 KB gzip).',
+        },
         { selector: 'Literal[value=1.29]', message: OLD_PS },
         { selector: 'Literal[value=27.61]', message: OLD_PS },
         {

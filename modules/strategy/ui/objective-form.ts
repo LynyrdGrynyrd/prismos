@@ -1,4 +1,4 @@
-import { z } from '@/shared/lib/zod';
+import * as z from '@/shared/lib/zod';
 import { KeyResultSchema, type KeyResult, type Objective } from '@/modules/strategy/model';
 
 /** A number as typed, thousands commas allowed. */
