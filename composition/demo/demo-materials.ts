@@ -1038,7 +1038,7 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
       { criterion: 'Freedom to operate checked', met: true },
       { criterion: 'Target spec agreed with a lead customer', met: true },
     ],
-    shouldMeet: [{ criterion: 'ECV positive', score: 7 }],
+    shouldMeet: [{ criterion: 'ECV > $0', met: true }],
     resourcesCommitted: true,
     committedFtes: 2,
     committedBudget: 110000,
@@ -1152,7 +1152,7 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
       { criterion: 'Freedom to operate checked', met: false },
       { criterion: 'Target spec agreed with a lead customer', met: false },
     ],
-    shouldMeet: [{ criterion: 'ECV positive', score: 2 }],
+    shouldMeet: [{ criterion: 'ECV > $0', met: false }],
     resourcesCommitted: false,
     rationale: 'Hold until the university files its patent; no spend beyond the feasibility study.',
     prismEvaluationId: 'eval-proj-strain-pigment',
@@ -1270,7 +1270,7 @@ const MATERIALS_SETTINGS: PortfolioSettings = {
     },
     '2': {
       mustMeet: ['Voice-of-customer with ≥8 customers', 'Freedom to operate checked', 'Target spec agreed with a lead customer'],
-      shouldMeet: ['ECV positive', 'PRISM score ≥ 65', 'Raw-material supply identified'],
+      shouldMeet: ['ECV > $0', 'PRISM score ≥ 65', 'Raw-material supply identified'],
     },
     '3': {
       mustMeet: ['Lab prototype meets target spec', 'Lead customer sampling agreed', 'Scale-up route defined'],

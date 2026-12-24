@@ -77,7 +77,7 @@ export const DEFAULT_PORTFOLIO_SETTINGS: PortfolioSettings = {
         'VoC research conducted (≥10 customers)',
         'IP freedom-to-operate confirmed',
       ],
-      shouldMeet: ['ECV positive', 'PRISM score ≥ 65', 'Resource plan realistic'],
+      shouldMeet: ['ECV > $0', 'PRISM score ≥ 65', 'Resource plan realistic'],
     },
     '3': {
       mustMeet: ['Development plan approved', 'Prototype meets spec', 'Launch plan defined'],
