@@ -64,7 +64,7 @@ describe('chanceOfLoss', () => {
 });
 
 describe('formatChance', () => {
-  it.each([[0, '0%'], [0.004, '<1%'], [0.305, '31%'], [0.996, '>99%'], [1, '100%']])('shows %s as %s', (probability, text) => {
+  it.each([[0, '0%'], [0.004, '<1%'], [0.305, '31%'], [0.996, '>99%'], [1, '100%'], [0.7 + 0.2 + 0.1, '100%']])('shows %s as %s', (probability, text) => {
     expect(formatChance(probability)).toBe(text);
   });
 });

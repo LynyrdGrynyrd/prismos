@@ -309,6 +309,9 @@ describe('replace-all actions', () => {
 
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByRole('heading', { name: title })).toBeInTheDocument();
+    // The team's undo copy lives in the page, so the dialog offers a file that lasts.
+    expect(within(dialog).getByText(/kept by this page only/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Export JSON' })).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(replaceAll).not.toHaveBeenCalled();
   });

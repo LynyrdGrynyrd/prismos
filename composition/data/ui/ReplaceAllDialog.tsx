@@ -345,15 +345,17 @@ function ReplaceAllDialogContent({
           </ul>
         </ScrollRegion>
       )}
-      {!hasRoom && (
+      {(!hasRoom || isAuthEnabled()) && (
         <p className="flex items-start gap-2 text-sm">
           <Warning className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
-          This browser has no room to keep a copy of the current data, so this cannot be undone.
+          {hasRoom
+            ? 'The team’s copy to put back is kept by this page only: once it is reloaded or closed, this cannot be undone.'
+            : 'This browser has no room to keep a copy of the current data, so this cannot be undone.'}
         </p>
       )}
       <AlertDialogFooter>
         <AlertDialogCancel>Cancel</AlertDialogCancel>
-        {!hasRoom && (
+        {(!hasRoom || isAuthEnabled()) && (
           <Button variant="outline" onClick={() => void exportPortfolio()}>
             Export JSON
           </Button>

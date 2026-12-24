@@ -73,7 +73,7 @@ describe('MixKpiCards', () => {
     const tooltip = await screen.findByRole('tooltip');
     expect(tooltip).toHaveTextContent('Ps approximation from examples Cooper published (2025), never checked against outcomes. The exact algorithm was not disclosed.');
     expect(tooltip).toHaveTextContent('Ps 80% at 71.26 and 87% at 74.88, 15-18 points above the 2025 table');
-    expect(tooltip).toHaveTextContent(/chance of commercial success/);
+    expect(tooltip).toHaveTextContent(/chance of success, technical and commercial/);
   });
 
   it('says what Total Pipeline Value measures in its sources popover', async () => {

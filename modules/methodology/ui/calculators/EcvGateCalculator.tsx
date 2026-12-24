@@ -6,7 +6,7 @@ import { calculateEcvForGate, GATE_2_PAYOFF_NOTE, GATE_ECV_FORMULA } from '@/mod
 import { formatCurrencyShort, formatPercent, NO_VALUE } from '@/shared/lib/format-utils';
 import { EcvResult } from './EcvResult';
 import { copyValues } from './copy-values';
-import { amountError, CalculatorField, probabilityError } from './CalculatorField';
+import { amountError, CalculatorField, probabilityError, typedNumber } from './CalculatorField';
 
 type Gate = 2 | 3 | 4 | 5;
 
@@ -81,10 +81,10 @@ export function EcvGateCalculator() {
   const invalid = Object.values(errors).some((error) => error !== null);
 
   const parsed = useMemo(
-    // parseFloat gives NaN for blank or invalid input; the memos below check for it. A probability is typed as a percent.
+    // typedNumber gives NaN for blank or invalid input; the memos below check for it. A probability is typed as a percent.
     () =>
       Object.fromEntries(
-        Object.entries(values).map(([id, v]) => [id, PERCENT_IDS.has(id) ? parseFloat(v) / 100 : parseFloat(v)]),
+        Object.entries(values).map(([id, v]) => [id, PERCENT_IDS.has(id) ? typedNumber(v) / 100 : typedNumber(v)]),
       ) as Record<FieldId, number>,
     [values],
   );

@@ -61,7 +61,7 @@ export const ProbabilityInputs = memo(function ProbabilityInputs({ financials, o
             <div key={name} className="flex flex-col gap-1.5">
               <Label htmlFor={id}>{label}</Label>
               <div>
-                <PercentField id={id} value={financials[name]} onSave={(probability) => enter({ [name]: probability })} className="tabular-nums" />
+                <PercentField id={id} value={financials[name]} isDefault={financials.probabilitiesSetAt === undefined} onSave={(probability) => enter({ [name]: probability })} className="tabular-nums" />
               </div>
             </div>
           ))}

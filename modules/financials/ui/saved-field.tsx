@@ -12,9 +12,10 @@ type Read<V> = { value: V } | { error: string };
 /**
  * A field that saves itself when it is left or on Enter. Until it is edited it shows the stored value,
  * so an undo or an estimate made elsewhere reaches it. An entry that can't be saved stays as typed,
- * with its reason, until it is edited or the stored value changes.
+ * with its reason, until it is edited or the stored value changes. Typing the value it shows is no
+ * edit, unless that value is only a default (`isDefault`): then it is someone's own answer.
  */
-function useSavedField<V>(shown: Typed, read: (typed: Typed) => Read<V>, save: (value: V) => void) {
+function useSavedField<V>(shown: Typed, read: (typed: Typed) => Read<V>, save: (value: V) => void, isDefault = false) {
   const errorId = useId();
   const [typed, setTyped] = useState<Typed | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -35,8 +36,7 @@ function useSavedField<V>(shown: Typed, read: (typed: Typed) => Read<V>, save: (
       return;
     }
     setTyped(null);
-    // Typing the same value again is no edit.
-    if (String(typed) !== String(shown)) save(result.value);
+    if (isDefault || String(typed) !== String(shown)) save(result.value);
   };
 
   return {
@@ -98,17 +98,19 @@ type PercentFieldProps = Omit<ComponentProps<typeof Input>, 'type' | 'value' | '
     /** The stored fraction: 0.05 shows 5. */
     value: number;
     onSave: (fraction: number) => void;
+    /** Nobody has entered the value yet: typing the same one enters it. */
+    isDefault?: boolean;
   };
 
 /** A probability or a rate, typed as a percent, stored as a fraction and saved when it is left. Its bounds are fractions too. */
-export function PercentField({ value, onSave, min = 0, max = 1, ...input }: PercentFieldProps) {
+export function PercentField({ value, onSave, isDefault, min = 0, max = 1, ...input }: PercentFieldProps) {
   const [low, high] = [fractionToPercent(min), fractionToPercent(max)];
   const read = (typed: Typed): Read<number> => {
     // A blank field is no answer, not 0%.
     const percent = String(typed).trim() === '' ? Number.NaN : Number(typed);
     return percent >= low && percent <= high ? { value: percent / 100 } : { error: `Enter a percent from ${low} to ${high}` };
   };
-  const field = useSavedField(fractionToPercent(value), read, onSave);
+  const field = useSavedField(fractionToPercent(value), read, onSave, isDefault);
   return (
     <>
       <Input

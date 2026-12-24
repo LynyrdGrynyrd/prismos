@@ -110,7 +110,7 @@ describe('FinancialsForm', () => {
 
   it('saves nothing for a field that was only visited, or typed back to what it was', async () => {
     const user = userEvent.setup();
-    const onUpdate = renderForm();
+    const onUpdate = renderForm({ probabilitiesSetAt: '2026-12-01T00:00:00.000Z' });
     const pc = screen.getByLabelText('Pc (commercial success, not Ps, %)');
     await user.click(pc);
     await user.tab();
@@ -244,6 +244,21 @@ describe('FinancialsForm', () => {
       const [patch] = onUpdate.mock.lastCall as [{ probabilitiesSetAt?: string }];
       expect(patch.probabilitiesSetAt).toBeDefined();
       expect(Number.isNaN(Date.parse(patch.probabilitiesSetAt ?? ''))).toBe(false);
+    });
+
+    it('takes a 50% typed over the 50% a new project starts with as an answer, once', async () => {
+      const user = userEvent.setup();
+      const onUpdate = renderForm({ probabilityCommercialSuccess: 0.5 });
+      const pc = screen.getByLabelText('Pc (commercial success, not Ps, %)');
+      const retype = async () => {
+        await user.clear(pc);
+        await user.type(pc, '50');
+        await user.tab();
+      };
+      await retype();
+      expect(onUpdate).toHaveBeenCalledExactlyOnceWith({ probabilityCommercialSuccess: 0.5, probabilitiesSetAt: expect.any(String) });
+      await retype();
+      expect(onUpdate).toHaveBeenCalledOnce();
     });
 
     it('does not stamp a save that changes only a cost', async () => {

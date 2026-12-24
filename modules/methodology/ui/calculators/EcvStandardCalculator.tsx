@@ -6,7 +6,7 @@ import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
 import { TermText } from '@/shared/components/Term';
 import { EcvResult } from './EcvResult';
 import { copyValues } from './copy-values';
-import { amountError, CalculatorField, probabilityError } from './CalculatorField';
+import { amountError, CalculatorField, probabilityError, typedNumber } from './CalculatorField';
 
 export function EcvStandardCalculator() {
   // Typed as a percent, as on the project's Financials tab.
@@ -24,10 +24,10 @@ export function EcvStandardCalculator() {
   const invalid = Object.values(errors).some((error) => error !== null);
 
   const ecv = useMemo(() => {
-    const parsedPts = parseFloat(pts) / 100;
-    const parsedPv = parseFloat(pv);
-    const parsedDev = parseFloat(devCost);
-    const parsedComm = parseFloat(commCost);
+    const parsedPts = typedNumber(pts) / 100;
+    const parsedPv = typedNumber(pv);
+    const parsedDev = typedNumber(devCost);
+    const parsedComm = typedNumber(commCost);
     if (
       invalid ||
       isNaN(parsedPts) || isNaN(parsedPv) ||

@@ -78,6 +78,8 @@ export function FinancialModelingView({ projectId }: FinancialModelingViewProps)
   if (!financials) return null;
 
   const gate = ecvGate(project);
+  // Past the last gate every stage's money is spent: a launched product has nothing ahead.
+  const costGate = project.stage === 'post-launch' ? 6 : gate;
 
   return (
     <div className="flex flex-col gap-6">
@@ -97,7 +99,7 @@ export function FinancialModelingView({ projectId }: FinancialModelingViewProps)
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             {/* Read-only to a role the API refuses project changes from. */}
             <fieldset disabled={!canEdit} className="min-w-0">
-              <FinancialsForm financials={financials} gate={gate} onUpdate={handleUpdate} onEditCashFlows={handleEditCashFlows} />
+              <FinancialsForm financials={financials} gate={costGate} onUpdate={handleUpdate} onEditCashFlows={handleEditCashFlows} />
             </fieldset>
             {isProductProject(project) && (
               <div className="flex min-w-0 flex-col gap-6">

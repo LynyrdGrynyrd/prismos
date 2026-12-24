@@ -8,7 +8,7 @@ import { ProbabilityInputs } from './ProbabilityInputs';
 
 export interface FinancialsFormProps {
   financials: ProjectFinancials;
-  /** The gate whose ECV formula applies (`ecvGate`). */
+  /** The gate the costs still ahead count from: the one whose ECV formula applies (`ecvGate`), or 6 once launched. */
   gate: number;
   onUpdate: (patch: Partial<ProjectFinancials>) => void;
   onEditCashFlows: (edit: (current: readonly CashFlow[]) => CashFlow[]) => void;

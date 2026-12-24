@@ -51,7 +51,8 @@ export function chanceOfGain(outcomes: readonly EcvOutcome[]): number {
 /** A chance as a whole percent. One that is not certain never reads as 0% or 100%. */
 export function formatChance(probability: number): string {
   if (probability > 0 && probability < 0.005) return '<1%';
-  if (probability < 1 && probability > 0.995) return '>99%';
+  // The parts of a certain outcome add up to 1 only to within a rounding error.
+  if (probability < 1 - 1e-9 && probability > 0.995) return '>99%';
   return `${Math.round(probability * 100)}%`;
 }
 

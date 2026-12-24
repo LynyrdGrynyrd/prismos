@@ -30,6 +30,11 @@ const stageRow = (name: string) => within(screen.getByRole('rowheader', { name }
 const total = () => screen.getByTestId('still-ahead-total');
 
 describe('CostTable', () => {
+  it('has nothing ahead once the product is launched, whatever its launch cost', () => {
+    renderTable({ gate: 6, actualCostByStage: { launch: 400_000 } });
+    expect(total()).toHaveTextContent('$0');
+  });
+
   it('has a row per stage with its plan, estimate and spend, and shows what is still ahead', () => {
     renderTable({ actualCostByStage: { development: 250_000 }, plannedCostByStage: { development: 550_000 } });
 

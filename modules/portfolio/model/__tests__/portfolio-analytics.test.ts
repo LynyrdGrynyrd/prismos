@@ -568,6 +568,15 @@ describe('projects without an ECV (Gate 1)', () => {
     expect(kpis).toMatchObject({ totalPipelineValue: 500, valuedProjects: 1 });
   });
 
+  it('generatePortfolioKpis says how much of the pipeline value the ranking refuses', () => {
+    const over = makeProject('over', { ecv: 300 });
+    const kpis = generatePortfolioKpis(
+      [makeProject('a', { ecv: 500 }), { ...over, stage: 'development', financials: { ...over.financials, devCost: 10, actualCostByStage: { development: 20 } } }],
+      [],
+    );
+    expect(kpis).toMatchObject({ totalPipelineValue: 800, valuedProjects: 2, unranked: { projects: 1, value: 300 } });
+  });
+
   it('rankByProductivityIndex gives them no PI', () => {
     const ranked = rankByProductivityIndex([makeProject('a', { ecv: 500 }), gateOne('g1')]);
     expect(ranked.find((r) => r.projectId === 'g1')?.pi).toBeNull();

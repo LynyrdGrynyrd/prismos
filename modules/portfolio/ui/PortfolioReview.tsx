@@ -53,12 +53,14 @@ export function PortfolioReview() {
     const project = byId.get(r.projectId);
     return project ? [{ ...r, project }] : [];
   });
+  const unrankedEcv = ranked.reduce((sum, { project, noRank }) => sum + (noRank === null ? 0 : (project.financials.ecv ?? 0)), 0);
   const numbers = [
     { term: 'Open projects', value: String(active.length) },
     {
       term: 'Pipeline ECV',
       value: minus(formatCurrencyShort(active.reduce((sum, p) => sum + (p.financials.ecv ?? 0), 0))),
     },
+    ...(unrankedEcv !== 0 ? [{ term: 'Of it unranked', value: minus(formatCurrencyShort(unrankedEcv)) }] : []),
     { term: 'Red flags', value: String(active.filter((p) => p.status === 'red-flag').length) },
     { term: 'On hold', value: String(active.filter((p) => p.status === 'on-hold').length) },
   ];

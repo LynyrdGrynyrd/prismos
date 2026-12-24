@@ -56,7 +56,7 @@ export function MixKpiCards({ kpis }: { kpis: Kpis }) {
         title="Total Pipeline Value"
         value={formatCurrencyShort(kpis.totalPipelineValue)}
         tone="neutral"
-        hint={`${kpis.valuedProjects} of ${kpis.activeProjects} open projects have an ECV`}
+        hint={`${kpis.valuedProjects} of ${kpis.activeProjects} open projects have an ECV${kpis.unranked.projects > 0 ? `, ${kpis.unranked.projects} of them unranked (${formatCurrencyShort(kpis.unranked.value)})` : ''}`}
         index={0}
         citations={CITATIONS.ecv}
         definition="The open projects' expected commercial value (ECV) added up: each project's payoff weighted by its chance of success, less the spending still ahead."
@@ -68,7 +68,7 @@ export function MixKpiCards({ kpis }: { kpis: Kpis }) {
         hint={[`${scored}.`, aiAdoptionNote(kpis.aiAdoptionProjects)].filter(Boolean).join(' ')}
         index={1}
         citations={[{ ...CITATIONS.ps[0], note: PS_DISCLAIMER }, ...CITATIONS.ps.slice(1)]}
-        definition="The mean chance of commercial success that PRISM estimates from each fully scored project's score."
+        definition="The mean chance of success, technical and commercial, that PRISM estimates from each fully scored project's score."
       />
       <KpiCard title="Ps Under 40%" value={kpis.lowPsCount} tone="neutral" hint={`Of ${scored}`} index={2} />
     </div>

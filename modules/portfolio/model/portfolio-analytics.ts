@@ -12,7 +12,7 @@
  */
 
 import type { EndMarket, PrismProject } from '@/modules/projects/model';
-import { currentEvaluation, ecvGate, isActiveProject, isPrismComplete, isProductProject, compareNullLast, piStanding, type NoRank, LIKELY_PS } from '@/modules/projects/model';
+import { currentEvaluation, ecvGate, isActiveProject, isPrismComplete, isProductProject, compareNullLast, piStanding, type NoRank, LIKELY_PS, noRank } from '@/modules/projects/model';
 import { psBand } from '@/modules/prism/model';
 import { costsAhead } from '@/modules/financials/model';
 import type { IdeaModel } from '@/modules/ideas/model';
@@ -178,6 +178,7 @@ export function quadrantOf({ x: ps, y: reward, ecv }: { x: number; y: number; ec
  *   scoredProjects     — how many projects that mean rests on
  *   lowPsCount         — of those, Ps < 40 (i.e. < 40%) — PrismOS UX threshold, not Cooper-published
  *   valuedProjects     — the open projects with an ECV, which totalPipelineValue adds
+ *   unranked           — of those, how many the ranking refuses (`noRank`: chances nobody entered, a stage over its estimate, person-days) and what they add
  *   redFlags, onHold   — open projects with that status
  *   pendingIdeas       — ideas with status 'submitted' or 'under-review'
  *   aiAdoptionProjects — active AI-adoption projects, counted in activeProjects but left out of the Ps figures
@@ -195,6 +196,7 @@ export function generatePortfolioKpis(
   scoredProjects: number;
   lowPsCount: number;
   valuedProjects: number;
+  unranked: { projects: number; value: number };
   redFlags: number;
   onHold: number;
   pendingIdeas: number;
@@ -225,13 +227,17 @@ export function generatePortfolioKpis(
     (i) => i.status === 'submitted' || i.status === 'under-review',
   ).length;
 
+  const valued = allActive.filter((p) => p.financials.ecv !== null);
+  const unranked = valued.filter((p) => noRank(p) !== null);
+
   return {
     activeProjects,
     totalPipelineValue,
     avgPs,
     scoredProjects: psValues.length,
     lowPsCount,
-    valuedProjects: allActive.filter((p) => p.financials.ecv !== null).length,
+    valuedProjects: valued.length,
+    unranked: { projects: unranked.length, value: unranked.reduce((sum, p) => sum + (p.financials.ecv ?? 0), 0) },
     redFlags: allActive.filter((p) => p.status === 'red-flag').length,
     onHold: allActive.filter((p) => p.status === 'on-hold').length,
     pendingIdeas,

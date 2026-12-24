@@ -55,8 +55,8 @@ describe('CaseStudy', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     const history = screen.getByRole('list', { name: 'Gate History' });
     expect(within(history).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      expect.stringMatching(/^Gate 3: Go, Dec 10, 2025\. .*4 of 4 deliverables done, 3 of 3 signed off\.$/),
-      expect.stringMatching(/^Gate 4: Conditional Go, Aug 12, 2026\. .*3 of 3 deliverables done, 3 of 3 signed off\. Condition: Spec approval at Tier 1 battery-pack supplier, due Feb 15, 2027\.$/),
+      expect.stringMatching(/^Gate 3: Go, Dec 10, 2025\. .*6 of 6 deliverables done, 3 of 3 signed off\.$/),
+      expect.stringMatching(/^Gate 4: Conditional Go, Aug 12, 2026\. .*4 of 4 deliverables done, 3 of 3 signed off\. Condition: Spec approval at Tier 1 battery-pack supplier, due Feb 15, 2027\.$/),
     ]);
     const customers = screen.getByRole('table', { name: 'Customer Qualification' });
     expect(within(customers).getAllByRole('row').slice(1).map((row) => row.textContent)).toEqual([

@@ -6,7 +6,7 @@ import { formatPercent, NO_VALUE } from '@/shared/lib/format-utils';
 import { NPVI_TYPICAL } from '@/modules/portfolio/model';
 import { TermText } from '@/shared/components/Term';
 import { copyValues } from './copy-values';
-import { amountError, CalculatorField, positiveAmountError } from './CalculatorField';
+import { amountError, CalculatorField, positiveAmountError, typedNumber } from './CalculatorField';
 
 const OVER_SALES_ERROR = 'Enter no more than total annual sales.';
 
@@ -21,11 +21,11 @@ export function NpviCalculator() {
   const salesError = positiveAmountError(totalSales);
   const revenueError =
     amountError(newProductRevenue) ??
-    (parseFloat(newProductRevenue) > parseFloat(totalSales) ? OVER_SALES_ERROR : null);
+    (typedNumber(newProductRevenue) > typedNumber(totalSales) ? OVER_SALES_ERROR : null);
 
   const npvi = useMemo(() => {
-    const sales = parseFloat(totalSales);
-    const revenue = parseFloat(newProductRevenue);
+    const sales = typedNumber(totalSales);
+    const revenue = typedNumber(newProductRevenue);
     if (salesError !== null || revenueError !== null || isNaN(sales) || isNaN(revenue)) return null;
     return (revenue / sales);
   }, [salesError, revenueError, totalSales, newProductRevenue]);

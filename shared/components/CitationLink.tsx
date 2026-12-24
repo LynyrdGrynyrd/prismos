@@ -173,10 +173,6 @@ export const CITATIONS = {
   ],
   onTimeGateRate: [
     {
-      source: 'Cooper (2023) "Maximizing Productivity in Product Innovation" PDMA',
-      note: 'Schedule discipline KPI',
-    },
-    {
       source: 'Edgett (2011) "New Product Development: Process Benchmarks and Performance Metrics" PDI/APQC',
       note: 'The average business delivers 44.4% of new-product projects on time',
     },

@@ -8,7 +8,7 @@ import { STATUS_TONE, type StatusTone } from '@/shared/components/status-tone';
 import { TermText } from '@/shared/components/Term';
 import { Copy } from 'lucide-react';
 import { copyValues } from './copy-values';
-import { CalculatorField, positiveAmountError } from './CalculatorField';
+import { CalculatorField, positiveAmountError, typedNumber } from './CalculatorField';
 
 /** Each band (piBand, a PrismOS convention) as a word, a tone and its range, in scale order. */
 const BANDS: { band: PiBand; label: string; tone: StatusTone; range: string }[] = [
@@ -21,8 +21,8 @@ const BANDS: { band: PiBand; label: string; tone: StatusTone; range: string }[] 
 export function ProductivityIndexCalculator() {
   const [ecvText, setEcvText] = useState('2000000');
   const [resourcesText, setResourcesText] = useState('500000');
-  const ecv = parseFloat(ecvText);
-  const resourcesRemaining = parseFloat(resourcesText);
+  const ecv = typedNumber(ecvText);
+  const resourcesRemaining = typedNumber(resourcesText);
 
   // ECV may be negative; the investment still to be made must be above $0 to divide by.
   const resourcesError = positiveAmountError(resourcesText);
