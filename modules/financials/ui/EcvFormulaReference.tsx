@@ -5,8 +5,8 @@ import { ChevronDown, ChevronRight, BookOpen } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { Button } from '@/shared/ui/button';
 import type { ProjectFinancials } from '@/modules/financials/model/project-financials';
-import { GATE_2_PAYOFF_NOTE, GATE_ECV_FORMULA, PS_PC_PT_LABEL, derivedSuccess } from '@/modules/financials/model';
-import { NO_VALUE, formatPercent } from '@/shared/lib/format-utils';
+import { GATE_2_PAYOFF_NOTE, GATE_ECV_FORMULA, PS_PC_PT_LABEL, derivedSuccess, ecvInputs } from '@/modules/financials/model';
+import { NO_VALUE, formatCurrency, formatPercent } from '@/shared/lib/format-utils';
 
 // ---------------------------------------------------------------------------
 // Formula definitions by gate
@@ -81,12 +81,10 @@ export const EcvFormulaReference = memo(function EcvFormulaReference({
 
   const activeFormula = GATE_FORMULAS.find((f) => f.gate === gateNumber) ?? TOO_EARLY_FORMULA;
 
-  const pd = financials.probabilityDevelopmentSuccess;
-  const pv = financials.probabilityValidationSuccess;
-  const pc = financials.probabilityCommercialSuccess;
-  const pf = financials.probabilityFeasibilitySuccess;
+  // The very numbers the ECV was computed from: each cost is what is still ahead of it.
+  const { s, pc, pd, pv, pf, c, v, d, f } = ecvInputs(financials, gateNumber);
   const { pt, ps } = derivedSuccess(pc, pd, pv);
-  const s = financials.pv; // S = payoff = PV of future earnings
+  const { riskReturnRatio } = financials;
 
   return (
     <Card>
@@ -125,25 +123,30 @@ export const EcvFormulaReference = memo(function EcvFormulaReference({
             </p>
           </div>
 
-          {/* Current values */}
-          {gateNumber > 1 ? (
+          {/* Current values: none without an ECV, when a payoff of $0 would only be a missing one. */}
+          {financials.ecv !== null ? (
             <div className="rounded-lg border bg-muted/50 p-4">
               <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Current Values
               </p>
               <div className="grid gap-2 text-xs sm:grid-cols-2">
-                <span><strong>S</strong> (payoff/PV) = ${s.toLocaleString()}</span>
+                <span><strong>S</strong> (payoff, the PV at launch) = {formatCurrency(s)}</span>
                 <span><strong>Pc</strong> (commercial) = {formatPercent(pc * 100)}</span>
                 <span><strong>Pd</strong> (development) = {formatPercent(pd * 100)}</span>
                 <span><strong>Pv</strong> (validation) = {formatPercent(pv * 100)}</span>
                 <span><strong>Pf</strong> (feasibility) = {formatPercent(pf * 100)}</span>
                 <span><strong>Pt</strong> = Pd x Pv = {formatPercent(pt * 100)}</span>
                 <span><strong>{PS_PC_PT_LABEL}</strong> = {formatPercent(ps * 100)}</span>
-                <span><strong>D</strong> (dev cost) = ${financials.devCost.toLocaleString()}</span>
-                <span><strong>C</strong> (comm cost) = ${financials.commercializationCost.toLocaleString()}</span>
-                <span><strong>V</strong> (validation cost) = ${financials.validationCost.toLocaleString()}</span>
-                <span><strong>F</strong> (feasibility cost) = ${financials.feasibilityCost.toLocaleString()}</span>
+                <span><strong>F</strong> (feasibility, still ahead) = {formatCurrency(f)}</span>
+                <span><strong>D</strong> (development, still ahead) = {formatCurrency(d)}</span>
+                <span><strong>V</strong> (testing, still ahead) = {formatCurrency(v)}</span>
+                <span><strong>C</strong> (launch, still ahead) = {formatCurrency(c)}</span>
               </div>
+              {riskReturnRatio !== undefined && (
+                <p className="mt-3 border-t pt-3 text-xs">
+                  <strong>Risk-return ratio</strong>, on the full estimates of D and C: (Ps × S − (D + C)) / (D + C) = {riskReturnRatio.toFixed(2)}
+                </p>
+              )}
             </div>
           ) : null}
 

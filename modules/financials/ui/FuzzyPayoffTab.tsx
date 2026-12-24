@@ -13,16 +13,8 @@ import { FuzzyTriangleChart } from '@/shared/components/FuzzyTriangleChart';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { formatCurrency, formatPercent } from '@/shared/lib/format-utils';
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-/** A range around the ECV in whole dollars, ordered for a negative ECV too; empty with no ECV. */
-function suggestedNpvs(ecv: number | null): NpvFields {
-  if (!ecv) return { npvPessimistic: '', npvMostLikely: '', npvOptimistic: '' };
-  const [half, double] = [Math.round(ecv * 0.5), Math.round(ecv * 2)];
-  return { npvPessimistic: Math.min(half, double), npvMostLikely: Math.round(ecv), npvOptimistic: Math.max(half, double) };
-}
+/** No range until the user gives one: a guess built on the ECV would count its risk twice. */
+const EMPTY: NpvFields = { npvPessimistic: '', npvMostLikely: '', npvOptimistic: '' };
 
 // ---------------------------------------------------------------------------
 // Props
@@ -48,11 +40,8 @@ export function FuzzyPayoffTab({ projectId }: FuzzyPayoffTabProps) {
     }),
   );
 
-  // Prefer the stored scenarios, else suggest a range around the ECV.
-  const ecv = project?.financials.ecv ?? null;
   const stored = project?.financials.fuzzyPayoff;
-  const suggested = suggestedNpvs(ecv);
-  const [fields, setFields] = useState<NpvFields>(stored ?? suggested);
+  const [fields, setFields] = useState<NpvFields>(stored ?? EMPTY);
   const npvs = fuzzyNpvs(fields);
   const isInvalid = npvs !== null && !isFuzzyRangeOrdered(npvs);
   const result = npvs && !isInvalid ? calculateFuzzyPayoff(npvs) : null;
@@ -64,7 +53,7 @@ export function FuzzyPayoffTab({ projectId }: FuzzyPayoffTabProps) {
 
   const handleClear = () => {
     clearFuzzyPayoff(projectId);
-    setFields(suggested);
+    setFields(EMPTY);
   };
 
   const highUncertainty = result && result.positiveAreaFraction < 0.5;

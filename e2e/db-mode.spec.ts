@@ -58,21 +58,21 @@ test.describe('DB mode', () => {
     const projectPage = page.url();
     await page.goto(`${projectPage}/financials`);
     const costSaved = page.waitForResponse((response) => response.url().includes('/api/dal/projects/') && response.request().method() === 'PATCH');
-    await page.getByLabel('Development Cost (D, $)').fill('1,250,000');
+    await page.getByLabel('Development estimate (D, $)').fill('1,250,000');
     await page.keyboard.press('Tab');
     expect((await costSaved).ok()).toBe(true);
     await page.reload();
-    await expect(page.getByLabel('Development Cost (D, $)')).toHaveValue('1,250,000');
+    await expect(page.getByLabel('Development estimate (D, $)')).toHaveValue('1,250,000');
 
     // A reload inside the queue's 750 ms: the save goes out as the page unloads, and only a
     // kept-alive request outlives the page. (A Playwright route cannot hold one: it loses it.)
-    await page.getByLabel('Development Cost (D, $)').fill('1,300,000');
+    await page.getByLabel('Development estimate (D, $)').fill('1,300,000');
     await page.keyboard.press('Tab');
     await page.reload();
     await expect
       .poll(async () => {
         await page.reload();
-        return page.getByLabel('Development Cost (D, $)').inputValue();
+        return page.getByLabel('Development estimate (D, $)').inputValue();
       }, { timeout: 10_000 })
       .toBe('1,300,000');
     await page.goto(projectPage);
@@ -111,16 +111,16 @@ test.describe('DB mode', () => {
     page.on('response', (response) => {
       if (response.request().method() === 'PATCH') bigSaves.push(response.status());
     });
-    await page.getByLabel('Development Cost (D, $)').fill('1,111,111');
+    await page.getByLabel('Development estimate (D, $)').fill('1,111,111');
     await page.keyboard.press('Tab');
     await page.waitForTimeout(900);
-    await page.getByLabel('Development Cost (D, $)').fill('2,222,222');
+    await page.getByLabel('Development estimate (D, $)').fill('2,222,222');
     await page.keyboard.press('Tab');
     await expect.poll(() => bigSaves, { timeout: 10_000 }).toEqual([200, 200]);
     await page.unroute('**/api/dal/projects/*');
     await expect(page.getByText(/could not be saved/)).toHaveCount(0);
     await page.reload();
-    await expect(page.getByLabel('Development Cost (D, $)')).toHaveValue('2,222,222');
+    await expect(page.getByLabel('Development estimate (D, $)')).toHaveValue('2,222,222');
     await page.goto(projectPage);
 
     await page.getByRole('button', { name: 'Edit project' }).click();

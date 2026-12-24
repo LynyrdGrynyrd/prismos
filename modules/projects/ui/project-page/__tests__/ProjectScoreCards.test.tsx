@@ -34,8 +34,9 @@ describe('ProjectScoreCards', () => {
     const { container } = render(<ProjectScoreCards psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [evaluation('eval-1', partial)] })} />);
 
     expect(screen.getByText('4 of 7 scored')).toBeInTheDocument();
-    expect(screen.getByText('—')).toBeInTheDocument();
-    expect(container.textContent).not.toMatch(/\d%/);
+    const ps = screen.getByText('Ps (PRISM estimate)').parentElement!.parentElement!;
+    expect(ps).toHaveTextContent('—');
+    expect(ps.textContent).not.toMatch(/\d%/);
     expect(await axe(container)).toHaveNoViolations();
   });
 
@@ -79,6 +80,29 @@ describe('ProjectScoreCards', () => {
     expect(ecv).toHaveTextContent('-$508K');
     expect(ecv).toHaveClass('text-3xl', 'lg:text-4xl', 'max-w-full');
     expect(ecv).not.toHaveClass('text-4xl');
+  });
+
+  describe('the ECV card', () => {
+    const card = (overrides: Parameters<typeof makeProject>[0] = {}) => {
+      render(<ProjectScoreCards psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [evaluation('eval-1', COMPLETE)], ...overrides })} />);
+      return screen.getByText('ECV').parentElement!.parentElement!;
+    };
+
+    it('says the ECV is an average, with the chance of a gain and the PI', () => {
+      expect(card()).toHaveTextContent('ECV$1.1Mon average, Gate 3 formulaChance of a gain30%Productivity index (PI)0.62');
+      expect(screen.queryByLabelText('negative ECV')).toBeNull();
+    });
+
+    it('names the formula of the stage, where a variant holds no gate for it', () => {
+      expect(card({ processVariant: 'xpress', stage: 'testing' })).toHaveTextContent('Gate 4 formula');
+    });
+
+    it.each([
+      ['without a cash flow', { financials: { ...makeProject().financials, cashFlows: [], ecv: null } }, 'Needs a cash flow'],
+      ['at Gate 1', { gateNumber: 1, stage: 'discovery' as const, financials: { ...makeProject().financials, ecv: null } }, 'Too early at Gate 1'],
+    ])('says why there is none %s', (_when, overrides, reason) => {
+      expect(card(overrides)).toHaveTextContent(new RegExp(`^ECV—${reason}$`));
+    });
   });
 
   it('names the PRISM estimate and shows the exact disclaimer', () => {

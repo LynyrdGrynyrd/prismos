@@ -802,7 +802,7 @@ describe('ProjectDetailView', () => {
 
     expect(screen.queryByLabelText('positive ECV')).toBeNull();
     expect(screen.queryByLabelText('negative ECV')).toBeNull();
-    expect(screen.getByText('Gate 1: scorecard only')).toBeInTheDocument();
+    expect(screen.getByText('Too early at Gate 1')).toBeInTheDocument();
   });
 
   // -------------------------------------------------------------------------

@@ -26,7 +26,7 @@ test.describe('Monte Carlo tab', () => {
       }).observe(document.body, { childList: true, subtree: true, characterData: true });
     });
     await page.getByRole('tab', { name: /monte carlo/i }).click();
-    await expect(page.getByText('Probability Distributions')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'How Sure Are the Estimates?' })).toBeVisible();
     await page.getByRole('button', { name: /run 10,000 simulations/i }).click();
     await expect(page.getByText('P10 (downside)', { exact: true })).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { sawLoading: boolean }).sawLoading)).toBe(false);
@@ -34,10 +34,11 @@ test.describe('Monte Carlo tab', () => {
 
   test('distribution config forms are visible', async ({ page }) => {
     await goToMonteCarlo(page);
-    await expect(page.getByText('Probability Distributions')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'How Sure Are the Estimates?' })).toBeVisible();
     await expect(page.getByText(/Pc.*Commercial Success/i)).toBeVisible();
     await expect(page.getByText(/Pd.*Development Success/i)).toBeVisible();
     await expect(page.getByText(/Pv.*Validation Success/i)).toBeVisible();
+    await expect(page.getByRole('group', { name: 'S — Payoff' })).toBeVisible();
   });
 
   test('Run button is present and not in loading state initially', async ({ page }) => {
@@ -87,10 +88,11 @@ test.describe('Monte Carlo tab', () => {
     }
   });
 
-  test('P(ECV > 0) stat card appears after run', async ({ page }) => {
+  // All of the runs can sit above $0 while the project itself has a 30% chance of a gain.
+  test('a run says it varies the average, beside the share of runs above $0', async ({ page }) => {
     await goToMonteCarlo(page);
     await page.getByRole('button', { name: /run 10,000 simulations/i }).click();
-    // The text contains HTML entity ">" rendered as plain >
-    await expect(page.getByText(/P\(ECV/)).toBeVisible({ timeout: 20000 });
+    await expect(page.getByText('Runs above $0', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^This simulates the average \(ECV\), not the project: .* The project itself has a 30% chance of a gain\.$/)).toBeVisible();
   });
 });

@@ -47,7 +47,7 @@ Terms as PrismOS uses them. Formulas are in `docs/reference/prism-formulas.md`; 
 - **Strategic buckets**: named targets for how the portfolio splits (for example 70% incremental). A project counts toward the bucket whose name matches its innovation type, and the actual share is its share of resources remaining (dollars or person-days, never summed). On-hold projects are left out.
 - **Innovation type**: incremental, adjacent, transformational or radical.
 - **Fuzzy pay-off (FPOM)**: real-option value from pessimistic, most-likely and optimistic NPVs (Collan et al., 2009).
-- **Monte Carlo ECV**: ECV simulated over probability distributions. Only summary statistics (P10, P50, P90 and others) are stored.
+- **Monte Carlo ECV**: ECV simulated over a range for each probability and the payoff, with costs fixed. It says how sure the average is, not how the project ends: that is the chance of a gain. Only summary statistics (P10, P50, P90 and others) are stored, and they count only for the numbers they ran on (`currentMonteCarlo`).
 
 ## Portfolio
 
