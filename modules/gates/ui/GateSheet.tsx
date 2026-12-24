@@ -9,7 +9,7 @@ import { gateSheet } from '@/modules/gates/model/gate-sheet';
 import { hasLessons, standingReview } from '@/modules/gates/model/post-launch-review';
 import { PS_DISCLAIMER, type CriterionImpact } from '@/modules/prism/model';
 import { END_MARKET_LABELS, LCA_STATUS_LABELS, deriveFinancials, getStageLabel, isProductProject } from '@/modules/projects/model';
-import type { PrismProject } from '@/modules/projects/model';
+import type { CustomerQualification, PrismProject, ProjectRisk } from '@/modules/projects/model';
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
 import { RiskBandBadge } from '@/modules/projects/ui/risks/RiskBandBadge';
 import { okrLabels } from '@/modules/strategy/model';
@@ -33,6 +33,60 @@ function askFacts({ stages, money, nextGate, until, days }: GateAsk, project: Pr
     { term: `Money for ${names}`, value: money === null ? null : formatCurrencyShort(money) },
     { term: `Time ${end}`, value: until === null || days === null ? null : `${formatSpan(days)}, until ${formatDate(until)}` },
   ];
+}
+
+/** Each customer in qualification with its latest trial. */
+function QualificationTable({ qualifications }: { qualifications: readonly CustomerQualification[] }) {
+  return (
+    <table className="w-full text-left">
+      <thead className="text-xs text-muted-foreground">
+        <tr>
+          <th scope="col" className="py-0.5 font-medium">Customer</th>
+          <th scope="col" className="py-0.5 font-medium">Stage</th>
+          <th scope="col" className="py-0.5 font-medium">Latest trial</th>
+        </tr>
+      </thead>
+      <tbody>
+        {qualifications.map((q) => {
+          const last = [...q.trials].sort((a, b) => b.date.localeCompare(a.date))[0];
+          return (
+            <tr key={q.id} className="border-t">
+              <td className="py-0.5">{q.customer}</td>
+              <td className="py-0.5">{labelize(q.stage)}</td>
+              <td className="py-0.5">
+                {last ? `${formatDate(last.date)} · ${last.grade} · ${labelize(last.result)}` : 'None'}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+function RiskTable({ risks }: { risks: readonly ProjectRisk[] }) {
+  return (
+    <table className="w-full text-left">
+      <thead className="text-xs text-muted-foreground">
+        <tr>
+          <th scope="col" className="py-0.5 font-medium">Risk</th>
+          <th scope="col" className="py-0.5 font-medium">Band</th>
+          <th scope="col" className="py-0.5 font-medium">Owner</th>
+          <th scope="col" className="py-0.5 font-medium">Mitigation</th>
+        </tr>
+      </thead>
+      <tbody>
+        {risks.map((risk) => (
+          <tr key={risk.id} className="border-t align-top">
+            <td className="py-0.5">{risk.title}</td>
+            <td className="py-0.5"><RiskBandBadge risk={risk} /></td>
+            <td className="py-0.5">{risk.owner ?? NO_VALUE}</td>
+            <td className="py-0.5">{risk.mitigation ?? NO_VALUE}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
 }
 
 /**
@@ -116,54 +170,13 @@ export function GateSheet({ project }: { project: PrismProject }) {
 
       {qualifications.length > 0 && (
         <SheetSection id="one-pager-qualification" title="Customer Qualification">
-          <table className="w-full text-left">
-            <thead className="text-xs text-muted-foreground">
-              <tr>
-                <th scope="col" className="py-0.5 font-medium">Customer</th>
-                <th scope="col" className="py-0.5 font-medium">Stage</th>
-                <th scope="col" className="py-0.5 font-medium">Latest trial</th>
-              </tr>
-            </thead>
-            <tbody>
-              {qualifications.map((q) => {
-                const last = [...q.trials].sort((a, b) => b.date.localeCompare(a.date))[0];
-                return (
-                  <tr key={q.id} className="border-t">
-                    <td className="py-0.5">{q.customer}</td>
-                    <td className="py-0.5">{labelize(q.stage)}</td>
-                    <td className="py-0.5">
-                      {last ? `${formatDate(last.date)} · ${last.grade} · ${labelize(last.result)}` : 'None'}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <QualificationTable qualifications={qualifications} />
         </SheetSection>
       )}
 
       {topRisks.length > 0 && (
         <SheetSection id="one-pager-risks" title="Top Risks">
-          <table className="w-full text-left">
-            <thead className="text-xs text-muted-foreground">
-              <tr>
-                <th scope="col" className="py-0.5 font-medium">Risk</th>
-                <th scope="col" className="py-0.5 font-medium">Band</th>
-                <th scope="col" className="py-0.5 font-medium">Owner</th>
-                <th scope="col" className="py-0.5 font-medium">Mitigation</th>
-              </tr>
-            </thead>
-            <tbody>
-              {topRisks.map((risk) => (
-                <tr key={risk.id} className="border-t align-top">
-                  <td className="py-0.5">{risk.title}</td>
-                  <td className="py-0.5"><RiskBandBadge risk={risk} /></td>
-                  <td className="py-0.5">{risk.owner ?? NO_VALUE}</td>
-                  <td className="py-0.5">{risk.mitigation ?? NO_VALUE}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <RiskTable risks={topRisks} />
         </SheetSection>
       )}
 

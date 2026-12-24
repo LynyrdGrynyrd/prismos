@@ -28,9 +28,9 @@ export function Sheet({ project, heading, children }: { project: PrismProject; h
         <header className="flex flex-col gap-1 print:gap-0.5">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{heading}</p>
           <p className="text-2xl font-bold print:text-xl">{project.name}</p>
-          {project.description && <p>{project.description}</p>}
+          {project.description && <p className="line-clamp-2">{project.description}</p>}
           <p className="text-xs text-muted-foreground">
-            Lead: {project.lead} · Sponsor: {project.sponsor}
+            {[project.lead && `Lead: ${project.lead}`, project.sponsor && `Sponsor: ${project.sponsor}`].filter(Boolean).join(' · ')}
           </p>
         </header>
         {children}
