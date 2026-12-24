@@ -35,6 +35,12 @@ describe('ProjectStatusActions focus (B-09)', () => {
   });
 });
 
+it('says Kill, the word the gate review uses', async () => {
+  render(<Harness initial="active" stage="development" />);
+  await userEvent.click(screen.getByRole('button', { name: 'Kill' }));
+  expect(await screen.findByRole('alertdialog', { name: 'Kill this project?' })).toHaveTextContent('You can restore it within 30 days.');
+});
+
 describe('ProjectStatusActions restore window (B-20)', () => {
   it('says on screen when the restore window closed, not only in a title', () => {
     // Noon UTC: Apr 17 in every time zone from UTC-11 to UTC+11.
