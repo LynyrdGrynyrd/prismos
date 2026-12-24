@@ -244,6 +244,12 @@ describe('runMonteCarloEcv', () => {
     expect(result.probabilityPositive).toBe(0);
   });
 
+  it('does not count a run that breaks even as a gain', () => {
+    // No costs and no payoff: every run is worth exactly $0.
+    const nothing = makeFinancials({ devCost: 0, commercializationCost: 0, validationCost: 0, feasibilityCost: 0, pv: 0 });
+    expect(runMonteCarloEcv(3, nothing, makeConfig({ iterations: 100 }))).toMatchObject({ mean: 0, probabilityPositive: 0 });
+  });
+
   it('probabilityPositive is always in [0, 1]', () => {
     const result = runMonteCarloEcv(3, makeFinancials(), makeConfig());
     expect(result.probabilityPositive).toBeGreaterThanOrEqual(0);

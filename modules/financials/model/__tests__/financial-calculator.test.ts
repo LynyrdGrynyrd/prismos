@@ -447,13 +447,11 @@ describe('calculateNpvi', () => {
     expect(calculateNpvi(products, 1000)).toBeCloseTo(1.0, 5);
   });
 
-  it('excludes products exactly at boundary (lookback years exactly ago) — uses cutoffDate', () => {
-    // Product launched exactly at the 5-year boundary — should be included (launch >= cutoffDate)
-    const fiveYearsAgo = new Date();
-    fiveYearsAgo.setFullYear(fiveYearsAgo.getFullYear() - 5);
-    fiveYearsAgo.setDate(fiveYearsAgo.getDate() + 1); // 1 day inside window
-    const products = [{ launchDate: fiveYearsAgo.toISOString(), annualRevenue: 200 }];
-    expect(calculateNpvi(products, 1000)).toBeCloseTo(0.2, 5);
+  it('counts a product launched exactly at the start of the window, and not one a day before', () => {
+    const ref = new Date('2030-06-15T00:00:00Z');
+    const launched = (launchDate: string) => calculateNpvi([{ launchDate, annualRevenue: 200 }], 1000, 5, ref);
+    expect(launched('2025-06-15T00:00:00Z')).toBeCloseTo(0.2, 5);
+    expect(launched('2025-06-14T00:00:00Z')).toBe(0);
   });
 
   it('uses custom lookback window', () => {
