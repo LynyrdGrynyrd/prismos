@@ -157,6 +157,9 @@ describe('StorageErrorBanner', () => {
     act(() => void window.dispatchEvent(new StorageEvent('storage', { key: null })));
     expect(leaves()).toBe(false);
 
+    // Also when the tab that filled storage since runs a newer version.
+    window.localStorage.setItem('prismos-data-format', '99.0.0');
+    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: 'prismos-data-format' })));
     await user.click(screen.getByRole('button', { name: 'Export JSON' }));
     await waitFor(() => expect(leaves()).toBe(true));
   });

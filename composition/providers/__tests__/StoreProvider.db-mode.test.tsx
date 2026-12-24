@@ -171,7 +171,7 @@ describe('StoreProvider in DB mode', () => {
 
     await waitFor(() => expect(useStore.getState().isHydrated).toBe(true));
     expect(success).toHaveBeenCalledExactlyOnceWith('24 records copied from this browser to the database');
-    expect(error).toHaveBeenCalledExactlyOnceWith('The database refused 1 record. It stays in this browser only.', { duration: Infinity });
+    expect(error).toHaveBeenCalledExactlyOnceWith('The database refused 1 record. It stays in this browser only.', expect.objectContaining({ duration: Infinity }));
   });
 
   // Read-only roles saw every edit control; the pages read the role from the store.

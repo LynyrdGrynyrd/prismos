@@ -4,6 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import type { DataAccessLayer } from '@/composition/data/dal';
 import { localStorageDAL, watchSharedData } from '@/composition/data/dal-client';
 import { DalHttpError } from '@/composition/data/dal-http-error';
+import { DATA_FORMAT } from '@/composition/data/data-format';
 import { DEMO_SETS } from '@/composition/demo/demo-sets';
 import { useStore } from '@/composition/store';
 import { setDAL } from '@/composition/store/dal-provider';
@@ -23,6 +24,7 @@ import { ProjectCanvas } from '@/modules/prism/ui/ProjectCanvas';
 import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import { ScenarioPageContent } from '@/modules/scenarios/ui/ScenarioPageContent';
 import { ObjectiveDialog } from '@/modules/strategy/ui/ObjectiveDialog';
+import { DATA_FORMAT_KEY } from '@/platform/storage/client-storage';
 
 const { toast, push } = vi.hoisted(() => ({ toast: { success: vi.fn(), error: vi.fn() }, push: vi.fn() }));
 vi.mock('sonner', () => ({ toast }));
@@ -74,6 +76,8 @@ interface Case {
   act: (user: UserEvent) => Promise<void>;
   /** What the user typed or chose, still there to try again. */
   kept: () => void;
+  /** The one key the refused act may leave written: the promotion claims its idea first, then gives it back. */
+  gaveBack?: string;
 }
 
 const noop = () => {};
@@ -132,7 +136,11 @@ const CASES: Case[] = [
       render(<IdeaReviewDialog idea={IDEA} open onOpenChange={noop} onCloseAutoFocus={noop} />);
       await user.click(screen.getByRole('button', { name: /^Promote/ }));
     },
-    kept: () => expect(useStore.getState().prismIdeas[0]).toMatchObject({ status: 'submitted' }),
+    kept: () => {
+      expect(useStore.getState().prismIdeas[0]).toMatchObject({ status: 'submitted' });
+      expect(useStore.getState().prismIdeas[0]).not.toHaveProperty('promotedToProjectId');
+    },
+    gaveBack: 'prismos-prism-ideas',
   },
   {
     what: 'a new project',
@@ -247,6 +255,8 @@ describe('a save that is refused', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     window.localStorage.clear();
+    // As any save leaves it.
+    window.localStorage.setItem(DATA_FORMAT_KEY, DATA_FORMAT);
     setDAL(localStorageDAL);
     seedStore({ prismProjects: [PROJECT], prismIdeas: [IDEA], scenarios: [SCENARIO], objectives: [], gateReviews: [], scorecards: [], postLaunchReviews: [LAUNCH_REVIEW] });
     await useStore.getState().loadPrismData();
@@ -256,7 +266,7 @@ describe('a save that is refused', () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it.each(CASES)('$what: says why once, never that it worked, and keeps what was entered', async ({ kind, act: perform, kept }) => {
+  it.each(CASES)('$what: says why once, never that it worked, and keeps what was entered', async ({ kind, act: perform, kept, gaveBack }) => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const before = { ...window.localStorage };
     setDAL(refusing(kind));
@@ -267,8 +277,9 @@ describe('a save that is refused', () => {
     expect(toast.error.mock.calls[0]![0]).toMatch(/could not be (saved|deleted)/);
     expect(toast.success).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
-    expect({ ...window.localStorage }).toEqual(before);
-    kept();
+    const now = { ...window.localStorage };
+    expect(gaveBack ? { ...now, [gaveBack]: before[gaveBack] } : now).toEqual(before);
+    await waitFor(kept);
   });
 
   it.each(CASES)('$what: one that is stored says so', async ({ act: perform }) => {

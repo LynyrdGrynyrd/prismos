@@ -37,8 +37,13 @@ export async function loadApp(): Promise<void> {
         const records = (n: number) => `${n} ${n === 1 ? 'record' : 'records'}`;
         if (migrated > 0) toast.success(`${records(migrated)} copied from this browser to the database`);
         if (orphans > 0) toast(orphans === 1 ? '1 record of a deleted project was not copied.' : `${orphans} records of deleted projects were not copied.`);
-        // Once only, so the toast says where they are: a second run would undo what the team did since.
-        if (failed > 0) toast.error(`The database refused ${records(failed)}. ${failed === 1 ? 'It stays' : 'They stay'} in this browser only.`, { duration: Infinity });
+        // The copy runs once, so this is the one time it is said: it stays until it is answered.
+        if (failed > 0) {
+          toast.error(`The database refused ${records(failed)}. ${failed === 1 ? 'It stays' : 'They stay'} in this browser only.`, {
+            duration: Infinity,
+            action: { label: 'OK', onClick: () => {} },
+          });
+        }
       } else {
         await dal.settings.set(MIGRATION_DONE_SETTING, true);
       }
