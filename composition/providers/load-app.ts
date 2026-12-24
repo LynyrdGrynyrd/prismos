@@ -36,7 +36,7 @@ export async function loadApp(): Promise<void> {
         const { migrated, failed, orphans } = await migrateLocalStorageToDb(dal);
         const records = (n: number) => `${n} ${n === 1 ? 'record' : 'records'}`;
         if (migrated > 0) toast.success(`${records(migrated)} copied from this browser to the database`);
-        if (orphans > 0) toast(`${records(orphans)} of deleted projects ${orphans === 1 ? 'was' : 'were'} not copied.`);
+        if (orphans > 0) toast(orphans === 1 ? '1 record of a deleted project was not copied.' : `${orphans} records of deleted projects were not copied.`);
         // Once only, so the toast says where they are: a second run would undo what the team did since.
         if (failed > 0) toast.error(`The database refused ${records(failed)}. ${failed === 1 ? 'It stays' : 'They stay'} in this browser only.`, { duration: Infinity });
       } else {
