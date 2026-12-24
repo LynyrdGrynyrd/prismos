@@ -164,7 +164,7 @@ test.describe('Fifty projects', () => {
     await expect(page.getByText('Technology newness').locator('xpath=following-sibling::dd[1]')).toHaveText('Base');
 
     await page.goto('/portfolio');
-    const matrix = page.getByRole('figure', { name: /High-Risk Zones?$/ });
-    await expect(matrix.getByRole('img', { name: new RegExp(`^${name}: `) })).toBeVisible();
+    const matrix = page.getByRole('figure', { name: /High Risk by Newness$/ });
+    await expect(matrix.getByRole('link', { name })).toBeVisible();
   });
 });
