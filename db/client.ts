@@ -1,6 +1,7 @@
 import { createClient, type Client } from '@libsql/client';
 import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql';
 import { databaseUrl } from '@/platform/runtime/env-check';
+import { fileClient } from './file-client';
 import * as schema from './schema';
 
 /** The Drizzle database over the app's schema. */
@@ -16,16 +17,12 @@ export function getDbClient(): Client | null {
   if (!dbUrl) return null;
 
   const authToken = process.env.PRISMOS_DB_TOKEN;
-  _client = createClient({
+  const client = createClient({
     url: dbUrl,
     ...(authToken === undefined ? {} : { authToken }),
   });
-
-  // SQLite PRAGMAs for correctness and performance
-  _client.execute('PRAGMA foreign_keys = ON');
-  _client.execute('PRAGMA journal_mode = WAL');
-  _client.execute('PRAGMA synchronous = NORMAL');
-
+  // A remote database (Turso) sets itself up and queues its writers.
+  _client = client.protocol === 'file' ? fileClient(client) : client;
   return _client;
 }
 
