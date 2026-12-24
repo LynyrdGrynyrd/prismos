@@ -5,11 +5,11 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type Reac
 import { toast } from 'sonner';
 import { CheckSquare } from 'lucide-react';
 import { useStore } from '@/composition/store';
-import { recycleStages } from '@/modules/gates/model/decision-outcome';
+import { recycleStages, reviewGate } from '@/modules/gates/model/decision-outcome';
 import { conditionStatus, heldConditions, projectConditions } from '@/modules/gates/model/gate-conditions';
 import { gateCriteria, goBlockedBy, mustMeetGaps } from '@/modules/gates/model/gate-criteria';
 import { measuredAnswers } from '@/modules/gates/model/gate-numbers';
-import { isGoDecision } from '@/modules/gates/model/gate-review';
+import { byRecorded, isGoDecision } from '@/modules/gates/model/gate-review';
 import {
   asksNextGateDate,
   conditionLinkOptions,
@@ -125,9 +125,15 @@ function ReviewForm({ project, gateNumber: gate, onClose, onCancel = onClose, on
 
   // From the click until the decision is stored or refused: one review per click.
   const [recording, setRecording] = useState(false);
+  // A second person at the meeting, or another tab, may decide first. Recorded now, this one would
+  // carry this gate's answers to the next.
+  const latest = allReviews.filter((review) => review.projectId === project.id).toSorted(byRecorded).at(-1);
+  const [latestAtOpen] = useState(latest);
+  const decidedMeanwhile = latest && latest.id !== latestAtOpen?.id && (!latestAtOpen || byRecorded(latest, latestAtOpen) > 0) ? latest : undefined;
+  const overtaken = !recording && (decidedMeanwhile !== undefined || reviewGate(project) !== gate);
   const record = (event: FormEvent) => {
     event.preventDefault();
-    if (recording) return;
+    if (recording || overtaken) return;
     const { decision } = draft;
     if (found.size > 0 || decision === null) {
       setTried([...found.keys()]);
@@ -157,7 +163,7 @@ function ReviewForm({ project, gateNumber: gate, onClose, onCancel = onClose, on
     });
     if (!review) {
       toast.error('This project takes no gate review now.');
-      onClose?.();
+      setRecording(false);
     }
   };
 
@@ -277,7 +283,17 @@ function ReviewForm({ project, gateNumber: gate, onClose, onCancel = onClose, on
       </div>
 
       <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 border-t px-6 py-3">
-        {missing.length > 0 && (
+        {overtaken && (
+          <p role="alert" className="flex min-w-0 flex-1 basis-80 items-start gap-1.5 text-sm text-destructive">
+            <STATUS_TONE.danger.Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              {decidedMeanwhile
+                ? `Gate ${decidedMeanwhile.gateNumber} was decided while this form was open: ${GATE_REVIEW_DECISION_META[decidedMeanwhile.decision].label}${decidedMeanwhile.recordedBy ? `, by ${decidedMeanwhile.recordedBy}` : ''}. This review cannot be recorded.`
+                : `The project is no longer at Gate ${gate}, so this review cannot be recorded.`}
+            </span>
+          </p>
+        )}
+        {!overtaken && missing.length > 0 && (
           <p className="flex min-w-0 flex-1 basis-80 items-start gap-1.5 text-xs text-warning">
             <STATUS_TONE.warning.Icon className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Required deliverables open: {missing.join(', ')}.</span>
@@ -289,7 +305,7 @@ function ReviewForm({ project, gateNumber: gate, onClose, onCancel = onClose, on
               Cancel
             </Button>
           )}
-          <Button type="submit" disabled={recording}>
+          <Button type="submit" disabled={recording || overtaken}>
             <CheckSquare className="h-4 w-4" aria-hidden="true" />
             Record Review
           </Button>

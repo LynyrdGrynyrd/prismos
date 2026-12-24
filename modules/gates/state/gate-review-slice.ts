@@ -15,10 +15,10 @@ import type { AppStore } from '@/composition/store/index';
 import { loadShared, recordWriter, withStored } from '@/composition/store/shared-records';
 import { editProject, saveProjectNow } from '@/modules/projects/state';
 
-/** A decision as the form gives it; the slice adds the gate, the project states and the snapshot. */
+/** A decision as the form gives it; the slice adds the project states and the snapshot. */
 export type GateDecisionInput = Omit<
   GateReviewRecord,
-  'id' | 'gateNumber' | 'before' | 'after' | 'snapshot' | 'createdAt' | 'updatedAt'
+  'id' | 'before' | 'after' | 'snapshot' | 'createdAt' | 'updatedAt'
 > & {
   /** Recycle only: the stage to go back to (the current one when absent). */
   returnStage?: StageGateStage;
@@ -50,7 +50,8 @@ export interface GateReviewSlice {
    * Records a decision at the project's review gate and applies its effect: one producer
    * pushes the review, moves the project through `editProject`, and stores where the project
    * stood before and after, with a snapshot taken after. Returns the review, or undefined when
-   * the project takes no review (killed, completed, or no gate closes its stage). Both are stored
+   * the project takes no review at the gate the form was filled in for: it is killed or completed, no
+   * gate closes its stage, or someone else has moved it past that gate since. Both are stored
    * in one write; a refused one is reported and leaves neither. `onSettled` hears which.
    */
   recordGateDecision: (input: GateDecisionInput, onSettled?: (saved: boolean) => void) => GateReviewRecord | undefined;
@@ -103,7 +104,7 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
           if (!draft) return;
           const project = current(draft);
           const gate = reviewGate(project);
-          if (gate === null) return;
+          if (gate === null || gate !== input.gateNumber) return;
           const after = decisionOutcome(project, input.decision, returnStage);
           // A decision that changes nothing on the project (a Hold on one on hold) is still stored with it.
           settled =
@@ -123,7 +124,6 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
           recorded = {
             ...input,
             id: `gr-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-            gateNumber: gate,
             before: stateOf(project),
             after: stateOf(settled),
             snapshot: gateSnapshot(settled, now, psModel),
@@ -137,7 +137,11 @@ export const createGateReviewSlice: StateCreator<AppStore, [], [], GateReviewSli
         const [review, project] = [recorded, settled];
         void saveProjectNow(project, (dal) => dal.gateReviews.record(review, project)).then((saved) => {
           if (saved) writer.note(review);
-          else show(review.id, undefined);
+          else {
+            show(review.id, undefined);
+            // Refused because someone else decided first: the form names their decision.
+            void get().loadGateReviews();
+          }
           onSettled?.(saved);
         });
       }

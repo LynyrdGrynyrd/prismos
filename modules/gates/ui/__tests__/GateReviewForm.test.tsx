@@ -456,7 +456,7 @@ describe('GateReviewForm supply and vulnerability check', () => {
 
 describe('GateReviewForm eco-design check', () => {
   beforeEach(() => {
-    useStore.setState({ recordGateDecision, gateReviews: [], prismProjects: [{ ...makeProject({ gate: 3 }), id: 'p1' }] });
+    useStore.setState({ recordGateDecision, gateReviews: [], prismProjects: [{ ...makeProject({ gate: 3 }), id: 'p1', stage: 'development' }] });
   });
 
   afterEach(() => resetPrismProjectWriteQueueForTests());

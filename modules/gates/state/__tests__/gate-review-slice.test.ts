@@ -4,6 +4,7 @@ import { localStorageDAL, resetStorageFailuresForTests } from '@/composition/dat
 import { DalHttpError, resetDALForTests, setDAL } from '@/composition/store/dal-provider';
 import { useStore } from '@/composition/store/index';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
+import { reviewGate } from '@/modules/gates/model/decision-outcome';
 import type { GateDecisionInput } from '@/modules/gates/state/gate-review-slice';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import { MATERIALS_PROJECTS } from '@/composition/demo/demo-materials';
@@ -39,6 +40,7 @@ const PROJECT = makeProject({ id: 'p-test', stage: 'development', gateNumber: 3 
 function makeReviewInput(overrides: Partial<GateDecisionInput> = {}): GateDecisionInput {
   return {
     projectId: 'p-test',
+    gateNumber: overrides.projectId === undefined ? (reviewGate(project()) ?? 0) : 0,
     reviewDate: '2026-04-25',
     attendees: [],
     deliverables: [],
@@ -164,7 +166,7 @@ describe('gate-review-slice', () => {
       useStore.setState({ prismProjects: [flagship], portfolioSettings: { ...settings, psModel } });
 
       const review = useStore.getState().recordGateDecision(
-        makeReviewInput({ projectId: flagship.id, decision: 'hold', rationale: 'Waiting for the plant trial results.' }),
+        makeReviewInput({ projectId: flagship.id, gateNumber: 5, decision: 'hold', rationale: 'Waiting for the plant trial results.' }),
       )!;
 
       expect(review.snapshot?.psModel).toEqual(psModel);
@@ -248,6 +250,16 @@ describe('gate-review-slice', () => {
       expect(useStore.getState().recordGateDecision(makeReviewInput())).toBeUndefined();
       expect(useStore.getState().gateReviews).toEqual([]);
       expect(project().status).toBe(status);
+    });
+
+    it('refuses a review of a gate the project has passed since the form opened', () => {
+      const input = makeReviewInput();
+      const gate = input.gateNumber;
+      expect(useStore.getState().recordGateDecision(input)).toMatchObject({ gateNumber: gate });
+      const after = project();
+      expect(useStore.getState().recordGateDecision(input)).toBeUndefined();
+      expect(useStore.getState().gateReviews).toHaveLength(1);
+      expect(project()).toBe(after);
     });
 
     it('refuses a review where no gate closes the stage', () => {

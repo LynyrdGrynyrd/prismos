@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { toast } from 'sonner';
@@ -328,4 +328,22 @@ it('has the browser ask before a refresh loses what was typed, and not before', 
   expect(leave()).toBe(true);
   fill(screen.getByLabelText(/^Rationale/), '');
   expect(leave()).toBe(false);
+});
+
+it('keeps the text but takes no decision once someone else has decided the gate', async () => {
+  show();
+  await userEvent.click(screen.getByRole('button', { name: 'All met' }));
+  await decide('Go');
+  await explain();
+  await nextGate();
+
+  // Another tab, or a colleague, records first.
+  act(() => {
+    const review = { projectId: project.id, gateNumber: 4, reviewDate: '2026-12-24', attendees: [], deliverables: [], mustMeet: [], shouldMeet: [], decision: 'go' as const, rationale: RATIONALE, recordedBy: 'Ann' };
+    useStore.getState().recordGateDecision(review);
+  });
+  expect(screen.getByRole('alert')).toHaveTextContent('Gate 4 was decided while this form was open: Go, by Ann. This review cannot be recorded.');
+  expect(screen.getByRole('button', { name: 'Record Review' })).toBeDisabled();
+  expect(screen.getByLabelText(/^Rationale/)).toHaveValue(RATIONALE);
+  expect(recorded()).toHaveLength(1);
 });

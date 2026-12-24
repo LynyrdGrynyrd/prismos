@@ -265,6 +265,7 @@ export function reviewDecision(draft: ReviewDraft, decision: GateReviewDecision,
   const minutes = draft.minutes.trim();
   return {
     projectId: project.id,
+    gateNumber: gate,
     reviewDate: draft.reviewDate,
     attendees,
     deliverables,
