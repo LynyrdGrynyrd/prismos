@@ -3,6 +3,7 @@
 import { Suspense, type ReactNode } from 'react';
 import { Header } from './Header';
 import { AppSidebar } from './Sidebar';
+import { OfflineSupport } from './OfflineSupport';
 import { RouteFocusManager } from './RouteFocusManager';
 import { StorageErrorBanner } from '@/composition/data/ui/StorageErrorBanner';
 import { GuidedTour } from '@/modules/onboarding/ui/GuidedTour';
@@ -29,6 +30,7 @@ export function AppShell({ children, frameworkNames }: { children: ReactNode; fr
         <Suspense fallback={null}>
           <GuidedTour />
         </Suspense>
+        <OfflineSupport />
       </SidebarProvider>
     </TooltipProvider>
   );

@@ -40,7 +40,8 @@ export default async function RootLayout({
   const nonce = (await headers()).get('x-nonce') ?? undefined;
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    // The build id tells the service worker which build a page belongs to (public/sw.js).
+    <html lang="en" data-build={process.env.NEXT_PUBLIC_BUILD_ID} suppressHydrationWarning>
       <head>
         <link rel="manifest" href="/manifest.json" />
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
