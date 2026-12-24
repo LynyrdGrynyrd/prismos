@@ -5,7 +5,7 @@ import { ownScorecard } from '@/composition/data/api/own-scores';
 import { requirePermission } from '@/app/api/dal/_helpers';
 import { hasPermission } from '@/platform/auth/permissions';
 import { ScorecardRecordSchema } from '@/modules/strategy/model';
-import { routeDal } from '@/app/api/dal/_route-dal';
+import { readAnswer, routeDal } from '@/app/api/dal/_route-dal';
 
 export const GET = answer(async (req: Request) => {
   const { error } = await requirePermission(req, 'view:all');
@@ -13,7 +13,7 @@ export const GET = answer(async (req: Request) => {
   const dal = routeDal();
   if (!dal) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });
   const projectId = new URL(req.url).searchParams.get('projectId');
-  return NextResponse.json(projectId ? await dal.scorecards.listByProject(projectId) : await dal.scorecards.list());
+  return readAnswer(dal, projectId ? await dal.scorecards.listByProject(projectId) : await dal.scorecards.list());
 });
 
 /** Scoring is evaluation work, as PRISM is: an evaluator may start a project's scorecard, with their own row. */

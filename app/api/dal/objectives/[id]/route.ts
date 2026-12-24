@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { answer } from '@/app/api/dal/_answer';
 import { parseBody } from '@/composition/data/api/parse-body';
+import { baseVersion, missingBase } from '@/app/api/dal/_base-version';
 import { requirePermission } from '@/app/api/dal/_helpers';
 import { ObjectiveSchema } from '@/modules/strategy/model';
 import { routeDal } from '@/app/api/dal/_route-dal';
@@ -26,7 +27,9 @@ export const PATCH = answer(async (req: Request, { params }: { params: Promise<{
   const { id } = await params;
   // The record keeps the id in its URL: the adapters would disagree on a changed one.
   if (parsed.data.id !== id) return NextResponse.json({ error: 'The record id does not match the URL' }, { status: 400 });
-  await dal.objectives.update(id, parsed.data);
+  const base = baseVersion(req);
+  if (base === null) return missingBase(await dal.objectives.get(id));
+  await dal.objectives.update(id, parsed.data, base);
   return NextResponse.json({ ok: true });
 });
 

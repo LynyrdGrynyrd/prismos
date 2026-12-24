@@ -2,18 +2,21 @@ import type { PrismProject } from '@/modules/projects/model/prism-project';
 
 /**
  * A write or read the data layer refused, by HTTP `status`: 401 signed out, 403 refused, 404 the
- * record is gone, 409 changed since this page read it, with the stored project as `current`. The
+ * record is gone, 409 changed since this page read it, with the stored project as `current` and any
+ * record's stored `updatedAt` as `currentVersion`. The
  * API adapter takes the status from the server; the localStorage adapter throws the same 404 and 409.
  */
 export class DalHttpError extends Error {
   readonly status: number;
   readonly current?: PrismProject;
+  readonly currentVersion?: string;
 
-  constructor(message: string, status: number, current?: PrismProject) {
+  constructor(message: string, status: number, current?: PrismProject, currentVersion?: string) {
     super(message);
     this.name = 'DalHttpError';
     this.status = status;
     if (current) this.current = current;
+    if (currentVersion !== undefined) this.currentVersion = currentVersion;
   }
 }
 

@@ -3,7 +3,7 @@ import { answer } from '@/app/api/dal/_answer';
 import { parseBody } from '@/composition/data/api/parse-body';
 import { PostLaunchReviewSchema } from '@/modules/gates/model/post-launch-review';
 import { requirePermission } from '@/app/api/dal/_helpers';
-import { routeDal } from '@/app/api/dal/_route-dal';
+import { readAnswer, routeDal } from '@/app/api/dal/_route-dal';
 
 export const GET = answer(async (req: Request) => {
   const { error } = await requirePermission(req, 'view:all');
@@ -15,7 +15,7 @@ export const GET = answer(async (req: Request) => {
   const reviews = projectId
     ? await dal.postLaunchReviews.listByProject(projectId)
     : await dal.postLaunchReviews.list();
-  return NextResponse.json(reviews);
+  return readAnswer(dal, reviews);
 });
 
 export const POST = answer(async (req: Request) => {

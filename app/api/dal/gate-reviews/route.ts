@@ -6,7 +6,7 @@ import { PrismProjectSchema } from '@/modules/projects/model';
 import * as z from '@/shared/lib/zod';
 import { baseVersion, missingBase } from '@/app/api/dal/_base-version';
 import { requirePermission } from '@/app/api/dal/_helpers';
-import { routeDal } from '@/app/api/dal/_route-dal';
+import { readAnswer, routeDal } from '@/app/api/dal/_route-dal';
 
 export const GET = answer(async (req: Request) => {
   const { error } = await requirePermission(req, 'view:all');
@@ -18,7 +18,7 @@ export const GET = answer(async (req: Request) => {
   const reviews = projectId
     ? await dal.gateReviews.listByProject(projectId)
     : await dal.gateReviews.list();
-  return NextResponse.json(reviews);
+  return readAnswer(dal, reviews);
 });
 
 /** A decision with the project it moved, stored together. */

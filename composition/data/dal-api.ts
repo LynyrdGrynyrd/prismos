@@ -6,8 +6,11 @@
  */
 
 import type { DataAccessLayer } from './dal';
-import { BASE_VERSION_HEADER } from './api/base-version';
+import * as z from '@/shared/lib/zod';
+import { BASE_VERSION_HEADER, UNREAD_HEADER } from './api/base-version';
 import { DalHttpError } from './dal-http-error';
+import type { SharedData } from './shared-data';
+import { noteUnreadRecords } from './unread-records';
 import { PrismProjectSchema, type PrismProject } from '@/modules/projects/model/prism-project';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
@@ -15,14 +18,18 @@ import type { Scenario } from '@/modules/scenarios/model/scenario';
 import type { Objective } from '@/modules/strategy/model/objectives';
 import type { ScorecardRecord } from '@/modules/strategy/model/scorecards';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
+import type { Portfolio } from '@/modules/portfolio/model/prism-portfolio';
 
 /** The Fetch standard refuses a keepalive request once the bodies of those in flight pass 64 KiB; this leaves headroom. */
 const KEEPALIVE_BUDGET_BYTES = 60_000;
 let keepaliveBytesInFlight = 0;
 
+/** What a 409's stored record must carry to be the base of the next save. */
+const VersionSchema = z.object({ updatedAt: z.string() });
+
 /**
- * Throws a DalHttpError on an answer that is not OK. On a 409 it carries the stored project the
- * server sent back, parsed here once, for the project write queue.
+ * Throws a DalHttpError on an answer that is not OK. On a 409 it carries the version of the
+ * record the server sent back, and the project when it is one, parsed here once.
  *
  * A write goes with keepalive while the bodies in flight fit the browser's limit: a reload or a
  * closed tab cancels the page's other requests, and the project write queue flushes as the page
@@ -40,9 +47,11 @@ async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
     if (keepalive) await res.clone().arrayBuffer().catch(() => undefined);
     if (!res.ok) {
       const body: unknown = res.status === 409 ? await res.json().catch(() => null) : null;
-      const current = typeof body === 'object' && body !== null && 'current' in body ? PrismProjectSchema.safeParse(body.current) : undefined;
+      const stored = typeof body === 'object' && body !== null && 'current' in body ? body.current : undefined;
+      const project = PrismProjectSchema.safeParse(stored);
+      const version = VersionSchema.safeParse(stored);
       const what = res.status === 404 ? 'The record was deleted' : `DAL API error ${res.status}`;
-      throw new DalHttpError(`${what}: ${url}`, res.status, current?.success ? current.data : undefined);
+      throw new DalHttpError(`${what}: ${url}`, res.status, project.data, version.data?.updatedAt);
     }
     return res;
   } finally {
@@ -51,15 +60,24 @@ async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
 }
 
 const isGone = (error: unknown): boolean => error instanceof DalHttpError && error.status === 404;
+const isChanged = (error: unknown): boolean => error instanceof DalHttpError && error.status === 409;
+/** The request may have been carried out all the same: no answer came, or one from a server or a proxy in trouble. */
+const isAnswerLost = (error: unknown): boolean => !(error instanceof DalHttpError) || error.status >= 500;
 
 function jsonRequest(method: 'POST' | 'PATCH' | 'PUT', body: unknown): RequestInit {
   return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
 }
 
 /** List, create, update and delete on a record type's route; `itemUrl` names one record. */
-function recordRequests<T>(base: string, itemUrl = (id: string) => `${base}/${id}`) {
+function recordRequests<T>(kind: SharedData, base: string, itemUrl = (id: string) => `${base}/${id}`) {
   return {
-    list: async (): Promise<T[]> => (await apiFetch(base)).json(),
+    list: async (): Promise<T[]> => {
+      const res = await apiFetch(base);
+      const records: T[] = await res.json();
+      const unread = Number(res.headers.get(UNREAD_HEADER) ?? 0);
+      noteUnreadRecords(kind, unread, records.length + unread);
+      return records;
+    },
     create: async (record: T): Promise<T> => (await apiFetch(base, jsonRequest('POST', record))).json(),
     update: async (id: string, record: T): Promise<void> => {
       await apiFetch(itemUrl(id), jsonRequest('PATCH', record));
@@ -73,38 +91,78 @@ function recordRequests<T>(base: string, itemUrl = (id: string) => `${base}/${id
   };
 }
 
+interface Versioned {
+  id: string;
+  updatedAt: string;
+}
+
 /**
  * Saves that send the `updatedAt` of the stored copy they were made from, so the server refuses one
  * over someone else's change. One record's saves go one at a time: each one's base is the
- * version the one before it stored.
+ * version the one before it stored. `read` gets the stored copy, to see whether a save whose answer
+ * was lost went through.
  */
-function versionedSaves<T extends { id: string; updatedAt: string }>() {
+function versionedSaves<T extends Versioned>(read: (id: string) => Promise<T | null>) {
   const versions = new Map<string, string>();
   const saving = new Map<string, Promise<void>>();
+  /** Refusals that take along the saves waiting behind them. */
+  const stopsFollowers = new WeakSet<Error>();
+  /** The version of a save whose answer was lost and that was not stored then: it may still have landed since. */
+  const lost = new Map<string, string>();
   /** Notes a stored copy this page read or saved. */
-  const note = ({ id, updatedAt }: T): void => {
+  const note = ({ id, updatedAt }: Versioned): void => {
     versions.set(id, updatedAt);
+    lost.delete(id);
   };
 
-  /** Sends one save of `record` after the ones before it, with its base version. */
-  function save(record: T, method: 'POST' | 'PATCH', url: string, body: unknown): Promise<void> {
-    // A save waiting behind one refused as changed or deleted was made from the same older copy, so
-    // it is refused with it. After any other failure, which has reported itself, this one still goes.
-    const previous = (saving.get(record.id) ?? Promise.resolve()).catch((error: unknown) => {
-      if (error instanceof DalHttpError && (error.status === 409 || error.status === 404)) throw error;
-    });
-    const sent = previous.then(async () => {
-      const version = versions.get(record.id);
-      const request = jsonRequest(method, body);
-      try {
-        await apiFetch(url, version === undefined ? request : { ...request, headers: { ...request.headers, [BASE_VERSION_HEADER]: version } });
-        note(record);
-      } catch (error) {
-        // The stored copy a 409 sends back is the base for the next save.
-        if (error instanceof DalHttpError && error.current) versions.set(record.id, error.current.updatedAt);
-        throw error;
+  /** Whether the server holds the record as this page just sent it. */
+  async function isStored(record: Versioned): Promise<boolean> {
+    const stored = await read(record.id).catch(() => null);
+    return stored !== null && Date.parse(stored.updatedAt) === Date.parse(record.updatedAt);
+  }
+
+  async function send(record: T, url: string, method: 'POST' | 'PATCH' | 'PUT', body: unknown): Promise<void> {
+    const version = versions.get(record.id);
+    const request = jsonRequest(method, body);
+    try {
+      await apiFetch(url, version === undefined ? request : { ...request, headers: { ...request.headers, [BASE_VERSION_HEADER]: version } });
+      note(record);
+    } catch (error) {
+      if (isAnswerLost(error)) {
+        if (await isStored(record)) return note(record);
+        lost.set(record.id, record.updatedAt);
       }
+      const stored = error instanceof DalHttpError ? error.currentVersion : undefined;
+      const own = lost.get(record.id);
+      if (stored !== undefined && own !== undefined && Date.parse(own) === Date.parse(stored)) {
+        // Nobody else's: it is this page's save that was given up for lost, and this one replaces it.
+        note({ id: record.id, updatedAt: stored });
+        return send(record, url, method, body);
+      }
+      // The project a 409 sends back is shown, so the next save is made from it. Other records are
+      // loaded again to be shown, which notes them then.
+      if (error instanceof DalHttpError && error.current) note(error.current);
+      throw error;
+    }
+  }
+
+  /**
+   * Sends one save of `record` after the ones before it. With `alone` it stores more than the record
+   * (a gate decision's review), so whatever waits behind it was made on something the server has only
+   * if this save goes through.
+   */
+  function save(record: T, url: string, method: 'POST' | 'PATCH' | 'PUT' = 'PATCH', body: unknown = record, alone = false): Promise<void> {
+    // A save waiting behind one refused as changed or deleted was made from the same older copy, so
+    // it is refused with it. After any other failure this one still goes, and carries both changes.
+    const previous = (saving.get(record.id) ?? Promise.resolve()).catch((error: unknown) => {
+      if (error instanceof Error && stopsFollowers.has(error)) throw error;
     });
+    const sent = previous
+      .then(() => send(record, url, method, body))
+      .catch((error: unknown) => {
+        if (error instanceof Error && (alone || isChanged(error) || isGone(error))) stopsFollowers.add(error);
+        throw error;
+      });
     saving.set(record.id, sent);
     const settled = () => {
       if (saving.get(record.id) === sent) saving.delete(record.id);
@@ -113,58 +171,37 @@ function versionedSaves<T extends { id: string; updatedAt: string }>() {
     return sent;
   }
 
-  /** A list, get or create that notes the copies it brings back. */
-  const noting = {
-    list: (list: () => Promise<T[]>) => async (): Promise<T[]> => {
-      const records = await list();
-      records.forEach(note);
-      return records;
-    },
-    get: (get: (id: string) => Promise<T | null>) => async (id: string): Promise<T | null> => {
-      const record = await get(id);
-      if (record) note(record);
-      return record;
-    },
-    create: (create: (record: T) => Promise<T>) => async (record: T): Promise<T> => {
-      const created = await create(record);
-      note(record);
-      return created;
-    },
-  };
-  return { save, noting };
+  return { save, note, isStored };
 }
 
-/** Project saves, and gate decisions, which move their project. */
-function projectRequests(): { projects: DataAccessLayer['projects']; recordDecision: DataAccessLayer['gateReviews']['record'] } {
-  const base = '/api/dal/projects';
-  const requests = recordRequests<PrismProject>(base);
-  const { save, noting } = versionedSaves<PrismProject>();
+/** A record type whose saves are versioned: `read` gets one record without noting its version, `url` names it. */
+function versionedRecords<T extends Versioned>(kind: SharedData, base: string, read: (id: string) => Promise<T | null>, url = (id: string) => `${base}/${id}`) {
+  const requests = recordRequests<T>(kind, base, url);
+  const { save, note, isStored } = versionedSaves<T>(read);
   return {
-    projects: {
+    save,
+    records: {
       ...requests,
-      list: noting.list(requests.list),
-      get: noting.get((id) => getById(`${base}/${id}`)),
-      create: noting.create(requests.create),
-      update: (id, project) => save(project, 'PATCH', `${base}/${id}`, project),
+      list: async (): Promise<T[]> => {
+        const records = await requests.list();
+        records.forEach(note);
+        return records;
+      },
+      get: async (id: string): Promise<T | null> => {
+        const record = await read(id);
+        if (record) note(record);
+        return record;
+      },
+      create: async (record: T): Promise<T> => {
+        const created = await requests.create(record).catch(async (error: unknown) => {
+          if (isAnswerLost(error) && (await isStored(record))) return record;
+          throw error;
+        });
+        note(record);
+        return created;
+      },
+      update: (id: string, record: T): Promise<void> => save(record, url(id)),
     },
-    recordDecision: (review, project) => save(project, 'POST', '/api/dal/gate-reviews', { review, project }),
-  };
-}
-
-/** Scorecard saves carry their version too: a director's replaces every rater's row, one added since included. */
-function scorecardRequests(): DataAccessLayer['scorecards'] {
-  const base = '/api/dal/scorecards';
-  // Scorecard ids are URL-encoded; the other routes take the id as it is.
-  const url = (id: string) => `${base}/${encodeURIComponent(id)}`;
-  const requests = recordRequests<ScorecardRecord>(base, url);
-  const { save, noting } = versionedSaves<ScorecardRecord>();
-  return {
-    ...requests,
-    list: noting.list(requests.list),
-    listByProject: async (projectId) => listByProject(base, projectId),
-    get: noting.get((id) => getById(url(id))),
-    create: noting.create(requests.create),
-    update: (id, scorecard) => save(scorecard, 'PATCH', url(id), scorecard),
   };
 }
 
@@ -187,25 +224,58 @@ async function listByProject<T>(base: string, projectId: string): Promise<T[]> {
   return (await apiFetch(`${base}?projectId=${encodeURIComponent(projectId)}`)).json();
 }
 
-export function createApiDAL(): DataAccessLayer {
-  const ideas = recordRequests<IdeaModel>('/api/dal/ideas');
-  const gateReviews = recordRequests<GateReviewRecord>('/api/dal/gate-reviews');
-  const scenarios = recordRequests<Scenario>('/api/dal/scenarios');
-  const postLaunchReviews = recordRequests<PostLaunchReview>('/api/dal/post-launch-reviews');
+/** The one portfolio. A save names the copy it was made from; one for a portfolio replaced since is refused. */
+function portfolioRequests(): DataAccessLayer['portfolio'] {
+  const url = '/api/dal/portfolio';
+  const read = async (): Promise<Portfolio | null> => {
+    const res = await apiFetch(url);
+    const portfolio: Portfolio | null = await res.json();
+    noteUnreadRecords('portfolio', Number(res.headers.get(UNREAD_HEADER) ?? 0), 1);
+    return portfolio;
+  };
+  const { save, note } = versionedSaves<Portfolio>(async (id) => {
+    const stored = await read();
+    return stored?.id === id ? stored : null;
+  });
+  return {
+    get: async () => {
+      const portfolio = await read();
+      if (portfolio) note(portfolio);
+      return portfolio;
+    },
+    upsert: (portfolio) => save(portfolio, url, 'PUT'),
+  };
+}
 
-  const { projects, recordDecision } = projectRequests();
+export function createApiDAL(): DataAccessLayer {
+  const gateReviews = recordRequests<GateReviewRecord>('gateReviews', '/api/dal/gate-reviews');
+  const scenarios = recordRequests<Scenario>('scenarios', '/api/dal/scenarios');
+  const postLaunchReviews = recordRequests<PostLaunchReview>('postLaunchReviews', '/api/dal/post-launch-reviews');
+
+  const projects = versionedRecords<PrismProject>('projects', '/api/dal/projects', (id) => getById(`/api/dal/projects/${id}`));
+  const ideas = versionedRecords<IdeaModel>('ideas', '/api/dal/ideas', async (id) =>
+    findInList<IdeaModel>(async () => (await apiFetch('/api/dal/ideas')).json(), id),
+  );
+  const objectives = versionedRecords<Objective>('objectives', '/api/dal/objectives', (id) => getById(`/api/dal/objectives/${id}`));
+  // Scorecard ids are URL-encoded; the other routes take the id as it is. A director's save replaces
+  // every rater's row, one added since included, so it is versioned too.
+  const scorecardUrl = (id: string) => `/api/dal/scorecards/${encodeURIComponent(id)}`;
+  const scorecards = versionedRecords<ScorecardRecord>('scorecards', '/api/dal/scorecards', (id) => getById(scorecardUrl(id)), scorecardUrl);
 
   return {
-    projects,
+    projects: projects.records,
+    ideas: ideas.records,
+    objectives: objectives.records,
 
-    ideas: {
-      ...ideas,
-      get: async (id) => findInList(ideas.list, id),
+    scorecards: {
+      ...scorecards.records,
+      listByProject: async (projectId) => listByProject('/api/dal/scorecards', projectId),
     },
 
     gateReviews: {
       ...gateReviews,
-      record: recordDecision,
+      // A decision moves its project, so it is a save of that project.
+      record: (review, project) => projects.save(project, '/api/dal/gate-reviews', 'POST', { review, project }, true),
       get: async (id) => findInList(gateReviews.list, id),
       listByProject: async (projectId) => listByProject('/api/dal/gate-reviews', projectId),
     },
@@ -215,25 +285,13 @@ export function createApiDAL(): DataAccessLayer {
       get: async (id) => findInList(scenarios.list, id),
     },
 
-    objectives: {
-      ...recordRequests<Objective>('/api/dal/objectives'),
-      get: async (id) => getById(`/api/dal/objectives/${id}`),
-    },
-
-    scorecards: scorecardRequests(),
-
     postLaunchReviews: {
       ...postLaunchReviews,
       get: async (id) => findInList(postLaunchReviews.list, id),
       listByProject: async (projectId) => listByProject('/api/dal/post-launch-reviews', projectId),
     },
 
-    portfolio: {
-      get: async () => (await apiFetch('/api/dal/portfolio')).json(),
-      upsert: async (portfolio) => {
-        await apiFetch('/api/dal/portfolio', jsonRequest('PUT', portfolio));
-      },
-    },
+    portfolio: portfolioRequests(),
 
     settings: {
       get: async (key) => (await apiFetch(`/api/dal/settings?key=${encodeURIComponent(key)}`)).json(),

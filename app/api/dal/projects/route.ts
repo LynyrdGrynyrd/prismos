@@ -3,15 +3,14 @@ import { answer } from '@/app/api/dal/_answer';
 import { parseBody } from '@/composition/data/api/parse-body';
 import { PrismProjectSchema } from '@/modules/projects/model';
 import { requirePermission } from '@/app/api/dal/_helpers';
-import { routeDal } from '@/app/api/dal/_route-dal';
+import { readAnswer, routeDal } from '@/app/api/dal/_route-dal';
 
 export const GET = answer(async (req: Request) => {
   const { error } = await requirePermission(req, 'view:all');
   if (error) return error;
   const dal = routeDal();
   if (!dal) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });
-  const projects = await dal.projects.list();
-  return NextResponse.json(projects);
+  return readAnswer(dal, await dal.projects.list());
 });
 
 export const POST = answer(async (req: Request) => {

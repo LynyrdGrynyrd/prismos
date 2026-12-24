@@ -589,7 +589,7 @@ describe('importFromJson: why a file is refused', () => {
     ['projects', (envelope) => { envelope.projects[1].id = envelope.projects[0].id; }, /^project “Second” has the id of another one, .+\.$/],
     ['ideas', (envelope) => { envelope.ideas.push({ ...envelope.ideas[0], title: 'Twin' }); }, /^idea “Twin” has the id of another one, .+\.$/],
     ['projects', (envelope) => { envelope.projects[0].id = ' '; }, /^project “First” has no id\.$/],
-  ] as [string, (envelope: any) => void, RegExp][])('refuses %s whose ids no list can hold, named', (_kind, change, message) => {
+  ] as [string, (envelope: ReturnType<typeof JSON.parse>) => void, RegExp][])('refuses %s whose ids no list can hold, named', (_kind, change, message) => {
     expect(refusal(file(change))).toMatch(message);
   });
 

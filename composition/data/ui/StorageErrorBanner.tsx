@@ -14,6 +14,7 @@ import {
 import { replaceAll } from '@/composition/data/replace-all';
 import { SHARED_DATA_LABELS } from '@/composition/data/shared-data';
 import { storeSnapshot } from '@/composition/data/store-snapshot';
+import { getUnreadRecords, subscribeUnreadRecords, type UnreadRecords } from '@/composition/data/unread-records';
 import { reloadSharedData } from '@/composition/store/reload-shared-data';
 import { STORAGE_KEYS } from '@/platform/storage/client-storage';
 import { focusPageHeading } from '@/shared/lib/focus';
@@ -38,6 +39,7 @@ const LABELS = new Map<string, string>(
 );
 
 const NO_FAILURES: ReturnType<typeof getStorageFailures> = [];
+const NO_UNREAD: readonly UnreadRecords[] = [];
 
 function download(key: string, raw: string): void {
   downloadFile(`${key}-raw.txt`, new Blob([raw], { type: 'text/plain' }));
@@ -46,16 +48,35 @@ function download(key: string, raw: string): void {
 /**
  * Shown on every page while a stored key cannot be read. Saving that key is blocked (dal-client)
  * until the user resets it; "Download raw data" saves the unread value first. Also shown once the
- * browser's saved data was cleared under the page, which then holds the only copy, and on a page
- * of an older build than the one that saved the data.
+ * browser's saved data was cleared under the page, which then holds the only copy, on a page of an
+ * older build than the one that saved the data, and in DB mode while the server cannot read a record.
  */
 export function StorageErrorBanner() {
   const failures = useSyncExternalStore(subscribeStorageFailures, getStorageFailures, () => NO_FAILURES);
   const cleared = useSyncExternalStore(subscribeStorageFailures, getStorageCleared, () => false);
   const outdated = useSyncExternalStore(subscribeStorageFailures, getPageOutdated, () => false);
+  const unread = useSyncExternalStore(subscribeUnreadRecords, getUnreadRecords, () => NO_UNREAD);
   if (cleared) return <StorageClearedAlert />;
   if (outdated) return <PageOutdatedAlert />;
-  return failures.map((failure) => <StorageFailureAlert key={failure.key} failure={failure} />);
+  return (
+    <>
+      {failures.map((failure) => <StorageFailureAlert key={failure.key} failure={failure} />)}
+      {unread.length > 0 && <UnreadRecordsAlert records={unread} />}
+    </>
+  );
+}
+
+/** DB mode: the server left out records it could not read. The other records are saved one by one, so changes to them are. */
+function UnreadRecordsAlert({ records }: { records: readonly UnreadRecords[] }) {
+  return (
+    <Alert variant="destructive" className="mb-4 print:hidden">
+      <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+      <AlertDescription>
+        {records.map(({ kind, unread, total }) => `${unread} of ${total} saved ${SHARED_DATA_LABELS[kind]}`).join(' and ')} could not be read. The
+        server&rsquo;s log names what is wrong.
+      </AlertDescription>
+    </Alert>
+  );
 }
 
 function PageOutdatedAlert() {

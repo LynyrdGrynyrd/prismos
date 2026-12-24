@@ -26,6 +26,8 @@ import { keyResultCodec, objectiveCodec } from './db-codec/objective';
 import { scorecardCodec, scorecardRaterCodec } from './db-codec/scorecard';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model';
 import type { GateReviewRecord } from '@/modules/gates/model';
+import type { IdeaModel } from '@/modules/ideas/model';
+import type { Portfolio } from '@/modules/portfolio/model';
 import type { PrismProject } from '@/modules/projects/model';
 import type { KeyResult, Objective, ScorecardRater, ScorecardRecord } from '@/modules/strategy/model';
 
@@ -53,10 +55,7 @@ function isPresent<T>(value: T | null): value is T {
   return value !== null;
 }
 
-/** The records the rows hold; a row the schema rejects is dropped (decodeRow logs it). */
-function decodeRows<T, TTable extends Table>(codec: EntityCodec<T, TTable>, rows: Record<string, unknown>[]): T[] {
-  return rows.map((row) => decodeRow(codec, row)).filter(isPresent);
-}
+const CHANGED = 'The record changed since it was loaded';
 
 /** A write that matched no row: the record was never stored, or someone deleted it. */
 function requireRow({ rowsAffected }: ResultSet): void {
@@ -69,8 +68,10 @@ function requireRow({ rowsAffected }: ResultSet): void {
  * browser cannot be trusted to.
  */
 export interface ServerDAL extends DataAccessLayer {
+  /** How many stored records this DAL has left out of its lists because their schema rejects them (decodeRow logs each). */
+  unreadRecords(): number;
   projects: DataAccessLayer['projects'] & {
-    /** With `base`, writes only while the stored project still carries that `updatedAt`; a 409 with the stored project otherwise. */
+    /** With `base`, writes only while the stored project still carries that `updatedAt`; a 409 with the stored project otherwise. So do the others that take one. */
     update(id: string, project: PrismProject, base?: string): Promise<void>;
     /** Saves a project edited from the copy stamped `base`, as far as the person may change it (`mergeOwnScores`). */
     save(id: string, sent: PrismProject, base: string, scorer: Scorer): Promise<void>;
@@ -78,6 +79,12 @@ export interface ServerDAL extends DataAccessLayer {
   gateReviews: DataAccessLayer['gateReviews'] & {
     /** Stores a gate decision with the project it moved, or neither: a 409 when the project changed since `base`. */
     record(review: GateReviewRecord, project: PrismProject, base?: string): Promise<void>;
+  };
+  ideas: DataAccessLayer['ideas'] & { update(id: string, idea: IdeaModel, base?: string): Promise<void> };
+  objectives: DataAccessLayer['objectives'] & { update(id: string, objective: Objective, base?: string): Promise<void> };
+  portfolio: DataAccessLayer['portfolio'] & {
+    /** With `base` (null when the sender had read no portfolio), a 409 when another portfolio is stored, or a newer copy of this one. */
+    upsert(portfolio: Portfolio, base?: string | null): Promise<void>;
   };
   scorecards: DataAccessLayer['scorecards'] & {
     /** Replaces the scorecard, every row of it: a 409 when it changed since `base`. */
@@ -93,6 +100,20 @@ export interface ServerDAL extends DataAccessLayer {
 
 /** Takes the database or a transaction on it, so replaceAll can run the same writes in one transaction. */
 export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, typeof schema>): ServerDAL {
+  let unread = 0;
+
+  /** The records that decoded, counting those that did not: a list goes out short, and must say so. */
+  function readable<T>(records: (T | null)[]): T[] {
+    const kept = records.filter(isPresent);
+    unread += records.length - kept.length;
+    return kept;
+  }
+
+  /** The records the rows hold; a row the schema rejects is left out (decodeRow logs it). */
+  function decodeRows<T, TTable extends Table>(codec: EntityCodec<T, TTable>, rows: Record<string, unknown>[]): T[] {
+    return readable(rows.map((row) => decodeRow(codec, row)));
+  }
+
   /**
    * List, get, create, update and delete on a flat table, each by its `id` column. Writes see the
    * table as a plain SQLiteTable: Drizzle cannot relate a generic table's insert row to its own
@@ -100,6 +121,12 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
    */
   function flatRecords<T extends Record<string, unknown>, TTable extends FlatTable>(table: TTable, codec: EntityCodec<T, TTable>) {
     const target: SQLiteTable = table;
+    /** Why an update matched no row: the record is gone, or no longer the copy it was made from. */
+    async function refuse(id: string): Promise<never> {
+      const rows = await db.select().from(table).where(eq(table.id, id));
+      if (!rows[0]) throw new RefusedWrite(404, 'Not found');
+      throw new RefusedWrite(409, CHANGED, decodeRow(codec, rows[0]) ?? undefined);
+    }
     return {
       list: async (): Promise<T[]> => decodeRows(codec, await db.select().from(table)),
       get: async (id: string): Promise<T | null> => {
@@ -111,10 +138,13 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
         await db.insert(target).values(row);
         return record;
       },
-      update: async (id: string, record: T): Promise<void> => {
+      update: async (id: string, record: T, base?: string): Promise<void> => {
         const row: Record<string, unknown> = encodeRecord(codec, record);
         const { id: _id, ...values } = row;
-        requireRow(await db.update(target).set(values).where(eq(table.id, id)));
+        // The version is part of the statement, so no save can land between the check and the write.
+        const version = base === undefined ? undefined : eq(table.updatedAt, Date.parse(base));
+        const { rowsAffected } = await db.update(target).set(values).where(and(eq(table.id, id), version));
+        if (rowsAffected === 0) await refuse(id);
       },
       delete: async (id: string): Promise<void> => {
         requireRow(await db.delete(table).where(eq(table.id, id)));
@@ -215,31 +245,19 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
     const scoreRows = every
       ? await db.select().from(schema.scorecardScores)
       : await db.select().from(schema.scorecardScores).where(inArray(schema.scorecardScores.scorecardId, ids));
-    return rows.map((row) => decodeScorecard(row, raterRows, scoreRows)).filter(isPresent);
+    return readable(rows.map((row) => decodeScorecard(row, raterRows, scoreRows)));
   }
 
   const projects = flatRecords(schema.projects, projectCodec);
 
   return {
+    unreadRecords: () => unread,
+
     // -----------------------------------------------------------------------
     // Projects and Ideas
     // -----------------------------------------------------------------------
     projects: {
       ...projects,
-
-      async update(id: string, project: PrismProject, base?: string) {
-        if (base === undefined) return projects.update(id, project);
-        const { id: _id, ...values } = encodeRecord(projectCodec, project);
-        // The version is part of the statement, so no save can land between the check and the write.
-        const { rowsAffected } = await db
-          .update(schema.projects)
-          .set(values)
-          .where(and(eq(schema.projects.id, id), eq(schema.projects.updatedAt, Date.parse(base))));
-        if (rowsAffected > 0) return;
-        const current = await projects.get(id);
-        if (!current) throw new RefusedWrite(404, 'Not found');
-        throw new RefusedWrite(409, 'The project changed since it was loaded', current);
-      },
 
       async save(id, sent, base, scorer) {
         await db.transaction(async (tx) => {
@@ -261,22 +279,20 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
     // -----------------------------------------------------------------------
     portfolio: {
       async get() {
-        const rows = await db.select().from(schema.portfolios);
-        return rows[0] ? decodeRow(portfolioCodec, rows[0]) : null;
+        const [row] = await db.select().from(schema.portfolios);
+        return row ? (decodeRows(portfolioCodec, [row])[0] ?? null) : null;
       },
 
-      async upsert(portfolio) {
-        const existing = await db
-          .select()
-          .from(schema.portfolios)
-          .where(eq(schema.portfolios.id, portfolio.id));
+      async upsert(portfolio: Portfolio, base?: string | null) {
         const { id: _id, ...values } = encodeRecord(portfolioCodec, portfolio);
-
-        if (existing[0]) {
-          await db.update(schema.portfolios).set(values).where(eq(schema.portfolios.id, portfolio.id));
-        } else {
-          await db.insert(schema.portfolios).values(encodeRecord(portfolioCodec, portfolio));
-        }
+        await db.transaction(async (tx) => {
+          // An import or Clear All stores another portfolio: a save made before it must not go in beside that one, where nobody reads it.
+          const [stored] = await tx.select().from(schema.portfolios);
+          const same = stored?.id === portfolio.id && (stored.updatedAt === null || (typeof base === 'string' && stored.updatedAt === Date.parse(base)));
+          if (base !== undefined && stored && !same) throw new RefusedWrite(409, CHANGED, decodeRow(portfolioCodec, stored) ?? undefined);
+          const { rowsAffected } = await tx.update(schema.portfolios).set(values).where(eq(schema.portfolios.id, portfolio.id));
+          if (rowsAffected === 0) await tx.insert(schema.portfolios).values(encodeRecord(portfolioCodec, portfolio));
+        });
       },
     },
 
@@ -288,13 +304,13 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
         const rows = await db.select().from(schema.scenarios);
         const junctionRows = await db.select().from(schema.scenarioProjects);
 
-        return rows
-          .map((row) =>
+        return readable(
+          rows.map((row) =>
             decodeRow(scenarioCodec, row, {
               includedProjectIds: junctionRows.filter((j) => j.scenarioId === row.id).map((j) => j.projectId),
             }),
-          )
-          .filter(isPresent);
+          ),
+        );
       },
 
       async get(id) {
@@ -339,7 +355,7 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
       async list() {
         const rows = await db.select().from(schema.objectives);
         const krRows = await db.select().from(schema.keyResults);
-        return rows.map((row) => decodeObjective(row, krRows)).filter(isPresent);
+        return readable(rows.map((row) => decodeObjective(row, krRows)));
       },
 
       async get(id) {
@@ -358,10 +374,16 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
         return objective;
       },
 
-      async update(id, objective) {
+      async update(id: string, objective: Objective, base?: string) {
         await db.transaction(async (tx) => {
           const { id: _id, ...values } = encodeRecord(objectiveCodec, objective);
-          requireRow(await tx.update(schema.objectives).set(values).where(eq(schema.objectives.id, id)));
+          const version = base === undefined ? undefined : eq(schema.objectives.updatedAt, Date.parse(base));
+          const { rowsAffected } = await tx.update(schema.objectives).set(values).where(and(eq(schema.objectives.id, id), version));
+          if (rowsAffected === 0) {
+            const current = await createDrizzleDAL(tx).objectives.get(id);
+            if (!current) throw new RefusedWrite(404, 'Not found');
+            throw new RefusedWrite(409, CHANGED, current);
+          }
           await tx.delete(schema.keyResults).where(eq(schema.keyResults.objectiveId, id));
           await insertKeyResults(tx, id, objective.keyResults);
         });
@@ -410,7 +432,7 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
           if (rowsAffected === 0) {
             const current = await createDrizzleDAL(tx).scorecards.get(id);
             if (!current) throw new RefusedWrite(404, 'Not found');
-            throw new RefusedWrite(409, 'The scorecard changed since it was loaded', current);
+            throw new RefusedWrite(409, CHANGED, current);
           }
           await tx.delete(schema.scorecardScores).where(eq(schema.scorecardScores.scorecardId, id));
           await tx.delete(schema.scorecardRaters).where(eq(schema.scorecardRaters.scorecardId, id));
