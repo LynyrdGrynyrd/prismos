@@ -4,6 +4,9 @@ declare namespace NodeJS {
   interface ProcessEnv {
     readonly NEXT_PUBLIC_AUTH_ENABLED?: string;
     readonly NEXT_PUBLIC_GIT_SHA?: string;
+    readonly NEXT_PUBLIC_APP_VERSION?: string;
+    // next.config.ts sets it for the build's own workers.
+    NEXT_PUBLIC_BUILD_ID?: string;
     readonly NEXT_RUNTIME?: 'nodejs' | 'edge';
     readonly PRISMOS_DB?: string;
     readonly PRISMOS_DB_TOKEN?: string;

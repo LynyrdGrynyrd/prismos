@@ -3,8 +3,10 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/shared/lib/utils';
 import { Card, CardContent } from '@/shared/ui/card';
+import { termIn, TERMS } from '@/shared/lib/terms';
 import { CitationLink, type Citation } from './CitationLink';
 import { STATUS_TONE, type StatusTone } from './status-tone';
+import { Term } from './Term';
 
 export interface KpiCardProps {
   /** Short metric label shown above the value. */
@@ -19,7 +21,7 @@ export interface KpiCardProps {
   index?: number;
   /** Optional citations surfaced as a 📖 affordance next to the title. */
   citations?: readonly Citation[];
-  /** What the number measures, shown above the citations. */
+  /** What the number measures, shown above the citations; the definition of the title's abbreviation by default. */
   definition?: string;
 }
 
@@ -32,6 +34,8 @@ const TONE_LABEL: Record<Exclude<StatusTone, 'neutral'>, string> = {
 };
 
 export function KpiCard({ title, value, tone, hint, index = 0, citations, definition }: KpiCardProps) {
+  const term = termIn(title);
+  const measures = definition ?? (term && TERMS[term]);
   const status = tone === 'neutral' ? null : { ...STATUS_TONE[tone], label: TONE_LABEL[tone] };
   return (
     <Card
@@ -47,8 +51,10 @@ export function KpiCard({ title, value, tone, hint, index = 0, citations, defini
           <p className="min-h-[2lh] text-xs font-semibold uppercase tracking-widest text-muted-foreground">
             {title}
           </p>
-          {citations && citations.length > 0 && (
-            <CitationLink citations={[...citations]} className="shrink-0 text-muted-foreground/70" {...(definition && { definition })} />
+          {citations && citations.length > 0 ? (
+            <CitationLink citations={[...citations]} className="shrink-0 text-muted-foreground/70" {...(measures && { definition: measures })} />
+          ) : (
+            term && <Term id={term} icon />
           )}
         </div>
         <p className="mt-2 flex items-center gap-2 text-3xl font-black text-foreground xl:text-4xl">

@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { axe } from 'vitest-axe';
+import { TERMS } from '@/shared/lib/terms';
 import { KpiCard } from '../KpiCard';
 
 describe('KpiCard', () => {
@@ -62,5 +63,24 @@ describe('KpiCard status (U-21)', () => {
       expect(await axe(container)).toHaveNoViolations();
       unmount();
     }
+  });
+});
+
+describe('KpiCard terms', () => {
+  it('defines the abbreviation in its title, with or without sources', () => {
+    const { unmount } = render(<KpiCard title="NPVI" value="32%" tone="neutral" />);
+    fireEvent.focus(screen.getByRole('button', { name: 'What is NPVI?' }));
+    expect(screen.getByRole('tooltip')).toHaveTextContent(TERMS.NPVI);
+    unmount();
+
+    render(<KpiCard title="Projected NPVI" value="32%" tone="neutral" citations={[{ source: 'A paper' }]} />);
+    fireEvent.focus(screen.getByRole('button', { name: 'Show 1 source' }));
+    expect(screen.getByRole('tooltip')).toHaveTextContent(TERMS.NPVI);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('A paper');
+  });
+
+  it('shows nothing beside a title in plain words', () => {
+    render(<KpiCard title="Active Projects" value={3} tone="neutral" />);
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });

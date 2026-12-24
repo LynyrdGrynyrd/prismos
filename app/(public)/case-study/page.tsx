@@ -2,12 +2,11 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { MATERIALS_GATE_REVIEWS, MATERIALS_PROJECTS } from '@/composition/demo/demo-materials';
 import { CaseStudy } from '@/modules/onboarding/ui/CaseStudy';
+import { FLAGSHIP_ID } from '@/modules/onboarding/ui/flagship';
 
 export const metadata: Metadata = {
   title: 'Case Study | PrismOS',
 };
-
-const FLAGSHIP_ID = 'proj-hffr-pa6';
 
 /** The flagship from the static sample data, not the visitor's storage: no store, no hydration gate. */
 export default function CaseStudyPage() {

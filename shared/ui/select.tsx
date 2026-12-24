@@ -21,7 +21,7 @@ const SelectTrigger = React.forwardRef<
     className={cn(
       // In a form Radix adds a hidden native <select> after the trigger; the mb-0 variant
       // keeps Tailwind 4's space-y from leaving a gap under the field.
-      "flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background data-placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 [&:has(+select[aria-hidden]:last-child)]:mb-0",
+      "flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-left text-sm ring-offset-background data-placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 [&:has(+select[aria-hidden]:last-child)]:mb-0",
       className
     )}
     {...props}

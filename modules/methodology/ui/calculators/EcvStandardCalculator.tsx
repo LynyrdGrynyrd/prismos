@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { calculateEcvStandard } from '@/modules/financials/model';
 import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
+import { TermText } from '@/shared/components/Term';
 import { EcvResult } from './EcvResult';
 import { copyValues } from './copy-values';
 import { amountError, CalculatorField, probabilityError } from './CalculatorField';
@@ -50,7 +51,7 @@ export function EcvStandardCalculator() {
     <div className="space-y-6">
       {/* Formula display */}
       <div className="rounded-md bg-muted px-4 py-3 text-sm font-mono text-muted-foreground">
-        ECV = Pts &times; PV &minus; (D + C)
+        <TermText>ECV = Pts × PV − (D + C)</TermText>
       </div>
 
       {/* Inputs */}

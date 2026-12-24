@@ -2,11 +2,11 @@ import { test, expect } from '@playwright/test';
 
 // The page title is in the server HTML, so it paints before the store loads.
 const TITLES: [string, string][] = [
-  ['/dashboard', 'Portfolio Dashboard'],
+  ['/dashboard', 'Dashboard'],
   ['/pipeline', 'Pipeline'],
-  ['/ideas', 'Ideas Pipeline'],
+  ['/ideas', 'Ideas'],
   ['/portfolio', 'Portfolio'],
-  ['/scenarios', 'Scenario Sandbox'],
+  ['/scenarios', 'Scenarios'],
   ['/settings', 'Settings'],
 ];
 

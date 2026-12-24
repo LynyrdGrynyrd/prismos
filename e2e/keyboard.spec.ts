@@ -151,35 +151,19 @@ test.describe('Keyboard', () => {
     await expect(total).not.toHaveText(before);
   });
 
-  test('the tour walks six steps, and Finish hands focus back to Take a Tour, which stays (U-14, U-18)', async ({ page }) => {
+  test('the tour goes on with Enter, and Escape closes it on the page it reached', async ({ page }) => {
     await page.goto('/dashboard');
-    const starter = page.getByRole('button', { name: 'Take a Tour' });
-    await starter.focus();
+    await page.getByRole('button', { name: 'Take a Tour' }).focus();
     await page.keyboard.press('Enter');
-    const popover = page.locator('.driver-popover');
-    const progress = popover.locator('.driver-popover-progress-text');
-    await expect(progress).toHaveText('1 of 6');
-    for (let step = 2; step <= 6; step++) {
-      await popover.locator('.driver-popover-next-btn').click();
-      await expect(progress).toHaveText(`${step} of 6`);
-    }
-    await expect(popover.locator('.driver-popover-title')).toHaveText('Methodology');
-    await popover.getByRole('button', { name: 'Finish' }).click();
-    await expect(popover).toHaveCount(0);
-    await expect(starter).toBeFocused();
-  });
-
-  test('Escape after stepping with the keyboard closes the tour and hands focus back to Take a Tour (U-14)', async ({ page }) => {
-    await page.goto('/dashboard');
-    const starter = page.getByRole('button', { name: 'Take a Tour' });
-    await starter.focus();
+    const step = page.getByRole('dialog');
+    await expect(step).toContainText('1 of 4');
+    await expect(step.getByRole('button', { name: 'Next' })).toBeFocused();
     await page.keyboard.press('Enter');
-    const next = page.locator('.driver-popover-next-btn');
-    await tabTo(page, () => next.evaluate((el) => el === document.activeElement));
-    await page.keyboard.press('Enter');
-    await expect(page.locator('.driver-popover-progress-text')).toHaveText(/^2 of/);
+    await expect(step).toContainText('2 of 4');
+    await expect(step.getByRole('button', { name: 'Next' })).toBeFocused();
     await page.keyboard.press('Escape');
-    await expect(page.locator('.driver-popover')).toHaveCount(0);
-    await expect(starter).toBeFocused();
+    await expect(step).toHaveCount(0);
+    await expect(page).toHaveURL(/\/prism$/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
   });
 });
