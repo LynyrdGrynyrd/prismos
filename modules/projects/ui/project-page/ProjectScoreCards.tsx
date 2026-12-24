@@ -1,9 +1,11 @@
 'use client';
 
 import { useId } from 'react';
-import { AlertTriangle, TrendingDown, TrendingUp } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { STATUS_TONE } from '@/shared/components/status-tone';
 import { formatCurrencyShort, formatSigned, NO_VALUE } from '@/shared/lib/format-utils';
+import { chanceOfGain, ecvOutcomes, formatChance } from '@/modules/financials/model';
 import {
   calculateAiJury,
   PS_DISCLAIMER,
@@ -13,7 +15,7 @@ import {
   type CriterionImpact,
   type PsModelConfig,
 } from '@/modules/prism/model';
-import { currentEvaluation, isPrismComplete } from '@/modules/projects/model';
+import { currentEvaluation, ecvGate, isPrismComplete, noEcvReason } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 
 
@@ -23,6 +25,43 @@ function impactRow(row: CriterionImpact) {
       <span className="text-muted-foreground">{row.name}</span>
       <span className="font-semibold tabular-nums">{formatSigned(row.impact)}</span>
     </li>
+  );
+}
+
+/** The ECV with the chance of a gain and the PI beside it, or why there is none. */
+function EcvFigure({ project }: { project: PrismProject }) {
+  const { ecv, productivityIndex } = project.financials;
+  const gate = ecvGate(project);
+  const reason = noEcvReason(project, gate);
+  const outcomes = reason === null ? ecvOutcomes(project.financials, gate) : null;
+  if (ecv === null || outcomes === null) {
+    return (
+      <>
+        <p className="text-4xl font-black text-muted-foreground">{NO_VALUE}</p>
+        <p className="text-xs text-muted-foreground">{reason}</p>
+      </>
+    );
+  }
+  const danger = STATUS_TONE.danger;
+  return (
+    <>
+      {/* text-3xl below lg: at 768 a 4xl "-$508K" ran past its third-width card (B-22). */}
+      <p className={`inline-flex max-w-full items-center gap-1 text-3xl font-black lg:text-4xl ${ecv < 0 ? danger.text : ''}`}>
+        {ecv < 0 && <danger.Icon className="h-5 w-5 shrink-0" role="img" aria-label="negative ECV" />}
+        {formatCurrencyShort(ecv)}
+      </p>
+      <p className="text-xs text-muted-foreground">on average, Gate {gate} formula</p>
+      <dl className="mt-3 flex flex-col gap-1 text-xs">
+        <div className="flex items-center justify-between">
+          <dt className="text-muted-foreground">Chance of a gain</dt>
+          <dd className="font-semibold tabular-nums">{formatChance(chanceOfGain(outcomes))}</dd>
+        </div>
+        <div className="flex items-center justify-between">
+          <dt className="text-muted-foreground">Productivity index (PI)</dt>
+          <dd className="font-semibold tabular-nums">{productivityIndex === undefined ? NO_VALUE : productivityIndex.toFixed(2)}</dd>
+        </div>
+      </dl>
+    </>
   );
 }
 
@@ -112,29 +151,7 @@ export function ProjectScoreCards({ project, psModel }: { project: PrismProject;
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {project.financials.ecv === null ? (
-            <>
-              <p className="text-4xl font-black text-muted-foreground">{NO_VALUE}</p>
-              <p className="text-xs text-muted-foreground">Gate 1: scorecard only</p>
-            </>
-          ) : (
-            <>
-              {/* text-3xl below lg: at 768 a 4xl "-$508K" ran past its third-width card (B-22). */}
-              <p
-                className={`inline-flex max-w-full items-center gap-1 text-3xl font-black lg:text-4xl ${project.financials.ecv >= 0 ? 'text-success' : 'text-destructive'}`}
-              >
-                {project.financials.ecv >= 0 ? (
-                  <TrendingUp className="h-5 w-5" aria-label="positive ECV" />
-                ) : (
-                  <TrendingDown className="h-5 w-5" aria-label="negative ECV" />
-                )}
-                {formatCurrencyShort(project.financials.ecv)}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Gate {project.gateNumber} formula
-              </p>
-            </>
-          )}
+          <EcvFigure project={project} />
         </CardContent>
       </Card>
     </div>
