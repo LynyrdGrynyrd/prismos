@@ -22,7 +22,7 @@ import { DEFAULT_PS_MODEL } from '@/modules/prism/model/ps-model';
 import { PRISM_CRITERIA_VERSION } from '@/modules/projects/model/prism-evaluation';
 import { derived, inputs } from './demo-financials';
 import { raterScores, type Spread } from './demo-scores';
-import { DEMO_PORTFOLIO_ID } from '@/modules/portfolio/model/prism-portfolio';
+import { DEFAULT_PORTFOLIO_SETTINGS, DEMO_PORTFOLIO_ID } from '@/modules/portfolio/model/prism-portfolio';
 
 // ---------------------------------------------------------------------------
 // Helpers: sub-factor score arrays
@@ -1028,7 +1028,7 @@ export const DEMO_GATE_REVIEWS: GateReviewRecord[] = [
       { criterion: 'Launch plan defined', met: true },
     ],
     shouldMeet: [
-      { criterion: 'ECV above portfolio hurdle', score: 8 },
+      { criterion: 'PI ranks well against the other projects', score: 8 },
       { criterion: 'PRISM Ps ≥ 65%', score: 7 },
       { criterion: 'Key risk mitigated', score: 7 },
     ],
@@ -1123,7 +1123,7 @@ export const DEMO_GATE_REVIEWS: GateReviewRecord[] = [
       { criterion: 'Launch plan approved', met: true },
     ],
     shouldMeet: [
-      { criterion: 'ECV exceeds hurdle rate', score: 9 },
+      { criterion: 'ECV comfortably above $0', score: 9 },
       { criterion: 'Customer satisfaction ≥8/10', score: 9 },
       { criterion: 'Margin target met', score: 8 },
     ],
@@ -1291,7 +1291,7 @@ export const DEMO_GATE_REVIEWS: GateReviewRecord[] = [
     ],
     shouldMeet: [
       { criterion: 'Pre-launch orders in hand', score: 8 },
-      { criterion: 'ECV exceeds hurdle', score: 9 },
+      { criterion: 'ECV comfortably above $0', score: 9 },
     ],
     resourcesCommitted: true,
     committedFtes: 4.0,
@@ -1394,28 +1394,7 @@ const DEMO_PORTFOLIO_SETTINGS: PortfolioSettings = {
       targetAllocationPercent: 40,
     },
   ],
-  gateTemplates: {
-    '1': {
-      mustMeet: ['Strategic alignment confirmed', 'No regulatory barriers identified'],
-      shouldMeet: ['Market size adequate', 'Technical feasibility plausible', 'Team available'],
-    },
-    '2': {
-      mustMeet: ['Business case completed', 'VoC research conducted (≥10 customers)', 'IP freedom-to-operate confirmed'],
-      shouldMeet: ['ECV positive', 'PRISM score ≥ 65', 'Resource plan realistic'],
-    },
-    '3': {
-      mustMeet: ['Development plan approved', 'Prototype meets spec', 'Launch plan defined'],
-      shouldMeet: ['ECV above portfolio hurdle', 'PRISM score ≥ 65', 'Key technical risk mitigated'],
-    },
-    '4': {
-      mustMeet: ['Beta testing complete', 'Manufacturing process validated', 'Launch supply chain ready'],
-      shouldMeet: ['ECV exceeds hurdle rate', 'Customer satisfaction ≥8/10', 'Margin target met'],
-    },
-    '5': {
-      mustMeet: ['Regulatory/compliance confirmed', 'Launch supply chain secured', 'Sales force trained'],
-      shouldMeet: ['Revenue forecast validated', 'Launch budget approved'],
-    },
-  },
+  gateTemplates: DEFAULT_PORTFOLIO_SETTINGS.gateTemplates,
 };
 
 // ---------------------------------------------------------------------------

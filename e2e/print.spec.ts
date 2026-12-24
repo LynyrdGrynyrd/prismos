@@ -59,6 +59,32 @@ test.describe('Print views', () => {
     expect(Math.min(...background)).toBeGreaterThan(200);
   });
 
+  test('the one-pager is one page, for the flagship and for a project with next to nothing entered', async ({ page }) => {
+    const pages = async (format: 'Letter' | 'A4') =>
+      ((await page.pdf({ format })).toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length;
+    await page.goto('/pipeline/proj-hffr-pa6/one-pager');
+    await expect(page.getByText(/^Flame-retardant nylon 6 compound without halogens/)).toBeVisible();
+    await expect(page.getByText('Lead: Tomás Herrera · Sponsor: VP Mobility & Electrification')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'The Ask' })).toHaveText(/Money for Launch\$900K.*6 months, until Sep 15, 2027/);
+    await expect(page.getByRole('region', { name: 'Decision' }).getByRole('listitem').first()).toBeVisible();
+    for (const format of ['Letter', 'A4'] as const) expect(await pages(format), format).toBe(1);
+
+    await page.goto('/pipeline');
+    await page.getByRole('button', { name: /Add Project/ }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByPlaceholder('Project name').fill('Bare Project');
+    await dialog.getByPlaceholder('Lead name').fill('A. Lead');
+    await dialog.getByPlaceholder('Sponsor name').fill('A. Sponsor');
+    await dialog.getByPlaceholder('Project summary and objectives').fill('One line about it.');
+    await dialog.getByRole('button', { name: 'Add Project' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Bare Project' })).toBeVisible();
+    await page.getByRole('link', { name: 'One-pager' }).click();
+    await expect(page.getByRole('region', { name: 'Decision' }).getByRole('listitem').first()).toBeVisible();
+    // Nothing entered, nothing printed about it.
+    await expect(page.getByRole('region', { name: /Risks|Qualification|Eco|Supply/ })).toHaveCount(0);
+    for (const format of ['Letter', 'A4'] as const) expect(await pages(format), format).toBe(1);
+  });
+
   test('the one-pager lists a project\'s overdue condition and its next review date (G-16)', async ({ page }) => {
     await page.goto('/pipeline/proj-chem-recycled-pe/one-pager');
     const conditions = page.getByText('Conditions', { exact: true }).locator('xpath=following-sibling::dd[1]');

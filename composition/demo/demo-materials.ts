@@ -898,7 +898,7 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
       { criterion: 'Food-contact compliance letter issued', met: true },
     ],
     shouldMeet: [
-      { criterion: 'ECV exceeds hurdle', score: 8 },
+      { criterion: 'ECV comfortably above $0', score: 8 },
       { criterion: 'Plant trial scheduled', score: 9 },
     ],
     resourcesCommitted: true,
@@ -955,7 +955,7 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
       { criterion: 'Scale-up route defined', met: true },
     ],
     shouldMeet: [
-      { criterion: 'ECV above portfolio hurdle', score: 8 },
+      { criterion: 'PI ranks well against the other projects', score: 8 },
       { criterion: 'MRL ≥ 4', score: 6 },
     ],
     resourcesCommitted: true,
@@ -997,7 +997,7 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
       { criterion: 'UL 94 V-0 listing filed', met: true },
     ],
     shouldMeet: [
-      { criterion: 'ECV exceeds hurdle', score: 9 },
+      { criterion: 'ECV comfortably above $0', score: 9 },
       { criterion: 'Plant trial scheduled', score: 7 },
     ],
     resourcesCommitted: true,
@@ -1102,7 +1102,7 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
       { criterion: 'Scale-up route defined', met: true },
     ],
     shouldMeet: [
-      { criterion: 'ECV above portfolio hurdle', score: 5 },
+      { criterion: 'PI ranks well against the other projects', score: 5 },
       { criterion: 'MRL ≥ 4', score: 4 },
     ],
     resourcesCommitted: true,
@@ -1179,7 +1179,7 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
       { criterion: 'Lead customer sampling agreed', met: false },
       { criterion: 'Scale-up route defined', met: true },
     ],
-    shouldMeet: [{ criterion: 'ECV above portfolio hurdle', score: 1 }],
+    shouldMeet: [{ criterion: 'PI ranks well against the other projects', score: 1 }],
     resourcesCommitted: false,
     rationale: 'The lead automaker chose an in-house grade and Pc fell to 25%. Two FTEs move to the HFFR PA6 plant trials.',
     prismEvaluationId: 'eval-proj-low-voc-interior',
@@ -1258,11 +1258,11 @@ const MATERIALS_SETTINGS: PortfolioSettings = {
     },
     '3': {
       mustMeet: ['Lab prototype meets target spec', 'Lead customer sampling agreed', 'Scale-up route defined'],
-      shouldMeet: ['ECV above portfolio hurdle', 'PRISM score ≥ 65', 'MRL ≥ 4'],
+      shouldMeet: ['PI ranks well against the other projects', 'PRISM score ≥ 65', 'MRL ≥ 4'],
     },
     '4': {
       mustMeet: ['Customer lab trials passed', 'Pilot batch in spec', 'Regulatory file complete (food contact, UL, ISO 10993 as needed)'],
-      shouldMeet: ['ECV exceeds hurdle', 'Plant trial scheduled', 'Margin target met'],
+      shouldMeet: ['ECV comfortably above $0', 'Plant trial scheduled', 'Margin target met'],
     },
     '5': {
       mustMeet: ['Customer spec approval', 'Production scale-up validated', 'Sales and technical service trained'],

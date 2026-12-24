@@ -12,10 +12,20 @@
 
 import { produce } from 'immer';
 import type { StateCreator } from 'zustand';
-import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
+import { standingReview, type PostLaunchReview } from '@/modules/gates/model/post-launch-review';
+import type { PrismProject } from '@/modules/projects/model';
+import { applyPatch, type Patch } from '@/shared/lib/patch';
 import type { AppStore } from '@/composition/store/index';
 import { getDAL } from '@/composition/store/dal-provider';
 import { editProject, persist, persistPrismProjectUpdate } from '@/modules/projects/state';
+
+/** The project carries the verdict and the launch date of the review that stands. */
+function carryVerdict(project: PrismProject, reviews: readonly PostLaunchReview[]) {
+  const standing = standingReview(reviews, project.id);
+  if (!standing) return;
+  project.hitRateMet = standing.metFinancialObjectives;
+  if (standing.actualLaunchDate !== undefined) project.actualLaunchDate = standing.actualLaunchDate;
+}
 
 let postLaunchReviewLoadPromise: Promise<void> | null = null;
 
@@ -36,8 +46,11 @@ export interface PostLaunchReviewSlice {
    * parent project; a Final review sets its status to completed.
    */
   addPostLaunchReview: (review: Omit<PostLaunchReview, 'id' | 'createdAt' | 'updatedAt'>) => void;
-  /** Partially update an existing review by id. The review type, which acted on the project, stays. */
-  updatePostLaunchReview: (id: string, patch: Partial<Omit<PostLaunchReview, 'id' | 'createdAt' | 'reviewType'>>) => void;
+  /**
+   * Partially update an existing review by id; an optional field set to `undefined` is cleared. The
+   * review type, which acted on the project, stays.
+   */
+  updatePostLaunchReview: (id: string, patch: Patch<Omit<PostLaunchReview, 'id' | 'createdAt' | 'reviewType'>>) => void;
   /** Delete a review by id. Deleting the project's last Final review reopens it. */
   deletePostLaunchReview: (id: string) => void;
 }
@@ -105,21 +118,12 @@ export const createPostLaunchReviewSlice: StateCreator<AppStore, [], [], PostLau
         const idx = state.postLaunchReviews.findIndex((r) => r.id === id);
         if (idx === -1) return;
 
-        const record = {
-          ...state.postLaunchReviews[idx]!,
-          ...patch,
-          updatedAt: new Date().toISOString(),
-        };
+        const record = applyPatch<PostLaunchReview>({ ...state.postLaunchReviews[idx]! }, { ...patch, updatedAt: new Date().toISOString() });
         state.postLaunchReviews[idx] = record;
         updated = record;
-
-        // If metFinancialObjectives was updated, propagate to the parent project
-        const met = patch.metFinancialObjectives;
-        if (met !== undefined) {
-          updatedProject = editProject(state, record.projectId, (project) => {
-            project.hitRateMet = met;
-          });
-        }
+        updatedProject = editProject(state, record.projectId, (project) => {
+          carryVerdict(project, state.postLaunchReviews);
+        });
       }),
     );
 
@@ -142,15 +146,15 @@ export const createPostLaunchReviewSlice: StateCreator<AppStore, [], [], PostLau
         if (review) {
           const remainingForProject = state.postLaunchReviews.filter((r) => r.projectId === review.projectId);
           const reopen = review.reviewType === 'final' && !remainingForProject.some((r) => r.reviewType === 'final');
-          if (remainingForProject.length === 0 || reopen) {
-            updatedProject = editProject(state, review.projectId, (project) => {
-              if (remainingForProject.length === 0) {
-                project.postLaunchReviewComplete = false;
-                delete project.hitRateMet;
-              }
-              if (reopen && project.status === 'completed') project.status = 'active';
-            });
-          }
+          updatedProject = editProject(state, review.projectId, (project) => {
+            if (remainingForProject.length === 0) {
+              project.postLaunchReviewComplete = false;
+              delete project.hitRateMet;
+            } else {
+              carryVerdict(project, remainingForProject);
+            }
+            if (reopen && project.status === 'completed') project.status = 'active';
+          });
         }
       }),
     );

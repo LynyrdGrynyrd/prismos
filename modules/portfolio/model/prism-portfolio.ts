@@ -81,7 +81,7 @@ export const DEFAULT_PORTFOLIO_SETTINGS: PortfolioSettings = {
     },
     '3': {
       mustMeet: ['Development plan approved', 'Prototype meets spec', 'Launch plan defined'],
-      shouldMeet: ['ECV above portfolio hurdle', 'PRISM score ≥ 65', 'Key technical risk mitigated'],
+      shouldMeet: ['PI ranks well against the other projects', 'PRISM score ≥ 65', 'Key technical risk mitigated'],
     },
     '4': {
       mustMeet: [
@@ -89,7 +89,7 @@ export const DEFAULT_PORTFOLIO_SETTINGS: PortfolioSettings = {
         'Manufacturing process validated',
         'Launch supply chain ready',
       ],
-      shouldMeet: ['ECV exceeds hurdle rate', 'Customer satisfaction ≥8/10', 'Margin target met'],
+      shouldMeet: ['ECV comfortably above $0', 'Customer satisfaction ≥8/10', 'Margin target met'],
     },
     '5': {
       mustMeet: [

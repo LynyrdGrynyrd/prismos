@@ -33,3 +33,19 @@ export function checklistSchema<const Id extends string>(ids: readonly Id[]) {
     });
   });
 }
+
+/** The answers being given, by item id; a note is kept only with an answer. */
+export type ChecklistDraft = Partial<Record<string, { answer: ChecklistAnswer; note: string }>>;
+
+/** The answered items, in the checklist's order, with trimmed notes. */
+export function checklistEntries<Id extends string>(
+  items: readonly { id: Id }[],
+  draft: ChecklistDraft,
+): { item: Id; answer: ChecklistAnswer; note?: string }[] {
+  return items.flatMap(({ id }) => {
+    const given = draft[id];
+    if (!given) return [];
+    const note = given.note.trim();
+    return [{ item: id, answer: given.answer, ...(note ? { note } : {}) }];
+  });
+}

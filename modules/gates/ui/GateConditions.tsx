@@ -40,7 +40,7 @@ export function ConditionText({
 }) {
   const customer = linkedCustomer(condition, project);
   return (
-    <span className="min-w-0">
+    <span className="min-w-0 flex-1 basis-48">
       <span className="font-medium">{condition.text}</span>
       <span className="text-muted-foreground">
         {' '}· {condition.owner} · Due {formatDate(condition.dueDate)}
