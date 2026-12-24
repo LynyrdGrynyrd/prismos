@@ -960,10 +960,12 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
       { id: 'att-hffr-g3-kw', name: 'Kenji Watanabe', role: 'Applications Engineer', signedOff: true },
     ],
     deliverables: [
-      { id: 'del-hffr-g3-0', label: 'Full business case', required: true, complete: true },
-      { id: 'del-hffr-g3-1', label: 'Project charter', required: true, complete: true },
-      { id: 'del-hffr-g3-2', label: 'Resource plan', required: true, complete: true },
-      { id: 'del-hffr-g3-3', label: 'Risk assessment', required: true, complete: true },
+      { id: 'del-hffr-g3-0', label: 'Detailed market study (VoC)', required: true, complete: true },
+      { id: 'del-hffr-g3-1', label: 'Detailed technical assessment', required: true, complete: true },
+      { id: 'del-hffr-g3-2', label: 'Full business case', required: true, complete: true },
+      { id: 'del-hffr-g3-3', label: 'Project charter', required: true, complete: true },
+      { id: 'del-hffr-g3-4', label: 'Resource plan', required: true, complete: true },
+      { id: 'del-hffr-g3-5', label: 'Risk assessment', required: true, complete: true },
     ],
     mustMeet: [
       { criterion: 'Lab prototype meets target spec', met: true },
@@ -972,7 +974,7 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
     ],
     shouldMeet: [
       { criterion: 'PI ranks well against the other projects', score: 8 },
-      { criterion: 'MRL ≥ 4', score: 6 },
+      { criterion: 'MRL ≥ 4', met: true },
     ],
     resourcesCommitted: true,
     committedFtes: 4,
@@ -1004,8 +1006,9 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
     ],
     deliverables: [
       { id: 'del-hffr-g4-0', label: 'Validated prototype', required: true, complete: true },
-      { id: 'del-hffr-g4-1', label: 'Market launch plan', required: true, complete: true },
-      { id: 'del-hffr-g4-2', label: 'Updated financial projections', required: true, complete: true },
+      { id: 'del-hffr-g4-1', label: 'Test plan', required: true, complete: true },
+      { id: 'del-hffr-g4-2', label: 'Market launch plan', required: true, complete: true },
+      { id: 'del-hffr-g4-3', label: 'Updated financial projections', required: true, complete: true },
     ],
     mustMeet: [
       { criterion: 'Customer lab trials passed', met: true },
@@ -1061,8 +1064,8 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
       { criterion: 'Scale-up route defined', met: true },
     ],
     shouldMeet: [
-      { criterion: 'PRISM Ps ≥ 60%', score: 6 },
-      { criterion: 'MRL ≥ 4', score: 5 },
+      { criterion: 'PRISM score ≥ 65', met: true },
+      { criterion: 'MRL ≥ 4', met: true },
     ],
     resourcesCommitted: true,
     committedFtes: 3,
@@ -1119,7 +1122,7 @@ export const MATERIALS_GATE_REVIEWS: GateReviewRecord[] = [
     ],
     shouldMeet: [
       { criterion: 'PI ranks well against the other projects', score: 5 },
-      { criterion: 'MRL ≥ 4', score: 4 },
+      { criterion: 'MRL ≥ 4', met: true },
     ],
     resourcesCommitted: true,
     committedFtes: 4,

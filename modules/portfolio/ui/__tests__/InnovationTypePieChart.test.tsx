@@ -46,7 +46,7 @@ describe('InnovationTypePieChart', () => {
     expect(screen.getByRole('heading', { name: 'Incremental, Adjacent, and Radical Tie at 1 Project Each' })).toBeInTheDocument();
   });
 
-  it('prints each count at its bar and links the bar to the active projects of that type', () => {
+  it('prints each count at its bar and links the bar to the open projects of that type', () => {
     render(<InnovationTypePieChart projects={projects as never} />);
 
     const list = screen.getByRole('list', { name: 'Incremental Leads: 2 of 3 Projects' });
@@ -69,7 +69,7 @@ describe('InnovationTypePieChart', () => {
   it('says so when nothing is active', () => {
     render(<InnovationTypePieChart projects={[]} />);
 
-    expect(screen.getByRole('heading', { name: 'No Active Projects by Type' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'No Open Projects by Type' })).toBeInTheDocument();
   });
 
   it('has no axe violations', async () => {

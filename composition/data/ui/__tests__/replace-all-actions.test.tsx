@@ -469,7 +469,7 @@ describe('replace-all actions', () => {
 
       await user.upload(input(), file);
       const dialog = await screen.findByRole('alertdialog');
-      for (const row of ['Gate reviews', 'Post-launch reviews', 'Scenarios', 'Objectives', 'Scorecards']) {
+      for (const row of ['Gate reviews', 'Post-launch reviews', 'Scenarios', 'Objectives', 'VBS and SPARK scorecards']) {
         expect(within(dialog).getByRole('row', { name: new RegExp(`^${row}`) })).toHaveTextContent(/1$/);
       }
       await user.click(within(dialog).getByRole('button', { name: 'Replace all data' }));
@@ -486,6 +486,21 @@ describe('replace-all actions', () => {
       ]);
     },
   );
+
+  it('counts what the projects carry: a spreadsheet brings back no PRISM card, risk or trial', async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    useStore.setState({ prismProjects: materials.projects });
+    await user.upload(FILE_INPUTS.find(({ name }) => name === 'Import CSV')!.input(), new File(['name\nNinth project\n'], 'ninth.csv', { type: 'text/csv' }));
+    const dialog = await screen.findByRole('alertdialog');
+    const counts = (label: string) =>
+      within(within(dialog).getByRole('row', { name: new RegExp(`^${label}`) })).getAllByRole('cell').map((cell) => Number(cell.textContent));
+    const cards = materials.projects.flatMap((p) => p.prismEvaluations.flatMap((e) => e.raterScores)).length;
+    expect(cards).toBeGreaterThan(0);
+    expect(counts('PRISM scorecards')).toEqual([cards, 0]);
+    expect(counts('Risks')).toEqual([materials.projects.flatMap((p) => p.risks ?? []).length, 0]);
+    expect(counts('Customer trials')[1]).toBe(0);
+    expect(counts('Customer trials')[0]).toBeGreaterThan(0);
+  });
 
   it('Export JSON, then Clear All, then Import JSON gives back the same store', async () => {
     await replaceAll({

@@ -22,7 +22,7 @@ export function AttentionKpiCards({ kpis, gridlock }: { kpis: Kpis; gridlock: Gr
 
   const tiles: (Pick<KpiCardProps, 'title' | 'value'> & Partial<KpiCardProps> & { href: string })[] = [
     {
-      title: 'Active Projects',
+      title: 'Open Projects',
       value: kpis.activeProjects,
       tone: activeTone,
       hint: overCapacity && (
@@ -56,10 +56,10 @@ export function MixKpiCards({ kpis }: { kpis: Kpis }) {
         title="Total Pipeline Value"
         value={formatCurrencyShort(kpis.totalPipelineValue)}
         tone="neutral"
-        hint={`${kpis.valuedProjects} of ${kpis.activeProjects} active projects have an ECV`}
+        hint={`${kpis.valuedProjects} of ${kpis.activeProjects} open projects have an ECV`}
         index={0}
         citations={CITATIONS.ecv}
-        definition="The active projects' expected commercial value (ECV) added up: each project's payoff weighted by its chance of success, less the spending still ahead."
+        definition="The open projects' expected commercial value (ECV) added up: each project's payoff weighted by its chance of success, less the spending still ahead."
       />
       <KpiCard
         title={`Average ${PS_PRISM_LABEL}`}

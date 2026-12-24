@@ -8,14 +8,14 @@ describe('KpiCard', () => {
   it('renders title, value, and hint', () => {
     render(
       <KpiCard
-        title="Active Projects"
+        title="Open Projects"
         value={12}
         tone="neutral"
         hint="across 3 portfolios"
       />,
     );
 
-    expect(screen.getByText('Active Projects')).toBeInTheDocument();
+    expect(screen.getByText('Open Projects')).toBeInTheDocument();
     expect(screen.getByText('12')).toBeInTheDocument();
     expect(screen.getByText('across 3 portfolios')).toBeInTheDocument();
   });
@@ -80,7 +80,7 @@ describe('KpiCard terms', () => {
   });
 
   it('shows nothing beside a title in plain words', () => {
-    render(<KpiCard title="Active Projects" value={3} tone="neutral" />);
+    render(<KpiCard title="Open Projects" value={3} tone="neutral" />);
     expect(screen.queryByRole('button')).toBeNull();
   });
 });

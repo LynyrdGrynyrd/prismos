@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -17,6 +17,7 @@ import { storeSnapshot } from '@/composition/data/store-snapshot';
 import { getUnreadRecords, subscribeUnreadRecords, type UnreadRecords } from '@/composition/data/unread-records';
 import { reloadSharedData } from '@/composition/store/reload-shared-data';
 import { STORAGE_KEYS } from '@/platform/storage/client-storage';
+import { useUnloadWarning } from '@/shared/hooks/use-unload-warning';
 import { focusPageHeading } from '@/shared/lib/focus';
 import { downloadFile } from '@/shared/lib/download-file';
 import { Alert, AlertDescription } from '@/shared/ui/alert';
@@ -96,12 +97,7 @@ function PageOutdatedAlert() {
 function StorageClearedAlert() {
   const [exported, setExported] = useState(false);
   // Until then, leaving the page loses the only copy.
-  useEffect(() => {
-    if (exported) return;
-    const onBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener('beforeunload', onBeforeUnload);
-    return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [exported]);
+  useUnloadWarning(!exported);
 
   async function saveAgain(): Promise<void> {
     try {

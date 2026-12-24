@@ -8,6 +8,7 @@ import { useStore } from '@/composition/store';
 import { recycleStages } from '@/modules/gates/model/decision-outcome';
 import { conditionStatus, heldConditions, projectConditions } from '@/modules/gates/model/gate-conditions';
 import { gateCriteria, goBlockedBy, mustMeetGaps } from '@/modules/gates/model/gate-criteria';
+import { measuredAnswers } from '@/modules/gates/model/gate-numbers';
 import { isGoDecision } from '@/modules/gates/model/gate-review';
 import {
   asksNextGateDate,
@@ -28,6 +29,7 @@ import {
 import { getStageLabel, type PrismProject, type StageGateStage } from '@/modules/projects/model';
 import { FieldError, RequiredMark } from '@/shared/components/FieldError';
 import { STATUS_TONE } from '@/shared/components/status-tone';
+import { useUnloadWarning } from '@/shared/hooks/use-unload-warning';
 import { todayIso } from '@/shared/lib/format-utils';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
@@ -86,7 +88,11 @@ function ReviewForm({ project, gateNumber: gate, onClose, onCancel = onClose, on
   const allReviews = useStore((s) => s.gateReviews);
   const gateTemplates = useStore((s) => s.portfolioSettings.gateTemplates);
   const today = todayIso();
-  const [initial] = useState(() => newReviewDraft(project, gate, today));
+  const { processVariant } = project;
+  const criteria = gateCriteria(processVariant, gate, gateTemplates);
+  // Measured once, as the form opens: the meeting decides on the numbers it saw.
+  const [measured] = useState(() => measuredAnswers(project, gate, criteria));
+  const [initial] = useState(() => newReviewDraft(project, gate, today, measured));
   const [draft, setDraft] = useState(initial);
   const set = (patch: Partial<ReviewDraft>) => setDraft((previous) => ({ ...previous, ...patch }));
   const form = useRef<HTMLFormElement>(null);
@@ -94,6 +100,7 @@ function ReviewForm({ project, gateNumber: gate, onClose, onCancel = onClose, on
   const dirty = isDraftChanged(draft, initial);
   // A layout effect, so the dialog knows before the next key: Escape right after typing still asks.
   useLayoutEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
+  useUnloadWarning(dirty);
 
   // The conditions open when the form opened stay listed once met, so no row moves under a double-click.
   const [carriedIds] = useState(
@@ -103,15 +110,8 @@ function ReviewForm({ project, gateNumber: gate, onClose, onCancel = onClose, on
     .filter(({ condition }) => carriedIds.has(condition.id))
     .map((entry) => ({ ...entry, status: conditionStatus(entry.condition, project, today) }));
 
-  const { processVariant } = project;
-  const context: ReviewContext = {
-    project,
-    gate,
-    criteria: gateCriteria(processVariant, gate, gateTemplates),
-    carried,
-    linkOptions: conditionLinkOptions(project),
-  };
-  const { criteria, linkOptions } = context;
+  const context: ReviewContext = { project, gate, criteria, carried, linkOptions: conditionLinkOptions(project) };
+  const { linkOptions } = context;
   const addTyped = () => setDraft((previous) => withTypedEntries(previous, linkOptions, newId));
 
   // The fields the last try found wrong keep their message until they are right; a field the next
@@ -181,6 +181,7 @@ function ReviewForm({ project, gateNumber: gate, onClose, onCancel = onClose, on
             <GateCriteriaFields
               criteria={criteria}
               answers={draft}
+              measured={measured}
               required={passes}
               error={errors.get('must-meet')}
               onMustMeet={(mustMeet) => setDraft((previous) => withMustMeets(previous, criteria, mustMeet))}

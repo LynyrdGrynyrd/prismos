@@ -73,9 +73,9 @@ describe('PortfolioPageContent', () => {
     const chips = within(screen.getByRole('group', { name: 'Filter by innovation type' }));
     expect(chips.getAllByRole('button').map((chip) => chip.textContent)).toEqual(['All', 'Incremental', 'Adjacent']);
 
-    expect(screen.getByRole('figure', { name: /^2 Active, / })).toBeInTheDocument();
+    expect(screen.getByRole('figure', { name: /^2 Open, / })).toBeInTheDocument();
     await user.click(chips.getByRole('button', { name: 'Incremental' }));
-    const funnel = screen.getByRole('figure', { name: /^1 Active, in / });
+    const funnel = screen.getByRole('figure', { name: /^1 Open, in / });
     expect(funnel).not.toHaveTextContent('AI-adoption');
     expect(screen.getByRole('heading', { name: 'The One Project Is Incremental' })).toBeInTheDocument();
     // Every chart the chip narrows says so, since the chips can be out of view and never print.
@@ -84,6 +84,6 @@ describe('PortfolioPageContent', () => {
       'Portfolio Map', 'Newness / Risk Matrix', 'Risk Heat Map', 'Innovation Mix', 'End Markets', 'Stage Funnel', 'Product Roadmap Timeline',
     ]);
     // The tiles stay on the whole portfolio.
-    expect(screen.getByText(/of 3 active projects have an ECV$/)).toBeInTheDocument();
+    expect(screen.getByText(/of 3 open projects have an ECV$/)).toBeInTheDocument();
   });
 });

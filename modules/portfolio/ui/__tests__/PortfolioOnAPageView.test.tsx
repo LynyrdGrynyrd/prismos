@@ -19,7 +19,7 @@ describe('PortfolioOnAPageView', () => {
     expect(screen.getByText(/no projects yet/i)).toBeInTheDocument();
   });
 
-  it('renders one row per active project with a header column for each stage', () => {
+  it('renders one row per open project with a header column for each stage', () => {
     render(
       <PortfolioOnAPageView
         projects={[
@@ -91,7 +91,7 @@ describe('PortfolioOnAPageView', () => {
     expect(completeMarks.length).toBeGreaterThan(0);
   });
 
-  it('sorts active projects by innovationType then by stage order', () => {
+  it('sorts open projects by innovationType then by stage order', () => {
     render(
       <PortfolioOnAPageView
         projects={[

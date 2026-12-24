@@ -170,6 +170,7 @@ it('names the required deliverables left open', () => {
   const { deliverables } = newReviewDraft(project, 4, '2026-12-24');
   const [first, ...rest] = deliverables;
   expect(openRequired([{ ...first!, complete: true }, ...rest, { id: 'x', label: 'Extra', required: false, complete: false }])).toEqual([
+    'Test plan',
     'Market launch plan',
     'Updated financial projections',
   ]);

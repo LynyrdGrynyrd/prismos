@@ -214,7 +214,7 @@ test.describe('Chart clicks', () => {
     await expect(page).toHaveURL(/\/pipeline\/[^/?]+$/);
   });
 
-  test('a funnel bar lists the active projects it counted, not the killed one beside them', async ({ page }) => {
+  test('a funnel bar lists the open projects it counted, not the killed one beside them', async ({ page }) => {
     await page.goto('/pipeline?stage=business-case&status=all');
     await expect(page.locator('tbody tr').first()).toBeVisible();
     expect(await column(page, 'Status')).toContain('Killed');
@@ -260,7 +260,7 @@ test.describe('Chart clicks', () => {
     expect(new Set(await column(page, 'Innovation Type'))).toEqual(new Set(['Incremental']));
   });
 
-  test('the leading Innovation Mix bar lists the active projects it counted', async ({ page }) => {
+  test('the leading Innovation Mix bar lists the open projects it counted', async ({ page }) => {
     await page.goto('/portfolio');
     const mix = page.getByRole('figure', { name: / Leads: \d+ of \d+ Projects$/ });
     const [, type = '', counted = ''] = (await mix.locator('h3').textContent())?.match(/^(.+) Leads: (\d+) of/) ?? [];

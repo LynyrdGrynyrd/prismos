@@ -3,7 +3,7 @@ import { MATERIALS_PROJECTS } from '@/composition/demo/demo-materials';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import { deriveFinancials } from '@/modules/projects/model';
 import { gateSnapshot } from '../decision-outcome';
-import { formatSpan, gateAsk, gateNumbers, gateValueNote, recordedNumbers } from '../gate-numbers';
+import { formatSpan, gateAsk, gateNumbers, gateValueNote, measuredAnswers, recordedNumbers } from '../gate-numbers';
 import type { GateReviewRecord } from '../gate-review';
 
 /** Robo-Picker's inputs, in development after Gate 3: S 8M, Pc 0.6, Pd 0.625, Pv 0.8; D 600K, V 700K, C 500K. */
@@ -28,6 +28,34 @@ describe('gateNumbers', () => {
     const unpriced = makeProject({ financials: { ...makeProject().financials, cashFlows: [] } });
     expect(terms(unpriced)).toMatchObject({ 'ECV (Gate 4)': 'Needs a cash flow' });
     expect(terms(unpriced)).not.toHaveProperty('ECV today');
+  });
+});
+
+describe('measuredAnswers', () => {
+  const asked = (shouldMeet: string[], p = project, gate = 4) => measuredAnswers(p, gate, { mustMeet: [], shouldMeet });
+  const scored = MATERIALS_PROJECTS.find(({ id }) => id === 'proj-long-glass-pp')!; // 59.6, Ps 48%, MRL 3
+
+  it('answers a threshold from the number the page shows', () => {
+    expect(asked(['PRISM score ≥ 65', 'PRISM score ≥ 59.6', 'PRISM Ps ≥ 48%', 'MRL ≥ 4', 'MRL >= 3', 'TRL < 9'], scored)).toEqual({
+      'PRISM score ≥ 65': { met: false, value: '59.6' },
+      'PRISM score ≥ 59.6': { met: true, value: '59.6' },
+      'PRISM Ps ≥ 48%': { met: true, value: '48%' },
+      'MRL ≥ 4': { met: false, value: '3' },
+      'MRL >= 3': { met: true, value: '3' },
+      'TRL < 9': { met: true, value: String(scored.trl) },
+    });
+  });
+
+  it("reads the ECV and PI at the gate under review", () => {
+    expect(asked(['ECV > $0', 'PI ≥ 2.28', 'PI > 2.28'])).toEqual({
+      'ECV > $0': { met: true, value: '$2.7M' },
+      'PI ≥ 2.28': { met: true, value: '2.28' },
+      'PI > 2.28': { met: false, value: '2.28' },
+    });
+  });
+
+  it('leaves to a person what it has no number for, and words it does not know', () => {
+    expect(asked(['PRISM score ≥ 65', 'MRL ≥ 4', 'ECV > $1M', 'ECV comfortably above $0', 'VoC research conducted (≥10 customers)'])).toEqual({});
   });
 });
 

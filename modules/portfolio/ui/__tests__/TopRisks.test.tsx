@@ -20,7 +20,7 @@ describe('TopRisks', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it('lists the five most severe open risks of active projects, each linked to its project', () => {
+  it('lists the five most severe open risks of open projects, each linked to its project', () => {
     const projects = [
       project('a', [risk('a1', 'low', 'low'), risk('a2', 'high', 'high', { owner: 'Plant lead', reviewDate: '2026-12-10' }), risk('a3', 'medium', 'medium')]),
       project('b', [risk('b1', 'medium', 'high'), risk('b2', 'low', 'medium'), risk('b3', 'high', 'low')]),

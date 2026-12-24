@@ -162,10 +162,15 @@ export const GateReviewRecordSchema = z.object({
 });
 export type GateReviewRecord = z.output<typeof GateReviewRecordSchema>;
 
+/**
+ * What the team brings to each gate: the work of the stage the gate closes.
+ *
+ * @see Cooper, R.G. (2017). Winning at New Products, 5th ed. (docs/research/03-stage-gate-process.md, "Gate Descriptions and Criteria").
+ */
 export const DEFAULT_GATE_DELIVERABLES: Record<1|2|3|4|5, string[]> = {
-  1: ['Preliminary market assessment', 'Preliminary technical assessment'],
-  2: ['Detailed market study (VoC)', 'Detailed technical assessment', 'Business case draft'],
-  3: ['Full business case', 'Project charter', 'Resource plan', 'Risk assessment'],
-  4: ['Validated prototype', 'Market launch plan', 'Updated financial projections'],
-  5: ['Launch readiness checklist', 'Post-launch review plan'],
+  1: ['Idea brief'],
+  2: ['Preliminary market assessment', 'Preliminary technical assessment'],
+  3: ['Detailed market study (VoC)', 'Detailed technical assessment', 'Full business case', 'Project charter', 'Resource plan', 'Risk assessment'],
+  4: ['Validated prototype', 'Test plan', 'Market launch plan', 'Updated financial projections'],
+  5: ['Test results', 'Launch readiness checklist', 'Post-launch review plan'],
 };

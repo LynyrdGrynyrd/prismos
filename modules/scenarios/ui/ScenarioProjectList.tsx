@@ -51,7 +51,7 @@ export function ScenarioProjectList({
       </CardHeader>
       <CardContent className="space-y-4 overflow-y-auto max-h-[600px]">
         {activeProjects.length === 0 && (
-          <p className="text-sm text-muted-foreground">No active projects found.</p>
+          <p className="text-sm text-muted-foreground">No open projects found.</p>
         )}
         {PROJECT_LANES.map((type) => {
           const projects = grouped[type];

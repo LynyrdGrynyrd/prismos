@@ -32,7 +32,7 @@ describe('AttentionKpiCards', () => {
     render(<AttentionKpiCards kpis={kpis} gridlock={WITHIN_CAPACITY} />);
     const links = screen.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')]);
     expect(links).toEqual([
-      ['Active Projects3', '/pipeline?status=active&status=on-hold&status=red-flag'],
+      ['Open Projects3', '/pipeline?status=active&status=on-hold&status=red-flag'],
       ['Red Flags1', '/pipeline?status=red-flag'],
       ['On Hold1', '/pipeline?status=on-hold'],
       ['Pending Ideas2', '/ideas'],
@@ -41,19 +41,19 @@ describe('AttentionKpiCards', () => {
 
   it('stays neutral until the portfolio is over capacity, then says so in words', () => {
     const { rerender } = render(<AttentionKpiCards kpis={kpis} gridlock={WITHIN_CAPACITY} />);
-    expect(tile('Active Projects')).toHaveClass('border-l-muted-foreground/40');
+    expect(tile('Open Projects')).toHaveClass('border-l-muted-foreground/40');
     expect(screen.queryByText(/over capacity/i)).not.toBeInTheDocument();
 
     rerender(<AttentionKpiCards kpis={kpis} gridlock={OVER_CAPACITY} />);
-    expect(tile('Active Projects')).toHaveClass('border-l-destructive');
-    expect(tile('Active Projects')).toHaveTextContent('Over capacity: 13/10 portfolio-wide');
+    expect(tile('Open Projects')).toHaveClass('border-l-destructive');
+    expect(tile('Open Projects')).toHaveTextContent('Over capacity: 13/10 portfolio-wide');
   });
 });
 
 describe('MixKpiCards', () => {
   it('shows each number with what it rests on', () => {
     render(<MixKpiCards kpis={kpis} />);
-    expect(tile('Total Pipeline Value')).toHaveTextContent('$600K2 of 3 active projects have an ECV');
+    expect(tile('Total Pipeline Value')).toHaveTextContent('$600K2 of 3 open projects have an ECV');
     // The mean of 72, 30 and 60.
     expect(tile('Average Ps (PRISM estimate)')).toHaveTextContent('54%3 scored projects.');
     // "High risk" is the newness matrix's word on this page: the tile names its own measure.

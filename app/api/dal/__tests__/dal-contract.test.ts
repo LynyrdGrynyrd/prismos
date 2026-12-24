@@ -314,7 +314,7 @@ const fullIdea: IdeaModel = {
   status: 'declined',
   score: 7.5,
   promotedToProjectId: 'contract-project-full',
-  declineReason: 'Overlaps an active project',
+  declineReason: 'Overlaps an open project',
   prismEvaluationId: 'eval-idea-1',
   reviewNotes: 'Revisit after the pilot',
   reviewedAt: '2026-04-12T09:30:00.000Z',

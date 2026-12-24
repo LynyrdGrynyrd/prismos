@@ -57,7 +57,7 @@ export function LandingPage() {
             src="/landing.webp"
             width={1200}
             height={840}
-            alt="The dashboard of a sample portfolio: nine active projects, and the four that need a gate review with the reasons."
+            alt="The dashboard of a sample portfolio: nine open projects, and the four that need a gate review with the reasons."
             className="h-auto w-full rounded-lg border shadow-lg"
           />
         </section>

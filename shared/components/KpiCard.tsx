@@ -40,7 +40,7 @@ export function KpiCard({ title, value, tone, hint, index = 0, citations, defini
   return (
     <Card
       className={cn(
-        'h-full min-w-0 border-l-4 shadow-sm opacity-0 animate-card-rise',
+        'h-full min-w-0 break-inside-avoid border-l-4 shadow-sm opacity-0 animate-card-rise',
         STATUS_TONE[tone].accent,
       )}
       style={{ animationDelay: `${index * 60}ms` }}

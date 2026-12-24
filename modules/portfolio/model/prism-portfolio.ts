@@ -38,7 +38,7 @@ export const PortfolioSettingsSchema = z.object({
   okrs: z.array(OkrSchema).exactOptional(),
   /** Annual portfolio revenue in $, for R&D intensity and NPVI; absent reads as 0, none entered. */
   portfolioRevenue: z.number().min(0).exactOptional(),
-  /** Active projects past which the dashboard warns of gridlock; absent reads as 10. */
+  /** Open projects past which the dashboard warns of gridlock; absent reads as 10. */
   gridlockThreshold: z.number().int().min(1).exactOptional(),
 });
 
@@ -66,38 +66,38 @@ export const DEFAULT_PORTFOLIO_SETTINGS: PortfolioSettings = {
       targetAllocationPercent: 40,
     },
   ],
+  // Each gate asks for the work of the stage it closes: no prototype before Development, no field test before Testing.
   gateTemplates: {
     '1': {
       mustMeet: ['Strategic alignment confirmed', 'No regulatory barriers identified'],
       shouldMeet: ['Market size adequate', 'Technical feasibility plausible', 'Team available'],
     },
     '2': {
+      mustMeet: ['Still fits the strategy after scoping', 'No showstopper found', 'A technical route identified'],
+      shouldMeet: ['ECV > $0', 'PRISM score ≥ 65', 'Market attractive on first research'],
+    },
+    '3': {
       mustMeet: [
         'Business case completed',
         'VoC research conducted (≥10 customers)',
         'IP freedom-to-operate confirmed',
+        'Development plan approved',
       ],
-      shouldMeet: ['ECV > $0', 'PRISM score ≥ 65', 'Resource plan realistic'],
-    },
-    '3': {
-      mustMeet: ['Development plan approved', 'Prototype meets spec', 'Launch plan defined'],
-      shouldMeet: ['PI ranks well against the other projects', 'PRISM score ≥ 65', 'Key technical risk mitigated'],
+      shouldMeet: ['PI ranks well against the other projects', 'PRISM score ≥ 65', 'Resource plan realistic'],
     },
     '4': {
-      mustMeet: [
-        'Beta testing complete',
-        'Manufacturing process validated',
-        'Launch supply chain ready',
-      ],
-      shouldMeet: ['ECV comfortably above $0', 'Customer satisfaction ≥8/10', 'Margin target met'],
+      mustMeet: ['Prototype meets spec', 'Test plan ready', 'Launch plan drafted'],
+      shouldMeet: ['ECV comfortably above $0', 'Customers like the prototype', 'Margin target met'],
     },
     '5': {
       mustMeet: [
+        'Beta testing complete',
+        'Manufacturing process validated',
         'Regulatory/compliance confirmed',
         'Launch supply chain secured',
         'Sales force trained',
       ],
-      shouldMeet: ['Revenue forecast validated', 'Launch budget approved'],
+      shouldMeet: ['Customer satisfaction ≥8/10', 'Revenue forecast validated', 'Launch budget approved'],
     },
   },
 };

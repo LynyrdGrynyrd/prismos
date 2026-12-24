@@ -15,7 +15,7 @@ interface BarEntry {
   type: InnovationType;
   name: string;
   value: number;
-  /** Share of active projects, for the table. */
+  /** Share of open projects, for the table. */
   share: string;
   fill: string;
 }
@@ -47,7 +47,7 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart({
   const most = Math.max(0, ...bars.map((b) => b.value));
   const leaders = bars.filter((b) => b.value === most).map((b) => b.name);
   let title = `${leaders[0]} Leads: ${most} of ${totalProjects} Projects`;
-  if (totalProjects === 0) title = 'No Active Projects by Type';
+  if (totalProjects === 0) title = 'No Open Projects by Type';
   // One type has them all: it does not lead "1 of 1 Projects".
   else if (bars.length === 1) title = totalProjects === 1 ? `The One Project Is ${leaders[0]}` : `All ${totalProjects} Projects Are ${leaders[0]}`;
   else if (leaders.length > 1) title = `${AND.format(leaders)} Tie at ${most} ${most === 1 ? 'Project' : 'Projects'} Each`;

@@ -25,7 +25,7 @@ test.describe('An empty portfolio', () => {
   test('/portfolio shows no 50% and no kill rates, and the map draws no axes', async ({ page }) => {
     await page.goto('/portfolio');
     await expect(page.getByRole('heading', { name: 'No Scored Projects to Map' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'No Active Projects', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'No Open Projects', exact: true })).toBeVisible();
     await expect(page.getByText('50%')).toHaveCount(0);
     await expect(page.getByText('0%', { exact: true })).toHaveCount(0);
     await expect(page.getByText('Killed Before Development')).toHaveCount(0);

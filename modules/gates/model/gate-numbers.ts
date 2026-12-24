@@ -16,6 +16,7 @@ import {
 import type { PrismProject, StageGateStage } from '@/modules/projects/model';
 import { formatCurrencyShort, formatPercent, formatResources, NO_VALUE } from '@/shared/lib/format-utils';
 import { reviewGate } from './decision-outcome';
+import type { GateCriteria } from './gate-criteria';
 import type { GateReviewRecord } from './gate-review';
 
 export interface GateNumber {
@@ -63,6 +64,45 @@ export function gateNumbers(project: PrismProject, gate: number): GateNumber[] {
     pi,
     ps,
   ];
+}
+
+/** The answer to a criterion the app holds the number for, with the number as the page shows it. */
+export interface MeasuredAnswer {
+  met: boolean;
+  value: string;
+}
+
+const MEASURABLE = /^(PRISM score|PRISM Ps|ECV|PI|MRL|TRL) ?(≥|>=|>|≤|<=|<) ?\$?(\d+(?:\.\d+)?)%?$/i;
+
+/**
+ * The gate's criteria that the project's own numbers answer, such as "PRISM score ≥ 65" or "ECV > $0",
+ * by the criterion's text: asked of a person, the page to sign could say Yes under a score of 64. Each
+ * is judged on the figure as shown. One whose number is missing is left for a person.
+ */
+export function measuredAnswers(project: PrismProject, gate: number, { mustMeet, shouldMeet }: GateCriteria): Partial<Record<string, MeasuredAnswer>> {
+  const prism = currentEvaluation(project)?.calculations;
+  const complete = prism && isPrismComplete(prism) ? prism : null;
+  const { ecv, productivityIndex } = deriveFinancials(project, gate);
+  const shown = (value: number | null | undefined, text: (value: number) => string, digits: number) =>
+    value == null ? null : { number: Number(value.toFixed(digits)), text: text(value) };
+  const measures: Record<string, { number: number; text: string } | null> = {
+    'prism score': shown(complete?.totalScore, (score) => score.toFixed(1), 1),
+    'prism ps': shown(complete?.ps, formatPs, 0),
+    ecv: shown(ecv, formatCurrencyShort, 0),
+    pi: shown(productivityIndex, (pi) => pi.toFixed(2), 2),
+    mrl: shown(project.mrl, String, 0),
+    trl: shown(project.trl, String, 0),
+  };
+  return Object.fromEntries(
+    [...mustMeet, ...shouldMeet].flatMap((criterion) => {
+      const [, name = '', sign = '', mark = ''] = MEASURABLE.exec(criterion.trim()) ?? [];
+      const measure = measures[name.toLowerCase()];
+      if (!measure) return [];
+      const above = measure.number - Number(mark);
+      const met = sign === '>' ? above > 0 : sign === '<' ? above < 0 : sign === '≥' || sign === '>=' ? above >= 0 : above <= 0;
+      return [[criterion, { met, value: measure.text }]];
+    }),
+  );
 }
 
 /** The chance each stage succeeds, as the ECV holds it. */

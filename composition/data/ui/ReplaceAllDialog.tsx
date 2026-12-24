@@ -41,8 +41,21 @@ const ENTITIES = [
   { key: 'postLaunchReviews', label: 'Post-launch reviews', one: 'post-launch review', many: 'post-launch reviews' },
   { key: 'scenarios', label: 'Scenarios', one: 'scenario', many: 'scenarios' },
   { key: 'objectives', label: 'Objectives', one: 'objective', many: 'objectives' },
-  { key: 'scorecards', label: 'Scorecards', one: 'scorecard', many: 'scorecards' },
+  { key: 'scorecards', label: 'VBS and SPARK scorecards', one: 'VBS or SPARK scorecard', many: 'VBS and SPARK scorecards' },
 ] as const;
+
+/** The work a project carries with it: a file of project rows brings none of it back. */
+type SnapshotProject = ReplaceAllRequest['snapshot']['projects'][number];
+const WITHIN_PROJECTS: readonly { label: string; count: (project: SnapshotProject) => number }[] = [
+  {
+    label: 'PRISM scorecards',
+    count: ({ prismEvaluations }) => prismEvaluations.flatMap((e) => e.raterScores).filter((card) => card.criterionScores.some((c) => c.subFactorScores.length > 0)).length,
+  },
+  { label: 'Risks', count: ({ risks = [] }) => risks.length },
+  { label: 'Customer trials', count: ({ customerQualifications = [] }) => customerQualifications.flatMap((q) => q.trials).length },
+];
+
+const inAll = (projects: readonly SnapshotProject[], count: (project: SnapshotProject) => number) => projects.reduce((sum, project) => sum + count(project), 0);
 
 type Counts = Record<(typeof ENTITIES)[number]['key'], number>;
 type PageLoadedCounts = Pick<Counts, 'gateReviews' | 'postLaunchReviews' | 'scenarios'>;
@@ -245,6 +258,7 @@ function ReplaceAllDialogContent({
   // Measured once: the answer holds while the dialog is open, and measuring writes to storage.
   const [hasRoom] = useState(() => hasRoomForCopy(request.snapshot));
   const problem = replaceProblem() ?? (unreadable ? 'The data stored now could not be read. Reload the page first.' : null);
+  const projects = useStore((s) => s.prismProjects);
   const current = useStore(
     useShallow(
       (s): Counts => ({
@@ -292,11 +306,18 @@ function ReplaceAllDialogContent({
               </tr>
             </thead>
             <tbody>
-              {ENTITIES.map(({ key, label }) => (
-                <tr key={key}>
+              {[
+                ...ENTITIES.map(({ key, label }) => ({
+                  label,
+                  removed: Math.max(current[key], stored[key as keyof PageLoadedCounts] ?? 0),
+                  brought: added(request, key),
+                })),
+                ...WITHIN_PROJECTS.map(({ label, count }) => ({ label, removed: inAll(projects, count), brought: inAll(request.snapshot.projects, count) })),
+              ].map(({ label, removed, brought }) => (
+                <tr key={label}>
                   <th scope="row" className="font-normal">{label}</th>
-                  <td className="text-right">{Math.max(current[key], stored[key as keyof PageLoadedCounts] ?? 0)}</td>
-                  <td className="text-right">{added(request, key)}</td>
+                  <td className="text-right">{removed}</td>
+                  <td className="text-right">{brought}</td>
                 </tr>
               ))}
             </tbody>

@@ -23,7 +23,7 @@ import type { GateReviewRecord } from '@/modules/gates/model';
 // ---------------------------------------------------------------------------
 
 /**
- * Ranks active projects by Productivity Index (PI = ECV / resourcesRemaining), highest first:
+ * Ranks open projects by Productivity Index (PI = ECV / resourcesRemaining), highest first:
  * the highest get resources first.
  *
  * - A project worth something with nothing left to spend (`paidFor`) has no PI but asks for nothing,
@@ -91,7 +91,7 @@ export function buildEcvTimeSeries(
  *   status (the chart colors a status that needs attention)
  *   prismScore = PRISM total score (0-100), for the tooltip
  *
- * Only active projects that have both a complete (7 of 7) PRISM evaluation and an ECV are plotted:
+ * Only open projects that have both a complete (7 of 7) PRISM evaluation and an ECV are plotted:
  * a project without one has no position on that axis, and drawing it at 0 would
  * place it among the White Elephants.
  *
@@ -175,13 +175,13 @@ export function quadrantOf({ x: ps, y: reward, ecv }: { x: number; y: number; ec
 /**
  * Generates the top-level portfolio KPI summary card data.
  *
- *   activeProjects     — count of active projects (isActiveProject)
- *   totalPipelineValue — sum of ECV across active projects
+ *   activeProjects     — count of open projects (isActiveProject)
+ *   totalPipelineValue — sum of ECV across open projects
  *   avgPs              — mean Ps (%) across active product projects (not AI adoption) with a complete (7 of 7) PRISM evaluation; null when none
  *   scoredProjects     — how many projects that mean rests on
  *   lowPsCount         — of those, Ps < 40 (i.e. < 40%) — PrismOS UX threshold, not Cooper-published
- *   valuedProjects     — the active projects with an ECV, which totalPipelineValue adds
- *   redFlags, onHold   — active projects with that status
+ *   valuedProjects     — the open projects with an ECV, which totalPipelineValue adds
+ *   redFlags, onHold   — open projects with that status
  *   pendingIdeas       — ideas with status 'submitted' or 'under-review'
  *   aiAdoptionProjects — active AI-adoption projects, counted in activeProjects but left out of the Ps figures
  *

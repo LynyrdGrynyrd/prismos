@@ -41,15 +41,15 @@ describe('PortfolioReview', () => {
     });
   });
 
-  it('counts active projects only', () => {
+  it('counts open projects only', () => {
     render(<PortfolioReview />);
-    expect(value('Active projects')).toBe('4');
+    expect(value('Open projects')).toBe('4');
     expect(value('Pipeline ECV')).toBe('$1.1M');
     expect(value('Red flags')).toBe('1');
     expect(value('On hold')).toBe('1');
   });
 
-  it('ranks active projects by PI, those without one last', () => {
+  it('ranks open projects by PI, those without one last', () => {
     render(<PortfolioReview />);
     const table = screen.getByRole('table');
     const rows = within(table).getAllByRole('row').slice(1);
@@ -132,7 +132,7 @@ describe('PortfolioReview', () => {
   it('says so when nothing is active', () => {
     useStore.setState({ prismProjects: [project('done', 'completed', 1, 1)] });
     render(<PortfolioReview />);
-    expect(screen.getByText('No active projects.')).toBeInTheDocument();
+    expect(screen.getByText('No open projects.')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 

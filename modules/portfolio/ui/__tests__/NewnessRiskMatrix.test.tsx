@@ -30,7 +30,7 @@ describe('NewnessRiskMatrix', () => {
       />,
     );
     expect(screen.getByRole('figure', { name: 'Only 1 Project Has Both Newness Ratings' })).toHaveTextContent(
-      '1 active project without both newness ratings is not plotted.',
+      '1 open project without both newness ratings is not plotted.',
     );
   });
 
@@ -122,7 +122,7 @@ describe('NewnessRiskMatrix', () => {
         ]}
       />,
     );
-    const note = screen.getByText(/^1 active project without both newness ratings is not plotted\. Rate/);
+    const note = screen.getByText(/^1 open project without both newness ratings is not plotted\. Rate/);
     // The link opens the project's form at the rating that is missing.
     expect(within(note).getByRole('link')).toHaveAttribute('href', '/pipeline/partial?edit=market-newness');
   });
@@ -130,7 +130,7 @@ describe('NewnessRiskMatrix', () => {
   it('names five of many projects to rate, and counts the rest', () => {
     render(<NewnessRiskMatrix projects={Array.from({ length: 7 }, (_, i) => withNewness(`p${i}`, undefined, undefined))} />);
     expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['p0', 'p1', 'p2', 'p3', 'p4']);
-    expect(screen.getByText(/^7 active projects/)).toHaveTextContent(/p4 and 2 more\.$/);
+    expect(screen.getByText(/^7 open projects/)).toHaveTextContent(/p4 and 2 more\.$/);
   });
 
   it("lists each project's zone in the table", async () => {

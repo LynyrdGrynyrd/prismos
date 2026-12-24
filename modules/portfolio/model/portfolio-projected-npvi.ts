@@ -18,7 +18,7 @@ import { chanceOfSuccess } from '@/modules/financials/model';
 import { forecastCashFlowOn } from './npvi';
 
 /**
- * The active projects planned to launch within `lookbackYears` of `referenceDate`, each with its launch
+ * The open projects planned to launch within `lookbackYears` of `referenceDate`, each with its launch
  * date (`targetLaunchDate`, else `projectedGateDates['5']`) and a forecast to read sales from. A date
  * already missed counts as launching now, since the project has not launched.
  */

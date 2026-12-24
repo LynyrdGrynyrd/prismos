@@ -438,7 +438,7 @@ describe('generatePortfolioKpis', () => {
     expect(result.totalPipelineValue).toBe(1500);
   });
 
-  it('avgPs = mean Ps across active projects with PRISM evaluations', () => {
+  it('avgPs = mean Ps across open projects with PRISM evaluations', () => {
     const makeEval = (ps: number) => ({
       id: `eval-${ps}`,
       projectId: 'p',
@@ -483,7 +483,7 @@ describe('generatePortfolioKpis', () => {
     expect(result).toMatchObject({ avgPs: null, scoredProjects: 0, lowPsCount: 0 });
   });
 
-  it('lowPsCount = active projects with Ps < 40', () => {
+  it('lowPsCount = open projects with Ps < 40', () => {
     const makeEval = (ps: number) => ({
       id: `eval-${ps}`,
       projectId: 'p',
@@ -593,7 +593,7 @@ describe('calculateEcvByEndMarket', () => {
     ]);
   });
 
-  it('counts the active projects it leaves out: no ECV yet, or no end market', () => {
+  it('counts the open projects it leaves out: no ECV yet, or no end market', () => {
     const { markets, excluded } = calculateEcvByEndMarket([
       tagged('gate1', null, ['packaging']),
       tagged('untagged', 500, undefined),

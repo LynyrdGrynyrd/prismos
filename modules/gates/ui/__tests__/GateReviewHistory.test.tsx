@@ -178,7 +178,7 @@ describe('GateReviewHistory', () => {
     expect(screen.getByText(/1\/2 signed/)).toBeInTheDocument();
   });
 
-  it('shows attendees list with sign-off icons in expanded view', () => {
+  it('shows the attendees and who has signed in expanded view', () => {
     setReviews([
       review({
         attendees: [
@@ -195,8 +195,8 @@ describe('GateReviewHistory', () => {
 
     expect(screen.getByText('Alex Reviewer')).toBeInTheDocument();
     expect(screen.getByText('Beth Reviewer')).toBeInTheDocument();
-    expect(screen.getByLabelText('Signed off')).toBeInTheDocument();
-    expect(screen.getByLabelText('Pending sign-off')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Alex Reviewer sign-off' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Beth Reviewer sign-off' })).not.toBeChecked();
   });
 
   it('does NOT render deliverables/sign-off badges when both arrays empty', () => {

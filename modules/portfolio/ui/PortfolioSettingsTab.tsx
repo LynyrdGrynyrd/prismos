@@ -147,7 +147,7 @@ export function PortfolioSettingsTab() {
               {errors['portfolio-revenue'] && <FieldError id="portfolio-revenue-error">{errors['portfolio-revenue']}</FieldError>}
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="pipeline-capacity">Gridlock threshold (active projects)</Label>
+              <Label htmlFor="pipeline-capacity">Gridlock threshold (open projects)</Label>
               <Input
                 id="pipeline-capacity"
                 type="number"

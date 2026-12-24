@@ -22,7 +22,7 @@ describe('PrismDashboard', () => {
     });
     render(<PrismDashboard />);
 
-    expect(screen.getByRole('link', { name: /^Active Projects/ })).toHaveTextContent('3');
+    expect(screen.getByRole('link', { name: /^Open Projects/ })).toHaveTextContent('3');
     const toReview = screen.getByRole('list', { name: 'Projects to review' });
     expect(within(toReview).getByRole('link', { name: 'Late' })).toBeInTheDocument();
     expect(within(toReview).getByRole('button', { name: 'Record decision for Late' })).toBeInTheDocument();

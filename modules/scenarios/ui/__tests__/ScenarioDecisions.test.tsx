@@ -48,7 +48,7 @@ describe('ScenarioDecisions', () => {
     expect(screen.getByRole('link', { name: 'Open project: Flagged' })).toHaveAttribute('href', '/pipeline/flagged');
   });
 
-  it('shows nothing without an active project, and has no axe violations', async () => {
+  it('shows nothing without an open project, and has no axe violations', async () => {
     const { container, rerender } = render(<ScenarioDecisions projects={PROJECTS} includedIds={['runs']} />);
     expect(await axe(container)).toHaveNoViolations();
     rerender(<ScenarioDecisions projects={[]} includedIds={['gone']} />);

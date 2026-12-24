@@ -8,7 +8,7 @@ test('the four dashboard values share one top at 1440px', async ({ page }) => {
   await page.goto('/dashboard');
   await expect(page.getByRole('button', { name: 'Start Fresh' })).toBeVisible();
 
-  const titles = ['Active Projects', 'Red Flags', 'On Hold', 'Pending Ideas'];
+  const titles = ['Open Projects', 'Red Flags', 'On Hold', 'Pending Ideas'];
   const valueTops = () =>
     Promise.all(
       titles.map(async (title) => {
@@ -73,7 +73,7 @@ test('KPI cards skip their rise when the user asks for less motion', async ({ br
   const context = await browser.newContext({ reducedMotion: 'reduce' });
   const page = await context.newPage();
   await page.goto('/dashboard');
-  const card = page.getByText('Active Projects', { exact: true }).locator('xpath=ancestor::div[contains(@class, "border-l-4")][1]');
+  const card = page.getByText('Open Projects', { exact: true }).locator('xpath=ancestor::div[contains(@class, "border-l-4")][1]');
   await expect(card).toBeVisible();
   const style = await card.evaluate((node) => {
     const computed = getComputedStyle(node);

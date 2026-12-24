@@ -4,6 +4,8 @@ import { FieldError, RequiredMark } from '@/shared/components/FieldError';
 import { ScoreButtonGroup } from '@/shared/components/ScoreButtonGroup';
 import { Button } from '@/shared/ui/button';
 import { isThreshold, type CriteriaAnswers, type GateCriteria } from '@/modules/gates/model/gate-criteria';
+import type { MeasuredAnswer } from '@/modules/gates/model/gate-numbers';
+import { ChecklistAnswerLabel } from './Checklist';
 import { RadioPills } from './RadioPills';
 
 const YES_NO = [
@@ -11,14 +13,28 @@ const YES_NO = [
   { value: 'no', label: 'No' },
 ] as const;
 
+/** A criterion the project's own number answers. */
+function Measured({ criterion, answer: { met, value } }: { criterion: string; answer: MeasuredAnswer }) {
+  return (
+    <div className="flex min-h-8 items-center justify-between gap-3 text-sm">
+      <span>{criterion}</span>
+      <span className="flex shrink-0 items-center gap-3 font-medium tabular-nums">
+        {value}
+        <ChecklistAnswerLabel answer={met ? 'yes' : 'no'} />
+      </span>
+    </div>
+  );
+}
+
 /**
  * The gate's own criteria: each must-meet Yes or No, with one button for the usual case, and each
  * should-meet scored 1 to 10, or Yes or No when it states a threshold, or left blank (a click on the
- * answer takes it back).
+ * answer takes it back). One the project's own numbers answer shows the number and the answer instead.
  */
 export function GateCriteriaFields({
   criteria,
   answers,
+  measured,
   required,
   error,
   onMustMeet,
@@ -26,6 +42,7 @@ export function GateCriteriaFields({
 }: {
   criteria: GateCriteria;
   answers: CriteriaAnswers;
+  measured: Partial<Record<string, MeasuredAnswer>>;
   /** Whether the decision chosen needs every must-meet answered. */
   required: boolean;
   error: string | undefined;
@@ -45,7 +62,7 @@ export function GateCriteriaFields({
               type="button"
               size="sm"
               variant="outline"
-              onClick={() => onMustMeet(Object.fromEntries(criteria.mustMeet.map((criterion) => [criterion, true])))}
+              onClick={() => onMustMeet(Object.fromEntries(criteria.mustMeet.map((criterion) => [criterion, measured[criterion]?.met ?? true])))}
             >
               All met
             </Button>
@@ -54,6 +71,14 @@ export function GateCriteriaFields({
             {criteria.mustMeet.map((criterion, index) => {
               const met = mustMeet[criterion];
               const missing = error !== undefined && met === undefined;
+              const known = measured[criterion];
+              if (known) {
+                return (
+                  <li key={criterion} className="py-1.5">
+                    <Measured criterion={criterion} answer={known} />
+                  </li>
+                );
+              }
               return (
                 <li key={criterion} className="flex items-center justify-between gap-3 py-1.5">
                   <span id={`must-meet-${index}`} className="text-sm">
@@ -85,6 +110,8 @@ export function GateCriteriaFields({
           {criteria.shouldMeet.map((criterion, index) => {
             const { [criterion]: answer, ...others } = shouldMeet;
             const id = `should-meet-${index}`;
+            const known = measured[criterion];
+            if (known) return <Measured key={criterion} criterion={criterion} answer={known} />;
             if (isThreshold(criterion)) {
               return (
                 <div key={criterion} className="flex items-center justify-between gap-3">

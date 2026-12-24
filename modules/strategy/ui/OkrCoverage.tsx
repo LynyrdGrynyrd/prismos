@@ -10,7 +10,7 @@ import { objectiveAnchorId, objectiveProgressText } from './objective-text';
 import { ProgressBar } from './ProgressBar';
 
 const NOTES =
-  'Active projects linked to each objective or its key results. Progress is the mean of measured key results (PrismOS convention).';
+  'Open projects linked to each objective or its key results. Progress is the mean of measured key results (PrismOS convention).';
 
 const LINK = 'underline underline-offset-2 hover:text-primary';
 
@@ -18,7 +18,7 @@ const LINK = 'underline underline-offset-2 hover:text-primary';
 const rowProgress = (objective: Objective) => objectiveProgressText(objective).replace(/^(\d+%)/, '$1 progress');
 
 /**
- * Which objectives have active projects behind them, through the objective or one of its key
+ * Which objectives have open projects behind them, through the objective or one of its key
  * results (`servesObjective`), with each objective's progress drawn and told as the strategy page does.
  * The count is text: a bar of it beside a percent read as that percent. An objective with no project
  * carries a warning icon and label.

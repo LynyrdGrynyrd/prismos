@@ -247,14 +247,14 @@ describe('the order of the meeting', () => {
   it('says how much of each list below is filled in, and names a required deliverable left open', async () => {
     show();
     const summary = (title: string) => screen.getByText(title).closest('summary');
-    expect(summary('Deliverables')).toHaveTextContent('0 of 3 complete');
+    expect(summary('Deliverables')).toHaveTextContent('0 of 4 complete');
     expect(summary('Supply and Vulnerability')).toHaveTextContent('0 of 7 answered');
     expect(summary('Eco-design')).toHaveTextContent('0 of 7 answered');
     expect(summary('Attendees and Sign-Off')).toHaveTextContent('None');
-    expect(screen.getByText('Required deliverables open: Validated prototype, Market launch plan, Updated financial projections.')).toBeInTheDocument();
+    expect(screen.getByText('Required deliverables open: Validated prototype, Test plan, Market launch plan, Updated financial projections.')).toBeInTheDocument();
 
     for (const box of screen.getAllByRole('checkbox')) await userEvent.click(box);
-    expect(summary('Deliverables')).toHaveTextContent('3 of 3 complete');
+    expect(summary('Deliverables')).toHaveTextContent('4 of 4 complete');
     expect(screen.queryByText(/^Required deliverables open/)).toBeNull();
   });
 
@@ -291,4 +291,41 @@ it("puts today's ECV beside the gate's, with the reason they differ", () => {
   expect(numbers.getByText('ECV today').nextSibling).toHaveTextContent('$1.1M');
   expect(numbers.getByText('ECV (Gate 4)').nextSibling).toHaveTextContent('$2.7M');
   expect(numbers.getByText(/^\$1\.1M today\. \$2\.7M at Gate 4, once Development has succeeded/)).toBeInTheDocument();
+});
+
+it('answers a threshold with the number the project holds, and a measured No rules out Go', async () => {
+  const { portfolioSettings } = useStore.getState();
+  useStore.setState({
+    prismProjects: [{ ...project, mrl: 3 }],
+    portfolioSettings: { ...portfolioSettings, gateTemplates: { '4': { mustMeet: ['Pilot in spec', 'MRL ≥ 4'], shouldMeet: ['ECV > $0', 'PRISM score ≥ 65'] } } },
+  });
+  show();
+  // The PRISM card is empty, so that one is still a person's to answer.
+  expect(screen.getByRole('radiogroup', { name: 'PRISM score ≥ 65' })).toBeInTheDocument();
+  expect(screen.queryByRole('radiogroup', { name: 'MRL ≥ 4' })).toBeNull();
+  expect(screen.getByText('MRL ≥ 4').parentElement).toHaveTextContent(/^MRL ≥ 43No$/);
+
+  await userEvent.click(screen.getByRole('button', { name: 'All met' }));
+  expect(screen.getByRole('radio', { name: 'Go' })).toBeDisabled();
+  await decide('Kill');
+  await explain();
+  await record();
+  expect(recorded()[0]).toMatchObject({
+    mustMeet: [{ criterion: 'Pilot in spec', met: true }, { criterion: 'MRL ≥ 4', met: false }],
+    shouldMeet: [{ criterion: 'ECV > $0', met: true }],
+  });
+});
+
+it('has the browser ask before a refresh loses what was typed, and not before', async () => {
+  show();
+  const leave = () => {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  expect(leave()).toBe(false);
+  await explain();
+  expect(leave()).toBe(true);
+  fill(screen.getByLabelText(/^Rationale/), '');
+  expect(leave()).toBe(false);
 });

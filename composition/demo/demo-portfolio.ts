@@ -982,7 +982,7 @@ export const DEMO_GATE_REVIEWS: GateReviewRecord[] = [
     ],
     shouldMeet: [
       { criterion: 'ECV positive', score: 8 },
-      { criterion: 'PRISM Ps ≥ 60%', score: 8 },
+      { criterion: 'PRISM Ps ≥ 60%', met: true },
       { criterion: 'Resource plan realistic', score: 7 },
     ],
     resourcesCommitted: true,
@@ -1030,7 +1030,7 @@ export const DEMO_GATE_REVIEWS: GateReviewRecord[] = [
     ],
     shouldMeet: [
       { criterion: 'PI ranks well against the other projects', score: 8 },
-      { criterion: 'PRISM Ps ≥ 65%', score: 7 },
+      { criterion: 'PRISM Ps ≥ 65%', met: true },
       { criterion: 'Key risk mitigated', score: 7 },
     ],
     resourcesCommitted: true,
@@ -1125,7 +1125,7 @@ export const DEMO_GATE_REVIEWS: GateReviewRecord[] = [
     ],
     shouldMeet: [
       { criterion: 'ECV comfortably above $0', score: 9 },
-      { criterion: 'Customer satisfaction ≥8/10', score: 9 },
+      { criterion: 'Customer satisfaction ≥8/10', met: true },
       { criterion: 'Margin target met', score: 8 },
     ],
     resourcesCommitted: true,
@@ -1220,7 +1220,7 @@ export const DEMO_GATE_REVIEWS: GateReviewRecord[] = [
       { criterion: 'Market size adequate', met: true },
     ],
     shouldMeet: [
-      { criterion: 'PRISM score ≥ 60', score: 2, notes: 'PRISM score only 44 — well below portfolio threshold' },
+      { criterion: 'PRISM score ≥ 60', met: false, notes: 'PRISM score only 44 — well below portfolio threshold' },
       { criterion: 'Technical feasibility plausible', score: 3 },
       { criterion: 'Strategic fit', score: 3 },
     ],

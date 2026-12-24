@@ -19,6 +19,7 @@ import {
   type GateReviewAttendee,
   type GateReviewDecision,
 } from './gate-review';
+import type { MeasuredAnswer } from './gate-numbers';
 import { supplyCheckItems } from './supply-check';
 
 /** The shortest rationale a review takes. */
@@ -101,11 +102,18 @@ export interface ReviewDraft extends CriteriaAnswers {
   minutes: string;
 }
 
-/** A review with nothing decided yet: no decision is preselected. `today` is YYYY-MM-DD. */
-export function newReviewDraft(project: Pick<PrismProject, 'stage' | 'lcaStatus'>, gate: number, today: string): ReviewDraft {
+/** A review with nothing decided yet: no decision is preselected, and only what the app measures is answered. `today` is YYYY-MM-DD. */
+export function newReviewDraft(
+  project: Pick<PrismProject, 'stage' | 'lcaStatus'>,
+  gate: number,
+  today: string,
+  measured: Partial<Record<string, MeasuredAnswer>> = {},
+): ReviewDraft {
+  // Under both lists: each reads only the criteria it asks.
+  const met = Object.fromEntries(Object.entries(measured).map(([criterion, answer]) => [criterion, answer?.met]));
   return {
-    mustMeet: {},
-    shouldMeet: {},
+    mustMeet: met,
+    shouldMeet: met,
     decision: null,
     returnStage: project.stage,
     rationale: '',

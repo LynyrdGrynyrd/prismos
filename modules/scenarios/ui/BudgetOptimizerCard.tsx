@@ -54,7 +54,7 @@ type Run =
   | ({ kind: 'funded' } & Funding);
 
 interface BudgetOptimizerCardProps {
-  /** The active projects, the ones a budget can fund. */
+  /** The open projects, the ones a budget can fund. */
   projects: PrismProject[];
   includedIds: string[];
   /** The budget as typed; the page holds it, since the scenario's cost is read against it. */
@@ -71,7 +71,7 @@ export function parseBudget(budget: string): number | null {
 
 /** Why no project can be funded at `budget`, or null when one can. */
 function nothingToFund(projects: PrismProject[], budget: number): string | null {
-  if (projects.length === 0) return 'No active projects to fund.';
+  if (projects.length === 0) return 'No open projects to fund.';
   const costs = projects.filter(isFundable).map((p) => p.financials.resourcesRemaining);
   if (costs.length === 0) return 'Nothing to fund at any budget.';
   const cheapest = Math.min(...costs);

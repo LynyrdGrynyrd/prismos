@@ -3,6 +3,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
+import { useUnloadWarning } from '@/shared/hooks/use-unload-warning';
 import { changesBetween, mergeEdits, type Patch } from '@/shared/lib/patch';
 import {
   capProjectName,
@@ -266,11 +267,9 @@ export function useProjectEditForm(project: PrismProject | undefined, canEdit: b
   }, [isEditing, field]);
 
   const isDirty = form.formState.isDirty;
+  useUnloadWarning(isEditing && isDirty);
   useEffect(() => {
     if (!isEditing || !isDirty) return;
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-    };
     // In-app links (the project tabs, the sidebar) change the page without unloading it. Capture
     // runs before React's handlers, so the link's own navigation never starts.
     const onClick = (event: MouseEvent) => {
@@ -283,12 +282,8 @@ export function useProjectEditForm(project: PrismProject | undefined, canEdit: b
       event.stopPropagation();
       setLeaveTo(url.pathname + url.search + url.hash);
     };
-    window.addEventListener('beforeunload', onBeforeUnload);
     document.addEventListener('click', onClick, true);
-    return () => {
-      window.removeEventListener('beforeunload', onBeforeUnload);
-      document.removeEventListener('click', onClick, true);
-    };
+    return () => document.removeEventListener('click', onClick, true);
   }, [isEditing, isDirty]);
 
   const leave = () => {

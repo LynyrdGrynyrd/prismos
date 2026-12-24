@@ -78,7 +78,7 @@ describe('EndMarketEcvChart', () => {
     render(<EndMarketEcvChart projects={[...PROJECTS, project('gate1', null, ['energy']), project('untagged', 500)]} />);
     expect(
       screen.getByText(
-        'Active projects with an ECV. A project’s ECV is split evenly across its end markets. 2 active projects without an ECV or an end market are not counted.',
+        'Open projects with an ECV. A project’s ECV is split evenly across its end markets. 2 open projects without an ECV or an end market are not counted.',
       ),
     ).toBeInTheDocument();
   });
@@ -92,9 +92,9 @@ describe('EndMarketEcvChart', () => {
     expect(rows).toEqual(['End marketProjectsECV', 'Consumer2$4.0M', 'Packaging1$3.0M', 'Electrical & Electronics1$2.0M']);
   });
 
-  it('shows only its title when no active project has both an end market and an ECV', () => {
+  it('shows only its title when no open project has both an end market and an ECV', () => {
     render(<EndMarketEcvChart projects={[project('gate1', null, ['energy'])]} />);
-    expect(screen.getByRole('figure', { name: 'No Active Project Has Both an End Market and an ECV' })).toBeInTheDocument();
+    expect(screen.getByRole('figure', { name: 'No Open Project Has Both an End Market and an ECV' })).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(document.querySelector('svg.recharts-surface')).toBeNull();
   });

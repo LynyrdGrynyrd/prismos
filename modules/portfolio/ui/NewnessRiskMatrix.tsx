@@ -50,7 +50,7 @@ function UnratedProjects({ projects }: { projects: PrismProject[] }) {
   const more = projects.length - named.length;
   return (
     <>
-      {`${projects.length} active ${projects.length === 1 ? 'project' : 'projects'} without both newness ratings ${projects.length === 1 ? 'is' : 'are'} not plotted. Rate `}
+      {`${projects.length} open ${projects.length === 1 ? 'project' : 'projects'} without both newness ratings ${projects.length === 1 ? 'is' : 'are'} not plotted. Rate `}
       {named.map((project, i) => (
         <Fragment key={project.id}>
           {i > 0 && ', '}

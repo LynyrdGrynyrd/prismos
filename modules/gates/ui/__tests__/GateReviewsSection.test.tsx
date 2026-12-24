@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { axe } from 'vitest-axe';
@@ -91,6 +91,23 @@ describe('GateReviewsSection', () => {
     for (const answer of within(within(dialog).getByRole('group', { name: 'Must meet' })).getAllByRole('radio')) {
       expect(answer).toHaveAttribute('aria-checked', 'false');
     }
+  });
+
+  it('takes the signatures after the meeting, when the printed page comes back signed', async () => {
+    const user = userEvent.setup();
+    const review = {
+      id: 'g3', projectId: 'proj-1', gateNumber: 3, reviewDate: '2026-12-01', decision: 'go' as const, rationale: 'Ready for development now.',
+      attendees: [{ id: 'a', name: 'Ana', role: 'Sponsor', signedOff: false }, { id: 'b', name: 'Ben', role: 'R&D', signedOff: false }],
+      deliverables: [], mustMeet: [], shouldMeet: [], createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z',
+    };
+    const { rerender } = show(makeProject());
+    act(() => useStore.setState({ gateReviews: [{ ...review, projectId: useStore.getState().prismProjects[0]!.id }] }));
+    rerender(<GateReviewsSection projectId={useStore.getState().prismProjects[0]!.id} gateNumber={3} />);
+    expect(screen.getByLabelText('0 of 2 attendees signed off')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Expand review details' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Ben sign-off' }));
+    expect(screen.getByLabelText('1 of 2 attendees signed off')).toBeInTheDocument();
+    expect(useStore.getState().gateReviews[0]!.attendees.map(({ signedOff }) => signedOff)).toEqual([false, true]);
   });
 
   describe('focus after a decision', () => {

@@ -9,7 +9,7 @@ import { RiskBandBadge } from '@/modules/projects/ui/risks/RiskBandBadge';
 
 const SHOWN = 5;
 
-/** The most severe open risks of the active projects, each with its project. */
+/** The most severe open risks of the open projects, each with its project. */
 export function TopRisks({ projects }: { projects: PrismProject[] }) {
   const open = openRisksAcross(projects.filter(isActiveProject));
   if (open.length === 0) return <p className="text-sm text-muted-foreground">No open risks.</p>;

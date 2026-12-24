@@ -345,7 +345,7 @@ Critically, PI divides by resources remaining (investment yet to be made), not t
         { symbol: 'Resources Remaining', description: 'Investment yet to be made (NOT total budget)', unit: '$' },
         { symbol: 'PI', description: 'Productivity Index — value per dollar of future investment', unit: '$/$ ' },
       ],
-      notes: 'Sort all active projects by PI descending. Allocate resources top-down until budget is exhausted. Sunk costs do not appear in this formula. Ranking by PI is optimal only when projects can be funded in part and one resource binds; with whole projects or several limits it is a shortcut, so the Scenarios optimizer also offers an exact MILP.',
+      notes: 'Sort all open projects by PI descending. Allocate resources top-down until budget is exhausted. Sunk costs do not appear in this formula. Ranking by PI is optimal only when projects can be funded in part and one resource binds; with whole projects or several limits it is a shortcut, so the Scenarios optimizer also offers an exact MILP.',
     },
     citations: [
       {

@@ -79,9 +79,9 @@ function RiskTable({ risks }: { risks: readonly ProjectRisk[] }) {
       <tbody>
         {risks.map((risk) => (
           <tr key={risk.id} className="border-t align-top">
-            <td className="py-0.5">{risk.title}</td>
-            <td className="py-0.5"><RiskBandBadge risk={risk} /></td>
-            <td className="py-0.5">{risk.owner ?? NO_VALUE}</td>
+            <td className="py-0.5 pr-2">{risk.title}</td>
+            <td className="py-0.5 pr-2"><RiskBandBadge risk={risk} /></td>
+            <td className="py-0.5 pr-2">{risk.owner ?? NO_VALUE}</td>
             <td className="py-0.5">{risk.mitigation ?? NO_VALUE}</td>
           </tr>
         ))}

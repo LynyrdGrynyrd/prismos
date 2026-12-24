@@ -7,6 +7,8 @@ import { Check, ChevronDown, ChevronUp, ClipboardList, CornerDownRight, Printer,
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent } from '@/shared/ui/card';
+import { Checkbox } from '@/shared/ui/checkbox';
+import { Label } from '@/shared/ui/label';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -153,6 +155,7 @@ function ReviewCard({
   project: Pick<PrismProject, 'customerQualifications'> & { processVariant?: ProcessVariant };
   homes: ReadonlyMap<string, GateReviewRecord>;
 }) {
+  const updateGateReview = useStore((s) => s.updateGateReview);
   const [expanded, setExpanded] = useState(false);
   const meta = GATE_REVIEW_DECISION_META[review.decision];
   const dateStr = formatDate(review.reviewDate);
@@ -264,14 +267,21 @@ function ReviewCard({
                   </p>
                   <ul className="space-y-1" aria-label="Attendees">
                     {review.attendees.map((att) => (
-                      <li key={att.id} className="flex items-center gap-2 text-sm">
-                        {att.signedOff ? (
-                          <Check className="h-3.5 w-3.5 text-success" aria-label="Signed off" />
-                        ) : (
-                          <ClipboardList className="h-3.5 w-3.5 text-muted-foreground" aria-label="Pending sign-off" />
-                        )}
-                        <span className="font-medium">{att.name}</span>
-                        <span className="text-xs text-muted-foreground">{att.role}</span>
+                      <li key={att.id}>
+                        {/* People sign the printed page, which exists only once the decision is recorded. */}
+                        <Label className="flex min-h-6 cursor-pointer items-center gap-2 text-sm">
+                          <Checkbox
+                            checked={att.signedOff}
+                            aria-label={`${att.name} sign-off`}
+                            onCheckedChange={(signedOff) =>
+                              void updateGateReview(review.id, {
+                                attendees: review.attendees.map((a) => (a.id === att.id ? { ...a, signedOff: signedOff === true } : a)),
+                              })
+                            }
+                          />
+                          <span className="font-medium">{att.name}</span>
+                          <span className="text-xs text-muted-foreground">{att.role}</span>
+                        </Label>
                       </li>
                     ))}
                   </ul>

@@ -15,6 +15,7 @@ import { PrismProjectSchema } from '@/modules/projects/model/prism-project';
 import { DEFAULT_GATE_DELIVERABLES, GateReviewRecordSchema } from '@/modules/gates/model/gate-review';
 import { getCanvasCompletionStatus } from '@/modules/prism/model';
 import { conditionStatus } from '@/modules/gates/model/gate-conditions';
+import { isThreshold } from '@/modules/gates/model/gate-criteria';
 import { monitorProject } from '@/modules/gates/model/gate-monitor';
 import {
   ScorecardRecordSchema,
@@ -351,4 +352,9 @@ describe('Cooper demo review text', () => {
     const group = calculateAllPrism(ev, DEFAULT_PS_MODEL).ps!;
     expect(review('proj-robo-crop', 3).rationale).toContain(`Ps ${formatPs(group)} (TAM ${formatPs(ps('TAM'))}, LEC ${formatPs(ps('LEC'))})`);
   });
+});
+
+it.each(DEMO_SETS.flatMap((set) => set.gateReviews))('$id answers a threshold Yes or No, not with a score', (review) => {
+  const scored = (review.shouldMeet ?? []).filter((answer) => isThreshold(answer.criterion) && 'score' in answer);
+  expect(scored).toEqual([]);
 });

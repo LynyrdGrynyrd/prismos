@@ -164,7 +164,7 @@ describe('StrategicBucketsChart', () => {
     expect(screen.queryByText(/pipeline ECV/)).toBeNull();
   });
 
-  it('draws nothing when no active project has resources remaining', async () => {
+  it('draws nothing when no open project has resources remaining', async () => {
     const { container } = render(<StrategicBucketsChart projects={[]} buckets={BUCKETS} />);
 
     expect(screen.getByRole('heading', { name: 'No Active Project Has Resources Remaining' })).toBeInTheDocument();

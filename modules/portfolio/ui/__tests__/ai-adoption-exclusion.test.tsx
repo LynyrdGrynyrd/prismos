@@ -53,13 +53,13 @@ describe('product charts with an AI-adoption project', () => {
 
   it('stage funnel under a type filter does not count an AI-adoption project of that hidden type', () => {
     render(<PrismStageFunnelChart projects={[product, aiTool]} filterType="incremental" />);
-    expect(screen.getByRole('heading', { name: '1 Active, in Development' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '1 Open, in Development' })).toBeInTheDocument();
     expect(screen.queryByText(NOTE)).toBeNull();
   });
 
   it('stage funnel counts product projects only, and passes axe', async () => {
     const { container } = render(<PrismStageFunnelChart projects={[product, aiTool]} />);
-    expect(screen.getByRole('heading', { name: '1 Active, in Development' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '1 Open, in Development' })).toBeInTheDocument();
     expect(screen.getByText(NOTE)).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
@@ -102,7 +102,7 @@ describe('product charts with an AI-adoption project', () => {
     );
     const psTile = screen.getByText('Average Ps (PRISM estimate)').closest('[class*="card"]') as HTMLElement;
     expect(psTile).toHaveTextContent(NOTE);
-    const activeTile = screen.getByText('Active Projects').closest('[class*="card"]') as HTMLElement;
+    const activeTile = screen.getByText('Open Projects').closest('[class*="card"]') as HTMLElement;
     expect(within(activeTile).getByText('2')).toBeInTheDocument();
   });
 

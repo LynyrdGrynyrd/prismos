@@ -21,7 +21,7 @@ const PROJECTS = [
 ];
 
 describe('RiskHeatMap', () => {
-  it('titles the grid by the open risks of active projects in the High band', () => {
+  it('titles the grid by the open risks of open projects in the High band', () => {
     render(<RiskHeatMap projects={PROJECTS} />);
     expect(screen.getByRole('figure', { name: '3 of 5 Open Risks in the High Band' })).toHaveTextContent(RISK_BAND_NOTE);
     expect(screen.getByRole('img', { name: '3 of 5 Open Risks in the High Band' })).toBeInTheDocument();

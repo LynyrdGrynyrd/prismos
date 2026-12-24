@@ -28,7 +28,7 @@ const WRAPS = 'max-sm:whitespace-normal';
 const minus = (text: string) => text.replace(/^-/, '\u2212');
 
 /**
- * The portfolio review pack: active projects ranked by productivity index
+ * The portfolio review pack: open projects ranked by productivity index
  * (Cooper's rule: fund from the top until resources run out), then the bucket,
  * end-market and OKR figures. The room's page: it takes the whole width of the
  * screen (`data-wide`, read by the app shell), larger on a projector, and prints
@@ -54,7 +54,7 @@ export function PortfolioReview() {
     return project ? [{ ...r, project }] : [];
   });
   const numbers = [
-    { term: 'Active projects', value: String(active.length) },
+    { term: 'Open projects', value: String(active.length) },
     {
       term: 'Pipeline ECV',
       value: minus(formatCurrencyShort(active.reduce((sum, p) => sum + (p.financials.ecv ?? 0), 0))),
@@ -155,7 +155,7 @@ export function PortfolioReview() {
             </p>
           </>
         ) : (
-          <p>No active projects.</p>
+          <p>No open projects.</p>
         )}
       </section>
 

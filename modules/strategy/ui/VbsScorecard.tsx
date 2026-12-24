@@ -31,7 +31,7 @@ const VBS: ScorecardDefinition = {
   factors: (means) => VBS_FACTORS.map((factor) => ({ name: factor.name, value: vbsFactorScore(factor.id, means) })),
 };
 
-/** The ECV and PI at the gate under review, with the mean PI of active projects in the same resource unit, beside R1 and R2. */
+/** The ECV and PI at the gate under review, with the mean PI of open projects in the same resource unit, beside R1 and R2. */
 function useReferenceFigures(project: PrismProject, gate: number): Partial<Record<VbsItemId, string>> {
   const projects = useStore((s) => s.prismProjects);
   const own = deriveFinancials(project, gate);

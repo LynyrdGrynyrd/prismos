@@ -507,7 +507,7 @@ test.describe('DB mode', () => {
     await page.goto('/settings');
     await expect(page.getByText(/experimental preview/)).toHaveCount(1);
     await page.getByLabel('Annual portfolio revenue ($)').fill('75000000');
-    await page.getByLabel('Gridlock threshold (active projects)').fill('14');
+    await page.getByLabel('Gridlock threshold (open projects)').fill('14');
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByText('Settings saved')).toBeVisible();
     await director.close();
@@ -516,7 +516,7 @@ test.describe('DB mode', () => {
     const memberPage = await member.newPage();
     await memberPage.goto('/settings');
     await expect(memberPage.getByLabel('Annual portfolio revenue ($)')).toHaveValue('75,000,000');
-    await expect(memberPage.getByLabel('Gridlock threshold (active projects)')).toHaveValue('14');
+    await expect(memberPage.getByLabel('Gridlock threshold (open projects)')).toHaveValue('14');
     await member.close();
   });
 

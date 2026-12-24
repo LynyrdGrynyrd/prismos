@@ -6,6 +6,7 @@ import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { isProductProject, type PrismProject } from '@/modules/projects/model';
 import { PageHeader } from '@/shared/components/PageHeader';
+import { cn } from '@/shared/lib/utils';
 
 const PAGES = [
   { key: 'overview', label: 'Overview', path: '' },
@@ -38,7 +39,8 @@ export function useDocumentTitle(title: string) {
 
 /**
  * The header over every project page: the way back to the pipeline, the project name and
- * links to the project's four pages, with the page's actions at the right. Screen only.
+ * links to the project's four pages, with the page's actions at the right. Paper gets the name alone,
+ * and none on the one-pager, whose sheet prints its own.
  */
 export function ProjectHeader({
   project,
@@ -53,8 +55,8 @@ export function ProjectHeader({
   const pageName = current === 'prism' && !isProductProject(project) ? 'SPARK' : label;
   useDocumentTitle(current === 'overview' ? project.name : `${project.name} · ${pageName}`);
   return (
-    <div className="flex flex-col gap-2 print:hidden">
-      <Button asChild variant="ghost" size="sm" className="-ml-2 self-start">
+    <div className={cn('flex flex-col gap-2', current === 'one-pager' && 'print:hidden')}>
+      <Button asChild variant="ghost" size="sm" className="-ml-2 self-start print:hidden">
         <Link href="/pipeline">
           <ArrowLeft className="mr-1 h-4 w-4" aria-hidden="true" />
           Pipeline
@@ -62,7 +64,7 @@ export function ProjectHeader({
       </Button>
       <PageHeader title={project.name} />
       {/* min-h is a small button (36px), its pb-1.5 and the 1px border: the tabs sit at one height with or without actions */}
-      <div className="flex min-h-[43px] flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b">
+      <div className="flex min-h-[43px] flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b print:hidden">
         <nav aria-label="Project">
           <ul className="flex gap-5">
             {PAGES.map((page) => (
