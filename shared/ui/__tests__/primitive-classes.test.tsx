@@ -24,9 +24,10 @@ describe('shared primitives', () => {
     expect(button.className).not.toMatch(/hover:bg-accent/);
   });
 
-  // It opens inside its trigger's parent, and a table header is uppercase, one line and tracked out.
-  it('reads as plain wrapped text wherever a tooltip opens', () => {
-    render(
+  // Opened where its trigger sits, it took a table header's capitals and its single line, and the next
+  // card covered it.
+  it('opens a tooltip on the page itself, outside the trigger’s table or card', () => {
+    const { container } = render(
       <TooltipProvider>
         <Tooltip open>
           <TooltipTrigger>Ps</TooltipTrigger>
@@ -34,8 +35,7 @@ describe('shared primitives', () => {
         </Tooltip>
       </TooltipProvider>,
     );
-    expect(screen.getByTestId('content')).toHaveClass(
-      'normal-case', 'whitespace-normal', 'tracking-normal', 'font-normal', 'text-left', 'max-w-80',
-    );
+    expect(screen.getByTestId('content')).toHaveClass('max-w-80');
+    expect(container).not.toContainElement(screen.getByTestId('content'));
   });
 });
