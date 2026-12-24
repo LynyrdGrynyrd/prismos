@@ -326,7 +326,8 @@ test.describe('DB mode', () => {
       if (response.url().includes('/api/dal/') && response.status() >= 400) refused.push(`${response.request().method()} ${response.url()} ${response.status()}`);
     });
 
-    await page.goto('/pipeline');
+    // Killed in the first test, so out of the pipeline's first view.
+    await page.goto('/pipeline?status=all');
     await expect(page.getByRole('row', { name: /^E2E Low-Haze Film / })).toBeVisible();
     await expect(page.getByRole('alert').filter({ hasText: 'could not be loaded' })).toHaveCount(0);
     expect(refused).toEqual([]);
