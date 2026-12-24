@@ -202,8 +202,9 @@ describe('calculateScenarioResult', () => {
       makeProject('good', { fuzzyPayoff: { ...payoff, rov: 90_000, positiveAreaFraction: 0.9 } }),
       makeProject('bad', { fuzzyPayoff: { ...payoff, rov: -30_000, positiveAreaFraction: 0.1 } }),
     ];
-    const result = calculateScenarioResult(projects, ['good', 'bad']);
-    expect(result.aggregateRov).toBe(60_000);
+    // One without a pay-off counts in neither: it has no success factor of 0.
+    const result = calculateScenarioResult([...projects, makeProject('none')], ['good', 'bad', 'none']);
+    expect(result).toMatchObject({ aggregateRov: 60_000, projectsWithPayoff: 2, projectCount: 3 });
     // Weighting by a signed option value read (81,000 - 3,000) / 60,000 = 130%.
     expect(result.meanSuccessFactor).toBeCloseTo(0.5);
   });

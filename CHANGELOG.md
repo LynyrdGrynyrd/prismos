@@ -7,6 +7,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Numbers that changed
+
+Stored projects are re-derived on load, so these figures can differ from what an earlier version showed.
+
+- ECV and the Productivity Index count only money still to be spent. What a stage has already spent leaves both the day it is entered.
+- The ECV formula follows the stage as well as the gate, so a Lite or XPress project in Testing or Launch no longer uses its Gate 3 formula.
+- A project without a cash flow has no ECV. It used to show a loss.
+- Budget variance compares finished stages only, plus a running stage that is already over its plan.
+- The scenario tools never fund a project with an ECV of $0 or less, and never rank dollars against person-days.
+- The team's PRISM score is the mean of the complete scorecards.
+
+### Added
+
+- The gate meeting on one screen: numbers, open risks, criteria, decision, conditions and next date, with a sheet to hand out and a page to sign.
+- PRISM scored as a team, each person on their own card, with the spread between them.
+- A risk register on each project, with a heat map and top risks on Portfolio.
+- The chance of a gain or a loss, break-even points and the cost of a year's wait beside the ECV.
+- Editable cash flows, planned and actual cost by stage, start dates and planned gate dates.
+- The Success Screen calculator (Cooper, 1992) and launched-product success rates.
+- Undo for an import, a sample load, Start Fresh, Clear All and a promoted idea.
+- CSV import reads amounts as Excel writes them and lists every problem at once.
+- The app keeps working without a network, in localStorage mode.
+- One-sentence definitions behind the terms on screen.
+
+### Fixed
+
+- Two tabs stay in step, and neither overwrites the other's changes.
+- A list that fails to load says so and offers Try again. It never reads as an empty portfolio.
+- A gate decision and the project it moves are stored together or not at all.
+- A project page, the pipeline and the portfolio screens fit phones and 200% text.
+- Portfolio charts say how many cases they rest on, and give no verdict on a few.
+
+### Security (team mode, an experimental preview)
+
+- The server decides which fields each role may change.
+- Removing or demoting a director revokes the invites they made.
+- Requests have size limits, and a failed query never logs its values.
+
+---
+
 ## [0.4.0] — 2026-04-26
 
 ### Added — Projected NPVI (forward-looking pipeline vitality)

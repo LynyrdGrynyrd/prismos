@@ -23,7 +23,7 @@ describe('calculateBudgetVariance', () => {
     [110_000, 'over-budget', 10],
     [95_000, 'on-budget', -5],
     [90_000, 'under-budget', -10],
-  ])('reads $%i spent on a finished stage planned at $100,000 as %s', (actual, status, percent) => {
+  ])('reads %i dollars spent on a finished stage planned at 100,000 as %s', (actual, status, percent) => {
     const variance = calculateBudgetVariance(project({ development: 100_000 }, { development: actual }, { stage: 'testing', gateNumber: 4 }));
     expect(variance).toMatchObject({ status, varianceAbsolute: actual - 100_000, stages: ['development'] });
     expect(variance.variancePercent).toBeCloseTo(percent);
