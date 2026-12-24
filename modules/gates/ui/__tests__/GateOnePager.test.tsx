@@ -103,19 +103,37 @@ describe('GateOnePager', () => {
     expect(value('PI (Gate 3)')).toBe('-0.72');
     expect(value('Ps (PRISM estimate)')).toBe('58%');
     expect(value('PRISM score')).toBe('61.4 of 100');
-    expect(value('Resources remaining')).toBe('$350');
+    expect(value('Resources remaining from Gate 3')).toBe('$350');
     expect(value('Readiness')).toBe('TRL 4 · MRL 4 · Pilot');
     expect(value('End markets')).toBe('Packaging');
     expect(value('OKRs')).toBe('Grow circular sales');
     expect(screen.getByText(/^Ps approximation from examples Cooper published \(2025\)/)).toBeInTheDocument();
   });
 
-  it('flags MRL 2 or more levels behind TRL under readiness', async () => {
-    setStore(project({ trl: 6 }));
-    const { container } = render(<GateOnePager projectId="proj-1" />);
-    const readiness = screen.getByText('Readiness', { selector: 'dt' }).nextElementSibling as HTMLElement;
+  it('says why the project is on the agenda, in icon and words, and leaves the part out when there is nothing to say', async () => {
+    setStore(project({ prismEvaluations: [] }));
+    const { unmount } = render(<GateOnePager projectId="proj-1" />);
+    expect(screen.queryByRole('region', { name: 'Signals' })).toBeNull();
+    unmount();
 
-    expect(within(readiness).getByText('MRL lags TRL by 2').querySelector('svg')).not.toBeNull();
+    const base = project();
+    setStore(project({
+      trl: 6,
+      status: 'red-flag',
+      financials: { ...base.financials, plannedCostByStage: { scoping: 100 }, actualCostByStage: { scoping: 130, 'business-case': 500 } },
+      customerQualifications: [{ id: 'q', customer: 'Converter', stage: 'lab-trial', trials: [{ id: 't', date: '2026-11-01', grade: 'A', result: 'fail' }] }],
+    }));
+    const { container } = render(<GateOnePager projectId="proj-1" />);
+    const lines = within(screen.getByRole('region', { name: 'Signals' })).getAllByRole('listitem');
+    expect(lines.map((line) => line.textContent)).toEqual([
+      'Red flag',
+      'Business Case is over its estimate',
+      'PRISM score 61.4, below 65',
+      'MRL lags TRL by 2',
+      'Scoping 30.0% over plan',
+      '1 failed trial, no pass since',
+    ]);
+    for (const line of lines) expect(line.querySelector('svg')).not.toBeNull();
     expect(await axe(container)).toHaveNoViolations();
   });
 

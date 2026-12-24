@@ -344,8 +344,9 @@ describe('the team view', () => {
     // One complete card is one person's score, not the team's.
     expect(within(team).queryByText('80.0')).toBeNull();
     // A spread only where two of them scored the criterion.
-    expect(screen.getByText('MA').parentElement).toHaveTextContent('1.50');
-    expect(screen.getByText('LMS').parentElement).toHaveTextContent('—');
+    const spread = (criterion: string) => within(screen.getByRole('row', { name: new RegExp(`^${criterion}`) })).getAllByRole('cell').at(-1);
+    expect(spread('Market Attractiveness')).toHaveTextContent('1.50');
+    expect(spread('Leverages Marketing Strengths')).toHaveTextContent('—');
     expect(screen.queryByText(/(^|=)0\.0/)).toBeNull();
     expect(await axe(screen.getByRole('tabpanel'))).toHaveNoViolations();
 

@@ -2,7 +2,7 @@ import type { ProcessVariant } from '@/modules/projects/model';
 import type { MustMeetCriterion, ShouldMeetCriterion } from './gate-review';
 import { RAPID_GATE_CRITERIA } from './rapid-criteria';
 
-/** What a gate asks: each must-meet is Yes or No and all must be Yes for a Go; each should-meet scores 1 to 10. */
+/** What a gate asks: each must-meet is Yes or No and all must be Yes for a Go; each should-meet scores 1 to 10, or is Yes or No when it states a threshold. */
 export interface GateCriteria {
   mustMeet: readonly string[];
   shouldMeet: readonly string[];
@@ -11,7 +11,15 @@ export interface GateCriteria {
 /** The answers being given, by the criterion's text, as a review stores them. */
 export interface CriteriaAnswers {
   mustMeet: Partial<Record<string, boolean>>;
-  shouldMeet: Partial<Record<string, number>>;
+  shouldMeet: Partial<Record<string, number | boolean>>;
+}
+
+/**
+ * Whether a criterion states a threshold, such as "MRL ≥ 4": a fact to answer Yes or No, where a 5 of
+ * 10 would read as MRL 5. Criteria are the user's own text, so the sign with a number after it is the rule.
+ */
+export function isThreshold(criterion: string): boolean {
+  return /[≥≤<>]=?\s*[$€£]?\s*\.?\d/.test(criterion);
 }
 
 /**
@@ -58,8 +66,9 @@ export function answeredCriteria(
       return typeof met === 'boolean' ? [{ criterion, met }] : [];
     }),
     shouldMeet: criteria.shouldMeet.flatMap((criterion) => {
-      const score = answers.shouldMeet[criterion];
-      return typeof score === 'number' ? [{ criterion, score }] : [];
+      const answer = answers.shouldMeet[criterion];
+      if (answer === undefined) return [];
+      return [typeof answer === 'boolean' ? { criterion, met: answer } : { criterion, score: answer }];
     }),
   };
 }

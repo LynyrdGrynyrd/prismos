@@ -9,6 +9,7 @@ import { PS_DISCLAIMER } from '@/modules/prism/model';
 import type { PrismCalculations, PrismEvaluationModel, PrismProject } from '@/modules/projects/model';
 import { resetPrismProjectWriteQueueForTests } from '@/modules/projects/state';
 import { SPARK_ITEM_IDS } from '@/modules/strategy/model';
+import { TERMS } from '@/shared/lib/terms';
 import { ProjectBand } from '../ProjectBand';
 
 const evaluation = (calculations: PrismCalculations): PrismEvaluationModel => ({
@@ -65,6 +66,19 @@ describe('ProjectBand', () => {
     expect(screen.getByText(PS_DISCLAIMER)).toBeInTheDocument();
     expect(step()).toHaveTextContent('Record the Gate 4 decision');
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('opens a definition from each chance that says what it comes from, so the two need not agree', () => {
+    band();
+    for (const term of ['Chance of a gain', 'Ps (PRISM estimate)'] as const) {
+      const word = screen.getByRole('button', { name: term });
+      fireEvent.focus(word);
+      expect(screen.getByRole('tooltip')).toHaveTextContent(TERMS[term]);
+      fireEvent.blur(word);
+    }
+    // The money side leaves the PRISM score out, and the PRISM side the money.
+    expect(TERMS['Chance of a gain']).toContain('PRISM score plays no part');
+    expect(TERMS['Ps (PRISM estimate)']).toContain('payoff and costs on the Financials page play no part');
   });
 
   it('claims no number that is not there, and links to where the first one is entered', () => {

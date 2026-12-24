@@ -163,6 +163,7 @@ test.describe('Gate meeting', () => {
     await openCriteria();
     const mustMeet = page.getByRole('textbox', { name: 'Gate 5: Must meet, one per line' });
     await mustMeet.fill('Customer spec approval\nInsurance in place');
+    await page.getByRole('textbox', { name: 'Gate 5: Should meet, one per line' }).fill('Team in place\nFill rate ≥ 95%');
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByText('Gate criteria saved')).toBeVisible();
 
@@ -171,6 +172,10 @@ test.describe('Gate meeting', () => {
     await page.goto('/pipeline/proj-hffr-pa6');
     await page.getByRole('button', { name: 'New Review' }).click();
     await expect(page.getByRole('dialog').getByRole('group', { name: 'Must meet' }).getByRole('radiogroup')).toHaveCount(2);
+    // A threshold is a fact, answered Yes or No; the rest are scored.
+    const should = page.getByRole('dialog').getByRole('group', { name: 'Should meet' });
+    await expect(should.getByRole('radiogroup', { name: 'Fill rate ≥ 95%' }).getByRole('radio')).toHaveText(['Yes', 'No']);
+    await expect(should.getByRole('toolbar', { name: 'Team in place' })).toBeVisible();
     await page.keyboard.press('Escape');
 
     await openCriteria();

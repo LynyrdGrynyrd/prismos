@@ -200,7 +200,7 @@ describe('specialty-materials demo', () => {
     expect(flagged).toEqual([
       ['proj-long-glass-pp', ['score-below', 'gate-date-passed']],
       ['proj-laser-mark', ['score-below']],
-      ['proj-chem-recycled-pe', ['ecv-drop', 'pi-drop', 'gate-date-passed', 'conditions-overdue', 'mrl-lag']],
+      ['proj-chem-recycled-pe', ['red-flag', 'ecv-drop', 'pi-drop', 'gate-date-passed', 'conditions-overdue', 'mrl-lag']],
       ['proj-strain-pigment', ['ecv-negative', 'score-below', 'hold-age']],
     ]);
   });

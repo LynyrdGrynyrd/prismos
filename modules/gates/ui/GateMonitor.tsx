@@ -3,79 +3,23 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { AlertTriangle, CalendarX, CirclePause, Flag, TrendingDown, type LucideIcon } from 'lucide-react';
+import { Flag } from 'lucide-react';
 import { useStore } from '@/composition/store';
 import { reviewGate } from '@/modules/gates/model/decision-outcome';
-import { monitorProject, type GateMonitorReading, type GateSignal } from '@/modules/gates/model/gate-monitor';
+import { monitorProject, type GateMonitorReading } from '@/modules/gates/model/gate-monitor';
 import type { GateSnapshot } from '@/modules/gates/model/gate-review';
-import { PRISM_GATE_CUTOFF, PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
+import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { isProductProject, type PrismProject } from '@/modules/projects/model';
 import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
-import { SPARK_POSITIVE } from '@/modules/strategy/model';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { formatCurrencyShort, formatDate, NO_VALUE, todayIso } from '@/shared/lib/format-utils';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
 import { useGateReviews } from './GateConditions';
 import { GateReviewDialog } from './GateReviewDialog';
+import { SignalList } from './SignalList';
+import { useGateMonitor } from './use-gate-monitor';
 import { allows } from '@/platform/auth/permissions';
-
-const SIGNAL_ICON: Record<GateSignal['kind'], { Icon: LucideIcon; color: string }> = {
-  'ecv-negative': { Icon: TrendingDown, color: 'text-warning' },
-  'ecv-drop': { Icon: TrendingDown, color: 'text-warning' },
-  'pi-drop': { Icon: TrendingDown, color: 'text-warning' },
-  'ps-drop': { Icon: TrendingDown, color: 'text-warning' },
-  'score-below': { Icon: TrendingDown, color: 'text-warning' },
-  'spark-below': { Icon: TrendingDown, color: 'text-warning' },
-  'next-gate-date-passed': { Icon: CalendarX, color: 'text-warning' },
-  'gate-date-passed': { Icon: CalendarX, color: 'text-warning' },
-  'conditions-overdue': { Icon: AlertTriangle, color: 'text-destructive' },
-  'hold-age': { Icon: CirclePause, color: 'text-warning' },
-  'mrl-lag': { Icon: AlertTriangle, color: 'text-warning' },
-};
-
-function signalText(signal: GateSignal): string {
-  switch (signal.kind) {
-    case 'ecv-negative':
-      return 'ECV is negative';
-    case 'ecv-drop':
-      return `ECV down ${Math.round(-signal.change * 100)}% from plan`;
-    case 'pi-drop':
-      return `PI down ${Math.round(-signal.change * 100)}% from plan`;
-    case 'ps-drop':
-      return `${PS_PRISM_LABEL} down ${Math.round(-signal.change * 100)} points from plan`;
-    case 'score-below':
-      return `PRISM score ${signal.score.toFixed(1)}, below ${PRISM_GATE_CUTOFF}`;
-    case 'spark-below':
-      return `SPARK score ${signal.score.toFixed(1)}, below ${SPARK_POSITIVE}`;
-    case 'next-gate-date-passed':
-      return 'Next gate review date passed';
-    case 'gate-date-passed':
-      return `Gate ${signal.gate} date passed`;
-    case 'conditions-overdue':
-      return `${signal.count} ${signal.count === 1 ? 'condition' : 'conditions'} overdue`;
-    case 'hold-age':
-      return `On hold since ${formatDate(signal.since)}`;
-    case 'mrl-lag':
-      return `MRL lags TRL by ${signal.lag}`;
-  }
-}
-
-function SignalList({ signals, label }: { signals: GateSignal[]; label: string }) {
-  return (
-    <ul aria-label={label} className="flex flex-col gap-1">
-      {signals.map((signal) => {
-        const { Icon, color } = SIGNAL_ICON[signal.kind];
-        return (
-          <li key={signal.kind} className="flex items-center gap-1.5 text-sm">
-            <Icon className={`h-3.5 w-3.5 shrink-0 ${color}`} aria-hidden="true" />
-            {signalText(signal)}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 
 /** "Review requested" with its date: a gate review asked for between gates. */
 export function ReviewRequested({ date }: { date: string }) {
@@ -175,7 +119,7 @@ export function GateMonitorCard({ projects }: { projects: PrismProject[] }) {
                   <Link href={`/pipeline/${project.id}`} className="font-medium hover:underline">
                     {project.name}
                   </Link>
-                  <SignalList signals={signals} label={`Signals for ${project.name}`} />
+                  <SignalList items={signals} label={`Signals for ${project.name}`} />
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-3">
                   {project.gateReviewRequestedAt !== undefined && <ReviewRequested date={project.gateReviewRequestedAt} />}
@@ -220,35 +164,44 @@ function pointChange(plan: number | null, now: number | null, scale: number, dec
   return `${change > 0 ? '+' : ''}${change.toFixed(decimals)}`;
 }
 
-function PlanTable({ plan, now, fromToday }: Pick<GateMonitorReading, 'now' | 'fromToday'> & { plan: GateSnapshot }) {
+/**
+ * The plan against now. Once money has been spent, now counts it, as the plan did, and the last rows
+ * leave it out, which is the ECV and PI the rest of the app shows: each row says which it is.
+ */
+function PlanTable({ plan, now, fromToday, spentCounted }: Pick<GateMonitorReading, 'now' | 'fromToday' | 'spentCounted'> & { plan: GateSnapshot }) {
   const show = (value: number | null, format: (v: number) => string) => (value === null ? NO_VALUE : format(value));
+  const pi = (value: number | null) => show(value, (v) => v.toFixed(2));
+  const counting = spentCounted ? ' counting money spent' : '';
   const rows = [
-    ['ECV', show(plan.ecv, formatCurrencyShort), show(now.ecv, formatCurrencyShort), percentChange(plan.ecv, now.ecv)],
-    ['PI', show(plan.pi, (v) => v.toFixed(2)), show(now.pi, (v) => v.toFixed(2)), percentChange(plan.pi, now.pi)],
+    [`ECV${counting}`, show(plan.ecv, formatCurrencyShort), show(now.ecv, formatCurrencyShort), percentChange(plan.ecv, now.ecv)],
+    [`PI${counting}`, pi(plan.pi), pi(now.pi), percentChange(plan.pi, now.pi)],
     [PS_PRISM_LABEL, show(plan.ps, (v) => formatPs(v * 100)), show(now.ps, (v) => formatPs(v * 100)), pointChange(plan.ps, now.ps, 100, 0)],
     ['PRISM score', show(plan.prismScore, (v) => v.toFixed(1)), show(now.prismScore, (v) => v.toFixed(1)), pointChange(plan.prismScore, now.prismScore, 1, 1)],
+    ...(spentCounted
+      ? [
+          ['ECV without money spent', NO_VALUE, show(fromToday.ecv, formatCurrencyShort), NO_VALUE],
+          ['PI without money spent', NO_VALUE, pi(fromToday.pi), NO_VALUE],
+        ]
+      : []),
   ];
-  // Money spent since the plan is back in both columns above; the last row leaves it out.
-  const spent = fromToday.ecv !== null && now.ecv !== null && Math.round(fromToday.ecv - now.ecv) !== 0;
-  if (spent) rows.push(['ECV without money spent', NO_VALUE, show(fromToday.ecv, formatCurrencyShort), NO_VALUE]);
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-2">
       <table className="w-full text-sm tabular-nums">
         <thead>
-          <tr className="text-left text-xs text-muted-foreground">
-            <th scope="col" className="pb-1 font-medium">Metric</th>
-            <th scope="col" className="pb-1 text-right font-medium">Gate {plan.gateNumber} plan</th>
-            <th scope="col" className="pb-1 text-right font-medium">Now</th>
-            <th scope="col" className="pb-1 text-right font-medium">Change</th>
+          <tr className="align-bottom text-xs text-muted-foreground">
+            <th scope="col" className="w-full pb-1 text-left font-medium">Metric</th>
+            {[`Gate ${plan.gateNumber} plan`, 'Now', 'Change'].map((head) => (
+              <th key={head} scope="col" className="pb-1 pl-3 text-right font-medium">{head}</th>
+            ))}
           </tr>
         </thead>
         <tbody>
-          {rows.map(([metric, planned, current, change]) => (
-            <tr key={metric}>
+          {rows.map(([metric, ...cells]) => (
+            <tr key={metric} className="align-top">
               <th scope="row" className="py-0.5 text-left font-medium">{metric}</th>
-              <td className="py-0.5 text-right">{planned}</td>
-              <td className="py-0.5 text-right">{current}</td>
-              <td className="py-0.5 text-right">{change}</td>
+              {cells.map((cell, i) => (
+                <td key={i} className="whitespace-nowrap py-0.5 pl-3 text-right">{cell}</td>
+              ))}
             </tr>
           ))}
         </tbody>
@@ -258,26 +211,24 @@ function PlanTable({ plan, now, fromToday }: Pick<GateMonitorReading, 'now' | 'f
   );
 }
 
-/** Project page: the plan agreed at the last Go against now, the signals, and the request. */
+/** Project page: the plan agreed at the last Go against now, what a gate meeting would read, and the request. */
 export function GateMonitorPanel({ project }: { project: PrismProject }) {
-  const { reviews, hydrated } = useGateReviews();
-  const scorecards = useStore((s) => s.scorecards);
-  const reading = useMemo(() => monitorProject(project, reviews, todayIso(), scorecards), [project, reviews, scorecards]);
+  const reading = useGateMonitor(project);
   const requested = project.gateReviewRequestedAt !== undefined;
   // An AI-adoption project's plan holds no ECV, PI or Ps to compare.
   const plan = reading && isProductProject(project) ? reading.plan : null;
-  if (!hydrated || !reading || (!plan && reading.signals.length === 0 && !requested)) return null;
+  if (!reading || (!plan && reading.agenda.length === 0 && !requested)) return null;
 
-  const { now, fromToday, signals } = reading;
+  const { signals, agenda } = reading;
   return (
-    <Card>
+    <Card className="@container">
       <CardHeader className="flex-row items-center justify-between gap-2 pb-2">
         <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Gate Monitor</CardTitle>
         {(signals.length > 0 || requested) && <RequestGateReview project={project} />}
       </CardHeader>
-      <CardContent className="grid gap-4 md:grid-cols-2">
-        {plan && <PlanTable plan={plan.snapshot} now={now} fromToday={fromToday} />}
-        {signals.length > 0 && <SignalList signals={signals} label="Signals" />}
+      <CardContent className="grid gap-x-8 gap-y-4 @xl:grid-cols-2">
+        {plan && <PlanTable {...reading} plan={plan.snapshot} />}
+        {agenda.length > 0 && <SignalList items={agenda} label="Signals" />}
       </CardContent>
     </Card>
   );

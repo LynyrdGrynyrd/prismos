@@ -30,11 +30,13 @@ export function ChecklistAnswers({
   );
 }
 
-/** The gate criteria a review answered, in two columns: a Yes or No for each must-meet, a score for each should-meet. */
+const yesNo = (met: boolean) => <ChecklistAnswerLabel answer={met ? 'yes' : 'no'} />;
+
+/** The gate criteria a review answered, in two columns: a Yes or No for each must-meet, and for each should-meet the score or the Yes or No it was given. */
 export function CriteriaAnswers({ mustMeet, shouldMeet }: Pick<GateReviewRecord, 'mustMeet' | 'shouldMeet'>) {
   const lists = [
-    { heading: 'Must meet', rows: mustMeet.map(({ criterion, met }) => ({ criterion, answer: <ChecklistAnswerLabel answer={met ? 'yes' : 'no'} /> })) },
-    { heading: 'Should meet', rows: shouldMeet.map(({ criterion, score }) => ({ criterion, answer: `${score} of 10` })) },
+    { heading: 'Must meet', rows: mustMeet.map(({ criterion, met }) => ({ criterion, answer: yesNo(met) })) },
+    { heading: 'Should meet', rows: shouldMeet.map((entry) => ({ criterion: entry.criterion, answer: 'met' in entry ? yesNo(entry.met) : `${entry.score} of 10` })) },
   ].filter(({ rows }) => rows.length > 0);
   if (lists.length === 0) return null;
   return (

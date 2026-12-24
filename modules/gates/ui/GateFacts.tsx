@@ -3,10 +3,13 @@ import { FIELD_LABELS, PS_DISCLAIMER, getCanvasCompletionStatus, hasBriefRequire
 import { isProductProject, openRisksBySeverity, riskBand, type PrismProject } from '@/modules/projects/model';
 import { STATUS_TONE } from '@/shared/components/status-tone';
 import { cn } from '@/shared/lib/utils';
+import { SignalList } from './SignalList';
+import { useGateMonitor } from './use-gate-monitor';
 
-/** What the gate meeting looks at before it decides: the numbers, the open high risks and a brief with gaps. */
+/** What the gate meeting looks at before it decides: the numbers, why the project is here, the open high risks and a brief with gaps. */
 export function GateFacts({ project, gate }: { project: PrismProject; gate: number }) {
   const note = gateValueNote(project, gate);
+  const agenda = useGateMonitor(project)?.agenda ?? [];
   const highRisks = openRisksBySeverity(project.risks ?? []).filter((risk) => riskBand(risk) === 'high');
   const brief = getCanvasCompletionStatus(project, gate);
   const { danger, warning } = STATUS_TONE;
@@ -25,6 +28,7 @@ export function GateFacts({ project, gate }: { project: PrismProject; gate: numb
           ))}
         </dl>
         {note && <p className="mt-2 text-sm">{note}</p>}
+        {agenda.length > 0 && <SignalList items={agenda} label="Signals" className="mt-3 border-t pt-3 sm:grid sm:grid-cols-2 sm:gap-x-4" />}
         {isProductProject(project) && <p className="mt-2 text-xs italic text-muted-foreground">{PS_DISCLAIMER}</p>}
       </section>
 

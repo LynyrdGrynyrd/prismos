@@ -3,14 +3,13 @@
 import { useStore } from '@/composition/store';
 import { SUPPLY_CHECK_ITEMS } from '@/modules/gates/model/supply-check';
 import { ECO_CHECK_ITEMS } from '@/modules/gates/model/eco-design';
-import { formatSpan, gateAsk, gateNumbers, gateValueNote, type GateAsk } from '@/modules/gates/model/gate-numbers';
+import { formatSpan, gateAsk, gateNumbers, gateValueNote, remainingTerm, type GateAsk } from '@/modules/gates/model/gate-numbers';
 import { GateReviewDecisionSchema } from '@/modules/gates/model/gate-review';
 import { gateSheet } from '@/modules/gates/model/gate-sheet';
 import { hasLessons, standingReview } from '@/modules/gates/model/post-launch-review';
 import { PS_DISCLAIMER, type CriterionImpact } from '@/modules/prism/model';
 import { END_MARKET_LABELS, LCA_STATUS_LABELS, deriveFinancials, getStageLabel, isProductProject, readinessText } from '@/modules/projects/model';
 import type { CustomerQualification, PrismProject, ProjectRisk } from '@/modules/projects/model';
-import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
 import { RiskBandBadge } from '@/modules/projects/ui/risks/RiskBandBadge';
 import { okrLabels } from '@/modules/strategy/model';
 import { NO_VALUE, formatCurrencyShort, formatDate, formatResources, formatSigned, labelize, todayIso } from '@/shared/lib/format-utils';
@@ -18,6 +17,8 @@ import { ChecklistAnswers } from './recorded-answers';
 import { ConditionStatusLabel, ConditionText, useGateReviews } from './GateConditions';
 import { Lessons } from './Lessons';
 import { Box, Sheet, SheetFacts, SheetNumbers, SheetSection } from './sheet-parts';
+import { SignalList } from './SignalList';
+import { useGateMonitor } from './use-gate-monitor';
 import { usePostLaunchReviews } from './use-post-launch-reviews';
 
 /** "Product Advantage (+8.4)", or "Product Advantage (+8.4) and …" for a tie. */
@@ -91,7 +92,7 @@ function RiskTable({ risks }: { risks: readonly ProjectRisk[] }) {
 
 /**
  * The one page a gatekeeper reads before a gate meeting: what the project is, the gate's numbers
- * beside today's, the ask, the scorecard's biggest strength and weakness, customer qualification,
+ * beside today's, why it is on the agenda, the ask, the scorecard's biggest strength and weakness, customer qualification,
  * the top risks, the gate's criteria and the decisions. A part with nothing in it is left out. The
  * project's latest decision is ticked with its date when it was taken at this gate, else the boxes
  * stay blank for paper, as do the conditions and the next review when none are set. It fits
@@ -109,6 +110,7 @@ export function GateSheet({ project }: { project: PrismProject }) {
   const product = isProductProject(project);
   const note = gateValueNote(project, gate);
   const ask = gateAsk(project, gate, today);
+  const agenda = useGateMonitor(project)?.agenda ?? [];
   const learned = standingReview(launchReviews.filter(hasLessons), project.id);
   // Display only: resources still to spend, as the gate under review's figures read them (gateNumbers).
   const { resourcesRemaining, resourcesRemainingUnit } = deriveFinancials(project, gate);
@@ -118,20 +120,13 @@ export function GateSheet({ project }: { project: PrismProject }) {
   const numbers = [
     ...gateNumbers(project, gate),
     ...sheet.scorecards,
-    { term: 'Resources remaining', value: formatResources(resourcesRemaining, resourcesRemainingUnit) },
+    { term: remainingTerm(gate, resourcesRemainingUnit), value: formatResources(resourcesRemaining, resourcesRemainingUnit) },
     // An AI tool has no readiness levels.
     ...(product
       ? [
           {
             term: 'Readiness',
-            value: (
-              <>
-                {[readinessText(project), project.scaleUpStage && labelize(project.scaleUpStage)]
-                  .filter(Boolean)
-                  .join(' · ')}
-                <MrlLagFlag project={project} className="mt-1" />
-              </>
-            ),
+            value: [readinessText(project), project.scaleUpStage && labelize(project.scaleUpStage)].filter(Boolean).join(' · '),
           },
         ]
       : []),
@@ -158,6 +153,12 @@ export function GateSheet({ project }: { project: PrismProject }) {
         {note && <p>{note}</p>}
         {impact && <p className="text-xs text-muted-foreground">{PS_DISCLAIMER}</p>}
       </div>
+
+      {agenda.length > 0 && (
+        <SheetSection id="one-pager-signals" title="Signals">
+          <SignalList items={agenda} label="Signals" className="sm:grid sm:grid-cols-2 sm:gap-x-6 print:gap-y-0.5" />
+        </SheetSection>
+      )}
 
       {ask && (
         <SheetSection id="one-pager-ask" title="The Ask">

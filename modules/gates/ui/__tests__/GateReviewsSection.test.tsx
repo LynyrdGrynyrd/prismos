@@ -80,6 +80,19 @@ describe('GateReviewsSection', () => {
     expect(newReview()).toBeNull();
   });
 
+  it('opens on its title, so a second Enter answers nothing', async () => {
+    const user = userEvent.setup();
+    show(makeProject());
+    newReview()!.focus();
+    await user.keyboard('{Enter}');
+    const dialog = await screen.findByRole('dialog', { name: 'Gate 4 Review' });
+    expect(within(dialog).getByRole('heading', { name: 'Gate 4 Review' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    for (const answer of within(within(dialog).getByRole('group', { name: 'Must meet' })).getAllByRole('radio')) {
+      expect(answer).toHaveAttribute('aria-checked', 'false');
+    }
+  });
+
   describe('focus after a decision', () => {
     afterEach(() => resetPrismProjectWriteQueueForTests());
     const title = () => screen.getByRole('heading', { name: 'Gate Reviews' }).parentElement!;

@@ -190,8 +190,9 @@ function CriterionAccordion({
   disabled,
   portfolioCriterionScores,
 }: CriterionAccordionProps) {
+  const distribution = portfolioCriterionScores.length > 0 ? otherProjects(portfolioCriterionScores) : null;
   return (
-    <Card className="border-border/60 shadow-sm">
+    <Card className="@container border-border/60 shadow-sm">
       <button
         type="button"
         onClick={() => onToggle(criterion.id)}
@@ -205,9 +206,7 @@ function CriterionAccordion({
           </p>
         </div>
         <div className="flex items-center gap-3">
-          {portfolioCriterionScores.length > 0 && (
-            <MicroHistogram scores={portfolioCriterionScores} currentScore={criterionScore} />
-          )}
+          {distribution && <MicroHistogram distribution={distribution} currentScore={criterionScore} />}
           <span className="rounded-lg bg-primary/10 px-3 py-1 text-sm font-bold tabular-nums text-primary">
             {criterionScore === undefined ? NO_VALUE : criterionScore.toFixed(1)}
           </span>
@@ -220,6 +219,7 @@ function CriterionAccordion({
 
       {isOpen ? (
         <CardContent className="space-y-4 pt-0">
+          {distribution && <p className="text-xs text-muted-foreground">{distribution.text}</p>}
           {criterion.subFactors.map((subFactor) => (
             <SubFactorInput
               key={subFactor.id}
@@ -294,39 +294,47 @@ function SubFactorInput({
 // MicroHistogram — anti-anchoring score distribution spark chart
 // ---------------------------------------------------------------------------
 
+/** How many other projects sit at each score, 1 to 10, as counts and in words. */
+function otherProjects(scores: number[]): { bins: number[]; text: string } {
+  const bins = Array.from({ length: 10 }, (_, i) => scores.filter((s) => Math.round(s) === i + 1).length);
+  const parts = bins.flatMap((count, i) => (count > 0 ? [`${count} at ${i + 1}`] : []));
+  return { bins, text: `Other projects: ${parts.join(', ')}` };
+}
+
 /**
- * Tiny inline SVG histogram showing how other portfolio projects scored on
- * this criterion. Reduces anchoring bias by surfacing portfolio context
- * before the scorer commits to a number.
+ * Tiny inline SVG histogram showing how other portfolio projects scored on this criterion, under its
+ * name. Reduces anchoring bias by surfacing portfolio context before the scorer commits to a number.
+ * The open criterion says the same in words, which is all a narrow card or
+ * enlarged text has room for; its title says it on hover.
  *
  * Dark Horse anti-anchoring principle: show the distribution, not just the mean.
  */
-function MicroHistogram({ scores, currentScore }: { scores: number[]; currentScore: number | undefined }) {
-  const bins = Array.from({ length: 10 }, (_, i) => scores.filter((s) => Math.round(s) === i + 1).length);
-  const max = Math.max(...bins, 1);
+function MicroHistogram({ distribution: { bins, text }, currentScore }: { distribution: { bins: number[]; text: string }; currentScore: number | undefined }) {
+  const max = Math.max(...bins);
   const current = currentScore === undefined ? -1 : Math.round(currentScore) - 1;
-  const label = `Other projects: ${bins
-    .flatMap((count, i) => (count > 0 ? [`${count} at ${i + 1}`] : []))
-    .join(', ')}`;
   return (
-    <svg width={60} height={23} className="ml-2 hidden shrink-0 sm:inline-block" role="img" aria-label={label}>
-      {bins.map((count, i) =>
-        count > 0 ? (
-          <rect
-            key={i}
-            x={i * 6}
-            y={20 - (count / max) * 18}
-            width={4}
-            height={(count / max) * 18}
-            fill={i === current ? 'var(--viz-emphasis)' : 'var(--viz-context)'}
-            rx={1}
-          />
-        ) : null,
-      )}
-      {/* This project's score, marked even when no other project shares it. */}
-      {current >= 0 && current < 10 && (
-        <line x1={current * 6} x2={current * 6 + 4} y1={22} y2={22} stroke="var(--viz-emphasis)" strokeWidth={2} />
-      )}
-    </svg>
+    <span className="hidden shrink-0 flex-col items-center gap-1 @md:flex">
+      <span aria-hidden="true" className="text-xs text-muted-foreground">Other projects</span>
+      <svg width={60} height={23} role="img" aria-label={text}>
+        <title>{text}</title>
+        {bins.map((count, i) =>
+          count > 0 ? (
+            <rect
+              key={i}
+              x={i * 6}
+              y={20 - (count / max) * 18}
+              width={4}
+              height={(count / max) * 18}
+              fill={i === current ? 'var(--viz-emphasis)' : 'var(--viz-context)'}
+              rx={1}
+            />
+          ) : null,
+        )}
+        {/* This project's score, marked even when no other project shares it. */}
+        {current >= 0 && current < 10 && (
+          <line x1={current * 6} x2={current * 6 + 4} y1={22} y2={22} stroke="var(--viz-emphasis)" strokeWidth={2} />
+        )}
+      </svg>
+    </span>
   );
 }

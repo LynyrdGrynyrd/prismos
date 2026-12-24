@@ -107,10 +107,9 @@ const savedProject = () => ({
   ...((useStore.getState().updatePrismProject as ReturnType<typeof vi.fn>).mock.calls[0]![1] as Partial<PrismProject>),
 });
 
-/** What a term of the page's lists says: a figure in the band, a fact below. */
-const said = (term: string) => screen.getByText(term, { selector: 'dt' }).nextElementSibling?.textContent;
-const figure = said;
-const fact = said;
+/** What a term of the page's lists says: a fact below the band, or a figure in it, whose name is a button that opens its definition. */
+const fact = (term: string) => screen.getByText(term, { selector: 'dt' }).nextElementSibling?.textContent;
+const figure = (term: string) => screen.getByText(term, { selector: 'dt, dt button' }).closest('dt')!.nextElementSibling?.textContent;
 
 describe('ProjectDetailView', () => {
   beforeEach(() => {
@@ -530,8 +529,9 @@ describe('ProjectDetailView', () => {
 
       expect(screen.getByText('TRL 6 · MRL 4')).toBeInTheDocument();
       // On the Readiness card, and as a signal in the gate monitor once the reviews load.
-      await waitFor(() => expect(screen.getAllByText('MRL lags TRL by 2')).toHaveLength(2));
-      for (const flag of screen.getAllByText('MRL lags TRL by 2')) expect(flag.querySelector('svg')).not.toBeNull();
+      const signals = within(await screen.findByRole('list', { name: 'Signals' })).getAllByRole('listitem');
+      const signal = signals.find((line) => line.textContent === 'MRL lags TRL by 2')!;
+      for (const flag of [screen.getByText('MRL lags TRL by 2'), signal]) expect(flag.querySelector('svg')).not.toBeNull();
       expect(await axe(container)).toHaveNoViolations();
     });
 

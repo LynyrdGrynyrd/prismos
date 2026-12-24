@@ -31,6 +31,7 @@ export function GateReviewDialog({
   const [touched, setTouched] = useState(false);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const content = useRef<HTMLDivElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const show = (next: boolean) => {
     setOpen(next);
@@ -51,6 +52,11 @@ export function GateReviewDialog({
         <DialogContent
           ref={content}
           className="flex max-h-[95dvh] max-w-6xl flex-col gap-0 p-0"
+          // Not on the first button, All met: a second Enter would answer every must-meet.
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            title.current?.focus();
+          }}
           onCloseAutoFocus={(event) => {
             if (opener.current?.isConnected) return;
             event.preventDefault();
@@ -61,7 +67,9 @@ export function GateReviewDialog({
           }}
         >
           <DialogHeader className="px-6 pb-4 pr-12 pt-5">
-            <DialogTitle>Gate {gate} Review</DialogTitle>
+            <DialogTitle ref={title} tabIndex={-1} className="self-center rounded-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring sm:self-start">
+              Gate {gate} Review
+            </DialogTitle>
             <DialogDescription>{projectName}</DialogDescription>
           </DialogHeader>
           <GateReviewForm

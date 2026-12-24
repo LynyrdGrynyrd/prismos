@@ -126,7 +126,7 @@ describe('recordedNumbers', () => {
     expect(recordedNumbers(record, now)).toEqual([
       { term: 'ECV (Gate 4)', value: '$8.3M' },
       { term: 'PI (Gate 4)', value: '6.22' },
-      { term: 'Resources remaining', value: '$1.3M' },
+      { term: 'Resources remaining from Gate 4', value: '$1.3M' },
       { term: 'Ps (PRISM estimate)', value: '69%' },
       { term: 'PRISM score', value: '74.4 of 100' },
     ]);

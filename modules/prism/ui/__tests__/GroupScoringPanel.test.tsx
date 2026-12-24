@@ -61,6 +61,9 @@ function renderPanel(runs: [PrismRater, number, number?][]) {
 }
 
 const human = (id: string): PrismRater => ({ id, name: id, type: 'human' });
+/** The cells of one row of Scores by Rater. */
+const row = (name: RegExp) =>
+  within(within(screen.getByRole('region', { name: 'Scores by rater' })).getByRole('row', { name })).getAllByRole('cell').map((cell) => cell.textContent);
 const model = (id: string, name: string): PrismRater => ({ id, name: `${name} run 1`, type: 'ai-generated', model: name });
 
 describe('GroupScoringPanel', () => {
@@ -68,8 +71,8 @@ describe('GroupScoringPanel', () => {
     const { container } = renderPanel([[human('ana'), 8], [human('ben'), 5], [model('c', 'Claude'), 6], [model('g', 'Gemini'), 6]]);
 
     expect(screen.getByText('Mean of 2 raters')).toBeInTheDocument();
-    // Humans only: 8 and 5 give σ 1.50. With the two AI runs it would be 1.09.
-    expect(screen.getByText('PA').parentElement).toHaveTextContent('σ=1.50');
+    // Humans only: 8 and 5 spread by 1.50. With the two AI runs it would be 1.09.
+    expect(row(/^Product Advantage/)).toEqual(['8.0', '5.0', '6.0', '6.0', '1.50']);
     expect(screen.getByRole('heading', { name: 'AI Consensus 60.0, 5.0 Below the Team' })).toBeInTheDocument();
     expect(within(screen.getByRole('group', { name: 'Product Advantage' })).getByText(/Gap \+0\.5/)).toBeInTheDocument();
     expect(screen.queryByText(/Human vs AI|do NOT average/i)).not.toBeInTheDocument();
@@ -78,9 +81,9 @@ describe('GroupScoringPanel', () => {
 
   it('shows no total or Ps for a rater who has not scored every sub-factor (AGENTS: no Ps for a partial scorecard)', () => {
     renderPanel([[human('ana'), 8], [model('c', 'Claude'), 6, 6]]);
-    expect(screen.getByRole('button', { name: /^Claude run 1/ })).toHaveTextContent('Claude run 16 of 7 scored');
-    expect(screen.getByRole('button', { name: /^ana/ })).toHaveTextContent('Total 80.0');
-    expect(screen.getByText(/^Ps approximation from examples Cooper published/)).toBeInTheDocument();
+    expect(row(/^Total of 100/)).toEqual(['80.0', '6 of 7 scored', '—']);
+    expect(row(/^Ps \(PRISM estimate\)/)).toEqual(['75%', '—', '—']);
+    expect(within(screen.getByRole('region', { name: 'Scores by rater' }).parentElement!).getByText(/Ps approximation from examples Cooper published/)).toBeInTheDocument();
   });
 
   it('asks for a second team rater before showing agreement, and hides the per-criterion gaps without a consensus', () => {
@@ -88,7 +91,7 @@ describe('GroupScoringPanel', () => {
 
     expect(screen.getByText('1 of 1 finished')).toBeInTheDocument();
     expect(screen.getByText('Needs a second rater')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Consensus Quality' })).not.toBeInTheDocument();
+    expect(row(/^Product Advantage/)).toEqual(['8.0', '6.0', '—']);
     expect(screen.getByRole('heading', { name: '1 Model So Far: A Jury Needs 2' })).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Product Advantage' })).not.toBeInTheDocument();
   });
@@ -98,8 +101,25 @@ describe('GroupScoringPanel', () => {
     const levels = screen.getAllByRole('heading').map((h) => Number(h.tagName.slice(1)));
     expect(levels[0]).toBe(2);
     expect(levels.every((level, i) => i === 0 || level <= levels[i - 1]! + 1)).toBe(true);
-    expect(screen.getByRole('heading', { level: 2, name: 'Consensus Quality' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Per-Rater Scores' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Scores by Rater' })).toBeInTheDocument();
+  });
+
+  it('puts people first, then AI runs, then the spread, and marks the rows to debate in icon and word', async () => {
+    const { container } = renderPanel([[model('c', 'Claude'), 6], [human('ana'), 9], [human('ben'), 5]]);
+    const table = within(screen.getByRole('region', { name: 'Scores by rater' }));
+    expect(table.getAllByRole('columnheader').map((head) => head.textContent)).toEqual(['Criterion', 'ana', 'ben', 'Claude run 1', 'Team spread (SD)']);
+    const debates = table.getAllByText('Debate');
+    expect(debates).toHaveLength(7);
+    for (const mark of debates) expect(mark.querySelector('svg')).not.toBeNull();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('leaves the AI comparison out until there is an AI run', () => {
+    const { unmount } = renderPanel([[human('ana'), 8], [human('ben'), 5]]);
+    expect(screen.queryByRole('region', { name: 'AI jury runs' })).toBeNull();
+    unmount();
+    renderPanel([[human('ana'), 8], [model('c', 'Claude'), 6]]);
+    expect(screen.getByRole('region', { name: 'AI jury runs' })).toBeInTheDocument();
   });
 
   it('asks before removing an AI run, from a 24px button, then focuses Add AI Rater', async () => {

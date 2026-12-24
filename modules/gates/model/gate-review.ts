@@ -67,12 +67,15 @@ export const MustMeetCriterionSchema = z.object({
 });
 export type MustMeetCriterion = z.output<typeof MustMeetCriterionSchema>;
 
-/** A should-meet criterion scored 0-10; a low total raises a flag but no single score kills. */
-export const ShouldMeetCriterionSchema = z.object({
-  criterion: z.string(),
-  score: z.number().min(0).max(10),
-  notes: z.string().exactOptional(),
-});
+/**
+ * A should-meet criterion scored 0-10, or met or not when it states a threshold (`isThreshold`); a low
+ * total raises a flag but no single answer kills. Reviews recorded before thresholds took a Yes or No
+ * hold a score for them.
+ */
+export const ShouldMeetCriterionSchema = z.union([
+  z.object({ criterion: z.string(), score: z.number().min(0).max(10), notes: z.string().exactOptional() }),
+  z.object({ criterion: z.string(), met: z.boolean(), notes: z.string().exactOptional() }),
+]);
 export type ShouldMeetCriterion = z.output<typeof ShouldMeetCriterionSchema>;
 
 /**

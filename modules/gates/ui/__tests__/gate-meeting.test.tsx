@@ -80,6 +80,30 @@ describe('the gate criteria', () => {
     expect(seven).toHaveAttribute('aria-pressed', 'false');
   });
 
+  it('asks Yes or No for a should-meet that states a threshold, blocks nothing on a No, and takes it back on a second click', async () => {
+    const { portfolioSettings } = useStore.getState();
+    useStore.setState({
+      portfolioSettings: { ...portfolioSettings, gateTemplates: { '4': { mustMeet: [], shouldMeet: ['Margin target met', 'MRL ≥ 4', 'PRISM score ≥ 65'] } } },
+    });
+    show();
+    expect(screen.queryByRole('toolbar', { name: 'MRL ≥ 4' })).toBeNull();
+    await answer('PRISM score ≥ 65', 'Yes');
+    await answer('PRISM score ≥ 65', 'Yes');
+    await answer('MRL ≥ 4', 'No');
+    await decide('Go');
+    await explain();
+    await nextGate();
+    await record();
+    expect(recorded()[0]).toMatchObject({ decision: 'go', shouldMeet: [{ criterion: 'MRL ≥ 4', met: false }] });
+  });
+
+  it('shows the project page’s own list of signals beside the numbers', async () => {
+    useStore.setState({ prismProjects: [{ ...project, trl: 6, mrl: 4, status: 'red-flag' }], isGateReviewsHydrated: true });
+    show();
+    const panel = within(screen.getByRole('region', { name: 'At Gate 4' }));
+    expect(panel.getAllByRole('listitem').map((line) => line.textContent)).toEqual(['Red flag', 'MRL lags TRL by 2']);
+  });
+
   it('takes Go away on a No, says why, and records a Conditional Go with a condition', async () => {
     show();
     await decide('Go');
