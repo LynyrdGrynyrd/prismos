@@ -124,31 +124,6 @@ export function spentShareOfRevenue(projects: readonly PrismProject[], annualRev
   return spent === 0 || annualRevenue === 0 ? null : spent / annualRevenue;
 }
 
-/**
- * Median cycle time in days: median duration from project creation to actual launch
- * across all completed projects with an actualLaunchDate.
- * Returns null when no qualifying projects exist.
- *
- * @see Cooper, R.G. (2017). "Winning at New Products." 5th ed. §Cycle Time Metrics.
- */
-export function calculateMedianCycleTime(projects: PrismProject[]): number | null {
-  const durations = projects
-    .filter(p => p.status === 'completed' && p.actualLaunchDate != null)
-    .map(p => {
-      const start = new Date(p.createdAt).getTime();
-      const end = new Date(p.actualLaunchDate!).getTime();
-      return (end - start) / (1000 * 60 * 60 * 24);
-    })
-    .sort((a, b) => a - b);
-
-  if (durations.length === 0) return null;
-
-  const mid = Math.floor(durations.length / 2);
-  return durations.length % 2 === 1
-    ? durations[mid]!
-    : (durations[mid - 1]! + durations[mid]!) / 2;
-}
-
 /** The R&D portfolio metrics the KPI cards show, each with the cases it rests on. */
 export interface RdMetrics {
   killRates: { beforeDevelopment: Share; inDevelopment: Share };

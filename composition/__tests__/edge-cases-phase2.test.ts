@@ -4,7 +4,6 @@ import {
   calculateHitRate,
   calculateOnTimeGateRate,
   spentShareOfRevenue,
-  calculateMedianCycleTime,
   calculateRdMetrics,
 } from '@/modules/portfolio/model/rd-metrics';
 import { calculateFuzzyPayoff } from '@/modules/financials/model/fuzzy-payoff';
@@ -31,10 +30,6 @@ describe('Empty portfolio: all functions return zeroed/null results', () => {
 
   it('calculateOnTimeGateRate → no cases', () => {
     expect(calculateOnTimeGateRate([], [], '2026-12-09')).toEqual({ count: 0, of: 0 });
-  });
-
-  it('calculateMedianCycleTime → null', () => {
-    expect(calculateMedianCycleTime([])).toBeNull();
   });
 
   it('calculateRdMetrics → no cases in any field', () => {
@@ -72,12 +67,6 @@ describe('Single project: each function handles correctly', () => {
 
   it('hitRate with one reviewed project → 1 of 1', () => {
     expect(calculateHitRate([COMPLETED_HIT_PROJECT])).toEqual({ count: 1, of: 1 });
-  });
-
-  it('medianCycleTime with one completed project → positive number', () => {
-    const result = calculateMedianCycleTime([COMPLETED_HIT_PROJECT]);
-    expect(result).not.toBeNull();
-    expect(result!).toBeGreaterThan(0);
   });
 
   it('calculateBudgetVariance on OVER_BUDGET_PROJECT → over-budget', () => {
@@ -152,10 +141,6 @@ describe('Fixture data integrity: all functions accept PHASE2_FIXTURE_PROJECTS w
 
   it('calculateOnTimeGateRate', () => {
     expect(() => calculateOnTimeGateRate(PHASE2_FIXTURE_PROJECTS, [], '2026-12-09')).not.toThrow();
-  });
-
-  it('calculateMedianCycleTime', () => {
-    expect(() => calculateMedianCycleTime(PHASE2_FIXTURE_PROJECTS)).not.toThrow();
   });
 
   it('calculateRdMetrics', () => {

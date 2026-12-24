@@ -1,5 +1,5 @@
 import { PRISM_GATE_CUTOFF } from '@/modules/prism/model';
-import { beforeSpending, STAGE_COSTS } from '@/modules/financials/model';
+import { beforeSpending, isOverEstimate } from '@/modules/financials/model';
 import { calculateBudgetVariance, deriveFinancials, getStageLabel, isProductProject, mrlLag, type PrismProject } from '@/modules/projects/model';
 import { latestSparkResult, sparkPositive, type ScorecardRecord } from '@/modules/strategy/model';
 import { gateSnapshot, reviewGate } from './decision-outcome';
@@ -66,13 +66,6 @@ export interface GateMonitorReading {
 function dropBelow(plan: number | null, now: number | null, limit: number): number | null {
   if (plan === null || now === null || plan <= 0) return null;
   return now < plan * (1 - limit) ? (now - plan) / plan : null;
-}
-
-/** The name of the stage under way once it has spent more than its estimate, else null. */
-function overspentStage({ stage, processVariant, financials }: PrismProject): string | null {
-  const cost = STAGE_COSTS.find((c) => c.stage === stage);
-  const over = cost !== undefined && (financials.actualCostByStage?.[stage] ?? 0) > financials[cost.field];
-  return over ? getStageLabel(stage, processVariant) : null;
 }
 
 /** The budget off plan, and the trials failed since each customer last passed one. */
@@ -143,8 +136,9 @@ export function monitorProject(
       signals.push({ kind: 'ps-drop', change: now.ps - ps });
     }
   }
-  const overspent = overspentStage(project);
-  if (overspent !== null) signals.push({ kind: 'stage-over-estimate', stage: overspent });
+  if (isOverEstimate(project.financials, project.stage)) {
+    signals.push({ kind: 'stage-over-estimate', stage: getStageLabel(project.stage, project.processVariant) });
+  }
   if (now.prismScore !== null && now.prismScore < PRISM_GATE_CUTOFF) {
     signals.push({ kind: 'score-below', score: now.prismScore });
   }

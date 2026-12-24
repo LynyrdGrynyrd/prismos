@@ -5,7 +5,6 @@ import {
   calculateOnTimeGateRate,
   sharePercent,
   spentShareOfRevenue,
-  calculateMedianCycleTime,
   calculateRdMetrics,
 } from '../rd-metrics';
 import {
@@ -190,55 +189,6 @@ describe('sharePercent', () => {
   it('is the whole percent, and nothing with no cases', () => {
     expect(sharePercent({ count: 2, of: 3 })).toBe(67);
     expect(sharePercent({ count: 0, of: 0 })).toBeNull();
-  });
-});
-
-describe('calculateMedianCycleTime', () => {
-  it('returns null when no completed projects with actualLaunchDate', () => {
-    expect(calculateMedianCycleTime([])).toBeNull();
-    expect(calculateMedianCycleTime([makeProject({ id: 'a', status: 'active', actualLaunchDate: undefined })])).toBeNull();
-  });
-
-  it('returns correct days for a single completed project', () => {
-    const p = makeProject({
-      id: 'c1',
-      status: 'completed',
-      createdAt: '2023-01-01T00:00:00Z',
-      actualLaunchDate: '2024-01-01',
-    });
-    const result = calculateMedianCycleTime([p]);
-    // 2023 is not a leap year, so 365 days
-    expect(result).toBeCloseTo(365, 0);
-  });
-
-  it('returns median for odd number of completed projects', () => {
-    const base = '2023-01-01T00:00:00Z';
-    const projects = [
-      makeProject({ id: 'c1', status: 'completed', createdAt: base, actualLaunchDate: '2023-04-11' }), // ~100 days
-      makeProject({ id: 'c2', status: 'completed', createdAt: base, actualLaunchDate: '2023-07-20' }), // ~200 days
-      makeProject({ id: 'c3', status: 'completed', createdAt: base, actualLaunchDate: '2023-10-28' }), // ~300 days
-    ];
-    const result = calculateMedianCycleTime(projects);
-    expect(result).not.toBeNull();
-    expect(result!).toBeCloseTo(200, 5);
-  });
-
-  it('returns median for even number of completed projects', () => {
-    const base = '2023-01-01T00:00:00Z';
-    const projects = [
-      makeProject({ id: 'e1', status: 'completed', createdAt: base, actualLaunchDate: '2023-04-11' }), // ~100 days
-      makeProject({ id: 'e2', status: 'completed', createdAt: base, actualLaunchDate: '2023-07-20' }), // ~200 days
-    ];
-    const result = calculateMedianCycleTime(projects);
-    expect(result).not.toBeNull();
-    expect(result!).toBeCloseTo(150, 5);
-  });
-
-  it('returns correct result from fixture data', () => {
-    const result = calculateMedianCycleTime(PHASE2_FIXTURE_PROJECTS);
-    // Only COMPLETED_HIT_PROJECT qualifies (actualLaunchDate set)
-    expect(result).not.toBeNull();
-    expect(result!).toBeGreaterThan(0);
   });
 });
 
