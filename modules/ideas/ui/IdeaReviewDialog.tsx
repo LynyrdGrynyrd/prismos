@@ -2,6 +2,7 @@
 
 import { useRef } from 'react';
 import { flushSync } from 'react-dom';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { AlertTriangle } from 'lucide-react';
 import { useStore } from '@/composition/store';
@@ -23,6 +24,8 @@ import { useIdeaReviewDraft, type ReviewErrors, type ReviewField } from './useId
 import { IdeaReviewTagEditor } from './IdeaReviewTagEditor';
 import { IdeaDeclinePanel } from './IdeaDeclinePanel';
 import { FieldError } from '@/shared/components/FieldError';
+import { authClient } from '@/platform/auth/auth-client';
+import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 
 /** Each review field's input id; its error is `${id}-error`. */
 const REVIEW_FIELD_IDS: Record<ReviewField, string> = {
@@ -53,7 +56,32 @@ interface IdeaReviewDialogProps {
   onCloseAutoFocus: (event: Event) => void;
 }
 
-export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }: IdeaReviewDialogProps) {
+/** Takes a promotion back: the project goes, and the idea is as it was before its review. */
+function undoPromotion(idea: IdeaModel, projectId: string): void {
+  const { prismProjects, deletePrismProject, updatePrismIdea } = useStore.getState();
+  const project = prismProjects.find((p) => p.id === projectId);
+  if (project && project.updatedAt !== project.createdAt) {
+    toast.error('The project has changed since. Delete it on its own page.');
+    return;
+  }
+  if (project) deletePrismProject(projectId);
+  const { title, description, status, score, reviewNotes, reviewedAt, reviewedBy, tags } = idea;
+  updatePrismIdea(idea.id, { title, description, status, score, reviewNotes, reviewedAt, reviewedBy, tags, promotedToProjectId: undefined });
+}
+
+export function IdeaReviewDialog(props: IdeaReviewDialogProps) {
+  return isAuthEnabled() ? <SignedInIdeaReviewDialog {...props} /> : <ReviewDialog {...props} signedInName={null} />;
+}
+
+/** In DB mode the signed-in member reviews under their own name, as they submit under it (D-27). */
+function SignedInIdeaReviewDialog(props: IdeaReviewDialogProps) {
+  const { data: session } = authClient.useSession();
+  const name = session?.user ? session.user.name || session.user.email : null;
+  return <ReviewDialog {...props} signedInName={name} />;
+}
+
+function ReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus, signedInName }: IdeaReviewDialogProps & { signedInName: string | null }) {
+  const router = useRouter();
   const updatePrismIdea = useStore((s) => s.updatePrismIdea);
   const addPrismProject = useStore((s) => s.addPrismProject);
   const prismPortfolio = useStore((s) => s.prismPortfolio);
@@ -90,7 +118,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
       description: description.trim(),
       score,
       reviewNotes,
-      reviewedBy: reviewerName.trim() || undefined,
+      reviewedBy: signedInName ?? (reviewerName.trim() || undefined),
       tags,
     };
   }
@@ -129,7 +157,6 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
       portfolioId: prismPortfolio?.id ?? DEFAULT_PORTFOLIO_ID,
       discountRate: defaultDiscountRate,
       createdAt: now,
-      trl: 1,
       canvasDescription: description,
     }));
     updatePrismIdea(idea.id, {
@@ -139,7 +166,10 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
       reviewedAt: now,
     });
 
-    toast.success('Idea promoted to pipeline');
+    toast.success('Idea promoted to pipeline', {
+      action: { label: 'Open', onClick: () => router.push(`/pipeline/${projectId}`) },
+      cancel: { label: 'Undo', onClick: () => undoPromotion(idea, projectId) },
+    });
     onOpenChange(false);
   }
 
@@ -223,8 +253,8 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
             )}
           </div>
 
-          {/* Reviewer Name */}
-          <div className="space-y-1.5">
+          {/* Reviewer Name: the signed-in member's own in DB mode */}
+          {signedInName === null && <div className="space-y-1.5">
             <label className="block text-sm font-medium" htmlFor="reviewer-name">
               Reviewer Name
             </label>
@@ -234,7 +264,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
               onChange={(e) => handleReviewerNameChange(e.target.value)}
               placeholder="Your name"
             />
-          </div>
+          </div>}
 
           {/* Score: 0-10 discrete button group, the shared one (C-10) */}
           <div className="space-y-1.5">

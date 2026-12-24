@@ -18,12 +18,11 @@ interface CreatePrismProjectFromIdeaOptions {
   /** The portfolio's default discount rate (0-1). */
   discountRate: number;
   createdAt: string;
-  trl: number;
   /** The brief's product description; blank leaves the brief empty. */
   canvasDescription: string;
 }
 
-/** A promoted idea's project: discovery, Gate 1, the submitter as sponsor and lead. */
+/** A promoted idea's project: discovery, Gate 1, led by the submitter. Who sponsors it, and its TRL, nobody has said yet. */
 export function createPrismProjectFromIdea({
   projectId,
   title,
@@ -33,7 +32,6 @@ export function createPrismProjectFromIdea({
   portfolioId,
   discountRate,
   createdAt,
-  trl,
   canvasDescription,
 }: CreatePrismProjectFromIdeaOptions): PrismProject {
   return newProject(
@@ -45,10 +43,9 @@ export function createPrismProjectFromIdea({
       stage: 'discovery',
       gateNumber: 1,
       innovationType: 'incremental',
-      trl,
       processVariant: 'full',
       trackType: 'commercial',
-      sponsor: submittedBy,
+      sponsor: '',
       lead: submittedBy,
       tags,
       financials: newFinancials(discountRate, IDEA_PROBABILITIES),

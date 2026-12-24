@@ -9,6 +9,7 @@ import { IdeasPageContent } from '../IdeasPageContent';
 import { ideaCardId } from '../PrismIdeaCard';
 
 const { toastSuccess } = vi.hoisted(() => ({ toastSuccess: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('sonner', () => ({ toast: { success: toastSuccess, error: vi.fn() } }));
 
 const STAMP = '2026-12-01T00:00:00.000Z';
