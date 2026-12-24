@@ -1,19 +1,10 @@
 'use client';
 
-import { useMemo, useState, useCallback } from 'react';
+import { useMemo, type MouseEvent } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {
-  ArrowUpDown,
-  ArrowUp,
-  ArrowDown,
-  Search,
-  TrendingUp,
-  TrendingDown,
-  Info,
-  Bot,
-} from 'lucide-react';
-import { Button } from '@/shared/ui/button';
-import { StatusBadge } from '@/shared/components/StatusBadge';
+import { ArrowDown, ArrowUp, Bot, Info, TrendingDown } from 'lucide-react';
+import { cn } from '@/shared/lib/utils';
 import { formatCurrencyShort, labelize, NO_VALUE } from '@/shared/lib/format-utils';
 import {
   Table,
@@ -38,42 +29,25 @@ import { currentEvaluation, type PrismCalculations } from '@/modules/projects/mo
 import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { MrlLagFlag } from '@/modules/projects/ui/MrlLagFlag';
 import { ConditionsBadge } from '@/modules/gates/ui/GateConditions';
-import { PROJECT_STATUS_TONE } from '@/modules/projects/ui/status-tone';
+import { ProjectStatusBadge } from '@/modules/projects/ui/ProjectStatusBadge';
+import type { SortDirection, SortField } from '@/modules/projects/ui/pipeline-view';
 import { useTapTooltip } from '@/shared/hooks/use-tap-tooltip';
-
-type SortField =
-  | 'name'
-  | 'stage'
-  | 'innovationType'
-  | 'status'
-  | 'trl'
-  | 'prismScore'
-  | 'ps'
-  | 'ecv'
-  | 'pi';
-
-type SortDirection = 'asc' | 'desc';
 
 export interface ProjectGridViewProps {
   /** The projects to list, already filtered by the page. */
   projects: PrismProject[];
-  /** Offered when the filters leave no project. */
-  onClearFilters: () => void;
+  sort: SortField;
+  direction: SortDirection;
+  onSort: (sort: SortField, direction: SortDirection) => void;
 }
 
 const COLUMN_TOOLTIPS: Record<string, string> = {
-  'PRISM Score': 'Weighted score from Cooper\'s 7-criterion PRISM model (0-100)',
+  'PRISM Score': "The weighted score on Cooper's 7 PRISM criteria, out of 100.",
   [PS_PRISM_LABEL]: `Probability of success, estimated from the PRISM score. ${PS_DISCLAIMER}`,
-  'ECV': 'Expected Commercial Value — probability-weighted project valuation',
-  'PI': 'Productivity Index — ECV divided by resources remaining',
-  'TRL': 'Technology Readiness Level (1-9)',
+  'ECV': 'Expected Commercial Value: what the project is worth on average, counting the chance that it fails.',
+  'PI': 'Productivity Index: the ECV divided by the investment still to be made.',
+  'TRL': 'Technology Readiness Level, from 1 (basic principles) to 9 (proven in operation).',
 };
-
-// The Name column stays put while the table scrolls on a narrow screen (UX review, 2026-12-15). A
-// pinned cell needs an opaque fill: the card, mixed with the muted tint an even or hovered row adds.
-const STICKY_NAME_HEAD = 'sticky left-0 z-20 bg-card shadow-[1px_0_0_var(--color-border)]';
-const STICKY_NAME_CELL =
-  'sticky left-0 z-10 bg-card shadow-[1px_0_0_var(--color-border)] group-even:bg-[color-mix(in_oklab,var(--color-muted)_30%,var(--color-card))] group-hover:bg-[color-mix(in_oklab,var(--color-muted)_50%,var(--color-card))]';
 
 /** A column's info button: a tap or a click opens its tooltip as well as hover and focus (U-09). */
 function AboutColumn({ label, text }: { label: string; text: string }) {
@@ -84,13 +58,16 @@ function AboutColumn({ label, text }: { label: string; text: string }) {
         <button
           type="button"
           aria-label={`About ${label}`}
-          className="relative z-10 rounded-sm p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="relative z-10 shrink-0 rounded-sm p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           {...tap.trigger}
         >
           <Info className="h-3 w-3 opacity-60" aria-hidden="true" />
         </button>
       </TooltipTrigger>
-      <TooltipContent>{text}</TooltipContent>
+      {/* Its own text style and width: it opens inside the header cell, whose type it would take on. */}
+      <TooltipContent collisionPadding={8} className="max-w-80 whitespace-normal text-left font-normal normal-case tracking-normal">
+        {text}
+      </TooltipContent>
     </Tooltip>
   );
 }
@@ -121,7 +98,7 @@ function getSortValue(
     case 'status':
       return project.status;
     case 'trl':
-      return isProductProject(project) ? project.trl : null;
+      return isProductProject(project) ? (project.trl ?? null) : null;
     case 'prismScore':
       return currentEvaluation(project)?.calculations.totalScore ?? null;
     case 'ps':
@@ -134,18 +111,25 @@ function getSortValue(
   }
 }
 
-// `wrap` lets a long label take two lines rather than push PI off the card.
-const COLUMNS: { key: SortField; label: string; align?: 'right'; wrap?: true }[] = [
+// A phone shows the name with its stage and status, the ECV and the PI; a tablet adds the scores.
+const FROM_TABLET = 'hidden md:table-cell';
+const FROM_DESKTOP = 'hidden xl:table-cell';
+
+const COLUMNS: { key: SortField; label: string; numeric?: true; className?: string }[] = [
   { key: 'name', label: 'Name' },
-  { key: 'stage', label: 'Stage' },
-  { key: 'innovationType', label: 'Innovation Type' },
-  { key: 'status', label: 'Status' },
-  { key: 'trl', label: 'TRL', align: 'right' },
-  { key: 'prismScore', label: 'PRISM Score', align: 'right' },
-  { key: 'ps', label: PS_PRISM_LABEL, align: 'right', wrap: true },
-  { key: 'ecv', label: 'ECV', align: 'right' },
-  { key: 'pi', label: 'PI', align: 'right' },
+  { key: 'stage', label: 'Stage', className: FROM_DESKTOP },
+  { key: 'innovationType', label: 'Innovation Type', className: FROM_DESKTOP },
+  { key: 'status', label: 'Status', className: FROM_DESKTOP },
+  { key: 'trl', label: 'TRL', numeric: true, className: FROM_DESKTOP },
+  { key: 'prismScore', label: 'PRISM Score', numeric: true, className: FROM_TABLET },
+  { key: 'ps', label: PS_PRISM_LABEL, numeric: true, className: FROM_TABLET },
+  { key: 'ecv', label: 'ECV', numeric: true },
+  { key: 'pi', label: 'PI', numeric: true },
 ];
+
+/** A cell's classes: 6px at the sides, so nine columns fit a laptop; the first and last keep the card's 16px. */
+const CELL = 'px-1.5 py-2 first:pl-4 last:pr-4';
+const NUMBER = 'text-right tabular-nums whitespace-nowrap';
 
 const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const;
 
@@ -155,165 +139,142 @@ function prismScoreLabel(calc: PrismCalculations | undefined): string {
   return calc.totalScore === null ? `${calc.scoredCriteria} of 7` : calc.totalScore.toFixed(1);
 }
 
-export function ProjectGridView({ projects, onClearFilters }: ProjectGridViewProps) {
+/** The ECV; one below $0 says so with an icon and a word. */
+function EcvValue({ ecv }: { ecv: number }) {
+  if (ecv >= 0) return formatCurrencyShort(ecv);
+  return (
+    <span className="inline-flex flex-col items-end text-destructive">
+      <span className="inline-flex items-center gap-1">
+        <TrendingDown className="h-3.5 w-3.5" aria-hidden="true" />
+        {formatCurrencyShort(ecv)}
+      </span>
+      <span className="text-xs">Negative</span>
+    </span>
+  );
+}
+
+export function ProjectGridView({ projects, sort, direction, onSort }: ProjectGridViewProps) {
   const router = useRouter();
 
-  const [sortField, setSortField] = useState<SortField>('name');
-  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
-
-  const handleSort = useCallback(
-    (field: SortField) => {
-      if (sortField === field) {
-        setSortDirection((d) => (d === 'asc' ? 'desc' : 'asc'));
-      } else {
-        setSortField(field);
-        setSortDirection('asc');
-      }
-    },
-    [sortField],
-  );
+  // A shortcut for the mouse: the name is the link, which a keyboard and a new tab use.
+  const openRow = (event: MouseEvent, href: string) => {
+    if (event.target instanceof Element && event.target.closest('a, button')) return;
+    if (event.ctrlKey || event.metaKey) window.open(href, '_blank', 'noopener');
+    else router.push(href);
+  };
 
   const sorted = useMemo(() => {
     return projects.toSorted((a, b) => {
-      const aVal = getSortValue(a, sortField);
-      const bVal = getSortValue(b, sortField);
+      const aVal = getSortValue(a, sort);
+      const bVal = getSortValue(b, sort);
 
       if (aVal === null) return bVal === null ? 0 : 1;
       if (bVal === null) return -1;
       if (typeof aVal === 'number' && typeof bVal === 'number') {
-        return sortDirection === 'asc' ? aVal - bVal : bVal - aVal;
+        return direction === 'asc' ? aVal - bVal : bVal - aVal;
       }
 
       const cmp = String(aVal).localeCompare(String(bVal), undefined, {
         numeric: true,
         sensitivity: 'base',
       });
-      return sortDirection === 'asc' ? cmp : -cmp;
+      return direction === 'asc' ? cmp : -cmp;
     });
-  }, [projects, sortField, sortDirection]);
+  }, [projects, sort, direction]);
 
-  if (sorted.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center py-12 text-center text-muted-foreground">
-        <Search className="h-10 w-10 mb-3" />
-        <p className="text-sm font-medium">No projects match your filters</p>
-        <Button variant="outline" size="sm" className="mt-3" onClick={onClearFilters}>
-          Clear filters
-        </Button>
-      </div>
-    );
-  }
-
-  const ActiveSortIcon = sortDirection === 'asc' ? ArrowUp : ArrowDown;
+  const ActiveSortIcon = direction === 'asc' ? ArrowUp : ArrowDown;
 
   return (
     <TooltipProvider>
-      <div className="rounded-xl border border-border/60 bg-card shadow-sm">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              {COLUMNS.map((col) => {
-                const isSorted = sortField === col.key;
-                const about = COLUMN_TOOLTIPS[col.label];
-                return (
-                  <TableHead
-                    key={col.key}
-                    className={`${col.key === 'name' ? STICKY_NAME_HEAD : 'relative'} select-none ${col.wrap ? '' : 'whitespace-nowrap'} border-b-2 border-border uppercase text-xs tracking-wide font-semibold ${col.align === 'right' ? 'text-right' : ''}`}
-                    role="columnheader"
-                    // Named by its label alone: from content, the info button's name would join it.
-                    aria-label={col.label}
-                    aria-sort={isSorted ? ARIA_SORT[sortDirection] : 'none'}
-                  >
-                    <span className="inline-flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => handleSort(col.key)}
-                        // The ::before layer stretches the click target over the whole header cell.
-                        className="inline-flex items-center gap-1 rounded-sm uppercase tracking-wide before:absolute before:inset-0 before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        {col.label}
-                        {isSorted ? (
-                          <ActiveSortIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        ) : (
-                          // shrink-0: in the one header that wraps (Ps) the icon was squeezed to 9px (B-33).
-                          <ArrowUpDown className="h-3.5 w-3.5 shrink-0 opacity-40" aria-hidden="true" />
-                        )}
-                      </button>
-                      {about && <AboutColumn label={col.label} text={about} />}
-                    </span>
-                  </TableHead>
-                );
-              })}
-            </TableRow>
-          </TableHeader>
+      {/* No scroll area of its own, so the header stays in view as the page scrolls. */}
+      <Table wrapperClassName="overflow-visible rounded-xl border border-border/60 bg-card shadow-sm">
+        <TableHeader className="sticky top-0 z-20 shadow-[0_2px_0_var(--color-border)] print:static">
+          <TableRow className="border-0 hover:bg-transparent">
+            {COLUMNS.map(({ key, label, numeric, className }) => {
+              const isSorted = sort === key;
+              const about = COLUMN_TOOLTIPS[label];
+              return (
+                <TableHead
+                  key={key}
+                  className={cn(CELL, 'relative select-none bg-card text-xs font-semibold first:rounded-tl-xl last:rounded-tr-xl', numeric && 'text-right', className)}
+                  role="columnheader"
+                  // Named by its label alone: from content, the info button's name would join it.
+                  aria-label={label}
+                  aria-sort={isSorted ? ARIA_SORT[direction] : 'none'}
+                >
+                  {/* On a number column the label comes last, so it ends where the numbers do. */}
+                  <span className={cn('inline-flex items-center gap-1', numeric && 'flex-row-reverse')}>
+                    <button
+                      type="button"
+                      onClick={() => onSort(key, isSorted && direction === 'asc' ? 'desc' : 'asc')}
+                      // The ::before layer stretches the click target over the whole header cell.
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-sm text-left before:absolute before:inset-0 before:content-[''] hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        numeric && 'flex-row-reverse text-right',
+                      )}
+                    >
+                      {label}
+                      {isSorted && <ActiveSortIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                    </button>
+                    {about && <AboutColumn label={label} text={about} />}
+                  </span>
+                </TableHead>
+              );
+            })}
+          </TableRow>
+        </TableHeader>
         <TableBody>
           {sorted.map((project) => {
             const calc = currentEvaluation(project)?.calculations;
             const ecv = shownEcv(project);
             const pi = project.financials.productivityIndex;
+            const href = `/pipeline/${project.id}`;
+            const stage = getStageLabel(project.stage, project.processVariant);
 
             return (
-              <TableRow
-                key={project.id}
-                className="group cursor-pointer even:bg-muted/30"
-                onClick={() => router.push(`/pipeline/${project.id}`)}
-                role="row"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    router.push(`/pipeline/${project.id}`);
-                  }
-                }}
-              >
-                <TableCell className={`${STICKY_NAME_CELL} font-medium py-2`}>
-                  {project.name}
-                  <MrlLagFlag project={project} className="mt-0.5" />
-                  <ConditionsBadge project={project} className="mt-0.5" />
-                  {project.processVariant === 'rapid' && (
-                    <Badge variant="outline" className="mt-0.5 flex w-fit items-center gap-1">
-                      <Bot className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      RAPID
-                    </Badge>
-                  )}
-                </TableCell>
-                <TableCell className="py-2">{getStageLabel(project.stage, project.processVariant)}</TableCell>
-                <TableCell className="py-2">{isProductProject(project) ? labelize(project.innovationType) : NO_VALUE}</TableCell>
-                <TableCell className="py-2">
-                  <StatusBadge tone={PROJECT_STATUS_TONE[project.status]}>
-                    {labelize(project.status)}
-                  </StatusBadge>
-                </TableCell>
-                <TableCell className="text-right py-2 tabular-nums">{isProductProject(project) ? project.trl : NO_VALUE}</TableCell>
-                <TableCell className="text-right py-2 tabular-nums">
-                  {prismScoreLabel(calc)}
-                </TableCell>
-                <TableCell className="text-right py-2 tabular-nums">
-                  {!calc || calc.ps === null ? NO_VALUE : formatPs(calc.ps)}
-                </TableCell>
-                <TableCell className="text-right py-2 tabular-nums">
-                  {ecv !== null ? (
-                    <span
-                      className={`inline-flex items-center gap-1 ${ecv > 0 ? 'text-success' : ecv < 0 ? 'text-destructive' : ''}`}
+              <TableRow key={project.id} className="cursor-pointer even:bg-muted/30" onClick={(event) => openRow(event, href)}>
+                {/* w-full: the name takes what the other columns leave. */}
+                <TableCell className={cn(CELL, 'w-full')}>
+                  <div className="flex flex-col items-start gap-1 xl:min-w-65">
+                    <Link
+                      href={href}
+                      title={project.name}
+                      className="line-clamp-2 rounded-sm font-medium [overflow-wrap:anywhere] hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      {/* An ECV of exactly 0 is neither: no trend icon or color (B-25). */}
-                      {ecv > 0 && <TrendingUp className="h-3.5 w-3.5" aria-label="positive" />}
-                      {ecv < 0 && <TrendingDown className="h-3.5 w-3.5" aria-label="negative" />}
-                      {formatCurrencyShort(ecv)}
-                    </span>
-                  ) : (
-                    NO_VALUE
-                  )}
+                      {project.name}
+                    </Link>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground xl:hidden">
+                      {stage}
+                      <ProjectStatusBadge status={project.status} />
+                    </div>
+                    <MrlLagFlag project={project} />
+                    <ConditionsBadge project={project} />
+                    {project.processVariant === 'rapid' && (
+                      <Badge variant="outline" className="flex w-fit items-center gap-1">
+                        <Bot className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        RAPID
+                      </Badge>
+                    )}
+                  </div>
                 </TableCell>
-                <TableCell className="text-right py-2 tabular-nums">
-                  {pi != null ? pi.toFixed(2) : NO_VALUE}
+                {/* "Business Case" on one line, and a RAPID stage's long name on three. */}
+                <TableCell className={cn(CELL, FROM_DESKTOP)}>
+                  <div className="min-w-[6.25rem]">{stage}</div>
                 </TableCell>
+                <TableCell className={cn(CELL, FROM_DESKTOP)}>{isProductProject(project) ? labelize(project.innovationType) : NO_VALUE}</TableCell>
+                <TableCell className={cn(CELL, FROM_DESKTOP)}>
+                  <ProjectStatusBadge status={project.status} className="whitespace-nowrap" />
+                </TableCell>
+                <TableCell className={cn(CELL, NUMBER, FROM_DESKTOP)}>{(isProductProject(project) ? project.trl : undefined) ?? NO_VALUE}</TableCell>
+                <TableCell className={cn(CELL, NUMBER, FROM_TABLET)}>{prismScoreLabel(calc)}</TableCell>
+                <TableCell className={cn(CELL, NUMBER, FROM_TABLET)}>{!calc || calc.ps === null ? NO_VALUE : formatPs(calc.ps)}</TableCell>
+                <TableCell className={cn(CELL, NUMBER)}>{ecv === null ? NO_VALUE : <EcvValue ecv={ecv} />}</TableCell>
+                <TableCell className={cn(CELL, NUMBER)}>{pi != null ? pi.toFixed(2) : NO_VALUE}</TableCell>
               </TableRow>
             );
           })}
         </TableBody>
       </Table>
-      </div>
     </TooltipProvider>
   );
 }
