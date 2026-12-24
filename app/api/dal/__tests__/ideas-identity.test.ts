@@ -42,3 +42,18 @@ it('refuses an idea of more than 32 KB', async () => {
   expect((await submit(idea('i3', { description: 'x'.repeat(33 * 1024) }))).status).toBe(413);
   expect(await dal.ideas.get('i3')).toBeNull();
 });
+
+it('takes 50 ideas a day from a member who may only submit them, and any number from a director', async () => {
+  const nth = (n: number, more: Partial<IdeaModel> = {}) => submit(idea(`many-${session.user.role}-${n}`, more));
+  session.user = { userId: 'busy', name: 'Bea', role: 'evaluator' };
+  for (let n = 0; n < 50; n += 1) expect((await nth(n)).status).toBe(201);
+  expect((await nth(50)).status).toBe(429);
+  expect(await dal.ideas.get('many-evaluator-50')).toBeNull();
+
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 25 * 60 * 60 * 1000 });
+  expect((await nth(51)).status).toBe(201);
+  vi.useRealTimers();
+
+  session.user = { userId: 'dana', name: 'Dana', role: 'director' };
+  for (let n = 0; n <= 50; n += 1) expect((await nth(n)).status).toBe(201);
+});

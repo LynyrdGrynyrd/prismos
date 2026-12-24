@@ -15,6 +15,12 @@ export const GET = answer(async (req: Request) => {
   return readAnswer(dal, await dal.ideas.list());
 });
 
+/** How many ideas a member who may only submit them can send in a day, so no account can fill the disk. */
+const IDEAS_A_DAY = 50;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** When each account's ideas of the last day came in: this server's own count, which a restart clears. */
+const submitted = new Map<string, number[]>();
+
 export const POST = answer(async (req: Request) => {
   const { user, error } = await requirePermission(req, 'submit:ideas');
   if (error) return error;
@@ -23,9 +29,16 @@ export const POST = answer(async (req: Request) => {
   const body = await parseBody(req, IdeaModelSchema, IDEA_BODY_LIMIT);
   if ('error' in body) return body.error;
   const { data } = body;
+  const mayReview = hasPermission(user.role, 'manage:ideas');
+  if (!mayReview) {
+    const now = Date.now();
+    const today = (submitted.get(user.userId) ?? []).filter((at) => now - at < DAY_MS);
+    if (today.length >= IDEAS_A_DAY) return NextResponse.json({ error: `No more than ${IDEAS_A_DAY} ideas a day` }, { status: 429 });
+    submitted.set(user.userId, [...today, now]);
+  }
   // A member submits an idea in their own name and leaves the review of it to those who may review.
   const idea = await dal.ideas.create(
-    hasPermission(user.role, 'manage:ideas')
+    mayReview
       ? data
       : {
           id: data.id,

@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { NextResponse } from 'next/server';
 import { answer } from '@/app/api/dal/_answer';
 import { parseBody } from '@/composition/data/api/parse-body';
-import { GateReviewRecordSchema } from '@/modules/gates/model/gate-review';
+import { GateReviewRecordSchema, byRecorded } from '@/modules/gates/model/gate-review';
 import { requirePermission } from '@/app/api/dal/_helpers';
 import { routeDal } from '@/app/api/dal/_route-dal';
 
@@ -42,6 +42,10 @@ export const DELETE = answer(async (req: Request, { params }: { params: Promise<
   const dal = routeDal();
   if (!dal) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });
   const { id } = await params;
+  // Undo takes back the latest decision; an earlier one is the record the later ones stand on.
+  const review = await dal.gateReviews.get(id);
+  const latest = review && (await dal.gateReviews.listByProject(review.projectId)).toSorted(byRecorded).at(-1);
+  if (review && latest?.id !== id) return NextResponse.json({ error: 'Only the latest decision can be undone', current: review }, { status: 409 });
   await dal.gateReviews.delete(id);
   return NextResponse.json({ ok: true });
 });

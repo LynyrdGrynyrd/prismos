@@ -69,7 +69,7 @@ vi.mock('@/composition/data/dal-server', () => ({
       delete: vi.fn().mockResolvedValue(undefined),
     },
     gateReviews: {
-      listByProject: vi.fn().mockResolvedValue([]),
+      listByProject: vi.fn().mockResolvedValue([{ id: 'gr1', createdAt: '2026-01-01T00:00:00.000Z' }]),
       get: vi.fn().mockResolvedValue({ ...DEMO_GATE_REVIEWS[0]!, id: 'gr1' }),
       create: vi.fn().mockResolvedValue({ id: 'gr1' }),
       update: vi.fn().mockResolvedValue(undefined),

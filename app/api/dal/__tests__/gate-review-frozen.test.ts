@@ -12,7 +12,7 @@ import { call, openRouteDatabase } from './route-database';
 
 vi.mock('@/platform/auth/auth-session', () => ({ getAuthenticatedUser: async () => ({ userId: 'd1', name: 'Dana Director', role: 'director' }) }));
 
-import { PATCH } from '@/app/api/dal/gate-reviews/[id]/route';
+import { DELETE, PATCH } from '@/app/api/dal/gate-reviews/[id]/route';
 import { POST } from '@/app/api/dal/gate-reviews/route';
 
 const project = makeProject({ id: 'p1', stage: 'development', gateNumber: 3, updatedAt: '2026-04-01T00:00:00.000Z' });
@@ -148,4 +148,17 @@ describe('POST /gate-reviews', () => {
     expect((await stored())?.recordedBy).toBe('Dana Director');
     expect(await dal.projects.get(project.id)).toEqual(project);
   });
+});
+
+it('DELETE /gate-reviews/:id takes back the latest decision only', async () => {
+  const later: GateReviewRecord = { ...recorded, id: 'later', gateNumber: 4, createdAt: '2026-08-12T10:00:00.000Z' };
+  await dal.gateReviews.create(recorded);
+  await dal.gateReviews.create(later);
+  const undo = async (id: string) => (await call(DELETE, 'DELETE', `gate-reviews/${id}`)).status;
+
+  expect(await undo(recorded.id)).toBe(409);
+  expect(await stored()).not.toBeNull();
+  expect(await undo('later')).toBe(200);
+  expect(await undo(recorded.id)).toBe(200);
+  expect(await dal.gateReviews.list()).toEqual([]);
 });
