@@ -77,7 +77,7 @@ export interface ServerDAL extends DataAccessLayer {
   };
   gateReviews: DataAccessLayer['gateReviews'] & {
     /** Stores a gate decision with the project it moved, or neither: a 409 when the project changed since `base`. */
-    record(review: GateReviewRecord, project: PrismProject, base?: string): Promise<GateReviewRecord>;
+    record(review: GateReviewRecord, project: PrismProject, base?: string): Promise<void>;
   };
   scorecards: DataAccessLayer['scorecards'] & {
     /** Saves the person's own row of a stored scorecard and leaves the others as stored. */
@@ -441,7 +441,6 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
           await dal.projects.update(project.id, project, base);
           await dal.gateReviews.create(review);
         });
-        return review;
       },
     },
 

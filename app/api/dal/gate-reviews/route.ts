@@ -41,11 +41,13 @@ export const POST = answer(async (req: Request) => {
   if (typeof body.json === 'object' && body.json !== null && 'review' in body.json) {
     const decision = parseRecord(body.json, GateDecisionSchema);
     if ('error' in decision) return decision.error;
-    const { review, project } = decision.data;
+    const { project } = decision.data;
+    const review = { ...decision.data.review, recordedBy };
     if (review.projectId !== project.id) return NextResponse.json({ error: 'The review is of another project' }, { status: 400 });
     const base = baseVersion(req);
     if (base === null) return missingBase(await dal.projects.get(project.id));
-    return NextResponse.json(await dal.gateReviews.record({ ...review, recordedBy }, project, base), { status: 201 });
+    await dal.gateReviews.record(review, project, base);
+    return NextResponse.json(review, { status: 201 });
   }
 
   const review = parseRecord(body.json, GateReviewRecordSchema);
