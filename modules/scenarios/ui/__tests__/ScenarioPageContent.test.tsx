@@ -95,6 +95,14 @@ describe('ScenarioPageContent', () => {
     expect(stored()?.includedProjectIds).toEqual(['a', 'b']);
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     expect(screen.getByRole('checkbox', { name: /^Beta/ })).toBeChecked();
+
+    // Stored with Update, a run can still be undone, and the next Update stores that.
+    await user.click(screen.getByRole('button', { name: 'Run' }));
+    await user.click(screen.getByRole('button', { name: 'Update' }));
+    expect(stored()?.includedProjectIds).toEqual(['a']);
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await user.click(screen.getByRole('button', { name: 'Update' }));
+    expect(stored()?.includedProjectIds).toEqual(['a', 'b']);
   });
 
   it('lets a role without edit:projects try scenarios but not save or delete them (D-02)', async () => {

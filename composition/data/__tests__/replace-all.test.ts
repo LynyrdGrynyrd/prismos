@@ -49,10 +49,9 @@ describe('replaceAll (localStorage)', () => {
   it('restores every key when a write fails part-way', async () => {
     const before = storedKeys();
     const setItem = Storage.prototype.setItem;
-    let writes = 0;
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
-      writes += 1;
-      if (writes === 3) throw new DOMException('Quota exceeded', 'QuotaExceededError');
+      // The third key's new value never fits; its old one, put back, does.
+      if (key === 'prismos-prism-portfolio' && value !== before[key]) throw new DOMException('Quota exceeded', 'QuotaExceededError');
       setItem.call(this, key, value);
     });
 

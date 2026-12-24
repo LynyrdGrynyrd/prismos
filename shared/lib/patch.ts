@@ -17,3 +17,17 @@ export function applyPatch<T extends object>(target: T, patch: Patch<T>): T {
   }
   return target;
 }
+
+const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * What a form changed: the keys of `after` whose value is not the one the form opened with. Saving
+ * only those leaves alone what was changed elsewhere (another tab) while the form was open.
+ */
+export function changesBetween<T extends object>(before: T, after: T): Partial<T> {
+  const changes: Partial<T> = {};
+  for (const key of Object.keys(after) as (keyof T)[]) {
+    if (!same(before[key], after[key])) changes[key] = after[key];
+  }
+  return changes;
+}

@@ -91,6 +91,29 @@ describe('a write to a record that is not stored', () => {
   });
 });
 
+describe("a director's save of a scorecard made from an older copy", () => {
+  const row = (id: string, userId: string) => ({ id, name: id, role: 'gatekeeper' as const, scores: { S1: 7 }, scoredAt: at, userId });
+  const later = '2026-12-02T00:00:00.000Z';
+  const save = (raters: ScorecardRecord['raters'], base: string, updatedAt: string) =>
+    call(scorecard.PATCH, 'PATCH', 'scorecards/c1', { body: { ...SCORECARD, raters, updatedAt }, headers: { [BASE_VERSION_HEADER]: base } });
+
+  it('answers 409 and keeps the row someone added meanwhile', async () => {
+    await dal.scorecards.create(SCORECARD);
+    await dal.scorecards.saveOwn('c1', { ...SCORECARD, raters: [row('r-eva', 'e1')] }, { userId: 'e1', name: 'Eva', mayEdit: false });
+
+    const response = await save([row('r-dana', 'd1')], at, later);
+
+    expect(response.status).toBe(409);
+    const stored = (await dal.scorecards.get('c1'))!;
+    expect(stored.raters.map((rater) => rater.id)).toEqual(['r-eva']);
+    expect(await response.json()).toMatchObject({ current: { id: 'c1', updatedAt: stored.updatedAt } });
+
+    // Made from the stored copy, it goes through.
+    expect((await save([...stored.raters, row('r-dana', 'd1')], stored.updatedAt, new Date().toISOString())).status).toBe(200);
+    expect((await dal.scorecards.get('c1'))?.raters.map((rater) => rater.id)).toEqual(['r-eva', 'r-dana']);
+  });
+});
+
 describe('a record the database cannot take', () => {
   it.each([
     ['a date that is not one', ideas.POST, 'ideas', { ...IDEA, createdAt: SECRET }, 'createdAt is not a date.'],

@@ -1,7 +1,7 @@
 import { currentMonteCarlo } from '@/modules/financials/model';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { localStorageDAL } from '@/composition/data/dal-client';
-import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
+import { localStorageDAL, resetStorageFailuresForTests } from '@/composition/data/dal-client';
+import { DalHttpError, resetDALForTests, setDAL } from '@/composition/store/dal-provider';
 import { useStore } from '@/composition/store/index';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 import type { GateDecisionInput } from '@/modules/gates/state/gate-review-slice';
@@ -10,6 +10,9 @@ import { MATERIALS_PROJECTS } from '@/composition/demo/demo-materials';
 import { calculateAllFinancials } from '@/modules/financials/model';
 import type { PrismProject } from '@/modules/projects/model';
 import { flushQueuedPrismProjectWrites, resetPrismProjectWriteQueueForTests } from '@/modules/projects/state';
+
+const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
+vi.mock('sonner', () => ({ toast }));
 
 function makeLocalStorageMock() {
   const store: Record<string, string> = {};
@@ -53,10 +56,12 @@ describe('gate-review-slice', () => {
   let lsMock: ReturnType<typeof makeLocalStorageMock>;
 
   beforeEach(() => {
+    vi.clearAllMocks();
     lsMock = makeLocalStorageMock();
     Object.defineProperty(window, 'localStorage', { value: lsMock, writable: true });
     lsMock.setItem(PROJECTS_KEY, JSON.stringify([PROJECT]));
     resetDALForTests();
+    resetStorageFailuresForTests();
     setDAL(localStorageDAL);
     useStore.setState({
       prismProjects: [PROJECT],
@@ -88,6 +93,40 @@ describe('gate-review-slice', () => {
       const saved = JSON.parse(lsMock.getItem(STORAGE_KEY) ?? '[]') as GateReviewRecord[];
       expect(saved).toHaveLength(1);
       expect(saved[0]!.id).toBe(useStore.getState().gateReviews[0]!.id);
+    });
+
+    it('stores the review and the moved project in one write, then says so', async () => {
+      const record = vi.fn(localStorageDAL.gateReviews.record);
+      const update = vi.fn(localStorageDAL.projects.update);
+      setDAL({ ...localStorageDAL, gateReviews: { ...localStorageDAL.gateReviews, record }, projects: { ...localStorageDAL.projects, update } });
+      const onSettled = vi.fn();
+
+      const review = useStore.getState().recordGateDecision(makeReviewInput({ decision: 'kill' }), onSettled)!;
+      expect(onSettled).not.toHaveBeenCalled();
+      await vi.waitFor(() => expect(onSettled).toHaveBeenCalledExactlyOnceWith(true));
+      await flushQueuedPrismProjectWrites();
+
+      expect(record).toHaveBeenCalledExactlyOnceWith(review, project());
+      expect(update).not.toHaveBeenCalled();
+      expect(JSON.parse(lsMock.getItem(PROJECTS_KEY) ?? '[]')).toMatchObject([{ status: 'killed' }]);
+    });
+
+    it('a refused decision leaves neither the review nor the move', async () => {
+      await useStore.getState().loadPrismData();
+      const theirs = { ...PROJECT, name: 'Theirs', updatedAt: '2026-12-14T09:00:00.000Z' };
+      const record = vi.fn().mockRejectedValue(new DalHttpError('DAL API error 409', 409, theirs));
+      setDAL({ ...localStorageDAL, gateReviews: { ...localStorageDAL.gateReviews, record } });
+      const onSettled = vi.fn();
+
+      useStore.getState().recordGateDecision(makeReviewInput({ decision: 'kill' }), onSettled);
+      await vi.waitFor(() => expect(toast.error).toHaveBeenCalled());
+
+      expect(useStore.getState().gateReviews).toEqual([]);
+      expect(project()).toMatchObject({ name: 'Theirs', status: 'active', stage: 'development' });
+      expect(onSettled).toHaveBeenCalledExactlyOnceWith(false);
+      expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+        'Someone else changed “Theirs”, so your change was not saved. Their version is shown.',
+      );
     });
 
     it('preserves attendees, deliverables, and minutesSummary', () => {
@@ -267,14 +306,52 @@ describe('gate-review-slice', () => {
   });
 
   describe('deleteGateReview', () => {
-    it('deletes the latest review and puts the project back where it stood', () => {
+    it('deletes the latest review and puts the project back where it stood, in the store and in storage', async () => {
       const review = useStore.getState().recordGateDecision(makeReviewInput())!;
+      expect(JSON.parse(lsMock.getItem(PROJECTS_KEY) ?? '[]')).toMatchObject([{ stage: 'testing' }]);
 
-      expect(useStore.getState().deleteGateReview(review.id)).toBe(true);
+      const undone = new Promise<boolean>((resolve) => {
+        expect(useStore.getState().deleteGateReview(review.id, resolve)).toBe(true);
+      });
 
       expect(useStore.getState().gateReviews).toEqual([]);
       expect(project()).toMatchObject({ stage: 'development', gateNumber: 3, status: 'active' });
+      expect(await undone).toBe(true);
       expect(JSON.parse(lsMock.getItem(STORAGE_KEY) ?? '[]')).toEqual([]);
+      expect(JSON.parse(lsMock.getItem(PROJECTS_KEY) ?? '[]')).toMatchObject([{ stage: 'development', gateNumber: 3, status: 'active' }]);
+    });
+
+    it('changes nothing when the process no longer has the stage to go back to, and says why', async () => {
+      // Recycled from testing to development, then moved to the TD process, which has no testing stage.
+      const atGate5 = makeProject({ id: 'p-test', stage: 'testing', gateNumber: 4 });
+      lsMock.setItem(PROJECTS_KEY, JSON.stringify([atGate5]));
+      await useStore.getState().loadPrismData();
+      const recycle = useStore.getState().recordGateDecision(makeReviewInput({ decision: 'recycle', returnStage: 'development' }))!;
+      useStore.getState().updatePrismProject('p-test', { processVariant: 'td' });
+      await flushQueuedPrismProjectWrites();
+      const before = [project(), lsMock.getItem(PROJECTS_KEY), lsMock.getItem(STORAGE_KEY)];
+
+      expect(useStore.getState().deleteGateReview(recycle.id)).toBe(false);
+
+      expect(useStore.getState().gateReviews.map((r) => r.id)).toEqual([recycle.id]);
+      expect([project(), lsMock.getItem(PROJECTS_KEY), lsMock.getItem(STORAGE_KEY)]).toEqual(before);
+      expect(toast.error).toHaveBeenCalledExactlyOnceWith("This decision cannot be undone: the project's process has no Testing stage now.");
+    });
+
+    it('keeps the review when the project cannot be saved', async () => {
+      await useStore.getState().loadPrismData();
+      const review = useStore.getState().recordGateDecision(makeReviewInput())!;
+      await vi.waitFor(() => expect(JSON.parse(lsMock.getItem(STORAGE_KEY) ?? '[]')).toHaveLength(1));
+      setDAL({ ...localStorageDAL, projects: { ...localStorageDAL.projects, update: vi.fn().mockRejectedValue(new Error('offline')) } });
+      const onSettled = vi.fn();
+
+      expect(useStore.getState().deleteGateReview(review.id, onSettled)).toBe(true);
+      await vi.waitFor(() => expect(toast.error).toHaveBeenCalled());
+
+      expect(useStore.getState().gateReviews.map((r) => r.id)).toEqual([review.id]);
+      expect(project()).toMatchObject({ stage: 'testing', gateNumber: 4 });
+      expect(JSON.parse(lsMock.getItem(STORAGE_KEY) ?? '[]')).toHaveLength(1);
+      expect(onSettled).toHaveBeenCalledExactlyOnceWith(false);
     });
 
     it('restores the gate the project held, even one the map would not give its stage', () => {

@@ -137,8 +137,8 @@ function renderForm(open = true) {
 
 describe('PostLaunchReviewForm', () => {
   beforeEach(() => {
-    mockAddPostLaunchReview.mockReset();
-    mockUpdatePostLaunchReview.mockReset();
+    mockAddPostLaunchReview.mockReset().mockResolvedValue(true);
+    mockUpdatePostLaunchReview.mockReset().mockResolvedValue(true);
     mockProject = { ...BASE_PROJECT };
     mockGateReviews = [];
   });
@@ -239,9 +239,8 @@ describe('PostLaunchReviewForm', () => {
     await waitFor(() => expect(mockUpdatePostLaunchReview).toHaveBeenCalledOnce());
     const [id, patch] = mockUpdatePostLaunchReview.mock.calls[0]!;
     expect(id).toBe('plr-1');
-    expect(patch).toMatchObject({ lessonsLearned: 'Sample two months earlier.', metFinancialObjectives: true });
-    expect(patch).toHaveProperty('actualRevenue12m', undefined);
-    expect(patch).not.toHaveProperty('reviewType');
+    // Only what was changed here, so a correction made elsewhere since the form opened stays.
+    expect(patch).toStrictEqual({ lessonsLearned: 'Sample two months earlier.', actualRevenue12m: undefined });
     expect(mockAddPostLaunchReview).not.toHaveBeenCalled();
   });
 
@@ -435,7 +434,7 @@ describe('PostLaunchReviewForm', () => {
 
 describe('PostLaunchReviewForm eco-design check (G-13)', () => {
   beforeEach(() => {
-    mockAddPostLaunchReview.mockReset();
+    mockAddPostLaunchReview.mockReset().mockResolvedValue(true);
     mockProject = { ...BASE_PROJECT };
     mockGateReviews = [];
   });

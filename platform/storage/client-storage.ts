@@ -23,6 +23,9 @@ export const LEGACY_ANALYTICS_KEY = 'prismos-portfolio-analytics';
 /** The name this browser last signed a review with, filled in on the next review. */
 export const REVIEWER_NAME_KEY = 'prismos-reviewer-name';
 
+/** What the last import, sample data, Start Fresh or Clear All replaced, kept so it can be put back (composition/data/previous-data.ts). */
+export const PREVIOUS_DATA_KEY = 'prismos-previous-data';
+
 /** Per-browser data that Clear All and Start Fresh also remove. */
 export const BROWSER_DATA_KEYS = [REVIEWER_NAME_KEY, LEGACY_ANALYTICS_KEY] as const;
 
@@ -30,6 +33,7 @@ export const BROWSER_DATA_KEYS = [REVIEWER_NAME_KEY, LEGACY_ANALYTICS_KEY] as co
 export const PRISMOS_KEYS = [
   ...SHARED_DATA_KEYS,
   ...BROWSER_DATA_KEYS,
+  PREVIOUS_DATA_KEY,
   'prismos-app-settings',
   'prismos-ui-settings',
   'prismos-welcome-dismissed',

@@ -81,8 +81,7 @@ function UndoDecision({
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
             onClick={() => {
-              if (deleteGateReview(review.id)) toast.success(`Gate ${review.gateNumber} ${label} undone.`);
-              else toast.error('Only the latest decision can be undone.');
+              deleteGateReview(review.id, (undone) => undone && toast.success(`Gate ${review.gateNumber} ${label} undone.`));
             }}
           >
             Undo decision
@@ -323,6 +322,7 @@ function ReviewCard({
 
 export function GateReviewHistory({ projectId, disabled = false, onFocusLost }: Props) {
   const { reviews: allReviews, hydrated } = useGateReviews();
+  const failed = useStore((s) => s.loadFailures.includes('gateReviews'));
   const reviews = useMemo(
     () =>
       allReviews
@@ -344,7 +344,7 @@ export function GateReviewHistory({ projectId, disabled = false, onFocusLost }: 
       <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-10 text-center">
         <ClipboardList className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
         <p className="text-sm font-medium text-muted-foreground">
-          {hydrated ? 'No gate reviews recorded yet' : 'Loading gate reviews...'}
+          {failed ? 'Gate reviews could not be loaded.' : hydrated ? 'No gate reviews recorded yet' : 'Loading gate reviews...'}
         </p>
       </div>
     );

@@ -136,7 +136,7 @@ export function AddPrismProjectModal({
           <form
             noValidate
             className="space-y-4"
-            onSubmit={form.handleSubmit((values) => {
+            onSubmit={form.handleSubmit(async (values) => {
               // Chosen before the track became AI adoption, a rating is hidden: it is not the tool's.
               const product = isProductProject(values);
               const project = newProject(
@@ -159,7 +159,8 @@ export function AddPrismProjectModal({
                 },
                 new Date().toISOString(),
               );
-              addPrismProject(project);
+              // A refused save has said why; the form keeps the project.
+              if (!(await addPrismProject(project))) return;
               onOpenChange(false);
               toast.success('Project added');
               router.push(`/pipeline/${project.id}`);

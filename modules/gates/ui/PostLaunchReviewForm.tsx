@@ -35,7 +35,7 @@ import { launchResults } from '@/modules/gates/model/value-realization';
 import { DiscardDraftConfirm } from '@/shared/components/DiscardDraftConfirm';
 import { labelize, todayIso } from '@/shared/lib/format-utils';
 import { radioArrowIndex } from '@/shared/lib/radio-arrow';
-import { applyPatch } from '@/shared/lib/patch';
+import { applyPatch, changesBetween } from '@/shared/lib/patch';
 import { FieldError, RequiredMark } from '@/shared/components/FieldError';
 import { useOpenerFocus } from '@/shared/hooks/use-opener-focus';
 import { REVIEWER_NAME_KEY } from '@/platform/storage/client-storage';
@@ -180,7 +180,8 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange, review }: 
     handleSubmit,
     reset,
     resetField,
-    formState: { errors, isDirty, isSubmitting, isSubmitSuccessful, submitCount },
+    setError,
+    formState: { defaultValues: openedWith, errors, isDirty, isSubmitting, isSubmitSuccessful, submitCount },
   } = useForm<PostLaunchDraft>({
     resolver: zodResolver(PostLaunchDraftSchema),
     defaultValues: defaults(''),
@@ -221,19 +222,29 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange, review }: 
     if (submitCount > 0) showErrors();
   }, [submitCount]);
 
-  const onSubmit = handleSubmit((values) => {
-    window.localStorage.setItem(REVIEWER_NAME_KEY, values.reviewedBy);
+  const onSubmit = handleSubmit(async (values) => {
     const fields = enteredReview(values, ecoDraft, baseline);
+    let saved: boolean;
     if (review) {
-      const { reviewType: _reviewType, ...patch } = fields;
-      updatePostLaunchReview(review.id, patch);
-      toast.success('Post-launch review updated.');
+      // Only what this form changed: the review may have been corrected elsewhere since it opened.
+      const opened = enteredReview(openedWith as PostLaunchDraft, recordedEco, baseline);
+      const { reviewType: _reviewType, ...patch } = changesBetween(opened, fields);
+      saved = await updatePostLaunchReview(review.id, patch);
     } else {
       // Required fields first; an empty optional input leaves its key out.
       const { reviewType, metFinancialObjectives, reviewedBy, reviewedAt } = fields;
-      addPostLaunchReview(applyPatch<NewPostLaunchReview>({ projectId, reviewType, metFinancialObjectives, reviewedBy, reviewedAt }, fields));
-      toast.success(values.reviewType === 'final' ? 'Post-launch review submitted. Project complete.' : 'Post-launch review submitted.');
+      saved = await addPostLaunchReview(
+        applyPatch<NewPostLaunchReview>({ projectId, reviewType, metFinancialObjectives, reviewedBy, reviewedAt }, fields),
+      );
     }
+    if (!saved) {
+      // It has said why. An error, so the form counts as not submitted and can be sent again.
+      setError('root', { type: 'refused' });
+      return;
+    }
+    window.localStorage.setItem(REVIEWER_NAME_KEY, values.reviewedBy);
+    if (review) toast.success('Post-launch review updated.');
+    else toast.success(values.reviewType === 'final' ? 'Post-launch review submitted. Project complete.' : 'Post-launch review submitted.');
     close();
   });
 

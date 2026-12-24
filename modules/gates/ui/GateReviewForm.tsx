@@ -123,17 +123,23 @@ function ReviewForm({ project, gateNumber: gate, onClose, onCancel = onClose, on
     if (tried?.length) focusFirstError(form.current);
   }, [tried]);
 
-  const [recorded, setRecorded] = useState(false);
+  // From the click until the decision is stored or refused: one review per click.
+  const [recording, setRecording] = useState(false);
   const record = (event: FormEvent) => {
     event.preventDefault();
+    if (recording) return;
     const { decision } = draft;
     if (found.size > 0 || decision === null) {
       setTried([...found.keys()]);
       return;
     }
-    setRecorded(true);
-    const review = recordGateDecision(reviewDecision(draft, decision, context, newId));
-    if (review?.after) {
+    setRecording(true);
+    const review = recordGateDecision(reviewDecision(draft, decision, context, newId), (saved) => {
+      // A refused decision has said why; the form keeps it.
+      if (!saved || !review?.after) {
+        setRecording(false);
+        return;
+      }
       const message = `Gate ${review.gateNumber}: ${GATE_REVIEW_DECISION_META[decision].label}. ${decisionEffect(decision, review.after, processVariant)}`;
       toast.success(message, {
         id: review.id,
@@ -147,10 +153,12 @@ function ReviewForm({ project, gateNumber: gate, onClose, onCancel = onClose, on
           </Button>
         ),
       });
-    } else {
+      onClose?.();
+    });
+    if (!review) {
       toast.error('This project takes no gate review now.');
+      onClose?.();
     }
-    onClose?.();
   };
 
   const { decision } = draft;
@@ -280,7 +288,7 @@ function ReviewForm({ project, gateNumber: gate, onClose, onCancel = onClose, on
               Cancel
             </Button>
           )}
-          <Button type="submit" disabled={recorded}>
+          <Button type="submit" disabled={recording}>
             <CheckSquare className="h-4 w-4" aria-hidden="true" />
             Record Review
           </Button>

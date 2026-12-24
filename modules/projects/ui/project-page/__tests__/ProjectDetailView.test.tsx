@@ -101,6 +101,12 @@ const BASE_PROJECT: PrismProject = {
   updatedAt: '2026-01-01T00:00:00.000Z',
 };
 
+/** The project with what the page saved on top; the store's action is a mock. */
+const savedProject = () => ({
+  ...useStore.getState().prismProjects[0]!,
+  ...((useStore.getState().updatePrismProject as ReturnType<typeof vi.fn>).mock.calls[0]![1] as Partial<PrismProject>),
+});
+
 /** What a term of the page's lists says: a figure in the band, a fact below. */
 const said = (term: string) => screen.getByText(term, { selector: 'dt' }).nextElementSibling?.textContent;
 const figure = said;
@@ -130,13 +136,8 @@ describe('ProjectDetailView', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(updatePrismProject).toHaveBeenCalledTimes(1);
-    expect(updatePrismProject).toHaveBeenCalledWith(
-      'proj-1',
-      expect.objectContaining({
-        status: 'on-hold',
-        stage: 'development',
-      }),
-    );
+    // Only the change: another tab may have saved the other fields since the form opened.
+    expect(updatePrismProject).toHaveBeenCalledWith('proj-1', { status: 'on-hold' });
   });
 
   // B-04: an emptied name saved, leaving a blank heading and a Delete that needed no typing.
@@ -293,10 +294,7 @@ describe('ProjectDetailView', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     const updatePrismProject = useStore.getState().updatePrismProject as ReturnType<typeof vi.fn>;
-    const patch = updatePrismProject.mock.calls[0]![1] as Record<string, unknown>;
-    expect(patch).toMatchObject({ stage: 'business-case' });
-    expect(patch).not.toHaveProperty('gateNumber');
-    expect(patch).not.toHaveProperty('stageChangedAt');
+    expect(updatePrismProject).toHaveBeenCalledWith('proj-1', {});
   });
 
   describe('stage moves', () => {
@@ -424,8 +422,7 @@ describe('ProjectDetailView', () => {
       expect(screen.getByRole('combobox', { name: 'Process variant' })).toBeDisabled();
       await user.click(screen.getByRole('button', { name: 'Save' }));
 
-      const updatePrismProject = useStore.getState().updatePrismProject as ReturnType<typeof vi.fn>;
-      expect(updatePrismProject.mock.calls[0]![1]).toMatchObject({ trackType: 'ai-adoption', processVariant: 'rapid', stage: 'development' });
+      expect(savedProject()).toMatchObject({ trackType: 'ai-adoption', processVariant: 'rapid', stage: 'development' });
     });
 
     it('offers no stage RAPID lacks once the track becomes AI adoption (S-12)', async () => {
@@ -527,7 +524,8 @@ describe('ProjectDetailView', () => {
 
     it('flags chemically recycled PE, whose MRL lags its TRL by 2', async () => {
       const chemPe = DEMO_SETS[0].projects.find((p) => p.id === 'proj-chem-recycled-pe')!;
-      useStore.setState({ prismProjects: [chemPe] });
+      useStore.setState({ prismProjects: [chemPe], isGateReviewsHydrated: true });
+      onTestFinished(() => useStore.setState({ isGateReviewsHydrated: false }));
       const { container } = render(<ProjectDetailView projectId={chemPe.id} />);
 
       expect(screen.getByText('TRL 6 · MRL 4')).toBeInTheDocument();
@@ -558,11 +556,7 @@ describe('ProjectDetailView', () => {
       await user.click(screen.getByRole('option', { name: 'First Production' }));
       await user.click(screen.getByRole('button', { name: 'Save' }));
 
-      const updatePrismProject = useStore.getState().updatePrismProject as ReturnType<typeof vi.fn>;
-      expect(updatePrismProject).toHaveBeenCalledWith(
-        'proj-1',
-        expect.objectContaining({ trl: 5, mrl: 6, scaleUpStage: 'first-production' }),
-      );
+      expect(savedProject()).toMatchObject({ trl: 5, mrl: 6, scaleUpStage: 'first-production' });
     });
 
     it('clears MRL and the scale-up stage', async () => {
@@ -600,8 +594,6 @@ describe('ProjectDetailView', () => {
       okrIds: ['okr-a'],
     };
     const withOkrs = (objectives: typeof OKRS) => useStore.setState({ objectives });
-    const savedPatch = () =>
-      (useStore.getState().updatePrismProject as ReturnType<typeof vi.fn>).mock.calls[0]![1] as Partial<PrismProject>;
 
     beforeEach(() => {
       useStore.setState({ prismProjects: [TAGGED] });
@@ -628,7 +620,7 @@ describe('ProjectDetailView', () => {
       await user.click(within(screen.getByRole('group', { name: 'OKRs' })).getByRole('button', { name: 'Qualify faster' }));
       await user.click(screen.getByRole('button', { name: 'Save' }));
 
-      expect(savedPatch()).toMatchObject({
+      expect(savedProject()).toMatchObject({
         endMarkets: ['healthcare', 'electrical-electronics'],
         sustainability: ['recycled-content', 'bio-based'],
         okrIds: ['okr-a', 'okr-b'],
@@ -643,8 +635,8 @@ describe('ProjectDetailView', () => {
       await user.click(within(screen.getByRole('group', { name: 'Sustainability' })).getByRole('button', { name: 'Recycled Content' }));
       await user.click(screen.getByRole('button', { name: 'Save' }));
 
-      expect(savedPatch()).toHaveProperty('sustainability', undefined);
-      expect(savedPatch()).toHaveProperty('endMarkets', ['packaging', 'electrical-electronics']);
+      expect(savedProject()).toHaveProperty('sustainability', undefined);
+      expect(savedProject()).toHaveProperty('endMarkets', ['packaging', 'electrical-electronics']);
     });
 
     it('shows the LCA status, or — when it is not set (G-13, B-29)', () => {
@@ -671,7 +663,7 @@ describe('ProjectDetailView', () => {
       await user.click(within(lca).getByRole('radio', { name: 'Full' }));
       expect(within(lca).getByRole('radio', { name: 'Preliminary' })).toHaveAttribute('aria-checked', 'false');
       await user.click(screen.getByRole('button', { name: 'Save' }));
-      expect(savedPatch()).toHaveProperty('lcaStatus', 'full');
+      expect(savedProject()).toHaveProperty('lcaStatus', 'full');
     });
 
     it('saves a cleared LCA status as not set (G-13)', async () => {
@@ -681,7 +673,7 @@ describe('ProjectDetailView', () => {
       await user.click(screen.getByRole('button', { name: /edit project/i }));
       await user.click(within(screen.getByRole('radiogroup', { name: 'LCA status' })).getByRole('radio', { name: 'Full' }));
       await user.click(screen.getByRole('button', { name: 'Save' }));
-      expect(savedPatch()).toHaveProperty('lcaStatus', undefined);
+      expect(savedProject()).toHaveProperty('lcaStatus', undefined);
     });
 
     it('moves the LCA status with the arrow keys (G-13)', async () => {
@@ -696,7 +688,7 @@ describe('ProjectDetailView', () => {
       expect(radios[1]).toHaveFocus();
       expect(radios[1]).toHaveAttribute('aria-checked', 'true');
       await user.click(screen.getByRole('button', { name: 'Save' }));
-      expect(savedPatch()).toHaveProperty('lcaStatus', 'preliminary');
+      expect(savedProject()).toHaveProperty('lcaStatus', 'preliminary');
     });
 
     it('points to /strategy from read mode when the portfolio has no objectives, and keeps edit mode on the page', async () => {
@@ -727,7 +719,7 @@ describe('ProjectDetailView', () => {
       await user.click(within(objectives).getByRole('button', { name: 'Grow circular sales' }));
       await user.click(screen.getByRole('button', { name: 'Save' }));
 
-      expect(savedPatch()).toMatchObject({ okrIds: undefined, keyResultIds: undefined });
+      expect([savedProject().okrIds, savedProject().keyResultIds]).toEqual([undefined, undefined]);
     });
 
     it("shows a selected objective's key results under it and saves the one picked (S-07)", async () => {
@@ -742,7 +734,7 @@ describe('ProjectDetailView', () => {
       expect(await axe(container)).toHaveNoViolations();
       await user.click(screen.getByRole('button', { name: 'Save' }));
 
-      expect(savedPatch()).toMatchObject({ okrIds: ['okr-a'], keyResultIds: ['a-kr-2'] });
+      expect(savedProject()).toMatchObject({ okrIds: ['okr-a'], keyResultIds: ['a-kr-2'] });
     });
 
     it("clears an objective's key results when the objective is deselected (S-07)", async () => {
@@ -756,7 +748,7 @@ describe('ProjectDetailView', () => {
       await user.click(screen.getByRole('button', { name: 'Save' }));
 
       // An id that matches no key result is left as it was.
-      expect(savedPatch()).toMatchObject({ okrIds: ['okr-b'], keyResultIds: ['kr-gone'] });
+      expect(savedProject()).toMatchObject({ okrIds: ['okr-b'], keyResultIds: ['kr-gone'] });
     });
 
     it('lists each objective with the key results the project serves (S-07)', () => {
@@ -888,11 +880,20 @@ describe('ProjectDetailView', () => {
       expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
     });
 
+    it('saves what was changed in a form a link opened', async () => {
+      window.history.replaceState(null, '', '/pipeline/proj-1?edit=name');
+      const user = userEvent.setup();
+      render(<ProjectDetailView projectId="proj-1" />);
+      fireEvent.change(screen.getByLabelText('Project Name'), { target: { value: 'Renamed' } });
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(useStore.getState().updatePrismProject).toHaveBeenCalledExactlyOnceWith('proj-1', { name: 'Renamed' });
+    });
+
     it('lets a project that came without a sponsor, as a promoted idea does, save without one', async () => {
       useStore.setState({ prismProjects: [{ ...BASE_PROJECT, sponsor: '' }] });
       const user = await edit();
       await user.click(screen.getByRole('button', { name: 'Save' }));
-      expect(saved()).toMatchObject({ sponsor: '' });
+      expect(savedProject()).toMatchObject({ sponsor: '' });
     });
   });
 

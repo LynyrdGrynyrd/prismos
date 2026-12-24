@@ -9,17 +9,19 @@ import { GateReviewForm } from './GateReviewForm';
 /**
  * The gate review, in a dialog wide enough for a projector to show the numbers beside the decision.
  * `trigger` is the button that opens it. A decision can take that button away: focus then goes to
- * `onFocusLost`.
+ * `onFocusLost`. The dialog lives in its parent, which hears through `onOpenChange` how long to keep it.
  */
 export function GateReviewDialog({
   projectId,
   gate,
   trigger,
+  onOpenChange,
   onFocusLost,
 }: {
   projectId: string;
   gate: number;
   trigger: ReactElement;
+  onOpenChange: (open: boolean) => void;
   onFocusLost: () => void;
 }) {
   const projectName = useStore((s) => s.prismProjects.find((p) => p.id === projectId)?.name);
@@ -30,10 +32,14 @@ export function GateReviewDialog({
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const content = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
+  const show = (next: boolean) => {
+    setOpen(next);
+    onOpenChange(next);
+  };
   const openChange = (next: boolean) => {
     if (next) setTouched(false);
     if (!next && touched) setConfirmingDiscard(true);
-    else setOpen(next);
+    else show(next);
   };
 
   return (
@@ -61,7 +67,7 @@ export function GateReviewDialog({
           <GateReviewForm
             projectId={projectId}
             gateNumber={gate}
-            onClose={() => setOpen(false)}
+            onClose={() => show(false)}
             onCancel={() => openChange(false)}
             onDirtyChange={setTouched}
           />
@@ -71,7 +77,7 @@ export function GateReviewDialog({
         open={confirmingDiscard}
         onOpenChange={setConfirmingDiscard}
         title="Discard this gate review?"
-        onDiscard={() => setOpen(false)}
+        onDiscard={() => show(false)}
         returnFocus={() => (content.current?.isConnected ? content.current.focus() : opener.current?.focus())}
       />
     </>

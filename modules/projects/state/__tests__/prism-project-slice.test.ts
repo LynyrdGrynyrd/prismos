@@ -221,14 +221,14 @@ describe('prism-project-slice — addPrismProject', () => {
     resetDALForTests();
   });
 
-  it('adds a project to the empty array', () => {
-    useStore.getState().addPrismProject(BASE_PROJECT);
+  it('adds a project to the empty array', async () => {
+    await useStore.getState().addPrismProject(BASE_PROJECT);
 
     expect(useStore.getState().prismProjects).toHaveLength(1);
     expect(useStore.getState().prismProjects[0]!.name).toBe('Test Project Alpha');
   });
 
-  it('calculates financials when adding a project', () => {
+  it('calculates financials when adding a project', async () => {
     const projectWithCashFlows: PrismProject = {
       ...BASE_PROJECT,
       financials: {
@@ -243,29 +243,29 @@ describe('prism-project-slice — addPrismProject', () => {
       gateNumber: 3,
     };
 
-    useStore.getState().addPrismProject(projectWithCashFlows);
+    await useStore.getState().addPrismProject(projectWithCashFlows);
 
     const stored = useStore.getState().prismProjects[0]!;
     // PV should be computed (not zero)
     expect(stored.financials.pv).toBeGreaterThan(0);
   });
 
-  it('cuts a name longer than PROJECT_NAME_MAX, as from an idea title (B-32)', () => {
-    useStore.getState().addPrismProject({ ...BASE_PROJECT, name: 'x'.repeat(200) });
+  it('cuts a name longer than PROJECT_NAME_MAX, as from an idea title (B-32)', async () => {
+    await useStore.getState().addPrismProject({ ...BASE_PROJECT, name: 'x'.repeat(200) });
 
     expect(useStore.getState().prismProjects[0]!.name).toBe('x'.repeat(PROJECT_NAME_MAX));
   });
 
-  it('stores multiple projects', () => {
+  it('stores multiple projects', async () => {
     const p2 = { ...BASE_PROJECT, id: 'proj-2', name: 'Project Beta' };
-    useStore.getState().addPrismProject(BASE_PROJECT);
-    useStore.getState().addPrismProject(p2);
+    await useStore.getState().addPrismProject(BASE_PROJECT);
+    await useStore.getState().addPrismProject(p2);
 
     expect(useStore.getState().prismProjects).toHaveLength(2);
   });
 
   it('saves an added project exactly once', async () => {
-    useStore.getState().addPrismProject(BASE_PROJECT);
+    await useStore.getState().addPrismProject(BASE_PROJECT);
     await Promise.resolve();
 
     const saved = JSON.parse(localStorage._store['prismos-prism-projects'] ?? '[]') as PrismProject[];
@@ -537,6 +537,7 @@ describe('prism-project-slice — DB mode update persistence', () => {
         delete: vi.fn(async () => undefined),
       },
       gateReviews: {
+        record: vi.fn(async () => undefined),
         list: vi.fn(async () => []),
         listByProject: vi.fn(async () => []),
         get: vi.fn(async () => null),

@@ -1,7 +1,7 @@
 /**
  * PrismOS Prism Project Slice — manages projects, ideas and the portfolio container.
  *
- * Persistence goes through the DAL only (see `persist` in prism-project-write.ts).
+ * Persistence goes through the DAL only (prism-project-write.ts for projects, shared-records.ts for ideas).
  * In localStorage mode the DAL's localStorage adapter is the single writer.
  *
  * A first visit's demo data is seeded before the first load, by composition/demo/seed.ts.
@@ -9,25 +9,21 @@
  * @see modules/projects/model/prism-project.ts
  */
 
-import { produce } from 'immer';
 import { toast } from 'sonner';
 import type { StateCreator } from 'zustand';
 import { capProjectName, type PrismProject } from '@/modules/projects/model/prism-project';
 import { deriveFinancials } from '@/modules/projects/model/project-lifecycle';
 import type { IdeaModel } from '@/modules/ideas/model';
-import { DEFAULT_PORTFOLIO_SETTINGS, type Portfolio } from '@/modules/portfolio/model';
+import type { Portfolio } from '@/modules/portfolio/model';
 import type { AppStore } from '@/composition/store/index';
-import { getDAL } from '@/composition/store/dal-provider';
 import { applyPatch } from '@/shared/lib/patch';
 import type { Patch } from '@/shared/lib/patch';
-import { cancelQueuedPrismProjectWrite, onRefusedSave, persist, rememberStoredProjects, updateProject } from './prism-project-write';
+import { deleteStoredProject, onRefusedSave, rememberStoredProjects, saveNewProject, updateProject } from './prism-project-write';
+import { loadShared, recordWriter, withStored } from './shared-records';
 
 function withDerivedFinancials(project: PrismProject): PrismProject {
   return { ...project, financials: deriveFinancials(project) };
 }
-
-// Module-level deduplication guard for loadPrismData
-let _loadPromise: Promise<void> | null = null;
 
 // ---------------------------------------------------------------------------
 // Slice interface
@@ -44,152 +40,107 @@ export interface PrismProjectSlice {
   /** Load prismProjects, prismIdeas and prismPortfolio through the DAL, and the portfolio settings from that record. */
   loadPrismData: () => Promise<void>;
 
-  /** Add a new PrismProject. Recalculates financials before storing. */
-  addPrismProject: (project: PrismProject) => void;
+  /** Add a new PrismProject once it is stored. Recalculates financials first. Resolves to whether it was saved; so do the actions below. */
+  addPrismProject: (project: PrismProject) => Promise<boolean>;
 
   /** Update a PrismProject by ID (partial patch). Recalculates financials if any financial field changed. */
   updatePrismProject: (id: string, patch: Patch<PrismProject>) => void;
 
   /** Delete a PrismProject by ID. */
-  deletePrismProject: (id: string) => void;
+  deletePrismProject: (id: string) => Promise<boolean>;
 
   /** Add an idea to the ideas pipeline. */
-  addPrismIdea: (idea: IdeaModel) => void;
+  addPrismIdea: (idea: IdeaModel) => Promise<boolean>;
 
   /** Update an idea by ID. */
-  updatePrismIdea: (id: string, patch: Patch<IdeaModel>) => void;
+  updatePrismIdea: (id: string, patch: Patch<IdeaModel>) => Promise<boolean>;
 
   /** Delete an idea by ID. */
-  deletePrismIdea: (id: string) => void;
+  deletePrismIdea: (id: string) => Promise<boolean>;
 }
 
 // ---------------------------------------------------------------------------
 // Slice creator
 // ---------------------------------------------------------------------------
 
-export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjectSlice> = (set) => ({
-  prismProjects: [],
-  prismIdeas: [],
-  prismPortfolio: null,
+export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjectSlice> = (set, get) => {
+  const ideas = recordWriter<IdeaModel>({
+    name: (idea) => `“${idea.title}”`,
+    putBack: (id, stored) => set((state) => ({ prismIdeas: withStored(state.prismIdeas, id, stored) })),
+    reload: () => get().loadPrismData(),
+  });
 
-  loadPrismData: () => {
-    if (_loadPromise) return _loadPromise;
+  return {
+    prismProjects: [],
+    prismIdeas: [],
+    prismPortfolio: null,
 
-    // A refused save puts back the stored copy this load notes (D-04).
-    onRefusedSave((stored) =>
-      set(
-        produce((state: PrismProjectSlice) => {
-          const index = state.prismProjects.findIndex((project) => project.id === stored.id);
-          if (index !== -1) state.prismProjects[index] = withDerivedFinancials(stored);
+    loadPrismData: async () => {
+      // A refused save puts back the stored copy this load notes (D-04).
+      onRefusedSave((id, stored) =>
+        set((state) => ({ prismProjects: withStored(state.prismProjects, id, stored && withDerivedFinancials(stored)) })),
+      );
+
+      // Each part is its own read: a failed list must not reset the settings to defaults.
+      await Promise.all([
+        loadShared(set, 'projects', (dal) => dal.projects.list(), (projects) => {
+          // Stored derived values (PV, ECV, PI...) can be stale; the formulas are the source of truth.
+          const prismProjects = projects.map(withDerivedFinancials);
+          rememberStoredProjects(prismProjects);
+          return { prismProjects };
         }),
-      ),
-    );
+        loadShared(set, 'ideas', (dal) => dal.ideas.list(), (prismIdeas) => {
+          ideas.remember(prismIdeas);
+          return { prismIdeas };
+        }),
+        get().loadPortfolio(),
+      ]);
+    },
 
-    _loadPromise = (async () => {
-      const dal = getDAL();
-      const portfolioRead = dal.portfolio.get();
+    addPrismProject: async (project) => {
+      const withCalcs = withDerivedFinancials({ ...project, name: capProjectName(project.name) });
+      // Shown once it is stored: a first project changes the page around the form that adds it, and
+      // a refused one must find that form as it was.
+      if (!(await saveNewProject(withCalcs))) return false;
+      set((state) => ({ prismProjects: [...state.prismProjects, withCalcs] }));
+      return true;
+    },
 
-      try {
-        const [prismProjects, prismIdeas, prismPortfolio] = await Promise.all([
-          dal.projects.list(),
-          dal.ideas.list(),
-          portfolioRead,
-        ]);
+    updatePrismProject: (id, patch) =>
+      updateProject(set, id, (project) => {
+        applyPatch(project, patch);
+      }),
 
-        // Stored derived values (PV, ECV, PI...) can be stale; the formulas are the source of truth.
-        const derived = prismProjects.map(withDerivedFinancials);
-        rememberStoredProjects(derived);
-        set({
-          prismProjects: derived,
-          prismIdeas,
-          prismPortfolio,
-          portfolioSettings: prismPortfolio?.settings ?? DEFAULT_PORTFOLIO_SETTINGS,
-        });
-      } catch (err) {
-        console.error('[prism-project-slice] DAL load failed.', err);
-        toast.error('Failed to load saved data.');
-        // The portfolio keeps its own read: a failed list must not reset the settings to defaults,
-        // which the next settings save would write over the stored record.
-        const prismPortfolio = await portfolioRead.catch(() => null);
-        set({
-          prismProjects: [],
-          prismIdeas: [],
-          prismPortfolio,
-          portfolioSettings: prismPortfolio?.settings ?? DEFAULT_PORTFOLIO_SETTINGS,
-        });
+    deletePrismProject: async (id) => {
+      const project = get().prismProjects.find((p) => p.id === id);
+      if (!project) return false;
+      set((state) => ({ prismProjects: state.prismProjects.filter((p) => p.id !== id) }));
+      const deleted = await deleteStoredProject(project);
+      if (deleted) toast.success('Project deleted');
+      return deleted;
+    },
+
+    addPrismIdea: (idea) => {
+      set((state) => ({ prismIdeas: [...state.prismIdeas, idea] }));
+      return ideas.save(idea, (dal) => dal.ideas.create(idea));
+    },
+
+    updatePrismIdea: async (id, patch) => {
+      const existing = get().prismIdeas.find((idea) => idea.id === id);
+      if (!existing) {
+        console.error(`[prism-project-slice] updatePrismIdea: idea ${id} not found`);
+        return false;
       }
-    })().finally(() => {
-      _loadPromise = null;
-    });
+      const idea = applyPatch({ ...existing, updatedAt: new Date().toISOString() }, patch);
+      set((state) => ({ prismIdeas: withStored(state.prismIdeas, id, idea) }));
+      return ideas.save(idea, (dal) => dal.ideas.update(id, idea));
+    },
 
-    return _loadPromise;
-  },
-
-  addPrismProject: (project) => {
-    const withCalcs = withDerivedFinancials({ ...project, name: capProjectName(project.name) });
-    set(
-      produce((state: PrismProjectSlice) => {
-        state.prismProjects.push(withCalcs);
-      }),
-    );
-    persist(async (dal) => {
-      await dal.projects.create(withCalcs);
-      rememberStoredProjects([withCalcs]);
-    });
-  },
-
-  updatePrismProject: (id, patch) =>
-    updateProject(set, id, (project) => {
-      applyPatch(project, patch);
-    }),
-
-  deletePrismProject: (id) => {
-    set(
-      produce((state: PrismProjectSlice) => {
-        state.prismProjects = state.prismProjects.filter((p) => p.id !== id);
-      }),
-    );
-    cancelQueuedPrismProjectWrite(id);
-    persist((dal) => dal.projects.delete(id));
-    toast.success('Project deleted');
-  },
-
-  addPrismIdea: (idea) => {
-    set(
-      produce((state: PrismProjectSlice) => {
-        state.prismIdeas.push(idea);
-      }),
-    );
-    persist((dal) => dal.ideas.create(idea));
-  },
-
-  updatePrismIdea: (id, patch) => {
-    let updatedIdea: IdeaModel | undefined;
-    set(
-      produce((state: PrismProjectSlice) => {
-        const idx = state.prismIdeas.findIndex((i) => i.id === id);
-        const existing = state.prismIdeas[idx];
-        if (!existing) {
-          console.error(`[prism-project-slice] updatePrismIdea: idea ${id} not found`);
-          return;
-        }
-        const merged = applyPatch({ ...existing, updatedAt: new Date().toISOString() }, patch);
-        state.prismIdeas[idx] = merged;
-        updatedIdea = merged;
-      }),
-    );
-    if (updatedIdea) {
-      const idea = updatedIdea;
-      persist((dal) => dal.ideas.update(id, idea));
-    }
-  },
-
-  deletePrismIdea: (id) => {
-    set(
-      produce((state: PrismProjectSlice) => {
-        state.prismIdeas = state.prismIdeas.filter((i) => i.id !== id);
-      }),
-    );
-    persist((dal) => dal.ideas.delete(id));
-  },
-});
+    deletePrismIdea: async (id) => {
+      const idea = get().prismIdeas.find((i) => i.id === id);
+      if (!idea) return false;
+      set((state) => ({ prismIdeas: state.prismIdeas.filter((i) => i.id !== id) }));
+      return ideas.remove(idea, (dal) => dal.ideas.delete(id));
+    },
+  };
+};

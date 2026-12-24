@@ -228,6 +228,7 @@ describe('prism-project-write', () => {
         upsert: vi.fn(),
       },
       gateReviews: {
+        record: vi.fn(async () => undefined),
         list: vi.fn(),
         listByProject: vi.fn(),
         get: vi.fn(),
@@ -316,6 +317,19 @@ describe('prism-project-write', () => {
 
       expect(useStore.getState().prismProjects[0]).toMatchObject({ name: 'Stored' });
       expect(toast.error).toHaveBeenCalledWith('“Stored” could not be saved, so the change was undone.');
+    });
+
+    it('goes back to the last good save, not to the copy loaded before it', async () => {
+      await editAndSave();
+      refuseWith(new DalHttpError('DAL API error 500', 500));
+      updateProject(useStore.setState, 'proj-1', (project) => {
+        project.name = 'Refused';
+      });
+
+      expect(await flushQueuedPrismProjectWrites()).toBe(false);
+
+      expect(useStore.getState().prismProjects[0]).toMatchObject({ name: 'Renamed' });
+      expect(toast.error).toHaveBeenCalledWith('“Renamed” could not be saved, so the change was undone.');
     });
 
     it('names a refusal for the role', async () => {

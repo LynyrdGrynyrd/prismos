@@ -6,8 +6,8 @@ import { allowedStageMoves, stagesFor } from '@/modules/projects/model/stage-gat
 import { trackFitsVariant, type PrismProject } from '@/modules/projects/model/prism-project';
 import type { AppStore } from '@/composition/store/index';
 import type { DataAccessLayer } from '@/composition/data/dal';
-import { DalHttpError, tryGetDAL } from '@/composition/store/dal-provider';
-import { signInUrlForHere } from '@/platform/auth/sign-in-url';
+import { DalHttpError, StorageClearedError, tryGetDAL } from '@/composition/store/dal-provider';
+import { reportRefusedSave } from './shared-records';
 
 const PRISM_PERSIST_DEBOUNCE_MS = 750;
 
@@ -18,16 +18,25 @@ let dalWriteTimer: ReturnType<typeof setTimeout> | null = null;
 
 /** Each project as the DAL last stored it: a refused save puts it back (D-04). */
 const storedProjects = new Map<string, PrismProject>();
-let putBackInStore: ((project: PrismProject) => void) | null = null;
+let putBackInStore: ((id: string, stored: PrismProject | undefined) => void) | null = null;
 
 /** Note projects as the DAL stores them; the projects slice calls it after each load. */
 export function rememberStoredProjects(projects: readonly PrismProject[]): void {
+  storedProjects.clear();
   for (const project of projects) storedProjects.set(project.id, project);
 }
 
-/** How a refused save puts a stored copy back in the store; the projects slice sets it. */
-export function onRefusedSave(putBack: (project: PrismProject) => void): void {
+/** How a refused save puts a stored copy back in the store, or drops a project that is not stored; the projects slice sets it. */
+export function onRefusedSave(putBack: (id: string, stored: PrismProject | undefined) => void): void {
   putBackInStore = putBack;
+}
+
+/** Drops the edits queued for a project and shows its stored copy again. Returns that copy. */
+export function undoProjectEdits(projectId: string): PrismProject | undefined {
+  pendingProjectUpdates.delete(projectId);
+  const stored = storedProjects.get(projectId);
+  if (stored) putBackInStore?.(projectId, stored);
+  return stored;
 }
 
 /** A refused save, as a card that saves its own text as it is typed hears of it. */
@@ -36,7 +45,7 @@ export interface RefusedProjectSave {
   before: PrismProject;
   /** On a 409, the version someone else saved. */
   theirs?: PrismProject;
-  /** The HTTP status, when the DAL got an answer. */
+  /** The DAL's status: the server's, or the localStorage adapter's 409. */
   status?: number;
 }
 
@@ -65,59 +74,73 @@ function keptByCards(attempted: PrismProject, refused: RefusedProjectSave): bool
 
 /**
  * A project save the DAL refused: drop the edits queued on top of it, put the stored copy back
- * (on a 409, the copy someone else saved) and say why. The DB-mode DAL throws a DalHttpError with
- * the HTTP `status` and, on a 409, the stored project as `current` (composition/data/dal-api.ts).
+ * (on a 409, the copy someone else saved; on a 404 there is none, and the project goes) and say
+ * why, unless an open card kept the text and says so itself. Once the browser's saved data is
+ * gone, the screen holds the only copy, so it stays.
  */
 function refusedSave(project: PrismProject, error: unknown): void {
-  console.error('DAL write failed:', error);
-  const status = error instanceof DalHttpError ? error.status : undefined;
-  const theirs = error instanceof DalHttpError && error.status === 409 ? error.current : undefined;
-  pendingProjectUpdates.delete(project.id);
+  const { status, current: theirs } = error instanceof DalHttpError ? error : { status: undefined, current: undefined };
   const before = storedProjects.get(project.id);
-  const restored = theirs ?? before;
-  if (restored) {
-    storedProjects.set(project.id, restored);
-    putBackInStore?.(restored);
-  }
-  if (before && keptByCards(project, { before, ...(theirs && { theirs }), ...(status !== undefined && { status }) })) return;
-
-  const name = `“${restored?.name ?? project.name}”`;
-  const undone = restored ? ', so the change was undone.' : '.';
-  if (theirs) {
-    toast.error(`Someone else changed ${name}, so your change was not saved. Their version is shown.`);
-  } else if (status === 401) {
-    // A full page load: the signed-out store goes with it.
-    const signIn = signInUrlForHere();
-    toast.error(`You were signed out, so ${name} was not saved${restored ? ' and the change was undone.' : '.'}`, {
-      action: { label: 'Sign in', onClick: () => window.location.assign(signIn) },
-    });
-  } else if (status === 403) {
-    toast.error(`Your role cannot change ${name}${undone}`);
+  let restored: PrismProject | undefined;
+  if (error instanceof StorageClearedError) {
+    pendingProjectUpdates.delete(project.id);
   } else {
-    toast.error(`${name} could not be saved${undone}`);
+    if (status === 404) storedProjects.delete(project.id);
+    else if (theirs) storedProjects.set(project.id, theirs);
+    restored = undoProjectEdits(project.id);
+    if (status === 404) putBackInStore?.(project.id, undefined);
+  }
+  // Nothing to try again on a deleted project: its cards go with it.
+  if (before && status !== 404 && keptByCards(project, { before, ...(theirs && { theirs }), ...(status !== undefined && { status }) })) {
+    console.error('DAL write failed:', error);
+    return;
+  }
+  reportRefusedSave(error, `“${(restored ?? before ?? project).name}”`, restored ? 'undone' : 'kept');
+}
+
+/** Runs one write that stores `project`, and settles what the store shows. Resolves to whether it was stored. */
+async function writeProject(project: PrismProject, write: (dal: DataAccessLayer) => Promise<unknown>): Promise<boolean> {
+  const dal = tryGetDAL();
+  // No DAL (unit tests that don't exercise persistence): nothing to save, nothing failed.
+  if (!dal) return true;
+  try {
+    await write(dal);
+    storedProjects.set(project.id, project);
+    return true;
+  } catch (error) {
+    refusedSave(project, error);
+    return false;
   }
 }
 
-/**
- * Default DAL error handler for project-related writes. Shared across all
- * slices that route persistence through this module so a failed write surfaces
- * to the user instead of being silently swallowed.
- */
-export function dalWriteError(error: unknown): void {
-  console.error('DAL write failed:', error);
-  toast.error('Save failed — your changes may not persist.');
+/** Stores a new project; the caller adds it to the store once this resolves true. */
+export function saveNewProject(project: PrismProject): Promise<boolean> {
+  return writeProject(project, (dal) => dal.projects.create(project));
 }
 
 /**
- * The one way slices save data: hand the write to the DAL and report failures.
- * In localStorage mode the DAL's localStorage adapter is the only writer, so a
- * slice must never also write localStorage itself. Skips when no DAL is set
- * (unit tests that don't exercise persistence).
+ * Stores a project now, by a write that stores more with it (a gate decision's review). The write
+ * carries the whole project, so the edits queued for it go along.
  */
-export function persist(write: (dal: DataAccessLayer) => Promise<unknown>): void {
+export function saveProjectNow(project: PrismProject, write: (dal: DataAccessLayer) => Promise<unknown>): Promise<boolean> {
+  pendingProjectUpdates.delete(project.id);
+  return writeProject(project, write);
+}
+
+/** Deletes a project the store no longer shows. A refused delete puts it back; resolves to whether it is gone. */
+export async function deleteStoredProject(project: PrismProject): Promise<boolean> {
+  pendingProjectUpdates.delete(project.id);
   const dal = tryGetDAL();
-  if (!dal) return;
-  write(dal).catch(dalWriteError);
+  if (!dal) return true;
+  try {
+    await dal.projects.delete(project.id);
+    storedProjects.delete(project.id);
+    return true;
+  } catch (error) {
+    putBackInStore?.(project.id, storedProjects.get(project.id) ?? project);
+    reportRefusedSave(error, `“${project.name}”`, 'back');
+    return false;
+  }
 }
 
 /**
@@ -204,35 +227,11 @@ export async function flushQueuedPrismProjectWrites(): Promise<boolean> {
 
   if (pendingProjectUpdates.size === 0) return true;
 
-  const dal = tryGetDAL();
-  if (!dal) {
-    pendingProjectUpdates.clear();
-    return true;
-  }
-
   const writes = Array.from(pendingProjectUpdates.values());
   pendingProjectUpdates.clear();
 
-  const saved = await Promise.all(
-    writes.map((project) =>
-      dal.projects.update(project.id, project).then(
-        () => {
-          storedProjects.set(project.id, project);
-          return true;
-        },
-        (error: unknown) => {
-          refusedSave(project, error);
-          return false;
-        },
-      ),
-    ),
-  );
+  const saved = await Promise.all(writes.map((project) => writeProject(project, (dal) => dal.projects.update(project.id, project))));
   return saved.every(Boolean);
-}
-
-/** Drop a queued update for a project that is being deleted. */
-export function cancelQueuedPrismProjectWrite(projectId: string): void {
-  pendingProjectUpdates.delete(projectId);
 }
 
 export function resetPrismProjectWriteQueueForTests(): void {

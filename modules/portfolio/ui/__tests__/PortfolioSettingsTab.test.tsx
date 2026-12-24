@@ -113,6 +113,23 @@ describe('PortfolioSettingsTab', () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
   });
 
+  it('shows what another tab saves, and does not write it back with a change of its own', async () => {
+    const settings = state.portfolioSettings;
+    onTestFinished(() => {
+      state.portfolioSettings = settings;
+    });
+    const { rerender } = render(<PortfolioSettingsTab />);
+    await replace(/discount rate/i, '8');
+
+    state.portfolioSettings = { ...settings, portfolioRevenue: 50_000_000 };
+    rerender(<PortfolioSettingsTab />);
+    expect(screen.getByLabelText(/portfolio revenue/i)).toHaveValue('50,000,000');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(state.updateDiscountRate).toHaveBeenCalledExactlyOnceWith(0.08);
+    expect(state.setPortfolioRevenue).not.toHaveBeenCalled();
+  });
+
   it('saves nothing when any field is invalid, and says why under the field (C-18)', async () => {
     render(<PortfolioSettingsTab />);
 

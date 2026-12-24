@@ -1,51 +1,127 @@
 import type { DemoSet } from '@/composition/demo/demo-sets';
-import { importProjectsFromCsv } from '@/composition/data/csv-import';
+import { findDemoSet } from '@/composition/demo/demo-set-index';
+import { importProjectsFromCsv, type CsvProblem } from '@/composition/data/csv-import';
 import { importFromJson } from '@/composition/data/import-export';
-import { csvSnapshot, demoSnapshot, jsonSnapshot } from '@/composition/data/replace-all-snapshot';
-import { DEFAULT_PORTFOLIO_ID, type Portfolio } from '@/modules/portfolio/model';
-import type { Objective } from '@/modules/strategy/model';
-import { replacedData, type ReplaceAllRequest } from './ReplaceAllDialog';
+import type { PreviousData } from '@/composition/data/previous-data';
+import { readImportFile } from '@/composition/data/read-import-file';
+import type { ReplaceAllOptions } from '@/composition/data/replace-all';
+import { csvSnapshot, demoSnapshot, emptySnapshot, jsonSnapshot, type ReplaceAllSnapshotInput } from '@/composition/data/replace-all-snapshot';
+import { useStore } from '@/composition/store';
+import { DEFAULT_PORTFOLIO_ID } from '@/modules/portfolio/model';
+import { isAuthEnabled } from '@/platform/runtime/auth-flag';
+
+/** One replacement, waiting for the user to confirm it. */
+export interface ReplaceAllRequest {
+  /** Names the action and its source: "Replace all data with portfolio.json?" */
+  title: string;
+  confirmLabel: string;
+  /** What takes the data's place, by its name in "11 projects, replaced by portfolio.json". */
+  source: string;
+  snapshot: ReplaceAllSnapshotInput;
+  options?: Pick<ReplaceAllOptions, 'forgetBrowserData' | 'browserData'>;
+  /** Success toast, before the counts: "Cooper Case Studies loaded". */
+  done: string;
+  failed: string;
+  /** Styles the confirm button as destructive: nothing comes back in its place (C-35). */
+  destructive?: true;
+  /** Names the projects a file brings, which nobody has seen yet. */
+  listProjects?: boolean;
+  /** What the import skips or changes. */
+  notes?: readonly string[];
+}
+
+/** A file that cannot be imported until these cells are fixed. */
+export interface ImportProblems {
+  title: string;
+  problems: readonly CsvProblem[];
+}
+
+/** Whose data a replace rewrites: in DB mode the team's, on the server, not this browser's (D-07). */
+export function replacedData(): string {
+  return isAuthEnabled() ? "the team's data" : 'all data';
+}
 
 /** Loading a demo set over everything. */
 export function demoRequest(demo: DemoSet): ReplaceAllRequest {
   return {
     title: `Replace ${replacedData()} with ${demo.label}?`,
     confirmLabel: `Replace ${replacedData()}`,
+    source: demo.label,
     snapshot: demoSnapshot(demo),
     done: `${demo.label} loaded`,
     failed: 'Failed to load demo data.',
   };
 }
 
-/** A CSV file's projects over everything, or why the file cannot be imported. */
-export function csvImportRequest(
-  fileName: string,
-  text: string,
-  portfolio: Portfolio | null,
-  settings: Portfolio['settings'],
-  objectives: Objective[],
-): ReplaceAllRequest | { error: string } {
-  const portfolioId = portfolio?.id ?? DEFAULT_PORTFOLIO_ID;
-  const result = importProjectsFromCsv(text, portfolioId, settings.defaultDiscountRate);
-  if ('error' in result) return result;
+/** Start Fresh, from the first-visit strip. */
+export function startFreshRequest(): ReplaceAllRequest {
   return {
-    title: `Replace ${replacedData()} with ${fileName}?`,
-    confirmLabel: `Replace ${replacedData()}`,
-    snapshot: csvSnapshot(result.projects, portfolioId, settings, objectives),
-    done: 'Imported from CSV',
-    failed: 'Import failed.',
+    title: isAuthEnabled() ? "Replace the team's data with an empty portfolio?" : 'Start fresh with an empty portfolio?',
+    confirmLabel: 'Start fresh',
+    source: 'Start Fresh',
+    snapshot: emptySnapshot(useStore.getState().portfolioSettings),
+    options: { forgetBrowserData: true },
+    // It removes every record, as Clear All does (A-37).
+    destructive: true,
+    done: 'Started fresh',
+    failed: 'Failed to clear the demo data.',
   };
 }
 
-/** A PrismOS JSON export over everything, or null when the file is not one; each screen says so its own way. */
-export function jsonImportRequest(fileName: string, text: string, settings: Portfolio['settings']): ReplaceAllRequest | null {
-  const data = importFromJson(text);
-  if (!data) return null;
+/** Clear All Data, in Settings. */
+export function clearAllRequest(): ReplaceAllRequest {
   return {
-    title: `Replace ${replacedData()} with ${fileName}?`,
+    title: isAuthEnabled() ? "Clear the team's portfolio data?" : 'Clear all portfolio data?',
+    confirmLabel: 'Yes, clear everything',
+    source: 'Clear All Data',
+    snapshot: emptySnapshot(useStore.getState().portfolioSettings),
+    options: { forgetBrowserData: true },
+    destructive: true,
+    done: 'All portfolio data cleared',
+    failed: 'Failed to clear portfolio data.',
+  };
+}
+
+/** Putting back what the last replace took away. */
+export function undoRequest(previous: PreviousData): ReplaceAllRequest {
+  return {
+    title: `Put back ${isAuthEnabled() ? "the team's data" : 'the data'} from before ${previous.replacedBy}?`,
+    confirmLabel: 'Put it back',
+    source: 'Undo',
+    snapshot: previous.snapshot,
+    options: { browserData: previous.browserData },
+    done: 'Previous data is back',
+    failed: 'The previous data could not be put back.',
+  };
+}
+
+/** What a chosen file opens: a replace to confirm, the cells to fix first, or why the file cannot be read. */
+export async function importRequest(file: File, kind: 'json' | 'csv'): Promise<ReplaceAllRequest | ImportProblems | { error: string }> {
+  const read = await readImportFile(file);
+  if ('error' in read) return read;
+  const { prismPortfolio, portfolioSettings, objectives } = useStore.getState();
+  const request = {
+    title: `Replace ${replacedData()} with ${file.name}?`,
     confirmLabel: `Replace ${replacedData()}`,
-    snapshot: jsonSnapshot(data, settings),
-    done: 'Imported',
+    source: file.name,
+    listProjects: true,
     failed: 'Import failed.',
   };
+
+  if (kind === 'json') {
+    const result = importFromJson(read.text);
+    if ('error' in result) return { error: `${file.name} was not imported: ${result.error}` };
+    return { ...request, snapshot: jsonSnapshot(result.data, portfolioSettings), done: 'Imported' };
+  }
+
+  // Someone's own projects over sample data start a portfolio of their own, without the sample company's objectives.
+  const sample = prismPortfolio ? findDemoSet(prismPortfolio.id) : undefined;
+  const portfolioId = prismPortfolio && !sample ? prismPortfolio.id : DEFAULT_PORTFOLIO_ID;
+  const kept = objectives
+    .filter((objective) => !sample?.objectiveIds.includes(objective.id))
+    .map((objective) => (objective.portfolioId === portfolioId ? objective : { ...objective, portfolioId }));
+  const result = importProjectsFromCsv(read.text, portfolioId, portfolioSettings.defaultDiscountRate);
+  if ('error' in result) return result;
+  if ('problems' in result) return { title: `${file.name} was not imported`, problems: result.problems };
+  return { ...request, snapshot: csvSnapshot(result.projects, portfolioId, portfolioSettings, kept), notes: result.notes, done: 'Imported from CSV' };
 }

@@ -144,7 +144,7 @@ test.describe('Post-launch review — PCR color, a lite project at launch', () =
     const portfolioRow = page.getByRole('table', { name: 'Launched products that succeeded' }).getByRole('row', { name: /This portfolio/ });
 
     await page.goto('/portfolio');
-    await expect(medianTtm).toHaveText(/^\d+ months$/);
+    await expect(medianTtm).toHaveText(/^\d+$/);
     const before = await medianTtm.textContent();
 
     await page.goto('/pipeline/proj-pcr-color-concentrate');
@@ -168,7 +168,7 @@ test.describe('Post-launch review — PCR color, a lite project at launch', () =
     await expect(page.getByText('Post-launch review due.')).toBeHidden();
 
     await page.goto('/portfolio');
-    await expect(medianTtm).toHaveText(/^\d+ months$/);
+    await expect(medianTtm).toHaveText(/^\d+$/);
     await expect(medianTtm).not.toHaveText(before ?? '');
 
     await page.goto('/calculators/success-probabilities');

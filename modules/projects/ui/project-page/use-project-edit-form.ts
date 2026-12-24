@@ -127,8 +127,9 @@ export function projectPatch(values: EditFormValues, project: Pick<PrismProject,
 
 /**
  * The project page's edit form and its mode. `startEditing` resets the form from the project and
- * opens it in one render, at the field asked for; a link with `?edit=<field>` (`editHref`, ../edit-link.ts) opens the
- * page that way. `stopEditing` closes it and gives focus back to the Edit button, which takes
+ * opens it in one render, at the field asked for; a link with `?edit=<field>` (`editHref`,
+ * ../edit-link.ts) opens the page that way. `openedWith` gives the values the form opened with, so a
+ * save sends only what changed. `stopEditing` closes it and gives focus back to the Edit button, which takes
  * `editButtonRef`. Leaving with unsaved changes asks the browser to warn, and an in-app link sets
  * `leaveTo` instead of going, for the page to confirm with `leave` or `stay`.
  */
@@ -141,8 +142,14 @@ export function useProjectEditForm(project: PrismProject | undefined, canEdit: b
   const focusEditButton = useRef(false);
   const form = useForm<EditFormValues>({ defaultValues: project ? editValues(project) : {} });
 
+  const opened = useRef(project ? editValues(project) : null);
+  const openedWith = () => opened.current ?? form.getValues();
+
   const startEditing = (at = 'name') => {
-    if (project) form.reset(editValues(project));
+    if (project) {
+      opened.current = editValues(project);
+      form.reset(opened.current);
+    }
     setField(at);
     setIsEditing(true);
   };
@@ -202,5 +209,5 @@ export function useProjectEditForm(project: PrismProject | undefined, canEdit: b
   };
   const stay = () => setLeaveTo(null);
 
-  return { form, isEditing, startEditing, stopEditing, editButtonRef, leaveTo, leave, stay };
+  return { form, openedWith, isEditing, startEditing, stopEditing, editButtonRef, leaveTo, leave, stay };
 }

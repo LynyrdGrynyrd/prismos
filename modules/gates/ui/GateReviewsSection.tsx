@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Plus } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Badge } from '@/shared/ui/badge';
@@ -32,6 +32,9 @@ export function GateReviewsSection({
   // The form takes the open conditions to carry when it opens, so it waits for the reviews.
   const reviewsLoaded = useStore((s) => s.isGateReviewsHydrated);
   const gate = project ? reviewGate(project) : null;
+  // Recording moves the project before the write lands, and the review must outlive a refused one.
+  const [reviewing, setReviewing] = useState<number | null>(null);
+  const dialogGate = reviewing ?? gate;
   const canvasStatus = project ? getCanvasCompletionStatus(project, gate ?? gateNumber) : null;
   const briefApplies = canvasStatus !== null && hasBriefRequirements(canvasStatus);
   const showCanvasIncompleteBadge = briefApplies && !canvasStatus.complete;
@@ -66,10 +69,11 @@ export function GateReviewsSection({
             </Badge>
           )}
         </div>
-        {gate !== null && canDecide && (
+        {dialogGate !== null && canDecide && (
           <GateReviewDialog
             projectId={projectId}
-            gate={gate}
+            gate={dialogGate}
+            onOpenChange={(open) => setReviewing(open ? gate : null)}
             onFocusLost={focusTitle}
             trigger={
               <Button size="sm" variant="outline" disabled={disabled || !reviewsLoaded}>

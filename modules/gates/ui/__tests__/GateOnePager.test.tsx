@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { axe } from 'vitest-axe';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import { useStore } from '@/composition/store';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import { makeObjective } from '@/composition/testing/fixtures/objectives';
@@ -13,6 +13,8 @@ import type { PrismProject } from '@/modules/projects/model';
 import { applyPatch } from '@/shared/lib/patch';
 import type { Patch } from '@/shared/lib/patch';
 import { GateOnePager } from '../GateOnePager';
+
+const { loadGateReviews } = useStore.getState();
 
 const neutral = Object.fromEntries(PRISM_CRITERIA.map((c) => [c.id, 5]));
 
@@ -443,6 +445,13 @@ describe('GateOnePager', () => {
     setStore(project({ lcaStatus: 'updated-with-test-data' }));
     render(<GateOnePager projectId="proj-1" />);
     expect(value('LCA status')).toBe('Updated with test data');
+  });
+
+  it('says a recorded review could not be loaded, not that it is gone or still coming', () => {
+    useStore.setState({ prismProjects: [project()], gateReviews: [], isGateReviewsHydrated: false, isPostLaunchReviewsHydrated: true, loadFailures: ['gateReviews'], loadGateReviews: async () => {} });
+    onTestFinished(() => useStore.setState({ loadFailures: [], loadGateReviews }));
+    render(<GateOnePager projectId="proj-1" reviewId="gr-1" />);
+    expect(screen.getByRole('status')).toHaveTextContent('This review could not be loaded.');
   });
 
   it('shows a way back when the project does not exist', () => {

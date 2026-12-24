@@ -67,8 +67,8 @@ function DeleteReview({ review, name, reopens, onDeleted }: { review: PostLaunch
             variant="destructive"
             onClick={() => {
               deleted.current = true;
-              deletePostLaunchReview(review.id);
-              toast.success('Post-launch review deleted.');
+              // A refused delete says why and puts the review back.
+              void deletePostLaunchReview(review.id).then((gone) => gone && toast.success('Post-launch review deleted.'));
             }}
           >
             Delete

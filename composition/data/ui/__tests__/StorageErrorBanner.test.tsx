@@ -1,10 +1,15 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
 
-import { localStorageDAL, resetStorageFailuresForTests } from '@/composition/data/dal-client';
+import { localStorageDAL, resetStorageFailuresForTests, watchSharedData } from '@/composition/data/dal-client';
+import { replaceAll } from '@/composition/data/replace-all';
+import { demoSnapshot } from '@/composition/data/replace-all-snapshot';
+import { DEMO_SETS } from '@/composition/demo/demo-sets';
+import { useStore } from '@/composition/store';
+import { reloadSharedData } from '@/composition/store/reload-shared-data';
 import { setDAL } from '@/composition/store/dal-provider';
 
 import { StorageErrorBanner } from '../StorageErrorBanner';
@@ -88,6 +93,28 @@ describe('StorageErrorBanner', () => {
     });
 
     expect(screen.getByRole('alert')).toHaveTextContent(`Saved ${label} could not be read`);
+  });
+
+  it('says when the saved data was cleared under the page, and saves the page\'s copy again', async () => {
+    const user = userEvent.setup();
+    const [materials] = DEMO_SETS;
+    await replaceAll(demoSnapshot(materials));
+    await reloadSharedData();
+    const stop = watchSharedData(() => {});
+    onTestFinished(stop);
+    const { container } = render(<StorageErrorBanner />);
+
+    window.localStorage.clear();
+    await act(() => useStore.getState().updatePrismIdea(materials.ideas[0]!.id, { title: 'Typed after' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('saved data was cleared while this page was open');
+    expect(await axe(container)).toHaveNoViolations();
+    await user.click(screen.getByRole('button', { name: 'Save this page’s data again' }));
+
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    expect((await localStorageDAL.projects.list()).map((p) => p.id)).toEqual(materials.projects.map((p) => p.id));
+    // What was typed since is the page's copy too.
+    expect((await localStorageDAL.ideas.list()).map((idea) => idea.title)).toContain('Typed after');
   });
 
   // C-34: with two keys unreadable, both banners had a "Download raw data" and a "Reset this data".

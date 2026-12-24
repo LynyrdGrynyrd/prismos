@@ -80,6 +80,8 @@ export interface ServerDAL extends DataAccessLayer {
     record(review: GateReviewRecord, project: PrismProject, base?: string): Promise<void>;
   };
   scorecards: DataAccessLayer['scorecards'] & {
+    /** Replaces the scorecard, every row of it: a 409 when it changed since `base`. */
+    update(id: string, scorecard: ScorecardRecord, base?: string): Promise<void>;
     /** Saves the person's own row of a stored scorecard and leaves the others as stored. */
     saveOwn(id: string, sent: ScorecardRecord, scorer: Scorer): Promise<void>;
   };
@@ -400,10 +402,16 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
         return scorecard;
       },
 
-      async update(id, scorecard) {
+      async update(id: string, scorecard: ScorecardRecord, base?: string) {
         await db.transaction(async (tx) => {
           const { id: _id, ...values } = encodeRecord(scorecardCodec, scorecard);
-          requireRow(await tx.update(schema.scorecards).set(values).where(eq(schema.scorecards.id, id)));
+          const version = base === undefined ? undefined : eq(schema.scorecards.updatedAt, Date.parse(base));
+          const { rowsAffected } = await tx.update(schema.scorecards).set(values).where(and(eq(schema.scorecards.id, id), version));
+          if (rowsAffected === 0) {
+            const current = await createDrizzleDAL(tx).scorecards.get(id);
+            if (!current) throw new RefusedWrite(404, 'Not found');
+            throw new RefusedWrite(409, 'The scorecard changed since it was loaded', current);
+          }
           await tx.delete(schema.scorecardScores).where(eq(schema.scorecardScores.scorecardId, id));
           await tx.delete(schema.scorecardRaters).where(eq(schema.scorecardRaters.scorecardId, id));
           await insertRaters(tx, id, scorecard.raters);

@@ -31,6 +31,7 @@ vi.mock('@/composition/store', () => {
     objectives: [],
     scorecards: [],
     prismPortfolio: null,
+    loadFailures: [],
     // The store holds a role only when auth is on (StoreProvider).
     get viewerRole() {
       return auth.enabled ? auth.role : null;
@@ -68,7 +69,7 @@ vi.mock('@/composition/store', () => {
 // Mock import-export to avoid file system issues in tests
 vi.mock('@/composition/data/import-export', () => ({
   exportToJson: vi.fn(() => '{}'),
-  importFromJson: vi.fn(() => null),
+  importFromJson: vi.fn(() => ({ error: 'it is not a PrismOS export.' })),
 }));
 
 vi.mock('@/modules/projects/model/project-csv', () => ({
@@ -79,12 +80,15 @@ vi.mock('@/composition/data/replace-all', () => ({
   replaceAll: mockReplaceAll,
 }));
 
+import { localStorageDAL } from '@/composition/data/dal-client';
+import { setDAL } from '@/composition/store/dal-provider';
 import { SettingsTabs } from '../SettingsTabs';
 
 describe('SettingsTabs', () => {
   beforeEach(() => {
     mockLoadPrismData.mockReset();
     mockReplaceAll.mockReset();
+    setDAL(localStorageDAL);
     auth.enabled = false;
     auth.role = null;
   });
@@ -224,7 +228,7 @@ describe('SettingsTabs', () => {
     await user.click(screen.getByRole('button', { name }));
     await user.click(screen.getByRole('button', { name: 'Replace all data' }));
 
-    expect(mockReplaceAll).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mockReplaceAll).toHaveBeenCalledTimes(1));
     expect(mockReplaceAll.mock.calls[0]?.[0]).toMatchObject({ portfolio: { id: portfolioId } });
     await waitFor(() => expect(mockLoadPrismData).toHaveBeenCalled());
   });
@@ -237,9 +241,11 @@ describe('SettingsTabs', () => {
     await user.click(screen.getByTestId('clear-all-btn'));
     await user.click(screen.getByRole('button', { name: 'Yes, clear everything' }));
 
-    expect(mockReplaceAll).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ projects: [], ideas: [], gateReviews: [], postLaunchReviews: [], scenarios: [] }),
-      { forgetBrowserData: true },
+    await waitFor(() =>
+      expect(mockReplaceAll).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ projects: [], ideas: [], gateReviews: [], postLaunchReviews: [], scenarios: [] }),
+        { forgetBrowserData: true, replacedBy: 'Clear All Data' },
+      ),
     );
     await waitFor(() => expect(mockLoadPrismData).toHaveBeenCalled());
   });

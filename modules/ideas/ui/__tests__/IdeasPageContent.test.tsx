@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
@@ -6,7 +6,7 @@ import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 const { push, toastSuccess, updatePrismIdea, addPrismProject } = vi.hoisted(() => ({
   push: vi.fn(),
   toastSuccess: vi.fn(),
-  updatePrismIdea: vi.fn(),
+  updatePrismIdea: vi.fn(async () => true),
   addPrismProject: vi.fn(),
 }));
 
@@ -98,7 +98,7 @@ describe('IdeasPageContent', () => {
     await user.click(screen.getByRole('button', { name: /reopen/i }));
 
     expect(updatePrismIdea).toHaveBeenCalledWith('idea-declined', { status: 'submitted' });
-    expect(toastSuccess).toHaveBeenCalledWith('Idea reopened');
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('Idea reopened'));
   });
 
   it('filters with toggle buttons in a named group, not tabs without a panel (C-07)', async () => {

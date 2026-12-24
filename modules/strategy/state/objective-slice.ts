@@ -1,5 +1,6 @@
 /**
- * Objectives and their key results (S-04). Loads and saves through the DAL only (`persist`);
+ * Objectives and their key results (S-04). Loads and saves through the DAL only
+ * (modules/projects/state/shared-records.ts);
  * deleting an objective unlinks it from every project through the project write path.
  */
 
@@ -7,18 +8,18 @@ import { produce, type Draft } from 'immer';
 import type { StateCreator } from 'zustand';
 import type { Objective } from '@/modules/strategy/model';
 import type { AppStore } from '@/composition/store/index';
-import { getDAL } from '@/composition/store/dal-provider';
-import { persist, updateProject } from '@/modules/projects/state';
+import { loadShared, recordWriter, updateProject, withStored } from '@/modules/projects/state';
 
 export interface ObjectiveSlice {
   /** In their stored order (`sortOrder`). */
   objectives: Objective[];
   loadObjectives: () => Promise<void>;
-  addObjective: (objective: Objective) => void;
+  /** Resolves to whether it was saved; so do the actions below. */
+  addObjective: (objective: Objective) => Promise<boolean>;
   /** Edits one objective in an Immer producer and stamps `updatedAt`; a key result it removes leaves projects. */
-  updateObjective: (id: string, edit: (objective: Draft<Objective>) => void) => void;
+  updateObjective: (id: string, edit: (objective: Draft<Objective>) => void) => Promise<boolean>;
   /** Deletes it, and removes its id and its key-result ids from every project that serves it. */
-  deleteObjective: (id: string) => void;
+  deleteObjective: (id: string) => Promise<boolean>;
 }
 
 const bySortOrder = (a: Objective, b: Objective) => a.sortOrder - b.sortOrder;
@@ -48,56 +49,50 @@ function unlinkProjects(
   }
 }
 
-export const createObjectiveSlice: StateCreator<AppStore, [], [], ObjectiveSlice> = (set, get) => ({
-  objectives: [],
+export const createObjectiveSlice: StateCreator<AppStore, [], [], ObjectiveSlice> = (set, get) => {
+  const writer = recordWriter<Objective>({
+    name: (objective) => `“${objective.title}”`,
+    putBack: (id, stored) => set((state) => ({ objectives: withStored(state.objectives, id, stored).sort(bySortOrder) })),
+    reload: () => get().loadObjectives(),
+  });
 
-  loadObjectives: async () => {
-    try {
-      set({ objectives: (await getDAL().objectives.list()).sort(bySortOrder) });
-    } catch (err) {
-      console.error('[objective-slice] DAL load failed.', err);
-      set({ objectives: [] });
-    }
-  },
+  return {
+    objectives: [],
 
-  addObjective: (objective) => {
-    set(
-      produce((state: ObjectiveSlice) => {
-        state.objectives.push(objective);
-        state.objectives.sort(bySortOrder);
+    loadObjectives: () =>
+      loadShared(set, 'objectives', (dal) => dal.objectives.list(), (objectives) => {
+        writer.remember(objectives);
+        return { objectives: objectives.toSorted(bySortOrder) };
       }),
-    );
-    persist((dal) => dal.objectives.create(objective));
-  },
 
-  updateObjective: (id, edit) => {
-    const before = get().objectives.find((objective) => objective.id === id);
-    let saved: Objective | undefined;
-    set(
-      produce((state: ObjectiveSlice) => {
-        const objective = state.objectives.find((candidate) => candidate.id === id);
-        if (!objective) return;
-        edit(objective);
-        objective.updatedAt = new Date().toISOString();
-        state.objectives.sort(bySortOrder);
-        saved = { ...objective, keyResults: objective.keyResults.map((kr) => ({ ...kr })) };
-      }),
-    );
-    if (saved) {
-      const record = saved;
-      persist((dal) => dal.objectives.update(id, record));
-      // A key result the edit removed leaves the projects that served it.
-      const kept = new Set(record.keyResults.map((kr) => kr.id));
-      const removed = new Set((before?.keyResults ?? []).map((kr) => kr.id).filter((resultId) => !kept.has(resultId)));
+    addObjective: (objective) => {
+      set((state) => ({ objectives: [...state.objectives, objective].sort(bySortOrder) }));
+      return writer.save(objective, (dal) => dal.objectives.create(objective));
+    },
+
+    updateObjective: async (id, edit) => {
+      const before = get().objectives.find((objective) => objective.id === id);
+      if (!before) return false;
+      const objective = produce(before, (draft) => {
+        edit(draft);
+        draft.updatedAt = new Date().toISOString();
+      });
+      set((state) => ({ objectives: withStored(state.objectives, id, objective).sort(bySortOrder) }));
+      if (!(await writer.save(objective, (dal) => dal.objectives.update(id, objective)))) return false;
+      // A key result the edit removed leaves the projects that served it, once the objective is stored without it.
+      const kept = new Set(objective.keyResults.map((kr) => kr.id));
+      const removed = new Set(before.keyResults.map((kr) => kr.id).filter((resultId) => !kept.has(resultId)));
       if (removed.size > 0) unlinkProjects(set, get().prismProjects, null, removed);
-    }
-  },
+      return true;
+    },
 
-  deleteObjective: (id) => {
-    const deleted = get().objectives.find((objective) => objective.id === id);
-    set((state) => ({ objectives: state.objectives.filter((objective) => objective.id !== id) }));
-    persist((dal) => dal.objectives.delete(id));
-    // Its id goes even when the store no longer holds it; its key-result ids when it does.
-    unlinkProjects(set, get().prismProjects, id, new Set(deleted?.keyResults.map((kr) => kr.id) ?? []));
-  },
-});
+    deleteObjective: async (id) => {
+      const deleted = get().objectives.find((objective) => objective.id === id);
+      set((state) => ({ objectives: state.objectives.filter((objective) => objective.id !== id) }));
+      if (deleted && !(await writer.remove(deleted, (dal) => dal.objectives.delete(id)))) return false;
+      // Its id goes even when the store no longer holds it; its key-result ids when it does.
+      unlinkProjects(set, get().prismProjects, id, new Set(deleted?.keyResults.map((kr) => kr.id) ?? []));
+      return true;
+    },
+  };
+};

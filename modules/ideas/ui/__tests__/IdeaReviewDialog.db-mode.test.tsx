@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { localStorageDAL } from '@/composition/data/dal-client';
 import { useStore } from '@/composition/store';
 import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
+import { seedStore } from '@/composition/testing/seed-store';
 import type { IdeaModel } from '@/modules/ideas/model';
 import { REVIEWER_NAME_KEY } from '@/platform/storage/client-storage';
 import { IdeaReviewDialog } from '../IdeaReviewDialog';
@@ -34,7 +35,7 @@ describe('IdeaReviewDialog in DB mode', () => {
     window.localStorage.setItem(REVIEWER_NAME_KEY, 'Someone Else');
     resetDALForTests();
     setDAL(localStorageDAL);
-    useStore.setState({ prismProjects: [], prismIdeas: [IDEA] });
+    seedStore({ prismProjects: [], prismIdeas: [IDEA] });
   });
 
   afterEach(() => {

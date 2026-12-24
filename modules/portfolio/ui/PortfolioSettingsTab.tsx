@@ -35,12 +35,14 @@ export function PortfolioSettingsTab() {
   const setGridlockThreshold = useStore((s) => s.setGridlockThreshold);
   const canEdit = useStore((s) => allows(s.viewerRole, 'edit:portfolio-config'));
 
-  const [discountRate, setDiscountRate] = useState(
-    (portfolioSettings.defaultDiscountRate * 100).toFixed(1),
-  );
-  const [lookbackYears, setLookbackYears] = useState(String(portfolioSettings.npviLookbackYears));
-  const [revenue, setRevenue] = useState(String(portfolioRevenue));
-  const [capacity, setCapacity] = useState(String(gridlockThreshold));
+  // What was typed since the last save; a field left alone shows the stored value, also when
+  // another tab changes it, and a save does not write it.
+  const [typed, setTyped] = useState<Partial<Record<Field, string>>>({});
+  const type = (field: Field) => (text: string) => setTyped((current) => ({ ...current, [field]: text }));
+  const discountRate = typed['discount-rate'] ?? (portfolioSettings.defaultDiscountRate * 100).toFixed(1);
+  const lookbackYears = typed['npvi-lookback'] ?? String(portfolioSettings.npviLookbackYears);
+  const revenue = typed['portfolio-revenue'] ?? String(portfolioRevenue);
+  const capacity = typed['pipeline-capacity'] ?? String(gridlockThreshold);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   /** The props that tie a field to its error. */
   const invalid = (field: Field) => ({
@@ -74,13 +76,15 @@ export function PortfolioSettingsTab() {
 
     // Write only what changed, so a repeat Save is a no-op.
     const records: Promise<boolean>[] = [];
-    if (rate !== portfolioSettings.defaultDiscountRate) records.push(updateDiscountRate(rate));
+    if (typed['discount-rate'] !== undefined && rate !== portfolioSettings.defaultDiscountRate) records.push(updateDiscountRate(rate));
     if (years !== portfolioSettings.npviLookbackYears) records.push(updateNpviLookbackYears(years));
     if (revenueValue !== portfolioRevenue) records.push(setPortfolioRevenue(revenueValue));
     if (capacityValue !== gridlockThreshold) records.push(setGridlockThreshold(capacityValue));
     // "Saved" only once every write is stored; a refused portfolio write has reported itself (C-17).
     void Promise.all(records).then((saved) => {
-      if (saved.every(Boolean)) toast.success('Settings saved');
+      if (!saved.every(Boolean)) return;
+      setTyped({});
+      toast.success('Settings saved');
     });
   };
 
@@ -102,7 +106,7 @@ export function PortfolioSettingsTab() {
                 max={100}
                 step={0.1}
                 value={discountRate}
-                onChange={(e) => setDiscountRate(e.target.value)}
+                onChange={(e) => type('discount-rate')(e.target.value)}
                 className="w-28"
                 {...invalid('discount-rate')}
               />
@@ -117,7 +121,7 @@ export function PortfolioSettingsTab() {
                 max={20}
                 step={1}
                 value={lookbackYears}
-                onChange={(e) => setLookbackYears(e.target.value)}
+                onChange={(e) => type('npvi-lookback')(e.target.value)}
                 className="w-28"
                 {...invalid('npvi-lookback')}
               />
@@ -136,7 +140,7 @@ export function PortfolioSettingsTab() {
               <MoneyInput
                 id="portfolio-revenue"
                 value={revenue}
-                onChange={(value) => setRevenue(String(value))}
+                onChange={(value) => type('portfolio-revenue')(String(value))}
                 className="w-44"
                 {...invalid('portfolio-revenue')}
               />
@@ -150,7 +154,7 @@ export function PortfolioSettingsTab() {
                 min={1}
                 step={1}
                 value={capacity}
-                onChange={(e) => setCapacity(e.target.value)}
+                onChange={(e) => type('pipeline-capacity')(e.target.value)}
                 className="w-28"
                 {...invalid('pipeline-capacity')}
               />

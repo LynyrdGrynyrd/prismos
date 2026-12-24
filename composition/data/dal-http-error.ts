@@ -1,8 +1,9 @@
 import type { PrismProject } from '@/modules/projects/model/prism-project';
 
 /**
- * A DAL API answer that was not OK: its `status` (401 signed out, 403 refused, 409 changed
- * elsewhere) and, on a 409, the stored project the server sent back, as `current` (D-05).
+ * A write or read the data layer refused, by HTTP `status`: 401 signed out, 403 refused, 404 the
+ * record is gone, 409 changed since this page read it, with the stored project as `current`. The
+ * API adapter takes the status from the server; the localStorage adapter throws the same 404 and 409.
  */
 export class DalHttpError extends Error {
   readonly status: number;
@@ -13,5 +14,13 @@ export class DalHttpError extends Error {
     this.name = 'DalHttpError';
     this.status = status;
     if (current) this.current = current;
+  }
+}
+
+/** This browser's saved data was removed while the page was open: the page holds the only copy, so nothing is written over the gap. */
+export class StorageClearedError extends Error {
+  constructor() {
+    super("This browser's saved data was cleared while the page was open.");
+    this.name = 'StorageClearedError';
   }
 }

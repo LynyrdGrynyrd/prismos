@@ -10,6 +10,7 @@ import { monitorProject, type GateMonitorReading, type GateSignal } from '@/modu
 import type { GateSnapshot } from '@/modules/gates/model/gate-review';
 import { PRISM_GATE_CUTOFF, PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { isProductProject, type PrismProject } from '@/modules/projects/model';
+import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import { SPARK_POSITIVE } from '@/modules/strategy/model';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { formatCurrencyShort, formatDate, NO_VALUE, todayIso } from '@/shared/lib/format-utils';
@@ -117,8 +118,11 @@ function RequestGateReview({ project }: { project: PrismProject }) {
       onClick={() => {
         setRequested(true);
         updatePrismProject(project.id, { gateReviewRequestedAt: todayIso() });
-        toast.success(`Gate review requested for ${project.name}.`, {
-          action: { label: 'Undo', onClick: () => updatePrismProject(project.id, { gateReviewRequestedAt: undefined }) },
+        void flushQueuedPrismProjectWrites().then((saved) => {
+          if (!saved) return;
+          toast.success(`Gate review requested for ${project.name}.`, {
+            action: { label: 'Undo', onClick: () => updatePrismProject(project.id, { gateReviewRequestedAt: undefined }) },
+          });
         });
       }}
     >
@@ -144,9 +148,12 @@ export function GateMonitorCard({ projects }: { projects: PrismProject[] }) {
       })
       .toSorted((a, b) => b.signals.length - a.signals.length);
   }, [projects, reviews, scorecards]);
+  // The list as it was when a review opened: recording can take its project off before the write lands.
+  const [held, setHeld] = useState<typeof flagged | null>(null);
+  const listed = held ?? flagged;
   if (!hydrated) return null;
 
-  const count = flagged.length;
+  const count = listed.length;
   const title =
     count === 0 ? 'No project needs a gate review' : `${count} ${count === 1 ? 'project needs' : 'projects need'} a gate review`;
   return (
@@ -159,7 +166,7 @@ export function GateMonitorCard({ projects }: { projects: PrismProject[] }) {
       {count > 0 && (
         <CardContent>
           <ul aria-label="Projects to review" className="divide-y divide-border">
-            {flagged.map(({ project, gate, signals }) => (
+            {listed.map(({ project, gate, signals }) => (
               <li
                 key={project.id}
                 className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between"
@@ -176,6 +183,7 @@ export function GateMonitorCard({ projects }: { projects: PrismProject[] }) {
                     <GateReviewDialog
                       projectId={project.id}
                       gate={gate}
+                      onOpenChange={(open) => setHeld(open ? flagged : null)}
                       onFocusLost={() => card.current?.focus()}
                       trigger={
                         <Button size="sm" variant="outline" className="shrink-0" aria-label={`Record decision for ${project.name}`}>
@@ -188,7 +196,7 @@ export function GateMonitorCard({ projects }: { projects: PrismProject[] }) {
               </li>
             ))}
           </ul>
-          {flagged.some(({ signals }) => signals.some((s) => s.kind === 'ps-drop')) && (
+          {listed.some(({ signals }) => signals.some((s) => s.kind === 'ps-drop')) && (
             <p className="mt-3 text-xs italic text-muted-foreground">{PS_DISCLAIMER}</p>
           )}
         </CardContent>

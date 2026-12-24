@@ -157,7 +157,11 @@ test.describe('Persistence', () => {
     await dialog.getByPlaceholder('Sponsor name').fill('E2E Sponsor');
     await dialog.getByPlaceholder('Project summary and objectives').fill('Must not be saved over the unread value.');
     await dialog.getByRole('button', { name: 'Add Project' }).click();
-    await expect(dialog).toBeHidden();
+    // The save is refused, so the form keeps what was typed and nothing says it was added.
+    await expect(page.getByText(`“${PROJECT_NAME}” could not be saved.`)).toBeVisible();
+    await expect(page.getByText('Project added')).toHaveCount(0);
+    await expect(dialog.getByPlaceholder('Project name')).toHaveValue(PROJECT_NAME);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
     await page.getByRole('link', { name: 'Settings' }).click();
     await expect(banner).toBeVisible();
     expect(await storedRaw()).toBe(raw);

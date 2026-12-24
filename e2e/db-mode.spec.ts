@@ -309,6 +309,82 @@ test.describe('DB mode', () => {
     await context.close();
   });
 
+  test("a member's first visit, with data of their own in the browser, loads the team's and copies nothing", async ({ browser }) => {
+    if (!ownerSession || !evaluatorSession) throw new Error('runs after the invite test, which keeps both sessions');
+    const [director, member] = await Promise.all([ownerSession, evaluatorSession].map((storageState) => browser.newContext({ storageState })));
+    if (!director || !member) throw new Error('no contexts');
+    // As on a server whose director has not opened the app yet: no browser's data is marked copied.
+    const flag = (value: boolean) => director.request.put('/api/dal/settings', { data: { key: 'prismos-migration-done', value } });
+    expect((await flag(false)).status()).toBe(200);
+    const team: { id: string }[] = await (await director.request.get('/api/dal/projects')).json();
+    await member.addInitScript((project) => {
+      localStorage.setItem('prismos-prism-projects', JSON.stringify([project]));
+    }, { ...team[0], id: 'my-own', name: 'My Own Film' });
+    const page = await member.newPage();
+    const refused: string[] = [];
+    page.on('response', (response) => {
+      if (response.url().includes('/api/dal/') && response.status() >= 400) refused.push(`${response.request().method()} ${response.url()} ${response.status()}`);
+    });
+
+    // Killed in the first test, so out of the pipeline's first view.
+    await page.goto('/pipeline?status=all');
+    await expect(page.getByRole('row', { name: /^E2E Low-Haze Film / })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: 'could not be loaded' })).toHaveCount(0);
+    expect(refused).toEqual([]);
+    expect(await (await director.request.get('/api/dal/projects')).json()).toHaveLength(team.length);
+
+    expect((await flag(true)).status()).toBe(200);
+    for (const context of [director, member]) await context.close();
+  });
+
+  test('a gate decision is stored with its project or not at all, and an edit of a deleted project says so', async ({ browser }) => {
+    if (!ownerSession) throw new Error('runs after the invite test, which keeps both sessions');
+    const context = await browser.newContext({ storageState: ownerSession });
+    const [first] = await (await context.request.get('/api/dal/projects')).json();
+    const project = { ...first, id: 'e2e-decision', name: 'E2E Decision Film', stage: 'discovery', gateNumber: 1, status: 'active' };
+    delete project.killedAt;
+    expect((await context.request.post('/api/dal/projects', { data: project })).status()).toBe(201);
+    const reviews = async () => (await (await context.request.get('/api/dal/gate-reviews?projectId=e2e-decision')).json()).length;
+    const stored = async () => (await context.request.get('/api/dal/projects/e2e-decision')).json();
+
+    const page = await context.newPage();
+    const kill = async () => {
+      const review = page.getByRole('dialog', { name: 'Gate 1 Review' });
+      if (!(await review.isVisible())) {
+        await page.getByRole('button', { name: 'New Review' }).click();
+        await review.getByRole('radio', { name: 'Kill' }).click();
+        await review.getByLabel(/^Rationale/).fill('No customer asked for it twice.');
+      }
+      await review.getByRole('button', { name: 'Record Review' }).click();
+    };
+    await page.goto('/pipeline/e2e-decision');
+    await expect(page.getByRole('heading', { level: 1, name: 'E2E Decision Film' })).toBeVisible();
+    // Someone else renames it after this page loaded it.
+    const renamed = { ...(await stored()), name: 'E2E Renamed Film', updatedAt: new Date().toISOString() };
+    expect(
+      (await context.request.patch('/api/dal/projects/e2e-decision', { data: renamed, headers: { 'x-prismos-base-version': project.updatedAt } })).status(),
+    ).toBe(200);
+
+    await kill();
+    await expect(page.getByText('Someone else changed “E2E Renamed Film”, so your change was not saved. Their version is shown.')).toBeVisible();
+    expect(await reviews()).toBe(0);
+    expect(await stored()).toMatchObject({ name: 'E2E Renamed Film', status: 'active' });
+
+    // The form kept the decision; made from their version, it goes through.
+    await kill();
+    await expect(page.getByText('Gate 1: Kill. Project killed.')).toBeVisible();
+    expect(await reviews()).toBe(1);
+    expect(await stored()).toMatchObject({ status: 'killed' });
+
+    expect((await context.request.delete('/api/dal/projects/e2e-decision')).status()).toBe(200);
+    await page.getByRole('button', { name: 'Edit project' }).click();
+    await page.getByLabel('Project Name').fill('Too late');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('“E2E Renamed Film” was deleted, so your change was not saved.')).toBeVisible();
+    await expect(page.getByText('Project updated')).toHaveCount(0);
+    await context.close();
+  });
+
   test('two people edit one brief: the second is shown both texts, and neither is lost until they choose', async ({ browser }) => {
     if (!ownerSession) throw new Error('runs after the invite test, which keeps the session');
     const [first, second] = await Promise.all([browser.newContext({ storageState: ownerSession }), browser.newContext({ storageState: ownerSession })]);

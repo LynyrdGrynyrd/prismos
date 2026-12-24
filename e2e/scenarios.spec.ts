@@ -101,4 +101,75 @@ test.describe('Scenarios page', () => {
     await page.getByRole('button', { name: /^save$/i }).click();
     await expect(page.getByRole('combobox', { name: /load saved scenario/i })).toBeVisible({ timeout: 5000 });
   });
+
+  test('Undo after a budget run survives a reload, whether the run was saved or not', async ({ page }) => {
+    const pigment = page.getByRole('checkbox', { name: /^Strain-Indicating Pigment System/ });
+    const converter = page.getByRole('checkbox', { name: /^Chemically Recycled PE Film Grade/ });
+    // The user's own selection: a run would swap the two.
+    const isMyOwn = async () => {
+      await expect(pigment).toBeChecked();
+      await expect(converter).not.toBeChecked();
+    };
+    const reopen = async () => {
+      await page.reload();
+      await page.getByRole('combobox', { name: 'Load saved scenario' }).click();
+      await page.getByRole('option', { name: 'My pick' }).click();
+      await expect(page.locator('#scenario-name')).toHaveValue('My pick');
+    };
+    const run = async () => {
+      await page.getByLabel('Budget ($)').fill('20000000');
+      await page.getByRole('button', { name: 'Run' }).click();
+      await expect(pigment).not.toBeChecked();
+      await expect(converter).toBeChecked();
+    };
+    const undo = () => page.getByRole('button', { name: 'Undo' }).click();
+    await converter.click();
+    await page.locator('#scenario-name').fill('My pick');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('Scenario "My pick" saved.')).toBeVisible();
+
+    await run();
+    await undo();
+    await isMyOwn();
+    await reopen();
+    await isMyOwn();
+
+    // A run already stored is undone on screen, and in storage with the next Update.
+    await run();
+    await page.getByRole('button', { name: 'Update' }).click();
+    await expect(page.getByText('Scenario "My pick" updated.')).toHaveCount(1);
+    await undo();
+    await isMyOwn();
+    await page.getByRole('button', { name: 'Update' }).click();
+    await expect(page.getByText('Scenario "My pick" updated.')).toHaveCount(2);
+    await reopen();
+    await isMyOwn();
+  });
+
+  test('an edit and a delete of a scenario survive a reload', async ({ page }) => {
+    const load = page.getByRole('combobox', { name: 'Load saved scenario' });
+    const open = async (name: string) => {
+      await load.click();
+      await page.getByRole('option', { name }).click();
+      await expect(page.locator('#scenario-name')).toHaveValue(name);
+    };
+    await page.locator('#scenario-name').fill('Budget cut');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('Scenario "Budget cut" saved.')).toBeVisible();
+
+    await page.locator('#scenario-name').fill('Deeper cut');
+    await page.getByRole('button', { name: 'None' }).click();
+    await page.getByRole('button', { name: 'Update' }).click();
+    await expect(page.getByText('Scenario "Deeper cut" updated.')).toBeVisible();
+    await page.reload();
+    await open('Deeper cut');
+    await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Delete' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete Scenario' }).click();
+    await expect(page.getByText('Scenario "Deeper cut" deleted.')).toBeVisible();
+    await page.reload();
+    await expect(page.locator('#scenario-name')).toBeVisible();
+    await expect(load).toHaveCount(0);
+  });
 });

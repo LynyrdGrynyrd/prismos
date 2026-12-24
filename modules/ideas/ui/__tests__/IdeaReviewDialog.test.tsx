@@ -1,7 +1,8 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { localStorageDAL } from '@/composition/data/dal-client';
+import { seedStore } from '@/composition/testing/seed-store';
 import { useStore } from '@/composition/store';
 import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
@@ -29,7 +30,7 @@ describe('IdeaReviewDialog', () => {
     window.localStorage.clear();
     resetDALForTests();
     setDAL(localStorageDAL);
-    useStore.setState({ prismProjects: [], prismIdeas: [IDEA] });
+    seedStore({ prismProjects: [], prismIdeas: [IDEA] });
     toastError.mockClear();
   });
 
@@ -65,6 +66,7 @@ describe('IdeaReviewDialog', () => {
     action.onClick();
     expect(router.push).toHaveBeenCalledWith(`/pipeline/${project!.id}`);
     act(() => cancel.onClick());
+    await waitFor(() => expect(useStore.getState().prismIdeas[0]?.status).toBe(IDEA.status));
     expect(useStore.getState().prismProjects).toEqual([]);
     const { updatedAt: _updatedAt, ...restored } = useStore.getState().prismIdeas[0]!;
     const { updatedAt: _was, ...before } = IDEA;
@@ -105,7 +107,7 @@ describe('IdeaReviewDialog errors (C-06)', () => {
     window.localStorage.clear();
     resetDALForTests();
     setDAL(localStorageDAL);
-    useStore.setState({ prismProjects: [], prismIdeas: [IDEA] });
+    seedStore({ prismProjects: [], prismIdeas: [IDEA] });
     toastError.mockClear();
   });
 
@@ -147,7 +149,7 @@ describe('IdeaReviewDialog decline (C-09)', () => {
     window.localStorage.clear();
     resetDALForTests();
     setDAL(localStorageDAL);
-    useStore.setState({ prismProjects: [], prismIdeas: [IDEA] });
+    seedStore({ prismProjects: [], prismIdeas: [IDEA] });
   });
 
   afterEach(() => resetDALForTests());
@@ -194,7 +196,7 @@ describe('IdeaReviewDialog score (C-10)', () => {
 
   it('shows an older decimal score as the nearest whole score, and saves what it shows', async () => {
     const idea = { ...IDEA, score: 7.2 };
-    useStore.setState({ prismProjects: [], prismIdeas: [idea] });
+    seedStore({ prismProjects: [], prismIdeas: [idea] });
     const user = userEvent.setup();
     render(<IdeaReviewDialog idea={idea} open onOpenChange={() => {}} onCloseAutoFocus={() => {}} />);
 
@@ -210,7 +212,7 @@ describe('IdeaReviewDialog score (C-10)', () => {
 
   it('clears the score when the pressed one is pressed again', async () => {
     const idea = { ...IDEA, score: 4 };
-    useStore.setState({ prismProjects: [], prismIdeas: [idea] });
+    seedStore({ prismProjects: [], prismIdeas: [idea] });
     const user = userEvent.setup();
     render(<IdeaReviewDialog idea={idea} open onOpenChange={() => {}} onCloseAutoFocus={() => {}} />);
 
@@ -224,7 +226,7 @@ describe('IdeaReviewDialog score (C-10)', () => {
 describe('IdeaReviewDialog in the dark theme (C-11)', () => {
   // The warning token holds a dark value proven AA on the card (app/__tests__/state-tone-contrast.test.ts).
   it('gives the unscored hint a text color that passes on the dark dialog', () => {
-    useStore.setState({ prismProjects: [], prismIdeas: [IDEA] });
+    seedStore({ prismProjects: [], prismIdeas: [IDEA] });
     render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} onCloseAutoFocus={() => {}} />);
     expect(screen.getByText('Score recommended before promoting')).toHaveClass('text-warning');
   });

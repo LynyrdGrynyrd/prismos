@@ -9,7 +9,10 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { exportToJson, importFromJson } from '../import-export';
+import { exportToJson, importFromJson, type ImportedData } from '../import-export';
+import { readImportFile } from '../read-import-file';
+import { DEMO_SETS } from '@/composition/demo/demo-sets';
+import { largePortfolio } from '@/composition/testing/fixtures/large-portfolio';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model';
 import { calculatePs } from '@/modules/prism/model/prism-calculator';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
@@ -88,6 +91,18 @@ function makePortfolio(overrides: Partial<Portfolio> = {}): Portfolio {
 }
 
 /** The parts since 1.0.0 that these older cases don't exercise. */
+/** The data of a file that imports, or null for one that is refused. */
+function imported(json: string): ImportedData | null {
+  const result = importFromJson(json);
+  return 'data' in result ? result.data : null;
+}
+
+/** Why a file is refused. */
+function refusal(json: string): string | null {
+  const result = importFromJson(json);
+  return 'error' in result ? result.error : null;
+}
+
 const NOTHING_ELSE = {
   gateReviews: [],
   postLaunchReviews: [],
@@ -160,14 +175,14 @@ describe('envelope 1.4.0', () => {
     const json = exportToJson(data);
 
     expect(JSON.parse(json)).toMatchObject({ _type: 'prismos-export', _version: '1.4.0' });
-    expect(importFromJson(json)).toEqual(data);
+    expect(imported(json)).toEqual(data);
   });
 
   it('still reads the analytics a file exported before D-20 kept beside the portfolio', () => {
     const analytics = { portfolioRevenue: 250_000_000, gridlockThreshold: 12 };
     const exported: object = JSON.parse(exportToJson({ projects: [], ideas: [], portfolio: makePortfolio(), ...NOTHING_ELSE }));
 
-    expect(importFromJson(JSON.stringify({ ...exported, analytics }))?.analytics).toEqual(analytics);
+    expect(imported(JSON.stringify({ ...exported, analytics }))?.analytics).toEqual(analytics);
   });
 
   it("turns a 1.1.0 file's settings OKRs into objectives, ids kept, and drops them from the settings", () => {
@@ -185,7 +200,7 @@ describe('envelope 1.4.0', () => {
       scenarios: [],
     });
 
-    const result = importFromJson(json);
+    const result = imported(json);
 
     expect(result?.objectives).toEqual([
       {
@@ -214,7 +229,7 @@ describe('envelope 1.4.0', () => {
       portfolio: null,
     });
 
-    const result = importFromJson(json);
+    const result = imported(json);
 
     expect(result).toEqual({
       projects: [makeProject()],
@@ -245,7 +260,7 @@ describe('importFromJson: Ps model', () => {
       scenarios: [],
     });
 
-    const psModel = importFromJson(json)?.portfolio?.settings.psModel;
+    const psModel = imported(json)?.portfolio?.settings.psModel;
 
     expect(psModel).toEqual(DEFAULT_PS_MODEL);
     expect(psModel && calculatePs(74, psModel)).toBe(68);
@@ -263,7 +278,7 @@ describe('exportToJson / importFromJson', () => {
     const portfolio = makePortfolio();
 
     const json = exportToJson({ projects, ideas, portfolio, ...NOTHING_ELSE });
-    const result = importFromJson(json);
+    const result = imported(json);
 
     expect(result).not.toBeNull();
     expect(result!.projects).toHaveLength(1);
@@ -277,7 +292,7 @@ describe('exportToJson / importFromJson', () => {
 
   it('roundtrips with null portfolio', () => {
     const json = exportToJson({ projects: [], ideas: [], portfolio: null, ...NOTHING_ELSE });
-    const result = importFromJson(json);
+    const result = imported(json);
 
     expect(result).not.toBeNull();
     expect(result!.projects).toHaveLength(0);
@@ -288,7 +303,7 @@ describe('exportToJson / importFromJson', () => {
   it('roundtrips with empty arrays and real portfolio', () => {
     const portfolio = makePortfolio();
     const json = exportToJson({ projects: [], ideas: [], portfolio, ...NOTHING_ELSE });
-    const result = importFromJson(json);
+    const result = imported(json);
 
     expect(result).not.toBeNull();
     expect(result!.projects).toEqual([]);
@@ -303,7 +318,7 @@ describe('exportToJson / importFromJson', () => {
       makeProject({ id: 'proj-3', name: 'Gamma' }),
     ];
     const json = exportToJson({ projects, ideas: [], portfolio: null, ...NOTHING_ELSE });
-    const result = importFromJson(json);
+    const result = imported(json);
 
     expect(result!.projects.map((p) => p.name)).toEqual(['Alpha', 'Beta', 'Gamma']);
   });
@@ -344,7 +359,7 @@ describe('exportToJson / importFromJson', () => {
       ],
     });
     const json = exportToJson({ projects: [project], ideas: [], portfolio: null, ...NOTHING_ELSE });
-    const result = importFromJson(json);
+    const result = imported(json);
 
     expect(result!.projects[0]!.prismEvaluations).toHaveLength(1);
     expect(result!.projects[0]!.prismEvaluations[0]!.calculations.totalScore).toBe(62.3);
@@ -369,7 +384,7 @@ describe('exportToJson / importFromJson', () => {
     ];
     const json = exportToJson({ projects: [makeProject({ customerQualifications })], ideas: [], portfolio: null, ...NOTHING_ELSE });
 
-    expect(importFromJson(json)!.projects[0]!.customerQualifications).toEqual(customerQualifications);
+    expect(imported(json)!.projects[0]!.customerQualifications).toEqual(customerQualifications);
   });
 
   it('turns gate decisions saved inside projects (before G-01) into gate reviews, once', () => {
@@ -388,7 +403,7 @@ describe('exportToJson / importFromJson', () => {
     };
     const envelope = JSON.parse(exportToJson({ projects: [makeProject()], ideas: [], portfolio: null, ...NOTHING_ELSE }));
     envelope.projects[0].gateDecisions = [legacyDecision];
-    const result = importFromJson(JSON.stringify(envelope))!;
+    const result = imported(JSON.stringify(envelope))!;
 
     expect(result.projects[0]).not.toHaveProperty('gateDecisions');
     expect(result.gateReviews).toHaveLength(1);
@@ -404,13 +419,13 @@ describe('exportToJson / importFromJson', () => {
 
     // A file that already holds the converted review does not get it twice.
     envelope.gateReviews = result.gateReviews;
-    expect(importFromJson(JSON.stringify(envelope))!.gateReviews).toHaveLength(1);
+    expect(imported(JSON.stringify(envelope))!.gateReviews).toHaveLength(1);
   });
 
   it('keeps a requested gate review (G-11)', () => {
     const projects = [makeProject({ gateReviewRequestedAt: '2026-12-10' })];
     const json = exportToJson({ projects, ideas: [], portfolio: null, ...NOTHING_ELSE });
-    expect(importFromJson(json)!.projects[0]?.gateReviewRequestedAt).toBe('2026-12-10');
+    expect(imported(json)!.projects[0]?.gateReviewRequestedAt).toBe('2026-12-10');
   });
 
   it('takes a killed project\'s kill date from archivedAt (before G-05), and drops archivedAt', () => {
@@ -422,7 +437,7 @@ describe('exportToJson / importFromJson', () => {
     const envelope = JSON.parse(exportToJson({ projects, ideas: [], portfolio: null, ...NOTHING_ELSE }));
     for (const project of envelope.projects) project.archivedAt = '2025-02-01T00:00:00Z';
 
-    const [killedLegacy, killedDated, completedLegacy] = importFromJson(JSON.stringify(envelope))!.projects;
+    const [killedLegacy, killedDated, completedLegacy] = imported(JSON.stringify(envelope))!.projects;
 
     expect(killedLegacy).toMatchObject({ killedAt: '2025-02-01T00:00:00Z' });
     expect(killedDated).toMatchObject({ killedAt: '2025-03-01T00:00:00Z' });
@@ -443,7 +458,7 @@ describe('exportToJson / importFromJson', () => {
       updatedAt: '2025-06-01T00:00:00Z',
     }));
 
-    expect(importFromJson(JSON.stringify(envelope))!.postLaunchReviews.map((r) => r.reviewType)).toEqual(['final', 'initial']);
+    expect(imported(JSON.stringify(envelope))!.postLaunchReviews.map((r) => r.reviewType)).toEqual(['final', 'initial']);
   });
 
   it('imports buckets saved with a color (before S-03) and drops the color', () => {
@@ -453,7 +468,7 @@ describe('exportToJson / importFromJson', () => {
       { id: 'b1', name: 'Incremental', targetAllocationPercent: 100, color: '#2563EB' },
     ];
 
-    const { portfolio } = importFromJson(JSON.stringify(envelope))!;
+    const { portfolio } = imported(JSON.stringify(envelope))!;
 
     expect(portfolio?.strategicBuckets[0]).toEqual({ id: 'bucket-1', name: 'Incremental', targetAllocationPercent: 70 });
     expect(portfolio?.settings.strategicBuckets[0]).not.toHaveProperty('color');
@@ -462,7 +477,7 @@ describe('exportToJson / importFromJson', () => {
   it('rejects a file whose saved gate decisions do not parse', () => {
     const envelope = JSON.parse(exportToJson({ projects: [makeProject()], ideas: [], portfolio: null, ...NOTHING_ELSE }));
     envelope.projects[0].gateDecisions = [{ id: 'bad', gate: 9 }];
-    expect(importFromJson(JSON.stringify(envelope))).toBeNull();
+    expect(imported(JSON.stringify(envelope))).toBeNull();
   });
 });
 
@@ -472,16 +487,16 @@ describe('exportToJson / importFromJson', () => {
 
 describe('importFromJson — malformed input', () => {
   it('returns null for completely invalid JSON', () => {
-    expect(importFromJson('not json at all')).toBeNull();
+    expect(imported('not json at all')).toBeNull();
   });
 
   it('returns null for empty string', () => {
-    expect(importFromJson('')).toBeNull();
+    expect(imported('')).toBeNull();
   });
 
   it('returns null for valid JSON but wrong schema (missing _type)', () => {
     const badJson = JSON.stringify({ projects: [], ideas: [], portfolio: null });
-    expect(importFromJson(badJson)).toBeNull();
+    expect(imported(badJson)).toBeNull();
   });
 
   it('returns null for wrong _type value', () => {
@@ -493,7 +508,7 @@ describe('importFromJson — malformed input', () => {
       ideas: [],
       portfolio: null,
     });
-    expect(importFromJson(badJson)).toBeNull();
+    expect(imported(badJson)).toBeNull();
   });
 
   it('returns null when projects array contains an invalid project', () => {
@@ -501,18 +516,95 @@ describe('importFromJson — malformed input', () => {
     // Corrupt the JSON by removing a required field
     const parsed = JSON.parse(json);
     delete parsed.projects[0].gateNumber;
-    expect(importFromJson(JSON.stringify(parsed))).toBeNull();
+    expect(imported(JSON.stringify(parsed))).toBeNull();
   });
 
   it('returns null for a plain JSON object (not an export envelope)', () => {
-    expect(importFromJson(JSON.stringify({ foo: 'bar' }))).toBeNull();
+    expect(imported(JSON.stringify({ foo: 'bar' }))).toBeNull();
   });
 
   it('returns null for null JSON literal', () => {
-    expect(importFromJson('null')).toBeNull();
+    expect(imported('null')).toBeNull();
   });
 
   it('returns null for JSON array at root', () => {
-    expect(importFromJson('[]')).toBeNull();
+    expect(imported('[]')).toBeNull();
+  });
+});
+
+describe('importFromJson: why a file is refused', () => {
+  const file = (change: (envelope: ReturnType<typeof JSON.parse>) => void) => {
+    const envelope = JSON.parse(
+      exportToJson({ projects: [makeProject({ name: 'First' }), makeProject({ id: 'proj-2', name: 'Second' })], ideas: [makeIdea()], portfolio: null, ...NOTHING_ELSE }),
+    );
+    change(envelope);
+    return JSON.stringify(envelope);
+  };
+
+  it('names a file that is not an export', () => {
+    expect(refusal('not json at all')).toBe('it is not a PrismOS export.');
+    expect(refusal(JSON.stringify({ foo: 'bar' }))).toBe('it is not a PrismOS export.');
+  });
+
+  it('refuses a file from a newer version, whose new parts this one would drop', () => {
+    for (const version of ['99.0.0', '1.10.0', '1.5.0']) {
+      expect(refusal(file((envelope) => { envelope._version = version; }))).toBe(
+        `it comes from a newer version of PrismOS (export format ${version}). Reload this page to update, then try again.`,
+      );
+    }
+    for (const version of ['1.4.0', '1.4.9', '1.0.0']) {
+      expect(refusal(file((envelope) => { envelope._version = version; }))).toBeNull();
+    }
+  });
+
+  it('names the record and the field that is not valid', () => {
+    expect(refusal(file((envelope) => { envelope.projects[1].trl = 12; }))).toBe('project “Second”: trl is not valid.');
+    expect(refusal(file((envelope) => { envelope.projects[0].gateDecisions = [{ id: 'bad', gate: 9 }]; }))).toMatch(/^project “First”: gateDecisions\./);
+    expect(refusal(file((envelope) => { envelope.ideas[0].status = 'odd'; envelope.projects[0].stage = 'odd'; }))).toBe(
+      'project “First”: stage is not valid (and 1 more).',
+    );
+    expect(refusal(file((envelope) => { envelope.projects = 'none'; }))).toBe('projects is not valid.');
+  });
+
+  it.each([
+    ['createdAt', 'yesterday'],
+    ['updatedAt', ''],
+    ['nextGateDate', '2026-13-45'],
+    ['killedAt', 'Dec 24'],
+  ])('a project whose %s is %j is refused, named', (field, value) => {
+    expect(refusal(file((envelope) => { envelope.projects[1][field] = value; }))).toBe(`project “Second”: ${field} is not a date.`);
+  });
+
+  it('checks the dates of every kind of record, inside it too', () => {
+    expect(refusal(file((envelope) => { envelope.ideas[0].submittedAt = 'soon'; }))).toBe(`idea “${makeIdea().title}”: submittedAt is not a date.`);
+    expect(refusal(file((envelope) => { envelope.projects[0].projectedGateDates = { 4: 'spring' }; }))).toBe(
+      'project “First”: projectedGateDates.4 is not a date.',
+    );
+    // An optional date left blank is one that is not set.
+    expect(refusal(file((envelope) => { envelope.projects[0].nextGateDate = ''; }))).toBeNull();
+  });
+
+  it('keeps the objectives a file holds when its settings still carry older OKRs', () => {
+    const [materials] = DEMO_SETS;
+    const json = file((envelope) => {
+      envelope.objectives = [materials.objectives[0]];
+      envelope.portfolio = makePortfolio();
+      envelope.portfolio.settings.okrs = [{ id: 'okr-old', objective: 'An older goal', keyResults: [] }];
+    });
+
+    expect(imported(json)?.objectives.map((objective) => objective.id)).toEqual([materials.objectives[0]!.id]);
+  });
+});
+
+describe('a backup of a large portfolio', () => {
+  it('100 fully documented projects export, pass the size limit and import the same', async () => {
+    const data = largePortfolio(100);
+    const json = exportToJson(data);
+
+    expect(json.length).toBeGreaterThan(3_000_000);
+    const read = await readImportFile(new File([json], 'prismos-export.json'));
+
+    if ('error' in read) throw new Error(read.error);
+    expect(imported(read.text)).toEqual(data);
   });
 });

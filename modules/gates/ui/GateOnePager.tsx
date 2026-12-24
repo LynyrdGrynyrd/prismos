@@ -18,6 +18,7 @@ export function GateOnePager({ projectId, reviewId }: { projectId: string; revie
   const project = useStore((s) => s.prismProjects.find((p) => p.id === projectId));
   const gates = useGateReviews();
   const launches = usePostLaunchReviews();
+  const failed = useStore((s) => s.loadFailures.includes('gateReviews') || s.loadFailures.includes('postLaunchReviews'));
   if (!project) return <ProjectNotFound />;
   if (reviewId === undefined) return <GateSheet project={project} />;
 
@@ -36,7 +37,7 @@ export function GateOnePager({ projectId, reviewId }: { projectId: string; revie
           </Link>
         </p>
       ) : (
-        <p role="status" className="mt-6 text-sm text-muted-foreground">Loading the review...</p>
+        <p role="status" className="mt-6 text-sm text-muted-foreground">{failed ? 'This review could not be loaded.' : 'Loading the review...'}</p>
       )}
     </>
   );

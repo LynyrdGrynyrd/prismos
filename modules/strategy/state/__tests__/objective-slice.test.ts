@@ -77,7 +77,7 @@ describe('objective slice', () => {
     useStore.getState().addObjective(objective('b', 1));
     await settle();
 
-    useStore.getState().deleteObjective('a');
+    await useStore.getState().deleteObjective('a');
     await flushQueuedPrismProjectWrites();
     await settle();
 
@@ -99,7 +99,7 @@ describe('objective slice', () => {
     useStore.getState().addObjective(objective('a', 0));
     await settle();
 
-    useStore.getState().updateObjective('a', (draft) => {
+    await useStore.getState().updateObjective('a', (draft) => {
       draft.keyResults = [];
     });
     await flushQueuedPrismProjectWrites();
@@ -129,7 +129,7 @@ describe('objective slice', () => {
     useStore.getState().addObjective(objective('b', 1));
     await settle();
 
-    useStore.getState().deleteObjective('a');
+    await useStore.getState().deleteObjective('a');
     await flushQueuedPrismProjectWrites();
 
     const projects = Object.fromEntries(useStore.getState().prismProjects.map((p) => [p.id, p]));

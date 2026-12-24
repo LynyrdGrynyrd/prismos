@@ -4,6 +4,7 @@ import { axe } from 'vitest-axe';
 import 'vitest-axe/extend-expect';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import { localStorageDAL } from '@/composition/data/dal-client';
+import { seedStore } from '@/composition/testing/seed-store';
 import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
 import { useStore } from '@/composition/store';
 import { makeObjective } from '@/composition/testing/fixtures/objectives';
@@ -37,7 +38,7 @@ describe('StrategyPage (S-06)', () => {
     window.localStorage.clear();
     resetPrismProjectWriteQueueForTests();
     setDAL(localStorageDAL);
-    useStore.setState({
+    seedStore({
       objectives: [ELECTRIFY, SPEED],
       prismProjects: [
         makeProject({ id: 'p-hffr', name: 'HFFR PA6', okrIds: ['okr-electrify'] }),
@@ -77,7 +78,7 @@ describe('StrategyPage (S-06)', () => {
   });
 
   it('shows whole percents without float error, says why a key result has no progress, and calls an objective done only when every result is', () => {
-    useStore.setState({
+    seedStore({
       objectives: [
         makeObjective('okr-mixed', 'Mixed results', 0, {
           keyResults: [
@@ -181,7 +182,11 @@ describe('StrategyPage (S-06)', () => {
     expect(screen.getByRole('button', { name: 'Add Objective' })).toHaveFocus();
 
     await settle();
-    expect((await localStorageDAL.objectives.list()).map((o) => o.title)).toEqual(['Grow circular-economy sales']);
+    expect((await localStorageDAL.objectives.list()).map((o) => o.title)).toEqual([
+      'Win in vehicle electrification',
+      'Qualify faster',
+      'Grow circular-economy sales',
+    ]);
   });
 
   it("refuses a title another objective already has, whatever its case, but keeps an edit's own title", async () => {
@@ -292,6 +297,7 @@ describe('StrategyPage (S-06)', () => {
 
   it('writes nothing when Save finds no change', async () => {
     const user = userEvent.setup();
+    const stored = window.localStorage.getItem('prismos-objectives');
     render(<StrategyPage />);
 
     await user.click(screen.getByRole('button', { name: 'Edit Win in vehicle electrification' }));
@@ -300,7 +306,7 @@ describe('StrategyPage (S-06)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(useStore.getState().objectives[0]).toBe(ELECTRIFY);
     await settle();
-    expect(window.localStorage.getItem('prismos-objectives')).toBeNull();
+    expect(window.localStorage.getItem('prismos-objectives')).toBe(stored);
   });
 
   it('moves the bar when an edit changes a current value', async () => {

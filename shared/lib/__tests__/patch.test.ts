@@ -1,5 +1,5 @@
 import { produce } from 'immer';
-import { applyPatch } from '../patch';
+import { applyPatch, changesBetween } from '../patch';
 import type { Patch } from '../patch';
 
 interface Item {
@@ -30,5 +30,14 @@ describe('applyPatch', () => {
     // @ts-expect-error name is required, so a patch cannot clear it
     const patch: Patch<Item> = { name: undefined };
     expect(patch).toBeDefined();
+  });
+});
+
+describe('changesBetween', () => {
+  it('keeps the keys whose value changed, lists compared by content, and a cleared one as undefined', () => {
+    const before = { name: 'A', tags: ['x'], date: '2026-12-01' as string | undefined, trl: 3 };
+    expect(changesBetween(before, { name: 'B', tags: ['x'], date: undefined, trl: 3 })).toEqual({ name: 'B', date: undefined });
+    expect('date' in changesBetween(before, { ...before, date: undefined })).toBe(true);
+    expect(changesBetween(before, { ...before, tags: [...before.tags] })).toEqual({});
   });
 });

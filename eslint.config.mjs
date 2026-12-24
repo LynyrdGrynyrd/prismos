@@ -127,8 +127,8 @@ const config = defineConfig([
     files: ['modules/*/state/**/*.ts', 'composition/store/**/*.ts'],
     ignores: ['**/__tests__/**', 'composition/store/settings-slice.ts'],
     rules: {
-      'no-restricted-globals': ['error', { name: 'localStorage', message: 'Slices save through the DAL: call persist() or updateProject().' }],
-      'no-restricted-properties': ['error', { object: 'window', property: 'localStorage', message: 'Slices save through the DAL: call persist() or updateProject().' }],
+      'no-restricted-globals': ['error', { name: 'localStorage', message: 'Slices save through the DAL: call a recordWriter or updateProject().' }],
+      'no-restricted-properties': ['error', { object: 'window', property: 'localStorage', message: 'Slices save through the DAL: call a recordWriter or updateProject().' }],
     },
   },
   {

@@ -25,6 +25,7 @@ import { ProjectFacts } from './ProjectFacts';
 import { ProjectSchedule } from './ProjectSchedule';
 import { projectPatch, useProjectEditForm } from './use-project-edit-form';
 import { allows } from '@/platform/auth/permissions';
+import { changesBetween } from '@/shared/lib/patch';
 
 export function ProjectDetailView({ projectId }: { projectId: string }) {
   const project = useStore((state) =>
@@ -37,12 +38,13 @@ export function ProjectDetailView({ projectId }: { projectId: string }) {
 
   const [postLaunchReviewOpen, setPostLaunchReviewOpen] = useState(false);
 
-  const { form, isEditing, startEditing, stopEditing, editButtonRef, leaveTo, leave, stay } = useProjectEditForm(project, canEdit);
+  const { form, openedWith, isEditing, startEditing, stopEditing, editButtonRef, leaveTo, leave, stay } = useProjectEditForm(project, canEdit);
 
   if (!project) return <ProjectNotFound />;
 
   const onSave = form.handleSubmit((values) => {
-    updatePrismProject(project.id, projectPatch(values, project));
+    // Only what this edit changed: another tab may have saved the rest since the form opened.
+    updatePrismProject(project.id, changesBetween(projectPatch(openedWith(), project), projectPatch(values, project)));
     stopEditing();
     // Say so once the save is through; a refused one says why itself (D-04).
     void flushQueuedPrismProjectWrites().then((saved) => {

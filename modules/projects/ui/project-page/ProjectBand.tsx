@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, type MouseEvent, type ReactNode } from 'react';
+import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowRight, TrendingDown } from 'lucide-react';
 import { useStore } from '@/composition/store';
@@ -59,12 +59,15 @@ function NextStepAction({
   project,
   scoredCriteria,
   onEdit,
+  onReviewing,
   onFocusLost,
 }: {
   step: Exclude<NextStep, { kind: 'post-launch-review' }>;
   project: PrismProject;
   scoredCriteria: number;
   onEdit: (field: string) => void;
+  /** Hears the gate review open and close. */
+  onReviewing: (open: boolean) => void;
   /** Where focus goes when the decision takes its button away. */
   onFocusLost: () => void;
 }) {
@@ -99,6 +102,7 @@ function NextStepAction({
         <GateReviewDialog
           projectId={project.id}
           gate={step.gate}
+          onOpenChange={onReviewing}
           onFocusLost={onFocusLost}
           trigger={
             <Button size="sm" disabled={!reviewsLoaded}>
@@ -148,7 +152,9 @@ export function ProjectBand({
   // A SPARK result at the gate under review, not the standing one of the gate before.
   const scored = product ? prism !== null : spark !== null && spark.gateNumber === (gate ?? spark.gateNumber);
 
-  const step = nextStep(project, { scored, finalReviewDone });
+  // Recording moves the project before the write lands: the review in progress stays the step until it closes.
+  const [reviewing, setReviewing] = useState<NextStep | null>(null);
+  const step = reviewing ?? nextStep(project, { scored, finalReviewDone });
   const canStep = step?.kind === 'score' ? canScore : canEdit;
   const nextGateDate = project.nextGateDate ?? (gate === null ? undefined : project.projectedGateDates?.[String(gate)]);
 
@@ -175,7 +181,14 @@ export function ProjectBand({
         {step !== null && step.kind !== 'post-launch-review' && canStep && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 @min-[32rem]:ml-auto">
             <p className="whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-muted-foreground">Next step</p>
-            <NextStepAction step={step} project={project} scoredCriteria={calculations?.scoredCriteria ?? 0} onEdit={onEdit} onFocusLost={() => card.current?.focus()} />
+            <NextStepAction
+              step={step}
+              project={project}
+              scoredCriteria={calculations?.scoredCriteria ?? 0}
+              onEdit={onEdit}
+              onReviewing={(open) => setReviewing(open ? step : null)}
+              onFocusLost={() => card.current?.focus()}
+            />
           </div>
         )}
       </div>

@@ -1,4 +1,5 @@
-import { render, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -16,13 +17,15 @@ vi.mock('@/platform/auth/auth-client', () => ({
   authClient: { getSession: async () => ({ data: session.role ? { user: { id: 'u1', name: 'Vic Viewer', role: session.role } } : null }) },
 }));
 
+import { LoadErrorBanner } from '@/composition/data/ui/LoadErrorBanner';
+import { HydrationGate } from '../HydrationGate';
 import { StoreProvider } from '../StoreProvider';
 
 describe('StoreProvider in DB mode', () => {
   const location = Object.getOwnPropertyDescriptor(window, 'location');
 
   beforeEach(() => {
-    useStore.setState({ isHydrated: false, viewerRole: null, viewer: null });
+    useStore.setState({ isHydrated: false, viewerRole: null, viewer: null, loadFailures: [], prismProjects: [] });
   });
 
   afterEach(() => {
@@ -51,6 +54,72 @@ describe('StoreProvider in DB mode', () => {
     expect(useStore.getState().isHydrated).toBe(false);
   });
 
+  describe('when a read fails', () => {
+    const page = (
+      <StoreProvider>
+        <LoadErrorBanner />
+        <HydrationGate>
+          <p>No projects yet.</p>
+        </HydrationGate>
+      </StoreProvider>
+    );
+    const failing = () => vi.fn().mockRejectedValue(new DalHttpError('DAL API error 500', 500));
+
+    beforeEach(() => {
+      window.localStorage.clear();
+      window.localStorage.setItem('prismos-app-settings', JSON.stringify({ 'prismos-demo-seeded': true, 'prismos-migration-done': true }));
+      window.localStorage.setItem('prismos-prism-portfolio', JSON.stringify(DEMO_PORTFOLIO));
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    it('says what did not load instead of showing the page empty, and Try again brings it back', async () => {
+      const toastError = vi.spyOn(toast, 'error');
+      dal.current = {
+        ...localStorageDAL,
+        projects: { ...localStorageDAL.projects, list: failing() },
+        portfolio: { ...localStorageDAL.portfolio, get: failing() },
+      };
+      render(page);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Projects and portfolio details could not be loaded.');
+      expect(screen.queryByText('No projects yet.')).not.toBeInTheDocument();
+      // The banner says it all: no toast about the OKRs, which only failed for the same reason.
+      expect(toastError).not.toHaveBeenCalled();
+
+      dal.current = localStorageDAL;
+      await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+      expect(await screen.findByText('No projects yet.')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(useStore.getState().prismPortfolio?.id).toBe(DEMO_PORTFOLIO.id);
+    });
+
+    it('does the same when the load never got as far as the lists', async () => {
+      dal.current = { ...localStorageDAL, settings: { ...localStorageDAL.settings, get: failing() } };
+      render(page);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Projects, ideas, portfolio details, objectives and scorecards could not be loaded.',
+      );
+      expect(screen.queryByText('No projects yet.')).not.toBeInTheDocument();
+
+      dal.current = localStorageDAL;
+      await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      expect(await screen.findByText('No projects yet.')).toBeInTheDocument();
+    });
+
+    it('a list only some screens show: the page stays, under the message', async () => {
+      dal.current = { ...localStorageDAL, gateReviews: { ...localStorageDAL.gateReviews, list: failing() } };
+      render(page);
+      await screen.findByText('No projects yet.');
+
+      await useStore.getState().loadGateReviews();
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Gate reviews could not be loaded.');
+      expect(screen.getByText('No projects yet.')).toBeInTheDocument();
+    });
+  });
+
   // Migration 0012 moved only the OKRs already in the database; the browser-to-database copy can
   // upload a portfolio record that still holds them (review, 2026-12-16).
   it('moves OKRs a portfolio record still holds into objectives', async () => {
@@ -58,6 +127,7 @@ describe('StoreProvider in DB mode', () => {
     const okrs = [{ id: 'okr-speed', objective: 'Qualify faster', keyResults: ['A result'] }];
     window.localStorage.setItem('prismos-prism-portfolio', JSON.stringify({ ...DEMO_PORTFOLIO, settings: { ...DEMO_PORTFOLIO.settings, okrs } }));
     dal.current = localStorageDAL;
+    session.role = 'director';
 
     render(<StoreProvider>{null}</StoreProvider>);
 

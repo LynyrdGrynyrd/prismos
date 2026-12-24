@@ -334,7 +334,7 @@ describe('GateReviewHistory', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Undo decision' }));
       fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Undo decision' }));
-      expect(deleteGateReview).toHaveBeenCalledExactlyOnceWith('go-3');
+      expect(deleteGateReview).toHaveBeenCalledExactlyOnceWith('go-3', expect.any(Function));
     });
 
     it('says the status goes back when the decision changed it', () => {

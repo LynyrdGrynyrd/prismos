@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { DEMO_SETS } from '@/composition/demo/demo-sets';
 import { calculateAllFinancials } from '@/modules/financials/model/financial-calculator';
@@ -14,7 +14,7 @@ const TEMPLATE = fs.readFileSync(path.resolve(process.cwd(), 'public/prismos-imp
 
 function projectsOf(text: string) {
   const result = importProjectsFromCsv(text, 'portfolio-1', 0.05);
-  if ('error' in result) throw new Error(result.error);
+  if (!('projects' in result)) throw new Error(JSON.stringify(result));
   return result.projects;
 }
 
@@ -58,7 +58,7 @@ describe('importProjectsFromCsv', () => {
   // Owner, 2026-12-15: the Settings discount rate was ignored; every imported project got 5%.
   it("gives imported projects the portfolio's default discount rate", () => {
     const result = importProjectsFromCsv(TEMPLATE, 'portfolio-1', 0.08);
-    if ('error' in result) throw new Error(result.error);
+    if (!('projects' in result)) throw new Error(JSON.stringify(result));
 
     expect(result.projects.map((project) => project.financials.discountRate)).toEqual([0.08, 0.08]);
   });
@@ -123,7 +123,6 @@ describe('importProjectsFromCsv', () => {
   });
 
   it('refuses an empty file, or one with no named rows', () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
     const [header = ''] = TEMPLATE.split(/\r?\n/);
 
     const noProjects = { error: 'No valid projects found in CSV. Check that the "name" column is filled.' };
@@ -133,31 +132,130 @@ describe('importProjectsFromCsv', () => {
     expect(importProjectsFromCsv('\uFEFF\r\n', 'portfolio-1', 0.05)).toEqual(noProjects);
   });
 
-  // C-19: bad values passed the preview and failed at confirm with a bare "Import failed.", and a
-  // gate was taken as written whatever the stage (the template had business-case at Gate 3).
-  describe('refuses a row it cannot import, naming the row and column', () => {
-    const [header = '', alpha = ''] = TEMPLATE.split(/\r?\n/);
-    const columns = header.split(',');
-    const withCell = (column: string, value: string) => {
-      const cells = alpha.split(',');
-      cells[columns.indexOf(column)] = value;
-      return `${header}\n${cells.join(',')}\n`;
-    };
+  /** The template's Alpha row with some cells changed; a value may need quotes. */
+  const [header = '', alpha = '', beta = ''] = TEMPLATE.split(/\r?\n/);
+  const columns = header.split(',');
+  const row = (cells: Record<string, string>, from = alpha) => {
+    const values = from.split(',');
+    for (const [column, value] of Object.entries(cells)) values[columns.indexOf(column)] = cell(value);
+    return values.join(',');
+  };
+  const file = (...rows: string[]) => `${header}\n${rows.join('\n')}\n`;
+  const read = (...rows: string[]) => importProjectsFromCsv(file(...rows), 'portfolio-1', 0.05);
 
+  // $12,000,000 came in as 0 and "12,000,000" as 12, both with a success message (UX review, 2026-12-24).
+  describe('amounts as Excel writes them', () => {
     it.each([
-      ['prob_technical_success', '7', 'Row 2: prob_technical_success must be a number from 0 to 1.'],
-      ['prob_commercial_success', '-2', 'Row 2: prob_commercial_success must be a number from 0 to 1.'],
-      ['prob_market_validation', '80%', 'Row 2: prob_market_validation must be a number from 0 to 1.'],
-      ['development_cost', '-5', 'Row 2: development_cost must be an amount of 0 or more.'],
-      ['resources_remaining', '"1,000"', 'Row 2: resources_remaining must be an amount of 0 or more.'],
-      ['gate_number', '3', 'Row 2: gate_number 3 does not open the discovery stage; Gate 1 does.'],
-    ])('%s = %s', (column, value, error) => {
-      expect(importProjectsFromCsv(withCell(column, value), 'portfolio-1', 0.05)).toEqual({ error });
+      ['12,000,000', 12_000_000],
+      ['$12,000,000', 12_000_000],
+      ['$12,000,000.50', 12_000_000.5],
+      [' $ 1,234 ', 1234],
+      ['12 000 000', 12_000_000],
+      ['12\u00a0000\u00a0000', 12_000_000],
+      ['1.2E+07', 12_000_000],
+      ['.5', 0.5],
+      ['$ -', 0],
+      ['', 0],
+    ])('reads %j', (text, amount) => {
+      const [project] = projectsOf(file(row({ expected_revenue: text, development_cost: text })));
+
+      expect(project!.financials.devCost).toBe(amount);
+      expect(calculateAllFinancials(project!.financials, project!.gateNumber).pv).toBe(amount);
     });
 
-    it('takes the gate that opens the stage when gate_number is blank', () => {
-      const [project] = projectsOf(withCell('stage', 'testing').replace(/,1,active,/, ',,active,'));
-      expect(project).toMatchObject({ stage: 'testing', gateNumber: 4 });
+    it.each(['$12M', '1,5', '12,00,000', '1.2.3', '12 5', 'n/a', '(', '$', '5-', '1e999', '12.000.000'])(
+      '%j is a problem, never 0 or a part of itself',
+      (text) => {
+        expect(read(row({ expected_revenue: text }))).toEqual({
+          problems: [{ row: 2, project: 'Example Project Alpha', column: 'expected_revenue', problem: `“${text}” is not an amount.` }],
+        });
+      },
+    );
+
+    it.each(['(1,234)', '$ (1,234)', '($1,234)', '-1234', '-$1,234', '$-1,234'])('%j is negative, which no amount here may be', (text) => {
+      expect(read(row({ validation_cost: text }))).toEqual({
+        problems: [{ row: 2, project: 'Example Project Alpha', column: 'validation_cost', problem: `“${text}” is below 0.` }],
+      });
     });
+  });
+
+  describe('probabilities', () => {
+    it.each([
+      ['60%', 0.6],
+      ['7.5 %', 0.075],
+      ['0.6', 0.6],
+      ['100%', 1],
+      ['0', 0],
+    ])('reads %j', (text, probability) => {
+      expect(projectsOf(file(row({ prob_commercial_success: text })))[0]!.financials.probabilityCommercialSuccess).toBe(probability);
+    });
+
+    it.each(['60', '-2', '120%', '0,6', 'likely'])('%j is a problem', (text) => {
+      expect(read(row({ prob_market_validation: text }))).toEqual({
+        problems: [
+          { row: 2, project: 'Example Project Alpha', column: 'prob_market_validation', problem: `“${text}” is not a probability from 0 to 1, or 0% to 100%.` },
+        ],
+      });
+    });
+  });
+
+  describe('stage, status and innovation type', () => {
+    it.each([
+      ['Business Case', 'On Hold', 'Transformational', { stage: 'business-case', status: 'on-hold', innovationType: 'transformational' }],
+      ['post_launch', 'RED-FLAG', ' radical ', { stage: 'post-launch', status: 'red-flag', innovationType: 'radical' }],
+      ['BUSINESSCASE', 'onhold', 'Adjacent', { stage: 'business-case', status: 'on-hold', innovationType: 'adjacent' }],
+      ['', '', '', { stage: 'discovery', status: 'active', innovationType: 'incremental' }],
+    ])('reads %j, %j and %j', (stage, status, innovation_type, expected) => {
+      expect(projectsOf(file(row({ stage, status, innovation_type, gate_number: '' })))[0]).toMatchObject(expected);
+    });
+
+    it('a value that is none of them is a problem that lists them, never the default', () => {
+      expect(read(row({ innovation_type: 'Breakthrough' }))).toEqual({
+        problems: [
+          {
+            row: 2,
+            project: 'Example Project Alpha',
+            column: 'innovation_type',
+            problem: '“Breakthrough” is not one of incremental, adjacent, transformational, radical.',
+          },
+        ],
+      });
+    });
+  });
+
+  it.each(['0', '12', '4.5', 'high'])('a TRL of %j is a problem, never cut to fit', (trl) => {
+    expect(read(row({ trl }))).toMatchObject({ problems: [{ column: 'trl', problem: `“${trl}” is not a whole number from 1 to 9.` }] });
+  });
+
+  it('refuses a gate that does not open the stage, and takes the one that does when gate_number is blank', () => {
+    expect(read(row({ gate_number: '3' }))).toMatchObject({
+      problems: [{ column: 'gate_number', problem: 'Gate “3” does not open the discovery stage; Gate 1 does.' }],
+    });
+    expect(projectsOf(file(row({ stage: 'testing', gate_number: '' })))[0]).toMatchObject({ stage: 'testing', gateNumber: 4 });
+  });
+
+  it('names every problem in the file at once, by the row a spreadsheet shows', () => {
+    const result = read(
+      row({ development_cost: '$2M', trl: '11' }),
+      '',
+      row({ name: 'Two\nlines', stage: 'Doing', gate_number: '' }, beta),
+      row({ name: 'Last', status: 'Paused' }),
+    );
+
+    if (!('problems' in result)) throw new Error('the file was read');
+    expect(result.problems.map(({ row: at, project, column }) => [at, project, column])).toEqual([
+      [2, 'Example Project Alpha', 'trl'],
+      [2, 'Example Project Alpha', 'development_cost'],
+      [4, 'Two\nlines', 'stage'],
+      [5, 'Last', 'status'],
+    ]);
+  });
+
+  it('notes a row it skips for want of a name, and a name it cuts', () => {
+    const result = read(alpha, row({ name: '' }), row({ name: 'n'.repeat(PROJECT_NAME_MAX + 1) }));
+
+    if (!('projects' in result)) throw new Error('the file was refused');
+    expect(result.projects).toHaveLength(2);
+    expect(result.notes).toEqual(['Row 3 has no name, so it is skipped.', `Row 4: the name is cut to ${PROJECT_NAME_MAX} characters.`]);
   });
 });

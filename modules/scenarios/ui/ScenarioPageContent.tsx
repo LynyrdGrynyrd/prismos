@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useStore } from '@/composition/store';
 import { allows } from '@/platform/auth/permissions';
+import type { Scenario } from '@/modules/scenarios/model/scenario';
 import { calculateScenarioResult } from '@/modules/scenarios/model/scenario-engine';
 import { BudgetOptimizerCard, parseBudget } from './BudgetOptimizerCard';
 import { ScenarioDecisions } from './ScenarioDecisions';
@@ -48,6 +49,8 @@ export function ScenarioPageContent() {
 
   const [scenarioName, setScenarioName] = useState('My Scenario');
   const [activeScenarioId, setActiveScenarioId] = useState<string | null>(null);
+  /** The loaded scenario's `updatedAt` when its values came on screen. */
+  const [loadedVersion, setLoadedVersion] = useState<string | null>(null);
   // The selection is a draft, a loaded scenario's too: it is stored only on Save or Update (A-12).
   const [includedIds, setIncludedIds] = useState<string[]>(() =>
     prismProjects.filter(isActiveProject).map((p) => p.id),
@@ -84,23 +87,34 @@ export function ScenarioPageContent() {
     );
   }
 
-  function handleSave() {
+  function show(scenario: Scenario) {
+    setActiveScenarioId(scenario.id);
+    setLoadedVersion(scenario.updatedAt);
+    setScenarioName(scenario.name);
+    setIncludedIds(scenario.includedProjectIds);
+  }
+
+  async function handleSave() {
     const name = scenarioName.trim() || 'Untitled Scenario';
-    if (activeScenario) {
-      updateScenario(activeScenario.id, { name, includedProjectIds: includedIds });
-      toast.success(`Scenario "${name}" updated.`);
+    if (activeScenario && activeScenario.updatedAt !== loadedVersion) {
+      // Another tab saved it since it was loaded here, and this draft was made from the older copy.
+      show(activeScenario);
+      toast.error(`Someone else changed “${activeScenario.name}”, so your change was not saved. Their version is shown.`);
+    } else if (activeScenario) {
+      const saving = updateScenario(activeScenario.id, { name, includedProjectIds: includedIds });
+      setLoadedVersion(useStore.getState().scenarios.find((s) => s.id === activeScenario.id)?.updatedAt ?? null);
+      if (await saving) toast.success(`Scenario "${name}" updated.`);
     } else {
-      const created = createScenario(name, includedIds);
-      setActiveScenarioId(created.id);
-      toast.success(`Scenario "${name}" saved.`);
+      show(createScenario(name, includedIds, (saved) => saved && toast.success(`Scenario "${name}" saved.`)));
     }
   }
 
   /** Deletes the loaded scenario; its selection stays on screen as a new, unsaved one. */
   function handleDeleted() {
     if (!activeScenario) return;
-    deleteScenario(activeScenario.id);
-    toast.success(`Scenario "${activeScenario.name}" deleted.`);
+    void deleteScenario(activeScenario.id).then((deleted) => {
+      if (deleted) toast.success(`Scenario "${activeScenario.name}" deleted.`);
+    });
     setActiveScenarioId(null);
     setScenarioName('My Scenario');
     // The Delete button goes with the scenario: focus the name field, which stays.
@@ -115,11 +129,7 @@ export function ScenarioPageContent() {
       return;
     }
     const s = scenarios.find((sc) => sc.id === id);
-    if (s) {
-      setActiveScenarioId(s.id);
-      setScenarioName(s.name);
-      setIncludedIds(s.includedProjectIds);
-    }
+    if (s) show(s);
   }
 
   return (
@@ -137,7 +147,7 @@ export function ScenarioPageContent() {
               maxLength={200}
               className="h-9 w-52 text-sm"
             />
-            <Button size="sm" onClick={handleSave} className="h-9 gap-1.5">
+            <Button size="sm" onClick={() => void handleSave()} className="h-9 gap-1.5">
               <Save className="h-3.5 w-3.5" />
               {activeScenario ? 'Update' : 'Save'}
             </Button>

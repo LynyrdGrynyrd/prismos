@@ -6,7 +6,7 @@ import 'vitest-axe/extend-expect';
 
 const state = vi.hoisted(() => ({
   prismPortfolio: { id: 'demo-portfolio-materials' } as { id: string } | null,
-  prismProjects: [{ id: 'p1' }] as { id: string }[],
+  prismProjects: [{ id: 'proj-hffr-pa6' }] as { id: string }[],
   portfolioSettings: {},
   welcomeDismissed: false,
   dismissWelcome: vi.fn(),
@@ -26,17 +26,18 @@ const NOTICE = 'Your data stays in this browser. Export JSON to keep a copy.';
 describe('DemoDataBanner, the first-visit strip (U-18)', () => {
   beforeEach(() => {
     state.prismPortfolio = { id: 'demo-portfolio-materials' };
-    state.prismProjects = [{ id: 'p1' }];
+    state.prismProjects = [{ id: 'proj-hffr-pa6' }];
     state.welcomeDismissed = false;
     state.dismissWelcome.mockReset();
     state.viewerRole = null;
   });
 
   it.each([
-    ['demo-portfolio-materials', 'Sample data: Specialty Materials.'],
-    ['demo-portfolio-cooper-2025', 'Sample data: Cooper Case Studies.'],
-  ])('names the sample set for %s', (portfolioId, message) => {
+    ['demo-portfolio-materials', 'proj-hffr-pa6', 'Sample data: Specialty Materials.'],
+    ['demo-portfolio-cooper-2025', 'proj-robo-picker', 'Sample data: Cooper Case Studies.'],
+  ])('names the sample set for %s', (portfolioId, projectId, message) => {
     state.prismPortfolio = { id: portfolioId };
+    state.prismProjects = [{ id: projectId }];
     render(<DemoDataBanner />);
     expect(screen.getByText(message)).toBeInTheDocument();
   });
@@ -57,16 +58,24 @@ describe('DemoDataBanner, the first-visit strip (U-18)', () => {
     expect(strip).toHaveClass('print:hidden');
   });
 
-  it('over an empty portfolio, it offers sample data and a first project instead', () => {
+  // An import over sample data kept the sample portfolio's id, so the strip went on naming the sample.
+  it('shows nothing over their own projects in what began as a sample', () => {
+    state.prismProjects = [{ id: 'my-project' }];
+    const { container } = render(<DemoDataBanner />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('over an empty portfolio, it offers sample data, an import and a first project instead', () => {
     state.prismPortfolio = { id: 'my-portfolio' };
     state.prismProjects = [];
     render(<DemoDataBanner />);
     const strip = screen.getByRole('status');
     expect(within(strip).getByText('No projects yet.')).toBeInTheDocument();
     expect(within(strip).getByText(NOTICE)).toBeInTheDocument();
-    for (const name of ['Load Sample Data', 'Add Project', 'Take a Tour', 'Dismiss']) {
+    for (const name of ['Load Sample Data', 'Import', 'Add Project', 'Take a Tour', 'Dismiss']) {
       expect(within(strip).getByRole('button', { name })).toBeInTheDocument();
     }
+    expect(within(strip).getByRole('link', { name: 'Template for CSV import' })).toBeInTheDocument();
     expect(within(strip).queryByRole('button', { name: 'Start Fresh' })).not.toBeInTheDocument();
   });
 
@@ -89,7 +98,7 @@ describe('DemoDataBanner, the first-visit strip (U-18)', () => {
     render(<DemoDataBanner />);
     const strip = screen.getByRole('status');
     expect(within(strip).getByRole('button', { name: 'Take a Tour' })).toBeInTheDocument();
-    for (const name of ['Load Sample Data', 'Add Project']) {
+    for (const name of ['Load Sample Data', 'Import', 'Add Project']) {
       expect(within(strip).queryByRole('button', { name })).not.toBeInTheDocument();
     }
   });
@@ -150,7 +159,7 @@ describe('DemoDataBanner, the first-visit strip (U-18)', () => {
   });
 
   it.each([
-    ['sample data', 'demo-portfolio-materials', [{ id: 'p1' }]],
+    ['sample data', 'demo-portfolio-materials', [{ id: 'proj-hffr-pa6' }]],
     ['an empty portfolio', 'my-portfolio', []],
   ])('passes axe over %s', async (_label, portfolioId, projects) => {
     state.prismPortfolio = { id: portfolioId };
