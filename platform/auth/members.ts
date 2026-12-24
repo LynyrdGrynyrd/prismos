@@ -38,11 +38,20 @@ async function refusal(tx: Pick<Db, 'select'>, actorId: string, id: string, role
   return role !== 'director' && directors.every((director) => director === id) ? 'last-director' : null;
 }
 
-/** Gives an account a role, for a director; a director always remains. */
-export async function setMemberRole(db: Db, actorId: string, id: string, role: UserRole): Promise<MemberChange> {
+/** Revokes the invites `id` made that nobody has used: only a director may invite, so they end with the role. */
+async function revokeOpenInvites(tx: Pick<Db, 'update'>, id: string, now: number): Promise<void> {
+  await tx
+    .update(inviteTokens)
+    .set({ revokedAt: now })
+    .where(and(eq(inviteTokens.createdBy, id), isNull(inviteTokens.usedBy), isNull(inviteTokens.revokedAt)));
+}
+
+/** Gives an account a role, for a director; a director always remains, and one who stops being one loses their open invites. */
+export async function setMemberRole(db: Db, actorId: string, id: string, role: UserRole, now = Date.now()): Promise<MemberChange> {
   return db.transaction(async (tx) => {
     const refused = await refusal(tx, actorId, id, role);
     if (refused) return refused;
+    if (role !== 'director') await revokeOpenInvites(tx, id, now);
     const updated = await tx.update(user).set({ role, updatedAt: new Date() }).where(eq(user.id, id)).returning({ id: user.id });
     return updated.length > 0 ? 'done' : 'not-found';
   });
@@ -58,7 +67,7 @@ export async function removeMember(db: Db, actorId: string, id: string, now = Da
   return db.transaction(async (tx) => {
     const refused = await refusal(tx, actorId, id, null);
     if (refused) return refused;
-    await tx.update(inviteTokens).set({ revokedAt: now }).where(and(eq(inviteTokens.createdBy, id), isNull(inviteTokens.usedBy), isNull(inviteTokens.revokedAt)));
+    await revokeOpenInvites(tx, id, now);
     await tx.update(inviteTokens).set({ createdBy: null }).where(eq(inviteTokens.createdBy, id));
     await tx.update(inviteTokens).set({ usedBy: null, revokedAt: now }).where(eq(inviteTokens.usedBy, id));
     const removed = await tx.delete(user).where(eq(user.id, id)).returning({ id: user.id });
