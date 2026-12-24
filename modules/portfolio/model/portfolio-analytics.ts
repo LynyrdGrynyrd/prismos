@@ -12,7 +12,7 @@
  */
 
 import type { EndMarket, PrismProject } from '@/modules/projects/model';
-import { currentEvaluation, ecvGate, isActiveProject, isPrismComplete, isProductProject, compareNullLast, piStanding, type NoRank } from '@/modules/projects/model';
+import { currentEvaluation, ecvGate, isActiveProject, isPrismComplete, isProductProject, compareNullLast, piStanding, type NoRank, LIKELY_PS } from '@/modules/projects/model';
 import { psBand } from '@/modules/prism/model';
 import { costsAhead } from '@/modules/financials/model';
 import type { IdeaModel } from '@/modules/ideas/model';
@@ -150,9 +150,6 @@ export function rewardLine(rewards: readonly number[]): number | null {
 }
 
 export type Quadrant = 'Pearl' | 'Oyster' | 'Bread & Butter' | 'White Elephant';
-
-/** Ps from this whole percent up is the likely half of the diagram. A PrismOS convention. */
-export const LIKELY_PS = 50;
 
 /**
  * A project's quadrant: likely or not on the Ps the screen shows (49.6 shows 50% and is likely), and

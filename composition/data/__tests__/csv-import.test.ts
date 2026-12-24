@@ -201,6 +201,21 @@ describe('importProjectsFromCsv', () => {
         ],
       });
     });
+
+    it('takes the order of day and month from a date that can be read one way', () => {
+      const read = (...rows: string[]) => importProjectsFromCsv(`name,start_date,next_gate_date\n${rows.join('\n')}\n`, 'portfolio-1', 0.05);
+      expect(read('A,3/4/2026,', 'B,,1/20/2027')).toMatchObject({
+        projects: [{ startDate: '2026-03-04' }, { nextGateDate: '2027-01-20' }],
+        notes: expect.arrayContaining(['Dates are read month first, as 1/20/2027 shows.']),
+      });
+      expect(read('A,3/4/2026,20/1/2027')).toMatchObject({
+        projects: [{ startDate: '2026-04-03', nextGateDate: '2027-01-20' }],
+        notes: expect.arrayContaining(['Dates are read day first, as 20/1/2027 shows.']),
+      });
+      // Two that disagree settle nothing, and a file without a doubtful date says nothing.
+      expect(read('A,3/4/2026,20/1/2027', 'B,,1/20/2027')).toMatchObject({ problems: [{ column: 'start_date' }] });
+      expect(read('A,2026-03-04,1/20/2027')).toMatchObject({ notes: expect.not.arrayContaining([expect.stringContaining('Dates are read')]) });
+    });
   });
 
   it('refuses an empty file, or one with no named rows', () => {

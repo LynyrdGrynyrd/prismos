@@ -63,7 +63,7 @@ function gridBadgeTier(status: PrismProjectStatus): string | undefined {
 
 function mapTier(status: PrismProjectStatus): string | undefined {
   const { unmount } = render(<PortfolioBubbleChart projects={[scored(status)]} />);
-  const fill = screen.getByRole('link').querySelector('circle')?.getAttribute('fill') ?? '';
+  const fill = document.querySelector('a circle')?.getAttribute('fill') ?? '';
   unmount();
   return FILL_TIER[fill];
 }

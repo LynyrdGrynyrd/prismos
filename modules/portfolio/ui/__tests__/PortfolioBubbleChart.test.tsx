@@ -1,6 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
+import { MATERIALS_PROJECTS } from '@/composition/demo/demo-materials';
 import { describe, expect, it, vi } from 'vitest';
 
 // The chart draws at its container's width; jsdom has none, so it draws at its 640px fallback:
@@ -115,6 +116,14 @@ describe('PortfolioBubbleChart', () => {
       const number = key.findIndex((item) => item.textContent?.replace(/^\d+(?=Crowded)/, '') === name) + 1;
       expect(number > 0 ? written.includes(String(number)) : written.includes(name), name).toBe(true);
     }
+  });
+
+  it("names a Pearl the project's own stage chances doubt", () => {
+    render(<PortfolioBubbleChart projects={MATERIALS_PROJECTS} />);
+    const note = screen.getByText(/On the stage chances behind the ECV/);
+    expect(note).toHaveTextContent(/these cross the 50% line:.*Chemically Recycled PE Film Grade \(21%\)/);
+    expect(within(note).getByRole('link', { name: 'Chemically Recycled PE Film Grade' })).toHaveAttribute('href', '/pipeline/proj-chem-recycled-pe/financials');
+    expect(note).not.toHaveTextContent(/PCR-Ready Color Concentrate \(/);
   });
 
   it('keeps active bubbles gray and colors flagged ones', () => {

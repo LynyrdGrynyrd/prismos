@@ -14,6 +14,7 @@ export { getStageLabel } from './stage-gate-linker';
 export { calculatePortfolioTtm, daysBetween, formatMonths, monthsIn, projectStart } from './time-to-market';
 export { moveQualificationStage, newQualification, qualificationStepStatus, stagesSkippedBy } from './qualification-history';
 export { mrlLag, readinessText } from './trl';
+export { LIKELY_PS, stageChanceAgainstPrism } from './two-chances';
 export { ProjectRiskSchema, RiskCategorySchema, RiskStatusSchema, newRisk, openRisksAcross, openRisksBySeverity, riskBand, riskSeverity } from './risk-register';
 export type { ProjectRisk, RiskCategory, RiskFields, RiskStatus } from './risk-register';
 export { EVEN_PROBABILITIES, chancesUntouched, newFinancials, newProject } from './new-project';

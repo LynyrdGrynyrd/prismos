@@ -22,15 +22,18 @@ import {
   PROCESS_VARIANT_LABELS,
   TRACK_TYPE_LABELS,
   type NextStep,
+  stageChanceAgainstPrism,
   type PrismProject,
 } from '@/modules/projects/model';
 import { editHref } from '@/modules/projects/ui/edit-link';
 import { ProjectStatusBadge } from '@/modules/projects/ui/ProjectStatusBadge';
 import { latestSparkResult } from '@/modules/strategy/model';
 import { allows } from '@/platform/auth/permissions';
+import { STATUS_TONE } from '@/shared/components/status-tone';
 import { Term, TermText } from '@/shared/components/Term';
 import { formatCurrencyShort, formatDate, labelize, NO_VALUE } from '@/shared/lib/format-utils';
 import { TERMS, type TermId } from '@/shared/lib/terms';
+import { cn } from '@/shared/lib/utils';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
@@ -152,6 +155,7 @@ export function ProjectBand({
   const outcomes = noEcv === null ? ecvOutcomes(financials, formulaGate) : null;
   const calculations = currentEvaluation(project)?.calculations;
   const prism = calculations && isPrismComplete(calculations) ? calculations : null;
+  const stageChance = stageChanceAgainstPrism(project);
   // A SPARK result at the gate under review, not the standing one of the gate before.
   const scored = product ? prism !== null : spark !== null && spark.gateNumber === (gate ?? spark.gateNumber);
 
@@ -228,7 +232,18 @@ export function ProjectBand({
               value={prism ? prism.totalScore.toFixed(1) : NO_VALUE}
               note={prism ? 'of 100' : `${calculations?.scoredCriteria ?? 0} of 7 scored`}
             />
-            <Figure label={PS_PRISM_LABEL} value={prism ? formatPs(prism.ps) : NO_VALUE} />
+            <Figure
+              label={PS_PRISM_LABEL}
+              value={prism ? formatPs(prism.ps) : NO_VALUE}
+              {...(stageChance !== null && {
+                note: (
+                  <span className={cn('inline-flex items-start gap-1', STATUS_TONE.warning.text)}>
+                    <STATUS_TONE.warning.Icon className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    The stage chances give {stageChance}%
+                  </span>
+                ),
+              })}
+            />
           </>
         )}
         {!product && <Figure label="SPARK score" value={spark ? spark.total.toFixed(1) : NO_VALUE} {...(spark && { note: `of 100, Gate ${spark.gateNumber}` })} />}

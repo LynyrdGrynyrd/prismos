@@ -148,18 +148,34 @@ function parseProbability(text: string): number | null {
   return probability <= 1 ? probability : null;
 }
 
+const SLASHED_DATE = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/;
+type DateOrder = 'month' | 'day';
+
+/** Which part a file writes first, with the date that shows it: 1/20/2027 can only be January 20. Null when none does, or two disagree. */
+function dateOrder(texts: readonly string[]): { first: DateOrder; shownBy: string } | null {
+  const shows = (first: DateOrder) =>
+    texts.find((text) => {
+      const [, a, b] = SLASHED_DATE.exec(text) ?? [];
+      return first === 'month' ? Number(a) <= 12 && Number(b) > 12 : Number(a) > 12 && Number(b) <= 12;
+    });
+  const [month, day] = [shows('month'), shows('day')];
+  if (month !== undefined && day === undefined) return { first: 'month', shownBy: month };
+  if (day !== undefined && month === undefined) return { first: 'day', shownBy: day };
+  return null;
+}
+
 /**
  * A date as a spreadsheet writes it, as YYYY-MM-DD. The day and the month of 3/4/2027 depend on who wrote
- * it, so it is 'ambiguous'; null when the text is no date.
+ * it, so it is 'ambiguous' until the file's `first` part is known; null when the text is no date.
  */
-function parseDate(text: string): string | 'ambiguous' | null {
+function parseDate(text: string, order: DateOrder | undefined): string | 'ambiguous' | null {
   const [, year, month, day] = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T ].*)?$/.exec(text) ?? [];
   if (year !== undefined) return isoDate(Number(year), Number(month), Number(day));
-  const [, first, second, last] = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(text) ?? [];
+  const [, first, second, last] = SLASHED_DATE.exec(text) ?? [];
   if (first === undefined) return null;
   const [a, b, y] = [Number(first), Number(second), Number(last)];
-  if (a <= 12 && b <= 12 && a !== b) return 'ambiguous';
-  return a > 12 ? isoDate(y, b, a) : isoDate(y, a, b);
+  if (a <= 12 && b <= 12 && a !== b && order === undefined) return 'ambiguous';
+  return a > 12 || (order === 'day' && b <= 12) ? isoDate(y, b, a) : isoDate(y, a, b);
 }
 
 function isoDate(year: number, month: number, day: number): string | null {
@@ -221,12 +237,16 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
   const notRead = header.filter((name, index) => name !== '' && !(bare(name) in OLD_NAME_NOTES) && at.get(columnFor(name) ?? 'name') !== index);
   const notThere = COLUMNS.filter((column) => !at.has(column) && column !== 'gate_number' && !DATE_COLUMNS.some((date) => date === column));
 
+  const dates = rows.slice(headerIndex + 1).flatMap((row) => DATE_COLUMNS.map((column) => (row[at.get(column) ?? -1] ?? '').trim()));
+  const order = dateOrder(dates);
+
   const now = new Date().toISOString();
   const projects: PrismProject[] = [];
   const notes = [
     ...(notRead.length > 0 ? [`Not read: ${notRead.join(', ')}.`] : []),
     ...(notThere.length > 0 ? [`Not in the file, so left blank or at the default: ${notThere.join(', ')}.`] : []),
     ...header.flatMap((name) => OLD_NAME_NOTES[bare(name)] ?? []),
+    ...(order && dates.some((text) => parseDate(text, undefined) === 'ambiguous') ? [`Dates are read ${order.first} first, as ${order.shownBy} shows.`] : []),
   ];
   const problems: CsvProblem[] = [];
 
@@ -321,7 +341,7 @@ export function importProjectsFromCsv(csvText: string, portfolioId: string, disc
     const date = (column: (typeof DATE_COLUMNS)[number]): string | undefined => {
       const text = cell(column);
       if (text === '') return undefined;
-      const value = parseDate(text);
+      const value = parseDate(text, order?.first);
       if (value === 'ambiguous') report(column, `“${text}” could be two dates. Write it as YYYY-MM-DD.`);
       else if (value === null) report(column, `“${text}” is not a date. Write it as YYYY-MM-DD.`);
       return value ?? undefined;

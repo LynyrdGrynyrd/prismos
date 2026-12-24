@@ -4,9 +4,9 @@ import { Fragment, memo, useCallback, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Download } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
-import { generateBubbleChartData, LIKELY_PS, quadrantOf, rewardLine } from '@/modules/portfolio/model/portfolio-analytics';
+import { generateBubbleChartData, quadrantOf, rewardLine } from '@/modules/portfolio/model/portfolio-analytics';
 import { formatCurrencyShort, formatCurrencyTick, formatResources, labelize, NO_VALUE } from '@/shared/lib/format-utils';
-import { currentEvaluation, isActiveProject, isPrismComplete, isProductProject } from '@/modules/projects/model';
+import { currentEvaluation, isActiveProject, isPrismComplete, isProductProject, LIKELY_PS, stageChanceAgainstPrism } from '@/modules/projects/model';
 import { activeAiAdoptionCount, aiAdoptionNote } from '@/modules/projects/ui/product-scope';
 import { PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { ChartFrame } from '@/shared/components/ChartFrame';
@@ -255,6 +255,10 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
   const notPlotted = projects.filter((p) => isActiveProject(p) && isProductProject(p) && !plotted.has(p.id));
   const piOf = new Map(projects.map((p) => [p.id, p.financials.productivityIndex]));
   const aiNote = aiAdoptionNote(activeAiAdoptionCount(projects));
+  const doubted = projects.flatMap((project) => {
+    const own = plotted.has(project.id) ? stageChanceAgainstPrism(project) : null;
+    return own === null ? [] : [{ project, own }];
+  });
 
   // Nothing to plot: the title says so and the text what to do, with no empty axes, table or export.
   if (bubbleData.length === 0) {
@@ -291,6 +295,21 @@ export const PortfolioBubbleChart = memo(function PortfolioBubbleChart({
       {line !== null &&
         `High reward starts at the portfolio’s median, ${formatCurrencyShort(line)}, and high probability at ${LIKELY_PS}% (PrismOS conventions; Cooper prints no lines). `}
       {bubbleData.some((d) => d.standing === LOSES_VALUE) && 'A project with a negative ECV has no quadrant: weighed by its chance, it loses value. '}
+      {doubted.length > 0 && (
+        <>
+          On the stage chances behind the ECV, not PRISM’s, these cross the {LIKELY_PS}% line:{' '}
+          {doubted.map(({ project, own }, i) => (
+            <Fragment key={project.id}>
+              {i > 0 && ', '}
+              <Link href={`/pipeline/${project.id}/financials`} className="underline underline-offset-2 hover:text-foreground">
+                {project.name}
+              </Link>{' '}
+              ({own}%)
+            </Fragment>
+          ))}
+          .{' '}
+        </>
+      )}
       {notPlotted.length > 0 && (
         <>
           Not plotted, without a PRISM score or ECV: <NotPlotted projects={notPlotted} />.{' '}

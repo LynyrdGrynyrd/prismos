@@ -60,7 +60,8 @@ describe('ProjectBand', () => {
       'Chance of a gain': '30%',
       PI: '0.62 | ECV per dollar still to spend',
       'PRISM score': '68.6 | of 100',
-      'Ps (PRISM estimate)': '61%',
+      // Pc 0.6 × Pd 0.625 × Pv 0.8 = 30%: the two disagree on whether success is likely.
+      'Ps (PRISM estimate)': '61% | The stage chances give 30%',
       'Next gate': 'Gate 4 | Mar 10, 2027',
     });
     expect(screen.getByText(PS_DISCLAIMER)).toBeInTheDocument();
