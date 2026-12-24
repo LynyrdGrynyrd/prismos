@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { MixKpiCards } from '@/modules/portfolio/ui/PortfolioKpiCards';
 import { Phase2KpiCards } from '@/modules/portfolio/ui/Phase2KpiCards';
@@ -20,6 +20,7 @@ import { SectionErrorBoundary } from '@/shared/components/error-boundary';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { Button } from '@/shared/ui/button';
 
+/** As tall as the sample's chart, so the page moves little when it loads and a link to a section lands on it. */
 function PortfolioPanelSkeleton({ heightClass }: { heightClass: string }) {
   return <div className={`${heightClass} animate-pulse rounded-md bg-muted/50`} />;
 }
@@ -59,7 +60,7 @@ const StrategicBucketsChart = dynamic(
       (mod) => mod.StrategicBucketsChart,
     ),
   {
-    loading: () => <PortfolioPanelSkeleton heightClass="h-[200px]" />,
+    loading: () => <PortfolioPanelSkeleton heightClass="h-[310px]" />,
   },
 );
 
@@ -69,7 +70,7 @@ const EndMarketEcvChart = dynamic(
       (mod) => mod.EndMarketEcvChart,
     ),
   {
-    loading: () => <PortfolioPanelSkeleton heightClass="h-[300px]" />,
+    loading: () => <PortfolioPanelSkeleton heightClass="h-[384px]" />,
   },
 );
 
@@ -79,7 +80,7 @@ const NewnessRiskMatrix = dynamic(
       (mod) => mod.NewnessRiskMatrix,
     ),
   {
-    loading: () => <PortfolioPanelSkeleton heightClass="h-[380px]" />,
+    loading: () => <PortfolioPanelSkeleton heightClass="h-[500px]" />,
   },
 );
 
@@ -89,7 +90,7 @@ const ProductRoadmapTimeline = dynamic(
       (mod) => mod.ProductRoadmapTimeline,
     ),
   {
-    loading: () => <PortfolioPanelSkeleton heightClass="h-[260px]" />,
+    loading: () => <PortfolioPanelSkeleton heightClass="h-[500px]" />,
   },
 );
 
@@ -119,6 +120,12 @@ export function PortfolioPageContent() {
     [prismProjects, typeFilter],
   );
   const types = InnovationTypeSchema.options.filter((type) => prismProjects.some((p) => isProductProject(p) && p.innovationType === type));
+
+  // The sections come after the data has loaded, too late for the browser to scroll to a link's target.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (id !== '') document.getElementById(id)?.scrollIntoView({ block: 'start' });
+  }, []);
 
   const only = typeFilter ? PROJECT_LANE_LABELS[typeFilter] : undefined;
 

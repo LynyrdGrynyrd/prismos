@@ -41,6 +41,22 @@ describe('PortfolioPageContent', () => {
     }
   });
 
+  it('scrolls a link to a section into view once the page has drawn it', () => {
+    const scrolled: string[] = [];
+    const { scrollIntoView } = Element.prototype;
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.id);
+    };
+    window.location.hash = '#money';
+    try {
+      render(<PortfolioPageContent />);
+      expect(scrolled).toEqual(['money']);
+    } finally {
+      window.location.hash = '';
+      Element.prototype.scrollIntoView = scrollIntoView;
+    }
+  });
+
   it('counts every type in the mix, a radical project with no bucket too', () => {
     const types = ['incremental', 'incremental', 'adjacent', 'adjacent', 'adjacent', 'adjacent', 'transformational', 'radical'] as const;
     useStore.setState({ prismProjects: types.map((innovationType, i) => makeProject({ id: `p${i}`, innovationType })) });
