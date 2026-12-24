@@ -18,7 +18,7 @@ import type { Portfolio } from '@/modules/portfolio/model';
 import type { AppStore } from '@/composition/store/index';
 import { applyPatch } from '@/shared/lib/patch';
 import type { Patch } from '@/shared/lib/patch';
-import { deleteStoredProject, onRefusedSave, rememberStoredProjects, saveNewProject, saveOnPageClose, updateProject } from './prism-project-write';
+import { deleteStoredProject, flushQueuedPrismProjectWrites, onRefusedSave, rememberStoredProjects, saveNewProject, saveOnPageClose, updateProject } from './prism-project-write';
 import { loadShared, recordWriter, withStored } from './shared-records';
 
 function withDerivedFinancials(project: PrismProject): PrismProject {
@@ -67,7 +67,11 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
   const ideas = recordWriter<IdeaModel>({
     name: (idea) => `“${idea.title}”`,
     putBack: (id, stored) => set((state) => ({ prismIdeas: withStored(state.prismIdeas, id, stored) })),
-    reload: () => get().loadPrismData(),
+    // A project edit still queued goes first: the load notes newer versions, and would let it overwrite one.
+    reload: async () => {
+      await flushQueuedPrismProjectWrites();
+      await get().loadPrismData();
+    },
   });
 
   return {
