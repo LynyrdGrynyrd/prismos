@@ -225,7 +225,7 @@ for (const route of ['/pipeline', `${FLAGSHIP}/prism`, '/methodology/prism', `${
 
 test('the financials show the gate ECV and no ECV Two-Factor (U-25)', async ({ page }) => {
   await page.goto(`${FLAGSHIP}/financials`);
-  await expect(page.getByText(/Gate-Specific ECV/)).toBeVisible();
+  await expect(page.getByText('Gate 4 formula')).toBeVisible();
   await expect(page.getByText('ECV Two-Factor')).toHaveCount(0);
 });
 

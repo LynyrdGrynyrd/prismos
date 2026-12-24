@@ -40,7 +40,7 @@ test.describe('Two-minute walkthrough', () => {
     // 0:15 Dashboard
     await page.getByRole('link', { name: named('Open the dashboard') }).click();
     await expect(page.getByRole('heading', { level: 1, name: named('Portfolio Dashboard') })).toBeVisible();
-    await expect(page.getByText(named('$20.8M'), { exact: true })).toBeVisible();
+    await expect(page.getByText(named('$23.4M'), { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: named('Portfolio Map') })).toBeVisible();
 
     // 0:30 Pipeline: sort by PI, highest first, with the keyboard; the flagship is the third row
@@ -69,8 +69,8 @@ test.describe('Two-minute walkthrough', () => {
 
     // 1:15 Financials
     await project.getByRole('link', { name: named('Financials') }).click();
-    await expect(page.getByText(named('Gate-specific ECV (Gate 4)'))).toBeVisible();
-    await expect(page.getByText(named('$8,124,537'), { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(named('$8.3M on average. 56% chance of a gain.'))).toBeVisible();
+    await expect(page.getByRole('heading', { name: named('What Can Happen') })).toBeVisible();
     await page.getByRole('tab', { name: named('Monte Carlo') }).click();
     await page.getByRole('button', { name: named('Run 10,000 Simulations') }).click();
     await expect(page.getByRole('heading', { name: named('ECV Distribution') })).toBeVisible();
