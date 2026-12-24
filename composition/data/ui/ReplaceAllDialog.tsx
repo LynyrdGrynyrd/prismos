@@ -5,11 +5,14 @@ import { toast } from 'sonner';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
 import { reloadSharedData } from '@/composition/store/reload-shared-data';
-import { getDAL } from '@/composition/store/dal-provider';
+import { DalHttpError, getDAL, StorageFullError } from '@/composition/store/dal-provider';
 import { replaceProblem } from '@/composition/data/data-problem';
+import { placeOf } from '@/composition/data/import-export';
 import { hasRoomForCopy, readPreviousData } from '@/composition/data/previous-data';
 import { replaceAll } from '@/composition/data/replace-all';
-import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
+import { flushQueuedPrismProjectWrites, savesSettled } from '@/modules/projects/state';
+import { isAuthEnabled } from '@/platform/runtime/auth-flag';
+import * as z from '@/shared/lib/zod';
 import { STATUS_TONE } from '@/shared/components/status-tone';
 import { focusPageHeading } from '@/shared/lib/focus';
 import { cn } from '@/shared/lib/utils';
@@ -84,11 +87,13 @@ export async function applyReplaceAll(request: ReplaceAllRequest, keepCopy = tru
   try {
     // An edit still waiting to be saved belongs to the data it was made in, and to its copy.
     await flushQueuedPrismProjectWrites();
+    await savesSettled();
     kept = await replaceAll(request.snapshot, { ...request.options, ...(keepCopy ? { replacedBy: request.source } : {}) });
   } catch (error) {
     console.error(request.failed, error);
-    const full = error instanceof DOMException && error.name === 'QuotaExceededError';
-    toast.error(full ? `${request.failed} This browser's storage has no room for it.` : request.failed);
+    toast.error(`${request.failed} ${refusalOf(request, error)}`);
+    // The replace read what is stored first: what the page saves next must be made from the same copy.
+    await reloadSharedData();
     return false;
   }
   await reloadSharedData();
@@ -99,6 +104,18 @@ export async function applyReplaceAll(request: ReplaceAllRequest, keepCopy = tru
   if (kept) toast.success(message, { duration: UNDO_TOAST_MS, action: { label: 'Undo', onClick: () => void undoLastReplace() } });
   else toast.success(message);
   return true;
+}
+
+/** Why a replace changed nothing, naming the record when one record is why. */
+function refusalOf(request: ReplaceAllRequest, error: unknown): string {
+  if (error instanceof StorageFullError) return "This browser's storage has no room for it.";
+  if (error instanceof z.ZodError) {
+    const [issue] = error.issues;
+    const place = placeOf(request.snapshot, issue?.path ?? []);
+    return `${place.charAt(0).toUpperCase()}${place.slice(1)} ${issue?.code === 'custom' ? issue.message : 'is not valid'}.`;
+  }
+  if (!(error instanceof DalHttpError)) return isAuthEnabled() ? 'The server could not be reached.' : 'The data could not be stored.';
+  return error.status === 401 ? 'You were signed out. Sign in again first.' : `The server refused it (error ${error.status}).`;
 }
 
 /** How many records of a kind the replace writes; a snapshot may leave objectives and scorecards to their default, none. */

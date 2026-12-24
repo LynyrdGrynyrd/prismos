@@ -965,7 +965,8 @@ describe('Load Sample Data', () => {
   });
 
   it('asks first when an earlier load failed and left a stored review out of the store', async () => {
-    await replaceAll({ ...empty, gateReviews: EVERY_OTHER_ENTITY.gateReviews });
+    await replaceAll(empty);
+    window.localStorage.setItem('prismos-gate-reviews', JSON.stringify(EVERY_OTHER_ENTITY.gateReviews));
     await loadStore();
     // A failed load leaves the list empty and marked loaded.
     useStore.setState({ gateReviews: [], isGateReviewsHydrated: true });

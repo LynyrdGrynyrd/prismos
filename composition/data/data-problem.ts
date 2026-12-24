@@ -1,6 +1,6 @@
 import { useStore } from '@/composition/store';
 import { STORAGE_KEYS } from '@/platform/storage/client-storage';
-import { getStorageCleared, getStorageFailures } from './dal-client';
+import { getPageOutdated, getStorageCleared, getStorageFailures } from './dal-client';
 import { listOfLabels } from './shared-data';
 
 const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -10,6 +10,8 @@ const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(
  * read. An export would be short and a replace would delete what nobody saw, so both wait.
  */
 export function dataProblem(): string | null {
+  // It read the data without the fields it does not know.
+  if (getPageOutdated()) return 'A newer version of PrismOS has saved your data. Reload this page to update it.';
   const { loadFailures } = useStore.getState();
   if (loadFailures.length > 0) return `${capitalized(listOfLabels(loadFailures))} could not be loaded. Try again first.`;
   const unread = getStorageFailures().map(({ key }) => key);

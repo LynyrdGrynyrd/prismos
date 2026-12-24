@@ -24,3 +24,22 @@ export class StorageClearedError extends Error {
     this.name = 'StorageClearedError';
   }
 }
+
+/** A newer build of the app has saved this browser's data. This page would drop the fields it does not know, so it saves nothing. */
+export class OutdatedPageError extends Error {
+  constructor() {
+    super('This page is an older version of PrismOS than the one that saved the data.');
+    this.name = 'OutdatedPageError';
+  }
+}
+
+/** This browser has no room for the save. `keepsCopy`: part of what fills it is the copy of what the last replace took away. */
+export class StorageFullError extends Error {
+  readonly keepsCopy: boolean;
+
+  constructor(keepsCopy: boolean, cause: unknown) {
+    super("This browser's storage is full.", { cause });
+    this.name = 'StorageFullError';
+    this.keepsCopy = keepsCopy;
+  }
+}

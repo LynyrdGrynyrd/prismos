@@ -26,6 +26,9 @@ export const REVIEWER_NAME_KEY = 'prismos-reviewer-name';
 /** What the last import, sample data, Start Fresh or Clear All replaced, kept so it can be put back (composition/data/previous-data.ts). */
 export const PREVIOUS_DATA_KEY = 'prismos-previous-data';
 
+/** The version of the record shapes the shared data was last saved in (composition/data/data-format.ts), so an older page never saves over newer data. */
+export const DATA_FORMAT_KEY = 'prismos-data-format';
+
 /** Per-browser data that Clear All and Start Fresh also remove. */
 export const BROWSER_DATA_KEYS = [REVIEWER_NAME_KEY, LEGACY_ANALYTICS_KEY] as const;
 
@@ -34,6 +37,7 @@ export const PRISMOS_KEYS = [
   ...SHARED_DATA_KEYS,
   ...BROWSER_DATA_KEYS,
   PREVIOUS_DATA_KEY,
+  DATA_FORMAT_KEY,
   'prismos-app-settings',
   'prismos-ui-settings',
   'prismos-welcome-dismissed',

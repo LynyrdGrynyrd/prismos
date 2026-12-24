@@ -102,7 +102,7 @@ describe('prism-project-write', () => {
     vi.advanceTimersByTime(1);
     await Promise.resolve();
 
-    expect(localStorage.setItem).toHaveBeenCalledTimes(1);
+    expect(localStorage.setItem.mock.calls.filter(([key]) => key === 'prismos-prism-projects')).toHaveLength(1);
     expect(JSON.parse(localStorage._store['prismos-prism-projects'])).toMatchObject([
       { id: 'proj-1', name: 'Draft B' },
     ]);

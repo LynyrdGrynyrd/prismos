@@ -69,7 +69,7 @@ describe('the copy a replace keeps', () => {
       original.call(this, key, value);
     });
 
-    await expect(replaceAll(nothing, { replacedBy: 'b.json' })).rejects.toThrow('Quota exceeded');
+    await expect(replaceAll(nothing, { replacedBy: 'b.json' })).rejects.toThrow('storage is full');
 
     setItem.mockRestore();
     expect(stored()).toEqual(data);

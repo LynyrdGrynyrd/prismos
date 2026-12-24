@@ -32,9 +32,10 @@ import { ScorecardRecordSchema } from '@/modules/strategy/model/scorecards';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import { StoredPostLaunchReviewSchema, withReviewType } from '@/modules/gates/model/post-launch-review';
 import * as z from '@/shared/lib/zod';
-import { LEGACY_ANALYTICS_KEY, PREVIOUS_DATA_KEY, SHARED_DATA_KEYS, STORAGE_KEYS } from '@/platform/storage/client-storage';
+import { DATA_FORMAT_KEY, LEGACY_ANALYTICS_KEY, PREVIOUS_DATA_KEY, SHARED_DATA_KEYS, STORAGE_KEYS } from '@/platform/storage/client-storage';
 import type { DataAccessLayer } from './dal';
-import { DalHttpError, StorageClearedError } from './dal-http-error';
+import { DATA_FORMAT, isNewerFormat } from './data-format';
+import { DalHttpError, OutdatedPageError, StorageClearedError, StorageFullError } from './dal-http-error';
 import type { PreviousData } from './previous-data';
 import type { SharedData } from './shared-data';
 import { ReplaceAllSnapshotSchema, type ReplaceAllSnapshot } from './replace-all-snapshot';
@@ -49,21 +50,25 @@ const APP_SETTINGS_KEY = 'prismos-app-settings';
 export interface StorageFailure {
   key: string;
   raw: string;
+  /** How many records did not parse; null when they cannot be counted, as in a text that is not JSON. */
+  unread: number | null;
+  /** How many records did, which a reset keeps. */
+  kept: number;
 }
 
 /** What parsed, kept for resetStoredData: the readable records, or null for an object. */
-const failures = new Map<string, { raw: string; readable: unknown }>();
+const failures = new Map<string, { raw: string; readable: unknown[] | null; unread: number | null }>();
 let failureList: readonly StorageFailure[] = [];
 const failureListeners = new Set<() => void>();
 
 function publishFailures(): void {
-  failureList = [...failures].map(([key, { raw }]) => ({ key, raw }));
+  failureList = [...failures].map(([key, { raw, readable, unread }]) => ({ key, raw, unread, kept: readable?.length ?? 0 }));
   for (const listener of failureListeners) listener();
 }
 
-function recordFailure(key: string, raw: string, readable: unknown): void {
+function recordFailure(key: string, raw: string, readable: unknown[] | null, unread: number | null = null): void {
   if (failures.get(key)?.raw === raw) return;
-  failures.set(key, { raw, readable });
+  failures.set(key, { raw, readable, unread });
   publishFailures();
 }
 
@@ -77,31 +82,70 @@ export function subscribeStorageFailures(listener: () => void): () => void {
   return () => failureListeners.delete(listener);
 }
 
-/**
- * The shared keys that held data when the page loaded or saved it; null until watchSharedData().
- * All of them gone means the browser's site data was cleared under the page.
- */
+/** The shared keys that held data when the page loaded or saved it; null until watchSharedData(). */
 let heldKeys: Set<string> | null = null;
+/**
+ * Whether the browser's site data was cleared under the page, which then holds the only copy. It
+ * stays so, whatever another tab stores meanwhile (a new one stores the sample data), until this
+ * page's data is saved again.
+ */
 let cleared = false;
+/** A save was refused since the clear, so the page shows something no other copy has. */
+let refusedSinceCleared = false;
 
-/** Each record store's versions (`recordStore`), kept for the test reset. */
-const everyVersion: Map<string, string>[] = [];
+/** Each record store's versions (`recordStore`) with how to read what is stored now. */
+const everyVersion: { versions: Map<string, string>; read: () => StoredRecord[] }[] = [];
 /** The portfolio as this page last read or stored it: its id and `updatedAt`, checked as a record's version is. */
 let portfolioVersion: string | null = null;
 
-/** Whether the saved data is gone; the page then holds the only copy, and every save throws. */
+function setCleared(now: boolean): void {
+  if (now === cleared) return;
+  cleared = now;
+  refusedSinceCleared = false;
+  publishFailures();
+}
+
+/** Whether the saved data was cleared; every save then throws. */
 function checkCleared(): boolean {
-  const now = heldKeys !== null && heldKeys.size > 0 && [...heldKeys].every((key) => readRaw(key) === null);
-  if (now !== cleared) {
-    cleared = now;
-    publishFailures();
-  }
-  return now;
+  if (heldKeys !== null && heldKeys.size > 0 && [...heldKeys].every((key) => readRaw(key) === null)) setCleared(true);
+  return cleared;
+}
+
+/** Whether storage holds all this page shows: another tab, open at the same clear, has saved the same data again. */
+function savedAgainElsewhere(): boolean {
+  if (refusedSinceCleared) return false;
+  const portfolio = readObject(STORAGE_KEYS.portfolio, PortfolioSchema);
+  if (!portfolio || versionOf(portfolio) !== portfolioVersion) return false;
+  return everyVersion.every(({ versions, read }) => {
+    const stored = new Map(read().map(({ id, updatedAt }) => [id, updatedAt]));
+    return [...versions].every(([id, version]) => (stored.get(id) ?? '') >= version);
+  });
 }
 
 /** Whether this browser's saved data was cleared while the page was open (useSyncExternalStore, with subscribeStorageFailures). */
 export function getStorageCleared(): boolean {
   return cleared;
+}
+
+let outdated = false;
+
+/**
+ * Whether a newer build has saved the data here (DATA_FORMAT). The records this page read lost the
+ * fields it does not know, at any depth, and nothing tells one of those from a field the user
+ * cleared: so it saves nothing rather than strip them.
+ */
+function checkOutdated(): boolean {
+  const now = isNewerFormat(readRaw(DATA_FORMAT_KEY) ?? '');
+  if (now !== outdated) {
+    outdated = now;
+    publishFailures();
+  }
+  return now;
+}
+
+/** Whether this page is an older build than the one that saved the data (useSyncExternalStore, with subscribeStorageFailures). */
+export function getPageOutdated(): boolean {
+  return outdated;
 }
 
 /** Keeps the records that parsed, drops the rest (an unreadable object is removed), and unblocks the key. */
@@ -124,19 +168,30 @@ export function resetStorageFailuresForTests(): void {
   failures.clear();
   heldKeys = null;
   cleared = false;
-  for (const versions of everyVersion) versions.clear();
+  refusedSinceCleared = false;
+  outdated = false;
+  for (const { versions } of everyVersion) versions.clear();
   portfolioVersion = null;
   publishFailures();
 }
 
-/** Throws for a key that could not be read; `assertWritable` also refuses once the saved data was cleared. */
+/** Refuses a save once the saved data was cleared, or a newer build has saved it. */
+function assertCurrent(): void {
+  if (checkCleared()) {
+    refusedSinceCleared = true;
+    throw new StorageClearedError();
+  }
+  if (checkOutdated()) throw new OutdatedPageError();
+}
+
+/** Throws for a key that could not be read; `assertWritable` also refuses as `assertCurrent` does. */
 function assertRead(...keys: string[]): void {
   const blocked = keys.find((key) => failures.has(key));
   if (blocked) throw new Error(`"${blocked}" could not be read, so it is not saved over. Download or reset it first.`);
 }
 
 function assertWritable(...keys: string[]): void {
-  if (checkCleared()) throw new StorageClearedError();
+  assertCurrent();
   assertRead(...keys);
 }
 
@@ -191,11 +246,17 @@ function readArray<T>(key: string, schema: z.ZodType<T>): T[] {
       console.warn(`[dal-client] Skipping invalid item in "${key}".`, r.error.issues);
     }
   }
-  if (results.length < parsed.length) recordFailure(key, raw, results);
+  if (results.length < parsed.length) recordFailure(key, raw, results, parsed.length - results.length);
   return results;
 }
 
-// Writes throw (e.g. QuotaExceededError, or a key that could not be read) so the
+/** A failed write as the caller hears of it: storage that is full says so, and whether the undo copy is part of it. */
+function writeError(error: unknown): unknown {
+  const full = error instanceof DOMException && error.name === 'QuotaExceededError';
+  return full ? new StorageFullError(readRaw(PREVIOUS_DATA_KEY) !== null, error) : error;
+}
+
+// Writes throw (storage is full, or a key could not be read) so the
 // caller can tell the user the save failed instead of silently losing it.
 function writeArray<T>(key: string, items: T[]): void {
   writeKey(key, items);
@@ -204,7 +265,12 @@ function writeArray<T>(key: string, items: T[]): void {
 function writeKey(key: string, value: unknown): void {
   if (typeof window === 'undefined') return;
   assertWritable(key);
-  window.localStorage.setItem(key, JSON.stringify(value));
+  try {
+    if (readRaw(DATA_FORMAT_KEY) !== DATA_FORMAT) window.localStorage.setItem(DATA_FORMAT_KEY, DATA_FORMAT);
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    throw writeError(error);
+  }
   heldKeys?.add(key);
   requestPersistentStorage();
 }
@@ -216,8 +282,11 @@ function writeKey(key: string, value: unknown): void {
  * with the keys emptied first, and putting back empties them first too.
  */
 function writeTogether(entries: readonly (readonly [key: string, value: unknown])[]): () => void {
-  const texts = entries.map(([key, value]) => [key, value === undefined ? null : JSON.stringify(value)] as const);
-  const copies = entries.map(([key]) => [key, window.localStorage.getItem(key)] as const);
+  const texts = [
+    ...entries.map(([key, value]) => [key, value === undefined ? null : JSON.stringify(value)] as const),
+    [DATA_FORMAT_KEY, DATA_FORMAT] as const,
+  ];
+  const copies = texts.map(([key]) => [key, window.localStorage.getItem(key)] as const);
   const empty = () => texts.forEach(([key]) => window.localStorage.removeItem(key));
   const setAll = (values: readonly (readonly [key: string, text: string | null])[]) => {
     for (const [key, text] of values) {
@@ -238,7 +307,7 @@ function writeTogether(entries: readonly (readonly [key: string, value: unknown]
       write();
     } catch (error) {
       putBack();
-      throw error;
+      throw writeError(error);
     }
   }
   for (const key of SHARED_DATA_KEYS) if (heldKeys && readRaw(key) !== null) heldKeys.add(key);
@@ -399,14 +468,14 @@ interface StoredRecord {
 function recordStore<T extends StoredRecord>(key: string, read: () => T[], asProject: (stored: T) => PrismProject | undefined = () => undefined) {
   /** Each record's `updatedAt` as this page last read or stored it, which its next save is made from. */
   const versions = new Map<string, string>();
-  everyVersion.push(versions);
+  everyVersion.push({ versions, read });
   const note = (record: T): void => {
     versions.set(record.id, record.updatedAt);
   };
 
   /** The stored records with `record` in its place; throws when the stored copy is gone or is not the one this page read. */
   function replaced(id: string, record: T): T[] {
-    if (checkCleared()) throw new StorageClearedError();
+    assertCurrent();
     const records = read();
     assertRead(key);
     const stored = records.find((other) => other.id === id);
@@ -423,8 +492,11 @@ function recordStore<T extends StoredRecord>(key: string, read: () => T[], asPro
   const methods = {
     list: async () => {
       const records = read();
-      versions.clear();
-      records.forEach(note);
+      // After a clear, what another tab stored is not what this page shows.
+      if (!cleared) {
+        versions.clear();
+        records.forEach(note);
+      }
       return records;
     },
     get: async (id: string) => read().find((record) => record.id === id) ?? null,
@@ -522,7 +594,7 @@ export const localStorageDAL = {
   portfolio: {
     get: async () => {
       const portfolio = readObject(STORAGE_KEYS.portfolio, PortfolioSchema);
-      portfolioVersion = portfolio && versionOf(portfolio);
+      if (!cleared) portfolioVersion = portfolio && versionOf(portfolio);
       return portfolio && withLegacyAnalytics(portfolio, readLegacyAnalytics());
     },
     upsert: async (portfolio: Portfolio) => {
@@ -588,6 +660,7 @@ export const localStorageDAL = {
   replaceAll: async (snapshot: ReplaceAllSnapshot, previous?: PreviousData) => {
     const { projects, ideas, portfolio, gateReviews, scenarios, postLaunchReviews, objectives, scorecards } = STORAGE_KEYS;
     // Storage cleared under the page is no reason to refuse: this writes every key anew.
+    if (checkOutdated()) throw new OutdatedPageError();
     assertRead(projects, ideas, portfolio, gateReviews, scenarios, postLaunchReviews, objectives, scorecards);
     const putBack = writeTogether([
       [projects, snapshot.projects],
@@ -617,7 +690,7 @@ export const localStorageDAL = {
       throw error;
     }
     portfolioVersion = versionOf(snapshot.portfolio);
-    checkCleared();
+    setCleared(false);
   },
 } satisfies DataAccessLayer;
 
@@ -636,18 +709,23 @@ const OTHER_TAB_SETTLE_MS = 50;
 export function watchSharedData(onChange: (kinds: SharedData[]) => void): () => void {
   const kinds = Object.keys(STORAGE_KEYS).filter((kind): kind is SharedData => kind !== 'portfolioSettings');
   heldKeys = new Set(kinds.map((kind) => STORAGE_KEYS[kind]).filter((key) => readRaw(key) !== null));
+  checkOutdated();
   const changed = new Set<SharedData>();
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function onStorage(event: StorageEvent): void {
-    // A null key is a whole clear().
+    // A null key is a whole clear, by the user or the browser: the app never does one. Noted at once,
+    // since another tab may be filling storage again already.
+    if (event.key === null && heldKeys !== null && heldKeys.size > 0) setCleared(true);
+    if (event.key === DATA_FORMAT_KEY) checkOutdated();
     for (const kind of kinds) if (event.key === null || event.key === STORAGE_KEYS[kind]) changed.add(kind);
     if (changed.size === 0) return;
     clearTimeout(timer);
     timer = setTimeout(() => {
       const told = [...changed];
       changed.clear();
-      if (!checkCleared()) onChange(told);
+      if (checkCleared() && savedAgainElsewhere()) setCleared(false);
+      if (!cleared) onChange(told);
     }, OTHER_TAB_SETTLE_MS);
   }
 
@@ -656,6 +734,5 @@ export function watchSharedData(onChange: (kinds: SharedData[]) => void): () => 
     window.removeEventListener('storage', onStorage);
     clearTimeout(timer);
     heldKeys = null;
-    checkCleared();
   };
 }
