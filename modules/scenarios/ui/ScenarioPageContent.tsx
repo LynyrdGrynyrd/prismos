@@ -1,10 +1,11 @@
 'use client';
 
 import { useState, useMemo, useEffect, useRef } from 'react';
-import dynamic from 'next/dynamic';
 import { useStore } from '@/composition/store';
 import { allows } from '@/platform/auth/permissions';
 import { calculateScenarioResult } from '@/modules/scenarios/model/scenario-engine';
+import { BudgetOptimizerCard, parseBudget } from './BudgetOptimizerCard';
+import { ScenarioDecisions } from './ScenarioDecisions';
 import { ScenarioMetrics } from './ScenarioMetrics';
 import { ScenarioProjectList } from './ScenarioProjectList';
 import {
@@ -32,17 +33,6 @@ import { Save, ToggleLeft, ToggleRight, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { isActiveProject } from '@/modules/projects/model';
 
-const OptimizerCompareCard = dynamic(
-  () => import('./OptimizerCompareCard').then((mod) => mod.OptimizerCompareCard),
-  {
-    loading: () => (
-      <div className="rounded-md border bg-muted/30 p-6 text-sm text-muted-foreground">
-        Loading optimizer…
-      </div>
-    ),
-  },
-);
-
 export function ScenarioPageContent() {
   const prismProjects = useStore((s) => s.prismProjects);
   const scenarios = useStore((s) => s.scenarios);
@@ -63,6 +53,7 @@ export function ScenarioPageContent() {
     prismProjects.filter(isActiveProject).map((p) => p.id),
   );
   const [compareToBaseline, setCompareToBaseline] = useState(false);
+  const [budget, setBudget] = useState('');
 
   useEffect(() => {
     if (!isScenariosHydrated) {
@@ -220,6 +211,14 @@ export function ScenarioPageContent() {
         </Button>
       </div>
 
+      <BudgetOptimizerCard
+        projects={activeProjects}
+        includedIds={includedIds}
+        budget={budget}
+        onBudgetChange={setBudget}
+        onSelect={setIncludedIds}
+      />
+
       {/* Two-column layout */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[320px_1fr]">
         <ScenarioProjectList
@@ -232,11 +231,11 @@ export function ScenarioPageContent() {
           includedProjectIds={includedIds}
           allProjects={prismProjects}
           baseline={baseline}
+          budget={parseBudget(budget)}
         />
       </div>
 
-      {/* Tier-1 Cooper-extending MILP optimizer (B-Optimizer-T1) */}
-      <OptimizerCompareCard projects={activeProjects} />
+      <ScenarioDecisions projects={activeProjects} includedIds={includedIds} />
     </div>
   );
 }
