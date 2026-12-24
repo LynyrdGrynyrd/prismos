@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { LATE_KILL_MARK, calculateRdMetrics } from '@/modules/portfolio/model/rd-metrics';
 import { calculatePortfolioNpvi, npviBand, NPVI_BENCHMARK_HIGH, NPVI_BENCHMARK_LOW, type NpviBand } from '@/modules/portfolio/model/npvi';
 import { calculateProjectedPortfolioNpvi } from '@/modules/portfolio/model/portfolio-projected-npvi';
-import { calculatePortfolioTtm } from '@/modules/projects/model';
+import { calculatePortfolioTtm, formatMonths } from '@/modules/projects/model';
 import { KpiCard } from '@/shared/components/KpiCard';
 import type { KpiCardProps } from '@/shared/components/KpiCard';
 import { CITATIONS } from '@/shared/components/CitationLink';
@@ -192,10 +192,10 @@ export function Phase2KpiCards({
       : [{
           key: 'ttm',
           title: 'Median TTM',
-          value: `${ttm.medianActualDays}d`,
+          value: formatMonths(ttm.medianActualDays),
           tone: ttmTone,
           citations: CITATIONS.ttm,
-          definition: 'The median number of days from a project being created to its launch, over launched projects.',
+          definition: 'The median time from a project\'s start to its launch, over launched projects.',
         }]),
   ];
 

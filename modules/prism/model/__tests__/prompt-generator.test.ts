@@ -111,6 +111,12 @@ describe('generatePrismPrompt', () => {
     expect(prompt).toContain('Robo-Picker');
   });
 
+  it('says a TRL nobody set is not set, rather than claim one', () => {
+    const { trl: _trl, ...unclaimed } = makeProject();
+    expect(generatePrismPrompt(unclaimed)).toContain('TRL: not set\n');
+    expect(generatePrismPrompt(makeProject({ trl: 6 }))).toContain('TRL: 6 / 9\n');
+  });
+
   it('contains all 7 PRISM criteria names', () => {
     const project = makeProject();
     const prompt = generatePrismPrompt(project);

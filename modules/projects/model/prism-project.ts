@@ -293,8 +293,9 @@ export const PrismProjectSchema = z.object({
    * Technology Readiness Level (1-9).
    * ALWAYS store as number, not string.
    * TRL 1-3: basic/applied research; TRL 4-6: development; TRL 7-9: demonstration/deployment.
+   * Absent until someone sets it: a default would read as a claim.
    */
-  trl: z.number().int().min(1).max(9),
+  trl: z.number().int().min(1).max(9).exactOptional(),
   /**
    * The stage-gate process variant. Gates and criteria differ per variant.
    * Do NOT omit — affects gate evaluation logic.
@@ -330,6 +331,8 @@ export const PrismProjectSchema = z.object({
   killedAt: z.string().exactOptional(),
   /** ISO 8601 timestamp when project was completed. Only set when status === 'completed'. */
   completedAt: z.string().exactOptional(),
+  /** YYYY-MM-DD, the day work on the project began; absent counts from `createdAt` (`projectStart`). */
+  startDate: z.iso.date().exactOptional(),
   /** ISO 8601 timestamp of the last stage change. */
   stageChangedAt: z.string().exactOptional(),
   /** ISO date string (YYYY-MM-DD) for the next gate review meeting. */

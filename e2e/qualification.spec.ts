@@ -4,7 +4,7 @@ test('a new customer, its trial and readiness survive a reload', async ({ page }
   await page.goto('/pipeline/proj-bio-tpe');
   await expect(page.getByRole('heading', { name: 'Bio-Based Soft-Touch TPE' })).toBeVisible();
   await expect(page.getByText('TRL 4 · MRL 3')).toBeVisible();
-  await expect(page.getByText('Scale-up: Lab')).toBeVisible();
+  await expect(page.getByText('Scale-up', { exact: true }).locator('xpath=following-sibling::dd[1]')).toHaveText('Lab');
 
   await page.getByRole('button', { name: 'Add customer' }).click();
   await page.getByLabel('Customer', { exact: true }).fill('E2E Molder');
@@ -34,7 +34,7 @@ test('a new customer, its trial and readiness survive a reload', async ({ page }
 
   await page.reload();
   await expect(page.getByText('TRL 4 · MRL 4')).toBeVisible();
-  await expect(page.getByText('Scale-up: Pilot')).toBeVisible();
+  await expect(page.getByText('Scale-up', { exact: true }).locator('xpath=following-sibling::dd[1]')).toHaveText('Pilot');
   await expect(stages.locator('[aria-current="step"]')).toHaveText('Lab Trial');
   const row = trials.getByRole('row').nth(1);
   await expect(row).toContainText('Nov 2, 2026');

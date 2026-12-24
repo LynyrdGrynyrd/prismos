@@ -35,7 +35,7 @@ describe('PortfolioOnAPageView', () => {
     expect(screen.getByRole('columnheader', { name: /project/i })).toBeInTheDocument();
   });
 
-  it('separates killed projects under a Discontinued sub-header', () => {
+  it('separates killed projects under a Killed sub-header', () => {
     render(
       <PortfolioOnAPageView
         projects={[
@@ -44,10 +44,9 @@ describe('PortfolioOnAPageView', () => {
         ]}
       />,
     );
-    expect(screen.getByText('Discontinued')).toBeInTheDocument();
+    expect(screen.getByText('Killed')).toBeInTheDocument();
     expect(screen.getByText('Dead Project')).toBeInTheDocument();
-    // Killed project row gets the discontinued icon
-    expect(screen.getByLabelText(/discontinued/i)).toBeInTheDocument();
+    expect(screen.getByLabelText('killed')).toBeInTheDocument();
   });
 
   it('opens any project from the keyboard: each row is headed by a link to it (B-14)', async () => {
@@ -67,11 +66,16 @@ describe('PortfolioOnAPageView', () => {
     expect(container.querySelectorAll('td[scope]')).toHaveLength(0);
   });
 
-  it('dims a discontinued row with a text token, not opacity, so its name keeps AA contrast (B-14)', () => {
+  it('dims a killed row with a text token, not opacity, so its name keeps AA contrast (B-14)', () => {
     render(<PortfolioOnAPageView projects={[project({ id: 'dead', name: 'Dead Project', status: 'killed' })]} />);
     const row = screen.getByRole('row', { name: /Dead Project/ });
     expect(row.className).not.toMatch(/opacity-/);
     expect(screen.getByRole('rowheader', { name: /Dead Project/ })).toHaveClass('text-muted-foreground');
+  });
+
+  it('writes the year in full: "Jun 26" could be a day', () => {
+    render(<PortfolioOnAPageView projects={[project({ stage: 'development', stageChangedAt: '2026-06-15T12:00:00Z' })]} />);
+    expect(screen.getByText('Jun 2026')).toBeInTheDocument();
   });
 
   it('marks past stages with a check icon', () => {

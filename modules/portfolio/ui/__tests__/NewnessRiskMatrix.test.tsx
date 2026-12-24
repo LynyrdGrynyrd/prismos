@@ -125,7 +125,15 @@ describe('NewnessRiskMatrix', () => {
         ]}
       />,
     );
-    expect(screen.getByText('1 active project without both newness ratings is not plotted.')).toBeInTheDocument();
+    const note = screen.getByText(/^1 active project without both newness ratings is not plotted\. Rate/);
+    // The link opens the project's form at the rating that is missing.
+    expect(within(note).getByRole('link')).toHaveAttribute('href', '/pipeline/partial?edit=market-newness');
+  });
+
+  it('names five of many projects to rate, and counts the rest', () => {
+    render(<NewnessRiskMatrix projects={Array.from({ length: 7 }, (_, i) => withNewness(`p${i}`, undefined, undefined))} />);
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['p0', 'p1', 'p2', 'p3', 'p4']);
+    expect(screen.getByText(/^7 active projects/)).toHaveTextContent(/p4 and 2 more\.$/);
   });
 
   it("lists each project's zone in the table", async () => {

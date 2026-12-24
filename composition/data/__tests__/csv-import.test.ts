@@ -47,6 +47,14 @@ describe('importProjectsFromCsv', () => {
     expect(defaults?.financials.probabilityCommercialSuccess).toBe(0.5);
   });
 
+  it('leaves the TRL unset for a row that leaves it blank', () => {
+    const [header = '', row = ''] = TEMPLATE.split(/\r?\n/);
+    const blank = row.split(',');
+    blank[header.split(',').indexOf('trl')] = '';
+
+    expect(projectsOf([header, blank.join(',')].join('\n'))[0]).not.toHaveProperty('trl');
+  });
+
   // Owner, 2026-12-15: the Settings discount rate was ignored; every imported project got 5%.
   it("gives imported projects the portfolio's default discount rate", () => {
     const result = importProjectsFromCsv(TEMPLATE, 'portfolio-1', 0.08);

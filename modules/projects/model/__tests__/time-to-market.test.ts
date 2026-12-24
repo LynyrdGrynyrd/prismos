@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { calculateProjectTtm, calculatePortfolioTtm } from '../time-to-market';
+import { calculateProjectTtm, calculatePortfolioTtm, formatMonths, projectStart } from '../time-to-market';
 import {
   PHASE2_FIXTURE_PROJECTS,
   COMPLETED_HIT_PROJECT,
@@ -97,6 +97,28 @@ describe('calculateProjectTtm', () => {
     expect(result.slippageDays!).toBeLessThan(0);
   });
 
+  it('counts from the start date someone entered, not from the day the record was made', () => {
+    const p = makeProject({
+      startDate: '2023-01-01',
+      createdAt: '2026-12-24T09:00:00Z',
+      targetLaunchDate: '2024-12-01',
+      actualLaunchDate: '2025-01-01',
+    });
+    expect(projectStart(p)).toBe('2023-01-01');
+    expect(calculateProjectTtm(p)).toMatchObject({ actualDays: 731, projectedDays: 700, slippageDays: 31 });
+  });
+
+  it('has no duration, never a negative one, for a launch before the start; the slip against the target stands', () => {
+    const p = makeProject({
+      startDate: undefined,
+      createdAt: '2026-12-24T09:00:00Z',
+      targetLaunchDate: '2025-05-01',
+      actualLaunchDate: '2025-06-02',
+    });
+    expect(calculateProjectTtm(p)).toMatchObject({ actualDays: null, projectedDays: null, slippageDays: 32 });
+    expect(calculatePortfolioTtm([p])).toMatchObject({ medianActualDays: null, completedTtm: [] });
+  });
+
   it('projectId is preserved in result', () => {
     const result = calculateProjectTtm(COMPLETED_HIT_PROJECT);
     expect(result.projectId).toBe(COMPLETED_HIT_PROJECT.id);
@@ -185,5 +207,18 @@ describe('calculatePortfolioTtm', () => {
     const result = calculatePortfolioTtm([p]);
     expect(result.upcomingLaunches).toHaveLength(1);
     expect(result.upcomingLaunches[0]!.id).toBe('upcoming');
+  });
+});
+
+describe('formatMonths', () => {
+  it.each([
+    [0, 'Under a month'],
+    [14, 'Under a month'],
+    [20, '1 month'],
+    [45, '1 month'],
+    [365, '12 months'],
+    [689, '23 months'],
+  ])('%i days is %s', (days, text) => {
+    expect(formatMonths(days)).toBe(text);
   });
 });

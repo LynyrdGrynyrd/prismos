@@ -193,7 +193,8 @@ describe('AddPrismProjectModal', () => {
     expect(screen.queryByRole('spinbutton', { name: /TRL/ })).toBeNull();
 
     await user.click(screen.getByRole('combobox', { name: 'TRL (Technology Readiness Level, 1-9)' }));
-    expect(screen.getAllByRole('option')).toHaveLength(9);
+    // Not set, then the 9 levels.
+    expect(screen.getAllByRole('option')).toHaveLength(10);
     await user.click(screen.getByRole('option', { name: 'TRL 4 — Lab validation' }));
     for (const [label, value] of [['Project Name', 'Leveled'], ['Project Lead', 'Lead'], ['Description', 'Summary'], ['Sponsor', 'Sponsor']] as const) {
       await user.type(screen.getByRole('textbox', { name: label }), value);
@@ -203,19 +204,42 @@ describe('AddPrismProjectModal', () => {
     expect(useStore.getState().prismProjects[0]).toMatchObject({ trl: 4 });
   });
 
-  it('adds an AI-adoption project with the TRL it hides at 1', async () => {
-    const user = userEvent.setup();
-    render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);
-
-    await user.click(screen.getByRole('combobox', { name: 'Track Type' }));
-    await user.click(screen.getByRole('option', { name: 'AI Adoption' }));
-    for (const [label, value] of [['Project Name', 'Copilot'], ['Project Lead', 'Lead'], ['Description', 'Summary'], ['Sponsor', 'Sponsor']] as const) {
+  const required = async (user: ReturnType<typeof userEvent.setup>) => {
+    for (const [label, value] of [['Project Name', 'Film'], ['Project Lead', 'Lead'], ['Description', 'Summary'], ['Sponsor', 'Sponsor']] as const) {
       await user.type(screen.getByRole('textbox', { name: label }), value);
     }
     await user.click(screen.getByRole('button', { name: 'Add Project' }));
-
     await vi.waitFor(() => expect(useStore.getState().prismProjects).toHaveLength(1));
-    expect(useStore.getState().prismProjects[0]).toMatchObject({ trackType: 'ai-adoption', trl: 1 });
+    return useStore.getState().prismProjects[0]!;
+  };
+  const pick = async (user: ReturnType<typeof userEvent.setup>, field: string, option: string) => {
+    await user.click(screen.getByRole('combobox', { name: field }));
+    await user.click(screen.getByRole('option', { name: option }));
+  };
+
+  it('stores both newness ratings', async () => {
+    const user = userEvent.setup();
+    render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);
+    await pick(user, 'Technology Newness', 'New to us');
+    await pick(user, 'Market Newness', 'Base: we sell to it today');
+    expect(await required(user)).toMatchObject({ technologyNewness: 'new', marketNewness: 'base' });
+  });
+
+  it('claims no TRL and no newness that nobody chose', async () => {
+    const user = userEvent.setup();
+    render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);
+    const project = await required(user);
+    for (const key of ['trl', 'technologyNewness', 'marketNewness']) expect(project).not.toHaveProperty(key);
+  });
+
+  it('leaves the ratings it hides out of an AI-adoption project', async () => {
+    const user = userEvent.setup();
+    render(<AddPrismProjectModal open onOpenChange={vi.fn()} trigger={TRIGGER} />);
+    await pick(user, 'TRL (Technology Readiness Level, 1-9)', 'TRL 4 — Lab validation');
+    await pick(user, 'Track Type', 'AI Adoption');
+    const project = await required(user);
+    expect(project.trackType).toBe('ai-adoption');
+    expect(project).not.toHaveProperty('trl');
   });
 
   it('gives a project leaving AI adoption a variant its track runs on', async () => {

@@ -30,10 +30,11 @@ test.describe('Post-launch review — CleanBurn project', () => {
   });
 
   test('pipeline list shows CleanBurn with post-launch stage', async ({ page }) => {
-    await seedAndGoto(page, '/pipeline');
-    await expect(page.getByText('CleanBurn Combustion Catalyst')).toBeVisible({ timeout: 10000 });
-    // Post-launch stage badge should be present somewhere near the project
-    await expect(page.getByText(/post.launch/i).first()).toBeVisible({ timeout: 10000 });
+    // Completed, so out of the pipeline's first view.
+    await seedAndGoto(page, '/pipeline?status=completed');
+    const row = page.getByRole('row').filter({ hasText: 'CleanBurn Combustion Catalyst' });
+    await expect(row).toBeVisible({ timeout: 10000 });
+    await expect(row.getByRole('cell', { name: 'Post-Launch', exact: true })).toBeVisible();
   });
 
   test('CleanBurn financials tab renders Fuzzy Pay-Off data (saved pre-launch values)', async ({ page }) => {
@@ -143,7 +144,7 @@ test.describe('Post-launch review — PCR color, a lite project at launch', () =
     const portfolioRow = page.getByRole('table', { name: 'Launched products that succeeded' }).getByRole('row', { name: /This portfolio/ });
 
     await page.goto('/portfolio');
-    await expect(medianTtm).toHaveText(/^\d+d$/);
+    await expect(medianTtm).toHaveText(/^\d+ months$/);
     const before = await medianTtm.textContent();
 
     await page.goto('/pipeline/proj-pcr-color-concentrate');
@@ -167,7 +168,7 @@ test.describe('Post-launch review — PCR color, a lite project at launch', () =
     await expect(page.getByText('Post-launch review due.')).toBeHidden();
 
     await page.goto('/portfolio');
-    await expect(medianTtm).toHaveText(/^\d+d$/);
+    await expect(medianTtm).toHaveText(/^\d+ months$/);
     await expect(medianTtm).not.toHaveText(before ?? '');
 
     await page.goto('/calculators/success-probabilities');

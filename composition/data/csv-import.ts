@@ -160,7 +160,8 @@ export function importProjectsFromCsv(
     }
 
     const revenue = numberOr(cell('expected_revenue'), 0);
-    const trl = Math.max(1, Math.min(9, Math.round(numberOr(cell('trl'), 1))));
+    // Blank stays unset: a level nobody gave would read as a claim.
+    const trl = cell('trl') ? { trl: Math.max(1, Math.min(9, Math.round(numberOr(cell('trl'), 1)))) } : {};
 
     const project = newProject(
       {
@@ -172,7 +173,7 @@ export function importProjectsFromCsv(
         gateNumber,
         status,
         innovationType,
-        trl,
+        ...trl,
         processVariant: 'full',
         trackType: 'commercial',
         sponsor: cell('sponsor'),

@@ -53,9 +53,10 @@ function scored(status: PrismProjectStatus): PrismProject {
 function gridBadgeTier(status: PrismProjectStatus): string | undefined {
   const project = scored(status);
   store.prismProjects = [project];
-  const { unmount } = render(<ProjectGridView projects={[project]} onClearFilters={() => {}} />);
+  const { unmount } = render(<ProjectGridView projects={[project]} sort="name" direction="asc" onSort={() => {}} />);
   const row = screen.getByText('Test Project').closest('tr')!;
-  const classes = within(row).getByText(labelize(status)).className.split(' ');
+  // Once under the name on a narrow screen, once in its column.
+  const classes = within(row).getAllByText(labelize(status))[0]!.className.split(' ');
   unmount();
   return classes.map((c) => BADGE_TIER[c]).find(Boolean);
 }

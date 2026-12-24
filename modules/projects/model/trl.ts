@@ -1,3 +1,4 @@
+import { NO_VALUE } from '@/shared/lib/format-utils';
 import type { PrismProject } from './prism-project';
 
 /** Each TRL with its short description, for the TRL pickers. */
@@ -34,13 +35,19 @@ export const MRL_DESCRIPTIONS = [
 
 /**
  * How many levels MRL trails TRL by, when the gap is 2 or more; otherwise null, as it is
- * when no MRL is set. The threshold of 2 is a PrismOS convention (owner, 2026-12-09);
+ * when either is not set. The threshold of 2 is a PrismOS convention (owner, 2026-12-09);
  * report 28 suggests 3.
  *
  * @see docs/research/28-technology-readiness-levels.md §3.2, the TRL-MRL gap.
  */
 export function mrlLag(project: Pick<PrismProject, 'trl' | 'mrl'>): number | null {
-  if (project.mrl === undefined) return null;
+  if (project.trl === undefined || project.mrl === undefined) return null;
   const lag = project.trl - project.mrl;
   return lag >= 2 ? lag : null;
+}
+
+/** The readiness levels as every screen shows them: "TRL 7 · MRL 6", with — for a TRL nobody set. */
+export function readinessText({ trl, mrl }: Pick<PrismProject, 'trl' | 'mrl'>): string {
+  if (mrl === undefined) return trl === undefined ? NO_VALUE : `TRL ${trl}`;
+  return `TRL ${trl ?? NO_VALUE} · MRL ${mrl}`;
 }
