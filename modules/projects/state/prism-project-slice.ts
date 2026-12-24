@@ -40,7 +40,7 @@ export interface PrismProjectSlice {
   /** Load prismProjects, prismIdeas and prismPortfolio through the DAL, and the portfolio settings from that record. */
   loadPrismData: () => Promise<void>;
 
-  /** Add a new PrismProject. Recalculates financials before storing. Resolves to whether it was saved; so do the actions below. */
+  /** Add a new PrismProject once it is stored. Recalculates financials first. Resolves to whether it was saved; so do the actions below. */
   addPrismProject: (project: PrismProject) => Promise<boolean>;
 
   /** Update a PrismProject by ID (partial patch). Recalculates financials if any financial field changed. */
@@ -97,10 +97,13 @@ export const createPrismProjectSlice: StateCreator<AppStore, [], [], PrismProjec
       ]);
     },
 
-    addPrismProject: (project) => {
+    addPrismProject: async (project) => {
       const withCalcs = withDerivedFinancials({ ...project, name: capProjectName(project.name) });
+      // Shown once it is stored: a first project changes the page around the form that adds it, and
+      // a refused one must find that form as it was.
+      if (!(await saveNewProject(withCalcs))) return false;
       set((state) => ({ prismProjects: [...state.prismProjects, withCalcs] }));
-      return saveNewProject(withCalcs);
+      return true;
     },
 
     updatePrismProject: (id, patch) =>

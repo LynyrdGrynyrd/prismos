@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DataAccessLayer } from '@/composition/data/dal';
@@ -32,10 +32,9 @@ function refusing(kind: 'projects' | 'ideas' | 'scenarios' | 'objectives' | 'gat
   return { ...localStorageDAL, [kind]: { ...localStorageDAL[kind], create: refuse, update: refuse, delete: refuse, record: refuse } };
 }
 
-async function type(user: UserEvent, label: string | RegExp, text: string): Promise<void> {
-  const input = screen.getByLabelText(label);
-  await user.clear(input);
-  await user.type(input, text);
+/** Fills a field in one step: what is typed key by key is the forms' own tests' business. */
+function type(label: string | RegExp, text: string): void {
+  fireEvent.change(screen.getByLabelText(label), { target: { value: text } });
 }
 
 interface Case {
@@ -54,9 +53,9 @@ const CASES: Case[] = [
     kind: 'ideas',
     act: async (user) => {
       render(<SubmitIdeaModal open onOpenChange={noop} />);
-      await type(user, /^Title/, 'My idea');
-      await type(user, /^Description/, 'Worth a look');
-      await type(user, /^Submitted By/, 'Dana');
+      type(/^Title/, 'My idea');
+      type(/^Description/, 'Worth a look');
+      type(/^Submitted By/, 'Dana');
       await user.click(screen.getByRole('button', { name: /^Submit/ }));
     },
     kept: () => expect(screen.getByLabelText(/^Title/)).toHaveValue('My idea'),
@@ -66,7 +65,7 @@ const CASES: Case[] = [
     kind: 'ideas',
     act: async (user) => {
       render(<IdeaReviewDialog idea={IDEA} open onOpenChange={noop} onCloseAutoFocus={noop} />);
-      await type(user, /^Title/, 'A better title');
+      type(/^Title/, 'A better title');
       await user.click(screen.getByRole('button', { name: 'Save Draft' }));
     },
     kept: () => expect(screen.getByLabelText(/^Title/)).toHaveValue('A better title'),
@@ -85,10 +84,10 @@ const CASES: Case[] = [
     kind: 'projects',
     act: async (user) => {
       render(<AddPrismProjectModal open onOpenChange={noop} trigger={<button type="button">Add</button>} />);
-      await type(user, /^Project Name/, 'New project');
-      await type(user, /^Description/, 'What it is');
-      await type(user, /^Sponsor/, 'Ana');
-      await type(user, /^Project Lead/, 'Ben');
+      type(/^Project Name/, 'New project');
+      type(/^Description/, 'What it is');
+      type(/^Sponsor/, 'Ana');
+      type(/^Project Lead/, 'Ben');
       await user.click(screen.getByRole('button', { name: 'Add Project' }));
     },
     kept: () => expect(screen.getByLabelText(/^Project Name/)).toHaveValue('New project'),
@@ -99,7 +98,7 @@ const CASES: Case[] = [
     act: async (user) => {
       render(<ObjectiveDialog trigger={<button type="button">Add</button>} />);
       await user.click(screen.getByRole('button', { name: 'Add' }));
-      await type(user, /^Title/, 'Grow');
+      type(/^Title/, 'Grow');
       await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Add Objective' }));
     },
     kept: () => expect(screen.getByLabelText(/^Title/)).toHaveValue('Grow'),
@@ -109,7 +108,7 @@ const CASES: Case[] = [
     kind: 'scenarios',
     act: async (user) => {
       render(<ScenarioPageContent />);
-      await type(user, 'Scenario name', 'Budget cut');
+      type('Scenario name', 'Budget cut');
       await user.click(screen.getByRole('button', { name: 'Save' }));
     },
     kept: () => expect(screen.getByLabelText('Scenario name')).toHaveValue('Budget cut'),
@@ -121,7 +120,7 @@ const CASES: Case[] = [
       render(<GateReviewsSection projectId="p1" gateNumber={3} />);
       await user.click(screen.getByRole('button', { name: 'New Review' }));
       await user.click(screen.getByRole('radio', { name: 'Kill' }));
-      await type(user, /^Rationale/, 'The market is gone, on every estimate we have.');
+      type(/^Rationale/, 'The market is gone, on every estimate we have.');
       await user.click(screen.getByRole('button', { name: 'Record Review' }));
     },
     kept: () => {
@@ -178,7 +177,7 @@ describe('a save that is refused', () => {
     render(<ScenarioPageContent />);
     await user.click(screen.getByRole('combobox', { name: 'Load saved scenario' }));
     await user.click(screen.getByRole('option', { name: 'Base case' }));
-    await type(user, 'Scenario name', 'Mine');
+    type('Scenario name', 'Mine');
 
     const theirs = { ...SCENARIO, name: 'Theirs', includedProjectIds: [], updatedAt: '2026-12-20T00:00:00.000Z' };
     window.localStorage.setItem('prismos-scenarios', JSON.stringify([theirs]));
@@ -190,7 +189,7 @@ describe('a save that is refused', () => {
     expect(JSON.parse(window.localStorage.getItem('prismos-scenarios')!)).toEqual([theirs]);
 
     // From their version, a change goes through.
-    await type(user, 'Scenario name', 'Agreed');
+    type('Scenario name', 'Agreed');
     await user.click(screen.getByRole('button', { name: 'Update' }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Scenario "Agreed" updated.'));
   });

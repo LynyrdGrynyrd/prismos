@@ -44,7 +44,7 @@ export function undoProjectEdits(projectId: string): PrismProject | undefined {
  * (on a 409, the copy someone else saved; on a 404 there is none, and the project goes) and say
  * why. Once the browser's saved data is gone, the screen holds the only copy, so it stays.
  */
-function refusedSave(project: PrismProject, error: unknown, isNew = false): void {
+function refusedSave(project: PrismProject, error: unknown): void {
   const { status, current: theirs } = error instanceof DalHttpError ? error : { status: undefined, current: undefined };
   const name = storedProjects.get(project.id)?.name ?? project.name;
   let restored: PrismProject | undefined;
@@ -54,13 +54,13 @@ function refusedSave(project: PrismProject, error: unknown, isNew = false): void
     if (status === 404) storedProjects.delete(project.id);
     else if (theirs) storedProjects.set(project.id, theirs);
     restored = undoProjectEdits(project.id);
-    if (isNew || status === 404) putBackInStore?.(project.id, undefined);
+    if (status === 404) putBackInStore?.(project.id, undefined);
   }
   reportRefusedSave(error, `“${restored?.name ?? name}”`, restored ? 'undone' : 'kept');
 }
 
 /** Runs one write that stores `project`, and settles what the store shows. Resolves to whether it was stored. */
-async function writeProject(project: PrismProject, write: (dal: DataAccessLayer) => Promise<unknown>, isNew = false): Promise<boolean> {
+async function writeProject(project: PrismProject, write: (dal: DataAccessLayer) => Promise<unknown>): Promise<boolean> {
   const dal = tryGetDAL();
   // No DAL (unit tests that don't exercise persistence): nothing to save, nothing failed.
   if (!dal) return true;
@@ -69,14 +69,14 @@ async function writeProject(project: PrismProject, write: (dal: DataAccessLayer)
     storedProjects.set(project.id, project);
     return true;
   } catch (error) {
-    refusedSave(project, error, isNew);
+    refusedSave(project, error);
     return false;
   }
 }
 
-/** Stores a project the store already shows; a refused one leaves the store again. */
+/** Stores a new project; the caller adds it to the store once this resolves true. */
 export function saveNewProject(project: PrismProject): Promise<boolean> {
-  return writeProject(project, (dal) => dal.projects.create(project), true);
+  return writeProject(project, (dal) => dal.projects.create(project));
 }
 
 /**
