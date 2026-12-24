@@ -9,6 +9,8 @@ export const RoleRequestSchema = z.object({ role: UserRoleSchema });
 export interface AuthenticatedUser {
   userId: string;
   role: UserRole;
+  /** The account's name, or its email when the name is blank. */
+  name: string;
 }
 
 const roleOrViewer = UserRoleSchema.catch('viewer');

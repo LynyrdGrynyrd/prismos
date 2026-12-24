@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
+import { answer } from '@/app/api/dal/_answer';
 import { parseBody } from '@/composition/data/api/parse-body';
 import { ScenarioSchema } from '@/modules/scenarios/model/scenario';
 import { requirePermission } from '@/app/api/dal/_helpers';
 import { routeDal } from '@/app/api/dal/_route-dal';
 
-export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+export const PATCH = answer(async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
   const { error } = await requirePermission(req, 'edit:projects');
   if (error) return error;
   const dal = routeDal();
@@ -16,9 +17,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (body.data.id !== id) return NextResponse.json({ error: 'The record id does not match the URL' }, { status: 400 });
   await dal.scenarios.update(id, body.data);
   return NextResponse.json({ ok: true });
-}
+});
 
-export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
+export const DELETE = answer(async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
   const { error } = await requirePermission(req, 'edit:projects');
   if (error) return error;
   const dal = routeDal();
@@ -26,4 +27,4 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
   const { id } = await params;
   await dal.scenarios.delete(id);
   return NextResponse.json({ ok: true });
-}
+});

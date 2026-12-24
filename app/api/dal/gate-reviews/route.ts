@@ -1,10 +1,14 @@
 import { NextResponse } from 'next/server';
-import { parseBody } from '@/composition/data/api/parse-body';
+import { answer } from '@/app/api/dal/_answer';
+import { parseRecord, readJson } from '@/composition/data/api/parse-body';
 import { GateReviewRecordSchema } from '@/modules/gates/model/gate-review';
+import { PrismProjectSchema } from '@/modules/projects/model';
+import * as z from '@/shared/lib/zod';
+import { baseVersion, missingBase } from '@/app/api/dal/_base-version';
 import { requirePermission } from '@/app/api/dal/_helpers';
 import { routeDal } from '@/app/api/dal/_route-dal';
 
-export async function GET(req: Request) {
+export const GET = answer(async (req: Request) => {
   const { error } = await requirePermission(req, 'view:all');
   if (error) return error;
   const dal = routeDal();
@@ -15,15 +19,36 @@ export async function GET(req: Request) {
     ? await dal.gateReviews.listByProject(projectId)
     : await dal.gateReviews.list();
   return NextResponse.json(reviews);
-}
+});
 
-export async function POST(req: Request) {
-  const { error } = await requirePermission(req, 'edit:projects');
+/** A decision with the project it moved, stored together. */
+const GateDecisionSchema = z.object({ review: GateReviewRecordSchema, project: PrismProjectSchema });
+
+/**
+ * Records a gate decision: `{ review, project }`, with the version of the project it was made from
+ * in the base-version header, stores both or neither. A review on its own is stored as it is, for
+ * the copy of a browser's data. Either way the signed-in user is who recorded it.
+ */
+export const POST = answer(async (req: Request) => {
+  const { user, error } = await requirePermission(req, 'edit:projects');
   if (error) return error;
   const dal = routeDal();
   if (!dal) return NextResponse.json({ error: 'DB not configured' }, { status: 503 });
-  const body = await parseBody(req, GateReviewRecordSchema);
+  const body = await readJson(req);
   if ('error' in body) return body.error;
-  const review = await dal.gateReviews.create(body.data);
-  return NextResponse.json(review, { status: 201 });
-}
+  const recordedBy = user.name;
+
+  if (typeof body.json === 'object' && body.json !== null && 'review' in body.json) {
+    const decision = parseRecord(body.json, GateDecisionSchema);
+    if ('error' in decision) return decision.error;
+    const { review, project } = decision.data;
+    if (review.projectId !== project.id) return NextResponse.json({ error: 'The review is of another project' }, { status: 400 });
+    const base = baseVersion(req);
+    if (base === null) return missingBase(await dal.projects.get(project.id));
+    return NextResponse.json(await dal.gateReviews.record({ ...review, recordedBy }, project, base), { status: 201 });
+  }
+
+  const review = parseRecord(body.json, GateReviewRecordSchema);
+  if ('error' in review) return review.error;
+  return NextResponse.json(await dal.gateReviews.create({ ...review.data, recordedBy }), { status: 201 });
+});
