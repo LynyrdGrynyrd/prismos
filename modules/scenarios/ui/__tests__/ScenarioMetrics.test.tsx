@@ -71,8 +71,10 @@ describe('ScenarioMetrics', () => {
 
   it('names the projects counted in person-days, which the cost and the PI leave out', () => {
     const days = costing('a', 1_000);
-    const projects = [{ ...days, name: 'Lab Work', financials: { ...days.financials, resourcesRemainingUnit: 'person-days' as const } }, costing('b', 2_000_000)];
-    render(<ScenarioMetrics includedProjectIds={['a', 'b']} allProjects={projects} />);
+    const lab = { ...days, name: 'Lab Work', financials: { ...days.financials, resourcesRemainingUnit: 'person-days' as const } };
+    // One killed since the scenario was saved counts in nothing, so no note names it.
+    const projects = [lab, costing('b', 2_000_000), { ...lab, id: 'c', name: 'Stopped Work', status: 'killed' as const }];
+    render(<ScenarioMetrics includedProjectIds={['a', 'b', 'c']} allProjects={projects} />);
     expect(costCard()).toHaveTextContent('$2.0M');
     expect(screen.getByText('PI and cost exclude projects counted in person-days: Lab Work.')).toBeInTheDocument();
   });

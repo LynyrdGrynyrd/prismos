@@ -32,6 +32,17 @@ describe('ecvOutcomes', () => {
   });
 });
 
+describe('chanceOfGain', () => {
+  it('does not count an ending that only breaks even', () => {
+    expect(
+      chanceOfGain([
+        { ending: 'development', probability: 0.4, value: 0 },
+        { ending: 'success', probability: 0.6, value: 100 },
+      ]),
+    ).toBe(0.6);
+  });
+});
+
 describe('chanceOfLoss', () => {
   it('is 70% for Robo-Picker, losing $1.8M at most', () => {
     expect(chanceOfLoss(ecvOutcomes(roboPicker, 3)!)).toEqual({ text: '70%', most: 1_800_000 });

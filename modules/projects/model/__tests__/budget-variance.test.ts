@@ -44,9 +44,9 @@ describe('calculateBudgetVariance', () => {
     expect(over).toMatchObject({ status: 'over-budget', stages: ['development'] });
   });
 
-  it('compares every stage of a completed project', () => {
+  it('compares every stage of a completed project, the one it ended in too', () => {
     const variance = calculateBudgetVariance(
-      project({ development: 100, launch: 100 }, { development: 100, launch: 50 }, { stage: 'post-launch', gateNumber: 5, status: 'completed' }),
+      project({ development: 100, launch: 100 }, { development: 100, launch: 50 }, { stage: 'launch', gateNumber: 5, status: 'completed' }),
     );
     expect(variance).toMatchObject({ stages: ['development', 'launch'], totalActual: 150 });
   });
