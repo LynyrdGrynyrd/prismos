@@ -2,15 +2,18 @@ import { calculateAllFinancials, type ProjectFinancials } from '@/modules/financ
 import { closingGate, openingGate } from './stage-gate-map';
 import { PrismProjectStatusSchema, capProjectName, type PrismProject, type ProcessVariant, type StageGateStage } from './prism-project';
 
+/** From Development on, the full process's gate that opens the stage: everything before it is done. */
+const GATE_THAT_OPENS: Partial<Record<StageGateStage, number>> = { development: 3, testing: 4, launch: 5, 'post-launch': 5 };
+
 /**
  * The gate whose ECV formula fits what is still ahead of the project. It is `gateNumber`, except
  * where a variant holds no gate at a stage the money has moved past: Lite opens Testing with no
  * gate, and XPress opens Testing and Launch with none. There a stage already finished must not be
- * charged, or its risk counted, again.
+ * charged, or its risk counted, again. RAPID numbers its gates one lower, so its Development is
+ * floored too: an AI-adoption project has no ECV, but its costs still ahead fill the strategic buckets.
  */
 export function ecvGate({ gateNumber, stage }: Pick<PrismProject, 'gateNumber' | 'stage'>): number {
-  if (stage === 'launch' || stage === 'post-launch') return Math.max(gateNumber, 5);
-  return stage === 'testing' ? Math.max(gateNumber, 4) : gateNumber;
+  return Math.max(gateNumber, GATE_THAT_OPENS[stage] ?? 1);
 }
 
 /**

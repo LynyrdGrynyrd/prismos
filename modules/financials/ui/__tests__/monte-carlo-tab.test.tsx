@@ -398,7 +398,7 @@ describe('MonteCarloTab', () => {
   });
 
   it('shows no simulation at Gate 1, never $0 results', () => {
-    mockProject = makeProject(1);
+    mockProject = { ...makeProject(1), stage: 'discovery' };
     render(<MonteCarloTab projectId="proj-mc" />);
     expect(screen.getByText('Too early at Gate 1')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /run 10,000 simulations/i })).not.toBeInTheDocument();
