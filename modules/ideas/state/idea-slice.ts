@@ -7,6 +7,7 @@ import type { StateCreator } from 'zustand';
 import type { AppStore } from '@/composition/store/index';
 import { loadShared, recordWriter, withStored } from '@/composition/store/shared-records';
 import type { IdeaModel } from '@/modules/ideas/model';
+import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import { applyPatch, type Patch } from '@/shared/lib/patch';
 
 export interface IdeaSlice {
@@ -22,7 +23,12 @@ export const createIdeaSlice: StateCreator<AppStore, [], [], IdeaSlice> = (set, 
   const writer = recordWriter<IdeaModel>({
     name: (idea) => `“${idea.title}”`,
     putBack: (id, stored) => set((state) => ({ prismIdeas: withStored(state.prismIdeas, id, stored) })),
-    reload: () => get().loadIdeas(),
+    // The projects too: an idea someone else has just promoted names one this page has not seen. A
+    // project edit still queued goes first, as the load notes newer versions and would let it overwrite one.
+    reload: async () => {
+      await flushQueuedPrismProjectWrites();
+      await get().loadPrismData();
+    },
   });
 
   return {

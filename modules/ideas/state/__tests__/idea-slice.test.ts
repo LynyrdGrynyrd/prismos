@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { localStorageDAL } from '@/composition/data/dal-client';
+import { DalHttpError } from '@/composition/data/dal-http-error';
 import { useStore } from '@/composition/store';
 import { setDAL } from '@/composition/store/dal-provider';
+import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import { seedStore } from '@/composition/testing/seed-store';
 import type { IdeaModel } from '@/modules/ideas/model';
 
@@ -44,6 +46,20 @@ describe('idea-slice', () => {
     expect(await store().updatePrismIdea('gone', { title: 'X' })).toBe(false);
     expect(await store().deletePrismIdea('gone')).toBe(false);
     expect(store().prismIdeas).toEqual([IDEA]);
+    vi.restoreAllMocks();
+  });
+
+  it('shows the project of an idea someone else has just promoted, when its own save is refused', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const promoted: IdeaModel = { ...IDEA, status: 'promoted', promotedToProjectId: 'p1' };
+    setDAL({
+      ...localStorageDAL,
+      ideas: { ...localStorageDAL.ideas, list: async () => [promoted], update: vi.fn().mockRejectedValue(new DalHttpError('changed', 409)) },
+      projects: { ...localStorageDAL.projects, list: async () => [makeProject({ id: 'p1' })] },
+    });
+    expect(await store().updatePrismIdea('idea-1', { status: 'promoted', promotedToProjectId: 'p2' })).toBe(false);
+    expect(store().prismIdeas).toEqual([promoted]);
+    expect(store().prismProjects.map(({ id }) => id)).toEqual(['p1']);
     vi.restoreAllMocks();
   });
 });
