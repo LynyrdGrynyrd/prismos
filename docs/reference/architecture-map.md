@@ -10,17 +10,17 @@ Every app page is a thin `page.tsx` that renders one component. The `(app)` layo
 |-|-|
 | `/` | `modules/onboarding/ui/LandingPage.tsx` |
 | `/case-study` | `modules/onboarding/ui/CaseStudy.tsx`, given the flagship from the static sample data (`composition/demo/demo-materials.ts`), not the store; every number computed at render |
-| `/dashboard` | `modules/portfolio/ui/PrismDashboard.tsx`; the route passes the first-visit strip, `composition/data/ui/DemoDataBanner.tsx` (U-18): over sample data or an empty portfolio until dismissed, with the dismissal in the settings slice |
+| `/dashboard` | `modules/portfolio/ui/PrismDashboard.tsx`, what needs a decision: counts that link to where each is decided, the gate monitor with its Record decision buttons, the gate reviews of the next 30 days (`upcomingGates`, `modules/portfolio/model/upcoming-gates.ts`) and the top risks. Whether the mix is right is `/portfolio`'s question; a chart belongs to one of the two. The route passes the first-visit strip, `composition/data/ui/DemoDataBanner.tsx` (U-18): over sample data or an empty portfolio until dismissed, with the dismissal in the settings slice |
 | `/pipeline` | `modules/projects/ui/PipelinePageContent.tsx`; `?stage=`, `?type=` and `?status=` (the dashboard chart links) seed its filters, and Clear filters drops them |
 | `/pipeline/[id]` | `modules/projects/ui/project-page/ProjectDetailView.tsx` |
 | `/pipeline/[id]/prism` | `modules/prism/ui/PrismScoringView.tsx`, with the Value-Based Scorecard below the PRISM tabs (`modules/strategy/ui/VbsScorecard.tsx`); for an AI-adoption project, the SPARK card alone (`modules/strategy/ui/SparkScorecard.tsx`). Both scorecards are `modules/strategy/ui/ScorecardPanel.tsx` |
 | `/pipeline/[id]/financials` | `modules/financials/ui/FinancialModelingView.tsx` |
 | `/pipeline/[id]/one-pager` | `modules/gates/ui/GateOnePager.tsx` (print view: the sheet for the coming gate, or with `?review=<id>` one recorded gate or post-launch review) |
-| `/portfolio` | `app/(app)/portfolio/portfolio-page-content.tsx` |
-| `/portfolio/review` | `modules/portfolio/ui/PortfolioReview.tsx` (print view) |
+| `/portfolio` | `app/(app)/portfolio/portfolio-page-content.tsx`, whether the mix is right: the split against its targets, how the projects spread (the type chips filter these charts only), then the track record |
+| `/portfolio/review` | `modules/portfolio/ui/PortfolioReview.tsx`, the portfolio meeting's page: the whole width of the screen (`data-wide`, which the app shell reads), and two Letter pages in print |
 | `/ideas` | `composition/data/ui/StoredIdeasPageContent.tsx`, which wraps `modules/ideas/ui/IdeasPageContent.tsx` |
 | `/strategy` | `modules/strategy/ui/StrategyPage.tsx`: objectives and key results (`ObjectiveCard`, `ObjectiveDialog`) and the bucket targets (`BucketTargetsCard`) |
-| `/scenarios` | `modules/scenarios/ui/ScenarioPageContent.tsx` |
+| `/scenarios` | `modules/scenarios/ui/ScenarioPageContent.tsx`: one budget fits the selection (`BudgetOptimizerCard`), by PI (`optimizePortfolio`) or as the exact highest ECV (`optimizePortfolioExact`), and `ScenarioDecisions` links what it asks to each project's gate review |
 | `/calculators` | `modules/methodology/ui/calculators/CalculatorIndex.tsx` |
 | `/calculators/[calculatorId]` | `modules/methodology/ui/calculators/CalculatorPage.tsx` |
 | `/methodology` | `modules/methodology/ui/MethodologyHub.tsx` |

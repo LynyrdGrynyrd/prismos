@@ -95,37 +95,60 @@ test.describe('Print views', () => {
     await expect(nextReview).toHaveText(/^[A-Z][a-z]{2} \d{1,2}, \d{4}$/);
   });
 
-  test('the dashboard prints its KPIs and charts without the strip or the chips (U-17)', async ({ page }) => {
+  test('the dashboard prints what needs a decision, without the strip', async ({ page }) => {
     await page.goto('/dashboard');
     const strip = page.getByRole('status').filter({ hasText: 'Sample data: Specialty Materials.' });
+    await expect(strip).toBeVisible();
+    await page.emulateMedia({ media: 'print' });
+    await expect(strip).toBeHidden();
+    await expect(page.getByRole('list', { name: 'Projects to review' })).toBeVisible();
+    await expectDarkInk(page);
+  });
+
+  test('the Portfolio page prints its charts whole, without the chips', async ({ page }) => {
+    await page.goto('/portfolio');
     const chips = page.getByRole('group', { name: 'Filter by innovation type' });
     const swatch = page.getByRole('list', { name: 'Status' }).locator('span[aria-hidden="true"]').first();
-    await expect(strip).toBeVisible();
     await expect(chips).toBeVisible();
     await expect(swatch).toBeVisible();
 
     await page.emulateMedia({ media: 'print' });
-    await expect(strip).toBeHidden();
     await expect(chips).toBeHidden();
-    await expectDarkInk(page);
     // The legend swatches are backgrounds, which browsers drop in print unless asked.
     expect(await swatch.evaluate((el) => getComputedStyle(el).printColorAdjust)).toBe('exact');
     // A chart card never splits across pages.
     for (const title of ['Stage Funnel', 'Innovation Mix', 'Portfolio Map']) {
-      const card = page.getByRole('heading', { name: title, exact: true }).locator('xpath=ancestor::div[contains(@class,"border-border/60")][1]');
+      const card = page.getByRole('heading', { name: title, exact: true }).locator('xpath=..');
       expect(await card.evaluate((el) => getComputedStyle(el).breakInside), title).toBe('avoid');
     }
   });
+
+  const pages = async (page: Page) => ((await page.pdf({ format: 'Letter' })).toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length;
 
   for (const theme of ['light', 'dark']) {
     test(`the dashboard prints on 2 pages or fewer from the ${theme} theme (U-17)`, async ({ page }) => {
       await page.addInitScript((value) => localStorage.setItem('theme', value), theme);
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto('/dashboard');
-      await expect(page.locator('#tour-bubble-chart svg[role="group"]')).toBeVisible();
+      await expect(page.getByRole('list', { name: 'Projects to review' })).toBeVisible();
       await page.waitForLoadState('networkidle');
-      const pdf = await page.pdf({ format: 'Letter' });
-      expect((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length).toBeLessThanOrEqual(2);
+      expect(await pages(page)).toBeLessThanOrEqual(2);
+    });
+  }
+
+  // On screen the pack fills a projector; on paper it is still two Letter pages.
+  for (const width of [375, 1280, 1920]) {
+    test(`the review pack prints on two pages from a ${width}px screen`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.goto('/portfolio/review');
+      await expect(page.locator('.recharts-surface').first()).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      if (width === 1920) {
+        const [article, main] = await Promise.all([page.locator('article').boundingBox(), page.locator('main').boundingBox()]);
+        expect(article!.width).toBeGreaterThan(1500);
+        expect(main!.x + main!.width).toBeLessThanOrEqual(1920);
+      }
+      expect(await pages(page)).toBe(2);
     });
   }
 
@@ -135,6 +158,7 @@ test.describe('Print views', () => {
     await expect(page).toHaveURL(/\/portfolio\/review$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Portfolio Review' })).toBeVisible();
     await expect(page.getByRole('table').getByRole('row').nth(1)).toContainText('PCR-Ready Color Concentrate');
+    await expect(page.getByRole('link', { name: 'PCR-Ready Color Concentrate' })).toHaveAttribute('href', '/pipeline/proj-pcr-color-concentrate');
     await expect(page.getByRole('figure')).toHaveCount(3);
     const tableToggle = page.getByRole('button', { name: 'Table' }).first();
     await expect(tableToggle).toBeVisible();

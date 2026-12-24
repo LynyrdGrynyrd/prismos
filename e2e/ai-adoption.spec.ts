@@ -34,7 +34,7 @@ test('an AI-adoption project is created on RAPID, listed in the pipeline and lef
   const row = page.getByRole('row').filter({ hasText: NAME });
   await expect(row.getByText('RAPID', { exact: true })).toBeVisible();
 
-  await page.goto('/dashboard');
+  await page.goto('/portfolio');
   const map = page.getByRole('figure', { name: /Projects? (Is a|Are) Pearls?$/ });
   await expect(map).toBeVisible();
   // The demo's AI Formulation Assistant and this one.

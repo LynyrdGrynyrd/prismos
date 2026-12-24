@@ -52,7 +52,9 @@ Terms as PrismOS uses them. Formulas are in `docs/reference/prism-formulas.md`; 
 
 ## Portfolio
 
-- **Scenario**: a what-if selection of projects, scored against a budget. The optimizers rank by PI, and fund only projects with an ECV above $0 and a cost in dollars.
+- **Scenario**: a what-if selection of projects, read against a budget. One optimizer fits the selection to the budget, by PI (Cooper's method) or as the exact set with the highest ECV. Either way it funds only projects with an ECV above $0 and a cost in dollars, and names the rest with the reason.
+- **Portfolio Map**: Cooper's risk-reward bubble diagram. Ps (PRISM estimate) runs across and the **value if it succeeds** up: the payoff less the costs still ahead, not weighed by its chance, so risk sits on one axis only. The lines, Ps 50% and the portfolio's median value, are PrismOS conventions; Cooper prints none (`quadrantOf`, `rewardLine`).
+- **Pearl, Oyster, Bread & Butter, White Elephant**: the map's quadrants: likely with a high reward, unlikely with a high one, likely with a low one, unlikely with a low one. A project with a negative ECV gets none of the four names.
 - **Post-launch review**: projected versus actual results after launch, compared with the ECV the Gate 3 Go approved. It sets the project's hit-rate flag and actual launch date. An Initial review comes early; the Final review completes the project.
 - **Risk register**: a project's risks, each with a category, likelihood, impact, owner, mitigation, review date and status, open or closed (`modules/projects/model/risk-register.ts`). It is stored on the project, shown on its page, on the gate review form (open High risks) and the one-pager (top 3), and across the portfolio as a heat map and a top-risks list.
 - **Risk band**: likelihood × impact on a 3 × 3 grid, each level low 1, medium 2, high 3: High from 6, Medium at 3 or 4, Low below (`riskBand`). This is PrismOS's convention, not Cooper's, and the band is never stored.

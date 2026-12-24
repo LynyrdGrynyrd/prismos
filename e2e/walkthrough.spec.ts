@@ -40,8 +40,8 @@ test.describe('Two-minute walkthrough', () => {
     // 0:15 Dashboard
     await page.getByRole('link', { name: named('Open the dashboard') }).click();
     await expect(page.getByRole('heading', { level: 1, name: named('Portfolio Dashboard') })).toBeVisible();
-    await expect(page.getByText(named('$23.4M'), { exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 2, name: named('Portfolio Map') })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: named('4 projects need a gate review') })).toBeVisible();
+    await expect(page.getByRole('button', { name: named('Record decision') }).first()).toBeVisible();
 
     // 0:30 Pipeline: sort by PI, highest first, with the keyboard; the flagship is the third row
     await sidebar.getByRole('link', { name: named('Pipeline') }).click();
@@ -82,6 +82,8 @@ test.describe('Two-minute walkthrough', () => {
 
     // 1:40 Portfolio review pack
     await sidebar.getByRole('link', { name: named('Portfolio') }).click();
+    await expect(page.getByText(named('$23.4M'), { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: named('Portfolio Map') })).toBeVisible();
     await page.getByRole('link', { name: named('Review pack') }).click();
     await expect(page.getByRole('heading', { level: 1, name: named('Portfolio Review') })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: named('Ranked by Productivity Index') })).toBeVisible();
