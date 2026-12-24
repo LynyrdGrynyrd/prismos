@@ -328,7 +328,7 @@ test.describe('DB mode', () => {
     await mine.getByLabel('Product Description').fill('My film');
     await expect(mine.getByRole('alert').filter({ hasText: 'Someone else changed this brief' })).toBeVisible();
     await expect(mine.getByRole('group', { name: 'Their version: Product Description' })).toContainText('Their film');
-    await expect(mine.getByLabel('Product Description')).toHaveValue('My film');
+    await expect(mine.getByRole('textbox', { name: 'Product Description' })).toHaveValue('My film');
     // Longer than the autosave rests, so a second try would have landed.
     await mine.waitForTimeout(3_500);
     expect(await storedBrief()).toEqual(['Their film', 'Their market']);
