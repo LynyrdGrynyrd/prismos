@@ -50,6 +50,40 @@ describe('IdeaReviewDialog', () => {
     expect(toastError).toHaveBeenCalledWith('This idea is already a project');
   });
 
+  // Two directors promoted one idea: two projects, and each was told it worked.
+  it('makes no project of an idea someone else has just promoted', async () => {
+    const theirs = { ...IDEA, status: 'promoted', promotedToProjectId: 'theirs', updatedAt: '2026-12-02T00:00:00.000Z' };
+    window.localStorage.setItem('prismos-prism-ideas', JSON.stringify([IDEA]));
+    await useStore.getState().loadPrismData();
+    window.localStorage.setItem('prismos-prism-ideas', JSON.stringify([theirs]));
+    const create = vi.spyOn(localStorageDAL.projects, 'create');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => void vi.restoreAllMocks());
+    const onOpenChange = vi.fn();
+    render(<IdeaReviewDialog idea={IDEA} open onOpenChange={onOpenChange} onCloseAutoFocus={() => {}} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Promote to Project' }));
+
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('Someone else changed “Bio-based plasticizer”, so your change was not saved. Their version is shown.'));
+    expect(create).not.toHaveBeenCalled();
+    expect(useStore.getState().prismIdeas).toEqual([theirs]);
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('leaves the idea open when its project cannot be stored', async () => {
+    const create = vi.spyOn(localStorageDAL.projects, 'create').mockRejectedValue(new Error('500'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => create.mockRestore());
+    render(<IdeaReviewDialog idea={IDEA} open onOpenChange={() => {}} onCloseAutoFocus={() => {}} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Promote to Project' }));
+
+    await waitFor(() => expect(toastError).toHaveBeenCalledOnce());
+    await waitFor(() => expect(useStore.getState().prismIdeas[0]).toMatchObject({ status: IDEA.status }));
+    expect(useStore.getState().prismIdeas[0]).not.toHaveProperty('promotedToProjectId');
+    expect(useStore.getState().prismProjects).toEqual([]);
+  });
+
   it('names the reviewer it knows, offers Open and Undo, and Undo puts the idea back as it was', async () => {
     window.localStorage.setItem(REVIEWER_NAME_KEY, 'Rosa Reviewer');
     const user = userEvent.setup();

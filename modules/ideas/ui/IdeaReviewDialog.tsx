@@ -86,7 +86,6 @@ function ReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus, signedInName
   const router = useRouter();
   const updatePrismIdea = useStore((s) => s.updatePrismIdea);
   const addPrismProject = useStore((s) => s.addPrismProject);
-  const deletePrismProject = useStore((s) => s.deletePrismProject);
   const saving = useRef(false);
   const prismPortfolio = useStore((s) => s.prismPortfolio);
   const defaultDiscountRate = useStore((s) => s.portfolioSettings.defaultDiscountRate);
@@ -172,16 +171,17 @@ function ReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus, signedInName
       canvasDescription: description,
     });
     void saveAndClose(async () => {
-      if (!(await addPrismProject(project))) return false;
+      // The idea first: when someone else has just decided it, this is refused and makes no second project.
       const promoted = await updatePrismIdea(idea.id, {
         ...reviewedFields(),
         status: 'promoted',
         promotedToProjectId: projectId,
         reviewedAt: now,
       });
-      // An idea still open must not have a project already: promoting it again would make a second.
-      if (!promoted) await deletePrismProject(projectId);
-      return promoted;
+      if (!promoted) return false;
+      if (await addPrismProject(project)) return true;
+      await updatePrismIdea(idea.id, { status: idea.status, promotedToProjectId: undefined, reviewedAt: idea.reviewedAt });
+      return false;
     }, () =>
       toast.success('Idea promoted to pipeline', {
         action: { label: 'Open', onClick: () => router.push(`/pipeline/${projectId}`) },
