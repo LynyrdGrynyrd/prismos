@@ -26,6 +26,11 @@ export interface GateNumber {
 const money = (value: number | null, otherwise: string) => (value === null ? otherwise : formatCurrencyShort(value));
 const ratio = (value: number | null | undefined) => (value == null ? NO_VALUE : value.toFixed(2));
 
+/** The name of the resources still to spend: dollars are counted from a gate on, person-days are as entered. */
+export function remainingTerm(gate: number, unit: PrismProject['financials']['resourcesRemainingUnit']): string {
+  return unit === 'dollars' ? `Resources remaining from Gate ${gate}` : 'Resources remaining';
+}
+
 /** Whether the ECV at `gate` is not today's: an active project still has to finish a stage to get there. */
 function isAheadOfToday(project: PrismProject, gate: number): boolean {
   return isProductProject(project) && isActiveProject(project) && ecvGate(project) < gate && deriveFinancials(project, gate).ecv !== null;
@@ -168,7 +173,7 @@ export function recordedNumbers(review: GateReviewRecord, project: PrismProject)
     { term: `PI (Gate ${gate})`, value: ratio(snapshot.pi) },
     ...(snapshot.resourcesRemaining === null
       ? []
-      : [{ term: 'Resources remaining', value: formatResources(snapshot.resourcesRemaining, project.financials.resourcesRemainingUnit) }]),
+      : [{ term: remainingTerm(gate, project.financials.resourcesRemainingUnit), value: formatResources(snapshot.resourcesRemaining, project.financials.resourcesRemainingUnit) }]),
     ...(product
       ? [
           { term: PS_PRISM_LABEL, value: snapshot.ps === null ? NO_VALUE : formatPs(snapshot.ps * 100) },

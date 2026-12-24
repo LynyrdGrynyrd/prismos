@@ -7,8 +7,9 @@ import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import { gateSnapshot } from '@/modules/gates/model/decision-outcome';
 import type { GateReviewRecord } from '@/modules/gates/model/gate-review';
 import { PS_DISCLAIMER } from '@/modules/prism/model';
-import type { PrismProject } from '@/modules/projects/model';
+import { deriveFinancials, type PrismProject } from '@/modules/projects/model';
 import { resetPrismProjectWriteQueueForTests } from '@/modules/projects/state';
+import { TERMS } from '@/shared/lib/terms';
 import { toast } from 'sonner';
 import { GateMonitorCard, GateMonitorPanel } from '../GateMonitor';
 
@@ -57,7 +58,8 @@ describe('GateMonitorCard', () => {
     const rows = within(screen.getByRole('list', { name: 'Projects to review' })).getAllByRole('listitem');
     expect(rows[0]).toHaveTextContent('Chemically Recycled PE');
     expect(screen.getByRole('link', { name: 'Chemically Recycled PE' })).toHaveAttribute('href', '/pipeline/cpe');
-    const signal = screen.getByText('Gate 4 date passed');
+    const signal = within(rows[0]!).getByRole('listitem');
+    expect(signal).toHaveTextContent('Gate 4 date passed');
     expect(signal.querySelector('svg')).not.toBeNull();
     expect(screen.queryByText('Quiet Project')).toBeNull();
     expect(await axe(container)).toHaveNoViolations();
@@ -132,7 +134,8 @@ describe('GateMonitorCard', () => {
     setStore([scored], [planReview(scored, { ecv: 1112500, ps: 0.75 })]);
     render(<GateMonitorCard projects={[scored]} />);
 
-    expect(screen.getByText('Ps (PRISM estimate) down 15 points from plan')).toBeInTheDocument();
+    const signals = within(screen.getByRole('list', { name: 'Signals for Ps Drop' }));
+    expect(signals.getByRole('listitem')).toHaveTextContent('Ps (PRISM estimate) down 15 points from plan');
     expect(screen.getByText(PS_DISCLAIMER)).toBeInTheDocument();
   });
 });
@@ -185,6 +188,36 @@ describe('GateMonitorPanel', () => {
     ]);
     expect(screen.getByRole('button', { name: 'Request gate review for Chemically Recycled PE' })).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('names what each ECV and PI counts once money is spent, down to the two figures the rest of the app shows', () => {
+    // Pd slipped to 40% with $500K of the $600K Development estimate spent: $496K with that money counted, $996K without.
+    const base = makeProject({ id: 'spent', name: 'Spent Project' });
+    const financials = { ...base.financials, probabilityDevelopmentSuccess: 0.4, actualCostByStage: { development: 500_000 } };
+    const spent = { ...base, financials: deriveFinancials({ ...base, financials }) };
+    setStore([spent], [planReview(base)]);
+    render(<GateMonitorPanel project={spent} />);
+
+    const rows = screen.getAllByRole('row').slice(1).map((row) => [within(row).getByRole('rowheader').textContent, ...within(row).getAllByRole('cell').map((cell) => cell.textContent)]);
+    expect(rows).toEqual([
+      ['ECV counting money spent', '$2.0M', '$496K', '-75%'],
+      ['PI counting money spent', '0.62', '0.28', '-55%'],
+      ['Ps (PRISM estimate)', '—', '—', '—'],
+      ['PRISM score', '—', '—', '—'],
+      ['ECV without money spent', '—', '$996K', '—'],
+      ['PI without money spent', '—', '0.77', '—'],
+    ]);
+    expect(within(screen.getByRole('list', { name: 'Signals' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'ECV down 75% from plan, counting money spent',
+      'PI down 55% from plan, counting money spent',
+    ]);
+  });
+
+  it('defines the terms in its signals', async () => {
+    setStore([late], [planReview(late)]);
+    render(<GateMonitorPanel project={late} />);
+    fireEvent.focus(within(screen.getByRole('list', { name: 'Signals' })).getByRole('button', { name: 'ECV' }));
+    expect(screen.getByRole('tooltip')).toHaveTextContent(TERMS.ECV);
   });
 
   it('shows the Ps row in whole percents and whole points, as every Ps on screen', () => {

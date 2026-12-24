@@ -11,7 +11,7 @@ test.describe('Status colors in the dark theme', () => {
   test('the flagship overview: the budget and status badges pass contrast', async ({ page }) => {
     await page.goto('/pipeline/proj-hffr-pa6');
     const main = page.getByRole('main');
-    await expect(main.getByText('12.5% over plan')).toBeVisible();
+    await expect(main.getByText('12.5% over plan', { exact: true })).toBeVisible();
     await expect(main.getByText('Active', { exact: true })).toBeVisible();
     expect(await contrastViolations(page, 'main')).toEqual([]);
   });

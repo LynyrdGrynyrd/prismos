@@ -5,6 +5,7 @@ export type { CustomerQualification, EndMarket, InnovationType, LabTrial, LabTri
 export { END_MARKET_LABELS, LCA_STATUS_LABELS, MARKET_NEWNESS_CHOICES, NEWNESS_LABELS, PROCESS_VARIANT_LABELS, PROJECT_LANE_LABELS, PROJECT_LANES, projectLane, TECHNOLOGY_NEWNESS_CHOICES, TRACK_TYPE_LABELS } from './project-labels';
 export type { ProjectLane } from './project-labels';
 export { ACTIVE_PROJECT_STATUSES, AI_ADOPTION_NO_ECV, deriveFinancials, ecvGate, isActiveProject, noEcvReason, isProductProject, nextGateNumber, reviewedGate } from './project-lifecycle';
+export { calculateBudgetVariance } from './budget-variance';
 export { STAGES, closingGate, gatesAhead, gatesFor, openingGate, stagesFor } from './stage-gate-map';
 export { nextStep } from './next-step';
 export { plannedGateDates } from './planned-gates';

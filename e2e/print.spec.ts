@@ -69,6 +69,11 @@ test.describe('Print views', () => {
     await expect(page.getByRole('region', { name: 'Decision' }).getByRole('listitem').first()).toBeVisible();
     for (const format of ['Letter', 'A4'] as const) expect(await pages(format), format).toBe(1);
 
+    // The project with the most to say about why it is on the agenda.
+    await page.goto('/pipeline/proj-chem-recycled-pe/one-pager');
+    await expect(page.getByRole('region', { name: 'Signals' }).getByRole('listitem')).toHaveCount(8);
+    for (const format of ['Letter', 'A4'] as const) expect(await pages(format), format).toBe(1);
+
     await page.goto('/pipeline');
     await page.getByRole('button', { name: /Add Project/ }).first().click();
     const dialog = page.getByRole('dialog');
