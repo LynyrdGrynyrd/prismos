@@ -1,10 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
+import Link from 'next/link';
 import { useIsMobile } from '@/shared/hooks/use-mobile';
 import { buildNewnessMatrixPoints, classifyProjectRisk, summarizeRiskDistribution } from '@/modules/portfolio/model/newness-matrix';
 import type { NewnessMatrixPoint } from '@/modules/portfolio/model/newness-matrix';
-import { isActiveProject, isProductProject } from '@/modules/projects/model';
+import { isActiveProject, isProductProject, NEWNESS_LABELS } from '@/modules/projects/model';
+import { editHref } from '@/modules/projects/ui/edit-link';
 import { activeAiAdoptionCount, aiAdoptionNote } from '@/modules/projects/ui/product-scope';
 import { formatResources } from '@/shared/lib/format-utils';
 import { ChartFrame } from '@/shared/components/ChartFrame';
@@ -17,13 +19,6 @@ import type { PrismProject, TechnologyNewness, MarketNewness } from '@/modules/p
 
 const TECH_ROWS: TechnologyNewness[] = ['new', 'familiar', 'base']; // top → bottom
 const MARKET_COLS: MarketNewness[] = ['base', 'familiar', 'new']; // left → right
-
-/** Both axes run base, familiar, new. */
-const NEWNESS_LABELS: Record<TechnologyNewness | MarketNewness, string> = {
-  base: 'Base',
-  familiar: 'Familiar',
-  new: 'New',
-};
 
 // Risk is ordered, so the cells take one ramp: a tint of the text color that
 // deepens with risk. Status colors stay reserved for status.
@@ -72,6 +67,32 @@ function jitter(index: number, total: number, cellW: number, cellH: number): { d
   return { dx: Math.cos(angle) * cellW * 0.25, dy: Math.sin(angle) * cellH * 0.25 };
 }
 
+/** How many unrated projects the note names; rating one brings the next. */
+const UNRATED_NAMED = 5;
+
+/** The projects left off for want of a rating, each a link to the field that takes it. */
+function UnratedProjects({ projects }: { projects: PrismProject[] }) {
+  const named = projects.slice(0, UNRATED_NAMED);
+  const more = projects.length - named.length;
+  return (
+    <>
+      {`${projects.length} active ${projects.length === 1 ? 'project' : 'projects'} without both newness ratings ${projects.length === 1 ? 'is' : 'are'} not plotted. Rate `}
+      {named.map((project, i) => (
+        <Fragment key={project.id}>
+          {i > 0 && ', '}
+          <Link
+            href={editHref(project.id, project.technologyNewness === undefined ? 'technology-newness' : 'market-newness')}
+            className="underline underline-offset-2 hover:text-foreground"
+          >
+            {project.name}
+          </Link>
+        </Fragment>
+      ))}
+      {more > 0 && ` and ${more} more`}.
+    </>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
@@ -93,15 +114,18 @@ export function NewnessRiskMatrix({ projects }: NewnessRiskMatrixProps) {
   const distribution = summarizeRiskDistribution(prismProjects);
 
   // Empty state: fewer than 2 projects with both newness fields set
-  const classified = prismProjects.filter(
-    p => p.technologyNewness != null && p.marketNewness != null,
-  );
+  const rated = (p: PrismProject) => p.technologyNewness !== undefined && p.marketNewness !== undefined;
+  const classified = prismProjects.filter(rated);
+  const unrated = prismProjects.filter((p) => !rated(p));
+  const aiNote = aiAdoptionNote(activeAiAdoptionCount(projects));
   const notes =
-    [
-      distribution.unclassified > 0 &&
-        `${distribution.unclassified} active ${distribution.unclassified === 1 ? 'project' : 'projects'} without both newness ratings ${distribution.unclassified === 1 ? 'is' : 'are'} not plotted.`,
-      aiAdoptionNote(activeAiAdoptionCount(projects)),
-    ].filter(Boolean).join(' ') || undefined;
+    unrated.length > 0 || aiNote ? (
+      <>
+        {unrated.length > 0 && <UnratedProjects projects={unrated} />}
+        {unrated.length > 0 && aiNote && ' '}
+        {aiNote}
+      </>
+    ) : undefined;
 
   // Too few to map: the frame and its title say so, with no empty grid or table (A-28).
   if (classified.length < 2) {
