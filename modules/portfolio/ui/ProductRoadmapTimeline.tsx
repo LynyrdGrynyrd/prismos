@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useIsMobile } from '@/shared/hooks/use-mobile';
-import { isProductProject, PROJECT_LANE_LABELS, PROJECT_LANES, projectLane, type PrismProject, type ProjectLane } from '@/modules/projects/model';
+import { isProductProject, PROJECT_LANE_LABELS, PROJECT_LANES, projectLane, projectStart, type PrismProject, type ProjectLane } from '@/modules/projects/model';
 import { INNOVATION_TYPE_COLOR } from '@/modules/projects/ui/chart-colors';
 import { ChartFrame } from '@/shared/components/ChartFrame';
 import { formatDate } from '@/shared/lib/format-utils';
@@ -23,8 +23,9 @@ interface PositionedProject {
   launchLabel: string;
 }
 
-/** Pixel width per quarter. */
-const QUARTER_WIDTH = 80;
+/** Pixels per quarter: as wide as fits the box with every quarter in view, between these; past that it scrolls. */
+const QUARTER_WIDTH_MIN = 44;
+const QUARTER_WIDTH_MAX = 80;
 const ROW_HEIGHT = 32;
 const ROW_GAP = 6;
 const HEADER_HEIGHT = 28;
@@ -61,7 +62,7 @@ export function ProductRoadmapTimeline({ projects }: Props) {
       .filter((p) => Boolean(p.targetLaunchDate) || Boolean(p.actualLaunchDate))
       .map((p) => {
         const launch = p.actualLaunchDate ?? p.targetLaunchDate!;
-        const startMs = new Date(p.createdAt).getTime();
+        const startMs = new Date(projectStart(p)).getTime();
         return {
           project: p,
           startMs,
@@ -75,7 +76,17 @@ export function ProductRoadmapTimeline({ projects }: Props) {
       .filter((p) => p.endMs > p.startMs);
   }, [projects]);
 
-  // Layout depends on the projects, not on the label column or scrolling.
+  const drawn = positioned.length > 0;
+  const [boxWidth, setBoxWidth] = useState(0);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => setBoxWidth(el.clientWidth));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [drawn]);
+
+  // Layout depends on the projects and the room there is, not on scrolling.
   const layout = useMemo(() => {
     if (positioned.length === 0) return null;
 
@@ -96,12 +107,14 @@ export function ProductRoadmapTimeline({ projects }: Props) {
     quarters.push(nextQuarter(quarters[quarters.length - 1]!));
 
     const totalRangeMs = quarters[quarters.length - 1]!.getTime() - quarters[0]!.getTime();
-    const chartWidth = quarters.length * QUARTER_WIDTH;
+    const room = boxWidth === 0 ? QUARTER_WIDTH_MAX : (boxWidth - labelCol - PADDING_X * 2) / quarters.length;
+    const quarterWidth = Math.min(QUARTER_WIDTH_MAX, Math.max(QUARTER_WIDTH_MIN, Math.floor(room)));
+    const chartWidth = quarters.length * quarterWidth;
     const firstQuarterMs = quarters[0]!.getTime();
     // The last entry closes the range: time spans the gaps between quarter lines,
     // one fewer than the quarters. chartWidth keeps room for the closing label.
     const xForMs = (ms: number) =>
-      ((ms - firstQuarterMs) / totalRangeMs) * (quarters.length - 1) * QUARTER_WIDTH;
+      ((ms - firstQuarterMs) / totalRangeMs) * (quarters.length - 1) * quarterWidth;
 
     const grouped: Record<ProjectLane, PositionedProject[]> = {
       incremental: [],
@@ -131,12 +144,13 @@ export function ProductRoadmapTimeline({ projects }: Props) {
 
     return {
       quarters,
+      quarterWidth,
       xForMs,
       rows,
       svgHeight: yCursor + 8,
       timeWidth: chartWidth + PADDING_X * 2,
     };
-  }, [positioned]);
+  }, [positioned, boxWidth, labelCol]);
 
   // Open on now: today's line a third of the way in, when the timeline is wider than its box.
   const todayInRange =
@@ -151,7 +165,7 @@ export function ProductRoadmapTimeline({ projects }: Props) {
   // Nothing to plot: the frame and its title say so, with no empty timeline or table (A-28).
   if (!layout) return <ChartFrame title="No Projects With a Launch Date">{null}</ChartFrame>;
 
-  const { quarters, xForMs, rows, svgHeight, timeWidth } = layout;
+  const { quarters, quarterWidth, xForMs, rows, svgHeight, timeWidth } = layout;
 
   // A projected launch whose date has passed leads the title; otherwise the next one does.
   const projected = positioned.filter((p) => !p.isLaunched);
@@ -234,7 +248,7 @@ export function ProductRoadmapTimeline({ projects }: Props) {
           >
             {/* Quarter header */}
             {quarters.map((q, idx) => {
-              const x = idx * QUARTER_WIDTH + PADDING_X;
+              const x = idx * quarterWidth + PADDING_X;
               return (
                 <g key={`q-${q.getTime()}`}>
                   <line

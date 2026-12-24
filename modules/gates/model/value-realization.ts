@@ -1,7 +1,7 @@
 import { daysBetween } from '@/modules/projects/model';
 import { formatPercent } from '@/shared/lib/format-utils';
 import type { Patch } from '@/shared/lib/patch';
-import type { PostLaunchReview } from './post-launch-review';
+import { standingReview, type PostLaunchReview } from './post-launch-review';
 
 /**
  * Calculates variance between actual and projected values.
@@ -105,61 +105,40 @@ export function launchResults(
   return results;
 }
 
+/** How a set of launched projects did against plan, together, and how many of them it counts. */
+export interface PooledVariance {
+  /** Actual over projected, less 1, on the summed amounts; null when no project has both. */
+  variance: number | null;
+  projects: number;
+}
+
 /**
- * Aggregates post-launch review data into portfolio-level value realization metrics.
- * Only reviews with both actual and projected revenue/cost values are included in averages.
- * @see Cooper, R.G. (2017). Winning at New Products, 5th ed. — portfolio hit rate definition.
- * @param reviews - Array of PostLaunchReview records.
- * @returns avgRevenueVariance and avgCostVariance as mean fractional variances (null when no
- *          review has both values: no data is not "on plan"), hitRate as fraction of reviews
- *          meeting financial objectives, and reviewCount.
+ * What the reviewed projects earned and cost against plan. Each project counts once, by its standing
+ * review (`standingReview`), and the amounts are added before they are compared: a small project that
+ * doubled doesn't make up for a large one that halved, as an average of percentages would let it.
+ *
+ * @see Cooper, R.G. (2017). Winning at New Products, 5th ed. (the post-launch review against the Investment Case).
  */
-export function calculatePortfolioRealization(reviews: PostLaunchReview[]): {
-  avgRevenueVariance: number | null;
-  avgCostVariance: number | null;
-  hitRate: number;
-  reviewCount: number;
+export function calculatePortfolioRealization(reviews: readonly PostLaunchReview[]): {
+  revenue: PooledVariance;
+  cost: PooledVariance;
+  reviewedProjects: number;
 } {
-  if (reviews.length === 0) {
-    return { avgRevenueVariance: null, avgCostVariance: null, hitRate: 0, reviewCount: 0 };
-  }
-
-  const revenuePercents: number[] = [];
-  const costPercents: number[] = [];
-
-  for (const review of reviews) {
-    if (
-      review.actualRevenue12m !== undefined &&
-      review.projectedRevenue12m !== undefined
-    ) {
-      const { variancePercent } = calculateRevenueVariance(
-        review.actualRevenue12m,
-        review.projectedRevenue12m,
-      );
-      if (variancePercent !== null) revenuePercents.push(variancePercent);
-    }
-
-    if (
-      review.actualTotalCost !== undefined &&
-      review.projectedTotalCost !== undefined
-    ) {
-      const { variancePercent } = calculateCostVariance(
-        review.actualTotalCost,
-        review.projectedTotalCost,
-      );
-      if (variancePercent !== null) costPercents.push(variancePercent);
-    }
-  }
-
-  const avg = (values: number[]): number | null =>
-    values.length === 0 ? null : values.reduce((sum, v) => sum + v, 0) / values.length;
-
-  const metCount = reviews.filter((r) => r.metFinancialObjectives === true).length;
-
+  const standing = [...new Set(reviews.map((review) => review.projectId))].flatMap((projectId) => standingReview(reviews, projectId) ?? []);
+  const pool = (actual: 'actualRevenue12m' | 'actualTotalCost', projected: 'projectedRevenue12m' | 'projectedTotalCost'): PooledVariance => {
+    const both = standing.flatMap((review) => {
+      const [a, p] = [review[actual], review[projected]];
+      return a === undefined || p === undefined ? [] : [{ a, p }];
+    });
+    const { variancePercent } = calculateVariance(
+      both.reduce((sum, { a }) => sum + a, 0),
+      both.reduce((sum, { p }) => sum + p, 0),
+    );
+    return { variance: variancePercent, projects: both.length };
+  };
   return {
-    avgRevenueVariance: avg(revenuePercents),
-    avgCostVariance: avg(costPercents),
-    hitRate: metCount / reviews.length,
-    reviewCount: reviews.length,
+    revenue: pool('actualRevenue12m', 'projectedRevenue12m'),
+    cost: pool('actualTotalCost', 'projectedTotalCost'),
+    reviewedProjects: standing.length,
   };
 }

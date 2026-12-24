@@ -15,8 +15,8 @@ interface BarEntry {
   type: InnovationType;
   name: string;
   value: number;
-  /** Share of active projects, the one number at the bar end. */
-  label: string;
+  /** Share of active projects, for the table. */
+  share: string;
   fill: string;
 }
 
@@ -39,7 +39,7 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart({
       const count = counts[i]!;
       if (count === 0) return [];
       const name = type.charAt(0).toUpperCase() + type.slice(1);
-      return [{ type, name, value: count, label: `${shares[i]}%`, fill: INNOVATION_TYPE_COLOR[type].fill }];
+      return [{ type, name, value: count, share: `${shares[i]}%`, fill: INNOVATION_TYPE_COLOR[type].fill }];
     });
   }, [projects]);
 
@@ -63,7 +63,7 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart({
       notes={notes}
       table={{
         columns: [{ label: 'Type' }, { label: 'Projects', numeric: true }, { label: 'Share', numeric: true }],
-        rows: bars.map((b) => [b.name, b.value, b.label]),
+        rows: bars.map((b) => [b.name, b.value, b.share]),
       }}
     >
       <BarList
@@ -72,7 +72,7 @@ export const InnovationTypePieChart = memo(function InnovationTypePieChart({
           // The active statuses go along, so the pipeline lists what the bar counted.
           const query = new URLSearchParams({ type: b.type });
           for (const status of ACTIVE_PROJECT_STATUSES) query.append('status', status);
-          return { key: b.type, label: b.name, value: b.value, valueLabel: b.label, color: b.fill, href: `/pipeline?${query}` };
+          return { key: b.type, label: b.name, value: b.value, valueLabel: String(b.value), color: b.fill, href: `/pipeline?${query}` };
         })}
       />
     </ChartFrame>

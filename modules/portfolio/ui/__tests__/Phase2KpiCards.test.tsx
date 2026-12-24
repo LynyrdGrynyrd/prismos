@@ -63,7 +63,7 @@ describe('Phase2KpiCards', () => {
     expect(screen.getByText('On-Time Gate Rate')).toBeInTheDocument();
   });
 
-  it('leaves out Median TTM when no project has launched', () => {
+  it('leaves out Months to Market (Median) when no project has launched', () => {
     setMetrics(metrics());
     render(
       <Phase2KpiCards
@@ -73,11 +73,11 @@ describe('Phase2KpiCards', () => {
         npviLookbackYears={5}
       />,
     );
-    expect(screen.queryByText('Median TTM')).not.toBeInTheDocument();
+    expect(screen.queryByText('Months to Market (Median)')).not.toBeInTheDocument();
     expect(screen.queryByText('—')).not.toBeInTheDocument();
   });
 
-  it('renders Median TTM in months when projects have actualLaunchDate', () => {
+  it('shows the median months to market once a project has launched', () => {
     const launched = {
       ...makeProject({ gate: 5 }),
       id: 'launched',
@@ -94,7 +94,7 @@ describe('Phase2KpiCards', () => {
         npviLookbackYears={5}
       />,
     );
-    expect(screen.getByText('12 months')).toBeInTheDocument();
+    expect(screen.getByText('12')).toBeInTheDocument();
     expect(screen.getByText('1 launch')).toBeInTheDocument();
   });
 

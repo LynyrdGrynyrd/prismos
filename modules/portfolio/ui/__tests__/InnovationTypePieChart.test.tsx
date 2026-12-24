@@ -46,12 +46,12 @@ describe('InnovationTypePieChart', () => {
     expect(screen.getByRole('heading', { name: 'Incremental, Adjacent, and Radical Tie at 1 Project Each' })).toBeInTheDocument();
   });
 
-  it('prints each share at its bar and links the bar to the active projects of that type', () => {
+  it('prints each count at its bar and links the bar to the active projects of that type', () => {
     render(<InnovationTypePieChart projects={projects as never} />);
 
     const list = screen.getByRole('list', { name: 'Incremental Leads: 2 of 3 Projects' });
     const links = within(list).getAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual(['Incremental67%', 'Adjacent33%']);
+    expect(links.map((link) => link.textContent)).toEqual(['Incremental2', 'Adjacent1']);
     const query = new URL(links[0]?.getAttribute('href') ?? '', 'http://x').searchParams;
     expect(query.get('type')).toBe('incremental');
     expect(query.getAll('status')).toEqual(['active', 'on-hold', 'red-flag']);

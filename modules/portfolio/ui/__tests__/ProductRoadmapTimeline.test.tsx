@@ -279,4 +279,46 @@ describe('ProductRoadmapTimeline', () => {
     const svg = timeline();
     expect(within(svg).getByText("Q1 '24")).toBeInTheDocument();
   });
+
+  describe('the room it has', () => {
+    const { ResizeObserver: real } = globalThis;
+    afterEach(() => {
+      globalThis.ResizeObserver = real;
+    });
+
+    /** Draws in a box this wide; returns the width of the drawing beside the names. */
+    function drawnWidth(width: number): number {
+      const box = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
+      globalThis.ResizeObserver = class {
+        fit: ResizeObserverCallback;
+        constructor(fit: ResizeObserverCallback) {
+          this.fit = fit;
+        }
+        observe() {
+          this.fit([], this);
+        }
+        unobserve() {}
+        disconnect() {}
+      };
+      // 18 quarters, from Q1 2024 to Q2 2028.
+      const { container, unmount } = render(<ProductRoadmapTimeline projects={[withDates('Long', 'adjacent', '2024-01-15T00:00:00Z', '2028-05-01')]} />);
+      const svg = container.querySelector('svg[role="img"]')!;
+      const drawn = Number(svg.getAttribute('width'));
+      unmount();
+      box.mockRestore();
+      return drawn;
+    }
+
+    it('shows every quarter without scrolling when they fit, and scrolls when they would be too narrow to read', () => {
+      expect(drawnWidth(1100) + 180).toBeLessThanOrEqual(1100);
+      expect(drawnWidth(500) + 180).toBeGreaterThan(500);
+      expect(drawnWidth(4000)).toBe(drawnWidth(5000));
+    });
+  });
+
+  it('starts a bar at the start date someone entered, not on the day the record was made', () => {
+    const project = { ...withDates('Older', 'adjacent', '2026-06-01T00:00:00Z', '2028-05-01'), startDate: '2024-02-01' };
+    render(<ProductRoadmapTimeline projects={[project]} />);
+    expect(screen.getByText("Q1 '24")).toBeInTheDocument();
+  });
 });
