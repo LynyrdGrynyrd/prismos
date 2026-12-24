@@ -12,9 +12,13 @@ const page = (build: string, body = '') =>
 
 class FakeCache {
   entries = new Map<string, Response>();
-  key = (request: string | { url: string }) => new URL(typeof request === 'string' ? request : request.url, ORIGIN).pathname;
+  key = (request: string | { url: string }, ignoreSearch = false) => {
+    const { pathname, search } = new URL(typeof request === 'string' ? request : request.url, ORIGIN);
+    return ignoreSearch ? pathname : pathname + search;
+  };
   put = async (request: string | { url: string }, response: Response) => void this.entries.set(this.key(request), response);
-  match = async (request: string | { url: string }) => this.entries.get(this.key(request))?.clone();
+  match = async (request: string | { url: string }, options?: { ignoreSearch?: boolean }) =>
+    this.entries.get(this.key(request, options?.ignoreSearch))?.clone();
 }
 
 /** Runs public/sw.js as build `v`, with the caches and the network given. */
@@ -26,7 +30,8 @@ function worker(v: string, stores: Map<string, FakeCache>, network: (url: string
       stores.set(name, cache);
       return cache;
     },
-    match: async (request: { url: string }, { cacheName }: { cacheName: string }) => stores.get(cacheName)?.match(request),
+    match: async (request: { url: string }, { cacheName, ...options }: { cacheName: string; ignoreSearch?: boolean }) =>
+      stores.get(cacheName)?.match(request, options),
     keys: async () => [...stores.keys()],
     delete: async (name: string) => stores.delete(name),
   };
@@ -153,7 +158,7 @@ describe('the service worker', () => {
 
   it('keeps answering when storage is blocked', async () => {
     const { get } = worker('b1', stores, site('b1'));
-    stores.set = () => {
+    stores.get = () => {
       throw new Error('storage is blocked');
     };
     expect((await get('/dashboard'))!.ok).toBe(true);
