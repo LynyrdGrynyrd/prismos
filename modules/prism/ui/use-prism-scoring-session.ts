@@ -4,7 +4,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { useStore } from '@/composition/store';
 import { PRISM_CRITERIA_VERSION, currentEvaluation, isPrismComplete, isScored } from '@/modules/projects/model';
-import type { PrismCalculations, PrismEvaluationModel } from '@/modules/projects/model';
+import type { PrismCalculations, PrismEvaluationModel, PrismRater } from '@/modules/projects/model';
+import { allows, type UserRole } from '@/platform/auth/permissions';
 
 const EMPTY_CALCULATIONS: PrismCalculations = {
   mainScores: {},
@@ -14,11 +15,34 @@ const EMPTY_CALCULATIONS: PrismCalculations = {
   psModel: 'lookup',
 };
 
+type Viewer = { id: string; name: string } | null;
+
+/**
+ * The rater this person scores as. A signed-in member is their own; a director without one goes on
+ * with the first rater nobody owns, whose scores came from before accounts (the server takes that
+ * from no other role). localStorage mode has one person, the first rater.
+ */
+function ownRater(evaluation: PrismEvaluationModel, viewer: Viewer, role: UserRole | null): PrismRater | undefined {
+  if (!viewer) return evaluation.raters[0];
+  const humans = evaluation.raters.filter((rater) => rater.type === 'human');
+  const own = humans.find((rater) => rater.userId === viewer.id);
+  return own ?? (allows(role, 'edit:projects') ? humans.find((rater) => rater.userId === undefined) : undefined);
+}
+
+const newRater = (viewer: Viewer): PrismRater => ({
+  id: crypto.randomUUID(),
+  type: 'human',
+  ...(viewer ? { name: viewer.name, userId: viewer.id } : { name: 'Primary Rater' }),
+});
+
 export function usePrismScoringSession(projectId: string) {
-  const { prismProjects, createEvaluation, updatePrismRaterScoresBatch } = useStore(
+  const { prismProjects, viewer, viewerRole, createEvaluation, addPrismRaterWithScores, updatePrismRaterScoresBatch } = useStore(
     useShallow((state) => ({
       prismProjects: state.prismProjects,
+      viewer: state.viewer,
+      viewerRole: state.viewerRole,
       createEvaluation: state.createEvaluation,
+      addPrismRaterWithScores: state.addPrismRaterWithScores,
       updatePrismRaterScoresBatch: state.updatePrismRaterScoresBatch,
     })),
   );
@@ -36,7 +60,7 @@ export function usePrismScoringSession(projectId: string) {
     [project, activeEvalId],
   );
 
-  const raterId = evaluation?.raters[0]?.id ?? null;
+  const raterId = (evaluation && ownRater(evaluation, viewer, viewerRole)?.id) ?? null;
 
   const scores: Record<string, number | null> = useMemo(() => {
     if (!evaluation || !raterId) return {};
@@ -75,14 +99,14 @@ export function usePrismScoringSession(projectId: string) {
     const live = useStore.getState().prismProjects.find((candidate) => candidate.id === projectId);
     if (!live) return null;
     const existing = currentEvaluation(live);
-    if (existing) return { evalId: existing.id, raterId: existing.raters[0]?.id ?? null };
+    if (existing) return { evalId: existing.id, raterId: ownRater(existing, viewer, viewerRole)?.id ?? null };
     const now = new Date().toISOString();
     const newEval: PrismEvaluationModel = {
       id: crypto.randomUUID(),
       projectId,
       name: 'Initial Evaluation',
       mode: 'individual',
-      raters: [{ id: crypto.randomUUID(), name: 'Primary Rater', type: 'human' }],
+      raters: [newRater(viewer)],
       raterScores: [],
       calculations: EMPTY_CALCULATIONS,
       criteriaVersion: PRISM_CRITERIA_VERSION,
@@ -91,7 +115,18 @@ export function usePrismScoringSession(projectId: string) {
     };
     createEvaluation(projectId, newEval);
     return { evalId: newEval.id, raterId: newEval.raters[0]!.id };
-  }, [createEvaluation, projectId]);
+  }, [createEvaluation, projectId, viewer, viewerRole]);
+
+  // A member's first score on an evaluation others have scored adds their own entry to it.
+  const ensureRater = useCallback((): { evalId: string; raterId: string } | null => {
+    const target = ensureEvaluation();
+    if (!target) return null;
+    if (target.raterId) return { evalId: target.evalId, raterId: target.raterId };
+    if (!viewer) return null;
+    const rater = newRater(viewer);
+    addPrismRaterWithScores(projectId, target.evalId, rater, { raterId: rater.id, criterionScores: [] });
+    return { evalId: target.evalId, raterId: rater.id };
+  }, [addPrismRaterWithScores, ensureEvaluation, projectId, viewer]);
 
   // The last score change, and the score it replaced (null: none), so a tap can be taken back (UX review, 2026-12-15).
   const [lastChange, setLastChange] = useState<{ criterionId: string; subFactorId: string; previous: number | null } | null>(null);
@@ -99,12 +134,12 @@ export function usePrismScoringSession(projectId: string) {
   // The store write is synchronous (it recalculates the evaluation); the DAL queue debounces the save.
   const handleScoreChange = useCallback(
     (criterionId: string, subFactorId: string, score: number) => {
-      const target = ensureEvaluation();
-      if (!target?.raterId) return;
+      const target = ensureRater();
+      if (!target) return;
       setLastChange({ criterionId, subFactorId, previous: scores[subFactorId] ?? null });
       updatePrismRaterScoresBatch(projectId, target.evalId, target.raterId, [{ criterionId, subFactorId, score }]);
     },
-    [ensureEvaluation, projectId, scores, updatePrismRaterScoresBatch],
+    [ensureRater, projectId, scores, updatePrismRaterScoresBatch],
   );
 
   // Puts back the score the last change replaced, through the same write, so it saves like any score.

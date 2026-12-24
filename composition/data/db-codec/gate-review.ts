@@ -22,6 +22,7 @@ export const gateReviewCodec: EntityCodec<GateReviewRecord, typeof gateReviews> 
     committedFtes: { column: 'committedFtes', encoding: 'value' },
     committedBudget: { column: 'committedBudget', encoding: 'value' },
     decidedBy: { column: 'decidedBy', encoding: 'value' },
+    recordedBy: { column: 'recordedBy', encoding: 'value' },
     prismEvaluationId: { column: 'prismEvaluationId', encoding: 'value' },
     before: { column: 'beforeState', encoding: 'json' },
     after: { column: 'afterState', encoding: 'json' },

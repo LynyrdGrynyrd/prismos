@@ -28,6 +28,7 @@ export const scorecardRaterCodec: EntityCodec<ScorecardRater, typeof scorecardRa
     id: { column: 'id', encoding: 'value' },
     name: { column: 'name', encoding: 'value' },
     role: { column: 'role', encoding: 'value' },
+    userId: { column: 'userId', encoding: 'value' },
     scoredAt: { column: 'scoredAt', encoding: 'value' },
   },
   noColumn: {

@@ -230,6 +230,52 @@ test.describe('DB mode', () => {
     await context.close();
   });
 
+  test('a director and an evaluator score one project at the same time, and both keep their scores', async ({ browser }) => {
+    if (!ownerSession || !evaluatorSession) throw new Error('runs after the invite test, which keeps both sessions');
+    const contexts = await Promise.all([ownerSession, evaluatorSession].map((storageState) => browser.newContext({ storageState })));
+    const [director, evaluator] = await Promise.all(contexts.map((context) => context.newPage()));
+    if (!director || !evaluator) throw new Error('no pages');
+    const refused: string[] = [];
+    for (const page of [director, evaluator]) {
+      page.on('response', (response) => {
+        if (response.url().includes('/api/dal/') && response.status() >= 400) refused.push(`${response.status()} ${response.url()}`);
+      });
+    }
+    const projects: { id: string; name: string }[] = await (await director.request.get('/api/dal/projects')).json();
+    const id = projects.find((project) => project.name === 'E2E Low-Haze Film')?.id;
+    const button = (page: Page, item: number, score: number) =>
+      page.getByRole('toolbar', { name: / score$/ }).nth(item).getByRole('button', { name: `Score ${score} of 10` });
+
+    // Both pages open before either saves, so each save is made from a copy the other's has outdated.
+    for (const page of [director, evaluator]) await page.goto(`/pipeline/${id}/prism`);
+    await expect(button(evaluator, 0, 7)).toHaveAttribute('aria-pressed', 'true');
+    await expect(button(director, 0, 7)).toHaveAttribute('aria-pressed', 'false');
+    await button(director, 0, 3).click();
+    await button(evaluator, 1, 8).click();
+    await evaluator.waitForTimeout(900);
+    await button(director, 1, 2).click();
+    await button(evaluator, 2, 9).click();
+
+    type Stored = { prismEvaluations: { raters: { id: string; name: string }[]; raterScores: { raterId: string; criterionScores: { subFactorScores: { score: number }[] }[] }[] }[] };
+    await expect
+      .poll(async () => {
+        const stored: Stored = await (await director.request.get(`/api/dal/projects/${id}`)).json();
+        const evaluation = stored.prismEvaluations.at(-1);
+        return evaluation?.raters
+          .map((rater) => {
+            const scores = evaluation.raterScores.find((record) => record.raterId === rater.id)?.criterionScores.flatMap((c) => c.subFactorScores.map((s) => s.score));
+            return `${rater.name}: ${scores?.join(' ')}`;
+          })
+          .sort();
+      }, { timeout: 10_000 })
+      .toEqual(['E2E Evaluator: 7 8 9', 'E2E Owner: 3 2']);
+    for (const page of [director, evaluator]) await page.reload();
+    await expect(button(evaluator, 2, 9)).toHaveAttribute('aria-pressed', 'true');
+    await expect(button(director, 1, 2)).toHaveAttribute('aria-pressed', 'true');
+    expect(refused).toEqual([]);
+    for (const context of contexts) await context.close();
+  });
+
   test('an evaluator gets no edit control the API would refuse (D-02)', async ({ browser }) => {
     if (!evaluatorSession) throw new Error('runs after the invite test, which signs the evaluator up');
     const context = await browser.newContext({ storageState: evaluatorSession });
@@ -256,6 +302,7 @@ test.describe('DB mode', () => {
     const director = await browser.newContext({ storageState: ownerSession });
     const page = await director.newPage();
     await page.goto('/settings');
+    await expect(page.getByText(/experimental preview/)).toHaveCount(1);
     await page.getByLabel('Annual portfolio revenue ($)').fill('75000000');
     await page.getByLabel('Gridlock threshold (active projects)').fill('14');
     await page.getByRole('button', { name: 'Save' }).click();

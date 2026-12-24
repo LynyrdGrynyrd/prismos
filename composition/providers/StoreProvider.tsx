@@ -10,11 +10,12 @@ import { rederivePrism } from '@/composition/store/rederive-prism';
 import { seedFirstVisit } from '@/composition/demo/seed';
 import { moveLegacyOkrs } from '@/composition/data/move-legacy-okrs';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
-import { getUserRole } from '@/platform/auth/permissions';
+import { allows } from '@/platform/auth/permissions';
 import { STORAGE_KEYS } from '@/platform/storage/client-storage';
 import { MIGRATION_DONE_SETTING } from '@/composition/data/setting-keys';
 import { signInUrlForHere } from '@/platform/auth/sign-in-url';
 import { DalHttpError } from '@/composition/data/dal-http-error';
+import { loadViewer } from './load-viewer';
 
 /** Installs the DAL and loads the store. It renders its children at once; HydrationGate holds back data-driven content. */
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -24,8 +25,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const dal = createDAL();
         setDAL(dal);
 
-        // Migration check: localStorage → DB on first DB-mode boot
-        if (isAuthEnabled() && !(await dal.settings.get(MIGRATION_DONE_SETTING))) {
+        const copied = isAuthEnabled() && (await dal.settings.get(MIGRATION_DONE_SETTING));
+        if (isAuthEnabled()) await loadViewer();
+        // Migration check: localStorage → DB on a director's first DB-mode boot; no other role may write it all.
+        if (isAuthEnabled() && !copied && allows(useStore.getState().viewerRole, 'manage:settings')) {
           if (localStorage.getItem(STORAGE_KEYS.projects)) {
             const { migrateLocalStorageToDb } = await import('@/composition/data/migrate-localstorage');
             const { migrated, failed } = await migrateLocalStorageToDb(dal);
@@ -54,14 +57,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         });
         await Promise.all([state.loadPrismData(), state.loadObjectives(), state.loadScorecards()]);
         rederivePrism();
-
-        // The pages show a control only to a role the API lets use it (D-02). Loaded here, not on
-        // every page: the auth client stays out of localStorage mode's bundle.
-        if (isAuthEnabled()) {
-          const { authClient } = await import('@/platform/auth/auth-client');
-          const { data } = await authClient.getSession();
-          useStore.setState({ viewerRole: data?.user ? getUserRole(data.user) : null });
-        }
 
         useStore.setState({ isHydrated: true });
       } catch (error) {

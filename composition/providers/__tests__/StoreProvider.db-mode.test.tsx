@@ -13,7 +13,7 @@ const session = vi.hoisted(() => ({ role: 'viewer' as string | null }));
 vi.mock('@/platform/runtime/auth-flag', () => ({ isAuthEnabled: () => true }));
 vi.mock('@/composition/data/dal-factory', () => ({ createDAL: () => dal.current }));
 vi.mock('@/platform/auth/auth-client', () => ({
-  authClient: { getSession: async () => ({ data: session.role ? { user: { role: session.role } } : null }) },
+  authClient: { getSession: async () => ({ data: session.role ? { user: { id: 'u1', name: 'Vic Viewer', role: session.role } } : null }) },
 }));
 
 import { StoreProvider } from '../StoreProvider';
@@ -22,7 +22,7 @@ describe('StoreProvider in DB mode', () => {
   const location = Object.getOwnPropertyDescriptor(window, 'location');
 
   beforeEach(() => {
-    useStore.setState({ isHydrated: false, viewerRole: null });
+    useStore.setState({ isHydrated: false, viewerRole: null, viewer: null });
   });
 
   afterEach(() => {
@@ -66,8 +66,28 @@ describe('StoreProvider in DB mode', () => {
     expect(useStore.getState().portfolioSettings).not.toHaveProperty('okrs');
   });
 
+  // The server takes a shared setting from a director alone, so another role's first visit must not try.
+  it.each([
+    ['viewer', []],
+    ['evaluator', []],
+    ['director', [['prismos-migration-done', true]]],
+  ])('copies the browser data, and marks it copied, for a director only: %s', async (role, written) => {
+    window.localStorage.clear();
+    window.localStorage.setItem('prismos-app-settings', JSON.stringify({ 'prismos-demo-seeded': true }));
+    const set = vi.fn(async () => undefined);
+    dal.current = { ...localStorageDAL, settings: { ...localStorageDAL.settings, get: async () => null, set } };
+    session.role = role;
+    const toastError = vi.spyOn(toast, 'error');
+
+    render(<StoreProvider>{null}</StoreProvider>);
+
+    await waitFor(() => expect(useStore.getState().isHydrated).toBe(true));
+    expect(set.mock.calls).toEqual(written);
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
   // D-02: read-only roles saw every edit control; the pages read the role from the store.
-  it('loads the signed-in role with the data, before the pages show', async () => {
+  it('loads the signed-in member with the data, before the pages show', async () => {
     window.localStorage.setItem('prismos-app-settings', JSON.stringify({ 'prismos-demo-seeded': true, 'prismos-migration-done': true }));
     dal.current = localStorageDAL;
     session.role = 'viewer';
@@ -75,6 +95,6 @@ describe('StoreProvider in DB mode', () => {
     render(<StoreProvider>{null}</StoreProvider>);
 
     await waitFor(() => expect(useStore.getState().isHydrated).toBe(true));
-    expect(useStore.getState().viewerRole).toBe('viewer');
+    expect(useStore.getState()).toMatchObject({ viewerRole: 'viewer', viewer: { id: 'u1', name: 'Vic Viewer' } });
   });
 });

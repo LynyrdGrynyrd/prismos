@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { axe } from 'vitest-axe';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { DEFAULT_PS_MODEL } from '@/modules/prism/model';
 import { calculateAiJury } from '@/modules/prism/model/ai-jury';
 import { calculateAllPrism } from '@/modules/prism/model/prism-calculator';
@@ -35,7 +35,7 @@ vi.mock('recharts', async () => {
 const store = vi.hoisted(() => ({
   setPrismRaterModel: vi.fn(),
   updatePrismProject: vi.fn(),
-  viewerRole: null,
+  viewerRole: null as string | null,
   prismProjects: [] as { id: string; risks?: { title: string }[] }[],
 }));
 vi.mock('@/composition/store', () => ({
@@ -112,6 +112,16 @@ describe('AiJuryCard (P-03, P-07)', () => {
     fireEvent.change(within(row).getByRole('combobox', { name: 'Model for legacy run' }), { target: { value: 'Gemini' } });
     fireEvent.click(within(row).getByRole('button', { name: 'Set model' }));
     expect(store.setPrismRaterModel).toHaveBeenCalledWith('p1', 'e1', 'legacy', 'Gemini');
+  });
+
+  it('does not offer an evaluator to name the model of a run that is not theirs', () => {
+    store.viewerRole = 'evaluator';
+    onTestFinished(() => {
+      store.viewerRole = null;
+    });
+    renderJury([[ai('legacy'), 70]]);
+    expect(screen.getByRole('row', { name: /^legacy run/ })).toHaveTextContent('Not in jury: model not recorded');
+    expect(screen.queryByRole('button', { name: 'Set model' })).toBeNull();
   });
 
   it('counts AI runs that are not in the jury in its title', () => {

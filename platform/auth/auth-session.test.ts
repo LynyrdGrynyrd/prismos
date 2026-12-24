@@ -29,26 +29,33 @@ describe('getAuthenticatedUser', () => {
     mockGetSession.mockResolvedValue({
       user: {
         id: 'user-1',
+        name: 'Ana Ruiz',
+        email: 'ana@example.test',
         role: 'admin',
       },
     });
 
     await expect(getAuthenticatedUser(new Headers())).resolves.toEqual({
       userId: 'user-1',
+      name: 'Ana Ruiz',
       role: 'viewer',
     });
   });
 
-  it('returns the verified user and supported role', async () => {
+  // A score or a gate decision is stored under this name, so it is never blank.
+  it('returns the verified user and supported role, named by email when the name is blank', async () => {
     mockGetSession.mockResolvedValue({
       user: {
         id: 'user-2',
+        name: ' ',
+        email: 'dana@example.test',
         role: 'director',
       },
     });
 
     await expect(getAuthenticatedUser(new Headers())).resolves.toEqual({
       userId: 'user-2',
+      name: 'dana@example.test',
       role: 'director',
     });
   });

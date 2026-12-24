@@ -123,6 +123,7 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
   const [addAiOpen, setAddAiOpen] = useState(false);
   // Scores, AI raters and group sessions are PRISM work: run:prism in DB mode (D-02).
   const canScore = useStore((s) => allows(s.viewerRole, 'run:prism'));
+  const canEdit = useStore((s) => allows(s.viewerRole, 'edit:projects'));
   const [mode, setMode] = useState<'individual' | 'group'>('individual');
 
   if (!project) return <ProjectNotFound />;
@@ -136,8 +137,9 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
           open={promptModalOpen}
           onOpenChange={setPromptModalOpen}
           project={project}
-          // A role without run:prism copies the prompt but keeps nothing with the evaluation (D-02).
-          evaluationId={canScore ? activeEvalId : null}
+          // The prompts and research kept with the evaluation are the project's, not one rater's: a role
+          // without edit:projects copies the prompt and keeps nothing.
+          evaluationId={canEdit ? activeEvalId : null}
         />
       ) : null}
 

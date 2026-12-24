@@ -9,6 +9,7 @@ const store = vi.hoisted(() => ({
   prismProjects: [] as unknown[],
   portfolioSettings: { psModel: undefined as unknown },
   addPrismRaterWithScores: vi.fn(),
+  viewer: null as { id: string; name: string } | null,
 }));
 vi.mock('@/composition/store', () => ({
   useStore: (selector: (state: typeof store) => unknown) => selector(store),
@@ -77,6 +78,15 @@ describe('AddAiRaterModal model (P-03)', () => {
       expect.anything(),
     );
     store.prismProjects = [];
+  });
+
+  it("marks a run as the signed-in member's, who alone may change it", async () => {
+    store.viewer = { id: 'eve', name: 'Eve Evaluator' };
+    await paste(full);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Model' }), { target: { value: 'Claude' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add AI Rater' }));
+    expect(store.addPrismRaterWithScores.mock.lastCall?.[2]).toMatchObject({ type: 'ai-generated', userId: 'eve' });
+    store.viewer = null;
   });
 
   it('has no axe violations with the model field', async () => {
