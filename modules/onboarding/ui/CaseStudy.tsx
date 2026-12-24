@@ -20,7 +20,6 @@ import { PageHeader } from '@/shared/components/PageHeader';
 const GATE = 4;
 
 
-
 const firstCitation = (id: string) => METHODOLOGY_FRAMEWORKS.find((f) => f.id === id)?.citations[0]?.text;
 
 const METHODS = [
@@ -96,7 +95,7 @@ export function CaseStudy({ project, reviews }: { project: PrismProject; reviews
   ];
 
   return (
-    <main id="main-content" className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-12 print:gap-5 print:py-0">
+    <article className="mx-auto flex max-w-3xl flex-col gap-8 print:gap-5">
       <PageHeader title={`Case Study: ${project.name}`} />
 
       <section aria-labelledby="case-what">
@@ -209,6 +208,6 @@ export function CaseStudy({ project, reviews }: { project: PrismProject; reviews
           Open the dashboard
         </Link>
       </nav>
-    </main>
+    </article>
   );
 }

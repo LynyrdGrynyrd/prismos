@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   title: 'Case Study | PrismOS',
 };
 
-/** The flagship from the static sample data, not the visitor's storage: no store, no hydration gate. */
+/** The flagship from the static sample data, not the visitor's storage, so it shows at once and never changes. */
 export default function CaseStudyPage() {
   const project = MATERIALS_PROJECTS.find((p) => p.id === FLAGSHIP_ID);
   if (!project) notFound();

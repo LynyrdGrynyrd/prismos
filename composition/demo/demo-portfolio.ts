@@ -338,10 +338,11 @@ export const roboPickerProject: PrismProject = {
     // Gate 3 ECV = S×Ps - C×Pt - V×Pd - D
     //            = 8000000×0.30 - 500000×0.50 - 700000×0.625 - 600000
     //            = 2400000 - 250000 - 437500 - 600000 = 1112500 ← MANDATORY FIXTURE
+    // The NPV if it succeeds, $8M less $1.8M of cost, not the ECV: that has the risk in it already.
     fuzzyPayoff: {
-      npvPessimistic: -500000,
-      npvMostLikely: 1112500,
-      npvOptimistic: 3500000,
+      npvPessimistic: -1800000,
+      npvMostLikely: 6200000,
+      npvOptimistic: 9500000,
       computedAt: '2025-06-10T12:00:00Z',
     },
     monteCarlo: {
@@ -553,9 +554,9 @@ export const novabindProject: PrismProject = {
     //     = 2758000 - 520000 - 308000 - 1680000 - 320000 = -70000 (negative — high risk, early stage)
     // Phase 3: Fuzzy Pay-Off — high uncertainty (early stage, wide distribution)
     fuzzyPayoff: {
-      npvPessimistic: -2000000,
-      npvMostLikely: 200000,
-      npvOptimistic: 8000000,
+      npvPessimistic: -5000000,
+      npvMostLikely: 12400000,
+      npvOptimistic: 21000000,
       computedAt: '2025-08-01T10:00:00Z',
     },
   }),

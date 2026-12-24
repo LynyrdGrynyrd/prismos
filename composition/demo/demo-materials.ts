@@ -253,6 +253,12 @@ const hffrNylon: PrismProject = {
   sustainability: ['safer-chemistry'],
   okrIds: ['okr-electrify'],
   keyResultIds: ['okr-electrify-kr-1'],
+  risks: [
+    {
+      id: 'risk-hffr-listing', title: 'The UL 94 listing slips past Gate 5', category: 'regulatory', likelihood: 'medium', impact: 'medium',
+      owner: 'Kenji Watanabe', mitigation: 'File on the rev C data now; keep a lab slot in January.', reviewDate: '2027-01-29', status: 'open', createdAt: '2026-08-13T09:00:00Z',
+    },
+  ],
 };
 
 const antimicrobial: PrismProject = {
@@ -619,6 +625,16 @@ const chemRecycledPe: PrismProject = {
   sustainability: ['recycled-content'],
   okrIds: ['okr-circular'],
   keyResultIds: ['okr-circular-kr-2'],
+  risks: [
+    {
+      id: 'risk-cpe-gels', title: 'Gels and odor keep missing the film spec', category: 'technical', likelihood: 'medium', impact: 'high',
+      owner: 'Ingrid Holm', mitigation: 'Run a new feedstock lot with a finer melt filter before Gate 4.', reviewDate: '2027-02-15', status: 'open', createdAt: '2026-06-04T09:00:00Z',
+    },
+    {
+      id: 'risk-cpe-feedstock', title: 'One certified feedstock supplier', category: 'supply', likelihood: 'medium', impact: 'medium',
+      owner: 'Priya Natarajan', mitigation: 'Qualify a second pyrolysis-oil source.', reviewDate: '2027-03-15', status: 'open', createdAt: '2026-02-25T09:00:00Z',
+    },
+  ],
 };
 
 const strainPigment: PrismProject = {
