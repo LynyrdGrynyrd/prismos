@@ -75,9 +75,11 @@ export function IdeasPageContent({ ideasUnreadable }: { ideasUnreadable: boolean
 
   const handleReopen = useCallback((id: string) => {
     // Reopen replaces itself with Start Review: render that first, then focus it.
-    flushSync(() => updatePrismIdea(id, { status: 'submitted' }));
+    const saving = flushSync(() => updatePrismIdea(id, { status: 'submitted' }));
     focusIdeaCard(id);
-    toast.success('Idea reopened');
+    void saving.then((saved) => {
+      if (saved) toast.success('Idea reopened');
+    });
   }, [updatePrismIdea]);
 
   const handleSubmitIdea = useCallback(() => {

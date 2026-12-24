@@ -9,6 +9,7 @@ import { monitorProject, type GateSignal } from '@/modules/gates/model/gate-moni
 import type { GateSnapshot } from '@/modules/gates/model/gate-review';
 import { PRISM_GATE_CUTOFF, PS_DISCLAIMER, PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
 import { isProductProject, type PrismProject } from '@/modules/projects/model';
+import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
 import { SPARK_POSITIVE } from '@/modules/strategy/model';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { formatCurrencyShort, formatDate, NO_VALUE, todayIso } from '@/shared/lib/format-utils';
@@ -115,8 +116,11 @@ function RequestGateReview({ project }: { project: PrismProject }) {
       onClick={() => {
         setRequested(true);
         updatePrismProject(project.id, { gateReviewRequestedAt: todayIso() });
-        toast.success(`Gate review requested for ${project.name}.`, {
-          action: { label: 'Undo', onClick: () => updatePrismProject(project.id, { gateReviewRequestedAt: undefined }) },
+        void flushQueuedPrismProjectWrites().then((saved) => {
+          if (!saved) return;
+          toast.success(`Gate review requested for ${project.name}.`, {
+            action: { label: 'Undo', onClick: () => updatePrismProject(project.id, { gateReviewRequestedAt: undefined }) },
+          });
         });
       }}
     >

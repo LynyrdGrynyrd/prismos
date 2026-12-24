@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { localStorageDAL } from '@/composition/data/dal-client';
-import { useStore } from '@/composition/store';
+import { seedStore } from '@/composition/testing/seed-store';
 import { resetDALForTests, setDAL } from '@/composition/store/dal-provider';
 import type { IdeaModel } from '@/modules/ideas/model/idea-model';
 import { IdeasPageContent } from '../IdeasPageContent';
@@ -45,7 +45,7 @@ describe('IdeasPageContent focus', () => {
     window.localStorage.clear();
     resetDALForTests();
     setDAL(localStorageDAL);
-    useStore.setState({ prismProjects: [], prismIdeas: [SUBMITTED, DECLINED], prismPortfolio: null });
+    seedStore({ prismProjects: [], prismIdeas: [SUBMITTED, DECLINED], prismPortfolio: null });
     toastSuccess.mockClear();
   });
 

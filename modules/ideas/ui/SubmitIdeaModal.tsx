@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useStore } from '@/composition/store';
 import {
@@ -56,6 +56,7 @@ function SignedInSubmitIdeaModal(props: SubmitIdeaModalProps) {
 
 function SubmitIdeaDialog({ open, onOpenChange, signedInName }: SubmitIdeaModalProps & { signedInName: string | null }) {
   const addPrismIdea = useStore((s) => s.addPrismIdea);
+  const submitting = useRef(false);
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -78,8 +79,8 @@ function SubmitIdeaDialog({ open, onOpenChange, signedInName }: SubmitIdeaModalP
     return first === undefined;
   }
 
-  function handleSubmit() {
-    if (!validate()) return;
+  async function handleSubmit() {
+    if (submitting.current || !validate()) return;
 
     const now = new Date().toISOString();
     const tags = tagsRaw
@@ -100,7 +101,11 @@ function SubmitIdeaDialog({ open, onOpenChange, signedInName }: SubmitIdeaModalP
       updatedAt: now,
     };
 
-    addPrismIdea(idea);
+    submitting.current = true;
+    const saved = await addPrismIdea(idea);
+    submitting.current = false;
+    // A refused save has said why; the form keeps the idea.
+    if (!saved) return;
     toast.success('Idea submitted');
     handleClose();
   }

@@ -31,7 +31,8 @@ export function GateReviewsSection({
   /** While the project form is in edit mode: its save would overwrite a decision's effect. */
   disabled?: boolean;
 }) {
-  const [dialogOpen, setDialogOpen] = useState(false);
+  /** The gate under review while the dialog is open. Recording moves the project before the write lands, and the dialog must outlive a refused one. */
+  const [reviewing, setReviewing] = useState<number | null>(null);
   // A decision moves the project: only a role with edit:projects records or undoes one (D-02, D-03).
   const canDecide = useStore((s) => allows(s.viewerRole, 'edit:projects'));
   // Once anything is entered, a stray click outside leaves the review open, and Escape, the close
@@ -42,7 +43,7 @@ export function GateReviewsSection({
   const openChange = (open: boolean) => {
     if (open) setTouched(false);
     if (!open && touched) setConfirmingDiscard(true);
-    else setDialogOpen(open);
+    else setReviewing(open ? gate : null);
   };
   const title = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -56,6 +57,7 @@ export function GateReviewsSection({
   // The form takes the open conditions to carry when it opens, so it waits for the reviews.
   const reviewsLoaded = useStore((s) => s.isGateReviewsHydrated);
   const gate = project ? reviewGate(project) : null;
+  const shownGate = reviewing ?? gate;
   const canvasStatus = project ? getCanvasCompletionStatus(project, gate ?? gateNumber) : null;
   const briefApplies = canvasStatus !== null && hasBriefRequirements(canvasStatus);
   const showCanvasIncompleteBadge = briefApplies && !canvasStatus.complete;
@@ -90,8 +92,8 @@ export function GateReviewsSection({
             </Badge>
           )}
         </div>
-        {gate !== null && canDecide && (
-          <Dialog open={dialogOpen} onOpenChange={openChange}>
+        {shownGate !== null && canDecide && (
+          <Dialog open={reviewing !== null} onOpenChange={openChange}>
             <DialogTrigger asChild>
               <Button ref={trigger} size="sm" variant="outline" disabled={disabled || !reviewsLoaded}>
                 <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
@@ -107,12 +109,12 @@ export function GateReviewsSection({
               }}
             >
               <DialogHeader>
-                <DialogTitle>Gate {gate} Review</DialogTitle>
+                <DialogTitle>Gate {shownGate} Review</DialogTitle>
               </DialogHeader>
               <GateReviewForm
                 projectId={projectId}
-                gateNumber={gate}
-                onClose={() => setDialogOpen(false)}
+                gateNumber={shownGate}
+                onClose={() => setReviewing(null)}
                 onCancel={() => openChange(false)}
                 onDirtyChange={setTouched}
               />
@@ -124,7 +126,7 @@ export function GateReviewsSection({
         open={confirmingDiscard}
         onOpenChange={setConfirmingDiscard}
         title="Discard this gate review?"
-        onDiscard={() => setDialogOpen(false)}
+        onDiscard={() => setReviewing(null)}
         returnFocus={() => (content.current?.isConnected ? content.current.focus() : trigger.current?.focus())}
       />
       <GateReviewHistory projectId={projectId} disabled={disabled || !canDecide} onFocusLost={keepFocus} />

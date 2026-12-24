@@ -230,7 +230,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
     return { revenue, cost, time };
   }, [watched]);
 
-  const onSubmit = handleSubmit((values) => {
+  const onSubmit = handleSubmit(async (values) => {
     window.localStorage.setItem(REVIEWER_NAME_KEY, values.reviewedBy);
 
     const tags = values.lessonTagsRaw
@@ -243,7 +243,7 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
     const gateApprovedEcv = parseOptionalNumber(values.gateApprovedEcv);
     const ecoCheck = checklistEntries(ecoItems, ecoDraft);
     // Required fields first; an empty optional input leaves its key out.
-    addPostLaunchReview(applyPatch<NewPostLaunchReview>({
+    const saved = await addPostLaunchReview(applyPatch<NewPostLaunchReview>({
       projectId,
       reviewType: values.reviewType,
       metFinancialObjectives: values.metFinancialObjectives === 'true',
@@ -264,6 +264,8 @@ export function PostLaunchReviewForm({ projectId, open, onOpenChange }: Props) {
       lessonTags: tags,
       ecoCheck: ecoCheck.length > 0 ? ecoCheck : undefined,
     }));
+    // A refused save has said why; the form keeps the review.
+    if (!saved) return;
 
     toast.success(values.reviewType === 'final' ? 'Post-launch review submitted. Project complete.' : 'Post-launch review submitted.');
     close();

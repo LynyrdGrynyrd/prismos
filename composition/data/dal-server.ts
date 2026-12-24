@@ -374,6 +374,13 @@ export function createDrizzleDAL(db: BaseSQLiteDatabase<'async', ResultSet, type
     gateReviews: {
       ...flatRecords(schema.gateReviews, gateReviewCodec),
       listByProject: async (projectId) => listByProject(schema.gateReviews, gateReviewCodec, projectId),
+      async record(review, project) {
+        await db.transaction(async (tx) => {
+          const dal = createDrizzleDAL(tx);
+          await dal.projects.update(project.id, project);
+          await dal.gateReviews.create(review);
+        });
+      },
     },
 
     postLaunchReviews: {

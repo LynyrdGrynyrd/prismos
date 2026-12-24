@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { toast } from 'sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getStorageCleared, resetStorageFailuresForTests } from '@/composition/data/dal-client';
 import { useStore } from '@/composition/store';
 import { resetDALForTests } from '@/composition/store/dal-provider';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
@@ -16,6 +17,7 @@ vi.mock('@/composition/demo/demo-sets', () => {
 
 describe('StoreProvider', () => {
   beforeEach(() => {
+    resetStorageFailuresForTests();
     window.localStorage.clear();
     resetDALForTests();
     useStore.setState({ isHydrated: false, prismProjects: [], objectives: [] });
@@ -83,6 +85,39 @@ describe('StoreProvider', () => {
     render(<StoreProvider>{null}</StoreProvider>);
     await waitFor(() => expect(useStore.getState().isHydrated).toBe(true));
     expect(useStore.getState().objectives).toHaveLength(4);
+  });
+
+  describe('with another tab open', () => {
+    const PROJECTS = 'prismos-prism-projects';
+    /** What a write in another tab does here: the new value, and the event. */
+    function otherTabWrites(key: string, records: unknown[]): void {
+      window.localStorage.setItem(key, JSON.stringify(records));
+      window.dispatchEvent(new StorageEvent('storage', { key, storageArea: window.localStorage }));
+    }
+
+    beforeEach(async () => {
+      window.localStorage.setItem('prismos-app-settings', JSON.stringify({ 'prismos-demo-seeded': true }));
+      window.localStorage.setItem(PROJECTS, JSON.stringify([makeProject()]));
+      render(<StoreProvider>{null}</StoreProvider>);
+      await waitFor(() => expect(useStore.getState().isHydrated).toBe(true));
+    });
+
+    it('shows what the other tab saved', async () => {
+      otherTabWrites(PROJECTS, [{ ...makeProject(), name: 'Renamed there', updatedAt: '2026-12-20T00:00:00.000Z' }]);
+
+      await waitFor(() => expect(useStore.getState().prismProjects[0]?.name).toBe('Renamed there'));
+    });
+
+    it('holds every list, and keeps them when the saved data is cleared', async () => {
+      await waitFor(() => expect(useStore.getState().isScenariosHydrated).toBe(true));
+      expect(useStore.getState()).toMatchObject({ isGateReviewsHydrated: true, isPostLaunchReviewsHydrated: true });
+
+      window.localStorage.clear();
+      window.dispatchEvent(new StorageEvent('storage', { key: null, storageArea: window.localStorage }));
+
+      await waitFor(() => expect(getStorageCleared()).toBe(true));
+      expect(useStore.getState().prismProjects).toHaveLength(1);
+    });
   });
 
   it('says so when the OKRs could not move, and keeps them in the settings for the next load', async () => {

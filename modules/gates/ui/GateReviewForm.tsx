@@ -112,7 +112,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onCl
     handleSubmit,
     setError,
     clearErrors,
-    formState: { errors, dirtyFields, isSubmitSuccessful },
+    formState: { errors, dirtyFields, isSubmitting },
   } = useForm<FormValues>({
     // No decision is preselected: the reviewer picks one.
     defaultValues: {
@@ -210,7 +210,10 @@ export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onCl
     });
   };
 
-  const onSubmit = handleSubmit((values) => {
+  // One decision per form: a second click lands while the first is still being stored, or closing.
+  const recorded = useRef(false);
+  const record = async (values: FormValues): Promise<void> => {
+    if (recorded.current) return;
     const conditional = values.decision === 'conditional-go';
     if (conditional && conditions.length === 0) {
       setError('root.conditions', { message: 'Add at least one condition' });
@@ -222,6 +225,10 @@ export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onCl
     }
     const supplyCheck = checklistEntries(supplyItems, supplyDraft);
     const ecoCheck = checklistEntries(ecoItems, ecoDraft);
+    let settle: (saved: boolean) => void = () => {};
+    const landed = new Promise<boolean>((resolve) => {
+      settle = resolve;
+    });
     const review = recordGateDecision({
       projectId,
       reviewDate: values.reviewDate,
@@ -238,10 +245,14 @@ export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onCl
       ...(supplyCheck.length > 0 ? { supplyCheck } : {}),
       ...(ecoCheck.length > 0 ? { ecoCheck } : {}),
       ...(lcaStatus !== undefined && lcaStatus !== project?.lcaStatus ? { lcaStatus } : {}),
-    });
+    }, settle);
     if (!review?.after) {
       toast.error('This project takes no gate review now.');
     } else {
+      recorded.current = true;
+      recorded.current = await landed;
+      // A refused decision has said why; the form keeps it.
+      if (!recorded.current) return;
       const { status, stage } = review.after;
       const effect =
         STOPPED_EFFECT[status] ??
@@ -249,10 +260,10 @@ export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onCl
       toast.success(`Gate ${review.gateNumber}: ${GATE_REVIEW_DECISION_META[values.decision].label}. ${effect}`);
     }
     onClose?.();
-  });
+  };
 
   return (
-    <form onSubmit={onSubmit} className="space-y-6" aria-label={`Gate ${gate} review form`}>
+    <form onSubmit={(event) => void handleSubmit(record)(event)} className="space-y-6" aria-label={`Gate ${gate} review form`}>
       {/* The project's numbers at this gate, in view while the decision is made (UX review, 2026-12-15). */}
       {project && (
         <section aria-labelledby="gate-numbers-label" className="rounded-md border bg-muted/40 p-3">
@@ -546,7 +557,7 @@ export function GateReviewForm({ projectId, gateNumber, onClose, onCancel = onCl
             Cancel
           </Button>
         )}
-        <Button type="submit" disabled={isSubmitSuccessful}>
+        <Button type="submit" disabled={isSubmitting}>
           <CheckSquare className="mr-2 h-4 w-4" aria-hidden="true" />
           Record Review
         </Button>

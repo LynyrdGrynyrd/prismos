@@ -11,8 +11,10 @@ import type { Scenario } from '@/modules/scenarios/model/scenario';
 import type { Objective } from '@/modules/strategy/model/objectives';
 import type { ScorecardRecord } from '@/modules/strategy/model/scorecards';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
+import type { PreviousData } from './previous-data';
 import type { ReplaceAllSnapshot } from './replace-all-snapshot';
 
+/** An `update` of a record that isn't stored fails (DalHttpError 404); a `delete` of one is done already. */
 export interface DataAccessLayer {
   projects: {
     list(): Promise<PrismProject[]>;
@@ -32,7 +34,10 @@ export interface DataAccessLayer {
     list(): Promise<GateReviewRecord[]>;
     listByProject(projectId: string): Promise<GateReviewRecord[]>;
     get(id: string): Promise<GateReviewRecord | null>;
+    /** Stores a review alone, as imports and the browser-to-database copy do. A decision goes through `record`. */
     create(review: GateReviewRecord): Promise<GateReviewRecord>;
+    /** Stores a gate decision: the review and the project it moved, both or neither. */
+    record(review: GateReviewRecord, project: PrismProject): Promise<void>;
     update(id: string, review: GateReviewRecord): Promise<void>;
     delete(id: string): Promise<void>;
   };
@@ -75,6 +80,10 @@ export interface DataAccessLayer {
     get(key: string): Promise<unknown>;
     set(key: string, value: unknown): Promise<void>;
   };
-  /** Replace every shared entity, all or nothing. Call it through composition/data/replace-all.ts. */
-  replaceAll(snapshot: ReplaceAllSnapshot): Promise<void>;
+  /**
+   * Replace every shared entity, all or nothing. Call it through composition/data/replace-all.ts.
+   * The localStorage adapter stores `previous` (what is replaced) in the same write, or drops the
+   * copy an earlier replace left; in DB mode the page holds it, and the adapters ignore it.
+   */
+  replaceAll(snapshot: ReplaceAllSnapshot, previous?: PreviousData): Promise<void>;
 }

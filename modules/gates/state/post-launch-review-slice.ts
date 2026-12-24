@@ -1,7 +1,7 @@
 /**
  * PrismOS Post-Launch Review Slice — stores post-launch review records.
  *
- * Loads and saves through the DAL only (see `persist` in prism-project-write.ts).
+ * Loads and saves through the DAL only (modules/projects/state/shared-records.ts).
  *
  * Cross-slice write: when a review is submitted, this slice sets
  * `project.postLaunchReviewComplete`, `project.hitRateMet` and the review's
@@ -14,10 +14,15 @@ import { produce } from 'immer';
 import type { StateCreator } from 'zustand';
 import type { PostLaunchReview } from '@/modules/gates/model/post-launch-review';
 import type { AppStore } from '@/composition/store/index';
-import { getDAL } from '@/composition/store/dal-provider';
-import { editProject, persist, persistPrismProjectUpdate } from '@/modules/projects/state';
-
-let postLaunchReviewLoadPromise: Promise<void> | null = null;
+import {
+  editProject,
+  flushQueuedPrismProjectWrites,
+  loadShared,
+  persistPrismProjectUpdate,
+  recordWriter,
+  undoProjectEdits,
+  withStored,
+} from '@/modules/projects/state';
 
 // ---------------------------------------------------------------------------
 // Slice interface
@@ -33,129 +38,134 @@ export interface PostLaunchReviewSlice {
   /**
    * Add a post-launch review. Generates id and timestamps.
    * Also sets `postLaunchReviewComplete`, `hitRateMet` and the review's `actualLaunchDate` on the
-   * parent project; a Final review sets its status to completed.
+   * parent project; a Final review sets its status to completed. Resolves to whether both were
+   * saved; so do the actions below. A refused review leaves the project as it was.
    */
-  addPostLaunchReview: (review: Omit<PostLaunchReview, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  addPostLaunchReview: (review: Omit<PostLaunchReview, 'id' | 'createdAt' | 'updatedAt'>) => Promise<boolean>;
   /** Partially update an existing review by id. The review type, which acted on the project, stays. */
-  updatePostLaunchReview: (id: string, patch: Partial<Omit<PostLaunchReview, 'id' | 'createdAt' | 'reviewType'>>) => void;
+  updatePostLaunchReview: (id: string, patch: Partial<Omit<PostLaunchReview, 'id' | 'createdAt' | 'reviewType'>>) => Promise<boolean>;
   /** Delete a review by id. Deleting the project's last Final review reopens it. */
-  deletePostLaunchReview: (id: string) => void;
+  deletePostLaunchReview: (id: string) => Promise<boolean>;
 }
 
 // ---------------------------------------------------------------------------
 // Slice creator
 // ---------------------------------------------------------------------------
 
-export const createPostLaunchReviewSlice: StateCreator<AppStore, [], [], PostLaunchReviewSlice> = (set) => ({
-  postLaunchReviews: [],
-  isPostLaunchReviewsHydrated: false,
+export const createPostLaunchReviewSlice: StateCreator<AppStore, [], [], PostLaunchReviewSlice> = (set, get) => {
+  const writer = recordWriter<PostLaunchReview>({
+    name: () => 'the post-launch review',
+    putBack: (id, stored) => set((state) => ({ postLaunchReviews: withStored(state.postLaunchReviews, id, stored) })),
+    reload: () => get().loadPostLaunchReviews(),
+  });
 
-  loadPostLaunchReviews: () => {
-    if (postLaunchReviewLoadPromise) return postLaunchReviewLoadPromise;
-
-    postLaunchReviewLoadPromise = (async () => {
-      try {
-        const records = await getDAL().postLaunchReviews.list();
-        set({ postLaunchReviews: records, isPostLaunchReviewsHydrated: true });
-      } catch (err) {
-        console.error('[post-launch-review-slice] DAL load failed.', err);
-        // Not loaded: a count built on an empty list would read as fact. The next mount reads again.
-        set({ isPostLaunchReviewsHydrated: false });
-      }
-    })().finally(() => {
-      postLaunchReviewLoadPromise = null;
-    });
-
-    return postLaunchReviewLoadPromise;
-  },
-
-  addPostLaunchReview: (review) => {
-    const now = new Date().toISOString();
-    const newReview: PostLaunchReview = {
-      ...review,
-      id: `plr-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      createdAt: now,
-      updatedAt: now,
-    };
-    let updatedProject: AppStore['prismProjects'][number] | undefined;
-
-    set(
-      produce((state: AppStore) => {
-        state.postLaunchReviews.push(newReview);
-
-        updatedProject = editProject(state, review.projectId, (project) => {
-          project.postLaunchReviewComplete = true;
-          project.hitRateMet = review.metFinancialObjectives;
-          if (review.actualLaunchDate !== undefined) project.actualLaunchDate = review.actualLaunchDate;
-          if (review.reviewType === 'final') project.status = 'completed';
-        });
-      }),
-    );
-
-    persist((dal) => dal.postLaunchReviews.create(newReview));
-    persistPrismProjectUpdate(updatedProject);
-  },
-
-  updatePostLaunchReview: (id, patch) => {
-    let updated: PostLaunchReview | undefined;
-    let updatedProject: AppStore['prismProjects'][number] | undefined;
-
-    set(
-      produce((state: AppStore) => {
-        const idx = state.postLaunchReviews.findIndex((r) => r.id === id);
-        if (idx === -1) return;
-
-        const record = {
-          ...state.postLaunchReviews[idx]!,
-          ...patch,
-          updatedAt: new Date().toISOString(),
-        };
-        state.postLaunchReviews[idx] = record;
-        updated = record;
-
-        // If metFinancialObjectives was updated, propagate to the parent project
-        const met = patch.metFinancialObjectives;
-        if (met !== undefined) {
-          updatedProject = editProject(state, record.projectId, (project) => {
-            project.hitRateMet = met;
-          });
-        }
-      }),
-    );
-
-    if (updated) {
-      const review = updated;
-      persist((dal) => dal.postLaunchReviews.update(id, review));
+  /** The project's side of a review write: saved after the review, or put back when the review was refused. */
+  async function withProject(review: Promise<boolean>, project: AppStore['prismProjects'][number] | undefined): Promise<boolean> {
+    if (!(await review)) {
+      if (project) undoProjectEdits(project.id);
+      return false;
     }
-    persistPrismProjectUpdate(updatedProject);
-  },
+    // The project as it stands now: an edit made while the review was saving goes along.
+    persistPrismProjectUpdate(project && get().prismProjects.find((p) => p.id === project.id));
+    return flushQueuedPrismProjectWrites();
+  }
 
-  deletePostLaunchReview: (id) => {
-    let updatedProject: AppStore['prismProjects'][number] | undefined;
+  return {
+    postLaunchReviews: [],
+    isPostLaunchReviewsHydrated: false,
 
-    set(
-      produce((state: AppStore) => {
-        const review = state.postLaunchReviews.find((r) => r.id === id);
-        state.postLaunchReviews = state.postLaunchReviews.filter((r) => r.id !== id);
+    loadPostLaunchReviews: () =>
+      loadShared(set, 'postLaunchReviews', (dal) => dal.postLaunchReviews.list(), (postLaunchReviews) => {
+        writer.remember(postLaunchReviews);
+        return { postLaunchReviews, isPostLaunchReviewsHydrated: true };
+      }),
 
-        // The last review resets the flags; the last Final review reopens the project it completed.
-        if (review) {
-          const remainingForProject = state.postLaunchReviews.filter((r) => r.projectId === review.projectId);
-          const reopen = review.reviewType === 'final' && !remainingForProject.some((r) => r.reviewType === 'final');
-          if (remainingForProject.length === 0 || reopen) {
-            updatedProject = editProject(state, review.projectId, (project) => {
-              if (remainingForProject.length === 0) {
-                project.postLaunchReviewComplete = false;
-                delete project.hitRateMet;
-              }
-              if (reopen && project.status === 'completed') project.status = 'active';
+    addPostLaunchReview: (review) => {
+      const now = new Date().toISOString();
+      const newReview: PostLaunchReview = {
+        ...review,
+        id: `plr-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        createdAt: now,
+        updatedAt: now,
+      };
+      let updatedProject: AppStore['prismProjects'][number] | undefined;
+
+      set(
+        produce((state: AppStore) => {
+          state.postLaunchReviews.push(newReview);
+
+          updatedProject = editProject(state, review.projectId, (project) => {
+            project.postLaunchReviewComplete = true;
+            project.hitRateMet = review.metFinancialObjectives;
+            if (review.actualLaunchDate !== undefined) project.actualLaunchDate = review.actualLaunchDate;
+            if (review.reviewType === 'final') project.status = 'completed';
+          });
+        }),
+      );
+
+      return withProject(writer.save(newReview, (dal) => dal.postLaunchReviews.create(newReview)), updatedProject);
+    },
+
+    updatePostLaunchReview: (id, patch) => {
+      let updated: PostLaunchReview | undefined;
+      let updatedProject: AppStore['prismProjects'][number] | undefined;
+
+      set(
+        produce((state: AppStore) => {
+          const idx = state.postLaunchReviews.findIndex((r) => r.id === id);
+          if (idx === -1) return;
+
+          const record = {
+            ...state.postLaunchReviews[idx]!,
+            ...patch,
+            updatedAt: new Date().toISOString(),
+          };
+          state.postLaunchReviews[idx] = record;
+          updated = record;
+
+          // If metFinancialObjectives was updated, propagate to the parent project
+          const met = patch.metFinancialObjectives;
+          if (met !== undefined) {
+            updatedProject = editProject(state, record.projectId, (project) => {
+              project.hitRateMet = met;
             });
           }
-        }
-      }),
-    );
+        }),
+      );
 
-    persist((dal) => dal.postLaunchReviews.delete(id));
-    persistPrismProjectUpdate(updatedProject);
-  },
-});
+      if (!updated) return Promise.resolve(false);
+      const review = updated;
+      return withProject(writer.save(review, (dal) => dal.postLaunchReviews.update(id, review)), updatedProject);
+    },
+
+    deletePostLaunchReview: (id) => {
+      const deleted = get().postLaunchReviews.find((r) => r.id === id);
+      let updatedProject: AppStore['prismProjects'][number] | undefined;
+
+      set(
+        produce((state: AppStore) => {
+          const review = state.postLaunchReviews.find((r) => r.id === id);
+          state.postLaunchReviews = state.postLaunchReviews.filter((r) => r.id !== id);
+
+          // The last review resets the flags; the last Final review reopens the project it completed.
+          if (review) {
+            const remainingForProject = state.postLaunchReviews.filter((r) => r.projectId === review.projectId);
+            const reopen = review.reviewType === 'final' && !remainingForProject.some((r) => r.reviewType === 'final');
+            if (remainingForProject.length === 0 || reopen) {
+              updatedProject = editProject(state, review.projectId, (project) => {
+                if (remainingForProject.length === 0) {
+                  project.postLaunchReviewComplete = false;
+                  delete project.hitRateMet;
+                }
+                if (reopen && project.status === 'completed') project.status = 'active';
+              });
+            }
+          }
+        }),
+      );
+
+      if (!deleted) return Promise.resolve(false);
+      return withProject(writer.remove(deleted, (dal) => dal.postLaunchReviews.delete(id)), updatedProject);
+    },
+  };
+};

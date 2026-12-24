@@ -8,6 +8,7 @@ import { createGateReviewSlice, type GateReviewSlice } from '@/modules/gates/sta
 import { createScenarioSlice, type ScenarioSlice } from '@/modules/scenarios/state/scenario-slice';
 import { createPostLaunchReviewSlice, type PostLaunchReviewSlice } from '@/modules/gates/state/post-launch-review-slice';
 import { createObjectiveSlice, createScorecardSlice, type ObjectiveSlice, type ScorecardSlice } from '@/modules/strategy/state';
+import type { SharedData } from '@/composition/data/shared-data';
 import type { UserRole } from '@/platform/auth/permissions';
 
 export type AppStore = PrismPortfolioSlice &
@@ -20,15 +21,19 @@ export type AppStore = PrismPortfolioSlice &
   PostLaunchReviewSlice &
   ObjectiveSlice &
   ScorecardSlice & {
+    /** The first load has finished; `loadFailures` says whether it all came through. */
     isHydrated: boolean;
+    /** The kinds of data whose last read failed (`loadShared`). What the store holds of them is empty or old, not fact. */
+    loadFailures: readonly SharedData[];
     /** The signed-in member's role in DB mode, loaded with the data; null in localStorage mode (D-02). */
     viewerRole: UserRole | null;
     /**
      * Deletes a project and everything that points at it. The DAL's delete already removes the
      * stored gate reviews, post-launch reviews, scorecards and scenario links (DB mode cascades them); this
      * drops them from the store too. Ideas promoted to the project stay promoted, without the link.
+     * A refused delete puts it all back.
      */
-    deleteProject: (id: string) => void;
+    deleteProject: (id: string) => Promise<void>;
   };
 
 export const useStore = create<AppStore>()((...args) => ({
@@ -43,23 +48,36 @@ export const useStore = create<AppStore>()((...args) => ({
   ...createObjectiveSlice(...args),
   ...createScorecardSlice(...args),
   isHydrated: false,
+  loadFailures: [],
   viewerRole: null,
-  deleteProject: (id) => {
+  deleteProject: async (id) => {
     const [set, get] = args;
-    const { deletePrismProject, updatePrismIdea, prismIdeas } = get();
-    deletePrismProject(id);
+    const before = get();
+    const ofProject = (record: { projectId: string }) => record.projectId === id;
+    const others = (record: { projectId: string }) => record.projectId !== id;
+    const deletion = before.deletePrismProject(id);
     set((state) => ({
-      gateReviews: state.gateReviews.filter((r) => r.projectId !== id),
-      postLaunchReviews: state.postLaunchReviews.filter((r) => r.projectId !== id),
-      scorecards: state.scorecards.filter((s) => s.projectId !== id),
+      gateReviews: state.gateReviews.filter(others),
+      postLaunchReviews: state.postLaunchReviews.filter(others),
+      scorecards: state.scorecards.filter(others),
       scenarios: state.scenarios.map((s) =>
         s.includedProjectIds.includes(id)
           ? { ...s, includedProjectIds: s.includedProjectIds.filter((projectId) => projectId !== id) }
           : s,
       ),
     }));
-    for (const idea of prismIdeas) {
-      if (idea.promotedToProjectId === id) updatePrismIdea(idea.id, { promotedToProjectId: undefined });
+    if (!(await deletion)) {
+      const linked = new Map(before.scenarios.map((s) => [s.id, s.includedProjectIds]));
+      set((state) => ({
+        gateReviews: [...state.gateReviews, ...before.gateReviews.filter(ofProject)],
+        postLaunchReviews: [...state.postLaunchReviews, ...before.postLaunchReviews.filter(ofProject)],
+        scorecards: [...state.scorecards, ...before.scorecards.filter(ofProject)],
+        scenarios: state.scenarios.map((s) => ({ ...s, includedProjectIds: linked.get(s.id) ?? s.includedProjectIds })),
+      }));
+      return;
+    }
+    for (const idea of before.prismIdeas) {
+      if (idea.promotedToProjectId === id) void get().updatePrismIdea(idea.id, { promotedToProjectId: undefined });
     }
   },
 }));

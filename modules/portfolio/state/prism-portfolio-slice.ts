@@ -6,6 +6,7 @@
  */
 
 import { produce } from 'immer';
+import { toast } from 'sonner';
 import type { StateCreator } from 'zustand';
 import { DEFAULT_PORTFOLIO_SETTINGS, makeEmptyPortfolio } from '@/modules/portfolio/model/prism-portfolio';
 import type { Portfolio, PortfolioSettings } from '@/modules/portfolio/model/prism-portfolio';
@@ -13,7 +14,7 @@ import type { StrategicBucket } from '@/modules/strategy/model';
 import type { PsModelConfig } from '@/modules/prism/model';
 import { rederivePrismResults } from '@/modules/prism/model';
 import type { AppStore } from '@/composition/store/index';
-import { persist } from '@/modules/projects/state';
+import { loadShared, recordWriter } from '@/modules/projects/state';
 
 // ---------------------------------------------------------------------------
 // Slice interface
@@ -26,6 +27,8 @@ export interface PrismPortfolioSlice {
    * portfolio record it reads.
    */
   portfolioSettings: PortfolioSettings;
+  /** Load the portfolio record and its settings through the DAL; `loadPrismData` calls it. */
+  loadPortfolio: () => Promise<void>;
   /** Set portfolio revenue on the portfolio settings; resolves to whether the record was saved. */
   setPortfolioRevenue: (n: number) => Promise<boolean>;
   /** Set the gridlock threshold on the portfolio settings; resolves to whether the record was saved. */
@@ -34,7 +37,7 @@ export interface PrismPortfolioSlice {
    * Replace the full set of strategic bucket targets.
    * The `buckets` array replaces `portfolioSettings.strategicBuckets` entirely.
    * Each settings update resolves to whether the portfolio record was saved; a failed save is
-   * already reported (`persist`), so a caller only holds back its success message.
+   * already reported and taken back (`recordWriter`), so a caller only holds back its success message.
    */
   updateBucketTargets: (buckets: StrategicBucket[]) => Promise<boolean>;
   /**
@@ -59,8 +62,24 @@ export interface PrismPortfolioSlice {
 // ---------------------------------------------------------------------------
 
 export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPortfolioSlice> = (set, get) => {
+  const show = (portfolio: Portfolio | null) => ({ prismPortfolio: portfolio, portfolioSettings: portfolio?.settings ?? DEFAULT_PORTFOLIO_SETTINGS });
+  const portfolios = recordWriter<Portfolio>({
+    name: () => 'the portfolio settings',
+    putBack: (_id, stored) => {
+      // Stored Ps came from the stored model; a refused one must not stay in the results.
+      const shown = show(stored ?? null);
+      set({ ...shown, prismProjects: rederivePrismResults(get().prismProjects, shown.portfolioSettings.psModel) });
+    },
+    reload: () => get().loadPortfolio(),
+  });
+
   /** Apply a settings change, mirror it onto the portfolio record, and save that record. */
-  function saveSettings(mutate: (settings: PortfolioSettings) => void): Promise<boolean> {
+  async function saveSettings(mutate: (settings: PortfolioSettings) => void): Promise<boolean> {
+    if (get().loadFailures.includes('portfolio')) {
+      // The settings on screen are not the stored ones, and the save writes them all.
+      toast.error('The portfolio settings could not be loaded, so they cannot be saved. Try again first.');
+      return false;
+    }
     set(
       produce((state: PrismPortfolioSlice) => {
         mutate(state.portfolioSettings);
@@ -74,21 +93,17 @@ export const createPrismPortfolioSlice: StateCreator<AppStore, [], [], PrismPort
       updatedAt: new Date().toISOString(),
     };
     set({ prismPortfolio: portfolio });
-    // No DAL (unit tests): nothing to save, nothing failed.
-    let saved = Promise.resolve(true);
-    persist((dal) => {
-      const write = dal.portfolio.upsert(portfolio);
-      saved = write.then(
-        () => true,
-        () => false,
-      );
-      return write;
-    });
-    return saved;
+    return portfolios.save(portfolio, (dal) => dal.portfolio.upsert(portfolio));
   }
 
   return {
     portfolioSettings: DEFAULT_PORTFOLIO_SETTINGS,
+
+    loadPortfolio: () =>
+      loadShared(set, 'portfolio', (dal) => dal.portfolio.get(), (portfolio) => {
+        portfolios.remember(portfolio ? [portfolio] : []);
+        return show(portfolio);
+      }),
 
     setPortfolioRevenue: (n) =>
       saveSettings((settings) => {

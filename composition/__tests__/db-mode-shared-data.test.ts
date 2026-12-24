@@ -84,6 +84,7 @@ function makeMockDal(): DataAccessLayer {
       delete: vi.fn(async () => undefined),
     },
     gateReviews: {
+      record: vi.fn(async () => undefined),
       list: vi.fn(async () => [GATE_REVIEW]),
       listByProject: vi.fn(async () => [GATE_REVIEW]),
       get: vi.fn(async () => GATE_REVIEW),

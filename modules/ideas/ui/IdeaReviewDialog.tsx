@@ -23,6 +23,7 @@ import { useIdeaReviewDraft, type ReviewErrors, type ReviewField } from './useId
 import { IdeaReviewTagEditor } from './IdeaReviewTagEditor';
 import { IdeaDeclinePanel } from './IdeaDeclinePanel';
 import { FieldError } from '@/shared/components/FieldError';
+import { changesBetween } from '@/shared/lib/patch';
 
 /** Each review field's input id; its error is `${id}-error`. */
 const REVIEW_FIELD_IDS: Record<ReviewField, string> = {
@@ -56,6 +57,8 @@ interface IdeaReviewDialogProps {
 export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }: IdeaReviewDialogProps) {
   const updatePrismIdea = useStore((s) => s.updatePrismIdea);
   const addPrismProject = useStore((s) => s.addPrismProject);
+  const deletePrismProject = useStore((s) => s.deletePrismProject);
+  const saving = useRef(false);
   const prismPortfolio = useStore((s) => s.prismPortfolio);
   const defaultDiscountRate = useStore((s) => s.portfolioSettings.defaultDiscountRate);
   const {
@@ -83,32 +86,40 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
   } = useIdeaReviewDraft(idea);
   const declineButton = useRef<HTMLButtonElement>(null);
 
-  /** The reviewed fields that Save Draft, Promote and Decline all write. */
+  /** The reviewed fields that Save Draft, Promote and Decline all write: those the reviewer changed, and who did. */
   function reviewedFields() {
+    const { title: was, description: described, score: scored, reviewNotes: notes = '', tags: tagged = [] } = idea;
     return {
-      title: title.trim(),
-      description: description.trim(),
-      score,
-      reviewNotes,
+      ...changesBetween(
+        { title: was, description: described, score: scored, reviewNotes: notes, tags: tagged },
+        { title: title.trim(), description: description.trim(), score, reviewNotes, tags },
+      ),
       reviewedBy: reviewerName.trim() || undefined,
-      tags,
     };
+  }
+
+  /** Runs one save at a time; closes with a message once it lands. A refused one has said why, and the dialog keeps the review. */
+  async function saveAndClose(save: () => Promise<boolean>, message: string): Promise<void> {
+    if (saving.current) return;
+    saving.current = true;
+    const saved = await save();
+    saving.current = false;
+    if (!saved) return;
+    toast.success(message);
+    onOpenChange(false);
   }
 
   function handleSaveDraft() {
     if (focusInvalid(validateFields())) return;
     const now = new Date().toISOString();
-    updatePrismIdea(idea.id, {
-      ...reviewedFields(),
-      status: 'under-review',
-      reviewedAt: now,
-    });
-    toast.success('Review saved');
-    onOpenChange(false);
+    void saveAndClose(
+      () => updatePrismIdea(idea.id, { ...reviewedFields(), status: 'under-review', reviewedAt: now }),
+      'Review saved',
+    );
   }
 
   function handlePromote() {
-    if (focusInvalid(validateFields())) return;
+    if (saving.current || focusInvalid(validateFields())) return;
     const { prismIdeas, prismProjects } = useStore.getState();
     const linkedId = prismIdeas.find((i) => i.id === idea.id)?.promotedToProjectId;
     if (prismProjects.some((p) => p.id === linkedId)) {
@@ -120,7 +131,7 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
     const now = new Date().toISOString();
     const projectId = crypto.randomUUID();
 
-    addPrismProject(createPrismProjectFromIdea({
+    const project = createPrismProjectFromIdea({
       projectId,
       title,
       description,
@@ -131,30 +142,29 @@ export function IdeaReviewDialog({ idea, open, onOpenChange, onCloseAutoFocus }:
       createdAt: now,
       trl: 1,
       canvasDescription: description,
-    }));
-    updatePrismIdea(idea.id, {
-      ...reviewedFields(),
-      status: 'promoted',
-      promotedToProjectId: projectId,
-      reviewedAt: now,
     });
-
-    toast.success('Idea promoted to pipeline');
-    onOpenChange(false);
+    void saveAndClose(async () => {
+      if (!(await addPrismProject(project))) return false;
+      const promoted = await updatePrismIdea(idea.id, {
+        ...reviewedFields(),
+        status: 'promoted',
+        promotedToProjectId: projectId,
+        reviewedAt: now,
+      });
+      // An idea still open must not have a project already: promoting it again would make a second.
+      if (!promoted) await deletePrismProject(projectId);
+      return promoted;
+    }, 'Idea promoted to pipeline');
   }
 
   function handleDeclineConfirm() {
     if (focusInvalid(validateFields(true))) return;
     const now = new Date().toISOString();
     // The reviewer's edits are part of the decision, as in Save Draft and Promote (C-09).
-    updatePrismIdea(idea.id, {
-      ...reviewedFields(),
-      status: 'declined',
-      declineReason: declineReason.trim(),
-      reviewedAt: now,
-    });
-    toast.success('Idea declined');
-    onOpenChange(false);
+    void saveAndClose(
+      () => updatePrismIdea(idea.id, { ...reviewedFields(), status: 'declined', declineReason: declineReason.trim(), reviewedAt: now }),
+      'Idea declined',
+    );
   }
 
   const submittedDate = new Date(idea.submittedAt).toLocaleDateString('en-US', {

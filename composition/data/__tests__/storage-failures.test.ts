@@ -74,6 +74,22 @@ describe('localStorage DAL read failures', () => {
     unsubscribe();
   });
 
+  it('a key another tab has repaired since reads again, and Reset does not put the old copy over it', async () => {
+    window.localStorage.setItem(PROJECTS_KEY, JSON.stringify([projectA, { id: 'half' }]));
+    await localStorageDAL.projects.list();
+    const repaired = JSON.stringify([projectA, projectB]);
+    window.localStorage.setItem(PROJECTS_KEY, repaired);
+
+    resetStoredData(PROJECTS_KEY);
+    expect(window.localStorage.getItem(PROJECTS_KEY)).toBe(repaired);
+
+    window.localStorage.setItem(PROJECTS_KEY, '{not json');
+    await localStorageDAL.projects.list();
+    window.localStorage.setItem(PROJECTS_KEY, repaired);
+    expect(await localStorageDAL.projects.list()).toHaveLength(2);
+    expect(getStorageFailures()).toEqual([]);
+  });
+
   it('removes an unreadable portfolio on reset', async () => {
     window.localStorage.setItem('prismos-prism-portfolio', '{"id":42}');
 
