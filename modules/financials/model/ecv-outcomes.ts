@@ -31,7 +31,7 @@ export function ecvOutcomes(financials: ProjectFinancials, gate: number): EcvOut
   for (const { ending, firstGate, cost, chance } of steps) {
     if (gate > firstGate) continue;
     spent += cost;
-    outcomes.push({ ending, probability: reached * (1 - chance), value: -spent });
+    outcomes.push({ ending, probability: reached * (1 - chance), value: 0 - spent });
     reached *= chance;
   }
   return [...outcomes, { ending: 'success', probability: reached, value: s - spent }];
@@ -46,6 +46,30 @@ export function chanceOfSuccess(financials: ProjectFinancials, gate: number): nu
 /** The chance that the project earns more than it still costs. */
 export function chanceOfGain(outcomes: readonly EcvOutcome[]): number {
   return outcomes.reduce((sum, { probability, value }) => (value > 0 ? sum + probability : sum), 0);
+}
+
+/** A chance as a whole percent. One that is not certain never reads as 0% or 100%. */
+export function formatChance(probability: number): string {
+  if (probability > 0 && probability < 0.005) return '<1%';
+  if (probability < 1 && probability > 0.995) return '>99%';
+  return `${Math.round(probability * 100)}%`;
+}
+
+/**
+ * The chance the project ends below $0, and the most it can then lose; null when it cannot. The text
+ * is what the chance of a gain leaves of 100%, so the two add up on screen, unless an ending breaks
+ * even: a stage that fails with nothing left to spend loses nothing.
+ */
+export function chanceOfLoss(outcomes: readonly EcvOutcome[]): { text: string; most: number } | null {
+  const losses = outcomes.filter(({ probability, value }) => probability > 0 && value < 0);
+  if (losses.length === 0) return null;
+  const loss = losses.reduce((sum, { probability }) => sum + probability, 0);
+  const gain = chanceOfGain(outcomes);
+  const addsUp = Math.abs(gain + loss - 1) < 1e-9 && loss >= 0.005 && gain >= 0.005;
+  return {
+    text: addsUp ? `${100 - Math.round(gain * 100)}%` : formatChance(loss),
+    most: Math.max(...losses.map(({ value }) => -value)),
+  };
 }
 
 /** The value of `input` at which the ECV is 0, with every other input as it is; null when no value in range does it. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
-import { chanceOfGain, chanceOfSuccess, ecvOutcomes, ecvSensitivity } from '../ecv-outcomes';
+import { chanceOfGain, chanceOfLoss, chanceOfSuccess, ecvOutcomes, ecvSensitivity, formatChance } from '../ecv-outcomes';
 import { calculateAllFinancials } from '../financial-calculator';
 
 // Robo-Picker at Gate 3: S $8M, Pd 62.5%, Pv 80%, Pc 60%, D $600K, V $700K, C $500K; ECV $1,112,500.
@@ -29,6 +29,32 @@ describe('ecvOutcomes', () => {
   it('has none where there is no ECV', () => {
     expect(ecvOutcomes(at(1), 1)).toBeNull();
     expect(ecvOutcomes(at(3, { cashFlows: [] }), 3)).toBeNull();
+  });
+});
+
+describe('chanceOfLoss', () => {
+  it('is 70% for Robo-Picker, losing $1.8M at most', () => {
+    expect(chanceOfLoss(ecvOutcomes(roboPicker, 3)!)).toEqual({ text: '70%', most: 1_800_000 });
+  });
+
+  // Pv 61% x Pc 50% is a 30.5% chance of a gain: rounded apart, 31% and 70% would add to 101.
+  it('adds to 100 with the chance of a gain as shown', () => {
+    const outcomes = ecvOutcomes(at(4, { probabilityValidationSuccess: 0.61, probabilityCommercialSuccess: 0.5 }), 4)!;
+    expect(formatChance(chanceOfGain(outcomes))).toBe('31%');
+    expect(chanceOfLoss(outcomes)?.text).toBe('69%');
+  });
+
+  it('leaves out an ending that breaks even, and one that cannot happen', () => {
+    // Development is paid for and Pv is 100%: a failed Development loses $0, and Testing cannot fail.
+    const paid = at(3, { actualCostByStage: { development: 600_000 }, probabilityValidationSuccess: 1, validationCost: 9_000_000 });
+    expect(chanceOfLoss(ecvOutcomes(paid, 3)!.filter((o) => o.ending !== 'market' && o.ending !== 'success'))).toBeNull();
+    expect(chanceOfLoss(ecvOutcomes(at(5, { probabilityCommercialSuccess: 1 }), 5)!)).toBeNull();
+  });
+});
+
+describe('formatChance', () => {
+  it.each([[0, '0%'], [0.004, '<1%'], [0.305, '31%'], [0.996, '>99%'], [1, '100%']])('shows %s as %s', (probability, text) => {
+    expect(formatChance(probability)).toBe(text);
   });
 });
 
