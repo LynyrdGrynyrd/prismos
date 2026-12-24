@@ -9,6 +9,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
+import { DATA_FORMAT } from '../data-format';
 import { exportToJson, importFromJson, type ImportedData } from '../import-export';
 import { readImportFile } from '../read-import-file';
 import { DEMO_SETS } from '@/composition/demo/demo-sets';
@@ -159,7 +160,7 @@ const scenario: Scenario = {
   updatedAt: '2026-04-10T00:00:00.000Z',
 };
 
-describe('envelope 1.4.0', () => {
+describe('envelope', () => {
   it('exports every part and imports it back unchanged', () => {
     const data = {
       projects: [makeProject({ okrIds: ['okr-circular'], keyResultIds: ['okr-circular-kr-1'] })],
@@ -174,7 +175,7 @@ describe('envelope 1.4.0', () => {
 
     const json = exportToJson(data);
 
-    expect(JSON.parse(json)).toMatchObject({ _type: 'prismos-export', _version: '1.4.0' });
+    expect(JSON.parse(json)).toMatchObject({ _type: 'prismos-export', _version: DATA_FORMAT });
     expect(imported(json)).toEqual(data);
   });
 
@@ -547,12 +548,12 @@ describe('importFromJson: why a file is refused', () => {
   });
 
   it('refuses a file from a newer version, whose new parts this one would drop', () => {
-    for (const version of ['99.0.0', '1.10.0', '1.5.0']) {
+    for (const version of ['99.0.0', '1.10.0', '1.6.0']) {
       expect(refusal(file((envelope) => { envelope._version = version; }))).toBe(
         `it comes from a newer version of PrismOS (export format ${version}). Reload this page to update, then try again.`,
       );
     }
-    for (const version of ['1.4.0', '1.4.9', '1.0.0']) {
+    for (const version of [DATA_FORMAT, '1.5.9', '1.4.0', '1.0.0']) {
       expect(refusal(file((envelope) => { envelope._version = version; }))).toBeNull();
     }
   });
@@ -582,6 +583,31 @@ describe('importFromJson: why a file is refused', () => {
     );
     // An optional date left blank is one that is not set.
     expect(refusal(file((envelope) => { envelope.projects[0].nextGateDate = ''; }))).toBeNull();
+  });
+
+  it.each([
+    ['projects', (envelope) => { envelope.projects[1].id = envelope.projects[0].id; }, /^project “Second” has the id of another one, .+\.$/],
+    ['ideas', (envelope) => { envelope.ideas.push({ ...envelope.ideas[0], title: 'Twin' }); }, /^idea “Twin” has the id of another one, .+\.$/],
+    ['projects', (envelope) => { envelope.projects[0].id = ' '; }, /^project “First” has no id\.$/],
+  ] as [string, (envelope: any) => void, RegExp][])('refuses %s whose ids no list can hold, named', (_kind, change, message) => {
+    expect(refusal(file(change))).toMatch(message);
+  });
+
+  // An older version deleted a project and left its reviews, and its own backup holds them.
+  it('leaves out what belongs to no project in the file, and says how many', () => {
+    const json = file((envelope) => {
+      const id = envelope.projects[0].id;
+      envelope.gateReviews = [{ ...gateReview, projectId: id }, { ...gateReview, id: 'gr-2', projectId: 'deleted' }];
+      envelope.scorecards = [{ ...scorecard, projectId: 'deleted' }];
+      envelope.scenarios = [{ ...scenario, includedProjectIds: [id, 'deleted'] }];
+    });
+    const result = importFromJson(json);
+    if ('error' in result) throw new Error(result.error);
+
+    expect(result.data.gateReviews.map((review) => review.id)).toEqual(['gr-1']);
+    expect(result.data.scorecards).toEqual([]);
+    expect(result.data.scenarios[0]?.includedProjectIds).toHaveLength(1);
+    expect(result.notes).toEqual(['2 reviews and scorecards are left out: the project is not in the file.']);
   });
 
   it('keeps the objectives a file holds when its settings still carry older OKRs', () => {

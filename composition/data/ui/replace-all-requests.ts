@@ -111,7 +111,7 @@ export async function importRequest(file: File, kind: 'json' | 'csv'): Promise<R
   if (kind === 'json') {
     const result = importFromJson(read.text);
     if ('error' in result) return { error: `${file.name} was not imported: ${result.error}` };
-    return { ...request, snapshot: jsonSnapshot(result.data, portfolioSettings), done: 'Imported' };
+    return { ...request, snapshot: jsonSnapshot(result.data, portfolioSettings), notes: result.notes, done: 'Imported' };
   }
 
   // Someone's own projects over sample data start a portfolio of their own, without the sample company's objectives.

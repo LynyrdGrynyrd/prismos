@@ -26,17 +26,17 @@ import { IdeaModelSchema } from '@/modules/ideas/model/idea-model';
 import { PortfolioSchema } from '@/modules/portfolio/model/prism-portfolio';
 import { ScenarioSchema } from '@/modules/scenarios/model/scenario';
 import { ObjectiveSchema, ScorecardRecordSchema, objectivesFromLegacyOkrs } from '@/modules/strategy/model';
+import { DATA_FORMAT, isNewerFormat } from './data-format';
+import { misfits, withoutOrphans } from './replace-all-snapshot';
 
 // ---------------------------------------------------------------------------
 // JSON export schema
 // ---------------------------------------------------------------------------
 
 /**
- * Version 1.4.0: 1.2.0 added objectives, 1.3.0 the projects' key-result links, 1.4.0
- * the projects' scorecards.
- * Older files parse too: the parts added
- * since default to empty, a 1.0.0 file's analytics are absent, and OKRs a file keeps in
- * its portfolio settings become objectives on import.
+ * Its version is DATA_FORMAT. Older files parse too: the parts added since default to empty, a
+ * 1.0.0 file's analytics are absent, and OKRs a file keeps in its portfolio settings become
+ * objectives on import.
  */
 const ExportEnvelopeSchema = z.object({
   /** Identifies this as a PrismOS export for forward-compat detection. */
@@ -67,8 +67,6 @@ export type ImportedData = Omit<ExportEnvelope, '_type' | '_version' | 'exported
   postLaunchReviews: PostLaunchReview[];
 };
 
-const EXPORT_VERSION = '1.4.0';
-
 // ---------------------------------------------------------------------------
 // JSON export
 // ---------------------------------------------------------------------------
@@ -84,7 +82,7 @@ const EXPORT_VERSION = '1.4.0';
 export function exportToJson(data: Omit<ImportedData, 'analytics'>): string {
   const envelope: ExportEnvelope = {
     _type: 'prismos-export',
-    _version: EXPORT_VERSION,
+    _version: DATA_FORMAT,
     exportedAt: new Date().toISOString(),
     ...data,
   };
@@ -100,13 +98,6 @@ const NOT_AN_EXPORT = { error: 'it is not a PrismOS export.' };
 const VersionSchema = z.string().regex(/^\d+\.\d+\.\d+$/);
 const HeaderSchema = z.object({ _type: z.literal('prismos-export'), _version: VersionSchema });
 
-/** Whether a format version has parts this one does not know: a later major or minor number. */
-function isNewer(version: string): boolean {
-  const [major = 0, minor = 0] = version.split('.').map(Number);
-  const [ourMajor = 0, ourMinor = 0] = EXPORT_VERSION.split('.').map(Number);
-  return major > ourMajor || (major === ourMajor && minor > ourMinor);
-}
-
 /** What one record of each list is called in a message. */
 const RECORD_NAMES: Record<string, string> = {
   projects: 'project',
@@ -120,8 +111,8 @@ const RECORD_NAMES: Record<string, string> = {
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
-/** Where in the file a problem is: "project “Trial grade”: financials.devCost". */
-function placeOf(file: Record<string, unknown>, path: readonly PropertyKey[]): string {
+/** Where in the data a problem is: "project “Trial grade”: financials.devCost". */
+export function placeOf(file: Record<string, unknown>, path: readonly PropertyKey[]): string {
   const [list = '', index, ...field] = path;
   const records = file[String(list)];
   const kind = RECORD_NAMES[String(list)];
@@ -155,16 +146,16 @@ function findBadDate(value: unknown, path: readonly (string | number)[] = [], da
 }
 
 /**
- * Parse and validate a PrismOS JSON export string (1.4.0 down to 1.0.0). An older
+ * Parse and validate a PrismOS JSON export string (DATA_FORMAT down to 1.0.0). An older
  * file keeps gate decisions inside its projects (`gateDecisions`); they come
  * back as gate reviews. An older post-launch review gets its review type
  * (`withReviewType`).
  *
- * Returns the validated payload, or why the file cannot be imported, to follow
- * "<file> was not imported: ". A file of a newer format is refused: its parts this
- * version does not know would be lost. Never throws.
+ * Returns the validated payload with notes on what it leaves out, or why the file cannot be
+ * imported, to follow "<file> was not imported: ". A file of a newer format is refused: its parts
+ * this version does not know would be lost. Never throws.
  */
-export function importFromJson(json: string): { data: ImportedData } | { error: string } {
+export function importFromJson(json: string): { data: ImportedData; notes: string[] } | { error: string } {
   let parsed: unknown;
 
   try {
@@ -175,7 +166,7 @@ export function importFromJson(json: string): { data: ImportedData } | { error: 
 
   const header = HeaderSchema.safeParse(parsed);
   if (!header.success || !isObject(parsed)) return NOT_AN_EXPORT;
-  if (isNewer(header.data._version)) {
+  if (isNewerFormat(header.data._version)) {
     return {
       error: `it comes from a newer version of PrismOS (export format ${header.data._version}). Reload this page to update, then try again.`,
     };
@@ -200,13 +191,16 @@ export function importFromJson(json: string): { data: ImportedData } | { error: 
     if (objectives.length === 0) objectives = objectivesFromLegacyOkrs(okrs, portfolio.id, exportedAt);
     portfolio = { ...portfolio, settings };
   }
-  return {
-    data: {
-      ...data,
-      portfolio,
-      objectives,
-      gateReviews: [...data.gateReviews, ...reviewsFromLegacyProjects(legacy.data.projects, data.gateReviews)],
-      postLaunchReviews: data.postLaunchReviews.map((review) => withReviewType(review, completed)),
-    },
-  };
+  const { data: whole, dropped } = withoutOrphans({
+    ...data,
+    portfolio,
+    objectives,
+    gateReviews: [...data.gateReviews, ...reviewsFromLegacyProjects(legacy.data.projects, data.gateReviews)],
+    postLaunchReviews: data.postLaunchReviews.map((review) => withReviewType(review, completed)),
+  });
+  const [misfit] = misfits(whole);
+  if (misfit) return { error: `${placeOf(whole, misfit.path)} ${misfit.message}.` };
+  const notes =
+    dropped === 0 ? [] : [`${dropped} ${dropped === 1 ? 'review or scorecard is' : 'reviews and scorecards are'} left out: the project is not in the file.`];
+  return { data: whole, notes };
 }

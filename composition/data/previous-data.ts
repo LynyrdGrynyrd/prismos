@@ -3,7 +3,7 @@ import { DEFAULT_PORTFOLIO_SETTINGS, makeEmptyPortfolio } from '@/modules/portfo
 import { getDAL } from '@/composition/store/dal-provider';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import { BROWSER_DATA_KEYS, PREVIOUS_DATA_KEY, SHARED_DATA_KEYS } from '@/platform/storage/client-storage';
-import { ReplaceAllSnapshotSchema, type ReplaceAllSnapshot } from './replace-all-snapshot';
+import { SnapshotRecordsSchema, withoutOrphans } from './replace-all-snapshot';
 
 /**
  * What the last import, sample data, Start Fresh or Clear All replaced: one copy, until the next
@@ -15,7 +15,7 @@ const PreviousDataSchema = z.object({
   replacedBy: z.string(),
   /** ISO 8601. */
   replacedAt: z.string(),
-  snapshot: ReplaceAllSnapshotSchema,
+  snapshot: SnapshotRecordsSchema,
   /** The per-browser values that went with it (`BROWSER_DATA_KEYS`). */
   browserData: z.partialRecord(z.enum(BROWSER_DATA_KEYS), z.string()),
 });
@@ -40,7 +40,9 @@ export function readPreviousData(): PreviousData | null {
   const raw = window.localStorage.getItem(PREVIOUS_DATA_KEY);
   if (raw === null) return null;
   try {
-    return PreviousDataSchema.parse(JSON.parse(raw));
+    const previous = PreviousDataSchema.parse(JSON.parse(raw));
+    // An older version kept what deleted projects left behind, which a replace refuses.
+    return { ...previous, snapshot: withoutOrphans(previous.snapshot).data };
   } catch (error) {
     console.error('[previous-data] The kept copy could not be read.', error);
     return null;
@@ -96,8 +98,8 @@ export async function currentData(replacedBy: string): Promise<PreviousData | un
   ]);
   const lists = [projects, ideas, gateReviews, postLaunchReviews, scenarios, objectives, scorecards];
   if (!portfolio && lists.every((records) => records.length === 0)) return undefined;
-  const projectIds = new Set(projects.map((project) => project.id));
-  const snapshot: ReplaceAllSnapshot = {
+  // What a deleted project left behind shows nowhere, and a replace refuses it.
+  const { data: snapshot } = withoutOrphans({
     projects,
     ideas,
     portfolio: portfolio ?? makeEmptyPortfolio(DEFAULT_PORTFOLIO_SETTINGS),
@@ -105,9 +107,8 @@ export async function currentData(replacedBy: string): Promise<PreviousData | un
     postLaunchReviews,
     scenarios,
     objectives,
-    // One left behind by a deleted project shows nowhere, and a replace refuses it.
-    scorecards: scorecards.filter((scorecard) => projectIds.has(scorecard.projectId)),
-  };
+    scorecards,
+  });
   const browserData: PreviousData['browserData'] = {};
   for (const key of BROWSER_DATA_KEYS) {
     const value = window.localStorage.getItem(key);
