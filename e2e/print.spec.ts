@@ -90,6 +90,24 @@ test.describe('Print views', () => {
     for (const format of ['Letter', 'A4'] as const) expect(await pages(format), format).toBe(1);
   });
 
+  test('a project page prints its name, its chosen scores in full, and no card over another', async ({ page }) => {
+    for (const path of ['', '/prism', '/financials']) {
+      await page.goto(`/pipeline/proj-hffr-pa6${path}`);
+      await page.emulateMedia({ media: 'print' });
+      await expect(page.getByRole('heading', { level: 1, name: 'Halogen-Free Flame-Retardant PA6' })).toBeVisible();
+      await expect(page.getByRole('navigation', { name: 'Project' })).toBeHidden();
+      await page.emulateMedia({ media: 'screen' });
+    }
+    await page.goto('/pipeline/proj-hffr-pa6/prism');
+    const chosen = page.getByRole('button', { name: /^Score \d+ of 10$/, pressed: true }).first();
+    await expect(chosen).toBeVisible();
+    await page.emulateMedia({ media: 'print' });
+    expect(await chosen.evaluate((el) => getComputedStyle(el).printColorAdjust)).toBe('exact');
+    // Chromium lays a grid row that runs over a page break over the next one.
+    const columns = page.getByRole('region', { name: /PRISM card$/ }).locator('xpath=ancestor::div[contains(@class, "lg:grid-cols")][1]');
+    await expect(columns).toHaveCSS('display', 'block');
+  });
+
   test('the one-pager lists a project\'s overdue condition and its next review date', async ({ page }) => {
     await page.goto('/pipeline/proj-chem-recycled-pe/one-pager');
     const conditions = page.getByText('Conditions', { exact: true }).locator('xpath=following-sibling::dd[1]');

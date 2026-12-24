@@ -80,7 +80,7 @@ These rules protect financial results. A mistake here is a wrong ECV shown to a 
 - **High contrast.** The `forced-colors` rules in `app/globals.css` repaint bars, selection and focus in system colors. A bar drawn as a background is an empty element whose inline `background` is a `--viz-*` token.
 - **No taglines, helper text or secondary labels.** If a screen needs them to make sense, fix the layout.
 - **One heading rhythm.** A page's h1 is `PageHeader` and a section title is `SectionHeader` (`shared/components/`), print documents included; a test fails on an h2 styled by hand in module UI or an h1 in an app or auth page.
-- **Print is always light.** The `dark` variant and the dark tokens apply on screen only (`app/globals.css`). A color that must print as a background, such as an HTML bar, needs `[print-color-adjust:exact]`; screen-only controls take `print:hidden`.
+- **Print is always light.** The `dark` variant and the dark tokens apply on screen only (`app/globals.css`). A color that must print as a background, such as an HTML bar, needs `[print-color-adjust:exact]`; screen-only controls take `print:hidden`. A page-long grid takes `print:block`: Chromium prints a grid row that crosses a page over the next one.
 - **Tailwind 4 `space-y`** puts `margin-bottom` on every child but the last. An inline child loses its gap, a child's own `mt-*` adds to it, its `mb-*` replaces it, and a hidden last child leaves a gap below. For new layouts use `flex`/`grid` with `gap`. Theme tokens live in `app/globals.css` (there is no `tailwind.config`).
 
 ## Charts

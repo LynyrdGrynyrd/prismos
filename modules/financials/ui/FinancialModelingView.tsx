@@ -96,7 +96,8 @@ export function FinancialModelingView({ projectId }: FinancialModelingViewProps)
         </TabsList>
 
         <TabsContent value="ecv" className="mt-6">
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          {/* On paper a block: Chromium lays a grid row that runs over a page break over the next one. */}
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] print:block print:space-y-6">
             {/* Read-only to a role the API refuses project changes from. */}
             <fieldset disabled={!canEdit} className="min-w-0">
               <FinancialsForm financials={financials} gate={costGate} onUpdate={handleUpdate} onEditCashFlows={handleEditCashFlows} />

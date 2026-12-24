@@ -355,6 +355,7 @@
   html { color-scheme: light !important; }
   body { background: white !important; }
   main { margin: 0 !important; padding: 0 !important; }
+  h2, h3 { break-after: avoid; }
   /* Browsers drop backgrounds on paper, which would leave the chosen answer the faintest one. */
   :is([aria-pressed='true'], [aria-checked='true'], [aria-selected='true']) { print-color-adjust: exact; }
 }

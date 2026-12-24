@@ -198,7 +198,8 @@ function PrismScoring({ projectId }: PrismScoringViewProps) {
         </div>
 
         <TabsContent value="individual" className="mt-4">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+          {/* On paper a block: Chromium lays a grid row that runs over a page break over the next one. */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] print:block print:space-y-6">
             <div className="flex min-w-0 flex-col gap-4">
               <RaterBar
                 cards={session.cards}
