@@ -16,7 +16,6 @@ import {
   isFundable,
   leftOutReason,
   optimizePortfolio,
-  type LeftOutReason,
 } from '@/modules/scenarios/model/scenario-engine';
 import type { PrismProject } from '@/modules/projects/model';
 
@@ -37,14 +36,6 @@ const METHOD_CITATION = [
     note: 'Why ranking can miss the best set when a project is funded whole or not at all',
   },
 ];
-
-const LEFT_OUT: Record<LeftOutReason, string> = {
-  budget: 'Did not fit the budget',
-  'no-gain': 'Worth $0 or less',
-  'person-days': 'Counted in person-days, not dollars',
-  'no-ecv': 'No ECV',
-};
-const LEFT_OUT_ORDER = Object.keys(LEFT_OUT) as LeftOutReason[];
 
 interface Funding {
   budget: number;
@@ -82,7 +73,7 @@ export function parseBudget(budget: string): number | null {
 function nothingToFund(projects: PrismProject[], budget: number): string | null {
   if (projects.length === 0) return 'No active projects to fund.';
   const costs = projects.filter(isFundable).map((p) => p.financials.resourcesRemaining);
-  if (costs.length === 0) return 'Nothing to fund: no project counted in dollars is worth more than $0.';
+  if (costs.length === 0) return 'Nothing to fund at any budget.';
   const cheapest = Math.min(...costs);
   return cheapest > budget
     ? `Nothing fits ${formatCurrencyShort(budget)}: the cheapest project worth funding costs ${formatCurrencyShort(cheapest)}.`
@@ -241,27 +232,23 @@ function fundedText(projects: PrismProject[], { funded, budget, gain }: Funding)
   return `${text} ${gain > 0 ? `${formatCurrencyShort(gain)} more ECV than ranking by PI.` : 'Ranking by PI reaches the same ECV.'}`;
 }
 
-/** Every project the run did not fund, by name, under the reason. */
+/** Every project the run did not fund, by name, under the reason: the ones only the budget left out come first. */
 function LeftOut({ projects, funded }: { projects: PrismProject[]; funded: readonly string[] }) {
-  const names = new Map<LeftOutReason, string[]>();
-  for (const project of projects.filter((p) => !funded.includes(p.id))) {
+  const left = projects.filter((p) => !funded.includes(p.id)).toSorted((a, b) => Number(isFundable(b)) - Number(isFundable(a)));
+  const names = new Map<string, string[]>();
+  for (const project of left) {
     const reason = leftOutReason(project);
     names.set(reason, [...(names.get(reason) ?? []), project.name]);
   }
   if (names.size === 0) return null;
   return (
     <dl className="flex flex-col gap-1">
-      {LEFT_OUT_ORDER.flatMap((reason) => {
-        const left = names.get(reason);
-        return left
-          ? [
-              <div key={reason} className="flex flex-wrap gap-x-1.5">
-                <dt className="text-muted-foreground">{LEFT_OUT[reason]}:</dt>
-                <dd>{left.join(', ')}</dd>
-              </div>,
-            ]
-          : [];
-      })}
+      {Array.from(names, ([reason, named]) => (
+        <div key={reason} className="flex flex-wrap gap-x-1.5">
+          <dt className="text-muted-foreground">{reason}:</dt>
+          <dd>{named.join(', ')}</dd>
+        </div>
+      ))}
     </dl>
   );
 }

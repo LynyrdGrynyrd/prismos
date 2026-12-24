@@ -22,6 +22,7 @@ import {
   TooltipTrigger,
 } from '@/shared/ui/tooltip';
 import type { PrismProject } from '@/modules/projects/model/prism-project';
+import { compareNullLast, piStanding, type NoRank } from '@/modules/projects/model/pi-ranking';
 import { isProductProject } from '@/modules/projects/model/project-lifecycle';
 import { getStageLabel } from '@/modules/projects/model/stage-gate-linker';
 import { STAGES } from '@/modules/projects/model/stage-gate-map';
@@ -82,7 +83,7 @@ function shownEcv({ financials: f }: PrismProject): number | null {
   return modelled ? f.ecv : null;
 }
 
-/** Null for a PRISM column the project has no complete evaluation for; it sorts last either way. */
+/** Null where the project has nothing to sort by, such as an incomplete PRISM evaluation; it sorts last either way. */
 function getSortValue(
   project: PrismProject,
   field: SortField,
@@ -104,11 +105,12 @@ function getSortValue(
       return currentEvaluation(project)?.calculations.totalScore ?? null;
     case 'ps':
       return currentEvaluation(project)?.calculations.ps ?? null;
-    // No ECV (Gate 1, AI adoption) or PI shows NO_VALUE and sorts last, as the PRISM columns do.
+    // No ECV (Gate 1, AI adoption) shows NO_VALUE and sorts last, as the PRISM columns do.
     case 'ecv':
       return shownEcv(project);
+    // Last too without a rank: a PI per person-day never tops one per dollar.
     case 'pi':
-      return project.financials.productivityIndex ?? null;
+      return piStanding(project).order;
   }
 }
 
@@ -156,6 +158,27 @@ function EcvValue({ ecv }: { ecv: number }) {
   );
 }
 
+/** What a PI without a rank says under its number: its unit, or what it cannot be checked against. */
+const PI_NOTES: Record<NoRank['kind'], string | null> = {
+  'no-ecv': null,
+  'person-days': 'per person-day',
+  'over-estimate': 'over estimate',
+  'chances-not-entered': 'chances not entered',
+};
+
+function PiValue({ project }: { project: PrismProject }) {
+  const { pi, order, noRank } = piStanding(project);
+  if (order === Infinity) return 'Fully paid';
+  if (pi === null) return NO_VALUE;
+  const note = noRank && PI_NOTES[noRank.kind];
+  return (
+    <>
+      {pi.toFixed(2)}
+      {note && <span className="ml-auto block w-max max-w-[5.5rem] whitespace-normal text-xs text-muted-foreground">{note}</span>}
+    </>
+  );
+}
+
 export function ProjectGridView({ projects, sort, direction, onSort }: ProjectGridViewProps) {
   const router = useRouter();
 
@@ -171,11 +194,9 @@ export function ProjectGridView({ projects, sort, direction, onSort }: ProjectGr
       const aVal = getSortValue(a, sort);
       const bVal = getSortValue(b, sort);
 
-      if (aVal === null) return bVal === null ? 0 : 1;
+      if (typeof aVal !== 'string' && typeof bVal !== 'string') return compareNullLast(aVal, bVal, direction);
+      if (aVal === null) return 1;
       if (bVal === null) return -1;
-      if (typeof aVal === 'number' && typeof bVal === 'number') {
-        return direction === 'asc' ? aVal - bVal : bVal - aVal;
-      }
 
       const cmp = String(aVal).localeCompare(String(bVal), undefined, {
         numeric: true,
@@ -212,7 +233,7 @@ export function ProjectGridView({ projects, sort, direction, onSort }: ProjectGr
                       onClick={() => onSort(key, isSorted && direction === 'asc' ? 'desc' : 'asc')}
                       // The ::before layer stretches the click target over the whole header cell.
                       className={cn(
-                        "inline-flex items-center gap-1 rounded-sm text-left before:absolute before:inset-0 before:content-[''] hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        "inline-flex min-h-6 min-w-6 items-center gap-1 rounded-sm text-left before:absolute before:inset-0 before:content-[''] hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         numeric && 'flex-row-reverse text-right',
                       )}
                     >
@@ -230,7 +251,6 @@ export function ProjectGridView({ projects, sort, direction, onSort }: ProjectGr
           {sorted.map((project) => {
             const calc = currentEvaluation(project)?.calculations;
             const ecv = shownEcv(project);
-            const pi = project.financials.productivityIndex;
             const href = `/pipeline/${project.id}`;
             const stage = getStageLabel(project.stage, project.processVariant);
 
@@ -272,7 +292,9 @@ export function ProjectGridView({ projects, sort, direction, onSort }: ProjectGr
                 <TableCell className={cn(CELL, NUMBER, FROM_TABLET)}>{prismScoreLabel(calc)}</TableCell>
                 <TableCell className={cn(CELL, NUMBER, FROM_TABLET)}>{!calc || calc.ps === null ? NO_VALUE : formatPs(calc.ps)}</TableCell>
                 <TableCell className={cn(CELL, 'whitespace-nowrap text-right')}>{ecv === null ? NO_VALUE : <EcvValue ecv={ecv} />}</TableCell>
-                <TableCell className={cn(CELL, NUMBER)}>{pi != null ? pi.toFixed(2) : NO_VALUE}</TableCell>
+                <TableCell className={cn(CELL, NUMBER)}>
+                  <PiValue project={project} />
+                </TableCell>
               </TableRow>
             );
           })}

@@ -34,6 +34,15 @@ export function costsAhead(financials: CostInputs, gate: number): Record<CostFie
 }
 
 /**
+ * Whether `stage` has spent more than its estimate. While that stage is under way, what it still needs
+ * is unknown and `costsAhead` counts it as free, so the ECV and the PI look better than they are.
+ */
+export function isOverEstimate(financials: CostInputs, stage: string): boolean {
+  const cost = STAGE_COSTS.find((c) => c.stage === stage);
+  return cost !== undefined && (financials.actualCostByStage?.[stage] ?? 0) > financials[cost.field];
+}
+
+/**
  * The same project with the money it has spent put back into its costs, as when its last gate valued
  * it. A plan agreed at a gate compares with this: against the ECV from today, a project always looks
  * better the more it has spent. A stage that overran counts what it spent, not its estimate.

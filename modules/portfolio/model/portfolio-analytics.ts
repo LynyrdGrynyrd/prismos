@@ -12,7 +12,7 @@
  */
 
 import type { EndMarket, PrismProject } from '@/modules/projects/model';
-import { currentEvaluation, ecvGate, isActiveProject, isPrismComplete, isProductProject } from '@/modules/projects/model';
+import { currentEvaluation, ecvGate, isActiveProject, isPrismComplete, isProductProject, compareNullLast, piStanding, type NoRank } from '@/modules/projects/model';
 import { psBand } from '@/modules/prism/model';
 import { costsAhead } from '@/modules/financials/model';
 import type { IdeaModel } from '@/modules/ideas/model';
@@ -28,8 +28,9 @@ import type { GateReviewRecord } from '@/modules/gates/model';
  *
  * - A project worth something with nothing left to spend (`paidFor`) has no PI but asks for nothing,
  *   so it comes first.
- * - Only dollars rank against dollars. A project counted in person-days, or with no ECV, has no rank
- *   (`rank: null`) and follows in its original order; the first keeps its own PI, per person-day.
+ * - A project whose PI cannot rank against the others' (`noRank`: person-days, no ECV, a stage over its
+ *   estimate, chances nobody entered) has no rank (`rank: null`), says why, and follows in its
+ *   original order; it keeps its own PI, per person-day for the first.
  *
  * @see Cooper, R.G. & Sommer, A.F. (2023). "Dynamic Portfolio Management for New Product Development." Research-Technology Management, 66(3), 19–31 (rank by PI until resources run out).
  */
@@ -39,18 +40,12 @@ export function rankByProductivityIndex(projects: PrismProject[]): {
   pi: number | null;
   paidFor: boolean;
   rank: number | null;
+  noRank: NoRank | null;
 }[] {
-  const rows = projects.filter(isActiveProject).map((p) => {
-    const { productivityIndex, ecv, resourcesRemaining, resourcesRemainingUnit } = p.financials;
-    const paidFor = resourcesRemainingUnit === 'dollars' && resourcesRemaining === 0 && ecv !== null && ecv > 0;
-    const pi = productivityIndex ?? (ecv !== null && resourcesRemaining > 0 ? ecv / resourcesRemaining : null);
-    const ranks = paidFor || (resourcesRemainingUnit === 'dollars' && pi !== null);
-    return { projectId: p.id, projectName: p.name, pi, paidFor, ranks };
-  });
-  const order = (row: (typeof rows)[number]) => (row.paidFor ? Infinity : row.ranks ? (row.pi ?? -Infinity) : -Infinity);
+  const rows = projects.filter(isActiveProject).map((p) => ({ projectId: p.id, projectName: p.name, ...piStanding(p) }));
   // Stable, so rows that tie or have no rank keep their order.
-  const sorted = rows.toSorted((a, b) => (a.ranks === b.ranks ? (order(a) === order(b) ? 0 : order(b) - order(a)) : a.ranks ? -1 : 1));
-  return sorted.map(({ ranks, ...row }, index) => ({ ...row, rank: ranks ? index + 1 : null }));
+  const sorted = rows.toSorted((a, b) => compareNullLast(a.order, b.order, 'desc'));
+  return sorted.map(({ order, ...row }, index) => ({ ...row, paidFor: order === Infinity, rank: order === null ? null : index + 1 }));
 }
 
 // ---------------------------------------------------------------------------

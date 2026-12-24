@@ -5,7 +5,7 @@ export { commercialProbabilityFromTable, developmentProbability, LAUNCHED_SUCCES
 export type { LeverageLevel, ProductAdvantageLevel, TechFactorKey } from './probability-tables';
 export { calculateFuzzyPayoff, isFuzzyRangeOrdered } from './fuzzy-payoff';
 export { currentMonteCarlo } from './monte-carlo';
-export { STAGE_COSTS, beforeSpending, costsAhead } from './costs-ahead';
+export { STAGE_COSTS, beforeSpending, costsAhead, isOverEstimate } from './costs-ahead';
 export { chanceOfGain, chanceOfLoss, chanceOfSuccess, ecvOutcomes, ecvSensitivity, formatChance } from './ecv-outcomes';
 export type { EcvOutcome } from './ecv-outcomes';
 export { ProjectFinancialsSchema } from './project-financials';

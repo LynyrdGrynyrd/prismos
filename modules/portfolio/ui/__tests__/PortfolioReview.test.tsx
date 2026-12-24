@@ -29,6 +29,9 @@ const PROJECTS = [
 
 const value = (term: string) => screen.getByText(term, { selector: 'dt' }).nextElementSibling?.textContent;
 
+const cells = (row: HTMLElement) => within(row).getAllByRole('cell').map((c) => c.textContent);
+const rowOf = (name: string) => screen.getByRole('link', { name }).closest('tr')!;
+
 describe('PortfolioReview', () => {
   beforeEach(() => {
     useStore.setState({
@@ -50,18 +53,9 @@ describe('PortfolioReview', () => {
     render(<PortfolioReview />);
     const table = screen.getByRole('table');
     const rows = within(table).getAllByRole('row').slice(1);
-    expect(rows.map((r) => within(r).getAllByRole('cell')[1]?.textContent)).toEqual([
-      'Project high',
-      'Project low',
-      'Project hold',
-      'Project none',
-    ]);
-    expect(within(rows[0]!).getAllByRole('cell').map((c) => c.textContent)).toEqual([
-      '1', 'Project high', '3', 'Red Flag', '$1.0M', '$400K', '2.50',
-    ]);
-    expect(within(rows[3]!).getAllByRole('cell').map((c) => c.textContent)).toEqual([
-      '—', 'Project none', '1', 'Active', '—', '$400K', '—',
-    ]);
+    expect(rows.map((r) => within(r).getByRole('link').textContent)).toEqual(['Project high', 'Project low', 'Project hold', 'Project none']);
+    expect(cells(rows[0]!)).toEqual(['1', 'Project highGate 3 · Red Flag', '3', 'Red Flag', '$1.0M', '$400K', '2.50']);
+    expect(cells(rows[3]!)).toEqual(['—', 'Project noneGate 1 · Active · Too early at Gate 1', '1', 'Active', '—', '$400K', '—']);
   });
 
   it('links each ranked name to its project, and says a project with nothing left to pay for is fully paid', () => {
@@ -70,7 +64,7 @@ describe('PortfolioReview', () => {
     render(<PortfolioReview />);
     expect(screen.getByRole('link', { name: 'Project high' })).toHaveAttribute('href', '/pipeline/high');
     const first = within(screen.getByRole('table')).getAllByRole('row')[1]!;
-    expect(within(first).getAllByRole('cell').map((c) => c.textContent)).toEqual(['1', 'Project paid', '3', 'Active', '$900K', '$0', 'Fully paid']);
+    expect(cells(first)).toEqual(['1', 'Project paidGate 3 · Active', '3', 'Active', '$900K', '$0', 'Fully paid']);
     expect(screen.getByText(/A fully paid project has no cost ahead, so it ranks first\./)).toBeInTheDocument();
   });
 
@@ -99,20 +93,40 @@ describe('PortfolioReview', () => {
 
   it('writes a negative ECV and PI with a true minus sign, which tabular figures keep tight', () => {
     render(<PortfolioReview />);
-    const hold = screen.getByRole('cell', { name: 'Project hold' }).closest('tr')!;
-    const cells = within(hold).getAllByRole('cell').map((c) => c.textContent);
-    expect(cells[4]).toBe('\u2212$100K');
-    expect(cells[6]).toBe('\u22120.25');
+    const hold = cells(rowOf('Project hold'));
+    expect(hold[4]).toBe('\u2212$100K');
+    expect(hold[6]).toBe('\u22120.25');
   });
 
   it('says an AI-adoption project has no ECV by design, not "yet"', () => {
     const tool: PrismProject = { ...project('tool', 'active', null), trackType: 'ai-adoption', processVariant: 'rapid' };
     useStore.setState({ prismProjects: [...PROJECTS, tool] });
     render(<PortfolioReview />);
-    const row = screen.getByRole('cell', { name: 'Project tool' }).closest('tr')!;
-    expect(within(row).getAllByRole('cell')[4]).toHaveTextContent('Not computed for AI-adoption projects');
-    expect(screen.getByText(/listed last\. \* Not computed for AI-adoption projects\.$/)).toBeInTheDocument();
+    expect(rowOf('Project tool')).toHaveTextContent('Not computed for AI-adoption projects');
     expect(screen.queryByText(/no ECV yet/)).toBeNull();
+  });
+
+  it('shows PI on a phone by moving the gate and the status under the name', () => {
+    render(<PortfolioReview />);
+    for (const row of within(screen.getByRole('table')).getAllByRole('row')) {
+      // #, Project, Gate, Status, ECV, Remaining, PI
+      expect([...row.children].map((cell) => cell.classList.contains('hidden'))).toEqual([false, false, true, true, false, false, false]);
+    }
+    expect(within(rowOf('Project high')).getByText(/^Gate 3 · Red Flag/)).toHaveClass('sm:hidden');
+  });
+
+  it('lists a project counted in person-days last, with its unit and why it has no rank', () => {
+    const days = project('days', 'active', 1_103_860, 1103.86);
+    useStore.setState({ prismProjects: [{ ...days, financials: { ...days.financials, resourcesRemaining: 1_000, resourcesRemainingUnit: 'person-days' } }, ...PROJECTS] });
+    render(<PortfolioReview />);
+    const row = rowOf('Project days');
+    expect(row).toHaveTextContent('Counted in person-days, not dollars');
+    expect(cells(row)).toMatchObject({ 0: '—', 6: '1103.86per person-day' });
+  });
+
+  it('says its values assume the work goes ahead now', () => {
+    render(<PortfolioReview />);
+    expect(screen.getByText(/assume the work goes ahead now\. A later launch is worth less/)).toBeInTheDocument();
   });
 
   it('says so when nothing is active', () => {

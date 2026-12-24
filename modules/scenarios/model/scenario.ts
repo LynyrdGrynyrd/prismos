@@ -19,8 +19,6 @@ export interface ScenarioResult {
   totalResources: number;
   /** Portfolio-level PI: total ECV / resources remaining, over the included projects with an ECV. */
   portfolioPi: number | null;
-  /** Innovation type balance: { incremental: N, adjacent: N, transformational: N }. */
-  innovationBalance: Record<string, number>;
   /** Number of active projects in scenario. */
   projectCount: number;
   /** Included projects with no ECV (Gate 1, AI adoption), which the portfolio PI leaves out. */
@@ -46,7 +44,10 @@ export interface ScenarioDelta {
 /** What a scenario asks of one project. */
 export interface ScenarioDecision {
   project: PrismProject;
-  decision: 'fund' | 'hold';
+  /** `not-valued`: left out, but nobody can say yet what it is worth, so leaving it out is no verdict. */
+  decision: 'fund' | 'hold' | 'not-valued';
   /** Whether it changes where the project stands: funding one on hold, or holding one that runs. */
   changes: boolean;
+  /** Why its value cannot be compared (`noRank`), or null when it can. */
+  notValued: string | null;
 }

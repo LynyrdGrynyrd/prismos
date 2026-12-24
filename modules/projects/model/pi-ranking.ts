@@ -1,0 +1,51 @@
+import { isOverEstimate } from '@/modules/financials/model';
+import { chancesUntouched } from './new-project';
+import type { PrismProject } from './prism-project';
+import { noEcvReason } from './project-lifecycle';
+import { getStageLabel } from './stage-gate-linker';
+
+export interface NoRank {
+  kind: 'no-ecv' | 'person-days' | 'over-estimate' | 'chances-not-entered';
+  /** The words every screen shows for it. */
+  reason: string;
+}
+
+/**
+ * Why a project's PI cannot rank against the others', or null when it can. The review pack, the
+ * pipeline's PI sort and the optimizers all read it, so no project looks better on one of them for a
+ * figure nobody can check: dollars rank only against dollars, a stage that has outspent its estimate
+ * counts its rest as free (`costsAhead`), and an ECV on the starting chances is nobody's estimate.
+ *
+ * @see Cooper, R.G. & Sommer, A.F. (2023). "Dynamic Portfolio Management for New Product Development." Research-Technology Management, 66(3), 19–31 (rank by PI until resources run out).
+ */
+export function noRank(project: Pick<PrismProject, 'financials' | 'gateNumber' | 'stage' | 'trackType' | 'processVariant'>): NoRank | null {
+  const { financials, stage, processVariant } = project;
+  if (financials.ecv === null) return { kind: 'no-ecv', reason: noEcvReason(project) ?? 'No ECV' };
+  if (financials.resourcesRemainingUnit !== 'dollars') return { kind: 'person-days', reason: 'Counted in person-days, not dollars' };
+  if (isOverEstimate(financials, stage)) return { kind: 'over-estimate', reason: `${getStageLabel(stage, processVariant)} is over its estimate` };
+  if (chancesUntouched(financials)) return { kind: 'chances-not-entered', reason: 'Chances of success not entered' };
+  return null;
+}
+
+/** Said beside a ranking: the ECV and PI in it leave out the wait before a later launch. */
+export const VALUES_ASSUME_NOW = 'ECV and PI assume the work goes ahead now. A later launch is worth less: each project’s Financials page says how much.';
+
+/**
+ * A project's PI, and where it stands in a ranking by PI: the PI itself, Infinity when the project is
+ * worth something and asks for nothing more, null without a rank.
+ */
+export function piStanding(project: Parameters<typeof noRank>[0]): { pi: number | null; order: number | null; noRank: NoRank | null } {
+  const { productivityIndex, ecv, resourcesRemaining } = project.financials;
+  const pi = productivityIndex ?? (ecv !== null && resourcesRemaining > 0 ? ecv / resourcesRemaining : null);
+  const why = noRank(project);
+  const paidFor = resourcesRemaining === 0 && ecv !== null && ecv > 0;
+  return { pi, order: why !== null ? null : paidFor ? Infinity : pi, noRank: why };
+}
+
+/** Compares two numbers for a sort, such as two standings: one that is missing comes last in either direction. */
+export function compareNullLast(a: number | null, b: number | null, direction: 'asc' | 'desc'): number {
+  if (a === b) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  return direction === 'asc' ? a - b : b - a;
+}
