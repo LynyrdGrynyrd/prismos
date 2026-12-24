@@ -103,8 +103,9 @@ export function AddAiRaterModal({
   projectId,
   evaluationId,
 }: AddAiRaterModalProps) {
-  const { prismProjects, portfolioSettings, addPrismRaterWithScores } = useStore(
+  const { viewer, prismProjects, portfolioSettings, addPrismRaterWithScores } = useStore(
     useShallow((s) => ({
+      viewer: s.viewer,
       prismProjects: s.prismProjects,
       portfolioSettings: s.portfolioSettings,
       addPrismRaterWithScores: s.addPrismRaterWithScores,
@@ -198,6 +199,7 @@ export function AddAiRaterModal({
       id: raterId,
       name: raterName.trim() || defaultName,
       type: 'ai-generated',
+      ...(viewer && { userId: viewer.id }),
       model: modelName,
       scoredAt: now,
       // The audit record: what this run answered and what it said, read-only once saved (P-05).
@@ -231,6 +233,7 @@ export function AddAiRaterModal({
     jsonText,
     projectId,
     evaluationId,
+    viewer,
     addPrismRaterWithScores,
     onOpenChange,
   ]);

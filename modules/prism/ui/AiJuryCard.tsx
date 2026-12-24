@@ -75,6 +75,8 @@ const warningIcon = <AlertTriangle role="img" aria-label="Warning" className="h-
  */
 export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, evaluation, jury, psModel }: AiJuryCardProps) {
   const setPrismRaterModel = useStore((s) => s.setPrismRaterModel);
+  // A run without a model was saved before runs named one or whose they are: a project edit (D-02).
+  const canSetModel = useStore((s) => allows(s.viewerRole, 'edit:projects'));
   const modelsListId = useId();
   const { totalScore: teamTotal, ps: teamPs, scoredCriteria } = evaluation.calculations;
   const title = juryTitle(jury, teamTotal, scoredCriteria);
@@ -255,11 +257,13 @@ export const AiJuryCard = memo(function AiJuryCard({ projectId, evaluationId, ev
                   <TableCell>
                     <div className="flex flex-wrap items-center gap-2">
                       <span>Not in jury: model not recorded</span>
-                      <SetModelForm
-                        raterName={rater.name}
-                        listId={modelsListId}
-                        onSet={(model) => setPrismRaterModel(projectId, evaluationId, id, model)}
-                      />
+                      {canSetModel && (
+                        <SetModelForm
+                          raterName={rater.name}
+                          listId={modelsListId}
+                          onSet={(model) => setPrismRaterModel(projectId, evaluationId, id, model)}
+                        />
+                      )}
                     </div>
                   </TableCell>
                 </RunRows>

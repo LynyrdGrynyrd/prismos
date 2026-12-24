@@ -55,6 +55,29 @@ describe('VbsScorecard (S-09)', () => {
     for (const button of screen.getAllByRole('button', { name: /Score \d+ of 10/ })) expect(button).toBeDisabled();
   });
 
+  // The server takes an evaluator's own row and nothing else.
+  it('lets an evaluator add, score and take off their own row only', async () => {
+    const user = userEvent.setup();
+    useStore.setState({ scorecards: [scorecard([rater('g1', 'gatekeeper', all(7))])], viewerRole: 'evaluator', viewer: { id: 'eve', name: 'Eve Evaluator' } });
+    onTestFinished(() => useStore.setState({ viewerRole: null, viewer: null }));
+    render(<VbsScorecard project={PROJECT} />);
+
+    expect(screen.queryByLabelText('Rater name')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull();
+    for (const button of screen.getAllByRole('button', { name: /Score \d+ of 10/ })) expect(button).toBeDisabled();
+
+    await user.click(screen.getByRole('radio', { name: 'Team' }));
+    await user.click(screen.getByRole('button', { name: 'Add Eve Evaluator' }));
+    expect(screen.queryByRole('button', { name: 'Add Eve Evaluator' })).toBeNull();
+    await user.click(screen.getAllByRole('button', { name: 'Score 4 of 10' })[0]!);
+    expect(useStore.getState().scorecards[0]?.raters[1]).toMatchObject({ name: 'Eve Evaluator', role: 'team', userId: 'eve', scores: { S1: 4 } });
+
+    await user.click(screen.getByRole('button', { name: /g1/ }));
+    expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull();
+    await user.click(screen.getByRole('button', { name: /^Eve Evaluator/ }));
+    expect(screen.getByRole('button', { name: 'Remove Eve Evaluator' })).toBeInTheDocument();
+  });
+
   it('adds a gatekeeper, scores all ten items, and shows the total, its band and the factors', async () => {
     const user = userEvent.setup();
     const { container } = render(<VbsScorecard project={PROJECT} />);
