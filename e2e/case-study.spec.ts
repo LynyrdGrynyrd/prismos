@@ -22,7 +22,7 @@ test.describe('Case study', () => {
     await page.goto('/case-study');
     await page.getByRole('link', { name: 'Open the dashboard' }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Portfolio Dashboard' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
     expect(errors).toEqual([]);
   });
 

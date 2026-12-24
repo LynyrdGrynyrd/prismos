@@ -6,6 +6,7 @@ import { Badge } from '@/shared/ui/badge';
 import { formatPercent, NO_VALUE } from '@/shared/lib/format-utils';
 import { npviBand, NPVI_AVERAGE_LOW, NPVI_BENCHMARK_HIGH, NPVI_BENCHMARK_LOW, type NpviBand } from '@/modules/portfolio/model';
 import { AlertTriangle, CheckCircle, XCircle, type LucideIcon } from 'lucide-react';
+import { TermText } from '@/shared/components/Term';
 import { copyValues } from './copy-values';
 import { amountError, CalculatorField, positiveAmountError } from './CalculatorField';
 
@@ -55,7 +56,7 @@ export function NpviCalculator() {
     <div className="space-y-6">
       {/* Formula display */}
       <div className="rounded-md bg-muted px-4 py-3 text-sm font-mono text-muted-foreground">
-        NPVI = Revenue from New Products / Total Annual Sales × 100
+        <TermText>NPVI = Revenue from New Products / Total Annual Sales × 100</TermText>
       </div>
 
       {/* Inputs */}

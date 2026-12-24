@@ -4,7 +4,7 @@ import { Button } from '@/shared/ui/button';
 import { Card, CardContent } from '@/shared/ui/card';
 import { PageHeader } from '@/shared/components/PageHeader';
 import type { MethodologyFramework } from '@/modules/methodology/model/methodology-frameworks';
-import { CalculatorWidget } from './CalculatorSection';
+import { CalculatorWidget } from './CalculatorWidget';
 
 /** One calculator on a page of its own, linked to the framework that explains it. */
 export function CalculatorPage({ framework }: { framework: MethodologyFramework }) {

@@ -5,6 +5,7 @@ import { Button } from '@/shared/ui/button';
 import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
 import { calculateProductivityIndex, piBand, type PiBand } from '@/modules/financials/model';
 import { STATUS_TONE, type StatusTone } from '@/shared/components/status-tone';
+import { TermText } from '@/shared/components/Term';
 import { Copy } from 'lucide-react';
 import { copyValues } from './copy-values';
 import { CalculatorField, positiveAmountError } from './CalculatorField';
@@ -64,7 +65,7 @@ export function ProductivityIndexCalculator() {
       {/* Formula Display */}
       <div className="rounded-md bg-muted p-3">
         <p className="text-xs font-mono text-muted-foreground">
-          PI = ECV ÷ Resources Remaining
+          <TermText>PI = ECV ÷ Resources Remaining</TermText>
         </p>
       </div>
 

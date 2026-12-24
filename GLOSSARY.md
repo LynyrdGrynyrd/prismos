@@ -2,6 +2,25 @@
 
 Terms as PrismOS uses them. Formulas are in `docs/reference/prism-formulas.md`; the code in the modules' `model/` folders is the source of truth.
 
+## Terms the screens define
+
+One plain sentence each. `shared/lib/terms.ts` holds the same text, `Term` and `TermText` (`shared/components/Term.tsx`) open it beside the word, and `/methodology` lists it; a test keeps the two in step.
+
+- **PRISM**: Cooper's scorecard for a new product: 7 criteria and 20 questions, each scored 1 to 10, that add up to a score out of 100.
+- **ECV**: Expected commercial value: what a project is worth on average, counting the chance that it fails and the money still to be spent.
+- **PI**: Productivity index: the ECV divided by the investment still to be made, used to rank projects for funding.
+- **Ps**: Probability of success: the chance that a project succeeds both technically and in the market.
+- **NPVI**: New Product Vitality Index: the share of a year's sales that comes from products launched in the last few years.
+- **TRL**: Technology Readiness Level: how proven the technology is, from 1 (basic principles) to 9 (proven in use).
+- **MRL**: Manufacturing Readiness Level: how ready production is, from 1 (basic needs known) to 10 (full-rate production).
+- **VBS**: Value-Based Scorecard: Cooper and Sommer's ten items on strategy, reward and the odds of winning, scored out of 100.
+- **LCA**: Life cycle assessment: a study of a product's effects on the environment from raw material to disposal.
+- **Red flag**: A project raised for attention between two gates because its plan no longer holds.
+- **Incremental**: A modification, a cost reduction or a line extension of a product you already sell.
+- **Adjacent**: A product line that is new to your company, in a market or a technology close to what you know.
+- **Transformational**: A product that takes your company into a new market with a new technology.
+- **Radical**: A product that is new to the world, for a market that does not exist yet.
+
 ## Process
 
 - **Stage**: where a project's work is: discovery, scoping, business-case, development, testing, launch, post-launch (`StageGateStage` in `modules/projects/model/prism-project.ts`).

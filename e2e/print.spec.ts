@@ -154,7 +154,7 @@ test.describe('Print views', () => {
 
   test('the portfolio opens a review pack ranked by PI that prints its figures', async ({ page }) => {
     await page.goto('/portfolio');
-    await page.getByRole('link', { name: 'Review pack' }).click();
+    await page.getByRole('main').getByRole('link', { name: 'Portfolio Review' }).click();
     await expect(page).toHaveURL(/\/portfolio\/review$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Portfolio Review' })).toBeVisible();
     await expect(page.getByRole('table').getByRole('row').nth(1)).toContainText('PCR-Ready Color Concentrate');

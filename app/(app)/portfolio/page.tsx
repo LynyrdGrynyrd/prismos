@@ -19,7 +19,7 @@ export default function PortfolioPage() {
           <Button asChild variant="outline" size="sm">
             <Link href="/portfolio/review">
               <Printer className="mr-1 h-4 w-4" aria-hidden="true" />
-              Review pack
+              Portfolio Review
             </Link>
           </Button>
         }

@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: 'Ideas | PrismOS' };
 export default function IdeasPage() {
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Ideas Pipeline" />
+      <PageHeader title="Ideas" />
       <HydrationGate>
         <StoredIdeasPageContent />
       </HydrationGate>

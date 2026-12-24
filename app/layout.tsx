@@ -5,7 +5,6 @@ import { Inter, Playfair_Display } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/next';
 import { ThemeProvider } from '@/composition/providers/ThemeProvider';
 import { siteUrl } from '@/platform/runtime/site-url';
-import { Toaster } from '@/shared/ui/sonner';
 import './globals.css';
 
 const inter = Inter({
@@ -19,9 +18,9 @@ const playfair = Playfair_Display({
   weight: ['400', '500', '600', '700'],
 });
 
-const title = 'PrismOS — Open-Source Innovation Portfolio Management';
+const title = 'PrismOS: Decide Which New Products to Fund';
 const description =
-  "Score projects with Cooper's PRISM model, calculate Expected Commercial Value, manage innovation portfolios. Free, open-source, MIT licensed.";
+  'Score new-product projects as a team, compare what each is likely to earn with what it still costs, and record every gate decision. Free and open source.';
 
 export const metadata: Metadata = {
   metadataBase: siteUrl(),
@@ -41,7 +40,8 @@ export default async function RootLayout({
   const nonce = (await headers()).get('x-nonce') ?? undefined;
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    // The build id tells the service worker which build a page belongs to (public/sw.js).
+    <html lang="en" data-build={process.env.NEXT_PUBLIC_BUILD_ID} suppressHydrationWarning>
       <head>
         <link rel="manifest" href="/manifest.json" />
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
@@ -56,7 +56,6 @@ export default async function RootLayout({
         </a>
         <ThemeProvider nonce={nonce}>
           {children}
-          <Toaster />
         </ThemeProvider>
         {/* Off unless the deployer opts in, and only on Vercel, where its script is served. */}
         {process.env.VERCEL && process.env.PRISMOS_VERCEL_ANALYTICS === 'true' ? <Analytics /> : null}
