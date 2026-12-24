@@ -113,7 +113,10 @@ export const CITATIONS = {
   ps: [
     // The Average Ps tile and the settings card add PS_DISCLAIMER as this entry's note: shared/ can't import the prism model.
     { source: 'Cooper (2025) "Predicting New-Product Success" RTM 68(4) Fig. 2' },
-    { source: 'docs/research/14-ps-reconstruction.md', note: 'Full Ps model derivation' },
+    {
+      source: 'PrismOS research report 14: how the Ps model was rebuilt',
+      url: 'https://github.com/LynyrdGrynyrd/prismos/blob/main/docs/research/14-ps-reconstruction.md',
+    },
     {
       source: 'Cooper (2026) SmartFlo examples, May and June 2026',
       note: 'Ps 80% at 71.26 and 87% at 74.88, 15-18 points above the 2025 table',
