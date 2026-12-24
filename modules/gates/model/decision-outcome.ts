@@ -1,6 +1,7 @@
 import {
   closingGate,
   currentEvaluation,
+  ecvGate,
   isActiveProject,
   isPrismComplete,
   nextGateNumber,
@@ -8,6 +9,7 @@ import {
 } from '@/modules/projects/model';
 import type { PrismProject, StageGateStage } from '@/modules/projects/model';
 import type { PsModelConfig } from '@/modules/prism/model';
+import { ecvInputs } from '@/modules/financials/model';
 import type { GateProjectState, GateReviewDecision, GateSnapshot } from './gate-review';
 
 /** The gate a project's next review decides: the one that closes its stage. Null when no gate closes it, or the project is killed or completed. */
@@ -66,21 +68,23 @@ export function gateSnapshot(project: PrismProject, capturedAt: string, psModel?
   const evaluation = currentEvaluation(project);
   const calculations = evaluation?.calculations;
   const prism = calculations && isPrismComplete(calculations) ? calculations : null;
+  // The numbers the ECV was made of: a cost already spent, or a stage already passed, is 0.
+  const used = ecvInputs(financials, ecvGate(project));
   return {
     gateNumber: project.gateNumber,
     capturedAt,
     ecv: financials.ecv,
     formulaVariant: 'gate-specific',
     inputs: {
-      payoff: financials.pv,
+      payoff: used.s,
       probabilityCommercialSuccess: financials.probabilityCommercialSuccess,
       probabilityValidationSuccess: financials.probabilityValidationSuccess,
       probabilityDevelopmentSuccess: financials.probabilityDevelopmentSuccess,
       probabilityFeasibilitySuccess: financials.probabilityFeasibilitySuccess,
-      commercializationCost: financials.commercializationCost,
-      validationCost: financials.validationCost,
-      devCost: financials.devCost,
-      feasibilityCost: financials.feasibilityCost,
+      commercializationCost: used.c,
+      validationCost: used.v,
+      devCost: used.d,
+      feasibilityCost: used.f,
     },
     ps: prism ? prism.ps / 100 : null,
     prismScore: prism ? prism.totalScore : null,

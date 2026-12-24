@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { calculateAllFinancials } from '@/modules/financials/model';
+import { calculateAllFinancials, ecvInputs } from '@/modules/financials/model';
 import type { GateReviewRecord } from '@/modules/gates/model';
 import { METHODOLOGY_FRAMEWORKS } from '@/modules/methodology/model';
 import {
@@ -73,7 +73,8 @@ const ecvVariables = (METHODOLOGY_FRAMEWORKS.find((f) => f.id === 'ecv-gate-spec
 export function CaseStudy({ project, reviews }: { project: PrismProject; reviews: GateReviewRecord[] }) {
   const financials = calculateAllFinancials(project.financials, GATE);
   const { pv, ecv, productivityIndex, resourcesRemaining, resourcesRemainingUnit } = financials;
-  const { probabilityCommercialSuccess: pc, probabilityValidationSuccess: pValidation, commercializationCost, validationCost } = financials;
+  // What the Gate 4 formula used: a cost part spent counts only what is left.
+  const { pc, pv: pValidation, c: commercializationCost, v: validationCost } = ecvInputs(financials, GATE);
   const evaluation = currentEvaluation(project);
   const prism = evaluation ? calculateAllPrism(evaluation, DEFAULT_PS_MODEL) : null;
   const complete = prism && isPrismComplete(prism) ? prism : null;

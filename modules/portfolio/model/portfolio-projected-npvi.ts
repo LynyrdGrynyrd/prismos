@@ -14,21 +14,19 @@
  */
 
 import type { PrismProject } from '@/modules/projects/model';
-import { isActiveProject } from '@/modules/projects/model';
-import { calculateNpvi } from '@/modules/financials/model';
-import { latestPositiveCashFlow } from './npvi';
+import { ecvGate, isActiveProject } from '@/modules/projects/model';
+import { chanceOfSuccess } from '@/modules/financials/model';
+import { forecastCashFlowOn } from './npvi';
 
 /**
- * Compute projected portfolio NPVI from active (un-launched) projects.
+ * The share of sales that new products are expected to bring `lookbackYears` from now: the forecast
+ * sales, at that date, of the active projects that plan to launch before it, each times its chance of
+ * getting there and succeeding (the ECV's own probabilities for the stages ahead). They add to today's
+ * sales, so the share never passes 100%.
  *
- * A project counts toward the projection when status ∈ {active, on-hold,
- * red-flag} AND it has a planned launch date (`targetLaunchDate` or
- * `projectedGateDates['5']`). Annual revenue is the latest positive cash flow,
- * as `calculatePortfolioNpvi` reads it, so the two metrics are directly comparable.
- *
- * Projects without any planned launch date contribute 0 to the projection but
- * remain part of `totalAnnualSales` so the metric isn't artificially inflated
- * by sparse planning data.
+ * A project counts when it is active and has a planned launch date (`targetLaunchDate` or
+ * `projectedGateDates['5']`) between `referenceDate` and the horizon; a date already missed counts as
+ * launching now, since the project has not launched.
  *
  * @returns Projected NPVI as decimal 0–1, or null when totalAnnualSales is 0.
  */
@@ -38,26 +36,18 @@ export function calculateProjectedPortfolioNpvi(
   lookbackYears = 5,
   referenceDate: Date = new Date(),
 ): number | null {
-  const horizonEnd = new Date(referenceDate);
-  horizonEnd.setFullYear(horizonEnd.getFullYear() + lookbackYears);
+  if (totalAnnualSales === 0) return null;
+  const horizon = new Date(referenceDate);
+  horizon.setFullYear(horizon.getFullYear() + lookbackYears);
+  const today = referenceDate.toISOString();
 
-  const projected = projects
-    .filter((p) =>
-      isActiveProject(p) &&
-      Boolean(p.targetLaunchDate ?? p.projectedGateDates?.['5']),
-    )
-    .map((p) => ({
-      launchDate: (p.targetLaunchDate ?? p.projectedGateDates?.['5']) as string,
-      annualRevenue: latestPositiveCashFlow(p.financials.cashFlows),
-    }))
-    // Window: launches that fall AFTER referenceDate (forward) AND before referenceDate + lookback.
-    // We feed `calculateNpvi` with `referenceDate = horizonEnd` and the same `lookbackYears`,
-    // so its `cutoffDate = horizonEnd − lookback = referenceDate` — i.e., it counts launches
-    // in [referenceDate, ∞). Pre-filter the upper bound here so distant-future launches are excluded.
-    .filter((entry) => {
-      const launch = new Date(entry.launchDate);
-      return Number.isFinite(launch.getTime()) && launch <= horizonEnd;
-    });
-
-  return calculateNpvi(projected, totalAnnualSales, lookbackYears, horizonEnd);
+  const expected = projects.filter(isActiveProject).reduce((sum, project) => {
+    const planned = project.targetLaunchDate ?? project.projectedGateDates?.['5'];
+    if (planned === undefined || project.financials.cashFlows.length === 0) return sum;
+    const launch = planned < today ? today : planned;
+    if (!(new Date(launch) <= horizon)) return sum;
+    const sales = forecastCashFlowOn(project.financials.cashFlows, launch, horizon);
+    return sum + sales * chanceOfSuccess(project.financials, ecvGate(project));
+  }, 0);
+  return expected / (totalAnnualSales + expected);
 }

@@ -6,6 +6,7 @@ import { passkey } from '@better-auth/passkey';
 import { count } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { user } from '@/db/schema';
+import { leaveOutValues } from '@/db/query-error';
 import { readAuthUrl } from '@/platform/runtime/env-check';
 import { INVITE_HEADER } from './invite-header';
 import { claimInvite, recordInviteUser } from './invites';
@@ -30,6 +31,21 @@ export const auth = db && url
       // proxy reads it for every page and prefetch, and a 429 there reads as signed out (X-05).
       rateLimit: { enabled: true, storage: 'database', customRules: { '/get-session': false } },
       ...(trustedIpHeader ? { advanced: { ipAddress: { ipAddressHeaders: [trustedIpHeader] } } } : {}),
+      // A failed query's error holds the row, a password hash included, and both Better Auth's log and
+      // its router's would write it out.
+      logger: {
+        log: (level, message, ...details) => {
+          details.forEach(leaveOutValues);
+          console[level](`[auth] ${message}`, ...details);
+        },
+      },
+      onAPIError: {
+        onError: (error) => {
+          leaveOutValues(error);
+          // The router logs any other failure itself.
+          if (error instanceof APIError && error.status === 'INTERNAL_SERVER_ERROR') console.error('[auth] A request failed.', error);
+        },
+      },
       databaseHooks: {
         user: {
           create: {
@@ -63,6 +79,7 @@ export const auth = db && url
               try {
                 await recordInviteUser(db, token, createdUser.id);
               } catch (error) {
+                leaveOutValues(error);
                 console.error('[auth] Could not record the user an invite created; the invite opens again in a minute.', error);
               }
             },

@@ -85,7 +85,7 @@ describe('ProjectScoreCards', () => {
     render(<ProjectScoreCards psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [evaluation('eval-1', COMPLETE)] })} />);
 
     expect(screen.getByText('Ps (PRISM estimate)')).toBeInTheDocument();
-    expect(screen.getByText('Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed.')).toBeInTheDocument();
+    expect(screen.getByText('Ps approximation from examples Cooper published (2025), never checked against outcomes. The exact algorithm was not disclosed.')).toBeInTheDocument();
   });
 
   it('shows the last evaluation, the one the scoring page edits', () => {

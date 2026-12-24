@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
-import type { PrismProject } from '@/modules/projects/model';
+import { deriveFinancials, type PrismProject } from '@/modules/projects/model';
 import { gateSnapshot } from '../decision-outcome';
 import type { GateReviewDecision, GateReviewRecord, GateSnapshot } from '../gate-review';
 import { monitorProject } from '../gate-monitor';
@@ -35,7 +35,7 @@ function scored(totalScore: number | null, ps: number | null): Pick<PrismProject
   };
 }
 
-/** The fixture project's own numbers as the plan, with these overrides (the project now: ECV 1,112,500, PI 1.1125). */
+/** The fixture project's own numbers as the plan, with these overrides (the project now: ECV 1,112,500 over 1,800,000 still to spend, PI 0.618). */
 function plan(overrides: Partial<GateSnapshot>, project: PrismProject = makeProject()): GateReviewRecord {
   return review('plan', 'go', { snapshot: { ...gateSnapshot(project, '2026-02-24T10:00:00.000Z'), ...overrides } });
 }
@@ -83,16 +83,40 @@ describe('monitorProject (G-11)', () => {
     expect(signal && 'change' in signal ? signal.change : null).toBeCloseTo(-0.2054, 3);
   });
 
-  it('flags ECV turned negative, once', () => {
-    const project = makeProject();
-    project.financials = { ...project.financials, ecv: -50000, productivityIndex: -0.05 };
+  /** The fixture with these financials, derived as the store keeps them. */
+  function withFinancials(financials: Partial<PrismProject['financials']>): PrismProject {
+    const base = makeProject();
+    const project = { ...base, financials: { ...base.financials, ...financials } };
+    return { ...project, financials: deriveFinancials(project) };
+  }
+
+  it('flags a negative ECV once, with or without a plan', () => {
+    const project = withFinancials({ probabilityCommercialSuccess: 0.1 });
+    expect(project.financials.ecv).toBeCloseTo(-887_500, 0);
     expect(signals(project, [plan({ ecv: 1000, pi: null })])).toEqual([{ kind: 'ecv-negative' }]);
-    expect(signals(project, [plan({ ecv: -10000, pi: null })])).toEqual([]);
+    expect(signals(project)).toEqual([{ kind: 'ecv-negative' }]);
   });
 
   it('flags PI down more than 20% from plan, not at 20%', () => {
-    expect(signals(makeProject(), [plan({ pi: 1.390625 })])).toEqual([]);
-    expect(signals(makeProject(), [plan({ pi: 1.4 })])?.map((s) => s.kind)).toEqual(['pi-drop']);
+    expect(signals(makeProject(), [plan({ pi: 0.772 })])).toEqual([]);
+    expect(signals(makeProject(), [plan({ pi: 0.78 })])?.map((s) => s.kind)).toEqual(['pi-drop']);
+  });
+
+  it('compares with the plan on the same footing: money spent since does not make up for a worse outlook', () => {
+    // Pd has slipped from 62.5% to 40% while $500K of Development was spent. From today the project looks
+    // better than ever; on the plan's footing it is 8M x 0.192 - 500K x 0.32 - 700K x 0.4 - 600K = $496K.
+    const project = withFinancials({ probabilityDevelopmentSuccess: 0.4, actualCostByStage: { development: 500_000 } });
+    const reading = monitorProject(project, [plan({ pi: null })], TODAY)!;
+    expect(reading.fromToday.ecv).toBeCloseTo(996_000, 0);
+    expect(reading.now.ecv).toBeCloseTo(496_000, 0);
+    expect(reading.signals.map((s) => s.kind)).toEqual(['ecv-drop']);
+  });
+
+  it('counts an overrun as spent, not as the estimate it broke', () => {
+    const project = withFinancials({ actualCostByStage: { development: 900_000 } });
+    const reading = monitorProject(project, [], TODAY)!;
+    expect(project.financials.ecv).toBeCloseTo(1_112_500 + 600_000, 0);
+    expect(reading.now.ecv).toBeCloseTo(1_112_500 - 300_000, 0);
   });
 
   it('flags Ps down more than 0.10 when 7 of 7 are scored then and now', () => {

@@ -1,5 +1,5 @@
 import { PS_PRISM_LABEL, formatPs } from '@/modules/prism/model';
-import { AI_ADOPTION_NO_ECV, currentEvaluation, deriveFinancials, isPrismComplete, isProductProject } from '@/modules/projects/model';
+import { currentEvaluation, deriveFinancials, isPrismComplete, isProductProject, noEcvReason } from '@/modules/projects/model';
 import type { PrismProject } from '@/modules/projects/model';
 import { formatCurrencyShort, NO_VALUE } from '@/shared/lib/format-utils';
 
@@ -15,12 +15,9 @@ export function gateNumbers(project: PrismProject, gate: number): { term: string
   const complete = prism && isPrismComplete(prism) ? prism : null;
   const partial = prism && !complete ? `${prism.scoredCriteria} of 7 criteria scored` : null;
   const { ecv, productivityIndex } = deriveFinancials(project, gate);
-  // Without an ECV, a product is at Gate 1, too early for one; an AI-adoption project has none at any gate.
-  const noEcv = product ? 'Not computed at Gate 1' : AI_ADOPTION_NO_ECV;
-  const noPi = product ? 'Not computed' : NO_VALUE;
   return [
-    { term: `ECV (Gate ${gate})`, value: ecv !== null ? formatCurrencyShort(ecv) : noEcv },
-    { term: `PI (Gate ${gate})`, value: productivityIndex !== undefined ? productivityIndex.toFixed(2) : noPi },
+    { term: `ECV (Gate ${gate})`, value: ecv !== null ? formatCurrencyShort(ecv) : (noEcvReason(project, gate) ?? NO_VALUE) },
+    { term: `PI (Gate ${gate})`, value: productivityIndex !== undefined ? productivityIndex.toFixed(2) : NO_VALUE },
     ...(product
       ? [
           { term: PS_PRISM_LABEL, value: complete ? formatPs(complete.ps) : partial ? NO_VALUE : 'Not scored' },

@@ -66,7 +66,7 @@ export function psModelLabel(type: string): string {
  * score/probability pairs printed in his 2025 figures.
  *
  * UI REQUIREMENT: Always display this disclaimer near any Ps output:
- *   "Ps approximation based on published validation data (Cooper, 2025).
+ *   "Ps approximation from examples Cooper published (2025), never checked against outcomes.
  *    The exact algorithm was not disclosed."
  *
  * Points (score → Ps %), sorted by score:

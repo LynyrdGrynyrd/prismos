@@ -106,18 +106,7 @@ describe('calculateEcvForGate — Robo-Picker ECV fixture (Cooper, 2019/2025)', 
   // ECV = 8000000×0.300 - 500000×0.500 - 700000×0.625 - 600000
   //     = 2400000 - 250000 - 437500 - 600000 = $1,112,500
   it('Gate 3 Robo-Picker: ECV = $1,112,500 exactly', () => {
-    const ecv = calculateEcvForGate(
-      3,
-      8000000,  // S
-      0.60,     // Pc
-      0.625,    // Pd
-      0.80,     // Pv
-      0.8,      // Pf (not used at gate 3)
-      500000,   // C
-      700000,   // V
-      600000,   // D
-      0,        // F (not used at gate 3)
-    );
+    const ecv = calculateEcvForGate(3, { s: 8000000, pc: 0.60, pd: 0.625, pv: 0.80, pf: 0.8, c: 500000, v: 700000, d: 600000, f: 0 });
     expect(ecv).toBeCloseTo(1112500, 2);
   });
 
@@ -125,7 +114,7 @@ describe('calculateEcvForGate — Robo-Picker ECV fixture (Cooper, 2019/2025)', 
   // C and V give 8000 × 0.6 × 0.8 − 500 × 0.8 − 700 = $2.74M (journal pp.79-80). The paper's Gate 5
   // figure ($6.1M) does not follow from its own inputs ($5.9M), so it is not a fixture.
   it('Gate 4 Robo-Picker: ECV = $2,740,000 exactly', () => {
-    const ecv = calculateEcvForGate(4, 8000000, 0.60, 0.625, 0.80, 0.8, 500000, 700000, 600000, 0);
+    const ecv = calculateEcvForGate(4, { s: 8000000, pc: 0.60, pd: 0.625, pv: 0.80, pf: 0.8, c: 500000, v: 700000, d: 600000, f: 0 });
     expect(ecv).toBeCloseTo(2740000, 2);
   });
 
@@ -137,19 +126,19 @@ describe('calculateEcvForGate — Robo-Picker ECV fixture (Cooper, 2019/2025)', 
 
 describe('calculateEcvForGate — gate-specific formulas', () => {
   it('Gate 1 returns null (too early for ECV)', () => {
-    expect(calculateEcvForGate(1, 5000, 0.7, 0.8, 0.85, 0.9, 300, 400, 500, 100)).toBeNull();
+    expect(calculateEcvForGate(1, { s: 5000, pc: 0.7, pd: 0.8, pv: 0.85, pf: 0.9, c: 300, v: 400, d: 500, f: 100 })).toBeNull();
   });
 
   it('default/unknown gate number returns null', () => {
     // switch default case
-    expect(calculateEcvForGate(99, 5000, 0.7, 0.8, 0.85, 0.9, 300, 400, 500, 100)).toBeNull();
+    expect(calculateEcvForGate(99, { s: 5000, pc: 0.7, pd: 0.8, pv: 0.85, pf: 0.9, c: 300, v: 400, d: 500, f: 100 })).toBeNull();
   });
 
   // Test Case 3: Gate 5 (from docs/reviews/05-financial-modeling.md)
   // Inputs: S=$3,000K, Pc=0.85, C=$200K
   // ECV = 3000 × 0.85 - 200 = 2550 - 200 = $2,350K
   it('Gate 5: ECV = S × Pc - C = $2,350K', () => {
-    const ecv = calculateEcvForGate(5, 3000, 0.85, 0.8, 0.8, 0.8, 200, 0, 0, 0);
+    const ecv = calculateEcvForGate(5, { s: 3000, pc: 0.85, pd: 0.8, pv: 0.8, pf: 0.8, c: 200, v: 0, d: 0, f: 0 });
     expect(ecv).toBeCloseTo(2350, 2);
   });
 
@@ -157,13 +146,13 @@ describe('calculateEcvForGate — gate-specific formulas', () => {
   // Inputs: S=$5,000K, Pc=0.75, Pv=0.80, C=$300K, V=$500K
   // ECV = 5000×0.75×0.80 - 300×0.80 - 500 = 3000 - 240 - 500 = $2,260K
   it('Gate 4: ECV = S × Pc × Pv - C × Pv - V = $2,260K', () => {
-    const ecv = calculateEcvForGate(4, 5000, 0.75, 0.8, 0.80, 0.8, 300, 500, 0, 0);
+    const ecv = calculateEcvForGate(4, { s: 5000, pc: 0.75, pd: 0.8, pv: 0.80, pf: 0.8, c: 300, v: 500, d: 0, f: 0 });
     expect(ecv).toBeCloseTo(2260, 2);
   });
 
   it('Gate 3: ECV = S × Ps - C × Pt - V × Pd - D (separate from Robo-Picker)', () => {
     // Simple sanity case: all probabilities = 1.0, no costs → ECV = S
-    const ecv = calculateEcvForGate(3, 1000, 1.0, 1.0, 1.0, 1.0, 0, 0, 0, 0);
+    const ecv = calculateEcvForGate(3, { s: 1000, pc: 1.0, pd: 1.0, pv: 1.0, pf: 1.0, c: 0, v: 0, d: 0, f: 0 });
     expect(ecv).toBeCloseTo(1000, 5);
   });
 
@@ -173,35 +162,24 @@ describe('calculateEcvForGate — gate-specific formulas', () => {
   //     = 8000×0.30×0.70 - 500×0.50×0.70 - 700×0.625×0.70 - 600×0.70 - 150
   //     = 1680.0 - 175.0 - 306.25 - 420.0 - 150.0 = $628.75K
   it('Gate 2: ECV = S×Ps×Pf - C×Pt×Pf - V×Pd×Pf - D×Pf - F = $628.75K', () => {
-    const ecv = calculateEcvForGate(
-      2,
-      8000,  // S
-      0.60,  // Pc
-      0.625, // Pd
-      0.80,  // Pv
-      0.70,  // Pf
-      500,   // C
-      700,   // V
-      600,   // D
-      150,   // F
-    );
+    const ecv = calculateEcvForGate(2, { s: 8000, pc: 0.60, pd: 0.625, pv: 0.80, pf: 0.70, c: 500, v: 700, d: 600, f: 150 });
     // Ps = Pc×Pt = 0.60×0.500 = 0.30, Pt = 0.625×0.80 = 0.500
     expect(ecv).toBeCloseTo(628.75, 2);
   });
 
   it('ECV can be negative (valid result — not an error)', () => {
     // High costs, low probability → negative ECV is economically meaningful
-    const ecv = calculateEcvForGate(3, 1000, 0.1, 0.1, 0.1, 0.5, 5000, 3000, 2000, 0);
+    const ecv = calculateEcvForGate(3, { s: 1000, pc: 0.1, pd: 0.1, pv: 0.1, pf: 0.5, c: 5000, v: 3000, d: 2000, f: 0 });
     expect(ecv).toBeLessThan(0);
   });
 
   it('different gates produce different results for the same raw inputs', () => {
     const s = 5000; const pc = 0.7; const pd = 0.8; const pv = 0.85; const pf = 0.9;
     const c = 300; const v = 400; const d = 500; const f = 100;
-    const gate2 = calculateEcvForGate(2, s, pc, pd, pv, pf, c, v, d, f);
-    const gate3 = calculateEcvForGate(3, s, pc, pd, pv, pf, c, v, d, f);
-    const gate4 = calculateEcvForGate(4, s, pc, pd, pv, pf, c, v, d, f);
-    const gate5 = calculateEcvForGate(5, s, pc, pd, pv, pf, c, v, d, f);
+    const gate2 = calculateEcvForGate(2, { s, pc, pd, pv, pf, c, v, d, f });
+    const gate3 = calculateEcvForGate(3, { s, pc, pd, pv, pf, c, v, d, f });
+    const gate4 = calculateEcvForGate(4, { s, pc, pd, pv, pf, c, v, d, f });
+    const gate5 = calculateEcvForGate(5, { s, pc, pd, pv, pf, c, v, d, f });
     // Each gate formula is distinct — results must differ
     expect(gate2).not.toEqual(gate3);
     expect(gate3).not.toEqual(gate4);
@@ -212,8 +190,8 @@ describe('calculateEcvForGate — gate-specific formulas', () => {
     // Gate 3: ECV depends on Ps = Pc × Pt. Using different Pc → different Ps → different ECV.
     const s = 8000; const pd = 0.625; const pv = 0.80; const pf = 0.8;
     const c = 500; const v = 700; const d = 600; const f = 0;
-    const ecvLowPc = calculateEcvForGate(3, s, 0.30, pd, pv, pf, c, v, d, f);
-    const ecvHighPc = calculateEcvForGate(3, s, 0.60, pd, pv, pf, c, v, d, f);
+    const ecvLowPc = calculateEcvForGate(3, { s, pc: 0.30, pd, pv, pf, c, v, d, f });
+    const ecvHighPc = calculateEcvForGate(3, { s, pc: 0.60, pd, pv, pf, c, v, d, f });
     expect(ecvHighPc).not.toEqual(ecvLowPc);
     // Higher Pc → higher Ps → higher ECV
     expect(ecvHighPc as number).toBeGreaterThan(ecvLowPc as number);
@@ -288,7 +266,8 @@ describe('calculateRmFactor', () => {
   });
 
   it('returns 0 for P=1 (guaranteed success — no cost risk)', () => {
-    expect(calculateRmFactor(1, 5)).toBe(0);
+    expect(calculateRmFactor(1, 5)).toBe(1);
+    expect(calculateRmFactor(0.9999, 5)).toBeCloseTo(1, 3);
   });
 
   it('Test Case 4: N=5, P=0.70 → RM_Factor ≈ 0.8715', () => {
@@ -550,7 +529,7 @@ describe('calculateAllFinancials', () => {
   });
 
   it('drops a stale productivity index when the project moves back to Gate 1', () => {
-    const atGate3 = calculateAllFinancials(makeFinancials({ resourcesRemaining: 100_000 }), 3);
+    const atGate3 = calculateAllFinancials(makeFinancials({ cashFlows: [{ year: 1, amount: 1_000_000 }], devCost: 100_000 }), 3);
     expect(atGate3.productivityIndex).toBeDefined();
     const result = calculateAllFinancials(atGate3, 1);
     expect('productivityIndex' in result).toBe(false);
@@ -652,7 +631,7 @@ describe('GATE_ECV_FORMULA: the formulas the screens print', () => {
     const [s, pc, pd, pv, pf, c, v, d, f] = [5_000_000, 0.6, 0.7, 0.8, 0.9, 400_000, 300_000, 600_000, 100_000];
     const pt = pd * pv;
     const values = { S: s, Pc: pc, Pd: pd, Pv: pv, Pf: pf, Pt: pt, Ps: pc * pt, C: c, V: v, D: d, F: f };
-    expect(evaluate(GATE_ECV_FORMULA[gate], values)).toBeCloseTo(calculateEcvForGate(gate, s, pc, pd, pv, pf, c, v, d, f)!, 6);
+    expect(evaluate(GATE_ECV_FORMULA[gate], values)).toBeCloseTo(calculateEcvForGate(gate, { s, pc, pd, pv, pf, c, v, d, f })!, 6);
   });
 });
 

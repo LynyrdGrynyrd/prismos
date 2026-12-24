@@ -49,7 +49,7 @@ describe('PortfolioKpiCards', () => {
     const tile = screen.getByText('Average Ps (PRISM estimate)').parentElement!;
     fireEvent.focus(within(tile).getByRole('button'));
     expect(await screen.findByRole('tooltip')).toHaveTextContent(
-      'Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed.',
+      'Ps approximation from examples Cooper published (2025), never checked against outcomes. The exact algorithm was not disclosed.',
     );
   });
 

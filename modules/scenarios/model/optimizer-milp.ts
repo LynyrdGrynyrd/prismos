@@ -13,8 +13,8 @@
 // docs/architecture/dependency-audit.md.
 import { solve, type Model, type Constraint as YalpsConstraint } from 'yalps';
 
-import { monteCarloAtGate } from '@/modules/financials/model';
-import type { PrismProject } from '@/modules/projects/model';
+import { currentMonteCarlo } from '@/modules/financials/model';
+import { ecvGate, type PrismProject } from '@/modules/projects/model';
 import { isFundable, type FundableProject } from './scenario-engine';
 import type { MilpResult, OptimizationConstraint } from './optimizer-types';
 
@@ -164,7 +164,7 @@ export function optimizePortfolioMilp(
 
 /**
  * Run MILP three times on P10 / P50 / P90 ECV vectors derived from each
- * project's `financials.monteCarlo` distribution (point ECV when absent or run at another gate).
+ * project's `financials.monteCarlo` distribution (point ECV when absent or run on other numbers).
  *
  * Deterministic 3-shot sweep — NOT a stochastic program (that's Tier 3).
  * Bridges the per-project Monte Carlo simulator (`modules/financials/model/monte-carlo.ts`) to
@@ -181,7 +181,7 @@ export function optimizePortfolioMilpScenarioMean(
     }));
 
   const ecvAt = (p: PrismProject, percentile: 'p10' | 'p50' | 'p90'): number | null => {
-    const mc = monteCarloAtGate(p.financials.monteCarlo, p.gateNumber);
+    const mc = currentMonteCarlo(p.financials, ecvGate(p));
     if (mc === undefined || p.financials.ecv === null) return p.financials.ecv;
     return mc[percentile];
   };

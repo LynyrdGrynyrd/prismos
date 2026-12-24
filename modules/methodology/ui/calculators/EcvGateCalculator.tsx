@@ -103,19 +103,12 @@ export function EcvGateCalculator() {
     const required = FIELDS_BY_GATE[gate].map(f => parsed[f.id]);
     if (invalid || required.some(n => isNaN(n))) return null;
 
-    // Pass zeroed-out values for unused params — calculateEcvForGate ignores them per gate
-    return calculateEcvForGate(
-      gate,
-      isNaN(s)  ? 0 : s,
-      isNaN(pc) ? 0 : pc,
-      isNaN(pd) ? 0 : pd,
-      isNaN(pv) ? 0 : pv,
-      isNaN(pf) ? 0 : pf,
-      isNaN(c)  ? 0 : c,
-      isNaN(v)  ? 0 : v,
-      isNaN(d)  ? 0 : d,
-      isNaN(f)  ? 0 : f,
-    );
+    // The gate's formula ignores the inputs it doesn't use, so a hidden field counts as 0.
+    const orZero = (n: number) => (isNaN(n) ? 0 : n);
+    return calculateEcvForGate(gate, {
+      s: orZero(s), pc: orZero(pc), pd: orZero(pd), pv: orZero(pv), pf: orZero(pf),
+      c: orZero(c), v: orZero(v), d: orZero(d), f: orZero(f),
+    });
   }, [gate, invalid, parsed]);
 
   const derivedPt = useMemo(() => {

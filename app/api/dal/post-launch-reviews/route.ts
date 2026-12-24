@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
+import { answer } from '@/app/api/dal/_answer';
 import { parseBody } from '@/composition/data/api/parse-body';
 import { PostLaunchReviewSchema } from '@/modules/gates/model/post-launch-review';
 import { requirePermission } from '@/app/api/dal/_helpers';
 import { routeDal } from '@/app/api/dal/_route-dal';
 
-export async function GET(req: Request) {
+export const GET = answer(async (req: Request) => {
   const { error } = await requirePermission(req, 'view:all');
   if (error) return error;
   const dal = routeDal();
@@ -15,9 +16,9 @@ export async function GET(req: Request) {
     ? await dal.postLaunchReviews.listByProject(projectId)
     : await dal.postLaunchReviews.list();
   return NextResponse.json(reviews);
-}
+});
 
-export async function POST(req: Request) {
+export const POST = answer(async (req: Request) => {
   const { error } = await requirePermission(req, 'edit:projects');
   if (error) return error;
   const dal = routeDal();
@@ -26,4 +27,4 @@ export async function POST(req: Request) {
   if ('error' in body) return body.error;
   const review = await dal.postLaunchReviews.create(body.data);
   return NextResponse.json(review, { status: 201 });
-}
+});

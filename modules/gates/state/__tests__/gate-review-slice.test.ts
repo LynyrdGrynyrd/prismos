@@ -1,3 +1,4 @@
+import { currentMonteCarlo } from '@/modules/financials/model';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { localStorageDAL, resetStorageFailuresForTests } from '@/composition/data/dal-client';
 import { DalHttpError, resetDALForTests, setDAL } from '@/composition/store/dal-provider';
@@ -193,12 +194,12 @@ describe('gate-review-slice', () => {
       const go = useStore.getState().recordGateDecision(makeReviewInput())!;
 
       expect(project().gateNumber).toBe(4);
-      expect(project().financials.monteCarlo).toEqual(summary);
+      expect(currentMonteCarlo(project().financials, 4)).toBeUndefined();
 
       useStore.getState().deleteGateReview(go.id);
 
       expect(project().gateNumber).toBe(3);
-      expect(project().financials.monteCarlo).toEqual(summary);
+      expect(currentMonteCarlo(project().financials, 3)).toMatchObject(summary);
     });
 
     it('Go sets the project\'s next gate date to the one agreed', () => {

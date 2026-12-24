@@ -4,14 +4,14 @@ import { useCallback, useState } from 'react';
 import { useShallow } from 'zustand/shallow';
 import { BarChart2, Save, Trash2 } from 'lucide-react';
 import { useStore } from '@/composition/store';
-import { monteCarloAtGate, runMonteCarloEcv } from '@/modules/financials/model/monte-carlo';
+import { currentMonteCarlo, runMonteCarloEcv } from '@/modules/financials/model/monte-carlo';
 import type { DistributionConfig, MonteCarloConfig, MonteCarloResult } from '@/modules/financials/model/monte-carlo-schema';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import { Badge } from '@/shared/ui/badge';
 import { DistributionConfigForm } from './DistributionConfigForm';
 import { NoEcvForAiAdoption, TooEarlyForEcv } from './EcvDashboard';
-import { isProductProject } from '@/modules/projects/model';
+import { ecvGate, isProductProject } from '@/modules/projects/model';
 import { MonteCarloHistogram } from './MonteCarloHistogram';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { formatCurrency, formatPercent } from '@/shared/lib/format-utils';
@@ -64,8 +64,8 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
   );
 
   const financials = project?.financials;
-  const gateNumber = project?.gateNumber ?? 3;
-  const savedMC = monteCarloAtGate(financials?.monteCarlo, gateNumber);
+  const gateNumber = project ? ecvGate(project) : 3;
+  const savedMC = financials && currentMonteCarlo(financials, gateNumber);
 
   // Point estimates from financials (0.7 while there is no project to read)
   const pcPE = clamp01(financials?.probabilityCommercialSuccess ?? 0.7);
@@ -109,6 +109,7 @@ export function MonteCarloTab({ projectId }: MonteCarloTabProps) {
     updateMonteCarlo(projectId, {
       config,
       gateNumber,
+      ...(financials?.ecv == null ? {} : { ecv: financials.ecv }),
       p10: result.p10,
       p50: result.p50,
       p90: result.p90,

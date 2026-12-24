@@ -3,7 +3,18 @@ import { closingGate, openingGate } from './stage-gate-map';
 import { PrismProjectStatusSchema, capProjectName, type PrismProject, type ProcessVariant, type StageGateStage } from './prism-project';
 
 /**
- * A project's derived financials at `gateNumber` (its own gate by default). An AI-adoption
+ * The gate whose ECV formula fits what is still ahead of the project. It is `gateNumber`, except
+ * where a variant holds no gate at a stage the money has moved past: Lite opens Testing with no
+ * gate, and XPress opens Testing and Launch with none. There a stage already finished must not be
+ * charged, or its risk counted, again.
+ */
+export function ecvGate({ gateNumber, stage }: Pick<PrismProject, 'gateNumber' | 'stage'>): number {
+  if (stage === 'launch' || stage === 'post-launch') return Math.max(gateNumber, 5);
+  return stage === 'testing' ? Math.max(gateNumber, 4) : gateNumber;
+}
+
+/**
+ * A project's derived financials at the gate that fits its stage (`ecvGate`), or at `gate`. An AI-adoption
  * project keeps its PV but has no ECV of any kind (gate-specific, two-factor or agile), and so
  * no PI or risk-return ratio: Cooper describes ECV at RAPID Gates 2-4 but publishes no formula
  * for it (S-12). Every other track takes the gate-specific ECV.
@@ -11,14 +22,31 @@ import { PrismProjectStatusSchema, capProjectName, type PrismProject, type Proce
  * @see Cooper, R.G. (2026). "Driving Business Value: A Strategic Framework for AI Adoption and Deployment Success." IEEE EMR, early access.
  */
 export function deriveFinancials(
-  { financials, gateNumber, trackType }: Pick<PrismProject, 'financials' | 'gateNumber' | 'trackType'>,
-  gate: number = gateNumber,
+  project: Pick<PrismProject, 'financials' | 'gateNumber' | 'stage' | 'trackType'>,
+  gate: number = ecvGate(project),
 ): ProjectFinancials {
+  const { financials, trackType } = project;
   const derived = calculateAllFinancials(financials, gate);
   if (trackType !== 'ai-adoption') return derived;
   // No ECV of any kind: the risk-return ratio and PI go too.
   const { productivityIndex: _productivityIndex, riskReturnRatio: _riskReturnRatio, ...rest } = derived;
   return { ...rest, ecv: null };
+}
+
+/** Said where an ECV or a PI would show for an AI-adoption project, which has neither. */
+export const AI_ADOPTION_NO_ECV = 'Not computed for AI-adoption projects';
+
+/**
+ * Why a project has no ECV at `gate`, in the words every screen shows in its place; null when it has
+ * one. Never $0: a value nobody can compute yet is not a value of nothing.
+ */
+export function noEcvReason(
+  project: Pick<PrismProject, 'financials' | 'gateNumber' | 'stage' | 'trackType'>,
+  gate: number = ecvGate(project),
+): string | null {
+  if (!isProductProject(project)) return AI_ADOPTION_NO_ECV;
+  if (gate < 2) return 'Too early at Gate 1';
+  return project.financials.cashFlows.length === 0 ? 'Needs a cash flow' : null;
 }
 
 /** Product projects: every track but AI adoption, whose projects the product charts leave out (S-12). */
@@ -68,8 +96,8 @@ export function nextGateNumber(
  * - a stage change out of post-launch clears the post-launch review flags
  *   (`postLaunchReviewComplete`, `hitRateMet`);
  * - financials are re-derived for the resulting gate (`deriveFinancials`), so stored PV, ECV
- *   and PI always match their inputs; a Monte Carlo summary keeps the gate it was run at, and counts only
- *   there (G-09), so undoing a gate decision makes it current again;
+ *   and PI always match their inputs; a Monte Carlo summary keeps the gate and the ECV it was run on, and
+ *   counts only for them, so undoing a gate decision or an edit makes it current again;
  * - `updatedAt` is `now`.
  */
 export function settleProject(
@@ -84,11 +112,18 @@ export function settleProject(
   const gateNumber = moved && !gateEdited ? openingGate(edited.processVariant, edited.stage) : edited.gateNumber;
   const leftPostLaunch = stageChanged && before.stage === 'post-launch';
   const { stageChangedAt, killedAt, completedAt, postLaunchReviewComplete, hitRateMet, ...rest } = edited;
-  // A summary saved before it carried a gate was run at the gate the project leaves.
+  // A summary saved before it carried its gate and its ECV was run on the ones the project leaves.
   const { monteCarlo } = edited.financials;
   const financials =
-    monteCarlo !== undefined && monteCarlo.gateNumber === undefined && gateNumber !== before.gateNumber
-      ? { ...edited.financials, monteCarlo: { ...monteCarlo, gateNumber: before.gateNumber } }
+    monteCarlo !== undefined && monteCarlo === before.financials.monteCarlo
+      ? {
+          ...edited.financials,
+          monteCarlo: {
+            ...(before.financials.ecv === null ? {} : { ecv: before.financials.ecv }),
+            gateNumber: ecvGate(before),
+            ...monteCarlo,
+          },
+        }
       : edited.financials;
   const nextStageChangedAt = stageChanged ? now : stageChangedAt;
   const nextKilledAt = statusChanged ? (edited.status === 'killed' ? now : undefined) : killedAt;
@@ -102,7 +137,7 @@ export function settleProject(
     ...(nextCompletedAt === undefined ? {} : { completedAt: nextCompletedAt }),
     ...(leftPostLaunch || postLaunchReviewComplete === undefined ? {} : { postLaunchReviewComplete }),
     ...(leftPostLaunch || hitRateMet === undefined ? {} : { hitRateMet }),
-    financials: deriveFinancials({ financials, gateNumber, trackType: edited.trackType }),
+    financials: deriveFinancials({ financials, gateNumber, stage: edited.stage, trackType: edited.trackType }),
     updatedAt: now,
   };
 }

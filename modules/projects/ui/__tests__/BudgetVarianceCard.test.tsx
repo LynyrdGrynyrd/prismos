@@ -1,100 +1,48 @@
 import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useStore } from '@/composition/store';
+import { describe, expect, it } from 'vitest';
+import { axe } from 'vitest-axe';
+import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import { BudgetVarianceCard } from '../BudgetVarianceCard';
-import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
-import type { PrismProject } from '@/modules/projects/model/prism-project';
 
-function setProject(overrides: Partial<PrismProject>) {
-  useStore.setState({
-    prismProjects: [{ ...makeProject({ gate: 3 }), id: 'p1', ...overrides }],
-  });
+/** A project in Testing, with this plan and spend for Development, and Testing part spent. */
+function show(planned: number, actual: number) {
+  const base = makeProject({ stage: 'testing', gateNumber: 4 });
+  const financials = {
+    ...base.financials,
+    plannedCostByStage: { development: planned, testing: 500_000 },
+    actualCostByStage: { development: actual, testing: 210_000 },
+  };
+  return render(<BudgetVarianceCard project={{ ...base, financials }} />);
 }
 
+const row = (term: string) => screen.getByText(term).nextElementSibling?.textContent;
+
 describe('BudgetVarianceCard', () => {
-  beforeEach(() => {
-    useStore.setState({ prismProjects: [], updatePrismProject: vi.fn() });
+  it('shows nothing until a finished stage has a plan and a spend', () => {
+    const { container } = render(<BudgetVarianceCard project={makeProject()} />);
+    expect(container).toBeEmptyDOMElement();
   });
 
-  it('renders "No Budget Data" badge when planned + actual are missing', () => {
-    setProject({});
-    render(<BudgetVarianceCard projectId="p1" />);
-
-    expect(screen.getByText('No Budget Data')).toBeInTheDocument();
-  });
-
-  it('titles the card as a section, in the one heading rhythm (B-19)', () => {
-    setProject({});
-    render(<BudgetVarianceCard projectId="p1" />);
-    expect(screen.getByRole('heading', { level: 2, name: 'Budget Status' })).toBeInTheDocument();
-  });
-
-  it('renders "On Budget" badge with check icon when variance is within tolerance', () => {
-    setProject({
-      financials: {
-        ...makeProject({ gate: 3 }).financials,
-        plannedCostByStage: { 'business-case': 100, development: 200 },
-        actualCostByStage: { 'business-case': 100, development: 200 },
-      },
-    });
-    render(<BudgetVarianceCard projectId="p1" />);
-
-    const badge = screen.getByText('On Budget');
-    expect(badge).toHaveClass('bg-success/10', 'text-success');
-    expect(badge.querySelector('svg')).toHaveClass('lucide-check-circle');
-  });
-
-  it('renders "Over Budget" badge with TrendingUp icon when actual > planned', () => {
-    setProject({
-      financials: {
-        ...makeProject({ gate: 3 }).financials,
-        plannedCostByStage: { 'business-case': 100 },
-        actualCostByStage: { 'business-case': 130 },
-      },
-    });
-    render(<BudgetVarianceCard projectId="p1" />);
-
-    const badge = screen.getByText(/Over Budget/);
-    expect(badge.textContent).toMatch(/\+\d/);
+  it('says how far over plan the finished stage ran, and names it', async () => {
+    const { container } = show(1_200_000, 1_350_000);
+    const badge = screen.getByText('12.5% over plan');
     expect(badge).toHaveClass('bg-destructive/10', 'text-destructive');
     expect(badge.querySelector('svg')).toHaveClass('lucide-trending-up');
+    expect(screen.getByRole('heading', { level: 2, name: 'Budget Status' })).toBeInTheDocument();
+    expect(screen.getByText('Development')).toBeInTheDocument();
+    expect([row('Planned'), row('Spent'), row('Over')]).toEqual(['$1.2M', '$1.4M', '$150K']);
+    expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('renders "Under Budget" badge when actual < planned', () => {
-    setProject({
-      financials: {
-        ...makeProject({ gate: 3 }).financials,
-        plannedCostByStage: { 'business-case': 100 },
-        actualCostByStage: { 'business-case': 60 },
-      },
-    });
-    render(<BudgetVarianceCard projectId="p1" />);
-
-    const badge = screen.getByText(/Under Budget/);
-    expect(badge).toHaveClass('bg-muted', 'text-muted-foreground');
+  it('says under plan without a second minus sign', () => {
+    show(1_000_000, 600_000);
+    const badge = screen.getByText('40.0% under plan');
     expect(badge.querySelector('svg')).toHaveClass('lucide-trending-down');
+    expect(row('Left over')).toBe('$400K');
   });
 
-  it('renders Planned / Actual / Variance dl when budget data present', () => {
-    setProject({
-      financials: {
-        ...makeProject({ gate: 3 }).financials,
-        plannedCostByStage: { 'business-case': 100_000 },
-        actualCostByStage: { 'business-case': 130_000 },
-      },
-    });
-    render(<BudgetVarianceCard projectId="p1" />);
-
-    expect(screen.getByText('Planned')).toBeInTheDocument();
-    expect(screen.getByText('Actual')).toBeInTheDocument();
-    expect(screen.getByText('Variance')).toBeInTheDocument();
-  });
-
-  it('hides the dl when status is no-data', () => {
-    setProject({});
-    render(<BudgetVarianceCard projectId="p1" />);
-
-    expect(screen.queryByText('Planned')).toBeNull();
-    expect(screen.queryByText('Actual')).toBeNull();
+  it('calls a small difference on plan', () => {
+    show(1_000_000, 1_020_000);
+    expect(screen.getByText('On plan')).toHaveClass('bg-success/10', 'text-success');
   });
 });

@@ -60,6 +60,3 @@ export const PROJECT_LANE_LABELS: Record<ProjectLane, string> = {
 export function projectLane(project: Pick<PrismProject, 'trackType' | 'innovationType'>): ProjectLane {
   return isProductProject(project) ? project.innovationType : 'ai-adoption';
 }
-
-/** Said where an ECV or a PI would show for an AI-adoption project, which has neither (S-12, `deriveFinancials`). */
-export const AI_ADOPTION_NO_ECV = 'Not computed for AI-adoption projects';

@@ -38,6 +38,7 @@ import { cn } from '@/shared/lib/utils';
 import { calculateAiJury } from '@/modules/prism/model/ai-jury';
 import { calculateCriterionScore, raterResult } from '@/modules/prism/model/prism-calculator';
 import { useStore } from '@/composition/store';
+import { allows } from '@/platform/auth/permissions';
 import { PRISM_CRITERIA } from '@/modules/prism/model/prism-criteria';
 import { PS_DISCLAIMER, formatPs } from '@/modules/prism/model';
 import { DEBATE_ZONE_THRESHOLD } from '@/modules/prism/model/ps-model';
@@ -61,8 +62,9 @@ export interface GroupScoringPanelProps {
 // ---------------------------------------------------------------------------
 
 export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanelProps) {
-  const { prismProjects, portfolioSettings, removePrismRater } = useStore(
+  const { canEdit, prismProjects, portfolioSettings, removePrismRater } = useStore(
     useShallow((s) => ({
+      canEdit: allows(s.viewerRole, 'edit:projects'),
       prismProjects: s.prismProjects,
       portfolioSettings: s.portfolioSettings,
       removePrismRater: s.removePrismRater,
@@ -112,8 +114,8 @@ export function GroupScoringPanel({ projectId, evaluationId }: GroupScoringPanel
             key={rater.id}
             rater={rater}
             onRemove={
-              // Only allow removing AI raters; primary human rater is protected
-              rater.type === 'ai-generated'
+              // Only AI raters come off, and only for a role the API lets take one off.
+              canEdit && rater.type === 'ai-generated'
                 ? () => removePrismRater(projectId, evaluationId, rater.id)
                 : undefined
             }

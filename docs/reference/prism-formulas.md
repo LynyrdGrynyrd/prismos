@@ -22,7 +22,7 @@ Terms are defined in [GLOSSARY.md](../../GLOSSARY.md).
 
 Ps (%) interpolates the total score over the `DEFAULT_PS_MODEL` lookup table: 8 points Cooper published in 2025 (3 of them averages) and 3 extrapolated ones (0 → 5%, 50 → 35%, 100 → 95%); it misses none of Cooper's 2025 points by more than 1.22 (17 individual ratings and runs, and one published mean of runs). A stored setting can select a linear model, `Ps = clamp(0, 100, 1.2255 × score − 22.56)`, which no screen offers. The older AI-PRISM coefficients are deprecated, and lint rejects them in code. See `docs/research/14-ps-reconstruction.md`.
 
-Cooper has not published his algorithm, so the UI shows this disclaimer near every Ps: "Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed."
+Cooper has not published his algorithm, so the UI shows this disclaimer near every Ps: "Ps approximation from examples Cooper published (2025), never checked against outcomes. The exact algorithm was not disclosed."
 
 ## AI jury
 
@@ -59,6 +59,8 @@ Cooper (2023, IEEE EMR 51(2), Appendix B) prints the Gate 2 payoff term as `S ×
 ## Productivity index
 
 `PI = ECV / resourcesRemaining`, the investment still to be made (not the total budget). There is no PI at Gate 1.
+
+Both count only money still ahead (`costsAhead`): F, D, V and C as the gate's formula has them, each less what its stage has spent. Robo-Picker with $300,000 of Development spent is worth 1,112,500 + 300,000 = $1,412,500 over $1,500,000: PI 0.94.
 
 ## Worked check: Robo-Picker at Gate 3
 

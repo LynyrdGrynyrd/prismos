@@ -150,7 +150,7 @@ describe('PortfolioBubbleChart', () => {
 
     // UX review 2026-12-15: the note counted the project but did not name it.
     expect(screen.getByText(/1 active project without a PRISM score or ECV is not plotted: Delta\./)).toBeInTheDocument();
-    expect(screen.getByText(/Ps approximation based on published validation data \(Cooper, 2025\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Ps approximation from examples Cooper published \(2025\)/)).toBeInTheDocument();
   });
 
   it('lists only the statuses it plots', () => {

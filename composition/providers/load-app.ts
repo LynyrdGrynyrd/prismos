@@ -9,10 +9,11 @@ import { useStore } from '@/composition/store';
 import { setDAL } from '@/composition/store/dal-provider';
 import { rederivePrism } from '@/composition/store/rederive-prism';
 import { reloadSharedData } from '@/composition/store/reload-shared-data';
-import { getUserRole } from '@/platform/auth/permissions';
+import { allows, type Permission } from '@/platform/auth/permissions';
 import { signInUrlForHere } from '@/platform/auth/sign-in-url';
 import { isAuthEnabled } from '@/platform/runtime/auth-flag';
 import { STORAGE_KEYS } from '@/platform/storage/client-storage';
+import { loadViewer } from './load-viewer';
 
 /**
  * Installs the DAL and loads what every page needs. Whatever fails ends up in the store's
@@ -24,8 +25,12 @@ export async function loadApp(): Promise<void> {
     const dal = createDAL();
     setDAL(dal);
 
-    // Migration check: localStorage → DB on first DB-mode boot
-    if (isAuthEnabled() && !(await dal.settings.get(MIGRATION_DONE_SETTING))) {
+    const copied = isAuthEnabled() && (await dal.settings.get(MIGRATION_DONE_SETTING));
+    // Before anything is written: what this member may write depends on their role.
+    if (isAuthEnabled()) await loadViewer();
+    const may = (permission: Permission) => allows(useStore.getState().viewerRole, permission);
+    // Migration check: localStorage → DB on a director's first DB-mode boot; no other role may write it all.
+    if (isAuthEnabled() && !copied && may('manage:settings')) {
       if (localStorage.getItem(STORAGE_KEYS.projects)) {
         const { migrateLocalStorageToDb } = await import('@/composition/data/migrate-localstorage');
         const { migrated, failed } = await migrateLocalStorageToDb(dal);
@@ -45,29 +50,23 @@ export async function loadApp(): Promise<void> {
 
     // Settings are read from the portfolio record, which a first visit seeds, so they load after it.
     // OKRs older settings kept move into objective records first, so neither loads them twice.
-    // DB mode too: migration 0012 moved only the OKRs in the database when it ran, and the
+    // DB mode too, by a member who may write them: migration 0012 moved only the OKRs in the database when it ran, and the
     // browser-to-database copy can upload a record that still holds them.
     await seedFirstVisit();
-    const okrsMoved = await moveLegacyOkrs(dal, new Date().toISOString()).then(
-      () => true,
-      (error: unknown) => {
-        console.error('[load-app] Could not move the portfolio OKRs into objectives.', error);
-        return false;
-      },
-    );
+    const okrsMoved =
+      !may('edit:portfolio-config') ||
+      (await moveLegacyOkrs(dal, new Date().toISOString()).then(
+        () => true,
+        (error: unknown) => {
+          console.error('[load-app] Could not move the portfolio OKRs into objectives.', error);
+          return false;
+        },
+      ));
     await Promise.all([state.loadPrismData(), state.loadObjectives(), state.loadScorecards()]);
     rederivePrism();
     // When the portfolio itself could not be read, the page says that.
     if (!okrsMoved && useStore.getState().loadFailures.length === 0) {
       toast.error('Could not move the OKRs into objectives. Reload to try again.');
-    }
-
-    // The pages show a control only to a role the API lets use it (D-02). Loaded here, not on
-    // every page: the auth client stays out of localStorage mode's bundle.
-    if (isAuthEnabled()) {
-      const { authClient } = await import('@/platform/auth/auth-client');
-      const { data } = await authClient.getSession();
-      useStore.setState({ viewerRole: data?.user ? getUserRole(data.user) : null });
     }
 
     useStore.setState({ isHydrated: true });

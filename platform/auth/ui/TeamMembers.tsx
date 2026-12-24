@@ -144,7 +144,7 @@ export function TeamMembers() {
                       <AlertDialogContent>
                         <AlertDialogHeader>
                           <AlertDialogTitle>Remove {member.name}?</AlertDialogTitle>
-                          <AlertDialogDescription>They are signed out and can no longer sign in.</AlertDialogDescription>
+                          <AlertDialogDescription>They are signed out and can no longer sign in, and any open invites they made stop working.</AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                           <AlertDialogCancel>Cancel</AlertDialogCancel>

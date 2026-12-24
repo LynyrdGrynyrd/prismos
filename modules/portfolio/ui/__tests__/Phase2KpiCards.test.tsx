@@ -308,7 +308,7 @@ describe('NPVI tile: the shared band, on the whole percent it shows', () => {
       id: `launched-${amount}`,
       status: 'completed' as const,
       actualLaunchDate: '2025-06-30',
-      financials: { ...base.financials, cashFlows: [{ year: 2026, amount }] },
+      financials: { ...base.financials, cashFlows: [{ year: 1, amount }] },
     };
   }
   const tile = () => screen.getByText('NPVI', { exact: true }).closest('.border-l-4')!;

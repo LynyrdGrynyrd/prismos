@@ -5,7 +5,7 @@ Terms as PrismOS uses them. Formulas are in `docs/reference/prism-formulas.md`; 
 ## Process
 
 - **Stage**: where a project's work is: discovery, scoping, business-case, development, testing, launch, post-launch (`StageGateStage` in `modules/projects/model/prism-project.ts`).
-- **Gate**: the decision point before a stage, numbered 1 to 5 as in the full process. A project's `gateNumber` is the last gate passed, the one that opened its current stage (discovery is Gate 1), and picks its ECV formula. Each variant's gates and stage-to-gate map live in `modules/projects/model/stage-gate-map.ts`. A stage or variant change moves the gate (`settleProject` in `modules/projects/model/project-lifecycle.ts`); otherwise the stored gate stands.
+- **Gate**: the decision point before a stage, numbered 1 to 5 as in the full process. A project's `gateNumber` is the last gate passed, the one that opened its current stage (discovery is Gate 1), and picks its ECV formula, except in Testing and from Launch on, where the formula follows the stage (`ecvGate`). Each variant's gates and stage-to-gate map live in `modules/projects/model/stage-gate-map.ts`. A stage or variant change moves the gate (`settleProject` in `modules/projects/model/project-lifecycle.ts`); otherwise the stored gate stands.
 - **Stage-gate process**: Cooper's idea-to-launch process. "Stage-Gate" is a registered trademark, so write it lowercase in UI copy.
 - **Gate review**: a recorded decision at the gate that closes the project's stage: go, conditional go, kill, hold or recycle (`modules/gates/model/gate-review.ts`). The decision moves the project (`modules/gates/model/decision-outcome.ts`).
 - **Recycle**: send a project back to an earlier stage.
@@ -41,7 +41,8 @@ Terms as PrismOS uses them. Formulas are in `docs/reference/prism-formulas.md`; 
 - **C, V, D, F**: commercialization, validation, development and feasibility costs.
 - **ECV**: Expected Commercial Value, the risk-adjusted value of the project. The formula depends on the gate. There is none at Gate 1 (`null`).
 - **PI**: productivity index, `ECV / resourcesRemaining`. It ranks projects for funding.
-- **resourcesRemaining**: the investment still to be made, not the total budget.
+- **resourcesRemaining**: the investment still to be made, not the total budget. In dollars it is worked out: the costs the gate's formula counts, less what each stage has spent (`costsAhead`). In person-days it is entered.
+- **Chance of a gain**: how likely the project is to earn more than it still costs, from the endings the ECV averages over (`ecvOutcomes`). A good ECV can rest on a small chance of a large payoff.
 - **NPVI**: New Product Vitality Index, the share of annual sales from products launched in the last N years.
 - **Strategic buckets**: named targets for how the portfolio splits (for example 70% incremental). A project counts toward the bucket whose name matches its innovation type, and the actual share is its share of resources remaining (dollars or person-days, never summed). On-hold projects are left out.
 - **Innovation type**: incremental, adjacent, transformational or radical.
@@ -50,7 +51,7 @@ Terms as PrismOS uses them. Formulas are in `docs/reference/prism-formulas.md`; 
 
 ## Portfolio
 
-- **Scenario**: a what-if selection of projects, scored against a budget. The optimizers rank by PI and skip projects without an ECV.
+- **Scenario**: a what-if selection of projects, scored against a budget. The optimizers rank by PI, and fund only projects with an ECV above $0 and a cost in dollars.
 - **Post-launch review**: projected versus actual results after launch, compared with the ECV the Gate 3 Go approved. It sets the project's hit-rate flag and actual launch date. An Initial review comes early; the Final review completes the project.
 - **Risk register**: a project's risks, each with a category, likelihood, impact, owner, mitigation, review date and status, open or closed (`modules/projects/model/risk-register.ts`). It is stored on the project, shown on its page, on the gate review form (open High risks) and the one-pager (top 3), and across the portfolio as a heat map and a top-risks list.
 - **Risk band**: likelihood × impact on a 3 × 3 grid, each level low 1, medium 2, high 3: High from 6, Medium at 3 or 4, Low below (`riskBand`). This is PrismOS's convention, not Cooper's, and the band is never stored.

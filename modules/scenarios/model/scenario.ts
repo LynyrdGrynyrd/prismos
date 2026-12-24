@@ -14,7 +14,7 @@ export type Scenario = z.infer<typeof ScenarioSchema>;
 export interface ScenarioResult {
   /** Aggregate ECV of included projects. */
   totalEcv: number;
-  /** Aggregate resources remaining for included projects. */
+  /** Dollars still to be spent on the included projects. */
   totalResources: number;
   /** Portfolio-level PI: total ECV / resources remaining, over the included projects with an ECV. */
   portfolioPi: number | null;
@@ -24,11 +24,13 @@ export interface ScenarioResult {
   projectCount: number;
   /** Included projects with no ECV (Gate 1, AI adoption), which the portfolio PI leaves out. */
   projectsWithoutEcv: number;
+  /** Included projects that count their resources in person-days, which totalResources and the portfolio PI leave out. */
+  projectsInPersonDays: number;
   /** Projects excluded from baseline. */
   excludedProjectIds: string[];
-  /** If FPOM data available: aggregate ROV, weighted success factor. */
+  /** Over the included projects with a stored fuzzy pay-off: their option values added, their success factors averaged. */
   aggregateRov: number | null;
-  weightedSuccessFactor: number | null;
+  meanSuccessFactor: number | null;
 }
 
 /** How a scenario's totals differ from the baseline's. */

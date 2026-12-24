@@ -31,7 +31,7 @@ describe('PsDisplay', () => {
     const { container } = render(<PsDisplay calculations={makeCalcs(50)} />);
 
     expect(screen.getByText('Ps (PRISM estimate)')).toBeInTheDocument();
-    expect(screen.getByText('Ps approximation based on published validation data (Cooper, 2025). The exact algorithm was not disclosed.')).toBeInTheDocument();
+    expect(screen.getByText('Ps approximation from examples Cooper published (2025), never checked against outcomes. The exact algorithm was not disclosed.')).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 

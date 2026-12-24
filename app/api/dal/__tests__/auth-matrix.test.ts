@@ -15,6 +15,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AuthenticatedUser } from '@/platform/auth/auth-user';
 import type { UserRole } from '@/platform/auth/permissions';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 
@@ -45,8 +46,8 @@ vi.mock('@/platform/auth/invites', async (importOriginal) => ({
 vi.mock('@/platform/auth/members', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/platform/auth/members')>()),
   listMembers: vi.fn().mockResolvedValue([]),
-  setMemberRole: vi.fn().mockResolvedValue(true),
-  removeMember: vi.fn().mockResolvedValue(true),
+  setMemberRole: vi.fn().mockResolvedValue('done'),
+  removeMember: vi.fn().mockResolvedValue('done'),
 }));
 
 // Minimal DAL stub – every method succeeds with an empty/stub value so
@@ -57,7 +58,7 @@ vi.mock('@/composition/data/dal-server', () => ({
       list: vi.fn().mockResolvedValue([]),
       create: vi.fn().mockResolvedValue({ id: 'p1' }),
       get: vi.fn().mockResolvedValue({ id: 'p1' }),
-      update: vi.fn().mockResolvedValue(undefined),
+      save: vi.fn().mockResolvedValue(undefined),
       delete: vi.fn().mockResolvedValue(undefined),
     },
     ideas: {
@@ -68,7 +69,7 @@ vi.mock('@/composition/data/dal-server', () => ({
     },
     gateReviews: {
       listByProject: vi.fn().mockResolvedValue([]),
-      get: vi.fn().mockResolvedValue(null),
+      get: vi.fn().mockResolvedValue({ ...DEMO_GATE_REVIEWS[0]!, id: 'gr1' }),
       create: vi.fn().mockResolvedValue({ id: 'gr1' }),
       update: vi.fn().mockResolvedValue(undefined),
       delete: vi.fn().mockResolvedValue(undefined),
@@ -98,6 +99,7 @@ vi.mock('@/composition/data/dal-server', () => ({
       get: vi.fn().mockResolvedValue({ id: 's1' }),
       create: vi.fn().mockResolvedValue({ id: 's1' }),
       update: vi.fn().mockResolvedValue(undefined),
+      saveOwn: vi.fn().mockResolvedValue(undefined),
       delete: vi.fn().mockResolvedValue(undefined),
     },
     portfolio: {
@@ -185,10 +187,10 @@ import { DEMO_GATE_REVIEWS, DEMO_IDEAS, DEMO_PORTFOLIO, DEMO_PROJECTS } from '@/
 // ---------------------------------------------------------------------------
 type AnonOrRole = UserRole | 'anon';
 
-const USERS: Record<AnonOrRole, { userId: string; role: UserRole } | null> = {
-  director: { userId: 'dir-1', role: 'director' },
-  evaluator: { userId: 'eval-1', role: 'evaluator' },
-  viewer: { userId: 'view-1', role: 'viewer' },
+const USERS: Record<AnonOrRole, AuthenticatedUser | null> = {
+  director: { userId: 'dir-1', name: 'Director', role: 'director' },
+  evaluator: { userId: 'eval-1', name: 'Evaluator', role: 'evaluator' },
+  viewer: { userId: 'view-1', name: 'Viewer', role: 'viewer' },
   anon: null,
 };
 
@@ -268,16 +270,17 @@ const MATRIX: RouteCase[] = [
     expected: { director: 200, evaluator: 200, viewer: 200, anon: 401 },
   },
   {
-    label: 'PATCH /projects/[id]  (requires edit:projects)',
+    // An evaluator saves their own PRISM scores this way; the DAL's save decides what else is refused (own-scores.test.ts).
+    label: 'PATCH /projects/[id]  (requires run:prism)',
     handler: projectByIdPATCH,
     buildReq: () =>
       new Request('http://localhost/api/dal/projects/p1', {
         method: 'PATCH',
         body: json({ ...PROJECT, id: 'p1' }),
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-prismos-base-version': PROJECT.updatedAt },
       }),
     ctx: makeCtx('p1'),
-    expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
+    expected: { director: 200, evaluator: 200, viewer: 403, anon: 401 },
   },
   {
     label: 'DELETE /projects/[id]  (requires edit:projects)',
@@ -558,11 +561,11 @@ const MATRIX: RouteCase[] = [
     expected: { director: 200, evaluator: 200, viewer: 403, anon: 401 },
   },
   {
-    label: 'DELETE /scorecards/[id]  (requires run:prism)',
+    label: 'DELETE /scorecards/[id]  (requires edit:projects)',
     handler: scorecardByIdDELETE,
     buildReq: () => new Request('http://localhost/api/dal/scorecards/s1', { method: 'DELETE' }),
     ctx: makeCtx('s1'),
-    expected: { director: 200, evaluator: 200, viewer: 403, anon: 401 },
+    expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
   },
 
   // ── invites ───────────────────────────────────────────────────────────────
@@ -667,9 +670,7 @@ const MATRIX: RouteCase[] = [
     expected: { director: 403, evaluator: 403, viewer: 403, anon: 401 },
   },
   {
-    // migration flag is the only currently allowlisted write key; any
-    // authenticated role may set it (no manage:settings required).
-    label: 'PUT /settings  (migration flag – any authenticated role)',
+    label: 'PUT /settings  (requires manage:settings)',
     handler: settingsPUT,
     buildReq: () =>
       new Request('http://localhost/api/dal/settings', {
@@ -677,7 +678,7 @@ const MATRIX: RouteCase[] = [
         body: json({ key: 'prismos-migration-done', value: true }),
         headers: { 'Content-Type': 'application/json' },
       }),
-    expected: { director: 200, evaluator: 200, viewer: 200, anon: 401 },
+    expected: { director: 200, evaluator: 403, viewer: 403, anon: 401 },
   },
 ];
 

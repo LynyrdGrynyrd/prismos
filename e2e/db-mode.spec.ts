@@ -230,6 +230,52 @@ test.describe('DB mode', () => {
     await context.close();
   });
 
+  test('a director and an evaluator score one project at the same time, and both keep their scores', async ({ browser }) => {
+    if (!ownerSession || !evaluatorSession) throw new Error('runs after the invite test, which keeps both sessions');
+    const contexts = await Promise.all([ownerSession, evaluatorSession].map((storageState) => browser.newContext({ storageState })));
+    const [director, evaluator] = await Promise.all(contexts.map((context) => context.newPage()));
+    if (!director || !evaluator) throw new Error('no pages');
+    const refused: string[] = [];
+    for (const page of [director, evaluator]) {
+      page.on('response', (response) => {
+        if (response.url().includes('/api/dal/') && response.status() >= 400) refused.push(`${response.status()} ${response.url()}`);
+      });
+    }
+    const projects: { id: string; name: string }[] = await (await director.request.get('/api/dal/projects')).json();
+    const id = projects.find((project) => project.name === 'E2E Low-Haze Film')?.id;
+    const button = (page: Page, item: number, score: number) =>
+      page.getByRole('toolbar', { name: / score$/ }).nth(item).getByRole('button', { name: `Score ${score} of 10` });
+
+    // Both pages open before either saves, so each save is made from a copy the other's has outdated.
+    for (const page of [director, evaluator]) await page.goto(`/pipeline/${id}/prism`);
+    await expect(button(evaluator, 0, 7)).toHaveAttribute('aria-pressed', 'true');
+    await expect(button(director, 0, 7)).toHaveAttribute('aria-pressed', 'false');
+    await button(director, 0, 3).click();
+    await button(evaluator, 1, 8).click();
+    await evaluator.waitForTimeout(900);
+    await button(director, 1, 2).click();
+    await button(evaluator, 2, 9).click();
+
+    type Stored = { prismEvaluations: { raters: { id: string; name: string }[]; raterScores: { raterId: string; criterionScores: { subFactorScores: { score: number }[] }[] }[] }[] };
+    await expect
+      .poll(async () => {
+        const stored: Stored = await (await director.request.get(`/api/dal/projects/${id}`)).json();
+        const evaluation = stored.prismEvaluations.at(-1);
+        return evaluation?.raters
+          .map((rater) => {
+            const scores = evaluation.raterScores.find((record) => record.raterId === rater.id)?.criterionScores.flatMap((c) => c.subFactorScores.map((s) => s.score));
+            return `${rater.name}: ${scores?.join(' ')}`;
+          })
+          .sort();
+      }, { timeout: 10_000 })
+      .toEqual(['E2E Evaluator: 7 8 9', 'E2E Owner: 3 2']);
+    for (const page of [director, evaluator]) await page.reload();
+    await expect(button(evaluator, 2, 9)).toHaveAttribute('aria-pressed', 'true');
+    await expect(button(director, 1, 2)).toHaveAttribute('aria-pressed', 'true');
+    expect(refused).toEqual([]);
+    for (const context of contexts) await context.close();
+  });
+
   test('an evaluator gets no edit control the API would refuse (D-02)', async ({ browser }) => {
     if (!evaluatorSession) throw new Error('runs after the invite test, which signs the evaluator up');
     const context = await browser.newContext({ storageState: evaluatorSession });
@@ -251,11 +297,87 @@ test.describe('DB mode', () => {
     await context.close();
   });
 
+  test("a member's first visit, with data of their own in the browser, loads the team's and copies nothing", async ({ browser }) => {
+    if (!ownerSession || !evaluatorSession) throw new Error('runs after the invite test, which keeps both sessions');
+    const [director, member] = await Promise.all([ownerSession, evaluatorSession].map((storageState) => browser.newContext({ storageState })));
+    if (!director || !member) throw new Error('no contexts');
+    // As on a server whose director has not opened the app yet: no browser's data is marked copied.
+    const flag = (value: boolean) => director.request.put('/api/dal/settings', { data: { key: 'prismos-migration-done', value } });
+    expect((await flag(false)).status()).toBe(200);
+    const team: { id: string }[] = await (await director.request.get('/api/dal/projects')).json();
+    await member.addInitScript((project) => {
+      localStorage.setItem('prismos-prism-projects', JSON.stringify([project]));
+    }, { ...team[0], id: 'my-own', name: 'My Own Film' });
+    const page = await member.newPage();
+    const refused: string[] = [];
+    page.on('response', (response) => {
+      if (response.url().includes('/api/dal/') && response.status() >= 400) refused.push(`${response.request().method()} ${response.url()} ${response.status()}`);
+    });
+
+    await page.goto('/pipeline');
+    await expect(page.getByRole('row', { name: /^E2E Low-Haze Film / })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: 'could not be loaded' })).toHaveCount(0);
+    expect(refused).toEqual([]);
+    expect(await (await director.request.get('/api/dal/projects')).json()).toHaveLength(team.length);
+
+    expect((await flag(true)).status()).toBe(200);
+    for (const context of [director, member]) await context.close();
+  });
+
+  test('a gate decision is stored with its project or not at all, and an edit of a deleted project says so', async ({ browser }) => {
+    if (!ownerSession) throw new Error('runs after the invite test, which keeps both sessions');
+    const context = await browser.newContext({ storageState: ownerSession });
+    const [first] = await (await context.request.get('/api/dal/projects')).json();
+    const project = { ...first, id: 'e2e-decision', name: 'E2E Decision Film', stage: 'discovery', gateNumber: 1, status: 'active' };
+    delete project.killedAt;
+    expect((await context.request.post('/api/dal/projects', { data: project })).status()).toBe(201);
+    const reviews = async () => (await (await context.request.get('/api/dal/gate-reviews?projectId=e2e-decision')).json()).length;
+    const stored = async () => (await context.request.get('/api/dal/projects/e2e-decision')).json();
+
+    const page = await context.newPage();
+    const kill = async () => {
+      const review = page.getByRole('dialog', { name: 'Gate 2 Review' });
+      if (!(await review.isVisible())) {
+        await page.getByRole('button', { name: 'New Review' }).click();
+        await review.getByRole('radio', { name: 'Kill' }).click();
+        await review.getByLabel(/^Rationale/).fill('No customer asked for it twice.');
+      }
+      await review.getByRole('button', { name: 'Record Review' }).click();
+    };
+    await page.goto('/pipeline/e2e-decision');
+    await expect(page.getByRole('heading', { level: 1, name: 'E2E Decision Film' })).toBeVisible();
+    // Someone else renames it after this page loaded it.
+    const renamed = { ...(await stored()), name: 'E2E Renamed Film', updatedAt: new Date().toISOString() };
+    expect(
+      (await context.request.patch('/api/dal/projects/e2e-decision', { data: renamed, headers: { 'x-prismos-base-version': project.updatedAt } })).status(),
+    ).toBe(200);
+
+    await kill();
+    await expect(page.getByText('Someone else changed “E2E Renamed Film”, so your change was not saved. Their version is shown.')).toBeVisible();
+    expect(await reviews()).toBe(0);
+    expect(await stored()).toMatchObject({ name: 'E2E Renamed Film', status: 'active' });
+
+    // The form kept the decision; made from their version, it goes through.
+    await kill();
+    await expect(page.getByText('Gate 2: Kill. Project killed.')).toBeVisible();
+    expect(await reviews()).toBe(1);
+    expect(await stored()).toMatchObject({ status: 'killed' });
+
+    expect((await context.request.delete('/api/dal/projects/e2e-decision')).status()).toBe(200);
+    await page.getByRole('button', { name: 'Edit project' }).click();
+    await page.getByLabel('Project Name').fill('Too late');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('“E2E Renamed Film” was deleted, so your change was not saved.')).toBeVisible();
+    await expect(page.getByText('Project updated')).toHaveCount(0);
+    await context.close();
+  });
+
   test("a director's portfolio revenue and gridlock threshold reach every member's browser (D-20)", async ({ browser }) => {
     if (!ownerSession || !evaluatorSession) throw new Error('runs after the invite test, which keeps both sessions');
     const director = await browser.newContext({ storageState: ownerSession });
     const page = await director.newPage();
     await page.goto('/settings');
+    await expect(page.getByText(/experimental preview/)).toHaveCount(1);
     await page.getByLabel('Annual portfolio revenue ($)').fill('75000000');
     await page.getByLabel('Gridlock threshold (active projects)').fill('14');
     await page.getByRole('button', { name: 'Save' }).click();

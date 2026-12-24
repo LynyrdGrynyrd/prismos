@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculatePortfolioNpvi, npviBand, NPVI_AVERAGE_LOW, NPVI_BENCHMARK_LOW } from '../npvi';
+import { calculatePortfolioNpvi, forecastCashFlowOn, npviBand, NPVI_AVERAGE_LOW, NPVI_BENCHMARK_LOW } from '../npvi';
 import { makeProject } from '@/composition/testing/fixtures/canvas-fixtures';
 import type { PrismProject } from '@/modules/projects/model';
 
@@ -13,7 +13,7 @@ describe('calculatePortfolioNpvi', () => {
       actualLaunchDate,
       financials: {
         ...base.financials,
-        cashFlows: [{ year: 0, amount: latestCashFlowAmount }],
+        cashFlows: [{ year: 1, amount: latestCashFlowAmount }],
       },
     };
   }
@@ -31,7 +31,7 @@ describe('calculatePortfolioNpvi', () => {
       id: 'partial',
       status: 'active',
       actualLaunchDate: '2025-06-01',
-      financials: { ...base.financials, cashFlows: [{ year: 0, amount: 500 }] },
+      financials: { ...base.financials, cashFlows: [{ year: 1, amount: 500 }] },
     };
     const result = calculatePortfolioNpvi([partial], 1000);
     expect(result).toBe(0);
@@ -65,5 +65,23 @@ describe('npviBand: one benchmark for the dashboard and the calculator', () => {
   it('takes its cut-offs from the benchmark constants', () => {
     expect(npviBand(NPVI_BENCHMARK_LOW * 100)).toBe('best-in-class');
     expect(npviBand(NPVI_AVERAGE_LOW * 100)).toBe('average');
+  });
+});
+
+describe('forecastCashFlowOn', () => {
+  const flows = [1300, 1900, 2200, 2200, 2000].map((amount, i) => ({ year: i + 1, amount }));
+  it.each([
+    ['2025-07-01', 1300],
+    ['2026-12-10', 1300],
+    ['2027-07-01', 1900],
+    ['2040-01-01', 2000],
+  ])('reads the last full year since a June 2025 launch on %s as $%i', (date, sales) => {
+    expect(forecastCashFlowOn(flows, '2025-06-02', new Date(date))).toBe(sales);
+  });
+
+  it('counts no sales for a loss, or for a lump sum in the launch year', () => {
+    expect(forecastCashFlowOn([{ year: 1, amount: -50 }], '2025-06-02', new Date('2026-12-10'))).toBe(0);
+    expect(forecastCashFlowOn([{ year: 0, amount: 9_000_000 }], '2025-06-02', new Date('2026-12-10'))).toBe(0);
+    expect(forecastCashFlowOn([], '2025-06-02', new Date('2026-12-10'))).toBe(0);
   });
 });

@@ -125,12 +125,13 @@ describe('demo sets', () => {
     expect(flagship.calculations).toMatchObject({ totalScore: expect.closeTo(74.4, 1), ps: expect.closeTo(68.5, 1) });
   });
 
-  it('splits the materials buckets by resources remaining: Incremental 8.5%, Pipeline Balance 59%', () => {
+  it('splits the materials buckets by the cost still ahead: Incremental 9.2%, Pipeline Balance 59%', () => {
     const { buckets, excluded } = calculateBucketAllocation(materials.projects, materials.portfolio.settings.strategicBuckets);
     expect(buckets.map((b) => [b.bucketName, Number(b.actualPercent?.toFixed(1))])).toEqual([
-      ['Incremental', 8.5],
-      ['Adjacent', 60.1],
-      ['Transformational', 31.4],
+      // By hand from each project's costs less its spend: $1.18M, $8.94M and $2.75M of $12.87M.
+      ['Incremental', 9.2],
+      ['Adjacent', 69.5],
+      ['Transformational', 21.4],
       ['Radical', 0],
     ]);
     expect(excluded).toEqual({ aiAdoption: 1, onHold: 1, otherUnit: 0, noBucket: 0 });
@@ -190,7 +191,7 @@ describe('specialty-materials demo', () => {
     ]);
   });
 
-  it('flags four projects for a gate review on 2026-12-10, chemically recycled PE drifting from its Gate 3 plan (G-11)', () => {
+  it('flags four projects for a gate review on 2026-12-10, chemically recycled PE drifting from its Gate 3 plan', () => {
     const flagged = materials.projects.flatMap((stored) => {
       const project = { ...stored, financials: calculateAllFinancials(stored.financials, stored.gateNumber) };
       const signals = monitorProject(project, materials.gateReviews, '2026-12-10')?.signals ?? [];
@@ -200,8 +201,16 @@ describe('specialty-materials demo', () => {
       ['proj-long-glass-pp', ['score-below', 'gate-date-passed']],
       ['proj-laser-mark', ['score-below']],
       ['proj-chem-recycled-pe', ['ecv-drop', 'pi-drop', 'gate-date-passed', 'conditions-overdue', 'mrl-lag']],
-      ['proj-strain-pigment', ['score-below', 'hold-age']],
+      ['proj-strain-pigment', ['ecv-negative', 'score-below', 'hold-age']],
     ]);
+  });
+
+  it('leaves money already spent out of the ECV and the PI', () => {
+    const chemPe = projects.find((p) => p.id === 'proj-chem-recycled-pe')!.financials;
+    // $50K of Development left: 0.5 x (0.7 x (0.6 x 26,333,716 - 1.5M) - 1.2M) - 50K, over $2.75M still to spend.
+    expect(chemPe.ecv).toBeCloseTo(0.5 * (0.7 * (0.6 * chemPe.pv - 1_500_000) - 1_200_000) - 50_000, 0);
+    expect(chemPe.resourcesRemaining).toBe(2_750_000);
+    expect(chemPe.productivityIndex).toBeCloseTo(1.58, 2);
   });
 
   it('stores the numbers the formulas give', () => {

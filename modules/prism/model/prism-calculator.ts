@@ -188,7 +188,7 @@ export function calculateTotalPrismScore(
  *
  * IMPORTANT: Cooper has NOT disclosed the exact Ps conversion algorithm.
  * All three modes are approximations. The UI must display:
- *   "Ps approximation based on published validation data (Cooper, 2025).
+ *   "Ps approximation from examples Cooper published (2025), never checked against outcomes.
  *    The exact algorithm was not disclosed."
  *
  * CRITICAL: Ps (output of this function) ≠ Pc (probabilityCommercialSuccess).

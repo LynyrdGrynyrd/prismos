@@ -27,6 +27,8 @@ export type AppStore = PrismPortfolioSlice &
     loadFailures: readonly SharedData[];
     /** The signed-in member's role in DB mode, loaded with the data; null in localStorage mode (D-02). */
     viewerRole: UserRole | null;
+    /** The signed-in member, whose scores are their own, in DB mode; null in localStorage mode. */
+    viewer: { id: string; name: string } | null;
     /**
      * Deletes a project and everything that points at it. The DAL's delete already removes the
      * stored gate reviews, post-launch reviews, scorecards and scenario links (DB mode cascades them); this
@@ -47,6 +49,7 @@ export const useStore = create<AppStore>()((...args) => ({
   ...createPostLaunchReviewSlice(...args),
   ...createObjectiveSlice(...args),
   ...createScorecardSlice(...args),
+  viewer: null,
   isHydrated: false,
   loadFailures: [],
   viewerRole: null,
