@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { makeProject } from '@/composition/testing/fixtures/minimal-project';
 import { DEFAULT_PS_MODEL, PRISM_CRITERIA } from '@/modules/prism/model';
 import type { PrismCalculations, PrismEvaluationModel, PrismRater } from '@/modules/projects/model';
-import { ProjectScoreCards } from '../ProjectScoreCards';
+import { PrismHighlights } from '../PrismHighlights';
 
 function evaluation(id: string, calculations: PrismCalculations): PrismEvaluationModel {
   return {
@@ -28,24 +28,14 @@ const COMPLETE: PrismCalculations = {
   psModel: 'lookup',
 };
 
-describe('ProjectScoreCards', () => {
-  it('shows the scored count and no Ps until all 7 criteria are scored', async () => {
-    const partial: PrismCalculations = { mainScores: { PA: 8, MA: 7, LMS: 6, LTS: 6 }, scoredCriteria: 4, totalScore: null, ps: null, psModel: 'lookup' };
-    const { container } = render(<ProjectScoreCards psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [evaluation('eval-1', partial)] })} />);
-
-    expect(screen.getByText('4 of 7 scored')).toBeInTheDocument();
-    expect(screen.getByText('—')).toBeInTheDocument();
-    expect(container.textContent).not.toMatch(/\d%/);
-    expect(await axe(container)).toHaveNoViolations();
-  });
-
+describe('PrismHighlights', () => {
   it('ranks top strengths by weighted impact, not raw score', async () => {
     const calculations: PrismCalculations = {
       ...COMPLETE,
       mainScores: { PA: 7, MA: 5, LMS: 5, LTS: 5, CNL: 5, TF: 9, EF: 10 },
       totalScore: 60.8,
     };
-    const { container } = render(<ProjectScoreCards psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [evaluation('eval-1', calculations)] })} />);
+    const { container } = render(<PrismHighlights psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [evaluation('eval-1', calculations)] })} />);
 
     const strengths = within(screen.getByRole('list', { name: 'Top strengths' })).getAllByRole('listitem');
     expect(strengths.map((row) => row.textContent)).toEqual([
@@ -59,49 +49,19 @@ describe('ProjectScoreCards', () => {
 
   it('names the biggest weakness with its signed impact', () => {
     const calculations: PrismCalculations = { ...COMPLETE, mainScores: { ...COMPLETE.mainScores, TF: 3 } };
-    render(<ProjectScoreCards psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [evaluation('eval-1', calculations)] })} />);
+    render(<PrismHighlights psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [evaluation('eval-1', calculations)] })} />);
 
     const weakness = within(screen.getByRole('list', { name: 'Biggest weakness' })).getByRole('listitem');
     expect(weakness).toHaveTextContent('Technical Feasibility-1.6');
   });
 
-  it('shows no strengths for a partial scorecard', () => {
+  it('shows nothing for a partial scorecard', () => {
     const partial: PrismCalculations = { mainScores: { PA: 9 }, scoredCriteria: 1, totalScore: null, ps: null, psModel: 'lookup' };
-    render(<ProjectScoreCards psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [evaluation('eval-1', partial)] })} />);
-
-    expect(screen.queryByText('Top strengths')).not.toBeInTheDocument();
-    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    const { container } = render(<PrismHighlights psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [evaluation('eval-1', partial)] })} />);
+    expect(container).toBeEmptyDOMElement();
   });
 
-  it('sizes the ECV to fit a third-width card at tablet width (B-22)', () => {
-    render(<ProjectScoreCards psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [evaluation('eval-1', COMPLETE)], financials: { ...makeProject().financials, ecv: -508_000 } })} />);
-    const ecv = screen.getByLabelText('negative ECV').parentElement!;
-    expect(ecv).toHaveTextContent('-$508K');
-    expect(ecv).toHaveClass('text-3xl', 'lg:text-4xl', 'max-w-full');
-    expect(ecv).not.toHaveClass('text-4xl');
-  });
-
-  it('names the PRISM estimate and shows the exact disclaimer', () => {
-    render(<ProjectScoreCards psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [evaluation('eval-1', COMPLETE)] })} />);
-
-    expect(screen.getByText('Ps (PRISM estimate)')).toBeInTheDocument();
-    expect(screen.getByText('Ps approximation from examples Cooper published (2025), never checked against outcomes. The exact algorithm was not disclosed.')).toBeInTheDocument();
-  });
-
-  it('shows the last evaluation, the one the scoring page edits', () => {
-    const older: PrismCalculations = { ...COMPLETE, totalScore: 40.1, ps: 30.0 };
-    render(
-      <ProjectScoreCards
-        psModel={DEFAULT_PS_MODEL}
-        project={makeProject({ prismEvaluations: [evaluation('eval-older', older), evaluation('eval-1', COMPLETE)] })}
-      />,
-    );
-
-    expect(screen.getByText('68.6')).toBeInTheDocument();
-    expect(screen.getByText('61%')).toBeInTheDocument();
-  });
-
-  it("shows the AI jury's consensus under the team's score, never in place of it (P-03)", () => {
+  it("shows the AI jury's consensus beside the team's profile (P-03)", () => {
     const team: PrismRater = { id: 'team', name: 'Team', type: 'human' };
     const run = (id: string, model: string): PrismRater => ({ id, name: `${model} run 1`, type: 'ai-generated', model });
     const uniform = (raterId: string, score: number) => ({
@@ -116,25 +76,24 @@ describe('ProjectScoreCards', () => {
     };
 
     const { rerender } = render(
-      <ProjectScoreCards psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [scored([[run('c', 'Claude'), 6], [run('g', 'Gemini'), 6]])] })} />,
+      <PrismHighlights psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [scored([[run('c', 'Claude'), 6], [run('g', 'Gemini'), 6]])] })} />,
     );
-    expect(screen.getByText('80.0')).toBeInTheDocument();
     expect(screen.getByText('AI consensus').parentElement).toHaveTextContent('AI consensus60.0');
 
     rerender(
-      <ProjectScoreCards psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [scored([[run('c', 'Claude'), 5], [run('g', 'Gemini'), 7]])] })} />,
+      <PrismHighlights psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [scored([[run('c', 'Claude'), 5], [run('g', 'Gemini'), 7]])] })} />,
     );
     const row = screen.getByText('AI consensus').parentElement!;
     expect(row).toHaveTextContent('No consensus');
     expect(within(row).getByRole('img', { name: 'Warning' })).toBeInTheDocument();
 
-    rerender(<ProjectScoreCards psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [scored([[run('c', 'Claude'), 6]])] })} />);
+    rerender(<PrismHighlights psModel={DEFAULT_PS_MODEL} project={makeProject({ prismEvaluations: [scored([[run('c', 'Claude'), 6]])] })} />);
     expect(screen.queryByText('AI consensus')).not.toBeInTheDocument();
   });
 
-  it('shows no PRISM score, Ps or ECV for an AI-adoption project, even one carrying an evaluation (S-11)', () => {
+  it('shows nothing for an AI-adoption project, even one carrying an evaluation (S-11)', () => {
     const tool = makeProject({ trackType: 'ai-adoption', processVariant: 'rapid', gateNumber: 2, prismEvaluations: [evaluation('eval-1', COMPLETE)] });
-    const { container } = render(<ProjectScoreCards psModel={DEFAULT_PS_MODEL} project={tool} />);
+    const { container } = render(<PrismHighlights psModel={DEFAULT_PS_MODEL} project={tool} />);
     expect(container).toBeEmptyDOMElement();
   });
 });

@@ -60,7 +60,7 @@ describe('CustomerQualificationCard', () => {
   it('says so when no customer is in qualification', () => {
     useStore.setState({ prismProjects: [project()] });
     render(<CustomerQualificationCard projectId="proj-1" />);
-    expect(screen.getByText('No customers in qualification.')).toBeInTheDocument();
+    expect(screen.getByText('No customers')).toBeInTheDocument();
   });
 
   it('adds a customer at sample request', async () => {

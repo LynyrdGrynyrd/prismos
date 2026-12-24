@@ -5,7 +5,6 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, CheckCircle2, ChevronDown, FileText } from 'lucide-react';
 import { useShallow } from 'zustand/shallow';
-import { Badge } from '@/shared/ui/badge';
 import { Card, CardContent, CardHeader } from '@/shared/ui/card';
 import {
   Form,
@@ -20,9 +19,8 @@ import { Button } from '@/shared/ui/button';
 import { useStore } from '@/composition/store';
 import { allows } from '@/platform/auth/permissions';
 import { flushQueuedPrismProjectWrites } from '@/modules/projects/state';
-import { isProductProject, PROCESS_VARIANT_LABELS, ProjectCanvasSchema } from '@/modules/projects/model';
+import { ProjectCanvasSchema } from '@/modules/projects/model';
 import type { ProjectCanvas } from '@/modules/projects/model';
-import { labelize } from '@/shared/lib/format-utils';
 import {
   FIELD_LABELS,
   getCanvasCompletionStatus,
@@ -37,6 +35,8 @@ import { SectionHeader } from '@/shared/components/SectionHeader';
 
 interface ProjectCanvasProps {
   projectId: string;
+  /** Whether it starts open; by default, once it has content. */
+  defaultOpen?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -89,7 +89,7 @@ const CANVAS_FIELDS: {
 // Component
 // ---------------------------------------------------------------------------
 
-export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
+export function ProjectCanvas({ projectId, defaultOpen }: ProjectCanvasProps) {
   const canEdit = useStore((state) => allows(state.viewerRole, 'edit:projects'));
   const { project, updatePrismProject } = useStore(
     useShallow((state) => ({
@@ -99,8 +99,8 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
   );
 
   const canvas = project?.canvas ?? {};
-  // Default open when content exists; lazy init so it doesn't re-collapse on re-render
-  const [open, setOpen] = useState(() => hasCanvasContent(canvas));
+  // Lazy init, so it doesn't re-collapse on re-render.
+  const [open, setOpen] = useState(() => defaultOpen ?? hasCanvasContent(canvas));
 
   const form = useForm<ProjectCanvas>({
     resolver: zodResolver(ProjectCanvasSchema),
@@ -220,42 +220,24 @@ export function ProjectCanvas({ projectId }: ProjectCanvasProps) {
   return (
     <Card className="shadow-sm">
       <CardHeader className="pb-2">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2">
           <div className="flex flex-1 items-center gap-2">
             <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <SectionHeader title="Innovation Project Brief" className="mb-0 flex-1" />
           </div>
 
-          {/* Read-only derived badges */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {isProductProject(project) && (
-              <Badge variant="outline" className="text-xs">
-                {labelize(project.innovationType)}
-              </Badge>
-            )}
-            <Badge variant="outline" className="text-xs">
-              {PROCESS_VARIANT_LABELS[project.processVariant]}
-            </Badge>
-            <Badge variant="secondary" className="text-xs">
-              {project.sponsor}
-            </Badge>
-            <Badge variant="secondary" className="text-xs">
-              {project.lead}
-            </Badge>
-
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-6 w-6 p-0 ml-1"
-              onClick={() => setOpen((v) => !v)}
-              aria-expanded={open}
-              aria-label="Toggle project brief"
-            >
-              <ChevronDown
-                className={`h-4 w-4 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
-              />
-            </Button>
-          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 w-7 p-0"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-label="Toggle project brief"
+          >
+            <ChevronDown
+              className={`h-4 w-4 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+            />
+          </Button>
         </div>
 
         {!open && briefApplies && ctaCopy && (

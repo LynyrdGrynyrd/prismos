@@ -2,7 +2,7 @@ import { TrendingDown, TrendingUp } from 'lucide-react';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { formatCurrencyShort } from '@/shared/lib/format-utils';
-import { Card, CardContent, CardHeader } from '@/shared/ui/card';
+import { Card, CardContent } from '@/shared/ui/card';
 import { getStageLabel, type PrismProject } from '@/modules/projects/model';
 import { calculateBudgetVariance } from '@/modules/projects/model/budget-variance';
 
@@ -19,26 +19,26 @@ export function BudgetVarianceCard({ project }: { project: PrismProject }) {
   ];
   return (
     <Card>
-      <CardHeader className="pb-2">
+      <CardContent className="flex flex-col gap-3 p-4">
         <SectionHeader title="Budget Status" className="mb-0" />
-      </CardHeader>
-      <CardContent className="flex flex-col items-start gap-3">
-        {status === 'over-budget' ? (
-          <StatusBadge tone="danger" icon={TrendingUp}>{percent} over plan</StatusBadge>
-        ) : status === 'under-budget' ? (
-          <StatusBadge tone="neutral" icon={TrendingDown}>{percent} under plan</StatusBadge>
-        ) : (
-          <StatusBadge tone="success">On plan</StatusBadge>
-        )}
-        <p className="text-sm font-medium">{stages.map((stage) => getStageLabel(stage, project.processVariant)).join(', ')}</p>
-        <dl className="w-full space-y-1 text-sm">
-          {rows.map(({ term, value }) => (
-            <div key={term} className="flex justify-between">
-              <dt className="text-muted-foreground">{term}</dt>
-              <dd className="font-medium tabular-nums">{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+          {status === 'over-budget' ? (
+            <StatusBadge tone="danger" icon={TrendingUp}>{percent} over plan</StatusBadge>
+          ) : status === 'under-budget' ? (
+            <StatusBadge tone="neutral" icon={TrendingDown}>{percent} under plan</StatusBadge>
+          ) : (
+            <StatusBadge tone="success">On plan</StatusBadge>
+          )}
+          <p className="font-medium">{stages.map((stage) => getStageLabel(stage, project.processVariant)).join(', ')}</p>
+          <dl className="flex flex-wrap gap-x-6 gap-y-1">
+            {rows.map(({ term, value }) => (
+              <div key={term} className="flex gap-2">
+                <dt className="text-muted-foreground">{term}</dt>
+                <dd className="font-medium tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </CardContent>
     </Card>
   );

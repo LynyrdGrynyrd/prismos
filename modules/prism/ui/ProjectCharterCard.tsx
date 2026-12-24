@@ -25,6 +25,8 @@ import { SectionHeader } from '@/shared/components/SectionHeader';
 
 interface Props {
   projectId: string;
+  /** Whether it starts open; by default, once it has content. */
+  defaultOpen?: boolean;
 }
 
 const DEBOUNCE_MS = 600;
@@ -61,7 +63,7 @@ function hasContent(charter?: Partial<ProjectCharter>): boolean {
   return FIELDS.some((f) => Boolean(charter?.[f.name]?.trim()));
 }
 
-export function ProjectCharterCard({ projectId }: Props) {
+export function ProjectCharterCard({ projectId, defaultOpen }: Props) {
   const canEdit = useStore((state) => allows(state.viewerRole, 'edit:projects'));
   const { project, updatePrismProject } = useStore(
     useShallow((state) => ({
@@ -71,7 +73,7 @@ export function ProjectCharterCard({ projectId }: Props) {
   );
 
   const charter = project?.charter ?? {};
-  const [open, setOpen] = useState(() => hasContent(charter));
+  const [open, setOpen] = useState(() => defaultOpen ?? hasContent(charter));
 
   const form = useForm<ProjectCharter>({
     resolver: zodResolver(ProjectCharterSchema),

@@ -8,8 +8,9 @@ import { toast } from 'sonner';
 import * as z from '@/shared/lib/zod';
 import { openingGate, stagesFor } from '@/modules/projects/model/stage-gate-map';
 import { getStageLabel } from '@/modules/projects/model/stage-gate-linker';
-import { PROCESS_VARIANT_LABELS, TRACK_TYPE_LABELS } from '@/modules/projects/model/project-labels';
+import { MARKET_NEWNESS_CHOICES, PROCESS_VARIANT_LABELS, TECHNOLOGY_NEWNESS_CHOICES, TRACK_TYPE_LABELS } from '@/modules/projects/model/project-labels';
 import { PROJECT_NAME_MAX } from '@/modules/projects/model/prism-project';
+import { isProductProject } from '@/modules/projects/model/project-lifecycle';
 import { TRL_DESCRIPTIONS } from '@/modules/projects/model/trl';
 import { Button } from '@/shared/ui/button';
 import {
@@ -41,8 +42,11 @@ import { useStore } from '@/composition/store';
 import { labelize } from '@/shared/lib/format-utils';
 import {
   InnovationTypeSchema,
+  MarketNewnessSchema,
+  PrismProjectSchema,
   ProcessVariantSchema,
   StageGateStageSchema,
+  TechnologyNewnessSchema,
   TrackTypeSchema,
   trackFitsVariant,
 } from '@/modules/projects/model/prism-project';
@@ -50,7 +54,8 @@ import { EVEN_PROBABILITIES, newFinancials, newProject } from '@/modules/project
 import { DEFAULT_PORTFOLIO_ID } from '@/modules/portfolio/model';
 import { RequiredMark } from '@/shared/components/FieldError';
 
-const TRL_RANGE = 'Enter a whole number from 1 to 9';
+/** Select items need a non-empty value; this one stands for a field nobody has filled in. */
+const NOT_SET = 'not-set';
 
 const AddPrismProjectSchema = z
   .object({
@@ -60,12 +65,9 @@ const AddPrismProjectSchema = z
     innovationType: InnovationTypeSchema,
     processVariant: ProcessVariantSchema,
     trackType: TrackTypeSchema,
-    // In words, not Zod's "Too small: expected number to be >=1" (B-23).
-    trl: z
-      .number({ error: TRL_RANGE })
-      .int(TRL_RANGE)
-      .min(1, TRL_RANGE)
-      .max(9, TRL_RANGE),
+    technologyNewness: TechnologyNewnessSchema.optional(),
+    marketNewness: MarketNewnessSchema.optional(),
+    trl: PrismProjectSchema.shape.trl.unwrap().optional(),
     sponsor: z.string().trim().min(1, 'Sponsor is required'),
     lead: z.string().trim().min(1, 'Lead is required'),
   })
@@ -98,7 +100,6 @@ export function AddPrismProjectModal({
       innovationType: 'incremental',
       processVariant: 'full',
       trackType: 'commercial',
-      trl: 1,
       sponsor: '',
       lead: '',
     },
@@ -136,6 +137,8 @@ export function AddPrismProjectModal({
             noValidate
             className="space-y-4"
             onSubmit={form.handleSubmit((values) => {
+              // Chosen before the track became AI adoption, a rating is hidden: it is not the tool's.
+              const product = isProductProject(values);
               const project = newProject(
                 {
                   id: crypto.randomUUID(),
@@ -145,7 +148,9 @@ export function AddPrismProjectModal({
                   stage: values.stage,
                   gateNumber: openingGate(values.processVariant, values.stage),
                   innovationType: values.innovationType,
-                  trl: values.trl,
+                  ...(product && values.technologyNewness && { technologyNewness: values.technologyNewness }),
+                  ...(product && values.marketNewness && { marketNewness: values.marketNewness }),
+                  ...(product && values.trl && { trl: values.trl }),
                   processVariant: values.processVariant,
                   trackType: values.trackType,
                   sponsor: values.sponsor,
@@ -228,10 +233,6 @@ export function AddPrismProjectModal({
                         if (!track.success) return;
                         field.onChange(track.data);
                         if (!trackFitsVariant({ trackType: track.data, processVariant })) setVariant(track.data === 'ai-adoption' ? 'rapid' : 'full');
-                        // TRL is hidden for AI adoption, so an invalid one could block the save with no message.
-                        if (track.data === 'ai-adoption' && !AddPrismProjectSchema.shape.trl.safeParse(form.getValues('trl')).success) {
-                          form.resetField('trl');
-                        }
                       }}
                     >
                       <FormControl>
@@ -302,7 +303,7 @@ export function AddPrismProjectModal({
             </div>
 
             <div className="grid gap-4 md:grid-cols-3">
-              {/* An AI tool has no innovation type or TRL; their stored defaults stay (S-12). */}
+              {/* An AI tool has no innovation type, newness or TRL (S-12). */}
               {!aiAdoption && (
                 <>
                   <FormField
@@ -331,18 +332,77 @@ export function AddPrismProjectModal({
                   />
                   <FormField
                     control={form.control}
-                    name="trl"
+                    name="technologyNewness"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>TRL (Technology Readiness Level, 1-9)</FormLabel>
-                        {/* The project page's list, with each level's description (owner, 2026-12-15). */}
-                        <Select value={String(field.value)} onValueChange={(value) => field.onChange(Number(value))}>
+                        <FormLabel>Technology Newness</FormLabel>
+                        <Select
+                          value={field.value === undefined ? NOT_SET : String(field.value)}
+                          onValueChange={(value) => field.onChange(value === NOT_SET ? undefined : value)}
+                        >
                           <FormControl>
                             <SelectTrigger>
                               <SelectValue />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
+                            <SelectItem value={NOT_SET}>Not set</SelectItem>
+                            {TechnologyNewnessSchema.options.map((value) => (
+                              <SelectItem key={value} value={value}>
+                                {TECHNOLOGY_NEWNESS_CHOICES[value]}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="marketNewness"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Market Newness</FormLabel>
+                        <Select
+                          value={field.value === undefined ? NOT_SET : String(field.value)}
+                          onValueChange={(value) => field.onChange(value === NOT_SET ? undefined : value)}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value={NOT_SET}>Not set</SelectItem>
+                            {MarketNewnessSchema.options.map((value) => (
+                              <SelectItem key={value} value={value}>
+                                {MARKET_NEWNESS_CHOICES[value]}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="trl"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>TRL (Technology Readiness Level, 1-9)</FormLabel>
+                        <Select
+                          value={field.value === undefined ? NOT_SET : String(field.value)}
+                          onValueChange={(value) => field.onChange(value === NOT_SET ? undefined : Number(value))}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value={NOT_SET}>Not set</SelectItem>
                             {TRL_DESCRIPTIONS.map(({ level, label }) => (
                               <SelectItem key={level} value={String(level)}>
                                 TRL {level} — {label}
